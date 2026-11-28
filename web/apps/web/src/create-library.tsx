@@ -25,12 +25,12 @@ import { useServices } from "./services.tsx";
 import { UpTrail } from "./up-trail.tsx";
 import { adminLibrariesCrumb } from "./upward.ts";
 import { Loaded } from "./loaded.tsx";
-import { useResource } from "./use-resource.ts";
+import { useNodesRead, type LibraryNode } from "./nodes-read.ts";
+import { useResource, type Resource } from "./use-resource.ts";
 import { StatusNote } from "./status-note.tsx";
 import { HoursStepper } from "./hours-stepper.tsx";
 
-/** A node, and the roots it configured when it is connected. */
-export type LibraryNode = components["schemas"]["NodeBody"];
+export type { LibraryNode } from "./nodes-read.ts";
 
 /** A server setting, as /config lists it. */
 type Setting = components["schemas"]["SettingBody"];
@@ -512,6 +512,29 @@ export function CreateLibraryPage(): JSX.Element {
   );
 }
 
+/** What the create-library form offers: the nodes, and the hours between checks a library starts with. */
+interface Choices {
+  readonly nodes: readonly LibraryNode[];
+  readonly checkEveryHoursToStart: number;
+}
+
+/** The form's choices once both their reads answered: a failure of either is the form's. */
+function choicesOf(
+  nodes: Resource<readonly LibraryNode[]>,
+  hours: Resource<number>,
+): Resource<Choices> {
+  if (nodes.state === "failed") {
+    return nodes;
+  }
+  if (hours.state === "failed") {
+    return hours;
+  }
+  if (nodes.state === "loading" || hours.state === "loading") {
+    return { state: "loading" };
+  }
+  return { state: "loaded", value: { nodes: nodes.value, checkEveryHoursToStart: hours.value } };
+}
+
 /** The create-library form, sent to the server; a created library is scanned at once. */
 export function CreateLibrary(props: {
   /** Told the new library's id once the server made it. */
@@ -523,13 +546,11 @@ export function CreateLibrary(props: {
   const { api } = useServices();
   const [draft, setDraft] = useState(blankLibrary);
   const creating = useRequest((cause) => fieldProblemText(t, cause, libraryWords(t)));
-  const [choices] = useResource("create-library", async () => {
-    const [nodesAnswer, configAnswer] = await Promise.all([api.GET("/nodes"), api.GET("/config")]);
-    return {
-      nodes: dataOrThrow(nodesAnswer).nodes ?? [],
-      checkEveryHoursToStart: checkEveryHoursToStart(dataOrThrow(configAnswer).settings ?? []),
-    };
-  });
+  const nodesRead = useNodesRead();
+  const [hoursRead] = useResource("create-library-hours", async () =>
+    checkEveryHoursToStart(dataOrThrow(await api.GET("/config")).settings ?? []),
+  );
+  const choices = choicesOf(nodesRead, hoursRead);
   const nodes = choices.state === "loaded" ? choices.value.nodes : [];
   const submit = (): void => {
     if (choices.state !== "loaded") {

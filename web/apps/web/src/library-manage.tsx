@@ -16,6 +16,7 @@ import { HoursStepper } from "./hours-stepper.tsx";
 import { boundedHours } from "./library-draft.ts";
 import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
+import { useNodesRead, type LibraryNode } from "./nodes-read.ts";
 import { dataOrThrow, isRefusedAt, problemText, throwIfRefused } from "./problem.ts";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
 import { RepointDialog, type Place } from "./repoint-root.tsx";
@@ -26,7 +27,6 @@ import { useServices } from "./services.tsx";
 import { UpTrail } from "./up-trail.tsx";
 import { adminLibrariesCrumb } from "./upward.ts";
 import { useRequest } from "./use-request.ts";
-import { useResource } from "./use-resource.ts";
 import { StatusNote, useSaveState, type SaveTold } from "./status-note.tsx";
 import { ActionChooser, currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
 
@@ -716,8 +716,8 @@ function coveringRoot(roots: readonly Root[], place: Place): Root | undefined {
  * Every place a root can move to, or a folder be added from: each connected node's configured roots,
  * and the folders browsed to inside them (D359).
  */
-function placesOf(answer: components["schemas"]["NodesOutputBody"]): Place[] {
-  return (answer.nodes ?? [])
+function placesOf(nodes: readonly LibraryNode[]): Place[] {
+  return nodes
     .filter((node) => node.isConnected)
     .flatMap((node) => (node.rootPaths ?? []).map((path) => ({ nodeName: node.name, path })));
 }
@@ -729,14 +729,12 @@ function placesOf(answer: components["schemas"]["NodesOutputBody"]): Place[] {
  */
 export function LibraryPage(props: { readonly libraryId: number }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   // The shell's one reading, as the Libraries page lists (D478), not one of its own beside it.
   const { libraries, readAgain: reload } = useLibrariesReachedRead();
   const actions = useLibraryActions(props.libraryId, reload);
-  const [places] = useResource("library-places", async () =>
-    placesOf(dataOrThrow(await api.GET("/nodes"))),
-  );
-  const placeList = places.state === "loaded" ? places.value : [];
+  // The one read of the nodes, the create-library page's too (useNodesRead).
+  const nodes = useNodesRead();
+  const placeList = nodes.state === "loaded" ? placesOf(nodes.value) : [];
   const render = (library: Library): JSX.Element => (
     <LibraryManagement
       library={library}

@@ -145,6 +145,24 @@ describe("the admin's Libraries pages (D361)", () => {
     expect(page.querySelector(".menu-names")?.textContent).toBe("Films,Shows");
   });
 
+  it("the create-library page's form and its offer read the nodes once between them", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy(
+      {
+        "GET /nodes": nodesOfOne,
+        // The offer of a library for each folder (D527 §3) finds none to offer.
+        "GET /nodes/nas/folders": [200, { path: "/tank", state: "readable", folders: [] }],
+        "GET /config": scanSetting,
+      },
+      heard,
+    );
+    services.navigation.go({ screen: "new-library" });
+    mounted = await mount(withServices(<CreateLibraryPage />, services));
+    await settleAnswers();
+    expect(mounted.container.querySelector("form")).not.toBeNull();
+    expect(heard.filter((each) => each.methodAndPath === "GET /nodes")).toHaveLength(1);
+  });
+
   it("a library deleted leaves the banner's Libraries menu at once, not after a reload", async () => {
     const services = servedBy({
       // The shell's reading, which the library's page shares, reads it once; the second is read again.

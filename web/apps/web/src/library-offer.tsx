@@ -11,6 +11,7 @@ import { idempotent } from "./idempotent.ts";
 import { holdsTwoKinds, offerRows, type OfferKind, type OfferRow } from "./library-offer-kinds.ts";
 import { useReadLibrariesAgain } from "./libraries-reached.ts";
 import { Loaded } from "./loaded.tsx";
+import { useNodesRead, type LibraryNode } from "./nodes-read.ts";
 import { dataOrThrow, fieldProblemText } from "./problem.ts";
 import { useServices } from "./services.tsx";
 import { useRequest } from "./use-request.ts";
@@ -45,24 +46,38 @@ interface Offer {
  * folders to offer. onMade is told once every ticked library was made.
  */
 export function LibraryOffer(props: { readonly onMade: () => void }): JSX.Element {
+  // The one read of the nodes, the create-library form's beside it (useNodesRead).
+  const nodes = useNodesRead();
+  return (
+    <Loaded
+      resource={nodes}
+      render={(found) => <FolderOffers nodes={found} onMade={props.onMade} />}
+    />
+  );
+}
+
+/** The offers of the media folders of the nodes connected, each folder's listing read. */
+function FolderOffers(props: {
+  readonly nodes: readonly LibraryNode[];
+  readonly onMade: () => void;
+}): JSX.Element {
   const { api } = useServices();
-  const [offers] = useResource("library-offer", async (): Promise<Offer[]> => {
-    const nodes = dataOrThrow(await api.GET("/nodes")).nodes ?? [];
-    const found: Offer[] = [];
-    for (const node of nodes.filter((each) => each.isConnected)) {
-      for (const root of node.rootPaths ?? []) {
-        const listing = await listFolders(api, { nodeName: node.name, path: root });
+  const roots = props.nodes
+    .filter((each) => each.isConnected)
+    .flatMap((node) => (node.rootPaths ?? []).map((root) => ({ nodeName: node.name, root })));
+  const [offers] = useResource(
+    `library-offer:${JSON.stringify(roots)}`,
+    async (): Promise<Offer[]> => {
+      const found: Offer[] = [];
+      for (const { nodeName, root } of roots) {
+        const listing = await listFolders(api, { nodeName, path: root });
         if (listing.state === "readable" && listing.folders.length > 0) {
-          found.push({
-            nodeName: node.name,
-            root,
-            rows: offerRows(node.name, root, listing.folders),
-          });
+          found.push({ nodeName, root, rows: offerRows(nodeName, root, listing.folders) });
         }
       }
-    }
-    return found;
-  });
+      return found;
+    },
+  );
   return (
     <Loaded
       resource={offers}
