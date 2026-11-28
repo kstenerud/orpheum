@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -573,6 +574,28 @@ class RevertRedStylesheetsTogether(unittest.TestCase):
                           "apps/web/src/a.css", "apps/web/src/b.css", "apps/web/src/c.css"],
                          "the sheets together, then each reverted alone, as vitest related's paths, web/ left off")
         self.assertEqual(repo.git("status", "--porcelain"), "")
+
+    def test_a_sheets_own_reds_get_the_tests_that_caught_it_before_and_their_failures_are_kept_for_next_time(self):
+        # check-pr of 2026-11-28: ten red sheets found anew, by a run of them all together for each.
+        repo, base = self.repo()
+        offered: list[list[list[str]]] = []
+        kept: list[tuple[str, str]] = []
+
+        def own_reds(_tree, _base, _head, _sheets, _related, _timeout, _timings, _spare, _readers, caught_before=None):
+            offered.append(caught_before(self.UNCLAIMED, "/a/tree") if caught_before else [])
+            return {self.UNCLAIMED: "FAIL its own test"}
+
+        def caught_before(path: str, tree: str) -> list[types.SimpleNamespace]:
+            return [types.SimpleNamespace(command=["vitest", "run", f"{path} in {tree}"])]
+
+        with repo.cwd(), mock.patch.object(rr, "own_browser_mode_reds", own_reds), \
+                mock.patch.object(rr.known_red, "caught_before", caught_before), \
+                mock.patch.object(rr.known_red, "remember_failed",
+                                  lambda path, output, _module: kept.append((path, output))):
+            settled = rr.stylesheets_together(str(repo.root), base, "HEAD", self.changes(), 60, ["true"], ["true"])
+        self.assertEqual(offered, [[["vitest", "run", f"{self.UNCLAIMED} in /a/tree"]]])
+        self.assertEqual(kept, [(self.UNCLAIMED, "FAIL its own test")])
+        self.assertEqual(settled[self.UNCLAIMED].verdict, "RED_TEST")
 
     def test_the_tests_reading_the_sheets_as_text_run_with_each_reverted_and_their_red_counts(self):
         # No import reaches a test that reads a sheet from disk, and neither browser run runs it: check-pr
