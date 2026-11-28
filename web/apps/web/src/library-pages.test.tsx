@@ -147,9 +147,8 @@ describe("the admin's Libraries pages (D361)", () => {
 
   it("a library deleted leaves the banner's Libraries menu at once, not after a reload", async () => {
     const services = servedBy({
-      // The shell's reading and the library's page's own each read it once; the third is read again.
+      // The shell's reading, which the library's page shares, reads it once; the second is read again.
       "GET /libraries": [
-        [200, { libraries: [films] }],
         [200, { libraries: [films] }],
         [200, { libraries: [] }],
       ],
@@ -178,6 +177,25 @@ describe("the admin's Libraries pages (D361)", () => {
     const services = servedBy({ "GET /libraries": [200, { libraries: [films] }] }, heard);
     mounted = await mount(withServices(<UnderTheShellsReading />, services));
     expect(mounted.container.querySelector("li.libraries__library h2")?.textContent).toBe("Films");
+    expect(heard.filter((each) => each.methodAndPath === "GET /libraries")).toHaveLength(1);
+  });
+
+  it("shows a library's page from the shell's reading of the libraries, reading them no more (D478)", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy(
+      { "GET /libraries": [200, { libraries: [films] }], "GET /nodes": [200, { nodes: [] }] },
+      heard,
+    );
+    mounted = await mount(
+      withServices(
+        <BesideTheMenu>
+          <LibraryPage libraryId={3} />
+        </BesideTheMenu>,
+        services,
+      ),
+    );
+    await settleAnswers();
+    expect(mounted.container.textContent).toContain("Delete the library…");
     expect(heard.filter((each) => each.methodAndPath === "GET /libraries")).toHaveLength(1);
   });
 

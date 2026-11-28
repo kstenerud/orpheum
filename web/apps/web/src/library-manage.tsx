@@ -11,24 +11,17 @@ import { BusyGroup } from "./busy-group.tsx";
 import { ConfirmButton, ConfirmDialog } from "./confirm-button.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import { idempotent } from "./idempotent.ts";
-import {
-  FilingCounts,
-  LibrarySummary,
-  listLibraries,
-  RescanProgress,
-  type Library,
-} from "./libraries.tsx";
+import { FilingCounts, LibrarySummary, RescanProgress, type Library } from "./libraries.tsx";
 import { HoursStepper } from "./hours-stepper.tsx";
 import { boundedHours } from "./library-draft.ts";
 import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
-import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow, isRefusedAt, problemText, throwIfRefused } from "./problem.ts";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
 import { RepointDialog, type Place } from "./repoint-root.tsx";
 import { discardQuery, RescanQuestion } from "./rescan-action.tsx";
 import { RootWarning } from "./root-warning.tsx";
-import { useReadLibrariesAgain } from "./libraries-reached.ts";
+import { useLibrariesReachedRead, useReadLibrariesAgain } from "./libraries-reached.ts";
 import { useServices } from "./services.tsx";
 import { UpTrail } from "./up-trail.tsx";
 import { adminLibrariesCrumb } from "./upward.ts";
@@ -731,15 +724,14 @@ function placesOf(answer: components["schemas"]["NodesOutputBody"]): Place[] {
 
 /**
  * One library's own page, where the admin manages it (D361 §2), at `/libraries/<id>`: its trail up
- * to the list (D367 §8), and the library, read with the list and kept up to date as it is; an id no library has
- * says so.
+ * to the list (D367 §8), and the library, from the shell's reading of the list and kept up to date as
+ * it is; an id no library has says so.
  */
 export function LibraryPage(props: { readonly libraryId: number }): JSX.Element {
   const { t } = useTranslation();
   const { api } = useServices();
-  const [libraries, reload] = useResource("libraries", () => listLibraries(api), {
-    poller: useBackgroundChangesPoller(),
-  });
+  // The shell's one reading, as the Libraries page lists (D478), not one of its own beside it.
+  const { libraries, readAgain: reload } = useLibrariesReachedRead();
   const actions = useLibraryActions(props.libraryId, reload);
   const [places] = useResource("library-places", async () =>
     placesOf(dataOrThrow(await api.GET("/nodes"))),
