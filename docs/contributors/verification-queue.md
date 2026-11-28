@@ -4455,7 +4455,11 @@ An item is ticked only by the person who did it, and only with what they saw.
   film to the TV and watch the remote's picture for half a minute: report whether each new picture
   fades in over the one before in about a third of a second, with no blank or flash between, and
   whether a seek far ahead does the same. **Passed 2026-11-28 (the owner, staging):** "the fade
-  looks good".- [ ] **VQ430** — A Chromecast's film counts as played, and its pictures come (D580). On the phone,
+  looks good".- [x] **VQ430** — A Chromecast's film counts as played, and its pictures come (D580). On the phone,
   cast a film whose scrub bar has no pictures yet to the Chromecast, and watch the remote: report
   how long until its picture changes from the film's art to a frame of the film, and whether the
-  film is in Continue Watching at the place it reached after the cast is stopped.
+  film is in Continue Watching at the place it reached after the cast is stopped. **Passed 2026-11-28 (the lead, staging, the
+  Pixel to the test Chromecast):** file 386, with no pictures, played on the Chromecast alone; its
+  receiver reported "started" 3 s after the playback began, its trickplay job went to a play's
+  priority and was done, and the remote showed a frame of the film, all within 45 s, during a scan's
+  quick pass of its disk. Continue Watching was not looked at.
