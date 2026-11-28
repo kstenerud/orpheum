@@ -268,6 +268,28 @@ describe("the player's overlay on a television whose browser says a finger point
     );
     expect(isOneRowOnScreen(boxes)).toBe(true);
   });
+
+  it("keeps an arrow that finds nothing its way, which Silk would else move by its own search", async () => {
+    await drawnOn({ width: 960, height: 540 });
+    const input = startInput({ goBack: () => false, isNavigating: () => true });
+    const left: boolean[] = [];
+    const heard = (event: KeyboardEvent): void => {
+      // Read once every listener has run.
+      setTimeout(() => left.push(!event.defaultPrevented), 0);
+    };
+    window.addEventListener("keydown", heard, true);
+    try {
+      await shown();
+      const up = overlay().querySelector<HTMLElement>(".player-overlay__up");
+      up?.focus();
+      await userEvent.keyboard("{ArrowRight}");
+      expect(document.activeElement).toBe(up);
+      await expect.poll(() => left).toEqual([false]);
+    } finally {
+      window.removeEventListener("keydown", heard, true);
+      input.stop();
+    }
+  });
 });
 
 describe("a remote's arrows over a phone's overlay, its steps and play in the picture's middle (the owner, 2026-11-28)", () => {

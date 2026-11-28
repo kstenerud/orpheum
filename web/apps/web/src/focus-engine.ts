@@ -546,6 +546,15 @@ export function caretOf(element: Element): Caret | undefined {
 }
 
 /**
+ * The attribute that marks what keeps every arrow pressed in it, one that finds nothing its way too:
+ * the player's overlay over a film, which fills the window with nothing to scroll. An arrow left to
+ * the browser there was moved by a Fire TV's Silk itself, by its own spatial navigation, to whatever
+ * it found: Right from the way back, alone in its row, went down to "Forward 10 s" (the owner,
+ * 2026-11-28; idiosyncrasies.md, Silk's spatial navigation mode).
+ */
+export const holdsArrowsAttribute = "data-focus-holds-arrows";
+
+/**
  * The attribute that marks a range whose Left and Right are commands, not its own steps: a player's
  * scrub bar, whose arrows the player answers by seeking (player-overlay.tsx), as a TV's player does.
  */

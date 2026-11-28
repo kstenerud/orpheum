@@ -19,7 +19,7 @@ import { CastSignOverTheFilmContext } from "./cast-sign-over-the-film.tsx";
 import { ConvenienceArea, EndsAt, leftMsOf, type OfferPiece } from "./convenience-area.tsx";
 import { useIsVolumeSettable } from "./film-volume-slider.tsx";
 import type { FilmParts } from "./film-player.tsx";
-import { levelRowAttribute } from "./focus-engine.ts";
+import { holdsArrowsAttribute, levelRowAttribute } from "./focus-engine.ts";
 import { isThisHandheld } from "./handheld.ts";
 import { useHeldDown } from "./held-down.ts";
 import { useCommands } from "./input-layer.tsx";
@@ -164,6 +164,7 @@ export function OverlayOver(props: {
         data-offer={hasOffer ? "" : undefined}
         data-layout={isPhone ? "phone" : undefined}
         data-focus-container=""
+        {...{ [holdsArrowsAttribute]: "" }}
         data-player-controls=""
       >
         <SideTapsContext value={isPhone && isTouchPointer() ? overlay.sideTaps : undefined}>

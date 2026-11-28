@@ -13,6 +13,7 @@ import {
   entryAttribute,
   firstFocusTargetIn,
   geometricFocus,
+  holdsArrowsAttribute,
   isFocusTarget,
   nextInContainers,
   searchBoxOf,
@@ -470,7 +471,8 @@ function liesThatWay(from: Element, to: Element, direction: Direction): boolean 
 /**
  * Moves real DOM focus one step in direction within the region a person can reach now; while nothing
  * there has focus, to where the first arrow starts. Whether it moved: false where nothing lies that
- * way, so the browser does with the arrow what it would, as scrolling a page past its last control,
+ * way (but inside what holds its arrows, holdsArrowsAttribute, where the press ends there), so the
+ * browser does with the arrow what it would, as scrolling a page past its last control,
  * the focus it stays on shown, which neither browser shows for an arrow that could not move where it
  * was held with no ring, as the app's opening holds the top bar's Home mark (focusAfterNoPress); true,
  * focus shown where it is, where a container still growing that way holds it.
@@ -488,7 +490,7 @@ export function moveFocus(
     if (isFromFocused) {
       showFocusOn(from);
     }
-    return false;
+    return isFromFocused && from.closest(`[${holdsArrowsAttribute}]`) !== null;
   }
   if (isFromFocused && isReadOnTheWay(from, next, direction)) {
     return true;
