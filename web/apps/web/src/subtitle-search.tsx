@@ -2,7 +2,7 @@
 
 import "./play-words.ts";
 
-import type { Api, components } from "@orpheum/sdk";
+import { languageName, type Api, type components } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -13,7 +13,6 @@ import { useServices } from "./services.tsx";
 import { RequestWait } from "./request-wait.tsx";
 import { ActionChooser, currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
 import { useRequest } from "./use-request.ts";
-import { languageName } from "./language-name.ts";
 import { StatusNote } from "./status-note.tsx";
 
 /** A subtitle OpenSubtitles can give, unverified, as the server lists it (D224). */

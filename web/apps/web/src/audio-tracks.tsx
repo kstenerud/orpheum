@@ -2,11 +2,10 @@
 
 import "./play-words.ts";
 
-import type { Api, components, SoundTrack } from "@orpheum/sdk";
+import { languageName, type Api, type components, type SoundTrack } from "@orpheum/sdk";
 import { useMemo, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { languageName } from "./language-name.ts";
 import { useIsGuest } from "./guest-page.ts";
 import { problemText, throwIfRefused } from "./problem.ts";
 import { ActionChooser, currentLabelOf, type ActionChoice } from "./route-chooser.tsx";

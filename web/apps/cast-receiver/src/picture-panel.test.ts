@@ -61,9 +61,25 @@ describe("a Chromecast's subtitles, as its cast's remote works them", () => {
     expect(panel.read()).toEqual({
       subtitles: [
         { key: "s4", label: "English" },
-        { key: "f9", label: "French · Web" },
+        { key: "f9", label: "French · Web · downloaded, unverified" },
       ],
       canPlayOriginal: false,
+    });
+  });
+
+  it("names a track as the player's menu does: forced, for the deaf, and a language unknown", () => {
+    const flags = { isDefault: false, isForced: true, isHearingImpaired: true };
+    const { panel } = panelOn({
+      subtitles: [
+        { assUrl: "/s/4.ass", vttUrl: "/s/4.vtt", language: "en", streamId: 4, ...flags },
+        { assUrl: "/s/5.ass", vttUrl: "/s/5.vtt", language: "", streamId: 5, ...flags },
+      ],
+    });
+    expect(panel.read()).toMatchObject({
+      subtitles: [
+        { key: "s4", label: "English · forced · for the deaf and hard of hearing" },
+        { key: "s5", label: "Unknown language · forced · for the deaf and hard of hearing" },
+      ],
     });
   });
 

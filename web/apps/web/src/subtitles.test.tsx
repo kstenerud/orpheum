@@ -5,6 +5,7 @@ import "./i18n.ts";
 
 import { createRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { subtitleTrackLabel } from "@orpheum/sdk";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
@@ -13,7 +14,6 @@ import {
   startingTrackKey,
   formatOffsetSeconds,
   Subtitles,
-  trackLabel,
   type SubtitleTrack,
 } from "./subtitles.tsx";
 import { click, failOnUnexpectedRequests, mount, servedBy, type Heard } from "./test-dom.tsx";
@@ -45,18 +45,18 @@ const words = {
 
 describe("subtitles", () => {
   it("names a track by its language in the viewer's language, its title and its kind", () => {
-    expect(trackLabel(track({}), "en", words)).toBe("English");
-    expect(trackLabel(track({ language: "de" }), "de", words)).toBe("Deutsch");
+    expect(subtitleTrackLabel(track({}), "en", words)).toBe("English");
+    expect(subtitleTrackLabel(track({ language: "de" }), "de", words)).toBe("Deutsch");
     expect(
-      trackLabel(
+      subtitleTrackLabel(
         track({ containerTitle: "Signs", isForced: true, isHearingImpaired: true }),
         "en",
         words,
       ),
     ).toBe("English · Signs · forced · SDH");
-    expect(trackLabel(track({ language: "" }), "en", words)).toBe("Unknown language");
+    expect(subtitleTrackLabel(track({ language: "" }), "en", words)).toBe("Unknown language");
     expect(
-      trackLabel(
+      subtitleTrackLabel(
         track({ streamId: 0, fetchedSubtitleId: 3, releaseName: "Film.2002.1080p" }),
         "en",
         words,

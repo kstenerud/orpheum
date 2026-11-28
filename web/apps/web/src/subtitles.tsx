@@ -5,11 +5,16 @@ import "./play-words.ts";
 
 import type { TFunction } from "i18next";
 import { drawSubtitles, type CaptionSource, type SubtitleLayer } from "@orpheum/player";
-import { textWhenReady, type Api, type components } from "@orpheum/sdk";
+import {
+  subtitleTrackKey,
+  subtitleTrackLabel,
+  textWhenReady,
+  type Api,
+  type components,
+} from "@orpheum/sdk";
 import { useEffect, useMemo, useRef, useState, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { languageName } from "./language-name.ts";
 import { Stepper } from "./stepper.tsx";
 import { signedTenthsText, tenthsText } from "./number-text.ts";
 import { useSubtitlesShownToARemote } from "./picture-panel.ts";
@@ -27,47 +32,6 @@ export const offsetStepMs = 100;
 
 /** Names a track across both kinds: a stream of the file's ("s12"), or one fetched for it ("f3"). */
 export type TrackKey = string;
-
-/** The key of a track, or of a choice's track. */
-export function trackKey(track: {
-  readonly streamId?: number;
-  readonly fetchedSubtitleId?: number;
-}): TrackKey | undefined {
-  if (track.fetchedSubtitleId !== undefined && track.fetchedSubtitleId !== 0) {
-    return `f${String(track.fetchedSubtitleId)}`;
-  }
-  if (track.streamId !== undefined && track.streamId !== 0) {
-    return `s${String(track.streamId)}`;
-  }
-  return undefined;
-}
-
-/** A track's name in the menu: its language, its container's title or the release a fetched one
- * was made for, whether it is forced or for the deaf, and for one fetched on request, that it is
- * unverified (D224). */
-export function trackLabel(
-  track: SubtitleTrack,
-  viewerLanguage: string,
-  words: { unknownLanguage: string; forced: string; hearingImpaired: string; fetched: string },
-): string {
-  const parts = [
-    track.language === "" ? words.unknownLanguage : languageName(track.language, viewerLanguage),
-  ];
-  const title = track.containerTitle ?? track.releaseName;
-  if (title !== undefined && title !== "") {
-    parts.push(title);
-  }
-  if (track.isForced) {
-    parts.push(words.forced);
-  }
-  if (track.isHearingImpaired) {
-    parts.push(words.hearingImpaired);
-  }
-  if (track.fetchedSubtitleId !== undefined && track.fetchedSubtitleId !== 0) {
-    parts.push(words.fetched);
-  }
-  return parts.join(" · ");
-}
 
 /** An offset as the viewer reads it: signed seconds, to the tenth, in their language. */
 export function formatOffsetSeconds(offsetMs: number, viewerLanguage: string): string {
@@ -124,8 +88,10 @@ export function startingTrackKey(
   tracks: readonly SubtitleTrack[],
 ): TrackKey | undefined {
   const chosen =
-    preferences.subtitleChoice === undefined ? undefined : trackKey(preferences.subtitleChoice);
-  return tracks.some((track) => trackKey(track) === chosen) ? chosen : undefined;
+    preferences.subtitleChoice === undefined
+      ? undefined
+      : subtitleTrackKey(preferences.subtitleChoice);
+  return tracks.some((track) => subtitleTrackKey(track) === chosen) ? chosen : undefined;
 }
 
 /** What a playing video's subtitles are chosen from, and what they are drawn over. */
@@ -172,7 +138,7 @@ export function useSubtitleChoice(props: SubtitleChoiceWays): SubtitleChoice {
   const [failure, setFailure] = useState<string | undefined>(undefined);
   // A guest keeps no choice, a person's preferences refused it (D469 §4, D471): it shows one.
   const isGuest = useIsGuest();
-  const track = props.tracks.find((candidate) => trackKey(candidate) === chosenTrackKey);
+  const track = props.tracks.find((candidate) => subtitleTrackKey(candidate) === chosenTrackKey);
   const labelOf = useTrackLabel();
   const drawn = track === undefined ? undefined : drawnTrackOf(track, labelOf(track));
   const layerRef = useSubtitleLayer(drawn, props.videoRef, {
@@ -236,7 +202,7 @@ export function useSubtitlesWorkedByARemote(choice: SubtitleChoice): void {
   const options = useMemo(() => {
     const labelOf = labellerOf(t, i18n.language);
     return tracks.flatMap((track) => {
-      const key = trackKey(track);
+      const key = subtitleTrackKey(track);
       return key === undefined ? [] : [{ key, label: labelOf(track) }];
     });
   }, [tracks, t, i18n.language]);
@@ -273,7 +239,7 @@ function labellerOf(t: TFunction, language: string): (track: SubtitleTrack) => s
     hearingImpaired: t("play.subtitles.hearingImpaired"),
     fetched: t("play.subtitles.fetched"),
   };
-  return (track) => trackLabel(track, language, words);
+  return (track) => subtitleTrackLabel(track, language, words);
 }
 
 /**
@@ -293,7 +259,7 @@ export function useSubtitleChoices(choice: SubtitleChoice): readonly ActionChoic
     },
   };
   const trackChoices = tracks.map((track): ActionChoice => {
-    const key = trackKey(track);
+    const key = subtitleTrackKey(track);
     const label = labelOf(track);
     return {
       key: key ?? label,

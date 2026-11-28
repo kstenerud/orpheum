@@ -7,7 +7,7 @@ import { useRequest } from "./use-request.ts";
 import { idempotent } from "./idempotent.ts";
 import "./title.css";
 
-import type { components } from "@orpheum/sdk";
+import { languageName, type components } from "@orpheum/sdk";
 import { use, useEffect, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -15,7 +15,6 @@ import type { TFunction } from "i18next";
 import { camelKey } from "./catalogue-key.ts";
 import { clockText } from "./date-time-text.ts";
 import { TitlePeople } from "./credits.tsx";
-import { languageName } from "./language-name.ts";
 import { channelsText } from "./tracks-note.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { ConfirmButton } from "./confirm-button.tsx";

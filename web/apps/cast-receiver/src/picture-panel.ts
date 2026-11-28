@@ -2,12 +2,15 @@
 
 import {
   failureText,
+  subtitleTrackKey,
+  subtitleTrackLabel,
   type components,
   type FetchRequest,
   type PictureChoice,
   type PlaybackPicture,
   type RemotesPanel,
   type SubtitleOption,
+  type SubtitleTrackWords,
 } from "@orpheum/sdk";
 
 import type { PanelWays } from "./sound-panel.ts";
@@ -28,36 +31,16 @@ export interface SubtitleReach {
   readonly language: string;
 }
 
-/** A track's key, as the web app's subtitles.tsx keys it, so a remote's choice names the same. */
-export function subtitleKeyOf(track: {
-  readonly streamId?: number | undefined;
-  readonly fetchedSubtitleId?: number | undefined;
-}): string | undefined {
-  if (track.fetchedSubtitleId !== undefined && track.fetchedSubtitleId !== 0) {
-    return `f${String(track.fetchedSubtitleId)}`;
-  }
-  if (track.streamId !== undefined && track.streamId !== 0) {
-    return `s${String(track.streamId)}`;
-  }
-  return undefined;
-}
-
 /**
- * A track's name on the remote: its language in the device's own, and its container's title or the
- * release a fetched one was made for; the receiver has no words of the app's to say forced or for the
- * deaf in.
+ * The words a track is named in on the remote: the web app's English catalogue's
+ * (play.subtitles.*), as the receiver has no catalogue of its own.
  */
-export function subtitleLabelOf(track: SubtitleTrack, language: string): string {
-  let name = track.language;
-  try {
-    name = new Intl.DisplayNames([language], { type: "language" }).of(track.language) ?? name;
-  } catch {
-    // An empty or unknown code: named by its title alone.
-  }
-  const title = track.containerTitle ?? track.releaseName ?? "";
-  const label = [name, title].filter((part) => part !== "").join(" · ");
-  return label === "" ? "?" : label;
-}
+const trackWords: SubtitleTrackWords = {
+  unknownLanguage: "Unknown language",
+  forced: "forced",
+  hearingImpaired: "for the deaf and hard of hearing",
+  fetched: "downloaded, unverified",
+};
 
 /** A WebVTT timestamp: hours optional. */
 const vttTime = /(?:(\d+):)?(\d{2}):(\d{2})\.(\d{3})/g;
@@ -113,13 +96,13 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
     private readonly ways: PanelWays,
     private readonly reach: SubtitleReach,
   ) {
-    this.tracks = (decision.subtitles ?? []).filter((each) => subtitleKeyOf(each) !== undefined);
+    this.tracks = (decision.subtitles ?? []).filter((each) => subtitleTrackKey(each) !== undefined);
     this.options = this.tracks.map((each) => ({
-      key: subtitleKeyOf(each) ?? "",
-      label: subtitleLabelOf(each, reach.language),
+      key: subtitleTrackKey(each) ?? "",
+      label: subtitleTrackLabel(each, reach.language, trackWords),
     }));
     const choice = decision.preferences?.subtitleChoice;
-    const chosen = choice === undefined ? undefined : subtitleKeyOf(choice);
+    const chosen = choice === undefined ? undefined : subtitleTrackKey(choice);
     this.key = this.options.some((each) => each.key === chosen) ? chosen : undefined;
     this.offsetMs = decision.preferences?.subtitleOffsetMs ?? 0;
     this.show();
@@ -167,7 +150,7 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
   private show(): void {
     this.asked += 1;
     const asked = this.asked;
-    const track = this.tracks.find((each) => subtitleKeyOf(each) === this.key);
+    const track = this.tracks.find((each) => subtitleTrackKey(each) === this.key);
     if (track === undefined) {
       this.takeOff();
       return;
