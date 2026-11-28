@@ -2,7 +2,7 @@
 
 import "./cast-frame.css";
 
-import { useEffect, useState, type CSSProperties, type JSX, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type JSX, type ReactNode } from "react";
 
 import { scrubCellAt, type ScrubCell, type ScrubPictures } from "./scrub-pictures.tsx";
 
@@ -88,27 +88,50 @@ function useDrawable(pictures: ScrubPictures | undefined, atMs: number): Drawn |
       };
 }
 
-/** The width of the sheet at wanted once it has loaded, loaded apart when first asked for. */
+/**
+ * The width of the sheet at wanted once it has loaded, loaded apart when first asked for. One the
+ * browser already holds (the scrub bar showed it, or a frame before this one) is known as it is
+ * asked for, so its picture is in the frame's first drawing: the still showed for one drawing first,
+ * of another shape than the picture (the owner, 2026-11-28).
+ */
 function useSheetWidth(wanted: string | undefined): number | undefined {
   const [widths, setWidths] = useState<SheetWidths>(() => new Map());
-  const sheetWidth = wanted === undefined ? undefined : widths.get(wanted);
+  const asked = useMemo(() => (wanted === undefined ? undefined : sheetAskedFor(wanted)), [wanted]);
+  const heldWidth =
+    asked?.complete === true && asked.naturalWidth > 0 ? asked.naturalWidth : undefined;
+  const sheetWidth = wanted === undefined ? undefined : (widths.get(wanted) ?? heldWidth);
   useEffect(() => {
-    if (wanted === undefined || sheetWidth !== undefined) {
+    if (wanted === undefined || asked === undefined || sheetWidth !== undefined) {
       return undefined;
     }
     let isAsked = true;
-    const image = new Image();
-    image.onload = () => {
+    const loaded = (): void => {
       if (isAsked) {
-        setWidths((before) => new Map(before).set(wanted, image.naturalWidth));
+        setWidths((before) => new Map(before).set(wanted, asked.naturalWidth));
       }
     };
-    image.src = wanted;
+    heardBy.set(asked, loaded);
+    // It may have loaded between the drawing that asked and this.
+    if (asked.complete && asked.naturalWidth > 0) {
+      queueMicrotask(loaded);
+    }
     return () => {
       isAsked = false;
+      heardBy.delete(asked);
     };
-  }, [wanted, sheetWidth]);
+  }, [wanted, asked, sheetWidth]);
   return sheetWidth;
+}
+
+/** Who hears each sheet asked for load: the frame that asked, while it still wants it. */
+const heardBy = new WeakMap<HTMLImageElement, () => void>();
+
+/** Asks the browser for the sheet at url, apart from any element drawn. */
+function sheetAskedFor(url: string): HTMLImageElement {
+  const image = new Image();
+  image.onload = () => heardBy.get(image)?.();
+  image.src = url;
+  return image;
 }
 
 /**
