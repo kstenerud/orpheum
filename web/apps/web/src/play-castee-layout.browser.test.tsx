@@ -267,5 +267,10 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
         ? null
         : document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     expect(hit !== null && cancel()?.contains(hit) === true).toBe(true);
+    // Under the sign, on a line of its own (the owner, 2026-11-28), not beside it.
+    const sign = drawn.mounted.container
+      .querySelector(".castee-play__centre .pill")
+      ?.getBoundingClientRect();
+    expect(box?.top).toBeGreaterThanOrEqual(sign?.bottom ?? Infinity);
   });
 });
