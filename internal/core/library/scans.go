@@ -341,10 +341,11 @@ func listingReason(root string) string {
 }
 
 // ReadNow has a file its listing stored unread read before what else waits, for a person who asked
-// to play it (D304 §4): the batch of the scan in progress that holds it is raised to a person's
-// priority, as a request merging into a queued job raises it; with no such batch, a scan of the
-// file's folder is asked for at that priority.
-func (scans *Scans) ReadNow(ctx context.Context, nodeID int64, reportedPath []byte) error {
+// to play it or opened its page (D304 §4), at priority: a play's for a film played, whose read is
+// then a part of its playback and waits for nothing on its node (D581), a person's request for one
+// looked at. The batch of the scan in progress that holds it is raised to it, as a request merging
+// into a queued job raises it; with no such batch, a scan of the file's folder is asked for at it.
+func (scans *Scans) ReadNow(ctx context.Context, nodeID int64, reportedPath []byte, priority int64) error {
 	inProgress, err := scans.cache.Read().ListScans(ctx)
 	if err != nil {
 		return fmt.Errorf("list the scans in progress: %w", err)
@@ -370,8 +371,8 @@ func (scans *Scans) ReadNow(ctx context.Context, nodeID int64, reportedPath []by
 			return fmt.Errorf("find the batch that reads %s: %w", relative, findErr)
 		}
 		_, err = scans.jobs.Enqueue(ctx, jobs.Request{
-			Kind: jobs.KindExamine, Target: jobs.Target{ScanBatchID: batchID}, Priority: jobs.PriorityPersonsRequest,
-			Reason:      "reads a file a person asked to play",
+			Kind: jobs.KindExamine, Target: jobs.Target{ScanBatchID: batchID}, Priority: priority,
+			Reason:      "reads a file a person asked for",
 			Destination: jobs.NodeDestination(nodeID),
 		})
 		if err != nil {
@@ -379,7 +380,7 @@ func (scans *Scans) ReadNow(ctx context.Context, nodeID int64, reportedPath []by
 		}
 		return nil
 	}
-	return scans.requestFolderOf(ctx, nodeID, reportedPath, jobs.PriorityPersonsRequest)
+	return scans.requestFolderOf(ctx, nodeID, reportedPath, priority)
 }
 
 // requestFolderOf asks for a scan, at priority, of the folder of the file a node reported at

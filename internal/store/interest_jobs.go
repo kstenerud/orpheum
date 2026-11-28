@@ -24,13 +24,13 @@ type RaisedJob struct {
 	HasRisen    bool
 }
 
-// RaiseJobsOfInterest gives every open job about the items or the files at least priority, wanted
-// until untilMs, or for good when it is zero, and returns each, saying whether its priority rose
-// (D324 §2). It reads them first and takes the writer only when one would change: a raise for good
-// repeated each minute, or a tick whose interest has no open job, writes nothing (the audit of
-// 2026-10-25, C4).
+// RaiseJobsOfInterest gives every open job about the items or the files at least the priority
+// priorityOf gives its kind, wanted until untilMs, or for good when it is zero, and returns each,
+// saying whether its priority rose (D324 §2, D581). It reads them first and takes the writer only
+// when one would change: a raise for good repeated each minute, or a tick whose interest has no open
+// job, writes nothing (the audit of 2026-10-25, C4).
 func (jobStorage *JobStorage) RaiseJobsOfInterest(
-	ctx context.Context, itemIDs, fileIDs []int64, priority, untilMs int64,
+	ctx context.Context, itemIDs, fileIDs []int64, priorityOf func(kind string) int64, untilMs int64,
 ) ([]RaisedJob, error) {
 	items, files, err := idArraysJSON(itemIDs, fileIDs)
 	if err != nil {
@@ -45,7 +45,7 @@ func (jobStorage *JobStorage) RaiseJobsOfInterest(
 	raised := make([]RaisedJob, 0, len(open))
 	var due []cachegen.ListOpenJobsOfItemsAndFilesRow
 	for _, job := range open {
-		if isRaisedBy(job, priority, untilMs) {
+		if isRaisedBy(job, priorityOf(job.Kind), untilMs) {
 			due = append(due, job)
 			continue
 		}
@@ -59,7 +59,7 @@ func (jobStorage *JobStorage) RaiseJobsOfInterest(
 	err = jobStorage.cache.Write(ctx, func(queries *cachegen.Queries) error {
 		for _, job := range due {
 			row, raiseErr := OrNotFound(queries.RaiseJob(ctx, cachegen.RaiseJobParams{
-				ID: job.ID, Priority: priority, Until: untilMs,
+				ID: job.ID, Priority: priorityOf(job.Kind), Until: untilMs,
 			}))
 			if errors.Is(raiseErr, ErrNotFound) {
 				continue // it ended since it was read

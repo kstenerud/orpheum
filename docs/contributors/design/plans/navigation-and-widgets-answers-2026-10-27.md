@@ -5461,3 +5461,17 @@ Continue Watching's alone.
   app's modules with it. Also seen there: the receiver never tells the core it left a playback, as
   the Play page does, and a film only guests by link play is never raised, since they report stalls
   alone (D243 §2).
+
+## Work pauses for a playback where it is stopped today, next batch (the owner, 2026-11-28)
+
+The audit D580 owed, recorded in D581 §3–6, to design as one decision and walk on a busy machine:
+
+- A hold-back (a playback behind) and a bump pause the work in the way and resume it, where today
+  they stop it and a read-through, a hash or an examine batch starts again. A scan's listing gets a
+  place to pause.
+- Holding back for CPU where the node encodes on a GPU, and before a 20 s window shows a playback
+  behind.
+- A looked-at film's work keeps its place in the queue and loses the bumping, the pass of a scan's
+  quick pass and the kept reader.
+- A played film with no trickplay job queued gets one from the play.
+- Whether a starting player waits for the frame still, which a play does not raise.

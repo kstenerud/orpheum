@@ -5,6 +5,8 @@ package jobs
 import (
 	"testing"
 	"time"
+
+	"github.com/kstenerud/orpheum/internal/store/cachegen"
 )
 
 // Interest raises an item's jobs and its files' (D324 §2), never lowering one a play holds higher;
@@ -69,4 +71,43 @@ func risenCount(raised []Raised) int {
 		}
 	}
 	return risen
+}
+
+// A play gives its priority to the work its playback needs alone (D581): a played film's scrub-bar
+// pictures and subtitle text rise to a play's, and its whole-file hash and its read-through get what
+// a look at the film gives.
+func TestInterest_APlayRaisesToItsPriorityOnlyTheWorkAPlaybackNeeds(t *testing.T) {
+	t.Parallel()
+	fixed := newFixture(t)
+	ctx := t.Context()
+	file := int64(40)
+	kinds := []Kind{KindTrickplay, KindExtractSubtitle, KindHashWholeFile, KindReadThrough}
+	for _, kind := range kinds {
+		if _, err := fixed.queue.Enqueue(ctx, Request{
+			Kind: kind, Target: Target{FileID: file}, Priority: PriorityBackground, Reason: "test",
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	interest := NewInterestJobs(fixed.cache, fixed.clock)
+	if _, err := interest.Raise(ctx, Interested{FileIDs: []int64{file}}, PriorityPlayNow,
+		fixed.clock.Now().Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	queued, err := fixed.cache.Read().ListJobs(ctx, cachegen.ListJobsParams{MaxRows: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[Kind]int64{
+		KindTrickplay: PriorityPlayNow, KindExtractSubtitle: PriorityPlayNow,
+		KindHashWholeFile: PriorityLookedAt, KindReadThrough: PriorityLookedAt,
+	}
+	if len(queued) != len(want) {
+		t.Fatalf("%d jobs are queued; want the %d of the file", len(queued), len(want))
+	}
+	for _, job := range queued {
+		if job.Priority != want[Kind(job.Kind)] {
+			t.Errorf("the played film's %s is at %d; want %d", job.Kind, job.Priority, want[Kind(job.Kind)])
+		}
+	}
 }

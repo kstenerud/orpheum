@@ -17,6 +17,9 @@
 //     it falls to the shown-interest rung, above the background (D324), and one given to a node says
 //     so, for its node to be told (D234 §3, S87).
 //     TestDemoteUnwanted_APlaysJobFallsToTheShownInterestRungOnceNoOneWaits.
+//   - A play's raise gives a play's priority to the work a playback needs alone, its chunks, its
+//     subtitles' text and its scrub bar's pictures; a played film's other work gets the looked-at
+//     priority (D581). TestInterest_APlayRaisesToItsPriorityOnlyTheWorkAPlaybackNeeds.
 //   - The job view shows a job given to a node as running, with where its node last said it is:
 //     waiting, running or paused (D240 §6).
 //     TestList_AJobGivenToANodeRunsThereAndSaysWhereItsNodeSaysItIs. Its last failure is its last

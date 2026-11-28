@@ -427,12 +427,12 @@ func (q *Queries) ListJobs(ctx context.Context, arg ListJobsParams) ([]Job, erro
 }
 
 const listOpenJobsOfItemsAndFiles = `-- name: ListOpenJobsOfItemsAndFiles :many
-SELECT job.id, job.priority, job.state, job.destination, job.wanted_until
+SELECT job.id, job.kind, job.priority, job.state, job.destination, job.wanted_until
 FROM json_each(CAST(?1 AS TEXT)) AS wanted
 CROSS JOIN job ON job.item_id = wanted.value
 WHERE job.state IN ('queued', 'running', 'assigned')
 UNION
-SELECT job.id, job.priority, job.state, job.destination, job.wanted_until
+SELECT job.id, job.kind, job.priority, job.state, job.destination, job.wanted_until
 FROM json_each(CAST(?2 AS TEXT)) AS wanted
 CROSS JOIN job ON job.file_id = wanted.value
 WHERE job.state IN ('queued', 'running', 'assigned')
@@ -446,6 +446,7 @@ type ListOpenJobsOfItemsAndFilesParams struct {
 
 type ListOpenJobsOfItemsAndFilesRow struct {
 	ID          int64
+	Kind        string
 	Priority    int64
 	State       string
 	Destination *string
@@ -467,6 +468,7 @@ func (q *Queries) ListOpenJobsOfItemsAndFiles(ctx context.Context, arg ListOpenJ
 		var i ListOpenJobsOfItemsAndFilesRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.Kind,
 			&i.Priority,
 			&i.State,
 			&i.Destination,

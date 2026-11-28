@@ -14,6 +14,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/chunks"
 	"github.com/kstenerud/orpheum/internal/core/clientnet"
 	"github.com/kstenerud/orpheum/internal/core/decide"
+	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/preferences"
 	"github.com/kstenerud/orpheum/internal/core/settings"
@@ -82,7 +83,7 @@ type RootProbes interface {
 
 // FileReads has a file its listing stored unread read before what else waits: library.Scans.
 type FileReads interface {
-	ReadNow(ctx context.Context, nodeID int64, reportedPath []byte) error
+	ReadNow(ctx context.Context, nodeID int64, reportedPath []byte, priority int64) error
 }
 
 // Loudness says the gains that level each measured sound of a file's bytes: loudness.Service.
@@ -528,7 +529,7 @@ func (service *Service) readIfStillReading(
 	if !isUnreadable || unreadable.Reason != library.StillReading || service.reads == nil {
 		return refusal
 	}
-	if err := service.reads.ReadNow(ctx, file.NodeID, file.ReportedPathRaw); err != nil {
+	if err := service.reads.ReadNow(ctx, file.NodeID, file.ReportedPathRaw, jobs.PriorityPlayNow); err != nil {
 		return errors.Join(refusal, fmt.Errorf("ask for file %d's read: %w", file.ID, err))
 	}
 	return refusal
@@ -754,7 +755,8 @@ func (service *Service) ReadWhenViewed(ctx context.Context, titleID int64) error
 		return fmt.Errorf("list title %d's files still being read: %w", titleID, err)
 	}
 	for _, file := range files {
-		if err := service.reads.ReadNow(ctx, file.NodeID, file.ReportedPathRaw); err != nil {
+		err := service.reads.ReadNow(ctx, file.NodeID, file.ReportedPathRaw, jobs.PriorityPersonsRequest)
+		if err != nil {
 			return fmt.Errorf("ask for file %d's read: %w", file.ID, err)
 		}
 	}

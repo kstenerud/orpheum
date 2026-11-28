@@ -329,7 +329,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D321](working-notes.md#d321--a-tv-shows-a-qr-code-carrying-its-keys-hash-which-activates-it-with-one-tap-the-typed-codes-check-code-is-committed) A TV shows a QR code carrying its key's hash, which activates it with one tap; the typed code's check code is committed — *revisited by D322*
 - [D322](working-notes.md#d322--activating-a-device-names-the-country-it-asks-from-as-cloudflare-names-it-the-networks-name-waits) Activating a device names the country it asks from, as Cloudflare names it; the network's name waits
 - [D323](working-notes.md#d323--a-picture-the-device-cannot-play-is-converted-at-its-own-size-first-and-the-ladder-follows-the-encoder) A picture the device cannot play is converted at its own size first, and the ladder follows the encoder
-- [D324](working-notes.md#d324--work-follows-interest-what-is-played-comes-first-then-what-is-being-looked-at-then-everything-else-work-in-the-way-is-stopped-and-what-waits-says-how-long) Work follows interest: what is played comes first, then what is being looked at, then everything else; work in the way is stopped, and what waits says how long — *revisited by D329*
+- [D324](working-notes.md#d324--work-follows-interest-what-is-played-comes-first-then-what-is-being-looked-at-then-everything-else-work-in-the-way-is-stopped-and-what-waits-says-how-long) Work follows interest: what is played comes first, then what is being looked at, then everything else; work in the way is stopped, and what waits says how long — *revisited by D329, D581*
 - [D325](working-notes.md#d325--a-page-pulls-what-it-needs-to-know-the-server-never-pushes-it) A page pulls what it needs to know; the server never pushes it — *revisited by D327*
 - [D326](working-notes.md#d326--a-root-whose-disk-answers-again-as-its-last-complete-scan-read-it-is-available-at-once) A root whose disk answers again as its last complete scan read it is available at once
 - [D327](working-notes.md#d327--whoever-needs-to-know-whether-a-root-can-be-read-asks-and-the-node-answers-at-once-outside-every-queue) Whoever needs to know whether a root can be read asks, and the node answers at once, outside every queue
@@ -586,6 +586,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D578](working-notes.md#d578--a-film-lasts-to-the-real-end-of-its-longer-track-the-shorter-one-filled-to-there) A film lasts to the real end of its longer track, the shorter one filled to there
 - [D579](working-notes.md#d579--a-picture-is-stated-at-the-size-it-is-shown-its-pixels-made-square) A picture is stated at the size it is shown, its pixels made square
 - [D580](working-notes.md#d580--a-played-films-scrub-bar-pictures-are-a-part-of-its-playback) A played film's scrub-bar pictures are a part of its playback
+- [D581](working-notes.md#d581--a-play-gives-its-treatment-only-to-what-its-playback-needs-its-files-first-read-among-them) A play gives its treatment only to what its playback needs, its file's first read among them
 
 ## Archived
 

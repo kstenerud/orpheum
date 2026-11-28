@@ -32838,7 +32838,54 @@ bar shows them, and a cast's remote shows them as its picture.
    proposed it and withdrew it on reading the rules: such a scan's examining is quicker work that
    keeps the disk's last reader (D255 §4), so the runs would wait all the same, and lifting that too
    would bring back the bumping §4 was written against.
-5. **Owed: the rule held against every part a playback needs** (chunks, the frame still, subtitles,
+5. **Owed, and done in D581: the rule held against every part a playback needs** (chunks, the frame still, subtitles,
    sound, the pictures), each timed from the press on a busy machine, and each long-running kind of
    work checked for pausing where today it is stopped. Until that audit, only the pictures are
    claimed.
+
+## D581 — A play gives its treatment only to what its playback needs, its file's first read among them
+
+**Date:** 2026-11-28. **Status:** decided (the owner, 2026-11-28: "go ahead with your proposal", on
+the audit [D580](#d580--a-played-films-scrub-bar-pictures-are-a-part-of-its-playback) §5 owed).
+**Amends** [D324](#d324--work-follows-interest-what-is-played-comes-first-then-what-is-being-looked-at-then-everything-else-work-in-the-way-is-stopped-and-what-waits-says-how-long)
+§2–3 (a play raised every job of its file) and D304 §4 (a played file's read went at a person's
+request).
+
+The audit read every part a playback needs against the owner's rule (D580): a played video's parts
+within a few seconds, a looked-at film's work at interest's place and no more, long work paused for
+it. The first chunks, a seek's, a sound switch and the keyframe index already wait for nothing. It
+found these gaps.
+
+1. **Built: a played file's first read is a part of its playback.** A file its listing stored
+   unread cannot play until its batch is examined. The play asked for that at a person's request
+   (20), which is not play-driven: on a disk of one reader it waited on its node behind a background
+   read-through or hash, for as long as that ran. `Scans.ReadNow` now takes the priority; a play asks
+   at a play's, so the batch is sent play-driven and the background work reading its disk pauses. A
+   look at the title's page asks at a person's request, as before.
+   `TestStartPlayback_AFilmStillBeingReadIsRefusedAsSoAndAskedToBeReadFirst`,
+   `TestReadNow_RaisesTheBatchThatReadsAFileOrScansItsFolder`.
+2. **Built: a play's priority goes only to the kinds of work a playback needs.** Interest raised
+   every open job of a played file to a play's, so its whole-file hash and its measuring
+   read-through ran play-driven, slot and reader skipped, beside the chunk runs on the same disk.
+   The raise now gives a play's priority to chunks, subtitle text and the scrub-bar pictures; the
+   file's other work gets the looked-at priority. A read-through a player does wait for is asked for
+   at a play's by the playback itself (`ReadForPlay`), and keeps it.
+   `TestInterest_APlayRaisesToItsPriorityOnlyTheWorkAPlaybackNeeds`.
+3. **Next batch, one decision to come: pausing where work is stopped, and CPU.** Pausing is per
+   storage device. Background work on another disk runs beside a software transcode until a 20 s
+   window shows the playback behind, and is then stopped, losing its progress (a read-through and a
+   hash start again; an examine batch is read again); on a node that encodes on a GPU nothing is
+   held back. A bump stops work likewise, and a scan's listing cannot pause at all. The proposal:
+   hold-back and bumping pause the work (the signal the disk pause sends) and a listing checks
+   between directories.
+4. **Next batch, with §3: a looked-at film's work gets more than interest's place.** At 21 to 100 it
+   is in a person's tier: it bumps slower work, passes a scan's quick pass and takes the reader kept
+   for quick work. The owner's rule gives it its place in the queue and nothing more; taking the
+   rest away changes what a title's page waits for, and wants its own walk.
+5. **Left: a played film's pictures still wait out a hold-back,** and are stopped by one. A playback
+   that is behind comes before its scrub bar's pictures. They begin at the first report that the
+   film plays, plus interest's tick, about 20 s in the owner's walk (VQ430).
+6. **Next batch: a played film with no trickplay job queued gets none from the play**; the sweep
+   after a scan's pass queues it. Subtitle text reads the whole file and cannot meet a few seconds
+   on a large one, however it is scheduled. A play does not raise the frame still (an item's job);
+   whether a starting player waits for it is not checked.

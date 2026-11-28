@@ -741,9 +741,9 @@ func TestScans_ARootIsOnItsQuickPassUntilItsNewFilesAreRead(t *testing.T) {
 	}
 }
 
-// A person who asks to play a film still being read has the batch that reads it raised to a
-// person's priority, so it is read before what else waits; with no scan holding it, a scan of its
-// folder is asked for at that priority (D304 §4).
+// A person who asks to play a film still being read has the batch that reads it raised to the
+// priority asked, a play's (D581), so it is read before what else waits; with no scan holding it, a
+// scan of its folder is asked for at that priority (D304 §4).
 func TestReadNow_RaisesTheBatchThatReadsAFileOrScansItsFolder(t *testing.T) {
 	t.Parallel()
 	bench := newScanBench(t)
@@ -754,7 +754,7 @@ func TestReadNow_RaisesTheBatchThatReadsAFileOrScansItsFolder(t *testing.T) {
 	bench.list(listedDirectory("Arkon"), listedFile("Arkon/Arkon.mkv", 5, 1),
 		listedDirectory("Metropolis"), listedFile("Metropolis/Metropolis.mkv", 5, 1))
 	metropolis := bench.liveFilesByPath()[root+"/Metropolis/Metropolis.mkv"]
-	if err := bench.scans.ReadNow(ctx, bench.nodeID, metropolis.ReportedPathRaw); err != nil {
+	if err := bench.scans.ReadNow(ctx, bench.nodeID, metropolis.ReportedPathRaw, jobs.PriorityPlayNow); err != nil {
 		t.Fatal(err)
 	}
 	raised := bench.jobs.last(t, jobs.KindExamine)
@@ -762,15 +762,15 @@ func TestReadNow_RaisesTheBatchThatReadsAFileOrScansItsFolder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if raised.Priority != jobs.PriorityPersonsRequest ||
+	if raised.Priority != jobs.PriorityPlayNow ||
 		!strings.Contains(batch.FilesJSON, "Metropolis/Metropolis.mkv") {
-		t.Errorf("raised a batch of %s at priority %d; want Metropolis's batch at a person's", batch.FilesJSON,
+		t.Errorf("raised a batch of %s at priority %d; want Metropolis's batch at a play's", batch.FilesJSON,
 			raised.Priority)
 	}
 
 	idle := newScanBench(t) // no scan in progress holds the file
 	stray := []byte(root + "/Elsewhere/Nosferatu.mkv")
-	if err = idle.scans.ReadNow(ctx, idle.nodeID, stray); err != nil {
+	if err = idle.scans.ReadNow(ctx, idle.nodeID, stray, jobs.PriorityPersonsRequest); err != nil {
 		t.Fatal(err)
 	}
 	scans, err := idle.cache.Read().ListScans(ctx)

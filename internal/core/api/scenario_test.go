@@ -60,7 +60,8 @@ func TestScenario_S29_APlayWhoseNodeIsAwayIsRefusedAtOnceAndQueuesNothing(t *tes
 }
 
 // A film shown from its listing whose file is not read yet is refused at once as still being read,
-// and its file is asked to be read before what else waits, so asking again soon plays it (D304 §4).
+// and its file is asked to be read before what else waits, so asking again soon plays it (D304 §4):
+// at a play's priority, its read a part of the playback, which waits for nothing on its node (D581).
 func TestStartPlayback_AFilmStillBeingReadIsRefusedAsSoAndAskedToBeReadFirst(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -84,6 +85,9 @@ func TestStartPlayback_AFilmStillBeingReadIsRefusedAsSoAndAskedToBeReadFirst(t *
 	}
 	if asked := harness.reads.askedFor(); !slices.Equal(asked, []string{"/media/Film (2002).mkv"}) {
 		t.Errorf("the play asked to have %v read; want the film's file", asked)
+	}
+	if at := harness.reads.askedAt(); !slices.Equal(at, []int64{jobs.PriorityPlayNow}) {
+		t.Errorf("the play asked for its file's read at %v; want a play's priority", at)
 	}
 }
 

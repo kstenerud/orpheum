@@ -115,13 +115,23 @@ type testHarness struct {
 type fakeFileReads struct {
 	mutex sync.Mutex
 	asked [][]byte
+	// priorities are the priority each was asked at, in asked's order.
+	priorities []int64
 }
 
-func (reads *fakeFileReads) ReadNow(_ context.Context, _ int64, reportedPath []byte) error {
+func (reads *fakeFileReads) ReadNow(_ context.Context, _ int64, reportedPath []byte, priority int64) error {
 	reads.mutex.Lock()
 	defer reads.mutex.Unlock()
 	reads.asked = append(reads.asked, reportedPath)
+	reads.priorities = append(reads.priorities, priority)
 	return nil
+}
+
+// askedAt is the priority each read was asked at.
+func (reads *fakeFileReads) askedAt() []int64 {
+	reads.mutex.Lock()
+	defer reads.mutex.Unlock()
+	return slices.Clone(reads.priorities)
 }
 
 // askedFor is the paths of the files a play asked to have read.

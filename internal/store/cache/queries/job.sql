@@ -194,12 +194,12 @@ ORDER BY kind;
 -- interest in them raises (D324 section 3). Driven by the ids asked about, each looked up by
 -- job_open_item or job_open_file, so it reads as many rows as those have open jobs, not every
 -- open job (the audit of 2026-10-25, C4).
-SELECT job.id, job.priority, job.state, job.destination, job.wanted_until
+SELECT job.id, job.kind, job.priority, job.state, job.destination, job.wanted_until
 FROM json_each(CAST(sqlc.arg(item_ids_json) AS TEXT)) AS wanted
 CROSS JOIN job ON job.item_id = wanted.value
 WHERE job.state IN ('queued', 'running', 'assigned')
 UNION
-SELECT job.id, job.priority, job.state, job.destination, job.wanted_until
+SELECT job.id, job.kind, job.priority, job.state, job.destination, job.wanted_until
 FROM json_each(CAST(sqlc.arg(file_ids_json) AS TEXT)) AS wanted
 CROSS JOIN job ON job.file_id = wanted.value
 WHERE job.state IN ('queued', 'running', 'assigned')

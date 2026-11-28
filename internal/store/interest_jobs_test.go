@@ -22,7 +22,8 @@ func TestRaiseJobsOfInterest_WritesOnlyAChange(t *testing.T) {
 	storage.insert("read_through", JobTarget{FileID: 7}, 0, jobStart)
 	raise := func() (*querytally.Tally, []RaisedJob) {
 		ctx, tally := querytally.New(t.Context())
-		raised, err := storage.jobs.RaiseJobsOfInterest(ctx, []int64{3}, []int64{7}, 50, 0)
+		fifty := func(string) int64 { return 50 }
+		raised, err := storage.jobs.RaiseJobsOfInterest(ctx, []int64{3}, []int64{7}, fifty, 0)
 		if err != nil {
 			t.Fatal(err)
 		}

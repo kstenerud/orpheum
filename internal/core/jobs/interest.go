@@ -60,7 +60,9 @@ func NewInterestJobs(cache *store.Cache, clockSource clock.Clock) *InterestJobs 
 
 // Raise gives every open job about what is interested at least priority, wanted until until, or
 // for good when until is zero, and returns each, saying whether its priority rose. A job already
-// higher, as a play's, keeps its priority.
+// higher, as a play's, keeps its priority. A play's priority goes only to the kinds of work a
+// playback needs (isPartOfPlayback); a played film's other work gets what a look at it gives
+// (D581).
 func (interest *InterestJobs) Raise(
 	ctx context.Context, interested Interested, priority int64, until time.Time,
 ) ([]Raised, error) {
@@ -71,7 +73,13 @@ func (interest *InterestJobs) Raise(
 	if !until.IsZero() {
 		untilMs = until.UnixMilli()
 	}
-	rows, err := interest.storage.RaiseJobsOfInterest(ctx, interested.ItemIDs, interested.FileIDs, priority, untilMs)
+	priorityOf := func(kind string) int64 {
+		if priority >= PriorityPlayNow && !isPartOfPlayback(Kind(kind)) {
+			return PriorityLookedAt
+		}
+		return priority
+	}
+	rows, err := interest.storage.RaiseJobsOfInterest(ctx, interested.ItemIDs, interested.FileIDs, priorityOf, untilMs)
 	if err != nil {
 		return nil, fmt.Errorf("raise the interest's work: %w", err)
 	}
@@ -83,6 +91,14 @@ func (interest *InterestJobs) Raise(
 		})
 	}
 	return raised, nil
+}
+
+// isPartOfPlayback is whether a playing film waits for work of this kind: its chunks, its subtitles'
+// text and its scrub bar's pictures (D580, D581). A read-through a player waits for is asked for at
+// a play's priority by the playback itself (readthrough.Service.ReadForPlay); a whole-file hash, the
+// measuring read-through and the rest serve the film's page or no one.
+func isPartOfPlayback(kind Kind) bool {
+	return kind == KindMakeChunks || kind == KindExtractSubtitle || kind == KindTrickplay
 }
 
 // Release ends now the wanted time of the jobs about what is no longer interested, below a play's
