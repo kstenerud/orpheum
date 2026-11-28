@@ -4446,7 +4446,7 @@ An item is ticked only by the person who did it, and only with what they saw.
 
 - [ ] **VQ428** — OK on a playing film shows the whole overlay and pauses nothing (D574). On the Fire
   TV, play a film and wait until nothing shows. Press OK: report whether the whole overlay shows
-  with the scrub bar in focus and the film playing on. Press OK again: report whether it pauses.
-  Press Back twice, so the paused picture shows alone, then OK: report whether it plays with
-  nothing shown. Press the remote's play/pause button with nothing showing: report whether the
+  with the scrub bar in focus and the film playing on. Press OK again within three seconds: report
+  whether it pauses and the pause sign shows. Press Back once, so the paused picture shows alone,
+  then OK: report whether it plays with nothing shown. Press the remote's play/pause button with nothing showing: report whether the
   pause sign and scrub bar show.
