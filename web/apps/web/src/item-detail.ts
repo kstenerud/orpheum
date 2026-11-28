@@ -36,6 +36,30 @@ export function titleKey(id: number): string {
   return `title/${String(id)}`;
 }
 
+/**
+ * The series id as GET /items/{id} answers it (seriesOrThrow), with season's first page of episodes,
+ * or the server's choice of season where season is undefined (D477 §1): the series' page's read,
+ * under seriesKey.
+ */
+export async function readSeries(
+  api: Api,
+  id: number,
+  season: number | undefined,
+): Promise<SeriesBody> {
+  return seriesOrThrow(
+    dataOrThrow(
+      await api.GET("/items/{id}", {
+        params: { path: { id }, query: season === undefined ? {} : { season } },
+      }),
+    ),
+  );
+}
+
+/** The key a series' detail is read under (readSeries). */
+export function seriesKey(id: number): string {
+  return `series/${String(id)}`;
+}
+
 /** The item as a series' detail, for a page that shows a series: a title is no such series. */
 export function seriesOrThrow(item: ItemDetail): SeriesBody {
   if (item.kind !== "series") {

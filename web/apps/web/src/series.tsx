@@ -15,7 +15,7 @@ import { UpTrail, useLibraryContext } from "./up-trail.tsx";
 import { libraryCrumb } from "./upward.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow, unavailableText } from "./problem.ts";
-import { seriesOrThrow } from "./item-detail.ts";
+import { readSeries, seriesKey } from "./item-detail.ts";
 import { identifiedCorrectlyAction, identifiedIncorrectlyAction } from "./match-correction.tsx";
 import { rescanAction } from "./rescan-action.tsx";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
@@ -636,19 +636,11 @@ export function Series(props: {
   // Its one read carries the shown season's first page, of the season the page returns to where it
   // names one, else the server's choice, the page's own (D477 §1).
   const [loaded, reload] = useResource(
-    `series/${String(props.id)}`,
-    async () => {
-      return seriesOrThrow(
-        dataOrThrow(
-          await api.GET("/items/{id}", {
-            params: { path: { id: props.id }, query: season === undefined ? {} : { season } },
-          }),
-        ),
-      );
-    },
+    seriesKey(props.id),
+    async () => await readSeries(api, props.id, season),
     { poller: useBackgroundChangesPoller() },
   );
-  const series = useRemembered(`series/${String(props.id)}`, loaded, rememberedSeries);
+  const series = useRemembered(seriesKey(props.id), loaded, rememberedSeries);
   // A season chosen is that season's look; the default the series' own.
   usePageInterest(props.id, season);
   const context = useLibraryContext();

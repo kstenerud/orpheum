@@ -10,7 +10,7 @@
 
 import type { MouseEvent } from "react";
 
-import { routeOfHref } from "./router.ts";
+import { routeOfHref, type Route } from "./router.ts";
 import { useServices } from "./services.tsx";
 
 /**
@@ -43,15 +43,17 @@ export function useWarmsUpOnPress(
 function playedOnPress(
   event: MouseEvent<HTMLElement>,
 ): { readonly fileId: number; readonly itemId: number | undefined } | undefined {
-  const link = event.target instanceof Element ? event.target.closest("a") : null;
-  const href = link?.getAttribute("href") ?? null;
-  if (!isPlainPress(event) || href === null) {
-    return undefined;
-  }
-  const route = routeOfHref(href);
-  return route.screen === "play" && route.atMs === undefined
+  const route = routeOnPress(event);
+  return route?.screen === "play" && route.atMs === undefined
     ? { fileId: route.fileId, itemId: route.itemId }
     : undefined;
+}
+
+/** Where a press leads, when it is a plain press (one a link follows in this tab) of a link. */
+export function routeOnPress(event: MouseEvent<HTMLElement>): Route | undefined {
+  const link = event.target instanceof Element ? event.target.closest("a") : null;
+  const href = link?.getAttribute("href") ?? null;
+  return isPlainPress(event) && href !== null ? routeOfHref(href) : undefined;
 }
 
 /** Whether a press is one a link follows in this tab, as Link does: the main button, no key held. */
