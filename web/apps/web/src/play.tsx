@@ -18,7 +18,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 
-import { PlayTop } from "./play-up.tsx";
+import { OpeningTop, PlayTop } from "./play-up.tsx";
 import {
   FilmPlayer,
   type FilmComposition,
@@ -747,7 +747,9 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
     <OriginalTriesContext value={tries}>
       {isOpenedOverAFilm ? <WindowHeldForTheFilm isFailed={opened.state === "failed"} /> : null}
       {shown === undefined ? (
-        <Loaded resource={opened} render={render} />
+        <OpeningTop isOwn={receiving === undefined && opened.state === "loading"}>
+          <Loaded resource={opened} render={render} />
+        </OpeningTop>
       ) : (
         <>
           {opened.state === "loaded" ? null : <ReopeningNote />}

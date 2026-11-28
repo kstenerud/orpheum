@@ -1,0 +1,52 @@
+// @vitest-environment happy-dom
+// SPDX-License-Identifier: MPL-2.0
+
+import "./i18n.ts";
+
+import { describe, expect, it } from "vitest";
+
+import { OpenedAsContext } from "./around-file.ts";
+import { titleKey } from "./item-detail.ts";
+import { Play } from "./play.tsx";
+import { mount, servedBy, unanswered } from "./test-dom.tsx";
+import { withServices } from "./test-services.tsx";
+import { rememberAnswer } from "./use-resource.ts";
+
+const film = { id: 31, kind: "film", name: "Metropolis", libraries: [{ id: 4, name: "Classics" }] };
+
+/** The film's page, left behind: its read held by the tab as the Play page draws. */
+function HeldByItsPage(): null {
+  rememberAnswer(titleKey(31), film);
+  return null;
+}
+
+describe("the Play page while its playback opens (the owner, 2026-11-28)", () => {
+  it("names the film and its way up from the title the tab holds, not a lone Loading…", async () => {
+    const services = servedBy({ "POST /playback": [unanswered] });
+    const page = await mount(
+      withServices(
+        <OpenedAsContext value={31}>
+          <HeldByItsPage />
+          <Play fileId={2} />
+        </OpenedAsContext>,
+        services,
+      ),
+    );
+    expect(page.container.textContent).toContain("Loading");
+    expect(page.container.querySelector("h1.play__title")?.textContent).toBe("Metropolis");
+    const trail = [...page.container.querySelectorAll(".up-trail a")];
+    expect(trail.map((link) => link.getAttribute("href"))).toEqual([
+      "/browse?library=4",
+      "/titles/31",
+    ]);
+    page.unmount();
+  });
+
+  it("draws Loading… alone where the tab holds no title it was opened from", async () => {
+    const services = servedBy({ "POST /playback": [unanswered] });
+    const page = await mount(withServices(<Play fileId={2} />, services));
+    expect(page.container.textContent).toContain("Loading");
+    expect(page.container.querySelector("h1.play__title")).toBeNull();
+    page.unmount();
+  });
+});
