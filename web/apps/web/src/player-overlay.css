@@ -34,7 +34,9 @@
    2026-11-23). */
 .player-overlay > .player-overlay__buttons {
   grid-row: 4;
-  margin-block-start: calc(var(--space-1) - var(--space-3));
+  /* A step short of against it: a button's focus ring, which reaches --focus-ring-room past it,
+     stood over the times' foot (the owner, 2026-11-28: the ring "partially covering other items"). */
+  margin-block-start: calc(var(--space-1) - var(--space-2));
 }
 
 .player-overlay > .player-overlay__row {
@@ -194,9 +196,12 @@
   white-space: nowrap;
 }
 
+/* Under the way up by the room its focus ring takes and a step more: the ring stood over the
+   line's top (the owner, 2026-11-28). */
 .player-overlay__heading .convenience-area__ends {
   display: block;
   min-height: 0;
+  margin-block-start: calc(var(--focus-ring-room) + var(--space-1));
 }
 
 .convenience-area__ends:not([data-shown]) {
@@ -233,6 +238,11 @@
   gap: var(--space-2);
   align-items: center;
   min-width: 0;
+  /* Room after its words as its arrow has in its own square before them, and the controls' corners:
+     the focus ring touched the last letter and stood off the arrow, so it read as off centre (the
+     owner, 2026-11-28: "The overlay link back to the info page in particular"). */
+  padding-inline-end: var(--space-2);
+  border-radius: var(--radius-control);
   color: inherit;
 }
 

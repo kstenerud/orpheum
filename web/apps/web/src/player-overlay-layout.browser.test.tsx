@@ -292,6 +292,64 @@ describe("the player's overlay on a television whose browser says a finger point
   });
 });
 
+/** How far the focus ring reaches past what it rings (--focus-ring-room). */
+const ringRoomPx = 6;
+
+/** What in the overlay a ring around `ringed` stands over: each control and line of words it reaches. */
+function coveredByTheRingOf(ringed: Element): string[] {
+  const own = ringed.getBoundingClientRect();
+  const stood = [
+    ...overlay().querySelectorAll<HTMLElement>(
+      "button, a, .timeline__times, .convenience-area__ends[data-shown]",
+    ),
+  ].filter((each) => {
+    const box = each.getBoundingClientRect();
+    return (
+      each !== ringed &&
+      !ringed.contains(each) &&
+      box.width > 0 &&
+      getComputedStyle(each).visibility !== "hidden" &&
+      box.left < own.right + ringRoomPx &&
+      box.right > own.left - ringRoomPx &&
+      box.top < own.bottom + ringRoomPx &&
+      box.bottom > own.top - ringRoomPx
+    );
+  });
+  return stood.map((each) => each.getAttribute("aria-label") ?? each.className);
+}
+
+describe("the focus ring on the overlay's controls (the owner, 2026-11-28)", () => {
+  for (const screen of [{ width: 960, height: 540 }, ...wide]) {
+    const at = `${String(screen.width)}×${String(screen.height)}`;
+
+    it(`stands over no other control and no line of words, at ${at}`, async () => {
+      await drawnOn(screen);
+      await shown();
+      const ringed = [
+        ...overlay().querySelectorAll<HTMLElement>(".player-overlay__up"),
+        ...rowButtons(".player-overlay__buttons"),
+      ];
+      expect(ringed.length).toBeGreaterThan(5);
+      expect(overlay().querySelector(".timeline__times")?.textContent).not.toBe("");
+      for (const each of ringed) {
+        expect([
+          each.getAttribute("aria-label") ?? each.className,
+          coveredByTheRingOf(each),
+        ]).toEqual([each.getAttribute("aria-label") ?? each.className, []]);
+      }
+    });
+
+    it(`keeps the way back's words as far from its ring as its arrow, at ${at}`, async () => {
+      await drawnOn(screen);
+      await shown();
+      const up = overlay().querySelector<HTMLElement>(".player-overlay__up");
+      const words = up?.querySelector(".player-overlay__title")?.getBoundingClientRect();
+      const box = up?.getBoundingClientRect();
+      expect((box?.right ?? 0) - (words?.right ?? 0)).toBeGreaterThanOrEqual(8);
+    });
+  }
+});
+
 describe("a remote's arrows over a phone's overlay, its steps and play in the picture's middle (the owner, 2026-11-28)", () => {
   it("go where the controls are drawn: Up from the scrub bar to the middle, Down to the menus under it", async () => {
     heldByAFinger();
