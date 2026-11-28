@@ -58,6 +58,8 @@ const clientKeys = new Set([
   "orpheum.sound.latencyMs",
   // The film's volume on this device, which every film plays at (film-volume.ts).
   "orpheum.sound.filmVolume",
+  // Which of Home's rows this device last showed, by kind alone (home-rows-shown.ts).
+  "orpheum.home.rowsShown",
   // That the note on the browser's local-network prompt was dismissed (local-network-note.tsx).
   "orpheum.localNetwork.noteDismissed",
   // That the note on what a page over plain http cannot do was dismissed (plain-http-note.tsx).

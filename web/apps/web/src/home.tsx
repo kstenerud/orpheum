@@ -7,6 +7,8 @@ import { useTranslation } from "react-i18next";
 
 import { EntryPoster, type BrowseKind, type Entry } from "./browse.tsx";
 import { ContinueWatching, loadHome, type HomeRows } from "./continue-watching.tsx";
+import { useRememberedRowsShown, type HomeRowKind } from "./home-rows-shown.ts";
+import { PosterClock } from "./icons.tsx";
 import { useLibrariesReached } from "./libraries-reached.ts";
 import { Link } from "./link.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
@@ -32,6 +34,7 @@ export function Home(): JSX.Element {
   const [home, readHomeAgain] = useResource("home", (signal) => loadHome(api, signal), {
     poller: useBackgroundChangesPoller(),
   });
+  const rowsShownBefore = useRememberedRowsShown(home);
   useWarmsPlay();
   return (
     <section className="home" aria-labelledby="home-heading">
@@ -39,11 +42,67 @@ export function Home(): JSX.Element {
         {t("home.heading")}
       </h1>
       <NoLibrariesYet />
-      <ContinueWatching kind="continueWatching" home={home} reload={readHomeAgain} />
-      <ContinueWatching kind="nextUp" home={home} reload={readHomeAgain} />
-      <NewestRow kind="film" home={home} />
-      <NewestRow kind="series" home={home} />
+      {home.state === "loading" && rowsShownBefore.length > 0 ? (
+        rowsShownBefore.map((kind) => <WaitingRow key={kind} kind={kind} />)
+      ) : (
+        <>
+          <ContinueWatching kind="continueWatching" home={home} reload={readHomeAgain} />
+          <ContinueWatching kind="nextUp" home={home} reload={readHomeAgain} />
+          <NewestRow kind="film" home={home} />
+          <NewestRow kind="series" home={home} />
+        </>
+      )}
     </section>
+  );
+}
+
+/** How many waiting posters a row this device showed before draws until Home's read answers. */
+const waitingPostersPerRow = 6;
+
+/**
+ * A row this device showed when Home last drew, while Home's read has not answered: its heading as
+ * it will be, and waiting posters in its posters' place (useRememberedRowsShown). Busy, and nothing
+ * in it to focus, until the answer replaces it.
+ */
+function WaitingRow(props: { readonly kind: HomeRowKind }): JSX.Element {
+  const { t } = useTranslation();
+  const { kind } = props;
+  const isPlayRow = kind === "continueWatching" || kind === "nextUp";
+  return (
+    <section className={isPlayRow ? "continue-watching" : "home__row"} aria-busy="true">
+      {isPlayRow ? <h2>{t(`${kind}.heading`)}</h2> : <NewestHeading kind={kind} />}
+      <PosterRow>
+        {Array.from({ length: waitingPostersPerRow }, (_, index) => (
+          <li key={index} className="poster-card">
+            <span className="poster-card__art">
+              <span className="poster-waiting" aria-hidden="true">
+                <PosterClock />
+              </span>
+            </span>
+          </li>
+        ))}
+      </PosterRow>
+    </section>
+  );
+}
+
+/** A newest row's heading, and its See all (newestListRoute); headingId, where it names its row. */
+function NewestHeading(props: {
+  readonly kind: BrowseKind;
+  readonly headingId?: string;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { kind } = props;
+  return (
+    <div className="home__row-heading">
+      <h2 id={props.headingId}>{t(kind === "film" ? "home.newestFilms" : "home.newestSeries")}</h2>
+      <Link
+        to={newestListRoute(kind)}
+        label={t(kind === "film" ? "home.seeAllFilms" : "home.seeAllSeries")}
+      >
+        {t("home.seeAll")}
+      </Link>
+    </div>
   );
 }
 
@@ -80,7 +139,6 @@ function NewestRow(props: {
   readonly kind: BrowseKind;
   readonly home: Resource<HomeRows>;
 }): JSX.Element | null {
-  const { t } = useTranslation();
   const { kind, home } = props;
   if (home.state !== "loaded") {
     return null;
@@ -92,15 +150,7 @@ function NewestRow(props: {
   const headingId = `home-newest-${kind}`;
   return (
     <section className="home__row" aria-labelledby={headingId}>
-      <div className="home__row-heading">
-        <h2 id={headingId}>{t(kind === "film" ? "home.newestFilms" : "home.newestSeries")}</h2>
-        <Link
-          to={newestListRoute(kind)}
-          label={t(kind === "film" ? "home.seeAllFilms" : "home.seeAllSeries")}
-        >
-          {t("home.seeAll")}
-        </Link>
-      </div>
+      <NewestHeading kind={kind} headingId={headingId} />
       <PosterRow isArrival>
         {entries.map((entry: Entry) => (
           <EntryPoster key={entry.id} kind={kind} entry={entry} />
