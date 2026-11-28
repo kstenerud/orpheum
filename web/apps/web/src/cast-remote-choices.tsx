@@ -38,7 +38,7 @@ import { useAsPressed } from "./as-pressed.ts";
 import { Switch } from "./switch.tsx";
 import { SessionTalk } from "./together-voice.tsx";
 import type { Previous } from "./around-file.ts";
-import { RemoteFindSubtitles, RemoteFindSubtitlesOption } from "./cast-remote-find-subtitles.tsx";
+import { FindSubtitlesDialog, FindSubtitlesOption } from "./find-subtitles-dialog.tsx";
 import { RemoteFileTiming, RemoteTellTheAdmin } from "./cast-remote-sound-timing.tsx";
 import { RemoteSubtitleTiming } from "./cast-remote-subtitle-timing.tsx";
 import { useLive } from "./live.tsx";
@@ -122,7 +122,13 @@ function RemoteMenuDialog(props: {
 }): JSX.Element {
   const { dialog, onClose } = props;
   return dialog.kind === "findSubtitles" ? (
-    <RemoteFindSubtitles fileId={props.fileId} connection={props.connection} onClose={onClose} />
+    <FindSubtitlesDialog
+      fileId={props.fileId}
+      onFetched={() => {
+        props.connection.choosePicture({ kind: "subtitleFetched" });
+      }}
+      onClose={onClose}
+    />
   ) : (
     <RemoteTellTheAdmin suggested={dialog.suggested} onClose={onClose} />
   );
@@ -234,7 +240,7 @@ function ReceiverSubtitles(props: {
       {picture.subtitles.length === 0 ? null : (
         <RemoteSubtitleTiming offsetMs={picture.subtitleOffsetMs} connection={connection} />
       )}
-      {onFind === undefined ? null : <RemoteFindSubtitlesOption onFind={onFind} />}
+      {onFind === undefined ? null : <FindSubtitlesOption onFind={onFind} />}
     </SubtitlesMenuOf>
   );
 }

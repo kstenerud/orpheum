@@ -39,7 +39,7 @@ import {
 import type { FileSoundOffset } from "./sound-delay.tsx";
 import { SoundMenu, type SoundMenuTiming } from "./sound-menu.tsx";
 import { ChoicesSubmenu, KeptOpen, MoreMenuOf, SubtitlesMenuOf } from "./over-video-menu.tsx";
-import { FindSubtitles } from "./subtitle-search.tsx";
+import { FindSubtitlesDialog, FindSubtitlesOption } from "./find-subtitles-dialog.tsx";
 import { OffsetControl, useSubtitleChoices, type SubtitleChoice } from "./subtitles.tsx";
 import { SessionTalk, useSessionVoice } from "./together-voice.tsx";
 import { useVolumeRow, VolumeRow } from "./volume-row.tsx";
@@ -204,7 +204,13 @@ function MenuDialog(props: {
 }): JSX.Element | null {
   const { open, ways, onClose } = props;
   if (open === "find" && ways !== undefined) {
-    return <FindSubtitlesDialog ways={ways} onClose={onClose} />;
+    return (
+      <FindSubtitlesDialog
+        fileId={ways.fileId}
+        onFetched={ways.onSubtitleFetched}
+        onClose={onClose}
+      />
+    );
   }
   if (open === "testers") {
     return <ForTestersDialog onClose={onClose} />;
@@ -402,9 +408,7 @@ function SubtitlesMenu(props: {
           <OffsetControl offsetMs={choice.offsetMs} onMove={choice.shiftOffset} />
         </KeptOpen>
       )}
-      {onFind === undefined ? null : (
-        <ListOption onChoose={onFind}>{t("play.findSubtitles.open")}</ListOption>
-      )}
+      {onFind === undefined ? null : <FindSubtitlesOption onFind={onFind} />}
     </SubtitlesMenuOf>
   );
 }
@@ -510,27 +514,6 @@ function OriginalOfTheQuality(props: {
         </ListNote>
       )}
     </DebugTool>
-  );
-}
-
-/** Find subtitles, opened from Subtitles in a dialog of its own, closing once one is fetched (D407 §8). */
-function FindSubtitlesDialog(props: {
-  readonly ways: PlayerMenusWays;
-  readonly onClose: () => void;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const { ways, onClose } = props;
-  return (
-    <ModalDialog label={t("play.findSubtitles.heading")} onClose={onClose}>
-      <FindSubtitles
-        fileId={ways.fileId}
-        isOpenAtOnce
-        onFetched={() => {
-          onClose();
-          ways.onSubtitleFetched();
-        }}
-      />
-    </ModalDialog>
   );
 }
 
