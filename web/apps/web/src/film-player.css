@@ -35,9 +35,13 @@
   display: contents;
 }
 
+/* Its shape is the film's from the first frame, as its playback's answer says it (film-stage.tsx),
+   until the video knows its own: without it a video is 300 × 150 until its metadata, and the stage
+   and what is round it moved as the size arrived. */
 .film-player__video {
   display: block;
   width: 100%;
+  aspect-ratio: var(--film-shape, auto);
   max-height: 80vh;
   border-radius: var(--radius-card);
   background: var(--color-video-background);

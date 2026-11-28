@@ -40,6 +40,7 @@ import {
   ladderSoundLevelOf,
   ladderStartingAudio,
 } from "./ladder-sound.ts";
+import { FilmShapeContext, FilmStage } from "./film-stage.tsx";
 import { FilmWaitsSpinner } from "./film-waits.tsx";
 import { ForTesters } from "./for-testers.tsx";
 import type { LadderOffer } from "./moving-down.ts";
@@ -186,13 +187,24 @@ export function deliveryOf(
  * ladder a stalled player moved to (D247 §2), on its film's ladder from ladderStartMs (D260), or the
  * original. Each owns the video and its stage, and says why it cannot play.
  */
-export function FilmPlayer(props: {
+export function FilmPlayer(props: FilmPlayerProps): JSX.Element {
+  return (
+    <FilmShapeContext value={props.decision.tracks.filePicture}>
+      <PlayedFilm {...props} />
+    </FilmShapeContext>
+  );
+}
+
+interface FilmPlayerProps {
   readonly decision: PlaybackDecision;
   readonly moved: MovedDown | undefined;
   /** Where a film on its ladder starts, in ms. */
   readonly ladderStartMs: number;
   readonly composition: FilmComposition;
-}): JSX.Element {
+}
+
+/** The film as its decision says it plays, inside its shape. */
+function PlayedFilm(props: FilmPlayerProps): JSX.Element {
   const { decision, moved, composition } = props;
   const onLadder = decision.onLadder ?? undefined;
   // AirPlay is the person's own player's, the one with controls (D473), never a film page's hidden one.
@@ -254,14 +266,6 @@ function playingSoundOf(decision: PlaybackDecision): PlayingSound {
 }
 
 /**
- * The black box a film plays in, before any does: the stage's size, with no video in it, and what
- * the page draws over it.
- */
-export function EmptyStage(props: { readonly children?: ReactNode }): JSX.Element {
-  return <div className="film-player__stage film-player__stage--empty">{props.children}</div>;
-}
-
-/**
  * The stage and its video, the page's drawing over it inside the stage, where JASSUB places its
  * canvas too, then the page's drawing under it, and the spinner over the video while it waits for
  * data, its bar watched by its ladder's playback (FilmWaitsSpinner); a film on its ladder waiting
@@ -303,7 +307,7 @@ export function Stage(
   const parts = { videoRef, readLinkKbps, failure, ladder };
   const drawn = (
     <>
-      <div className="film-player__stage">
+      <FilmStage>
         {props.keptVideo === undefined ? (
           // eslint-disable-next-line jsx-a11y-x/media-has-caption -- JASSUB draws the subtitles over the video, not a <track> (cut-a §6)
           <video
@@ -323,7 +327,7 @@ export function Stage(
           watchLinkWait={ladder?.watchLinkWait}
         />
         {Over === undefined ? null : <Over {...parts} />}
-      </div>
+      </FilmStage>
       {Under === undefined ? null : <Under {...parts} />}
     </>
   );

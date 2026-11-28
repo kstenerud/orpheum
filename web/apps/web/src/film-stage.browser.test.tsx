@@ -12,6 +12,7 @@ import "./film-player.css";
 
 import { describe, expect, it } from "vitest";
 
+import { FilmShapeContext, FilmStage } from "./film-stage.tsx";
 import { mount } from "./test-dom.tsx";
 
 /** A picture four times as tall as it is wide: a video takes its shape from its poster, unplayed. */
@@ -74,6 +75,46 @@ describe("the player's stage, laid out by a real browser", () => {
       const opacity = Number(getComputedStyle(subtitles).opacity);
       expect(opacity).toBeLessThan(1);
       expect(opacity).toBeGreaterThanOrEqual(0.99);
+    } finally {
+      mounted.unmount();
+    }
+  });
+
+  // The owner, 2026-11-28: the server already knows the film's size and sends it with the playback's
+  // answer, so the stage is the film's shape before the browser has read the video, where it was a
+  // video's 300 × 150 and moved as the size arrived (the late-redraws audit's finding 2). A video
+  // that knows its own shape (here its poster's, four times as tall as wide) keeps its own.
+  it("draws the stage at the film's shape as the playback's answer says it, before the video knows its own", async () => {
+    const mounted = await mount(
+      <div style={{ width: "640px" }}>
+        <FilmShapeContext value={{ width: 1440, height: 1080 }}>
+          <FilmStage>
+            <video className="film-player__video">
+              <track kind="captions" />
+            </video>
+          </FilmStage>
+          <FilmStage>
+            <video className="film-player__video" poster={tallPoster}>
+              <track kind="captions" />
+            </video>
+          </FilmStage>
+        </FilmShapeContext>
+        <FilmStage>
+          <video className="film-player__video">
+            <track kind="captions" />
+          </video>
+        </FilmStage>
+      </div>,
+    );
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      const [told, known, untold] = [
+        ...mounted.container.querySelectorAll<HTMLElement>(".film-player__stage"),
+      ].map((stage) => stage.getBoundingClientRect());
+      expect(told?.width).toBe(640);
+      expect(told?.height).toBe(480);
+      expect(known?.height).toBeGreaterThan(480);
+      expect(untold?.height).toBeLessThan(480);
     } finally {
       mounted.unmount();
     }

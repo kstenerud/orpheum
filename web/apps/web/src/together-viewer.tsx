@@ -42,12 +42,12 @@ import { isOnTelevision } from "./input-mode.ts";
 import { EndsUnderTheHeading } from "./ends-place.tsx";
 import { OverTheFilm, PageControls } from "./page-controls.tsx";
 import {
-  EmptyStage,
   FilmPlayer,
   type FilmComposition,
   type FilmParts,
   type MovedDown,
 } from "./film-player.tsx";
+import { EmptyStage } from "./film-stage.tsx";
 import type { PlaybackDecision } from "./watching.ts";
 import { ownTrackPlaying } from "./ladder-sound.ts";
 import type { LadderOffer } from "./moving-down.ts";
