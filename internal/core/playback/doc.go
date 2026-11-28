@@ -215,6 +215,13 @@
 //     TestChunks_AFilmsOwnPictureGivenUpIsNotOfferedToThePlayersNextPlayback and
 //     TestRescan_ADiscardingRescanThrowsOutWhatTheAppMadeAndKeepsWhatAPersonDid (internal/core/api).
 //
+//   - Every picture a playback's tracks state, the file's own and each on its ladder, is stated at
+//     the size it is shown, its pixels made square by nodeproto.ProbeVideo's DisplayWidth and
+//     DisplayWidthAt, so its player's stage holds the film's shape from the start; a probe kept
+//     before probes read the pixels' shape reads as square (D579).
+//     TestTracks_AFilmOfPixelsNotSquareStatesEachPictureAtTheShapeItIsShown; that a chunk is shown
+//     at that size, internal/node/chunks' TestMake_AFilmOfPixelsNotSquareIsShownAtTheSizeItsAnswerStates.
+//
 // # Read before changing
 //
 //   - D217: the menu, the media token, and what M3 decided about playback.

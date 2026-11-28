@@ -60,7 +60,8 @@ type SoundTrack struct {
 	CarriedGainDB float64
 }
 
-// FilePicture is the file's own picture, as the probe found it.
+// FilePicture is the file's own picture, as the probe found it, Width as it is shown: its pixels made
+// square, as a DVD's 720×576 at 16:9 is shown 1024 wide (D579).
 type FilePicture struct {
 	Codec         string
 	Width, Height int
@@ -98,7 +99,8 @@ func (service *Service) tracksOf(
 		if err != nil {
 			return Tracks{}, err
 		}
-		tracks.Pictures = ladderPictures(offered, tracks.FilePicture)
+		video, _ := decide.MainVideo(probe)
+		tracks.Pictures = ladderPictures(offered, tracks.FilePicture, video.Video)
 		tracks.Sounds = convertedSounds(offered.Sounds, int64(offered.SoundKbps))
 		if offered.TopSounds != nil && len(tracks.Pictures) > 0 && tracks.Pictures[0].IsOriginal {
 			tracks.Pictures[0].Sounds = withOwnSounds(tracks.Sounds, offered.TopSounds, probe)
@@ -121,7 +123,9 @@ func (service *Service) tracksOf(
 func fileTracksOf(probe nodeproto.Probe) Tracks {
 	var tracks Tracks
 	if video, isVideo := decide.MainVideo(probe); isVideo {
-		tracks.FilePicture = FilePicture{Codec: video.Codec, Width: video.Video.Width, Height: video.Video.Height}
+		tracks.FilePicture = FilePicture{
+			Codec: video.Codec, Width: video.Video.DisplayWidth(), Height: video.Video.Height,
+		}
 	}
 	for index, stream := range decide.AudioStreams(probe) {
 		tracks.FileSounds = append(tracks.FileSounds, FileSound{
@@ -137,8 +141,9 @@ func originalPicture(file FilePicture, kbps int64) PictureTrack {
 }
 
 // ladderPictures are the pictures a film's ladder offers: its own, copied, and each lower quality,
-// H.264 scaled to its height with the film's shape, as a chunk makes it (scale=-2:<height>).
-func ladderPictures(offered chunks.Offered, file FilePicture) []PictureTrack {
+// H.264 scaled to its height with the film's shape, as a chunk makes it (scale=-2:<height>), as wide as
+// file's picture, video, is then shown (nodeproto.ProbeVideo.DisplayWidthAt, D579).
+func ladderPictures(offered chunks.Offered, file FilePicture, video nodeproto.ProbeVideo) []PictureTrack {
 	pictures := make([]PictureTrack, 0, len(offered.Pictures))
 	for _, stream := range offered.Pictures {
 		if stream.Kind != nodeproto.StreamQuality {
@@ -149,21 +154,11 @@ func ladderPictures(offered chunks.Offered, file FilePicture) []PictureTrack {
 		}
 		pictures = append(pictures, PictureTrack{
 			Stream: stream.Name(), Codec: convertedPictureCodec,
-			Width: widthAt(file, stream.Quality.Height), Height: stream.Quality.Height,
+			Width: video.DisplayWidthAt(stream.Quality.Height), Height: stream.Quality.Height,
 			Kbps: int64(stream.Quality.Kbps),
 		})
 	}
 	return pictures
-}
-
-// widthAt is the width of file's picture scaled to height with its shape, rounded and then down to
-// even, as FFmpeg's -2 makes it (libavfilter's scale_eval.c); 0 when the file's size is not known.
-func widthAt(file FilePicture, height int) int {
-	if file.Width <= 0 || file.Height <= 0 {
-		return 0
-	}
-	width := (file.Width*height + file.Height/2) / file.Height
-	return width - width%2
 }
 
 // withOwnSounds are sounds as the top plays them, top in their order: each standard mix of a track it

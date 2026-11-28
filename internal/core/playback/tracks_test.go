@@ -199,3 +199,49 @@ func TestTracks_OffTheLadderEachTrackIsLevelledByItsOwn(t *testing.T) {
 		t.Errorf("the file's own tracks = %+v; want each levelled by its own", direct.Sounds)
 	}
 }
+
+// anamorphicFilm is a PAL DVD's picture, 720×576 of pixels 64:45 wide, shown at 16:9.
+func anamorphicFilm() nodeproto.Probe {
+	probe := scopeFilm()
+	probe.Streams[0].Codec = "mpeg2video"
+	probe.Streams[0].Video = nodeproto.ProbeVideo{
+		Width: 720, Height: 576, SampleAspectWidth: 64, SampleAspectHeight: 45,
+	}
+	return probe
+}
+
+// A film whose pixels are not square states each picture at the shape it is shown, its pixels made
+// square, so its player's stage holds that shape from the start (D579): its own 1024×576, played as
+// it is or copied, and a quality of 360 lines 640 wide.
+func TestTracks_AFilmOfPixelsNotSquareStatesEachPictureAtTheShapeItIsShown(t *testing.T) {
+	t.Parallel()
+	direct, err := (&Service{}).tracksOf(t.Context(), tokenPlayback{}, anamorphicFilm(),
+		Started{Decision: decide.Decision{Delivery: decide.Direct}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if direct.FilePicture.Width != 1024 || direct.FilePicture.Height != 576 || len(direct.Pictures) != 1 ||
+		direct.Pictures[0].Width != 1024 || direct.Pictures[0].Height != 576 {
+		t.Errorf("played as it is: the file's %+v, its pictures %+v; want 1024×576",
+			direct.FilePicture, direct.Pictures)
+	}
+	fake := &cutAfterChunks{offered: chunks.Offered{
+		Pictures: []chunks.Stream{
+			{Kind: nodeproto.StreamPicture},
+			{Kind: nodeproto.StreamQuality, Quality: qualities.Quality{Kbps: 800, Height: 360}},
+		},
+		SoundKbps: 96, OwnPictureKbps: 4000, Sounds: ladderSounds(),
+	}}
+	ladder, err := (&Service{offers: fake}).tracksOf(t.Context(), tokenPlayback{}, anamorphicFilm(),
+		Started{OnLadder: &chunks.Offer{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []PictureTrack{
+		{Stream: "picture", Codec: "mpeg2video", Width: 1024, Height: 576, Kbps: 4000, IsOriginal: true},
+		{Stream: "q800k360p", Codec: "h264", Width: 640, Height: 360, Kbps: 800},
+	}
+	if !reflect.DeepEqual(ladder.Pictures, want) {
+		t.Errorf("on the ladder: %+v; want %+v", ladder.Pictures, want)
+	}
+}

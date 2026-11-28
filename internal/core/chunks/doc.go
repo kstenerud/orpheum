@@ -376,6 +376,10 @@
 //     core-boundary and sql-only-in-store, TestArch_CoreNeverImportsNode and
 //     TestArch_OnlyStoreImportsDatabaseSQL.
 //
+//   - A master playlist's RESOLUTION is each picture's size as it is shown, its pixels made square
+//     (nodeproto.ProbeVideo.DisplayWidth, DisplayWidthAt; D579).
+//     TestVariantOf_AFilmOfPixelsNotSquareIsOfferedAtTheShapeItIsShown.
+//
 // # Read before changing
 //
 //   - D247 §6 and §10: the qualities, and chunks cut at the source's keyframes, made on request.

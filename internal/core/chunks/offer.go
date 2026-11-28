@@ -364,15 +364,14 @@ func (film cutFilm) picturePeakBps() int64 {
 func (film cutFilm) variantOf(stream Stream, soundKbps int) variant {
 	soundBitRateBps := int64(soundKbps) * 1000
 	picture := variant{uri: stream.Name() + "/stream.m3u8"}
-	sourceWidth, sourceHeight := film.picture.Video.Width, film.picture.Video.Height
+	// RESOLUTION is the picture as it is shown, its pixels made square (D579).
+	video := film.picture.Video
 	if stream.Kind == nodeproto.StreamQuality {
 		averageBps := int64(stream.Quality.Kbps) * 1000
 		picture.bandwidthBps = int64(float64(averageBps)*qualityPeakPerAverage) + soundBitRateBps
 		picture.averageBandwidthBps = averageBps + soundBitRateBps
-		if sourceWidth > 0 && sourceHeight > 0 {
-			// As FFmpeg's scale=-2:<height> makes it: the source's shape, rounded to an even width.
-			halfWidth := (sourceWidth*stream.Quality.Height + sourceHeight) / (2 * sourceHeight)
-			picture.width, picture.height = 2*halfWidth, stream.Quality.Height
+		if width := video.DisplayWidthAt(stream.Quality.Height); width > 0 {
+			picture.width, picture.height = width, stream.Quality.Height
 		}
 		return picture
 	}
@@ -380,7 +379,7 @@ func (film cutFilm) variantOf(stream Stream, soundKbps int) variant {
 	if average := film.pictureAverageBps(); average > 0 {
 		picture.averageBandwidthBps = average + soundBitRateBps
 	}
-	picture.width, picture.height = sourceWidth, sourceHeight
+	picture.width, picture.height = video.DisplayWidth(), video.Height
 	return picture
 }
 

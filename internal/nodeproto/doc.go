@@ -61,5 +61,6 @@
 //     run finishes, a piece, on a path of its own. stall.go: what a node saw of an FFmpeg run it
 //     stopped as stalled, which
 //     those answers carry. bytes.go names a file on the node's byte socket. probe.go: the probe
-//     record a scan reports and the core keeps.
+//     record a scan reports and the core keeps; shape.go, the size a probed picture is shown at
+//     (D579).
 package nodeproto
