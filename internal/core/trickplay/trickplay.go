@@ -133,8 +133,7 @@ func (service *Service) HandleTrickplay(ctx context.Context, job jobs.Job) error
 		return err
 	}
 	command := nodeproto.MakeTrickplay{
-		VideoStreamIndex: picture.StreamIndex, VideoCodec: picture.Codec, FormatNames: probe.Format.FormatNames,
-		IntervalMs: IntervalMs, PictureWidth: PictureWidth,
+		VideoStreamIndex: picture.StreamIndex, IntervalMs: IntervalMs, PictureWidth: PictureWidth,
 		SheetColumns: SheetColumns, SheetRows: SheetRows, WebPQuality: WebPQuality, SheetsMade: sheetsMade,
 	}
 	located, err := library.PlaceToRead(ctx, queries, service.nodes, nil, auth.EveryLibrary(), file)

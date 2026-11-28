@@ -3921,9 +3921,7 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
 - **What we do:** trickplay runs with `-skip_frame nokey`; a run FFmpeg fails, or that makes no
   picture, is run again decoding every frame with `-max_error_rate 1`
   (`TestMake_AFilmFFmpegFailsByItsKeyframesIsMadeAgainDecodingEveryFrame`,
-  `TestMake_AFilmNoPictureIsMadeOfIsTriedDecodingEveryFrameAndThenFails`); RV40 in RealMedia, the
-  kind known to fail so, decodes every frame from its first run
-  (`TestMake_AKindKnownToFailByItsKeyframesIsMadeDecodingEveryFrameFromTheFirst`); and a sheet may take as
+  `TestMake_AFilmNoPictureIsMadeOfIsTriedDecodingEveryFrameAndThenFails`), and a sheet may take as
   long as its stretch of the film plays before the run is a stalled one
   (`TestMake_ASheetMayTakeAsLongAsItsStretchOfTheFilmPlays`), which a VP9 film needs (D576).
   **Not `-discard nokey` for every film:** it shifts H.264's pictures in MP4 and does nothing in

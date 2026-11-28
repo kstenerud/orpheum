@@ -32629,16 +32629,6 @@ nokey` each work for some decoders and containers only".
 **Open, for the owner:** a VP9 film in MP4 could be made in seconds by dropping the other frames at
 the demuxer; that needs the video's codec and container in the node's command (a wire change).
 
-**Amended, the owner, 2026-11-28** (*"Yes. I don't care about wire changes - we're in beta"*): the
-core passes the picture's codec and the container's names from its probe record in the node's
-command (`nodeproto.MakeTrickplay`'s `VideoCodec` and `FormatNames`, node protocol 83), and the
-node starts a kind known to fail by its keyframes alone decoding every frame, with no keyframe run
-before it and none after (`firstDecoding` in `internal/node/trickplay/make.go`, the one place the
-rule lives). The one kind known is RV40 in RealMedia (file 15103); VP9 is not one, its decoder
-ignoring the skip and making the same pictures either way. Every other kind keeps §1 and §2's
-fallback. The pictures are recipe 1's still (§4): only which run comes first changes. The VP9 in MP4
-demuxer drop above stays open.
-
 ## D577 — A sound made that ends before its film is silence to the film's end, and a chunk already made is served whatever was given up on after it
 
 **Said by the owner, 2026-11-28**, of file 18306 on staging, whose playback stopped at about 16:12:

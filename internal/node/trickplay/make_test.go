@@ -174,47 +174,6 @@ func TestMake_AFilmNoPictureIsMadeOfIsTriedDecodingEveryFrameAndThenFails(t *tes
 	}
 }
 
-// A film of a kind known to fail by its keyframes, RV40 in RealMedia, is made decoding every frame
-// from its first run, no keyframe run made, and one that run makes no picture of is not run again;
-// another kind, VP9 in Matroska or RV40 in another container, starts by its keyframes (D576, the
-// owner, 2026-11-28).
-func TestMake_AKindKnownToFailByItsKeyframesIsMadeDecodingEveryFrameFromTheFirst(t *testing.T) {
-	t.Parallel()
-	realVideo := testCommand()
-	realVideo.VideoCodec, realVideo.FormatNames = "rv40", []string{"rm"}
-	fake := &fakeRunner{pieces: [][]byte{webpOf("ones")}}
-	if err := NewMaker(fake, 1<<20).Make(t.Context(), execx.Film{Path: "/films/a.rm"}, realVideo,
-		func(int, []byte) error { return nil }); err != nil {
-		t.Fatal(err)
-	}
-	if arguments := fake.ran.Arguments; fake.runs != 1 || slices.Contains(arguments, "-skip_frame") ||
-		!slices.Contains(arguments, "-max_error_rate") {
-		t.Errorf("an RV40 film in RealMedia had %d runs, the last of %v; want one, of every frame",
-			fake.runs, arguments)
-	}
-	nothing := &fakeRunner{}
-	err := NewMaker(nothing, 1<<20).Make(t.Context(), execx.Film{Path: "/films/a.rm"}, realVideo,
-		func(int, []byte) error { return nil })
-	if !errors.Is(err, ErrNoPicture) || nothing.runs != 1 {
-		t.Errorf("an RV40 film no picture is made of ended %v after %d runs; want ErrNoPicture after 1", err,
-			nothing.runs)
-	}
-	others := []struct{ codec, formatName string }{{"vp9", "matroska"}, {"rv40", "matroska"}, {"h264", "rm"}}
-	for _, kind := range others {
-		other := testCommand()
-		other.VideoCodec, other.FormatNames = kind.codec, []string{kind.formatName}
-		fake := &fakeRunner{pieces: [][]byte{webpOf("ones")}}
-		if err := NewMaker(fake, 1<<20).Make(t.Context(), execx.Film{Path: "/films/a.mkv"}, other,
-			func(int, []byte) error { return nil }); err != nil {
-			t.Fatal(err)
-		}
-		if !slices.Contains(fake.ran.Arguments, "-skip_frame") {
-			t.Errorf("%s in %s first ran %v; want its keyframes alone decoded", kind.codec, kind.formatName,
-				fake.ran.Arguments)
-		}
-	}
-}
-
 // A run that stalled, or whose sheet was refused, is not made again decoding every frame: neither is
 // FFmpeg's word on the film.
 func TestMake_AStalledRunAndARefusedSheetAreNotRunAgain(t *testing.T) {

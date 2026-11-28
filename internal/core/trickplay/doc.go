@@ -14,10 +14,6 @@
 //     not asked again. TestTrickplay_EachVideoHasItsPicturesMadeOnceAndEachSheetKeptAsItArrives
 //     (internal/core/api).
 //
-//   - The node is told the picture's codec and the container's names as the probe holds them, facts
-//     only: how its run decodes is the node's choice (D576, the owner, 2026-11-28).
-//     TestTrickplay_EachVideoHasItsPicturesMadeOnceAndEachSheetKeptAsItArrives (internal/core/api).
-//
 //   - Each sheet a node posts is kept as it arrives, its image before its row, so a row never names
 //     an image not there; a sheet posted again changes nothing, and one for a run the core no longer
 //     holds is refused, which stops its node. A run refused or lost keeps its sheets, and the next

@@ -224,9 +224,6 @@ var wireShapeByVersion = map[int]string{
 	// 82 raises the sound's recipe to 2, a sound padded with silence to its run's end (D577): a core of
 	// 82 would keep a node of 81's sound, a film's last chunks missing, in a store named for recipe 2.
 	82: "d186e95a6d5fb306d7c8ac5baa2f540f7fae3476bcf07194cd7fbeb2f83d2061",
-	// 83 adds the picture's codec and the container to a trickplay command, MakeTrickplay's
-	// VideoCodec and FormatNames, so the node chooses how its first run decodes (D576).
-	83: "cdf504c489371264fed6a35d15c8dc9cb789ee9f22c9c3cb70dd9f3b8a53d2b8",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this
@@ -384,15 +381,6 @@ var routesByVersion = map[int][]string{
 	},
 	// 82 changes no route: a sound is made at recipe 2 (D577).
 	82: {
-		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
-		"PathBytesProbe /bytes/v1/probe",
-		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",
-		"PathChanged /node/v1/changed", "PathCommands /node/v1/commands", "PathHello /node/v1/hello",
-		"PathLocked /node/v1/locked", "PathProgress /node/v1/progress", "PathResult /node/v1/result",
-		"PathStatus /node/v1/status", "PathTrickplaySheet /node/v1/trickplay-sheet",
-	},
-	// 83 changes no route: a trickplay command carries its picture's codec and container (D576).
-	83: {
 		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
 		"PathBytesProbe /bytes/v1/probe",
 		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",

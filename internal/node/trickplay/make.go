@@ -63,8 +63,7 @@ type SheetMade func(index int, webp []byte) error
 // made (trickplay.md §3). It is one FFmpeg run, sought only to resume, in the idle scheduling class,
 // decoding keyframes alone; a film FFmpeg fails so is made again from the first sheet not given,
 // decoding every frame (everyFrame), as is one it makes no picture of; one it makes none of either
-// way fails as ErrNoPicture. A film of a kind known to fail by its keyframes (firstDecoding) is made
-// decoding every frame from the first, and not run again. A run of FFmpeg that fails is an *execx.RunError, a stall an
+// way fails as ErrNoPicture. A run of FFmpeg that fails is an *execx.RunError, a stall an
 // *execx.StalledError.
 func (maker *Maker) Make(
 	ctx context.Context, film execx.Film, command nodeproto.MakeTrickplay, sheetMade SheetMade,
@@ -72,10 +71,9 @@ func (maker *Maker) Make(
 	if err := check(command); err != nil {
 		return err
 	}
-	first := firstDecoding(command)
-	next, err := maker.run(ctx, film, command, sheetMade, firstNotMade(command.SheetsMade), first)
+	next, err := maker.run(ctx, film, command, sheetMade, firstNotMade(command.SheetsMade), keyframesAlone)
 	var failed *execx.RunError
-	if first == keyframesAlone && (errors.As(err, &failed) || (err == nil && next == 0)) {
+	if errors.As(err, &failed) || (err == nil && next == 0) {
 		next, err = maker.run(ctx, film, command, sheetMade, next, everyFrame)
 	}
 	if err == nil && next == 0 {
@@ -85,8 +83,7 @@ func (maker *Maker) Make(
 }
 
 // ErrNoPicture is the failure of a video FFmpeg ran through without making one picture of it,
-// decoding its keyframes alone and then every frame, or every frame alone for a kind known to fail
-// by its keyframes.
+// decoding its keyframes alone and then every frame.
 var ErrNoPicture = errors.New("make the trickplay sheets: FFmpeg made no picture of the video")
 
 // decoding is which of a video's frames a run decodes.
@@ -103,20 +100,6 @@ const (
 	// in 103 s this way (2026-11-28).
 	everyFrame
 )
-
-// firstDecoding is how a film's first run decodes: every frame for a kind of picture, its codec in
-// its container as the probe names them, that FFmpeg is known to fail decoding keyframes alone, whose
-// keyframe run would only fail before the second; keyframes alone otherwise, a failure then run again
-// decoding every frame (D576, the owner, 2026-11-28). The one kind known is RV40 in RealMedia, whose
-// decoder fails every packet it is given so (production's file 15103, 2026-11-28; idiosyncrasies.md,
-// "FFmpeg's `-skip_frame nokey`"). VP9 is not one: its decoder ignores the skip and decodes every
-// frame, making the same pictures either way.
-func firstDecoding(command nodeproto.MakeTrickplay) decoding {
-	if command.VideoCodec == "rv40" && slices.Contains(command.FormatNames, "rm") {
-		return everyFrame
-	}
-	return keyframesAlone
-}
 
 // run is one FFmpeg run from sheet first, and answers the first sheet it did not give.
 func (maker *Maker) run(
