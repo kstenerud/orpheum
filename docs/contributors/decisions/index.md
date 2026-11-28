@@ -584,6 +584,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D576](working-notes.md#d576--a-video-whose-trickplay-pictures-ffmpeg-cannot-make-from-keyframes-alone-is-made-decoding-every-frame-and-a-sheet-may-take-as-long-as-its-stretch-of-the-film-plays) A video whose trickplay pictures FFmpeg cannot make from keyframes alone is made decoding every frame, and a sheet may take as long as its stretch of the film plays
 - [D577](working-notes.md#d577--a-sound-made-that-ends-before-its-film-is-silence-to-the-films-end-and-a-chunk-already-made-is-served-whatever-was-given-up-on-after-it) A sound made that ends before its film is silence to the film's end, and a chunk already made is served whatever was given up on after it — *revisited by D578*
 - [D578](working-notes.md#d578--a-film-lasts-to-the-real-end-of-its-longer-track-the-shorter-one-filled-to-there) A film lasts to the real end of its longer track, the shorter one filled to there
+- [D579](working-notes.md#d579--a-picture-is-stated-at-the-size-it-is-shown-its-pixels-made-square) A picture is stated at the size it is shown, its pixels made square
 
 ## Archived
 

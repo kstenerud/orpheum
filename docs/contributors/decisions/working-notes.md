@@ -32720,3 +32720,55 @@ film is made, not copied, so it plays as the made stereo sound; direct play is l
 looked at again only if a file is seen to stall by it; and the two thresholds stand, half a second
 for a track that ends early and ten minutes past the container's length for a broken time, neither
 yet met by a real file near its line.
+
+## D579 — A picture is stated at the size it is shown, its pixels made square
+
+**Said by the owner, 2026-11-28**, giving the go to fix a carried-over item: a film whose pixels are
+not square (a DVD's 720×576 shown at 16:9) is described to its player by its stored width and height,
+so the player's stage (`film-stage.tsx`, `--film-shape`) holds the picture's box at that shape until
+the video element knows its own, and the box then jumps once to the true shape.
+
+**Status:** the lead's, decided 2026-11-28 on the owner's go to fix this carried-over item; choices for
+the owner listed. It has code: `sampleAspect` in `internal/node/probe/parse.go`,
+`ProbeVideo.DisplayWidth` and `DisplayWidthAt` in `internal/nodeproto/shape.go`, used by
+`fileTracksOf` and `ladderPictures` in `internal/core/playback/tracks.go` and `variantOf` in
+`internal/core/chunks/offer.go`.
+
+1. **The probe reads each picture's sample aspect ratio,** the shape of one of its pixels: ffprobe's
+   `sample_aspect_ratio` ("64:45"), kept as two numbers, `ProbeVideo.SampleAspectWidth` and
+   `SampleAspectHeight`, as the probe parses what it reads rather than passing ffprobe's text on
+   (D126). Both are zero, and the picture square, for 1:1, none said, "0:1" or "N/A" (FFmpeg's word for
+   none known), or a term not a positive number at most 65535. The probe is version 3 (D535), so every
+   file is probed again once and gains the field; a probe kept before then reads as square, as before.
+   The node protocol is 84: the probe's version counts as the wire's (D535 §2), and the shape test
+   records each version once, never changed after.
+2. **Every size stated of a picture is its shown size,** its stored width times its pixels' shape, by
+   one helper: `DisplayWidth` for the picture at its own height, `DisplayWidthAt` for a quality scaled
+   to a height. The playback's tracks state the file's own picture and each picture on its ladder so
+   (`FilePicture`, `PictureTrack`), which the web's stage reads, and a master playlist's `RESOLUTION`
+   too. For square pixels the numbers are as before: a quality's width is `scale=-2:<height>`'s, the
+   source's scaled and rounded to even. Before, the playback's `widthAt` and the master playlist's
+   `variantOf` each reckoned that width, the first rounding to the nearest and then down to even, the
+   second to the nearest even as FFmpeg does, so they could differ by two; both now use the helper.
+3. **A chunk is unchanged.** FFmpeg's `scale=-2:<height>` keeps the source's stored shape and sets
+   the output's pixel shape so it is shown at the source's shape, and x264 and the MP4 muxer carry it;
+   a browser shows it so. A 720×576 64:45 film's 360-line quality is stored 450×360 and shown 640×360.
+   No recipe changed. The stills and trick-play pictures were made square already (`squarePixels`).
+
+**Evidence:** with the pinned FFmpeg, a generated 720×576 film given `setsar=64/45` probes as 64:45,
+one 720×480 given `-aspect 4:3` as 8:9, and a 160×120 film of square pixels as none. Its copied
+picture's chunk is shown 1024×576 and its 360-line quality's 640×360, the sizes the helper states.
+
+**Not covered:** the problem report, which lists a picture's stored size as the probe read it; a
+node's speed trials, which count the stored pixels a run encodes, rightly.
+
+**For the owner:**
+
+- **A: make a quality's pixels square.** A quality could be scaled to square pixels, as the stills
+  are (`scale=<shown width>:<height>,setsar=1`), so a player that ignores a pixel's shape still shows
+  it right; it costs a new quality recipe, every quality made again, and more pixels encoded for a
+  film of wide pixels. The lead's recommendation: not now; no player seen ignores it.
+- **B: the API's words.** The OpenAPI description of a picture's `width` says only "0 when not
+  known"; it could say "as shown, its pixels made square" (a `make generate`).
+- **C: one `squarePixels`.** The filter is declared twice, in `internal/node/artwork/still.go` and
+  `internal/node/trickplay/make.go` (rule 11); one could serve both.
