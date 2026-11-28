@@ -115,8 +115,10 @@ function usePeopleReads(): {
 /**
  * The household, for the admin (D399, revising D218 and D246 §2): three buttons, Create Role,
  * Create Account and Invite Someone, each opening a dialog with its controls; then three sections:
- * the invitations, each opening its dialog; the accounts, each leading to the person's page; and
- * the roles, each leading to the role's page. A new invitation opens its own dialog at once, with
+ * the accounts, each leading to the person's page; the invitations, each opening its dialog; and
+ * the roles, each leading to the role's page. The invitations are read apart from the page's read
+ * (usePeopleReads), so they come after the accounts, their Loading there: above them, they pushed
+ * the accounts down as they answered, or let them up (the owner, 2026-11-28). A new invitation opens its own dialog at once, with
  * the link to pass on; a new account or role opens nothing.
  */
 export function Users(): JSX.Element {
@@ -133,6 +135,10 @@ export function Users(): JSX.Element {
     <section className="people" aria-labelledby="people-heading">
       <h1 id="people-heading">{t("people.heading")}</h1>
       <Makers onOpen={setOpen} />
+      <section aria-labelledby="people-accounts">
+        <h2 id="people-accounts">{t("people.accounts")}</h2>
+        <Loaded resource={accounts} render={(list) => <UsersList accounts={list} />} />
+      </section>
       <Loaded
         resource={invitations}
         render={(list) => (
@@ -144,10 +150,6 @@ export function Users(): JSX.Element {
           />
         )}
       />
-      <section aria-labelledby="people-accounts">
-        <h2 id="people-accounts">{t("people.accounts")}</h2>
-        <Loaded resource={accounts} render={(list) => <UsersList accounts={list} />} />
-      </section>
       <Loaded
         resource={roles}
         render={(listed) => (

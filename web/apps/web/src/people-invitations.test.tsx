@@ -13,6 +13,7 @@ import {
   mount,
   servedBy,
   settleUntil,
+  unanswered,
   type Mounted,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
@@ -127,6 +128,50 @@ it("lists the waiting invitations by note, role and date, with nothing to send a
   expect(page.textContent).toContain("Its links have ended");
   expect(buttonWithText(page, "Send another link")).toBeUndefined();
   expect(buttonWithText(page, "Withdraw")).toBeDefined();
+});
+
+// The invitations are read apart from the page's read: above the accounts, their Loading line went
+// as they answered, and the accounts moved (the owner, 2026-11-28).
+it("draws the invitations after the accounts, their Loading there while they are read", async () => {
+  const gran = { id: 4, name: "Gran", role: "user", adminNote: "Grandma", hasPassword: true };
+  const after = (first: Element | null | undefined, second: Element | null | undefined): boolean =>
+    first !== null &&
+    first !== undefined &&
+    second !== null &&
+    second !== undefined &&
+    (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+  mounted = await mount(
+    withServices(
+      <Users />,
+      servedBy({
+        ...served,
+        "GET /users": [200, { users: [gran] }],
+        "GET /invitations": [unanswered],
+      }),
+    ),
+  );
+  let page = mounted.container;
+  await settleUntil(() => page.textContent.includes("Gran"));
+  const accounts = page.querySelector("#people-accounts")?.parentElement;
+  const loading = [...page.querySelectorAll(".status-line--loading")];
+  expect(loading.length).toBeGreaterThan(0);
+  expect(loading.every((line) => after(accounts, line))).toBe(true);
+  mounted.unmount();
+  mounted = await mount(
+    withServices(
+      <Users />,
+      servedBy({
+        ...served,
+        "GET /users": [200, { users: [gran] }],
+        "GET /invitations": [200, { invitations: [waiting] }],
+      }),
+    ),
+  );
+  page = mounted.container;
+  await settleUntil(() => page.querySelector("#people-invitations") !== null);
+  expect(
+    after(page.querySelector("#people-accounts"), page.querySelector("#people-invitations")),
+  ).toBe(true);
 });
 
 it("shows no invitations section once the server lists none, a used one's account being among the accounts (D403)", async () => {
