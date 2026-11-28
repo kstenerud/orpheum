@@ -201,8 +201,10 @@ function resolveBrowse(
 }
 
 /**
- * Picks the first library, by name, the moment the page is visited with none in its address (D349
- * §9.1 point 1); the address then holds it, so Back and a reload keep it. Nothing is asked for, or
+ * Puts the first library, by name, in the address the moment the page is visited with none in it
+ * (D349 §9.1 point 1), so Back and a reload keep it. The page has drawn it already, chosen as it
+ * drew (withFirstLibrary): chosen here, the page drew and asked for no library first, then again for
+ * the first (the late-redraws audit, 2026-11-28). Nothing is asked for, or
  * shown, under a kind guessed before the library's own is known: the page waits for the libraries
  * to load (Loaded, in LibraryBrowse) before it resolves a kind, sort or view from any of them.
  */
@@ -256,8 +258,20 @@ function LibraryBrowseResolved(props: {
       </section>
     );
   }
-  const resolved = resolveBrowse(props.state, sorted, t);
-  return <LibraryBrowseLayout state={props.state} libraryOptions={sorted} resolved={resolved} />;
+  const state = withFirstLibrary(props.state, sorted);
+  const resolved = resolveBrowse(state, sorted, t);
+  return <LibraryBrowseLayout state={state} libraryOptions={sorted} resolved={resolved} />;
+}
+
+/**
+ * The page's state with the first library by name chosen where its address names none, as the
+ * address will once useAutoSelectFirstLibrary has replaced it.
+ */
+function withFirstLibrary(state: BrowseState, sorted: readonly LibraryBody[]): BrowseState {
+  const first = sorted[0];
+  return state.library === undefined && first !== undefined
+    ? { ...state, library: first.id }
+    : state;
 }
 
 /**

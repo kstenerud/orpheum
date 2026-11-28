@@ -198,30 +198,32 @@ describe("the Libraries page (D349)", () => {
     expect(popUp.querySelector("label")).toBeNull();
   });
 
+  // The late-redraws audit, 2026-11-28: the page drew and asked for no library first, then, the
+  // address replaced, for the first: it asks for the first from its first frame.
   it("picks the first library by name when none is chosen in the address (D349 §9.1 point 1)", async () => {
-    const services = servedBy({
-      "GET /libraries": [200, { libraries: [library(2, "Zoo"), library(1, "Alpha")] }],
-      "GET /items": titlesPage(),
-    });
-    mounted = await mount(
-      <BackgroundChangesContext value={neverAsks}>
-        {withServices(
-          <LibraryBrowse
-            library={undefined}
-            view={undefined}
-            folder={undefined}
-            sort={undefined}
-            query=""
-          />,
-          services,
-        )}
-      </BackgroundChangesContext>,
+    const heard: Heard[] = [];
+    const servedWith: ReturnType<typeof servedBy>[] = [];
+    mounted = await mountBrowse(
+      {},
+      {
+        "GET /libraries": [200, { libraries: [library(2, "Zoo"), library(1, "Alpha")] }],
+        "GET /items": titlesPage(),
+      },
+      { heard, servedWith },
     );
+    const [services] = servedWith;
+    if (services === undefined) {
+      throw new Error("no services");
+    }
     await settleUntil(() => {
       const route = services.navigation.route();
       return route.screen === "browse" && route.library !== undefined;
     });
     expect(services.navigation.route()).toEqual({ screen: "browse", library: 1 });
+    const reads = heard
+      .filter((each) => each.methodAndPath === "GET /items")
+      .map((each) => new URLSearchParams(each.query).get("library"));
+    expect(reads).toEqual(["1"]);
   });
 
   // The owner's Fire TV, 2026-10-29: Back to a list showed its top, the entry left from on a later
