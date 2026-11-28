@@ -147,3 +147,37 @@ func TestGuidedChange_AnAddedKeyIsMadeForBothChainsAndCounts(t *testing.T) {
 		t.Errorf("adding e2 again = %d %q; want refused", status, said)
 	}
 }
+
+// Every change to a key list says that the newest release record and the address document need signing
+// again under the new version, not only a change to the key that signed them, and says what the tool did
+// itself and what is left: an addition leaves the address document to the person (its key still counts),
+// a suspension of the key that signed it has the tool sign it again.
+func TestGuidedChange_EveryChangeSaysTheReleaseRecordAndAddressDocumentNeedSigningAgain(t *testing.T) {
+	t.Parallel()
+	const rule = "Every change to a key list needs the newest release record and the address document signed\n" +
+		"again under the new version, not only a change to the key that signed them."
+	folder, fake := changeFolder(t)
+	status, said := guidedRun(t, fake, "\n\n\n\n\n", "add", "--folder", folder, "--key", "e2")
+	if status != exitSuccess {
+		t.Fatalf("add = %d: %s", status, said)
+	}
+	for _, want := range []string{
+		rule, "not signed again here, as the key that signed it still counts", "Sign it again under version 2",
+		"release-record --root-version 2", "discovery-sign release <version> --record",
+	} {
+		if !strings.Contains(said, want) {
+			t.Errorf("the addition did not say %q: %s", want, said)
+		}
+	}
+	status, said = guidedRun(t, fake, "\n\n\n\n\n", "suspend", "--folder", folder, "--key", "e1")
+	if status != exitSuccess {
+		t.Fatalf("suspend = %d: %s", status, said)
+	}
+	for _, want := range []string{
+		rule, "The address document: signed again above, under version 3", "release-record --root-version 3",
+	} {
+		if !strings.Contains(said, want) {
+			t.Errorf("the suspension did not say %q: %s", want, said)
+		}
+	}
+}

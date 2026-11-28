@@ -63,6 +63,10 @@
 //     suspension signed by the key alone is refused, and a resume only a recovery key's (D394 §4).
 //     TestRoot_AKeyIsSuspendedAndOnlyARecoveryKeyResumesIt.
 //   - The install's bootstrap trusts no suspended key. TestBootstrap_TrustsNoSuspendedKey.
+//   - Add, remove, suspend and resume each say that every change to a key list needs the newest release
+//     record and the address document signed again under the new version, what the tool signed itself
+//     and what is left for the person.
+//     TestGuidedChange_EveryChangeSaysTheReleaseRecordAndAddressDocumentNeedSigningAgain.
 //
 // # Read before changing
 //

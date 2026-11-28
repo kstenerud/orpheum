@@ -76,7 +76,7 @@ func (guide *guided) changeKey(change string, arguments []string) error {
 			return stepErr
 		}
 	}
-	if stepErr := guide.refreshSigned(place); stepErr != nil {
+	if stepErr := guide.closeChange(place); stepErr != nil {
 		return stepErr
 	}
 	if stepErr := guide.publishFiles(place); stepErr != nil {
@@ -84,6 +84,15 @@ func (guide *guided) changeKey(change string, arguments []string) error {
 	}
 	guide.say.sayf("Copy them to the server, then commit %s to its private repository.", place.path)
 	return guide.say.wrote
+}
+
+// closeChange signs again what the change left unsigned, and says what is left to the person.
+func (guide *guided) closeChange(place *folder) error {
+	isAddressSigned, err := guide.refreshSigned(place)
+	if err != nil {
+		return err
+	}
+	return guide.sayWhatRemains(place, isAddressSigned)
 }
 
 // changeIntro says what the change does, before anything is signed.
@@ -182,41 +191,72 @@ func (guide *guided) changeChain(place *folder, chain trust.ChainKind, change st
 
 // refreshSigned signs the address document again when its signature no longer counts (its key
 // suspended or removed), and says what to do when the newest release record's no longer does, which
-// only a new record from the release workflow can mend.
-func (guide *guided) refreshSigned(place *folder) error {
+// only a new record from the release workflow can mend. It says whether it signed the address document.
+func (guide *guided) refreshSigned(place *folder) (isAddressSigned bool, err error) {
 	records := place.ledger()
 	discovery, _, err := records.chain(trust.ChainDiscovery)
 	if err != nil {
-		return err
+		return false, err
 	}
 	document, err := records.newest(string(trust.ChainDiscovery), kindAddress)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if document.signed.Payload != "" && discovery.Verify(trust.NamespaceDiscoveryAddress, document.signed) != nil {
 		guide.say.sayf("\nThe address document was signed by a key whose signatures no longer count, so cores would\n" +
 			"refuse it. It is signed again now.")
 		signer, chooseErr := guide.chooseSigner(place, discovery, keyEntry{}, false)
 		if chooseErr != nil {
-			return chooseErr
+			return false, chooseErr
 		}
 		if signErr := guide.signAddress(place, signer); signErr != nil {
-			return signErr
+			return false, signErr
 		}
+		isAddressSigned = true
 	}
 	publisher, _, err := records.chain(trust.ChainPublisher)
 	if err != nil {
-		return err
+		return false, err
 	}
 	record, err := records.newest(string(trust.ChainPublisher), kindRelease)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if record.signed.Payload != "" && publisher.Verify(trust.NamespaceRelease, record.signed) != nil {
 		guide.say.sayf("\nThe newest release record was signed by a key whose signatures no longer count, so cores\n"+
 			"will refuse it. Make a new unsigned record (release-record --root-version %d) and sign it\n"+
 			"with sign-release.", publisher.Version())
 	}
+	return isAddressSigned, nil
+}
+
+// sayWhatRemains says, whichever key changed, that every change to a key list needs the newest release
+// record and the address document signed again under the new version, not only a change to the key that
+// signed them: a core that follows the list passes over a record under an older one, and the tool signs
+// the address document itself only when its key stopped counting (isAddressSigned says it did). What is
+// left is the person's: the release record always, and the address document when not signed here.
+func (guide *guided) sayWhatRemains(place *folder, isAddressSigned bool) error {
+	records := place.ledger()
+	discovery, _, err := records.chain(trust.ChainDiscovery)
+	if err != nil {
+		return err
+	}
+	publisher, _, err := records.chain(trust.ChainPublisher)
+	if err != nil {
+		return err
+	}
+	guide.say.sayf("\nEvery change to a key list needs the newest release record and the address document signed\n" +
+		"again under the new version, not only a change to the key that signed them. Cores pass over a record\n" +
+		"signed under an older key list, and would offer no release.")
+	if isAddressSigned {
+		guide.say.sayf("- The address document: signed again above, under version %d.", discovery.Version())
+	} else {
+		guide.say.sayf("- The address document: not signed again here, as the key that signed it still counts.\n"+
+			"  Sign it again under version %d with the address command.", discovery.Version())
+	}
+	guide.say.sayf("- The release record: make a new unsigned record (release-record --root-version %d) and sign it\n"+
+		"  with `discovery-sign release <version> --record <the record>`. The release workflow carries over\n"+
+		"  the version of the record served, not of the key list.", publisher.Version())
 	return nil
 }
 

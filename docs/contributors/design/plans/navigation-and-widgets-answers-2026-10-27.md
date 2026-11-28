@@ -5367,6 +5367,7 @@ To build, each with its test:
 3. `discovery-sign add`, `remove`, `suspend` and `resume`, and discovery-signing.md's "After a
    change", say that every change to a key list needs the newest release record and the address
    document signed again under the new version, not only a change to the key that signed them.
+   Built 2026-11-28.
 4. The address document after a change: a running core keeps the one it holds, but whether a new
    install takes a document under version 1 once the list is at 2 is not checked. Check it; if it
    does not, `refreshSigned` signs the document again after every change.

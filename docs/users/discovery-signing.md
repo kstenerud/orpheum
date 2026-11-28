@@ -103,9 +103,15 @@ key by the name the ceremony gave it.
 - **Removing** is for good: a removed key can never be added back. If the key may turn up, suspend
   it instead. Removing and adding need a recovery key, so when an everyday key goes missing, suspend
   it at once with your other everyday key, and remove or replace it at the bank when convenient.
-- **After a change,** if the address document was signed by the key that stopped counting, the
-  tool signs it again with a key that still counts. If the newest release record was, it says so:
-  make a new unsigned record (`release-record --root-version <n>`) and sign it with
+- **After a change,** whichever key it was and whether the change adds, removes, suspends or resumes
+  one, every change to a key list needs the newest release record and the address document signed
+  again under the new version, not only a change to the key that signed them. A core that follows
+  the list to its new version passes over a record under an older one, and so offers no release. The
+  tool says what it did and what is left. It signs the address document again itself only when the
+  key that signed it stopped counting; otherwise sign it again under the new version with the
+  `address` command. The release record is always yours: make a new unsigned record
+  (`release-record --root-version <n>`, the new version of the publisher's key list, which the
+  release workflow does not take from the list) and sign it with
   `release <version> --record <the record>`.
 - **Then** copy the files to publish to the server, check the watcher shows every place the same,
   commit the records folder, and look for cores whose heartbeat names an older root version.
