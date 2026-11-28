@@ -5,6 +5,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -57,6 +58,9 @@ func (guide *guided) signOne(place *folder, task signTask, key keyEntry) (string
 	if err != nil {
 		return "", err
 	}
+	if missing := missingKeyFile(key); missing != nil {
+		return "", missing
+	}
 	for attempt := 1; ; attempt++ {
 		block, signErr := guide.signAttempt(task, key, expected, attempt)
 		if signErr == nil {
@@ -72,6 +76,22 @@ func (guide *guided) signOne(place *folder, task signTask, key keyEntry) (string
 				"after it was done (run it again to carry on): %w", key.Chain, key.Name, signErr)
 		}
 	}
+}
+
+// missingKeyFile is nil when key's private file (a hardware key's stub) is on this computer, and else says
+// so: trying the key again cannot bring the file here, so signOne does not offer it.
+func missingKeyFile(key keyEntry) error {
+	if _, err := os.Stat(key.File); err == nil || !errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if key.Kind == kindSoftware {
+		return fmt.Errorf("this computer has no private key file for the key %q (expected at %s): sign on the "+
+			"computer that has it, or put the file back under that name", key.Name, key.File)
+	}
+	return fmt.Errorf("this computer has no stub for the key %q (expected at %s; stubs are kept out of git, so "+
+		"they are only on the computer the ceremony ran on): either sign on the computer that has it, or write "+
+		"the stub back from the key with `ssh-keygen -K` (its keys are resident) and put it under that name",
+		key.Name, key.File)
 }
 
 // signAttempt asks the owner for key's signature once and checks it.

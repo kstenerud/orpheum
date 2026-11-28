@@ -5344,6 +5344,8 @@ on the computer that has it or writes it back from the key with `ssh-keygen -K` 
 resident, `cmd/discovery-sign/keygen.go`), under the name the tool expects. It does not offer to
 try again.
 
+Built 2026-11-28.
+
 ## A record signed under an older key list, next batch (found 2026-11-27)
 
 The owner added a second everyday key (`discovery-sign add`), which made version 2 of both key

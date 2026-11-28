@@ -269,6 +269,36 @@ func TestCeremony_ASignatureWithoutThePINIsRefused(t *testing.T) {
 	}
 }
 
+// A hardware key whose stub is not on this computer (stubs/ is kept out of git) is said so, with the
+// key, the path and the two ways out; ssh-keygen is not run and the key is not offered again.
+func TestCeremony_AMissingStubSaysWhatToDoAndIsNotOfferedAgain(t *testing.T) {
+	t.Parallel()
+	fake := newFakeKeys(t)
+	folder := filepath.Join(t.TempDir(), "records")
+	status, said := guidedRun(t, fake, strings.Repeat("\n", 100), "ceremony", "--folder", folder)
+	if status != exitSuccess {
+		t.Fatalf("the ceremony = %d: %s", status, said)
+	}
+	stubs := filepath.Join(folder, stubsDirectory)
+	//nolint:forbidigo // the test's own temporary folder: the stubs a git clone would not carry
+	if err := os.RemoveAll(stubs); err != nil {
+		t.Fatal(err)
+	}
+	signsBefore := fake.signs
+	status, said = guidedRun(t, fake, strings.Repeat("\n", 20), "suspend", "--folder", folder, "--key", "e1")
+	if status != exitFailure || fake.signs != signsBefore {
+		t.Fatalf("suspend = %d (%d signs): %s; want it failed before ssh-keygen", status, fake.signs-signsBefore, said)
+	}
+	for _, want := range []string{"this computer has no stub for the key", stubs, "ssh-keygen -K"} {
+		if !strings.Contains(said, want) {
+			t.Errorf("the message %q lacks %q", said, want)
+		}
+	}
+	if strings.Contains(said, "again?") {
+		t.Errorf("the message %q offers the key again", said)
+	}
+}
+
 // releaseRecord is the unsigned record of tag at digest, as the release workflow writes it for the
 // publisher chain in folder.
 func releaseRecord(t *testing.T, folder, tag, digest string) string {

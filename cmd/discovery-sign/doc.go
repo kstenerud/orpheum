@@ -40,6 +40,9 @@
 //     refused at its step, before any later key is asked or anything is kept.
 //     TestCeremony_AWrongSignatureIsRefusedBeforeTheNextStep,
 //     TestCeremony_ASignatureWithoutThePINIsRefused.
+//   - A key whose stub (or software private file) is not on this computer is said so, naming the key and
+//     the path and how to get the stub back, before ssh-keygen runs, and is not offered again.
+//     TestCeremony_AMissingStubSaysWhatToDoAndIsNotOfferedAgain.
 //   - release signs only on the owner's yes, once shown the record's digest beside the registry's; a
 //     no or an empty answer signs nothing. TestSignRelease_NeedsTheOwnersConfirmationOfTheDigest.
 //   - A digest the registry does not serve for the tag, or a registry that cannot be asked, signs
