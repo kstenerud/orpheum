@@ -4,9 +4,9 @@ import "./credentials-form.css";
 
 import type { JSX, ReactNode } from "react";
 
-import logo from "./assets/orpheum-logo.svg";
 import { arrivalMark } from "./focus-navigation.ts";
 import { submitWith } from "./form-row.tsx";
+import { wordmark } from "./logo.ts";
 import { productName } from "./product-name.ts";
 
 /**
@@ -26,7 +26,7 @@ export function CredentialsForm(props: {
 }): JSX.Element {
   return (
     <main className="credentials-form">
-      <img className="credentials-form__logo" src={logo} alt={productName} />
+      <img className="credentials-form__logo" {...wordmark} alt={productName} />
       <form
         className="credentials-form__form"
         noValidate
@@ -51,7 +51,7 @@ export function CredentialsNotice(props: {
 }): JSX.Element {
   return (
     <main className="credentials-form">
-      <img className="credentials-form__logo" src={logo} alt={productName} />
+      <img className="credentials-form__logo" {...wordmark} alt={productName} />
       <section className="credentials-form__form" {...arrivalMark}>
         <h1>{props.heading}</h1>
         {props.children}

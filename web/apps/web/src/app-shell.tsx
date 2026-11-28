@@ -15,7 +15,6 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 
-import logo from "./assets/orpheum-logo.svg";
 import { useBackToBannerPlace } from "./banner-back.ts";
 import { DropDown } from "./drop-down.tsx";
 import { openingMark } from "./focus-navigation.ts";
@@ -25,6 +24,7 @@ import { FilmsIcon, LibrariesIcon, MenuIcon, SeriesIcon } from "./icons.tsx";
 import { AppShellMenuPlace } from "./app-shell-menu-place.tsx";
 import { ListNote, ListOption } from "./list-box.tsx";
 import { laurelMark } from "./laurel.ts";
+import { wordmark } from "./logo.ts";
 import { StatusTray } from "./status-tray.tsx";
 import { Link } from "./link.tsx";
 import {
@@ -76,7 +76,11 @@ function HomeLogo(props: { readonly isHome: boolean }): JSX.Element {
             whose source changes: an iPhone turned upright drew the laurel in the wordmark's box,
             the rest of it empty and the places pushed under the tray (the owner, 2026-11-11;
             idiosyncrasies.md). */}
-        <img className="app-shell__logo app-shell__logo--wordmark" src={logo} alt={productName} />
+        <img
+          className="app-shell__logo app-shell__logo--wordmark"
+          {...wordmark}
+          alt={productName}
+        />
         <img className="app-shell__logo app-shell__logo--mark" src={laurelMark} alt={productName} />
       </Link>
     </p>
