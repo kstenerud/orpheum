@@ -277,6 +277,41 @@ type rawTaker struct {
 	// run's end, and not stopped or failing; guarded by mutex.
 	hasEnded, hasEndedCleanly bool
 	failed                    error // guarded by mutex: the first failure, after which nothing more is taken
+	// listedLateMs is how late the muxer's list times a copied picture's run, known (isLatenessKnown)
+	// once the run's first raw file is listed (noteListedLate); guarded by mutex.
+	listedLateMs    int64
+	isLatenessKnown bool
+}
+
+// noteListedLate reads, from a copied picture's run's first raw file, how late the muxer's list times
+// the run: by as long as the run's first keyframe is shown after it is decoded. The copy's times are
+// moved to start at zero by their decode times (-avoid_negative_ts make_zero), and the list times each
+// raw file by when its pictures are shown, so every time in it but the run's start is that much
+// late: 83 ms for most keyframes of an HEVC film, and 292 ms for one with six pictures shown before
+// it and decoded after it, which the span's check, allowing 250 ms, refused at every try (file 2893,
+// production, 2026-11-28; idiosyncrasies.md). Zero for every other stream, whose lists are not late.
+func (taker *rawTaker) noteListedLate(name string) error {
+	if taker.isLatenessKnown || taker.command.Stream.Kind != nodeproto.StreamPicture {
+		return nil
+	}
+	raw, err := os.ReadFile(filepath.Join(taker.rawPath, name)) //nolint:gosec // a raw file's name, checked by take
+	if err != nil {
+		return fmt.Errorf("read raw %s: %w", name, err)
+	}
+	init, fragments, err := Split(raw)
+	if err != nil {
+		return fmt.Errorf("raw %s: %w", name, err)
+	}
+	scale, err := Timescale(init)
+	if err != nil {
+		return fmt.Errorf("raw %s: %w", name, err)
+	}
+	shownAfter, err := FirstShownAfterDecode(fragments)
+	if err != nil {
+		return fmt.Errorf("raw %s: %w", name, err)
+	}
+	taker.listedLateMs, taker.isLatenessKnown = shownAfter*1000/int64(scale), true
+	return nil
 }
 
 // end says FFmpeg has ended, cleanly or not: the run's last chunk is taken only then.
@@ -349,7 +384,11 @@ func (taker *rawTaker) take(line string) error {
 	if !rawNamePattern.MatchString(name) {
 		return fmt.Errorf("the run's list names %q, not a raw file of its own", name)
 	}
-	if spanErr := checkSpan(command, entry, number == lastOfRun && taker.hasEndedCleanly); spanErr != nil {
+	if err := taker.noteListedLate(name); err != nil {
+		return err
+	}
+	isClosedByTheEnd := number == lastOfRun && taker.hasEndedCleanly
+	if spanErr := checkSpan(command, entry, taker.listedLateMs, isClosedByTheEnd); spanErr != nil {
 		return spanErr
 	}
 	return taker.makeChunk(entry)

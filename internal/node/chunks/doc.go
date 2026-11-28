@@ -164,7 +164,10 @@
 //     FFmpeg has ended: FFmpeg stopped in a file closes it and lists it as
 //     finished; the refusal says where the run read from and first cut. Enforced by
 //     TestMake_NeverMakesAChunkOfAFileNotCutAtItsBounds and
-//     TestMake_ACopiedSoundWhoseFilmsFirstChunkStartsLateDropsWhatIsBeforeIt.
+//     TestMake_ACopiedSoundWhoseFilmsFirstChunkStartsLateDropsWhatIsBeforeIt. A copied picture's run
+//     whose first keyframe is shown after it is decoded is listed that much late throughout, which
+//     the check takes off, read from the run's first raw file (file 2893; idiosyncrasies.md).
+//     Enforced by TestMake_ACopiedPicturesRunBegunOnAKeyframeShownLateIsMadeThoughItsListIsThatLate.
 //   - On VAAPI a quality of a codec FFmpeg decodes through VAAPI is decoded and scaled on the GPU
 //     first (encode.Encoder.DecodesOnGPU; the owner, 2026-11-27), its command line the CPU's but for
 //     the decode's options and the filter, so its chunks start, are timed and are cut where the CPU's

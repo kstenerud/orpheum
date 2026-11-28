@@ -576,7 +576,7 @@ func TestCheckSpan_ASoundOfAStretchedFirstPacketSaysWhereInTheFileItRead(t *test
 		Kind: nodeproto.StreamSound, SoundKbps: 96, Sound: &nodeproto.SoundTrack{ChannelCount: 2},
 	})
 	sound.FirstChunk, sound.BoundsMs, sound.SoundFirstPacketStretchMs = 0, []int64{0, 2_000, 4_000}, 31_902
-	err := checkSpan(sound, listed{name: "raw-0", number: 0, startMs: 1_500, endMs: 2_000}, false)
+	err := checkSpan(sound, listed{name: "raw-0", number: 0, startMs: 1_500, endMs: 2_000}, 0, false)
 	if !errors.Is(err, errNotHeld) || !strings.Contains(err.Error(), "the run read from 31902 ms") {
 		t.Errorf("a raw file off its chunk fails with %v; want one saying the run read from 31902 ms", err)
 	}

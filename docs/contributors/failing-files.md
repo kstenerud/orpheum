@@ -29,6 +29,7 @@ is a design question, the owner's.
 | File | Where | What fails | Seen | State |
 | --- | --- | --- | --- | --- |
 | 2542, 2546, 2554, 2556, 2558 | production | VP9 in MP4: trickplay ended as stalled twice | 2026-11-28 | cause found and fixed (below); to confirm on production once a node with the fix runs there, and how their failed jobs are run again |
+| 2893 | production | a copied picture's runs failed twenty minutes in; playback stood three minutes, then played the encode | 2026-11-28 | cause found and fixed (idiosyncrasies.md, a keyframe shown after it is decoded); to confirm on production once a node with the fix runs there |
 | 15103 | production | RV40: trickplay failed, FFmpeg refusing every frame | 2026-11-28 | cause found and fixed (below); to confirm as above |
 
 ## Closed

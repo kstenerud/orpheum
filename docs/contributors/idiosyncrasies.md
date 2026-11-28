@@ -182,6 +182,7 @@ User-Agent (D263; the User-Agent is logged only).
 | A RealMedia film played only once the viewer skipped forward: its chunks were made, but from Play the player never started. | [An encode's first picture is decoded as long before it is shown as its first pictures' gap, and hls.js starts the film that late](#an-encodes-first-picture-is-decoded-as-long-before-it-is-shown-as-its-first-pictures-gap-and-hlsjs-starts-the-film-that-late) |
 | A chunk held a fraction of its frames, with a gap after it. | [The segment muxer lists the file it was writing as finished when FFmpeg is stopped](#the-segment-muxer-lists-the-file-it-was-writing-as-finished-when-ffmpeg-is-stopped) |
 | A film's own sound copied failed its chunk 0, "raw 00000.mp4 holds 0 to 12267 ms of the run, not its chunk's 10176 to 12262 ms", and the film could not play. | [An MP4 whose first keyframe is before its start, discarded, has its grid start at the next, and a sound copied sought there reads from the film's start](#an-mp4-whose-first-keyframe-is-before-its-start-discarded-has-its-grid-start-at-the-next-and-a-sound-copied-sought-there-reads-from-the-films-start) |
+| A film stood at "Getting ready to play" some twenty minutes in: its copied picture's runs failed, "raw 00216.mp4 holds 0 to 5713 ms of the run, not its chunk 216's 0 to 5422 ms". | [A copied picture's run begun on a keyframe shown after it is decoded has its every cut listed that much late](#a-copied-pictures-run-begun-on-a-keyframe-shown-after-it-is-decoded-has-its-every-cut-listed-that-much-late) |
 | The `hls` muxer cuts by cumulative time and cannot keep a copied picture to a keyframe grid | [The `hls` muxer cuts by cumulative time and cannot keep a copied picture to a keyframe grid](#the-hls-muxer-cuts-by-cumulative-time-and-cannot-keep-a-copied-picture-to-a-keyframe-grid) |
 | Each output file starts its fMP4 times at zero, and upstream has no flag for absolute `tfdt` | [Each output file starts its fMP4 times at zero, and upstream has no flag for absolute `tfdt`](#each-output-file-starts-its-fmp4-times-at-zero-and-upstream-has-no-flag-for-absolute-tfdt) |
 | FMP4 init segments differ between runs unless the edit list is off | [fMP4 init segments differ between runs unless the edit list is off](#fmp4-init-segments-differ-between-runs-unless-the-edit-list-is-off) |
@@ -3654,6 +3655,29 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   chunks into the film's own packets, each once, and fails without the first packet moved.
   **[source]** `libavformat/segment.c` of the pinned build, `seg_write_packet`. **[web]** a search
   found only that `-segment_times` count from the start of the file (2026-10-27).
+
+### A copied picture's run begun on a keyframe shown after it is decoded has its every cut listed that much late
+
+- **Symptom:** file 2893 (HEVC Main 10 in Matroska) stopped at "Getting ready to play" twenty minutes
+  in, for three minutes (production, 2026-11-28). Each run of its copied picture led in from chunk
+  216 failed: "raw 00216.mp4 holds 0 to 5713 ms of the run, not its chunk 216's 0 to 5422 ms (the
+  run read from 1214789 ms, its first cut at 5.372 s)", and the core gave the copy up (D500 §2).
+- **Cause:** 27 of the film's 319 keyframes are shown 251 to 417 ms after they are decoded, pictures
+  that lead them in shown order written after them. With `-avoid_negative_ts make_zero` the run's
+  zero is its first packet's decode time, so a run whose first keyframe is such a one has that
+  keyframe shown at its delay, not at 0, and the segment muxer, which lists shown times, lists
+  every cut that much late: only the run's start, which it lists as 0, is where the grid has it.
+  The check of each raw file's span took the first file's end, late by 292 ms, for a cut missed.
+- **What we do:** the chunk maker reads from the run's first raw file how long after its decoding
+  its first picture is shown (`fmp4.Split`, `FirstShownAfterDecode`), and takes that off every
+  listed time of the run before comparing it with the grid (`rawTaker.noteListedLate`, `checkSpan`).
+  The chunks themselves were always right: each raw file's packets are its chunk's.
+- **Evidence:** **[measured]** with the pinned FFmpeg 8.1.3 on a copy of the file: a run led in from
+  chunk 216, whose keyframe is shown 292 ms late, listed `0,5.713`, `5.714,7.256`, `7.257,12.303`
+  where the grid has 0, 5.422, 6.965, 12.012; one led in from chunk 215, shown 84 ms late, listed
+  `0,9.884`, `10.094,15.515`, each 84 ms late.
+  `TestMake_ACopiedPicturesRunBegunOnAKeyframeShownLateIsMadeThoughItsListIsThatLate` fails without
+  the lateness taken off. **[web]** a search found no report of it (2026-11-28).
 
 ### Forced keyframes count from the file's start, the segment muxer's cuts from its first packet
 

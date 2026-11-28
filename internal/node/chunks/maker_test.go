@@ -170,6 +170,50 @@ func TestMake_DropsACopiedPicturesLeadIn(t *testing.T) {
 	}
 }
 
+// A copied picture's run whose first keyframe is shown 292 ms after it is decoded is listed that much
+// late by the muxer, every raw file of it, and is made all the same, each chunk at its bound: the
+// span's check, allowing a file to end 250 ms past its chunk, refused the lead-in at every try, and
+// the film stopped at the chunk until its playback fell back to an encode (file 2893, production,
+// 2026-11-28, its list as the pinned FFmpeg wrote it). A file listed further past its chunk than the
+// run is late is still refused.
+func TestMake_ACopiedPicturesRunBegunOnAKeyframeShownLateIsMadeThoughItsListIsThatLate(t *testing.T) {
+	t.Parallel()
+	command := run(nodeproto.ChunkStream{Kind: nodeproto.StreamPicture})
+	command.VideoCodec, command.FirstChunk = "hevc", 217
+	command.LeadInMs, command.IsLedIn = 1_214_839, true
+	command.BoundsMs = []int64{1_220_261, 1_221_804, 1_226_851}
+	raw := map[int][]byte{
+		216: rawOf(24000, fragmentOf(0, 130, 7008)), // shown 292 ms after its decode
+		217: rawOf(24000, fragmentOf(0, 37, 2016)),
+		218: rawOf(24000, fragmentOf(0, 121, 2016)),
+	}
+	fake := &fakeFFmpeg{
+		raw: raw, numbers: []int{216, 217, 218},
+		spans: map[int]string{216: "0.000000,5.713000", 217: "5.714000,7.256000", 218: "7.257000,12.303000"},
+	}
+	maker, _, directory := makerOver(t, fake)
+	last, err := lastOf(maker.Make(t.Context(), execx.Film{Path: "/films/a.mkv"}, command, nil))
+	if err != nil || last != 218 {
+		t.Fatalf("the run made through %d, %v; want chunk 218", last, err)
+	}
+	for index, n := range []int{217, 218} {
+		want := uint64((command.BoundsMs[index]+TimelineOffsetMs)*24 - 2016) //nolint:gosec // a test's positive time
+		if got := storedDecodeTime(t, directory, command.StoreDir, n); got != want {
+			t.Errorf("chunk %d is decoded from %d, want %d: shown at its bound", n, got, want)
+		}
+	}
+	missed := &fakeFFmpeg{
+		raw: raw, numbers: []int{216},
+		spans: map[int]string{216: "0.000000,7.256000"}, // the cut at chunk 217 missed
+	}
+	maker, _, _ = makerOver(t, missed)
+	if last, err := lastOf(maker.Make(t.Context(), execx.Film{Path: "/films/a.mkv"}, command, nil)); last != -1 ||
+		!errors.Is(err, errNotHeld) || !strings.Contains(err.Error(), "its list 292 ms late") {
+		t.Errorf("a lead-in holding chunk 217 too made through %d, %v; want none, saying how late its list is",
+			last, err)
+	}
+}
+
 // A copied picture's run from chunk 1 of a film whose chunk 0 starts at its start is led in from
 // there, its lead-in at 0 ms, and made: told only by a lead-in of zero, which is no lead-in, it
 // was refused as seeking before its own first keyframe, and chunk 1 could not be made from its own

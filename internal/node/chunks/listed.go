@@ -86,16 +86,18 @@ func chunkSpan(command nodeproto.MakeChunks, number int) (fromMs, toMs int64) {
 // and not by a cut, the run's last chunk when FFmpeg ended cleanly, may end before its chunk does,
 // as a film's last picture may. The list times a run from its first frame, so a whole run begun a
 // keyframe early passes when its chunks are as long as the stretches between keyframes: a copied
-// picture's seek past its first keyframe is what keeps that from happening.
-func checkSpan(command nodeproto.MakeChunks, raw listed, isClosedByTheEnd bool) error {
+// picture's seek past its first keyframe is what keeps that from happening. How late the list times
+// the run (rawTaker.listedLateMs) is taken off each time but the run's start.
+func checkSpan(command nodeproto.MakeChunks, raw listed, listedLateMs int64, isClosedByTheEnd bool) error {
 	fromMs, toMs := chunkSpan(command, raw.number)
-	isStartOff := math.Abs(float64(raw.startMs-fromMs)) > spanToleranceMs
-	isEndOff := raw.endMs > toMs+spanPastEndToleranceMs || (!isClosedByTheEnd && raw.endMs < toMs-spanToleranceMs)
+	startMs, endMs := max(0, raw.startMs-listedLateMs), raw.endMs-listedLateMs
+	isStartOff := math.Abs(float64(startMs-fromMs)) > spanToleranceMs
+	isEndOff := endMs > toMs+spanPastEndToleranceMs || (!isClosedByTheEnd && endMs < toMs-spanToleranceMs)
 	if isStartOff || isEndOff {
 		return fmt.Errorf("raw %s holds %d to %d ms of the run, not its chunk %d's %d to %d ms "+
-			"(the run read from %d ms, its first cut at %s s): %w",
+			"(the run read from %d ms, its first cut at %s s, its list %d ms late): %w",
 			raw.name, raw.startMs, raw.endMs, raw.number, fromMs, toMs, fileSeekMs(command), firstCut(command),
-			errNotHeld)
+			listedLateMs, errNotHeld)
 	}
 	return nil
 }
