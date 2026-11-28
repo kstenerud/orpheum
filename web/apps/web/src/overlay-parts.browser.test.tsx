@@ -295,6 +295,10 @@ describe("a status note (D538)", () => {
         mounted = await mount(withServices(<ProblemPage />));
         expect(drawn(".status-line--problem").getAttribute("role")).toBe("alert");
         expect(drawn(".status-line--loading").tagName).toBe("OUTPUT");
+        // Muted, shown after a moment and softly pulsing, on a page that loaded no title's sheet.
+        expect(getComputedStyle(drawn(".status-line--loading")).animationName).toBe(
+          "status-line-appear, status-line-pulse",
+        );
         expect(drawn(".status-line--success").tagName).toBe("OUTPUT");
         const again = page.getByRole("button", { name: "Try again" }).element();
         if (!(again instanceof HTMLElement)) {

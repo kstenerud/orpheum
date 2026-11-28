@@ -48,8 +48,28 @@
   }
 }
 
+/*
+ * Loading: a load under a moment shows nothing; a longer one says so, muted and softly pulsing,
+ * rather than a page that seems empty (ui-design-practice-2026-10-05.md §5.1 item 10). Every
+ * loading note is this one, whichever page's sheets have loaded (a title page's had it alone).
+ */
 .status-line--loading {
   color: var(--color-muted);
+  animation:
+    status-line-appear var(--duration-normal) var(--easing-standard) 0.4s both,
+    status-line-pulse 1.6s ease-in-out 0.6s infinite;
+}
+
+@keyframes status-line-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes status-line-pulse {
+  50% {
+    opacity: 0.45;
+  }
 }
 
 /* Success: the tick in the accent, the words in the text's colour. */

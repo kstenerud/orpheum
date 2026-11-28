@@ -31,7 +31,7 @@ export function NoSessionHere(props: {
     return <NoLink />;
   }
   if (asked === undefined) {
-    return <p>{t("common.loading")}</p>;
+    return <StatusNote told={{ kind: "loading", text: t("common.loading") }} />;
   }
   return (
     <>

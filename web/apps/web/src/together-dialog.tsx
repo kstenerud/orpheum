@@ -109,7 +109,7 @@ function GuestsSession(props: {
     }
   }, [endReason, onEnded, over]);
   if (snapshot?.status !== "connected") {
-    return <p>{t("common.loading")}</p>;
+    return <StatusNote told={{ kind: "loading", text: t("common.loading") }} />;
   }
   const fileId = snapshot.group?.fileId ?? 0;
   const leave = (

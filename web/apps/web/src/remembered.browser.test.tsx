@@ -85,7 +85,7 @@ describe("a page mounted after an earlier walk showed the same id", () => {
     walking = await mountApp(heldOnItem(106, "/titles/106", heard));
     await expect.poll(() => heard).toContain(`${apiPrefix}/items/106`);
     expect(heading()).not.toContain("First Cut");
-    await expect.poll(() => document.querySelector(".title__loading")).not.toBeNull();
+    await expect.poll(() => document.querySelector(".status-line--loading")).not.toBeNull();
   });
 
   it("shows a series' page loading, not the details the earlier walk's page had", async () => {
@@ -98,6 +98,6 @@ describe("a page mounted after an earlier walk showed the same id", () => {
     walking = await mountApp(heldOnItem(26, "/series/26", heard));
     await expect.poll(() => heard).toContain(`${apiPrefix}/items/26`);
     expect(heading()).not.toContain("Glass Tide");
-    await expect.poll(() => document.querySelector(".title__loading")).not.toBeNull();
+    await expect.poll(() => document.querySelector(".status-line--loading")).not.toBeNull();
   });
 });

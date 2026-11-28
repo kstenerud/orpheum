@@ -74,6 +74,7 @@ import { HostVoiceProvider } from "./together-voice.tsx";
 import { Remembered, useRemembered } from "./remembered.ts";
 import { ShellReadContext, useShellPart, type ShellRead } from "./shell-read.ts";
 import { LaterScreen } from "./screen-load.tsx";
+import { StatusNote } from "./status-note.tsx";
 import { MeContext } from "./signed-in-me.ts";
 import { forgetKeptImages } from "./kept-images.ts";
 import { forgetEveryAnswer, useResource, type Resource } from "./use-resource.ts";
@@ -238,7 +239,7 @@ function SignedIn(): JSX.Element {
     }
   }
   if (me.state === "loading" && knownAs !== "person") {
-    return <p>{t("common.loading")}</p>;
+    return <StatusNote told={{ kind: "loading", text: t("common.loading") }} />;
   }
   if (isGuestReceiver(me)) {
     return (

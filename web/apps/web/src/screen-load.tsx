@@ -352,7 +352,11 @@ export function LaterScreen(props: {
  */
 function ScreenLoading(): JSX.Element {
   const { t } = useTranslation();
-  return <p data-screen-loading="">{t("common.loading")}</p>;
+  return (
+    <div data-screen-loading="">
+      <StatusNote told={{ kind: "loading", text: t("common.loading") }} />
+    </div>
+  );
 }
 
 interface BoundaryState {
