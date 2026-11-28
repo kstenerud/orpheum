@@ -252,6 +252,48 @@ describe("the player's overlay on a touch phone (D538 §6, player-spec)", () => 
   });
 });
 
+/** A Fire TV stick's Silk, which says its pointer is a finger's and its page 960 × 540. */
+const silk =
+  "Mozilla/5.0 (Linux; Android 9; AFTSSS) AppleWebKit/537.36 (KHTML, like Gecko) Silk/138.19.9 like Chrome/138.0.7204.244 Safari/537.36";
+
+describe("the player's overlay on a television whose browser says a finger points (the owner, 2026-11-28)", () => {
+  it("keeps every button in one row along the film's bottom, as a television's, never a phone's middle", async () => {
+    heldByAFinger();
+    vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(silk);
+    await drawnOn({ width: 960, height: 540 });
+    await shown();
+    expect(overlay().hasAttribute("data-layout")).toBe(false);
+    const boxes = rowButtons(".player-overlay__buttons").map((each) =>
+      each.getBoundingClientRect(),
+    );
+    expect(isOneRowOnScreen(boxes)).toBe(true);
+  });
+});
+
+describe("a remote's arrows over a phone's overlay, its steps and play in the picture's middle (the owner, 2026-11-28)", () => {
+  it("go where the controls are drawn: Up from the scrub bar to the middle, Down to the menus under it", async () => {
+    heldByAFinger();
+    await drawnOn(phones[1]);
+    const input = startInput({ goBack: () => false, isNavigating: () => true });
+    try {
+      await shown();
+      await expect.poll(() => overlay().getAttribute("data-layout")).toBe("phone");
+      const scrub = overlay().querySelector<HTMLElement>(".player-overlay__scrub input");
+      scrub?.focus();
+      const scrubTop = scrub?.getBoundingClientRect().top ?? 0;
+      await userEvent.keyboard("{ArrowDown}");
+      expect(document.activeElement?.closest(".player-controls__trailing")).not.toBeNull();
+      expect(document.activeElement?.getBoundingClientRect().top).toBeGreaterThan(scrubTop);
+      scrub?.focus();
+      await userEvent.keyboard("{ArrowUp}");
+      expect(document.activeElement?.closest(".player-controls__centre")).not.toBeNull();
+      expect(document.activeElement?.getBoundingClientRect().bottom).toBeLessThanOrEqual(scrubTop);
+    } finally {
+      input.stop();
+    }
+  });
+});
+
 describe("the player's overlay on a computer's screen and a television's (D538 §6)", () => {
   for (const screen of wide) {
     const at = `${String(screen.width)}×${String(screen.height)}`;

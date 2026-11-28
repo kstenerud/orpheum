@@ -376,14 +376,19 @@ function coveringTopIn(document: Document): Set<Element> {
 
 /**
  * The controls in region inside a row read as one line (levelRowAttribute), each with its row's top
- * and bottom.
+ * and bottom. One the row holds but draws elsewhere keeps its own place: a phone's overlay stands
+ * the steps and play in the picture's middle, far above their row, and read as in the row, Down from
+ * the scrub bar went up to them and Left from the menus leapt to the middle (the owner, 2026-11-28).
  */
 function levelRowsIn(region: Element): Map<Element, Pick<Box, "top" | "bottom">> {
   const levelled = new Map<Element, Pick<Box, "top" | "bottom">>();
   for (const row of region.querySelectorAll(`[${levelRowAttribute}]`)) {
     const { top, bottom } = row.getBoundingClientRect();
     for (const element of row.querySelectorAll(focusableSelector)) {
-      levelled.set(element, { top, bottom });
+      const own = element.getBoundingClientRect();
+      if (own.bottom > top && own.top < bottom) {
+        levelled.set(element, { top, bottom });
+      }
     }
   }
   return levelled;

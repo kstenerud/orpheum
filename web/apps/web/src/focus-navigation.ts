@@ -442,11 +442,29 @@ function destinationOf(
   const entry = [...entered.querySelectorAll<HTMLElement>(`[${entryAttribute}]`)].find(
     (each) => rememberingAround(each, region)[0] === entered,
   );
-  return (
+  const kept =
     (entry !== undefined && isFocusTarget(entry) ? entry : undefined) ??
-    moving.memory.rememberedIn(entered) ??
-    next
-  );
+    moving.memory.rememberedIn(entered);
+  return kept !== undefined && liesThatWay(from, kept, direction) ? kept : next;
+}
+
+/**
+ * Whether to's middle lies in direction from from's: a container's entry or what it remembers is
+ * where an arrow goes only then. A phone's overlay holds the steps and play in the picture's middle
+ * and its menus under the scrub bar in one container, and Up from the scrub bar went down to the
+ * menu last focused (the owner, 2026-11-28: "it moves to unexpected positions").
+ */
+function liesThatWay(from: Element, to: Element, direction: Direction): boolean {
+  const a = from.getBoundingClientRect();
+  const b = to.getBoundingClientRect();
+  // Where nothing is laid out (a test's page with no layout), no place says otherwise.
+  if (a.width === 0 || b.width === 0) {
+    return true;
+  }
+  const across = (b.left + b.right - a.left - a.right) / 2;
+  const down = (b.top + b.bottom - a.top - a.bottom) / 2;
+  const ahead = { left: -across, right: across, up: -down, down };
+  return ahead[direction] > 0;
 }
 
 /**

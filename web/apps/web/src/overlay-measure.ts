@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 
-import { isTouchPointer } from "./input-mode.ts";
+import { isOnTelevision, isTouchPointer } from "./input-mode.ts";
 
 /**
  * The shorter side under which an overlay's stage is laid out as a phone's, in CSS px, where the
@@ -14,13 +14,23 @@ import { isTouchPointer } from "./input-mode.ts";
 export const phoneOverlaySidePx = 600;
 
 /**
+ * Whether a finger presses on this device: its pointer a finger's, and it no television. A Fire TV's
+ * Silk says its pointer is coarse and its page is 540 px high, so its overlay was laid out as a
+ * phone's, the steps and play in the picture's middle, where a remote's arrows found them in no
+ * order (the owner, 2026-11-28: "it moves to unexpected positions when pressing directions").
+ */
+function isHeldByAFinger(): boolean {
+  return isTouchPointer() && !isOnTelevision();
+}
+
+/**
  * Whether an overlay whose stage is widthPx by heightPx is laid out as a phone's
  * (phoneOverlaySidePx); a stage of no height yet is read by its width alone.
  */
 export function isPhoneLayout(
   widthPx: number,
   heightPx: number,
-  isTouch: boolean = isTouchPointer(),
+  isTouch: boolean = isHeldByAFinger(),
 ): boolean {
   const shortPx = heightPx > 0 ? Math.min(widthPx, heightPx) : widthPx;
   return isTouch && shortPx > 0 && shortPx < phoneOverlaySidePx;
