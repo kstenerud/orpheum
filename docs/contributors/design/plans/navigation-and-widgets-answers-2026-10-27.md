@@ -5439,3 +5439,18 @@ since it was built, and the Chromecast's now does too. Proposed: a playback aske
 replaces nothing; the playing film's playback is let go of by its player when it moves on, as a
 browser's is today. It makes the request's cause more than a word for the log, so it was asked
 first; the owner (2026-11-27): "yes go ahead". Built the same day.
+
+## A card's "…" is not a stop for a remote, a later batch (the owner, 2026-11-28)
+
+Found in a walk of staging on the Fire TV, 2026-11-28: on Home opened by its address, the first Down
+from the banner lands on the first Continue Watching card's "…" (its Hide), which sits above the
+poster's link, and only the next Down on the poster. The owner: *"the ... buttons over each item in
+the home page is a problem I intended to deal with at some point. I'm wondering if we can put that
+functionality into a long select press, and have a ... thing over the poster when in touch or mouse
+mode? That would be for a later batch, though."*
+
+To design, not started: what a card's "…" holds is opened by a long press of select on the poster
+for a remote and a keyboard, the "…" then no stop for focus; the "…" is drawn over the poster only
+where a pointer or a finger is in use. Open: how a person learns of the long press; what a
+screen reader and a keyboard without a held key use; whether it holds for every card's "…" or
+Continue Watching's alone.
