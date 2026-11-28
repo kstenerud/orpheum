@@ -185,6 +185,35 @@ describe("⁝'s Quality and the Sound menu, driven by each device (D538)", () =>
       expect(noted.audio).toEqual([81]);
     });
 
+    // A press focuses its entry, and the list once brought a focused entry into view with an entry's
+    // room either side: the list moved under the pointer and the release chose nothing (2026-11-28).
+    it(`keeps its list still under a mouse's press on an entry at its end at ${at}`, async () => {
+      await drawnOn(screen);
+      await userEvent.click(opener("Settings"));
+      await userEvent.click(row("Quality: Automatic"));
+      await expect.poll(() => focusedName()).toBe("Automatic");
+      const entry = row("0.6 GB per hour");
+      const list = entry.closest<HTMLElement>(".list-box");
+      if (list === null) {
+        throw new Error("the entry is in no list");
+      }
+      // The entry's end at the list's end, where a press on it finds it.
+      list.scrollTop += entry.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
+      const before = list.scrollTop;
+      // A press's focus scrolls nothing of the browser's own, as preventScroll says.
+      entry.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      entry.focus({ preventScroll: true });
+      expect(list.scrollTop).toBe(before);
+      entry.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+      // Focused with no press, the list still shows it with an entry's room.
+      row("Automatic").focus({ preventScroll: true });
+      list.scrollTop = before;
+      entry.focus({ preventScroll: true });
+      if (list.scrollHeight > list.clientHeight + 1) {
+        expect(list.scrollTop).toBeGreaterThan(before);
+      }
+    });
+
     it(`chooses a Quality and switches levelling by touch at ${at}`, async () => {
       const noted = await drawnOn(screen);
       tapOn(opener("Settings"));

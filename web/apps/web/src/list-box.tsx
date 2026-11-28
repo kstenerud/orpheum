@@ -30,7 +30,9 @@ import { ServicesContext } from "./services.tsx";
  * Brings a focused entry of the list into its view with the context its scroll padding keeps, an
  * entry either side (list-box.css; D408 §3), where the list scrolls within itself: Firefox left an
  * entry partly below its end in view (the browser test, 2026-10-28), which a remote's focus could
- * then not show whole, and with no padding the entry moved to sat against the list's edge.
+ * then not show whole, and with no padding the entry moved to sat against the list's edge. A focus a
+ * pointer's press gives moves nothing (the Firefox browser test, 2026-11-28: a press on an entry at
+ * the list's end scrolled it 106 px under the pointer, and the release chose nothing).
  */
 function useFocusedEntryShown(ref: RefObject<HTMLElement | null>): void {
   useEffect(() => {
@@ -38,14 +40,29 @@ function useFocusedEntryShown(ref: RefObject<HTMLElement | null>): void {
     if (list === null) {
       return undefined;
     }
+    // Not at a pointer's press: the entry pressed is in view already, and a list moved between the
+    // press and its release puts another entry under the pointer, so the press chooses nothing.
+    let isPressed = false;
+    const pressed = (): void => {
+      isPressed = true;
+    };
+    const released = (): void => {
+      isPressed = false;
+    };
     const show = (event: FocusEvent): void => {
-      if (event.target instanceof HTMLElement) {
+      if (event.target instanceof HTMLElement && !isPressed) {
         event.target.scrollIntoView({ block: "nearest", inline: "nearest" });
       }
     };
     list.addEventListener("focusin", show);
+    list.addEventListener("pointerdown", pressed, true);
+    document.addEventListener("pointerup", released, true);
+    document.addEventListener("pointercancel", released, true);
     return () => {
       list.removeEventListener("focusin", show);
+      list.removeEventListener("pointerdown", pressed, true);
+      document.removeEventListener("pointerup", released, true);
+      document.removeEventListener("pointercancel", released, true);
     };
   }, [ref]);
 }
