@@ -51,6 +51,17 @@ function closeWith(socket: Parameters<OpenTogetherSocket>[0], code: number): Pro
   });
 }
 
+/**
+ * Waits, two seconds at most, until a page has opened a socket: it opens one in an effect, which a
+ * busy browser may run a moment after what set it off. Firefox had opened none yet, once, in a make
+ * check (2026-11-28).
+ */
+async function aSocketOf(opened: readonly unknown[]): Promise<void> {
+  for (let wait = 0; wait < 200 && opened.length === 0; wait += 1) {
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+  }
+}
+
 /** A fake Watch Together server. */
 export function fakeTogetherServer(): FakeTogetherServer {
   const heard: Record<string, unknown>[] = [];
@@ -90,6 +101,7 @@ export function fakeTogetherServer(): FakeTogetherServer {
       };
     },
     accept: async () => {
+      await aSocketOf(opened);
       await act(async () => {
         last().onOpen();
         await Promise.resolve();
