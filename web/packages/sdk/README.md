@@ -88,6 +88,10 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   person's dismissal and stop and autoplay (`offerState`); and whether an episode before or after
   can be played (`isPlayableNext`): the Play page's, the cast's remote's and a Chromecast's Up next
   all choose by these. `src/up-next-offer.test.ts`.
+- **One way to say an episode's place, in words handed in**: its place in its ordering and its
+  group's name (`placeCode`, `groupName`, episode-orderings.md §7 Q8), in the words its caller gives,
+  the web app's catalogue's or a Chromecast's own English, so the player's and the Chromecast's say
+  them alike. `src/episode-place.test.ts`.
 - **A group held for want of a player is a paused group** (D375): everyone's screen gone, the server
   holds it `paused` where it stood, and `isHeldPlaying` says whether it was playing, to play on as a
   screen comes back (event `resumedOnReturn`); a player follows it as any paused group, its clock

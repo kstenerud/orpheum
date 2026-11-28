@@ -5,7 +5,7 @@ import { useRequest } from "./use-request.ts";
 import { idempotent } from "./idempotent.ts";
 import "./continue-watching.css";
 
-import type { Api, components } from "@orpheum/sdk";
+import type { Api, components, OrderingPlace } from "@orpheum/sdk";
 import { useEffect, useRef, useState, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -17,7 +17,7 @@ import { PosterRow } from "./poster-row.tsx";
 import { useServices } from "./services.tsx";
 import type { Resource } from "./use-resource.ts";
 import { useWarmsUpOnPress } from "./warm-on-press.ts";
-import { placeCode, type OrderingPlace } from "./episode-place.ts";
+import { placeCode } from "./episode-place.ts";
 
 /** One row of Continue Watching or Next Up, as the server sends it. */
 export type ContinueWatchingRow = components["schemas"]["InProgressBody"];

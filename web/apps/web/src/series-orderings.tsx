@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { components } from "@orpheum/sdk";
+import { orderingAired, type components } from "@orpheum/sdk";
 import { use, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
-import { orderingAired } from "./episode-place.ts";
 import { camelKey } from "./catalogue-key.ts";
 import type { MoreAction, MoreSubmenu } from "./more-actions.tsx";
 import { problemText, throwIfRefused } from "./problem.ts";

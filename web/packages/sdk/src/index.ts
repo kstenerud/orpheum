@@ -21,6 +21,8 @@ export type { Ending } from "./up-next-lead.ts";
 export { NextWarmUp, playOnWarmUp, warmUpKeptMs } from "./warm-up.ts";
 export type { WarmedDecision, WarmUp, WarmUpAskedAgain } from "./warm-up.ts";
 export { isPlayableNext, noOfferChoice, offerState, type OfferChoice } from "./up-next-offer.ts";
+export { groupName, orderingAired, placeCode } from "./episode-place.ts";
+export type { OrderingPlace, PlaceWords } from "./episode-place.ts";
 export type { ListPage, PageQuery } from "./pages.ts";
 export { browserPlayableFormats, playableFormatsFrom } from "./playable-formats.ts";
 export { canFollowAGroup } from "./follow-support.ts";

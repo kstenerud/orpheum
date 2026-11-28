@@ -6,8 +6,10 @@ import {
   failureText,
   isNearItsEnd,
   isPlayableNext,
+  placeCode,
   type Api,
   type components,
+  type PlaceWords,
 } from "@orpheum/sdk";
 
 /**
@@ -26,17 +28,22 @@ type UpNext = components["schemas"]["UpNextBody"];
 /** A typed range of the film, as its playback's decision gives it (POST /playback). */
 type Segment = components["schemas"]["SegmentBody"];
 
-/** The place of the episode, in the web client's English words for it (its episode-place.ts). */
+/** The words the TV says an episode's place in: the web client's English catalogue's (title.*, ordering.*). */
+const placeWords: PlaceWords = {
+  episodeCode: (season, number) => `S${String(season)}E${String(number)}`,
+  episode: (number) => `Episode ${String(number)}`,
+  groupPlace: (group, number) => `${group} · ${String(number)}`,
+  part: (number) => `Part ${String(number)}`,
+  specials: "Specials",
+  season: (season) => `Season ${String(season)}`,
+};
+
+/** The place of the episode, as the web client says it (the SDK's placeCode). */
 function placeOf(upNext: UpNext): string {
-  const { episode, ordering } = upNext;
-  if (ordering === "aired") {
-    return `S${String(episode.groupNumber)}E${String(episode.numberInGroup)}`;
-  }
-  if (upNext.isOnlyGroup === true) {
-    return `Episode ${String(episode.numberInGroup)}`;
-  }
-  const group = episode.groupName ?? `Part ${String(episode.groupNumber)}`;
-  return `${group} · ${String(episode.numberInGroup)}`;
+  return placeCode(placeWords, upNext.ordering, {
+    ...upNext.episode,
+    isOnlyGroup: upNext.isOnlyGroup,
+  });
 }
 
 /**
