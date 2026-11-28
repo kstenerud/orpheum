@@ -57,8 +57,10 @@ describe("the scrub bar's focus (the owner, 2026-11-28)", () => {
     mounted = undefined;
   });
 
-  // The ring every control has was a rectangle the screen's width across the film.
-  it("shows as a ring round its thumb, where the thumb stands, and no ring round its whole box", async () => {
+  // The ring every control has was a rectangle the screen's width across the film; a ring drawn by
+  // the track to fit one browser's own thumb sat off another's. The slider is drawn by the page, so
+  // the ring is its thumb's own.
+  it("is its thumb's, the slider drawn by the page, with no ring round its whole box", async () => {
     await page.viewport(1280, 800);
     mounted = await mount(
       <div style={{ padding: "4rem 2rem", width: "40rem" }}>
@@ -70,19 +72,17 @@ describe("the scrub bar's focus (the owner, 2026-11-28)", () => {
     if (range === null || track === null) {
       throw new Error("no slider drawn");
     }
-    expect(getComputedStyle(track, "::after").content).toBe("none");
     await userEvent.tab();
     expect(document.activeElement).toBe(range);
     expect(getComputedStyle(range).boxShadow).toBe("none");
-    const ring = getComputedStyle(track, "::after");
-    expect(ring.content).not.toBe("none");
-    expect(Number.parseFloat(ring.borderTopWidth)).toBeGreaterThan(0);
-    // A quarter along: the ring's centre a quarter of the way between the thumb's two end places.
-    const slider = range.getBoundingClientRect();
-    const thumbPx = 16;
-    const centre = Number.parseFloat(ring.left);
-    expect(Math.abs(centre - (thumbPx / 2 + 0.25 * (slider.width - thumbPx)))).toBeLessThan(
-      roundingPx,
-    );
+    expect(getComputedStyle(range).appearance).toBe("none");
+    expect(getComputedStyle(track, "::after").content).toBe("none");
+    // The line is filled to the thumb's centre: a quarter along, a quarter of the way between the
+    // thumb's two end places.
+    expect(getComputedStyle(track).getPropertyValue("--timeline-along")).toBe("0.25");
+    // The slider fills its track's height, so nothing placed by the track sits off it.
+    expect(
+      Math.abs(track.getBoundingClientRect().height - range.getBoundingClientRect().height),
+    ).toBeLessThan(roundingPx);
   });
 });

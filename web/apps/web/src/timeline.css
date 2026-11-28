@@ -32,41 +32,87 @@
   translate: -50% 0;
 }
 
-/* As tall as a touch target, the page not scrolling under a finger on it. */
+/* As tall as a touch target, the page not scrolling under a finger on it. The slider is drawn
+   here, not by the browser: each browser's own thumb has its own size and place, so a ring drawn to
+   fit one sat off another's (the owner, 2026-11-28, Firefox), and a browser that draws its own
+   slider lets no part of it be styled alone. The line is filled to the thumb's centre
+   (--timeline-along, timeline.tsx): a thumb's centre runs from half its width in from one end to
+   half in from the other. */
 .timeline__range {
+  --timeline-thumb: 1rem;
+  --timeline-line: 0.25rem;
+  --timeline-filled: calc(
+    var(--timeline-thumb) / 2 + var(--timeline-along, 0) * (100% - var(--timeline-thumb))
+  );
+
+  display: block;
   width: 100%;
   min-height: var(--size-control);
   margin: 0;
-  accent-color: var(--color-accent);
+  background: transparent;
+  appearance: none;
   touch-action: none;
 }
 
-/* Focus shows as a ring round its thumb, not the ring every control has round its whole box (the
-   owner, 2026-11-28: a rectangle the screen's width across the film "looks ugly"). The slider is the
-   browser's own, so the ring is the track's, drawn where the thumb stands (--timeline-along,
-   timeline.tsx): a thumb's centre runs from half its width in from one end to half in from the
-   other. */
+.timeline__range::-webkit-slider-runnable-track {
+  height: var(--timeline-line);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    to right,
+    var(--color-accent) var(--timeline-filled),
+    var(--color-text) var(--timeline-filled)
+  );
+}
+
+.timeline__range::-moz-range-track {
+  height: var(--timeline-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-text);
+}
+
+.timeline__range::-moz-range-progress {
+  height: var(--timeline-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
+
+.timeline__range::-webkit-slider-thumb {
+  width: var(--timeline-thumb);
+  height: var(--timeline-thumb);
+  margin-block-start: calc((var(--timeline-line) - var(--timeline-thumb)) / 2);
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-accent);
+  appearance: none;
+}
+
+.timeline__range::-moz-range-thumb {
+  width: var(--timeline-thumb);
+  height: var(--timeline-thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.timeline__range:disabled {
+  opacity: 0.5;
+}
+
+/* Focus shows as the ring's two colours round the thumb, not the ring every control has round its
+   whole box (the owner, 2026-11-28: a rectangle the screen's width across the film "looks ugly"). */
 .timeline__range:focus-visible {
   outline-color: transparent;
   box-shadow: none;
 }
 
-.timeline__track:has(.timeline__range:focus-visible)::after {
-  --timeline-thumb: 1rem;
+.timeline__range:focus-visible::-webkit-slider-thumb {
+  outline: var(--focus-ring-width) solid var(--focus-ring-inner-color);
+  box-shadow: 0 0 0 calc(var(--focus-ring-width) * 2) var(--focus-ring-outer-color);
+}
 
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: calc(
-    var(--timeline-thumb) / 2 + var(--timeline-along, 0) * (100% - var(--timeline-thumb))
-  );
-  width: calc(var(--timeline-thumb) + var(--focus-ring-width) * 2);
-  height: calc(var(--timeline-thumb) + var(--focus-ring-width) * 2);
-  border: var(--focus-ring-width) solid var(--focus-ring-inner-color);
-  border-radius: 50%;
-  box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-outer-color);
-  content: "";
-  pointer-events: none;
-  translate: -50% -50%;
+.timeline__range:focus-visible::-moz-range-thumb {
+  outline: var(--focus-ring-width) solid var(--focus-ring-inner-color);
+  box-shadow: 0 0 0 calc(var(--focus-ring-width) * 2) var(--focus-ring-outer-color);
 }
 
 .timeline__times {
