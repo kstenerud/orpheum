@@ -10,8 +10,8 @@ func (video ProbeVideo) hasSquarePixels() bool {
 }
 
 // DisplayWidth is how wide the picture is shown at its own height: its Width, each pixel widened
-// or narrowed to its sample aspect ratio, rounded (D579); its Width where its pixels are square, and
-// 0 when its width is not known.
+// or narrowed to its sample aspect ratio, rounded to the nearest, a half up (D579); its Width where
+// its pixels are square, and 0 when its width is not known.
 func (video ProbeVideo) DisplayWidth() int {
 	if video.Width <= 0 {
 		return 0
@@ -19,7 +19,8 @@ func (video ProbeVideo) DisplayWidth() int {
 	if video.hasSquarePixels() {
 		return video.Width
 	}
-	return roundedQuotient(int64(video.Width)*int64(video.SampleAspectWidth), int64(video.SampleAspectHeight))
+	across, down := int64(video.Width)*int64(video.SampleAspectWidth), int64(video.SampleAspectHeight)
+	return int((across + down/2) / down)
 }
 
 // DisplayWidthAt is how wide the picture is shown scaled to height lines with its shape, as a
@@ -33,13 +34,10 @@ func (video ProbeVideo) DisplayWidthAt(height int) int {
 		return 0
 	}
 	if video.hasSquarePixels() {
-		return 2 * roundedQuotient(int64(video.Width)*int64(height), 2*int64(video.Height))
+		across, down := int64(video.Width)*int64(height), 2*int64(video.Height)
+		return 2 * int((across+down/2)/down)
 	}
-	return roundedQuotient(int64(video.Width)*int64(video.SampleAspectWidth)*int64(height),
-		int64(video.SampleAspectHeight)*int64(video.Height))
-}
-
-// roundedQuotient is dividend / divisor rounded to the nearest, a half up, both positive.
-func roundedQuotient(dividend, divisor int64) int {
-	return int((dividend + divisor/2) / divisor)
+	across := int64(video.Width) * int64(video.SampleAspectWidth) * int64(height)
+	down := int64(video.SampleAspectHeight) * int64(video.Height)
+	return int((across + down/2) / down)
 }
