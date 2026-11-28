@@ -88,7 +88,8 @@ class TheSheetsTogether(unittest.TestCase):
     SHEETS = ["web/apps/web/src/a.css", "web/apps/web/src/b.css", "web/apps/web/src/c.css"]
 
     def runs(self, red_with: str | None, names_a_test: bool = True,
-             together_stops_at_a_passing_test: bool = False) -> tuple[dict[str, str], list[tuple]]:
+             together_stops_at_a_passing_test: bool = False,
+             caught_before: dict[str, list[str]] | None = None) -> tuple[dict[str, str], list[tuple]]:
         """What own_browser_mode_reds found, and each run it made: its vitest mode, the sheets it named
         and the sheets reverted as it ran. A run fails while red_with is reverted; with
         together_stops_at_a_passing_test, the run of every sheet fails on a test that passes run again,
@@ -112,9 +113,25 @@ class TheSheetsTogether(unittest.TestCase):
                 mock.patch.object(sheets, "restore", lambda _tree, _head, path: reverted.discard(path)), \
                 mock.patch.object(sheets, "run_whole_group", run), mock.patch.object(repeat, "run_whole_group", run), \
                 mock.patch("builtins.print"):
-            found = sheets.own_browser_mode_reds("/t", "base", "head", self.SHEETS, ["vitest", "related"], 60,
-                                                 Timings())
+            found = sheets.own_browser_mode_reds(
+                "/t", "base", "head", self.SHEETS, ["vitest", "related"], 60, Timings(),
+                caught_before=None if caught_before is None else
+                lambda path, _tree: [["vitest", "run", test] for test in caught_before.get(path, [])])
         return found, ran
+
+    def test_a_sheet_whose_revert_a_test_caught_before_is_settled_by_that_test_with_it_alone_reverted(self):
+        # check-pr of 2026-11-28: ten red sheets found anew, a run of them all together for each.
+        found, ran = self.runs(red_with="web/apps/web/src/b.css",
+                               caught_before={"web/apps/web/src/b.css": ["apps/web/src/b.browser.test.tsx"],
+                                              "web/apps/web/src/c.css": ["apps/web/src/c.browser.test.tsx"]})
+        self.assertEqual(list(found), ["web/apps/web/src/b.css"])
+        # b's and c's own tests, each with its sheet alone reverted, b's red repeated; then the two left
+        # together, which pass: no run of all three, and none of a alone.
+        self.assertEqual(sorted(reverted for mode, _named, reverted in ran if mode == "run"),
+                         [("web/apps/web/src/b.css",), ("web/apps/web/src/b.css",), ("web/apps/web/src/c.css",)])
+        self.assertEqual([entry for entry in ran if entry[0] == "related"],
+                         [("related", ("apps/web/src/a.css", "apps/web/src/c.css"),
+                           ("web/apps/web/src/a.css", "web/apps/web/src/c.css"))])
 
     def test_one_run_settles_them_all_when_it_passes(self):
         found, ran = self.runs(red_with=None)

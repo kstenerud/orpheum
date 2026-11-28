@@ -508,8 +508,12 @@ def stylesheets_together(tree: str, base: str, head: str, changes: list[Change],
     # check-pr (the test-regime audit of 2026-10-31, R2); a run of each sheet alone, seventeen,
     # 5795 s of another (2026-11-24). Runs of a sheet alone go side by side, in whichever probe
     # trees come free (spare).
-    noticed_alone = own_browser_mode_reds(tree, base, head, [change.path for change in sheets], related, timeout,
-                                          TIMINGS, spare, readers)
+    noticed_alone = own_browser_mode_reds(
+        tree, base, head, [change.path for change in sheets], related, timeout, TIMINGS, spare, readers,
+        lambda path, here: [attempt.command for attempt in known_red.caught_before(path, here)])
+    # The tests each red failed are kept by its sheet, for the next run to try first.
+    for path, output in noticed_alone.items():
+        known_red.remember_failed(path, output, go_module(toplevel()))
 
     def run_reverted(group: list[str]) -> subprocess.CompletedProcess[str] | None:
         label = EVERY_STYLESHEET if len(group) == len(sheets) else f"({len(group)} stylesheets at once)"

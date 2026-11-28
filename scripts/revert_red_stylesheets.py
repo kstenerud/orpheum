@@ -77,13 +77,20 @@ def settle(sheets: list[str], run_reverted: Callable[[list[str]], subprocess.Com
 
 def own_browser_mode_reds(tree: str, base: str, head: str, sheets: list[str], related: list[str] | None,
                           timeout: int, timings: Timings, spare: queue.Queue[str] | None = None,
-                          readers: list[str] | None = None) -> dict[str, str]:
+                          readers: list[str] | None = None,
+                          caught_before: Callable[[str, str], list[list[str]]] | None = None) -> dict[str, str]:
     """The sheets whose own browser-mode tests turn red with it reverted alone, with what the run
     printed; each run timed in timings, each sheet put back. A run past its timeout settles nothing.
 
     `readers`, when given, runs first: the tests that read the stylesheets as text, which no import
     reaches, a few seconds; a red there settles the sheet. Without it, check-pr called eight sheets
     green on revert though stylesheet-choices.test.ts failed with them reverted (2026-11-12).
+
+    Then each sheet left runs the tests an earlier red of its revert failed (`caught_before`, the
+    runs for a sheet in a tree), it alone reverted, side by side: a red there is the sheet's own, in
+    seconds. A sheet's verdict is kept only while nothing a browser run reads has changed, so a gate
+    run again after one fix found each of ten red sheets anew, a run of them all together for each
+    red, one after another: 1400 s of a check-pr's 2700 (2026-11-28).
 
     Then the sheets left go into one browser-mode run, every one reverted (`together`): a sheet's
     own run was 340 to 640 s, seventeen of them 5795 s of one check-pr's probing, and every one
@@ -156,6 +163,15 @@ def own_browser_mode_reds(tree: str, base: str, head: str, sheets: list[str], re
                 noticed[path] = read.stdout + read.stderr
         reverted([path], work)
 
+    def caught_alone(path: str) -> None:
+        def work(here: str) -> None:
+            for command in caught_before(path, here) if caught_before else []:
+                output = red_that_repeats(path, "vitest, the tests that caught its revert before", command, here)
+                if output is not None:
+                    noticed[path] = output
+                    return
+        reverted([path], work)
+
     def alone(path: str) -> None:
         def work(here: str) -> None:
             output = red_that_repeats(path, "vitest related (browser mode)", [*related, path.removeprefix("web/")],
@@ -216,6 +232,8 @@ def own_browser_mode_reds(tree: str, base: str, head: str, sheets: list[str], re
         each(read_alone, sheets)
     if not related:
         return noticed
+    if caught_before:
+        each(caught_alone, [path for path in sheets if path not in noticed])
     left = [path for path in sheets if path not in noticed]
     while len(left) > 1:
         found = together(left)
