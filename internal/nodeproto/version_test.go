@@ -224,6 +224,11 @@ var wireShapeByVersion = map[int]string{
 	// 82 raises the sound's recipe to 2, a sound padded with silence to its run's end (D577): a core of
 	// 82 would keep a node of 81's sound, a film's last chunks missing, in a store named for recipe 2.
 	82: "d186e95a6d5fb306d7c8ac5baa2f540f7fae3476bcf07194cd7fbeb2f83d2061",
+	// 83 adds where each track's data ends to the probe, and raises it to 2, the film's length from
+	// those ends, and the picture's and the quality's recipes, their last picture held to their run's
+	// end (D578): a core of 83 would keep a node of 82's picture, its last chunk short, in a store
+	// named for the new recipe.
+	83: "f7f42a72488e7b9011d5a5b65630ea7798eb63f86f0a79cb034ce6a47c1aae34",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this
@@ -381,6 +386,15 @@ var routesByVersion = map[int][]string{
 	},
 	// 82 changes no route: a sound is made at recipe 2 (D577).
 	82: {
+		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
+		"PathBytesProbe /bytes/v1/probe",
+		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",
+		"PathChanged /node/v1/changed", "PathCommands /node/v1/commands", "PathHello /node/v1/hello",
+		"PathLocked /node/v1/locked", "PathProgress /node/v1/progress", "PathResult /node/v1/result",
+		"PathStatus /node/v1/status", "PathTrickplaySheet /node/v1/trickplay-sheet",
+	},
+	// 83 changes no route: the probe says where each track ends (D578).
+	83: {
 		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
 		"PathBytesProbe /bytes/v1/probe",
 		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",

@@ -8,8 +8,16 @@ package nodeproto
 // TestProbeVersion_IsRaisedWithAnyChangeToTheProbe. Raising it raises ProtocolVersion too, as the
 // wire's shape counts it, so a core and its nodes always probe at one version.
 //
-// 1 is the probe with a sound's first packet's stretch (D534 §1), the first version that counts.
-const ProbeVersion = 1
+// 1 is the probe with a sound's first packet's stretch (D534 §1), the first version that counts. 2
+// measures where each picture's and sound's data ends (ProbeStream.DataEndMs) and takes the film's
+// length from those ends, not from the container's (D578).
+const ProbeVersion = 2
+
+// TrackEndToleranceMs is how long before its film's end a picture's or a sound's data may end and still
+// be taken to last the film: a few frames' rounding of a container, never a track that ends early. A
+// track ending sooner is held to the film's end, its last picture shown or silence, by the run that
+// makes it, and a sound so is made, not copied (D578).
+const TrackEndToleranceMs = 500
 
 // Probe is what the node observed inside one media file: the parsed, bounded record the core
 // stores verbatim as file.probe_json (schema.md) and re-derives from. It is built by the node from
@@ -28,10 +36,14 @@ type Probe struct {
 type ProbeFormat struct {
 	// FormatNames are the demuxer's names for the container, most specific last, as ffprobe lists
 	// them ("matroska", "webm"). The extension is a hint; this is what the file is.
-	FormatNames    []string `json:"formatNames"`
-	DurationMs     int64    `json:"durationMs"`
-	BitRateBps     int64    `json:"bitRateBps"`
-	ContainerTitle string   `json:"containerTitle"`
+	FormatNames []string `json:"formatNames"`
+	// DurationMs is the film's length: where the later of its pictures' and its sounds' data really
+	// ends (ProbeStream.DataEndMs, a sound's less its FirstPacketStretchMs, as it plays), so a film
+	// plays to the end of the longer, never to a length field saying more than is there (D578); the
+	// container's own length where no track's end was measured, as of a disc's title.
+	DurationMs     int64  `json:"durationMs"`
+	BitRateBps     int64  `json:"bitRateBps"`
+	ContainerTitle string `json:"containerTitle"`
 	// RecordedAtMs is when the file says it was recorded, in Unix milliseconds: a QuickTime file's
 	// creationdate, else its container's creation_time tag, else its first video track's; 0 when it
 	// says none, or a time no camera keeps (before 1950, the zero of a QuickTime or Unix clock). A
@@ -67,8 +79,14 @@ type ProbeStream struct {
 	// Disposition lists the flags ffprobe reported as set, sorted: "default", "forced",
 	// "hearing_impaired", "comment", "descriptions", "dub", "original", ...
 	Disposition []string `json:"disposition"`
-	DurationMs  int64    `json:"durationMs"`
-	BitRateBps  int64    `json:"bitRateBps"`
+	// DurationMs is the length the container gives the track, which may say more than is there.
+	DurationMs int64 `json:"durationMs"`
+	// DataEndMs is, for a picture (not an attached cover) or a sound, where its data really ends in
+	// the film's time, from the file's start: the end of its last packet, read from near the file's
+	// end (D578). Zero where it was not measured: another kind, a disc's title, or a track of which
+	// no packet was found.
+	DataEndMs  int64 `json:"dataEndMs,omitempty"`
+	BitRateBps int64 `json:"bitRateBps"`
 
 	Video ProbeVideo `json:"video"`
 	Audio ProbeAudio `json:"audio"`

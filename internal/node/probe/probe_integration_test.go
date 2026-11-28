@@ -6,6 +6,7 @@ package probe
 
 import (
 	"math"
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -120,6 +121,60 @@ func TestProbe_MarksASoundWhoseFirstPacketAloneLastsSeconds(t *testing.T) {
 		}
 		if got := record.Streams[1].Audio.FirstPacketStretchMs; math.Abs(float64(got-want)) > 25 {
 			t.Errorf("a sound muxed %s s late: its first packet's stretch is %d ms, want about %d", offset, got, want)
+		}
+	}
+}
+
+// D578, with the pinned ffprobe: a film lasts to where its longer track's data really ends, its
+// picture's or its sound's, read from its tail: an MP4 whose picture ends first, and a Matroska file
+// cut short, whose container still says the length it had, which a read sought past its data finds
+// only the last of.
+func TestProbe_AFilmLastsToWhereItsLongerTracksDataEnds(t *testing.T) {
+	t.Parallel()
+	runner, err := execx.NewRunner(testutil.FFmpegDirectory(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pictureShort := filepath.Join(t.TempDir(), "clip.mp4")
+	testutil.GenerateMedia(t, pictureShort,
+		"-f", "lavfi", "-i", "testsrc2=size=160x120:rate=24:duration=7.3",
+		"-f", "lavfi", "-i", "sine=f=1000:r=44100:d=12",
+		"-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-ac", "2")
+	whole := filepath.Join(t.TempDir(), "film.mkv")
+	testutil.GenerateMedia(t, whole,
+		"-f", "lavfi", "-i", "testsrc2=size=160x120:rate=24:duration=12",
+		"-f", "lavfi", "-i", "sine=f=1000:r=44100:d=12",
+		"-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-ac", "2")
+	contents, err := os.ReadFile(whole)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cutShort := filepath.Join(t.TempDir(), "cut.mkv")
+	//nolint:gosec // the test's own temporary file
+	if err := os.WriteFile(cutShort, contents[:len(contents)*6/10], 0o600); err != nil {
+		t.Fatal(err)
+	}
+	prober := NewProber(runner, time.Minute)
+	for _, test := range []struct {
+		path                   string
+		wantPicture, wantSound float64
+		wantLength             float64
+	}{
+		{pictureShort, 7.3, 12, 12},
+		{cutShort, 7.1, 7.1, 7.1},
+	} {
+		record, err := prober.Probe(t.Context(), execx.Film{Path: test.path})
+		if err != nil {
+			t.Fatal(err)
+		}
+		near := func(ms int64, want float64) bool { return math.Abs(float64(ms)/1000-want) < 0.15 }
+		picture, sound := record.Streams[0], record.Streams[1]
+		if !near(picture.DataEndMs, test.wantPicture) || !near(sound.DataEndMs, test.wantSound) ||
+			!near(record.Format.DurationMs, test.wantLength) {
+			t.Errorf("%s: the picture ends at %d ms, the sound at %d, the film lasts %d; "+
+				"want about %.1f s, %.1f s and %.1f s",
+				filepath.Base(test.path), picture.DataEndMs, sound.DataEndMs, record.Format.DurationMs,
+				test.wantPicture, test.wantSound, test.wantLength)
 		}
 	}
 }

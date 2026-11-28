@@ -40,10 +40,21 @@
 //     the core and the sound made take as a wrong time (D534 §1); nothing else is. It is judged by the
 //     file's first 200 packets, or, where they hold its first, lasting seconds, and too few after it,
 //     by a second ffprobe call listing its first 25 packets alone, at most 16 tracks so listed: file
-//     18306's first 200 hold one of its sound's. A file whose sounds' first packets last a frame is
-//     probed by one call. TestParse_ASoundWhoseFirstPacketAloneLastsSecondsIsMarkedWithTheStretch,
+//     18306's first 200 hold one of its sound's. A file whose sounds' first packets last a frame lists
+//     no track alone. TestParse_ASoundWhoseFirstPacketAloneLastsSecondsIsMarkedWithTheStretch,
 //     TestProbe_ASoundWhoseLongFirstPacketTheFirstPacketsCannotJudgeIsListedAlone; with the pinned
 //     ffprobe, TestProbe_MarksASoundWhoseFirstPacketAloneLastsSeconds (integration tier).
+//   - A film lasts to where its longer track's data really ends, its picture's (not an attached
+//     cover's) or its sound's, a sound's less its first packet's stretch, as it plays, never to a
+//     container's length saying more or less than is there (D578). Each such track's end
+//     (ProbeStream.DataEndMs) is the end of its last packet, read by a further ffprobe call from 5 s
+//     before the declared end, then each 4 times longer while a track has no packet in it, to the whole
+//     file; a packet ending more than 10 minutes past the declared length is a broken time, not data.
+//     A tail that cannot be read keeps the container's length, and a disc's title is not measured.
+//     TestProbe_TheFilmLastsToTheRealEndOfItsLongerTrack,
+//     TestProbe_ATailHoldingNoPacketOfATrackIsReadLongerToTheWholeFile,
+//     TestProbe_APacketFarPastTheDeclaredLengthIsNoEnd, TestWithFilmLength_AStretchedSoundEndsWhereItPlays;
+//     with the pinned ffprobe, TestProbe_AFilmLastsToWhereItsLongerTracksDataEnds (integration tier).
 //   - When a file says it was recorded is a QuickTime creationdate, else its container's
 //     creation_time, else its first video track's, and a clock's zero or a time before 1950 is none
 //     (D349 §4). TestParse_TheTimeAFileSaysItWasRecordedAt.
@@ -59,6 +70,7 @@
 //
 //   - The ffprobe arguments and the output parser: probe.go runs ffprobe, bounded in what it may
 //     say; soundstart.go judges a sound's first packet (D534 §1), listing a track's first packets
-//     alone where it must; parse.go reads its output into the record, refusing a file past the
+//     alone where it must; dataend.go measures where each track ends (D578); parse.go reads its
+//     output into the record, refusing a file past the
 //     bounds on streams and chapters. disc.go: the record of a disc's main title.
 package probe

@@ -18,6 +18,9 @@ var probeShapeByVersion = map[int]string{
 	// 1 is the probe with a sound's first packet's stretch (D534 §1) and the version that read it
 	// (D535 §1).
 	1: "52a5ec9c3347197268de6650ab4f316d747e7228df39e44acce67d28513f60fd",
+	// 2 adds where each picture's and sound's data ends, and takes the film's length from those ends
+	// (D578).
+	2: "8e47e04b17662c067e15f5d49c46e9973a8b6dd06e6d680b5871e9d4122cdff6",
 }
 
 // TestProbeVersion_IsRaisedWithAnyChangeToTheProbe holds that the probe's shape is the one this

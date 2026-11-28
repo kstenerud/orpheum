@@ -225,13 +225,19 @@ func TestProbe_RunsFFprobeOnTheFileProtocolOnly(t *testing.T) {
 	if len(record.Streams) != 4 {
 		t.Errorf("%d streams, want the recorded 4", len(record.Streams))
 	}
-	call := fake.OnlyCall(t)
-	if call.Tool != "ffprobe" || call.Arguments[len(call.Arguments)-1] != "file:/media/http:evil|concat.mkv" {
-		t.Errorf("ran %s %q; want ffprobe with the input named by the file: protocol", call.Tool, call.Arguments)
+	// The record's description, then its tail's packets, where its tracks end (D578).
+	calls := fake.Calls(t)
+	if len(calls) != 2 {
+		t.Errorf("ffprobe ran %d times; want twice, the file and its tail", len(calls))
 	}
-	whitelist := slices.Index(call.Arguments, "-protocol_whitelist")
-	if whitelist < 0 || call.Arguments[whitelist+1] != "file" {
-		t.Errorf("arguments %q do not allow only the file protocol", call.Arguments)
+	for _, call := range calls {
+		if call.Tool != "ffprobe" || call.Arguments[len(call.Arguments)-1] != "file:/media/http:evil|concat.mkv" {
+			t.Errorf("ran %s %q; want ffprobe with the input named by the file: protocol", call.Tool, call.Arguments)
+		}
+		whitelist := slices.Index(call.Arguments, "-protocol_whitelist")
+		if whitelist < 0 || call.Arguments[whitelist+1] != "file" {
+			t.Errorf("arguments %q do not allow only the file protocol", call.Arguments)
+		}
 	}
 
 	_, err = prober.Probe(t.Context(), execx.Film{Path: "relative/film.mkv"})

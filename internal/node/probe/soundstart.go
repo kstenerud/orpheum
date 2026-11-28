@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -44,13 +45,9 @@ const mostSoundsListedAlone = 16
 // soundArguments are ffprobe's, for film, read as its Input names it: the times and lengths of the
 // first soundPacketsRead packets of its stream streamIndex alone.
 func soundArguments(film execx.Film, streamIndex int) []string {
-	return append([]string{
-		"-v", "error",
-		"-print_format", "json",
-		"-select_streams", strconv.Itoa(streamIndex),
-		"-show_entries", "packet=stream_index,pts,dts,duration",
-		"-read_intervals", "%+#" + strconv.Itoa(soundPacketsRead),
-	}, film.Input()...)
+	return slices.Concat(listingPackets("json"), []string{
+		"-select_streams", strconv.Itoa(streamIndex), "-read_intervals", "%+#" + strconv.Itoa(soundPacketsRead),
+	}, film.Input())
 }
 
 // withSoundsListedAlone is record with each sound whose first packet, among the file's first ffprobe

@@ -54,6 +54,7 @@ type rawPacket struct {
 type rawFormat struct {
 	FormatName string            `json:"format_name"`
 	Duration   string            `json:"duration"`
+	StartTime  string            `json:"start_time"`
 	BitRate    string            `json:"bit_rate"`
 	Tags       map[string]string `json:"tags"`
 }

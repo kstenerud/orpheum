@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"time"
 
@@ -43,18 +44,23 @@ const packetsRead = 200
 // arguments are ffprobe's, for film, read as its Input names it: the container, its streams and
 // chapters, and the times and lengths of its first packetsRead packets.
 func arguments(film execx.Film) []string {
-	return append([]string{
-		"-v", "error",
-		"-print_format", "json",
-		"-show_format", "-show_streams", "-show_chapters",
-		"-show_entries", "packet=stream_index,pts,dts,duration", "-read_intervals", "%+#" + strconv.Itoa(packetsRead),
-	}, film.Input()...)
+	return slices.Concat(listingPackets("json"), []string{
+		"-show_format", "-show_streams", "-show_chapters", "-read_intervals", "%+#" + strconv.Itoa(packetsRead),
+	}, film.Input())
+}
+
+// listingPackets are the arguments every ffprobe run of the probe starts with: errors alone said, its
+// output in format, and each packet's stream, times and length listed.
+func listingPackets(format string) []string {
+	return []string{"-v", "error", "-print_format", format, "-show_entries", "packet=stream_index,pts,dts,duration"}
 }
 
 // Probe returns what is inside film, a file at an absolute path: read by that path, or streamed
 // through the node (D330). A sound whose first packet, among the file's first, lasts seconds is judged
 // by its own first packets, listed alone, where the file's first hold too few of them
-// (withSoundsListedAlone).
+// (withSoundsListedAlone). The film's length is where its picture's or its sound's data really ends,
+// the later, read from the packets at the file's end (withDataEnds, D578); a disc's title keeps its
+// own.
 func (prober *Prober) Probe(ctx context.Context, film execx.Film) (nodeproto.Probe, error) {
 	if !filepath.IsAbs(film.Path) {
 		return nodeproto.Probe{}, fmt.Errorf("probe needs an absolute path, not %q", film.Path)
@@ -78,7 +84,11 @@ func (prober *Prober) Probe(ctx context.Context, film execx.Film) (nodeproto.Pro
 	if err != nil {
 		return nodeproto.Probe{}, err
 	}
-	return prober.withSoundsListedAlone(ctx, film, raw, record)
+	record, err = prober.withSoundsListedAlone(ctx, film, raw, record)
+	if err != nil || film.Disc != nil {
+		return record, err
+	}
+	return prober.withDataEnds(ctx, film, raw, record), nil
 }
 
 // Parse turns ffprobe's JSON into the bounded probe record.
