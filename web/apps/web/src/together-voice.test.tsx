@@ -12,7 +12,7 @@ import {
   type VoiceCallSetup,
   type VoiceMicrophone,
 } from "@orpheum/sdk";
-import { act, useState, type JSX } from "react";
+import { act, useLayoutEffect, useState, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { currentNotice, dismissNotice } from "./notice.ts";
@@ -33,6 +33,7 @@ import { HostPlaysTogether } from "./together-host.tsx";
 import { noteHostedElsewhere, readHostedElsewhere } from "./together-mine.ts";
 import { TogetherViewer } from "./together-viewer.tsx";
 import {
+  HostVoiceControls,
   HostVoiceProvider,
   movesSoundToTheEarpiece,
   SessionVoiceContext,
@@ -417,6 +418,37 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
         .querySelector('section[aria-label="Voice"] button')
         ?.getAttribute("aria-label"),
     ).toBe("Talk");
+    host.unmount();
+  });
+
+  // The voice is handed up through an effect, so the host's first frame had no voice section: it
+  // came a frame later and pushed what is under it down (the owner, 2026-11-28).
+  it("is in the host's first frame, connecting, before the voice is handed up", async () => {
+    const hostMembership = { sessionId: 1, credential: "host-credential" };
+    const { services } = voiceServices(fakeDevices());
+    const firstFrame: (string | undefined)[] = [];
+    function FirstFrame(): null {
+      useLayoutEffect(() => {
+        const section = document.querySelector('section[aria-label="Voice"]');
+        firstFrame.push(section?.textContent);
+        firstFrame.push(
+          talkButton(section ?? document.body, "Talk")?.getAttribute("disabled") ?? undefined,
+        );
+      }, []);
+      return null;
+    }
+    const host = await mount(
+      withServices(
+        <HostVoiceProvider membership={hostMembership}>
+          <HostVoiceControls />
+          <FirstFrame />
+        </HostVoiceProvider>,
+        services,
+      ),
+    );
+    expect(firstFrame[0]).toContain("Voice: connecting…");
+    expect(firstFrame[1]).toBe("");
+    expect(talkButton(host.container, "Talk")?.hasAttribute("disabled")).toBe(false);
     host.unmount();
   });
 });

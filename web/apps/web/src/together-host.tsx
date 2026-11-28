@@ -29,7 +29,7 @@ import type { Membership } from "./together-storage.ts";
 import { isPausedAsAsked } from "./film-waits.tsx";
 import { ComingAndGoing, onTheFilmsStage, TogetherPanel } from "./together-over-the-film.tsx";
 import { OnlyOnThePanelsPage } from "./together-panel-place.tsx";
-import { useHostVoice, VoiceControls } from "./together-voice.tsx";
+import { HostVoiceControls } from "./together-voice.tsx";
 import { monotonicMs, useTogether, useToldCannotKeepUp } from "./use-together.ts";
 
 /** What the host's player is given: the film, its video, and where it starts. */
@@ -223,8 +223,6 @@ function HostLeading(
     sessionToken: token,
   });
   const { fileId, video, startPositionMs, onOver, delivery } = props;
-  // The tab's one voice for the session, shared with the session's page (D281 §5).
-  const hostVoice = useHostVoice();
   const isWelcomed = snapshot?.status === "connected";
   const endReason = snapshot?.status === "ended" ? snapshot.endReason : undefined;
   // A session started over a paused film puts it on paused: it stays paused (the owner, 2026-11-23).
@@ -256,7 +254,7 @@ function HostLeading(
           <p>{t("together.hostPlaying")}</p>
         </OnlyOnThePanelsPage>
         <TogetherNews snapshot={snapshot} />
-        {hostVoice === undefined ? null : <VoiceControls {...hostVoice} />}
+        <HostVoiceControls />
       </TogetherPanel>
     </div>
   );

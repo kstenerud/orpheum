@@ -130,6 +130,9 @@ export function useVoice(
  */
 const HostVoiceContext = createContext<VoiceInUse | undefined>(undefined);
 
+/** Whether this tab hosts a session (HostVoiceProvider's membership), its voice handed up or not. */
+const TabHostsContext = createContext(false);
+
 /** The host's voice, from HostVoiceProvider; undefined while this tab hosts no session. */
 export function useHostVoice(): VoiceInUse | undefined {
   return use(HostVoiceContext);
@@ -167,9 +170,11 @@ export function HostVoiceProvider(props: {
       {membership === undefined ? null : (
         <HostVoiceOf key={membership.sessionId} membership={membership} onVoice={setHeld} />
       )}
-      <HostVoiceContext value={voice}>
-        <SessionVoiceContext value={voice}>{props.children}</SessionVoiceContext>
-      </HostVoiceContext>
+      <TabHostsContext value={membership !== undefined}>
+        <HostVoiceContext value={voice}>
+          <SessionVoiceContext value={voice}>{props.children}</SessionVoiceContext>
+        </HostVoiceContext>
+      </TabHostsContext>
     </>
   );
 }
@@ -255,11 +260,11 @@ export function talkRingOf(level: number): number {
 function useTalkRing(
   ref: RefObject<HTMLButtonElement | null>,
   isTalking: boolean,
-  voice: TogetherVoice,
+  voice: TogetherVoice | undefined,
 ): void {
   useEffect(() => {
     const button = ref.current;
-    if (!isTalking || button === null) {
+    if (!isTalking || button === null || voice === undefined) {
       return undefined;
     }
     const follow = setInterval(() => {
@@ -329,30 +334,18 @@ function TalkToggle(
     readonly isOverVideo?: boolean | undefined;
   },
 ): JSX.Element {
-  const { t } = useTranslation();
   const { voice, snapshot } = props;
   const isTalking = snapshot.status === "on";
-  const ref = useRef<HTMLButtonElement>(null);
   // Warned once a page: the person has read it, and a warning at every press would nag.
   const [warning, setWarning] = useState<"none" | "shown" | "read">("none");
-  useTalkRing(ref, isTalking, voice);
-  const name = isTalking ? t("together.voice.stopTalking") : t("together.voice.talk");
   return (
     <>
-      <button
-        ref={ref}
-        type="button"
-        className={
-          props.isOverVideo === true
-            ? "together-voice__talk together-voice__talk--over-video"
-            : "together-voice__talk"
-        }
-        aria-pressed={isTalking}
-        aria-label={name}
-        title={name}
-        data-starting={snapshot.status === "starting" ? "" : undefined}
-        disabled={snapshot.status === "starting"}
-        onClick={() => {
+      <TalkButton
+        voice={voice}
+        isTalking={isTalking}
+        isStarting={snapshot.status === "starting"}
+        isOverVideo={props.isOverVideo === true}
+        onPress={() => {
           if (isTalking) {
             voice.stop();
           } else {
@@ -362,9 +355,7 @@ function TalkToggle(
             startTalking(props);
           }
         }}
-      >
-        <MicrophoneIcon isOn={isTalking} />
-      </button>
+      />
       {warning === "shown" ? (
         <HeadphonesWarning
           onRead={() => {
@@ -373,6 +364,43 @@ function TalkToggle(
         />
       ) : null}
     </>
+  );
+}
+
+/**
+ * Talk's round button, its microphone struck through while off, its ring following the voice going
+ * out while talking; disabled while the microphone starts, and, given no onPress, while there is no
+ * voice yet to talk on (VoiceConnecting).
+ */
+function TalkButton(props: {
+  readonly voice?: TogetherVoice;
+  readonly isTalking: boolean;
+  readonly isStarting: boolean;
+  readonly isOverVideo: boolean;
+  readonly onPress?: () => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const ref = useRef<HTMLButtonElement>(null);
+  useTalkRing(ref, props.isTalking, props.voice);
+  const name = props.isTalking ? t("together.voice.stopTalking") : t("together.voice.talk");
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className={
+        props.isOverVideo
+          ? "together-voice__talk together-voice__talk--over-video"
+          : "together-voice__talk"
+      }
+      aria-pressed={props.isTalking}
+      aria-label={name}
+      title={name}
+      data-starting={props.isStarting ? "" : undefined}
+      disabled={props.isStarting || props.onPress === undefined}
+      onClick={props.onPress}
+    >
+      <MicrophoneIcon isOn={props.isTalking} />
+    </button>
   );
 }
 
@@ -512,6 +540,35 @@ export function VoiceControls(props: VoiceInUse): JSX.Element {
         <output className="together-voice__talking">{t("together.voice.talking")}</output>
       ) : null}
       {snapshot.status === "starting" ? <output>{t("together.voice.starting")}</output> : null}
+      <p className="together-voice__hint">{t("together.voice.headphones")}</p>
+    </section>
+  );
+}
+
+/**
+ * The host's voice controls in a session it hosts (D281 §5): VoiceControls, and, before the voice is
+ * handed up (HostVoiceProvider hears it through an effect, a frame after the session's page is
+ * drawn), the same section connecting, so the section is in the first frame and what is under it
+ * is not pushed down as the voice comes (the owner, 2026-11-28). Nothing while the tab hosts none.
+ */
+export function HostVoiceControls(): JSX.Element | null {
+  const voice = useHostVoice();
+  const isHosting = use(TabHostsContext);
+  if (voice !== undefined) {
+    return <VoiceControls {...voice} />;
+  }
+  return isHosting ? <VoiceConnecting /> : null;
+}
+
+/** VoiceControls before there is a voice: connecting, Talk not yet pressable, the hint. */
+function VoiceConnecting(): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <section className="together-voice" aria-label={t("together.voice.label")}>
+      <output className="together-voice__status" data-connecting="">
+        {t("together.voice.connecting")}
+      </output>
+      <TalkButton isTalking={false} isStarting={false} isOverVideo={false} />
       <p className="together-voice__hint">{t("together.voice.headphones")}</p>
     </section>
   );

@@ -25,7 +25,7 @@ import {
 } from "./together-people.tsx";
 import { noteEndingHere, useHostsSessionOver } from "./together-session-end.ts";
 import { keepMembership, type Membership } from "./together-storage.ts";
-import { useHostVoice, VoiceControls } from "./together-voice.tsx";
+import { HostVoiceControls } from "./together-voice.tsx";
 import { useRequest } from "./use-request.ts";
 import { useTogether } from "./use-together.ts";
 import { handAnswer, useResource } from "./use-resource.ts";
@@ -309,10 +309,9 @@ function usePanelConnection(membership: Membership): ReturnType<typeof useTogeth
 
 /** Talk, each person's voice volume and the film's volume, for the host (D281 §4, §5). */
 function HostSound(): JSX.Element {
-  const voice = useHostVoice();
   return (
     <>
-      {voice === undefined ? null : <VoiceControls {...voice} />}
+      <HostVoiceControls />
       <FilmVolumeSlider />
     </>
   );
