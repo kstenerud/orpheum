@@ -380,6 +380,20 @@ describe("the person's own steps through the history", () => {
     expect(steps).toBe(1);
   });
 
+  it("keeps with a page Up opened in another's place the address of the page left, and with no other", () => {
+    const place = fakePlace("/");
+    const navigation = createNavigation(place, false);
+    navigation.go({ screen: "title", itemId: 12 });
+    expect(navigation.leftGoingUp()).toBeUndefined();
+    navigation.up({ screen: "films" }, (route) => route.screen === "films");
+    expect(navigation.route()).toEqual({ screen: "films" });
+    expect(navigation.leftGoingUp()).toBe("/titles/12");
+    navigation.go({ screen: "title", itemId: 13 });
+    navigation.up({ screen: "films" }, (route) => route.screen === "films");
+    expect(navigation.route()).toEqual({ screen: "films" });
+    expect(navigation.leftGoingUp()).toBe("/titles/12");
+  });
+
   it("are not told for a Back that only closed what was open over the page", () => {
     const place = fakePlace("/");
     const navigation = createNavigation(place, false);

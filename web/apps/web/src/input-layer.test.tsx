@@ -100,6 +100,33 @@ describe("the input layer in the app", () => {
     // Up from the list, with nowhere before it, goes nowhere and leaves the key to the browser.
     expect(press("Escape", 27).defaultPrevented).toBe(false);
   });
+
+  // The owner's Fire TV, 2026-11-28: a film opened from Home, then its "‹ Films", showed the list
+  // with focus on nothing, the list never having been left by a link to give focus back to.
+  it("starts focus on the tile of the film just left where its Up opens the list in its place", async () => {
+    const scrolledTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+    const services = testServices("token", "/");
+    mounted = await mount(withServices(<TwoScreens />, services));
+    act(() => {
+      services.navigation.go({ screen: "title", itemId: 2 });
+    });
+    expect(mounted.container.textContent).toContain("film 2");
+    scrolledTo.mockClear();
+    act(() => {
+      services.navigation.up({ screen: "films" }, (route) => route.screen === "films");
+    });
+    await settleUntil(() => document.activeElement?.textContent === "Nosferatu");
+    expect(services.navigation.route()).toEqual({ screen: "films" });
+    expect(scrolledTo).toHaveBeenCalledWith({ top: 0, left: 0 });
+  });
+
+  it("starts focus on the film just left where a remote's Back goes up with nothing behind", async () => {
+    const services = testServices("token", "/titles/2");
+    mounted = await mount(withServices(<TwoScreens />, services));
+    press("Unidentified", 461);
+    await settleUntil(() => document.activeElement?.textContent === "Nosferatu");
+    expect(services.navigation.route()).toEqual({ screen: "films" });
+  });
 });
 
 /**

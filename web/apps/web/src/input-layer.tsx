@@ -21,7 +21,13 @@ import {
 import "./input-layer.css";
 
 import { isFullScreenLeaveAsked } from "./film-fullscreen.ts";
-import { asFocusNote, noteOf, restoreWaitsMs, restoreWhenDrawn } from "./focus-memory.ts";
+import {
+  asFocusNote,
+  elementOfNote,
+  noteOf,
+  restoreWaitsMs,
+  restoreWhenDrawn,
+} from "./focus-memory.ts";
 import {
   arrivalIn,
   arriveWhenDrawn,
@@ -147,6 +153,33 @@ function announceWhenDrawn(announce: (heading: string) => void): () => void {
 }
 
 /**
+ * Starts focus on a page shown by anything but a link opening it new; returns the stopping. A page
+ * Back returned to gets what had focus as it was left, once drawn. A page Up opened in the place of
+ * the one left (no page up was behind to go back to) is new to the person: it opens at its top with
+ * focus on what they left where the page lists it, a list's tile of the film just shown, else on the
+ * page's own arrival (the owner, 2026-11-28; before, on nothing).
+ */
+function startOnEntry(
+  navigation: Navigation,
+  input: Input,
+  arrive: (arrivalOf: (root: ParentNode) => HTMLElement | undefined) => () => void,
+): () => void {
+  const note = asFocusNote(navigation.entryNote());
+  if (note !== undefined) {
+    return restoreWhenDrawn(note, document.body, (element) => {
+      focusAndShow(element, input.lastSource() === "pad");
+      showAgainOnceLaidOut(element);
+    });
+  }
+  const left = navigation.leftGoingUp();
+  if (left === undefined) {
+    return () => undefined;
+  }
+  window.scrollTo({ top: 0, left: 0 });
+  return arrive((root) => elementOfNote({ href: left, ordinal: 0 }, root) ?? arrivalIn(root));
+}
+
+/**
  * Notes on the history entry what has focus as go leaves it, and gives focus back to the element so
  * noted when Back returns to the entry, once its page draws it (focus-memory.ts), shown as a key's
  * is where a controller pressed Back. A page go opens starts at its top: the window kept the scroll
@@ -200,13 +233,7 @@ function keepFocusOnEntries(
       stopRestoring = arrive();
       return;
     }
-    const note = asFocusNote(navigation.entryNote());
-    if (note !== undefined) {
-      stopRestoring = restoreWhenDrawn(note, document.body, (element) => {
-        focusAndShow(element, input.lastSource() === "pad");
-        showAgainOnceLaidOut(element);
-      });
-    }
+    stopRestoring = startOnEntry(navigation, input, arrive);
   });
   return () => {
     stopNoting();

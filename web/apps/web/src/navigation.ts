@@ -75,6 +75,12 @@ export interface Navigation {
   /** What was noted on the current history entry; undefined where nothing was. */
   readonly entryNote: () => unknown;
   /**
+   * The address of the page the current entry's was opened from by Up in that page's place, the
+   * page up not being behind to go back to; undefined for an entry opened any other way. The page
+   * shown is new to the person, and what they left is in it: its focus starts there.
+   */
+  readonly leftGoingUp: () => string | undefined;
+  /**
    * Keeps with the current history entry the page shown in its place when the browser's Back or
    * Forward returns to it (D383 §1): a Play page's title's page, so a film never starts by Back.
    */
@@ -289,7 +295,7 @@ function createPageNavigation(place: Place, isOnTelevision: boolean): PageNaviga
       isGoingUp = true; // a test's history steps at once, telling popstate before goBackTo returns
       if (!goBackTo(place, isParent)) {
         isGoingUp = false;
-        replaceKeepingBelow(place, depth, parent);
+        replaceGoingUp(place, depth, parent);
         rereadRoute();
       }
     },
@@ -318,6 +324,7 @@ function readingsOf(
   | "query"
   | "noteOnEntry"
   | "entryNote"
+  | "leftGoingUp"
   | "noteInPlace"
   | "notedInPlace"
 > {
@@ -330,6 +337,7 @@ function readingsOf(
       noteOn(place, note);
     },
     entryNote: () => noteOf(place.history.state),
+    leftGoingUp: () => leftGoingUpOf(place.history.state),
     noteInPlace: (route) => {
       keepOnEntry(place, { inPlace: routeHref(route) });
     },
@@ -550,7 +558,7 @@ function backOrUp(place: Place, depth: number, up: Route | undefined): "back" | 
   if (up === undefined) {
     return "nowhere";
   }
-  place.history.replaceState({ appDepth: 0 }, "", routeHref(up));
+  replaceGoingUp(place, 0, up);
   return "up";
 }
 
@@ -558,6 +566,23 @@ function backOrUp(place: Place, depth: number, up: Route | undefined): "back" | 
 function replaceKeepingBelow(place: Place, depth: number, route: Route): void {
   const below = belowOf(place.history.state);
   place.history.replaceState({ appDepth: depth, below }, "", routeHref(route));
+}
+
+/**
+ * Puts up in the current entry's place as replaceKeepingBelow does, keeping with it the address of
+ * the page left (Navigation's leftGoingUp).
+ */
+function replaceGoingUp(place: Place, depth: number, up: Route): void {
+  const below = belowOf(place.history.state);
+  const leftGoingUp = currentHref(place);
+  place.history.replaceState({ appDepth: depth, below, leftGoingUp }, "", routeHref(up));
+}
+
+/** The address an entry's state says Up left for it (replaceGoingUp); undefined for none. */
+function leftGoingUpOf(state: unknown): string | undefined {
+  const left: unknown =
+    typeof state === "object" && state !== null ? Reflect.get(state, "leftGoingUp") : undefined;
+  return typeof left === "string" ? left : undefined;
 }
 
 /** Keeps note with the current entry, beside what its state holds already. */
