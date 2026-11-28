@@ -49,6 +49,19 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A103 — Walked the Fire TV's scrub-bar pictures by a route no viewer takes (2026-11-28)
+
+- **What happened:** walking v0.8.17 on the Fire TV, Right pressed while the film alone showed
+  sought and showed the scrub bar with no picture. The lead took that for its own mistake in the
+  walk, pressed Down to put focus on the slider first, saw pictures there, and reported the
+  pictures as walked on three devices. A viewer seeks with Left and Right while watching, focus on
+  the picture: the one route that showed nothing was the usual one, and it was released so.
+- **Caught by:** the owner, on production: "I'm using the left and right buttons on the fire tv to
+  scan forward and back, but I'm not seeing the trickplay images".
+- **Gate:** the fix's test presses Right while the overlay is hidden and expects the picture
+  (`player-overlay.test.tsx`). The practice: when a walk's first, plainest try shows nothing, that
+  is the finding; a second route that works does not answer it.
+
 ### A102 — Told the owner a played film would wait days for its scrub-bar pictures (2026-11-28)
 
 - **What happened:** asked whether the batch was ready to release, the lead said a film's scrub bar

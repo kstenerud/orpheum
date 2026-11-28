@@ -57,6 +57,7 @@ import { StopCastingHere } from "./stop-casting-here.tsx";
 import { useIsFullScreen } from "./full-screen-button.tsx";
 import { TargetMenus } from "./target-menus.tsx";
 import { TargetTimeline } from "./target-timeline.tsx";
+import { noteSteppedElsewhere } from "./timeline.tsx";
 import { TogetherSignOverTheFilm } from "./together-over-the-film.tsx";
 import { peopleOf, useSessionVoice } from "./together-voice.tsx";
 import { isOnTelevision, isTouchPointer } from "./input-mode.ts";
@@ -466,6 +467,7 @@ function useOverlayPresses({
 }): void {
   // Nothing is focused onto the overlay as the film opens: it opens hidden (openedWith).
   const askFocusToScrub = useFocusOnceDrawn(scrubRef, false);
+  const noteStep = useStepsTold(scrubRef);
   usePlayingLeavesPlay(playRef, stageNow, isTv);
   useMenuLeftAtFullScreenFocusesScrub(isMenuOpen, askFocusToScrub);
   useCommands(
@@ -483,11 +485,9 @@ function useOverlayPresses({
       if (answer.isOfferPressed === true) {
         offerOf(parts.convenience)?.click();
       }
-      if (answer.seekByMs !== undefined) {
-        stage.seekBy(answer.seekByMs, detail); // its seek names the arrow pressed
-      }
-      if (answer.isPlayPause === true) {
-        stage.playPause();
+      const hasSought = askStage(stage, answer, detail);
+      if (hasSought) {
+        noteStep();
       }
       if (answer.isVolumeShown === true) {
         onVolumeShown();
@@ -499,6 +499,39 @@ function useOverlayPresses({
     },
     { isCapture: true },
   );
+}
+
+/** Makes the seek, or the play or pause, a press's answer asks of the stage; whether it sought. */
+function askStage(
+  stage: PlayerStage,
+  answer: OverlayAnswer,
+  asked: Parameters<PlayerStage["seekBy"]>[1],
+): boolean {
+  if (answer.isPlayPause === true) {
+    stage.playPause();
+  }
+  if (answer.seekByMs === undefined) {
+    return false;
+  }
+  stage.seekBy(answer.seekByMs, asked); // its seek names the arrow pressed
+  return true;
+}
+
+/**
+ * Tells the scrub bar of each seek an arrow made, so that it shows the picture of the place wherever
+ * focus is (the film alone showing, focus is on the picture, not the slider): told once the scrub
+ * bar the press showed is drawn. Returns the noting of one.
+ */
+function useStepsTold(scrubRef: RefObject<HTMLInputElement | null>): () => void {
+  const [stepCount, setStepCount] = useState(0);
+  useEffect(() => {
+    if (stepCount > 0) {
+      noteSteppedElsewhere(scrubRef.current);
+    }
+  }, [stepCount, scrubRef]);
+  return () => {
+    setStepCount((count) => count + 1);
+  };
 }
 
 /**

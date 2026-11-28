@@ -14,6 +14,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { clockText } from "./date-time-text.ts"; // the one way a film's clock is written
+import { useLatest } from "./latest.ts";
 import { fractionAlong, useTouchAnywhere } from "./range-touch.ts";
 import {
   ScrubPicture,
@@ -27,6 +28,18 @@ const dragStepMs = 1000;
 
 /** How long the picture of a place stepped or dragged to stays after the last move. */
 export const steppedPictureMs = 1500;
+
+/** The event a slider hears when its player stepped its marker by a press made elsewhere. */
+const steppedElsewhereEvent = "orpheum:timeline-stepped";
+
+/**
+ * Tells slider's timeline that its player stepped the marker by a press not made on the slider: a
+ * television's Left or Right while the film alone shows, focus on the picture. The timeline shows
+ * the picture of the marker's place as for an arrow on the slider itself.
+ */
+export function noteSteppedElsewhere(slider: HTMLInputElement | null): void {
+  slider?.dispatchEvent(new Event(steppedElsewhereEvent));
+}
 
 /** Where the film stands and its length, "1:01 / 10:00"; where it alone while its length is not known. */
 export function ClockTimes(props: {
@@ -70,8 +83,8 @@ function useTouchSeeks(
  * step (arrowsAreCommandsAttribute in focus-engine.ts), not the slider's own small steps. A mouse
  * over it shows the time under the pointer above it (TimeUnderPointer); where the film has
  * scrub-bar pictures (pictures, scrub-pictures.tsx), the picture of that place above its time, and
- * the picture of the marker's place while a finger drags it or arrows step it, for a while after
- * each move (steppedPictureMs). A stretch whose pictures are not made shows the time alone.
+ * the picture of the marker's place while a finger drags it or arrows step it, on it or told from
+ * elsewhere (noteSteppedElsewhere), for a while after each move (steppedPictureMs). A stretch whose pictures are not made shows the time alone.
  */
 export function Timeline(props: {
   /** What the slider is, in the viewer's words: its accessible name. */
@@ -97,6 +110,7 @@ export function Timeline(props: {
   const mostMs = Math.max(durationMs, 1);
   const shownMs = shownAtMsOf(atMs, durationMs);
   const { shownPlace, stepped, notePointer, setPointed } = useShownPlace(inputRef, shownMs, props);
+  useSteppedElsewhere(inputRef, stepped.note);
   useTouchSeeks(inputRef, mostMs, (seekMs) => {
     stepped.note();
     onSeek(seekMs);
@@ -177,6 +191,21 @@ function useShownPlace(
 export interface Place {
   readonly fraction: number;
   readonly widthPx: number;
+}
+
+/** Calls note at each step of the marker told from elsewhere (noteSteppedElsewhere). */
+function useSteppedElsewhere(inputRef: RefObject<HTMLInputElement | null>, note: () => void): void {
+  const noteRef = useLatest(note);
+  useEffect(() => {
+    const input = inputRef.current;
+    const heard = (): void => {
+      noteRef.current();
+    };
+    input?.addEventListener(steppedElsewhereEvent, heard);
+    return () => {
+      input?.removeEventListener(steppedElsewhereEvent, heard);
+    };
+  }, [inputRef, noteRef]);
 }
 
 /**

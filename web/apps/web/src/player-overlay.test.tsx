@@ -13,6 +13,7 @@ import type { CommandRights } from "./player-commands.ts";
 import { CommandRightsContext, type SequenceMoves } from "./player-controls.tsx";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks.tsx";
+import { ScrubPicturesContext, type ScrubPictures } from "./scrub-pictures.tsx";
 import { seekAskedEvent, seekRestMs, soughtByOf, stopSeekAheadOf } from "./seek-ahead.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { playingVideo, press } from "./test-overlay.ts";
@@ -27,6 +28,17 @@ const everyRight: CommandRights = { canPlayPause: true, canSeek: true };
 /** A Fire TV's Silk, which the overlay takes for a television's remote. */
 const silk =
   "Mozilla/5.0 (Linux; Android 9; AFTSSS) AppleWebKit/537.36 (KHTML, like Gecko) Silk/138.19.9 like Chrome/138.0.7204.244 Safari/537.36";
+
+/** A 10-minute film's scrub-bar pictures, one every 10 s, all on its first three sheets. */
+const tenMinutesOfPictures: ScrubPictures = {
+  intervalMs: 10_000,
+  pictureCount: 60,
+  columns: 4,
+  rows: 5,
+  pictureWidth: 160,
+  pictureHeight: 90,
+  sheets: [0, 1, 2].map((index) => ({ index, url: `/sheets/${String(index)}` })),
+};
 
 /** An offer that shows at once, telling the overlay so, and notes each press of it in presses. */
 function offerPiece(presses: string[]): OfferPiece {
@@ -212,6 +224,38 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     });
     expect(asked).toEqual(["left-key"]);
     expect(video.currentTime).toBe(90);
+  });
+
+  // On a Fire TV Left and Right while the film alone showed sought and showed the scrub bar with no
+  // picture above it: only an arrow on the slider itself showed one (production, 2026-11-28).
+  it("shows the picture of the place an arrow seeks to while the film alone shows, focus not on the scrub bar", async () => {
+    const video = document.createElement("video");
+    Object.defineProperty(video, "duration", { value: 600 });
+    video.currentTime = 100;
+    const videoRef = createRef<HTMLVideoElement>();
+    Reflect.set(videoRef, "current", video);
+    onTestFinished(stopSeekAheadOf.bind(undefined, video));
+    mounted = await mount(
+      withServices(
+        <ScrubPicturesContext value={tenMinutesOfPictures}>
+          <div className="film-player__stage">
+            <PlayerOverlay videoRef={videoRef} readLinkKbps={() => undefined} failure={undefined} />
+          </div>
+        </ScrubPicturesContext>,
+      ),
+    );
+    mounted.container.querySelector(".film-player__stage")?.prepend(video);
+    const picture = (): Element | null =>
+      mounted?.container.querySelector(".timeline__picture") ?? null;
+    press("back"); // hidden, where Right seeks
+    expect(picture()).toBeNull();
+    expect(press("right")).toBe(true);
+    await act(async () => {
+      await Promise.resolve(); // the effect that tells the timeline, after the bar is drawn
+    });
+    expect(shown()).toBe("scrub");
+    expect(document.activeElement?.matches(".timeline__range")).toBe(false);
+    expect(picture()).not.toBeNull();
   });
 
   it("puts the stage full screen from its full-screen button's press, and leaves from it in full screen", async () => {
