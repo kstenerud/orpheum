@@ -258,7 +258,9 @@ function arrivalIn(root: HTMLElement, arrivalKey: string | undefined): HTMLEleme
     rows.find((row) => row.dataset["rowKey"] === arrivalKey) ??
     rows[0] ??
     root.querySelector<HTMLElement>(".file-browser__shown button") ??
-    around.querySelector<HTMLElement>("button[type='submit']") ??
+    around.querySelector<HTMLElement>(
+      ".modal-dialog__foot .action-row__buttons > button:last-child",
+    ) ??
     root.querySelector<HTMLElement>(".file-browser__bar button")
   );
 }

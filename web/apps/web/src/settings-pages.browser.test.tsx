@@ -93,7 +93,10 @@ async function mountSettings(
     "token",
   );
   services.navigation.go({ screen: "settings" });
-  return await mount(withServices(<SettingsHere />, services));
+  const mounted = await mount(withServices(<SettingsHere />, services));
+  // The index holds one Loading… under its heading until its reads answered: its links are the page.
+  await expect.poll(() => document.querySelectorAll("main a").length).toBeGreaterThan(0);
+  return mounted;
 }
 
 /** The page's heading. */
