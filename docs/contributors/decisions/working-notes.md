@@ -30580,6 +30580,12 @@ job's attempt nor fails it"). Proven by
 need not pass to another job, since a wait is no failure and the same job looking again spends
 nothing; it stays as the wait-for-room fix left it. Proven by
 `TestRunDue_ALookThatFindsNoRoomPassesTheNextLookToNoOtherJob` (`internal/platform/jobqueue`).
+**What a job waits on is kept apart from its last failure** (the fix "a wait keeps a job's last
+failure and says itself apart"), in cache.db's version 59. **Accepted by the owner, 2026-11-28**
+("yes to your recommendations"): the whole cache made again on v0.8.18's first start, as on any
+change of its version, every film's scrub-bar pictures with it, which also runs again each trickplay
+job that had failed; what a job waits on is shown by the API and the admin pages after that release,
+not in it.
 
 **Proven by:** `TestRunDue_AfterAFailedProbeAnotherJobProbesSoOneBadRequestHoldsNothingUp`,
 `TestRunDue_AJobFailingEveryProbeAloneHasItsFailureTakenAsItsOwnAndTheHostIsUp`,
@@ -32772,3 +32778,6 @@ node's speed trials, which count the stored pixels a run encodes, rightly.
   known"; it could say "as shown, its pixels made square" (a `make generate`).
 - **C: one `squarePixels`.** The filter is declared twice, in `internal/node/artwork/still.go` and
   `internal/node/trickplay/make.go` (rule 11); one could serve both.
+
+**Answered by the owner, 2026-11-28** ("yes to your recommendations"): A, not now; B, yes, with the
+next change that generates the API again; C, one `squarePixels`, built before v0.8.18.
