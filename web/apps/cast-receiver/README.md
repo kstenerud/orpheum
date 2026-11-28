@@ -45,6 +45,13 @@ answered is gone (D555 §12).
   batch's item 3). It pairs no device and keeps no session of its own: D288's pairing, which only the
   lab's sender asked for, is gone (D555 §12). `src/device.test.ts`, `src/device-follow.test.ts`, `src/guest.test.ts`; only a
   device shows the whole: VQ286, VQ287.
+- **Reports the playback it plays, as a Play page playing alone does** (cut-a §5): it plays, so it
+  reports (cast-to-device.md §4, its Q2; D555 §1, §3), on the playback the core's decision named,
+  which the core takes from a cast receiver (D465 §2): its starts, pauses, seeks and end, where it
+  is every report interval while it plays, and, as its film goes, that it was left where it last
+  was. So the core hears the film played and raises its work to a play's (D324 §2); a Chromecast
+  that reported nothing left its film's work at the background's for the whole cast (staging,
+  2026-11-28). `src/play-reports.test.ts`; only a device shows the whole.
 - **Warms its next episode as its Up next shows, and plays on that decision** (the owner,
   2026-11-27: a Chromecast's next episode started cold, 10 to 20 s), as a browser's Up next warms
   its own: by the same rule (`isNearItsEnd`, from the credits), it asks the next episode's playback

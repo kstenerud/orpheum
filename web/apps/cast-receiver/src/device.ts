@@ -35,6 +35,7 @@ import {
 
 import { systemVolumeOf } from "./caf.ts";
 import { ReceiverPicturePanel } from "./picture-panel.ts";
+import { reportPlaying } from "./play-reports.ts";
 import type { Reached } from "./reach.ts";
 import { ReceiverSoundPanel, type SoundAudio } from "./sound-panel.ts";
 import { UpNextCard, type NextShown } from "./up-next.ts";
@@ -196,6 +197,8 @@ export class CastDevice {
   private castId: number | undefined;
   private together: CastSession | undefined;
   private playback: ChunkedPlayback | undefined;
+  /** Stops the reports of the playback the film plays as, saying it was left where it was. */
+  private stopReporting: (() => void) | undefined;
   /** The SDK's follower of the session's group for the film playing, or the telling of none. */
   private stopFollowing: (() => void) | undefined;
   /** The film's sound and subtitles as its remote works them, and the stopping of its working. */
@@ -452,6 +455,11 @@ export class CastDevice {
         ...sound.startingSound(),
       });
       sound.plays(this.playback);
+      // It plays, so it reports, as the Play page does (D555 §3): the core hears the film played.
+      this.stopReporting = reportPlaying(this.options.api, video, {
+        mediaToken: decision.mediaToken,
+        startPositionMs: positionMs,
+      });
       this.followTheGroup(fileId, decision, panels);
       this.upNext.plays(fileId, decision.segments ?? []);
       return positionMs;
@@ -597,6 +605,9 @@ export class CastDevice {
   }
 
   private stopFilm(): void {
+    // First, while the video still holds the film: where it was is where it was left.
+    this.stopReporting?.();
+    this.stopReporting = undefined;
     this.stopFollowing?.();
     this.stopFollowing = undefined;
     this.panels?.stop();

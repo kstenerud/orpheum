@@ -4455,4 +4455,7 @@ An item is ticked only by the person who did it, and only with what they saw.
   film to the TV and watch the remote's picture for half a minute: report whether each new picture
   fades in over the one before in about a third of a second, with no blank or flash between, and
   whether a seek far ahead does the same. **Passed 2026-11-28 (the owner, staging):** "the fade
-  looks good".
+  looks good".- [ ] **VQ430** — A Chromecast's film counts as played, and its pictures come (D580). On the phone,
+  cast a film whose scrub bar has no pictures yet to the Chromecast, and watch the remote: report
+  how long until its picture changes from the film's art to a frame of the film, and whether the
+  film is in Continue Watching at the place it reached after the cast is stopped.

@@ -5454,3 +5454,10 @@ for a remote and a keyboard, the "…" then no stop for focus; the "…" is draw
 where a pointer or a finger is in use. Open: how a person learns of the long press; what a
 screen reader and a keyboard without a held key use; whether it holds for every card's "…" or
 Continue Watching's alone.
+
+- **The receiver's play reports are a second wiring of the video's events** (2026-11-28): the Google
+  Cast receiver's `play-reports.ts` repeats, slimmer, the Play page's `play-state-video-events.ts`.
+  One wiring belongs in `@orpheum/player`, which both can import; moving it pulls several of the web
+  app's modules with it. Also seen there: the receiver never tells the core it left a playback, as
+  the Play page does, and a film only guests by link play is never raised, since they report stalls
+  alone (D243 §2).
