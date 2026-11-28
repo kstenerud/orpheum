@@ -181,6 +181,26 @@ func TimeGridOf(durationMs, segmentMs int64) ([]int64, error) {
 	return GridOf(multiples, durationMs, segmentMs)
 }
 
+// endedAtThePicturesEnd is a grid cut on time, starts, with no chunk starting past where its picture
+// ends, pictureEndMs (nodeproto.ProbeStream.DataEndMs), less nodeproto.TrackEndToleranceMs: its last
+// chunk runs from there to the film's end, its last picture held (D578). A quality is keyframed at each
+// chunk's start, and a picture past its end has no picture there: FFmpeg wrote one raw file from the
+// last picture to the film's end and the run was refused at it, the film's later chunks never made.
+// The first chunk is always kept; a picture whose end was not measured keeps every chunk.
+func endedAtThePicturesEnd(starts []int64, pictureEndMs int64) []int64 {
+	if pictureEndMs <= 0 {
+		return starts
+	}
+	kept := starts[:1]
+	for _, start := range starts[1:] {
+		if start >= pictureEndMs-nodeproto.TrackEndToleranceMs {
+			break
+		}
+		kept = append(kept, start)
+	}
+	return kept
+}
+
 // cutFilm is a film as it is cut into chunks: its file, its probe, its main picture, the grid and
 // the picture's bytes in each second of the film, its bit-rate profile (slow-links.md §3).
 type cutFilm struct {
@@ -220,6 +240,7 @@ func (service *Service) cut(ctx context.Context, fileID int64, kind GridKind) (c
 		if timeErr != nil {
 			return film, false, fmt.Errorf("file %d: %w", fileID, timeErr)
 		}
+		starts = endedAtThePicturesEnd(starts, picture.DataEndMs)
 		film.grid = Grid{StartsMs: starts, FilmDurationMs: probe.Format.DurationMs}
 		return film, true, nil
 	}

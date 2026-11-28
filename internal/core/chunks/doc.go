@@ -183,6 +183,14 @@
 //     the sound made of it is sent its stretch, which its runs read past, so it starts with the picture
 //     (D534 §1–§2). Enforced by TestStoreFileOf_ATrackWhoseFirstPacketIsStretchedIsNeverCopied.
 //
+//   - Nor is a track whose sound, as its probe measured it (ProbeStream.DataEndMs, less its stretch),
+//     ends more than nodeproto.TrackEndToleranceMs before its film does: a copy cannot be filled with
+//     silence; the sound made of it is silent to the film's end (D578, D577). And a film cut on time
+//     starts no chunk past where its picture ends, its last chunk running from there to the film's
+//     end, its last picture held by the node (D578). Enforced by
+//     TestStoreFileOf_ATrackWhoseSoundEndsBeforeItsFilmIsNeverCopied and
+//     TestMediaPlaylist_AFilmCutOnTimeStartsNoChunkPastItsPicturesEnd.
+//
 //   - The top of a ladder, the film's own picture copied, plays in an audio group of its own each
 //     track its player plays as it is (Playback.OwnSoundTracks) copied, "sound<track>-own", its
 //     channels said, and every other sound as the lower qualities do, the light stereo track at

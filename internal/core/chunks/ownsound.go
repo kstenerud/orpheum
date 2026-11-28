@@ -23,7 +23,10 @@ const unknownOwnSoundKbpsPerChannel = 128
 // own picture copied there, and the tracks its player plays as they are (Playback.OwnSoundTracks),
 // in order. A track whose first packet alone lasts seconds is never copied: a player takes a copy's
 // times, and played its sound that much late; its top plays the sound made of it, which starts with
-// the picture (D534 §2).
+// the picture (D534 §2). Nor is a track whose sound ends before its film does: a copy cannot be filled
+// with silence, so its last chunk was short and a player stood still at its end, or, cut on time, the
+// chunks past its end were never made; its top plays the sound made of it, silence to the film's end
+// (D578, D577).
 func copiedTracksOf(film cutFilm, playback Playback, top []Stream) []int {
 	if len(top) != 1 || top[0].Kind != nodeproto.StreamPicture {
 		return nil
@@ -32,12 +35,20 @@ func copiedTracksOf(film cutFilm, playback Playback, top []Stream) []int {
 	var copied []int
 	for _, track := range playback.OwnSoundTracks {
 		if track >= 0 && track < len(tracks) && tracks[track].Audio.FirstPacketStretchMs == 0 &&
-			!slices.Contains(copied, track) {
+			!endsBeforeItsFilm(tracks[track], film.probe) && !slices.Contains(copied, track) {
 			copied = append(copied, track)
 		}
 	}
 	slices.Sort(copied)
 	return copied
+}
+
+// endsBeforeItsFilm is whether the sound's data, as its probe measured it, ends more than
+// nodeproto.TrackEndToleranceMs before its film does, where it plays, less its first packet's stretch
+// (D578). A sound whose end was not measured is taken to last the film.
+func endsBeforeItsFilm(sound nodeproto.ProbeStream, probe nodeproto.Probe) bool {
+	playedEndMs := sound.DataEndMs - sound.Audio.FirstPacketStretchMs
+	return sound.DataEndMs > 0 && playedEndMs < probe.Format.DurationMs-nodeproto.TrackEndToleranceMs
 }
 
 // isCopied is whether the offer's top plays the track's own sound copied.
