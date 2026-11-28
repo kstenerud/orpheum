@@ -39,6 +39,7 @@ export function directDecision(changes: Partial<PlaybackDecision> = {}): Playbac
     fileSoundOffset: { soundOffsetMs: 0, everyonesMs: 0 },
     levelling: unlevelled.levelling,
     fileBitRateKbps: 2400,
+    durationMs: 0,
     tracks: {
       pictures: [{ codec: "h264", width: 1920, height: 1080, kbps: 2400, isOriginal: true }],
       sounds: [

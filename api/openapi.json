@@ -8767,6 +8767,10 @@
             ],
             "type": "string"
           },
+          "durationMs": {
+            "format": "int64",
+            "type": "integer"
+          },
           "fileBitRateKbps": {
             "format": "int64",
             "type": "integer"
@@ -8876,6 +8880,7 @@
           "fileSoundOffset",
           "levelling",
           "fileBitRateKbps",
+          "durationMs",
           "tracks",
           "segments"
         ],

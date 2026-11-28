@@ -40,7 +40,7 @@ import {
   ladderSoundLevelOf,
   ladderStartingAudio,
 } from "./ladder-sound.ts";
-import { FilmShapeContext, FilmStage } from "./film-stage.tsx";
+import { FilmAsAnswered, FilmStage } from "./film-stage.tsx";
 import { FilmWaitsSpinner } from "./film-waits.tsx";
 import { ForTesters } from "./for-testers.tsx";
 import type { LadderOffer } from "./moving-down.ts";
@@ -189,9 +189,12 @@ export function deliveryOf(
  */
 export function FilmPlayer(props: FilmPlayerProps): JSX.Element {
   return (
-    <FilmShapeContext value={props.decision.tracks.filePicture}>
+    <FilmAsAnswered
+      picture={props.decision.tracks.filePicture}
+      durationMs={props.decision.durationMs}
+    >
       <PlayedFilm {...props} />
-    </FilmShapeContext>
+    </FilmAsAnswered>
   );
 }
 
@@ -307,7 +310,7 @@ export function Stage(
   const parts = { videoRef, readLinkKbps, failure, ladder };
   const drawn = (
     <>
-      <FilmStage>
+      <FilmStage videoRef={videoRef}>
         {props.keptVideo === undefined ? (
           // eslint-disable-next-line jsx-a11y-x/media-has-caption -- JASSUB draws the subtitles over the video, not a <track> (cut-a §6)
           <video

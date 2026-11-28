@@ -5890,6 +5890,8 @@ export interface components {
             /** @enum {string} */
             delivery: "direct" | "hls";
             /** Format: int64 */
+            durationMs: number;
+            /** Format: int64 */
             fileBitRateKbps: number;
             fileSoundOffset: components["schemas"]["FileSoundOffsetBody"];
             /** @description Whether the original file, chosen, starts on the ladder because the link remembered is short of its rate, to move to it once the link carries it */

@@ -25,6 +25,7 @@ import { arrowsAreCommandsAttribute, caretOf } from "./focus-engine.ts";
 import { isMeantToPlay, isPausedAsAsked } from "./film-waits.tsx";
 import { isChromecastConnecting } from "./google-cast-connecting.ts";
 import { useLatest } from "./latest.ts";
+import { filmLengthMs } from "./video-standing.ts";
 import type { PlaybackTarget } from "./playback-target.ts";
 import { stepSound, volumeAfter } from "./volume-step.ts";
 import { useCommands, useMediaPlayPause, useMediaSeeks } from "./input-layer.tsx";
@@ -59,7 +60,8 @@ function playOrPause(video: HTMLVideoElement): void {
  * pressed, not a seeking command.
  */
 export function seekBy(video: HTMLVideoElement, direction: -1 | 1, asked: AskedCommand): void {
-  const durationMs = Number.isFinite(video.duration) ? video.duration * 1000 : Infinity;
+  const lengthMs = filmLengthMs(video);
+  const durationMs = lengthMs > 0 ? lengthMs : Infinity;
   const film = { atMs: video.currentTime * 1000, mostMs: durationMs };
   const { command, source, hold } = asked;
   seekAheadOf(video).step(direction, film, { hold, askedBy: askedByOf(command, source) });

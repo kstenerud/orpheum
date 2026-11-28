@@ -145,6 +145,7 @@ type decision struct {
 	Levelling        api.LevellingBody       `json:"levelling"`
 	FileSoundOffset  api.FileSoundOffsetBody `json:"fileSoundOffset"`
 	TitleName        string                  `json:"titleName"`
+	DurationMs       int64                   `json:"durationMs"`
 	OnLadder         *api.LadderBody         `json:"onLadder"`
 	// IsOriginalWaitingForTheLink is the original chosen on a link remembered short of it.
 	IsOriginalWaitingForTheLink bool              `json:"isOriginalWaitingForTheLink"`
@@ -289,6 +290,21 @@ func TestPlayback_NamesTheTitleItPlaysAndNeverAPath(t *testing.T) {
 	harness.fileFilmAsTitle(t, "Metropolis")
 	if named := harness.play(t, user, chrome(1)); named.TitleName != "Metropolis" {
 		t.Errorf("the title's name = %q, want Metropolis", named.TitleName)
+	}
+}
+
+// The decision says how long the file plays, as its probe found it, so a player draws its times
+// before its video knows its own length; 0 for a file whose probe found none.
+func TestPlayback_SaysHowLongTheFilePlays(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	if long := harness.play(t, user, chrome(2)); long.DurationMs != 1200000 {
+		t.Errorf("the film's length = %d ms, want 1200000, its probe's", long.DurationMs)
+	}
+	if unknown := harness.play(t, user, chrome(1)); unknown.DurationMs != 0 {
+		t.Errorf("a film probed with no length is said to play %d ms; want 0", unknown.DurationMs)
 	}
 }
 

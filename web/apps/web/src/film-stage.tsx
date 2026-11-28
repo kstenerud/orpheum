@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { createContext, use, type CSSProperties, type JSX, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useLayoutEffect,
+  type CSSProperties,
+  type JSX,
+  type ReactNode,
+  type RefObject,
+} from "react";
+
+import { tellFilmLength } from "./video-standing.ts";
 
 /** A picture's size as the server probed it; 0 where it is not known. */
 interface PictureSize {
@@ -19,6 +29,36 @@ export const FilmShapeContext: React.Context<PictureSize | undefined> = createCo
   PictureSize | undefined
 >(undefined);
 
+/** How long the film being played is, in milliseconds, as its playback's answer says; 0 for none. */
+const FilmLengthContext: React.Context<number> = createContext(0);
+
+/** What a playback's answer says of its film before the video does: its picture's size, its length. */
+export function FilmAsAnswered(props: {
+  readonly picture: PictureSize | undefined;
+  readonly durationMs: number;
+  readonly children: ReactNode;
+}): JSX.Element {
+  return (
+    <FilmShapeContext value={props.picture}>
+      <FilmLengthContext value={props.durationMs}>{props.children}</FilmLengthContext>
+    </FilmShapeContext>
+  );
+}
+
+/**
+ * Tells the video in videoRef the film's length as its playback answered it (tellFilmLength), before
+ * anything that draws by its standing first reads it.
+ */
+function useAnsweredFilmLength(videoRef: RefObject<HTMLVideoElement | null> | undefined): void {
+  const durationMs = use(FilmLengthContext);
+  useLayoutEffect(() => {
+    const video = videoRef?.current ?? null;
+    if (video !== null) {
+      tellFilmLength(video, durationMs);
+    }
+  }, [videoRef, durationMs]);
+}
+
 /**
  * The stage's style carrying the film's shape to its video (film-player.css's --film-shape): the
  * shape the video keeps until it knows its own, which then governs (aspect-ratio's auto), so a
@@ -36,7 +76,12 @@ function useFilmShapeStyle(): CSSProperties | undefined {
 }
 
 /** The box a film plays in: the stage, its video in the film's shape where its playback says one. */
-export function FilmStage(props: { readonly children?: ReactNode }): JSX.Element {
+export function FilmStage(props: {
+  /** The stage's video, told the film's length as its playback answered it. */
+  readonly videoRef?: RefObject<HTMLVideoElement | null>;
+  readonly children?: ReactNode;
+}): JSX.Element {
+  useAnsweredFilmLength(props.videoRef);
   return (
     <div className="film-player__stage" style={useFilmShapeStyle()}>
       {props.children}

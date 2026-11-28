@@ -20,11 +20,29 @@ interface Reading {
 /** Each video's one reading. */
 const readings = new WeakMap<HTMLVideoElement, Reading>();
 
+/** Each video's length as its playback's answer said it, in milliseconds (tellFilmLength). */
+const toldLengths = new WeakMap<HTMLVideoElement, number>();
+
+/**
+ * Says how long the film in video plays, as its playback's answer does (durationMs, the probe's):
+ * its length until the video knows its own, which takes seconds on a ladder, the times under the
+ * bar and the Ends line arriving late meanwhile (the owner, 2026-11-28: the server already knows
+ * it). 0 says none.
+ */
+export function tellFilmLength(video: HTMLVideoElement, durationMs: number): void {
+  toldLengths.set(video, durationMs);
+}
+
+/** How long video's film plays, in milliseconds: its own length once known, else the one told; 0 for neither. */
+export function filmLengthMs(video: HTMLVideoElement): number {
+  return Number.isFinite(video.duration) ? video.duration * 1000 : (toldLengths.get(video) ?? 0);
+}
+
 /** Where video stands now. */
 function standingOf(video: HTMLVideoElement): VideoStanding {
   return {
     atMs: video.currentTime * 1000,
-    durationMs: Number.isFinite(video.duration) ? video.duration * 1000 : 0,
+    durationMs: filmLengthMs(video),
     isPaused: video.paused,
     hasEnded: video.ended,
   };

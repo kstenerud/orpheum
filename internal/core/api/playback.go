@@ -135,6 +135,9 @@ type StartPlaybackOutputBody struct {
 	// FileBitRateKbps is the file's own average bit rate, by which a player playing it as it is
 	// measures its link from how fast its buffer grows (D247 §1); 0 when it is not known.
 	FileBitRateKbps int64 `json:"fileBitRateKbps"`
+	// DurationMs is how long the file plays, by which a player draws its times before its video
+	// knows its own length; 0 before the file is probed.
+	DurationMs int64 `json:"durationMs"`
 	// TitleName is the name of the title the file is, which the player shows above the picture;
 	// absent for a file filed as no title. Never the file's path: a viewer sees it too (D246 §3).
 	TitleName string `json:"titleName,omitempty"`
@@ -382,6 +385,7 @@ func (server *Server) namedOutput(
 	}
 	output := startedOutput(started)
 	output.Body.TitleName = work.Name
+	output.Body.DurationMs = work.DurationMs
 	if output.Body.Segments, err = segmentBodies(ctx, dependencies, fileID); err != nil {
 		return nil, library.FileWork{}, server.libraryError(ctx, "read the segments of what a playback plays", err)
 	}
