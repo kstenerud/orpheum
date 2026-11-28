@@ -266,6 +266,9 @@ export function scrollIntoViewGently(element: HTMLElement, isMovedTo = false): v
   if (typeof element.scrollIntoView !== "function") {
     return;
   }
+  if (fillsTheViewAlready(element.getBoundingClientRect())) {
+    return;
+  }
   scrollClear(element, isMovedTo);
   keepClearAsItsListIsLaidOut(element, isMovedTo);
 }
@@ -325,6 +328,20 @@ function skippedItemAround(element: Element): Element | undefined {
     }
   }
   return undefined;
+}
+
+/**
+ * Whether an element too tall to show whole under the banner already has most of that room: its top
+ * clear of the banner and in the room's upper half, the rest running off the bottom. No scroll shows
+ * it whole, so none is made: a film's video on a phone held sideways, given focus back as the cast's
+ * picker closed, moved the whole page up for a frame as the cast began (the owner, 2026-11-28).
+ */
+function fillsTheViewAlready(box: DOMRect): boolean {
+  const height = document.documentElement.clientHeight;
+  const hiddenBy = clearOfTheBannerPx();
+  return (
+    box.height > height - hiddenBy && box.top >= hiddenBy && box.top <= (hiddenBy + height) / 2
+  );
 }
 
 /**

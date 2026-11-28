@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { growsAttribute } from "./focus-engine.ts";
+import { scrollIntoViewGently } from "./focus-navigation.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
@@ -345,5 +346,37 @@ describe("Down to a poster below the window's bottom edge (the owner, 2026-11-17
     // The ring is drawn outside the poster's box, two widths of it (tokens.css).
     const ringBottom = (lower?.getBoundingClientRect().bottom ?? Infinity) + 2 * ringWidth;
     expect(ringBottom).toBeLessThanOrEqual(document.documentElement.clientHeight);
+  });
+});
+
+describe("focus given to what is too tall to show whole (the owner, 2026-11-28)", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+    window.scrollTo(0, 0);
+  });
+
+  it("leaves the page where it is while the top is in the view's upper half, and scrolls to one lower", async () => {
+    await page.viewport(640, 300);
+    mounted = await mount(
+      <main>
+        <p style={{ height: "100px", margin: 0 }}>Above.</p>
+        <button type="button" style={{ display: "block", height: "320px" }}>
+          film
+        </button>
+        <p style={{ height: "200px", margin: 0 }}>Between.</p>
+        <button type="button" style={{ display: "block", height: "320px" }}>
+          lower
+        </button>
+      </main>,
+    );
+    const film = page.getByRole("button", { name: "film" }).element() as HTMLElement;
+    const lower = page.getByRole("button", { name: "lower" }).element() as HTMLElement;
+    scrollIntoViewGently(film, true);
+    expect(window.scrollY).toBe(0);
+    scrollIntoViewGently(lower, true);
+    expect(window.scrollY).toBeGreaterThan(0);
+    expect(lower.getBoundingClientRect().top).toBeLessThan(150);
   });
 });
