@@ -15,11 +15,13 @@ const isTimingPass = process.env["ORPHEUM_E2E_TIMING"] === "1";
 const pass = testsOfThisPass(process.env["ORPHEUM_E2E_ONLY"], isTimingPass);
 
 /**
- * The first pass's workers, ORPHEUM_E2E_WORKERS to measure another number by. Two (2026-10-18, the
- * whole tier with its build): one took 362 s, two 305 s, three 299 s with a test failed and four 366 s
- * with three, each server making the same films' chunks beside the others.
+ * The first pass's workers, ORPHEUM_E2E_WORKERS to measure another number by. Three (2026-11-28, the
+ * whole tier with its build, three rounds each, every test passing): two took 156 s, three 128 s and
+ * four 117 s; four is left until three has run clean for a while under agents' load. On 2026-10-18
+ * the tier took 305 s with two, and three and four failed tests, each server making the same films'
+ * chunks beside the others.
  */
-const sideBySide = Number(process.env["ORPHEUM_E2E_WORKERS"] ?? "2");
+const sideBySide = Number(process.env["ORPHEUM_E2E_WORKERS"] ?? "3");
 
 /** The browser tier: real browsers against a real server (D217 §4). `make test-browser` runs it. */
 const config: PlaywrightTestConfig = defineConfig({
