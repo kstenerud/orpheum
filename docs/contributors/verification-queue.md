@@ -4465,3 +4465,10 @@ An item is ticked only by the person who did it, and only with what they saw.
   quick pass of its disk. **And 2026-11-28 (the owner, staging):** "I played an episode and went
   stright to chromecast, then saw the images appear about 20s later. I scrolled ahead and then went
   back to the home page, where it showed up in continue playing."
+- [x] **VQ431** — OK on a television's "Up next" plays the next episode and stays there. On a Fire TV,
+  play an episode from its title's page with the remote, go near its end, and press OK on the "Up
+  next" offer, twice more after it: report whether the next episode plays, and whether the page
+  ever goes to the title's. **Passed 2026-11-28 (the lead, staging, the test Fire TV):** before the
+  change the page went to the title's page in three tries of three, Silk leaving full screen 80 ms
+  after the next player's stage was put there; after it the whole page is what is full screen, the
+  three presses left the next episode playing on its Play page, and Back still left the film.

@@ -44,6 +44,20 @@ const filmToPlay: WalkAnswers = {
   }),
 };
 
+/** A Fire TV's Silk, as the device names itself: a television's browser. */
+const fireTvSilk =
+  "Mozilla/5.0 (Linux; Android 9; AFTSSS) AppleWebKit/537.36 (KHTML, like Gecko) Silk/138.19.9 like Chrome/138.0.7204.244 Safari/537.36";
+
+/** Grants every ask for full screen, making none, and answers what was asked, in order. */
+function recordFullScreenAsks(): Element[] {
+  const asked: Element[] = [];
+  vi.spyOn(Element.prototype, "requestFullscreen").mockImplementation(function (this: Element) {
+    asked.push(this);
+    return Promise.resolve();
+  });
+  return asked;
+}
+
 describe("the Play page in full screen, as Next or Previous plays another file", () => {
   let walking: Walking | undefined;
   let stopFollowing: (() => void) | undefined;
@@ -56,11 +70,7 @@ describe("the Play page in full screen, as Next or Previous plays another file",
   });
 
   it("asks full screen of what the next file's Play page keeps, the page, not the stage that goes", async () => {
-    const asked: Element[] = [];
-    vi.spyOn(Element.prototype, "requestFullscreen").mockImplementation(function (this: Element) {
-      asked.push(this);
-      return Promise.resolve();
-    });
+    const asked = recordFullScreenAsks();
     await page.viewport(1280, 800);
     const services = walkServices(filmToPlay, "/play/1030");
     walking = await mountApp(services);
@@ -78,6 +88,31 @@ describe("the Play page in full screen, as Next or Previous plays another file",
     await expect.poll(() => isDrawn("video")).toBe(true);
     expect(stage?.isConnected).toBe(false);
     expect(asked[0]?.isConnected).toBe(true);
+    expect(asked[0]).toBe(document.documentElement);
+  });
+
+  it("asks full screen of the page as a television's player opens, which Up next's press then leaves full screen", async () => {
+    // The owner, production, 2026-11-28: OK on a Fire TV's Up next went to the title's page. The
+    // player asked its own stage full screen as it opened; Up next's press took that stage away,
+    // put the next one full screen, and Silk left full screen a moment after, heard as Back.
+    vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(fireTvSilk);
+    const asked = recordFullScreenAsks();
+    await page.viewport(1280, 720);
+    walking = await mountApp(walkServices(filmToPlay, "/play/1030"));
+    await expect.poll(() => asked.length).toBe(1);
+    expect(asked[0]).toBe(document.documentElement);
+  });
+
+  it("asks full screen of the page as a player opens in a browser itself full screen", async () => {
+    const realMatchMedia = window.matchMedia.bind(window);
+    // "all" matches everywhere: the display mode's query answered as a full-screen browser does.
+    vi.spyOn(window, "matchMedia").mockImplementation((query) =>
+      realMatchMedia(query === "(display-mode: fullscreen)" ? "all" : query),
+    );
+    const asked = recordFullScreenAsks();
+    await page.viewport(1280, 800);
+    walking = await mountApp(walkServices(filmToPlay, "/play/1030"));
+    await expect.poll(() => asked.length).toBe(1);
     expect(asked[0]).toBe(document.documentElement);
   });
 

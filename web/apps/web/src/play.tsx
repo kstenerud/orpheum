@@ -316,7 +316,7 @@ function useFullscreenAsTheBrowserIs(video: HTMLVideoElement | null): void {
     const isAsked = !isOnTelevision() && isBrowserFullscreen(thisBrowserWindow());
     if (isAsked && video !== null && stage instanceof HTMLElement) {
       keepThePressForTheStart(video);
-      fillTheScreen(stage, document);
+      fillTheScreen(stage, document, true);
     }
   }, [video]);
 }

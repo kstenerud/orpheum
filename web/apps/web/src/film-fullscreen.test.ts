@@ -48,6 +48,26 @@ describe("a player's stage put full screen (the owner's Mac, Safari, 2026-10-25)
     expect(stage.classList.contains(fillsWindowClass)).toBe(false);
   });
 
+  it("asks the page, not the stage, for a player opening full screen, whose stage its page has not marked yet", async () => {
+    const stage = document.createElement("div");
+    const asked: string[] = [];
+    stage.requestFullscreen = (): Promise<void> => {
+      asked.push("stage");
+      return Promise.resolve();
+    };
+    document.documentElement.requestFullscreen = (): Promise<void> => {
+      asked.push("page");
+      return Promise.resolve();
+    };
+    try {
+      fillTheScreen(stage, document, true);
+      await Promise.resolve();
+      expect(asked).toEqual(["page"]);
+    } finally {
+      Reflect.deleteProperty(document.documentElement, "requestFullscreen");
+    }
+  });
+
   it("fills the window where the browser does not answer in time", async () => {
     vi.useFakeTimers();
     try {

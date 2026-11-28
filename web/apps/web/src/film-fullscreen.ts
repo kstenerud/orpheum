@@ -111,9 +111,14 @@ export function isAStageFillingTheWindow(page: Document, besides?: Element): boo
  * previous episode is the page drawn again, a new stage in place of the one full screen, which the
  * browser left as it went (the owner, 2026-11-05: "Pressing next or previous episode while in
  * fullscreen removes fullscreen"), and full screen asked again as the new stage shows, no press
- * behind it, is refused. The page stays, as a cast's receiver's does (askPageFullScreen).
+ * behind it, is refused. The page stays, as a cast's receiver's does (askPageFullScreen). A player
+ * put full screen as it opens (isOpening) is one of those, and asks the page whatever its stage says
+ * yet: its page marks the stage an effect later than the player asks, and the stage asked instead
+ * was taken away by Up next's press, the next player's stage put full screen in the same press, and
+ * a Fire TV's Silk, leaving full screen a moment after, was heard as the remote's Back, which left
+ * the film for its title's page (the owner, production, 2026-11-28).
  */
-export function fillTheScreen(stage: HTMLElement, document: Document): void {
+export function fillTheScreen(stage: HTMLElement, document: Document, isOpening = false): void {
   if (document.fullscreenElement instanceof Element || pagesAskedFullScreen.has(document)) {
     return;
   }
@@ -121,7 +126,9 @@ export function fillTheScreen(stage: HTMLElement, document: Document): void {
     setFillsWindow(stage, true);
   };
   const isThePage =
-    stage.hasAttribute(keptFillingAttribute) || stage.hasAttribute(pageFullScreenAttribute);
+    isOpening ||
+    stage.hasAttribute(keptFillingAttribute) ||
+    stage.hasAttribute(pageFullScreenAttribute);
   const asked = isThePage ? document.documentElement : stage;
   if (typeof asked.requestFullscreen !== "function") {
     fillWindow();

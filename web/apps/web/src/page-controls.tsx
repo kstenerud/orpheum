@@ -314,7 +314,7 @@ function useFullscreenStage(videoRef: RefObject<HTMLVideoElement | null>, isAske
     const stage = video?.closest(".film-player__stage");
     if (isAsked && video !== null && stage instanceof HTMLElement) {
       keepThePressForTheStart(video);
-      fillTheScreen(stage, document);
+      fillTheScreen(stage, document, true);
     }
   }, [videoRef, isAsked]);
 }

@@ -51,6 +51,7 @@ User-Agent (D263; the User-Agent is logged only).
 | AirPlay to the Mac played the English sound though the page played the Japanese one and asked for it; back on the iPhone it played English too. | [Apple's HLS player chooses its own sound over the master playlist's default](#apples-hls-player-chooses-its-own-sound-over-the-master-playlists-default) |
 | After Stop AirPlay on the iPhone, the film's sound went on playing on the Mac; the next AirPlay played on the phone, its sound alone on the Mac. | [Safari on iOS keeps AirPlay's sound route after the page ends AirPlay, which only the person can end](#safari-on-ios-keeps-airplays-sound-route-after-the-page-ends-airplay-which-only-the-person-can-end) |
 | Chrome's Cast picker listed no device; closed, the page said a failure the app does not expect. | [Chrome's Cast picker, closed having found no device, answers session_error, not cancel](#chromes-cast-picker-closed-having-found-no-device-answers-session_error-not-cancel) |
+| OK on a Fire TV's "Up next" offer went to the title's page instead of playing the next episode. | [Silk leaves full screen a moment after its element is taken away and another put there in the same press](#silk-leaves-full-screen-a-moment-after-its-element-is-taken-away-and-another-put-there-in-the-same-press) |
 | A film cast to Chrome or a Fire TV played muted, with no way to turn the sound on by remote, and out of full screen. | [A cast receiver is started by a message, so the browser gives it neither sound nor full screen](#a-cast-receiver-is-started-by-a-message-so-the-browser-gives-it-neither-sound-nor-full-screen) |
 | A page said "The server could not be reached" after 40 s with the core there; its report said only "TypeError: Failed to fetch". | [A Response made from a stream that fails reads as "Failed to fetch" or an AbortError, never the stream's own error](#a-response-made-from-a-stream-that-fails-reads-as-failed-to-fetch-or-an-aborterror-never-the-streams-own-error) |
 | Firefox on a Linux laptop never signed in to the production core ("can't reach the server from this network"); Chromium on it did. | [pion's UDP mux on every address gives several host candidates one socket, and a connection never chooses a pair](#pions-udp-mux-on-every-address-gives-several-host-candidates-one-socket-and-a-connection-never-chooses-a-pair) |
@@ -2194,6 +2195,30 @@ peer connection is not frozen on the desktop, which is why a desktop browser doe
   browser's, a page gets it only with keyboard lock, at the top level); [MDN,
   fullscreenchange](https://developer.mozilla.org/docs/Web/API/Document/fullscreenchange_event)
   (read 2026-10-27).
+
+
+### Silk leaves full screen a moment after its element is taken away and another put there in the same press
+
+- **Technology:** the Fullscreen API in Silk on Fire TV (Chromium 138).
+- **Symptom:** OK on a Fire TV's "Up next" offer went to the title's page instead of playing the
+  next episode (the owner, production, v0.8.17, 2026-11-28); Skip intro's OK, which changes no
+  page, worked.
+- **Cause:** the playing film's own stage was the full-screen element. The press drew the Play page
+  again for the next file: the stage went, a new one was asked full screen within the same press,
+  which Silk granted, and about 80 ms later Silk left full screen, no one asking. The page heard
+  three `fullscreenchange` events, the first two with the new stage as `fullscreenElement`, the
+  third with none, and took the third for the remote's Back
+  ([In full screen, a Fire TV's Back…](#in-full-screen-a-fire-tvs-back-and-a-desktops-escape-leave-full-screen-and-never-reach-the-page)),
+  which left the film. An autoplay, with no press behind it, is refused full screen and showed
+  nothing of this. Whether the late leaving is the removed element's own exit arriving after the
+  new grant was not determined.
+- **What we do:** the full-screen element is never one the next page takes away: a player put full
+  screen as it opens asks the whole page (`fillTheScreen`'s `isOpening`, `film-fullscreen.ts`), as
+  the full-screen button's press always did. The stage was asked only because its page marks it an
+  effect later than the player asks. VQ431.
+- **Evidence:** [device] the test Fire TV, staging, 2026-11-28: the events above recorded in the
+  page over Silk's inspector, three tries of three before the change, none after. Not looked up
+  online.
 
 
 ### A computer's browser hides a page whose window is covered, and plays its film on
