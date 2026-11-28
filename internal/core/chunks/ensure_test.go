@@ -360,6 +360,35 @@ func TestWantAlongside_APicturesInitMovesNoSound(t *testing.T) {
 	}
 }
 
+// A chunk made and served is served whatever lies ahead of it: its look ahead finding the chunk after
+// the store's last given up on is no failure of the chunk served. A sound whose runs failed twice at
+// chunk 507 had its chunk 481, made, answered 422 with chunk 507's failure, and its player stalled
+// there, 52 s before the chunk FFmpeg could not make (file 18306 on staging, 2026-11-28).
+func TestServed_AChunkServedIsNotFailedByAChunkGivenUpOnAheadOfIt(t *testing.T) {
+	t.Parallel()
+	queue := newFakeQueue()
+	service, _ := chunksFixture(t, queue, fakeNode{})
+	sound := Stream{Kind: nodeproto.StreamSound}
+	ensured(t, service, sound, 3)
+	dir := testStoreDir(t, service, sound, mustGrid(t, service).ID())
+	service.runs.madeThrough(dir, 3, 32)
+	service.runs.forget(dir, 3) // the run failed at chunk 33, and the one after it too
+	for range runFailuresToGiveUp {
+		service.runs.failed(dir, 33, "raw 00033.mp4 holds 2020 to 2698 ms of the run")
+	}
+	served := StoreFile{fileID: 1, kind: OnKeyframes, stream: sound, storeDir: dir, chunk: 28}
+	if err := service.Served(t.Context(), served); err != nil {
+		t.Errorf("serving chunk 28, made, with chunk 33 given up on = %v; want it served", err)
+	}
+	if runs := queue.runs(t, service); len(runs) != 1 {
+		t.Errorf("the runs asked for = %+v; want none from the chunk given up on", runs)
+	}
+	given := StoreFile{fileID: 1, kind: OnKeyframes, stream: sound, storeDir: dir, chunk: 33, runFrom: 33}
+	if err := service.Want(t.Context(), given); !errors.Is(err, ErrCannotBeMade) {
+		t.Errorf("asking for chunk 33 itself = %v; want ErrCannotBeMade: its player is told there", err)
+	}
+}
+
 // D247 §10: a run made faster than it is played is made long before the player reaches its end; a
 // chunk the node serves from it looks a minute ahead, so the next run is on its way before the
 // player asks for its first chunk. After a restart nothing past a served chunk is known, and no run

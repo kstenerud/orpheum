@@ -4,6 +4,7 @@ package chunks
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 
@@ -197,13 +198,20 @@ func (file StoreFile) IsInit() bool { return file.isInit }
 // asked for before it was made does (Ensure), so the next run starts before the player reaches it:
 // a run made faster than played otherwise made the player wait at each run's start (D247 §10).
 // After a restart nothing past a served chunk is known, and nothing the node already has is made
-// again.
+// again. A look ahead that finds the chunk after the store's last given up on (ErrCannotBeMade) says
+// nothing of the chunk served: its player is told when it asks for that one. Failing the served
+// chunk with it refused a sound's chunks a minute before the one FFmpeg could not make, each already
+// made and sent, and stalled its player there (file 18306 on staging, 2026-11-28).
 func (service *Service) Served(ctx context.Context, file StoreFile) error {
 	if !file.isInit {
 		service.runs.served(file.storeDir, file.chunk)
 	}
 	if !file.isInit && service.runs.isCovered(file.storeDir, file.chunk+1) {
-		return service.askedFor(ctx, file.fileID, file.kind, file.stream, file.chunk)
+		err := service.askedFor(ctx, file.fileID, file.kind, file.stream, file.chunk)
+		if errors.Is(err, ErrCannotBeMade) {
+			return nil
+		}
+		return err
 	}
 	storeID, isMaking := service.runs.making(file.storeDir)
 	if !isMaking || storeID == 0 {

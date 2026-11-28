@@ -246,6 +246,9 @@
 //     so a run made faster than played has the next on its way before the player reaches it; after a
 //     restart nothing past a served chunk is known, and nothing is queued over it. Enforced by
 //     TestServed_AChunkOfARunMadeAheadStartsTheNextRunAMinuteBeforeThePlayerReachesIt.
+//     That look finding a chunk given up on fails nothing: the chunk served is served, and its
+//     player is told when it asks for the one that cannot be made (D577). Enforced by
+//     TestServed_AChunkServedIsNotFailedByAChunkGivenUpOnAheadOfIt.
 //
 //   - What is kept in memory of a film's stores is forgotten once no playback of it is left
 //     (ForgetFile, which the playbacks call as the film's last token idles out), but for a store
