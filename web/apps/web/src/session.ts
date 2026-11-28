@@ -54,8 +54,15 @@ export interface Session {
    * (D476). Undefined until either has said.
    */
   readonly knownAs: () => SessionKind | undefined;
-  /** Keeps what GET /me said the session is (knownAs). */
-  readonly noteKnownAs: (kind: SessionKind) => void;
+  /**
+   * Whether the session's person was an admin as its sign-in or the last GET /me said, kept with
+   * knownAs: a reload draws an admin's controls from its first frame, where "not known yet" drawn
+   * as "not an admin" added them a moment later (the owner, 2026-11-28). It shows only; the core
+   * refuses what a person who is no longer an admin asks.
+   */
+  readonly isKnownAdmin: () => boolean;
+  /** Keeps what GET /me said the session is (knownAs), and whether its person is an admin. */
+  readonly noteKnownAs: (kind: SessionKind, isAdmin?: boolean) => void;
   readonly subscribe: (listener: () => void) => () => void;
 }
 
@@ -65,6 +72,8 @@ const deviceIdStorageKey = "deviceId";
 const deviceProofStorageKey = "deviceProof";
 const locatorStorageKey = "locator";
 const kindStorageKey = "kind";
+/** What the kind key holds for a person who is an admin (keptKind). */
+const adminKindWord = "admin";
 
 /** The prefix of a session's keys on a core's own origin, which holds that core's alone. */
 export const ownOriginPrefix = "orpheum.";
@@ -131,23 +140,29 @@ function kindOf(user: UserBody | undefined): SessionKind | undefined {
 /** Whose a session is (Session.knownAs), kept in storage so a reload knows it, and a way to note it. */
 interface KeptKind {
   readonly get: () => SessionKind | undefined;
-  /** Keeps kind, or forgets it given undefined. */
-  readonly note: (kind: SessionKind | undefined) => void;
+  /** Whether the person it is was an admin when last noted. */
+  readonly isAdmin: () => boolean;
+  /** Keeps kind and whether its person is an admin, or forgets both given undefined. */
+  readonly note: (kind: SessionKind | undefined, isAdmin?: boolean) => void;
 }
 
 /** Whose the session kept in storage is, as it was last noted there. */
 function keptKind(storage: StringStorage): KeptKind {
   const stored = storage.getItem(kindStorageKey);
-  let kind: SessionKind | undefined =
-    stored === "person" || stored === "guestReceiver" ? stored : undefined;
+  // An admin is kept as its own word, a person's kind: one key says both.
+  let isAdmin = stored === adminKindWord;
+  const storedKind = stored === "person" || stored === "guestReceiver" ? stored : undefined;
+  let kind: SessionKind | undefined = isAdmin ? "person" : storedKind;
   return {
     get: () => kind,
-    note: (next) => {
+    isAdmin: () => isAdmin,
+    note: (next, isAdminNow = false) => {
       kind = next;
+      isAdmin = next === "person" && isAdminNow;
       if (next === undefined) {
         storage.removeItem(kindStorageKey);
       } else {
-        storage.setItem(kindStorageKey, next);
+        storage.setItem(kindStorageKey, isAdmin ? adminKindWord : next);
       }
     },
   };
@@ -192,7 +207,7 @@ export function createSession(
       storedDeviceId = keepIfGiven(storage, deviceIdStorageKey, kept.deviceId) ?? storedDeviceId;
       deviceProof = keepIfGiven(storage, deviceProofStorageKey, kept.deviceSecret) ?? deviceProof;
       handedUser = kept.user;
-      kind.note(kindOf(kept.user));
+      kind.note(kindOf(kept.user), kept.user?.isAdmin === true);
       setToken(next);
       locator = keepIfGiven(storage, locatorStorageKey, kept.locator) ?? locator;
     },
@@ -209,6 +224,7 @@ export function createSession(
     locator: () => locator,
     handedUser: () => handedUser,
     knownAs: kind.get,
+    isKnownAdmin: kind.isAdmin,
     noteKnownAs: kind.note,
     subscribe: (listener) => {
       listeners.add(listener);

@@ -34,6 +34,23 @@ describe("createSession", () => {
     expect(heard).toBe(2);
   });
 
+  it("remembers across a reload that its person is an admin, and forgets it with the session", () => {
+    const storage = memoryStorage();
+    const session = createSession(storage);
+    session.signIn("token-1");
+    expect(session.isKnownAdmin()).toBe(false);
+    session.noteKnownAs("person", true);
+    const reloaded = createSession(storage);
+    expect(reloaded.knownAs()).toBe("person");
+    expect(reloaded.isKnownAdmin()).toBe(true);
+    reloaded.noteKnownAs("person", false);
+    expect(createSession(storage).isKnownAdmin()).toBe(false);
+    session.noteKnownAs("person", true);
+    session.signOut();
+    expect(createSession(storage).isKnownAdmin()).toBe(false);
+    expect(createSession(storage).knownAs()).toBeUndefined();
+  });
+
   it("lasts as long as the page when storage refuses", () => {
     const refusing: StringStorage = {
       getItem: () => {

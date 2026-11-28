@@ -144,6 +144,23 @@ describe("the shell's one read (D476, principles §30)", () => {
     mounted.unmount();
   });
 
+  it("keeps an admin's places in the menu before it answers, for a session last known as an admin's", async () => {
+    // "Not known yet" drawn as "not an admin" added an admin's controls a moment after a reload.
+    const hasAdminPlaces = async (wasAdmin: boolean): Promise<boolean> => {
+      const { heard, send } = serverHeard("never");
+      const services = testServices("token", "/", send);
+      services.session.noteKnownAs("person", wasAdmin);
+      const mounted = await mount(withServices(<App />, services));
+      await settleUntil(() => heard.includes("GET /home"));
+      await click(mounted.container.querySelector(".app-shell__menu-button"));
+      const isThere = document.querySelector('a[href="/jobs"]') !== null;
+      mounted.unmount();
+      return isThere;
+    };
+    expect(await hasAdminPlaces(true)).toBe(true);
+    expect(await hasAdminPlaces(false)).toBe(false);
+  });
+
   it("draws the banner once it answers, an admin's places and signs in that draw, from it alone", async () => {
     // An admin something needs, as the read says: the warning sign is theirs (status-tray.tsx).
     const needsAttention = { ...shell.needsAttention, matchCount: 1 };

@@ -234,8 +234,9 @@ function SignedIn(): JSX.Element {
   const knownAs = session.knownAs();
   if (me.state === "loaded") {
     const kind = isGuestReceiver(me) ? "guestReceiver" : "person";
-    if (kind !== knownAs) {
-      session.noteKnownAs(kind);
+    const isAdmin = kind === "person" && me.value.isAdmin;
+    if (kind !== knownAs || isAdmin !== session.isKnownAdmin()) {
+      session.noteKnownAs(kind, isAdmin);
     }
   }
   if (me.state === "loading" && knownAs !== "person") {
@@ -269,7 +270,9 @@ function PersonSignedIn(props: {
   const signOut = (): void => {
     signOutHere(api, session);
   };
-  const isAdmin = me.state === "loaded" && me.value.isAdmin;
+  // Until the read of who is signed in answers, an admin is who the session last knew as one.
+  const wasAdmin = useMemo(() => session.isKnownAdmin(), [session]);
+  const isAdmin = me.state === "loaded" ? me.value.isAdmin : wasAdmin;
   // Who is signed in, for every screen that needs to know, read once here (D478).
   const signedInMe = useMemo(() => ({ me, readMeAgain }), [me, readMeAgain]);
   const debugTools = useDebugToolsOf(me, readMeAgain);
