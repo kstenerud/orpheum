@@ -183,7 +183,7 @@ export function SoundOffsetControl(props: {
         <SoundOffsetInput
           label={t("play.soundOffset.thisDevice")}
           fieldLabel={t("play.soundOffset.field")}
-          valueText={deviceTimingText(t, offsetMs)}
+          valueText={deviceTimingText(t, offsetMs, "thisDevice")}
           ms={offsetMs}
           stepLabels={{
             earlier: t("play.soundOffset.thisDeviceEarlier"),
@@ -430,11 +430,34 @@ export function TimingNotes(props: {
   );
 }
 
-/** What the Sound menu's "This device" says while not 0: how much later or earlier the sound plays. */
-function deviceTimingText(t: TFunction, offsetMs: number): string {
-  return offsetMs > 0
-    ? t("play.soundOffset.deviceLater", { ms: offsetMs })
-    : t("play.soundOffset.deviceEarlier", { ms: -offsetMs });
+/** The words a device's timing is said in: this device's, the player's own, or that device's, a cast's. */
+const deviceTimingWords = {
+  thisDevice: {
+    inStep: "play.soundOffset.deviceInStep",
+    later: "play.soundOffset.deviceLater",
+    earlier: "play.soundOffset.deviceEarlier",
+  },
+  thatDevice: {
+    inStep: "play.soundOffset.thatDeviceInStep",
+    later: "play.soundOffset.thatDeviceLaterBy",
+    earlier: "play.soundOffset.thatDeviceEarlierBy",
+  },
+} as const;
+
+/**
+ * What a device's timing says under its entry in the Sound menu's list: in step, or how much later or
+ * earlier the sound plays on it; on this device, the player's, or on that device, a cast's remote's.
+ */
+export function deviceTimingText(
+  t: TFunction,
+  offsetMs: number,
+  device: keyof typeof deviceTimingWords,
+): string {
+  const words = deviceTimingWords[device];
+  if (offsetMs === 0) {
+    return t(words.inStep);
+  }
+  return offsetMs > 0 ? t(words.later, { ms: offsetMs }) : t(words.earlier, { ms: -offsetMs });
 }
 
 /** What the timing says: in step, or how much later or earlier the sound plays. */

@@ -33,7 +33,7 @@ import {
 import type { ActionChoice } from "./route-chooser.tsx";
 import { SoundTimingHeading } from "./sound-menu.tsx";
 import { useServices } from "./services.tsx";
-import { SoundOffsetInput } from "./sound-delay.tsx";
+import { deviceTimingText, SoundOffsetInput } from "./sound-delay.tsx";
 import { useAsPressed } from "./as-pressed.ts";
 import { Switch } from "./switch.tsx";
 import { SessionTalk } from "./together-voice.tsx";
@@ -348,16 +348,11 @@ function RemoteSoundOffset(props: {
   const [ms, press] = useAsPressed(props.ms, (next) => {
     connection.chooseSound({ kind: "soundOffset", ms: next });
   });
-  let shown = t("cast.soundOffset.inStep");
-  if (ms !== 0) {
-    shown =
-      ms > 0 ? t("cast.soundOffset.laterBy", { ms }) : t("cast.soundOffset.earlierBy", { ms: -ms });
-  }
   return (
     <SoundOffsetInput
       label={t("cast.soundOffset.thatDevice")}
       fieldLabel={t("cast.soundOffset.field")}
-      valueText={shown}
+      valueText={deviceTimingText(t, ms, "thatDevice")}
       ms={ms}
       stepLabels={{
         earlier: t("cast.soundOffset.thatDeviceEarlier"),

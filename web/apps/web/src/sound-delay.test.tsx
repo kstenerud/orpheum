@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import "./i18n.ts";
+import { i18n } from "./i18n.ts";
 
 import { act, createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  deviceTimingText,
   forgetSoundOffsetSetInThisTab,
   SoundOffsetControl,
   soundOffsetKeptAfterMs,
@@ -264,5 +265,19 @@ describe("this device's sound timing (the owner's TCL TV, 2026-10-24)", () => {
     ]);
     await letPass(soundOffsetKeptAfterMs);
     expect(heard).toEqual([{ methodAndPath: "PUT /me/devices/5", body: { soundOffsetMs: -200 } }]);
+  });
+
+  it("says a device's timing in step at 0, on this device or on that device, not as 0 ms earlier", () => {
+    const t = i18n.t.bind(i18n);
+    expect(deviceTimingText(t, 0, "thisDevice")).toBe(
+      "Sound plays in step with the picture on this device",
+    );
+    expect(deviceTimingText(t, 0, "thatDevice")).toBe(
+      "Sound plays in step with the picture on that device",
+    );
+    expect(deviceTimingText(t, -150, "thatDevice")).toBe(
+      "Sound plays 150 ms earlier on that device",
+    );
+    expect(deviceTimingText(t, 150, "thisDevice")).toBe("Sound plays 150 ms later on this device");
   });
 });

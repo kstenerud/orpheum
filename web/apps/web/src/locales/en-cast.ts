@@ -54,9 +54,6 @@ export const enCast = {
       connection: "Connection: ",
     },
     soundOffset: {
-      inStep: "Sound there: in step with the picture",
-      laterBy: "Sound there: {{ms}} ms later",
-      earlierBy: "Sound there: {{ms}} ms earlier",
       field: "Sound timing there, in ms: more is later, less is earlier",
       thatDevice: "That device",
       thatDeviceEarlier: "That device earlier",

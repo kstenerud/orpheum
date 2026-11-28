@@ -164,7 +164,9 @@ describe("a Watch Together viewer's sound timing (the owner, 2026-11-06)", () =>
   it("starts in step for a viewer with no device of their own, who may still move it", async () => {
     const mounted = await groupFilm(undefined);
     await soundMenuOpened(mounted);
-    expect(mounted.container.textContent).toContain(earlierBy(0));
+    expect(mounted.container.textContent).toContain(
+      "Sound plays in step with the picture on this device",
+    );
     await click(buttonNamed(mounted.container, "This device earlier"));
     expect(mounted.container.textContent).toContain(earlierBy(50));
     mounted.unmount();

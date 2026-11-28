@@ -343,22 +343,22 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
       });
     await said();
     await openedMenu(page, "Sound");
-    expect(page.textContent).not.toContain("Sound there");
+    expect(page.textContent).not.toContain("on that device");
     expect(page.querySelector("dialog .sound-menu__heading")).toBeNull();
     await said(-200);
     await openedMenu(page, "Sound"); // closes it
     await openedMenu(page, "Settings");
-    expect(page.textContent).not.toContain("Sound there"); // not ⁝'s (D538 §8)
+    expect(page.textContent).not.toContain("on that device"); // not ⁝'s (D538 §8)
     await openedMenu(page, "Settings"); // closes ⁝ again
     await openedMenu(page, "Sound");
     expect(page.querySelector("dialog .sound-menu__heading")?.textContent).toBe("Sound timing");
     expect(page.querySelector("dialog .stepper")?.textContent).toContain("That device");
-    expect(page.textContent).toContain("Sound there: 200 ms earlier");
+    expect(page.textContent).toContain("Sound plays 200 ms earlier on that device");
     await click(buttonNamed(page, "That device earlier"));
     expect(page.querySelector("dialog")).not.toBeNull(); // kept open for the next step
     await said(-250); // the receiver took the step
     await said(0); // and later says it is in step: nothing is outstanding, its word is adopted
-    expect(page.textContent).toContain("Sound there: in step with the picture");
+    expect(page.textContent).toContain("Sound plays in step with the picture on that device");
     await click(buttonNamed(page, "That device later"));
     expect(server.heard.filter((each) => each["type"] === "sound")).toEqual([
       { v: 3, type: "sound", sound: { kind: "soundOffset", ms: -250 } },
@@ -377,7 +377,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     await openedMenu(page, "Sound");
     await click(buttonNamed(page, "That device earlier"));
     await click(buttonNamed(page, "That device earlier"));
-    expect(page.textContent).toContain("Sound there: 300 ms earlier");
+    expect(page.textContent).toContain("Sound plays 300 ms earlier on that device");
     expect(server.heard.filter((each) => each["type"] === "sound")).toEqual([
       { v: 3, type: "sound", sound: { kind: "soundOffset", ms: -250 } },
       { v: 3, type: "sound", sound: { kind: "soundOffset", ms: -300 } },
@@ -708,7 +708,7 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
       ],
     });
     await openedMenu(mounted.container, "Sound");
-    expect(mounted.container.textContent).toContain("Sound there: 400 ms earlier");
+    expect(mounted.container.textContent).toContain("Sound plays 400 ms earlier on that device");
     await click(buttonNamed(mounted.container, "That device earlier"));
     expect(castSession.heard.at(-1)).toMatchObject({
       type: "sound",
