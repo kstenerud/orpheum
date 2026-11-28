@@ -5,7 +5,10 @@
  * is drawn in the frame's first drawing, the still never shown for it.
  */
 
-import type { JSX } from "react";
+// The fade's length is a token (tokens.css).
+import "./tokens.css";
+
+import { useState, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { CastFrame } from "./cast-frame.tsx";
@@ -55,5 +58,40 @@ describe("a cast's picture whose sheet the browser already holds (the owner, 202
     mounted = await mount(<CastFrame pictures={picturesOf(url)} atMs={0} fallback={<Still />} />);
     expect(document.querySelector(".cast-frame-picture--over")).not.toBeNull();
     expect(stillDrawings).toBe(0);
+  });
+
+  it("fades the next picture in over the one before it, both in the one place", async () => {
+    const url = sheetUrl();
+    let showAt: (atMs: number) => void = () => undefined;
+    function Frame(): JSX.Element {
+      const [atMs, setAtMs] = useState(0);
+      showAt = setAtMs;
+      return <CastFrame pictures={picturesOf(url)} atMs={atMs} fallback={<span>still</span>} />;
+    }
+    mounted = await mount(
+      <div style={{ width: "400px", height: "300px" }}>
+        <Frame />
+      </div>,
+    );
+    await expect.poll(() => document.querySelector(".cast-frame-picture--over")).not.toBeNull();
+    showAt(10_000);
+    await expect.poll(() => document.querySelector(".cast-frame-picture--under")).not.toBeNull();
+    const over = document.querySelector(".cast-frame-picture--over");
+    const under = document.querySelector(".cast-frame-picture--under");
+    if (over === null || under === null) {
+      throw new Error("the frame draws no picture over the one before it");
+    }
+    const fade = getComputedStyle(over);
+    expect(fade.animationName).toBe("cast-frame-fade");
+    expect(fade.animationDuration).toBe("0.32s");
+    const overBox = over.getBoundingClientRect();
+    const underBox = under.getBoundingClientRect();
+    expect(overBox.width).toBeGreaterThan(0);
+    expect([overBox.left, overBox.top, overBox.width, overBox.height]).toEqual([
+      underBox.left,
+      underBox.top,
+      underBox.width,
+      underBox.height,
+    ]);
   });
 });
