@@ -124,14 +124,18 @@ func TestTrickplay_EachVideoHasItsPicturesMadeOnceAndEachSheetKeptAsItArrives(t 
 func wantAskedInTheBackground(t *testing.T, command nodeproto.Command) {
 	t.Helper()
 	want := nodeproto.MakeTrickplay{
-		Video: command.MakeTrickplay.Video, VideoStreamIndex: 0, IntervalMs: 10_000, PictureWidth: 320,
+		Video: command.MakeTrickplay.Video, VideoStreamIndex: 0, VideoCodec: "h264",
+		FormatNames: []string{"matroska", "webm"}, IntervalMs: 10_000, PictureWidth: 320,
 		SheetColumns: 10, SheetRows: 10, WebPQuality: 60,
 	}
 	got := *command.MakeTrickplay
 	isRecipe := got.IntervalMs == want.IntervalMs && got.PictureWidth == want.PictureWidth &&
 		got.SheetColumns == 10 && got.SheetRows == 10 && got.WebPQuality == 60
+	// The picture's codec and the container, as film 2's probe names them, for the node to choose how
+	// its first run decodes (D576).
+	isKind := got.VideoCodec == "h264" && slices.Equal(got.FormatNames, []string{"matroska", "webm"})
 	if !slices.Equal(got.SheetsMade, nil) || got.VideoStreamIndex != want.VideoStreamIndex || !isRecipe ||
-		command.IsPlayDriven {
+		!isKind || command.IsPlayDriven {
 		t.Errorf("film 2's trickplay asked %+v; want %+v in the background", got, want)
 	}
 }

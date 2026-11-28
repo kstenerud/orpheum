@@ -7,7 +7,8 @@
 // finishes them; a run stopped partway resumes at the first sheet not made, sought to without
 // decoding there, and gives none made already. A video FFmpeg fails by its keyframes alone, or makes
 // no picture of, is run once more decoding every frame, each picture then the frame at its mark
-// (D576).
+// (D576). A kind known to fail by its keyframes, by the codec and container the core passes, is run
+// decoding every frame from the first (firstDecoding, the one place that rule lives).
 //
 // # Invariants
 //
@@ -31,6 +32,10 @@
 //     TestMake_AFilmNoPictureIsMadeOfIsTriedDecodingEveryFrameAndThenFails,
 //     TestMake_AStalledRunAndARefusedSheetAreNotRunAgain,
 //     TestMake_ARunDecodingEveryFrameTakesTheFrameAtEachMark (integration tier).
+//   - A kind known to fail by its keyframes alone (RV40 in RealMedia) makes no keyframe run: its
+//     first run decodes every frame and is not run again; every other kind starts by its keyframes
+//     (D576, the owner, 2026-11-28).
+//     TestMake_AKindKnownToFailByItsKeyframesIsMadeDecodingEveryFrameFromTheFirst.
 //   - A sheet may take as long as its stretch of the film plays before its run is a stalled one, and
 //     no less than three minutes (D576 §3). TestMake_ASheetMayTakeAsLongAsItsStretchOfTheFilmPlays.
 //

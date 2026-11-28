@@ -21,6 +21,11 @@ type MakeTrickplay struct {
 	Video BytesFile `json:"video"`
 	// VideoStreamIndex is the picture's stream index, as ffprobe numbers every stream.
 	VideoStreamIndex int `json:"videoStreamIndex"`
+	// VideoCodec is the picture's codec and FormatNames the container's names, as the probe named
+	// them (ProbeStream.Codec, ProbeFormat.FormatNames): facts, from which the node chooses how its
+	// first run decodes (D576).
+	VideoCodec  string   `json:"videoCodec"`
+	FormatNames []string `json:"formatNames,omitempty"`
 	// IntervalMs is the time between marks: the pictures fall at 0, IntervalMs, 2·IntervalMs, … of
 	// the video's time, each the keyframe at or before its mark.
 	IntervalMs int64 `json:"intervalMs"`
