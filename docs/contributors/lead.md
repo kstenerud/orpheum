@@ -125,6 +125,9 @@ The owner takes commits out with `yoloai apply` (`git am`); branches do not trav
   one.
 - **The discovery's loader and sign-in page come from connect's build:** after changing
   `loader-*.tsx` or sign-in/discovery web code, run connect's `deploy/staging/up.sh`.
+- **A video file that fails in any way is queued for a closer look** in
+  [`failing-files.md`](failing-files.md), by its id, and dealt with: compensated for, or recorded as
+  beyond it with why; never left as a failure nobody read (the owner, 2026-11-28).
 - **The production NAS** is the owner's stable demo: updated only for major changes, built untagged from main,
   at the owner's go. No release tags until the owner asks.
 
