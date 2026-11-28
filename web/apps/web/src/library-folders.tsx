@@ -15,6 +15,7 @@ import {
   type FileRow,
 } from "./file-browser.tsx";
 import { useCommands } from "./input-layer.tsx";
+import { readTitle, titleKey } from "./item-detail.ts";
 import type { MoreAction } from "./more-actions.tsx";
 import { Still } from "./poster.tsx";
 import { dataOrThrow } from "./problem.ts";
@@ -300,12 +301,19 @@ function SidePanel(props: {
   );
 }
 
-/** A matched video's still, as its title's page reads it. */
+/**
+ * A matched video's still, read as its title's page reads it (readTitle, under its key): its room
+ * kept while it loads, so the name and details under it stay where they are drawn.
+ */
 function SideStill(props: { readonly itemId: number }): JSX.Element | null {
   const { api } = useServices();
-  const [item] = useResource(`file-browser-side/${String(props.itemId)}`, async () =>
-    dataOrThrow(await api.GET("/items/{id}", { params: { path: { id: props.itemId } } })),
+  const [item] = useResource(
+    titleKey(props.itemId),
+    async (signal) => await readTitle(api, props.itemId, signal),
   );
+  if (item.state === "loading") {
+    return <span className="file-browser__side-still" aria-hidden="true" />;
+  }
   if (item.state !== "loaded") {
     return null;
   }
