@@ -324,15 +324,16 @@ func (runner *Runner[T]) runClaimed(ctx context.Context, job Job[T], claimed cla
 }
 
 // park keeps a job whose answer parked its destination with it, at no cost of an attempt, unless
-// the job has failed alone: its destination's last probes, or one another job's probe showed its
-// own (D531 §2, §3). A wait for room is never the job's failure, nor counted toward one: any job
+// the job has failed alone: its destination's last probes, or one of that destination's another
+// job's probe showed its own (D531 §2, §3; a mark earned on one destination is no failure on
+// another, D531 amended 2026-11-28). A wait for room is never the job's failure, nor counted toward one: any job
 // would have waited the same. A job whose wait is not written, cancelled meanwhile, parks nothing
 // (D540).
 func (runner *Runner[T]) park(
 	ctx context.Context, job Job[T], claimed claimedRow[T], parking Parking, answer error, policy policyRead,
 ) error {
 	isOwnFailurePossible := !parking.IsBackPressure
-	if isOwnFailurePossible && runner.queue.hasFailedAlone(job.ID) {
+	if isOwnFailurePossible && runner.queue.hasFailedAlone(job.ID, parking.Destination) {
 		return runner.takeAsTheJobsFailure(ctx, job, parking, answer,
 			"another job found the destination up after this one's probe failed", policy)
 	}

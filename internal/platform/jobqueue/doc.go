@@ -52,8 +52,10 @@
 //   - After a probe fails, the next is another job of the destination's if one is due, at any
 //     priority, but for a look a person asked for; a job that fails ProbeFailuresThatAreTheJobs
 //     probes in a row with no other to try, or whose failed probe another job's answered, has its
-//     failures taken as its own, and the destination as up (D531).
+//     failures taken as its own, and the destination as up (D531); that mark counts only on the
+//     destination where it was earned, and its parking on another is kept at no cost.
 //     TestRunDue_AfterAFailedProbeAnotherJobProbesSoOneBadRequestHoldsNothingUp,
+//     TestRunDue_AJobFailingAloneOnOneDestinationParksOnAnotherAtNoCost,
 //     TestRunDue_AJobFailingEveryProbeAloneHasItsFailureTakenAsItsOwnAndTheHostIsUp,
 //     TestRunDue_AJobAnotherProbeShowedFailingAloneParksNothingAgainSoEveryOtherJobRuns,
 //     TestJobStorage_AClaimTakesAJobProbedLastOnlyWhenNoOtherIsDue (store). A wait for room

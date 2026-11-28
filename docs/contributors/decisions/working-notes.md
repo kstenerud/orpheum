@@ -30569,6 +30569,14 @@ the image host's probe on every back-off for hours, so nothing else for the host
 4. **What does not change:** a probe still costs nothing until the third, the back-off is still
    30 s towards an hour, and when a probe finds the destination its work resumes in priority order.
 
+**Amended 2026-11-28** (the owner, 2026-11-28): **§3's mark counts only on the destination where it
+was earned.** A job shown to fail alone on one destination parks on any other as every job does,
+at no cost of an attempt; only its parkings on that destination are taken as its own failures,
+until it succeeds. Found when a trickplay job's mark, earned on a node's wait for room, made each
+later wait on another of the node's rooms spend an attempt (the fix "a wait for room never spends a
+job's attempt nor fails it"). Proven by
+`TestRunDue_AJobFailingAloneOnOneDestinationParksOnAnotherAtNoCost` (`internal/platform/jobqueue`).
+
 **Proven by:** `TestRunDue_AfterAFailedProbeAnotherJobProbesSoOneBadRequestHoldsNothingUp`,
 `TestRunDue_AJobFailingEveryProbeAloneHasItsFailureTakenAsItsOwnAndTheHostIsUp`,
 `TestRunDue_AJobAnotherProbeShowedFailingAloneParksNothingAgainSoEveryOtherJobRuns`,

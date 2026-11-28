@@ -163,7 +163,7 @@ func New[T comparable](storage Storage[T], clockSource clock.Clock, config Confi
 		storageDestination: config.StorageDestination, isStorageFailure: orNever(config.IsStorageFailure),
 		isPassingFailure: orNever(config.IsPassingFailure),
 		destinations: destinations{
-			parkedBy: map[Destination]*parkedDestination{}, failedAlone: map[int64]bool{},
+			parkedBy: map[Destination]*parkedDestination{}, failedAlone: map[failedAloneOn]bool{},
 			signalledAt: map[Destination]time.Time{},
 		},
 		sweeps:               sweeps{wake: make(chan struct{}, 1)},

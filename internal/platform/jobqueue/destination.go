@@ -97,14 +97,22 @@ const ProbeFailuresThatAreTheJobs = 3
 type destinations struct {
 	mutex    sync.Mutex
 	parkedBy map[Destination]*parkedDestination // guarded by mutex
-	// failedAlone are the jobs whose failed probe another job's probe showed their own, by
-	// finding the destination up (D531 §3): their answers park nothing again. Guarded by mutex;
-	// a job leaves it when it succeeds, and the set ends with the program.
-	failedAlone map[int64]bool
+	// failedAlone are the jobs whose failed probe of a destination another job's probe showed
+	// their own, by finding it up (D531 §3), each with that destination: their answers park it
+	// nothing again, and a parking on any other is a parking as any job's is (D531, amended
+	// 2026-11-28). Guarded by mutex; a job leaves it when it succeeds, and the set ends with the
+	// program.
+	failedAlone map[failedAloneOn]bool
 	// signalledAt is when each destination not parked was last unparked: a signal given before the
 	// parking it answers, as room made between a handler's look and its parking, which brings that
 	// parking back at once (D540). Guarded by mutex; a parking it answers takes it.
 	signalledAt map[Destination]time.Time
+}
+
+// failedAloneOn is a job and the destination on which it was shown to fail alone.
+type failedAloneOn struct {
+	job         int64
+	destination Destination
 }
 
 // probeContextKey carries, in a handler's context, the destination its job is the probe of.
@@ -373,22 +381,27 @@ func (queue *Queue[T]) probeFoundUp(destination Destination, job int64) {
 	defer queue.destinations.mutex.Unlock()
 	parked, isParked := queue.destinations.parkedBy[destination]
 	if isParked && parked.lastProber != 0 && parked.lastProber != job {
-		queue.destinations.failedAlone[parked.lastProber] = true
+		queue.destinations.failedAlone[failedAloneOn{job: parked.lastProber, destination: destination}] = true
 	}
 }
 
-// hasFailedAlone is whether another job's probe showed job's failure its own (D531 §3).
-func (queue *Queue[T]) hasFailedAlone(job int64) bool {
+// hasFailedAlone is whether another job's probe of destination showed job's failure there its
+// own (D531 §3): a mark earned on one destination says nothing of the job's parking on another.
+func (queue *Queue[T]) hasFailedAlone(job int64, destination Destination) bool {
 	queue.destinations.mutex.Lock()
 	defer queue.destinations.mutex.Unlock()
-	return queue.destinations.failedAlone[job]
+	return queue.destinations.failedAlone[failedAloneOn{job: job, destination: destination}]
 }
 
-// succeeded forgets that a job failed alone, once it succeeds.
+// succeeded forgets that a job failed alone, on every destination, once it succeeds.
 func (queue *Queue[T]) succeeded(job int64) {
 	queue.destinations.mutex.Lock()
 	defer queue.destinations.mutex.Unlock()
-	delete(queue.destinations.failedAlone, job)
+	for key := range queue.destinations.failedAlone {
+		if key.job == job {
+			delete(queue.destinations.failedAlone, key)
+		}
+	}
 }
 
 // probedLast are the jobs whose probe of a parked destination failed last, for a claim to pass

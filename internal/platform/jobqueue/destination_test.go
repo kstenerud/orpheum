@@ -501,6 +501,41 @@ func TestRunDue_AJobAnotherProbeShowedFailingAloneParksNothingAgainSoEveryOtherJ
 	}
 }
 
+// elsewhere is a second destination, which the tests' bad job parks on after failing alone on the
+// host.
+const elsewhere jobqueue.Destination = "elsewhere"
+
+// A job shown failing alone on the host took every later parking, on any destination, as its own
+// failure (D531, amended 2026-11-28): the mark counts only where it was earned.
+func TestRunDue_AJobFailingAloneOnOneDestinationParksOnAnotherAtNoCost(t *testing.T) {
+	t.Parallel()
+	jobs := newFixture(t, jobqueuetest.Unjittered(), nil)
+	jobs.enqueue(t, jobqueue.Request[target]{Kind: kindFetch, Target: "bad", Priority: 9, Destination: host})
+	fake := &badRequestHost{bad: "bad"}
+	runner := jobs.queue.NewRunner(kindFetch, fake.handle)
+	jobs.runDue(t, runner) // parks the host
+	state, _ := jobs.queue.DestinationState(host)
+	jobs.clock.Set(state.NextProbeAt)
+	jobs.runDue(t, runner) // the bad job's probe fails
+	jobs.enqueue(t, jobqueue.Request[target]{Kind: kindFetch, Target: "good", Priority: 1, Destination: host})
+	state, _ = jobs.queue.DestinationState(host)
+	jobs.clock.Set(state.NextProbeAt)
+	jobs.runDue(t, runner) // the good job finds the host: the bad one failed alone on it
+	spent := jobs.row(t, "bad").AttemptCount
+	parksElsewhere := jobs.queue.NewRunner(kindFetch, func(context.Context, jobqueue.Job[target]) error {
+		return jobqueue.Park(jobqueue.Parking{Destination: elsewhere, Reason: "unreachable"}, errUnreachable)
+	})
+	jobs.clock.Set(jobs.row(t, "bad").RunnableAt)
+	jobs.runDue(t, parksElsewhere)
+	if row := jobs.row(t, "bad"); row.AttemptCount != spent {
+		t.Errorf("the bad job spent %d attempts parking on another destination; want %d, its failing alone "+
+			"on the host no failure there", row.AttemptCount, spent)
+	}
+	if _, isParked := jobs.queue.DestinationState(elsewhere); !isParked {
+		t.Error("the other destination is not parked; want the bad job's parking on it kept, as any job's is")
+	}
+}
+
 // busyNode is a node with no room for more work, as internal/core/nodes answers it: its disk's last
 // reader kept for quicker work, a wait with a time to look again, or its window full, a wait for
 // room made. Neither is a failure of any job's.
