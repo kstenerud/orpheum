@@ -309,16 +309,23 @@ User-Agent (D263; the User-Agent is logged only).
 
 - **Seen:** 2026-11-28, Playwright's Firefox, `play-timing.spec.ts`'s phone-screen case, about one
   run in two when Chromium ran beside it: the click on the overlay's Subtitles button opened no
-  menu and the film went to picture-in-picture. It began when the video's box was made 16:9 from
-  its first frame (a 392 × 220 px box); with the box the film's own shape it passed 8 runs of 8.
+  menu and the film went to picture-in-picture. It began once the video's box had its settled
+  shape from its first frame (16:9, then the film's own from the playback's answer); while the box
+  still changed as the film's size arrived it passed 8 runs of 8. With the toggle turned off in
+  the browser's preferences it passed 8 of 8 with the settled box.
 - **Why:** Firefox draws its own toggle over any video of 45 s or more, with sound, at least
   140 px each way, and a page cannot turn it off: `disablePictureInPicture` is only counted.
   Its mousedown handler (`PictureInPictureChild.sys.mjs`) takes a press inside the toggle's box,
-  the page never hearing it, unless something fully visible covers the video at that point; a
-  see-through control over the film does not count. Where the toggle's box lay in this run is not
-  established: a fresh profile's first toggle is larger than the one a person sees later.
-- **What we do:** nothing yet. The 16:9 box was taken out again; a control over the film that
-  must sit where the toggle is needs a way to cover it, still to be found.
+  the page never hearing it, unless something fully opaque covers the video at that point
+  (`nodesFromRect` with `aOnlyVisible`, its threshold 1.0); a see-through control over the film
+  does not count. Where the toggle's box lay in this run is not established: a new profile's
+  first toggle, with its words, is larger than the one a person sees later, and every test
+  browser is a new profile.
+- **What we do:** the browser tier's Firefox runs with the toggle off
+  (`media.videocontrols.picture-in-picture.video-toggle.enabled`, `web/e2e/browsers.ts`). In the
+  product, nothing yet: on a desktop Firefox a control of ours lying inside the toggle's box (the
+  video's right edge, half way up; more of it for a new profile) can lose its press to it. A
+  control with a fully opaque ground would keep it, which is a change of look for the owner.
 
 ### Firefox's inhibit through the desktop portal does not stop MATE's screensaver
 

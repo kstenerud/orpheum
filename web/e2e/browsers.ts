@@ -16,6 +16,11 @@ export const firefoxUserPrefs = {
   "media.navigator.streams.fake": true,
   "media.navigator.permission.disabled": true,
   "media.peerconnection.ice.obfuscate_host_addresses": false,
+  // Firefox's own picture-in-picture toggle over a video takes a press inside its box through the
+  // page's see-through controls, and a new profile's first toggle is its largest: a click on the
+  // overlay's Subtitles popped the film out, about one run in two (idiosyncrasies.md, "Firefox's
+  // picture-in-picture toggle takes a click through the page's own controls over a video").
+  "media.videocontrols.picture-in-picture.video-toggle.enabled": false,
 };
 
 /**
