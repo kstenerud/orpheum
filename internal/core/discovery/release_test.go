@@ -338,3 +338,26 @@ func TestRelease_ANewKeyListLiftsTheFloorAboveARecordUnderTheOldOne(t *testing.T
 		t.Errorf("a record under key list 2: the core's latest is %q; want v0.3.0", known.Latest)
 	}
 }
+
+// A core that follows the publisher's key list to a new version passes over a record still signed
+// under the older one, which it never offers; it says so in the release problem the Update page and
+// the attention page show, and says no more once a record under the new list is served (the plan's
+// "A record signed under an older key list", item 5).
+func TestRelease_ARecordUnderAnOlderKeyListIsPassedOverAndSaid(t *testing.T) {
+	t.Parallel()
+	built := publisherAtTwo(t)
+	built.clock.Advance(releaseCheckEvery)
+	built.service.step(t.Context())
+	known := built.service.Release()
+	if !strings.Contains(known.Problem, "signed under key list 1, older than the 2 held") {
+		t.Errorf("with the key list at 2 and the record under 1, the problem is %q; want it said", known.Problem)
+	}
+	again := aSecurityRelease()
+	again.RootVersion = 2
+	built.setRelease(again)
+	built.clock.Advance(releaseCheckEvery)
+	built.service.step(t.Context())
+	if known = built.service.Release(); known.Problem != "" || known.Latest != "v0.2.1" {
+		t.Errorf("with a record under key list 2 the core knows %+v; want no problem", known)
+	}
+}

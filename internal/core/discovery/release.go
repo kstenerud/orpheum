@@ -215,6 +215,8 @@ func (service *Service) newestRecord(
 	var newest *openedRecord
 	var problems []string
 	isAnyServed := false
+	var olderPlace string
+	var olderVersion int64
 	for _, place := range places {
 		signed, isFound, err := service.fetchSigned(ctx, place+release.RecordPath)
 		if err != nil {
@@ -230,26 +232,63 @@ func (service *Service) newestRecord(
 			continue
 		}
 		atFloor := record.RootVersion == held.floor.RootVersion && record.Sequence == held.floor.Sequence
-		if changed, isChanged := record.ChangedDigest(held.digests); isChanged {
-			problems = append(problems, fmt.Sprintf("%s names another image for %s than was signed before: refused",
-				place, changed))
-			service.parts.Logger.ErrorContext(ctx, "discovery: a release record changes a released version's digest",
-				"place", place, "version", changed)
+		if problem := service.changedDigestProblem(ctx, held, record, place); problem != "" {
+			problems = append(problems, problem)
 			continue
 		}
 		switch {
 		case atFloor && signed.Payload != held.signed.Payload:
 			problems = append(problems, fmt.Sprintf("%s serves another release record of sequence %d: refused",
 				place, record.Sequence))
+		case record.RootVersion < held.floor.RootVersion:
+			// Signed under a key list older than the one held: passed over, and said below.
+			olderPlace, olderVersion = place, max(olderVersion, record.RootVersion)
 		case held.floor.isBelowOrAt(record.RootVersion, record.Sequence):
 		case newest == nil || record.IsNewerThan(newest.record):
 			newest = &openedRecord{signed: signed, record: record}
 		}
 	}
-	if !isAnyServed && len(problems) == 0 {
-		problems = append(problems, noRecordServed(places))
+	problems = append(problems, service.olderRecordProblems(ctx, held, newest == nil, olderPlace, olderVersion)...)
+	return newest, append(problems, noRecordProblems(isAnyServed, len(problems), places)...)
+}
+
+// changedDigestProblem is what to say of record, served at place, when it names another digest for a
+// version than was signed before (equivocation, F11): refused and logged. Empty when it does not.
+func (service *Service) changedDigestProblem(
+	ctx context.Context, held publisherHeld, record release.Record, place string,
+) string {
+	changed, isChanged := record.ChangedDigest(held.digests)
+	if !isChanged {
+		return ""
 	}
-	return newest, problems
+	service.parts.Logger.ErrorContext(ctx, "discovery: a release record changes a released version's digest",
+		"place", place, "version", changed)
+	return fmt.Sprintf("%s names another image for %s than was signed before: refused", place, changed)
+}
+
+// olderRecordProblems says, when no record above the floor was found (isPassedOver) and one was served
+// under a key list older than the one held, that the core passes over the release record and offers no
+// release until the publisher signs one again: the plan's "A record signed under an older key list".
+func (service *Service) olderRecordProblems(
+	ctx context.Context, held publisherHeld, isPassedOver bool, place string, recordVersion int64,
+) []string {
+	if !isPassedOver || place == "" {
+		return nil
+	}
+	service.parts.Logger.WarnContext(ctx, "discovery: the release record served is under an older key list",
+		"place", place, "recordRootVersion", recordVersion, "heldRootVersion", held.chain.Version())
+	return []string{fmt.Sprintf("the newest release record served is signed under key list %d, "+
+		"older than the %d held: it is passed over and no release is offered until the publisher signs it again",
+		recordVersion, held.chain.Version())}
+}
+
+// noRecordProblems is the one thing to say when no place served a record (isAnyServed) and nothing
+// else was said (problemCount).
+func noRecordProblems(isAnyServed bool, problemCount int, places []string) []string {
+	if isAnyServed || problemCount > 0 {
+		return nil
+	}
+	return []string{noRecordServed(places)}
 }
 
 // noRecordServed says that none of places served a release record, so that an admin can tell a

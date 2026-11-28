@@ -122,6 +122,9 @@
 //   - A new install takes the address document still signed under an older key list by a key the list
 //     counts: the document's root version need only be one the chain has reached, and the floor is the
 //     document's own. TestDocument_ANewInstallTakesAnAddressDocumentSignedUnderAnOlderKeyList.
+//   - A core says in its release problem (the Update page's, the attention page's) when the newest
+//     record served is signed under an older key list than it holds, and logs it at warn.
+//     TestRelease_ARecordUnderAnOlderKeyListIsPassedOverAndSaid.
 //   - Leaving tells the discovery and forgets it. TestLeave_TellsTheDiscoveryAndForgetsIt.
 //   - A Leave and a step take turns: a Leave waits for a step under way and then takes out what it
 //     enrolled, and a step that comes during a Leave does nothing, so leaving never leaves the core

@@ -5380,12 +5380,15 @@ To build, each with its test:
    document's key stopped counting. Found beside it: `higherFloor` returned the lower floor, so
    "a new root lifts the floor" lifted nothing, for records and documents alike, and a core took a
    release record under version 1 with a higher sequence once the list was at 2, so the section's
-   "passes over a record under version 1 without a word" is not what the code does. The mend and
-   item 5, which needs it, are built and held for the owner (2026-11-28): the address document
-   served is still under version 1 with the list at 2, and a core with the mend takes no newer
-   document under version 1, so the document is signed again under the list's version first.
+   "passes over a record under version 1 without a word" was not what the code did. Mended
+   (`TestRelease_ANewKeyListLiftsTheFloorAboveARecordUnderTheOldOne`), on the owner's order of
+   2026-11-29: the address document served is still under version 1 with the list at 2, and a core
+   with the mend takes no newer document under version 1, so the document is signed again under
+   the list's version before the release that carries the mend.
 5. A core says, in its discovery status, when the newest record served is under an older key list
    than it holds, instead of passing over it in silence.
+   Built 2026-11-28: said in the release's problem line, which the Update and needs-attention pages
+   show (`TestRelease_ARecordUnderAnOlderKeyListIsPassedOverAndSaid`).
 
 ## A cast to the Chromecast starts in 10 to 20 seconds, next batch (the owner, 2026-11-27)
 
