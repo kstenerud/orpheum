@@ -57,6 +57,7 @@ User-Agent (D263; the User-Agent is logged only).
 | A dialog closed on Escape left focus on the page's start, not on the button that opened it. | [A modal dialog removed from the page while open gives focus back to nothing](#a-modal-dialog-removed-from-the-page-while-open-gives-focus-back-to-nothing) |
 | A name typed in a list's Sort and filter, then Escape, left the pop-up open and the name cleared. | [Escape in a search field with text clears it, and does not close the dialog around it](#escape-in-a-search-field-with-text-clears-it-and-does-not-close-the-dialog-around-it) |
 | Opening a drop-down mid-page scrolled the page up to its top first; closing it scrolled back to the button, not to where the page was. | [A modal dialog given position relative is laid out at the page's top, not the screen's](#a-modal-dialog-given-position-relative-is-laid-out-at-the-pages-top-not-the-screens) |
+| In Firefox a click on a control drawn over the film opened no menu; the film popped out, its place saying "This video is playing in Picture-in-Picture mode". | [Firefox's picture-in-picture toggle takes a click through the page's own controls over a video](#firefoxs-picture-in-picture-toggle-takes-a-click-through-the-pages-own-controls-over-a-video) |
 | On a Fire TV in Silk, Left and Right in an open drop-down left it open, focus on a place, where Chromium and Firefox close it. | [Silk on Fire TV: Left and Right in an open drop-down did not close it (unexplained)](#silk-on-fire-tv-left-and-right-in-an-open-drop-down-did-not-close-it-unexplained) |
 | A game controller paired to a Fire TV moved Silk's pointer, its D-pad did nothing, and its right stick left Silk for the home screen. | [Fire TV keeps a game controller's D-pad and sticks from a page in Silk](#fire-tv-keeps-a-game-controllers-d-pad-and-sticks-from-a-page-in-silk) |
 | On a Fire TV in Silk, the page said the browser was asking to reach devices on the network, and nothing asked. | [Silk on Fire TV leaves the local-network permission still to ask, and never asks](#silk-on-fire-tv-leaves-the-local-network-permission-still-to-ask-and-never-asks) |
@@ -303,6 +304,21 @@ User-Agent (D263; the User-Agent is logged only).
   the reader's own scroll. `focus-engine-skipped.browser.test.tsx`'s "is kept in view as the rows the
   scroll brings into view are laid out taller than guessed" fails without it.
 
+
+### Firefox's picture-in-picture toggle takes a click through the page's own controls over a video
+
+- **Seen:** 2026-11-28, Playwright's Firefox, `play-timing.spec.ts`'s phone-screen case, about one
+  run in two when Chromium ran beside it: the click on the overlay's Subtitles button opened no
+  menu and the film went to picture-in-picture. It began when the video's box was made 16:9 from
+  its first frame (a 392 × 220 px box); with the box the film's own shape it passed 8 runs of 8.
+- **Why:** Firefox draws its own toggle over any video of 45 s or more, with sound, at least
+  140 px each way, and a page cannot turn it off: `disablePictureInPicture` is only counted.
+  Its mousedown handler (`PictureInPictureChild.sys.mjs`) takes a press inside the toggle's box,
+  the page never hearing it, unless something fully visible covers the video at that point; a
+  see-through control over the film does not count. Where the toggle's box lay in this run is not
+  established: a fresh profile's first toggle is larger than the one a person sees later.
+- **What we do:** nothing yet. The 16:9 box was taken out again; a control over the film that
+  must sit where the toggle is needs a way to cover it, still to be found.
 
 ### Firefox's inhibit through the desktop portal does not stop MATE's screensaver
 

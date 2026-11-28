@@ -35,15 +35,9 @@
   display: contents;
 }
 
-/* The stage's box is the empty stage's from the first frame, whatever the film's own size: before its
-   metadata a video is 300 × 150, and the stage, the controls and the lines under it moved as the
-   film's size arrived (the late-redraws audit's finding 2, 2026-11-28). A film of another shape
-   is drawn whole inside it, as a video draws its picture (object-fit: contain). Full screen and a
-   stage filling the window give the video both sizes, which this ratio then leaves alone. */
 .film-player__video {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
   max-height: 80vh;
   border-radius: var(--radius-card);
   background: var(--color-video-background);
