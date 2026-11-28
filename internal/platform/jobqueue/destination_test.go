@@ -500,3 +500,70 @@ func TestRunDue_AJobAnotherProbeShowedFailingAloneParksNothingAgainSoEveryOtherJ
 			row.AttemptCount, row.RunnableAt)
 	}
 }
+
+// busyNode is a node with no room for more work, as internal/core/nodes answers it: its disk's last
+// reader kept for quicker work, a wait with a time to look again, or its window full, a wait for
+// room made. Neither is a failure of any job's.
+type busyNode struct {
+	clock           *clocktest.Fake
+	isKeptForFaster bool
+	isWindowFull    bool
+}
+
+// lastReader and window are the busy node's two kinds of room.
+const (
+	lastReader jobqueue.Destination = "last-reader"
+	window     jobqueue.Destination = "window"
+)
+
+// errWindowFull is what the busy node answers while its window is full.
+var errWindowFull = errors.New("node 2 has no room for more trickplay work: its window is full")
+
+func (fake *busyNode) handle(context.Context, jobqueue.Job[target]) error {
+	switch {
+	case fake.isKeptForFaster:
+		return jobqueue.Park(jobqueue.Parking{
+			Destination: lastReader, Reason: "quicker work on the disk comes first",
+			ProbeAt: fake.clock.Now().Add(time.Minute), IsBackPressure: true,
+		}, errors.New("the disk keeps its last reader for quicker work"))
+	case fake.isWindowFull:
+		return jobqueue.Park(jobqueue.Parking{
+			Destination: window, Reason: "busy", AwaitsSignal: true, IsBackPressure: true,
+		}, errWindowFull)
+	}
+	return nil
+}
+
+// A job whose look at a wait for room another job's look got past was taken as failing alone (D531
+// §3): each later wait for room spent an attempt, and it ended failed, its only word the window's
+// (production, 2026-11-28: a trickplay job failed at its limit during a library-wide backfill).
+func TestRunDue_WaitingForRoomNeverSpendsAnAttemptNorFailsAJob(t *testing.T) {
+	t.Parallel()
+	jobs := newFixture(t, jobqueuetest.Unjittered(), nil)
+	jobs.enqueue(t, jobqueue.Request[target]{Kind: kindMake, Target: "first", Priority: 5})
+	jobs.enqueue(t, jobqueue.Request[target]{Kind: kindMake, Target: "second", Priority: 5})
+	fake := &busyNode{clock: jobs.clock, isKeptForFaster: true}
+	runner := jobs.queue.NewRunner(kindMake, fake.handle)
+	jobs.runDue(t, runner) // both wait for the disk's last reader
+	for range jobqueue.ProbeFailuresThatAreTheJobs {
+		state, _ := jobs.queue.DestinationState(lastReader)
+		jobs.clock.Set(state.NextProbeAt)
+		jobs.runDue(t, runner) // a look finds the last reader still kept
+	}
+	fake.isKeptForFaster, fake.isWindowFull = false, true
+	state, _ := jobs.queue.DestinationState(lastReader)
+	jobs.clock.Set(state.NextProbeAt)
+	jobs.runDue(t, runner) // a look gets past the last reader, to a full window
+	for range 3 * attemptLimit {
+		jobs.clock.Advance(time.Hour)
+		jobs.queue.Unpark(t.Context(), window) // room made, and taken again at once
+		jobs.runDue(t, runner)
+	}
+	for _, name := range []target{"first", "second"} {
+		row := jobs.row(t, name)
+		if row.State != jobqueue.StateQueued || row.AttemptCount != 0 {
+			t.Errorf("%s is %s with %d attempts spent, its last word %q; want it queued with none spent: "+
+				"waiting for room is no failure of the job's", name, row.State, row.AttemptCount, row.LastFailure)
+		}
+	}
+}
