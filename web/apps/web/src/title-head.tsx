@@ -5,7 +5,6 @@ import "./title-head.css";
 import type { components } from "@orpheum/sdk";
 import {
   Fragment,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -165,10 +164,16 @@ export function Synopsis(props: { readonly text: string }): JSX.Element {
   const ref = useRef<HTMLParagraphElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isClamped, setIsClamped] = useState(false);
-  // Measured as laid out, again as its width changes; its first measure comes as it is observed.
-  useEffect(() => {
+  // Measured as laid out, before the first frame is painted, and again as its width changes: first
+  // measured as it was observed, after the first paint, More came a frame late and pushed down what
+  // is under it (the late-redraws audit, 2026-11-28).
+  useLayoutEffect(() => {
+    if (ref.current === null || isOpen) {
+      return undefined;
+    }
+    setIsClamped(ref.current.scrollHeight > ref.current.clientHeight + 1);
     const text = ref.current;
-    if (text === null || isOpen || typeof ResizeObserver === "undefined") {
+    if (typeof ResizeObserver === "undefined") {
       return undefined;
     }
     const resizes = new ResizeObserver(() => {

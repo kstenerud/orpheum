@@ -28,6 +28,8 @@ import {
   type WalkAnswers,
 } from "./test-walk.tsx";
 import { routeHref } from "./router.ts";
+import { mount, type Mounted } from "./test-dom.tsx";
+import { Synopsis } from "./title-head.tsx";
 
 /** A synopsis long enough to run past its clamp on any screen. */
 const longOverview = Array.from(
@@ -352,5 +354,31 @@ describe("a title's cast list under its backdrop", () => {
       })
       .map((entry) => entry.textContent);
     expect(covered).toEqual([]);
+  });
+});
+
+// The late-redraws audit, 2026-11-28: More was measured after the first paint, as the synopsis was
+// observed, and came a frame late, pushing down the credits, versions and extras under it.
+describe("a synopsis's More, in its first frame", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  it("is there as the synopsis is first drawn where the text runs past the clamp, and not where it fits", async () => {
+    mounted = await mount(
+      <div style={{ width: "400px" }}>
+        <Synopsis text={longOverview} />
+        <Synopsis text="A short one." />
+      </div>,
+    );
+    // Read at once, as the page was first committed, before the browser has drawn a frame or
+    // reported a size: what the first frame paints.
+    const synopses = [...mounted.container.querySelectorAll(".title-head__synopsis")];
+    expect(synopses.map((each) => each.querySelector(".title-head__more") !== null)).toEqual([
+      true,
+      false,
+    ]);
   });
 });
