@@ -24,8 +24,6 @@ is a design question, the owner's.
 
 | File | Where | What fails | Seen | State |
 | --- | --- | --- | --- | --- |
-| 18306 | staging (as taken; the owner did not say) | playback trouble at about 16:12; the owner knows the file is damaged in several ways | 2026-11-28, the owner | not yet looked at |
-| 206 | production | its trickplay job ended failed after 5 attempts with a node's "window is full" as its last word, which is back-pressure, not a failure of the file | 2026-11-28 | the jobs' fault, being traced; the file itself not yet shown to fail |
 | 2542, 2546, 2554, 2556, 2558 | production | VP9 in MP4: trickplay ended as stalled twice | 2026-11-28 | cause found and fixed (below); to confirm on production once a node with the fix runs there, and how their failed jobs are run again |
 | 15103 | production | RV40: trickplay failed, FFmpeg refusing every frame | 2026-11-28 | cause found and fixed (below); to confirm as above |
 
@@ -33,6 +31,8 @@ is a design question, the owner's.
 
 | File | What failed | What was found | Closed by |
 | --- | --- | --- | --- |
+| 18306 (staging) | playback stopped at about 16:12, the made sound's chunks refused | its sound, read 31.9 s later in its file (D534), ends six chunks before its picture: the sound's last chunk was short and its run refused twice; then the core refused the sound chunks already made, a minute before that one | "fix(node): a sound made that ends before its film is silence to the film's end" and "fix(core): a chunk made and served is not failed by one given up on ahead of it" (D577) |
+| 206 (production) | its trickplay job ended failed after 5 attempts, a node's "window is full" its last word | no fault of the file: a wait for room was counted as a failed attempt | "fix(core): a wait for room never spends a job's attempt nor fails it"; its failed job is still to be run again |
 
 Fixed and waiting on production: "fix(node): a video FFmpeg cannot picture by its keyframes is made
 decoding every frame, and a slow sheet is no stall" (D576). Nine more VP9 files were still queued

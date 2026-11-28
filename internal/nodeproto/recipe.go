@@ -25,8 +25,10 @@ const (
 	// fall where the segment muxer cuts on a film whose picture starts after its sound (file 1282). 3
 	// decodes and scales a VAAPI node's picture on the GPU where the card can (encode.Decoding).
 	QualityRecipe = 3
-	// SoundRecipe is a sound's, a track's mix encoded as stereo AAC, its gaps filled (D533 §1).
-	SoundRecipe = 1
+	// SoundRecipe is a sound's, a track's mix encoded as stereo AAC, its gaps filled (D533 §1). 2 pads
+	// it with silence to its run's end, so a sound ending before its film has every chunk (D577; file
+	// 18306).
+	SoundRecipe = 2
 	// SoundCopiedRecipe is a track's sound copied as it is (D368 §1).
 	SoundCopiedRecipe = 1
 	// LoudnessRecipe is a loudness measurement's (D226 §1), held in the loudness table's key since

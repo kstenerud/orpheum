@@ -32628,3 +32628,33 @@ nokey` each work for some decoders and containers only".
 
 **Open, for the owner:** a VP9 film in MP4 could be made in seconds by dropping the other frames at
 the demuxer; that needs the video's codec and container in the node's command (a wire change).
+
+## D577 — A sound made that ends before its film is silence to the film's end, and a chunk already made is served whatever was given up on after it
+
+**Said by the owner, 2026-11-28**, of file 18306 on staging, whose playback stopped at about 16:12:
+*"I know this file has been corrupted in a number of ways, but I'd still like it investigated to see
+if there are ways we can compensate."*
+
+**Status:** decided, as the lead's reading of that; the owner may amend it. It has code:
+`soundToItsRunsEnd` in `internal/node/chunks/arguments.go`, `Served` in
+`internal/core/chunks/files.go`.
+
+It adds to D533 §1 (a gap in a film's sound is silence) and D534 §1 (a sound whose first packet is
+stretched is read that much later in its file).
+
+1. **A sound made is padded with silence to its run's end.** The film's chunks are its picture's,
+   to the file's end; a sound that ends sooner had its last chunk written short and none after it,
+   so its run was refused, and refused again, and its store given up on there. File 18306's sound,
+   read 31.9 s later in its file (D534), ends six chunks before its picture.
+2. **The sound's recipe is 2** (D536), so the node protocol is 82: a made sound is made again, once,
+   at its next play. A sound that lasts its film is the same sound as before.
+3. **A chunk made and served is not failed by a chunk given up on ahead of it.** Serving a chunk
+   looks a minute ahead to start the next run (D247 §10); a store given up on a later chunk
+   answered that look with the later chunk's failure, and the chunk served, made and sent, was
+   refused with it. A player is told of a chunk that cannot be made when it asks for that chunk.
+
+**Evidence:** the staging core's and node's logs of the play at 14:56 UTC, 2026-11-28: the run from
+chunk 427 made through 506 and was refused at 507, 0.67 s long; the run from 507 alike; then every
+sound chunk from 481 was answered 422 and the player stopped at 972 s.
+
+**Not covered:** a sound copied (D368) that ends before its film; none has been seen to fail.

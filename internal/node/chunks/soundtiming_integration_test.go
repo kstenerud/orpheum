@@ -166,3 +166,69 @@ func TestMake_AMadeSoundFillsAGapInTheFilmsSoundWithSilence(t *testing.T) {
 		t.Errorf("the sound made has its tone at %.3f s in the film; want the film's %.3f s", made, want)
 	}
 }
+
+// soundEndSeconds is when filmWhoseSoundEndsEarly's sound ends, in its fourth chunk of six.
+const soundEndSeconds = 7.3
+
+// filmWhoseSoundEndsEarly is a twelve-second MP4 of H.264 and stereo AAC at 44.1 kHz whose sound, a
+// tone from 5 s, ends at soundEndSeconds, 4.7 s before its picture: as file 18306's, read 31.9 s
+// later in its file, ends six chunks before its picture does (staging, 2026-11-28).
+func filmWhoseSoundEndsEarly(t *testing.T) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "soundtiming.mp4")
+	testutil.GenerateMedia(t, path,
+		"-f", "lavfi", "-i", "testsrc2=size=160x120:rate=24:duration=12",
+		"-f", "lavfi", "-i", "aevalsrc=if(gte(t\\,5)\\,sin(2*PI*1000*t)/2\\,0):s=44100:d="+
+			strconv.FormatFloat(soundEndSeconds, 'f', 1, 64),
+		"-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "fast", "-bf", "0", "-g", "48",
+		"-keyint_min", "48", "-sc_threshold", "0", "-c:a", "aac", "-ac", "2")
+	return path
+}
+
+// The sound made of a film whose sound ends before its picture has every chunk of the film, silent
+// past the sound's end: made through the end by a run the sound ends in, and by a run begun past
+// its end, which decodes nothing. FFmpeg wrote the sound's last chunk short and none after it, the
+// run was refused for the short chunk, twice, and its store given up on at that chunk: the film's
+// last chunks' sound could never be made (D577; file 18306, staging, 2026-11-28).
+func TestMake_AMadeSoundThatEndsBeforeItsFilmIsSilenceToTheFilmsEnd(t *testing.T) {
+	t.Parallel()
+	runner, err := execx.NewRunner(testutil.FFmpegDirectory(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := filmWhoseSoundEndsEarly(t)
+	if times := sourceTimes(t, runner, source, "a:0", false); len(times) == 0 ||
+		math.Abs(times[len(times)-1]-soundEndSeconds) > 0.1 {
+		t.Fatalf("the film's sound packets end at %v s; want %.1f s", times[max(0, len(times)-1):], soundEndSeconds)
+	}
+	grid := keyframeGrid(t, runner, source)
+	directory := t.TempDir()
+	shelf := prepared.New(directory, prepared.Budget{MaxBytes: 1 << 30, DiskUsedLimitPercent: 100},
+		clocktest.NewFake(time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)), slog.New(slog.DiscardHandler))
+	maker := chunks.NewMaker(runner, shelf, directory, encode.EncoderX264, slog.New(slog.DiscardHandler))
+	stream := nodeproto.ChunkStream{
+		Kind: nodeproto.StreamSound, SoundKbps: 128, Sound: &nodeproto.SoundTrack{ChannelCount: 2},
+	}
+	storeDir := "1/chunks-sound0/0123456789abcdef"
+	// The second run's sound ends in its first chunk, 3.
+	makeInTwoRuns(t, maker, source, storeDir, grid, stream)
+	whole := joined(t, filepath.Join(directory, storeDir), len(grid)-1)
+	offset := float64(chunks.TimelineOffsetMs) / 1000
+	if made := toneOnset(t, runner, whole) - offset; math.Abs(made-5-soundFrameSeconds) > 0.025 {
+		t.Errorf("the sound made has its tone at %.3f s in the film; want the film's 5 s", made)
+	}
+	times := sourceTimes(t, runner, whole, "a:0", false)
+	if end := times[len(times)-1] - offset; math.Abs(end-12) > 2*soundFrameSeconds {
+		t.Errorf("the sound made ends at %.3f s in the film; want its end, 12 s, silent from %.1f s", end,
+			soundEndSeconds)
+	}
+	// A run begun past the sound's end, led in from 8 s: nothing of the sound is decoded.
+	pastStoreDir := "1/chunks-sound0/fedcba9876543210"
+	past := nodeproto.MakeChunks{
+		Stream: stream, StoreDir: pastStoreDir, VideoStreamIndex: 0, VideoCodec: "h264",
+		FirstChunk: 5, BoundsMs: grid[5:7], LeadInMs: grid[4], IsLedIn: true,
+	}
+	if last, _, err := maker.Make(t.Context(), execx.Film{Path: source}, past, nil); err != nil || last != 5 {
+		t.Fatalf("the run from chunk 5, past the sound's end, made through %d, %v; want chunk 5, silent", last, err)
+	}
+}

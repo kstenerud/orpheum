@@ -26,7 +26,11 @@ var argumentsByRecipe = map[nodeproto.ChunkStreamKind]map[int]string{
 		// 3 decodes and scales a VAAPI node's picture on the GPU, where the card can (the owner, 2026-11-27).
 		3: "41fbd942161c0054715102767263d4b8a07049dcbc7cd79e5003ddb923f814e8",
 	},
-	nodeproto.StreamSound:       {1: "169f1b599b8d85925f4efdeab2496fc4123af216b1e3e99f5785b94e6aee5615"},
+	nodeproto.StreamSound: {
+		1: "169f1b599b8d85925f4efdeab2496fc4123af216b1e3e99f5785b94e6aee5615",
+		// 2 pads a sound with silence to its run's end (soundToItsRunsEnd, D577; file 18306).
+		2: "f454b0549e7ede4518e3953aa0f1ee649b5e60d96203fbf19f59c84fb16c5d67",
+	},
 	nodeproto.StreamSoundCopied: {1: "19ac78897a3cc6de988e058419c40f131722ee1acf5973b4b1a69548bb2feac4"},
 }
 

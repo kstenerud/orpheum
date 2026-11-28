@@ -221,6 +221,9 @@ var wireShapeByVersion = map[int]string{
 	// move into the same SpeedWindow, embedded, their names on the wire unchanged. A core of 80 would
 	// refuse a node of 81's progress for the field it does not know.
 	81: "1d785cd51a36d06e30023519db78c6dd19affd292d1afb7eb4833709d892891a",
+	// 82 raises the sound's recipe to 2, a sound padded with silence to its run's end (D577): a core of
+	// 82 would keep a node of 81's sound, a film's last chunks missing, in a store named for recipe 2.
+	82: "d186e95a6d5fb306d7c8ac5baa2f540f7fae3476bcf07194cd7fbeb2f83d2061",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this
@@ -369,6 +372,15 @@ var routesByVersion = map[int][]string{
 	},
 	// 81 changes no route: a run's progress carries its window's figures (D573).
 	81: {
+		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
+		"PathBytesProbe /bytes/v1/probe",
+		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",
+		"PathChanged /node/v1/changed", "PathCommands /node/v1/commands", "PathHello /node/v1/hello",
+		"PathLocked /node/v1/locked", "PathProgress /node/v1/progress", "PathResult /node/v1/result",
+		"PathStatus /node/v1/status", "PathTrickplaySheet /node/v1/trickplay-sheet",
+	},
+	// 82 changes no route: a sound is made at recipe 2 (D577).
+	82: {
 		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
 		"PathBytesProbe /bytes/v1/probe",
 		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",

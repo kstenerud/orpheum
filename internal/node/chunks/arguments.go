@@ -160,6 +160,15 @@ func fileReadEndMs(command nodeproto.MakeChunks) int64 {
 // start counts from there: after it, it would fill the trimmed time with silence.
 const soundGapFill = "aresample=async=1:first_pts=0"
 
+// soundToItsRunsEnd pads a sound made with silence to its run's end, counted as the gap fill counts,
+// from the seek: a sound that ends before its film does is silence from there, as a gap in it is
+// (D577). Without it the sound's last chunk was short, the chunks after it never written, and the
+// run refused; file 18306's sound, read 31.9 s later in its file (soundStretchMs), ends six chunks
+// before its picture (staging, 2026-11-28). Where the sound lasts its run it adds nothing.
+func soundToItsRunsEnd(command nodeproto.MakeChunks) string {
+	return "apad=whole_dur=" + seconds(readEndMs(command)-seekMs(command))
+}
+
 // soundTrimMs is how much a sound's decode drops before its run's start: what it was decoded early.
 func soundTrimMs(command nodeproto.MakeChunks) int64 {
 	return runStartMs(command) - seekMs(command)
@@ -380,7 +389,8 @@ func Arguments(
 	case nodeproto.StreamSound:
 		sound := command.Stream.Sound
 		arguments = append(arguments, "-map", "0:a:"+strconv.Itoa(sound.AudioTrackIndex),
-			"-filter:a", soundGapFill+",atrim=start="+seconds(soundTrimMs(command))+",asetpts=PTS-STARTPTS,"+
+			"-filter:a", soundGapFill+","+soundToItsRunsEnd(command)+
+				",atrim=start="+seconds(soundTrimMs(command))+",asetpts=PTS-STARTPTS,"+
 				encode.MixFilter(*sound, command.Stream.IsBoosted),
 			"-c:a", "aac", "-b:a", strconv.Itoa(command.Stream.SoundKbps)+"k", "-ac", "2")
 	case nodeproto.StreamSoundCopied:

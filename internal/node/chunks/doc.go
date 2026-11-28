@@ -98,6 +98,11 @@
 //     TestArguments_StartASoundAChunkEarlyAndCutItAtTheBounds and, with the pinned FFmpeg, of a gap
 //     partway through the sound, from the film's start and from a seek inside the gap, by
 //     TestMake_AMadeSoundFillsAGapInTheFilmsSoundWithSilence (integration tier).
+//   - A sound made is padded with silence to its run's end, so a sound that ends before its film
+//     has every chunk of the film, a run begun past its end too: FFmpeg wrote its last chunk short
+//     and none after it, and the run was refused (D577). Enforced by
+//     TestArguments_StartASoundAChunkEarlyAndCutItAtTheBounds and, with the pinned FFmpeg,
+//     TestMake_AMadeSoundThatEndsBeforeItsFilmIsSilenceToTheFilmsEnd (integration tier).
 //   - A sound made of a track whose first packet alone lasts seconds (its run's
 //     SoundFirstPacketStretchMs, from the probe) is read that much later in the file than the film's
 //     time, its seek and its read's end, and the stretch its MP4 index is cut to: what follows the
