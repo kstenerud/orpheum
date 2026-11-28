@@ -217,6 +217,36 @@ func TestJobs_AJobWaitingOnADestinationThatIsDownSaysWhatWhySinceWhenAndTheNextC
 	}
 }
 
+// A wait that is none of a job's own failures (a parking here) says what it waits on, and the job's
+// last failure stays what it was.
+func TestJobs_AQueuedJobThatWaitsSaysWhatItWaitsOnAndStillItsLastFailure(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	request := jobs.Request{Kind: jobs.KindFetchMetadata, Target: jobs.Target{ItemID: 7}, Reason: "test"}
+	if _, err := harness.queue.Enqueue(t.Context(), request); err != nil {
+		t.Fatal(err)
+	}
+	parking := jobs.Parking{Destination: jobs.DestinationTMDBAPI, Reason: "the key is not set", AwaitsSignal: true}
+	answers := []error{errors.New("TMDB answered 500"), jobs.Park(parking, errors.New("no key"))}
+	runner := harness.queue.NewRunner(jobs.KindFetchMetadata, func(context.Context, jobs.Job) error {
+		answer := answers[0]
+		answers = answers[1:]
+		return answer
+	})
+	for range 2 {
+		if err := runner.RunDue(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		harness.clock.Advance(time.Hour)
+	}
+	job := newestOf(t, harness.listedJobs(t, admin), jobs.KindFetchMetadata)
+	if job.State != "queued" || job.WaitingOn != "no key" || job.LastFailure != "TMDB answered 500" {
+		t.Errorf("a failed then parked job shows %+v; want queued, waiting on the parking, last failure the 500",
+			job)
+	}
+}
+
 // The job view says where the node holding a job's work last said it is (D240 §6).
 func TestJobs_AJobGivenToANodeSaysWhereItsNodeSaysItIs(t *testing.T) {
 	t.Parallel()

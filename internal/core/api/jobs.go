@@ -54,10 +54,15 @@ type JobBody struct {
 	// ProgressFraction is how far it is, 0 to 1, absent when not known.
 	ProgressFraction *float64 `json:"progressFraction,omitempty"`
 	Reason           string   `doc:"Why it exists" json:"reason"`
-	LastFailure      string   `json:"lastFailure,omitempty"`
-	AttemptCount     int64    `json:"attemptCount"`
-	CreatedAt        int64    `doc:"Unix milliseconds" json:"createdAt"`
-	FinishedAt       *int64   `doc:"Unix milliseconds" json:"finishedAt,omitempty"`
+	// LastFailure is what its last failure of its own said; a wait does not write over it.
+	LastFailure string `json:"lastFailure,omitempty"`
+	// WaitingOn is what a queued job waits on, as its last answer said, when that is none of its own
+	// failures: a snooze, a bump, a give-back, or a parking (WaitingFor then says the destination's
+	// state). Absent once it runs.
+	WaitingOn    string `json:"waitingOn,omitempty"`
+	AttemptCount int64  `json:"attemptCount"`
+	CreatedAt    int64  `doc:"Unix milliseconds" json:"createdAt"`
+	FinishedAt   *int64 `doc:"Unix milliseconds" json:"finishedAt,omitempty"`
 	// Destination is what it needs that can be down, when known: "tmdbApi", "node:3" (D231 §5).
 	Destination string `json:"destination,omitempty"`
 	// WaitingFor is that destination while the job waits on it, down: the job view says "waiting
@@ -156,8 +161,9 @@ func (server *Server) listJobs(ctx context.Context, input *JobsInput) (*JobsOutp
 			ScanID: view.ScanID, ScanBatchID: view.ScanBatchID, ChunkStoreID: view.ChunkStoreID,
 			GroupID: view.GroupID,
 			State:   view.State, OnNode: view.OnNode, ProgressFraction: view.ProgressFraction,
-			Reason: view.Reason, LastFailure: view.LastFailure, AttemptCount: view.AttemptCount,
-			CreatedAt: view.CreatedAt.UnixMilli(), Destination: string(view.Destination),
+			Reason: view.Reason, LastFailure: view.LastFailure, WaitingOn: view.WaitingOn,
+			AttemptCount: view.AttemptCount,
+			CreatedAt:    view.CreatedAt.UnixMilli(), Destination: string(view.Destination),
 		}
 		if view.FinishedAt != nil {
 			body.FinishedAt = new(view.FinishedAt.UnixMilli())

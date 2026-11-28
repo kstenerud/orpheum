@@ -328,6 +328,9 @@ export function JobList(props: {
             {job.waitingFor === undefined ? null : (
               <span className="jobs__waiting">{waitingText(t, job.waitingFor, i18n.language)}</span>
             )}
+            {job.waitingOn === undefined || job.waitingFor !== undefined ? null : (
+              <span className="jobs__waiting">{t("jobs.waitingOn", { what: job.waitingOn })}</span>
+            )}
             {job.onNode === "waiting" || job.onNode === "paused" ? (
               <span className="jobs__waiting">{t(`jobs.onNode.${job.onNode}`)}</span>
             ) : null}

@@ -80,6 +80,7 @@ export const enStatus = {
     reason: "Why: {{reason}}",
     queuedAt: "Queued {{at}}",
     lastFailure: "Last error: {{failure}}",
+    waitingOn: "Waiting: {{what}}",
     waitingFor: "Waiting for {{name}}: {{reason}} since {{since}}, next check {{next}}",
     waitingForSignal: "Waiting for {{name}}: {{reason}} since {{since}}",
     onNode: {

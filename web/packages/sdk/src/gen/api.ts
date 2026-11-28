@@ -4189,6 +4189,7 @@ export interface components {
             /** Format: int64 */
             streamId?: number;
             waitingFor?: components["schemas"]["DestinationBody"];
+            waitingOn?: string;
         };
         JobsOutputBody: {
             /**

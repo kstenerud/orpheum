@@ -158,6 +158,9 @@
 //   - A job waiting on a destination that is down says which, as a person reads it, why, since
 //     when, and when it is looked at next, if a check brings it back (D231 §12).
 //     TestJobs_AJobWaitingOnADestinationThatIsDownSaysWhatWhySinceWhenAndTheNextCheck.
+//   - A queued job that waits on something that is none of its own failures (a snooze, a bump, a
+//     give-back) says what as `waitingOn` and still says its `lastFailure`; the wait does not write
+//     over the failure. TestJobs_AQueuedJobThatWaitsSaysWhatItWaitsOnAndStillItsLastFailure.
 //   - Why a subtitle could not be listed or fetched is said in OpenSubtitles' terms: no login, a
 //     refused login, or a spent quota with its reset time (D224).
 //     TestSubtitleCandidates_SayWhyInTheProvidersTerms.

@@ -15,6 +15,11 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `confirmed-actions.test.tsx` presses them, `dialog-parts.browser.test.tsx` and
   `confirm-button.browser.test.tsx` drive the confirm by every input; `your-devices.test.tsx`,
   `system-waiting.test.tsx`, `watch-together.test.tsx`.
+- **A queued job's Jobs line says what it waits on once, beside its last error** (`src/jobs.tsx`):
+  the server's `waitingOn` (a snooze, a bump, a give-back) as "Waiting: ...", shown only when no
+  `waitingFor` (a destination that is down) already says the wait, and the last error stays.
+  `jobs.test.tsx`: "says what a queued job waits on when no destination is down, beside its last
+  error, and never twice".
 - **Every setting saves at once, the admin's too** (the owner, 2026-11-04, Q5): no page has a Save
   for a setting; a choice saves as it is made, typing on Enter or on leaving its field, and nothing as the page closes or the person moves away (D538 §9), and
   its `StatusNote` (`src/status-note.tsx`, `useSaveState`) says "Saved" beside it, or the refusal in its place. A creation

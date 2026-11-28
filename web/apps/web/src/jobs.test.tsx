@@ -120,6 +120,42 @@ describe("the job view", () => {
     expect(mounted.container.querySelectorAll("button")).toHaveLength(0);
   });
 
+  it("says what a queued job waits on when no destination is down, beside its last error, and never twice", async () => {
+    const snoozed: Job = {
+      ...making,
+      id: 8,
+      state: "queued",
+      lastFailure: "TMDB did not answer",
+      waitingOn: "its file is being read",
+    };
+    const parked: Job = {
+      ...snoozed,
+      id: 9,
+      destination: "tmdbApi",
+      waitingOn: "no key",
+      waitingFor: {
+        destination: "tmdbApi",
+        name: "TMDB",
+        reason: "the key is not set",
+        downAt: 1_790_000_000_000,
+        isChecking: false,
+      },
+    };
+    const services = servedBy({
+      ...noAttention,
+      "GET /jobs": [200, { jobs: [snoozed, parked] }],
+    });
+    mounted = await mount(withServices(<Jobs />, services));
+    const lines = [...mounted.container.querySelectorAll(".jobs__waiting")].map(
+      (line) => line.textContent,
+    );
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toBe("Waiting: its file is being read");
+    expect(lines[1]).toMatch(/^Waiting for TMDB: the key is not set since /);
+    expect(mounted.container.textContent).not.toContain("no key");
+    expect(mounted.container.querySelectorAll(".jobs__failure")).toHaveLength(2);
+  });
+
   it("says what a waiting job waits for, why, since when, and when it is looked at next (D231 §12)", async () => {
     const waitingOnTMDB: Job = {
       id: 6,

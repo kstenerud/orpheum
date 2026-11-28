@@ -3844,6 +3844,9 @@
           },
           "waitingFor": {
             "$ref": "#/components/schemas/DestinationBody"
+          },
+          "waitingOn": {
+            "type": "string"
           }
         },
         "required": [
