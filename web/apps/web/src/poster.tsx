@@ -159,6 +159,8 @@ export function WideArt(props: {
   readonly className: string;
   /** Whether its blank is the "No poster" card in the art's shape: an other video's (D497). */
   readonly isNoPosterMarked?: boolean;
+  /** Told the picture as it has loaded, before it is painted. */
+  readonly onLoaded?: (image: HTMLImageElement) => void;
 }): JSX.Element | null {
   const shown = useArtShown(props.sourceSha256, props.size);
   if (shown.url === undefined) {
@@ -170,6 +172,7 @@ export function WideArt(props: {
       src={shown.url}
       alt={""}
       decoding="async"
+      onLoad={(event) => props.onLoaded?.(event.currentTarget)}
       onError={shown.onError}
     />
   );

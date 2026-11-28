@@ -15,6 +15,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 
+import { dimToReadable } from "./backdrop-dimming.ts";
 import { focusableSelector } from "./focus-engine.ts";
 import { arrivalMark, arrivalValue, focusStartAttribute } from "./focus-navigation.ts";
 import { Link } from "./link.tsx";
@@ -61,6 +62,7 @@ export function TitleHead(props: {
         sourceSha256={props.backdropSha256}
         size="landscape-l"
         className="title-head__backdrop"
+        onLoaded={dimToReadable}
       />
       <div className="title-head__body">
         {props.art}
