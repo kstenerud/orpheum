@@ -398,6 +398,9 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
           channels: film === undefined ? undefined : [{ channel: "film", ...film }],
         },
       });
+    // Its sound not said yet: the row is drawn, waiting, so the pad is its whole size at once.
+    expect(buttonNamed(page, "Mute")?.getAttribute("aria-disabled")).toBe("true");
+    expect(buttonNamed(page, "Volume up")?.getAttribute("aria-disabled")).toBe("true");
     await said(undefined);
     // No level said: no volume's row.
     expect(buttonNamed(page, "Mute")).toBeUndefined();

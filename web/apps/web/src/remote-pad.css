@@ -57,6 +57,15 @@
   padding: var(--space-3) var(--space-2) var(--space-4);
 }
 
+/* The row is a button's height before it has one: a castee says its menus a moment after its page
+   opens, and the row growing then moved the pad over it (the owner, 2026-11-28). It takes no width:
+   its margin gives back the gap after it. */
+.remote-pad__menus::before {
+  block-size: var(--size-control);
+  margin-inline-end: calc(-1 * var(--space-2));
+  content: "";
+}
+
 /* A short screen: the pad closer set and its buttons smaller, so the page fits (D548 §5). */
 @media (height < 46rem) {
   .remote-pad {

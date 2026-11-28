@@ -84,6 +84,13 @@ export function remoteSoundMovesOf(
   };
 }
 
+/** The volume's moves while the target is yet to say its level (RemotePad's "awaited"): none. */
+const noSound: RemoteSoundMoves = {
+  isMuted: false,
+  step: () => undefined,
+  toggleMute: () => undefined,
+};
+
 /**
  * The timeline the whole width, the time close under it at its end (D548 §4; the owner, 2026-11-26), its slider's arrows the
  * player's seeks where hasArrowsAsCommands; disabled as isDisabled says, else while the target takes
@@ -112,7 +119,8 @@ export function PadTimeline(props: {
  * where pressing it can do something (the owner, 2026-11-26), its cell left empty and out of the
  * focus order, nothing else moving: Previous where something plays before, Next where something
  * plays next (moves), each as the page shows them (shown, controlsShown: a guest's rights, D555
- * §10); the volume's row is gone where the page sets no level (sound): a castee's is its film's level
+ * §10); the volume's row is gone where the page sets no level (sound), and waits, drawn, while a castee is
+ * yet to say whether it has one: a castee's is its film's level
  * there, a phone playing itself has none (D555 §10). While the target is not reached (isDisabled)
  * every button is aria-disabled, a press doing nothing (§9). Play is playRef, which the page focuses
  * as full screen ends.
@@ -121,7 +129,12 @@ export function RemotePad(props: {
   readonly source: PlayerSource;
   readonly moves: SequenceMoves | undefined;
   readonly shown: readonly OverlayControl[];
-  readonly sound: RemoteSoundMoves | undefined;
+  /**
+   * The volume's moves; "awaited" where the target is yet to say whether it has a level, its row
+   * drawn waiting, so the pad is its whole size from the first (the owner, 2026-11-28: a cast's page
+   * "seems to rearrange the page layout a few times before settling").
+   */
+  readonly sound: RemoteSoundMoves | "awaited" | undefined;
   readonly isDisabled: boolean;
   /** Whether the volume's row takes no press, as isDisabled where unsaid; a cast's start leaves it usable (D569 §2). */
   readonly isSoundDisabled?: boolean | undefined;
@@ -143,7 +156,10 @@ export function RemotePad(props: {
         playRef={props.playRef}
       />
       {sound === undefined ? null : (
-        <VolumeRow sound={sound} isDisabled={props.isSoundDisabled ?? isDisabled} />
+        <VolumeRow
+          sound={sound === "awaited" ? noSound : sound}
+          isDisabled={sound === "awaited" || (props.isSoundDisabled ?? isDisabled)}
+        />
       )}
     </div>
   );

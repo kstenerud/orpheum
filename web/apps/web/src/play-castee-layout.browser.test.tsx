@@ -47,9 +47,14 @@ async function casteeAt(width: number, height: number): Promise<HTMLElement> {
       channels: [{ channel: "film", level: 0.5, isMuted: true }],
     },
   });
+  // The row is drawn, waiting, before the castee says its sound: Mute pressed is the sound said.
   await expect
-    .poll(() => drawn.mounted.container.querySelector(`${pad} [aria-label="Volume up"]`))
-    .not.toBeNull();
+    .poll(() =>
+      drawn.mounted.container
+        .querySelector(`${pad} [aria-label="Mute"]`)
+        ?.getAttribute("aria-pressed"),
+    )
+    .toBe("true");
   return drawn.mounted.container;
 }
 
@@ -181,6 +186,10 @@ describe("the castee's Play page laid out as the remote (the owner, 2026-11-26)"
     expect(padSize(upright, "Play")).toBeCloseTo(96, 0);
     expect(padSize(upright, "Back 10 s")).toBeCloseTo(72, 0);
     expect(padSize(upright, "Volume up")).toBeCloseTo(64, 0);
+    // Polled: the row waited, drawn, until the castee said its sound, and its ground eases over.
+    await expect
+      .poll(() => groundOf(upright, "Mute") === groundOf(upright, "Volume up"))
+      .toBe(false);
     expect(groundOf(upright, "Mute")).not.toBe(groundOf(upright, "Volume up"));
     expectMenusAtTheEnd(upright);
   });

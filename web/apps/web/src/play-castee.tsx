@@ -38,7 +38,12 @@ import {
   type PlaysHereFrom,
 } from "./castee-session.tsx";
 import { CasteeCentre, useCasteeStart } from "./castee-start.tsx";
-import { holdsNoFilmIn, useCasteeTarget, type WorkedSession } from "./castee-target.ts";
+import {
+  holdsNoFilmIn,
+  useCasteeTarget,
+  type CasteeTarget,
+  type WorkedSession,
+} from "./castee-target.ts";
 import { ScrubPicturesContext, useScrubPictures } from "./scrub-pictures.tsx";
 import { EndsAt, leftMsOf } from "./convenience-area.tsx";
 import { useLeavesFullScreen } from "./film-fullscreen.ts";
@@ -52,7 +57,13 @@ import { useStageCommands, usePlayersControls } from "./player-commands.ts";
 import { useStageNow } from "./overlay-stage.ts";
 import { useControlsShown } from "./player-overlay.tsx";
 import { isPausedHere, positionPlayedHere } from "./playing-here.ts";
-import { PadMenus, PadTimeline, RemotePad, remoteSoundMovesOf } from "./remote-pad.tsx";
+import {
+  PadMenus,
+  PadTimeline,
+  RemotePad,
+  remoteSoundMovesOf,
+  type RemoteSoundMoves,
+} from "./remote-pad.tsx";
 import type { ReopenAt } from "./reopen.ts";
 import { TargetMenus } from "./target-menus.tsx";
 import { useMembership } from "./together-membership.ts";
@@ -247,6 +258,19 @@ function useCasteeCommands(target: PlaybackTarget): RefObject<HTMLDivElement | n
 }
 
 /**
+ * The pad's volume over the castee's level: "awaited" while the castee has said no sound at all,
+ * the row drawn waiting (RemotePad), then its moves, or none where it says it has no level.
+ */
+function casteeSoundMovesOf(
+  target: CasteeTarget,
+  onShown: () => void,
+): RemoteSoundMoves | "awaited" | undefined {
+  return target.sound === undefined && target.choices.playback?.sound === undefined
+    ? "awaited"
+    : remoteSoundMovesOf(target.sound, onShown);
+}
+
+/**
  * The page while a film plays on the castee, the remote's layout (D548 §1; the owner, 2026-11-26:
  * "the remote-control looking layout (3x3 pad). That should be the layout for portrait and
  * landscape mode when casting"): the bar, the way up and under it "On: ‹TV›" with when the film ends;
@@ -309,7 +333,7 @@ function CasteePlaying(props: {
           source={target}
           moves={moves}
           shown={shown}
-          sound={remoteSoundMovesOf(target.sound, volume.show)}
+          sound={casteeSoundMovesOf(target, volume.show)}
           isDisabled={start.isDisabled}
           {...start.pad}
         />
