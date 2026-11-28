@@ -127,6 +127,9 @@
 
   /* A control is at least a fingertip tall (44 pixels). */
   --size-control: 2.75rem;
+
+  /* The least a film's box is squeezed to where its page fits the screen (play.css). */
+  --size-film-least: 7.5rem;
   --size-poster-min: 6.75rem;
   --size-reading: 42rem;
   /*

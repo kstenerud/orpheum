@@ -36,6 +36,30 @@
   font-size: var(--font-size-h2);
 }
 
+/* Held upright, the name is the way up (play-up.tsx's UpAsHeading): "‹" and the name on one line,
+   cut short with "…", a finger's height, when the film ends directly under it. */
+.play__title--up {
+  margin-block-end: 0;
+  font-weight: inherit;
+}
+
+.play__up {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  max-width: 100%;
+  min-height: var(--size-control);
+  padding-inline-end: var(--space-2);
+  border-radius: var(--radius-control);
+  color: inherit;
+}
+
+.play__up-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .play__reason {
   color: var(--color-muted);
 }
@@ -80,4 +104,56 @@
    between them (page-controls.css; the owner, 2026-11-26). */
 .play .film-player__stage + .page-controls {
   margin-block-start: calc(-1 * var(--space-4));
+}
+
+/* The page of a film held upright fits the screen, its controls all in sight without a scroll (the
+   owner, 2026-11-28: "Ideally the page should not scroll"): the page is the screen's height, a
+   column, and of all in it the film's box alone gives way, the picture kept whole in what is left
+   of it. Before, the box took the film's shape at the page's width, up to 80vh whatever lay under
+   it, and a 4:3 film on a phone put the menus' row under the screen's foot. The page's foot is a
+   step, not the room a page that scrolls ends on. Where the screen is too short even with the box
+   at its least, the page scrolls, and arrives at its foot (page-controls.tsx). */
+.app-shell:has(.play > .film-player__stage + .page-controls) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.app-shell:has(.play > .film-player__stage + .page-controls) > * {
+  flex: none;
+}
+
+.app-shell:has(.play > .film-player__stage + .page-controls) > .app-shell__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding-block-end: var(--space-3);
+}
+
+.app-shell__main > :not(.play) {
+  flex: none;
+}
+
+.app-shell__main > .play:has(> .film-player__stage + .page-controls) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.play > .film-player__stage:has(+ .page-controls) {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: var(--size-film-least);
+}
+
+.play > .film-player__stage:has(+ .page-controls) > .film-player__video {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.play > .film-player__stage ~ * {
+  flex: none;
 }

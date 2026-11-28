@@ -4,7 +4,7 @@ import "./page-controls.css";
 import "./play-words.ts";
 
 import type { SkippedStretch } from "@orpheum/player";
-import { useEffect, useRef, useState, type JSX, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type JSX, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
 import { ChromecastConnectingOverTheFilm } from "./chromecast-connecting.tsx";
@@ -97,6 +97,51 @@ function usePlayFocusedAsFullScreenEnds(
   }, [isFullScreen, playRef]);
 }
 
+/** Every element laid out before element in the page: its earlier siblings, and its ancestors'. */
+function laidBefore(element: Element): Element[] {
+  const before: Element[] = [];
+  for (let within: Element | null = element; within !== null; within = within.parentElement) {
+    for (let earlier = within.previousElementSibling; earlier !== null;) {
+      before.push(earlier);
+      earlier = earlier.previousElementSibling;
+    }
+  }
+  return before;
+}
+
+/**
+ * Where the page is taller than the screen, scrolls it to end on the bar's foot, as the bar is drawn,
+ * as its size changes or that of anything over it, and as the window's does (the owner, 2026-11-28: "If there really isn't enough room, the
+ * page should be scrolled to the bottom so that all of the controls are present"). The page fits
+ * wherever the film's box can give way (play.css), and nothing moves then.
+ */
+function usePageAtItsFoot(barRef: RefObject<HTMLDivElement | null>): void {
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    if (bar === null) {
+      return undefined;
+    }
+    const showFoot = (): void => {
+      const page = document.documentElement;
+      if (page.scrollHeight > page.clientHeight) {
+        const under = bar.getBoundingClientRect().bottom - page.clientHeight;
+        window.scrollTo({ top: Math.max(0, window.scrollY + under), left: 0 });
+      }
+    };
+    showFoot();
+    window.addEventListener("resize", showFoot);
+    const sizes = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(showFoot);
+    // What lies over the bar moves it as its own size changes: the film's box, when the film ends.
+    for (const above of [bar, ...laidBefore(bar)]) {
+      sizes?.observe(above);
+    }
+    return () => {
+      window.removeEventListener("resize", showFoot);
+      sizes?.disconnect();
+    };
+  }, [barRef]);
+}
+
 /** A menu of the bar's opening or closing holds nothing: the bar under the film never hides. */
 const noMenuHeld = (): void => undefined;
 
@@ -127,6 +172,7 @@ function ControlsBar(props: {
   const shown = useControlsShown(isTv, moves);
   usePlayersControls(barRef, videoRef);
   useDownFromTheFilm(videoRef, playRef);
+  usePageAtItsFoot(barRef);
   const endsPlace = useEndsPlace();
   return (
     <div ref={barRef} className="page-controls" data-focus-container="" data-player-controls="">

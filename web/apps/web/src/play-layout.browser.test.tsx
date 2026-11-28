@@ -208,6 +208,65 @@ describe("the Play page upright and on its side (D555 §8)", () => {
     expect(time.top - middle).toBeLessThanOrEqual(12);
   });
 
+  // The owner, 2026-11-28: "On the playback page we don't need the full path back to the top
+  // library, nor do we need a second copy of the title."
+  it("heads the page with one link up to what plays on a phone held upright, no trail, no second name", async () => {
+    heldByAFinger();
+    await playPageAt(390, 844);
+    expect(document.querySelector(".up-trail")).toBeNull();
+    const headings = [...document.querySelectorAll("h1")];
+    expect(headings.map((heading) => heading.textContent)).toEqual(["Film 3"]);
+    expect(headings[0]?.querySelector("a")?.getAttribute("href")).toMatch(/\/103$/u);
+    expect(document.body.textContent.split("Film 3").length - 1).toBe(1);
+  });
+
+  it("keeps the trail and the film's name over the picture on a computer", async () => {
+    await playPageAt(1280, 800);
+    expect(document.querySelector(".up-trail")).not.toBeNull();
+    expect(document.querySelector("h1.play__title")?.querySelector("a")).toBeNull();
+  });
+
+  // The owner, 2026-11-28: "Ideally the page should not scroll". The film's box alone gives way: on a
+  // short phone the picture is drawn smaller, whole, and the pad's last row ends above the screen's
+  // foot; before, the box kept the film's shape at the page's width and the page ran 35 px past it.
+  it("fits the screen on a short phone held upright, the film's box giving way, nothing scrolled", async () => {
+    heldByAFinger();
+    const stage = await playPageAt(390, 720);
+    const page = document.documentElement;
+    await expect.poll(() => boxOf("video").height).toBeLessThan(200);
+    expect(page.scrollHeight).toBe(page.clientHeight);
+    expect(boxOf(".page-controls").bottom).toBeLessThanOrEqual(page.clientHeight);
+    const video = boxOf("video");
+    expect(video.height).toBeGreaterThanOrEqual(120);
+    expect(video.height).toBeLessThan((video.width * 9) / 16 - 1);
+    expect(stage.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      boxOf(".page-controls").top + 16,
+    );
+  });
+
+  it("keeps the film's shape where the screen has room for it, on a phone held upright", async () => {
+    heldByAFinger();
+    await playPageAt(390, 1100);
+    const page = document.documentElement;
+    expect(page.scrollHeight).toBe(page.clientHeight);
+    const video = boxOf("video");
+    expect(video.height).toBeCloseTo((video.width * 9) / 16, 0);
+  });
+
+  // The owner, 2026-11-28: "If there really isn't enough room, the page should be scrolled to the
+  // bottom so that all of the controls are present."
+  it("arrives at its foot, every control in sight, where the screen is too short even so", async () => {
+    heldByAFinger();
+    await playPageAt(390, 420);
+    const page = document.documentElement;
+    expect(page.scrollHeight).toBeGreaterThan(page.clientHeight);
+    await expect
+      .poll(() => boxOf(".page-controls").bottom)
+      .toBeLessThanOrEqual(page.clientHeight + 0.5);
+    expect(window.scrollY).toBeGreaterThan(0);
+    expect(boxOf(".remote-pad__timeline").top).toBeGreaterThanOrEqual(0);
+  });
+
   it("draws the overlay over the picture on a phone on its side", async () => {
     heldByAFinger();
     const stage = await playPageAt(844, 390);

@@ -21,7 +21,8 @@ import { useBackTarget } from "./input-layer.tsx";
 import { BackIcon } from "./player-icons.tsx";
 import { routeHref, routeOfHref, type Route } from "./router.ts";
 import { useServices } from "./services.tsx";
-import { isOnTelevision } from "./input-mode.ts";
+import { beforeArrivalMark } from "./focus-navigation.ts";
+import { isOnTelevision, useIsUpright } from "./input-mode.ts";
 import { UpLink, UpTrail, useLibraryContext } from "./up-trail.tsx";
 import {
   episodeCrumbs,
@@ -152,7 +153,32 @@ export function PlayTrail(props: { readonly upward: Upward; readonly plays: Play
 }
 
 /**
- * The Play page's top, its trail and the film's name, over children, the player, whose full-screen
+ * The Play page's heading on a phone or a tablet held upright: one link, "‹ S1E1 Pilot", what plays
+ * and the way up to its page, as a cast's remote has it (the owner, 2026-11-28: "On the playback page
+ * we don't need the full path back to the top library, nor do we need a second copy of the title").
+ * A stop above the page's arrival, as the trail is; Back with nothing of the app behind goes there
+ * too. Notes an episode played, as the trail does.
+ */
+function UpAsHeading(props: {
+  readonly upward: Upward;
+  readonly plays: Plays;
+}): JSX.Element | null {
+  useEpisodePlayed(props.plays);
+  const parent = parentOf(props.upward);
+  useBackTarget(parent?.to ?? { screen: "home" });
+  return parent === undefined ? null : (
+    <h1 className="play__title play__title--up" {...beforeArrivalMark}>
+      <UpLink crumb={parent} className="play__up">
+        <BackIcon />
+        <span className="play__up-name">{parent.label}</span>
+      </UpLink>
+    </h1>
+  );
+}
+
+/**
+ * The Play page's top, its trail and the film's name (held upright, the one link that is both,
+ * UpAsHeading), over children, the player, whose full-screen
  * overlay finds its Up by PlayUpwardContext; a cast's receiver shows neither (D337 §3).
  * Notes on the page's history entry its title's page, which Back or Forward shows in its place.
  */
@@ -165,14 +191,14 @@ export function PlayTop(props: {
   const { plays, titleName, isOwn } = props;
   const upward = usePlayUpward(plays, titleName);
   useTitleNotedInPlace(plays?.itemId);
+  const hasUpAsHeading = useIsUpright() && !isOnTelevision();
+  const titleHeading =
+    titleName === undefined ? null : <h1 className="play__title">{titleName}</h1>;
+  const heading = hasUpAsHeading ? <UpAsHeading upward={upward} plays={plays} /> : titleHeading;
   return (
     <>
-      {isOwn ? <PlayTrail upward={upward} plays={plays} /> : null}
-      <EndsUnderTheHeading
-        heading={
-          titleName === undefined || !isOwn ? null : <h1 className="play__title">{titleName}</h1>
-        }
-      >
+      {isOwn && !hasUpAsHeading ? <PlayTrail upward={upward} plays={plays} /> : null}
+      <EndsUnderTheHeading heading={isOwn ? heading : null}>
         <PlayUpwardContext value={isOwn ? upward : undefined}>{props.children}</PlayUpwardContext>
       </EndsUnderTheHeading>
     </>
