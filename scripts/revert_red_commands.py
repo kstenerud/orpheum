@@ -19,6 +19,12 @@ import os
 # passes is passed on less. The browser tier's is FIRST_FAILURE_ENDS_IT.
 FIRST_RED_GO = "-failfast"
 FIRST_RED_VITEST = "--bail=1"
+# The stylesheets' run together asks another question, which of them are red, and each run of it is
+# every sheet's browser-mode tests, two to three minutes: stopped at its first failure it named one
+# sheet's tests a run, nine runs one after another for nine red sheets, 1400 s of a check-pr's 2700
+# (2026-11-28). It stops at its twentieth instead, so one run names most red sheets' tests, and a
+# sheet every test reads (the tokens) still ends its run early.
+SEVERAL_REDS_VITEST = "--bail=20"
 
 GO_TEST = ["go", "test"]
 VITEST = ["npx", "--prefix", "web", "vitest"]
@@ -48,6 +54,11 @@ def vitest(mode: str, *files: str, browser: bool = False, first_red: bool = True
     if browser:
         command += ["--config", "vitest.browser.config.ts"]
     return [*command, *([FIRST_RED_VITEST] if first_red else []), *files]
+
+
+def naming_several_reds(command: list[str]) -> list[str]:
+    """A vitest command stopped at its first failure, stopped at its twentieth instead."""
+    return [SEVERAL_REDS_VITEST if part == FIRST_RED_VITEST else part for part in command]
 
 
 def web_suite() -> list[str]:

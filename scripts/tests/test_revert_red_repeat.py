@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import revert_red_commands as commands  # noqa: E402
 import revert_red_repeat as repeat  # noqa: E402
 import revert_red_stylesheets as sheets  # noqa: E402
 from revert_red_timings import Timings  # noqa: E402
@@ -89,13 +90,15 @@ class TheSheetsTogether(unittest.TestCase):
 
     def runs(self, red_with: str | None, names_a_test: bool = True,
              together_stops_at_a_passing_test: bool = False,
-             caught_before: dict[str, list[str]] | None = None) -> tuple[dict[str, str], list[tuple]]:
+             caught_before: dict[str, list[str]] | None = None,
+             related: list[str] | None = None) -> tuple[dict[str, str], list[tuple]]:
         """What own_browser_mode_reds found, and each run it made: its vitest mode, the sheets it named
         and the sheets reverted as it ran. A run fails while red_with is reverted; with
         together_stops_at_a_passing_test, the run of every sheet fails on a test that passes run again,
         before it reaches red_with's."""
         reverted: set[str] = set()
         ran: list[tuple] = []
+        self.asked: list[list[str]] = []
         failed = FIREFOX_FAILED if names_a_test else UNIT_FAILED
 
         def checkout(*args, **_kwargs):
@@ -106,6 +109,7 @@ class TheSheetsTogether(unittest.TestCase):
             mode = "run" if "run" in command and "related" not in command else "related"
             named = tuple(sorted(part for part in command if part.endswith(".css")))
             ran.append((mode, named, tuple(sorted(reverted))))
+            self.asked.append(list(command))
             if together_stops_at_a_passing_test and len(reverted) == len(self.SHEETS):
                 return done(1, failed) if mode == "related" else done(0)
             return done(1, failed) if red_with in reverted else done(0)
@@ -114,7 +118,7 @@ class TheSheetsTogether(unittest.TestCase):
                 mock.patch.object(sheets, "run_whole_group", run), mock.patch.object(repeat, "run_whole_group", run), \
                 mock.patch("builtins.print"):
             found = sheets.own_browser_mode_reds(
-                "/t", "base", "head", self.SHEETS, ["vitest", "related"], 60, Timings(),
+                "/t", "base", "head", self.SHEETS, related or ["vitest", "related"], 60, Timings(),
                 caught_before=None if caught_before is None else
                 lambda path, _tree: [["vitest", "run", test] for test in caught_before.get(path, [])])
         return found, ran
@@ -132,6 +136,19 @@ class TheSheetsTogether(unittest.TestCase):
         self.assertEqual([entry for entry in ran if entry[0] == "related"],
                          [("related", ("apps/web/src/a.css", "apps/web/src/c.css"),
                            ("web/apps/web/src/a.css", "web/apps/web/src/c.css"))])
+
+    def test_the_run_together_stops_at_its_twentieth_failure_and_a_sheets_own_at_its_first(self):
+        # check-pr of 2026-11-28: nine runs together, each stopped at one red sheet's first failed test.
+        self.runs(red_with="web/apps/web/src/b.css", related=commands.vitest("related", browser=True))
+        together = [command for command in self.asked if "related" in command and len(
+            [part for part in command if part.endswith(".css")]) > 1]
+        alone = [command for command in self.asked if command not in together]
+        self.assertTrue(together and alone)
+        for command in together:
+            self.assertIn("--bail=20", command)
+            self.assertNotIn("--bail=1", command)
+        for command in alone:
+            self.assertIn("--bail=1", command)
 
     def test_one_run_settles_them_all_when_it_passes(self):
         found, ran = self.runs(red_with=None)

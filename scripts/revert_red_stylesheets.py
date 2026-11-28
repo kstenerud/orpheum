@@ -189,7 +189,7 @@ def own_browser_mode_reds(tree: str, base: str, head: str, sheets: list[str], re
         stopped_early: list[bool] = []
 
         def work(here: str) -> None:
-            command = [*related, *(path.removeprefix("web/") for path in group)]
+            command = [*commands.naming_several_reds(related), *(path.removeprefix("web/") for path in group)]
             done = timed(timings, label, "vitest related (browser mode), the sheets together", None,
                          functools.partial(run_whole_group, command, here, timeout))
             if done.returncode == 0:
@@ -202,16 +202,17 @@ def own_browser_mode_reds(tree: str, base: str, head: str, sheets: list[str], re
                 red.append(output)
         if not reverted(group, work):
             return None
-        # A run that failed on a test that then passed is no pass: it stops at its first failure, so
-        # the tests after it never ran. Four sheets' run stopped at such a test of the Play page's
+        # A run that failed on a test that then passed is no pass: it stops at a failure, so the
+        # tests after it never ran. Four sheets' run stopped at such a test of the Play page's
         # layout, the castee's layout's never ran, and cast.css was called green on revert though
         # its revert alone turns that test red (check-pr, 2026-11-26). Each sheet takes its own run.
         if stopped_early:
             return None
         if not red:
             return []
-        # The run stops at its first failure, so its failed tests are one sheet's at most: which, its
-        # revert alone says, and the run together goes again for any other.
+        # The run names the tests that failed before it stopped (commands.SEVERAL_REDS_VITEST): whose
+        # each is, each sheet's revert alone says, and the run together goes again for the sheets left,
+        # until one passes, so a sheet whose tests a stopped run never reached is still asked.
         failed = repeat.failed_browser_files(red[0], related)
         if not failed:
             return None
