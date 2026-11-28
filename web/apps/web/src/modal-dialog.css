@@ -82,19 +82,32 @@
   padding: var(--space-4);
 }
 
-.modal-dialog__foot {
-  display: flex;
+/* The foot is an ActionRow (action-row.css lays out its buttons, wide and narrow); this sets only
+   its place under the body: its padding and its edge, and none of the row's room above it. */
+.modal-dialog__foot.action-row {
   flex: none;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
+  margin-block-start: 0;
   padding: var(--space-3) var(--space-4) var(--space-4);
   border-block-start: 1px solid var(--color-border);
 }
 
+/* A card's foot keeps the row's wide form, though the card is narrower than the 36rem an ActionRow
+   stacks under: the foot takes its narrow form with the dialog, as a sheet (below), and a remote's
+   Left still goes from the main action to Cancel beside it (dialog-parts.browser.test.tsx). */
+@media (width >= 36rem) {
+  .modal-dialog__foot .action-row__buttons {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .modal-dialog__foot .action-row__buttons > * {
+    width: auto;
+  }
+}
+
 /* On a phone, a sheet from the screen's bottom, the width of the screen, rising as it opens; its
-   foot clear of the browser's own bar (the safe area) and its buttons the width of the sheet, one
-   under another (D538 §2). */
+   foot clear of the browser's own bar (the safe area); its buttons, an ActionRow's, the width of the
+   sheet, one under another (D538 §2). */
 @keyframes modal-dialog-rise {
   from {
     translate: 0 100%;
@@ -120,13 +133,8 @@
     padding-block-end: 0;
   }
 
-  .modal-dialog__foot {
-    flex-direction: column;
+  .modal-dialog__foot.action-row {
     padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom));
-  }
-
-  .modal-dialog__foot > * {
-    width: 100%;
   }
 }
 

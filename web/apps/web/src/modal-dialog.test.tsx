@@ -57,6 +57,37 @@ describe("a modal dialog (the owner, 2026-10-11)", () => {
     mounted.unmount();
   });
 
+  // The owner, 2026-11-28: a dialog's end buttons follow ActionRow's one rule, not rules of its own.
+  it("lays out its foot as an ActionRow, its buttons in the row's own frame", async () => {
+    const onClose = vi.fn();
+    const mounted = await mount(
+      withServices(
+        <ModalDialog
+          label="Gran"
+          heading="Gran"
+          onClose={onClose}
+          footer={
+            <>
+              <button type="button">Cancel</button>
+              <button type="button">Save</button>
+            </>
+          }
+        >
+          <p>inside</p>
+        </ModalDialog>,
+      ),
+    );
+    const foot = mounted.container.querySelector("dialog footer");
+    expect(foot?.classList.contains("action-row")).toBe(true);
+    expect(foot?.classList.contains("modal-dialog__foot")).toBe(true);
+    const row = foot?.querySelector(":scope > .action-row__buttons");
+    expect([...(row?.children ?? [])].map((button) => button.textContent)).toEqual([
+      "Cancel",
+      "Save",
+    ]);
+    mounted.unmount();
+  });
+
   // The owner, 2026-11-23: Watch Together's and Cast's dialogs over the film grow out of their
   // buttons as the menus do (GrownFromContext), a dialog opened from inside one drawn as dialogs are.
   it("grows out of the button it is opened under, its tab closing it, a dialog opened inside it drawn as dialogs are", async () => {

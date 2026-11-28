@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
-import { ActionRow } from "./action-row.tsx";
 import { TextField } from "./field.tsx";
 import {
   FileBrowser,
@@ -25,7 +24,6 @@ import { isOnTelevision } from "./input-mode.ts";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { useServices } from "./services.tsx";
 import { StatusNote } from "./status-note.tsx";
-import { SubmitButton } from "./submit-button.tsx";
 import type { Resource } from "./resource.ts";
 import { useResource } from "./use-resource.ts";
 
@@ -122,7 +120,7 @@ export function Choose(props: ChooseProps): JSX.Element {
       isLarge
       onClose={props.onClose}
       onBack={onBack}
-      footer={<ChooseFoot at={at} problem={problem} onChoose={choose} onClose={props.onClose} />}
+      footer={<ChooseFoot at={at} onChoose={choose} onClose={props.onClose} />}
     >
       {at === undefined ? (
         <ChoosePlaces
@@ -142,40 +140,33 @@ export function Choose(props: ChooseProps): JSX.Element {
           onGo={go}
         />
       )}
+      {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
     </ModalDialog>
   );
 }
 
-/** Choose's foot: what went wrong in choosing, Use the folder it is in, and Cancel. */
+/**
+ * Choose's foot, the dialog's ActionRow: Cancel, then Use the folder it is in. What went wrong in
+ * choosing shows at the end of the body, over the foot, as every dialog's problem does.
+ */
 function ChooseFoot(props: {
   readonly at: ChooseAt | undefined;
-  readonly problem: string | undefined;
   readonly onChoose: () => void;
   readonly onClose: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { at, problem } = props;
+  const { at } = props;
   return (
-    <form className="file-browser__foot" onSubmit={submitWith(props.onChoose)}>
-      {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
-      <ActionRow
-        main={
-          <SubmitButton
-            label={
-              at === undefined
-                ? t("fileBrowser.useThis")
-                : t("fileBrowser.use", { folder: folderName(at.path) })
-            }
-            isBusy={false}
-          />
-        }
-        secondary={
-          <button type="button" onClick={props.onClose}>
-            {t("dialog.cancel")}
-          </button>
-        }
-      />
-    </form>
+    <>
+      <button type="button" onClick={props.onClose}>
+        {t("dialog.cancel")}
+      </button>
+      <button type="button" onClick={props.onChoose}>
+        {at === undefined
+          ? t("fileBrowser.useThis")
+          : t("fileBrowser.use", { folder: folderName(at.path) })}
+      </button>
+    </>
   );
 }
 

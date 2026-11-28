@@ -13,6 +13,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ActionRowFrame } from "./action-row.tsx";
 import { choiceArrivalIn } from "./focus-navigation.ts";
 import { useLatest } from "./latest.ts";
 import { useModalLayer } from "./modal-layer.tsx";
@@ -201,7 +202,9 @@ function DialogParts(props: {
         {props.children}
       </div>
       {props.footer === undefined ? null : (
-        <footer className="modal-dialog__foot">{props.footer}</footer>
+        <ActionRowFrame as="footer" className="modal-dialog__foot">
+          {props.footer}
+        </ActionRowFrame>
       )}
     </>
   );

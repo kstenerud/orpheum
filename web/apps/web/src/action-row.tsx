@@ -18,11 +18,30 @@ export function ActionRow(props: {
   readonly secondary?: ReactNode;
 }): JSX.Element {
   return (
-    <div className="action-row">
-      <div className="action-row__buttons">
-        {props.secondary}
-        {props.main}
-      </div>
-    </div>
+    <ActionRowFrame>
+      {props.secondary}
+      {props.main}
+    </ActionRowFrame>
+  );
+}
+
+/**
+ * An ActionRow about buttons its caller gives already in its order, the way back then the main
+ * action: a dialog's foot (modal-dialog.tsx). The foot had layout rules of its own beside these,
+ * and the two drifted apart (the owner, 2026-11-28).
+ */
+export function ActionRowFrame(props: {
+  readonly children: ReactNode;
+  /** The element it is: a dialog's foot is its footer. */
+  readonly as?: "div" | "footer";
+  /** A class of its own beside the row's, as the dialog's foot's, for its padding and its edge. */
+  readonly className?: string;
+}): JSX.Element {
+  const Frame = props.as ?? "div";
+  const className = props.className === undefined ? "action-row" : `action-row ${props.className}`;
+  return (
+    <Frame className={className}>
+      <div className="action-row__buttons">{props.children}</div>
+    </Frame>
   );
 }
