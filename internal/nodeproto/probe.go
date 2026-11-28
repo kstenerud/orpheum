@@ -10,8 +10,9 @@ package nodeproto
 //
 // 1 is the probe with a sound's first packet's stretch (D534 §1), the first version that counts. 2
 // measures where each picture's and sound's data ends (ProbeStream.DataEndMs) and takes the film's
-// length from those ends, not from the container's (D578).
-const ProbeVersion = 2
+// length from those ends, not from the container's (D578). 3 reads each picture's sample aspect
+// ratio, the shape of one of its pixels (ProbeVideo.SampleAspectWidth, D579).
+const ProbeVersion = 3
 
 // TrackEndToleranceMs is how long before its film's end a picture's or a sound's data may end and still
 // be taken to last the film: a few frames' rounding of a container, never a track that ends early. A
@@ -103,6 +104,13 @@ type ProbeVideo struct {
 	FrameRate      string `json:"frameRate"`
 	ColorTransfer  string `json:"colorTransfer"`
 	ColorPrimaries string `json:"colorPrimaries"`
+	// SampleAspectWidth and SampleAspectHeight are the shape of one of the picture's pixels, ffprobe's
+	// sample_aspect_ratio ("64:45" is 64 wide by 45 high): a picture whose pixels are not square, as
+	// a DVD's 720×576 shown at 16:9, is shown Width × SampleAspectWidth / SampleAspectHeight wide
+	// (DisplayWidth, D579). Both zero for square pixels, and where the file says none, "0:1" or
+	// "N/A", or a probe kept before probes read it (ProbeVersion 3), which are taken as square.
+	SampleAspectWidth  int `json:"sampleAspectWidth,omitempty"`
+	SampleAspectHeight int `json:"sampleAspectHeight,omitempty"`
 	// NeedsRetiming is whether the picture's display times must be rebuilt before a browser plays it:
 	// an H.264 or HEVC picture that says it reorders its frames (has_b_frames), whose every packet
 	// among the file's first the probe reads is shown at its decode time (pts = dts), so a copy

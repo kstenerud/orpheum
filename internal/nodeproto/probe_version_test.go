@@ -21,6 +21,8 @@ var probeShapeByVersion = map[int]string{
 	// 2 adds where each picture's and sound's data ends, and takes the film's length from those ends
 	// (D578).
 	2: "8e47e04b17662c067e15f5d49c46e9973a8b6dd06e6d680b5871e9d4122cdff6",
+	// 3 adds each picture's sample aspect ratio, the shape of one of its pixels (D579).
+	3: "08c3fab3ee9c8d3a888287b3ca6afdc7fac2f34ee7949c991e9c2570010a9678",
 }
 
 // TestProbeVersion_IsRaisedWithAnyChangeToTheProbe holds that the probe's shape is the one this

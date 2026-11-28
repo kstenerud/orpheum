@@ -229,6 +229,9 @@ var wireShapeByVersion = map[int]string{
 	// end (D578): a core of 83 would keep a node of 82's picture, its last chunk short, in a store
 	// named for the new recipe.
 	83: "f7f42a72488e7b9011d5a5b65630ea7798eb63f86f0a79cb034ce6a47c1aae34",
+	// 84 adds each picture's sample aspect ratio to the probe, and raises it to 3 (D579): a core of 84
+	// would ask a node of 83 to read again a file it would read without the ratio.
+	84: "a75d801501a43066be278239fe663b0267b691473a2f2f9ff3294f5d5bede123",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this
@@ -395,6 +398,15 @@ var routesByVersion = map[int][]string{
 	},
 	// 83 changes no route: the probe says where each track ends (D578).
 	83: {
+		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
+		"PathBytesProbe /bytes/v1/probe",
+		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",
+		"PathChanged /node/v1/changed", "PathCommands /node/v1/commands", "PathHello /node/v1/hello",
+		"PathLocked /node/v1/locked", "PathProgress /node/v1/progress", "PathResult /node/v1/result",
+		"PathStatus /node/v1/status", "PathTrickplaySheet /node/v1/trickplay-sheet",
+	},
+	// 84 changes no route: the probe reads the sample aspect ratio of each picture (D579).
+	84: {
 		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
 		"PathBytesProbe /bytes/v1/probe",
 		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",

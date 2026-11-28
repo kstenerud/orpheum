@@ -193,6 +193,26 @@ func TestParse_ALanguageTagIsNormalisedBesideTheRawOne(t *testing.T) {
 	}
 }
 
+func TestParse_APicturesSampleAspectRatioIsReadAndASquareOneIsNone(t *testing.T) {
+	t.Parallel()
+	cases := map[string][2]int{
+		"64:45": {64, 45}, "8:9": {8, 9}, "1:1": {0, 0}, "0:1": {0, 0}, "N/A": {0, 0}, "": {0, 0},
+		"-4:3": {0, 0}, "4:0": {0, 0}, "65536:1": {0, 0}, "16/9": {0, 0},
+	}
+	for raw, want := range cases {
+		output := fmt.Appendf(nil, `{"streams":[{"index":0,"codec_type":"video","width":720,"height":576,
+			"sample_aspect_ratio":%q}]}`, raw)
+		record, err := Parse(output)
+		if err != nil {
+			t.Fatal(err)
+		}
+		video := record.Streams[0].Video
+		if got := [2]int{video.SampleAspectWidth, video.SampleAspectHeight}; got != want {
+			t.Errorf("sample_aspect_ratio %q reads as %v, want %v", raw, got, want)
+		}
+	}
+}
+
 func TestParse_NonsenseNumbersAreZero(t *testing.T) {
 	t.Parallel()
 	record, err := Parse([]byte(`{"format":{"duration":"N/A","bit_rate":"-5"},

@@ -58,6 +58,11 @@
 //   - When a file says it was recorded is a QuickTime creationdate, else its container's
 //     creation_time, else its first video track's, and a clock's zero or a time before 1950 is none
 //     (D349 §4). TestParse_TheTimeAFileSaysItWasRecordedAt.
+//   - A picture's sample aspect ratio, the shape of one of its pixels, is ffprobe's
+//     sample_aspect_ratio as two numbers; a square pixel, none said, "0:1", "N/A" or a term not a
+//     positive number at most 65535 is none, read as square (D579).
+//     TestParse_APicturesSampleAspectRatioIsReadAndASquareOneIsNone; with the pinned ffprobe,
+//     TestProbe_ReadsAPicturesSampleAspectRatio (integration tier).
 //
 // # Read before changing
 //

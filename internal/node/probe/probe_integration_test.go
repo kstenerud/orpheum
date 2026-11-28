@@ -178,3 +178,39 @@ func TestProbe_AFilmLastsToWhereItsLongerTracksDataEnds(t *testing.T) {
 		}
 	}
 }
+
+// TestProbe_ReadsAPicturesSampleAspectRatio probes, with the pinned ffprobe, pictures whose pixels
+// are not square, as a DVD's are: one given its pixels' shape (setsar), one its shown shape (-aspect),
+// in Matroska and MP4, and a picture of square pixels, which reads as none (D579).
+func TestProbe_ReadsAPicturesSampleAspectRatio(t *testing.T) {
+	t.Parallel()
+	runner, err := execx.NewRunner(testutil.FFmpegDirectory(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	prober := NewProber(runner, time.Minute)
+	cases := []struct {
+		name, file, size string
+		shape            []string
+		want             [2]int
+	}{
+		{"a PAL DVD's 16:9", "clip.mkv", "720x576", []string{"-vf", "setsar=64/45"}, [2]int{64, 45}},
+		{"an NTSC DVD's 4:3", "clip.mp4", "720x480", []string{"-aspect", "4:3"}, [2]int{8, 9}},
+		{"square pixels", "clip.mp4", "160x120", nil, [2]int{0, 0}},
+	}
+	for _, each := range cases {
+		film := filepath.Join(t.TempDir(), each.file)
+		testutil.GenerateMedia(t, film, append([]string{
+			"-f", "lavfi", "-i", "testsrc2=size=" + each.size + ":rate=25:duration=1",
+			"-c:v", "libx264", "-preset", "ultrafast",
+		}, each.shape...)...)
+		record, err := prober.Probe(t.Context(), execx.Film{Path: film})
+		if err != nil {
+			t.Fatal(err)
+		}
+		video := record.Streams[0].Video
+		if got := [2]int{video.SampleAspectWidth, video.SampleAspectHeight}; got != each.want {
+			t.Errorf("%s: its pixels read as %v, want %v", each.name, got, each.want)
+		}
+	}
+}

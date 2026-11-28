@@ -25,6 +25,9 @@ const (
 	maxChapters    = 4096
 	maxStringBytes = 1024
 	maxFormatNames = 16
+	// The bound on each term of a picture's sample aspect ratio: FFmpeg's own are reduced and small
+	// (64:45, 32:27), and a term past it is a broken file's, read as square.
+	maxSampleAspectTerm = 65535
 )
 
 // videoKind is ffprobe's codec_type of a picture.
@@ -69,6 +72,7 @@ type rawStream struct {
 	Height         int               `json:"height"`
 	HasBFrames     int               `json:"has_b_frames"`
 	PixFmt         string            `json:"pix_fmt"`
+	SampleAspect   string            `json:"sample_aspect_ratio"`
 	RFrameRate     string            `json:"r_frame_rate"`
 	ColorTransfer  string            `json:"color_transfer"`
 	ColorPrimaries string            `json:"color_primaries"`
@@ -227,6 +231,7 @@ func (stream rawStream) toProbeStream() nodeproto.ProbeStream {
 			ColorTransfer:  boundedText(stream.ColorTransfer),
 			ColorPrimaries: boundedText(stream.ColorPrimaries),
 		}
+		record.Video.SampleAspectWidth, record.Video.SampleAspectHeight = sampleAspect(stream.SampleAspect)
 	case "audio":
 		record.Audio = nodeproto.ProbeAudio{
 			ChannelCount:  stream.Channels,
@@ -240,6 +245,23 @@ func (stream rawStream) toProbeStream() nodeproto.ProbeStream {
 		}
 	}
 	return record
+}
+
+// sampleAspect is ffprobe's sample_aspect_ratio ("64:45") as its width and height, or zeros for a
+// square pixel: 1:1, none said, "0:1" or "N/A" (FFmpeg's word for none known), or a term not a
+// positive number at most maxSampleAspectTerm (nodeproto.ProbeVideo, D579).
+func sampleAspect(text string) (width, height int) {
+	widthText, heightText, isRatio := strings.Cut(text, ":")
+	if !isRatio {
+		return 0, 0
+	}
+	width, widthErr := strconv.Atoi(widthText)
+	height, heightErr := strconv.Atoi(heightText)
+	if widthErr != nil || heightErr != nil || width <= 0 || height <= 0 || width == height ||
+		width > maxSampleAspectTerm || height > maxSampleAspectTerm {
+		return 0, 0
+	}
+	return width, height
 }
 
 // tagValue returns a tag's value whatever case the container wrote its key in ("title", "TITLE").
