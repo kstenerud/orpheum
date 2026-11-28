@@ -78,4 +78,46 @@ describe("the player's stage, laid out by a real browser", () => {
       mounted.unmount();
     }
   });
+
+  // The late-redraws audit, 2026-11-28: a video is 300 × 150 until its metadata, so the stage drew at
+  // 2:1 and changed height as the film's size arrived, the controls and the lines under it moving.
+  // A video with a picture of its own (its poster, four times as tall as wide) stands for the film
+  // once its size is known: the stage is the same box with it as without, the empty stage's.
+  it("lays the stage out at the empty stage's ratio before the film's size is known and after", async () => {
+    const mounted = await mount(
+      <div style={{ width: "640px" }}>
+        <div className="film-player__stage film-player__stage--empty" />
+        <div className="film-player__stage">
+          <video className="film-player__video">
+            <track kind="captions" />
+          </video>
+        </div>
+        <div className="film-player__stage">
+          <video className="film-player__video" poster={tallPoster}>
+            <track kind="captions" />
+          </video>
+        </div>
+      </div>,
+    );
+    try {
+      const [empty, unknown, known] = [
+        ...mounted.container.querySelectorAll<HTMLElement>(".film-player__stage"),
+      ].map((stage) => stage.getBoundingClientRect());
+      if (empty === undefined || unknown === undefined || known === undefined) {
+        throw new Error("no stages drawn");
+      }
+      expect(empty.width).toBe(640);
+      expect(empty.height).toBe(360);
+      expect(unknown.height).toBe(empty.height);
+      // The poster is read after the first frame; the box must not move once it is.
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      const settled = mounted.container
+        .querySelectorAll<HTMLElement>(".film-player__stage")[2]
+        ?.getBoundingClientRect();
+      expect(settled?.height).toBe(empty.height);
+      expect(known.height).toBe(empty.height);
+    } finally {
+      mounted.unmount();
+    }
+  });
 });
