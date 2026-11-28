@@ -97,6 +97,31 @@ export function rememberAnswer(key: string, value: unknown): void {
 }
 
 /**
+ * Reads key ahead of any reader of it, as a press of a link reads the page it opens: a reader of key
+ * starting while the read is under way joins it, and one starting after it answered shows its answer
+ * and asks nothing then, as of an answer a write handed (handAnswer), a poller asking at its first
+ * wait; readers mounted as it answers hear it as any read. A read of key under way already is that
+ * read, so this asks nothing; one that fails is left to the readers, which read for themselves. A
+ * film's page drew "Loading…" until its own read answered, though the press had named the film (the
+ * owner, 2026-11-28).
+ */
+export function readAhead(key: string, load: () => Promise<unknown>): void {
+  if (readsUnderway.has(key)) {
+    return;
+  }
+  const startedUnder = readsOf;
+  const reader = { key, load, show: () => undefined, willAskAgain: false, isSingleUse: false };
+  readOf(reader, { signal: undefined, how: "join" }).then(
+    (value) => {
+      if (startedUnder === readsOf) {
+        keep(key, value, readersOf.has(key));
+      }
+    },
+    () => undefined, // its readers read for themselves
+  );
+}
+
+/**
  * The answer the tab holds for key, read or handed, if any, as the type its readers load: one key
  * names one read (D478), so asking for it as another reader's type is asking for that read.
  */

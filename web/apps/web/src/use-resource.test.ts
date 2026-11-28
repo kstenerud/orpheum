@@ -14,6 +14,7 @@ import { testServices } from "./test-services.tsx";
 import {
   forgetEveryAnswer,
   handAnswer,
+  readAhead,
   useResource,
   type Given,
   type Resource,
@@ -616,6 +617,33 @@ describe("useResource's answers, kept for the tab by key (D478)", () => {
     await readers.showOnly("c");
     expect(readers.seen.c?.[0]).toEqual({ state: "loading" });
     expect(readers.seen.c?.at(-1)).toEqual({ state: "loaded", value: 3 });
+    mounted.unmount();
+  });
+});
+
+describe("readAhead: a key read before its page's reader starts (the owner, 2026-11-28)", () => {
+  it("has a reader starting after it answered show its answer from its first draw and ask nothing", async () => {
+    const { load, reads } = counted();
+    const readers = sharedReaders(load, {});
+    const mounted = await mount(readers.tree);
+    await act(async () => {
+      readAhead("shared", load);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await readers.showOnly("a");
+    expect(readers.seen.a?.[0]).toEqual({ state: "loaded", value: 1 }); // never loading
+    expect(reads()).toBe(1);
+    mounted.unmount();
+  });
+
+  it("has a reader starting while it is under way join it, one request for both", async () => {
+    const { load, reads } = counted();
+    const readers = sharedReaders(load, {});
+    const mounted = await mount(readers.tree);
+    readAhead("shared", load);
+    await readers.showOnly("a");
+    expect(reads()).toBe(1);
+    expect(readers.seen.a?.at(-1)).toEqual({ state: "loaded", value: 1 });
     mounted.unmount();
   });
 });

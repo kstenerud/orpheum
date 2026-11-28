@@ -37,6 +37,7 @@ import { NoticeNote } from "./notice-note.tsx";
 import { ShellBanners } from "./shell-banners.tsx";
 
 import { productName } from "./product-name.ts";
+import { useReadsAheadOnPress } from "./read-on-press.ts";
 import type { Route } from "./router.ts";
 import { useRoute } from "./services.tsx";
 import { ShellReadContext, useShellPart } from "./shell-read.ts";
@@ -377,8 +378,10 @@ function ShellMain(props: {
   readonly isAdmin: boolean;
   readonly children: ReactNode;
 }): JSX.Element {
+  // A press of a link to a title's or a series' page reads it as the link follows (read-on-press.ts).
+  const readsAhead = useReadsAheadOnPress();
   return (
-    <main className="app-shell__main" data-focus-memory="">
+    <main className="app-shell__main" data-focus-memory="" onClickCapture={readsAhead}>
       <ShellBanners isAdmin={props.isAdmin} />
       <NoticeNote />
       <InShellContext value={true}>{props.children}</InShellContext>

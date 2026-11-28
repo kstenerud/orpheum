@@ -590,7 +590,8 @@ export function Title(props: { readonly id: number }): JSX.Element {
   };
   return (
     <>
-      <UpTrail upward={titleUpward(shown, context)} />
+      {/* No trail while unread: an episode's showed Films first, then its series (the owner, 2026-11-28). */}
+      {title.state === "loading" ? null : <UpTrail upward={titleUpward(shown, context)} />}
       <BusyGroup isBusy={retiring.isBusy}>
         <Loaded
           resource={title}
