@@ -7,8 +7,9 @@ import "./cast-words.ts";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { CastSign } from "./cast-sign.tsx";
 import { useChromecastConnecting } from "./google-cast-connecting.ts";
-import { ActionPill, Pill } from "./pill.tsx";
+import { ActionPill } from "./pill.tsx";
 
 /**
  * Over the film's own picture while a Google Cast device picked in Chrome's picker is being
@@ -24,13 +25,14 @@ export function ChromecastConnectingOverTheFilm(): JSX.Element | null {
     return null;
   }
   return (
-    <span className="chromecast-connecting">
-      <Pill icon={<span className="cast-remote__spinner" />}>
-        {t("cast.connecting", { name: connecting.name })}
-      </Pill>
+    <CastSign
+      where="chromecast-connecting"
+      words={t("cast.connecting", { name: connecting.name })}
+      hasSpinner
+    >
       <ActionPill isDangerous onPress={connecting.cancel}>
         {t("cast.cancel")}
       </ActionPill>
-    </span>
+    </CastSign>
   );
 }

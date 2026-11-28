@@ -115,20 +115,6 @@ html:has(.castee-play) {
   }
 }
 
-/* The reconnecting sign in the picture's centre, what comes with it (the start's Cancel, why it
-   failed) each on a line under it (the owner, 2026-11-28: Cancel stood beside it, the two too wide
-   for a phone's picture). */
-.castee-play__centre {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  pointer-events: none;
-}
-
 /* Upright, the track a step under the castee's picture, its slider's room for a finger over the frame's
    foot, which takes no press (the owner, 2026-11-26: "In portrait mode, the scrub bar can be much
    closer to the video frame since the frame itself is non-interactive"). */
@@ -217,9 +203,4 @@ html:has(.castee-play) {
     row-gap: var(--space-2);
     padding-block: 0;
   }
-}
-
-/* The start's Cancel under the sign takes the press the sign lets through (D569 §5). */
-.castee-play__centre > .pill--action {
-  pointer-events: auto;
 }

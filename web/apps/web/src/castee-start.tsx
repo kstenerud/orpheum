@@ -9,8 +9,9 @@ import type { TogetherSnapshot } from "@orpheum/sdk";
 import { useEffect, useRef, useState, type JSX, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
+import { CastSign } from "./cast-sign.tsx";
 import { casteeStandingIn, holdsNoFilmIn, isCasteeWaitingForOKIn } from "./castee-target.ts";
-import { ActionPill, Pill } from "./pill.tsx";
+import { ActionPill } from "./pill.tsx";
 import type { PlaybackTarget } from "./playback-target.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useCastEnding } from "./stop-casting-here.tsx";
@@ -238,21 +239,24 @@ export function CasteeCentre(props: {
   const name = props.sent.receiverName;
   if (wait === undefined) {
     return shown.start === "pausedOn" ? (
-      <span className="castee-play__centre">
-        <Pill>{t("cast.pausedOn", { name })}</Pill>
-      </span>
+      <CastSign
+        where="castee-play__centre"
+        words={t("cast.pausedOn", { name })}
+        hasSpinner={false}
+      />
     ) : (
       <>{props.children}</>
     );
   }
   const told = { name, isServerLost: props.isServerLost, isSlow: shown.isSlow };
   return (
-    <span className="castee-play__centre">
-      <Pill {...(wait === "forOK" ? {} : { icon: <span className="cast-remote__spinner" /> })}>
-        {waitWords(t, wait, told)}
-      </Pill>
+    <CastSign
+      where="castee-play__centre"
+      words={waitWords(t, wait, told)}
+      hasSpinner={wait !== "forOK"}
+    >
       {shown.start === "starting" ? <CancelTheCast castId={props.sent.castId} /> : null}
-    </span>
+    </CastSign>
   );
 }
 
