@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useLatest } from "./latest.ts";
+import { CentreNote } from "./centre-note.tsx";
 import { Pill } from "./pill.tsx";
 import { PauseIcon } from "./player-icons.tsx";
 import type { PlayerSound, PlayerSource } from "./playback-target.ts";
@@ -135,10 +136,10 @@ export function VolumeShown(props: {
   }
   const percent = sound.isMuted ? 0 : Math.round(sound.volume * 100);
   return (
-    <span className="player-overlay-centre player-overlay-volume" hidden={!props.isShown}>
+    <CentreNote className="player-overlay-volume" isHidden={!props.isShown}>
       {props.isShown ? (
         <Pill voice="volume">{t("playerControls.volumeLevel", { percent })}</Pill>
       ) : null}
-    </span>
+    </CentreNote>
   );
 }

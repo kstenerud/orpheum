@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import "./cast.css";
-import "./chromecast-connecting.css";
 import "./cast-words.ts";
 
 import type { JSX } from "react";

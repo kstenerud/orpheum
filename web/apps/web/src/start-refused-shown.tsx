@@ -6,6 +6,7 @@ import { useEffect, useState, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useLatest } from "./latest.ts";
+import { CentreNote } from "./centre-note.tsx";
 import { Pill } from "./pill.tsx";
 import { startRefusedEvent } from "./start-refused.ts";
 
@@ -63,8 +64,8 @@ export function useStartRefused(
 export function StartRefusedShown(props: { readonly isShown: boolean }): JSX.Element | null {
   const { t } = useTranslation();
   return props.isShown ? (
-    <span className="player-overlay-centre player-overlay-refused">
+    <CentreNote className="player-overlay-refused">
       <Pill>{t("playerControls.pressPlayToStart")}</Pill>
-    </span>
+    </CentreNote>
   ) : null;
 }

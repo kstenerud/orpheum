@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The one note in a picture's centre (centre-note.tsx; standards/ui.md rule 15; the owner,
+   2026-11-28): laid over the whole picture, its words (a Pill) as wide as they need, up to the
+   picture's width less the one side room either side, wrapping and growing downward where they do
+   not fit, never clipped. Its first line's middle is the picture's middle, a Pill's line being
+   2rem tall (pill.css); a user may set --centre-note-top to put its top elsewhere (the waiting
+   sign's words, under the ring). What comes under the words (a Cancel, why it failed) stands each
+   on a line below them, so the words stay where they are as it comes and goes. Only an action Pill
+   under them takes a press; the rest lets it through to the film. */
+.centre-note {
+  position: absolute;
+  z-index: var(--layer-video-note);
+  inset: 0;
+  display: grid;
+  grid-template-rows: var(--centre-note-top, calc(50% - 1rem)) auto minmax(0, 1fr);
+  justify-items: center;
+  align-items: start;
+  box-sizing: border-box;
+  padding-inline: var(--space-3);
+  pointer-events: none;
+}
+
+.centre-note[hidden] {
+  display: none;
+}
+
+.centre-note > * {
+  grid-row: 2;
+}
+
+.centre-note > .centre-note__under {
+  display: flex;
+  flex-direction: column;
+  grid-row: 3;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  margin-block-start: var(--space-2);
+}
+
+.centre-note__under > .pill--action {
+  pointer-events: auto;
+}

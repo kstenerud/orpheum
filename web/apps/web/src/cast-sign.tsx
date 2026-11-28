@@ -4,6 +4,7 @@ import "./cast.css";
 
 import type { JSX, ReactNode } from "react";
 
+import { CentreNote } from "./centre-note.tsx";
 import { Pill } from "./pill.tsx";
 
 /**
@@ -12,27 +13,21 @@ import { Pill } from "./pill.tsx";
  * under it, the words staying in the centre as those come and go (a cast's page drew its words, then
  * moved them up as Cancel came a moment later: the owner, 2026-11-28). The one drawing of it, for the film's picture while a Google Cast device connects
  * (chromecast-connecting.tsx) and the cast's page from then on (castee-start.tsx): two drawings laid
- * the same start out two ways, one after the other (the owner, 2026-11-28).
+ * the same start out two ways, one after the other (the owner, 2026-11-28). A CentreNote, its
+ * what-comes-with-it the note's `under`.
  */
 export function CastSign(props: {
-  /** Which picture's sign it is, the class its place there is styled by. */
+  /** Which picture's sign it is, the class naming it there; CentreNote places it. */
   readonly where: "castee-play__centre" | "chromecast-connecting";
   readonly words: string;
   readonly hasSpinner: boolean;
   readonly children?: ReactNode;
 }): JSX.Element {
   return (
-    <span
-      className={
-        props.where === "chromecast-connecting"
-          ? "cast-sign chromecast-connecting"
-          : "cast-sign castee-play__centre"
-      }
-    >
+    <CentreNote className={`cast-sign ${props.where}`} under={props.children}>
       <Pill {...(props.hasSpinner ? { icon: <span className="cast-remote__spinner" /> } : {})}>
         {props.words}
       </Pill>
-      <span className="cast-sign__under">{props.children}</span>
-    </span>
+    </CentreNote>
   );
 }

@@ -114,34 +114,3 @@
   color: var(--color-muted);
   font-size: var(--font-size-h2);
 }
-
-/* A cast's sign in a picture's centre (cast-sign.tsx): its words in the centre, and what comes
-   with it (the start's Cancel, why it failed) each on a line under them (the owner, 2026-11-28:
-   Cancel stood beside it, the two too wide for a phone's picture), in the room under the centre, so
-   the words stay where they are as it comes and goes. Cancel alone takes a press, the rest letting
-   it through. */
-.cast-sign {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
-  justify-items: center;
-  row-gap: var(--space-2);
-  pointer-events: none;
-}
-
-.cast-sign > .pill {
-  grid-row: 2;
-}
-
-.cast-sign__under {
-  display: flex;
-  flex-direction: column;
-  grid-row: 3;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.cast-sign__under > .pill--action {
-  pointer-events: auto;
-}

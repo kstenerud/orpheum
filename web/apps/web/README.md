@@ -1127,7 +1127,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   when not given, its content no wider than `--size-page`; `Section` (`src/section.tsx`), an `h2`
   and its actions; `ActionRow` (`src/action-row.tsx`), the way back and then the main action,
   stacked full width under 36rem of its container. Over a film, a `Pill` (`src/pill.tsx`), a note
-  that takes no press or focus, an `<output>` unless silent, and an `ActionPill` a fingertip tall;
+  that takes no press or focus, an `<output>` unless silent, and an `ActionPill` a fingertip tall,
+  one in a picture's centre placed by `CentreNote` (`src/centre-note.tsx`, its words wrapping
+  downward inside one side room, at a phone's width and a wide one:
+  `src/centre-note.browser.test.tsx`; the owner, 2026-11-28);
   and an `OfferCard` (`src/offer-card.tsx`), an offer taken by one press or by its buttons, its
   words an `<output>`, its countdown in no live region. Each at 360, 1280 and 1920px, by mouse,
   touch, Tab and the remote: `src/layout-parts.browser.test.tsx`; each at `/ui-gallery`, drawn by

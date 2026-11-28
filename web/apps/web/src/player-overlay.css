@@ -259,23 +259,6 @@
   display: none;
 }
 
-/* The centre's one note (standards/ui.md rule 15, D538 §6): the volume a moment, or the line over a
-   film the browser would not start, a Pill (pill.css) in the film's middle, where the pause sign
-   would be. The place alone is here; the look is the Pill's. */
-.player-overlay-centre {
-  position: absolute;
-  z-index: var(--layer-video-note);
-  top: 50%;
-  left: 50%;
-  max-width: calc(100% - 2 * var(--space-3));
-  pointer-events: none;
-  transform: translate(-50%, -50%);
-}
-
-.player-overlay-centre[hidden] {
-  display: none;
-}
-
 /* A double-tap seek's "+10" / "−10" (D415 §5), at the middle of the third tapped; it fades out
    after the last tap, and with reduced motion it only goes. It takes no tap and no focus. */
 .player-overlay-seeked {

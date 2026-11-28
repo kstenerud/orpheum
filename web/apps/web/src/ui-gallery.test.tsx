@@ -184,7 +184,7 @@ it("draws a film waiting for data with the player's own spinner and its bar, the
   );
   // Its words are a Pill's, in place of the sign's label (D538 §1).
   expect(waiting).toContain(
-    '<span class="film-waits__words"><output class="pill pill--said"><span class="pill__words">Getting ready to play</span></output></span>',
+    '<span class="centre-note film-waits__words"><output class="pill pill--said"><span class="pill__words">Getting ready to play</span></output></span>',
   );
   expect(markup).not.toMatch(/ui-gallery__(ring|hourglass|link)/u);
 });
@@ -220,9 +220,7 @@ it("draws each part in its place over a film, and each offer in its states (D538
     markup.indexOf('class="ui-gallery__film ui-gallery__over-film"'),
   );
   expect(places).toContain('class="sound-on-pill"');
-  expect(places).toMatch(
-    /class="player-overlay-centre player-overlay-volume">(?:<[^>]+>)*Volume 70 %/u,
-  );
+  expect(places).toMatch(/class="centre-note player-overlay-volume">(?:<[^>]+>)*Volume 70 %/u);
   expect(places).toMatch(/class="player-overlay-seeked" data-side="right" data-shown=""/u);
   expect(places).toMatch(/class="ui-gallery__offer-place"(?:(?!corner-notes).)*Plays in 8 s/u);
   expect(places).not.toContain("Dismiss Up next"); // no ✕: Back puts it away (the owner, 2026-11-23)

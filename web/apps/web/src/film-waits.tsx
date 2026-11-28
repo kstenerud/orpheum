@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { WaitingIcon } from "./icons.tsx";
+import { CentreNote } from "./centre-note.tsx";
 import { Pill } from "./pill.tsx";
 
 /**
@@ -224,9 +225,9 @@ export function FilmWaitsLook(props: { readonly share: number | undefined }): JS
           <span className="film-waits__fill" style={{ width: `${String(share * 100)}%` }} />
         </span>
       )}
-      <span className="film-waits__words">
+      <CentreNote className="film-waits__words">
         <Pill>{t("playerControls.gettingReady")}</Pill>
-      </span>
+      </CentreNote>
     </>
   );
 }

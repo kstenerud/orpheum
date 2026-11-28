@@ -280,6 +280,7 @@ named yet.
 | Section | `section.tsx` | A named block of a page, with its own actions (a "See all", a "Rescan") |
 | ActionRow | `action-row.tsx` | The buttons that end a form, a dialog or a card: the way back, then the main action |
 | Pill, ActionPill | `pill.tsx` | A note over a film (feedback, news about other people); ActionPill when it offers one action |
+| CentreNote | `centre-note.tsx` | The one place of a Pill in a picture's centre, wrapping inside one side room, and what comes under it (a Cancel) |
 | OfferCard | `offer-card.tsx` | An offer over a film to take or leave: Skip, Up next, Still watching? |
 | Dialog | `modal-dialog.tsx` | Modal work, or a question that must be answered (rule 6) |
 | Pop-up | `popover.tsx` | A quick control at its opener (rule 6) |

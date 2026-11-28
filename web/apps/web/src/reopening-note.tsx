@@ -7,6 +7,7 @@ import { useSyncExternalStore, type JSX } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
+import { CentreNote } from "./centre-note.tsx";
 import { Pill } from "./pill.tsx";
 
 /**
@@ -19,9 +20,9 @@ export function ReopeningNote(): JSX.Element {
   const { t } = useTranslation();
   const stage = useSyncExternalStore(watchThePage, drawnStage);
   const note = (
-    <div className="play__reopening">
+    <CentreNote className="play__reopening">
       <Pill>{t("play.reopening")}</Pill>
-    </div>
+    </CentreNote>
   );
   return stage === null ? note : createPortal(note, stage);
 }

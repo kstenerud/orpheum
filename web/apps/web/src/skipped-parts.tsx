@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { clockText } from "./date-time-text.ts";
 import { useLatest } from "./latest.ts";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
+import { CentreNote } from "./centre-note.tsx";
 import { Pill } from "./pill.tsx";
 import { WarningSign } from "./warning-sign.tsx";
 
@@ -157,8 +158,8 @@ function SkippedPill(props: { readonly told: string; readonly onGone: () => void
     };
   }, [onGoneRef]);
   return (
-    <span className="player-overlay-centre skipped-parts__pill">
+    <CentreNote className="skipped-parts__pill">
       <Pill voice="said">{props.told}</Pill>
-    </span>
+    </CentreNote>
   );
 }

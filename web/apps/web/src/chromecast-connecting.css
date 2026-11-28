@@ -1,8 +1,0 @@
-/* SPDX-License-Identifier: MPL-2.0 */
-
-/* A Google Cast device's connect over the film (chromecast-connecting.tsx, D570 §2): the cast's
-   sign (cast.css's .cast-sign), on the film's layer for notes, over the overlay. */
-.chromecast-connecting {
-  z-index: var(--layer-video-note);
-  padding: var(--space-3);
-}
