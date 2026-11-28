@@ -32568,3 +32568,30 @@ It amends D407 §4, where OK with nothing showing paused the film and showed the
 5. **An offer is unchanged:** OK presses Up next or Still watching (D407 §3).
 6. A keyboard's Enter is OK and does the same; Space plays and pauses as before. Touch and the
    cast receiver are untouched.
+
+## D575 — A page's back link goes one level up a single path to a library view, and the list it opens starts on the item left, restating D367 §3
+
+**Said by the owner, 2026-11-28**, after a list opened by a back link showed with focus on
+nothing: *"I want the back links to bring you back progressively one level higher in the graph,
+regardless of how you got in there. It's a single path through the graph that gets you back to the
+top of that graph (to a library view, not to the home page). The current back button behavior
+seems fine [...] With no history we just make a path to the first library the item is in [...]
+When going 'back' out to a list view, we highlight the item we were just in."* Asked whether a
+film opened from Home should go up to Films instead: *"let's have it go back up to the library
+like it does now."*
+
+**Status:** decided. It has code: `libraryCrumb` in `web/apps/web/src/upward.ts`, unchanged;
+`leftGoingUp` in `web/apps/web/src/navigation.ts` and `startOnEntry` in
+`web/apps/web/src/input-layer.tsx`.
+
+It restates D367 §3 and adds §3 below.
+
+1. **A page's back link goes one level up**, and the levels make one path that ends at a list:
+   an episode's at its series, an extra's at its film, a film's or series' at the list it was
+   opened from where history shows one (Films, Series, a library's view), else at the first
+   library that lists it, by name. It never ends at Home: a film opened from Home goes up to its
+   library.
+2. **The remote's and the page's Back button is unchanged:** the way the person came, a step at a
+   time, and with nothing behind, where the back link goes.
+3. **A list a back link opens in the page's place starts with focus on the item just left**, at
+   its top; where the list has not drawn that item, on its first.

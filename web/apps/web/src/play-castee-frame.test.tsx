@@ -47,7 +47,9 @@ const notMade = [404, { error: { code: "not_found", message: "no pictures made" 
 
 /** The remote's picture: its sheet and how far across and down the sheet is moved, in boxes. */
 function picture(page: Element): string | null {
-  const image = page.querySelector<HTMLImageElement>(".cast-remote__frame .cast-frame-image");
+  const image = page.querySelector<HTMLImageElement>(
+    ".cast-remote__frame .cast-frame-picture--over .cast-frame-image",
+  );
   return image === null
     ? null
     : `${image.getAttribute("src") ?? ""} ${image.style.left} ${image.style.top}`;

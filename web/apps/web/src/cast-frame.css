@@ -17,6 +17,19 @@
   overflow: hidden;
   width: min(100cqw, calc(100cqh * var(--cast-picture-ratio)));
   aspect-ratio: var(--cast-picture-ratio);
+  grid-area: 1 / 1;
+}
+
+/* A new picture fades in over the one before it, which is drawn under it (the owner, 2026-11-28):
+   a third of a second, and at once under reduced motion, whose durations are zero (tokens.css). */
+.cast-frame-picture--over {
+  animation: cast-frame-fade var(--duration-slow) ease-out;
+}
+
+@keyframes cast-frame-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 /* Its sheet, scaled and moved so one cell fills the box. */

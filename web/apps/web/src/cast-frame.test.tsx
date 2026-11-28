@@ -74,7 +74,9 @@ const sheetUrl = (index: number): string => `/api/v1/bytes/trickplay/7/${String(
 
 /** The picture drawn: its sheet, and its cut as the sheet's width and offsets in boxes. */
 function drawn(): { url: string; width: string; left: string; top: string } | null {
-  const image = document.querySelector<HTMLImageElement>(".cast-frame-image");
+  const image = document.querySelector<HTMLImageElement>(
+    ".cast-frame-picture--over .cast-frame-image",
+  );
   if (image === null) {
     return null;
   }
@@ -131,6 +133,21 @@ describe("CastFrame (D571)", () => {
     loaded(sheetUrl(1));
     expect(drawn()).toEqual({ url: sheetUrl(1), width: "1000%", left: "0%", top: "0%" });
     expect(asked()).toEqual([sheetUrl(0), sheetUrl(1)]);
+  });
+
+  // The owner, 2026-11-28: one picture cut to the next; now the next fades in over the one before.
+  it("draws a new picture as a new element over the one before it, which stays under it for the fade", () => {
+    const pictures = made(0, 1, 2);
+    const { rerender } = render(<CastFrame pictures={pictures} atMs={980_000} fallback={null} />);
+    loaded(sheetUrl(0));
+    const first = document.querySelector(".cast-frame-picture--over");
+    expect(document.querySelector(".cast-frame-picture--under")).toBeNull();
+    rerender(<CastFrame pictures={pictures} atMs={990_000} fallback={null} />);
+    const second = document.querySelector(".cast-frame-picture--over");
+    expect(second).not.toBe(first);
+    const under = document.querySelector<HTMLElement>(".cast-frame-picture--under img");
+    expect(under?.style.left).toBe("-800%");
+    expect(document.querySelectorAll(".cast-frame-picture")).toHaveLength(2);
   });
 
   it("shows the still while the film has no pictures, or none made for the place, and the picture once they are", () => {
