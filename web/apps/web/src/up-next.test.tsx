@@ -36,6 +36,8 @@ import {
   useUpNextOffered,
   type UpNextOffered,
 } from "./up-next.tsx";
+import { rememberAnswer } from "./use-resource.ts";
+import { titleKey } from "./item-detail.ts";
 import { watchingOf } from "./watching.ts";
 
 /** S1E3, "Bag", which plays file 4. */
@@ -134,6 +136,36 @@ describe("what plays around a file opened as a title", () => {
     expect(heard.map((request) => [request.methodAndPath, request.query])).toEqual([
       ["GET /files/3/up-next", "?item=31"],
     ]);
+    page.unmount();
+  });
+
+  it("knows it from its first draw where the tab holds the episode's read and the file is its first (the owner, 2026-11-28)", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy({}, heard);
+    // The episode's page left its read held, which carries what plays around its first file.
+    const episode = { id: 31, kind: "episode", episode: {}, versions: [{ files: [{ id: 3 }] }] };
+    function HeldByItsPage(): null {
+      rememberAnswer(titleKey(31), { ...episode, upNext: bag });
+      return null;
+    }
+    const drawn: string[] = [];
+    function Around(props: { readonly fileId: number }): JSX.Element {
+      const around = useAroundFile(props.fileId, false);
+      drawn.push(around?.upNext?.episode.name ?? "nothing yet");
+      return <p />;
+    }
+    const page = await mount(
+      withServices(
+        <OpenedAsContext value={31}>
+          <HeldByItsPage />
+          <Around fileId={3} />
+          <Around fileId={4} />
+        </OpenedAsContext>,
+        services,
+      ),
+    );
+    expect(drawn.slice(0, 2)).toEqual(["Bag", "nothing yet"]); // file 4 is not its first
+    expect(heard).toEqual([]);
     page.unmount();
   });
 });

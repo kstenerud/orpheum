@@ -9,11 +9,15 @@
  */
 
 import type { components } from "@orpheum/sdk";
-import { createContext, use, type Context } from "react";
+import { createContext, use, useMemo, type Context } from "react";
 
+import { firstPlayableFile } from "./first-playable.ts";
+import { titleKey } from "./item-detail.ts";
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.tsx";
-import { useResource } from "./use-resource.ts";
+import { heldAnswer, useResource } from "./use-resource.ts";
+
+type TitleDetail = components["schemas"]["ItemBody"];
 
 /** What plays after a file, as the server offers it (GET /files/{id}/up-next). */
 export type UpNext = components["schemas"]["UpNextBody"];
@@ -43,7 +47,8 @@ export function useOpenedAs(): number | undefined {
 
 /**
  * What plays after fileId and before it, undefined while unknown; asked for once isAsked, nothing
- * before, as the title it was opened from (OpenedAsContext). Where it cannot be read, nothing plays
+ * before, as the title it was opened from (OpenedAsContext). Until its read answers, it is what that
+ * title's read held by the tab says of it (aroundOfTitle), where it says it. Where it cannot be read, nothing plays
  * after it nor before, as a next episode that cannot be read now is not offered (plans/up-next.md §7).
  */
 export function useAroundFile(fileId: number, isAsked: boolean): AroundFile | undefined {
@@ -63,10 +68,27 @@ export function useAroundFile(fileId: number, isAsked: boolean): AroundFile | un
       return { upNext: answer.upNext ?? undefined, previous: answer.previous ?? undefined };
     },
   );
+  // The same object while shown, as its readers' effects hear a change by it (play-castee.tsx).
+  const fromTitle = useMemo(() => aroundOfTitle(fileId, openedAs), [fileId, openedAs]);
   if (around.state === "failed") {
     return nothingAround;
   }
-  return around.state === "loaded" ? around.value : undefined;
+  return (around.state === "loaded" ? around.value : undefined) ?? fromTitle;
+}
+
+/**
+ * What plays after fileId and before it as the title opened as, openedAs, says it, where the tab
+ * holds that title's read (titleKey) and fileId is its first playable file: an episode's own read
+ * carries what GET /files/{id}/up-next answers for that file (D477 §2). The Play page knows its
+ * Previous and Next from its first draw, until its own read answers; it asked again for what the
+ * title's page had just been told (the owner, 2026-11-28).
+ */
+function aroundOfTitle(fileId: number, openedAs: number | undefined): AroundFile | undefined {
+  const title = openedAs === undefined ? undefined : heldAnswer<TitleDetail>(titleKey(openedAs));
+  if (title?.episode === undefined || firstPlayableFile(title) !== fileId) {
+    return undefined;
+  }
+  return { upNext: title.upNext ?? undefined, previous: title.previous ?? undefined };
 }
 
 /** What is around a file whose sequence cannot be read: nothing. */
