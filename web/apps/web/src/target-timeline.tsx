@@ -44,7 +44,7 @@ export function TargetTimeline(props: {
         pictures={pictures}
       />
       {isApart ? (
-        <span className={timesClassName}>
+        <span className={`timeline__times timeline__times--under ${timesClassName}`}>
           <ClockTimes
             atMs={shownAtMsOf(target.atMs, target.durationMs)}
             durationMs={target.durationMs}

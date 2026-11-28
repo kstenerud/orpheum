@@ -220,17 +220,6 @@
   position: relative;
 }
 
-.player-overlay__times {
-  position: absolute;
-  inset-block-start: calc(50% + var(--space-2));
-  inset-inline-end: var(--space-2);
-  font-size: var(--font-size-small);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
 .player-overlay__up {
   display: inline-flex;
   min-height: var(--size-control);

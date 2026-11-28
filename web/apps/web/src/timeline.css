@@ -120,6 +120,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The times apart from the slider (target-timeline.tsx: the overlay's and the cast remote's): under
+   its track at its end, in the slider's own room for a finger, which they let through to it, as they
+   are read and never pressed (the owner, 2026-11-23). Its holder is the slider's positioned box. */
+.timeline__times--under {
+  position: absolute;
+  inset-block-start: calc(50% + var(--space-2));
+  inset-inline-end: var(--space-2);
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 /* The slider alone, its times drawn elsewhere (the overlay's, under it). */
 .timeline--alone {
   grid-template-columns: minmax(0, 1fr);
