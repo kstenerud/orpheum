@@ -291,17 +291,28 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     Reflect.deleteProperty(document, "exitFullscreen");
   });
 
-  it("pauses by OK while hidden, showing the pause sign and the scrub bar, and plays and hides by OK again (D407 §4)", async () => {
+  it("shows all of it by OK while hidden, the film playing on, and pauses by OK again on the scrub bar (D574)", async () => {
     const video = playingVideo();
     await drawn(video);
     press("back");
     expect(shown()).toBe("hidden");
-    const sign = mounted?.container.querySelector(".player-overlay-paused");
-    expect(sign?.hasAttribute("hidden")).toBe(true);
+    expect(press("select")).toBe(true);
+    expect(video.paused).toBe(false);
+    expect(shown()).toBe("full");
+    expect(document.activeElement?.matches(".timeline__range")).toBe(true);
     expect(press("select")).toBe(true);
     expect(video.paused).toBe(true);
-    expect(shown()).toBe("paused");
-    expect(sign?.hasAttribute("hidden")).toBe(false);
+  });
+
+  it("plays a paused film by OK while nothing shows, and stays hidden (D574)", async () => {
+    const video = playingVideo();
+    await drawn(video);
+    press("back");
+    act(() => {
+      video.pause();
+    });
+    press("back");
+    expect(shown()).toBe("hidden");
     expect(press("select")).toBe(true);
     expect(video.paused).toBe(false);
     expect(shown()).toBe("hidden");
@@ -314,7 +325,8 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     shownRights = { canPlayPause: false, canSeek: false };
     await drawn(video);
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    press("back"); // hidden, where OK pauses and Left seeks
+    press("back"); // hidden, where Left seeks, and OK on the scrub bar it opens pauses
+    press("select");
     press("select");
     press("left");
     act(() => {
@@ -332,7 +344,10 @@ describe("the player's full-screen overlay on a television (D407)", () => {
     const video = playingVideo();
     await drawn(video);
     press("back");
-    press("select");
+    press("playPause"); // the remote's own button, the player's: the overlay shows its sign
+    act(() => {
+      video.pause();
+    });
     pageNowMs += 2900;
     act(() => {
       vi.advanceTimersByTime(1000);

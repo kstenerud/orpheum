@@ -32544,3 +32544,27 @@ It amends D572 §2 and §3.
    them on the run's cancel. A run that ends keeps its report's, as before.
 4. **A played film's trickplay run displaces the background trickplay on its node**, running or
    waiting, through the existing bump; it stays background work on the node (`priorityOnNode`).
+
+## D574 — OK on a playing film shows the whole overlay and pauses nothing, amending D407 §4
+
+**Asked by the owner, 2026-11-28:** *"I'm having second thoughts about select pausing the video. The
+TV already has a play/pause button on the remote, so it would make more sense for the select button
+to bring up the overlay."* Of the three choices put (OK on a playing film; OK on a paused film with
+nothing showing; where focus lands), the owner took the lead's picks.
+
+**Status:** decided. It has code: `answerWhileHidden` in
+`web/apps/web/src/player-overlay-state.ts`.
+
+It amends D407 §4, where OK with nothing showing paused the film and showed the pause sign.
+
+1. **With nothing showing, or the scrub bar alone, OK on a playing film opens the whole overlay**,
+   as Up and Down do, with focus on the scrub bar (D410). It pauses nothing.
+2. **OK on a paused film with nothing showing plays it**, as before, and nothing shows: a paused
+   picture on which OK seemed to do nothing would read as stuck.
+3. **OK on the scrub bar still plays and pauses** (D410), so a remote with no play/pause button
+   pauses by OK twice.
+4. **The pause sign with the scrub bar stays**, shown when the remote's own play/pause button, or a
+   controller's Start, pauses with nothing showing.
+5. **An offer is unchanged:** OK presses Up next or Still watching (D407 §3).
+6. A keyboard's Enter is OK and does the same; Space plays and pauses as before. Touch and the
+   cast receiver are untouched.

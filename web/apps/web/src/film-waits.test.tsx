@@ -179,10 +179,10 @@ async function pressPlay(): Promise<void> {
   });
 }
 
-/** Sends a remote's OK, as the input layer does. */
-async function pressOk(): Promise<void> {
+/** Sends a remote's own play/pause button, as the input layer does. */
+async function pressPlayPause(): Promise<void> {
   await act(async () => {
-    const detail = { command: "select", source: "key" };
+    const detail = { command: "playPause", source: "key" };
     document.body.dispatchEvent(
       new CustomEvent(commandEventName, { detail, bubbles: true, cancelable: true }),
     );
@@ -256,13 +256,13 @@ describe("a film getting ready to play shows it (the owner, 2026-11-15)", () => 
     expect(document.activeElement).toBe(video);
   });
 
-  it("paused by a remote's OK while it gets ready, shows the pause sign and stays paused", async () => {
+  it("paused by a remote's play/pause button while it gets ready, shows the pause sign and stays paused", async () => {
     const video = await openedFromTheFilmsPage("ok");
     const film = fakeFilm(video);
     await fire(video, "loadstart");
     await waitMs(spinnerAfterMs + 50);
     expect(isSpinnerShown()).toBe(true);
-    await pressOk(); // the overlay, hidden, takes OK as play or pause: it pauses
+    await pressPlayPause(); // the player's own key, the overlay showing its sign (OK opens it all, D574)
     const sign = mounted?.container.querySelector(".player-overlay-paused");
     expect(sign?.hasAttribute("hidden")).toBe(false);
     expect(isSpinnerShown()).toBe(false);

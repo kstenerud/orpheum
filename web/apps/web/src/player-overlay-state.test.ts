@@ -48,12 +48,23 @@ describe("the overlay hidden (D407 §4)", () => {
     });
   });
 
-  it("pauses a playing film by OK and shows the pause sign", () => {
+  // The owner, 2026-11-28 (D574): a remote has its own play/pause button, and OK is the button a
+  // person presses to see what they can do. Before, OK paused and showed the pause sign.
+  it("shows all of it by OK on a playing film, focus to the scrub bar, pausing nothing", () => {
     expect(overlayAnswer(hidden, "select", onTv)).toEqual({
-      state: paused,
+      state: full,
       isTaken: true,
-      isPlayPause: true,
+      focus: "scrub",
     });
+    expect(overlayAnswer({ ...hidden, shown: "scrub" }, "select", onTv)).toEqual({
+      state: full,
+      isTaken: true,
+      focus: "scrub",
+    });
+  });
+
+  it("shows the pause sign as the remote's own play/pause button pauses, the press left to the player", () => {
+    expect(overlayAnswer(hidden, "playPause", onTv)).toEqual({ state: paused, isTaken: false });
   });
 
   it("plays a paused film by OK and stays hidden", () => {

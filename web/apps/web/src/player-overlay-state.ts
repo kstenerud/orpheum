@@ -182,9 +182,10 @@ function openedFull(context: PressContext): OverlayAnswer {
 }
 
 /**
- * Hidden, or the scrub bar alone (D407 §4): Left and Right seek and show the scrub bar; OK plays, or
- * pauses and shows the pause sign; Up and Down open all of it; Back hides the scrub bar, and while
- * nothing shows it is the page's.
+ * Hidden, or the scrub bar alone (D407 §4, D574): Left and Right seek and show the scrub bar; OK, Up
+ * and Down open all of it, pausing nothing, but OK on a paused film plays it; Back hides the scrub
+ * bar, and while nothing shows it is the page's. A remote's own play/pause button pauses and shows
+ * the pause sign (playersKeys).
  */
 function answerWhileHidden(
   state: OverlayState,
@@ -195,11 +196,10 @@ function answerWhileHidden(
   if (seek !== undefined) {
     return { state: { ...state, shown: "scrub" }, isTaken: true, seekByMs: seek };
   }
-  if (command === "select") {
-    const shown = context.isPaused ? "hidden" : "paused";
-    return { state: { ...state, shown }, isTaken: true, isPlayPause: true };
+  if (command === "select" && context.isPaused) {
+    return { state: { ...state, shown: "hidden" }, isTaken: true, isPlayPause: true };
   }
-  if (command === "up" || command === "down") {
+  if (command === "select" || command === "up" || command === "down") {
     return openedFull(context);
   }
   return {

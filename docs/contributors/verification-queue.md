@@ -4443,3 +4443,10 @@ An item is ticked only by the person who did it, and only with what they saw.
   report whether the TV's Orpheum app closes, no cast starts, and the film plays on here where it
   stood. Cast once more and, once the page says "Loading on ‹TV›…", click its Cancel with the
   mouse: report whether it takes the click and the film comes back here playing where it stood.
+
+- [ ] **VQ428** — OK on a playing film shows the whole overlay and pauses nothing (D574). On the Fire
+  TV, play a film and wait until nothing shows. Press OK: report whether the whole overlay shows
+  with the scrub bar in focus and the film playing on. Press OK again: report whether it pauses.
+  Press Back twice, so the paused picture shows alone, then OK: report whether it plays with
+  nothing shown. Press the remote's play/pause button with nothing showing: report whether the
+  pause sign and scrub bar show.
