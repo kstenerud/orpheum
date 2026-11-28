@@ -3,8 +3,9 @@
 
 import "./i18n.ts";
 
-import { act } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, Profiler } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { forgetFilmVolumeRead, setFilmVolume } from "./film-volume.ts";
 import { Play } from "./play.tsx";
@@ -56,5 +57,59 @@ describe("the volume a film plays at, alone (the owner, 2026-11-26)", () => {
     mounted?.unmount();
     const next = await videoOfFilePlayedAlone(4);
     expect(next.volume).toBe(0.6);
+  });
+});
+
+describe("the video, handed up to the page that follows it (the UI audit of 2026-11-28)", () => {
+  // The page is handed its video as the video is placed, in the commit that draws it (play.tsx's
+  // UnderTheVideo), so no painted frame has the page without it: the film's volume, which the page
+  // sets on its video, is already the device's in the microtasks after that commit, before any paint.
+  // Mounted outside act(), which would run every effect before anything is seen. Handed up by a
+  // passive effect, as it was, this held only while another update in the same commit made React
+  // run the passive effects early.
+  it("is the page's before the frame that first draws it is painted", async () => {
+    setFilmVolume(0.3);
+    const services = servedBy({
+      "POST /playback": [200, directDecision({ resumePositionMs: 0 })],
+      "GET /files/2/waits": [200, {}],
+      "GET /files/2/up-next": [200, {}],
+      "GET /files/2/trickplay": [404, {}],
+      "POST /playback/t/report": [204, null],
+      "PUT /playback/t/wants": [204, null],
+      "DELETE /playback/t": [204, null],
+    });
+    services.session.signIn("token", { deviceId: 5 });
+    services.navigation.go({ screen: "play", fileId: 2 });
+    const volumesAsFirstSeen: number[] = [];
+    const container = document.createElement("div");
+    document.body.append(container);
+    // Told as each commit ends; the frame it drew is painted no sooner than the microtasks after it.
+    const onCommit = (): void => {
+      const video = container.querySelector("video");
+      if (video !== null && volumesAsFirstSeen.length === 0) {
+        volumesAsFirstSeen.push(Number.NaN);
+        queueMicrotask(() => {
+          volumesAsFirstSeen[0] = video.volume;
+        });
+      }
+    };
+    Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", false);
+    const root = createRoot(container);
+    try {
+      root.render(
+        <Profiler id="play" onRender={onCommit}>
+          {withServices(<Play fileId={2} />, services)}
+        </Profiler>,
+      );
+      await vi.waitFor(() => {
+        expect(volumesAsFirstSeen).toHaveLength(1);
+        expect(volumesAsFirstSeen[0]).not.toBeNaN();
+      });
+    } finally {
+      root.unmount();
+      container.remove();
+      Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+    }
+    expect(volumesAsFirstSeen).toEqual([0.3]);
   });
 });

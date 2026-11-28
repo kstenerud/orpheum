@@ -9,6 +9,7 @@ import {
   use,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -499,7 +500,10 @@ function UnderTheVideo(
   // A cast's remote that fetched a subtitle for the film has the tracks read again, as this page's
   // own Find subtitles does after a fetch: heard here, whatever controls are mounted under the film.
   useSubtitleFetchedByARemote(decideAgainFor(props, "subtitleFetched"));
-  useEffect(() => {
+  // Handed up in the commit that places the video, so the page's next drawing, with it, comes
+  // before the first paint: no painted frame has the page without its video (the UI audit of
+  // 2026-11-28). The stage places the video before this runs (film-player.tsx's Stage).
+  useLayoutEffect(() => {
     onVideo(videoRef.current);
     return () => {
       onVideo(null);
