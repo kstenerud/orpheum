@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { growsAttribute } from "./focus-engine.ts";
-import { scrollIntoViewGently } from "./focus-navigation.ts";
+import { arrivalMark, beforeArrivalMark, scrollIntoViewGently } from "./focus-navigation.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
@@ -378,5 +378,70 @@ describe("focus given to what is too tall to show whole (the owner, 2026-11-28)"
     scrollIntoViewGently(lower, true);
     expect(window.scrollY).toBeGreaterThan(0);
     expect(lower.getBoundingClientRect().top).toBeLessThan(150);
+  });
+});
+
+/**
+ * A title's page: the way up over its poster, its Play beside the poster and marked the arrival, and
+ * its list under both, straight below the way up.
+ */
+const titlePage = (
+  <main style={{ position: "relative", height: "460px" }}>
+    <nav {...beforeArrivalMark}>
+      <a href="#up" style={placedAt(0, 0, 40)}>
+        up
+      </a>
+    </nav>
+    <div {...arrivalMark}>
+      <button type="button" style={placedAt(280, 120)}>
+        play
+      </button>
+    </div>
+    <a href="#list" style={placedAt(0, 380, 300)}>
+      list
+    </a>
+  </main>
+);
+
+/** A list's page: the way up, its tools under it, and its first poster, the arrival, under those. */
+const listPage = (
+  <main style={{ position: "relative", height: "460px" }}>
+    <nav {...beforeArrivalMark}>
+      <a href="#up" style={placedAt(0, 0, 40)}>
+        up
+      </a>
+    </nav>
+    <button type="button" style={placedAt(0, 60)}>
+      tools
+    </button>
+    <a href="#poster" style={placedAt(0, 200)} {...arrivalMark}>
+      poster
+    </a>
+  </main>
+);
+
+describe("Down from the way up (a walk of staging, 2026-11-28)", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  it("goes to the page's arrival beside what is under it, not past it to the list below", async () => {
+    await page.viewport(960, 480);
+    mounted = await mount(withServices(titlePage));
+    document.querySelector<HTMLElement>('a[href="#up"]')?.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement?.textContent).toBe("play");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement?.textContent).toBe("list");
+  });
+
+  it("goes to what lies between it and the arrival first", async () => {
+    await page.viewport(960, 480);
+    mounted = await mount(withServices(listPage));
+    document.querySelector<HTMLElement>('a[href="#up"]')?.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement?.textContent).toBe("tools");
   });
 });

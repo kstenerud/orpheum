@@ -126,7 +126,7 @@ describe("playing a file", () => {
       ),
     );
     expect(markup).toMatch(
-      /^<nav class="up-trail" aria-label="Where you are"><ol class="up-trail__crumbs"><li><a href="\/browse\?library=1">Films<\/a><\/li><li><a href="\/titles\/10">Metropolis<\/a><\/li><li aria-current="page">Playing<\/li><\/ol><\/nav>/u,
+      /^<nav class="up-trail" aria-label="Where you are" data-focus-before-arrival=""><ol class="up-trail__crumbs"><li><a href="\/browse\?library=1">Films<\/a><\/li><li><a href="\/titles\/10">Metropolis<\/a><\/li><li aria-current="page">Playing<\/li><\/ol><\/nav>/u,
     );
     expect(markup).not.toContain("back-button");
   });

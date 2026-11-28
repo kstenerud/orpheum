@@ -5,6 +5,7 @@ import "./up-trail.css";
 import type { JSX, MouseEvent, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { beforeArrivalMark } from "./focus-navigation.ts";
 import { useBackTarget } from "./input-layer.tsx";
 import { routeHref } from "./router.ts";
 import { useServices } from "./services.tsx";
@@ -56,7 +57,7 @@ function ShownTrail(props: { readonly upward: Upward; readonly parent: Crumb }):
   useBackTarget(parent.to);
   if (isOnTelevision()) {
     return (
-      <nav className="up-trail" aria-label={t("trail.label")}>
+      <nav className="up-trail" aria-label={t("trail.label")} {...beforeArrivalMark}>
         <UpLink crumb={parent} className="up-trail__up">
           {t("trail.up", { name: parent.label })}
         </UpLink>
@@ -64,7 +65,7 @@ function ShownTrail(props: { readonly upward: Upward; readonly parent: Crumb }):
     );
   }
   return (
-    <nav className="up-trail" aria-label={t("trail.label")}>
+    <nav className="up-trail" aria-label={t("trail.label")} {...beforeArrivalMark}>
       <ol className="up-trail__crumbs">
         {upward.crumbs.map((crumb) => (
           <li key={routeHref(crumb.to)}>

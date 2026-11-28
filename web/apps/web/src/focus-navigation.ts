@@ -92,6 +92,20 @@ export function arrivalIn(root: ParentNode): HTMLElement | undefined {
 }
 
 /**
+ * The attribute on what stands before its page's arrival, the way up (up-trail.tsx): Down from it
+ * does not pass the arrival. A title's trail is over its poster, its Play beside the poster and its
+ * list under both, and the nearest control below the trail by the engine's measure was the list's,
+ * so Down went past the whole head, on a television scrolling there with focus still on the trail
+ * (a walk of staging, 2026-11-28).
+ */
+export const beforeArrivalAttribute = "data-focus-before-arrival";
+
+/** The mark of what stands before its page's arrival, spread into its JSX. */
+export const beforeArrivalMark: { readonly [beforeArrivalAttribute]: "" } = {
+  [beforeArrivalAttribute]: "",
+};
+
+/**
  * focusStartAttribute's value marking where focus starts as the app opens, before any key, controller
  * or pointer has pressed: the top bar's Home mark (the owner, 2026-11-26: "I'd like the home icon on
  * the top bar to start out highlighted on TVs, and selected but not showing the ring on desktop").
@@ -430,6 +444,10 @@ function destinationOf(
   if (next === undefined) {
     return undefined;
   }
+  const passed = arrivalPassedOver(from, next, { direction, region });
+  if (passed !== undefined) {
+    return passed;
+  }
   // The outermost of what remembers around next that from is not in: what the arrow enters.
   const entered = rememberingAround(next, region)
     .filter((around) => !around.contains(from))
@@ -447,6 +465,28 @@ function destinationOf(
     (entry !== undefined && isFocusTarget(entry) ? entry : undefined) ??
     moving.memory.rememberedIn(entered);
   return kept !== undefined && liesThatWay(from, kept, direction) ? kept : next;
+}
+
+/**
+ * The page's arrival where Down from what stands before it (beforeArrivalAttribute) would pass it:
+ * the arrival lies below from and next below the arrival. What the engine finds above the arrival
+ * (a list's tools over its first poster) is still where the arrow goes.
+ */
+function arrivalPassedOver(
+  from: HTMLElement,
+  next: HTMLElement,
+  { direction, region }: { readonly direction: Direction; readonly region: HTMLElement },
+): HTMLElement | undefined {
+  if (direction !== "down" || from.closest(`[${beforeArrivalAttribute}]`) === null) {
+    return undefined;
+  }
+  const arrival = arrivalIn(region);
+  const isPassed =
+    arrival !== undefined &&
+    arrival !== next &&
+    liesThatWay(from, arrival, "down") &&
+    liesThatWay(arrival, next, "down");
+  return isPassed ? arrival : undefined;
 }
 
 /**

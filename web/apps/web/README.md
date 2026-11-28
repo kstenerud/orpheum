@@ -1080,7 +1080,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   searches the page's main content whole before the banner, so Up from a list shorter than a row
   reaches its tools before the bar (`containerAround`; the owner, 2026-11-04). `src/focus-engine.test.ts`,
   `src/focus-navigation.browser.test.tsx`, "goes Up from a list shorter than a row to its tools, and
-  Up again to the banner (the owner, 2026-11-04)" in `src/input-pages.browser.test.tsx`. *The walk*:
+  Up again to the banner (the owner, 2026-11-04)" in `src/input-pages.browser.test.tsx`. *Down from
+  the way up* does not pass the page's arrival (`beforeArrivalAttribute`, `src/focus-navigation.ts`):
+  a title's Play is beside its poster and the nearest control straight below the trail is its list's,
+  so Down went past the head; "Down from the way up" in `src/focus-navigation.browser.test.tsx`. *The walk*:
   every page the test services draw is walked by arrows from its arrival, failing on a control it
   cannot reach, the pages it leaves to others listed in it with why,
   `src/page-walk.browser.test.tsx`.
