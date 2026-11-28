@@ -19,7 +19,7 @@ type TracksBody struct {
 type PictureTrackBody struct {
 	Stream     string           `doc:"Its stream on the film's ladder, as the player's level names it; absent off it" json:"stream,omitempty"` //nolint:lll // one struct tag
 	Codec      string           `doc:"ffprobe's name for it: hevc, h264, av1 ..." json:"codec"`
-	Width      int              `doc:"0 when not known" json:"width"`
+	Width      int              `doc:"As shown, its pixels made square (D579); 0 when not known" json:"width"`
 	Height     int              `doc:"0 when not known" json:"height"`
 	Kbps       int64            `doc:"Its average rate; 0 when not known" json:"kbps"`
 	IsOriginal bool             `doc:"Whether it is the file's own, played as it is" json:"isOriginal"`
@@ -46,7 +46,7 @@ type SoundTrackBody struct {
 // FilePictureBody is the file's own picture.
 type FilePictureBody struct {
 	Codec  string `json:"codec"`
-	Width  int    `json:"width"`
+	Width  int    `doc:"As shown, its pixels made square (D579)" json:"width"`
 	Height int    `json:"height"`
 }
 

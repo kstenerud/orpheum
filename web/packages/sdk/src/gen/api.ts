@@ -3730,7 +3730,10 @@ export interface components {
             codec: string;
             /** Format: int64 */
             height: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description As shown, its pixels made square (D579)
+             */
             width: number;
         };
         FileSegmentsOutputBody: {
@@ -4754,7 +4757,7 @@ export interface components {
             stream?: string;
             /**
              * Format: int64
-             * @description 0 when not known
+             * @description As shown, its pixels made square (D579); 0 when not known
              */
             width: number;
         };

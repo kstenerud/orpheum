@@ -2419,6 +2419,7 @@
             "type": "integer"
           },
           "width": {
+            "description": "As shown, its pixels made square (D579)",
             "format": "int64",
             "type": "integer"
           }
@@ -5421,7 +5422,7 @@
             "type": "string"
           },
           "width": {
-            "description": "0 when not known",
+            "description": "As shown, its pixels made square (D579); 0 when not known",
             "format": "int64",
             "type": "integer"
           }
