@@ -129,7 +129,7 @@ describe("the cast's page from the choice of a TV until its first picture (D569)
     const { sockets } = await casting({}, { welcome: playing });
     await sockets.live.say(bothConnected);
     await sockets.session.say(castee("loading", "waitingForOK"));
-    expect(pill()).toBe("Waiting for someone to press OK on Fire TV");
+    expect(pill()).toBe("Waiting for OK on Fire TV");
     expect(cancel()).toBeDefined();
   });
 
@@ -157,9 +157,9 @@ describe("the cast's page from the choice of a TV until its first picture (D569)
     expect(pill()).toBe("Fire TV is slow to start");
     expect(cancel()).toBeDefined();
     await sockets.session.say(castee("loading", "waitingForOK"));
-    expect(pill()).toBe("Waiting for someone to press OK on Fire TV");
+    expect(pill()).toBe("Waiting for OK on Fire TV");
     step(30_000);
-    expect(pill()).toBe("Waiting for someone to press OK on Fire TV");
+    expect(pill()).toBe("Waiting for OK on Fire TV");
   });
 
   it("ends the cast with Cancel as Stop casting does, the film then playing here where it stood (§5)", async () => {
@@ -245,7 +245,7 @@ describe("the cast's page from the choice of a TV until its first picture (D569)
     expect(cancel()).toBeDefined();
     await sockets.live.say(bothConnected);
     await sockets.session.say(tv({ castState: "waitingForOK" }));
-    expect(pill()).toBe("Waiting for someone to press OK on Fire TV");
+    expect(pill()).toBe("Waiting for OK on Fire TV");
     expect(cancel()).toBeDefined();
     await sockets.session.say(tv({ castState: "running" }));
     expect(pill()).toBe("Loading on Fire TV…");

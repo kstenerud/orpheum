@@ -222,7 +222,7 @@ function waitWords(
  * The offer area's centre (D569 §1, §5): the cast's own notices, where its other notices show. While
  * the castee is not reached, "Connecting to ‹TV›…", or the server lost; reached, "Loading on ‹TV›…";
  * after slowStartMs of either, that the TV is slow to start; while it waits for a press on its own
- * remote (D564 §2), "Waiting for someone to press OK on ‹TV›", with no spinner, as nothing here moves
+ * remote (D564 §2), "Waiting for OK on ‹TV›", with no spinner, as nothing here moves
  * it on. Through the start, Cancel under it ends the cast as Stop casting does (useCastEnding), and
  * the film plays here again where it stood. Ready and paused, "Paused on ‹TV›" (§3). Else children,
  * the volume a moment after it was set.

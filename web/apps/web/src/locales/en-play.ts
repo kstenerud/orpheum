@@ -8,7 +8,7 @@
 export const enPlay = {
   skipped: {
     summary: "Part of the film was skipped",
-    told: "The server could not make {{stretches}} of the film, so the player skipped over it.",
+    told: "Skipped {{stretches}}: the server could not make it.",
     forAdmin: "FFmpeg failed on it each time the server tried; the server's log says why.",
     cannotGoOn: "The film cannot go on",
     cannotGoOnTold:
@@ -171,7 +171,7 @@ export const enPlay = {
     },
     stoppedByAdmin: "The administrator stopped this: {{message}}",
     positionNotKept: "Where you are is no longer being kept for next time. {{reason}}",
-    reopening: "The server restarted. Opening the film again where you were…",
+    reopening: "Server restarted. Reopening where you were…",
     audio: {
       label: "Sound",
       menu: "Sound track",

@@ -147,7 +147,7 @@ describe("the note while a lost playback opens again (D538 §1)", () => {
     );
     const stage = mounted.container.querySelector(".film-player__stage");
     expect(stage?.querySelector(".play__reopening output.pill")?.textContent).toBe(
-      "The server restarted. Opening the film again where you were…",
+      "Server restarted. Reopening where you were…",
     );
   });
 });

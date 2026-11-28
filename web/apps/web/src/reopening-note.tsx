@@ -11,7 +11,7 @@ import { CentreNote } from "./centre-note.tsx";
 import { Pill } from "./pill.tsx";
 
 /**
- * "The server restarted. Opening the film again where you were…" while a lost playback is opened
+ * "Server restarted. Reopening where you were…" while a lost playback is opened
  * again, a centre Pill on the film's stage (D538 §1), so it shows while the film fills the window or
  * the screen. The stage is the film's that is drawn beside it, found once both are: the Play page
  * draws one; where none is drawn yet, the note stands in its own place.

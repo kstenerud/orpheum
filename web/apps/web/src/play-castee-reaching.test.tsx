@@ -270,7 +270,7 @@ describe("the cast remote says the receiver waits for a press on its own remote 
     const { sockets } = drawn;
     await sockets.live.say(bothConnected);
     await sockets.session.say(rosterSaying("waitingForOK"));
-    expect(pill()).toBe("Waiting for someone to press OK on Fire TV");
+    expect(pill()).toBe("Waiting for OK on Fire TV");
     expect(mounted.container.querySelector(".cast-remote__spinner")).toBeNull();
     await sockets.session.say(rosterSaying("running"));
     expect(pill()).toBe("Paused on Fire TV"); // ready, paused as the session has it (D569 §3)
@@ -289,7 +289,7 @@ describe("the cast remote says the receiver waits for a press on its own remote 
     mounted = drawn.mounted;
     await drawn.sockets.live.say(bothConnected);
     await drawn.sockets.session.say(rosterSaying("waitingForOK"));
-    expect(pill()).toBe("Waiting for someone to press OK on Fire TV");
+    expect(pill()).toBe("Waiting for OK on Fire TV");
     expect(mounted.container.querySelector(".cast-remote__spinner")).toBeNull();
   });
 

@@ -280,13 +280,9 @@ describe("play state", () => {
     // once, says it is getting ready over the line within half a second, first of the notes.
     const notes = (): string[] =>
       [...(mounted?.container.querySelectorAll(reopening) ?? [])].map((each) => each.textContent);
-    await settleUntil(() =>
-      notes().some((each) => each.includes("Opening the film again where you were")),
-    );
+    await settleUntil(() => notes().some((each) => each.includes("Reopening where you were")));
     expect(videoOf(mounted)).toBe(lost);
-    expect(notes()).toContainEqual(
-      expect.stringContaining("Opening the film again where you were"),
-    );
+    expect(notes()).toContainEqual(expect.stringContaining("Reopening where you were"));
     lost.currentTime = 612; // it plays on from what it holds
     await act(async () => {
       lost.dispatchEvent(new Event("timeupdate"));
