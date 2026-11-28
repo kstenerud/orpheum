@@ -8,6 +8,10 @@ up for closer investigation."* Asked of an RV40 file whose scrub pictures failed
 esoteric problems were dealt with one way or the other rather than just failing and being swept
 under the carpet."*
 
+The queue is this page, the lead's. Whether the product lists its failed files for its admin is put
+off until after v0.8.18 (the owner, 2026-11-28): it is new design, where it lives and what failing
+covers.
+
 So a file that fails a job, makes no picture, will not play or plays badly gets a row here in the
 commit or the turn that met it, and is looked at: the cause found on the file itself (FFmpeg and
 ffprobe by hand on the node that holds it, output discarded; production read-only, its runs at the

@@ -32702,3 +32702,9 @@ bytes, its container still saying 12 s, probes at 7.17 s.
 **Not covered:** direct play, which plays the file as it is; the trial encode that judges a node's
 speed, which holds nothing; a picture whose B-frames make its last packet in decode order not its
 last shown, whose hold is to within a frame or two.
+
+**Accepted by the owner, 2026-11-28** ("yes to your recommendations"): a sound that ends before its
+film is made, not copied, so it plays as the made stereo sound; direct play is left as it is, to be
+looked at again only if a file is seen to stall by it; and the two thresholds stand, half a second
+for a track that ends early and ten minutes past the container's length for a broken time, neither
+yet met by a real file near its line.
