@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -24,6 +25,28 @@ PROBE = (
     f"python3 -c 'import sys; sys.path.insert(0, \"{SCRIPTS}\"); import check_pr_snapshot, pathlib; "
     "print(\"running=\" + str(check_pr_snapshot.running(pathlib.Path(\"$(SOURCE)\"))))'\n"
 )
+
+
+class WhatItSharesWithTheWorkingTree(unittest.TestCase):
+    def test_a_map_made_in_its_tree_is_the_working_trees_and_a_folder_in_the_links_place_becomes_the_link(self):
+        # 2026-11-28: the browser tier's run removed the map's link, so the map stayed in check-pr's tree.
+        with tempfile.TemporaryDirectory() as root:
+            source, tree = Path(root) / "source", Path(root) / "tree"
+            (source / ".dev/browser-map").mkdir(parents=True)
+            (tree / ".dev/browser-map").mkdir(parents=True)
+            (tree / ".dev/browser-map/complete").write_text("an older run's\n")
+            check_pr_snapshot.link_shared(source, tree)
+            self.assertTrue((tree / ".dev/browser-map").is_symlink())
+            # The browser tier's recipe for a new map, as the Makefile has it, run in the tree.
+            recipe = re.search(r"all\) (mkdir -p \$\(BROWSER_MAP_DIR\).*?) && \\\n", (SCRIPTS.parent / "Makefile").read_text())
+            self.assertIsNotNone(recipe, "the Makefile's recipe for a new browser map was not found")
+            (source / ".dev/browser-map/stale.json").write_text("{}")
+            subprocess.run(recipe.group(1).replace("$(BROWSER_MAP_DIR)", ".dev/browser-map"), shell=True, cwd=tree,
+                           check=True)
+            self.assertTrue((tree / ".dev/browser-map").is_symlink())
+            self.assertEqual(list((source / ".dev/browser-map").iterdir()), [])
+            (tree / ".dev/browser-map/complete").write_text("abc\n")
+            self.assertEqual((source / ".dev/browser-map/complete").read_text(), "abc\n")
 
 
 class ItsOwnTree(unittest.TestCase):

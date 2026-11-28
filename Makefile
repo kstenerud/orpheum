@@ -587,7 +587,10 @@ test-e2e-reached: ## The end-to-end specs a change to the web client reaches sin
 # The run records the browser map (web/e2e/browser-map.ts): what every test's pages held, which
 # revert-red reads to run a stylesheet's revert in only the tests it can reach (scripts/browser_map.py).
 # The map is stamped with the commit only when every test ran and passed on a clean tree, so a map
-# that is partial, failed or of other code is never read.
+# that is partial, failed or of other code is never read. A new map empties the folder and keeps it:
+# in check-pr's own tree it is a link to the working tree's (scripts/check_pr_snapshot.py), and
+# removed, the link went with it, the map was made in check-pr's tree alone, and every make check
+# after a change to the client ran the whole tier, 155 s, for want of a map (2026-11-28).
 #
 # Within check-pr, a change of the client's sources alone since the map's commit runs only the tests
 # that loaded a chunk holding one (scripts/impact.py; the owner, 2026-10-17: "check-pr only checks
@@ -599,7 +602,7 @@ test-browser: browsers ## The browser tier: Chrome and Firefox against a server 
 	    [ '$(E2E_CONFIG)' = web/e2e/playwright.config.ts ]; then only="$$($(PYTHON) scripts/impact.py browser)" || only=all; fi; \
 	  case "$$only" in \
 	  none) echo "test-browser: skipped; no browser test loaded what changed since the browser map's commit";; \
-	  all) rm -rf $(BROWSER_MAP_DIR) && \
+	  all) mkdir -p $(BROWSER_MAP_DIR) && find $(BROWSER_MAP_DIR)/ -mindepth 1 -delete && \
 	    ORPHEUM_BROWSER_MAP_DIR="$(CURDIR)/$(BROWSER_MAP_DIR)" $(MAKE) --no-print-directory browser-tier && \
 	    if [ -z '$(E2E_ARGS)$(ORPHEUM_E2E_ONLY)' ] && [ '$(E2E_CONFIG)' = web/e2e/playwright.config.ts ] && \
 	      [ -z "$$(git status --porcelain)" ]; then git rev-parse HEAD > $(BROWSER_MAP_DIR)/complete; fi;; \

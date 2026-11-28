@@ -260,7 +260,10 @@ class Wiring(unittest.TestCase):
         narrowed = browser.split("*) ", 1)[1]
         self.assertIn('ORPHEUM_E2E_ONLY="$$only" $(MAKE) --no-print-directory browser-tier', narrowed)
         self.assertNotIn("ORPHEUM_BROWSER_MAP_DIR", narrowed)
-        self.assertIn('all) rm -rf $(BROWSER_MAP_DIR) && \\\n\t    ORPHEUM_BROWSER_MAP_DIR=', browser)
+        # Emptied, never removed: in check-pr's tree the folder is a link to the working tree's.
+        self.assertIn('all) mkdir -p $(BROWSER_MAP_DIR) && find $(BROWSER_MAP_DIR)/ -mindepth 1 -delete && \\\n'
+                      '\t    ORPHEUM_BROWSER_MAP_DIR=', browser)
+        self.assertNotIn("rm -rf $(BROWSER_MAP_DIR)", browser)
 
 
 if __name__ == "__main__":

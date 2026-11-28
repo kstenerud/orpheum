@@ -28,6 +28,7 @@ from __future__ import annotations
 import fcntl
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -88,10 +89,17 @@ def describe(run: dict[str, str]) -> str:
 
 
 def link_shared(source: Path, tree: Path) -> None:
-    """Links each of SHARED that the working tree has into the tree, where it is not already."""
+    """Links each of SHARED that the working tree has into the tree, where it is not already. A
+    folder of the tree's own in a link's place is replaced by the link: the browser tier's run removed
+    the map's link and made the map there, where the working tree's make check never read it
+    (2026-11-28)."""
     for name in SHARED:
         have, link = source / name, tree / name
-        if not have.exists() or link.is_symlink() or link.exists():
+        if not have.exists() or link.is_symlink():
+            continue
+        if link.is_dir():
+            shutil.rmtree(link)
+        elif link.exists():
             continue
         link.parent.mkdir(parents=True, exist_ok=True)
         link.symlink_to(have.resolve())
