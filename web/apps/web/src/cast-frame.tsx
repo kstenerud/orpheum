@@ -131,7 +131,14 @@ function CastPicture(props: {
     top: `${String((-cell.topPx / pictureHeight) * 100)}%`,
   };
   return (
-    <span className={`cast-frame-picture cast-frame-picture--${place}`} style={box}>
+    <span
+      className={
+        place === "over"
+          ? "cast-frame-picture cast-frame-picture--over"
+          : "cast-frame-picture cast-frame-picture--under"
+      }
+      style={box}
+    >
       <img className="cast-frame-image" src={cell.url} style={sheet} alt={""} />
     </span>
   );
