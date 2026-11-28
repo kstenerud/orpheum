@@ -332,7 +332,7 @@ func (service *Service) checkDocument(ctx context.Context) {
 
 // higherFloor is the higher of two floors.
 func higherFloor(one, other floor) floor {
-	if one.isBelowOrAt(other.RootVersion, other.Sequence) {
+	if other.isBelowOrAt(one.RootVersion, one.Sequence) {
 		return other
 	}
 	return one

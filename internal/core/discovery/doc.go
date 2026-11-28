@@ -116,6 +116,9 @@
 //   - A record no key of the publisher root signed, a discovery's no more than a stranger's, is never
 //     believed (D393 §2).
 //     TestRelease_ARecordNoRootKeySignedIsNotBelieved.
+//   - A new key list lifts the floor to its version, for the address document and for the release
+//     record alike: a record still under the older list is passed over whatever its sequence.
+//     TestRelease_ANewKeyListLiftsTheFloorAboveARecordUnderTheOldOne.
 //   - A new install takes the address document still signed under an older key list by a key the list
 //     counts: the document's root version need only be one the chain has reached, and the floor is the
 //     document's own. TestDocument_ANewInstallTakesAnAddressDocumentSignedUnderAnOlderKeyList.

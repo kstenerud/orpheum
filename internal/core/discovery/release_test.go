@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/discovery/release"
+	"github.com/kstenerud/orpheum/discovery/trust"
 	"github.com/kstenerud/orpheum/discovery/trust/trusttest"
 )
 
@@ -285,5 +286,55 @@ func TestRelease_ABuildWithNoPublisherRootChecksNothingAndSaysSo(t *testing.T) {
 	if known := built.service.Release(); known.Latest != "" || !strings.Contains(known.Problem, "no publisher root") ||
 		len(built.releaseAsked()) != 0 {
 		t.Errorf("with no publisher root: %+v; want nothing read, and said", known)
+	}
+}
+
+// publisherAtTwo is a connected world whose core has read the record under the publisher's key list 1,
+// the key list then raised to 2 by a second everyday key added under the recovery key, as the owner's
+// `discovery-sign add` does.
+func publisherAtTwo(t *testing.T) *world {
+	t.Helper()
+	built := newWorld(t)
+	recovery := trusttest.HardwareKey(t, "pr2")
+	built.fake.publisher = trusttest.NewChain(t, trust.ChainPublisher, []trusttest.Key{built.fake.publisherKey},
+		[]trusttest.Key{recovery})
+	built.service = built.restart(t)
+	if _, err := built.service.Connect(t.Context(), built.issuer, built.fake.chain.ID()); err != nil {
+		t.Fatal(err)
+	}
+	built.setRelease(aSecurityRelease())
+	built.service.step(t.Context())
+	if known := built.service.Release(); known.Latest != "v0.2.1" || known.Problem != "" {
+		t.Fatalf("under key list 1 the core knows %+v; want the latest and no problem", known)
+	}
+	statement, root := built.fake.publisher.Next(t, 2,
+		trusttest.Change{AddEveryday: []trusttest.Key{trusttest.HardwareKey(t, "p2")}}, recovery)
+	built.fake.mutex.Lock()
+	built.fake.publisher.Take(statement, root)
+	built.fake.mutex.Unlock()
+	return built
+}
+
+// A new key list lifts the floor to its version (D393; "a new root lifts the floor"): a record still
+// under the older list is not taken even with a higher sequence, and one under the new list is.
+func TestRelease_ANewKeyListLiftsTheFloorAboveARecordUnderTheOldOne(t *testing.T) {
+	t.Parallel()
+	built := publisherAtTwo(t)
+	older := aSecurityRelease()
+	older.Sequence, older.Latest = 2, "v0.3.0"
+	older.Images["v0.3.0"] = "sha256:" + strings.Repeat("e", 64)
+	built.setRelease(older)
+	built.clock.Advance(releaseCheckEvery)
+	built.service.step(t.Context())
+	if known := built.service.Release(); known.Latest != "v0.2.1" {
+		t.Errorf("a record under key list 1, the list at 2: the latest is %q; want it passed over", known.Latest)
+	}
+	newer := *older
+	newer.RootVersion, newer.Sequence = 2, 1
+	built.setRelease(&newer)
+	built.clock.Advance(releaseCheckEvery)
+	built.service.step(t.Context())
+	if known := built.service.Release(); known.Latest != "v0.3.0" {
+		t.Errorf("a record under key list 2: the core's latest is %q; want v0.3.0", known.Latest)
 	}
 }
