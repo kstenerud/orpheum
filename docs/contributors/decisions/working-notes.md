@@ -32746,8 +32746,8 @@ not square (a DVD's 720×576 shown at 16:9) is described to its player by its st
 so the player's stage (`film-stage.tsx`, `--film-shape`) holds the picture's box at that shape until
 the video element knows its own, and the box then jumps once to the true shape.
 
-**Status:** the lead's, decided 2026-11-28 on the owner's go to fix this carried-over item; choices for
-the owner listed. It has code: `sampleAspect` in `internal/node/probe/parse.go`,
+**Status:** the lead's, decided 2026-11-28 on the owner's go to fix this carried-over item; its
+choices answered by the owner, below. It has code: `sampleAspect` in `internal/node/probe/parse.go`,
 `ProbeVideo.DisplayWidth` and `DisplayWidthAt` in `internal/nodeproto/shape.go`, used by
 `fileTracksOf` and `ladderPictures` in `internal/core/playback/tracks.go` and `variantOf` in
 `internal/core/chunks/offer.go`.
@@ -32792,4 +32792,4 @@ node's speed trials, which count the stored pixels a run encodes, rightly.
   `internal/node/trickplay/make.go` (rule 11); one could serve both.
 
 **Answered by the owner, 2026-11-28** ("yes to your recommendations"): A, not now; B, yes, with the
-next change that generates the API again; C, one `squarePixels`, built before v0.8.18.
+next change that generates the API again; C, built: one `SquarePixels`, in `internal/node/execx`.
