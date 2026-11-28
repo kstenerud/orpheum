@@ -294,3 +294,29 @@ func TestTrust_AStateThatDoesNotHoldIsNeverUsed(t *testing.T) {
 		t.Errorf("a state that does not hold was used: %+v", again)
 	}
 }
+
+// An install with no held state, enrolling after the owner added an everyday key (the key list at
+// version 2), takes the address document still signed under version 1 by a key the list still counts:
+// openFirst reads a document whose root version the chain has reached, and the floor is the
+// document's own. So the address document needs no new signature after an addition (the plan's
+// "A record signed under an older key list", item 4).
+func TestDocument_ANewInstallTakesAnAddressDocumentSignedUnderAnOlderKeyList(t *testing.T) {
+	t.Parallel()
+	built := newWorld(t)
+	second := trusttest.HardwareKey(t, "e2")
+	statement, root := built.fake.chain.Next(t, 2,
+		trusttest.Change{AddEveryday: []trusttest.Key{second}}, built.fake.r1)
+	built.fake.mutex.Lock()
+	built.fake.chain.Take(statement, root)
+	built.fake.mutex.Unlock()
+	if built.fake.document.RootVersion != 1 {
+		t.Fatalf("the served document is under root version %d; want 1", built.fake.document.RootVersion)
+	}
+	if _, err := built.service.Connect(t.Context(), built.issuer, built.fake.chain.ID()); err != nil {
+		t.Fatalf("a new install enrolling under key list 2 with a version 1 document: %v", err)
+	}
+	status := built.look(t)
+	if status.RootVersion != 2 || status.DocumentProblem != "" || status.BaseURL != built.issuer {
+		t.Errorf("after enrolling: %+v; want key list 2 held, the version 1 document taken and no problem", status)
+	}
+}

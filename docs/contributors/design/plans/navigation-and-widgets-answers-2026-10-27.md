@@ -5371,6 +5371,16 @@ To build, each with its test:
 4. The address document after a change: a running core keeps the one it holds, but whether a new
    install takes a document under version 1 once the list is at 2 is not checked. Check it; if it
    does not, `refreshSigned` signs the document again after every change.
+   Built 2026-11-28. Found: a new install **accepts** it. `openFirst` follows the chain to version 2,
+   then `addressdoc.Open` refuses a document only for a signature the list does not count, another
+   id, an issuer or address wrong, or a root version *ahead of* the chain (`ErrAheadOfChain`); one
+   under version 1, signed by a key the list still counts, passes, and the install's floor is the
+   document's own. `TestDocument_ANewInstallTakesAnAddressDocumentSignedUnderAnOlderKeyList` is the
+   record, so `refreshSigned` does not sign it again after every change; it still does when the
+   document's key stopped counting. Found beside it: `higherFloor` returned the lower floor, so
+   "a new root lifts the floor" lifted nothing, for records and documents alike, and a core took a
+   release record under version 1 with a higher sequence once the list was at 2; mended (see
+   `TestRelease_ANewKeyListLiftsTheFloorAboveARecordUnderTheOldOne`).
 5. A core says, in its discovery status, when the newest record served is under an older key list
    than it holds, instead of passing over it in silence.
 
