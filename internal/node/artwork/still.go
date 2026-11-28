@@ -86,7 +86,7 @@ func (deriver *Deriver) runOnFilm(
 // there, read the stretch, square the pixels, drop the black pictures, choose the most
 // representative of what is left, bound its size, and write one PNG with no metadata.
 func stillArguments(input []string, streamIndex int, from time.Duration) []string {
-	filters := squarePixels + "," +
+	filters := execx.SquarePixels + "," +
 		"blackframe=amount=0:threshold=" + strconv.Itoa(stillBlackLuma) + "," +
 		"metadata=mode=select:key=lavfi.blackframe.pblack:value=" + strconv.Itoa(stillMostBlackPercent) +
 		":function=less," +
@@ -102,10 +102,6 @@ func stillArguments(input []string, streamIndex int, from time.Duration) []strin
 		"-vf", filters, "-frames:v", "1", "-map_metadata", "-1", "-map_chapters", "-1",
 		"-c:v", "png", "-f", "image2pipe", "pipe:1")
 }
-
-// squarePixels is FFmpeg's filter that makes a picture's pixels square, at its own height, its width
-// even.
-const squarePixels = "scale='trunc(iw*sar/2)*2':ih,setsar=1"
 
 // seconds is a duration as FFmpeg's seconds, to the millisecond.
 func seconds(duration time.Duration) string {

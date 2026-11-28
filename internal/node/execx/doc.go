@@ -134,7 +134,7 @@
 //     pause.go: pausing a watched run for play-driven work. film.go: a run's film, by path or
 //     served through the node (internal/node/fdproxy), and whether FFmpeg can be served one.
 //     disc.go: a disc image's main title as a run's film. cutdown.go: a film's index cut down to
-//     a run's stretch.
+//     a run's stretch. filters.go: FFmpeg filters more than one kind of run begins with.
 //     proc_linux.go: reading a process group from /proc. stuck.go: the processes left running.
 //     process_linux.go and process_other.go: a tool's process group and parent-death signal, and
 //     startIdle, an idle run's start.

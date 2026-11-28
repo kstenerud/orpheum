@@ -155,9 +155,6 @@ func firstNotMade(made []int) int {
 	return first
 }
 
-// squarePixels makes a picture of non-square pixels square at its height, as a frame still does.
-const squarePixels = "scale='trunc(iw*sar/2)*2':ih,setsar=1"
-
 // makeArguments are the FFmpeg arguments of a run from sheet first. Only keyframes are decoded, and
 // fps, its marks from the video's start (start_time=0) and rounding up, takes at each mark the last
 // keyframe at or before it. A resume seeks to its first mark without decoding there
@@ -175,7 +172,7 @@ func makeArguments(input []string, command nodeproto.MakeTrickplay, first int, f
 	if from := time.Duration(first*command.SheetColumns*command.SheetRows) * interval; from > 0 {
 		arguments = append(arguments, "-ss", strconv.FormatFloat(from.Seconds(), 'f', 3, 64), "-noaccurate_seek")
 	}
-	filters := squarePixels +
+	filters := execx.SquarePixels +
 		",fps=1/" + strconv.FormatFloat(interval.Seconds(), 'f', 3, 64) + ":start_time=0:round=up" +
 		",scale=" + strconv.Itoa(command.PictureWidth) + ":-2" +
 		",tile=" + strconv.Itoa(command.SheetColumns) + "x" + strconv.Itoa(command.SheetRows)
