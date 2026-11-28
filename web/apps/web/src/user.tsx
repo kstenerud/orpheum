@@ -100,15 +100,20 @@ export function UserPage(props: { readonly userId: number }): JSX.Element {
                 />
                 <OwnLink person={value} onRevoke={actions.revokeOwnLink} />
                 <ResetLink person={value} actions={actions} />
+                {issued === undefined ? null : <IssuedInvitationView issued={issued} />}
+                {problem === undefined ? null : (
+                  <StatusNote told={{ kind: "problem", text: problem }} />
+                )}
+                {/* Under the person's Loaded, so the page is one Loading until its first read
+                    lands, not a heading the person's head then pushes down (the late-redraws
+                    audit's finding 12, 2026-11-28). */}
+                <h2>{t("person.devices")}</h2>
+                <Loaded
+                  resource={devices}
+                  render={(list) => <RecentDevices devices={list} onRemove={actions.remove} />}
+                />
               </>
             )}
-          />
-          {issued === undefined ? null : <IssuedInvitationView issued={issued} />}
-          {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
-          <h2>{t("person.devices")}</h2>
-          <Loaded
-            resource={devices}
-            render={(list) => <RecentDevices devices={list} onRemove={actions.remove} />}
           />
         </section>
       </BusyGroup>

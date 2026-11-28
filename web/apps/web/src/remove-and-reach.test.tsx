@@ -22,6 +22,7 @@ import {
   type Answers,
   type Heard,
   type Mounted,
+  unanswered,
 } from "./test-dom.tsx";
 import type { Services } from "./services.tsx";
 import { MeContext, type SignedInMe } from "./signed-in-me.ts";
@@ -376,6 +377,18 @@ it("a person's page asks once: its first read carries their devices and the role
   expect(heard.map((each) => `${each.methodAndPath}${each.query ?? ""}`)).toEqual([
     "GET /users/5?sections=true",
   ]);
+});
+
+// The late-redraws audit's finding 12, 2026-11-28: Devices was drawn under the person's Loading,
+// and their head, landing, pushed it down.
+it("draws a person's page as one Loading until its first read lands, no Devices heading under it", async () => {
+  mounted = await mount(
+    withServices(
+      <UserPage userId={5} />,
+      servedBy({ "GET /users/5": [unanswered], "GET /me": [unanswered] }),
+    ),
+  );
+  expect([...mounted.container.querySelectorAll("h2")].map((each) => each.textContent)).toEqual([]);
 });
 
 it("the Users page's first read carries the roles, so it asks for the accounts and the invitations alone (the client-server audit's finding 10)", async () => {
