@@ -99,6 +99,35 @@ func TestMake_EachPictureIsTheKeyframeAtOrBeforeItsMark(t *testing.T) {
 	}
 }
 
+// A run decoding every frame, which makes the film FFmpeg fails by its keyframes alone, takes at
+// each mark the frame there, in the same sheets.
+func TestMake_ARunDecodingEveryFrameTakesTheFrameAtEachMark(t *testing.T) {
+	t.Parallel()
+	runner := newIntegrationRunner(t)
+	film := generateFixture(t)
+	sheets := map[int][]byte{}
+	next, err := NewMaker(runner, 20<<20).run(t.Context(), execx.Film{Path: film}, fixtureCommand(),
+		func(index int, webp []byte) error {
+			sheets[index] = webp
+			return nil
+		}, 0, everyFrame)
+	if err != nil || next != fixtureSheetCount || len(sheets) != fixtureSheetCount {
+		t.Fatalf("made %d sheets, the next %d (%v); want %d", len(sheets), next, err, fixtureSheetCount)
+	}
+	for index := range fixtureSheetCount {
+		for tile, luma := range tileLumas(t, runner, sheets[index]) {
+			mark := float64(index*4 + tile)
+			if mark > fixtureSeconds-1 {
+				continue // the last sheet's empty tiles
+			}
+			if shown := float64(luma) / lumaPerSecond; math.Abs(shown-mark) > 0.5 {
+				t.Errorf("sheet %d's picture %d, mark %.0f s, shows %.1f s; want the frame at its mark", index, tile,
+					mark, shown)
+			}
+		}
+	}
+}
+
 // trickplay.md §7: a run that resumes makes the sheets not yet made, each as a run from the start
 // makes it, and gives none of those made again: seeking to a sheet picks the same keyframes.
 func TestMake_AResumeMakesEachSheetNotMadeAsARunFromTheStartDoesAndNoneMadeAgain(t *testing.T) {

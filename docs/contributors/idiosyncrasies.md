@@ -3895,6 +3895,43 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   default.
 
 
+### FFmpeg's `-skip_frame nokey` and `-discard nokey` each work for some decoders and containers only
+
+- **Cause:** both are meant to leave every frame but the keyframes undecoded, and neither is honoured
+  everywhere. With the pinned FFmpeg 8.1.3:
+  - **`-skip_frame nokey`** is the decoder's to honour. H.264 and HEVC do. The native **VP9 decoder
+    ignores it** and decodes every frame: the pictures are then the frames at their marks, at a whole
+    decode's speed (about 24 times playing speed for 1440×1080 on an idle production node, far less
+    beside other work).
+  - **`-discard:<stream> nokey`** is the demuxer's. The **mov demuxer** honours it, and for H.264 with
+    B-frames gives the kept packets **wrong times** (a keyframe at 2.5 s came out at 2.8 s on the
+    generated fixture: the composition offsets of the dropped samples are not stepped over), so a
+    picture lands at the wrong mark and the last sheet is lost; for VP9 in MP4, which has no
+    reordering, it is right and fast (10 s for a 50 minute film). The **Matroska/WebM demuxer ignores
+    it**. The **RealMedia demuxer** honours it by its own key flags, which one RV40 file sets on
+    packets that are not keyframes.
+  - **An RV40 file with no usable keyframes** (file 15103): with `-skip_frame nokey` every packet the
+    decoder is given fails ("First slice header is incorrect", "B-frame without reference data") and
+    FFmpeg exits 69, or with `-max_error_rate 1` exits 0 having made nothing. Decoding every frame with
+    `-max_error_rate 1` makes its pictures (103 s for 83 minutes).
+- **Also:** FFmpeg's `-progress` **reports nothing until every output has written its header**, and an
+  `image2pipe` of tiled sheets writes its first packet with its first sheet: a run's position stands
+  at nothing until then, and afterwards moves once a sheet. A second, null output of the pictures
+  one by one gives the same sheets and a position per picture, but still none before the first sheet.
+- **What we do:** trickplay runs with `-skip_frame nokey`; a run FFmpeg fails, or that makes no
+  picture, is run again decoding every frame with `-max_error_rate 1`
+  (`TestMake_AFilmFFmpegFailsByItsKeyframesIsMadeAgainDecodingEveryFrame`,
+  `TestMake_AFilmNoPictureIsMadeOfIsTriedDecodingEveryFrameAndThenFails`), and a sheet may take as
+  long as its stretch of the film plays before the run is a stalled one
+  (`TestMake_ASheetMayTakeAsLongAsItsStretchOfTheFilmPlays`), which a VP9 film needs (D576).
+  **Not `-discard nokey` for every film:** it shifts H.264's pictures in MP4 and does nothing in
+  Matroska.
+- **Evidence:** hand runs of the pinned FFmpeg on generated fixtures (H.264 in MP4, VP9 in WebM and
+  MP4) and, output discarded, on production's node, 2026-11-28: files 2542 (VP9 in MP4) and 15103
+  (RV40). Five VP9 files had ended as stalled twice and the RV40 file as FFmpeg's failure. No report
+  of the mov demuxer's times was looked for upstream; **[code, not read]** the cause given for it is
+  inferred from the output's times.
+
 ### jellyfin-ffmpeg's portable build needs libva 2.21 or later from the system
 
 - **Cause:** the portable build binds to the system's `libva.so.2` when it first calls it, and calls

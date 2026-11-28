@@ -581,6 +581,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D573](working-notes.md#d573--a-first-play-goes-before-a-fair-reading-no-hold-while-its-films-pictures-are-to-be-made-and-a-hold-ends-with-its-window) A first play goes before a fair reading: no hold while its film's pictures are to be made, and a hold ends with its window
 - [D574](working-notes.md#d574--ok-on-a-playing-film-shows-the-whole-overlay-and-pauses-nothing-amending-d407-4) OK on a playing film shows the whole overlay and pauses nothing, amending D407 §4
 - [D575](working-notes.md#d575--a-pages-back-link-goes-one-level-up-a-single-path-to-a-library-view-and-the-list-it-opens-starts-on-the-item-left-restating-d367-3) A page's back link goes one level up a single path to a library view, and the list it opens starts on the item left, restating D367 §3
+- [D576](working-notes.md#d576--a-video-whose-trickplay-pictures-ffmpeg-cannot-make-from-keyframes-alone-is-made-decoding-every-frame-and-a-sheet-may-take-as-long-as-its-stretch-of-the-film-plays) A video whose trickplay pictures FFmpeg cannot make from keyframes alone is made decoding every frame, and a sheet may take as long as its stretch of the film plays
 
 ## Archived
 

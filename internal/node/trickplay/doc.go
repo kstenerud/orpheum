@@ -5,7 +5,9 @@
 // width and laid in sheets of columns × rows, each sheet a WebP. It is one FFmpeg run per video, in
 // the idle scheduling class (execx.WatchedRun.IsIdle), whose sheets it gives one by one as FFmpeg
 // finishes them; a run stopped partway resumes at the first sheet not made, sought to without
-// decoding there, and gives none made already.
+// decoding there, and gives none made already. A video FFmpeg fails by its keyframes alone, or makes
+// no picture of, is run once more decoding every frame, each picture then the frame at its mark
+// (D576).
 //
 // # Invariants
 //
@@ -20,13 +22,24 @@
 //   - A sheet refused, output that is not a WebP and output that ends partway through one end the
 //     run with that error, never leaving FFmpeg blocked on its pipe.
 //     TestMake_ASheetRefusedOrOutputThatIsNotWholeSheetsEndsTheRun.
-//   - Its arguments change only with nodeproto.TrickplayRecipe (D536).
+//   - Its arguments, of either kind of run, change only with nodeproto.TrickplayRecipe (D536).
 //     TestTrickplayRecipe_IsRaisedWithAnyChangeToItsArguments.
+//   - A run FFmpeg fails, or that makes no picture, is run again decoding every frame, from the first
+//     sheet not made; one that still makes none fails with ErrNoPicture; a stalled run and a refused
+//     sheet are not run again (D576).
+//     TestMake_AFilmFFmpegFailsByItsKeyframesIsMadeAgainDecodingEveryFrame,
+//     TestMake_AFilmNoPictureIsMadeOfIsTriedDecodingEveryFrameAndThenFails,
+//     TestMake_AStalledRunAndARefusedSheetAreNotRunAgain,
+//     TestMake_ARunDecodingEveryFrameTakesTheFrameAtEachMark (integration tier).
+//   - A sheet may take as long as its stretch of the film plays before its run is a stalled one, and
+//     no less than three minutes (D576 §3). TestMake_ASheetMayTakeAsLongAsItsStretchOfTheFilmPlays.
 //
 // # Read before changing
 //
 //   - docs/contributors/design/plans/trickplay.md §1, §3, §7: the sizes, the node's part, the tests.
 //   - D536: a recipe for each thing the node makes.
+//   - D576: the second run decoding every frame, and a sheet's window.
+//   - docs/contributors/idiosyncrasies.md, "FFmpeg's `-skip_frame nokey` and `-discard nokey`".
 //
 // # Where to change
 //

@@ -32595,3 +32595,36 @@ It restates D367 §3 and adds §3 below.
    time, and with nothing behind, where the back link goes.
 3. **A list a back link opens in the page's place starts with focus on the item just left**, at
    its top; where the list has not drawn that item, on its first.
+
+
+## D576 — A video whose trickplay pictures FFmpeg cannot make from keyframes alone is made decoding every frame, and a sheet may take as long as its stretch of the film plays
+
+**Said by the owner, 2026-11-28**, of an RV40 file whose pictures failed and five VP9 ones that
+stalled: *"Also take a look at why the old rm file is failing. I'd rather these esoteric problems
+were dealt with one way or the other rather than just failing and being swept under the carpet."*
+
+**Status:** decided, as the lead's reading of that; the owner may amend it. It has code:
+`Make`, `makeArguments` and `sheetWindow` in `internal/node/trickplay/make.go`.
+
+It adds to trickplay.md §2 (keyframes, not every frame), which stays the first way.
+
+1. **The first run decodes keyframes alone**, as before, with the same arguments: recipe 1 is
+   unchanged and no sheet already made is made again (D536).
+2. **A run FFmpeg fails, or that ends having made no picture, is run once more decoding every
+   frame**, from the first sheet not made, tolerating every decode error (`-max_error_rate 1`). Its
+   pictures are the frames at their marks, not the keyframes before them. A run that stalled, was
+   stopped, or whose sheet was refused is not run again here: those are the disk's, the core's or
+   the job's to answer. A film neither run makes a picture of fails as one with no picture.
+3. **A run is stalled when a sheet takes longer than its stretch of the film plays** (1000 s at
+   today's sizes), and never sooner than three minutes; the first sheet has the opening's two
+   minutes besides. FFmpeg reports nothing between sheets, and three minutes for each stopped every
+   VP9 film while it worked. The core's own window on work that does not move (30 minutes) stays
+   longer.
+4. **A sheet made by the second run is recipe 1's too.** A file's sheets may so mix the two kinds
+   where the first run failed partway; the scrub bar shows either.
+
+**Evidence:** [idiosyncrasies](../idiosyncrasies.md), "FFmpeg's `-skip_frame nokey` and `-discard
+nokey` each work for some decoders and containers only".
+
+**Open, for the owner:** a VP9 film in MP4 could be made in seconds by dropping the other frames at
+the demuxer; that needs the video's codec and container in the node's command (a wire change).

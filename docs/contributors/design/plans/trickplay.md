@@ -86,6 +86,15 @@ A file whose keyframes are farther apart than the interval (a few encoders put o
 more) gets one picture per keyframe, each mark showing the nearest; one with almost none falls
 back to decoding every frame for that file alone, which the job's estimate shows.
 
+**Where keyframes alone do not work (D576, 2026-11-28).** FFmpeg's VP9 decoder decodes every frame
+whatever it is told to skip, so a VP9 film costs a whole decode and its pictures are the frames at
+their marks; and a file whose keyframes FFmpeg cannot decode alone (an RV40 one on production, file
+15103) fails or makes nothing. The node therefore runs a film FFmpeg failed, or made no picture of,
+once more decoding every frame, and lets a sheet take as long as its stretch of the film plays
+before calling the run stalled ([idiosyncrasies](../../idiosyncrasies.md), "FFmpeg's `-skip_frame
+nokey` and `-discard nokey`"). Open: dropping a VP9 film's other frames at the demuxer in MP4
+(`-discard nokey`, 10 s against minutes) needs the codec and container in the command.
+
 ## 3. The node: a command, at idle priority
 
 - **A command `makeTrickplay`** (a protocol version step): the video, named by payload hash and
