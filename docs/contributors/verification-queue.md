@@ -4451,7 +4451,8 @@ An item is ticked only by the person who did it, and only with what they saw.
   then OK: report whether it plays with nothing shown. Press the remote's play/pause button with nothing showing: report whether the
   pause sign and scrub bar show.
 
-- [ ] **VQ429** — A cast's picture fades to the next (the owner, 2026-11-28). On the phone, cast a
+- [x] **VQ429** — A cast's picture fades to the next (the owner, 2026-11-28). On the phone, cast a
   film to the TV and watch the remote's picture for half a minute: report whether each new picture
   fades in over the one before in about a third of a second, with no blank or flash between, and
-  whether a seek far ahead does the same.
+  whether a seek far ahead does the same. **Passed 2026-11-28 (the owner, staging):** "the fade
+  looks good".

@@ -54,7 +54,8 @@ describe("a cast's sign in a picture's centre (the owner, 2026-11-28)", () => {
   it("keeps its words where they are as Cancel comes under them", async () => {
     await page.viewport(1280, 800);
     const sign = (hasCancel: boolean): JSX.Element => (
-      <div style={{ position: "relative", width: "20rem", height: "9rem" }}>
+      // A phone on its side: a picture too short for Cancel's line to fit under the centre.
+      <div style={{ position: "relative", width: "20rem", height: "6rem" }}>
         <CastSign where="castee-play__centre" words="Loading on the television…" hasSpinner>
           {hasCancel ? (
             <ActionPill isDangerous onPress={() => undefined}>
