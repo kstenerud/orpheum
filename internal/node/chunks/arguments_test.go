@@ -255,7 +255,8 @@ func TestArguments_EncodeAQualityDecodingItsFirstPictureAtItsShownTime(t *testin
 			command.NeedsPictureRetiming = isRetimed
 			arguments := Arguments(execx.Film{Path: "/a.rm"}, "/r", command, encoder, encode.DecodedOnCPU)
 			filter, input := slices.Index(arguments, "-bsf:v"), slices.Index(arguments, "-i")
-			if filter < input || valueOf(arguments, "-bsf:v") != want {
+			// Then the run's last picture held to its end (D578).
+			if filter < input || valueOf(arguments, "-bsf:v") != want+":duration="+heldPictureLength(command) {
 				t.Errorf("%s's encode (re-timed: %v) is %q; want its output's decode times filtered by %s",
 					encoder, isRetimed, arguments, want)
 			}
@@ -295,6 +296,10 @@ func TestArguments_ReTimeAPictureWhoseBFramesCarryNoDisplayTimes(t *testing.T) {
 		marked := run(nodeproto.ChunkStream{Kind: kind, BitRateKbps: 1200, Height: 480})
 		marked.NeedsPictureRetiming, marked.VideoStreamIndex = true, 2
 		arguments := Arguments(execx.Film{Path: "/a"}, "/r", marked, encode.EncoderX264, encode.DecodedOnCPU)
+		if kind == nodeproto.StreamPicture {
+			// A copy's last picture is held to its run's end after (D578).
+			want[1] += "," + pictureToItsRunsEnd(marked)
+		}
 		filter, input := slices.Index(arguments, want[0]), slices.Index(arguments, "-i")
 		if filter < 0 || valueOf(arguments, want[0]) != want[1] {
 			t.Errorf("a marked %s run is %q; want it re-timed by %s %s", kind, arguments, want[0], want[1])

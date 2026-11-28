@@ -103,6 +103,12 @@
 //     and none after it, and the run was refused (D577). Enforced by
 //     TestArguments_StartASoundAChunkEarlyAndCutItAtTheBounds and, with the pinned FFmpeg,
 //     TestMake_AMadeSoundThatEndsBeforeItsFilmIsSilenceToTheFilmsEnd (integration tier).
+//   - A picture, copied or encoded, holds its last picture to its run's end: the run's last packet,
+//     where it ends more than nodeproto.TrackEndToleranceMs before, lasts to there, so a picture that
+//     ends before its film has its last chunk to the film's end, where a player had stood still
+//     (D578). Enforced by TestArguments_EncodeAQualityDecodingItsFirstPictureAtItsShownTime,
+//     TestArguments_ReTimeAPictureWhoseBFramesCarryNoDisplayTimes and, with the pinned FFmpeg,
+//     TestMake_APictureThatEndsBeforeItsFilmHoldsItsLastPictureToTheFilmsEnd (integration tier).
 //   - A sound made of a track whose first packet alone lasts seconds (its run's
 //     SoundFirstPacketStretchMs, from the probe) is read that much later in the file than the film's
 //     time, its seek and its read's end, and the stretch its MP4 index is cut to: what follows the

@@ -18,13 +18,19 @@ import (
 // D536). A version is added here with each raise of its recipe, and never changed after.
 var argumentsByRecipe = map[nodeproto.ChunkStreamKind]map[int]string{
 	// 1 is each recipe as it was when recipes were first counted (D536).
-	nodeproto.StreamPicture: {1: "24105f918eb0face5621f7a11e395f10cfdc6ec96f3505cc4c6d30dd53b98c42"},
+	nodeproto.StreamPicture: {
+		1: "24105f918eb0face5621f7a11e395f10cfdc6ec96f3505cc4c6d30dd53b98c42",
+		// 2 holds the picture's last picture to its run's end (pictureToItsRunsEnd, D578; file 18306).
+		2: "4da4a2345ce1b2c738ad62d06e3a17513fdfb8aae665ca92e67dac809d1ffc2f",
+	},
 	nodeproto.StreamQuality: {
 		1: "3dae99adffc429ad6e1b43218dcebdba9872491d21de6284ce4b663e505e9a72",
 		// 2 starts an encode's times at its first picture (encode's startAtZero; file 1282).
 		2: "c0b8e05bfa25c9376524041e42639df2b9f0469c3823a24244aeab822438d273",
 		// 3 decodes and scales a VAAPI node's picture on the GPU, where the card can (the owner, 2026-11-27).
 		3: "41fbd942161c0054715102767263d4b8a07049dcbc7cd79e5003ddb923f814e8",
+		// 4 holds the picture's last picture to its run's end, as the copied picture's 2 (D578).
+		4: "24f92b8eb0a19406f7e44c5af9cafed18e720396939172656793fdea075a25f1",
 	},
 	nodeproto.StreamSound: {
 		1: "169f1b599b8d85925f4efdeab2496fc4123af216b1e3e99f5785b94e6aee5615",

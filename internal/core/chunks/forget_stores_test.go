@@ -64,7 +64,8 @@ func TestStoreKey_AFilmWhosePicturesFactsChangedHasItsPictureMadeIntoNewStores(t
 // A quality's store is named by its encode's recipe too, so every quality's store made before each
 // encode kept its source's time base, named by the grid and the picture's facts alone, is made again,
 // and a run of one ends for good rather than write an init at another timescale over its chunks; the
-// copied picture's stores are kept, and a quality's still follow the picture's facts (D392 §3).
+// copied picture's stores are named by their own recipe, not the encode's, and a quality's still
+// follow the picture's facts (D392 §3).
 func TestStoreKey_AQualitysStoreIsNamedByItsEncodesRecipeToo(t *testing.T) {
 	t.Parallel()
 	fixture := runsOnAFakeNode(t)
@@ -80,8 +81,12 @@ func TestStoreKey_AQualitysStoreIsNamedByItsEncodesRecipeToo(t *testing.T) {
 	}
 	madeBefore := gridID + library.PictureChunksFactsKey(probe)
 	quality := Stream{Kind: nodeproto.StreamQuality, Quality: qualities.Quality{Kbps: 1200, Height: 480}}
-	if key := testStoreKey(t, service, Stream{Kind: nodeproto.StreamPicture}, gridID); key != madeBefore {
-		t.Errorf("the copied picture's store is %s; want it kept, %s", key, madeBefore)
+	// The copied picture's store is named by its facts and its own recipe, none of the encode's: its
+	// recipe 2 holds its last picture to its film's end (D578).
+	pictureFacts := library.PictureChunksFactsKey(probe)
+	pictureKey := gridID + hashed(pictureFacts+library.RecipeKey(nodeproto.PictureRecipe))
+	if key := testStoreKey(t, service, Stream{Kind: nodeproto.StreamPicture}, gridID); key != pictureKey {
+		t.Errorf("the copied picture's store is %s; want it named by its own recipe alone, %s", key, pictureKey)
 	}
 	key := testStoreKey(t, service, quality, gridID)
 	if key == madeBefore || len(key) != len(madeBefore) {

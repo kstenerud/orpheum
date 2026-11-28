@@ -169,6 +169,33 @@ func soundToItsRunsEnd(command nodeproto.MakeChunks) string {
 	return "apad=whole_dur=" + seconds(readEndMs(command)-seekMs(command))
 }
 
+// pictureToItsRunsEnd is the bitstream filter that holds a picture's last picture to its run's end,
+// its last chunk's: the run's last packet, where it ends more than heldPictureMinimumMs before, lasts to
+// there, so a picture that ends before its film does shows its last picture to the film's end, as
+// soundToItsRunsEnd fills a sound with silence (D578). The end is counted from the run's first
+// packet, at its start (runStartMs). Without it the picture's last chunk was short of its listed end,
+// and a player, which plays only where every track is buffered, stood still there; on a grid cut on
+// time, the raw files past the picture's end were never written and the run refused. Every other
+// packet, and a last one ending near its run's end, keeps its own length.
+func pictureToItsRunsEnd(command nodeproto.MakeChunks) string {
+	return "setts=pts=PTS:dts=DTS:duration=" + heldPictureLength(command)
+}
+
+// heldPictureLength is pictureToItsRunsEnd's length of a packet, counted by decode times: the muxer
+// times the run from its first packet's, and dts2pts guesses the shown times of a re-timed run's last
+// packets, seconds off. A second setts after the first an encode has moves the muxer's cuts, so an
+// encode's is given in its own (encodeStartDecodeTimes; idiosyncrasies.md). A setts given no pts
+// and dts sets both to the decode time, so pictureToItsRunsEnd names them.
+func heldPictureLength(command nodeproto.MakeChunks) string {
+	end := "(STARTDTS+" + seconds(command.BoundsMs[len(command.BoundsMs)-1]-runStartMs(command)) + "/TB)"
+	return `if(eq(NEXT_DTS\,NOPTS)*gt(` + end + `-DTS-DURATION\,` + seconds(heldPictureMinimumMs) +
+		`/TB)\,` + end + `-DTS\,DURATION)`
+}
+
+// heldPictureMinimumMs is how much earlier than its run's end a picture's last packet must end to be
+// held to it (pictureToItsRunsEnd): more than a frame's rounding, as nodeproto.TrackEndToleranceMs.
+const heldPictureMinimumMs = nodeproto.TrackEndToleranceMs
+
 // soundTrimMs is how much a sound's decode drops before its run's start: what it was decoded early.
 func soundTrimMs(command nodeproto.MakeChunks) int64 {
 	return runStartMs(command) - seekMs(command)
@@ -344,8 +371,14 @@ func encodeCutTimes() []string {
 // packet is still shown at or after its decode time, the decode times still rise, and from the packet
 // the encoder decodes at the first picture's shown time on none moves. The shown times, and so the
 // muxer's cuts and its list, are the encoder's.
-func encodeStartDecodeTimes() []string {
-	return []string{"-bsf:v", `setts=pts=PTS:dts=if(gt(STARTPTS-STARTDTS\,0.1/TB)\,max(DTS\,STARTPTS-16+N)\,DTS)`}
+//
+// A run's last picture is held to its end where held, its length (heldPictureLength), is given.
+func encodeStartDecodeTimes(held string) []string {
+	filter := `setts=pts=PTS:dts=if(gt(STARTPTS-STARTDTS\,0.1/TB)\,max(DTS\,STARTPTS-16+N)\,DTS)`
+	if held != "" {
+		filter += ":duration=" + held
+	}
+	return []string{"-bsf:v", filter}
 }
 
 // Arguments is FFmpeg's command line for one run, after execx's hardening flags: the source film, the
@@ -381,11 +414,14 @@ func Arguments(
 			arguments = append(arguments, "-tag:v", "hvc1")
 		}
 		if isRetimed(command) {
-			arguments = append(arguments, "-bsf:v", retimingFilter)
+			arguments = append(arguments, "-bsf:v", retimingFilter+","+pictureToItsRunsEnd(command))
+		} else {
+			arguments = append(arguments, "-bsf:v", pictureToItsRunsEnd(command))
 		}
 	case nodeproto.StreamQuality:
 		arguments = append(arguments, qualityEncoding(command.VideoStreamIndex, command.Stream.BitRateKbps,
 			command.Stream.Height, keyframeTimes(command), encoder, decoding)...)
+		arguments = append(arguments, encodeStartDecodeTimes(heldPictureLength(command))...)
 	case nodeproto.StreamSound:
 		sound := command.Stream.Sound
 		arguments = append(arguments, "-map", "0:a:"+strconv.Itoa(sound.AudioTrackIndex),
@@ -411,13 +447,15 @@ func Arguments(
 
 // qualityEncoding is a quality's encode of the picture at streamIndex, at kbps and height with keyframes
 // at keyframesAt, decoded as decoding says: the same for a run of chunks and a speed trial
-// (TrialArguments), so a trial measures what a run does.
+// (TrialArguments), so a trial measures what a run does. Each follows it with its decode times
+// (encodeStartDecodeTimes): a run's last picture held to its end (pictureToItsRunsEnd), which a
+// trial, writing nothing, has none of.
 func qualityEncoding(
 	streamIndex, kbps, height int, keyframesAt string, encoder encode.Encoder, decoding encode.Decoding,
 ) []string {
 	return slices.Concat([]string{"-map", "0:" + strconv.Itoa(streamIndex)},
 		encoder.QualityArguments(kbps, height, keyframesAt, decoding),
-		encodeTimeBase(), encodeCutTimes(), encodeStartDecodeTimes())
+		encodeTimeBase(), encodeCutTimes())
 }
 
 // TrialArguments is FFmpeg's command line for a speed trial (internal/node/speedtrial), after execx's
@@ -428,7 +466,7 @@ func TrialArguments(
 	input []string, kbps, height int, keyframesAt string, encoder encode.Encoder, decoding encode.Decoding,
 ) []string {
 	return slices.Concat([]string{"-v", "error", "-nostats"}, encoder.DecodeArguments(decoding), input,
-		qualityEncoding(0, kbps, height, keyframesAt, encoder, decoding),
+		qualityEncoding(0, kbps, height, keyframesAt, encoder, decoding), encodeStartDecodeTimes(""),
 		[]string{"-an", "-sn", "-dn", "-f", "null", "-"})
 }
 

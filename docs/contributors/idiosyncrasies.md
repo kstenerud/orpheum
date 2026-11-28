@@ -74,6 +74,7 @@ User-Agent (D263; the User-Agent is logged only).
 | On a Fire TV in Silk, the remote's arrows moved a pointer and no arrow key reached the page; only play/pause did. | [Silk on Fire TV keeps the D-pad for its pointer unless its spatial navigation mode is on](#silk-on-fire-tv-keeps-the-d-pad-for-its-pointer-unless-its-spatial-navigation-mode-is-on) |
 | A TCL TV in TV Bro failed a film's HEVC picture: "Failed to execute 'appendBuffer' on 'SourceBuffer': The HTMLMediaElement.error attribute is not null". | [A TCL TV in TV Bro says it plays HEVC and fails to decode it](#a-tcl-tv-in-tv-bro-says-it-plays-hevc-and-fails-to-decode-it) |
 | A TCL TV in TV Bro plays every film's sound about half a second after its picture, whatever the codec; YouTube there is in time. | [A TCL TV in TV Bro plays a page's sound about half a second late, and the browser cannot tell](#a-tcl-tv-in-tv-bro-plays-a-pages-sound-about-half-a-second-late-and-the-browser-cannot-tell) |
+| A run's raw file held 0 to 3.9 s where its chunk was 0 to 2 s, or a copied picture's first frame was shown at its decode time, once a filter lengthening the last packet was added. | [A second `setts` after an encode's moves the segment muxer's cuts, and a `setts` naming no times sets each shown time to its decode time](#a-second-setts-after-an-encodes-moves-the-segment-muxers-cuts-and-a-setts-naming-no-times-sets-each-shown-time-to-its-decode-time) |
 | A read-through over a share that dropped mid-film was answered as complete, its loudness that of part of the film. | [FFmpeg whose input read fails part way exits 0 with an answer made of what it read](#ffmpeg-whose-input-read-fails-part-way-exits-0-with-an-answer-made-of-what-it-read) |
 | A guest who opened her link from Telegram on an iPhone was told "This browser can't play from the server"; the same link in Safari played. | [An app's built-in browser on iOS runs no service worker](#an-apps-built-in-browser-on-ios-runs-no-service-worker) |
 | A guest's link said "Can't reach the server from this network" while the core logged the connection held and ended at once, with no request. | [Firefox runs no service worker in a private window](#firefox-runs-no-service-worker-in-a-private-window) |
@@ -3526,6 +3527,24 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   known ([Avidemux forum](https://avidemux.org/smif/index.php?msg=92303)), and FFmpeg's rewriting of
   non-monotonic DTS breaking times is [ticket 3553](https://trac.ffmpeg.org/ticket/3553) (searched
   2026-11-03).
+
+### A second `setts` after an encode's moves the segment muxer's cuts, and a `setts` naming no times sets each shown time to its decode time
+
+- **Symptom:** with a `setts` holding a run's last picture to its end (D578) chained after the
+  encode's own (`-bsf:v setts=pts=PTS:dts=...,setts=duration=...`), the segment muxer listed
+  `0–3.866667` for a chunk cut at 2 s; a copied B-frame picture given `setts=duration=...` alone
+  had every packet shown at its decode time (generated films, 2026-11-28).
+- **Cause:** not read in FFmpeg's source; measured only. A `setts` whose `pts` and `dts` are not
+  given writes both from its `ts` expression, the decode time, so a reordered picture loses its
+  shown times.
+- **What we do:** an encode's hold is the `duration` of its one `setts`
+  (`encodeStartDecodeTimes`); a copy's names `pts=PTS:dts=DTS` (`pictureToItsRunsEnd`,
+  `internal/node/chunks/arguments.go`). The hold counts by decode times, as `dts2pts` guesses a
+  re-timed run's last shown times seconds off.
+- **Evidence:** **[measured]** the pinned FFmpeg 8.1.3: one `setts` with `:duration=` cut at 2 s;
+  `setts,null` and `dts2pts,setts=duration=...` cut at their bounds too.
+  `TestMake_TwoRunsChunksJoinIntoOneStreamAtTheFilmsTimes`,
+  `TestMake_APictureWhoseBFramesCarryNoDisplayTimesIsReTimedWhenMarked`.
 
 ### The segment muxer lists the file it was writing as finished when FFmpeg is stopped
 
