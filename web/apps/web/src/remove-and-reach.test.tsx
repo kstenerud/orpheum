@@ -9,6 +9,7 @@ import { BrowseView } from "./browse.tsx";
 import { Users } from "./users.tsx";
 import { UserPage } from "./user.tsx";
 import {
+  anyButton,
   buttonWithText,
   chooseIn,
   click,
@@ -139,8 +140,8 @@ it("marks a role that reaches no library in Roles, and its dialog says what to d
     [...(mounted?.container.querySelectorAll("li.grid-list__row") ?? [])].find(
       (row) => row.querySelector("button")?.textContent.includes(name) === true,
     );
-  expect(rowOf("Can watch")?.querySelectorAll("button")).toHaveLength(2);
-  expect(rowOf("Administrator")?.querySelectorAll("button")).toHaveLength(1);
+  expect(rowOf("Can watch")?.querySelectorAll(anyButton)).toHaveLength(2);
+  expect(rowOf("Administrator")?.querySelectorAll(anyButton)).toHaveLength(1);
   await click(rowOf("Can watch")?.querySelector("button") ?? null);
   expect(mounted.container.querySelector("dialog")?.textContent).toContain(noLibraryTicked);
   mounted.unmount();

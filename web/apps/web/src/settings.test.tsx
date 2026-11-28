@@ -309,18 +309,18 @@ describe("a setting's control (D538 §1, the owner, 2026-11-22)", () => {
       ),
     );
     const { container } = mounted;
-    await click(buttonNamed(container, "What Refresh details from TMDB after (days) is for"));
+    const info = buttonNamed(container, "What Refresh details from TMDB after (days) is for");
+    await click(info);
     const dialog = container.querySelector("dialog");
-    expect(dialog?.querySelector("h2, h1")?.textContent).toBe(
+    expect(dialog?.querySelector(".help-note__title")?.textContent).toBe(
       "Refresh details from TMDB after (days)",
     );
     expect(dialog?.textContent).toContain("tmdbRefreshAfterDays");
     expect(dialog?.textContent).toContain("The default is 180.");
-    // What it is for only tells (the owner, 2026-11-23, revamp question 16): Done alone.
-    expect(
-      [...(dialog?.querySelectorAll(".modal-dialog__foot button") ?? [])].map((b) => b.textContent),
-    ).toEqual(["Done"]);
-    await click(buttonWithText(dialog instanceof HTMLElement ? dialog : container, "Done"));
+    // What it is for only tells (the owner, 2026-11-23, revamp question 16), in the help button's
+    // pop-up, as every ⓘ opens (the owner, 2026-11-28): nothing in it to press.
+    expect(dialog?.querySelectorAll('button, [role="button"]')).toHaveLength(0);
+    await click(info);
     // The row's own Use the default asks, then puts it back.
     await click(
       buttonNamed(container, "Use the default for Refresh details from TMDB after (days)"),

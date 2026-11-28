@@ -147,7 +147,7 @@ export function GallerySettings(): JSX.Element {
   );
 }
 
-/** What it is for: what a setting is for and its default, Done alone. */
+/** What it is for: what a setting is for and its default, in the help button's pop-up. */
 function GalleryInfo(): JSX.Element {
   const { t } = useTranslation();
   const label = t("settings.labels.backupEveryHours");

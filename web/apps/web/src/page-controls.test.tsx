@@ -435,7 +435,9 @@ describe("the player's controls under the film outside full screen (D369 §2, D4
     const { video, videoRef } = stagedVideo(() => true);
     await drawn(video, videoRef);
     const sign = (): Element | null | undefined =>
-      bar()?.querySelector('button[aria-label="What is wrong: Part of the film was skipped"]');
+      bar()?.querySelector(
+        '[role="button"][aria-label="What is wrong: Part of the film was skipped"]',
+      );
     expect(sign()).toBeNull();
     skipped(video, 2_530_000, 2_532_300);
     expect(sign()).not.toBeNull();

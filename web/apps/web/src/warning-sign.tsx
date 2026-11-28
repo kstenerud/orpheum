@@ -2,9 +2,10 @@
 
 import "./warning-sign.css";
 
-import { createContext, use, useId, useState, type Context, type JSX, type ReactNode } from "react";
+import { createContext, use, type Context, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { NoteButton } from "./help-button.tsx";
 import { WarningIcon } from "./icons.tsx";
 /**
  * Whether the person signed in runs the server, so a warning sign says what is wrong and how to fix
@@ -15,7 +16,9 @@ export const IsAdminContext: Context<boolean> = createContext(false);
 
 /**
  * The sign beside something with a problem that affects it (D278 §1): the warning triangle, which
- * opens what is wrong (§2). An administrator is told what is wrong and how to fix it; anyone else
+ * opens what is wrong (§2) in the help button's pop-up at it (NoteButton), as every ⓘ opens, laid
+ * inside the screen and never cut by the box the sign sits in (the owner, 2026-11-28, the UI audit's
+ * duplication finding 5). An administrator is told what is wrong and how to fix it; anyone else
  * only that something is, and to tell whoever runs the server (§3).
  */
 export function WarningSign(props: {
@@ -30,39 +33,25 @@ export function WarningSign(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const isAdmin = use(IsAdminContext);
-  const [isOpen, setIsOpen] = useState(false);
-  const detailId = useId();
   return (
     <span className="warning-sign">
-      <button
-        type="button"
-        className="warning-sign__button"
-        aria-label={t("warning.show", { summary: props.summary })}
-        aria-expanded={isOpen}
-        aria-controls={detailId}
-        onClick={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          setIsOpen(!isOpen);
-        }}
+      <NoteButton
+        buttonLabel={t("warning.show", { summary: props.summary })}
+        label={props.summary}
+        icon={props.icon ?? <WarningIcon />}
+        openerClassName="warning-sign__button"
+        noteClassName="warning-sign__detail"
       >
-        {props.icon ?? <WarningIcon />}
-      </button>
-      {isOpen ? (
-        <span className="warning-sign__detail" id={detailId} role="note">
-          <strong className="warning-sign__summary">{props.summary}</strong>
-          {isAdmin ? (
-            <span className="warning-sign__body">{props.forAdmin}</span>
-          ) : (
-            <>
-              {props.forViewer === undefined ? null : (
-                <span className="warning-sign__body">{props.forViewer}</span>
-              )}
-              <span className="warning-sign__body">{t("warning.tellAdmin")}</span>
-            </>
-          )}
-        </span>
-      ) : null}
+        <strong className="help-note__title">{props.summary}</strong>
+        {isAdmin ? (
+          <p>{props.forAdmin}</p>
+        ) : (
+          <>
+            {props.forViewer === undefined ? null : <p>{props.forViewer}</p>}
+            <p>{t("warning.tellAdmin")}</p>
+          </>
+        )}
+      </NoteButton>
     </span>
   );
 }

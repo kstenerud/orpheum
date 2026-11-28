@@ -58,7 +58,7 @@ function opener(): HTMLElement {
 
 /** The help shown, if it is open. */
 const shownHelp = (): Element | null | undefined =>
-  document.querySelector("dialog[open]")?.querySelector(".help-button__note");
+  document.querySelector("dialog[open]")?.querySelector(".help-note");
 
 /** Waits for the help to open, focus inside it and on something. */
 async function isOpened(): Promise<void> {

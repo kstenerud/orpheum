@@ -91,11 +91,13 @@ it("opens 🔈's row of sliders in its session: the film's, then each person's l
   expect(galleryOverlay().querySelectorAll("dialog[open] input[type=range]")).toHaveLength(4);
 });
 
-it("opens What it is for with Done alone, its default named (the owner, 2026-11-23, revamp question 16)", async () => {
+it("opens What it is for in a pop-up with nothing to press, its default named (the owner, 2026-11-23, revamp question 16; 2026-11-28)", async () => {
   mounted = await mount(withServices(<UiGallery />));
   const settings = mounted.container.querySelector('[aria-labelledby="gallery-settings"]');
   const infoButtons = [
-    ...(settings?.querySelectorAll('button[aria-label="What Back up every (hours) is for"]') ?? []),
+    ...(settings?.querySelectorAll(
+      '[role="button"][aria-label="What Back up every (hours) is for"]',
+    ) ?? []),
   ];
   expect(infoButtons).toHaveLength(1);
   const footOf = async (opener: Element | undefined): Promise<string[]> => {
@@ -104,16 +106,14 @@ it("opens What it is for with Done alone, its default named (the owner, 2026-11-
     }
     await fire(opener, new MouseEvent("click", { bubbles: true }));
     const dialog = settings?.querySelector("dialog[open]");
-    const foot = [...(dialog?.querySelectorAll("footer button") ?? [])].map((button) =>
+    const foot = [...(dialog?.querySelectorAll('button, [role="button"]') ?? [])].map((button) =>
       button.textContent.trim(),
     );
     expect(dialog?.textContent).toContain("backupEveryHours");
     expect(dialog?.textContent).toContain("The default is 6");
-    await fire(
-      dialog?.querySelector("footer button") ?? null,
-      new MouseEvent("click", { bubbles: true }),
-    );
+    await fire(opener, new MouseEvent("click", { bubbles: true }));
     return foot;
   };
-  expect(await footOf(infoButtons[0])).toEqual(["Done"]);
+  // The help button's pop-up, as every ⓘ opens (the owner, 2026-11-28): nothing in it to press.
+  expect(await footOf(infoButtons[0])).toEqual([]);
 });

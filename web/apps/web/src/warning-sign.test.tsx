@@ -28,8 +28,8 @@ async function mountAs(isAdmin: boolean, tree: React.ReactNode): Promise<Mounted
 }
 
 /** The warning sign's button in the container. */
-function sign(container: HTMLElement): HTMLButtonElement | null {
-  return container.querySelector<HTMLButtonElement>(".warning-sign__button");
+function sign(container: HTMLElement): HTMLElement | null {
+  return container.querySelector<HTMLElement>(".warning-sign__button");
 }
 
 const sample = (
@@ -51,6 +51,19 @@ it("opens what is wrong and how to fix it for an administrator, beside what it a
   expect(mounted.container.textContent).toContain("Season 4 could not be read");
   expect(mounted.container.textContent).toContain("chown -R 1000:100 it");
   expect(mounted.container.textContent).not.toContain("Tell whoever runs this server");
+});
+
+it("opens what is wrong in the help button's pop-up at the sign, as every ⓘ does (the owner, 2026-11-28)", async () => {
+  mounted = await mountAs(true, sample);
+  expect(sign(mounted.container)?.getAttribute("aria-haspopup")).toBe("dialog");
+  await click(sign(mounted.container));
+  const popUp = mounted.container.querySelector("dialog[open]");
+  expect(popUp?.getAttribute("aria-label")).toBe("Season 4 could not be read");
+  expect(popUp?.querySelector(".help-note__title")?.textContent).toBe("Season 4 could not be read");
+  expect(popUp?.querySelector(".help-note")?.textContent).toContain("chown -R 1000:100 it");
+  await click(sign(mounted.container));
+  expect(mounted.container.querySelector("dialog[open]")).toBeNull();
+  expect(sign(mounted.container)?.getAttribute("aria-expanded")).toBe("false");
 });
 
 it("tells anyone else only that something is wrong, and to tell the administrator (D278 §3)", async () => {

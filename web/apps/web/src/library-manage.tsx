@@ -108,11 +108,11 @@ export function RootLine(props: {
   const { root } = props;
   return (
     <li className="library__folder">
-      <p>
+      <div className="library__folder-line">
         <RootWarning root={root} />
         <code>{t("libraries.root", { node: root.nodeName, path: root.rootPath })}</code>{" "}
         {root.lastScanOutcome === "" ? null : <span>{t(outcomeKeys[root.lastScanOutcome])}</span>}
-      </p>
+      </div>
       {root.scan === undefined ? null : <ScanProgress scan={root.scan} />}
       {props.isWatched === true && root.watch !== undefined ? (
         <RootWatch watch={root.watch} />

@@ -240,7 +240,7 @@ describe("the admin's Libraries pages (D361)", () => {
     expect(signs).toHaveLength(1);
     const folder = signs[0]?.closest("li");
     expect(folder?.textContent).toContain("nas: /srv/elsewhere");
-    const button = signs[0]?.querySelector("button");
+    const button = signs[0]?.querySelector('[role="button"]');
     expect(button?.getAttribute("aria-label")).toBe(
       "What is wrong: This folder is not available to the media node",
     );
