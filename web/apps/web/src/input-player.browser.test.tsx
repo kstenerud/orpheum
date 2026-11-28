@@ -168,6 +168,9 @@ describe.each(wholeWindowScreens)(
         .spyOn(HTMLMediaElement.prototype, "pause")
         .mockImplementation(() => undefined);
       video.focus();
+      await press("{Enter}"); // all of it, focus on the scrub bar, nothing paused (D574)
+      await expect.poll(shown).toBe("full");
+      expect(pause).toHaveBeenCalledTimes(0);
       await press("{Enter}");
       expect(pause).toHaveBeenCalledTimes(1);
       await expect.poll(shown).toBe("paused");
@@ -492,11 +495,17 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
     expect(document.activeElement).toBe(video);
   });
 
-  it("pauses by OK while hidden, showing the pause sign and nothing else", async () => {
+  it("opens all of it by OK while hidden, pausing nothing, and pauses by OK again, showing the pause sign and nothing else (D574)", async () => {
     const video = await onAFireTv();
     Object.defineProperty(video, "paused", { configurable: true, get: () => false });
     const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
     await hideTheOverlay(video);
+    await press("{Enter}");
+    await expect.poll(shown).toBe("full");
+    expect(pause).toHaveBeenCalledTimes(0);
+    await expect
+      .poll(() => document.activeElement)
+      .toBe(document.querySelector(".player-overlay .timeline__range"));
     await press("{Enter}");
     expect(pause).toHaveBeenCalledTimes(1);
     await expect.poll(shown).toBe("paused");
