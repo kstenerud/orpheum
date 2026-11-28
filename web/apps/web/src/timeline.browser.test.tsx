@@ -72,8 +72,13 @@ describe("the scrub bar's focus (the owner, 2026-11-28)", () => {
     if (range === null || track === null) {
       throw new Error("no slider drawn");
     }
+    // A browser whose frame has not the keyboard yet spends its first Tab on taking it.
     await userEvent.tab();
+    if (document.activeElement !== range) {
+      await userEvent.tab();
+    }
     expect(document.activeElement).toBe(range);
+    expect(range.matches(":focus-visible")).toBe(true);
     expect(getComputedStyle(range).boxShadow).toBe("none");
     expect(getComputedStyle(range).appearance).toBe("none");
     expect(getComputedStyle(track, "::after").content).toBe("none");
