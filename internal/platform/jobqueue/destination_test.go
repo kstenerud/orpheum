@@ -565,6 +565,40 @@ func TestRunDue_ALookThatFindsNoRoomPassesTheNextLookToNoOtherJob(t *testing.T) 
 	}
 }
 
+// A job that failed and then waited showed the wait's words as its last failure, as a trickplay job
+// on production showed a node's full window: a wait keeps the failure, and says itself apart.
+func TestRunDue_AWaitKeepsTheJobsLastFailureAndSaysWhatItWaitsOn(t *testing.T) {
+	t.Parallel()
+	jobs := newFixture(t, jobqueuetest.Unjittered(), nil)
+	jobs.enqueue(t, jobqueue.Request[target]{Kind: kindMake, Target: "film"})
+	failure := errors.New("FFmpeg exited 1")
+	answers := []error{
+		failure,
+		jobqueue.Park(jobqueue.Parking{Destination: window, Reason: "busy", AwaitsSignal: true, IsBackPressure: true},
+			errWindowFull),
+		jobqueue.Snooze(errors.New("a rate limit"), jobs.clock.Now().Add(48*time.Hour)),
+	}
+	runner := jobs.queue.NewRunner(kindMake, func(context.Context, jobqueue.Job[target]) error {
+		answer := answers[0]
+		answers = answers[1:]
+		return answer
+	})
+	jobs.runDue(t, runner) // fails on its own
+	jobs.clock.Set(jobs.row(t, "film").RunnableAt)
+	jobs.runDue(t, runner) // waits for room
+	row := jobs.row(t, "film")
+	if row.LastFailure != failure.Error() || row.WaitingOn != errWindowFull.Error() {
+		t.Errorf("after a failure and a wait for room: last failure %q, waiting on %q; want %q kept and the "+
+			"wait said apart", row.LastFailure, row.WaitingOn, failure)
+	}
+	jobs.queue.Unpark(t.Context(), window)
+	jobs.runDue(t, runner) // snoozes
+	if row := jobs.row(t, "film"); row.LastFailure != failure.Error() || row.WaitingOn != "a rate limit" {
+		t.Errorf("after a snooze: last failure %q, waiting on %q; want %q kept and the snooze said apart",
+			row.LastFailure, row.WaitingOn, failure)
+	}
+}
+
 // busyNode is a node with no room for more work, as internal/core/nodes answers it: its disk's last
 // reader kept for quicker work, a wait with a time to look again, or its window full, a wait for
 // room made. Neither is a failure of any job's.

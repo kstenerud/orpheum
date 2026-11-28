@@ -19,7 +19,9 @@
 //     TestDemoteUnwanted_APlaysJobFallsToTheShownInterestRungOnceNoOneWaits.
 //   - The job view shows a job given to a node as running, with where its node last said it is:
 //     waiting, running or paused (D240 §6).
-//     TestList_AJobGivenToANodeRunsThereAndSaysWhereItsNodeSaysItIs.
+//     TestList_AJobGivenToANodeRunsThereAndSaysWhereItsNodeSaysItIs. Its last failure is its last
+//     failure of its own, and what a queued job waits on (a parking, a snooze) is said apart.
+//     TestList_AJobThatFailedAndThenWaitsShowsItsFailureAndWhatItWaitsOn.
 //   - Imports nothing from internal/node, never os/exec, and no image or media parser. Enforced by
 //     the depguard rule core-boundary, and transitively by TestArch_CoreNeverImportsNode and
 //     TestArch_CoreNeverExecs.

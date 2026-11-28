@@ -94,6 +94,10 @@
 //   - A bumped job costs no attempt and goes back to the head of its priority's queue: a claim takes
 //     it before every job of its priority that has waited (D255 §2).
 //     TestRunDue_ABumpedJobCostsNoAttemptAndGoesBackToTheHeadOfItsPriority.
+//   - A job's last failure is its last failure of its own or its tool's: a wait (a parking, a
+//     snooze, a bump, a give-back) keeps it and is kept apart, as what the job waits on, until its
+//     next claim. TestRunDue_AWaitKeepsTheJobsLastFailureAndSaysWhatItWaitsOn,
+//     TestJobStorage_AWaitKeepsTheLastFailureAndSaysWhatItWaitsOnUntilTheNextClaim (store).
 //   - A tool's failure costs no attempt and the next attempt is told of it.
 //     TestRunDue_AStallCostsNoAttemptAndTheNextAttemptKnowsTheLastOneStalled (internal/core/jobs).
 //     A tool's failure that parks its job keeps that: the attempt after the destination returns is

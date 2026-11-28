@@ -6,7 +6,7 @@
 -- A job's kind is checked in Go where a job is written (internal/core/jobs' Enqueue, against
 -- jobs.Kinds()), not by a CHECK here, since version 54: a new kind changes nothing here, so it
 -- discards no cache (the code audit of 2026-11-21, finding 2).
--- cache schema version 58
+-- cache schema version 59
 
 CREATE TABLE job (                                         -- the one work queue (D193)
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -47,7 +47,9 @@ CREATE TABLE job (                                         -- the one work queue
   last_attempt_tool_failed INTEGER NOT NULL DEFAULT 0 CHECK (last_attempt_tool_failed IN (0, 1)),
   progress_fraction REAL,                -- 0..1 when known
   reason      TEXT,                      -- why it exists, shown to the user
-  last_failure TEXT,                     -- FFmpeg's exit and stderr tail, the provider's reply
+  -- What its last failure of its own said (FFmpeg's exit and stderr tail, the provider's reply); a
+  -- wait (a parking, a snooze, a bump, a give-back) keeps it, and says itself in waiting_on.
+  last_failure TEXT,
   created_at  INTEGER NOT NULL,
   finished_at INTEGER,
   -- When an assigned job's time runs out, after which it is its own failure; kept while its
@@ -56,6 +58,10 @@ CREATE TABLE job (                                         -- the one work queue
   -- Until when a person waits for play-driven work (D234 section 3, D240 section 6): each play that
   -- asks for it moves it on; past it, the job falls to background priority. NULL for other work.
   wanted_until INTEGER,
+  -- What a queued job waits on, as its last answer said: a parking, a snooze, a bump, a give-back,
+  -- none of them a failure of its own. NULL while it waits a back-off after its own failure, while
+  -- it runs, and once it ended. Since cache schema version 59.
+  waiting_on TEXT,
   CHECK ((item_id IS NOT NULL) + (stream_id IS NOT NULL) +
          (fetched_subtitle_id IS NOT NULL) + (file_id IS NOT NULL) + (scan_id IS NOT NULL) +
          (scan_batch_id IS NOT NULL) + (chunk_store_id IS NOT NULL) + (group_id IS NOT NULL) <= 1)

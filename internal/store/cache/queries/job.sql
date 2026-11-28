@@ -14,7 +14,7 @@ RETURNING id;
 -- Every queued, running and assigned job: what a retire action looks through for the work it
 -- cancels (D231 section 7).
 SELECT id, kind, item_id, stream_id, fetched_subtitle_id, file_id, scan_id, scan_batch_id, chunk_store_id, group_id, args_json, priority, state, destination, runnable_at,
-       is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure, created_at, finished_at, assigned_until, wanted_until
+       is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure, created_at, finished_at, assigned_until, wanted_until, waiting_on
 FROM job
 WHERE state IN ('queued', 'running', 'assigned')
 ORDER BY id;
@@ -23,7 +23,7 @@ ORDER BY id;
 -- The queued and running jobs of this kind for this target, an assigned job counting as running: at
 -- most one of each (D231 section 8).
 SELECT id, kind, item_id, stream_id, fetched_subtitle_id, file_id, scan_id, scan_batch_id, chunk_store_id, group_id, args_json, priority, state, destination, runnable_at,
-       is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure, created_at, finished_at, assigned_until, wanted_until
+       is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure, created_at, finished_at, assigned_until, wanted_until, waiting_on
 FROM job
 WHERE kind = sqlc.arg(kind) AND item_id IS sqlc.arg(item_id) AND stream_id IS sqlc.arg(stream_id)
   AND fetched_subtitle_id IS sqlc.arg(fetched_subtitle_id) AND file_id IS sqlc.arg(file_id)
@@ -54,23 +54,26 @@ LIMIT 1;
 
 -- name: StartJob :one
 -- A claim: the job runs, and its attempt is counted.
-UPDATE job SET state = 'running', attempt_count = attempt_count + 1
+UPDATE job SET state = 'running', attempt_count = attempt_count + 1, waiting_on = NULL
 WHERE id = sqlc.arg(id) AND state = 'queued'
 RETURNING id, kind, item_id, stream_id, fetched_subtitle_id, file_id, scan_id, scan_batch_id, chunk_store_id, group_id, args_json, priority, state, destination,
           runnable_at, is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure,
-          created_at, finished_at, assigned_until, wanted_until;
+          created_at, finished_at, assigned_until, wanted_until, waiting_on;
 
 -- name: FinishJob :execrows
 -- A cancelled job stays cancelled, whatever its handler answers after. A claim that refuses a
 -- job at its attempt limit gives back the attempt it counted.
 UPDATE job SET state = sqlc.arg(state), progress_fraction = sqlc.arg(progress_fraction), last_failure = sqlc.arg(last_failure),
-               attempt_count = sqlc.arg(attempt_count), finished_at = sqlc.arg(finished_at), assigned_until = NULL
+               attempt_count = sqlc.arg(attempt_count), finished_at = sqlc.arg(finished_at), assigned_until = NULL,
+               waiting_on = NULL
 WHERE id = sqlc.arg(id) AND state <> 'cancelled';
 
 -- name: DeferJob :execrows
 -- Back to the queue until runnable_at: a snooze, a park, a retry's back-off (D170, D231). A wait
--- that is not the job's fault gives back the attempt StartJob counted.
-UPDATE job SET state = 'queued', runnable_at = sqlc.arg(runnable_at), last_failure = sqlc.arg(last_failure),
+-- that is not the job's fault gives back the attempt StartJob counted. A wait (waiting_on) keeps the
+-- last failure of the job's own, unless the attempt names a new one (last_failure).
+UPDATE job SET state = 'queued', runnable_at = sqlc.arg(runnable_at),
+               last_failure = COALESCE(sqlc.narg(last_failure), last_failure), waiting_on = sqlc.narg(waiting_on),
                attempt_count = sqlc.arg(attempt_count), is_snoozed = sqlc.arg(is_snoozed),
                last_attempt_tool_failed = sqlc.arg(last_attempt_tool_failed), destination = sqlc.arg(destination),
                assigned_until = NULL
@@ -89,7 +92,7 @@ UPDATE job SET state = 'running'
 WHERE id = sqlc.arg(id) AND state = 'assigned'
 RETURNING id, kind, item_id, stream_id, fetched_subtitle_id, file_id, scan_id, scan_batch_id, chunk_store_id, group_id, args_json, priority, state, destination,
           runnable_at, is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure,
-          created_at, finished_at, assigned_until, wanted_until;
+          created_at, finished_at, assigned_until, wanted_until, waiting_on;
 
 -- name: NextOverdueAssignedJob :one
 -- The assigned job of a kind whose time ran out first, read before the writer is taken to fail it:
@@ -107,7 +110,7 @@ WHERE id = (SELECT overdue.id FROM job AS overdue
             ORDER BY overdue.assigned_until, overdue.id LIMIT 1)
 RETURNING id, kind, item_id, stream_id, fetched_subtitle_id, file_id, scan_id, scan_batch_id, chunk_store_id, group_id, args_json, priority, state, destination,
           runnable_at, is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure,
-          created_at, finished_at, assigned_until, wanted_until;
+          created_at, finished_at, assigned_until, wanted_until, waiting_on;
 
 -- name: CancelJob :execrows
 -- A person's cancel (cut-a section 5.3): only a queued, running or assigned job can be.
@@ -129,8 +132,8 @@ WHERE state = 'running';
 -- name: GiveBackRunningJob :execrows
 -- A running job back to the queue at runnable_at, keeping the attempt its claim counted (S86):
 -- one whose outcome could not be written, or that no runner holds (D540). A job no longer running
--- (recorded, cancelled) is left as it is.
-UPDATE job SET state = 'queued', runnable_at = sqlc.arg(runnable_at), last_failure = sqlc.arg(last_failure),
+-- (recorded, cancelled) is left as it is. Being given back is a wait: its last failure is kept.
+UPDATE job SET state = 'queued', runnable_at = sqlc.arg(runnable_at), waiting_on = sqlc.arg(waiting_on),
                assigned_until = NULL
 WHERE id = sqlc.arg(id) AND state = 'running';
 
@@ -141,7 +144,7 @@ SELECT id FROM job WHERE state = 'running' ORDER BY id;
 -- name: ListJobs :many
 -- The job view, newest first: a page of those before before_id (0 for the first).
 SELECT id, kind, item_id, stream_id, fetched_subtitle_id, file_id, scan_id, scan_batch_id, chunk_store_id, group_id, args_json, priority, state, destination, runnable_at,
-       is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure, created_at, finished_at, assigned_until, wanted_until
+       is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure, created_at, finished_at, assigned_until, wanted_until, waiting_on
 FROM job
 WHERE CAST(sqlc.arg(before_id) AS INTEGER) = 0 OR id < CAST(sqlc.arg(before_id) AS INTEGER)
 ORDER BY id DESC

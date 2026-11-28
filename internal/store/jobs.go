@@ -341,7 +341,8 @@ func (jobStorage *JobStorage) Record(ctx context.Context, outcome jobqueue.Outco
 		switch outcome.State {
 		case jobqueue.StateQueued:
 			written, err = queries.DeferJob(ctx, cachegen.DeferJobParams{
-				RunnableAt: outcome.At.UnixMilli(), LastFailure: lastFailure, AttemptCount: outcome.AttemptCount,
+				RunnableAt: outcome.At.UnixMilli(), LastFailure: lastFailure,
+				WaitingOn: ptr.NilIfZero(outcome.WaitingOn), AttemptCount: outcome.AttemptCount,
 				IsSnoozed: columnFlag(outcome.IsSnoozed), LastAttemptToolFailed: columnFlag(outcome.ToolFailed),
 				Destination: destinationColumn(outcome.Destination), ID: outcome.ID,
 			})
@@ -379,13 +380,13 @@ func (jobStorage *JobStorage) Record(ctx context.Context, outcome jobqueue.Outco
 // GiveBack returns a running job to the queue at runnableAt, keeping the attempt its claim
 // counted, and says whether it was running (D540).
 func (jobStorage *JobStorage) GiveBack(
-	ctx context.Context, id int64, runnableAt time.Time, lastFailure string,
+	ctx context.Context, id int64, runnableAt time.Time, waiting string,
 ) (bool, error) {
 	var givenBack int64
 	err := jobStorage.cache.Write(ctx, func(queries *cachegen.Queries) error {
 		var err error
 		givenBack, err = queries.GiveBackRunningJob(ctx, cachegen.GiveBackRunningJobParams{
-			RunnableAt: runnableAt.UnixMilli(), LastFailure: ptr.NilIfZero(lastFailure), ID: id,
+			RunnableAt: runnableAt.UnixMilli(), WaitingOn: ptr.NilIfZero(waiting), ID: id,
 		})
 		if err != nil {
 			return fmt.Errorf("give job %d back to the queue: %w", id, err)
@@ -552,7 +553,8 @@ func jobRow(row cachegen.Job) jobqueue.Row[JobTarget] {
 		RunnableAt: time.UnixMilli(row.RunnableAt), IsSnoozed: row.IsSnoozed != 0,
 		AttemptCount: row.AttemptCount, LastAttemptToolFailed: row.LastAttemptToolFailed != 0,
 		ProgressFraction: row.ProgressFraction, Reason: ptr.ValueOrZero(row.Reason),
-		LastFailure: ptr.ValueOrZero(row.LastFailure), CreatedAt: time.UnixMilli(row.CreatedAt),
+		LastFailure: ptr.ValueOrZero(row.LastFailure), WaitingOn: ptr.ValueOrZero(row.WaitingOn),
+		CreatedAt: time.UnixMilli(row.CreatedAt),
 	}
 	if row.FinishedAt != nil {
 		converted.FinishedAt = new(time.UnixMilli(*row.FinishedAt))

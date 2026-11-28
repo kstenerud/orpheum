@@ -82,8 +82,9 @@ type Working[T comparable] interface {
 type GivingBack interface {
 	// GiveBack returns a running job to the queue at runnableAt, keeping the attempt its claim
 	// counted, and says whether it was running: a job whose outcome could not be written, or one
-	// no runner holds. One no longer running is left as it is.
-	GiveBack(ctx context.Context, id int64, runnableAt time.Time, lastFailure string) (bool, error)
+	// no runner holds. Being given back is a wait, as waiting says (Row.WaitingOn): the job's last
+	// failure is kept. One no longer running is left as it is.
+	GiveBack(ctx context.Context, id int64, runnableAt time.Time, waiting string) (bool, error)
 	// RunningIDs are the jobs marked running, for the sweep that gives back those no runner holds.
 	RunningIDs(ctx context.Context) ([]int64, error)
 }
@@ -186,6 +187,10 @@ type Outcome struct {
 	ToolFailed bool
 	// Destination is a queued job's destination: the one it was parked on, or the one it had.
 	Destination Destination
-	// LastFailure is what the attempt said when it did not succeed, or "".
+	// LastFailure is what the attempt said when it failed, or "": a queued job's wait (WaitingOn)
+	// keeps the failure it had unless this names a new one.
 	LastFailure string
+	// WaitingOn is what a queued job waits on, as its answer said, when its wait is none of its
+	// own failures: a parking, a snooze, a bump, an assignment not written; "" otherwise.
+	WaitingOn string
 }

@@ -346,10 +346,14 @@ func (runner *Runner[T]) park(
 	// A tool that failed in a way that parks the job, as a stall on a disk parks it on its root, is
 	// still a tool failure: the next attempt knows it.
 	_, isToolFailure := errors.AsType[*toolError](answer) //nolint:errcheck // AsType's second value is a bool
-	isWaiting, err := runner.wait(ctx, job, Outcome{
+	waiting := Outcome{
 		At: runner.queue.clock.Now(), AttemptCount: job.AttemptNumber - 1, ToolFailed: isToolFailure,
 		Destination: cmp.Or(parking.Destination, claimed.row.Destination),
-	}, answer)
+	}
+	if isToolFailure {
+		waiting.LastFailure = answer.Error()
+	}
+	isWaiting, err := runner.wait(ctx, job, waiting, answer)
 	if isWaiting {
 		runner.queue.park(ctx, parking, claimed.at)
 	}
@@ -470,7 +474,7 @@ func (runner *Runner[T]) finish(
 			return runner.failUnknown(ctx, job, "the tool failed on two attempts in a row: "+failure.Error())
 		}
 		at := now.Add(runner.queue.jittered(ctx, policy.firstRetryDelay))
-		_, err := runner.wait(ctx, job, Outcome{
+		_, err := runner.retry(ctx, job, Outcome{
 			At: at, AttemptCount: given, ToolFailed: true, Destination: destination,
 		}, failure)
 		return err
@@ -489,7 +493,7 @@ func (runner *Runner[T]) assign(
 	queue := runner.queue
 	instead := Outcome{
 		ID: job.ID, State: StateQueued, At: queue.clock.Now(), AttemptCount: job.AttemptNumber - 1,
-		Destination: destination, LastFailure: "its assignment could not be written",
+		Destination: destination, WaitingOn: "its assignment could not be written",
 	}
 	recorded, err := runner.recordOr(ctx, outcome, instead)
 	switch recorded {
@@ -514,7 +518,7 @@ func (runner *Runner[T]) retryOrFail(
 			"target", job.Target, "attemptCount", job.AttemptNumber, "err", answer)
 		at := runner.queue.clock.Now().Add(runner.queue.jittered(ctx, runner.queue.longestRetryDelay(ctx)))
 		last := Outcome{At: at, AttemptCount: attemptLimit - 1, Destination: destination}
-		_, err := runner.wait(ctx, job, last, answer)
+		_, err := runner.retry(ctx, job, last, answer)
 		return err
 	}
 	if job.AttemptNumber >= attemptLimit {
@@ -527,7 +531,7 @@ func (runner *Runner[T]) retryOrFail(
 		wait = runner.retrySchedule[job.AttemptNumber-1]
 	}
 	at := runner.queue.clock.Now().Add(runner.queue.jittered(ctx, wait))
-	_, err := runner.wait(ctx, job, Outcome{At: at, AttemptCount: job.AttemptNumber, Destination: destination}, answer)
+	_, err := runner.retry(ctx, job, Outcome{At: at, AttemptCount: job.AttemptNumber, Destination: destination}, answer)
 	return err
 }
 
@@ -544,9 +548,19 @@ func (runner *Runner[T]) attemptLimit(ctx context.Context) (int64, error) {
 	return attemptLimit, nil
 }
 
-// wait returns a job to the queue, as outcome says, with its answer as its last failure, and says
-// whether it waits: false is a job cancelled meanwhile.
+// wait returns a job to the queue, as outcome says, for a wait that is none of its own failures (a
+// parking, a snooze, a bump): its answer is what it waits on, and its last failure is kept unless
+// outcome names one. It says whether the job waits: false is a job cancelled meanwhile.
 func (runner *Runner[T]) wait(ctx context.Context, job Job[T], outcome Outcome, answer error) (bool, error) {
+	outcome.ID, outcome.State, outcome.WaitingOn = job.ID, StateQueued, answer.Error()
+	recorded, err := runner.record(ctx, outcome)
+	return recorded != writtenNever, err
+}
+
+// retry returns a job to the queue, as outcome says, after a failure of its own or its tool's: its
+// answer is its last failure, and it waits on nothing but its back-off. It says whether the job
+// waits: false is a job cancelled meanwhile.
+func (runner *Runner[T]) retry(ctx context.Context, job Job[T], outcome Outcome, answer error) (bool, error) {
 	outcome.ID, outcome.State, outcome.LastFailure = job.ID, StateQueued, answer.Error()
 	recorded, err := runner.record(ctx, outcome)
 	return recorded != writtenNever, err

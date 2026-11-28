@@ -153,6 +153,45 @@ func TestJobStorage_RecordsAWaitWithItsFlagsAndNeverUndoesACancel(t *testing.T) 
 	}
 }
 
+// Every wait wrote over a job's last failure, so a job that failed and then waited showed the wait's
+// words; now a wait keeps the failure and says itself apart.
+func TestJobStorage_AWaitKeepsTheLastFailureAndSaysWhatItWaitsOnUntilTheNextClaim(t *testing.T) {
+	t.Parallel()
+	storage := newJobStorageFixture(t)
+	storage.insert("fetch_metadata", JobTarget{ItemID: 7}, 0, jobStart)
+	record := func(outcome jobqueue.Outcome) {
+		t.Helper()
+		if _, err := storage.jobs.Record(t.Context(), outcome); err != nil {
+			t.Fatal(err)
+		}
+	}
+	first, _ := storage.claim("fetch_metadata", jobStart)
+	record(jobqueue.Outcome{
+		ID: first.ID, State: jobqueue.StateQueued, At: jobStart, AttemptCount: 1,
+		LastFailure: "the provider answered 500",
+	})
+	second, _ := storage.claim("fetch_metadata", jobStart)
+	record(jobqueue.Outcome{
+		ID: second.ID, State: jobqueue.StateQueued, At: jobStart, AttemptCount: 1, WaitingOn: "no room",
+	})
+	if waiting := storage.byID()[first.ID]; waiting.LastFailure != "the provider answered 500" ||
+		waiting.WaitingOn != "no room" {
+		t.Errorf("after a failure and a wait: last failure %q, waiting on %q; want the failure kept and the "+
+			"wait said apart", waiting.LastFailure, waiting.WaitingOn)
+	}
+	if running, _ := storage.claim("fetch_metadata", jobStart); running.WaitingOn != "" {
+		t.Errorf("a claimed job waits on %q; want nothing, as it runs", running.WaitingOn)
+	}
+	if _, err := storage.jobs.GiveBack(t.Context(), first.ID, jobStart, "given back: no runner held it"); err != nil {
+		t.Fatal(err)
+	}
+	if givenBack := storage.byID()[first.ID]; givenBack.LastFailure != "the provider answered 500" ||
+		givenBack.WaitingOn != "given back: no runner held it" {
+		t.Errorf("given back: last failure %q, waiting on %q; want the failure kept and the give-back said apart",
+			givenBack.LastFailure, givenBack.WaitingOn)
+	}
+}
+
 func TestJobStorage_RequeuesWithTheAttemptCountedAndKnowsATargetByItsColumn(t *testing.T) {
 	t.Parallel()
 	storage := newJobStorageFixture(t)

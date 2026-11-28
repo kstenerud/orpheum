@@ -191,6 +191,35 @@ func TestRequeueRunning_ReturnsWhatACrashLeftRunning(t *testing.T) {
 	}
 }
 
+// A job that failed and then waited showed the wait's words as its last failure: the view says each
+// apart.
+func TestList_AJobThatFailedAndThenWaitsShowsItsFailureAndWhatItWaitsOn(t *testing.T) {
+	t.Parallel()
+	jobs := newFixture(t)
+	jobs.enqueue(t, 1, 10)
+	answers := []error{
+		errors.New("TMDB answered 500"),
+		Park(Parking{Destination: DestinationTMDBAPI, Reason: "the key is not set", AwaitsSignal: true},
+			errors.New("no key")),
+	}
+	runner := jobs.queue.NewRunner(KindFetchMetadata, func(context.Context, Job) error {
+		answer := answers[0]
+		answers = answers[1:]
+		return answer
+	})
+	jobs.runDue(t, runner)
+	jobs.clock.Advance(time.Hour)
+	jobs.runDue(t, runner)
+	views, err := jobs.queue.List(t.Context(), 0, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(views) != 1 || views[0].LastFailure != "TMDB answered 500" || views[0].WaitingOn != "no key" {
+		t.Errorf("views %+v; want the one job's last failure its own and its parking said as what it waits on",
+			views)
+	}
+}
+
 func TestRunDue_AJobParkedOnItsDestinationWaitsOnCacheDBAtNoCostAndTheViewSaysWhy(t *testing.T) {
 	t.Parallel()
 	jobs := newFixture(t)

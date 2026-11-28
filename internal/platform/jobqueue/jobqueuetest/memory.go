@@ -186,7 +186,7 @@ func (memory *Memory[T]) Claim(_ context.Context, claim jobqueue.Claim) (jobqueu
 	if next == nil {
 		return jobqueue.Row[T]{}, false, nil
 	}
-	next.State = jobqueue.StateRunning
+	next.State, next.WaitingOn = jobqueue.StateRunning, ""
 	next.AttemptCount++
 	return *next, true, nil
 }
@@ -228,7 +228,10 @@ func (memory *Memory[T]) Record(_ context.Context, outcome jobqueue.Outcome) (bo
 		(outcome.State == jobqueue.StateAssigned && row.State != jobqueue.StateRunning) {
 		return false, nil
 	}
-	row.State, row.LastFailure, row.AttemptCount = outcome.State, outcome.LastFailure, outcome.AttemptCount
+	row.State, row.AttemptCount, row.WaitingOn = outcome.State, outcome.AttemptCount, ""
+	if outcome.State != jobqueue.StateQueued || outcome.LastFailure != "" {
+		row.LastFailure = outcome.LastFailure
+	}
 	row.AssignedUntil = nil
 	switch outcome.State {
 	case jobqueue.StateAssigned:
@@ -236,6 +239,7 @@ func (memory *Memory[T]) Record(_ context.Context, outcome jobqueue.Outcome) (bo
 	case jobqueue.StateQueued:
 		row.RunnableAt, row.Destination = outcome.At, outcome.Destination
 		row.IsSnoozed, row.LastAttemptToolFailed = outcome.IsSnoozed, outcome.ToolFailed
+		row.WaitingOn = outcome.WaitingOn
 	case jobqueue.StateDone:
 		row.ProgressFraction, row.FinishedAt = new(1.0), &outcome.At
 	case jobqueue.StateFailed, jobqueue.StateRunning, jobqueue.StateCancelled:
@@ -245,7 +249,7 @@ func (memory *Memory[T]) Record(_ context.Context, outcome jobqueue.Outcome) (bo
 }
 
 // GiveBack returns a running job to the queue at runnableAt, keeping its counted attempt.
-func (memory *Memory[T]) GiveBack(_ context.Context, id int64, runnableAt time.Time, lastFailure string) (bool, error) {
+func (memory *Memory[T]) GiveBack(_ context.Context, id int64, runnableAt time.Time, waiting string) (bool, error) {
 	memory.mutex.Lock()
 	defer memory.mutex.Unlock()
 	if memory.writeFailure != nil {
@@ -255,7 +259,7 @@ func (memory *Memory[T]) GiveBack(_ context.Context, id int64, runnableAt time.T
 	if row == nil || row.State != jobqueue.StateRunning {
 		return false, nil
 	}
-	row.State, row.RunnableAt, row.LastFailure, row.AssignedUntil = jobqueue.StateQueued, runnableAt, lastFailure, nil
+	row.State, row.RunnableAt, row.WaitingOn, row.AssignedUntil = jobqueue.StateQueued, runnableAt, waiting, nil
 	return true, nil
 }
 

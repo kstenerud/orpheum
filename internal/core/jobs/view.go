@@ -28,10 +28,14 @@ type View struct {
 	// ProgressFraction is how far it is, 0 to 1, or nil when not known.
 	ProgressFraction *float64
 	Reason           string
-	LastFailure      string
-	AttemptCount     int64
-	CreatedAt        time.Time
-	FinishedAt       *time.Time
+	// LastFailure is what its last failure of its own said; a wait does not write over it.
+	LastFailure string
+	// WaitingOn is what a queued job waits on, as its last answer said, when that is none of its
+	// own failures: a parking (WaitingFor says its destination's state), a snooze, a bump, a give-back.
+	WaitingOn    string
+	AttemptCount int64
+	CreatedAt    time.Time
+	FinishedAt   *time.Time
 	// Destination is what it needs that can be down, when known (D231 §5).
 	Destination Destination
 	// WaitingFor is its destination's state while it is queued on a parked one: what the job view
@@ -63,6 +67,7 @@ func (queue *Queue) List(ctx context.Context, beforeID, limit int64) ([]View, er
 		view := View{
 			ID: row.ID, Kind: row.Kind, Target: row.Target, State: string(row.State),
 			ProgressFraction: row.ProgressFraction, Reason: row.Reason, LastFailure: row.LastFailure,
+			WaitingOn:    row.WaitingOn,
 			AttemptCount: row.AttemptCount, CreatedAt: row.CreatedAt, FinishedAt: row.FinishedAt,
 			Destination: row.Destination,
 		}

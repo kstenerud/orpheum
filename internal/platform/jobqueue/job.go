@@ -92,9 +92,12 @@ type Row[T comparable] struct {
 	// ProgressFraction is how far a running job is, 0 to 1, or nil when not known.
 	ProgressFraction *float64
 	Reason           string
-	// LastFailure is what its last failed attempt said, or "".
+	// LastFailure is what its last failure of its own said, or "": a wait (WaitingOn) keeps it.
 	LastFailure string
-	CreatedAt   time.Time
+	// WaitingOn is what a queued job waits on, as its last answer said, when that wait is none of
+	// its own failures (a parking, a snooze, a bump, a give-back); "" otherwise.
+	WaitingOn string
+	CreatedAt time.Time
 	// FinishedAt is when it was done, failed or cancelled; nil while it is open.
 	FinishedAt *time.Time
 }
