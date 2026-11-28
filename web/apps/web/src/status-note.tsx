@@ -7,7 +7,9 @@ import { useCallback, useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { WarningIcon, WatchedIcon } from "./icons.tsx";
+import { Link } from "./link.tsx";
 import { problemText } from "./problem.ts";
+import type { Route } from "./router.ts";
 
 /**
  * What a status note says (D538): that a list or a panel is empty and the next step; that something
@@ -20,8 +22,8 @@ export type StatusNoteTold =
       /** Why there is nothing, a sentence. */
       readonly text: string;
       readonly detail?: string;
-      /** The next step: its words and what it does. */
-      readonly next?: { readonly label: string; readonly onPress: () => void };
+      /** The next step: its words and what it does, or the page it leads to. */
+      readonly next?: EmptyNext;
     }
   | {
       readonly kind: "problem";
@@ -42,6 +44,11 @@ export type StatusNoteTold =
     }
   | { readonly kind: "loading"; readonly text: string }
   | { readonly kind: "success"; readonly text: string };
+
+/** An empty note's next step: a button doing it, or a link to the page where it is done. */
+export type EmptyNext =
+  | { readonly label: string; readonly onPress: () => void }
+  | { readonly label: string; readonly to: Route };
 
 /**
  * How a change that saves itself went (ui.md §14, a form that saves itself): "Saved", or the
@@ -109,12 +116,20 @@ function EmptyNote(props: {
     <div className="status-line status-line--empty">
       <p className="status-line__sentence">{told.text}</p>
       {told.detail === undefined ? null : <p className="status-line__detail">{told.detail}</p>}
-      {told.next === undefined ? null : (
-        <button type="button" onClick={told.next.onPress}>
-          {told.next.label}
-        </button>
-      )}
+      {told.next === undefined ? null : <EmptyNextStep next={told.next} />}
     </div>
+  );
+}
+
+/** An empty note's next step, a link where it leads to a page, else a button. */
+function EmptyNextStep(props: { readonly next: EmptyNext }): JSX.Element {
+  const { next } = props;
+  return "to" in next ? (
+    <Link to={next.to}>{next.label}</Link>
+  ) : (
+    <button type="button" onClick={next.onPress}>
+      {next.label}
+    </button>
   );
 }
 

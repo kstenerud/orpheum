@@ -13,6 +13,7 @@ import { useBackgroundChangesPoller } from "./polling.ts";
 import { PosterRow } from "./poster-row.tsx";
 import type { Route } from "./router.ts";
 import { useServices } from "./services.tsx";
+import { StatusNote } from "./status-note.tsx";
 import { useResource, type Resource } from "./use-resource.ts";
 import { IsAdminContext } from "./warning-sign.tsx";
 import { useWarmsPlay } from "./warm-play.ts";
@@ -58,13 +59,16 @@ function NoLibrariesYet(): JSX.Element | null {
     return null;
   }
   if (!isAdmin) {
-    return <p className="home__empty">{t("browse.noLibrariesAtAll")}</p>;
+    return <StatusNote told={{ kind: "empty", text: t("browse.noLibrariesAtAll") }} />;
   }
   return (
-    <p className="home__empty">
-      {t("home.noLibrariesAdmin")}{" "}
-      <Link to={{ screen: "new-library" }}>{t("home.makeLibrary")}</Link>
-    </p>
+    <StatusNote
+      told={{
+        kind: "empty",
+        text: t("home.noLibrariesAdmin"),
+        next: { label: t("home.makeLibrary"), to: { screen: "new-library" } },
+      }}
+    />
   );
 }
 

@@ -161,7 +161,7 @@ describe("home (the owner, 2026-10-25)", () => {
       ),
     );
     const { container } = mounted;
-    await settleUntil(() => container.querySelector(".home__empty") !== null);
+    await settleUntil(() => container.querySelector(".status-line--empty") !== null);
     expect(heard.filter((each) => each.methodAndPath === "GET /libraries")).toHaveLength(1);
   });
 
@@ -371,7 +371,7 @@ describe("home (the owner, 2026-10-25)", () => {
         services,
       ),
     );
-    const link = mounted.container.querySelector<HTMLAnchorElement>(".home__empty a");
+    const link = mounted.container.querySelector<HTMLAnchorElement>(".status-line--empty a");
     expect(link?.getAttribute("href")).toBe("/libraries/new");
   });
 
@@ -385,8 +385,10 @@ describe("home (the owner, 2026-10-25)", () => {
       "token",
     );
     mounted = await mount(withServices(<Home />, empty));
-    expect(mounted.container.querySelector(".home__empty")?.textContent).toContain("Ask whoever");
-    expect(mounted.container.querySelector(".home__empty a")).toBeNull();
+    expect(mounted.container.querySelector(".status-line--empty")?.textContent).toContain(
+      "Ask whoever",
+    );
+    expect(mounted.container.querySelector(".status-line--empty a")).toBeNull();
     mounted.unmount();
     const one = servedBy(
       {
@@ -397,6 +399,6 @@ describe("home (the owner, 2026-10-25)", () => {
       "token",
     );
     mounted = await mount(withServices(<Home />, one));
-    expect(mounted.container.querySelector(".home__empty")).toBeNull();
+    expect(mounted.container.querySelector(".status-line--empty")).toBeNull();
   });
 });

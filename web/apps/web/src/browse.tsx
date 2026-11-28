@@ -37,6 +37,7 @@ import { dateText } from "./date-time-text.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow, unavailableText } from "./problem.ts";
 import { StatusTray } from "./status-cues.tsx";
+import { StatusNote } from "./status-note.tsx";
 import { PosterCard, PosterDetail } from "./poster-card.tsx";
 import { isPictureAlone, Still } from "./poster.tsx";
 import type { Genre } from "./list-chips.tsx";
@@ -663,13 +664,20 @@ function EmptyList(props: { readonly search: string; readonly isNarrowed: boolea
   const { t } = useTranslation();
   const { me } = useMe();
   const isGivenNoLibrary = me.state === "loaded" && me.value.hasNoLibrary;
-  if (props.search !== "") {
-    return <p className="browse__empty">{t("search.none", { query: props.search })}</p>;
+  return <StatusNote told={{ kind: "empty", text: emptyListText(t, props, isGivenNoLibrary) }} />;
+}
+
+/** Why a list is empty, in words (EmptyList). */
+function emptyListText(
+  t: TFunction,
+  shown: { readonly search: string; readonly isNarrowed: boolean },
+  isGivenNoLibrary: boolean,
+): string {
+  if (shown.search !== "") {
+    return t("search.none", { query: shown.search });
   }
-  if (props.isNarrowed) {
-    return <p className="browse__empty">{t("chips.none")}</p>;
+  if (shown.isNarrowed) {
+    return t("chips.none");
   }
-  return (
-    <p className="browse__empty">{t(isGivenNoLibrary ? "browse.noLibrary" : "browse.empty")}</p>
-  );
+  return t(isGivenNoLibrary ? "browse.noLibrary" : "browse.empty");
 }
