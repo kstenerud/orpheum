@@ -2,8 +2,8 @@
 
 import "./cast-words.ts";
 
-import { offerState } from "@orpheum/sdk";
-import { useState, type JSX } from "react";
+import { isPlayableNext, offerState } from "@orpheum/sdk";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { UpNext } from "./around-file.ts";
@@ -11,6 +11,7 @@ import { IconButton } from "./icon-button.tsx";
 import type { PlaybackTarget } from "./playback-target.ts";
 import { CloseIcon } from "./player-icons.tsx";
 import { UpNextCard } from "./up-next-card.tsx";
+import { useOfferChoice } from "./up-next-choice.ts";
 
 /**
  * Whether the castee's film is near its end for Up next (offerState, D555 §3): from its credits
@@ -33,7 +34,8 @@ export function isCasteeNearItsEnd(
  * Up next card with no count (UpNextCard, D538 §1), which moves the cast on to it (onPlay), the
  * receiver handed it (plans/up-next.md), and its ✕, Dismiss, which puts it away on this device alone
  * until the film is moved back from its end (D548 §3, amending the owner's 2026-11-23 none): the
- * remote's page has no Back to put it away; nothing where none can play next.
+ * remote's page has no Back to put it away; nothing where none can play next. It shows and goes by
+ * the one choice the offer over the video here makes by (useOfferChoice), with no count.
  */
 export function CasteeUpNext(props: {
   readonly target: PlaybackTarget;
@@ -42,13 +44,15 @@ export function CasteeUpNext(props: {
   readonly onPlay: () => void;
 }): JSX.Element | null {
   const { t } = useTranslation();
-  const { upNext } = props;
-  const [isDismissed, setIsDismissed] = useState(false);
-  const isNearTheEnd = isCasteeNearItsEnd(props.target, props.creditsStartMs);
-  if (isDismissed && !isNearTheEnd) {
-    setIsDismissed(false); // moved back from its end: offered again as it comes back
-  }
-  if (!isNearTheEnd || isDismissed || upNext.episode.unavailable !== undefined) {
+  const { target, upNext } = props;
+  const ending = {
+    atMs: target.atMs,
+    durationMs: target.durationMs,
+    hasEnded: false,
+    creditsStartMs: props.creditsStartMs,
+  };
+  const { isShown, setChoice } = useOfferChoice(ending, { isAutoplayOn: false });
+  if (!isShown || !isPlayableNext(upNext.episode)) {
     return null;
   }
   return (
@@ -61,7 +65,7 @@ export function CasteeUpNext(props: {
           icon={<CloseIcon />}
           isOverVideo
           onClick={() => {
-            setIsDismissed(true);
+            setChoice({ isDismissed: true, isCancelled: true });
           }}
         />
       }

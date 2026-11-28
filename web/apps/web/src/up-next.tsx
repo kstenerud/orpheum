@@ -18,7 +18,6 @@ import {
 import {
   isNearItsEnd,
   isPlayableNext,
-  noOfferChoice as noChoice,
   offerState,
   type Ending,
   type OfferChoice,
@@ -54,6 +53,7 @@ import {
 } from "./segments.tsx";
 import { useServices } from "./services.tsx";
 import { UpNextCard, upNextCountdownMs } from "./up-next-card.tsx";
+import { useOfferChoice } from "./up-next-choice.ts";
 import { parentOf } from "./upward.ts";
 import { useVideoStanding, type StandingTaken, type VideoStanding } from "./video-standing.ts";
 import { watchingOf } from "./watching.ts";
@@ -496,32 +496,6 @@ export function UpNextOffer(props: UpNextOfferParts): JSX.Element | null {
       play={isPressable ? { onPlay: props.onPlay, playRef } : undefined}
     />
   );
-}
-
-/**
- * What the person did to the offer, and so whether it shows and counts, told to onOffered where
- * given; moved back from the end, the offer comes again as it nears it.
- */
-function useOfferChoice(
-  ending: Ending,
-  { isAutoplayOn, onOffered }: Pick<OfferPlace, "onOffered"> & { readonly isAutoplayOn: boolean },
-): {
-  readonly isShown: boolean;
-  readonly isCounting: boolean;
-  readonly setChoice: (change: OfferChoice | ((choice: OfferChoice) => OfferChoice)) => void;
-} {
-  const [choice, setChoice] = useState<OfferChoice>(noChoice);
-  const { isNearTheEnd, isShown, isCounting } = offerState(ending, choice, isAutoplayOn);
-  // Adjusted as it renders.
-  const [wasNear, setWasNear] = useState(isNearTheEnd);
-  if (wasNear !== isNearTheEnd) {
-    setWasNear(isNearTheEnd);
-    if (!isNearTheEnd) {
-      setChoice(noChoice);
-    }
-  }
-  useTellsOffered(isShown, onOffered);
-  return { isShown, isCounting, setChoice };
 }
 
 /**

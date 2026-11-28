@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { act, createRef } from "react";
+import { act, createRef, useState, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { UpNext } from "./around-file.ts";
@@ -80,6 +80,36 @@ describe("Up next over the playback target (D555 §8)", () => {
     expect(played).toEqual(["moved on"]);
     await click(buttonNamed(mounted.container, "Dismiss"));
     expect(card(mounted)).toBeUndefined();
+  });
+
+  it("offers a castee's next episode again once its film is moved back from its end and nears it again", async () => {
+    let moveTo: (atMs: number) => void = () => undefined;
+    function Moving(): JSX.Element {
+      const [atMs, setAtMs] = useState(1_190_000);
+      moveTo = setAtMs;
+      return (
+        <TargetUpNext
+          target={targetAt(atMs, castee)}
+          upNext={bag}
+          creditsStartMs={undefined}
+          onPlay={() => undefined}
+        />
+      );
+    }
+    mounted = await mount(withServices(<Moving />));
+    await click(buttonNamed(mounted.container, "Dismiss"));
+    expect(card(mounted)).toBeUndefined();
+    act(() => {
+      moveTo(1_195_000);
+    });
+    expect(card(mounted)).toBeUndefined();
+    act(() => {
+      moveTo(600_000);
+    });
+    act(() => {
+      moveTo(1_190_000);
+    });
+    expect(card(mounted)).toBeDefined();
   });
 
   it("offers nothing over a castee far from its end, nor over one with its credits yet to come", async () => {
