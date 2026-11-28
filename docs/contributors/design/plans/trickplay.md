@@ -121,7 +121,8 @@ nokey` and `-discard nokey`"). Open: dropping a VP9 film's other frames at the d
 - **A job kind `trickplay`** in a new package `internal/core/trickplay`, the one writer of its
   table, modelled on `internal/core/readthrough`: each live video with a picture, a cover never,
   once per payload hash and trickplay version; failures as facts (D231 §4, D244 §1), parking on a
-  root that is unavailable (D231 §5), two stalls in a row the file's failure.
+  root that is unavailable (D231 §5), two stalls in a row the file's failure; a failure is forgotten
+  by a rescan of its scope and by its node's new FFmpeg (D535 §8, §9, amended 2026-11-28).
 - **The sweep** queues every video lacking its pictures at `PriorityBackground`, after the cheap
   passes in the queue's order (D102: ordering by user value). Every file, as the owner answered.
 - **The bump is interest's** (D324): the job is the file's, so a film's page shown raises it to the

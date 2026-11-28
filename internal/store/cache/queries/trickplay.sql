@@ -65,6 +65,12 @@ DELETE FROM trickplay_sheet WHERE payload_hash = sqlc.arg(payload_hash);
 -- name: DeleteTrickplayOf :execrows
 DELETE FROM trickplay WHERE payload_hash = sqlc.arg(payload_hash);
 
+-- name: ForgetTrickplayFailureOf :execrows
+-- The bytes' runs that FFmpeg failed, at every version: a rescan or a node's new FFmpeg forgets them,
+-- and the sweep asks for the pictures again, after the sheets kept (D535 sections 8, 9). Pictures
+-- made stay.
+DELETE FROM trickplay WHERE payload_hash = sqlc.arg(payload_hash) AND failure IS NOT NULL;
+
 -- name: HasTrickplaySheetFile :one
 -- Whether a sheet of the bytes, at any version, is the file: what a file's sheet is served by.
 SELECT EXISTS (

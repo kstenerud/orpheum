@@ -4,14 +4,19 @@ package assembly
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strconv"
 	"testing"
 
+	"github.com/kstenerud/orpheum/internal/core/trickplay"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/store"
+	"github.com/kstenerud/orpheum/internal/store/cachegen"
 	"github.com/kstenerud/orpheum/internal/store/rowstest"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
@@ -127,14 +132,82 @@ func TestBuild_ANodesNewFFmpegForgetsWhatFFmpegFailedAtOfItsFiles(t *testing.T) 
 	}
 }
 
+// keepTrickplayEnds keeps, in cache.db, the run of payloadHash's scrub-bar pictures at the version as
+// FFmpeg failed it, and its run at the version after as made.
+func keepTrickplayEnds(t *testing.T, cache *store.Cache, payloadHash []byte) {
+	t.Helper()
+	failure, doneAt := "ffmpeg exited 1", int64(1)
+	err := cache.Write(t.Context(), func(queries *cachegen.Queries) error {
+		if err := queries.UpsertTrickplay(t.Context(), cachegen.UpsertTrickplayParams{
+			PayloadHash: payloadHash, Version: trickplay.StoredVersion(), Failure: &failure,
+		}); err != nil {
+			return err
+		}
+		return queries.UpsertTrickplay(t.Context(), cachegen.UpsertTrickplayParams{
+			PayloadHash: payloadHash, Version: trickplay.StoredVersion() + 1, DoneAt: &doneAt,
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// trickplayEndsOf names the runs kept of payloadHash's pictures: "failed", "made", or neither for one
+// not kept.
+func trickplayEndsOf(t *testing.T, cache *store.Cache, payloadHash []byte) []string {
+	t.Helper()
+	var ends []string
+	for _, version := range []int64{trickplay.StoredVersion(), trickplay.StoredVersion() + 1} {
+		row, err := store.OrNotFound(cache.Read().GetTrickplay(context.WithoutCancel(t.Context()),
+			cachegen.GetTrickplayParams{PayloadHash: payloadHash, Version: version}))
+		switch {
+		case err == nil && row.Failure != nil:
+			ends = append(ends, "failed")
+		case err == nil:
+			ends = append(ends, "made")
+		case !errors.Is(err, store.ErrNotFound):
+			t.Fatal(err)
+		}
+	}
+	return ends
+}
+
+// D535 §9, as the server is built: a node's new FFmpeg forgets the runs of its files' scrub-bar
+// pictures that FFmpeg failed, in cache.db, so the trickplay sweep asks for them again; the pictures
+// made stay, and another node's file keeps its failure.
+func TestBuild_ANodesNewFFmpegForgetsTheTrickplaysFFmpegFailedOfItsFiles(t *testing.T) {
+	t.Parallel()
+	parts := testParts(t)
+	services, err := Build(t.Context(), parts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	channel := httptest.NewServer(services.NodeChannel.Handler())
+	t.Cleanup(channel.Close)
+	nas := sayHello(t, channel, "nas", "build-a")
+	attic := sayHello(t, channel, "attic", "build-a")
+	storetest.ExecRaw(t, parts.Database.Path(),
+		rowstest.File(rowstest.FileSpec{ID: 11, NodeID: nas, Path: "/m/a.mkv", PayloadHash: []byte{1}}),
+		rowstest.File(rowstest.FileSpec{ID: 21, NodeID: attic, Path: "/m/b.mkv", PayloadHash: []byte{2}}))
+	keepTrickplayEnds(t, parts.Cache, []byte{1})
+	keepTrickplayEnds(t, parts.Cache, []byte{2})
+	sayHello(t, channel, "nas", "build-b")
+	if ends := trickplayEndsOf(t, parts.Cache, []byte{1}); !slices.Equal(ends, []string{"made"}) {
+		t.Errorf("of the node's file, its new FFmpeg kept the trickplays %v; want the made one alone", ends)
+	}
+	if ends := trickplayEndsOf(t, parts.Cache, []byte{2}); !slices.Equal(ends, []string{"failed", "made"}) {
+		t.Errorf("of another node's file, its new FFmpeg kept the trickplays %v; want both", ends)
+	}
+}
+
 // D535 §9: once a node's new FFmpeg forgot the failures FFmpeg made of its files, it asks for the
-// sweeps that make each again: the read-throughs (loudness and the picture timeline) and the seasons'
-// repeats.
+// sweeps that make each again: the read-throughs (loudness and the picture timeline), the seasons'
+// repeats and the scrub bar's pictures.
 func TestAskForTheFFmpegSweeps_AsksForTheReadThroughsAndTheRepeats(t *testing.T) {
 	t.Parallel()
 	sweeps := &requestedSweeps{}
 	askForTheFFmpegSweeps(sweeps)()
-	if want := []string{sweepReadThroughs, sweepRepeats}; !slices.Equal(sweeps.names, want) {
+	if want := []string{sweepReadThroughs, sweepRepeats, sweepTrickplays}; !slices.Equal(sweeps.names, want) {
 		t.Errorf("a node's new FFmpeg asked for the sweeps %v; want %v", sweeps.names, want)
 	}
 }

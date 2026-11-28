@@ -24,3 +24,9 @@ ORDER BY f.id;
 -- Every payload hash a file row still names, removed or not: what cache.db's trickplay is kept for.
 -- A file's row goes at its purge (removedFilesKeptDays), and its pictures with it.
 SELECT DISTINCT CAST(payload_hash AS BLOB) AS payload_hash FROM file WHERE payload_hash IS NOT NULL;
+
+-- name: ListPayloadHashesOfFileIDs :many
+-- The payload hashes of the files named, a JSON array of ids: the bytes whose failed pictures a
+-- rescan or a node's new FFmpeg forgets in cache.db (D535 sections 8, 9).
+SELECT DISTINCT CAST(payload_hash AS BLOB) AS payload_hash FROM file
+WHERE payload_hash IS NOT NULL AND id IN (SELECT value FROM json_each(CAST(sqlc.arg(file_ids_json) AS TEXT)));

@@ -24,7 +24,7 @@ type forgottenOfFiles struct {
 	sweeps             int
 }
 
-func (forgotten *forgottenOfFiles) ForgetFFmpegSubtitleFailures(_ context.Context, fileIDs []int64) error {
+func (forgotten *forgottenOfFiles) ForgetFFmpegFailuresInOwnWrites(_ context.Context, fileIDs []int64) error {
 	forgotten.subtitles = append(forgotten.subtitles, fileIDs)
 	return nil
 }

@@ -228,15 +228,16 @@ func Build(ctx context.Context, parts Parts) (*Services, error) {
 	dependencies.Browser.SetNodeConnections(services.nodes)
 	services.openPlayback(parts)
 	// Every rescan forgets, besides the failures to fetch that identify forgets itself, its files' failed
-	// measurements, timelines and whole reads, their subtitle texts that could not be made and the
-	// failures of unknown cause in its scope (D535 §8); a node's new FFmpeg, the failures FFmpeg made of
-	// its files alone, after which the passes that make each again look (§9).
+	// measurements, timelines and whole reads, their subtitle texts and scrub-bar pictures that could
+	// not be made and the failures of unknown cause in its scope (D535 §8); a node's new FFmpeg, the
+	// failures FFmpeg made of its files alone, after which the passes that make each again look (§9).
 	givenUp := identify.GivenUpForgetters{
 		FFmpegOfFiles: []identify.FileFailuresForgetter{
 			readthrough.ForgetFailuresOfFiles, repeats.ForgetFailuresOfFiles,
 		},
 		OfFiles:      []identify.FileFailuresForgetter{library.ForgetHashFailuresOfFiles},
-		SubtitleText: services.subtitles.ForgetTextFailures, UnknownFailures: services.UnknownFailures.Forget,
+		SubtitleText: services.subtitles.ForgetTextFailures, Trickplay: services.Trickplay.ForgetFailuresOfFiles,
+		UnknownFailures: services.UnknownFailures.Forget,
 	}
 	services.rescans.SetGivenUpForgetters(givenUp)
 	services.nodes.SetFFmpegFailures(givenUp, askForTheFFmpegSweeps(services.Queue))

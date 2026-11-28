@@ -403,13 +403,15 @@
 //   - Every rescan, discarding or not, forgets as it starts the attempts to gather information given
 //     up on in its scope: its films', series' and episodes' failures to be fetched, and its files'
 //     failed loudness measurements, picture timelines, repeat measurements and whole-file hashes, a
-//     timeline's keyframes kept; it asks the subtitles to forget their texts' failures and the
-//     recorder its subjects' failures of unknown cause (GivenUpForgetters). What succeeded stays, a
-//     scan forgets nothing, and a device's own_picture_given_up stays (D535 §8). The forgetters of
-//     what FFmpeg failed at (FFmpegOfFiles, SubtitleText) are the ones a node's new FFmpeg forgets
-//     its files' failures by (ForgetFFmpegFailuresOfFiles, D535 §9; internal/core/nodes).
+//     timeline's keyframes kept; it asks the subtitles to forget their texts' failures, the trickplay
+//     its files' failed scrub-bar pictures (in cache.db) and the recorder its subjects' failures of
+//     unknown cause (GivenUpForgetters). What succeeded stays, a scan forgets nothing, and a device's
+//     own_picture_given_up stays (D535 §8). The forgetters of what FFmpeg failed at (FFmpegOfFiles,
+//     SubtitleText, Trickplay) are the ones a node's new FFmpeg forgets its files' failures by
+//     (ForgetFFmpegFailuresOfFiles, ForgetFFmpegFailuresInOwnWrites, D535 §9; internal/core/nodes).
 //     TestRescan_ALibrarysRescanForgetsEveryAttemptGivenUpOnAndKeepsWhatSucceeded,
-//     TestRescan_AVideoPagesRescanForgetsOnlyItsOwnAttemptsGivenUpOn, TestScan_ForgetsNoAttemptGivenUpOn.
+//     TestRescan_AVideoPagesRescanForgetsOnlyItsOwnAttemptsGivenUpOn, TestScan_ForgetsNoAttemptGivenUpOn,
+//     TestRescan_ForgetsTheTrickplaysThatFailedOfItsFiles (internal/core/api).
 //
 //   - A discarding rescan throws out, besides, every row the app made in its scope, successes too, and
 //     keeps only what a person did (D535 §10): as it starts, in the same write, its items' guesses

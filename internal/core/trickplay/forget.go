@@ -5,6 +5,7 @@ package trickplay
 import (
 	"context"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 
 	"github.com/kstenerud/orpheum/internal/core/library"
@@ -46,6 +47,36 @@ func (service *Service) forget(ctx context.Context, payloadHash []byte) (bool, e
 		}
 	}
 	return forgotten > 0, nil
+}
+
+// ForgetFailuresOfFiles forgets, in a write of its own, the runs FFmpeg failed of the bytes of the
+// files named (identify.GivenUpForgetters.Trickplay): every rescan forgets them in its scope (D535
+// §8), and a node's new FFmpeg of its files (§9), so the sweep asks for their pictures again, after
+// the sheets kept. Pictures made stay.
+func (service *Service) ForgetFailuresOfFiles(ctx context.Context, fileIDs []int64) error {
+	if len(fileIDs) == 0 {
+		return nil
+	}
+	idsJSON, err := json.Marshal(fileIDs)
+	if err != nil {
+		return fmt.Errorf("name the files whose trickplay failures to forget: %w", err)
+	}
+	payloadHashes, err := service.database.Read().ListPayloadHashesOfFileIDs(ctx, string(idsJSON))
+	if err != nil {
+		return fmt.Errorf("list the bytes of files %v: %w", fileIDs, err)
+	}
+	err = service.cache.Write(ctx, func(queries *cachegen.Queries) error {
+		for _, payloadHash := range payloadHashes {
+			if _, forgetErr := queries.ForgetTrickplayFailureOf(ctx, payloadHash); forgetErr != nil {
+				return fmt.Errorf("of %s: %w", hex.EncodeToString(payloadHash), forgetErr)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("forget the trickplay failures of files %v: %w", fileIDs, err)
+	}
+	return nil
 }
 
 // removeUnnamed removes a sheet's image once no row names it; the caller holds service.files.

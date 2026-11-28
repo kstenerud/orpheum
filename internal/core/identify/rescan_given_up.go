@@ -16,7 +16,8 @@ import (
 // Every rescan, discarding or not, forgets the attempts to gather information given up on in its
 // scope, so nothing stands in the way of trying each again fresh (D535 §8): a provider's failure to
 // fetch its films, series and episodes; a failed loudness measurement, picture timeline, repeat
-// measurement, subtitle text and whole-file hash of its files; and the failures of unknown cause
+// measurement, subtitle text, scrub-bar pictures and whole-file hash of its files; and the failures
+// of unknown cause
 // recorded against them. What succeeded stays (D535 §5) unless the rescan discards (§6). A scan
 // forgets none of it. A device's player giving up a file's picture (own_picture_given_up) is how a
 // playback went, not an attempt to gather information, and stays, unless the rescan discards (§10).
@@ -28,13 +29,16 @@ type GivenUpForgetters struct {
 	// FFmpegOfFiles each forget, in the rescan's write, one package's attempts FFmpeg gave up on of the
 	// files named, a JSON array of ids, and say how many: readthrough.ForgetFailuresOfFiles,
 	// repeats.ForgetFailuresOfFiles. A node's new FFmpeg forgets these of its files too, with
-	// SubtitleText (ForgetFFmpegFailuresOfFiles, D535 §9). One package writes each table.
+	// SubtitleText and Trickplay (D535 §9). One package writes each table.
 	FFmpegOfFiles []FileFailuresForgetter
 	// OfFiles each forget, in the rescan's write, one package's other attempts given up on of the
 	// files named, as FFmpegOfFiles do: library.ForgetHashFailuresOfFiles, a whole-file hash not being
 	// FFmpeg's.
-	OfFiles         []FileFailuresForgetter
-	SubtitleText    func(ctx context.Context, fileIDs []int64) error            // subtitles.Service.ForgetTextFailures
+	OfFiles      []FileFailuresForgetter
+	SubtitleText func(ctx context.Context, fileIDs []int64) error // subtitles.Service.ForgetTextFailures
+	// Trickplay forgets, in a cache.db write of its own, the failed runs of the files' scrub-bar
+	// pictures: trickplay.Service.ForgetFailuresOfFiles.
+	Trickplay       func(ctx context.Context, fileIDs []int64) error
 	UnknownFailures func(ctx context.Context, subjects []string) (int64, error) // unexpected.Recorder.Forget
 }
 
@@ -55,13 +59,22 @@ func (forgetters GivenUpForgetters) ForgetFFmpegFailuresOfFiles(
 	return forgotten, nil
 }
 
-// ForgetFFmpegSubtitleFailures forgets, in a write of its own, why the subtitle texts of files could
-// not be made (SubtitleText): FFmpeg's, which a node's new FFmpeg forgets of its files (D535 §9).
-func (forgetters GivenUpForgetters) ForgetFFmpegSubtitleFailures(ctx context.Context, fileIDs []int64) error {
-	if forgetters.SubtitleText == nil {
-		return nil
+// ForgetFFmpegFailuresInOwnWrites forgets, each in a write of its own, why the subtitle texts of files
+// could not be made (SubtitleText) and the runs of their scrub-bar pictures that failed (Trickplay,
+// kept in cache.db): FFmpeg's, which a rescan forgets in its scope (D535 §8) and a node's new FFmpeg
+// of its files (§9).
+func (forgetters GivenUpForgetters) ForgetFFmpegFailuresInOwnWrites(ctx context.Context, fileIDs []int64) error {
+	for _, forget := range []func(ctx context.Context, fileIDs []int64) error{
+		forgetters.SubtitleText, forgetters.Trickplay,
+	} {
+		if forget == nil {
+			continue
+		}
+		if err := forget(ctx, fileIDs); err != nil {
+			return err
+		}
 	}
-	return forgetters.SubtitleText(ctx, fileIDs)
+	return nil
 }
 
 // FileFailuresForgetter forgets, in a rescan's write, one kind of attempt given up on of the files
@@ -188,7 +201,7 @@ func (rescans *Rescans) forgetGivenUp(ctx context.Context, libraryID int64, item
 	if err != nil {
 		return fmt.Errorf("forget the failures in library %d's rescan: %w", libraryID, err)
 	}
-	if subtitleErr := rescans.givenUp.ForgetFFmpegSubtitleFailures(ctx, files); subtitleErr != nil {
+	if subtitleErr := rescans.givenUp.ForgetFFmpegFailuresInOwnWrites(ctx, files); subtitleErr != nil {
 		return subtitleErr
 	}
 	unknown, err := rescans.forgetUnknownFailures(ctx, items, files, itemsJSON, filesJSON)

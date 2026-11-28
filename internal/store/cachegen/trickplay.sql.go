@@ -45,6 +45,21 @@ func (q *Queries) DeleteTrickplaySheetsOf(ctx context.Context, payloadHash []byt
 	return result.RowsAffected()
 }
 
+const forgetTrickplayFailureOf = `-- name: ForgetTrickplayFailureOf :execrows
+DELETE FROM trickplay WHERE payload_hash = ?1 AND failure IS NOT NULL
+`
+
+// The bytes' runs that FFmpeg failed, at every version: a rescan or a node's new FFmpeg forgets them,
+// and the sweep asks for the pictures again, after the sheets kept (D535 sections 8, 9). Pictures
+// made stay.
+func (q *Queries) ForgetTrickplayFailureOf(ctx context.Context, payloadHash []byte) (int64, error) {
+	result, err := q.db.ExecContext(ctx, forgetTrickplayFailureOf, payloadHash)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const getTrickplay = `-- name: GetTrickplay :one
 SELECT payload_hash, version, video_stream_index, failure, done_at
 FROM trickplay

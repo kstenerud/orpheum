@@ -9,6 +9,36 @@ import (
 	"context"
 )
 
+const listPayloadHashesOfFileIDs = `-- name: ListPayloadHashesOfFileIDs :many
+SELECT DISTINCT CAST(payload_hash AS BLOB) AS payload_hash FROM file
+WHERE payload_hash IS NOT NULL AND id IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
+`
+
+// The payload hashes of the files named, a JSON array of ids: the bytes whose failed pictures a
+// rescan or a node's new FFmpeg forgets in cache.db (D535 sections 8, 9).
+func (q *Queries) ListPayloadHashesOfFileIDs(ctx context.Context, fileIdsJson string) ([][]byte, error) {
+	rows, err := q.db.QueryContext(ctx, listPayloadHashesOfFileIDs, fileIdsJson)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := [][]byte{}
+	for rows.Next() {
+		var payload_hash []byte
+		if err := rows.Scan(&payload_hash); err != nil {
+			return nil, err
+		}
+		items = append(items, payload_hash)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPayloadHashesOfFiles = `-- name: ListPayloadHashesOfFiles :many
 SELECT DISTINCT CAST(payload_hash AS BLOB) AS payload_hash FROM file WHERE payload_hash IS NOT NULL
 `

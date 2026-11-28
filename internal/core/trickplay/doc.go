@@ -26,6 +26,12 @@
 //     or one stall is tried again (D244 §1).
 //     TestTrickplay_FFmpegsFailureAndTwoStallsInARowAreKeptAndNotAskedAgain (internal/core/api).
 //
+//   - A kept failure is forgotten, pictures made kept, by every rescan of its files' scope and by
+//     their node's new FFmpeg, each through identify.GivenUpForgetters (ForgetFailuresOfFiles, D535
+//     §8, §9), so the sweep asks for them again.
+//     TestRescan_ForgetsTheTrickplaysThatFailedOfItsFiles (internal/core/api),
+//     TestBuild_ANodesNewFFmpegForgetsTheTrickplaysFFmpegFailedOfItsFiles (internal/core/assembly).
+//
 //   - A file under a root or disk that is unavailable is not swept, and its job parks on the root
 //     (library.Unavailability, D231 §5). TestTrickplay_AFileUnderAMissingRootIsNotSwept
 //     (internal/core/api).
@@ -51,13 +57,14 @@
 // # Read before changing
 //
 // docs/contributors/design/plans/trickplay.md; D231 (jobs as facts), D244 §1 (failures kept), D324
-// (interest's raise), D392 §3 (derived things dropped), D530 (the cache's eviction, not yet built).
+// (interest's raise), D392 §3 (derived things dropped), D535 §8, §9 (failures forgotten), D530
+// (the cache's eviction, not yet built).
 //
 // # Where to change
 //
 //   - trickplay.go: the job, what a file's bytes lack, the sweep, the sheets a node posts and its
 //     answer, and how each is kept.
 //   - pictures.go: a file's pictures and sheets as the API serves them.
-//   - forget.go: the pictures forgotten when a file's facts change or no file names its bytes, and
-//     the images no row names.
+//   - forget.go: the pictures forgotten when a file's facts change or no file names its bytes, the
+//     images no row names, and the failures a rescan or a node's new FFmpeg forgets.
 package trickplay

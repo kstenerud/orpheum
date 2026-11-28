@@ -3,6 +3,7 @@
 package api_test
 
 import (
+	"errors"
 	"net/http"
 	"slices"
 	"strconv"
@@ -13,7 +14,10 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/auth"
+	"github.com/kstenerud/orpheum/internal/core/trickplay"
 	"github.com/kstenerud/orpheum/internal/core/unexpected"
+	"github.com/kstenerud/orpheum/internal/store"
+	"github.com/kstenerud/orpheum/internal/store/cachegen"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
@@ -62,6 +66,74 @@ func TestRescan_ForgetsTheUnknownFailuresAndSubtitleTextFailuresOfItsFilmsAndFil
 	if kept := storetest.QueryRaw(t, harness.databasePath,
 		`SELECT count(*) FROM whole_file_hash WHERE failure IS NOT NULL`); !slices.Equal(kept, []string{"0"}) {
 		t.Errorf("after the rescan, %v whole reads that failed are kept; want none", kept)
+	}
+}
+
+// keepTrickplayEnd keeps, in cache.db, the run of payloadHash's scrub-bar pictures at version: failed
+// with failure, or made.
+func (harness testHarness) keepTrickplayEnd(t *testing.T, payloadHash []byte, version int64, failure string) {
+	t.Helper()
+	row := cachegen.UpsertTrickplayParams{PayloadHash: payloadHash, Version: version}
+	if failure != "" {
+		row.Failure = &failure
+	} else {
+		doneAt := int64(1)
+		row.DoneAt = &doneAt
+	}
+	if err := harness.cache.Write(t.Context(), func(queries *cachegen.Queries) error {
+		return queries.UpsertTrickplay(t.Context(), row)
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// isTrickplayKept is whether the run of payloadHash's pictures at version is kept.
+func (harness testHarness) isTrickplayKept(t *testing.T, payloadHash []byte, version int64) bool {
+	t.Helper()
+	_, err := store.OrNotFound(harness.cache.Read().GetTrickplay(t.Context(), cachegen.GetTrickplayParams{
+		PayloadHash: payloadHash, Version: version,
+	}))
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		t.Fatal(err)
+	}
+	return err == nil
+}
+
+// D535 §8, amended (the owner, 2026-11-28): a rescan forgets the runs of its files' scrub-bar
+// pictures that FFmpeg failed, kept in cache.db, so the trickplay sweep asks for them again; pictures
+// made stay, and a failure of bytes outside the rescan's scope stays.
+func TestRescan_ForgetsTheTrickplaysThatFailedOfItsFiles(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.connectNode(t, "/media/shows")
+	if created := harness.do(t, http.MethodPost, "/libraries", admin, newShows("/media/shows")); created.status !=
+		http.StatusCreated {
+		t.Fatalf("POST /libraries = %d %s", created.status, created.body)
+	}
+	seedTitles(t, harness.databasePath, titleRows{
+		firstID: 40, count: 1, kind: "movie", state: "unidentified", addedAt: 2,
+	})
+	own, outside := []byte{7}, []byte{9}
+	seedListedFiles(t, harness, []listedFile{{
+		workID: 40, path: "/media/shows/a.mkv", sizeBytes: 10, payloadHash: own, versionCreatedAt: 2,
+	}})
+	version := trickplay.StoredVersion()
+	harness.keepTrickplayEnd(t, own, version, "ffmpeg exited 1")
+	harness.keepTrickplayEnd(t, own, version+1, "")
+	harness.keepTrickplayEnd(t, outside, version, "ffmpeg exited 1")
+	if started := harness.do(t, http.MethodPost, "/libraries/1/rescan", admin, nil); started.status !=
+		http.StatusAccepted {
+		t.Fatalf("POST /libraries/1/rescan = %d %s", started.status, started.body)
+	}
+	if harness.isTrickplayKept(t, own, version) {
+		t.Error("after the rescan, its file's failed trickplay is kept; want it forgotten")
+	}
+	if !harness.isTrickplayKept(t, own, version+1) {
+		t.Error("after the rescan, its file's made trickplay is gone; want it kept")
+	}
+	if !harness.isTrickplayKept(t, outside, version) {
+		t.Error("after the rescan, the failed trickplay of bytes outside it is gone; want it kept")
 	}
 }
 

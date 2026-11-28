@@ -13,9 +13,9 @@ import (
 // FFmpegFailures forgets the attempts FFmpeg gave up on of a node's files, each by the package that
 // keeps them (identify.GivenUpForgetters, as a rescan forgets them, D535 §8).
 type FFmpegFailures interface {
-	// ForgetFFmpegSubtitleFailures forgets, in a write of its own, why the files' subtitle texts could
-	// not be made.
-	ForgetFFmpegSubtitleFailures(ctx context.Context, fileIDs []int64) error
+	// ForgetFFmpegFailuresInOwnWrites forgets, each in a write of its own, why the files' subtitle
+	// texts could not be made and the runs of their scrub-bar pictures that failed.
+	ForgetFFmpegFailuresInOwnWrites(ctx context.Context, fileIDs []int64) error
 	// ForgetFFmpegFailuresOfFiles forgets, in the write that keeps the node's new build, the failed
 	// loudness measurements, picture timelines and repeat measurements of the files named, a JSON array
 	// of ids, and says how many.
@@ -34,9 +34,9 @@ func (service *Service) SetFFmpegFailures(failures FFmpegFailures, forgotten fun
 // when the node last said another, forgets the failures FFmpeg made of the files at a live place on
 // it, so the background passes try each again with the new build (D535 §9): what succeeded stays, and
 // what is not FFmpeg's (a provider's failure to fetch, a whole-file hash) is untouched. A node's first
-// build is kept and forgets nothing, as does a hello that says none. The subtitle texts are forgotten
-// first, in their own write, and the rest in the one that keeps the build, so a stop between the two
-// leaves the old build kept and the next hello forgets again.
+// build is kept and forgets nothing, as does a hello that says none. The subtitle texts and the
+// scrub-bar pictures are forgotten first, each in its own write, and the rest in the one that keeps
+// the build, so a stop between them leaves the old build kept and the next hello forgets again.
 func (service *Service) takeFFmpegBuild(ctx context.Context, nodeID int64, sha256 string) error {
 	if sha256 == "" || service.ffmpegFailures == nil {
 		return nil
@@ -54,9 +54,9 @@ func (service *Service) takeFFmpegBuild(ctx context.Context, nodeID int64, sha25
 		if files, err = service.database.Read().ListLiveFileIDsOfNode(ctx, nodeID); err != nil {
 			return fmt.Errorf("list node %d's files: %w", nodeID, err)
 		}
-		if subtitleErr := service.ffmpegFailures.ForgetFFmpegSubtitleFailures(ctx, files); subtitleErr != nil {
-			return fmt.Errorf("forget the subtitle texts FFmpeg failed at of node %d's files: %w", nodeID,
-				subtitleErr)
+		if ownErr := service.ffmpegFailures.ForgetFFmpegFailuresInOwnWrites(ctx, files); ownErr != nil {
+			return fmt.Errorf("forget the subtitle texts and trickplays FFmpeg failed at of node %d's files: %w",
+				nodeID, ownErr)
 		}
 	}
 	filesJSON, err := json.Marshal(files)

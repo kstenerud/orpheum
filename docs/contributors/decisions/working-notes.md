@@ -30900,6 +30900,18 @@ files, quota-limited, and makes their text again, as §6 said, where a video pag
 `search_rules_version`) are rewritten by the match again, and `fetch_failure` and `unknown_failure`
 are forgotten by every rescan already (§8).
 
+**Amended** (the owner, 2026-11-28): §8 and §9 forget the scrub bar's pictures (trickplay.md) that
+FFmpeg failed too, which before only a discarding rescan of the file, a rise of the trickplay
+version or a cache.db thrown out made again. Every rescan, discarding or not, forgets in its scope,
+and a node's new FFmpeg of its files, the failed `trickplay` runs of their bytes in cache.db, at
+every version, by the same forgetters (`identify.GivenUpForgetters.Trickplay`,
+`trickplay.Service.ForgetFailuresOfFiles`), in a write of its own beside the subtitle texts'
+(`ForgetFFmpegFailuresInOwnWrites`), since cache.db is not the rescan's database; pictures made, and
+the sheets a failed run kept, stay, and its next run starts after them. A node's new FFmpeg asks for
+the trickplay sweep beside the read-throughs' and the repeats'; a rescan's pass asks for it already.
+A change of the node's own code, not its FFmpeg, forgets nothing: the owner declined a version of
+the failures for it.
+
 **Proven by:**
 - 1: `TestProbeVersion_IsRaisedWithAnyChangeToTheProbe` (internal/nodeproto), `TestProtocolVersion_IsRaisedWithAnyChangeToTheWire` (internal/nodeproto), `TestParse_AProbeSaysTheVersionThatReadIt` (internal/node/probe)
 - 2: `TestReadAgainOlderProbes_AFileAnOlderProbeReadIsReadAgainOnItsOwn`, `TestReadAgainOlderProbes_AFileIsAskedOnceAStart` (internal/core/library), `TestSweeps_FilesAnOlderProbeReadAreSweptForAfterEveryPass` (internal/core/assembly)
@@ -30908,8 +30920,8 @@ are forgotten by every rescan already (§8).
 - 5: `TestRescan_IsForAnAdminOnly` (internal/core/api), `TestRescan_AFullRescanReadsItsFilesAgainChangedOnDiskOrNot` (internal/core/library), `TestRescan_AFullRescanOfOneFilmReadsItsFilesAgain` (internal/core/identify); `rescan.test.tsx`, `title.test.tsx`: no Full rescan anywhere, no rescan in "Identified incorrectly"
 - 6: `TestScans_ADiscardingRescanThrowsOutEverythingMadeOfAnUnchangedFile`, `TestRescan_ADiscardingRescanAsksItsScanToDiscard` (internal/core/library), `TestRescan_ADiscardingRescanThrowsOutWhatWasFetchedButKeepsAPersonsDoing`, `TestRescan_ARescanThatKeepsWhatWasMadeThrowsOutNothing`, `TestRescan_AVideoPagesDiscardingRescanThrowsOutItsFetchedSubtitles` (internal/core/identify), `TestDiscardFetched_AVideoPagesThrowsOutTheSubtitlesAndTheirText`, `TestDiscardFetched_ALibrarysKeepsTheSubtitlesAndConvertsThemAgain` (internal/core/subtitles), `TestForgetMeasurements_ThrowsOutEveryVersionOfOneVideosMeasurement` (internal/core/repeats), `TestDiscardImages_RetiresEveryImageButAPersonsChoice` (internal/core/artwork), `TestRescan_DiscardIsAnAdminsAndNamedInTheOpenAPI` (internal/core/api); `web/apps/web/src/rescan.test.tsx`: Scan now asks nothing, a rescan sends nothing until Yes nor on No, the box sends discard, a video's question says no hours
 - 7: `TestIsRescanning_FromThePressUntilTheRescanEnds` (internal/core/identify), `TestRescan_ATitlesDetailsSayItIsBeingRescanned` (internal/core/api); `rescan.test.tsx`: the page read again says Rescanning…, no notice unless the rescan could not start
-- 8: `TestRescan_ForgetsTheUnknownFailuresAndSubtitleTextFailuresOfItsFilmsAndFiles` (internal/core/api), `TestRescan_ALibrarysRescanForgetsEveryAttemptGivenUpOnAndKeepsWhatSucceeded`, `TestRescan_AVideoPagesRescanForgetsOnlyItsOwnAttemptsGivenUpOn`, `TestScan_ForgetsNoAttemptGivenUpOn`, `TestRescan_ARescanThatKeepsWhatWasMadeThrowsOutNothing` (internal/core/identify), `TestForgetTextFailures_ForgetsEveryFailureOfTheFilesAndKeepsWhatWasMade` (internal/core/subtitles), `TestForget_TakesOffEveryKindsFailureOfTheSubjectsAndTheirWorkRunsAgain` (internal/core/unexpected), `TestEnqueue_ARepeatRequestWakesAJobWaitingOnItsBackoffButNotASnoozedOne` (internal/platform/jobqueue)
-- 9: `TestHello_AnotherFFmpegForgetsTheFailuresOfTheNodesFilesAlone`, `TestHello_TheSameFFmpegNoneOrAFirstForgetsNothing` (internal/core/nodes), `TestBuild_ANodesNewFFmpegForgetsWhatFFmpegFailedAtOfItsFiles`, `TestAskForTheFFmpegSweeps_AsksForTheReadThroughsAndTheRepeats` (internal/core/assembly)
+- 8: `TestRescan_ForgetsTheUnknownFailuresAndSubtitleTextFailuresOfItsFilmsAndFiles`, `TestRescan_ForgetsTheTrickplaysThatFailedOfItsFiles` (internal/core/api), `TestRescan_ALibrarysRescanForgetsEveryAttemptGivenUpOnAndKeepsWhatSucceeded`, `TestRescan_AVideoPagesRescanForgetsOnlyItsOwnAttemptsGivenUpOn`, `TestScan_ForgetsNoAttemptGivenUpOn`, `TestRescan_ARescanThatKeepsWhatWasMadeThrowsOutNothing` (internal/core/identify), `TestForgetTextFailures_ForgetsEveryFailureOfTheFilesAndKeepsWhatWasMade` (internal/core/subtitles), `TestForget_TakesOffEveryKindsFailureOfTheSubjectsAndTheirWorkRunsAgain` (internal/core/unexpected), `TestEnqueue_ARepeatRequestWakesAJobWaitingOnItsBackoffButNotASnoozedOne` (internal/platform/jobqueue)
+- 9: `TestHello_AnotherFFmpegForgetsTheFailuresOfTheNodesFilesAlone`, `TestHello_TheSameFFmpegNoneOrAFirstForgetsNothing` (internal/core/nodes), `TestBuild_ANodesNewFFmpegForgetsWhatFFmpegFailedAtOfItsFiles`, `TestAskForTheFFmpegSweeps_AsksForTheReadThroughsAndTheRepeats`, `TestBuild_ANodesNewFFmpegForgetsTheTrickplaysFFmpegFailedOfItsFiles` (internal/core/assembly)
 - 10: `TestDiscard_EveryTableSaysWhatADiscardDoesWithIt` (internal/store), `TestRescan_ADiscardingRescanThrowsOutWhatTheAppMadeAndKeepsWhatAPersonDid` (internal/core/api), `TestRescan_ADiscardingRescanOfOtherVideosThrowsOutWhatWasFetchedOfEach` (internal/core/identify), `TestForgetMeasurements_ThrowsOutTheSegmentsItsRepeatsWereKeptAs` (internal/core/repeats)
 
 ## D536 — Each thing the node makes carries the version of its recipe in its key, raised with any change to its FFmpeg arguments
