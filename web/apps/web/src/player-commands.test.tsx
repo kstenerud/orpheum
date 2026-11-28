@@ -17,6 +17,7 @@ import {
 import { seekRestMs, seekStepMs } from "./seek-ahead.ts";
 import { mount } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
+import { tellFilmLength } from "./video-standing.ts";
 import { volumeAfter, volumeStep } from "./volume-step.ts";
 
 /** A video with its own controls in the page, standing at atS of a film durationS long. */
@@ -78,6 +79,15 @@ describe("the player's answers to a remote's commands", () => {
     expect(video.currentTime).toBe(0);
     video.currentTime = 15;
     video.dispatchEvent(new Event("seeked")); // as a browser says a seek landed
+    answerPlayerCommand(video, "seekForward");
+    vi.advanceTimersByTime(seekRestMs);
+    expect(video.currentTime).toBe(20);
+  });
+
+  it("holds a seek forward to the film's length its playback told before the video knows its own", () => {
+    vi.useFakeTimers();
+    const video = videoAt(15, Number.NaN);
+    tellFilmLength(video, 20_000);
     answerPlayerCommand(video, "seekForward");
     vi.advanceTimersByTime(seekRestMs);
     expect(video.currentTime).toBe(20);

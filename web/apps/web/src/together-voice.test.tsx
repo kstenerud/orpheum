@@ -12,7 +12,7 @@ import {
   type VoiceCallSetup,
   type VoiceMicrophone,
 } from "@orpheum/sdk";
-import { act, useLayoutEffect, useState, type JSX } from "react";
+import { act, useEffect, useLayoutEffect, useState, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { currentNotice, dismissNotice } from "./notice.ts";
@@ -449,6 +449,32 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
     expect(firstFrame[0]).toContain("Voice: connecting…");
     expect(firstFrame[1]).toBe("");
     expect(talkButton(host.container, "Talk")?.hasAttribute("disabled")).toBe(false);
+    host.unmount();
+  });
+
+  // The host's player panel drew its voice section only once the voice was handed up, a frame late
+  // (the owner, 2026-11-28).
+  it("is in the host player's first frame, connecting, before the voice is handed up", async () => {
+    const hostMembership = { sessionId: 1, credential: "host-credential" };
+    window.sessionStorage.setItem("orpheum.together.host", JSON.stringify(hostMembership));
+    const { services } = voiceServices(fakeDevices());
+    const firstFrame: (string | undefined)[] = [];
+    function FirstFrame(): null {
+      useEffect(() => {
+        firstFrame.push(document.querySelector('section[aria-label="Voice"]')?.textContent);
+      }, []);
+      return null;
+    }
+    const host = await mount(
+      withServices(
+        <HostVoiceProvider membership={hostMembership}>
+          <HostPlaysTogether fileId={5} video={null} startPositionMs={0} cannotKeepUp={undefined} />
+          <FirstFrame />
+        </HostVoiceProvider>,
+        services,
+      ),
+    );
+    expect(firstFrame[0]).toContain("Voice: connecting…");
     host.unmount();
   });
 });

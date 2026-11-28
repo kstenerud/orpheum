@@ -27,6 +27,7 @@ import {
   type Walking,
   type WalkAnswers,
 } from "./test-walk.tsx";
+import { backdropOpacityProperty } from "./backdrop-dimming.ts";
 import { routeHref } from "./router.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { Synopsis } from "./title-head.tsx";
@@ -380,5 +381,26 @@ describe("a synopsis's More, in its first frame", () => {
       true,
       false,
     ]);
+  });
+});
+
+describe("a title's backdrop, dimmed as far as its picture needs (backdrop-dimming.ts)", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  it("takes the opacity its dimming gives it, and the stylesheet's 0.4 without one", async () => {
+    mounted = await mount(
+      <div className="title-head">
+        <img className="title-head__backdrop" alt="" />
+      </div>,
+    );
+    const backdrop = mounted.container.querySelector<HTMLElement>(".title-head__backdrop");
+    expect(backdrop).not.toBeNull();
+    expect(getComputedStyle(backdrop ?? document.body).opacity).toBe("0.4");
+    backdrop?.style.setProperty(backdropOpacityProperty, "0.2");
+    expect(getComputedStyle(backdrop ?? document.body).opacity).toBe("0.2");
   });
 });

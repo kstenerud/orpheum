@@ -3,7 +3,7 @@
 
 import { i18n } from "./i18n.ts";
 
-import { act, type JSX } from "react";
+import { act, useEffect, type JSX } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { timeText } from "./date-time-text.ts";
@@ -25,6 +25,7 @@ import { LiveProvider } from "./live.tsx";
 import { tabStorage } from "./browser-storage.ts";
 import { keepMembership } from "./together-storage.ts";
 import { filmVolume, setFilmVolume } from "./film-volume.ts";
+import { useMembership } from "./together-membership.ts";
 import { HostVoiceProvider } from "./together-voice.tsx";
 import { TogetherDialog } from "./together-dialog.tsx";
 import { WatchTogetherControls } from "./watch-together.tsx";
@@ -483,6 +484,49 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     });
     expect(mounted.container.querySelector(".watch-together__dialog")).toBeNull();
     setFilmVolume(1);
+    mounted.unmount();
+  });
+
+  // The voice is handed up through an effect, so the session's page, drawn at once from the details
+  // its start handed (D478), had the film's volume alone, and the voice came a frame later, pushing
+  // People down (the owner, 2026-11-28).
+  it("has the host's voice in the session's first frame, connecting, before the voice is handed up", async () => {
+    const details = { sessionId: 3, nextRights: allRights, links: [], members: [karl] };
+    const services = servedBy(
+      {
+        "POST /together": [
+          200,
+          { sessionId: 3, membershipCredential: "host-credential", isNew: true, details },
+        ],
+        "GET /together/3": [200, details],
+      },
+      [],
+      "token",
+    );
+    const firstFrame: string[] = [];
+    /** The tab's host voice as the app holds it, and the page as it stood when the session began. */
+    function HostingTab(): JSX.Element {
+      const membership = useMembership(tabStorage, "host");
+      return (
+        <HostVoiceProvider membership={membership}>
+          <WatchTogether />
+          <SessionsFirstFrame isHosting={membership !== undefined} />
+        </HostVoiceProvider>
+      );
+    }
+    function SessionsFirstFrame(props: { readonly isHosting: boolean }): null {
+      useEffect(() => {
+        if (props.isHosting) {
+          firstFrame.push(document.body.textContent);
+        }
+      }, [props.isHosting]);
+      return null;
+    }
+    const mounted = await mount(withServices(<HostingTab />, services));
+    await click(buttonWithText(mounted.container, "Start a session"));
+    expect(firstFrame).toHaveLength(1);
+    expect(firstFrame[0]).toContain("Film volume");
+    expect(firstFrame[0]).toContain("Voice: connecting…");
     mounted.unmount();
   });
 
