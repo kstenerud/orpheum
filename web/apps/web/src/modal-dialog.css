@@ -93,7 +93,8 @@
 
 /* A card's foot keeps the row's wide form, though the card is narrower than the 36rem an ActionRow
    stacks under: the foot takes its narrow form with the dialog, as a sheet (below), and a remote's
-   Left still goes from the main action to Cancel beside it (dialog-parts.browser.test.tsx). */
+   Left still goes from the main action to Cancel beside it (dialog-parts.browser.test.tsx). Kept
+   by the owner (2026-11-28): a desktop's dialog is not a phone's sheet (standards: ui.md §1). */
 @media (width >= 36rem) {
   .modal-dialog__foot .action-row__buttons {
     flex-direction: row;

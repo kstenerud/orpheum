@@ -38,6 +38,13 @@ Dialog, and a note over video uses Pill. In a page, a raw `<input type="checkbox
 `type="number"` or a `<p role="alert">` is a defect. When no part fits, the need goes to the
 catalogue below first, and the screen uses the part once it exists.
 
+A part behaves the same on every kind of screen, by the same code, except where that would fight
+the screen's own way of working: "Desktop is a different paradigm. We keep the same code paths
+except for when it would fight against the paradigm" (the owner, 2026-11-28). The one case so far:
+a dialog's foot on a window 36rem wide or more keeps its buttons side by side, though the card is
+narrower than the width under which an ActionRow stacks them (`modal-dialog.css`). An exception of
+this kind is written beside the part's rule, with its reason.
+
 *Enforced by:* review, and the catalogue below. A source test in the style of
 `src/colour-tokens.test.ts` is planned once batch 2 has moved the screens onto the parts.
 
