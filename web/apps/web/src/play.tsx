@@ -28,6 +28,7 @@ import {
   type MovedDown,
 } from "./film-player.tsx";
 import { problemText } from "./problem.ts";
+import { StatusNote } from "./status-note.tsx";
 import { ReopeningNote } from "./reopening-note.tsx";
 import type { ReopenAt } from "./reopen.ts";
 import type { LadderOffer } from "./moving-down.ts";
@@ -507,10 +508,17 @@ function UnderTheVideo(
   return (
     <>
       {stopMessage === undefined ? null : (
-        <p role="alert">{t("play.stoppedByAdmin", { message: stopMessage })}</p>
+        <StatusNote
+          told={{ kind: "problem", text: t("play.stoppedByAdmin", { message: stopMessage }) }}
+        />
       )}
       {reportRefusal === undefined || stopMessage !== undefined ? null : (
-        <p role="alert">{t("play.positionNotKept", { reason: problemText(t, reportRefusal) })}</p>
+        <StatusNote
+          told={{
+            kind: "problem",
+            text: t("play.positionNotKept", { reason: problemText(t, reportRefusal) }),
+          }}
+        />
       )}
     </>
   );

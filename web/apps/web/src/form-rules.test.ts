@@ -34,16 +34,7 @@ const knownSites: Readonly<Record<Banned, Readonly<Record<string, number>>>> = {
   placeholder: {
     "listing-tools.tsx": 1,
   },
-  alertParagraph: {
-    // The player's menus, which another part of the revamp is moving onto the parts.
-    "audio-tracks.tsx": 1,
-    // The player's notes under the video: play.tsx is at its 800-line cap and the player's other
-    // agent is in it; the owner decides where its parts go.
-    "play.tsx": 2,
-    // The player's menus, as above.
-    "sound.tsx": 1,
-    "subtitles.tsx": 1,
-  },
+  alertParagraph: {},
   disabledSubmit: {
     "create-library.tsx": 1,
   },

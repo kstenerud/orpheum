@@ -17,6 +17,7 @@ import { useIsGuest } from "./guest-page.ts";
 import { problemText, throwIfRefused } from "./problem.ts";
 import { ActionChooser, currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
 import { useServices } from "./services.tsx";
+import { StatusNote } from "./status-note.tsx";
 
 /** One text subtitle track a playback offers (D217 §6). */
 export type SubtitleTrack = components["schemas"]["SubtitleTrackBody"];
@@ -216,7 +217,9 @@ export function SubtitleControls(props: { readonly choice: SubtitleChoice }): JS
       <TrackMenu choice={props.choice} />
       <OffsetControl offsetMs={offsetMs} onMove={shiftOffset} />
       {failure === undefined ? null : (
-        <p role="alert">{t("play.subtitles.failed", { reason: failure })}</p>
+        <StatusNote
+          told={{ kind: "problem", text: t("play.subtitles.failed", { reason: failure }) }}
+        />
       )}
     </div>
   );

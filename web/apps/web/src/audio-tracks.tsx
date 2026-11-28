@@ -11,6 +11,7 @@ import { useIsGuest } from "./guest-page.ts";
 import { problemText, throwIfRefused } from "./problem.ts";
 import { ActionChooser, currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
 import { useServices } from "./services.tsx";
+import { StatusNote } from "./status-note.tsx";
 import { useSoundPart } from "./sound-panel.ts";
 
 /** The server's decision on how a file plays, as play.tsx names it. */
@@ -189,7 +190,7 @@ export function AudioChoiceMenu(props: { readonly choice: AudioChoice }): JSX.El
         current={currentLabelOf(options)}
         options={options}
       />
-      {problem === undefined ? null : <p role="alert">{problem}</p>}
+      {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
     </>
   );
 }

@@ -125,6 +125,9 @@ describe("saying a folder moved (D429 §2)", () => {
     await click(buttonWithText(mounted.container, "Check what moves"));
     await settleAnswers();
     const text = mounted.container.textContent;
+    expect(mounted.container.querySelector(".status-line--problem")?.textContent).toContain(
+      "It cannot move: files are already known at the new place, and a move never merges into them.",
+    );
     expect(text).toContain("a move never merges into them");
     expect(text).toContain("7 in all");
     expect(text).toContain("/mnt/films/Arkon.mkv");

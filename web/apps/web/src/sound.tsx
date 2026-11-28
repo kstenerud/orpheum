@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { useIsGuest } from "./guest-page.ts";
 import { problemText, throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.tsx";
+import { StatusNote } from "./status-note.tsx";
 import { useSoundPart } from "./sound-panel.ts";
 import { Switch } from "./switch.tsx";
 
@@ -107,7 +108,7 @@ export function OwnChoiceBox(props: {
   return (
     <>
       <Switch label={props.label} status={props.status} isOn={isOn} onSwitch={switchTo} />
-      {problem === undefined ? null : <p role="alert">{problem}</p>}
+      {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
     </>
   );
 }

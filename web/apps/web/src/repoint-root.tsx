@@ -286,13 +286,16 @@ function RepointRefusals(props: { readonly report: RepointReport }): JSX.Element
     return null;
   }
   return (
-    <div role="alert">
-      <p>{t("libraries.repointRefused")}</p>
-      <ul>
-        {refusals.map((refusal) => (
-          <li key={refusal}>{t(refusalKeys.get(refusal) ?? "libraries.repointRefusedOther")}</li>
-        ))}
-      </ul>
+    <>
+      {refusals.map((refusal) => (
+        <StatusNote
+          key={refusal}
+          told={{
+            kind: "problem",
+            text: `${t("libraries.repointRefused")} ${t(refusalKeys.get(refusal) ?? "libraries.repointRefusedOther")}`,
+          }}
+        />
+      ))}
       {report.conflictCount === 0 ? null : (
         <>
           <p>{t("libraries.repointConflicts", { count: report.conflictCount })}</p>
@@ -305,6 +308,6 @@ function RepointRefusals(props: { readonly report: RepointReport }): JSX.Element
           </ul>
         </>
       )}
-    </div>
+    </>
   );
 }
