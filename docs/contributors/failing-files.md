@@ -32,6 +32,7 @@ is a design question, the owner's.
 | File | What failed | What was found | Closed by |
 | --- | --- | --- | --- |
 | 18306 (staging) | playback stopped at about 16:12, the made sound's chunks refused | its sound, read 31.9 s later in its file (D534), ends six chunks before its picture: the sound's last chunk was short and its run refused twice; then the core refused the sound chunks already made, a minute before that one | "fix(node): a sound made that ends before its film is silence to the film's end" and "fix(core): a chunk made and served is not failed by one given up on ahead of it" (D577) |
+| 18306 (staging), again | its film lasted its container's length, its picture ending 20.4 s before its sound's data | the owner's ruling: a film lasts to its longer track's real end, the shorter filled (D578); its picture ends at 1027.19 s, its sound, played 31.9 s early, at 1015.67 s | "feat(node): the probe measures where each track's data really ends" and the commits after it (D578) |
 | 206 (production) | its trickplay job ended failed after 5 attempts, a node's "window is full" its last word | no fault of the file: a wait for room was counted as a failed attempt | "fix(core): a wait for room never spends a job's attempt nor fails it"; its failed job is still to be run again |
 
 Fixed and waiting on production: "fix(node): a video FFmpeg cannot picture by its keyframes is made

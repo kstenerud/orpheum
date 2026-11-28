@@ -582,7 +582,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D574](working-notes.md#d574--ok-on-a-playing-film-shows-the-whole-overlay-and-pauses-nothing-amending-d407-4) OK on a playing film shows the whole overlay and pauses nothing, amending D407 §4
 - [D575](working-notes.md#d575--a-pages-back-link-goes-one-level-up-a-single-path-to-a-library-view-and-the-list-it-opens-starts-on-the-item-left-restating-d367-3) A page's back link goes one level up a single path to a library view, and the list it opens starts on the item left, restating D367 §3
 - [D576](working-notes.md#d576--a-video-whose-trickplay-pictures-ffmpeg-cannot-make-from-keyframes-alone-is-made-decoding-every-frame-and-a-sheet-may-take-as-long-as-its-stretch-of-the-film-plays) A video whose trickplay pictures FFmpeg cannot make from keyframes alone is made decoding every frame, and a sheet may take as long as its stretch of the film plays
-- [D577](working-notes.md#d577--a-sound-made-that-ends-before-its-film-is-silence-to-the-films-end-and-a-chunk-already-made-is-served-whatever-was-given-up-on-after-it) A sound made that ends before its film is silence to the film's end, and a chunk already made is served whatever was given up on after it
+- [D577](working-notes.md#d577--a-sound-made-that-ends-before-its-film-is-silence-to-the-films-end-and-a-chunk-already-made-is-served-whatever-was-given-up-on-after-it) A sound made that ends before its film is silence to the film's end, and a chunk already made is served whatever was given up on after it — *revisited by D578*
+- [D578](working-notes.md#d578--a-film-lasts-to-the-real-end-of-its-longer-track-the-shorter-one-filled-to-there) A film lasts to the real end of its longer track, the shorter one filled to there
 
 ## Archived
 

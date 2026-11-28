@@ -32658,3 +32658,47 @@ chunk 427 made through 506 and was refused at 507, 0.67 s long; the run from 507
 sound chunk from 481 was answered 422 and the player stopped at 972 s.
 
 **Not covered:** a sound copied (D368) that ends before its film; none has been seen to fail.
+
+## D578 — A film lasts to the real end of its longer track, the shorter one filled to there
+
+**Said by the owner, 2026-11-28**, of file 18306: *"The film should continue to the end of the sound
+or video, whichever is longer, filling in empty sound or keeping the last video frame. This should be
+for the real end of the data of each type, not an invalid length field that indicates something
+longer than what's actually there."*
+
+**Status:** decided by the owner. It has code: `withDataEnds` in `internal/node/probe/dataend.go`,
+`pictureToItsRunsEnd` in `internal/node/chunks/arguments.go`, `endsBeforeItsFilm` in
+`internal/core/chunks/ownsound.go` and `endedAtThePicturesEnd` in `internal/core/chunks/grid.go`.
+
+It extends D577 (a sound made that ends before its film is silence to the film's end) to the picture
+and to tracks copied, and makes the film's length the data's, not the container's.
+
+1. **The film's length is the later of its picture's and its played sound's real ends.** The probe
+   reads the packets of the file's last 5 s (one more ffprobe run, `-read_intervals`), each track's
+   end the end of its last packet (`ProbeStream.DataEndMs`); while a picture or a sound has no packet
+   in it, a tail 4 times longer, to the whole file. A sound plays its data's end less its first
+   packet's stretch (D534 §1). `ProbeFormat.DurationMs` is the latest; the container's length is kept
+   where no end could be read. A packet ending more than 10 minutes past the container's length is a
+   broken time, not data. The probe is version 2 (D535), so every file is probed again once.
+2. **A picture holds its last frame to the run's end.** Copied or encoded, its run's last packet is
+   lengthened to the run's last bound where it ends more than 500 ms
+   (`nodeproto.TrackEndToleranceMs`) before it (the `duration` of a `setts` filter, by decode times;
+   idiosyncrasies.md). The picture's
+   recipe is 2 and the quality's 4 (D536), so the node protocol is 83 and both are made again at
+   their next play.
+3. **A copied sound that ends before its film is not copied**, more than 500 ms short: a copy
+   cannot be filled with silence, so the top plays the sound made of it, silent to the end (D577),
+   by `copiedTracksOf`, the way D534 §2 routes a stretched track.
+4. **A film cut on time starts no chunk past its picture's end:** an encode has no frame to cut a
+   chunk at there, so its last chunk runs from the picture's end to the film's, the picture held.
+
+**Evidence:** file 18306's picture ends at 1027.19 s; its sound's data at 1047.57 s, played 31.9 s
+early (D534), so at 1015.67 s: the film lasts 1027.19 s, its last 11.5 s silent. With the pinned
+FFmpeg on generated films: an MP4 whose picture ends at 7.3 s of 12 s had its last keyframe chunk end
+at 7.3 s, short of the chunk's 12 s, where a player buffering every track stands still; a run on the
+time grid past 7.3 s was refused; with the hold, both end at 12 s. A Matroska file cut to 60 % of its
+bytes, its container still saying 12 s, probes at 7.17 s.
+
+**Not covered:** direct play, which plays the file as it is; the trial encode that judges a node's
+speed, which holds nothing; a picture whose B-frames make its last packet in decode order not its
+last shown, whose hold is to within a frame or two.
