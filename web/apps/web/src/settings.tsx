@@ -37,6 +37,7 @@ import {
 } from "./settings-keys.tsx";
 import { sectionOrder, type SettingsPage, type SettingsSection } from "./settings-pages.ts";
 import { UnreadLine, UnreadSettingsFold, useUnreadSettings } from "./settings-unread.tsx";
+import { StatusNote } from "./status-note.tsx";
 import { Switch } from "./switch.tsx";
 import type { Upward } from "./upward.ts";
 
@@ -266,7 +267,10 @@ export function SettingsIndexView(props: {
 /**
  * Settings' index (pages-spec-3): Needs you while a key needs the admin or a setting is one this
  * release does not read; the search and the pages (SettingsIndexView); then the unread settings,
- * folded.
+ * folded. One Loading… until the settings and the unread ones both answered, so Needs you draws
+ * with the rest: drawn as the settings answered, the page was pushed down a moment later as the
+ * unread ones' line arrived above it (the owner, 2026-11-28). A failure of either counts as an
+ * answer, drawn as it was.
  */
 function SettingsIndex(): JSX.Element {
   const { t } = useTranslation();
@@ -275,6 +279,13 @@ function SettingsIndex(): JSX.Element {
   const unread = useUnreadSettings();
   const settings = useServerSettings();
   const [secrets] = useSecrets();
+  if (settings.state === "loading" || !unread.isAnswered) {
+    return (
+      <Page heading={t("settings.heading")} job={t("settings.job")}>
+        <StatusNote told={{ kind: "loading", text: t("common.loading") }} />
+      </Page>
+    );
+  }
   return (
     <Page
       heading={t("settings.heading")}

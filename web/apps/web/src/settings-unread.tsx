@@ -23,6 +23,11 @@ export const unreadFoldId = "settings-unread";
 /** The settings this release does not read, and deleting one, which reads them again. */
 export interface UnreadSettings {
   readonly listed: readonly UnreadSetting[];
+  /**
+   * Whether GET /config/unused answered, or failed: a failure lists none, as before, and holds
+   * nothing, so Settings' index never waits on it for ever.
+   */
+  readonly isAnswered: boolean;
   readonly isBusy: boolean;
   readonly problem: string | undefined;
   readonly remove: (key: string) => void;
@@ -32,8 +37,12 @@ export interface UnreadSettings {
 export function useUnreadSettings(): UnreadSettings {
   const { t } = useTranslation();
   const { api } = useServices();
-  const [unread, reload] = useResource("unused-settings", async () =>
-    dataOrThrow(await api.GET("/config/unused")),
+  // Kept on reload: one deleted reads them again, and Settings' index, held until they answered,
+  // must not go back to its Loading… for it.
+  const [unread, reload] = useResource(
+    "unused-settings",
+    async () => dataOrThrow(await api.GET("/config/unused")),
+    { isKeptOnReload: true },
   );
   const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
   const remove = (key: string): void => {
@@ -43,7 +52,7 @@ export function useUnreadSettings(): UnreadSettings {
     });
   };
   const listed = unread.state === "loaded" ? (unread.value.unusedSettings ?? []) : [];
-  return { listed, isBusy, problem, remove };
+  return { listed, isAnswered: unread.state !== "loading", isBusy, problem, remove };
 }
 
 /** Opens the fold in place of following the link, and puts focus on its summary. */
