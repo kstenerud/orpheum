@@ -20,25 +20,30 @@ var trickplayCommand = nodeproto.Command{
 	}},
 }
 
-// A play raises its film's trickplay to a play's place in the queue, but never its CPU or disk tier
-// (trickplay.md section 4, question 4): its node is told a priority below a person's, never
-// play-driven, as it is assigned and when it is raised after.
-func TestTrickplay_ARaisedRunIsNeverSentPlayDrivenNorAtAPersonsPriority(t *testing.T) {
+// A raised trickplay's node is never told a person's priority, which keeps the run in the idle
+// class with background reads (trickplay.md section 4, question 4). A played film's is sent
+// play-driven, as it is assigned and when it is raised after, so the background work reading its disk
+// pauses for it (D580); a looked-at film's is not.
+func TestTrickplay_ARaisedRunIsNeverSentAtAPersonsPriorityAndOnlyAPlayedFilmsPlayDriven(t *testing.T) {
 	t.Parallel()
 	bench := newExchanges(t)
 	bench.exchanges.Handle(jobs.KindTrickplay, assignedRun(make(answers, 4), nil))
-	job := jobs.Job{ID: 7, Kind: jobs.KindTrickplay, Priority: jobs.PriorityPlayNow}
+	job := jobs.Job{ID: 7, Kind: jobs.KindTrickplay, Priority: jobs.PriorityLookedAt}
 	jobqueue.HandOver(t.Context(), bench.exchanges.Assign(t.Context(), 1, job, trickplayCommand))
 	sent := testutil.Receive(t, bench.sender.sent, "the trickplay's command")
 	if sent.IsPlayDriven || sent.Priority >= jobs.PriorityPersonsRequest {
-		t.Errorf("a trickplay at a play's priority was sent play-driven %v at priority %d; want neither",
+		t.Errorf("a looked-at film's trickplay was sent play-driven %v at priority %d; want neither",
 			sent.IsPlayDriven, sent.Priority)
 	}
 	bench.exchanges.Reprioritize(t.Context(), 7, jobs.PriorityPlayNow)
 	raised := testutil.Receive(t, bench.sender.sent, "the trickplay's new priority")
-	if raised.Type != nodeproto.CommandReprioritize || raised.IsPlayDriven ||
+	if raised.Type != nodeproto.CommandReprioritize || !raised.IsPlayDriven ||
 		raised.Priority >= jobs.PriorityPersonsRequest {
-		t.Errorf("a trickplay raised to a play's priority was told %+v; want a priority below a person's", raised)
+		t.Errorf("a trickplay raised to a play's priority was told %+v; want play-driven, below a person's", raised)
+	}
+	bench.exchanges.Reprioritize(t.Context(), 7, jobs.PriorityLookedAt)
+	if lapsed := testutil.Receive(t, bench.sender.sent, "the priority after the play"); lapsed.IsPlayDriven {
+		t.Errorf("a trickplay no longer played was told %+v; want it play-driven no more", lapsed)
 	}
 	// Any other kind keeps its own.
 	bench.exchanges.Handle(jobs.KindMakeChunks, assignedRun(make(answers, 4), nil))

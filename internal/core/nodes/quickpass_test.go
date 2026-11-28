@@ -139,3 +139,38 @@ func TestAssign_APersonsReadThroughGoesAheadOfAScansQuickPass(t *testing.T) {
 	}
 	jobqueue.HandOver(t.Context(), looked)
 }
+
+// A played film's trickplay run is a part of its playback (D580): while a scan is on its quick pass of
+// the disk and its examining fills the readers, the run is given at once, where a looked-at film's
+// waits. Nothing is bumped for it: it is sent play-driven, so its node pauses the background work
+// reading the disk, at a background priority still, which keeps it in the idle class.
+func TestAssign_APlayedFilmsTrickplayGoesAheadOfAScanOnItsDisk(t *testing.T) {
+	t.Parallel()
+	bench := newBumpBench(t) // tank: one reader and one more
+	bench.exchanges.Handle(jobs.KindTrickplay, assignedRun(bench.resolved, nil))
+	passes := &fakeQuickPasses{}
+	passes.set("/media/films")
+	bench.exchanges.SetQuickPasses(passes)
+	for id := int64(1); id <= 2; id++ {
+		answer := bench.assign(id, jobs.KindExamine, jobs.PriorityBackground, examineOf())
+		if !jobqueue.IsAssigned(answer) {
+			t.Fatalf("examining %d on tank was answered %v; want it given", id, answer)
+		}
+	}
+	looked := bench.assign(3, jobs.KindTrickplay, jobs.PriorityLookedAt, trickplayOf())
+	if _, isParked := jobqueue.ParkingOf(looked); !isParked {
+		t.Errorf("a looked-at film's trickplay during tank's scan was answered %v; want it waiting", looked)
+	}
+	played := bench.assign(4, jobs.KindTrickplay, jobs.PriorityPlayNow, trickplayOf())
+	if !jobqueue.IsAssigned(played) {
+		t.Fatalf("a played film's trickplay during tank's scan, its readers full, was answered %v; want it given",
+			played)
+	}
+	if len(bench.stops) != 0 {
+		t.Errorf("the trickplay runs stopped %+v; want nothing bumped, the node pausing the scan's work", bench.stops)
+	}
+	if told := bench.sent[4]; told.Priority >= jobs.PriorityPersonsRequest || !told.IsPlayDriven {
+		t.Errorf("the played film's trickplay was sent at %d, play-driven %v; want it play-driven at a "+
+			"background priority", told.Priority, told.IsPlayDriven)
+	}
+}

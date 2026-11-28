@@ -102,8 +102,9 @@ func (all *Exchanges) Assign(ctx context.Context, nodeID int64, job jobs.Job, co
 		return err
 	}
 	command.JobID, command.AttemptToken, command.Priority = job.ID, token, priority
-	// Play-driven work pauses background work on its device (D240 §6).
-	command.IsPlayDriven = priority >= jobs.PriorityPlayNow
+	// Play-driven work pauses background work on its device (D240 §6): a play's own, and its film's
+	// trickplay run, told a background priority all the same (D580).
+	command.IsPlayDriven = priority >= jobs.PriorityPlayNow || isPlayedTrickplay
 	now := all.clock.Now()
 	attempt := Attempt{
 		Token: token, JobID: job.ID, Kind: job.Kind, NodeID: nodeID, NodeStartID: all.sender.StartOf(nodeID),
@@ -136,8 +137,10 @@ func (all *Exchanges) Assign(ctx context.Context, nodeID int64, job jobs.Job, co
 // the background work reading it, and one person's watching never waits for another's (D240 §6).
 // Background work that reads whole files waits too while a scan is on its quick pass of its disk
 // (D255 §3), and slow work leaves a disk's last reader to faster work that came for it lately (§4).
-// A played film's trickplay run bumps a background one where its slot is full (D573). It is nil while
-// there is room, and for a node whose resources are not known.
+// A played film's trickplay run is a part of its playback (D580): it waits for no slot, reader or scan
+// here, bumps nothing for its room, and on its node pauses the background work reading its disk;
+// only a hold to measure a played run alone keeps it back (D572). It is nil while there is room, and
+// for a node whose resources are not known.
 func (all *Exchanges) parkIfWindowFull(
 	ctx context.Context, nodeID int64, work nodeproto.Work, priority int64, isPlayedTrickplay bool,
 ) error {
@@ -161,11 +164,15 @@ func (all *Exchanges) parkIfWindowFull(
 	if parked := all.parkBesidePlaying(nodeID, resources, work); parked != nil {
 		return parked
 	}
+	if isPlayedTrickplay {
+		return nil // a part of the playback: its node pauses the background work on its disk for it (D580)
+	}
 	incoming := tierOf(work, priority)
 	all.noteFasterWork(nodeID, device, incoming)
 	if inSlot, _ := all.heldOn(nodeID, resources, slot, ""); slot != "" &&
 		inSlot >= resources.Capacity.SlotCount(slot)+int(extra) {
-		if !all.bumpInSlot(ctx, nodeID, slot, incoming, isPlayedTrickplay) {
+		inThisSlot := func(held Attempt) bool { return held.Work.Slot() == slot }
+		if !all.bumpFor(ctx, nodeID, incoming, inThisSlot) {
 			return full(jobs.SlotDestination(nodeID, string(slot)))
 		}
 	}
@@ -181,21 +188,6 @@ func (all *Exchanges) parkIfWindowFull(
 		return parked
 	}
 	return all.parkBehindQuickPass(ctx, nodeID, resources, work, priority, device)
-}
-
-// bumpInSlot makes room in nodeID's full slot for incoming work: it bumps a lower tier's attempt in
-// slot, or, for a played film's trickplay run, a background trickplay run (D573). It reports whether
-// it bumped one.
-func (all *Exchanges) bumpInSlot(
-	ctx context.Context, nodeID int64, slot nodeproto.Slot, incoming tier, isPlayedTrickplay bool,
-) bool {
-	inThisSlot := func(held Attempt) bool { return held.Work.Slot() == slot }
-	if all.bumpFor(ctx, nodeID, incoming, inThisSlot) {
-		return true
-	}
-	return isPlayedTrickplay && all.bumpWhere(ctx, nodeID, func(held Attempt) bool {
-		return inThisSlot(held) && isBackgroundTrickplay(held)
-	})
 }
 
 // heldOn counts the attempts a node holds in slot, and reading device; none for "".
@@ -273,8 +265,11 @@ func (all *Exchanges) Reprioritize(ctx context.Context, jobID, priority int64) {
 	}
 	all.mutex.Unlock()
 	for _, attempt := range held {
-		all.sender.Enqueue(attempt.NodeID, ReprioritizeCommand(attempt.JobID, attempt.Token, attempt.Priority))
-		if attempt.Work.MakeTrickplay != nil && priority >= jobs.PriorityPlayNow {
+		isPlayedTrickplay := attempt.Work.MakeTrickplay != nil && priority >= jobs.PriorityPlayNow
+		command := ReprioritizeCommand(attempt.JobID, attempt.Token, attempt.Priority)
+		command.IsPlayDriven = command.IsPlayDriven || isPlayedTrickplay // a part of the playback (D580)
+		all.sender.Enqueue(attempt.NodeID, command)
+		if isPlayedTrickplay {
 			all.displaceForPlayedTrickplay(ctx, attempt.NodeID)
 		}
 	}

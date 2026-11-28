@@ -100,9 +100,10 @@ func (service *Service) takeTrickplaySheet(writer http.ResponseWriter, request *
 
 // priorityOnNode is the priority a node is told a job's work has: its own, but a trickplay's never a
 // person's (trickplay.md section 4, question 4). Interest raises a trickplay's place in the queue
-// like any of its film's jobs, to a play's for a film played; on its node it stays background work,
-// never play-driven, never bumping work for a person nor passing its slot's window, so a raised run
-// never takes the CPU or the disk from the playback that raised it.
+// like any of its film's jobs, to a play's for a film played; on its node its priority stays
+// background's, which keeps it in the idle scheduling class, never bumping work for a person, so a
+// raised run never takes the CPU from the playback that raised it. A played film's run is sent
+// play-driven beside that priority (D580): the background work reading its disk pauses for it.
 func priorityOnNode(work nodeproto.Work, priority int64) int64 {
 	if work.MakeTrickplay != nil {
 		return min(priority, jobs.PriorityPersonsRequest-1)

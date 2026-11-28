@@ -129,7 +129,8 @@ nokey` and `-discard nokey`"). Open: dropping a VP9 film's other frames at the d
   looked-at rung, a play to a play's, and a watched film keeps it at shown interest. **Raising
   moves its place in the queue only:** its run stays `SCHED_IDLE` and its reads at the Background
   tier whatever its priority, so a raised trickplay never takes the CPU or the disk from the
-  playback that raised it (question 4).
+  playback that raised it (question 4). A played film's run alone is sent play-driven, so the
+  background work reading its disk pauses for it; its CPU is the idle class still (D580).
 - **The store:** a table in `cache.db` (rebuildable, not `persistent.db`) of each file's sheets,
   by payload hash and version, each sheet's bytes content-addressed in the cache directory as
   artwork's images are, under the same ceiling, evicted by D530's weighing of cost, size and how lately it was served
@@ -211,6 +212,6 @@ For the next batch, not built:
    evicts; F2 builds it, with the pictures' cost set by the film's length.
 3. **Hardware decoding for trickplay:** none; the hardware decoder's slots stay playback's.
 4. **A play raises its film's trickplay to a play's place in the queue, but never its CPU or disk
-   tier** (§4): yes.
+   tier** (§4): yes. Amended by D580: a played film's run has a play's disk tier, never its CPU.
 5. **TV arrow keys** step the position with the picture shown (§5), Fire TV's and the web
    client's alike: yes, in F3.

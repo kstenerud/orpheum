@@ -36,10 +36,14 @@
 //     (library.Unavailability, D231 §5). TestTrickplay_AFileUnderAMissingRootIsNotSwept
 //     (internal/core/api).
 //
-//   - A raised trickplay moves in the queue only: its node is told a priority below a person's and
-//     never play-driven, so its run never takes the CPU or the disk from the playback that raised it
-//     (trickplay.md §4, question 4).
-//     TestTrickplay_ARaisedRunIsNeverSentPlayDrivenNorAtAPersonsPriority (internal/core/nodes).
+//   - A raised trickplay's node is told a priority below a person's, so its run never takes the CPU
+//     from the playback that raised it (trickplay.md §4, question 4); only a played film's is sent
+//     play-driven (D580).
+//     TestTrickplay_ARaisedRunIsNeverSentAtAPersonsPriorityAndOnlyAPlayedFilmsPlayDriven (internal/core/nodes).
+//
+//   - A played film's run is a part of its playback: sent play-driven, it waits for no slot, reader
+//     or scan, and the background work reading its disk pauses for it (D580).
+//     TestAssign_APlayedFilmsTrickplayGoesAheadOfAScanOnItsDisk (internal/core/nodes).
 //
 //   - The pictures are forgotten, with every image no other row names, when the probe facts they were
 //     made from change (library.DerivedDroppers.Trickplay, D392 §3) and once no file names their

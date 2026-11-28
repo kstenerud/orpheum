@@ -32793,3 +32793,52 @@ node's speed trials, which count the stored pixels a run encodes, rightly.
 
 **Answered by the owner, 2026-11-28** ("yes to your recommendations"): A, not now; B, yes, with the
 next change that generates the API again; C, built: one `SquarePixels`, in `internal/node/execx`.
+
+## D580 — A played film's scrub-bar pictures are a part of its playback
+
+**Said by the owner, 2026-11-28**, three minutes into a cast on staging with the remote's picture
+still the film's art: "what if we did trickplay images at the same priority as the video playback
+work while a video is playing?"; to the lead's first recommendation, "yes do your recommendations,
+in this batch"; and then the rule itself: "when a video is played, we make sure that all of the
+parts required for playback are made available within a few seconds. Things that are only important
+on the info page get 'interested' priority, but otherwise no special treatment. Long-running tasks
+should be pausable so that they can be stopped for short periods to handle this."
+
+**Status:** the owner's, decided 2026-11-28. Amends the trickplay plan's question 4 ("a play raises
+its film's trickplay to a play's place in the queue, but never its CPU or disk tier"): the disk tier
+is now a play's; the CPU's stands. It has code: `parkIfWindowFull`, `Assign` and `Reprioritize`
+in `internal/core/nodes/assign.go`.
+
+What was seen: staging was reading every file again for a new probe version, in scans of one root
+one after another. The played film's trickplay job was raised in the queue, and each time it was
+given it parked again, behind the scan's quick pass of its disk (D255 §3) or on the reader the disk
+keeps for quicker work (§4), as background work does. With 6,104 such jobs waiting, the film ended
+before its pictures were begun. The scrub-bar pictures are a part required for playback: the scrub
+bar shows them, and a cast's remote shows them as its picture.
+
+1. **A played film's trickplay run is sent to its node play-driven** (D240 §6), as its chunks are.
+   The core holds it back for no slot, reader, quick pass or kept reader; on the node it waits for
+   none either, and the background work reading its disk pauses until it ends, a scan's examining
+   between files. Pausing is the mechanism the owner names, and it was there: nothing is bumped for
+   the run's reads, so no work is thrown away. The background trickplay runs in its slot are still
+   displaced (D573), since two runs would share the idle CPU.
+   `TestAssign_APlayedFilmsTrickplayGoesAheadOfAScanOnItsDisk`,
+   `TestTrickplay_ARaisedRunIsNeverSentAtAPersonsPriorityAndOnlyAPlayedFilmsPlayDriven`.
+2. **Its CPU stays the idle class,** by the priority told below a person's (`priorityOnNode`). The
+   run decodes every keyframe of the file beside the playback's own transcode; on a machine that
+   transcodes near real time an equal share would stall the film, and a stalled film is worse than
+   a late picture. Measured on staging (the NUC7, 2026-11-28), a run at the idle class makes a
+   sheet, 1,000 s of film, in 1 to 14 s and a film's whole set mostly within a minute: the first
+   sheet meets "a few seconds" there, and the queue's wait this ends was the whole delay. A machine
+   a playback fills will not meet it; raising the run's CPU would first be measured there, by the
+   stalls it causes.
+3. **A film only looked at keeps interest's place and nothing more:** its run waits for slot,
+   reader and scan as background work does.
+4. **Not built: letting background trickplay past a scan that only reads files again.** The lead
+   proposed it and withdrew it on reading the rules: such a scan's examining is quicker work that
+   keeps the disk's last reader (D255 §4), so the runs would wait all the same, and lifting that too
+   would bring back the bumping §4 was written against.
+5. **Owed: the rule held against every part a playback needs** (chunks, the frame still, subtitles,
+   sound, the pictures), each timed from the press on a busy machine, and each long-running kind of
+   work checked for pausing where today it is stopped. Until that audit, only the pictures are
+   claimed.

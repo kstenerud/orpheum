@@ -585,6 +585,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D577](working-notes.md#d577--a-sound-made-that-ends-before-its-film-is-silence-to-the-films-end-and-a-chunk-already-made-is-served-whatever-was-given-up-on-after-it) A sound made that ends before its film is silence to the film's end, and a chunk already made is served whatever was given up on after it — *revisited by D578*
 - [D578](working-notes.md#d578--a-film-lasts-to-the-real-end-of-its-longer-track-the-shorter-one-filled-to-there) A film lasts to the real end of its longer track, the shorter one filled to there
 - [D579](working-notes.md#d579--a-picture-is-stated-at-the-size-it-is-shown-its-pixels-made-square) A picture is stated at the size it is shown, its pixels made square
+- [D580](working-notes.md#d580--a-played-films-scrub-bar-pictures-are-a-part-of-its-playback) A played film's scrub-bar pictures are a part of its playback
 
 ## Archived
 

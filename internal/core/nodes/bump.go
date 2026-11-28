@@ -81,9 +81,9 @@ func isBackgroundTrickplay(held Attempt) bool {
 
 // displaceForPlayedTrickplay makes way on its node for a played film's trickplay run, once its
 // attempt is kept (D573): every trickplay run held there that no one raised, waiting or running, is
-// bumped, so the played film's scrub-bar pictures are made first. Both stay background work on the
-// node, at the idle scheduling class with background reads (priorityOnNode): only which film's
-// pictures come first changes. A bumped run's job goes back to the head of its queue, and is given
+// bumped, so the played film's scrub-bar pictures are made first. Both stay in the idle scheduling
+// class on the node (priorityOnNode), which two runs would share: the played one alone is
+// play-driven there (D580). A bumped run's job goes back to the head of its queue, and is given
 // again to wait behind the played one; a run stopped loses at most the sheet it was making.
 func (all *Exchanges) displaceForPlayedTrickplay(ctx context.Context, nodeID int64) {
 	for all.bumpWhere(ctx, nodeID, isBackgroundTrickplay) {

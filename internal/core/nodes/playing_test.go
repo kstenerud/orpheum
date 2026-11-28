@@ -178,9 +178,9 @@ func TestAssign_APlayedFilmsTrickplayDisplacesTheBackgroundTrickplayOnItsNode(t 
 			t.Errorf("a displaced background trickplay run was answered %v; want it bumped", answer)
 		}
 	}
-	if told := bench.sent[3]; told.Priority >= jobs.PriorityPersonsRequest || told.IsPlayDriven {
-		t.Errorf("the played film's trickplay was sent at %d, play-driven %v; want background work on the node",
-			told.Priority, told.IsPlayDriven)
+	if told := bench.sent[3]; told.Priority >= jobs.PriorityPersonsRequest || !told.IsPlayDriven {
+		t.Errorf("the played film's trickplay was sent at %d, play-driven %v; want it play-driven at a "+
+			"background priority (D580)", told.Priority, told.IsPlayDriven)
 	}
 	bench.mustAssign(4, jobs.KindTrickplay, jobs.PriorityBackground, trickplayOf())
 	parking, isParked := jobqueue.ParkingOf(bench.assign(5, jobs.KindTrickplay, jobs.PriorityLookedAt, trickplayOf()))
