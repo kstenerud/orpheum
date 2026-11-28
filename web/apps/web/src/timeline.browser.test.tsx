@@ -49,3 +49,40 @@ describe("the time under a mouse's pointer on the scrub bar", () => {
     );
   });
 });
+
+describe("the scrub bar's focus (the owner, 2026-11-28)", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  // The ring every control has was a rectangle the screen's width across the film.
+  it("shows as a ring round its thumb, where the thumb stands, and no ring round its whole box", async () => {
+    await page.viewport(1280, 800);
+    mounted = await mount(
+      <div style={{ padding: "4rem 2rem", width: "40rem" }}>
+        <Timeline label="Where" atMs={150_000} durationMs={600_000} onSeek={() => undefined} />
+      </div>,
+    );
+    const range = mounted.container.querySelector<HTMLInputElement>(".timeline__range");
+    const track = mounted.container.querySelector<HTMLElement>(".timeline__track");
+    if (range === null || track === null) {
+      throw new Error("no slider drawn");
+    }
+    expect(getComputedStyle(track, "::after").content).toBe("none");
+    await userEvent.tab();
+    expect(document.activeElement).toBe(range);
+    expect(getComputedStyle(range).boxShadow).toBe("none");
+    const ring = getComputedStyle(track, "::after");
+    expect(ring.content).not.toBe("none");
+    expect(Number.parseFloat(ring.borderTopWidth)).toBeGreaterThan(0);
+    // A quarter along: the ring's centre a quarter of the way between the thumb's two end places.
+    const slider = range.getBoundingClientRect();
+    const thumbPx = 16;
+    const centre = Number.parseFloat(ring.left);
+    expect(Math.abs(centre - (thumbPx / 2 + 0.25 * (slider.width - thumbPx)))).toBeLessThan(
+      roundingPx,
+    );
+  });
+});

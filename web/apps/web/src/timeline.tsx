@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type JSX,
   type KeyboardEvent,
   type PointerEvent,
@@ -72,6 +73,17 @@ function useTouchSeeks(
 }
 
 /**
+ * How far along the slider its thumb stands, 0 to 1, as the track's stylesheet reads it to draw
+ * focus's ring round the thumb (timeline.css).
+ */
+function thumbPlace(atMs: number, mostMs: number): CSSProperties {
+  const along: CSSProperties & { readonly "--timeline-along": string } = {
+    "--timeline-along": String(mostMs > 0 ? atMs / mostMs : 0),
+  };
+  return along;
+}
+
+/**
  * A film's timeline (D369 §1), the one way to draw one: a slider in milliseconds from the film's
  * start to its end, and its times beside it. Each move of a drag or a press is a seek, which its
  * player makes at once (a video on this page, which shows each place) or once the moves rest (a
@@ -117,7 +129,7 @@ export function Timeline(props: {
   });
   return (
     <div className={props.hasTimes === false ? "timeline timeline--alone" : "timeline"}>
-      <div className="timeline__track">
+      <div className="timeline__track" style={thumbPlace(Math.min(shownMs, mostMs), mostMs)}>
         <input
           ref={inputRef}
           type="range"
