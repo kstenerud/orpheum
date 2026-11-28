@@ -1,0 +1,115 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The one spinner (spinner.tsx; the owner, 2026-11-28). The lead's proposal (2026-11-15): a ring a
+   quarter lit, turning once a second; asked for less motion, a pulsing hourglass in its place. Its
+   size is --spinner-size, a line of text's (1em) unless a part sets it; its ring three 28ths of it
+   wide, 0.375rem at the film's 3.5rem. Its colours: --spinner-colour the lit quarter's and the
+   hourglass's, the text's unless set; --spinner-track the unlit ring's, the text's faint; and
+   --spinner-ground the disc inside it, none. Over a film (spinner--over-film), the film's wait's:
+   white, on the film's control ground, so a bright picture does not hide it. Each is read with its
+   default where it is used, not set on .spinner, so a part's own sheet sets it whatever the order
+   the sheets load in. */
+.spinner {
+  display: inline-grid;
+  flex: none;
+  inline-size: var(--spinner-size, 1em);
+  block-size: var(--spinner-size, 1em);
+  vertical-align: middle;
+}
+
+.spinner--over-film {
+  --spinner-size: 3.5rem;
+  --spinner-colour: var(--color-on-video);
+  --spinner-track: var(--color-video-control);
+  --spinner-ground: var(--color-video-card);
+}
+
+/* The ring and the hourglass in one place, one of them showing at a time. */
+.spinner > * {
+  grid-area: 1 / 1;
+}
+
+/* The ring's lit quarter (the top, from -45° to 45°), and behind it, as it turns clockwise, a tail
+   half its length (from -90° to -45°) fading to nothing, its opacity the square of how near the
+   quarter it is, so it fades fast by the quarter and lingers faint at its end (the owner,
+   2026-11-17). The disc is the element's ground; the track, the quarter and its tail are drawn over
+   it and cut to the ring's width by a mask, since the disc's colour is see-through and would show
+   them inside. */
+.spinner__ring {
+  position: relative;
+  box-sizing: border-box;
+  inline-size: var(--spinner-size, 1em);
+  block-size: var(--spinner-size, 1em);
+  border-radius: 50%;
+  background: var(--spinner-ground, transparent);
+  animation: spinner-turn var(--duration-spin) linear infinite;
+}
+
+.spinner__ring::before {
+  --spinner-ring-width: calc(var(--spinner-size, 1em) * 3 / 28);
+  --spinner-lit: var(--spinner-colour, currentColor);
+  --spinner-unlit: var(--spinner-track, color-mix(in srgb, currentColor 25%, transparent));
+
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    conic-gradient(
+      from 270deg,
+      transparent 0deg,
+      color-mix(in srgb, var(--spinner-lit) 6.25%, transparent) 11.25deg,
+      color-mix(in srgb, var(--spinner-lit) 25%, transparent) 22.5deg,
+      color-mix(in srgb, var(--spinner-lit) 56.25%, transparent) 33.75deg,
+      var(--spinner-lit) 45deg 135deg,
+      transparent 135deg
+    ),
+    linear-gradient(var(--spinner-unlit), var(--spinner-unlit));
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - var(--spinner-ring-width) - 0.5px),
+    var(--color-on-video) calc(100% - var(--spinner-ring-width))
+  );
+}
+
+@keyframes spinner-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* The hourglass, the still-reading one (icons.tsx's WaitingIcon), at the spinner's size and in its
+   colours (icons.css), shown only when less motion is asked for (the owner, 2026-11-16, "Let's
+   pulse an hourglass icon"). */
+.spinner__hourglass {
+  display: none;
+}
+
+.spinner .waiting-icon {
+  width: var(--spinner-size, 1em);
+  height: var(--spinner-size, 1em);
+  color: var(--spinner-colour, currentColor);
+  --icon-ground: var(--spinner-ground, transparent);
+}
+
+@keyframes spinner-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Asked for less motion, the ring would stand still and say nothing of waiting, so the hourglass
+   takes its place, its opacity alone changing: fully drawn, faded to a third and back once every
+   3 seconds. The global reset (tokens.css) stops every animation under Reduce Motion, so this one
+   keeps its length against it. */
+@media (prefers-reduced-motion: reduce) {
+  .spinner__ring {
+    display: none;
+  }
+
+  .spinner__hourglass {
+    display: block;
+    animation: spinner-pulse 3s ease-in-out infinite;
+    animation-duration: 3s !important;
+  }
+}

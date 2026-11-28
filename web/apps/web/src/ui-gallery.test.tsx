@@ -177,7 +177,7 @@ it("draws a film waiting for data with the player's own spinner and its bar, the
   const player = markup.slice(markup.indexOf('id="gallery-player"'));
   const waiting = player.slice(player.indexOf("A film waiting for data"));
   expect(waiting).toMatch(
-    /<div class="ui-gallery__film"><span class="film-waits"><span class="film-waits__sign" aria-hidden="true"><span class="film-waits__spinner"><\/span><span class="film-waits__hourglass">/u,
+    /<div class="ui-gallery__film"><span class="film-waits"><span class="film-waits__sign" aria-hidden="true"><span class="spinner spinner--over-film" aria-hidden="true"><span class="spinner__ring"><\/span><span class="spinner__hourglass">/u,
   );
   expect(waiting).toContain(
     '<span class="film-waits__bar" aria-hidden="true"><span class="film-waits__fill" style="width:40%">',

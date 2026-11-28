@@ -112,15 +112,15 @@ describe("the sign over a film waiting for data", () => {
 
   it("is the turning ring, with no hourglass, when motion is not asked to stop", async () => {
     mounted = await stalledFilm();
-    const ring = getComputedStyle(one(mounted, ".film-waits__spinner"));
+    const ring = getComputedStyle(one(mounted, ".film-waits .spinner__ring"));
     expect(ring.display).not.toBe("none");
-    expect(ring.animationName).toBe("film-waits-turn");
-    expect(getComputedStyle(one(mounted, ".film-waits__hourglass")).display).toBe("none");
+    expect(ring.animationName).toBe("spinner-turn");
+    expect(getComputedStyle(one(mounted, ".film-waits .spinner__hourglass")).display).toBe("none");
   });
 
   it("lights a quarter of the ring and fades a tail half as long behind it, only on the ring itself (the owner, 2026-11-17)", async () => {
     mounted = await stalledFilm();
-    const lit = getComputedStyle(one(mounted, ".film-waits__spinner"), "::before");
+    const lit = getComputedStyle(one(mounted, ".film-waits .spinner__ring"), "::before");
     expect(lit.backgroundImage).toMatch(/^conic-gradient\(from 270deg, /u);
     expect(lit.backgroundImage).toContain("rgb(255, 255, 255) 45deg");
     expect(lit.backgroundImage).toContain("rgb(255, 255, 255) 135deg");
@@ -131,14 +131,14 @@ describe("the sign over a film waiting for data", () => {
   it("is the white hourglass, pulsing once every 3 seconds, in the ring's place under Reduce Motion", async () => {
     mounted = await stalledFilm();
     restore = askForLessMotion();
-    expect(getComputedStyle(one(mounted, ".film-waits__spinner")).display).toBe("none");
-    const hourglass = getComputedStyle(one(mounted, ".film-waits__hourglass"));
+    expect(getComputedStyle(one(mounted, ".film-waits .spinner__ring")).display).toBe("none");
+    const hourglass = getComputedStyle(one(mounted, ".film-waits .spinner__hourglass"));
     expect(hourglass.display).toBe("block");
-    expect(hourglass.animationName).toBe("film-waits-pulse");
+    expect(hourglass.animationName).toBe("spinner-pulse");
     // The global reset sets every animation to 0 s under Reduce Motion; this one keeps its length.
     expect(hourglass.animationDuration).toBe("3s");
     expect(hourglass.animationIterationCount).toBe("infinite");
-    const icon = one(mounted, ".film-waits__hourglass .waiting-icon");
+    const icon = one(mounted, ".film-waits .spinner__hourglass .waiting-icon");
     // White, as the ring's lit quarter is, and at the ring's size.
     expect(getComputedStyle(icon).color).toBe("rgb(255, 255, 255)");
     const box = icon.getBoundingClientRect();
@@ -170,7 +170,7 @@ describe("the bar under the sign, a chunk held up on the link (the owner, 2026-1
   it("is a third of the picture's width, under the ring, which stays in the middle, its filler white and as full as the bytes come", async () => {
     mounted = await barredFilm();
     const bar = one(mounted, ".film-waits__bar").getBoundingClientRect();
-    const ring = one(mounted, ".film-waits__spinner").getBoundingClientRect();
+    const ring = one(mounted, ".film-waits .spinner__ring").getBoundingClientRect();
     const fill = one(mounted, ".film-waits__fill");
     expect(bar.width).toBeCloseTo(640 / 3, 0);
     expect(bar.left).toBeCloseTo(ring.left + ring.width / 2 - bar.width / 2, 0);

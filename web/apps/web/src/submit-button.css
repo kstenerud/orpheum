@@ -1,30 +1,19 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* A form's main button (submit-button.tsx), base.css's submit: while busy, a ring turning in its
-   label's colour in the room its start's padding leaves, laid over it, so the button keeps its width
-   and its label. Asked for less motion, the ring stands still (tokens.css), its gap still saying
-   it waits, and aria-busy says it to a screen reader. */
+/* A form's main button (submit-button.tsx), base.css's submit: while busy, the spinner
+   (spinner.tsx) in its label's colour in the room its start's padding leaves, laid over it, so the
+   button keeps its width and its label; asked for less motion, its hourglass pulsing. aria-busy
+   says it to a screen reader. */
 .submit-button {
   position: relative;
 }
 
 .submit-button__spinner {
+  --spinner-size: var(--space-3);
+
   position: absolute;
   inset-block-start: calc(50% - var(--space-3) / 2);
   inset-inline-start: calc((var(--space-4) - var(--space-3)) / 2);
-  box-sizing: border-box;
-  inline-size: var(--space-3);
-  block-size: var(--space-3);
-  border: 2px solid currentColor;
-  border-inline-end-color: transparent;
-  border-radius: var(--radius-pill);
-  animation: submit-button-turn var(--duration-spin) linear infinite;
-}
-
-@keyframes submit-button-turn {
-  to {
-    transform: rotate(1turn);
-  }
 }
 
 .submit-button[aria-busy="true"] {

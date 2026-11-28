@@ -114,7 +114,7 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
       expect(mounted!.container.textContent).not.toContain("Fire TV unreachable");
       expect(buttonWithText(mounted!.container, "Try again")).toBeUndefined();
       expect(buttonWithText(mounted!.container, "Play here")).toBeUndefined();
-      expect(mounted!.container.querySelector(".cast-remote__spinner")).toBeNull();
+      expect(mounted!.container.querySelector(".cast-sign .spinner")).toBeNull();
       expect(onPlayHere).toHaveBeenCalledExactlyOnceWith(81_000, true);
       // The cast is over: the swap back asks the server for no end.
       expect(heard.filter((each) => each.methodAndPath.startsWith("POST /me/casts/"))).toEqual([]);

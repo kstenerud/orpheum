@@ -1,10 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
 /* The spinner over a film meant to play that waits for data (film-waits.tsx), in the middle of the
-   picture, where the pause sign would be, which never shows with it; under the overlay's rows. The
-   lead's proposal (2026-11-15): a white ring a quarter lit, turning once a second, on the film's
-   control ground so a bright picture does not hide it; asked for less motion, a pulsing hourglass
-   in its place. */
+   picture, where the pause sign would be, which never shows with it; under the overlay's rows. Its
+   sign is the one spinner over a film (spinner.tsx's isOverFilm): a white ring a quarter lit on the
+   film's control ground, 3.5rem; asked for less motion, a pulsing hourglass in its place. */
 .film-waits {
   position: absolute;
   inset: 0;
@@ -15,51 +14,6 @@
 
 .film-waits[hidden] {
   display: none;
-}
-
-/* The ring's lit quarter (the top, from -45° to 45°), and behind it, as it turns clockwise, a tail
-   half its length (from -90° to -45°) fading to nothing, its opacity the square of how near the
-   quarter it is, so it fades fast by the quarter and lingers faint at its end (the owner,
-   2026-11-17). The disc is the element's ground; the track, the quarter and its tail are drawn over
-   it and cut to the ring's width by a mask, since the disc's colour is see-through and would show
-   them inside. */
-.film-waits__spinner {
-  position: relative;
-  box-sizing: border-box;
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: 50%;
-  background: var(--color-video-card);
-  animation: film-waits-turn var(--duration-spin) linear infinite;
-}
-
-.film-waits__spinner::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background:
-    conic-gradient(
-      from 270deg,
-      transparent 0deg,
-      color-mix(in srgb, var(--color-on-video) 6.25%, transparent) 11.25deg,
-      color-mix(in srgb, var(--color-on-video) 25%, transparent) 22.5deg,
-      color-mix(in srgb, var(--color-on-video) 56.25%, transparent) 33.75deg,
-      var(--color-on-video) 45deg 135deg,
-      transparent 135deg
-    ),
-    linear-gradient(var(--color-video-control), var(--color-video-control));
-  mask: radial-gradient(
-    farthest-side,
-    transparent calc(100% - 0.375rem - 0.5px),
-    var(--color-on-video) calc(100% - 0.375rem)
-  );
-}
-
-@keyframes film-waits-turn {
-  to {
-    transform: rotate(1turn);
-  }
 }
 
 /* The bar under the ring or the hourglass, a third of the picture's width, its filler how much of
@@ -146,43 +100,14 @@
   }
 }
 
-/* The sign the ring or the hourglass stands in, one of them showing at a time. */
+/* The sign the spinner stands in, a grid so the spinner lies on no line of text. */
 .film-waits__sign {
   display: grid;
 }
 
-.film-waits__sign > * {
-  grid-area: 1 / 1;
-}
-
-/* Asked for less motion, the hourglass shows instead of the ring (the owner, 2026-11-16, "Let's
-   pulse an hourglass icon"). */
-.film-waits__hourglass {
-  display: none;
-}
-
-@keyframes film-waits-pulse {
-  50% {
-    opacity: 0.35;
-  }
-}
-
-/* Asked for less motion, the ring would stand still and say nothing of waiting, so the hourglass
-   takes its place, its opacity alone changing: fully drawn, faded to a third and back once every
-   3 seconds. The global reset (tokens.css) stops every animation under Reduce Motion, so this one
-   keeps its length against it. */
+/* Asked for less motion, the bar's filler fades every 3 seconds, in step with the spinner's
+   hourglass (spinner.css), kept against the global reset (tokens.css) too. */
 @media (prefers-reduced-motion: reduce) {
-  .film-waits__spinner {
-    display: none;
-  }
-
-  .film-waits__hourglass {
-    display: block;
-    animation: film-waits-pulse 3s ease-in-out infinite;
-    animation-duration: 3s !important;
-  }
-
-  /* The bar's filler fades every 3 seconds, in step with the hourglass, kept against the reset too. */
   .film-waits__fill {
     animation-duration: 3s !important;
   }

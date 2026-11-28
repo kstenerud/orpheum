@@ -194,7 +194,7 @@ describe("the bar under the spinner (the owner, 2026-11-17)", () => {
     const video = videoIn(mounted);
     stall(video);
     await passMs(spinnerAfterMs);
-    expect(mounted.container.querySelector(".film-waits__spinner")).not.toBeNull();
+    expect(mounted.container.querySelector(".film-waits .spinner__ring")).not.toBeNull();
     expect(watching.begun).toBe(1); // watched from when the spinner shows
     expect(filled()).toBeUndefined(); // the server is still making the chunk
     watching.wait = { arrivedBytes: 0, neededBytes: 400_000, linksForMs: 1000 };

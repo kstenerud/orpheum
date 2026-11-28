@@ -16,25 +16,6 @@
   object-fit: cover;
 }
 
-/* "Reaching ‹TV›…": a ring turning in the Pill's colour, as the submit button's. Asked for less
-   motion, it stands still (tokens.css). */
-.cast-remote__spinner {
-  display: inline-block;
-  box-sizing: border-box;
-  inline-size: 1em;
-  block-size: 1em;
-  border: 2px solid currentColor;
-  border-inline-end-color: transparent;
-  border-radius: var(--radius-pill);
-  animation: cast-remote-turn var(--duration-spin) linear infinite;
-}
-
-@keyframes cast-remote-turn {
-  to {
-    transform: rotate(1turn);
-  }
-}
-
 /* The castee's menus at the end of its row (castee-session.tsx), as in the player. The pad's menus
    row (remote-pad.css) holds it and gives the edges, so its buttons end where the pad's do. */
 .cast-remote__buttons {

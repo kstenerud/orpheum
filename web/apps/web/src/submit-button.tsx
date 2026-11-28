@@ -4,6 +4,8 @@ import "./submit-button.css";
 
 import type { JSX } from "react";
 
+import { Spinner } from "./spinner.tsx";
+
 /**
  * A form's main button (D538, interface rule 14): base.css's submit, in the accent. It is never
  * disabled for what its form holds: pressed with something missing, the form's check
@@ -31,7 +33,7 @@ export function SubmitButton(props: {
         }
       }}
     >
-      {props.isBusy ? <span className="submit-button__spinner" aria-hidden="true" /> : null}
+      {props.isBusy ? <Spinner className="submit-button__spinner" /> : null}
       {props.label}
     </button>
   );

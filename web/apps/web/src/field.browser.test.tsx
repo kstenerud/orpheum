@@ -281,4 +281,15 @@ describe("a submit", () => {
       expect(spinner.bottom).toBeLessThanOrEqual(button.bottom);
     }
   });
+
+  it("waits with the one spinner, the film's ring turning, the size of its padding's room (the owner, 2026-11-28)", async () => {
+    await userEvent.type(nameInput(), "owner");
+    await userEvent.type(passwordInput(), "secret");
+    await userEvent.click(submitButton());
+    const ring = the(".submit-button__spinner .spinner__ring");
+    expect(getComputedStyle(ring).animationName).toBe("spinner-turn");
+    expect(getComputedStyle(ring, "::before").backgroundImage).toContain("conic-gradient");
+    // --space-3, 0.75rem: 12 px at the page's 16 px.
+    expect(ring.getBoundingClientRect().width).toBeCloseTo(12, 0);
+  });
 });

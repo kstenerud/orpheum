@@ -6,6 +6,7 @@ import type { JSX, ReactNode } from "react";
 
 import { CentreNote } from "./centre-note.tsx";
 import { Pill } from "./pill.tsx";
+import { Spinner } from "./spinner.tsx";
 
 /**
  * A cast's sign in a picture's centre: its words in a pill, a spinner before them while something
@@ -25,9 +26,7 @@ export function CastSign(props: {
 }): JSX.Element {
   return (
     <CentreNote className={`cast-sign ${props.where}`} under={props.children}>
-      <Pill {...(props.hasSpinner ? { icon: <span className="cast-remote__spinner" /> } : {})}>
-        {props.words}
-      </Pill>
+      <Pill {...(props.hasSpinner ? { icon: <Spinner /> } : {})}>{props.words}</Pill>
     </CentreNote>
   );
 }

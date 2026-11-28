@@ -137,7 +137,7 @@ describe("a film the lowest quality cannot carry (D506 §3)", () => {
     expect(currentNotice()?.text).toBe(told);
     // Nothing stops: the film is still meant to play, its spinner over it.
     expect(video.paused).toBe(false);
-    expect(mounted?.container.querySelector(".film-waits__spinner")).not.toBeNull();
+    expect(mounted?.container.querySelector(".film-waits .spinner__ring")).not.toBeNull();
   });
 
   it("counts from nothing while a quality above the lowest loads, and while it plays", async () => {

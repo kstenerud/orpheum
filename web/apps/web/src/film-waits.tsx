@@ -8,9 +8,9 @@ import { isWaitingToPlay, startGateWaitChangedEvent } from "@orpheum/sdk";
 import { useEffect, useRef, useState, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { WaitingIcon } from "./icons.tsx";
 import { CentreNote } from "./centre-note.tsx";
 import { Pill } from "./pill.tsx";
+import { Spinner } from "./spinner.tsx";
 
 /**
  * How long a film meant to play waits for data before its spinner shows, in ms, so a quick start or
@@ -182,7 +182,7 @@ export function useIsWaitingShown(videoRef: RefObject<HTMLVideoElement | null>):
  * knows it is getting ready, not paused (the owner, 2026-11-15): at its start, after a seek to where
  * too little is loaded, and in a stall. None over a film that failed, whose page says why. It takes
  * no pointer, and says "Getting ready to play" to a screen reader as it shows. It is a turning ring,
- * or, asked for less motion, the still-reading hourglass pulsing (film-waits.css). Under it, once
+ * or, asked for less motion, the still-reading hourglass pulsing (spinner.tsx). Under it, once
  * the wait has been the link's for linkWaitBarAfterMs (D506 §4), a bar shows how much of
  * the wait's chunks has come (linkWaitShare; the owner, 2026-11-17), watched by watchLinkWait, none
  * where it is undefined; it adds no words, so a screen reader is not told it.
@@ -204,7 +204,7 @@ export function FilmWaitsSpinner(props: {
 
 /**
  * What the spinner draws while it shows: its sign, the ring or, asked for less motion, the
- * hourglass (film-waits.css); under it, where share is not undefined, the bar filled to that share
+ * hourglass (spinner.tsx); under it, where share is not undefined, the bar filled to that share
  * (linkWaitShare), which says nothing; and under those "Getting ready to play", a Pill whose words
  * take the place of the sign's label (D538 §1). The UI gallery draws
  * it too, so it shows the real thing (the owner, 2026-11-17).
@@ -215,10 +215,7 @@ export function FilmWaitsLook(props: { readonly share: number | undefined }): JS
   return (
     <>
       <span className="film-waits__sign" aria-hidden="true">
-        <span className="film-waits__spinner" />
-        <span className="film-waits__hourglass">
-          <WaitingIcon />
-        </span>
+        <Spinner isOverFilm />
       </span>
       {share === undefined ? null : (
         <span className="film-waits__bar" aria-hidden="true">
