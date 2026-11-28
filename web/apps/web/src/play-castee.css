@@ -122,8 +122,9 @@ html:has(.castee-play) {
   margin: calc(var(--space-4) - var(--size-control) / 2) var(--space-4) 0;
 }
 
+/* Not yet reached: the page faint as its pad is (remote-pad.css). */
 .castee-play [aria-disabled="true"] {
-  opacity: 0.4;
+  opacity: var(--remote-pad-faint);
   cursor: default;
 }
 
@@ -163,29 +164,17 @@ html:has(.castee-play) {
   }
 
   .castee-play__page > .remote-pad__menus {
+    --remote-pad-menus-start: var(--space-2);
+    --remote-pad-menus-end: var(--space-2);
+
     grid-area: buttons;
-    padding-block: var(--space-2);
   }
 }
 
-/* A short window: the pad closer set and smaller, so it all fits (D548 §11). */
+/* A short window: the pad closer set and smaller, so it all fits (D548 §11; remote-pad.css). */
 @container castee-play (height < 46rem) {
-  .castee-play .remote-pad {
-    row-gap: var(--space-2);
-    padding-block: var(--space-2);
-  }
-
-  .castee-play .icon-button--remote-64,
-  .castee-play .icon-button--remote-72 {
-    --remote-size: 3.5rem;
-  }
-
-  .castee-play .icon-button--remote-96 {
-    --remote-size: 4.5rem;
-  }
-
-  .castee-play .remote-pad__menus {
-    padding-block: var(--space-1);
+  .castee-play__page {
+    --remote-pad-short: 1;
   }
 }
 

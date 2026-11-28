@@ -31,3 +31,11 @@
 .page-controls__offers .convenience-area {
   margin-inline-start: 0;
 }
+
+/* A short screen: the pad closer set and its buttons smaller, so the page fits (D548 §5;
+   remote-pad.css). */
+@media (height < 46rem) {
+  .page-controls {
+    --remote-pad-short: 1;
+  }
+}

@@ -13,12 +13,35 @@
   min-width: 0;
 }
 
-/* Three equal columns, each button centred in its cell (D548 §5). */
+/* The short screen's pad (D548 §5, §11), drawn by these rules alone: --remote-pad-short is 1 where
+   the pad's page says its screen is short, each page by its own query (page-controls.css,
+   play-castee.css), and 0 elsewhere. Each length below is its tall value times --tall plus its
+   short value times --short. */
+.remote-pad,
+.remote-pad__menus {
+  --short: var(--remote-pad-short, 0);
+  --tall: calc(1 - var(--short));
+}
+
+/* Three equal columns, each button centred in its cell (D548 §5); on a short screen closer set. */
 .remote-pad {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4) 0;
-  padding: var(--space-4);
+  gap: calc(var(--tall) * var(--space-4) + var(--short) * var(--space-2)) 0;
+  padding: calc(var(--tall) * var(--space-4) + var(--short) * var(--space-2)) var(--space-4);
+}
+
+/* Its buttons the sizes icon-button.css gives them, smaller on a short screen. */
+.remote-pad .icon-button--remote-64 {
+  --remote-size: calc(var(--tall) * 4rem + var(--short) * 3.5rem);
+}
+
+.remote-pad .icon-button--remote-72 {
+  --remote-size: calc(var(--tall) * 4.5rem + var(--short) * 3.5rem);
+}
+
+.remote-pad .icon-button--remote-96 {
+  --remote-size: calc(var(--tall) * 6rem + var(--short) * 4.5rem);
 }
 
 .remote-pad__cell {
@@ -31,9 +54,14 @@
   background: var(--color-status);
 }
 
-/* Not yet reached (D548 §9): every button faint, its press doing nothing. */
+/* Not yet reached (D548 §9): every button faint, its press doing nothing. The castee's page draws
+   the rest of it so too (play-castee.css). */
+:root {
+  --remote-pad-faint: 0.4;
+}
+
 .remote-pad .icon-button[aria-disabled="true"] {
-  opacity: 0.4;
+  opacity: var(--remote-pad-faint);
 }
 
 /* The menus' row at the end, ⤢ last (D548 §7). */
@@ -42,8 +70,14 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
-  /* The sides a step in: six buttons, a Watch Together session's, fit one line on a phone 390 wide. */
-  padding: var(--space-3) var(--space-2) var(--space-4);
+  /* The sides a step in: six buttons, a Watch Together session's, fit one line on a phone 390 wide.
+     Above and below, what the page sets (a castee's two columns), else a step and a half; on a short
+     screen a quarter step. */
+  padding: calc(
+      var(--tall) * var(--remote-pad-menus-start, var(--space-3)) + var(--short) * var(--space-1)
+    )
+    var(--space-2)
+    calc(var(--tall) * var(--remote-pad-menus-end, var(--space-4)) + var(--short) * var(--space-1));
 }
 
 /* The row is a button's height before it has one: a castee says its menus a moment after its page
@@ -53,25 +87,4 @@
   block-size: var(--size-control);
   margin-inline-end: calc(-1 * var(--space-2));
   content: "";
-}
-
-/* A short screen: the pad closer set and its buttons smaller, so the page fits (D548 §5). */
-@media (height < 46rem) {
-  .remote-pad {
-    row-gap: var(--space-2);
-    padding-block: var(--space-2);
-  }
-
-  .remote-pad .icon-button--remote-64,
-  .remote-pad .icon-button--remote-72 {
-    --remote-size: 3.5rem;
-  }
-
-  .remote-pad .icon-button--remote-96 {
-    --remote-size: 4.5rem;
-  }
-
-  .remote-pad__menus {
-    padding-block: var(--space-1);
-  }
 }
