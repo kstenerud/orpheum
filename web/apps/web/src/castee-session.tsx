@@ -32,7 +32,7 @@ import type { WorkedSession } from "./castee-target.ts";
 import { readTitle, titleKey } from "./item-detail.ts";
 import { useLatest } from "./latest.ts";
 import { useLive } from "./live.tsx";
-import { usePlayUpward } from "./play-up.tsx";
+import { playsOf, usePlayUpward } from "./play-up.tsx";
 import type { SequenceMoves } from "./player-controls.tsx";
 import type { ReopenAt } from "./reopen.ts";
 import { useServices, useToken } from "./services.tsx";
@@ -47,7 +47,6 @@ import { monotonicMs, useTogether } from "./use-together.ts";
 /** A title's pictures, as its detail names them. */
 type ArtBody = components["schemas"]["ArtBody"];
 type TitleBody = components["schemas"]["ItemBody"];
-type PlaysBody = components["schemas"]["PlaysBody"];
 
 /**
  * Plays the page's film here again, from atMs, or where the person left it where undefined, paused
@@ -450,22 +449,6 @@ function useCastTitle(casts: Resource<readonly Cast[]>, sent: CastOn): TitleBody
     async (signal) => (itemId === undefined ? undefined : await readTitle(api, itemId, signal)),
   );
   return title.state === "loaded" ? title.value : undefined;
-}
-
-/**
- * What a cast plays, title, as a Play page's playback says what it plays (PlaysBody), so the remote's
- * way up is the player's over its film (usePlayUpward): "The caster device shows the back links just
- * like the local video player does" (the owner, 2026-11-23). Its library is the title's first.
- */
-function playsOf(title: TitleBody): PlaysBody {
-  const library = title.libraries?.[0];
-  return {
-    itemId: title.id,
-    kind: title.kind,
-    ...(title.episode === undefined ? {} : { episode: title.episode }),
-    ...(title.filmOfExtra === undefined ? {} : { filmOfExtra: title.filmOfExtra }),
-    ...(library === undefined ? {} : { libraryId: library.id, libraryName: library.name }),
-  };
 }
 
 /** The item the cast castId plays as fileId (useCastTitle); undefined while read, or where it names none. */

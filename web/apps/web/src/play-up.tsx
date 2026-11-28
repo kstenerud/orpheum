@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { components } from "@orpheum/sdk";
 import {
   createContext,
   use,
@@ -34,6 +35,8 @@ import type { PlaybackDecision } from "./watching.ts";
 
 /** What a playback plays, as its decision says it. */
 type Plays = PlaybackDecision["plays"];
+type PlaysBody = components["schemas"]["PlaysBody"];
+type TitleBody = components["schemas"]["ItemBody"];
 
 /** Home, the page above a Play page whose playback says nothing of what it plays. */
 function homeCrumb(context: LibraryContext): Crumb {
@@ -82,6 +85,23 @@ export function playUpward(
     return { crumbs: [library, titleCrumb(film.id, film.name), page], here };
   }
   return { crumbs: [library, page], here };
+}
+
+/**
+ * What title plays as, as a Play page's playback says what it plays (PlaysBody), so a page that holds
+ * the title has the player's way up over its film (usePlayUpward) before a playback says it: a cast's
+ * remote ("The caster device shows the back links just like the local video player does", the owner,
+ * 2026-11-23), and the Play page while its playback opens. Its library is the title's first.
+ */
+export function playsOf(title: TitleBody): PlaysBody {
+  const library = title.libraries?.[0];
+  return {
+    itemId: title.id,
+    kind: title.kind,
+    ...(title.episode === undefined ? {} : { episode: title.episode }),
+    ...(title.filmOfExtra === undefined ? {} : { filmOfExtra: title.filmOfExtra }),
+    ...(library === undefined ? {} : { libraryId: library.id, libraryName: library.name }),
+  };
 }
 
 /** The Play page's place, the same object while what it plays and the history behind it are. */
