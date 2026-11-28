@@ -547,6 +547,12 @@ describe("a Play page's video area as the cast's remote (D364 §8; D384 §2)", (
     expect(page.querySelector(".castee-play__top .castee-play__sign")?.textContent).toContain(
       "Ready on Fire TV.",
     );
+    // The bar is the playing page's own: a focus container, the sign in its place under the way up.
+    expect(
+      page.querySelector(
+        ".castee-play__top[data-focus-container] .castee-play__where .castee-play__sign",
+      ),
+    ).not.toBeNull();
     expect(buttonNamed(page, "Play")).toBeUndefined();
     expect(buttonWithText(page, "Stop casting")).toBeUndefined();
   });

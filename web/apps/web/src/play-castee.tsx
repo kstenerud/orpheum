@@ -114,7 +114,6 @@ function CasteePlayOf(props: {
   readonly pageFileId: number;
   readonly onPlayHere: PlaysHereFrom;
 }): JSX.Element | null {
-  const { t } = useTranslation();
   const { pageFileId } = props;
   // Casting is never full screen (the owner, 2026-11-26: "Never offer the fullscreen mode button when
   // casting"): a cast started from the film full screen leaves it, as Ready on always did (D440 §5).
@@ -142,14 +141,7 @@ function CasteePlayOf(props: {
     <>
       {sent.fileId === 0 ? (
         <div className="castee-play__page">
-          <div className="castee-play__top">
-            <div className="castee-play__heading">
-              <OverlayUp />
-            </div>
-            <h2 id="castee-play-sign" className="castee-play__sign">
-              {t("cast.readyOn", { name: sent.receiverName })}
-            </h2>
-          </div>
+          <CasteeTop sign="cast.readyOn" receiverName={sent.receiverName} leftMs={undefined} />
         </div>
       ) : (
         <CasteePlaying
@@ -311,7 +303,7 @@ function CasteePlaying(props: {
   return (
     <CasteeContexts fileId={sent.fileId} upward={title.upward}>
       <div ref={pageRef} className="castee-play__page" data-player-controls="">
-        <CasteeTop receiverName={sent.receiverName} leftMs={leftMsOf(target)} />
+        <CasteeTop sign="cast.on" receiverName={sent.receiverName} leftMs={leftMsOf(target)} />
         <CasteeStage
           stageRef={stageRef}
           sent={sent}
@@ -369,9 +361,12 @@ function CasteeContexts(props: {
 
 /**
  * The castee page's bar: the way up, and directly under it when the film ends (the owner, 2026-11-26:
- * "The "Ends" line ... should be under the backlink at the top"), "On: ‹TV›" after it on its line.
+ * "The "Ends" line ... should be under the backlink at the top"), its sign after it on its line; the
+ * same bar before a film plays there, with no end to say.
  */
 function CasteeTop(props: {
+  /** Its sign's words: "On: ‹TV›" while a film plays there, "Ready on ‹TV›" before one does. */
+  readonly sign: "cast.on" | "cast.readyOn";
   readonly receiverName: string;
   readonly leftMs: number | undefined;
 }): JSX.Element {
@@ -384,7 +379,7 @@ function CasteeTop(props: {
       <div className="castee-play__where">
         <EndsAt leftMs={props.leftMs} isShown />
         <h2 id="castee-play-sign" className="castee-play__sign">
-          {t("cast.on", { name: props.receiverName })}
+          {t(props.sign, { name: props.receiverName })}
         </h2>
       </div>
     </div>
