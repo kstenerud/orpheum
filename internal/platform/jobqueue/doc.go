@@ -59,8 +59,10 @@
 //     TestRunDue_AJobFailingEveryProbeAloneHasItsFailureTakenAsItsOwnAndTheHostIsUp,
 //     TestRunDue_AJobAnotherProbeShowedFailingAloneParksNothingAgainSoEveryOtherJobRuns,
 //     TestJobStorage_AClaimTakesAJobProbedLastOnlyWhenNoOtherIsDue (store). A wait for room
-//     (Parking.IsBackPressure) is none of this: it never spends an attempt nor ends a job failed.
-//     TestRunDue_WaitingForRoomNeverSpendsAnAttemptNorFailsAJob.
+//     (Parking.IsBackPressure) is none of this: it never spends an attempt nor ends a job failed,
+//     and a look that finds no room passes the next look to no other job.
+//     TestRunDue_WaitingForRoomNeverSpendsAnAttemptNorFailsAJob,
+//     TestRunDue_ALookThatFindsNoRoomPassesTheNextLookToNoOtherJob.
 //   - A person's request for a job whose destination is parked probes it at once; a destination
 //     only a signal brings back is never probed, and resumes when unparked.
 //     TestEnqueue_APersonsRequestLooksAtAParkedDestinationAtOnce,

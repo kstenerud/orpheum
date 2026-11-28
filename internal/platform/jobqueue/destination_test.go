@@ -536,6 +536,35 @@ func TestRunDue_AJobFailingAloneOnOneDestinationParksOnAnotherAtNoCost(t *testin
 	}
 }
 
+// A look that finds a destination still waiting for room is no failed probe: the next look is the
+// same job's, the highest due, and does not pass to another (D531, amended 2026-11-28).
+func TestRunDue_ALookThatFindsNoRoomPassesTheNextLookToNoOtherJob(t *testing.T) {
+	t.Parallel()
+	jobs := newFixture(t, jobqueuetest.Unjittered(), nil)
+	jobs.enqueue(t, jobqueue.Request[target]{Kind: kindMake, Target: "high", Priority: 9})
+	jobs.enqueue(t, jobqueue.Request[target]{Kind: kindMake, Target: "low", Priority: 1})
+	var looks []target
+	runner := jobs.queue.NewRunner(kindMake, func(ctx context.Context, job jobqueue.Job[target]) error {
+		if probed, isProbe := jobqueue.ProbeOf(ctx); isProbe && probed == lastReader {
+			looks = append(looks, job.Target)
+		}
+		return jobqueue.Park(jobqueue.Parking{
+			Destination: lastReader, Reason: "quicker work on the disk comes first",
+			ProbeAt: jobs.clock.Now().Add(time.Minute), IsBackPressure: true,
+		}, errors.New("the disk keeps its last reader for quicker work"))
+	})
+	jobs.runDue(t, runner) // both wait for the disk's last reader
+	for range jobqueue.ProbeFailuresThatAreTheJobs + 1 {
+		state, _ := jobs.queue.DestinationState(lastReader)
+		jobs.clock.Set(state.NextProbeAt)
+		jobs.runDue(t, runner)
+	}
+	want := slices.Repeat([]target{"high"}, jobqueue.ProbeFailuresThatAreTheJobs+1)
+	if !slices.Equal(looks, want) {
+		t.Errorf("looks %q; want every look the highest job's, a wait for room being no failed probe", looks)
+	}
+}
+
 // busyNode is a node with no room for more work, as internal/core/nodes answers it: its disk's last
 // reader kept for quicker work, a wait with a time to look again, or its window full, a wait for
 // room made. Neither is a failure of any job's.

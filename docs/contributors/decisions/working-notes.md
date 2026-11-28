@@ -30576,6 +30576,10 @@ until it succeeds. Found when a trickplay job's mark, earned on a node's wait fo
 later wait on another of the node's rooms spend an attempt (the fix "a wait for room never spends a
 job's attempt nor fails it"). Proven by
 `TestRunDue_AJobFailingAloneOnOneDestinationParksOnAnotherAtNoCost` (`internal/platform/jobqueue`).
+**And a look that finds a destination waiting for room is no failed probe for §1:** the next look
+need not pass to another job, since a wait is no failure and the same job looking again spends
+nothing; it stays as the wait-for-room fix left it. Proven by
+`TestRunDue_ALookThatFindsNoRoomPassesTheNextLookToNoOtherJob` (`internal/platform/jobqueue`).
 
 **Proven by:** `TestRunDue_AfterAFailedProbeAnotherJobProbesSoOneBadRequestHoldsNothingUp`,
 `TestRunDue_AJobFailingEveryProbeAloneHasItsFailureTakenAsItsOwnAndTheHostIsUp`,
