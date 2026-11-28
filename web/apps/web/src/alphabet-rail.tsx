@@ -17,7 +17,7 @@ import { ButtonByRole } from "./button-by-role.tsx";
 import { clearOfTheBannerPx, focusAndShow } from "./focus-navigation.ts";
 import { useLatest } from "./latest.ts";
 import { standTabStopAt, useRovingTabStop } from "./roving-tab-stop.ts";
-import type { Pages } from "./use-pages.ts";
+import type { Page, Pages } from "./use-pages.ts";
 
 /** A letter of the alphabet rail pressed, counted, so the same letter pressed again jumps again. */
 export interface LetterJump {
@@ -35,8 +35,10 @@ export const railLetters: string[] = [
  * A list's alphabet beside its grid, by name only, to jump to a letter (the owner, 2026-10-25): a
  * letter moves the list to its first title, # to the first of all, those beginning with a digit or
  * a mark, a focus container of its own. Given letters (D349 §9.1), only those shown: the ones some
- * title in the list is under, as its entries say (lettersOf); every letter, undefined, for a list
- * not read yet. A list Z to A lists its letters Z to A, # last (D366 §4).
+ * title in the list is under, as its entries say (lettersOf); none, undefined, for a list not read
+ * yet, the rail's room drawn empty: drawn whole and then respaced, every letter moved as the list
+ * arrived (the late-redraws audit, 2026-11-28). A list Z to A lists its letters Z to A, # last
+ * (D366 §4).
  * It is one Tab stop, as a poster grid is (useRovingTabStop; the owner, 2026-11-11): Tab enters it at
  * the letter last focused and leaves it with the next, the arrows moving from letter to letter.
  * Its letters are buttons by role (ButtonByRole), not <button>s: Silk on a Fire TV lays the whole
@@ -50,10 +52,7 @@ export function AlphabetRail(props: {
   readonly isZToA?: boolean | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
-  const given =
-    props.letters === undefined
-      ? railLetters
-      : railLetters.filter((letter) => props.letters?.includes(letter) === true);
+  const given = railLetters.filter((letter) => props.letters?.includes(letter) === true);
   const shown = props.isZToA === true ? [...given].reverse() : given;
   const ownRef = useRef<HTMLOListElement>(null);
   const railRef = props.railRef ?? ownRef;
@@ -146,34 +145,63 @@ export function placeOfLetter(
   });
 }
 
+/** How a list says its rail letters to the page: the list it is, by its key, and its letters. */
+export type SayLetters = (listKey: string, letters: readonly string[] | undefined) => void;
+
 /**
  * Says a list's rail letters (lettersOf) to the rail beside it, as the list is read and as its poll
  * reads it again: the rail is the list's sibling, which holds them for it.
  */
 export function useHeldLetters<T extends { readonly letter?: string | undefined }>(
   pages: Pages<T>,
-  onLetters: (letters: readonly string[] | undefined) => void,
+  listKey: string,
+  onLetters: SayLetters,
 ): void {
   const { held } = pages;
   useEffect(() => {
-    onLetters(lettersOf(held));
-  }, [held, onLetters]);
+    if (held !== undefined) {
+      onLetters(listKey, lettersOf(held));
+    }
+  }, [held, listKey, onLetters]);
+}
+
+/** The letters a list last said, with the list they are of. */
+interface SaidLetters {
+  readonly listKey: string;
+  readonly letters: readonly string[] | undefined;
 }
 
 /**
- * The letters a list's rail shows, as its list says them (useHeldLetters), and a way for the list
- * to say them: kept by the page that holds both, the list and its rail being siblings. The same
- * letters said again keep the ones shown.
+ * The letters a list's rail shows, and a way for the list to say them (useHeldLetters): kept by the
+ * page that holds both, the list and its rail being siblings. Until the list by listKey has said
+ * them, they are worked out as the page draws from the list the tab keeps under that key (kept),
+ * so a list drawn from the tab has its letters in its first frame, not one after; none for a list
+ * not read yet. The same letters said again keep the ones shown.
  */
-export function useRailLetters(): [
-  readonly string[] | undefined,
-  (letters: readonly string[] | undefined) => void,
-] {
-  const [letters, setLetters] = useState<readonly string[] | undefined>(undefined);
-  const onLetters = useCallback((said: readonly string[] | undefined) => {
-    setLetters((shown) => (shown?.join() === said?.join() ? shown : said));
+export function useRailLetters(
+  listKey: string,
+  kept: { get: (key: string) => readonly Page<RailEntry>[] | undefined },
+): [readonly string[] | undefined, SayLetters] {
+  const [said, setSaid] = useState<SaidLetters | undefined>(undefined);
+  const onLetters = useCallback<SayLetters>((key, letters) => {
+    setSaid((shown) =>
+      shown?.listKey === key && shown.letters?.join() === letters?.join()
+        ? shown
+        : { listKey: key, letters },
+    );
   }, []);
+  const saidNow = said?.listKey === listKey ? said : undefined;
+  const keptPages = saidNow === undefined ? kept.get(listKey) : undefined;
+  const letters = useMemo(
+    () => saidNow?.letters ?? lettersOf(keptPages?.flatMap((page) => page.items)),
+    [saidNow, keptPages],
+  );
   return [letters, onLetters];
+}
+
+/** What the rail reads of an entry: the letter it is under. */
+interface RailEntry {
+  readonly letter?: string | undefined;
 }
 
 /**

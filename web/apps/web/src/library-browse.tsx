@@ -14,6 +14,7 @@ import {
   useRailStand,
   useResetJumpOnChange,
   type LetterJump,
+  type SayLetters,
 } from "./alphabet-rail.tsx";
 import { listsKept, PosterGrid, type Entry } from "./browse.tsx";
 import { EndOfList } from "./end-of-list.tsx";
@@ -311,7 +312,7 @@ function LibraryBrowseLayout(props: {
   const showsRail =
     (state.query !== "" || listedResolved.view === "all") && isByName(listedResolved.sort);
   const rail = useRailStand();
-  const [letters, onLetters] = useRailLetters();
+  const [letters, onLetters] = useRailLetters(libraryListKey(state, listedResolved), listsKept);
   return (
     <RailStandContext value={rail.standAt}>
       <section className="browse browse__layout" aria-labelledby="browse-heading">
@@ -396,13 +397,18 @@ function LibraryBrowseBar(props: {
   );
 }
 
+/** What a library's grid lists, by which it is kept in the tab (listsKept) and its rail's letters are its. */
+function libraryListKey(state: BrowseState, resolved: ResolvedBrowse): string {
+  return `library/${resolved.kind}/${String(resolved.libraryId)}/${resolved.sort}/${resolved.order}/${state.query}/${filtersKey(state.filters ?? {})}`;
+}
+
 /** What the page lists under its bar: search results, a folder, or the library's grid. */
 function LibraryBrowseBody(props: {
   readonly state: BrowseState;
   readonly resolved: ResolvedBrowse;
   readonly jump: LetterJump | undefined;
   readonly listRef: RefObject<HTMLElement | null>;
-  readonly onLetters: (letters: readonly string[] | undefined) => void;
+  readonly onLetters: SayLetters;
   /** Told the genres the list's first page names, for its chips; undefined where it has none. */
   readonly onGenres: ((genres: readonly Genre[]) => void) | undefined;
 }): JSX.Element {
@@ -423,7 +429,7 @@ function LibraryBrowseBody(props: {
       />
     );
   }
-  const listKey = `library/${resolved.kind}/${String(resolved.libraryId)}/${resolved.sort}/${resolved.order}/${state.query}/${filtersKey(state.filters ?? {})}`;
+  const listKey = libraryListKey(state, resolved);
   return (
     <LibraryGrid
       key={listKey}
@@ -547,7 +553,7 @@ function LibraryGrid(props: {
   /** What it lists, by which it is kept in the tab (listsKept). */
   readonly listKey: string;
   /** Says the rail letters its entries are under, as it reads them. */
-  readonly onLetters: (letters: readonly string[] | undefined) => void;
+  readonly onLetters: SayLetters;
   /** Told the genres its first page names, for the chips (D480 §1); undefined where it has none. */
   readonly onGenres: ((genres: readonly Genre[]) => void) | undefined;
 }): JSX.Element {
@@ -557,7 +563,7 @@ function LibraryGrid(props: {
   const pages = useTitlesPages(props);
   const watchItemAt = useItemsInView(pages.showRange);
   useListDrawsToFocusNoted(pages, entryHref);
-  useHeldLetters(pages, props.onLetters);
+  useHeldLetters(pages, props.listKey, props.onLetters);
   useLetterJump({
     isZToA: order === "descending",
     jump: isByName(sort) ? props.jump : undefined,

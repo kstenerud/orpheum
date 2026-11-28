@@ -27,6 +27,7 @@ import {
   useLetterJumpState,
   useResetJumpOnChange,
   type LetterJump,
+  type SayLetters,
 } from "./alphabet-rail.tsx";
 import { ButtonByRole } from "./button-by-role.tsx";
 import { PosterClock } from "./icons.tsx";
@@ -461,7 +462,7 @@ export function Browse(props: {
   const isNamed = choice.sort === "name";
   const listKey = `${props.kind}/${criteriaKey(listed)}`;
   useResetJumpOnChange(listKey, clearJump);
-  const [letters, onLetters] = useRailLetters();
+  const [letters, onLetters] = useRailLetters(listKey, listsKept);
   const rail = useRailStand();
   return (
     <RailStandContext value={rail.standAt}>
@@ -566,7 +567,7 @@ function BrowsePages(props: {
   /** What it lists, by which it is kept in the tab (listsKept). */
   readonly listKey: string;
   /** Says the rail letters its entries are under, as it reads them. */
-  readonly onLetters: (letters: readonly string[] | undefined) => void;
+  readonly onLetters: SayLetters;
   /** Told the genres its first page names, for the chips (D480 §1). */
   readonly onGenres: (genres: readonly Genre[]) => void;
 }): JSX.Element {
@@ -598,7 +599,7 @@ function BrowsePages(props: {
     pages,
     useCallback((entry: Entry) => routeHref(itemRoute(kind, entry.id)), [kind]),
   );
-  useHeldLetters(pages, props.onLetters);
+  useHeldLetters(pages, listKey, props.onLetters);
   useLetterJump({
     isZToA: order === "descending",
     jump: props.jump,

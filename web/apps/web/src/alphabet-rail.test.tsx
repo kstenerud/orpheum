@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { act, useEffect, useState, type JSX } from "react";
+import { act, useEffect, useLayoutEffect, useState, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { lettersOf, placeOfLetter } from "./alphabet-rail.tsx";
@@ -19,6 +19,7 @@ import {
   type Answer,
   type Heard,
   type Mounted,
+  mountToRevisit,
   unanswered,
 } from "./test-dom.tsx";
 import { useRoute } from "./services.tsx";
@@ -228,6 +229,65 @@ describe("Films' whole list, read in one request (D475)", () => {
     expect(titlesHeard(heard)).toHaveLength(2);
     await settleUntil(() => railLetter(mounted?.container ?? document.body, "M") !== undefined);
     expect(railShown(mounted.container)).toEqual(["#", "A", "B", "H", "M", "Z"]);
+  });
+});
+
+/**
+ * The rail's letters as a page's first frame draws them: read as the tree is first committed, before
+ * any effect of it has run, by a sibling drawn after the page.
+ */
+const firstFrames: (readonly (string | null)[] | undefined)[] = [];
+function FirstFrame(): null {
+  useLayoutEffect(() => {
+    const rail = document.querySelector(".alphabet-rail");
+    firstFrames.push(rail === null ? undefined : railShown(rail as HTMLElement));
+  }, []);
+  return null;
+}
+
+function FilmsAndFirstFrame(): JSX.Element {
+  return (
+    <>
+      <RoutedBrowse kind="film" />
+      <FirstFrame />
+    </>
+  );
+}
+
+// The late-redraws audit, 2026-11-28: the rail drew all 27 letters and a frame later only those
+// present, spread out again, every letter moved; drawn from the tab, the list beside it
+// already held them.
+describe("the rail's first frame is its settled one", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+    firstFrames.length = 0;
+  });
+
+  it("draws the rail, its room, with no letter while the list is read", async () => {
+    const services = servedBy({ "GET /items": [unanswered] }, []);
+    mounted = await mount(
+      <BackgroundChangesContext value={neverAsks}>
+        {withServices(<FilmsAndFirstFrame />, services)}
+      </BackgroundChangesContext>,
+    );
+    expect(firstFrames).toEqual([[]]);
+    expect(railShown(mounted.container)).toEqual([]);
+  });
+
+  it("draws a list the tab holds with its letters in the first frame", async () => {
+    const services = servedBy({ "GET /items": [wholeList, wholeList] }, []);
+    const revisited = await mountToRevisit(
+      <BackgroundChangesContext value={neverAsks}>
+        {withServices(<FilmsAndFirstFrame />, services)}
+      </BackgroundChangesContext>,
+    );
+    mounted = revisited;
+    await settleUntil(() => railShown(revisited.container).length === 6);
+    await revisited.leave();
+    await revisited.comeBack();
+    expect(firstFrames).toEqual([[], ["#", "A", "B", "H", "M", "Z"]]);
   });
 });
 
