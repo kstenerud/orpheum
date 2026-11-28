@@ -4462,4 +4462,6 @@ An item is ticked only by the person who did it, and only with what they saw.
   Pixel to the test Chromecast):** file 386, with no pictures, played on the Chromecast alone; its
   receiver reported "started" 3 s after the playback began, its trickplay job went to a play's
   priority and was done, and the remote showed a frame of the film, all within 45 s, during a scan's
-  quick pass of its disk. Continue Watching was not looked at.
+  quick pass of its disk. **And 2026-11-28 (the owner, staging):** "I played an episode and went
+  stright to chromecast, then saw the images appear about 20s later. I scrolled ahead and then went
+  back to the home page, where it showed up in continue playing."
