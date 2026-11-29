@@ -237,6 +237,9 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   ui.md's checklist forbids ("focus never lands on nothing"). A rule for it (the page's own
   arrival, say, or the line that came after the one gone) would hold for every page Back returns
   to, so it is not built here.
+  Found on staging (2026-11-30, VQ445's part walk): an opened error's button is under the whole
+  error, off the screen while it holds the focus. **To do**: the owner's word on where it goes
+  (above the error, or the page scrolled to it).
 
 ## After the closed beta
 

@@ -4602,4 +4602,10 @@ An item is ticked only by the person who did it, and only with what they saw.
   again and report whether it folds back to four lines with the focus still on the button; (5) with
   the error folded, press "Copy for the report", then on a computer paste the same row's copy:
   passes when the pasted text holds the whole error, not its first four lines.
+  **Walked in part by the lead** (2026-11-30, staging, a headless Chromium at 960×540 driven by
+  the arrows, not the Fire TV): seven long errors each folded to four lines (of 16 to 116); two
+  presses of Down a row, the focused button on the screen at each, at its foot; OK opens and OK
+  folds again, the focus kept. **Found:** opened, the button is under the whole error, so for a
+  long one it is far off the screen (some 3,800 px down) while it holds the focus. The Fire TV's
+  walk and part 5 are owed.
   (`web/apps/web/src/failed-files.tsx`, `web/apps/web/src/folded-text.tsx`)
