@@ -591,7 +591,7 @@ function librariesScreen(route: Route): JSX.Element | undefined {
  * told (it refused, or could not be reached), the sign-in page says so, since the session may
  * still work there until it expires; one the server had already ended needs no word.
  */
-function signOutHere(api: Api, session: Session): void {
+export function signOutHere(api: Api, session: Session): void {
   api
     .DELETE("/session")
     .then(throwIfRefused)

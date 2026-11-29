@@ -25,6 +25,7 @@ const sources: Record<string, string> = import.meta.glob(
  */
 const dangerousActions: readonly (readonly [file: string, confirmKey: string])[] = [
   ["./app-shell.tsx", "nav.signOut"],
+  ["./client-failed.tsx", "nav.signOut"],
   ["./invitations-section.tsx", "people.withdrawConfirm"],
   ["./jobs.tsx", "jobs.cancelConfirm"],
   ["./library-manage.tsx", "libraries.approveRemovalsConfirm"],

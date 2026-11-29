@@ -418,7 +418,7 @@ class ScreenCodeBoundary extends Component<
  * Loads the page again: under a discovery's loader, the loader's own page, which fetches the core's
  * client as it is now (D308).
  */
-function reloadPage(): void {
+export function reloadPage(): void {
   window.location.reload();
 }
 

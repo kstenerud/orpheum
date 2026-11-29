@@ -179,6 +179,12 @@ const enOwn = {
       "No service worker answers this page, and only it brings the server's pages here. Chrome's developer tools may be set to bypass the service worker: untick “Bypass for network” under Application → Service workers, then reload.",
     reload: "Reload",
   },
+  clientNotStarted: {
+    said: "This page could not start.",
+    releasesDiffer:
+      "This server and the site that opened it are of different releases. Ask the person who runs your server to update it.",
+    next: "Reload to try again. If this comes back, copy what happened and send it to the person who runs your server.",
+  },
   whatHappened: {
     copy: "Copy what happened",
     copied: "Copied. Send it to whoever runs your server.",

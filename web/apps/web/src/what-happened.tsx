@@ -64,7 +64,7 @@ export function stepsText(steps: readonly string[]): readonly string[] {
  * hid a core's refusal of the device's key behind "What failed:" and nothing (the owner's Fire TV,
  * 2026-10-28).
  */
-function failedText(problem: unknown, depth = 0): string {
+export function failedText(problem: unknown, depth = 0): string {
   if (!(problem instanceof Error)) {
     return String(problem);
   }

@@ -184,6 +184,21 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (`workerAnswerOf`, a best effort): a tab open across a deploy clicked a Continue-watching tile and
   showed "Loading…" for near a minute with nothing told the core's log at all (VQ137, 2026-10-29).
   `src/screen-load.test.tsx`, `src/newer-client.test.tsx`; on a device, VQ123 and VQ137.
+- **A client that fails as it starts never leaves a black page** (`src/client-failed.tsx`, the
+  owner's decision of 2026-11-29: whatever goes wrong, the person sees what is wrong and how to
+  recover). Whatever throws as the client draws, above a screen's own boundary (the shell, the
+  signed-in read, the providers `client-main.tsx`'s `mountApp` mounts), is caught by the one
+  `ClientBoundary` around the whole client, which shows that the page could not start, with
+  Reload, Sign out where someone is signed in (signed out, the client draws again), and what
+  happened to copy: the error, the page's build, the client's script and, under a loader, its
+  interface's `major.minor` beside this client's; under a loader it says too that the server and
+  the site that opened it are of different releases. A failure as the page starts outside React,
+  or past every boundary (the root's `onUncaughtError`), writes the same into the root element
+  (`startOrSay`, `sayClientNotStarted`). Either way the core's log is told, by `reportFailure`, where
+  an API exists to tell it. Reload is the person's press alone; the one automatic reload is
+  `newer-client.ts`'s. v0.8.18's client threw a TypeError drawing the signed-in shell under
+  v0.8.17's loader and the page went black (the owner's production, 2026-11-29).
+  `src/client-failed.test.tsx`.
 - **Every screen is a pure view of its data, tested by rendering it**; the loading around it is
   thin. `src/*.test.tsx`. What a screen does when clicked is tested in happy-dom against a
   stand-in server passed to the SDK as its fetch (`src/test-dom.tsx`), never the network.

@@ -1,0 +1,185 @@
+// @vitest-environment happy-dom
+// SPDX-License-Identifier: MPL-2.0
+
+import "./i18n.ts";
+
+import { sendFailuresTo } from "@orpheum/sdk";
+import { useSyncExternalStore, type JSX } from "react";
+import { afterEach, expect, it, vi } from "vitest";
+
+import { ClientBoundary, sayClientNotStarted, startOrSay } from "./client-failed.tsx";
+import { loaderMajor, loaderMinor, loaderProperty } from "./loader-interface.ts";
+import { createSession, type Session } from "./session.ts";
+import { buttonWithText, click, mount, type Mounted } from "./test-dom.tsx";
+
+let mounted: Mounted | undefined;
+
+afterEach(() => {
+  mounted?.unmount();
+  mounted = undefined;
+  Reflect.deleteProperty(window, loaderProperty);
+  sendFailuresTo(() => undefined);
+  vi.restoreAllMocks();
+});
+
+/** A loader of this major and an older minor, as v0.8.17's under v0.8.18's client. */
+function runUnderAnOlderLoader(): void {
+  const does = (): undefined => undefined;
+  Reflect.set(window, loaderProperty, {
+    major: loaderMajor,
+    minor: loaderMinor - 1,
+    core: {},
+    session: {},
+    fetch: does,
+    openTogetherSocket: does,
+    onPathMove: does,
+    setMediaCredentials: does,
+    switchHousehold: does,
+  });
+}
+
+/** A shell that throws as it draws while someone is signed in, as v0.8.18's did (2026-11-29). */
+function ShellThatFailsSignedIn(props: { readonly session: Session }): JSX.Element {
+  const token = useSyncExternalStore(props.session.subscribe, props.session.token);
+  if (token !== undefined) {
+    throw new TypeError("session.isKnownAdmin is not a function");
+  }
+  return <p>the sign-in page</p>;
+}
+
+function signedIn(): Session {
+  const session = createSession(undefined);
+  session.signIn("a-token");
+  return session;
+}
+
+async function mountFailing(
+  session: Session,
+  signOut: () => void = () => undefined,
+  reload: () => void = () => undefined,
+): Promise<HTMLElement> {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  mounted = await mount(
+    <ClientBoundary session={session} signOut={signOut} reload={reload}>
+      <ShellThatFailsSignedIn session={session} />
+    </ClientBoundary>,
+  );
+  return mounted.container;
+}
+
+it("says a client whose shell throws as it draws could not start, with Reload, Sign out and what happened naming its build, never a black page (the owner's production, 2026-11-29)", async () => {
+  const sent: string[] = [];
+  sendFailuresTo((text) => sent.push(text));
+  const reload = vi.fn();
+  const container = await mountFailing(signedIn(), undefined, reload);
+  expect(container.querySelector('[role="alert"]')?.textContent).toBe("This page could not start.");
+  expect(container.textContent).toContain(
+    "Reload to try again. If this comes back, copy what happened and send it to the person who runs your server.",
+  );
+  expect(container.textContent).not.toContain("different releases");
+  await click(buttonWithText(container, "Reload"));
+  expect(reload).toHaveBeenCalledTimes(1);
+  expect(buttonWithText(container, "Sign out")).toBeDefined();
+  expect(buttonWithText(container, "Copy what happened")).toBeDefined();
+  const text = container.querySelector(".what-happened pre")?.textContent ?? "";
+  expect(text).toContain("This page could not start: it failed as it was drawn.");
+  expect(text).toContain("What failed: TypeError: session.isKnownAdmin is not a function");
+  expect(text).toContain("Page's build: not named");
+  expect(text).toContain("Client's script: not named");
+  expect(text).toContain("Under the discovery's loader: no");
+  expect(sent.some((line) => line.includes("session.isKnownAdmin is not a function"))).toBe(true);
+});
+
+it("never reloads by itself: the page stays until its person presses Reload", async () => {
+  const reload = vi.fn();
+  const container = await mountFailing(signedIn(), undefined, reload);
+  expect(container.querySelector('[role="alert"]')).not.toBeNull();
+  expect(reload).not.toHaveBeenCalled();
+});
+
+it("signs out from its Sign out, once confirmed, and then draws the client again, signed out", async () => {
+  const session = signedIn();
+  const signOut = vi.fn(() => {
+    session.signOut();
+  });
+  const container = await mountFailing(session, signOut);
+  await click(buttonWithText(container, "Sign out"));
+  const dialog = document.querySelector("dialog");
+  expect(dialog?.textContent).toContain("Sign out of this device?");
+  await click(buttonWithText(dialog as HTMLElement, "Sign out"));
+  expect(signOut).toHaveBeenCalledTimes(1);
+  expect(container.textContent).toContain("the sign-in page");
+  expect(container.querySelector('[role="alert"]')).toBeNull();
+});
+
+it("offers no Sign out where no one is signed in", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  function Throws(): JSX.Element {
+    throw new Error("broken");
+  }
+  mounted = await mount(
+    <ClientBoundary session={createSession(undefined)} signOut={() => undefined}>
+      <Throws />
+    </ClientBoundary>,
+  );
+  expect(mounted.container.querySelector('[role="alert"]')?.textContent).toBe(
+    "This page could not start.",
+  );
+  expect(buttonWithText(mounted.container, "Sign out")).toBeUndefined();
+});
+
+it("under a loader, says the server and the site that opened it are of different releases, and names the loader's interface", async () => {
+  runUnderAnOlderLoader();
+  const container = await mountFailing(signedIn());
+  expect(container.textContent).toContain(
+    "This server and the site that opened it are of different releases. Ask the person who runs your server to update it.",
+  );
+  expect(container.querySelector(".what-happened pre")?.textContent).toContain(
+    `Under the discovery's loader: yes, its interface ${String(loaderMajor)}.${String(loaderMinor - 1)} (this client's is ${String(loaderMajor)}.${String(loaderMinor)})`,
+  );
+});
+
+it("writes that the page could not start into the root, with what happened, when the client fails before React draws it", () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const sent: string[] = [];
+  sendFailuresTo((text) => sent.push(text));
+  runUnderAnOlderLoader();
+  const rootElement = document.createElement("div");
+  startOrSay(rootElement, () => {
+    throw new TypeError("loader.setNeededHidden is not a function");
+  });
+  expect(rootElement.querySelector('[role="alert"]')?.textContent).toBe(
+    "This page could not start.",
+  );
+  expect(rootElement.textContent).toContain("of different releases");
+  expect(buttonWithText(rootElement, "Reload")).toBeDefined();
+  const text = rootElement.querySelector("pre")?.textContent ?? "";
+  expect(text).toContain("This page could not start: it failed before it was drawn.");
+  expect(text).toContain("What failed: TypeError: loader.setNeededHidden is not a function");
+  expect(text).toContain(
+    `Under the discovery's loader: yes, its interface ${String(loaderMajor)}.${String(loaderMinor - 1)}`,
+  );
+  expect(sent.some((line) => line.includes("loader.setNeededHidden is not a function"))).toBe(true);
+});
+
+it("leaves the root to the client when it starts", () => {
+  const rootElement = document.createElement("div");
+  startOrSay(rootElement, () => {
+    rootElement.textContent = "the client";
+  });
+  expect(rootElement.textContent).toBe("the client");
+});
+
+it("reloads from the written page's Reload, at its person's press alone", () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const rootElement = document.createElement("div");
+  const reload = vi.fn();
+  sayClientNotStarted(
+    rootElement,
+    { problem: new Error("broken"), failedWhile: "starting" },
+    reload,
+  );
+  expect(reload).not.toHaveBeenCalled();
+  buttonWithText(rootElement, "Reload")?.click();
+  expect(reload).toHaveBeenCalledTimes(1);
+});

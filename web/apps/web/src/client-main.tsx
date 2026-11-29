@@ -22,7 +22,8 @@ import { StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import { ownScriptOf, pageUpdateWatch } from "./app-update.ts";
-import { App } from "./app.tsx";
+import { App, signOutHere } from "./app.tsx";
+import { ClientBoundary, sayClientNotStarted, startOrSay } from "./client-failed.tsx";
 import {
   ownOriginPathBack,
   reachesUnderLoader,
@@ -42,13 +43,13 @@ import {
   sessionUnderLoader,
   type OrpheumLoader,
 } from "./loader-interface.ts";
-import { createNavigation } from "./navigation.ts";
-import { createHiddenNeed } from "./hidden-need.ts";
+import { createNavigation, type Navigation } from "./navigation.ts";
+import { createHiddenNeed, type HiddenNeed } from "./hidden-need.ts";
 import { isFilmPlayingOn, reportPageFreezes } from "./page-freezes.ts";
 import { notePolicyViolations } from "./policy-violations.ts";
 import { newerClientOver, reportReloadNote, watchForNewerClient } from "./newer-client.ts";
 import { i18n } from "./i18n.ts";
-import { createPathMoves, ServicesContext } from "./services.tsx";
+import { createPathMoves, ServicesContext, type Services } from "./services.tsx";
 import { createSession, type Session } from "./session.ts";
 import {
   checkSessionWhileShown,
@@ -64,44 +65,63 @@ if (rootElement === null) {
   throw new Error("index.html has no #root element; the app cannot mount");
 }
 
-// A film plays as a video app's, the silent switch not muting it, and the session is healed as the
-// page comes back from the background (page-audio.ts).
-keepPageAudio(document);
-const navigation = createNavigation(window);
-const root = createRoot(rootElement);
-// What the page's report-only policy would refuse goes to the core's log, found on the devices
-// before the policy is enforced (policy-violations.ts).
-notePolicyViolations(document);
-// The page's freezes of a second or more go to the core's log, on every screen, saying which.
-reportPageFreezes({
-  screen: () => navigation.route().screen,
-  isFilmPlaying: () => isFilmPlayingOn(document),
-});
+/** What the page makes once as it starts, which the app is mounted with. */
+interface PageParts {
+  readonly navigation: Navigation;
+  readonly root: Root;
+  /**
+   * Whether the page needs its WebRTC connection while hidden as when shown, a film playing or a
+   * cast's remote shown; its tries are paced otherwise (D482).
+   */
+  readonly hiddenNeed: HiddenNeed;
+  /**
+   * The tab's debug link (D380): its cap kept in the tab's session storage, a drop timed on the
+   * page's clock and ended with the browser's `online`.
+   */
+  readonly linkDebug: LinkDebug;
+}
 
-/**
- * Whether the page needs its WebRTC connection while hidden as when shown, a film playing or a cast's
- * remote shown; its tries are paced otherwise (D482).
- */
-const hiddenNeed = createHiddenNeed(document);
-
-/**
- * The tab's debug link (D380): its cap kept in the tab's session storage, a drop timed on the page's
- * clock and ended with the browser's `online`.
- */
-const linkDebug = new LinkDebug(
-  tabStorage(),
-  {
-    nowMs: () => performance.now(),
-    setTimeout: (run, ms) => setTimeout(run, ms),
-    clearTimeout: (timer) => {
-      clearTimeout(timer);
+/** Makes the page's parts on mountedOn, and starts what watches the page itself. */
+function pagePartsOn(mountedOn: HTMLElement): PageParts {
+  // A film plays as a video app's, the silent switch not muting it, and the session is healed as the
+  // page comes back from the background (page-audio.ts).
+  keepPageAudio(document);
+  const navigation = createNavigation(window);
+  // A failure past every boundary, the client's own included, is said in the page rather than
+  // leaving it empty (client-failed.tsx).
+  const root = createRoot(mountedOn, {
+    onUncaughtError: (problem) => {
+      sayClientNotStarted(mountedOn, { problem, failedWhile: "drawing" });
     },
-  },
-  window,
-);
+  });
+  // What the page's report-only policy would refuse goes to the core's log, found on the devices
+  // before the policy is enforced (policy-violations.ts).
+  notePolicyViolations(document);
+  // The page's freezes of a second or more go to the core's log, on every screen, saying which.
+  reportPageFreezes({
+    screen: () => navigation.route().screen,
+    isFilmPlaying: () => isFilmPlayingOn(document),
+  });
+  const linkDebug = new LinkDebug(
+    tabStorage(),
+    {
+      nowMs: () => performance.now(),
+      setTimeout: (run, ms) => setTimeout(run, ms),
+      clearTimeout: (timer) => {
+        clearTimeout(timer);
+      },
+    },
+    window,
+  );
+  return { navigation, root, hiddenNeed: createHiddenNeed(document), linkDebug };
+}
 
-/** Mounts the app over session on root, its requests sent as reaches says, shaped by linkDebug. */
-function mountApp(sessionGiven: Session, given: Reaches, mountedOn: Root): Api {
+/**
+ * Mounts the app over session on parts' root, its requests sent as reaches says, shaped by the
+ * page's linkDebug; whatever fails as it draws is said by ClientBoundary.
+ */
+function mountApp(parts: PageParts, sessionGiven: Session, given: Reaches): Api {
+  const { navigation, linkDebug, hiddenNeed } = parts;
   // A sign-out waits for what is held over the page to go, so its leaving is never cancelled.
   const session = signingOutWithNoneHeld(sessionGiven, navigation);
   const reaches = linkDebug.shape(given);
@@ -158,18 +178,31 @@ function mountApp(sessionGiven: Session, given: Reaches, mountedOn: Root): Api {
     liveOpen,
     hiddenNeed,
   };
-  mountedOn.render(
-    <StrictMode>
-      <ServicesContext value={services}>
-        <App />
-      </ServicesContext>
-    </StrictMode>,
-  );
+  drawApp(parts.root, services);
   return api;
 }
 
+/** Draws the app over services on root, inside the one boundary around the whole client. */
+function drawApp(root: Root, services: Services): void {
+  const { api, session } = services;
+  root.render(
+    <StrictMode>
+      <ClientBoundary
+        session={session}
+        signOut={() => {
+          signOutHere(api, session);
+        }}
+      >
+        <ServicesContext value={services}>
+          <App />
+        </ServicesContext>
+      </ClientBoundary>
+    </StrictMode>,
+  );
+}
+
 /** Runs the app on the core's own origin: its own session, and the browser's own fetch. */
-function mountOnOwnOrigin(): void {
+function mountOnOwnOrigin(parts: PageParts): void {
   if ("serviceWorker" in navigator) {
     sayMediaGoesOverHttp(navigator.serviceWorker);
   }
@@ -178,17 +211,13 @@ function mountOnOwnOrigin(): void {
   const session = createSession(storageIfAllowed(() => window.localStorage));
   const pathMoves = createPathMoves();
   const pathBack = ownOriginPathBack();
-  const api = mountApp(
-    session,
-    {
-      fetch: routed.fetch,
-      openTogetherSocket: (listeners) => openTogetherSocket(listeners),
-      pathMoves,
-      ownScript: ownScriptOf(document),
-      onPathBack: pathBack.listen,
-    },
-    root,
-  );
+  const api = mountApp(parts, session, {
+    fetch: routed.fetch,
+    openTogetherSocket: (listeners) => openTogetherSocket(listeners),
+    pathMoves,
+    ownScript: ownScriptOf(document),
+    onPathBack: pathBack.listen,
+  });
   if (
     wantsWebrtc(
       window.location.search,
@@ -210,7 +239,7 @@ function mountOnOwnOrigin(): void {
             },
             pathMoves,
             pathBack,
-            isNeededHidden: hiddenNeed.isNeeded,
+            isNeededHidden: parts.hiddenNeed.isNeeded,
           },
           reportFailure,
         );
@@ -226,28 +255,37 @@ function mountOnOwnOrigin(): void {
  * Runs the app under a discovery's loader, which reached the core and keeps the session at this
  * client origin (D308): every request, the session socket and the media go the loader's way.
  */
-function mountUnderLoader(loader: OrpheumLoader): void {
+function mountUnderLoader(parts: PageParts, loader: OrpheumLoader): void {
   const session = sessionUnderLoader(loader);
   loader.setMediaCredentials(mediaCredentialsOf(session));
   // The loader's WebRTC transport paces its tries while the page is hidden unless it needs them (D482).
-  loader.setNeededHidden?.(hiddenNeed.isNeeded);
+  loader.setNeededHidden?.(parts.hiddenNeed.isNeeded);
   takeMediaCarriers(loader);
-  mountApp(session, reachesUnderLoader(loader, document), root);
+  mountApp(parts, session, reachesUnderLoader(loader, document));
 }
 
-// What an older release kept, and no part of this one reads, goes (the owner, 2026-10-17).
-removeLeftOverKeys([
-  storageIfAllowed(() => window.localStorage),
-  storageIfAllowed(() => window.sessionStorage),
-]);
-const loader = loaderOf(window);
-if (loader === undefined) {
-  mountOnOwnOrigin();
-} else {
+/** Starts the client in mountedOn: on the core's own origin, or under the loader that runs it. */
+function start(mountedOn: HTMLElement): void {
+  // What an older release kept, and no part of this one reads, goes (the owner, 2026-10-17).
+  removeLeftOverKeys([
+    storageIfAllowed(() => window.localStorage),
+    storageIfAllowed(() => window.sessionStorage),
+  ]);
+  const loader = loaderOf(window);
+  if (loader === undefined) {
+    mountOnOwnOrigin(pagePartsOn(mountedOn));
+    return;
+  }
   const refusal = loaderRefusal(loader);
   if (refusal === undefined) {
-    mountUnderLoader(loader);
+    mountUnderLoader(pagePartsOn(mountedOn), loader);
   } else {
-    rootElement.textContent = i18n.t("loader.refused", { ...refusal });
+    mountedOn.replaceChildren(i18n.t("loader.refused", { ...refusal }));
   }
 }
+
+// A failure as the page starts, outside React, is said in the page, never left empty
+// (client-failed.tsx).
+startOrSay(rootElement, () => {
+  start(rootElement);
+});

@@ -1,0 +1,250 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * What the page says when the client itself fails as it starts, above any screen's own boundary
+ * (screen-load.tsx's, around a screen): a page saying so, never a black one. v0.8.18's client, under
+ * v0.8.17's loader, threw a TypeError as React drew the signed-in shell; nothing caught it above the
+ * screens, React unmounted everything, and the owner's production showed a black page with no word
+ * and no way out (2026-11-29). The owner's decision of that day: whatever goes wrong, the person is
+ * left where they can see what is wrong and how to recover. It is screen-load's "could not load"
+ * page widened to the whole client: the same Reload, the same what happened to copy, the same
+ * telling of the core's log (reportFailure, which sendFailuresToCore carries once an API exists),
+ * and sign out, so a session that cannot draw is not a trap. Reload is the person's press, never
+ * automatic here: the one automatic reload, into a newer client, is newer-client.ts's.
+ */
+
+import { reportFailure } from "@orpheum/sdk";
+import { Component, type JSX, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+
+import { builtScriptOf } from "./app-update.ts";
+import { copyToClipboard } from "./clipboard.ts";
+import { ConfirmButton } from "./confirm-button.tsx";
+import { i18n } from "./i18n.ts";
+import { loaderMajor, loaderMinor, loaderOf } from "./loader-interface.ts";
+import { buildOfPage } from "./page-build.ts";
+import { reloadPage } from "./screen-load.tsx";
+import type { Session } from "./session.ts";
+import { StatusNote } from "./status-note.tsx";
+import { CopyWhatHappened, failedText } from "./what-happened.tsx";
+
+/** Which releases the page runs: its build, the client's script and, under a loader, the loader's. */
+export interface ClientVersions {
+  /** The build the page names (page-build.ts); undefined where it names none. */
+  readonly pageBuild: string | undefined;
+  /** The built client's script the page runs (app-update.ts); undefined where none is found. */
+  readonly clientScript: string | undefined;
+  /** Under a discovery's loader, its interface's version; undefined on the core's own origin. */
+  readonly loader: { readonly major: number; readonly minor: number } | undefined;
+}
+
+/** The versions page runs, as it says. */
+export function clientVersionsOf(page: Window): ClientVersions {
+  const loader = loaderOf(page);
+  return {
+    pageBuild: buildOfPage(page.document),
+    clientScript: builtScriptOf(page.document),
+    loader: loader === undefined ? undefined : { major: loader.major, minor: loader.minor },
+  };
+}
+
+/** Whether the failure came as React drew the client, or as the page started, outside React. */
+export type FailedWhile = "drawing" | "starting";
+
+/** The problem, its kind named: "TypeError: x is not a function". */
+function problemText(problem: unknown): string {
+  return problem instanceof Error && problem.name !== "Error"
+    ? `${problem.name}: ${failedText(problem)}`
+    : failedText(problem);
+}
+
+/** The loader's line: its interface's version, and the one this client was built for. */
+function loaderText(loader: ClientVersions["loader"]): string {
+  return loader === undefined
+    ? "no"
+    : `yes, its interface ${String(loader.major)}.${String(loader.minor)} (this client's is ${String(loaderMajor)}.${String(loaderMinor)})`;
+}
+
+/** What happened when the client could not start, for its person to copy and send (K16). */
+export function clientNotStartedText(
+  what: {
+    readonly problem: unknown;
+    readonly failedWhile: FailedWhile;
+    readonly versions: ClientVersions;
+    readonly page: string;
+  },
+  userAgent: string,
+): string {
+  const { versions } = what;
+  return [
+    what.failedWhile === "drawing"
+      ? "This page could not start: it failed as it was drawn."
+      : "This page could not start: it failed before it was drawn.",
+    `Page: ${what.page}`,
+    `What failed: ${problemText(what.problem)}`,
+    `Page's build: ${versions.pageBuild ?? "not named"}`,
+    `Client's script: ${versions.clientScript ?? "not named"}`,
+    `Under the discovery's loader: ${loaderText(versions.loader)}`,
+    `Browser: ${userAgent}`,
+  ].join("\n");
+}
+
+/** Tells the core's log the client could not start, the text's lines but the browser's on one line. */
+function tellTheLog(text: string): void {
+  const lines = text.split("\n").filter((line) => !line.startsWith("Browser: "));
+  reportFailure(new Error(lines.join("; ")), "Orpheum: the page could not start");
+}
+
+/** The text of what happened on page, now. */
+function textOn(page: Window, problem: unknown, failedWhile: FailedWhile): string {
+  return clientNotStartedText(
+    {
+      problem,
+      failedWhile,
+      versions: clientVersionsOf(page),
+      page: page.location.pathname,
+    },
+    page.navigator.userAgent,
+  );
+}
+
+/**
+ * The page saying the client could not start: what to do, under a loader that the server and the
+ * site that loaded it are of different releases, Reload, Sign out where someone is signed in, and
+ * what happened to copy.
+ */
+export function ClientNotStartedPage(props: {
+  readonly text: string;
+  readonly isUnderLoader: boolean;
+  readonly reload: () => void;
+  /** Signs out; undefined where no one is signed in. */
+  readonly signOut: (() => void) | undefined;
+}): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <div className="screen-not-loaded">
+      <StatusNote told={{ kind: "problem", text: t("clientNotStarted.said") }} />
+      {props.isUnderLoader ? <p>{t("clientNotStarted.releasesDiffer")}</p> : null}
+      <p>{t("clientNotStarted.next")}</p>
+      <button type="button" onClick={props.reload}>
+        {t("screenNotLoaded.reload")}
+      </button>
+      {props.signOut === undefined ? null : (
+        <ConfirmButton
+          label={t("nav.signOut")}
+          question={t("nav.signOutAsked")}
+          consequence={t("nav.signOutConsequence")}
+          confirmLabel={t("nav.signOut")}
+          isHarmless
+          onConfirm={props.signOut}
+        />
+      )}
+      <CopyWhatHappened text={props.text} copy={copyToClipboard} />
+    </div>
+  );
+}
+
+interface ClientBoundaryProps {
+  /** The session the client draws over: whether someone is signed in, and when that changes. */
+  readonly session: Pick<Session, "token" | "subscribe">;
+  /** Signs this device out (app.tsx's signOutHere). */
+  readonly signOut: () => void;
+  /** Loads the page again; the browser's own reload but in a test. */
+  readonly reload?: () => void;
+  readonly children: ReactNode;
+}
+
+interface ClientBoundaryState {
+  readonly problem: { readonly cause: unknown } | undefined;
+}
+
+/**
+ * Catches whatever fails as the client draws, above any screen's own boundary, and shows
+ * ClientNotStartedPage instead; React offers this only as a class. Signed out, by its Sign out or
+ * any other way, it draws the client again: its sign-in page, in the case that failed signed in.
+ */
+export class ClientBoundary extends Component<ClientBoundaryProps, ClientBoundaryState> {
+  override state: ClientBoundaryState = { problem: undefined };
+  private unsubscribe: (() => void) | undefined = undefined;
+
+  static getDerivedStateFromError(cause: unknown): Partial<ClientBoundaryState> {
+    return { problem: { cause } };
+  }
+
+  override componentDidMount(): void {
+    this.unsubscribe = this.props.session.subscribe(() => {
+      if (this.state.problem !== undefined && this.props.session.token() === undefined) {
+        this.setState({ problem: undefined });
+      }
+    });
+  }
+
+  override componentWillUnmount(): void {
+    this.unsubscribe?.();
+    this.unsubscribe = undefined;
+  }
+
+  override componentDidCatch(cause: unknown): void {
+    tellTheLog(textOn(window, cause, "drawing"));
+  }
+
+  override render(): ReactNode {
+    const { problem } = this.state;
+    if (problem === undefined) {
+      return this.props.children;
+    }
+    const isSignedIn = this.props.session.token() !== undefined;
+    return (
+      <ClientNotStartedPage
+        text={textOn(window, problem.cause, "drawing")}
+        isUnderLoader={loaderOf(window) !== undefined}
+        reload={this.props.reload ?? reloadPage}
+        signOut={isSignedIn ? this.props.signOut : undefined}
+      />
+    );
+  }
+}
+
+/**
+ * Writes that the client could not start into rootElement, as text, with Reload: where React has
+ * not drawn, or a failure went past every boundary, the page says so rather than staying empty. It
+ * tells the core's log too, where the page has an API to tell it by.
+ */
+export function sayClientNotStarted(
+  rootElement: HTMLElement,
+  failed: { readonly problem: unknown; readonly failedWhile: FailedWhile },
+  reload: () => void = reloadPage,
+): void {
+  const page = rootElement.ownerDocument.defaultView ?? window;
+  const text = textOn(page, failed.problem, failed.failedWhile);
+  const make = (tag: string, words: string): HTMLElement => {
+    const element = rootElement.ownerDocument.createElement(tag);
+    element.textContent = words;
+    return element;
+  };
+  const said = make("p", i18n.t("clientNotStarted.said"));
+  said.setAttribute("role", "alert");
+  const parts = [said];
+  if (loaderOf(page) !== undefined) {
+    parts.push(make("p", i18n.t("clientNotStarted.releasesDiffer")));
+  }
+  parts.push(make("p", i18n.t("clientNotStarted.next")));
+  const button = make("button", i18n.t("screenNotLoaded.reload"));
+  button.setAttribute("type", "button");
+  button.addEventListener("click", reload);
+  parts.push(button, make("pre", text));
+  const holder = make("div", "");
+  holder.className = "screen-not-loaded";
+  holder.append(...parts);
+  rootElement.replaceChildren(holder);
+  tellTheLog(text);
+}
+
+/** Runs start, the page's starting outside React; a failure in it is said in rootElement. */
+export function startOrSay(rootElement: HTMLElement, start: () => void): void {
+  try {
+    start();
+  } catch (problem: unknown) {
+    sayClientNotStarted(rootElement, { problem, failedWhile: "starting" });
+  }
+}
