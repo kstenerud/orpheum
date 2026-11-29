@@ -143,6 +143,32 @@ with the film on the TV and voice on the phone, a whole film completes with no m
 resynchronisation; a prepared rendition plays without stalling over the "congested" profile;
 resuming at home continues from the remote position.
 
+## Next batch (filed 2026-11-29)
+
+From the owner's answers on D583 and the Mac trials of the install (an Intel Mac on Docker 19.03,
+an M4 on OrbStack and on Docker Desktop 4.43.1):
+
+- **D583's gaps are closed now, so that no later migration is needed** (the owner): a `version` on
+  each fact of a file's bytes that keeps a failure, and a time on the scrub-bar pictures' fact.
+- **Failures the player met go on the list of files that failed** (the owner; D583 §6). Which
+  errors of a client count as the file's fault is put to the owner with the build.
+- **An error either side meets is recorded in the logs** (the owner: "We should also in general be
+  recording errors that either side has in the logs"): the player's and the server's alike, so a
+  report holds both. What each side logs today is audited first.
+- **The core is unhealthy on Docker Desktop for Mac with the compose file as written.** Its health
+  says "the node channel could not start: make /run/orpheum/core/core.sock mode 0600: chmod …:
+  invalid argument": `/run/orpheum` is a folder of the Mac shared into the VM, and a socket there
+  takes no chmod. OrbStack takes it. To do: keep `/run/orpheum` off the shared folder (a named
+  volume both containers mount), walked on the M4; then the quirk goes into idiosyncrasies.md with
+  its fix.
+- **The address at home is the Docker VM's** on every Mac route (172.18.0.2, 192.168.139.2,
+  192.168.65.x): the setup links the log prints and "Address at home" are wrong.
+- **Docker 19.03's seccomp profile aborts the node's tools** (`seccomp=unconfined` let them run);
+  the DS218 is to be checked for the same.
+- **A library made on the welcome page is `changeDetection: "manual"`.**
+- **The install guide:** Docker Desktop needs published ports; an old Intel Mac; and the log's
+  `orpheum setup-code` line needs `--instance /var/lib/orpheum/core`.
+
 ## After the closed beta
 
 - **Before the open beta:** the discovery a household runs on its own VPS (D310 §7; possibly during

@@ -32991,7 +32991,7 @@ took both (2026-11-29). **Amends**
 **Date:** 2026-11-29. **Status:** decided in outline (the owner, 2026-11-29: "What I want is the
 ability to know when things aren't working so that we can investigate. It's just a question of
 loudness vs actual inconvenience when shit's broken", accepting the lead's four points); where the
-four points left a choice, the choice below is marked **the agent's proposal, awaiting the owner**.
+four points left a choice, the owner chose on 2026-11-29, as each point says.
 
 A file that fails was written down in three places an admin had to know of: the failures of unknown
 cause on Needs attention (D511 §6), by kind of work; the failed jobs; and the facts a file's
@@ -33022,9 +33022,9 @@ None answered "which of my files do not work, and what do I send to have one loo
    say the version was not kept; **the pictures' fact keeps no time**, so those rows say so and sort
    last; a fetched subtitle's text failure is kept under the subtitle's own bytes and is not
    matched to its video; a failed job whose failure had a known cause and was retried to success is
-   not a failed file. *The agent's proposal, awaiting the owner:* leave these gaps until a file
-   shows one matters; closing the first two is one appended migration (a `version` on each fact, a
-   time on the pictures').
+   not a failed file. **The first two are to be closed in the next batch** (the owner, 2026-11-29:
+   "Put them in now so we don't need to migrate later"): one appended migration, a `version` on
+   each fact and a time on the pictures'. Not built yet.
 3. **Nothing is said until an admin looks, but for one line** (the owner's point 2). What needs an
    admin (`GET /needs-attention`, D538 §12) gains one item, `failedFiles`, a notice and not a
    problem, on the System page's list: "3 files failed since you last looked.", leading to the
@@ -33032,7 +33032,7 @@ None answered "which of my files do not work, and what do I send to have one loo
    nothing added to the Play page. Opening the list is looking at it:
    the page tells the server (`PUT /failed-files/looked-at`), the line goes, and the rows seen for
    the first time stay marked "(new)" for that visit. The line comes back when a file fails again.
-   **Looked at is each admin's own** (*the agent's proposal, awaiting the owner*): the time of the
+   **Looked at is each admin's own** (the owner, 2026-11-29): the time of the
    look is a preference of the admin (`failed_files_looked_at`, with the keys of the rows that keep
    no time, which cannot be compared to it), so one admin's look does not hide a failure from
    another, and no schema changes. A house with one admin sees no difference from one look for the
@@ -33057,7 +33057,9 @@ None answered "which of my files do not work, and what do I send to have one loo
 6. **Not built: a play that failed in the player.** The server keeps no play failure today: a play
    report's errors are logged, not kept by file. "Play"
    in the list is therefore the server's side of a play alone: a chunk run that failed in a way
-   nothing knew how to handle. *The agent's proposal, awaiting the owner:* keep a player's fatal
+   nothing knew how to handle. **To be built in the next batch** (the owner, 2026-11-29: "Also put
+   this in for next batch. We should also in general be recording errors that either side has in
+   the logs"): keep a player's fatal
    error by file as its own change, one appended migration (file, error's code and words, version,
    first and last time, count, one row for each file and code) written where the play report is
    kept, and listed here as "play". It was left out because what a player reports is the client's
