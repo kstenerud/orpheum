@@ -254,7 +254,11 @@ async function lengthOf(page: Page): Promise<number> {
 
 test(
   "the group plays on from one episode into the next together, the host's Up next putting it on for everyone (D339)",
-  { tag: oneBrowserTag },
+  // Timed: the guest plays the second within inStepWithinMs of the host. Its catch-up ends up to the
+  // drift left alone behind where it takes the group to be, and beside the first pass's other workers
+  // the pages' views of the group differ by tens of ms to 240 under load: CI's 2-vCPU run, 238 ms
+  // apart (2026-11-29).
+  { tag: [oneBrowserTag, timingTag] },
   async ({ browser }) => {
     const hostContext = await browser.newContext();
     const guestContext = await browser.newContext();
