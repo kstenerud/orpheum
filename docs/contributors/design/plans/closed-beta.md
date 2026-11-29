@@ -176,13 +176,16 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
 - **Revisited when the closed beta ends:** music ([music-opensubsonic-2026-10-18.md](../research/music-opensubsonic-2026-10-18.md));
   with it, tracker module files (MOD, XM, S3M, IT) are to play too (the owner, 2026-11-29). Open:
   rendered by the server or played by the client. The clients of an API that already exists play
-  no module, which speaks for the server; whether the FFmpeg build reads them is unchecked.
+  no module, which speaks for the server; the node's FFmpeg build reads them, by
+  libopenmpt (checked 2026-11-29 on staging with a module made for the test: probed as 7.68 s of
+  48 kHz stereo and encoded to AAC, named `mod.<name>` or `<name>.mod` alike; the owner's own
+  modules were out of the sandbox's reach).
   The owner also wants the displays a tracker's player shows (2026-11-29: "extract data from the
   mods such that we could simulate the effects people are used to seeing client-side"). The lead's
   proposal, not decided: the server renders the sound and, beside it, a timeline read from the
   module (each row's time, and each channel's note, instrument and volume), from which our own
   client draws the scrolling pattern and the channels' meters; a spectrum needs no data, the
-  browser reads it from the sound it plays. Unchecked: the library that would read the module.
+  browser reads it from the sound it plays. FFmpeg gives the sound alone: the timeline needs libopenmpt's own interface, in a tool of the node's.
 - **Later** (the owner's marks): cast, crew and ratings; collections; external lists; NFO write;
   the metadata editor; play statistics; parental controls and the rules engine; limits per role;
   the sharing page; scoped API keys; bigger Watch Together groups and reactions; bitmap subtitles
