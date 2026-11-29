@@ -187,3 +187,25 @@ The owner takes commits out with `yoloai apply` (`git am`); branches do not trav
   file ids only, logs redacted.
 - **After `git stash` under a running dev loop, restart Vite** (it served stale modules, a white
   screen).
+
+## 9. Preparing a release
+
+When the owner says to prepare a release, the lead does all of this, in order, and reports each
+step's result (the owner, 2026-11-29: the cross-release test "becomes part of the ceremony", so
+nothing outside the sandbox need enforce it):
+
+1. **`make check-pr BASE=<the last release's tag>`** passes at the commit to be tagged; tell the
+   owner first if staging is transcoding or rescanning.
+2. **`make test-cross-release`** passes at that commit (D586 §2): this source's loader and client
+   against the three newest releases'. A red here stops the release.
+3. **The batch is on staging and walked**, on the lead's own devices first.
+4. **Propose the version**, saying what the batch holds, whether the node protocol's number changed
+   (nodes then update with the core) and whether the discovery must be deployed first (D586 §4).
+5. **At the owner's go, an annotated tag** on that commit, its message the batch's summary. No
+   other tag is ever made.
+6. **The production Connect package**, when the loader, the sign-in page or connectd changed since
+   the one deployed: in `../orpheum-connect`, `make check-pin`, then `make package OUT=/yoloai/files`;
+   name the file to the owner, and say it is not deployed.
+7. **Tell the owner what is theirs**: deploy the package, `yoloai apply --tags`, push, wait for CI,
+   sign and publish (`bin/release.sh` in orpheum-ops), update production; and which verification
+   queue items wait on the release.
