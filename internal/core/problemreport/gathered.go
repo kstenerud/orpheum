@@ -22,6 +22,9 @@ type gatheredReport struct {
 	// many more there were (D583 §5); a report kept from before has neither.
 	FailedFiles        []gatheredFailedFile `json:"failedFiles,omitempty"`
 	FailedFilesLeftOut int                  `json:"failedFilesLeftOut,omitempty"`
+	// ClientFailures are the reporting page's own failures (D590 §2); a report kept from before
+	// has none.
+	ClientFailures []gatheredClientFailure `json:"clientFailures,omitempty"`
 }
 
 // gatheredFact is one of the device's facts.
@@ -89,6 +92,9 @@ func (gathered gatheredReport) report(made time.Time, version, words string) Rep
 		report.FailedFiles = append(report.FailedFiles, file.failedFile())
 	}
 	report.FailedFilesLeftOut = gathered.FailedFilesLeftOut
+	for _, each := range gathered.ClientFailures {
+		report.ClientFailures = append(report.ClientFailures, each.clientFailure())
+	}
 	return report
 }
 

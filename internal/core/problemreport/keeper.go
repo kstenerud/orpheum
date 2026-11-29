@@ -94,6 +94,9 @@ type Request struct {
 	// SoundOffset is the file the person says needs a sound offset and the one they set for
 	// themselves, which the admin may make every person's (D537); nil for none.
 	SoundOffset *SoundOffset
+	// ClientFailures are the failures the page met in its load before the report, oldest first
+	// (D590 §2); the newest MaxClientFailures are kept.
+	ClientFailures []ClientFailure
 }
 
 // SoundOffset is a report's suggestion that a file needs a sound offset (D537): the file, and the
@@ -142,6 +145,9 @@ func (keeper *Keeper) Make(ctx context.Context, request Request) (int64, error) 
 	}
 	if request.Playback != nil {
 		gathered.Playback = keeper.playback(ctx, *request.Playback)
+	}
+	if len(request.ClientFailures) > 0 {
+		gathered.ClientFailures = gatherClientFailures(request.ClientFailures)
 	}
 	if keeper.parts.FailedFiles != nil {
 		failed, failedErr := keeper.parts.FailedFiles(ctx)

@@ -112,6 +112,7 @@ func (built *model) markdown() string {
 	built.factTable(&out, built.facts)
 	built.playbackSection(&out)
 	built.failedFilesSection(&out)
+	built.clientFailuresSection(&out)
 	built.logs(&out)
 	built.omissions(&out)
 	if built.options.Form == FormFull {

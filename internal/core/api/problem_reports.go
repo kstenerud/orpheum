@@ -31,6 +31,19 @@ type MakeProblemReportBody struct {
 	// SoundOffset is the person's word that a file needs a sound offset, the one they set for
 	// themselves ("Tell the admin", D537), which the admin may make every person's.
 	SoundOffset *ProblemReportSoundOffsetBody `doc:"The file the person says needs a sound offset, and the one they suggest" json:"soundOffset,omitempty" required:"false"` //nolint:lll // one struct tag
+	// ClientFailures are the failures the page met in its load before the report, which it keeps
+	// whether or not it could send each to the core's log, signed out among them (D590 §2).
+	ClientFailures []ProblemReportClientFailureBody `doc:"The failures the page met in its load, oldest first, sent to the log or not" json:"clientFailures,omitempty" maxItems:"20" required:"false"` //nolint:lll // one struct tag
+}
+
+// ProblemReportClientFailureBody is one failure the page met: its words, a player's failure's code
+// and what failed, and when. A text holds no control character, line end or terminal escape (D590
+// §3), and is refused for one, as the page makes each one line before it sends it.
+type ProblemReportClientFailureBody struct {
+	Message    string `doc:"What failed, in the page's own words, one line" json:"message" maxLength:"500" minLength:"1" pattern:"^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$"`                                 //nolint:lll // one struct tag
+	Code       string `doc:"A player's failure's code, as the player names it: network, decode, cannotMake..." json:"code,omitempty" maxLength:"40" pattern:"^[A-Za-z0-9_]+$" required:"false"` //nolint:lll // one struct tag
+	WhatFailed string `doc:"What failed where the player says, one line" json:"whatFailed,omitempty" maxLength:"500" pattern:"^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$" required:"false"`                    //nolint:lll // one struct tag
+	AtMs       int64  `doc:"When the page met it, in Unix milliseconds" json:"atMs" minimum:"0"`
 }
 
 // ProblemReportSoundOffsetBody is a report's suggestion of a file's sound offset (D537), in
@@ -164,6 +177,12 @@ func (server *Server) makeProblemReport(
 		request.SoundOffset = &problemreport.SoundOffset{
 			FileID: suggested.FileID, OffsetMs: suggested.SoundOffsetMs,
 		}
+	}
+	for _, failure := range input.Body.ClientFailures {
+		request.ClientFailures = append(request.ClientFailures, problemreport.ClientFailure{
+			At: time.UnixMilli(failure.AtMs).UTC(), Code: failure.Code, WhatFailed: failure.WhatFailed,
+			Text: failure.Message,
+		})
 	}
 	for _, fact := range input.Body.Device {
 		request.Device = append(request.Device, problemreport.Fact{Name: fact.Name, Value: fact.Value})

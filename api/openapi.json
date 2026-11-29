@@ -4503,6 +4503,17 @@
       "MakeProblemReportBody": {
         "additionalProperties": false,
         "properties": {
+          "clientFailures": {
+            "description": "The failures the page met in its load, oldest first, sent to the log or not",
+            "items": {
+              "$ref": "#/components/schemas/ProblemReportClientFailureBody"
+            },
+            "maxItems": 20,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "device": {
             "description": "What the device says of itself, in its order: its browser, screen, network",
             "items": {
@@ -6213,6 +6224,41 @@
             "type": "object"
           }
         ]
+      },
+      "ProblemReportClientFailureBody": {
+        "additionalProperties": false,
+        "properties": {
+          "atMs": {
+            "description": "When the page met it, in Unix milliseconds",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "code": {
+            "description": "A player's failure's code, as the player names it: network, decode, cannotMake...",
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9_]+$",
+            "type": "string"
+          },
+          "message": {
+            "description": "What failed, in the page's own words, one line",
+            "maxLength": 500,
+            "minLength": 1,
+            "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$",
+            "type": "string"
+          },
+          "whatFailed": {
+            "description": "What failed where the player says, one line",
+            "maxLength": 500,
+            "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "atMs"
+        ],
+        "type": "object"
       },
       "ProblemReportFactBody": {
         "additionalProperties": false,

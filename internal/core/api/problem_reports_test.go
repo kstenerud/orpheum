@@ -5,6 +5,7 @@ package api_test
 import (
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -122,5 +123,49 @@ func TestProblemReports_ARefusedReportAndADeletedOne(t *testing.T) {
 	}
 	if got := harness.do(t, http.MethodGet, path+"?form=full", admin, nil); got.status != http.StatusNotFound {
 		t.Errorf("GET %s once deleted = %d, want 404", path, got.status)
+	}
+}
+
+// A report carries the page's own recent failures, each with its code, what failed and when, to the
+// admin's download; a text with a line end or a terminal escape is refused, as is a list past the
+// page's twenty (D590 §2, §3).
+func TestProblemReports_AReportCarriesThePagesOwnFailuresAndRefusesAnyNotOneLine(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	person := signInPartner(t, harness)
+	report := func(failures []map[string]any) map[string]any {
+		return map[string]any{
+			"words": problemReportWords, "page": "/watch/12", "device": []any{}, "clientFailures": failures,
+		}
+	}
+	failure := map[string]any{
+		"message": "TypeError: x is undefined", "code": "decode", "whatFailed": "the decoder",
+		"atMs": 1_700_000_000_000,
+	}
+	for name, refused := range map[string][]map[string]any{
+		"a line end":                {{"message": "one\ntwo", "atMs": 1}},
+		"a terminal escape":         {{"message": "red\u001b[31m", "atMs": 1}},
+		"a line end in what failed": {{"message": "one", "whatFailed": "a\r\nb", "atMs": 1}},
+		"a code not a word":         {{"message": "one", "code": "not a code", "atMs": 1}},
+		"too many":                  slices.Repeat([]map[string]any{failure}, 21),
+	} {
+		if got := harness.do(t, http.MethodPost, "/problem-reports", person, report(refused)); got.status !=
+			http.StatusUnprocessableEntity {
+			t.Errorf("a report with %s = %d %s; want 422", name, got.status, got.body)
+		}
+	}
+	got := harness.do(t, http.MethodPost, "/problem-reports", person, report([]map[string]any{failure}))
+	var made struct {
+		ID int64 `json:"id"`
+	}
+	if err := json.Unmarshal([]byte(got.body), &made); err != nil || got.status != http.StatusCreated {
+		t.Fatalf("POST /problem-reports with the page's failures = %d %s; want it made", got.status, got.body)
+	}
+	full := downloadProblemReport(t, harness, admin, "/problem-reports/"+strconv.FormatInt(made.ID, 10),
+		problemreport.FormFull)
+	want := "    2023-11-14T22:13:20.000Z decode TypeError: x is undefined (what failed: the decoder)"
+	if !strings.Contains(full, "## The page's own failures") || !strings.Contains(full, want) {
+		t.Errorf("the full report does not list the page's failure as %q:\n%s", want, full)
 	}
 }

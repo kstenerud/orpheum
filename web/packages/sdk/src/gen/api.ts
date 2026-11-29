@@ -4453,6 +4453,8 @@ export interface components {
             includesKey: boolean;
         };
         MakeProblemReportBody: {
+            /** @description The failures the page met in its load, oldest first, sent to the log or not */
+            clientFailures?: components["schemas"]["ProblemReportClientFailureBody"][] | null;
             /** @description What the device says of itself, in its order: its browser, screen, network */
             device: components["schemas"]["ProblemReportFactBody"][] | null;
             /** @description The page's path when the report was made */
@@ -5048,6 +5050,19 @@ export interface components {
             failedHop?: "node" | "provider";
             /** @description For developers, in English */
             message: string;
+        };
+        ProblemReportClientFailureBody: {
+            /**
+             * Format: int64
+             * @description When the page met it, in Unix milliseconds
+             */
+            atMs: number;
+            /** @description A player's failure's code, as the player names it: network, decode, cannotMake... */
+            code?: string;
+            /** @description What failed, in the page's own words, one line */
+            message: string;
+            /** @description What failed where the player says, one line */
+            whatFailed?: string;
         };
         ProblemReportFactBody: {
             name: string;

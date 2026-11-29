@@ -62,6 +62,9 @@ type Report struct {
 	// FailedFilesLeftOut how many more there were than a report holds (D583 §5).
 	FailedFiles        []FailedFile
 	FailedFilesLeftOut int
+	// ClientFailures are the failures the reporting page met in its load before the report, oldest
+	// first, at most MaxClientFailures (D590 §2).
+	ClientFailures []ClientFailure
 	// Known are the values the caller knows can identify (every title, file path, library root,
 	// user, device and house name, address), looked for in free text. There may be thousands.
 	Known []Known
@@ -238,8 +241,10 @@ type model struct {
 	// failedFiles are the files that failed, and failedFilesLeftOut how many more there were.
 	failedFiles        []failedFileModel
 	failedFilesLeftOut int
-	table              []*entry
-	summaryNote        string
+	// clientFailures are the reporting page's own failures (D590 §2).
+	clientFailures []clientFailureModel
+	table          []*entry
+	summaryNote    string
 }
 
 type factRow struct {
@@ -323,6 +328,12 @@ func (builder *builder) build(report Report) *model {
 		built.failedFiles = append(built.failedFiles, failedFileModel{file: each, said: builder.freeText(each.Error)})
 	}
 	built.failedFilesLeftOut = report.FailedFilesLeftOut
+	for _, each := range report.ClientFailures {
+		built.clientFailures = append(built.clientFailures, clientFailureModel{
+			at: each.At, code: each.Code, whatFailed: builder.freeText(each.WhatFailed),
+			said: builder.freeText(each.Text),
+		})
+	}
 	built.words = builder.freeText(report.Words)
 	return built
 }

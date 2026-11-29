@@ -71,6 +71,14 @@
 //     TestMake_AReportHoldsTheFirstFilesThatFailedAndSaysHowManyItLeftOut and
 //     TestFailedFileReports_NameTheFileByItsIDAndNoPathOrName; a title the file carries in its own
 //     tags is dropped from both, by TestFailedFileReports_DropWhatTheFileSaysOfItselfInFFmpegsAccount.
+//   - A report holds the page's own recent failures, its newest MaxClientFailures, each with its
+//     code, what failed and when, sent to the log or not (D590 §2); they are one section of an
+//     indented code block, a line each, escaped, so no word of the page's is read as Markdown, HTML
+//     or a link, and the shareable form scrubs them as free text; the API refuses a text with a
+//     control character or line end (D590 §3). Enforced by
+//     TestRender_APagesOwnFailuresArePlainTextScrubbedInTheShareableForm,
+//     TestMake_KeepsThePagesNewestFailuresAndAReportWithNoneHasNoSection and
+//     TestProblemReports_AReportCarriesThePagesOwnFailuresAndRefusesAnyNotOneLine (internal/core/api).
 //   - The form has no default: an empty or unknown one is an error. Enforced by
 //     TestRender_TheFormIsRequired.
 //   - Free text looks a known value up by its first two words, so a common first word ("the")
@@ -114,7 +122,8 @@
 //     goes on shapeKeys only if no caller can log a title, path, name, address, URL or free text
 //     under it.
 //   - scrub.go: what free text is scrubbed of, and in what order. names.go: tags.
-//   - markdown.go: the report's sections and the summary's cut.
+//   - markdown.go: the report's sections and the summary's cut; client_failures.go: the page's
+//     own failures, as kept and as listed.
 //   - keeper.go: what is gathered, the rate limit and how long a report is kept; gathered.go: the
 //     stored shape (gathered_json), which a report already kept must still read.
 package problemreport
