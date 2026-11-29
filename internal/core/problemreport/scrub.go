@@ -151,7 +151,7 @@ func (scrubber *scrubber) sort() {
 // elsewhere, the longest first, each as a whole word.
 func (scrubber *scrubber) scrub(words string) text {
 	scrubber.sort()
-	scrubbed := literal(words)
+	scrubbed := literal(withoutFileTags(words))
 	scrubbed = eachLiteral(scrubbed, scrubber.urls)
 	scrubbed = eachLiteral(scrubbed, scrubber.emails)
 	scrubbed = eachLiteral(scrubbed, func(words string) text {
@@ -160,6 +160,55 @@ func (scrubber *scrubber) scrub(words string) text {
 	scrubbed = eachLiteral(scrubbed, scrubber.paths)
 	scrubbed = eachLiteral(scrubbed, scrubber.addresses)
 	return eachLiteral(scrubbed, func(words string) text { return scrubber.known(words, scrubber.byFirstWords) })
+}
+
+// metadataHead is the line FFmpeg puts over what a file says of itself, and metadataLine one line
+// of it: the tag's name, padded, then its value.
+var (
+	metadataHead = regexp.MustCompile(`^\s*Metadata:\s*$`)
+	metadataLine = regexp.MustCompile(`^(\s+)([^:]*?)(\s*: )(.*)$`)
+)
+
+// isShapeTag reports whether a file's tag says how the file was made, not what it is: those keep
+// their values. A tag of one track's language ("BPS-eng") is read without it.
+func isShapeTag(name string) bool {
+	if cut := strings.LastIndexByte(name, '-'); cut > 0 && len(name)-cut <= 4 {
+		name = name[:cut]
+	}
+	switch name {
+	case "encoder", "creation_time", "major_brand", "minor_version", "compatible_brands", "vendor_id",
+		"DURATION", "BPS", "NUMBER_OF_FRAMES", "NUMBER_OF_BYTES", "_STATISTICS_WRITING_APP",
+		"_STATISTICS_WRITING_DATE_UTC", "_STATISTICS_TAGS":
+		return true
+	}
+	return false
+}
+
+func indentOf(line string) int { return len(line) - len(strings.TrimLeft(line, " \t")) }
+
+// withoutFileTags is words without what a media file says of itself in FFmpeg's account of it (the
+// lines under each "Metadata:"): a title, a chapter's name, a comment are the file's maker's words,
+// which name the film as surely as its path does and which no list of known names holds. Each such
+// value reads as dropped in both forms; a tag that says how the file was made (isShapeTag) keeps its.
+func withoutFileTags(words string) string {
+	if !strings.Contains(words, "Metadata:") {
+		return words
+	}
+	lines := strings.Split(words, "\n")
+	under := -1
+	for index, line := range lines {
+		switch {
+		case metadataHead.MatchString(line):
+			under = indentOf(line)
+		case under >= 0 && indentOf(line) > under:
+			if parts := metadataLine.FindStringSubmatch(line); len(parts) == 5 && !isShapeTag(parts[2]) {
+				lines[index] = parts[1] + parts[2] + parts[3] + dropped
+			}
+		default:
+			under = -1
+		}
+	}
+	return strings.Join(lines, "\n")
 }
 
 // eachLiteral replaces each literal segment of scrubbed by what replace makes of it.

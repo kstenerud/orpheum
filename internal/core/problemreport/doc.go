@@ -32,7 +32,9 @@
 // shapeKeys, a short list of keys whose values the code chooses from a few (the event, a request's
 // ID, a kind, a state, an outcome...); under a free-text key (err, why, reason...) or when it holds
 // a URL it is scrubbed instead. Numbers, durations, times and booleans are kept. Free text is
-// scrubbed, in order: URLs (host and path named, user, query and fragment dropped in both forms),
+// scrubbed, in order: what a media file says of itself in FFmpeg's account of it (each value under
+// a "Metadata:" line is dropped in both forms, but for the tags that say how the file was made),
+// URLs (host and path named, user, query and fragment dropped in both forms),
 // e-mail addresses, known paths, any other absolute path, IP addresses (not loopback), then every
 // known value and every value named elsewhere in the report, the longest first and as whole words
 // (a value under five letters only in its own case; one under two not at all).
@@ -67,7 +69,8 @@
 //     does the text an admin copies for a report of one file. Enforced by
 //     TestMake_AReportHoldsTheFilesThatFailedAndTheShareableFormNamesNoPath,
 //     TestMake_AReportHoldsTheFirstFilesThatFailedAndSaysHowManyItLeftOut and
-//     TestFailedFileReports_NameTheFileByItsIDAndNoPathOrName.
+//     TestFailedFileReports_NameTheFileByItsIDAndNoPathOrName; a title the file carries in its own
+//     tags is dropped from both, by TestFailedFileReports_DropWhatTheFileSaysOfItselfInFFmpegsAccount.
 //   - The form has no default: an empty or unknown one is an error. Enforced by
 //     TestRender_TheFormIsRequired.
 //   - Free text looks a known value up by its first two words, so a common first word ("the")

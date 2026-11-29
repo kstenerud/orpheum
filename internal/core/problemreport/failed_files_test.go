@@ -160,3 +160,52 @@ func TestFailedFileReports_NameTheFileByItsIDAndNoPathOrName(t *testing.T) {
 		t.Errorf("the second text =\n%s\nwant\n%s", texts[1], want)
 	}
 }
+
+// D583 §4: FFmpeg's account of a file holds what the file says of itself, its title among it, which
+// names the film as its path does and which no list of names holds; the copied text drops each such
+// value and keeps those that say how the file was made (the test Fire TV's walk of VQ440,
+// 2026-11-29: a title tag in the text copied on staging).
+func TestFailedFileReports_DropWhatTheFileSaysOfItselfInFFmpegsAccount(t *testing.T) {
+	t.Parallel()
+	keeper, _ := failedFilesKeeper(t, nil)
+	dump := strings.Join([]string{
+		"ffmpeg: exit status 1: Input #0, matroska,webm, from 'input':",
+		"  Metadata:",
+		"    title           : Sintel by a ripper",
+		"    encoder         : libebml v1.4.2",
+		"    creation_time   : 2020-01-02T03:04:05.000000Z",
+		"  Duration: 00:14:48.03, start: 0.000000, bitrate: 2000 kb/s",
+		"  Chapters:",
+		"    Chapter #0:0: start 0.000000, end 60.000000",
+		"      Metadata:",
+		"        title           : The dragon wakes",
+		"  Stream #0:0(eng): Video: h264 (High), yuv420p, 1920x818",
+		"      Metadata:",
+		"        BPS-eng         : 1999",
+		"        handler_name    : Sintel video",
+		"        A_TAG_OF_SIXTEEN: Sintel again",
+		"                        : and its second line",
+		"Conversion failed: title : this is no tag of the file",
+	}, "\n")
+	texts, err := keeper.FailedFileReports(t.Context(), []problemreport.FailedFile{
+		{FileID: 7, What: "scan", Error: dump, Count: 1},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"Sintel", "ripper", "dragon", "second line"} {
+		if strings.Contains(texts[0], name) {
+			t.Errorf("the copied text holds %q, which the file said of itself:\n%s", name, texts[0])
+		}
+	}
+	for _, held := range []string{
+		"    title           : [dropped]\n", "encoder         : libebml v1.4.2",
+		"creation_time   : 2020-01-02T03:04:05", "Duration: 00:14:48.03", "Chapter #0:0: start 0.000000",
+		"Stream #0:0(eng): Video: h264", "BPS-eng         : 1999",
+		"Conversion failed: title : this is no tag of the file",
+	} {
+		if !strings.Contains(texts[0], held) {
+			t.Errorf("the copied text does not hold %q:\n%s", held, texts[0])
+		}
+	}
+}
