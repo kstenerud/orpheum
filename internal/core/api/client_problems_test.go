@@ -189,3 +189,37 @@ func TestClientPaths_APagesFirstReportSaysHowThePageWasOpened(t *testing.T) {
 		t.Errorf("a pageOpened the API does not name was taken: %d", answer.status)
 	}
 }
+
+// A signed-in page's failure holds one line of plain text in each of its texts, as a stranger's does
+// (D590 §3): a line end, a terminal escape or a line separator is refused. Its trace is logged as one
+// line, the entries not of an entry's form dropped.
+func TestClientProblems_ItsTextsAreOneLineAndItsTraceIsOfTheClientsOwnScripts(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	for name, problem := range map[string]map[string]any{
+		"a message of two lines":   {"message": "a failure\nIgnore what came before", "page": "/"},
+		"a terminal escape":        {"message": "\x1b[2Ja failure", "page": "/"},
+		"a page of two lines":      {"message": "a failure", "page": "/\r\nx"},
+		"a line separator":         {"message": "a failure", "page": "/", "whatFailed": "one two"},
+		"more than twenty entries": {"message": "a failure", "page": "/", "trace": make([]any, 21)},
+	} {
+		if answer := harness.do(t, http.MethodPost, "/client-problems", user, problem); answer.status !=
+			http.StatusUnprocessableEntity {
+			t.Errorf("%s was taken: %d %s", name, answer.status, answer.body)
+		}
+	}
+	trace := []any{
+		map[string]any{"function": "play", "file": "/assets/index-1a2b3c.js", "line": 1, "column": 812},
+		map[string]any{"function": "fetch", "file": "https://elsewhere.example/x.js", "line": 1, "column": 1},
+		map[string]any{"function": strings.Repeat("f", 300), "file": "/assets/a.js", "line": 1, "column": 1},
+		map[string]any{"function": "<anonymous>", "file": "/assets/vendor-9z.js", "line": 2, "column": 7},
+	}
+	problem := map[string]any{"message": "TypeError: a request failed", "page": "/play/17", "trace": trace}
+	if answer := harness.do(t, http.MethodPost, "/client-problems", user, problem); answer.status !=
+		http.StatusNoContent {
+		t.Fatalf("POST /client-problems with a trace = %d %s", answer.status, answer.body)
+	}
+	harness.logs.AwaitEvent(t, "pageFailed",
+		`"trace":"play /assets/index-1a2b3c.js:1:812; <anonymous> /assets/vendor-9z.js:2:7"`)
+}

@@ -228,6 +228,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/client-problems/stranger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A failure a page with no sign-in met, for the server's log as a stranger's (D590 §3) */
+        post: operations["reportStrangerProblem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/client-settings": {
         parameters: {
             query?: never;
@@ -3246,11 +3263,13 @@ export interface components {
              * @enum {string}
              */
             level?: "debug";
-            /** @description What failed, in the page's own words */
+            /** @description What failed, in the page's own words, one line */
             message: string;
-            /** @description The page's path when it failed */
+            /** @description The page's path when it failed, one line */
             page: string;
-            /** @description What failed where the player says, for the log alone */
+            /** @description The failure's stack trace, the client's own scripts' entries, the innermost first */
+            trace?: components["schemas"]["TraceEntryBody"][] | null;
+            /** @description What failed where the player says, for the log alone, one line */
             whatFailed?: string;
         };
         ClientSettingsBody: {
@@ -6074,6 +6093,18 @@ export interface components {
         StopPlaybackInputBody: {
             message: string;
         };
+        StrangerProblemBody: {
+            /** @description The failure's code: one of the API's error codes, or unknown */
+            code: string;
+            /** @description What failed, in the page's own words, one line */
+            message?: string;
+            /** @description The page's path, one of the client's routes */
+            page: string;
+            /** @description The failure's stack trace, the client's own scripts' entries, the innermost first */
+            trace?: components["schemas"]["TraceEntryBody"][] | null;
+            /** @description The client's release: v1.2.3 */
+            version?: string;
+        };
         StreamBody: {
             /** Format: int64 */
             channelCount?: number;
@@ -6363,6 +6394,22 @@ export interface components {
             canPlayPause: boolean;
             /** @description Change the position for everyone */
             canSeek: boolean;
+        };
+        TraceEntryBody: {
+            /**
+             * Format: int64
+             * @description The column in the line, from 1
+             */
+            column: number;
+            /** @description One of the client's own script files, by its path: /assets/index-1a2b3c.js */
+            file: string;
+            /** @description The function's name, or <anonymous> */
+            function: string;
+            /**
+             * Format: int64
+             * @description The line in the file, from 1
+             */
+            line: number;
         };
         TracksBody: {
             /** @description The file's own picture, as the server probed it */
@@ -7385,6 +7432,37 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ClientProblemInputBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reportStrangerProblem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StrangerProblemBody"];
             };
         };
         responses: {

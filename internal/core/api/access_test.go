@@ -75,6 +75,8 @@ var secretsChecked = map[string]string{
 	"redeemSession":     "the hand-off's code (Auth.TakeHandOff)",
 	"requestPairing": "none: it makes a pairing under the device's own secret, which grants nothing until a " +
 		"person enters its code",
+	"reportStrangerProblem": "none: a failure a page signed in to nothing met, taken as a stranger's under " +
+		"its own limits and answered alike whether kept or dropped (D590 §3)",
 	"getPairingState":          "the pairing's secret (Auth.PairingStateOf)",
 	"takePairedSession":        "the pairing's secret (Auth.TakePairedSession)",
 	"tradeGuestGrant":          "the guest receiver's grant its sender handed it (Auth.TradeGuestGrant)",

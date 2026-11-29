@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { noteForTheLog, reportFailure } from "@orpheum/sdk";
+import { ApiProblem, noteForTheLog, reportFailure } from "@orpheum/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { sendFailuresToCore } from "./failure-reports.ts";
@@ -14,10 +14,17 @@ describe("the page's failures", () => {
     failOnUnexpectedRequests();
   });
 
-  it("reach the core's log with the page's path while signed in, and not otherwise", async () => {
+  // The sign-in page's and setup's failures reached no log (D590 §3).
+  it("reach the core's log with the page's path, signed out as a stranger's", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const heard: Heard[] = [];
-    const { api, session } = servedBy({ "POST /client-problems": [204, undefined] }, heard);
+    const { api, session } = servedBy(
+      {
+        "POST /client-problems": [204, undefined],
+        "POST /client-problems/stranger": [204, undefined],
+      },
+      heard,
+    );
     sendFailuresToCore(api, session, () => "/play/17");
     reportFailure(new TypeError("Failed to fetch"));
     session.signIn("token", { deviceId: 5 });
@@ -25,8 +32,41 @@ describe("the page's failures", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(heard).toEqual([
       {
+        methodAndPath: "POST /client-problems/stranger",
+        body: { code: "unknown", message: "TypeError: Failed to fetch", page: "/play/17" },
+      },
+      {
         methodAndPath: "POST /client-problems",
         body: { message: "TypeError: Failed to fetch", page: "/play/17" },
+      },
+    ]);
+  });
+
+  // A stranger's report holds a code off the server's list, one line of at most 120 characters, the
+  // page, and nothing of a player's facts (D590 §3).
+  it("go signed out in a stranger's reduced form", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const heard: Heard[] = [];
+    const { api, session } = servedBy(
+      { "POST /client-problems/stranger": [204, undefined] },
+      heard,
+    );
+    sendFailuresToCore(api, session, () => "/");
+    const refusal = new ApiProblem({
+      code: "authRequired",
+      message: `no such account\n${"x".repeat(200)}`,
+    });
+    reportFailure(refusal, "Orpheum: a request failed", { code: "network", fileId: 17 });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const message = `authRequired: no such account ${"x".repeat(200)}`.slice(0, 120);
+    expect(heard).toEqual([
+      {
+        methodAndPath: "POST /client-problems/stranger",
+        body: {
+          code: "authRequired",
+          message,
+          page: "/",
+        },
       },
     ]);
   });

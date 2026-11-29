@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { components } from "./gen/api.ts";
+import { traceEntriesMost, traceOf, type TraceEntry } from "./trace.ts";
 
 /**
  * The server's error, as it sends it (cut-a §5.2): one form per code, so narrowing by the code
@@ -130,7 +131,9 @@ export function isProblemBody(value: unknown): value is UnknownProblemBody {
  * consoleLead heads the console's line; a report that is no request's failure, such as the page's
  * freeze, gives its own, or the console read "a request failed the page froze 2.0 s" (the owner,
  * 2026-11-01). facts go to the core's log beside the line: a player's failure's code, what failed and
- * its file, where the line alone said only the viewer's words (D590 §2).
+ * its file, where the line alone said only the viewer's words (D590 §2), and what the cause says of
+ * itself: its trace, in the client's own scripts, and the server's code where it is an ApiProblem
+ * (D590 §3).
  */
 export function reportFailure(
   cause: unknown,
@@ -141,7 +144,7 @@ export function reportFailure(
   console.error(consoleLead, cause);
   const text = failureText(cause);
   keepRecent(text, facts);
-  sendOn(text, "failure", facts);
+  sendOn(text, "failure", withCause(facts, cause));
 }
 
 /**
@@ -182,19 +185,34 @@ export function recentFailures(): readonly RecentFailure[] {
   return [...recent];
 }
 
-/** Text with each control character, line end and terminal escape made a space: the core takes one line. */
-function oneLine(text: string): string {
-  return text.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, " ");
+/**
+ * facts with what cause says of itself (D590 §3): its stack trace, the entries in the client's own
+ * scripts at the page's origin alone, and, for a refusal, the server's code; facts as they are when
+ * it says neither.
+ */
+function withCause(facts: FailureFacts | undefined, cause: unknown): FailureFacts | undefined {
+  const trace = traceOf(cause, typeof location === "undefined" ? "" : location.origin);
+  let told = facts;
+  if (trace.length > 0) {
+    told = { ...told, trace };
+  }
+  if (cause instanceof ApiProblem) {
+    told = { ...told, problemCode: cause.code };
+  }
+  return told;
 }
 
 /**
- * What the core's log takes of a player's failure beside its line (D590 §2): its code (the player's
- * PlaybackFailure), what failed where the player says, and the file that was playing.
+ * What the core's log takes of a failure beside its line: a player's code (its PlaybackFailure), what
+ * failed where the player says, and the file that was playing (D590 §2); and what its cause says of
+ * itself, reportFailure's to give: its stack trace and, for a refusal, the server's code (D590 §3).
  */
 export interface FailureFacts {
   readonly code?: string | undefined;
   readonly whatFailed?: string | undefined;
   readonly fileId?: number | undefined;
+  readonly trace?: readonly TraceEntry[] | undefined;
+  readonly problemCode?: string | undefined;
 }
 
 /** The longest line the core's log takes from a page (POST /client-problems' message). */
@@ -227,7 +245,7 @@ function sendOn(text: string, level: SentLevel, facts?: FailureFacts): void {
   }
 }
 
-/** Where a page's failures go beside the console: its line, its level and, for a player's, its facts. */
+/** Where a page's failures go beside the console: its line, its level and, for a failure, its facts. */
 export type FailureSend = (text: string, level: SentLevel, facts?: FailureFacts) => void;
 
 /** How many failures one page load sends on at most: a few say what went wrong, more only flood. */
@@ -270,32 +288,91 @@ export type ClientProblem = components["schemas"]["ClientProblemInputBody"];
 /** The longest page path the core takes with a failure. */
 const pageMost = 200;
 
-/** A line a page sent on (sendFailuresTo): its text, its level and, for a player's failure, its facts. */
+/** A line a page sent on (sendFailuresTo): its text, its level and, for a failure, its facts. */
 export interface SentLine {
   readonly text: string;
   readonly level: SentLevel;
   readonly facts?: FailureFacts | undefined;
 }
 
+/** What a line end, a terminal escape or a line or paragraph separator is: no text's the core takes. */
+const notPlainText = /[\p{Cc}\p{Zl}\p{Zp}]/gu;
+
+/**
+ * text as one line of plain text, each control character, so each line end and terminal escape, and
+ * each line or paragraph separator a space: the core refuses a report holding one (D590 §3).
+ */
+export function oneLine(text: string): string {
+  return text.replace(notPlainText, " ");
+}
+
 /**
  * The body POST /client-problems takes of a line the page sent on at page: its level where it is a
- * note, and a player's failure's facts, each cut to the core's bound, so a long detail costs its tail
- * and not the whole report.
+ * note, a player's failure's facts and its cause's trace, each text one line cut to the core's bound,
+ * so a long detail costs its tail and not the whole report.
  */
 export function clientProblemOf(line: SentLine, page: string): ClientProblem {
   const { text, level, facts } = line;
-  const body: ClientProblem = { message: text, page: page.slice(0, pageMost) };
+  const body: ClientProblem = { message: oneLine(text), page: oneLine(page.slice(0, pageMost)) };
   if (level === "debug") {
     body.level = level;
   }
-  if (facts?.code !== undefined) {
+  return facts === undefined ? body : withFacts(body, facts);
+}
+
+/** body with facts, each text one line cut to the core's bound, the trace to its most entries. */
+function withFacts(lineBody: ClientProblem, facts: FailureFacts): ClientProblem {
+  const body = { ...lineBody };
+  if (facts.code !== undefined) {
     body.code = facts.code;
   }
-  if (facts?.whatFailed !== undefined && facts.whatFailed !== "") {
-    body.whatFailed = facts.whatFailed.slice(0, textMost);
+  if (facts.whatFailed !== undefined && facts.whatFailed !== "") {
+    body.whatFailed = oneLine(facts.whatFailed.slice(0, textMost));
   }
-  if (facts?.fileId !== undefined) {
+  if (facts.fileId !== undefined) {
     body.fileId = facts.fileId;
+  }
+  if (facts.trace !== undefined && facts.trace.length > 0) {
+    body.trace = facts.trace.slice(0, traceEntriesMost);
+  }
+  return body;
+}
+
+/** What POST /client-problems/stranger takes of a failure a page with no sign-in met (D590 §3). */
+export type StrangerProblem = components["schemas"]["StrangerProblemBody"];
+
+/** The longest message, and the most trace entries, a stranger's report holds (D590 §3). */
+const strangerMessageMost = 120;
+const strangerTraceMost = 10;
+
+/** A release's version, the only form of version a stranger's report holds. */
+const releaseVersion = /^v\d{1,4}\.\d{1,4}\.\d{1,4}$/u;
+
+/**
+ * The reduced report POST /client-problems/stranger takes of a failure a page met at page with no
+ * sign-in (D590 §3): the server's code where its cause was a refusal and unknown otherwise, its line
+ * cut to 120 characters, the page, build where it is a release's version, and its trace's innermost
+ * ten entries. Nothing else of its facts goes: no player's code, no file, so nothing of a stranger's
+ * reaches what is counted against a file.
+ */
+export function strangerProblemOf(line: SentLine, page: string, build: string): StrangerProblem {
+  const code = line.facts?.problemCode;
+  const isTheServers =
+    code !== undefined && code !== notAnsweringCode && code !== unreadableAnswerCode;
+  const body: StrangerProblem = {
+    code: isTheServers ? code : "unknown",
+    page: oneLine(page.slice(0, pageMost)),
+  };
+  const message = oneLine(line.text).slice(0, strangerMessageMost);
+  if (message !== "") {
+    body.message = message;
+  }
+  if (releaseVersion.test(build)) {
+    body.version = build;
+  }
+  const trace = line.facts?.trace ?? [];
+  if (trace.length > 0) {
+    body.trace = trace.slice(0, strangerTraceMost);
   }
   return body;
 }

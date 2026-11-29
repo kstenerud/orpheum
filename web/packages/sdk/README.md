@@ -448,8 +448,10 @@ for Watch Together:
   before a start or a seek plays: `src/start-gate.ts`.
 - Reading a refusal (`ApiProblem`, `dataOrThrow`, `throwIfRefused`), and writing a failure's
   cause to the console (`reportFailure`, the one place the client logs), with a player's failure's facts
-  for the core's log and that log's body (`FailureFacts`, `clientProblemOf`, D590 §2), and the page's
-  recent failures a problem report holds (`recentFailures`): `src/problem.ts`;
+  for the core's log and that log's body (`FailureFacts`, `clientProblemOf`, D590 §2), the page's
+  recent failures a problem report holds (`recentFailures`), and a stranger's reduced body for a
+  page signed in to nothing (`strangerProblemOf`, D590 §3): `src/problem.ts`;
+  a failure's stack trace, its entries in the client's own scripts alone (`traceOf`, D590 §3): `src/trace.ts`;
   what a page does not catch, reported as a caught failure is (`reportUncaught`): `src/uncaught.ts`.
 - Watch Together: the wire messages and the browser's socket, `src/together.ts`; the
   connection (hello, ping and the minimum round trip, where the group is placed, state reports,

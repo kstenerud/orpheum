@@ -271,7 +271,7 @@ func TestReach_EveryOperationChecksReachIsAnAdminsOrHoldsNoLibraryContent(t *tes
 		// A reachability check's own request: it says only whether this server made the nonce.
 		"echoReachability",
 		// A page's failure, or how it chose its path to the core, which are only logged and answer nothing.
-		"reportClientProblem", "reportClientPath",
+		"reportClientProblem", "reportStrangerProblem", "reportClientPath",
 		// A problem report, which answers only its id: the file it names is read for the admin's
 		// report, never for its caller (D524 §2).
 		"makeProblemReport",

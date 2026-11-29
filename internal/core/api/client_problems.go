@@ -21,19 +21,25 @@ import (
 type ClientProblemInput struct {
 	AuthorizationHeader
 	Body struct {
-		Message string `doc:"What failed, in the page's own words" json:"message" maxLength:"500" minLength:"1"`
-		Page    string `doc:"The page's path when it failed" json:"page" maxLength:"200"`
+		Message string `doc:"What failed, in the page's own words, one line" json:"message" maxLength:"500" minLength:"1" pattern:"^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$"` //nolint:lll // one struct tag
+		Page    string `doc:"The page's path when it failed, one line" json:"page" maxLength:"200" pattern:"^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$"`                        //nolint:lll // one struct tag
 		// Level is "debug" for a note of what the page did rather than a failure, logged at the
 		// debug level (a Fire TV's sign-in that submitted on a checkbox's OK, the owner, 2026-10-30).
 		Level string `doc:"debug for a note of what the page did, logged at the debug level; absent for a failure" enum:"debug" json:"level,omitempty" required:"false"` //nolint:lll // one struct tag
 		// Code is a player's failure's code (the player's PlaybackFailure): a word, not an enum, so a
 		// newer client's code is logged rather than its failure refused.
 		Code       string `doc:"A player's failure's code, as the player names it: network, decode, cannotMake..." json:"code,omitempty" maxLength:"40" pattern:"^[A-Za-z0-9_]+$" required:"false"` //nolint:lll // one struct tag
-		WhatFailed string `doc:"What failed where the player says, for the log alone" json:"whatFailed,omitempty" maxLength:"500" required:"false"`                                                 //nolint:lll // one struct tag
+		WhatFailed string `doc:"What failed where the player says, for the log alone, one line" json:"whatFailed,omitempty" maxLength:"500" pattern:"^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$" required:"false"` //nolint:lll // one struct tag
 		FileID     int64  `doc:"The file that was playing" json:"fileId,omitempty" minimum:"1" required:"false"`
+		// Trace is the failure's stack trace as entries the page parsed from its error's stack, its own
+		// scripts' alone; an entry not of a trace entry's form is dropped (D590 §3).
+		Trace []TraceEntryBody `doc:"The failure's stack trace, the client's own scripts' entries, the innermost first" json:"trace,omitempty" maxItems:"20" required:"false"` //nolint:lll // one struct tag
 	}
 	ClientFacts
 }
+
+// logKeyTrace is the log's key for a failure's stack trace, its entries on one line.
+const logKeyTrace = "trace"
 
 // clientNoteLevel is the Level of a page's note of what it did, not of a failure.
 const clientNoteLevel = "debug"
@@ -82,6 +88,9 @@ func (server *Server) reportClientProblem(ctx context.Context, input *ClientProb
 	}
 	if body.FileID != 0 {
 		attributes = append(attributes, "fileId", body.FileID)
+	}
+	if trace := traceEntries(body.Trace); len(trace) > 0 {
+		attributes = append(attributes, logKeyTrace, traceText(trace))
 	}
 	if body.Level == clientNoteLevel {
 		server.logger.DebugContext(ctx, "a page noted", append(attributes, slogx.EventKey, "pageNoted")...)

@@ -203,6 +203,8 @@ type Server struct {
 	logger         *slog.Logger
 	health         health
 	dependencies   atomic.Pointer[Dependencies]
+	// strangers holds what pages with no grant report (D590 §3).
+	strangers strangers
 	// clientScript is the served web client's script, set before the server serves.
 	clientScript string
 	// home is the rule of where an admin administers from (SetHome; D297 §6, D452); none until named.
@@ -340,6 +342,7 @@ func newServer(logger *slog.Logger, schemas huma.Registry) *Server {
 // what a lab page measured on a device.
 func (server *Server) registerWhatPagesLog() {
 	server.registerClientProblems()
+	server.registerStrangerProblems()
 	server.registerClientPaths()
 	server.registerAirPlay()
 	server.registerSystemVideos()

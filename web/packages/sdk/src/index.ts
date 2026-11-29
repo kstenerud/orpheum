@@ -234,6 +234,7 @@ export {
   recentFailuresMost,
   reportFailure,
   sendFailuresTo,
+  strangerProblemOf,
   throwIfRefused,
 } from "./problem.ts";
 export type {
@@ -243,6 +244,7 @@ export type {
   RecentFailure,
   SentLevel,
   SentLine,
+  StrangerProblem,
 } from "./problem.ts";
 export type { ProblemBody, ProblemCode, ProblemWithCode, UnknownProblemBody } from "./problem.ts";
 export { reportUncaught, type UncaughtTarget } from "./uncaught.ts";

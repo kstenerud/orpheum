@@ -315,6 +315,22 @@
 //     a guest receiver the answering device alone casts to; GET /me and its session's body say it is
 //     one and nothing of the person.
 //     TestGuestReceiver_ByCodeIsCastToByTheDeviceThatAnsweredTheCodeAlone.
+//   - A page with no grant reports a failure as a stranger (D590 §3), and every answer is the same
+//     empty one, whether its report was kept, dropped or refused: only a code off a closed list, a
+//     message of one line of at most 120 characters, one of the client's routes, a release's version
+//     and a trace of at most ten entries, no other field and no file; a body past 2 KB is dropped
+//     before it is read as JSON.
+//     TestStrangerProblems_OnlyAReportKeepingEveryRuleIsKeptAndEveryAnswerIsTheSame,
+//     TestStrangerProblems_ABodyPastTwoKilobytesIsDropped and TestStrangerRoutes_AreTheClientsRoutes.
+//   - A stranger's reports are taken under one limit for all and one for each site beside it, kept
+//     apart from a signed-in page's in a bounded store of their own and logged as from a sender not
+//     known; the dropped are counted and logged as one line a period.
+//     TestStrangerProblems_EachSiteAndAllTogetherAreLimited,
+//     TestStrangerProblems_OnlyTheNewestAreKept and TestStrangerProblems_DropsAreLoggedAsOneLineAPeriod.
+//   - A page's report, signed in or not, holds one line of plain text in each text, and its trace
+//     holds only entries of a function, one of the client's own scripts, a line and a column; others
+//     are dropped (D590 §3). TestClientProblems_ItsTextsAreOneLineAndItsTraceIsOfTheClientsOwnScripts
+//     and TestStrangerProblems_ATracesEntriesNotOfTheFormAreDropped.
 //   - Every server in a process after the first shares the first's schemas, which nothing writes
 //     to once it is built, and serves the document a server built on new schemas serves, byte for
 //     byte. TestNewServer_ALaterServerSharesTheFirstsSchemas and
