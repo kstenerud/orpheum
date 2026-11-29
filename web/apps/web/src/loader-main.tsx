@@ -104,7 +104,7 @@ function unregisterTheWholeClientsWorker(): void {
 function sendLoaderFailures(config: LoaderConfig): void {
   sendFailuresToConnect(
     config.clientApi,
-    () => window.location.pathname,
+    { path: () => window.location.pathname, uncaughtFrom: window },
     directFetch(new URL(config.clientApi, window.location.href).origin),
   );
 }

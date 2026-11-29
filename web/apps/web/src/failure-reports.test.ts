@@ -130,7 +130,7 @@ describe("a page of Connect's failures", () => {
     const sent: { url: string; method: string; body: unknown }[] = [];
     sendFailuresToConnect(
       "https://connect.example/api/client/v1",
-      () => "/activate",
+      { path: () => "/activate", uncaughtFrom: new EventTarget() },
       async (request) => {
         sent.push({ url: request.url, method: request.method, body: await request.json() });
         return new Response(null, { status: 204 });
@@ -145,6 +145,29 @@ describe("a page of Connect's failures", () => {
         method: "POST",
         body: { code: "unknown", page: "/activate", message: "TypeError: Failed to fetch" },
       },
+    ]);
+  });
+
+  // The loader's page heard none of what it did not catch: an error thrown on the sign-in page at
+  // the loader's name sent nothing (staging's walk, 2026-11-29).
+  it("reach Connect too when the loader's page did not catch them", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const sent: unknown[] = [];
+    const page = new EventTarget();
+    sendFailuresToConnect(
+      "https://connect.example/api/client/v1",
+      { path: () => "/", uncaughtFrom: page },
+      async (request) => {
+        sent.push(await request.json());
+        return new Response(null, { status: 204 });
+      },
+    );
+    page.dispatchEvent(
+      Object.assign(new Event("error"), { error: new RangeError("thrown and not caught") }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(sent).toEqual([
+      { code: "unknown", page: "/", message: "RangeError: thrown and not caught" },
     ]);
   });
 });

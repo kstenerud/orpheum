@@ -13,6 +13,12 @@ export type UncaughtTarget = Pick<EventTarget, "addEventListener" | "removeEvent
  * another. Returns the letting go of target.
  */
 export function reportUncaught(target: UncaughtTarget): () => void {
+  // A target is heard once: the loader hears its window, and the client it then runs in the same page
+  // asks for the same, which would report each failure twice.
+  const heard = lettingGoOf.get(target);
+  if (heard !== undefined) {
+    return heard;
+  }
   const report = (cause: unknown, consoleLead: string): void => {
     try {
       reportFailure(cause, consoleLead);
@@ -31,8 +37,14 @@ export function reportUncaught(target: UncaughtTarget): () => void {
   };
   target.addEventListener("error", onError);
   target.addEventListener("unhandledrejection", onRejection);
-  return () => {
+  const letGo = (): void => {
+    lettingGoOf.delete(target);
     target.removeEventListener("error", onError);
     target.removeEventListener("unhandledrejection", onRejection);
   };
+  lettingGoOf.set(target, letGo);
+  return letGo;
 }
+
+/** Each target heard, with its letting go. */
+const lettingGoOf = new WeakMap<UncaughtTarget, () => void>();

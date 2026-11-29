@@ -35,6 +35,21 @@ describe("reportUncaught", () => {
     stop();
   });
 
+  // The loader hears its window, and the client it runs in the same page asks for the same.
+  it("hears a page once however often it is asked, so a failure is reported once", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const sent: string[] = [];
+    sendFailuresTo((text) => sent.push(text));
+    const page = new EventTarget();
+    const stop = reportUncaught(page);
+    reportUncaught(page);
+    page.dispatchEvent(eventOf("error", { error: new TypeError("x is undefined") }));
+    expect(sent).toEqual(["TypeError: x is undefined"]);
+    stop();
+    page.dispatchEvent(eventOf("error", { error: new TypeError("y is undefined") }));
+    expect(sent).toHaveLength(1);
+  });
+
   it("drops a failure to report one, never reporting it, and lets the page go once stopped", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const sent: string[] = [];

@@ -7,10 +7,12 @@
 
 import {
   clientProblemOf,
+  reportUncaught,
   sendFailuresTo,
   strangerProblemOf,
   type Api,
   type ClientProblem,
+  type UncaughtTarget,
 } from "@orpheum/sdk";
 
 import { buildOfPage } from "./page-build.ts";
@@ -63,14 +65,17 @@ const strangerProblemsPath = "/client-problems/stranger";
  */
 export function sendFailuresToConnect(
   clientApi: string,
-  page: () => string,
+  page: { path: () => string; uncaughtFrom: UncaughtTarget },
   send: (request: Request) => Promise<Response>,
 ): void {
+  // What the loader's page does not catch is reported too, as a client's is (D590 §2): without it
+  // only a failure the loader itself told of reached Connect (staging's walk, 2026-11-29).
+  reportUncaught(page.uncaughtFrom);
   sendFailuresTo((text, level, facts) => {
     if (level !== "failure") {
       return;
     }
-    const body = strangerProblemOf({ text, level, facts }, page(), pageBuild());
+    const body = strangerProblemOf({ text, level, facts }, page.path(), pageBuild());
     const request = new Request(`${clientApi}${strangerProblemsPath}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
