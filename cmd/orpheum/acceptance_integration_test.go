@@ -32,10 +32,12 @@ type recordingScanner struct {
 	examined map[string]nodeproto.ScanRecord
 }
 
-func (recorder *recordingScanner) List(ctx context.Context, root *confine.MediaRoot, command nodeproto.List) (
+func (recorder *recordingScanner) List(
+	ctx context.Context, root *confine.MediaRoot, command nodeproto.List, between func() error,
+) (
 	[]nodeproto.ScanRecord, error,
 ) {
-	records, err := recorder.inner.List(ctx, root, command)
+	records, err := recorder.inner.List(ctx, root, command, between)
 	recorder.mutex.Lock()
 	defer recorder.mutex.Unlock()
 	if recorder.listings == nil {
@@ -77,7 +79,9 @@ func examinedPath(record nodeproto.ScanRecord) nodeproto.Path {
 // P9.
 type replayingScanner struct{ recorder *recordingScanner }
 
-func (replay replayingScanner) List(_ context.Context, root *confine.MediaRoot, _ nodeproto.List) (
+func (replay replayingScanner) List(
+	_ context.Context, root *confine.MediaRoot, _ nodeproto.List, _ func() error,
+) (
 	[]nodeproto.ScanRecord, error,
 ) {
 	return replay.recorder.listings[root.Path()], nil

@@ -178,16 +178,22 @@
 //
 //   - Work is in one of three tiers (D255 §1): a person's, by its job's priority; slow, reading whole
 //     films or encoding them; and fast, the rest, as a scan's examining. Where a slot or device is
-//     full, work of a higher tier bumps the lowest held there, the lowest priority of it, then the
-//     newest: its node is told to stop, and its job goes back to the head of its queue at no cost
-//     (D255 §2, D324 §4). Work of the same tier or lower waits.
-//     TestAssign_WorkOfAHigherTierBumpsTheLowestWhereNothingIsFree,
-//     TestAssign_OfOneTierTheLowestPriorityIsBumpedFirst.
+//     full, work of a higher tier takes the room of the lowest held there, the lowest priority of it,
+//     then the newest (D255 §2, D324 §4): its command names that attempt (TakesRoomOf), which its
+//     node pauses while it holds the taker and which goes on from where it was after, and the
+//     attempt is not stopped, counts for no room in the window meanwhile, gives its room to no
+//     second taker, and holds its own again once the taker is forgotten (D582 §3). Work of the same
+//     tier or lower waits.
+//     TestAssign_WorkOfAHigherTierTakesTheRoomOfTheLowestWhichIsNotStopped,
+//     TestAssign_OfOneTierTheLowestPriorityIsBumpedFirst, TestAssign_TwoTakersTakeTheRoomOfTwoAttempts,
+//     TestReconcile_AJobWhoseRoomWasTakenIsHeldByItsNodeAndBreaksNothing.
 //
 //   - A played film's trickplay run, raised by its play, displaces every trickplay run on its node
-//     that no one plays the film of, running or waiting, bumped as a higher tier's work bumps, so the
-//     played film's scrub-bar pictures are made first (D573); all stay in the idle class on the node.
-//     TestAssign_APlayedFilmsTrickplayDisplacesTheBackgroundTrickplayOnItsNode.
+//     that no one plays the film of, running or waiting, whose room it takes as a higher tier's work
+//     does, so the played film's scrub-bar pictures are made first (D573, D582 §3); all stay in the
+//     idle class on the node.
+//     TestAssign_APlayedFilmsTrickplayDisplacesTheBackgroundTrickplayOnItsNode,
+//     TestReprioritize_ATrickplayRaisedToAPlayedFilmsDisplacesTheBackgroundTrickplayOnItsNode.
 //
 //   - Slow work leaves a device's last reader to work of a higher tier that came for it within the
 //     last five seconds, waiting on the device's last reader, its own destination, until then, so
@@ -205,15 +211,18 @@
 //
 //   - Playing is not starved (D324 §5): a node that encodes in software and holds a played encode
 //     is given no other encode, which waits on its encode slot; held back (HoldBackFor), its played
-//     encode behind playback, it stops the work no one plays and is given none until the hold ends,
-//     on its playing destination. A node that encodes on a GPU runs work beside it. A hold of the
-//     same kind measures a played run alone (HoldBackToMeasure, D572, internal/core/chunks): it stops
-//     a trickplay run, on a GPU too, and gives none until it ends; a played run is never stopped. It
-//     is kept apart from the hold for an encode behind playback, so EndHoldToMeasure lifts it, and
-//     brings its work back, as soon as the run's window is made, never shortening the other (D573).
+//     encode behind playback, it is told to pause the work no one plays for as long as the hold
+//     lasts (nodeproto.CommandHoldBack), which goes on from where it was after and is not stopped
+//     (D582 §4), and is given none until the hold ends, on its playing destination. A node that
+//     encodes on a GPU runs work beside it. A hold of the same kind measures a played run alone
+//     (HoldBackToMeasure, D572, internal/core/chunks): it pauses a trickplay run, on a GPU too, and
+//     gives none until it ends; a played run is never held. It is kept apart from the hold for an
+//     encode behind playback, so EndHoldToMeasure lifts it, tells the node the hold that still
+//     stands or none, and brings its work back, as soon as the run's window is made, never
+//     shortening the other (D573).
 //     TestAssign_NoOtherEncodeIsGivenBesideAPlayedEncodeInSoftware,
-//     TestHoldBackFor_StopsWhatIsNotPlayedAndGivesNoneUntilItEnds,
-//     TestHoldBackFor_StopsATrickplayRunAndGivesNoneUntilItEndsOnAGPUToo,
+//     TestHoldBackFor_PausesWhatIsNotPlayedAndGivesNoneUntilItEnds,
+//     TestHoldBackFor_PausesATrickplayRunAndGivesNoneUntilItEndsOnAGPUToo,
 //     TestEndHoldToMeasure_LiftsItsHoldAtOnceButNeverAHoldForAnEncodeBehindPlayback; whether a node encodes in software
 //     is its last hello's, TestHello_TellsTheCoreWhetherEachNodeEncodesInSoftware.
 //

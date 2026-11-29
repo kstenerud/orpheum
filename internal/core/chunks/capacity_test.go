@@ -255,8 +255,8 @@ func (gpuEncoders) SpeedTrials(int64) []nodeproto.SpeedTrial { return nil }
 func (gpuEncoders) SpeedKey(int64) string { return "" }
 
 // A run players want of a quality, encoded in software, that falls behind playback holds its node
-// back for a speed window: the node's other work is stopped, and no run is evicted while the node
-// settles. With nothing stopped, a run is evicted as before; on a GPU nothing is held back (D324 §5).
+// back for a speed window: the node's other work is paused, and no run is evicted while the node
+// settles. With nothing to pause, a run is evicted as before; on a GPU nothing is held back (D324 §5).
 func TestKeepRunsFast_APlayedEncodeBehindPlaybackHoldsItsNodeBackBeforeAnyRunIsEvicted(t *testing.T) {
 	t.Parallel()
 	stage := newCapacityStage(t)
@@ -356,5 +356,37 @@ func TestKeepRunsFast_CuttingARunWhoseJobEndedFailsNothing(t *testing.T) {
 	if err := service.keepRunsFast(t.Context(), 1); err != nil {
 		t.Errorf("keeping node 1's runs fast = %v; want nil: the run it cut had no job left to cancel, and "+
 			"this error stops and fails the run whose progress asked", err)
+	}
+}
+
+// A run still behind when its speed was measured under a hold is not helped by another: its node,
+// holding the paused work still, is not held back again at the hold's end, and a run is evicted
+// (D582 §4). Once the node has run a window without a hold it is held back anew.
+func TestKeepRunsFast_AHoldThatDidNotHelpIsNotTakenAgainAndARunIsEvicted(t *testing.T) {
+	t.Parallel()
+	stage := newCapacityStage(t)
+	hold := &holding{stopped: 1}
+	stage.service.holdBack = hold
+	stage.progress(t, 3, 1.05, func(string) bool { return true })
+	// progress samples over 15 s before the watch looks: this look comes as the hold ends.
+	stage.clock.Advance(speedWindow - 15*time.Second)
+	stage.progress(t, 3, 1.05, func(string) bool { return true })
+	if len(hold.holds) != 1 {
+		t.Errorf("still behind under its hold, the holds = %v; want the one, not taken again", hold.holds)
+	}
+	if !slices.Equal(stage.queue.cancelledJobs, []int64{12}) {
+		t.Errorf("still behind under its hold, the jobs cancelled = %v; want the newer run's, 12",
+			stage.queue.cancelledJobs)
+	}
+
+	helped := newCapacityStage(t)
+	again := &holding{stopped: 1}
+	helped.service.holdBack = again
+	helped.progress(t, 3, 1.05, func(string) bool { return true })
+	helped.clock.Advance(2 * speedWindow)
+	helped.progress(t, 3, 1.05, func(string) bool { return true })
+	if len(again.holds) != 2 || len(helped.queue.cancelledJobs) != 0 {
+		t.Errorf("behind again a window after its hold ended, the holds = %v and the jobs cancelled = %v; "+
+			"want a second hold and none", again.holds, helped.queue.cancelledJobs)
 	}
 }

@@ -132,11 +132,20 @@ func (tracker *runTracker) drop(dir string, first int, nodeID int64, now time.Ti
 	tracker.evictedOnAt[nodeID] = now
 }
 
-// settle leaves nodeID's runs to settle from now, as after an eviction: its other work was stopped.
+// settle leaves nodeID's runs to settle from now, as after an eviction: its other work was paused,
+// which now is remembered as when the node was last held back.
 func (tracker *runTracker) settle(nodeID int64, now time.Time) {
 	tracker.mutex.Lock()
 	defer tracker.mutex.Unlock()
 	tracker.evictedOnAt[nodeID] = now
+	tracker.heldBackOnAt[nodeID] = now
+}
+
+// lastHoldOn is when nodeID's other work was last held back for a played encode; zero for never.
+func (tracker *runTracker) lastHoldOn(nodeID int64) time.Time {
+	tracker.mutex.Lock()
+	defer tracker.mutex.Unlock()
+	return tracker.heldBackOnAt[nodeID]
 }
 
 // lastEvictionOn is when a run was last evicted from nodeID; zero for never.
@@ -181,7 +190,7 @@ func (service *Service) keepRunsFast(ctx context.Context, nodeID int64) error {
 	}
 	running := service.runs.runningOn(nodeID, now, service.interestsOf, keptAhead.Milliseconds())
 	isTooSlow := func(each runningRun) bool { return each.isMeasured && each.speed*100 < float64(slowestPercent) }
-	if service.holdBackFor(ctx, nodeID, running, isTooSlow, now.Add(timing.speedWindow)) {
+	if service.holdBackFor(ctx, nodeID, running, isTooSlow, now, timing.speedWindow) {
 		service.runs.settle(nodeID, now)
 		return nil
 	}
@@ -230,12 +239,15 @@ func (service *Service) cancelSlowed(ctx context.Context, jobID int64) error {
 	return nil
 }
 
-// holdBackFor holds back the node's other work, to the time until, when a run players want of a
-// quality, an encode, is too slow on a node that encodes in software (D324 §5): the node stops the work no one
-// plays and is given none, so the played encode has the CPU. It reports whether it stopped any, after
-// which the node's runs are left to settle before any is evicted.
+// holdBackFor holds back the node's other work, for a speed window from now, when a run players
+// want of a quality, an encode, is too slow on a node that encodes in software (D324 §5): the node
+// pauses the work no one plays and is given none, so the played encode has the CPU (D582 §4). It
+// reports whether the node held any such work, after which the node's runs are left to settle before
+// any is evicted. A run still too slow when measured under a hold is not helped by another: within
+// heldEvidenceWindows of the last hold none is taken, and the watch goes on to its eviction.
 func (service *Service) holdBackFor(
-	ctx context.Context, nodeID int64, running []runningRun, isTooSlow func(runningRun) bool, until time.Time,
+	ctx context.Context, nodeID int64, running []runningRun, isTooSlow func(runningRun) bool,
+	now time.Time, window time.Duration,
 ) bool {
 	if service.holdBack == nil || (service.encoders != nil && service.encoders.EncodesOnAGPU(nodeID)) {
 		return false
@@ -246,13 +258,22 @@ func (service *Service) holdBackFor(
 	if !isPlayedEncodeBehind {
 		return false
 	}
-	stopped := service.holdBack.HoldBackFor(ctx, nodeID, until)
-	if stopped > 0 {
-		service.logger.WarnContext(ctx, "stopped a node's other work: the film it encodes for a player, in "+
-			"software, fell behind playback", "nodeId", nodeID, "stoppedCount", stopped, "heldBackUntil", until)
+	if last := service.runs.lastHoldOn(nodeID); !last.IsZero() &&
+		now.Sub(last) < time.Duration(heldEvidenceWindows*float64(window)) {
+		return false
 	}
-	return stopped > 0
+	until := now.Add(window)
+	paused := service.holdBack.HoldBackFor(ctx, nodeID, until)
+	if paused > 0 {
+		service.logger.WarnContext(ctx, "paused a node's other work: the film it encodes for a player, in "+
+			"software, fell behind playback", "nodeId", nodeID, "pausedCount", paused, "heldBackUntil", until)
+	}
+	return paused > 0
 }
+
+// heldEvidenceWindows is how many speed windows after a hold began a run's speed is still measured
+// mostly under it: the hold's own window and a quarter of the next (D582 §4).
+const heldEvidenceWindows = 1.25
 
 // isMovedOff is whether every player of a run in use, of a quality made for players, was moved onto
 // the quality below, so the run is no longer needed and is cancelled rather than evicted: an eviction

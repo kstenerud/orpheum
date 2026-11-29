@@ -130,7 +130,7 @@ func checkSidecarIdentity(t *testing.T, sidecar *nodeproto.Sidecar) {
 // listAll lists all of root and returns every record, failing the test if the listing fails.
 func listAll(t *testing.T, scanner *Scanner, root *confine.MediaRoot) []nodeproto.ScanRecord {
 	t.Helper()
-	records, err := scanner.List(t.Context(), root, everything)
+	records, err := scanner.List(t.Context(), root, everything, neverWaits)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -251,7 +251,7 @@ func TestList_StopsARootThatKeepsFailing(t *testing.T) {
 	}
 	media := nodetest.OpenMediaRoot(t, root)
 	records, err := NewScanner([]*confine.MediaRoot{media}, &fakeProber{}, options).List(t.Context(), media,
-		nodeproto.List{Path: ".", ErrorLimit: 3})
+		nodeproto.List{Path: ".", ErrorLimit: 3}, neverWaits)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -281,7 +281,8 @@ func TestList_ACancelledListingNeverSaysComplete(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	media := nodetest.OpenMediaRoot(t, root)
-	records, err := NewScanner([]*confine.MediaRoot{media}, &fakeProber{}, options).List(ctx, media, everything)
+	scanner := NewScanner([]*confine.MediaRoot{media}, &fakeProber{}, options)
+	records, err := scanner.List(ctx, media, everything, neverWaits)
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("error = %v, want context.Canceled", err)
 	}

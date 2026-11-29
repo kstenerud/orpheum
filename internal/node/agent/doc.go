@@ -30,6 +30,14 @@
 //     TestWorkList_PlayDrivenWorkPausesBackgroundWorkOnItsDeviceUntilItEnds,
 //     TestWorkList_ADeviceWithRoomForBothPausesNothing,
 //     TestWorkList_PausedWorkRaisedToPlayDrivenContinuesBesideAnothersPlay.
+//   - Work whose room another attempt takes (nodeproto.Command.TakesRoomOf) is paused, lets go of
+//     its slot and its reader, and goes on from where it was once the node no longer holds the
+//     taker; a hold-back (nodeproto.CommandHoldBack) pauses the work below its priority and starts
+//     none of it for as long as it says by the node's own clock, so a core that goes away leaves
+//     nothing paused for good. Neither stops work; play-driven work at a play's priority gives way
+//     to neither (D582 §3, §4).
+//     TestWorkList_WorkWhoseRoomIsTakenYieldsUntilTheTakerEnds,
+//     TestWorkList_AHoldBackPausesWhatIsNotPlayedAndItGoesOnAtItsEnd.
 //   - A reprioritize command gives the attempt it names its new priority and its place in line
 //     (D234 §3). TestWorkList_AReprioritizedJobTakesItsNewPlaceInLine,
 //     TestAgent_AReprioritizeCommandGivesTheAttemptItsNewPriority.
@@ -62,7 +70,8 @@
 //     is listed as a root that could not be read, never refused, so the core keeps its files and
 //     marks it unavailable (D241 §2). TestAgent_ListsALibraryFolderThatIsGoneAsARootThatCouldNotBeRead.
 //   - A listing or an examining holds no slot, only its device's reader; an examining, which reads in
-//     the node's own process, waits between files while it is paused (D240 §5, §6).
+//     the node's own process, waits between files while it is paused (D240 §5, §6), and a listing
+//     between directories (D582 §5, TestList_WaitsBetweenDirectoriesWhileItIsPaused, internal/node/scan).
 //     TestWorkList_WorkHoldingNoSlotWaitsOnlyForItsDevice,
 //     TestWorkList_PausedWorkWaitsBetweenFilesUntilItIsContinued.
 //   - Each held attempt says in the status how long it has not moved, its paused time apart:

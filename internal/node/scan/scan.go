@@ -99,10 +99,12 @@ func (place location) absolute() string { return path.Join(place.mediaRoot.Path(
 // List lists what is under the command's path, relative to root, to its depth below it, 0 for the
 // whole tree, stopping at its error limit, and returns its records (nodeproto.Listing says which): it
 // reads no file (D240 §2). A cancelled listing ends with a run-scoped error and no scanComplete, so
-// the core removes nothing for it (D39).
-func (scanner *Scanner) List(ctx context.Context, root *confine.MediaRoot, command nodeproto.List) (
-	[]nodeproto.ScanRecord, error,
-) {
+// the core removes nothing for it (D39). Before each directory it reads it calls between, which may
+// wait, as Examine's does between files: while the listing is paused for a playback or for the work
+// that took its room, so it goes on from the directory it had reached (D582 §5).
+func (scanner *Scanner) List(
+	ctx context.Context, root *confine.MediaRoot, command nodeproto.List, between func() error,
+) ([]nodeproto.ScanRecord, error) {
 	var records []nodeproto.ScanRecord
 	emit := func(record nodeproto.ScanRecord) error {
 		records = append(records, record)
@@ -110,7 +112,7 @@ func (scanner *Scanner) List(ctx context.Context, root *confine.MediaRoot, comma
 	}
 	walk := &walk{
 		scanner: scanner, ctx: ctx, emit: emit, visited: map[string]bool{},
-		errors: newErrorLog(emit, command.ErrorLimit), depth: command.Depth,
+		errors: newErrorLog(emit, command.ErrorLimit), depth: command.Depth, between: between,
 	}
 	err := walk.run(root, path.Clean(command.Path))
 	return records, err
@@ -127,6 +129,9 @@ type walk struct {
 	listedCount  int
 	// depth is how many levels below its start the listing goes, 0 for all of them.
 	depth int
+	// between is called before each directory a listing reads, and may wait; its error is its
+	// context's end, which the walk then finds for itself.
+	between func() error
 }
 
 // run walks start, under root, between scanBegin and scanComplete.
@@ -193,6 +198,9 @@ func (walk *walk) walkDirectory(place location) error {
 		return nil
 	}
 	walk.visited[place.absolute()] = true
+	if err := walk.between(); err != nil {
+		return walk.errors.emitErr // the listing's context ended as it waited: run says so
+	}
 	entries, err := place.mediaRoot.ReadDir(place.relativePath)
 	if err != nil {
 		scope := nodeproto.ScopeSubtree

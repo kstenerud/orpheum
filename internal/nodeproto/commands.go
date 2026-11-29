@@ -17,6 +17,10 @@ const (
 	// still play-driven (Command.Priority, Command.IsPlayDriven): work no person waits for any more
 	// falls to background priority, and pauses nothing more (D234 §3, D240 §6).
 	CommandReprioritize CommandType = "reprioritize"
+	// CommandHoldBack pauses the work the node holds that no one plays, and starts none, for a while
+	// (Work.HoldBack): a playback there is behind, or its speed is measured alone (D582 §4). It names
+	// no job nor attempt.
+	CommandHoldBack CommandType = "holdBack"
 )
 
 // Command is one instruction from the core, delivered by the long-poll: an envelope, naming the job
@@ -37,7 +41,21 @@ type Command struct {
 	// IsPlayDriven is work a person is waiting for, to play: on its device it pauses the background
 	// work reading there, and no background work starts there while it runs (D240 §6).
 	IsPlayDriven bool `json:"isPlayDriven,omitempty"`
+	// TakesRoomOf are the tokens of the attempts the node holds whose room this command's attempt
+	// takes: each is kept from running, paused where it runs, while the node holds this one, and goes
+	// on from where it was after (D582 §3). Play-driven work yields to none. On work, and on a
+	// reprioritizing that makes its attempt a played film's.
+	TakesRoomOf []string `json:"takesRoomOf,omitempty"`
 	Work
+}
+
+// HoldBack is CommandHoldBack's payload: for how long, and what.
+type HoldBack struct {
+	// ForMs is how long the hold lasts from when the node takes it, by the node's own clock, so a
+	// core that goes away leaves nothing paused for good; zero lifts the hold that stands.
+	ForMs int64 `json:"forMs"`
+	// BelowPriority is the priority below which work is held back: a play's, which its own work is at.
+	BelowPriority int64 `json:"belowPriority"`
 }
 
 // Work is what a command asks for: its type, and the payload of that type, which a result echoes
@@ -64,6 +82,8 @@ type Work struct {
 	FindRepeats *FindRepeats `json:"findRepeats,omitempty"`
 	// MakeTrickplay is set for CommandMakeTrickplay.
 	MakeTrickplay *MakeTrickplay `json:"makeTrickplay,omitempty"`
+	// HoldBack is set for CommandHoldBack.
+	HoldBack *HoldBack `json:"holdBack,omitempty"`
 }
 
 // Commands is the long-poll's answer: the commands after the one the node named, possibly none
@@ -108,9 +128,9 @@ func (work Work) MediaFile() (BytesFile, bool) {
 		return work.List.mediaFile()
 	case CommandExamine:
 		return work.Examine.mediaFile()
-	case CommandEncodeArtwork, CommandMakeSystemVideos, CommandCancel, CommandReprioritize:
+	case CommandEncodeArtwork, CommandMakeSystemVideos, CommandCancel, CommandReprioritize, CommandHoldBack:
 		// An artwork batch carries its images, and the system videos are made from nothing on a disk;
-		// a cancel and a reprioritizing carry no work.
+		// a cancel, a reprioritizing and a hold-back carry no work.
 	}
 	return BytesFile{}, false
 }
@@ -230,7 +250,7 @@ func (work Work) Slot() Slot {
 	case CommandEncodeArtwork, CommandMakeSystemVideos:
 		// The system videos are a few seconds' small encodes, made once, as an image's are.
 		return SlotArtwork
-	case CommandList, CommandExamine, CommandCancel, CommandReprioritize:
+	case CommandList, CommandExamine, CommandCancel, CommandReprioritize, CommandHoldBack:
 	}
 	return ""
 }

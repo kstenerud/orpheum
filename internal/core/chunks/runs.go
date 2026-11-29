@@ -24,6 +24,9 @@ type runTracker struct {
 	// evictedOnAt is when a run was last evicted from each node, by its id (capacity.go); guarded by
 	// mutex.
 	evictedOnAt map[int64]time.Time
+	// heldBackOnAt is when each node's other work was last held back for a played encode behind
+	// playback, by its id (capacity.go); guarded by the mutex.
+	heldBackOnAt map[int64]time.Time
 	// cancelledAtByJob are the jobs of runs cancelled and forgotten, each with when it was cancelled,
 	// kept for cancelledMarkKeptFor: a progress of one after its cancel would take it as running again
 	// (begin), and the chunks it was to make as on their way, which no run then makes (staging,
@@ -80,7 +83,7 @@ func (each *run) willMake(n int) bool { return n > each.madeThrough && n <= each
 
 func newRunTracker() *runTracker {
 	return &runTracker{
-		storeByDir: map[string]*storeRuns{}, evictedOnAt: map[int64]time.Time{},
+		storeByDir: map[string]*storeRuns{}, evictedOnAt: map[int64]time.Time{}, heldBackOnAt: map[int64]time.Time{},
 		cancelledAtByJob: map[int64]time.Time{},
 		timing:           startingChunkTiming(),
 	}

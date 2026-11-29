@@ -3,6 +3,7 @@
 package scan
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -33,7 +34,8 @@ func TestList_ListsEveryEntryWithItsStatAndReadsNoFile(t *testing.T) {
 	}
 	media := nodetest.OpenMediaRoot(t, root)
 	prober := &fakeProber{}
-	records, err := NewScanner([]*confine.MediaRoot{media}, prober, options).List(t.Context(), media, everything)
+	scanner := NewScanner([]*confine.MediaRoot{media}, prober, options)
+	records, err := scanner.List(t.Context(), media, everything, neverWaits)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +109,7 @@ func TestList_GoesOnlyAsDeepAsAskedFromWhereAsked(t *testing.T) {
 	} {
 		listing := everything
 		listing.Path, listing.Depth = each.start, each.depth
-		records, err := scanner.List(t.Context(), media, listing)
+		records, err := scanner.List(t.Context(), media, listing, neverWaits)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -253,7 +255,7 @@ func TestListAndExamine_MoveWithEachRecordAndEachRead(t *testing.T) {
 	scanner := NewScanner([]*confine.MediaRoot{media}, &fakeProber{}, options)
 	var moves atomic.Int64
 	ctx := execx.WithMoved(t.Context(), func() { moves.Add(1) })
-	records, err := scanner.List(ctx, media, everything)
+	records, err := scanner.List(ctx, media, everything, neverWaits)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -274,5 +276,47 @@ func TestListAndExamine_MoveWithEachRecordAndEachRead(t *testing.T) {
 	}
 	if got := moves.Load(); got <= 1 {
 		t.Errorf("an examining of one video moved %d times; want its hashes' reads too, not its record alone", got)
+	}
+}
+
+// neverWaits is a listing's between that waits for nothing.
+func neverWaits() error { return nil }
+
+// A listing calls between before each directory it reads, where it waits while it is paused, so a
+// paused listing goes on from the directory it had reached; once between says its context ended, it
+// reads no more and says it was stopped (D582 §5).
+func TestList_WaitsBetweenDirectoriesWhileItIsPaused(t *testing.T) {
+	t.Parallel()
+	root := writeTree(t, map[string]string{
+		"Movies/Arkon (1979)/Arkon (1979).mkv": "a", "Movies/loose.mkv": "b", "Shows/a.mkv": "c",
+	})
+	media := nodetest.OpenMediaRoot(t, root)
+	scanner := NewScanner([]*confine.MediaRoot{media}, &fakeProber{}, options)
+	waits := 0
+	records, err := scanner.List(t.Context(), media, everything, func() error { waits++; return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if last := records[len(records)-1]; waits != 4 || last.Type != nodeproto.RecordScanComplete {
+		t.Errorf("a listing of four directories called between %d times and ended %q; want 4, complete", waits,
+			last.Type)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	waits = 0
+	records, err = scanner.List(ctx, media, everything, func() error {
+		waits++
+		if waits == 2 {
+			cancel()
+			return ctx.Err()
+		}
+		return nil
+	})
+	if !errors.Is(err, context.Canceled) || waits != 2 {
+		t.Errorf("a listing stopped as it waited ended %v after %d waits; want cancelled at the second", err, waits)
+	}
+	for _, record := range records {
+		if record.Type == nodeproto.RecordScanComplete {
+			t.Error("a listing stopped as it waited said it was complete")
+		}
 	}
 }

@@ -4,7 +4,6 @@ package nodes_test
 
 import (
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -71,24 +70,49 @@ func TestAssign_NoOtherEncodeIsGivenBesideAPlayedEncodeInSoftware(t *testing.T) 
 	}
 }
 
-// A node held back, its played encode behind playback, stops the work no one plays and is given
-// none until the hold ends, when it is again; the played work runs on, and more is given (D324 §5).
-func TestHoldBackFor_StopsWhatIsNotPlayedAndGivesNoneUntilItEnds(t *testing.T) {
+// wantHoldTold checks that the node was told, next, a hold-back of lasting on the work below a play's.
+func (bench *bumpBench) wantHoldTold(told nodeproto.Command, lasting time.Duration) {
+	bench.t.Helper()
+	if told.Type != nodeproto.CommandHoldBack || told.HoldBack == nil ||
+		told.HoldBack.ForMs != lasting.Milliseconds() || told.HoldBack.BelowPriority != jobs.PriorityPlayNow {
+		bench.t.Errorf("the node was sent %+v (%+v); want a hold-back of %v below a play's priority", told,
+			told.HoldBack, lasting)
+	}
+}
+
+// wantNoneAnswered checks that no job was resolved: none was stopped.
+func (bench *bumpBench) wantNoneAnswered(why string) {
+	bench.t.Helper()
+	select {
+	case answer := <-bench.resolved:
+		bench.t.Errorf("a job was answered %v; want none, %s", answer, why)
+	default:
+	}
+}
+
+// A node held back, its played encode behind playback, is told to pause the work no one plays, for as
+// long as the hold lasts, and is given none until the hold ends, when it is again; the paused work is
+// neither told to stop nor answered, the played work runs on, and more is given (D324 §5, D582 §4).
+func TestHoldBackFor_PausesWhatIsNotPlayedAndGivesNoneUntilItEnds(t *testing.T) {
 	t.Parallel()
 	bench := newPlayingBench(t, true)
 	bench.mustAssign(1, jobs.KindMakeChunks, jobs.PriorityPlayNow, qualityRunOf())
 	bench.mustAssign(2, jobs.KindReadThrough, jobs.PriorityShownInterest, readThroughOf("/media"))
-	if stopped := bench.exchanges.HoldBackFor(t.Context(), 1, bench.now.Now().Add(20*time.Second)); stopped != 1 {
-		t.Fatalf("held back, the node's work stopped was %d; want the read-through alone", stopped)
+	if paused := bench.exchanges.HoldBackFor(t.Context(), 1, bench.now.Now().Add(20*time.Second)); paused != 1 {
+		t.Fatalf("held back, the node's work paused was %d; want the read-through alone", paused)
 	}
-	stop := testutil.Receive(t, bench.sender.sent, "the stop")
-	if stop.Type != nodeproto.CommandCancel || stop.JobID != 2 {
-		t.Errorf("held back, the node was sent %+v; want the read-through told to stop", stop)
+	told := testutil.Receive(t, bench.sender.sent, "the hold-back")
+	if told.Type != nodeproto.CommandHoldBack || told.HoldBack == nil || told.HoldBack.ForMs != 20_000 ||
+		told.HoldBack.BelowPriority != jobs.PriorityPlayNow {
+		t.Fatalf("held back, the node was told %+v; want a hold of 20 s below a play's priority", told)
 	}
-	if answer := testutil.Receive(t, bench.resolved, "the stopped job's answer"); answer == nil ||
-		!strings.Contains(answer.Error(), "behind playback") {
-		t.Errorf("the stopped read-through was answered %v; want it bumped, the film playing behind", answer)
+	bench.wantNoneAnswered("the read-through paused on its node")
+	bench.wantNothingSent(t, "a hold-back stops nothing")
+	// A hold ending sooner shortens none: the node is told the one that stands.
+	if paused := bench.exchanges.HoldBackFor(t.Context(), 1, bench.now.Now().Add(5*time.Second)); paused != 1 {
+		t.Errorf("held back again for less, the node's work paused was %d; want the read-through still", paused)
 	}
+	bench.wantHoldTold(testutil.Receive(t, bench.sender.sent, "the hold that stands"), 20*time.Second)
 	parking, isParked := jobqueue.ParkingOf(bench.assign(3, jobs.KindReadThrough, jobs.PriorityLookedAt,
 		readThroughOf("/media")))
 	if !isParked || parking.Destination != jobs.PlayingDestination(1) ||
@@ -118,26 +142,28 @@ func trickplayOf() nodeproto.Command {
 }
 
 // A hold to measure a played run alone (D572), on a node that encodes on a GPU as on one in
-// software, stops a trickplay run going there and gives none until the hold ends, when it is given
-// again and resumes at its next sheet (TestTrickplay_ARunStoppedPartWayResumesAfterTheSheetsKept,
-// internal/core/api); another player's run of a quality goes on, never stopped.
-func TestHoldBackFor_StopsATrickplayRunAndGivesNoneUntilItEndsOnAGPUToo(t *testing.T) {
+// software, tells the node to pause a trickplay run going there and gives none until the hold ends,
+// when it is given again; the run is not stopped (D582 §4), and another player's run of a quality
+// goes on.
+func TestHoldBackFor_PausesATrickplayRunAndGivesNoneUntilItEndsOnAGPUToo(t *testing.T) {
 	t.Parallel()
 	bench := newPlayingBench(t, false)
 	bench.exchanges.Handle(jobs.KindTrickplay, assignedRun(bench.resolved, nil))
 	bench.mustAssign(1, jobs.KindMakeChunks, jobs.PriorityPlayNow, qualityRunOf())
 	bench.mustAssign(2, jobs.KindTrickplay, jobs.PriorityBackground, trickplayOf())
 	until := bench.now.Now().Add(35 * time.Second)
-	if stopped := bench.exchanges.HoldBackFor(t.Context(), 1, until); stopped != 1 {
-		t.Fatalf("held back, the node's work stopped was %d; want the trickplay run alone", stopped)
+	if paused := bench.exchanges.HoldBackFor(t.Context(), 1, until); paused != 1 {
+		t.Fatalf("held back, the node's work paused was %d; want the trickplay run alone", paused)
 	}
-	if stop := testutil.Receive(t, bench.sender.sent, "the stop"); stop.Type != nodeproto.CommandCancel ||
-		stop.JobID != 2 {
-		t.Errorf("held back, the node was sent %+v; want the trickplay run told to stop", stop)
+	told := testutil.Receive(t, bench.sender.sent, "the hold-back")
+	if told.Type != nodeproto.CommandHoldBack || told.HoldBack == nil || told.HoldBack.ForMs != 35_000 {
+		t.Fatalf("held back, the node was told %+v; want a hold of 35 s", told)
 	}
-	if answer := testutil.Receive(t, bench.resolved, "the stopped trickplay's answer"); answer == nil {
-		t.Error("the stopped trickplay run was answered nothing; want it bumped")
+	if told.JobID != 0 || told.AttemptToken != "" {
+		t.Errorf("the hold-back names job %d, attempt %q; want it no job's, so its node answers none",
+			told.JobID, told.AttemptToken)
 	}
+	bench.wantNoneAnswered("the trickplay run paused on its node")
 	parking, isParked := jobqueue.ParkingOf(bench.assign(3, jobs.KindTrickplay, jobs.PriorityBackground, trickplayOf()))
 	if !isParked || parking.Destination != jobs.PlayingDestination(1) || !parking.ProbeAt.Equal(until) {
 		t.Errorf("a trickplay run while held back was parked %v (%+v); want it waiting until the hold ends",
@@ -151,8 +177,9 @@ func TestHoldBackFor_StopsATrickplayRunAndGivesNoneUntilItEndsOnAGPUToo(t *testi
 }
 
 // A played film's trickplay run displaces the trickplay runs on its node that no one plays the film
-// of, the one running and the one waiting alike, so the played film's scrub-bar pictures come first;
-// another background run is given again behind it, and a run raised only for a film looked at waits
+// of, the one running and the one waiting alike, so the played film's scrub-bar pictures come first:
+// its command names both, which the node pauses while it holds it, and neither is stopped (D582 §3);
+// another background run is given behind it, and a run raised only for a film looked at waits
 // on the slot as before (D573).
 func TestAssign_APlayedFilmsTrickplayDisplacesTheBackgroundTrickplayOnItsNode(t *testing.T) {
 	t.Parallel()
@@ -162,22 +189,13 @@ func TestAssign_APlayedFilmsTrickplayDisplacesTheBackgroundTrickplayOnItsNode(t 
 	bench.mustAssign(1, jobs.KindTrickplay, jobs.PriorityBackground, trickplayOf())
 	bench.mustAssign(2, jobs.KindTrickplay, jobs.PriorityBackground, trickplayOf())
 	bench.mustAssign(3, jobs.KindTrickplay, jobs.PriorityPlayNow, trickplayOf())
-	var stopped []int64
-	for _, stop := range bench.stops {
-		if stop.Type == nodeproto.CommandCancel {
-			stopped = append(stopped, stop.JobID)
-		}
+	background := []string{bench.sent[1].AttemptToken, bench.sent[2].AttemptToken}
+	slices.Sort(background)
+	if took := bench.sent[3].TakesRoomOf; !slices.Equal(took, background) || len(bench.stops) != 0 {
+		t.Errorf("the played film's trickplay takes the room of %v, and the node was also sent %+v; want both "+
+			"background runs' room, %v, and nothing stopped", took, bench.stops, background)
 	}
-	if len(stopped) != 2 || !slices.Contains(stopped, 1) || !slices.Contains(stopped, 2) {
-		t.Errorf("for the played film's trickplay the node was told to stop jobs %v; want both background runs",
-			stopped)
-	}
-	for range 2 {
-		if answer := testutil.Receive(t, bench.resolved, "a displaced run's answer"); answer == nil ||
-			!strings.Contains(answer.Error(), "a higher priority took its place") {
-			t.Errorf("a displaced background trickplay run was answered %v; want it bumped", answer)
-		}
-	}
+	bench.wantNoneAnswered("the displaced runs paused on their node")
 	if told := bench.sent[3]; told.Priority >= jobs.PriorityPersonsRequest || !told.IsPlayDriven {
 		t.Errorf("the played film's trickplay was sent at %d, play-driven %v; want it play-driven at a "+
 			"background priority (D580)", told.Priority, told.IsPlayDriven)
@@ -192,7 +210,8 @@ func TestAssign_APlayedFilmsTrickplayDisplacesTheBackgroundTrickplayOnItsNode(t 
 
 // A trickplay run its node already holds, raised as its film is played, displaces the background
 // trickplay there as one given already raised does: the film's pictures do not wait for another
-// film's run to end. A raise below a play's, a film looked at, displaces nothing (D573).
+// film's run to end, and that run is paused, not stopped (D582 §3). A raise below a play's, a film
+// looked at, displaces nothing (D573).
 func TestReprioritize_ATrickplayRaisedToAPlayedFilmsDisplacesTheBackgroundTrickplayOnItsNode(t *testing.T) {
 	t.Parallel()
 	bench := newPlayingBench(t, true)
@@ -201,32 +220,31 @@ func TestReprioritize_ATrickplayRaisedToAPlayedFilmsDisplacesTheBackgroundTrickp
 	bench.mustAssign(2, jobs.KindTrickplay, jobs.PriorityBackground, trickplayOf())
 	bench.exchanges.Reprioritize(t.Context(), 2, jobs.PriorityLookedAt)
 	told := testutil.Receive(t, bench.sender.sent, "the looked-at priority")
-	if told.Type != nodeproto.CommandReprioritize {
+	if told.Type != nodeproto.CommandReprioritize || len(told.TakesRoomOf) != 0 {
 		t.Fatalf("for a looked-at film's trickplay the node was told %+v; want its new priority alone", told)
 	}
 	bench.exchanges.Reprioritize(t.Context(), 2, jobs.PriorityPlayNow)
 	told = testutil.Receive(t, bench.sender.sent, "the played priority")
-	if told.Type != nodeproto.CommandReprioritize {
-		t.Fatalf("for the played film's trickplay the node was first told %+v; want its new priority", told)
+	if told.Type != nodeproto.CommandReprioritize ||
+		!slices.Equal(told.TakesRoomOf, []string{bench.sent[1].AttemptToken}) {
+		t.Fatalf("for the played film's trickplay the node was told %+v; want its new priority, taking the room "+
+			"of job 1's attempt, %s", told, bench.sent[1].AttemptToken)
 	}
-	stop := testutil.Receive(t, bench.sender.sent, "the background run's stop")
-	if stop.Type != nodeproto.CommandCancel || stop.JobID != 1 {
-		t.Errorf("for the played film's raised trickplay the node was told %+v; want job 1 stopped", stop)
-	}
-	if answer := testutil.Receive(t, bench.resolved, "the displaced run's answer"); answer == nil ||
-		!strings.Contains(answer.Error(), "a higher priority took its place") {
-		t.Errorf("the displaced background trickplay run was answered %v; want it bumped", answer)
-	}
+	bench.wantNothingSent(t, "the displaced run is paused on its node, not stopped")
+	bench.wantNoneAnswered("the displaced run paused on its node")
 }
 
 // A hold to measure a played run is lifted as soon as its window is made, not at the time it was
-// given (D573): the work it held is brought back and given again at once. It never shortens a hold for
-// an encode behind playback, which stands to its own end.
+// given (D573): the work it held is brought back and given again at once, and the node is told the
+// hold is lifted. It never shortens a hold for an encode behind playback, which stands to its own
+// end, and which the node is told again (D582 §4). A node is told of a hold while it holds work the
+// hold pauses.
 func TestEndHoldToMeasure_LiftsItsHoldAtOnceButNeverAHoldForAnEncodeBehindPlayback(t *testing.T) {
 	t.Parallel()
 	bench := newPlayingBench(t, false)
 	bench.exchanges.Handle(jobs.KindTrickplay, assignedRun(bench.resolved, nil))
 	bench.mustAssign(1, jobs.KindMakeChunks, jobs.PriorityPlayNow, qualityRunOf())
+	bench.mustAssign(4, jobs.KindReadThrough, jobs.PriorityBackground, readThroughOf("/media"))
 	bench.exchanges.HoldBackToMeasure(t.Context(), 1, bench.now.Now().Add(90*time.Second))
 	if _, isParked := jobqueue.ParkingOf(bench.assign(2, jobs.KindTrickplay, jobs.PriorityBackground,
 		trickplayOf())); !isParked {
@@ -239,13 +257,23 @@ func TestEndHoldToMeasure_LiftsItsHoldAtOnceButNeverAHoldForAnEncodeBehindPlayba
 			bench.sender.unparked.list())
 	}
 	bench.mustAssign(3, jobs.KindTrickplay, jobs.PriorityBackground, trickplayOf())
+	if len(bench.stops) != 2 {
+		t.Fatalf("held to measure and the hold lifted, the node was sent %+v; want the hold and its lifting",
+			bench.stops)
+	}
+	bench.wantHoldTold(bench.stops[0], 90*time.Second)
+	bench.wantHoldTold(bench.stops[1], 0)
 
 	behind := newPlayingBench(t, true)
 	behind.mustAssign(1, jobs.KindMakeChunks, jobs.PriorityPlayNow, qualityRunOf())
+	behind.mustAssign(3, jobs.KindReadThrough, jobs.PriorityBackground, readThroughOf("/other"))
 	behindUntil := behind.now.Now().Add(20 * time.Second)
 	behind.exchanges.HoldBackFor(t.Context(), 1, behindUntil)
 	behind.exchanges.HoldBackToMeasure(t.Context(), 1, behind.now.Now().Add(90*time.Second))
 	behind.exchanges.EndHoldToMeasure(t.Context(), 1)
+	for _, lasting := range []time.Duration{20 * time.Second, 90 * time.Second, 20 * time.Second} {
+		behind.wantHoldTold(testutil.Receive(t, behind.sender.sent, "a hold-back"), lasting)
+	}
 	parking, isParked := jobqueue.ParkingOf(behind.assign(2, jobs.KindReadThrough, jobs.PriorityBackground,
 		readThroughOf("/media")))
 	if !isParked || !parking.ProbeAt.Equal(behindUntil) {
@@ -254,5 +282,24 @@ func TestEndHoldToMeasure_LiftsItsHoldAtOnceButNeverAHoldForAnEncodeBehindPlayba
 	}
 	if slices.Contains(behind.sender.unparked.list(), jobs.PlayingDestination(1)) {
 		t.Error("the measuring hold lifted under an encode's hold brought its work back; want it left held")
+	}
+}
+
+// A node holding only played work is told of no hold, having nothing to pause, and none is counted
+// as held back; it is given no other work until the hold ends all the same (D582 §4).
+func TestHoldBackFor_TellsNothingToANodeWithNoWorkToPause(t *testing.T) {
+	t.Parallel()
+	bench := newPlayingBench(t, false)
+	bench.mustAssign(1, jobs.KindMakeChunks, jobs.PriorityPlayNow, qualityRunOf())
+	until := bench.now.Now().Add(20 * time.Second)
+	if paused := bench.exchanges.HoldBackFor(t.Context(), 1, until); paused != 0 {
+		t.Errorf("held back with only a played encode, %d attempts were counted; want none", paused)
+	}
+	bench.wantNothingSent(t, "a node with no work to pause is told of no hold")
+	parking, isParked := jobqueue.ParkingOf(bench.assign(2, jobs.KindReadThrough, jobs.PriorityBackground,
+		readThroughOf("/media")))
+	if !isParked || !parking.ProbeAt.Equal(until) {
+		t.Errorf("held back, a read-through was parked %v (%+v); want it held back to the hold's end",
+			isParked, parking)
 	}
 }

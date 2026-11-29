@@ -66,9 +66,10 @@ type heldAttempt struct {
 	lastHeard time.Time
 	// lastWord is where its node last said it is: waiting, running or paused; empty before it said.
 	lastWord nodeproto.ProgressState
-	// isBeingBumped is an attempt a bump chose, told to stop and resolved after the lock is let go:
-	// no other bump chooses it meanwhile, and so makes room it does not make.
-	isBeingBumped bool
+	// yieldsTo is the token of the attempt that took its room, empty for none: its node pauses it
+	// while it holds that one, and it counts for no room in the core's window (D582 §3). Kept in
+	// memory alone: a restarted core counts it again, and its node goes on yielding.
+	yieldsTo string
 }
 
 // Handle names how one kind of job given to a node is resolved. Set each before the channel serves.
@@ -94,12 +95,13 @@ func (all *Exchanges) Assign(ctx context.Context, nodeID int64, job jobs.Job, co
 	priority := priorityOnNode(command.Work, job.Priority)
 	// A played film's trickplay run displaces the background ones on its node (D573).
 	isPlayedTrickplay := command.MakeTrickplay != nil && job.Priority >= jobs.PriorityPlayNow
-	if full := all.parkIfWindowFull(ctx, nodeID, command.Work, priority, isPlayedTrickplay); full != nil {
-		return full
-	}
 	token, err := all.newToken()
 	if err != nil {
 		return err
+	}
+	if full := all.parkIfWindowFull(ctx, nodeID, token, command.Work, priority, isPlayedTrickplay); full != nil {
+		all.giveBackRoom(token) // the room one check took, where the next found none
+		return full
 	}
 	command.JobID, command.AttemptToken, command.Priority = job.ID, token, priority
 	// Play-driven work pauses background work on its device (D240 §6): a play's own, and its film's
@@ -115,6 +117,7 @@ func (all *Exchanges) Assign(ctx context.Context, nodeID int64, job jobs.Job, co
 		all.unsent.WillSend(nodeID, token)
 	}
 	if err := all.keep(ctx, attempt); err != nil {
+		all.giveBackRoom(token)
 		return err
 	}
 	// A cancel that came as the attempt was kept looked for it before it was: its job's runner hands
@@ -124,25 +127,28 @@ func (all *Exchanges) Assign(ctx context.Context, nodeID int64, job jobs.Job, co
 		return errors.Join(cancelled, all.forgetAttempt(context.WithoutCancel(ctx), token))
 	}
 	if isPlayedTrickplay {
-		all.displaceForPlayedTrickplay(ctx, nodeID)
+		all.displaceForPlayedTrickplay(nodeID, token)
 	}
+	command.TakesRoomOf = all.roomTakenBy(token)
 	return jobs.AssignThen(now.Add(limit), func(context.Context) { all.sender.Enqueue(nodeID, command) })
 }
 
 // parkIfWindowFull parks work a node has no room for in the core's window (D240 §5): as many jobs of the
 // work's slot as the node runs at once, and as many reading its device as may read it, each with
 // nodeJobsBeyondFreeSlots more, so the next starts without waiting for the core. Where the slot or
-// device is full, work of a higher priority than some held there bumps the lowest of them instead
-// (D255 §2). Play-driven work is never held back for its slot or its device's readers: the node pauses
+// device is full, work of a higher tier than some held there takes the room of the lowest of them
+// instead (D255 §2), for the attempt of the taker's token: that one is paused on its node, not
+// stopped, and counts for no room here until the taker ends (D582 §3). Play-driven work is never
+// held back for its slot or its device's readers: the node pauses
 // the background work reading it, and one person's watching never waits for another's (D240 §6).
 // Background work that reads whole files waits too while a scan is on its quick pass of its disk
 // (D255 §3), and slow work leaves a disk's last reader to faster work that came for it lately (§4).
 // A played film's trickplay run is a part of its playback (D580): it waits for no slot, reader or scan
-// here, bumps nothing for its room, and on its node pauses the background work reading its disk;
+// here, takes no room for itself, and on its node pauses the background work reading its disk;
 // only a hold to measure a played run alone keeps it back (D572). It is nil while there is room, and
 // for a node whose resources are not known.
 func (all *Exchanges) parkIfWindowFull(
-	ctx context.Context, nodeID int64, work nodeproto.Work, priority int64, isPlayedTrickplay bool,
+	ctx context.Context, nodeID int64, taker string, work nodeproto.Work, priority int64, isPlayedTrickplay bool,
 ) error {
 	if priority >= jobs.PriorityPlayNow {
 		return nil
@@ -172,7 +178,7 @@ func (all *Exchanges) parkIfWindowFull(
 	if inSlot, _ := all.heldOn(nodeID, resources, slot, ""); slot != "" &&
 		inSlot >= resources.Capacity.SlotCount(slot)+int(extra) {
 		inThisSlot := func(held Attempt) bool { return held.Work.Slot() == slot }
-		if !all.bumpFor(ctx, nodeID, incoming, inThisSlot) {
+		if !all.takeRoomFor(nodeID, taker, incoming, inThisSlot) {
 			return full(jobs.SlotDestination(nodeID, string(slot)))
 		}
 	}
@@ -180,7 +186,7 @@ func (all *Exchanges) parkIfWindowFull(
 	readers := resources.readerLimit(device) + int(extra)
 	if device != "" && onDevice >= readers {
 		readsDevice := func(held Attempt) bool { return resources.deviceOf(held.Work) == device }
-		if !all.bumpFor(ctx, nodeID, incoming, readsDevice) {
+		if !all.takeRoomFor(nodeID, taker, incoming, readsDevice) {
 			return full(jobs.ReaderDestination(nodeID, device))
 		}
 	}
@@ -190,14 +196,15 @@ func (all *Exchanges) parkIfWindowFull(
 	return all.parkBehindQuickPass(ctx, nodeID, resources, work, priority, device)
 }
 
-// heldOn counts the attempts a node holds in slot, and reading device; none for "".
+// heldOn counts the attempts a node holds in slot, and reading device; none for "". One that yields
+// its room to another holds none (D582 §3).
 func (all *Exchanges) heldOn(
 	nodeID int64, resources Resources, slot nodeproto.Slot, device string,
 ) (inSlot, onDevice int) {
 	all.mutex.Lock()
 	defer all.mutex.Unlock()
 	for _, held := range all.attempts {
-		if held.NodeID != nodeID {
+		if held.NodeID != nodeID || held.yieldsTo != "" {
 			continue
 		}
 		if slot != "" && held.Work.Slot() == slot {
@@ -254,7 +261,7 @@ func (all *Exchanges) keep(ctx context.Context, attempt Attempt) error {
 // A trickplay run raised to a played film's while its node holds it displaces the background
 // trickplay there, as one given to the node already raised does (D573): a film played while its
 // pictures wait behind another's is not left waiting for that one to end.
-func (all *Exchanges) Reprioritize(ctx context.Context, jobID, priority int64) {
+func (all *Exchanges) Reprioritize(_ context.Context, jobID, priority int64) {
 	all.mutex.Lock()
 	var held []Attempt
 	for _, attempt := range all.attempts {
@@ -268,10 +275,11 @@ func (all *Exchanges) Reprioritize(ctx context.Context, jobID, priority int64) {
 		isPlayedTrickplay := attempt.Work.MakeTrickplay != nil && priority >= jobs.PriorityPlayNow
 		command := ReprioritizeCommand(attempt.JobID, attempt.Token, attempt.Priority)
 		command.IsPlayDriven = command.IsPlayDriven || isPlayedTrickplay // a part of the playback (D580)
-		all.sender.Enqueue(attempt.NodeID, command)
 		if isPlayedTrickplay {
-			all.displaceForPlayedTrickplay(ctx, attempt.NodeID)
+			all.displaceForPlayedTrickplay(attempt.NodeID, attempt.Token)
+			command.TakesRoomOf = all.roomTakenBy(attempt.Token)
 		}
+		all.sender.Enqueue(attempt.NodeID, command)
 	}
 }
 
@@ -294,6 +302,7 @@ func (all *Exchanges) forgetAttempt(ctx context.Context, token string) error {
 	held, isHeld := all.attempts[token]
 	delete(all.attempts, token)
 	all.mutex.Unlock()
+	all.giveBackRoom(token)
 	if isHeld {
 		defer all.unparkRoomFor(ctx, held.Attempt)
 	}

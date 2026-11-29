@@ -32945,7 +32945,12 @@ the option that changes least of what a person sees. **Amends**
    alone, and stops nothing. The node pauses the work below that priority, starts none of it, and
    goes on at the hold's end by its own clock, or sooner when the core lifts it. The core gives the
    node no new work meanwhile, as before. A played film's pictures are paused by a hold, not
-   stopped (D581 §5 otherwise stands).
+   stopped (D581 §5 otherwise stands). A node holding no work to pause is told nothing. **The
+   agent's proposal, awaiting the owner:** since paused work stays on its node, where stopped work
+   was gone, a run still behind when measured under its hold (within a window and a quarter of the
+   hold's start) is not held for again: the watch goes on to move its players down or evict it, as
+   it did once nothing was left to stop.
+   `TestKeepRunsFast_AHoldThatDidNotHelpIsNotTakenAgainAndARunIsEvicted`,
    `TestWorkList_AHoldBackPausesWhatIsNotPlayedAndItGoesOnAtItsEnd`,
    `TestHoldBackFor_PausesWhatIsNotPlayedAndGivesNoneUntilItEnds`.
 5. **A scan's listing pauses between directories (D581 §3),** as an examining does between files.
@@ -32957,6 +32962,7 @@ the option that changes least of what a person sees. **Amends**
    is the background's time alone. It comes before a run is evicted or its players moved down a
    quality, so on such a node a person sees fewer of those and nothing new. Not chosen: holding at
    every play's start, which would hold a GPU node at every play for nothing most times.
+   **Not built yet:** the hold still skips a node that encodes on a GPU; its test is to be
    `TestKeepRunsFast_HoldsBackANodeThatEncodesOnAGPUToo`.
 7. **Holding back before the window shows a playback behind (D581 §3). The agent's proposal,
    awaiting the owner:** the hold alone is judged on the evidence a jump is judged on (D353), a run
@@ -32964,6 +32970,7 @@ the option that changes least of what a person sees. **Amends**
    proves needless costs the background the window's length; a run evicted on as little would stop
    a film. Not chosen: a hold from every played encode's start until its first window, which D572
    has for runs still to be measured and D573 bounded for the sake of a library's pictures.
+   **Not built yet:** the hold is still judged on half the window; its test is to be
    `TestKeepRunsFast_HoldsBackOnTheEvidenceAJumpIsJudgedOn`.
 8. **Checked, nothing to build: no starting player waits for the frame still (D581 §6).** The
    still is an item's picture of last resort (D362). The player in a browser shows no art; a cast's

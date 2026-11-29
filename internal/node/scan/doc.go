@@ -34,6 +34,9 @@
 //     TestList_CollapsesRepeatedErrorsAndSaysWhoCouldNotRead.
 //   - A root that keeps failing is abandoned with a root-scoped error (D40).
 //     TestList_StopsARootThatKeepsFailing.
+//   - A listing calls its between before each directory it reads, where its caller waits while the
+//     listing is paused, so a paused listing goes on from the directory it had reached (D582 §5).
+//     TestList_WaitsBetweenDirectoriesWhileItIsPaused.
 //   - A cancelled listing ends with a run-scoped error and never with scanComplete, so the core
 //     removes nothing for it (D39). TestList_ACancelledListingNeverSaysComplete.
 //   - A name that is not UTF-8 keeps its bytes, listed and examined (D49).

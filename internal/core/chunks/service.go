@@ -104,9 +104,10 @@ type Parts struct {
 	Absences *library.Absences
 }
 
-// HoldBack stops the work on a node no one plays, and gives it none until a time, reporting how
-// many it stopped: the Exchanges', which a test may stand in for. HoldBackFor holds it while a
-// played encode is behind playback (D324 §5); HoldBackToMeasure while a played run's speed window
+// HoldBack pauses the work on a node no one plays, and gives it none until a time, reporting how
+// many attempts it holds there to pause (D582 §4): the Exchanges', which a test may stand in for.
+// HoldBackFor holds it while a played encode is behind playback (D324 §5); HoldBackToMeasure while a
+// played run's speed window
 // is made (D572), a hold EndHoldToMeasure lifts as soon as it is (D573).
 type HoldBack interface {
 	HoldBackFor(ctx context.Context, nodeID int64, until time.Time) int

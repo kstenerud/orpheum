@@ -57,23 +57,23 @@ func (all *Exchanges) parkBesidePlaying(nodeID int64, resources Resources, work 
 	return nil
 }
 
-// HoldBackFor stops the work on nodeID no one plays and gives it none before until (D324 §5): its
-// played encode, in software, fell behind playback. Each stopped job goes back to the head of its
-// queue at no cost, as a bump's does. It reports how many it stopped.
-func (all *Exchanges) HoldBackFor(ctx context.Context, nodeID int64, until time.Time) int {
-	return all.holdBack(ctx, nodeID, until, all.heldBackUntil)
+// HoldBackFor pauses the work on nodeID no one plays and gives it none before until (D324 §5): its
+// played encode fell behind playback. The node pauses the work, which goes on from where it was at
+// the hold's end, and is not stopped (D582 §4). It reports how many attempts it paused.
+func (all *Exchanges) HoldBackFor(_ context.Context, nodeID int64, until time.Time) int {
+	return all.holdBack(nodeID, until, all.heldBackUntil)
 }
 
 // HoldBackToMeasure is HoldBackFor for a played run's speed window to be measured alone (D572): it
-// stops and holds back the same work, to the time until at the latest, but on a hold of its own, which
+// pauses and holds back the same work, to the time until at the latest, but on a hold of its own, which
 // EndHoldToMeasure lifts as soon as the window is made (D573).
-func (all *Exchanges) HoldBackToMeasure(ctx context.Context, nodeID int64, until time.Time) int {
-	return all.holdBack(ctx, nodeID, until, all.measuringUntil)
+func (all *Exchanges) HoldBackToMeasure(_ context.Context, nodeID int64, until time.Time) int {
+	return all.holdBack(nodeID, until, all.measuringUntil)
 }
 
 // EndHoldToMeasure lifts nodeID's hold to measure a run, its window made or the run ended (D573), and
 // brings back the work it held, unless a hold for an encode behind playback still stands
-// (HoldBackFor), which it never shortens.
+// (HoldBackFor), which it never shortens: the node is told the hold that still stands, or none.
 func (all *Exchanges) EndHoldToMeasure(ctx context.Context, nodeID int64) {
 	now := all.clock.Now()
 	all.mutex.Lock()
@@ -81,32 +81,52 @@ func (all *Exchanges) EndHoldToMeasure(ctx context.Context, nodeID int64) {
 	delete(all.measuringUntil, nodeID)
 	isBehindPlayback := now.Before(all.heldBackUntil[nodeID])
 	all.mutex.Unlock()
+	if wasHeld {
+		all.tellHold(nodeID)
+	}
 	if wasHeld && !isBehindPlayback && all.rooms != nil {
 		all.rooms.Unpark(ctx, jobs.PlayingDestination(nodeID))
 	}
 }
 
-// holdBack stops the work on nodeID no one plays and holds it back to the time until in holds, one of the
-// holds guarded by the mutex, reporting how many it stopped.
-func (all *Exchanges) holdBack(ctx context.Context, nodeID int64, until time.Time, holds map[int64]time.Time) int {
+// holdBack holds back the work on nodeID no one plays to the time until in holds, one of the holds
+// guarded by the mutex, and tells the node the hold that stands, which pauses that work. It reports
+// how many attempts not played the node holds.
+func (all *Exchanges) holdBack(nodeID int64, until time.Time, holds map[int64]time.Time) int {
 	all.mutex.Lock()
 	if until.After(holds[nodeID]) {
 		holds[nodeID] = until
 	}
-	var stopping []Attempt
+	all.mutex.Unlock()
+	return all.tellHold(nodeID)
+}
+
+// tellHold tells nodeID the hold that stands for it, the later of the two, as how long it lasts from
+// now: the node pauses its work below a play's priority for that long by its own clock, and a hold of
+// no length lifts the one it has (nodeproto.CommandHoldBack, D582 §4). A node holding no such work
+// is told nothing, having nothing to pause and being given none meanwhile. It reports how many
+// attempts not played the node holds.
+func (all *Exchanges) tellHold(nodeID int64) int {
+	now := all.clock.Now()
+	all.mutex.Lock()
+	until := all.heldBackUntil[nodeID]
+	if measuringUntil := all.measuringUntil[nodeID]; measuringUntil.After(until) {
+		until = measuringUntil
+	}
+	notPlayed := 0
 	for _, held := range all.attempts {
-		if held.NodeID != nodeID || held.isBeingBumped || held.Priority >= jobs.PriorityPlayNow {
-			continue
+		if held.NodeID == nodeID && held.Priority < jobs.PriorityPlayNow {
+			notPlayed++
 		}
-		if _, isHandled := all.assignees[held.Kind]; !isHandled {
-			continue
-		}
-		held.isBeingBumped = true
-		stopping = append(stopping, held.Attempt)
 	}
 	all.mutex.Unlock()
-	for _, attempt := range stopping {
-		all.bump(ctx, attempt, fmt.Errorf("node %d: %w", nodeID, errBehindPlaying))
+	if notPlayed == 0 {
+		return 0
 	}
-	return len(stopping)
+	lasting := max(until.Sub(now), 0)
+	all.sender.Enqueue(nodeID, nodeproto.Command{Work: nodeproto.Work{
+		Type:     nodeproto.CommandHoldBack,
+		HoldBack: &nodeproto.HoldBack{ForMs: lasting.Milliseconds(), BelowPriority: jobs.PriorityPlayNow},
+	}})
+	return notPlayed
 }

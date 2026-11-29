@@ -40,7 +40,8 @@ const coreURL = "http://orpheum-core"
 
 // Scanner lists under a media root and examines files there; scan.Scanner is the real one.
 type Scanner interface {
-	List(ctx context.Context, root *confine.MediaRoot, command nodeproto.List) ([]nodeproto.ScanRecord, error)
+	List(ctx context.Context, root *confine.MediaRoot, command nodeproto.List, between func() error) (
+		[]nodeproto.ScanRecord, error)
 	Examine(ctx context.Context, root *confine.MediaRoot, files []nodeproto.ExamineFile, between func() error) (
 		[]nodeproto.ScanRecord, error)
 }
@@ -474,7 +475,7 @@ func (agent *Agent) pollCommands(ctx, nodeCtx context.Context, nodeID int64) err
 		}
 		agent.takeAnswersSettings(ctx, answer)
 		for _, command := range answer.Commands {
-			if !agent.takeOrder(ctx, command) {
+			if !agent.takeOrder(ctx, nodeCtx, command) {
 				agent.holdCommand(ctx, nodeCtx, nodeID, command)
 			}
 			lastTakenCommandSeq = command.CommandSeq
@@ -483,9 +484,16 @@ func (agent *Agent) pollCommands(ctx, nodeCtx context.Context, nodeID int64) err
 	}
 }
 
-// takeOrder carries out a command that orders the work the node holds, a cancel or a reprioritize, and
-// reports whether it was one.
-func (agent *Agent) takeOrder(ctx context.Context, command nodeproto.Command) bool {
+// takeOrder carries out a command that orders the work the node holds, a cancel, a reprioritize or a
+// hold-back, whose end comes on nodeCtx, the node's lifetime, and reports whether it was one.
+func (agent *Agent) takeOrder(ctx, nodeCtx context.Context, command nodeproto.Command) bool {
+	if command.Type == nodeproto.CommandHoldBack {
+		if command.HoldBack != nil {
+			agent.work.holdBack(nodeCtx, time.Duration(command.HoldBack.ForMs)*time.Millisecond,
+				command.HoldBack.BelowPriority)
+		}
+		return true
+	}
 	if command.Type == nodeproto.CommandCancel {
 		if !agent.work.cancel(command.AttemptToken) {
 			// The core may queue a job's work after its cancel, when it bumps the job while recording
@@ -497,7 +505,7 @@ func (agent *Agent) takeOrder(ctx context.Context, command nodeproto.Command) bo
 		return true
 	}
 	if command.Type == nodeproto.CommandReprioritize {
-		agent.work.reprioritize(command.AttemptToken, command.Priority, command.IsPlayDriven)
+		agent.work.reprioritize(command.AttemptToken, command.Priority, command.IsPlayDriven, command.TakesRoomOf)
 		return true
 	}
 	return false
@@ -515,6 +523,7 @@ func (agent *Agent) holdCommand(ctx, nodeCtx context.Context, nodeID int64, comm
 	}
 	work.attempt, work.priority, work.isPlayDriven, work.slot = held, command.Priority, command.IsPlayDriven,
 		command.Slot()
+	work.takesRoomOf = command.TakesRoomOf
 	work.crashed = func(why string) {
 		agent.logger.ErrorContext(ctx, "the node's own code failed running a job; the job ends and the node goes on",
 			"jobId", held.jobID, "attemptToken", held.token, "why", why)

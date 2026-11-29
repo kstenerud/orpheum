@@ -87,6 +87,7 @@ func TestWork_EveryCommandTypeAnswersItsSlotAndMediaFile(t *testing.T) {
 		CommandMakeSystemVideos: {Work{MakeSystemVideos: &MakeSystemVideos{}}, SlotArtwork, ""},
 		CommandCancel:           {},
 		CommandReprioritize:     {},
+		CommandHoldBack:         {},
 	}
 	for _, commandType := range commandTypesDeclared(t) {
 		each, isAnswered := answers[commandType]

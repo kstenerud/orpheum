@@ -4479,3 +4479,12 @@ An item is ticked only by the person who did it, and only with what they saw.
   `<PUBLISHER_PLACE>/.well-known/orpheum/publisher-root/latest`. The repository's variable
   `PUBLISHER_ROOT_VERSION` can then be deleted. (`.github/workflows/release-image.yml`,
   `scripts/key_list_version.py`)
+- [ ] **VQ433** — Work in the way of a playback is paused, and goes on from where it was (D582 §3–5).
+  Needs a core and a node both on node protocol 85. With a scan of a library running, or read-throughs
+  queued so one runs, play a film that must be encoded in software until the Nodes page shows the
+  node held back; then stop the playback. Report: (1) whether the Nodes page showed the scan's and the
+  read-through's work as paused during the playback, not gone; (2) whether, within a minute of the
+  playback ending, the same work was running again and its progress went on from where it was, not
+  from the start; (3) whether the playback itself kept up. Then, with two read-throughs running on one
+  disk, ask for a scan of a library on that disk from its page: report whether a read-through shows
+  paused while the scan's examining runs, and runs on after it.

@@ -277,7 +277,7 @@ func TestWorkList_AReprioritizedJobTakesItsNewPlaceInLine(t *testing.T) {
 	testutil.Receive(t, blocking.started, "job 1's start")
 	list.hold(t.Context(), blocking.held(2, 0))
 	list.hold(t.Context(), blocking.held(3, 1000))
-	list.reprioritize(tokenOf(3), 0, false)
+	list.reprioritize(tokenOf(3), 0, false, nil)
 	close(blocking.release)
 	if err := testutil.Receive(t, blocking.ended, "job 1's end"); err != nil {
 		t.Errorf("job 1 ended %v, want released", err)
@@ -413,11 +413,82 @@ func TestWorkList_PausedWorkRaisedToPlayDrivenContinuesBesideAnothersPlay(t *tes
 		t.Fatalf("the background encode is %s, want paused for the play", state)
 	}
 	// The core raises job 1 (a second person now plays its film): ReprioritizeCommand.
-	list.reprioritize(tokenOf(1), 100, true)
+	list.reprioritize(tokenOf(1), 100, true, nil)
 	if state := stateOf(list, 1); state != "running" {
 		t.Errorf("job 1, now play-driven, is %s while another person's play reads its device: "+
 			"it waits for that play to end", state)
 	}
 	close(play.release)
 	close(background.release)
+}
+
+// Work whose room another attempt takes is paused, lets go of its slot to the taker, and goes on from
+// where it was once the node no longer holds the taker: it is not stopped (D582 §3).
+func TestWorkList_WorkWhoseRoomIsTakenYieldsUntilTheTakerEnds(t *testing.T) {
+	t.Parallel()
+	list := newWorkList(nodeproto.Capacity{}, heldAt())
+	background, persons := newBlockingWork(), newBlockingWork()
+	list.hold(t.Context(), background.held(1, 0))
+	testutil.Receive(t, background.started, "the background work's start")
+	taker := persons.held(2, 20)
+	taker.takesRoomOf = []string{tokenOf(1), tokenOf(9)}
+	if _, isWaiting := list.hold(t.Context(), taker); isWaiting {
+		t.Fatal("the work taking the one artwork slot's room waited; want it started in the room given")
+	}
+	testutil.Receive(t, persons.started, "the taker's start")
+	if state := stateOf(list, 1); state != "paused" {
+		t.Errorf("the work whose room was taken is %s, want paused", state)
+	}
+	select {
+	case err := <-background.ended:
+		t.Fatalf("the work whose room was taken ended (%v); want it paused, not stopped", err)
+	default:
+	}
+	close(persons.release)
+	if err := testutil.Receive(t, persons.ended, "the taker's end"); err != nil {
+		t.Errorf("the taker ended %v, want released", err)
+	}
+	if state := stateOf(list, 1); state != "running" {
+		t.Errorf("once the taker ended the work whose room it took is %s, want running again", state)
+	}
+	close(background.release)
+}
+
+// A hold-back pauses the work below its priority that is not play-driven and starts none, for as
+// long as it says by the node's own clock; at its end the paused work goes on and the waiting starts.
+// Play-driven work runs through it (D582 §4).
+func TestWorkList_AHoldBackPausesWhatIsNotPlayedAndItGoesOnAtItsEnd(t *testing.T) {
+	t.Parallel()
+	now := heldAt()
+	list := newWorkList(nodeproto.Capacity{EncodeSlotCount: 1, RemuxSlotCount: 1}, now)
+	background, play, later := newBlockingWork(), newBlockingWork(), newBlockingWork()
+	list.hold(t.Context(), background.onDevice(1, nodeproto.SlotReadThrough, "", false))
+	testutil.Receive(t, background.started, "the read-through's start")
+	list.hold(t.Context(), play.onDevice(2, nodeproto.SlotRemux, "", true))
+	testutil.Receive(t, play.started, "the play-driven prepare's start")
+	list.holdBack(t.Context(), 30*time.Second, 1000)
+	if _, isWaiting := list.hold(t.Context(), later.held(3, 100)); !isWaiting {
+		t.Error("work held during a hold-back started; want it waiting, its slot free as it is")
+	}
+	if first, second := stateOf(list, 1), stateOf(list, 2); first != "paused" || second != "running" {
+		t.Errorf("held back, the read-through is %s and the play-driven prepare %s; want paused, running",
+			first, second)
+	}
+	now.Advance(30 * time.Second)
+	testutil.Receive(t, later.started, "the waiting work's start at the hold's end")
+	if state := stateOf(list, 1); state != "running" {
+		t.Errorf("at the hold's end the read-through is %s, want running again", state)
+	}
+	// A hold of no length lifts the one standing.
+	list.holdBack(t.Context(), time.Minute, 1000)
+	if state := stateOf(list, 1); state != "paused" {
+		t.Errorf("held back again, the read-through is %s, want paused", state)
+	}
+	list.holdBack(t.Context(), 0, 1000)
+	if state := stateOf(list, 1); state != "running" {
+		t.Errorf("the hold lifted, the read-through is %s, want running", state)
+	}
+	close(background.release)
+	close(play.release)
+	close(later.release)
 }

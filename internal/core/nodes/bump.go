@@ -3,8 +3,7 @@
 package nodes
 
 import (
-	"context"
-	"fmt"
+	"slices"
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
@@ -33,29 +32,28 @@ func tierOf(work nodeproto.Work, priority int64) tier {
 	return tierFast
 }
 
-// bumpFor makes room for work of the incoming tier on a node's slot or device, which uses picks the
-// attempts of: of those held there in a lower tier, the lowest tier, then the lowest priority, and
-// of those one its node holds waiting before one it runs, and the newest, losing the least, is
-// bumped (D255 §2, D324 §4). Its node is told
-// to stop and its work is thrown away; its job goes back to the head of its priority's queue at no
-// cost of an attempt. It reports whether one was.
-func (all *Exchanges) bumpFor(ctx context.Context, nodeID int64, incoming tier, uses func(held Attempt) bool) bool {
-	return all.bumpWhere(ctx, nodeID, func(held Attempt) bool {
+// takeRoomFor makes room for work of the incoming tier on a node's slot or device, which uses picks
+// the attempts of: of those held there in a lower tier, the lowest tier, then the lowest priority,
+// and of those one its node holds waiting before one it runs, and the newest, gives its room to the
+// attempt of the taker's token (D255 §2, D324 §4). It is not stopped (D582 §3): its node, told with
+// the taker's command whose room it takes, pauses it while it holds the taker, and it goes on from
+// where it was after. It reports whether one gave its room.
+func (all *Exchanges) takeRoomFor(nodeID int64, taker string, incoming tier, uses func(held Attempt) bool) bool {
+	return all.takeRoomWhere(nodeID, taker, func(held Attempt) bool {
 		return uses(held) && tierOf(held.Work, held.Priority) < incoming
 	})
 }
 
-// bumpWhere bumps, of the attempts its node holds that bumpable picks, the one bumped first
-// (isBumpedBefore): its node is told to stop and its job goes back to the head of its priority's
-// queue at no cost. It reports whether one was; bumpFor and displaceForPlayedTrickplay choose by it.
-func (all *Exchanges) bumpWhere(ctx context.Context, nodeID int64, bumpable func(held Attempt) bool) bool {
+// takeRoomWhere marks, of the attempts its node holds that takeable picks and that yield to none
+// yet, the one that gives way first (isBumpedBefore) as yielding to the taker: it holds no room in
+// the core's window until the taker is forgotten (forgetAttempt) or gives the room back
+// (giveBackRoom). It reports whether one was; takeRoomFor and displaceForPlayedTrickplay choose by it.
+func (all *Exchanges) takeRoomWhere(nodeID int64, taker string, takeable func(held Attempt) bool) bool {
 	all.mutex.Lock()
+	defer all.mutex.Unlock()
 	var chosen *heldAttempt
 	for _, held := range all.attempts {
-		if held.NodeID != nodeID || held.isBeingBumped || !bumpable(held.Attempt) {
-			continue
-		}
-		if _, isHandled := all.assignees[held.Kind]; !isHandled {
+		if held.NodeID != nodeID || held.yieldsTo != "" || held.Token == taker || !takeable(held.Attempt) {
 			continue
 		}
 		if chosen == nil || isBumpedBefore(*held, *chosen) {
@@ -63,14 +61,37 @@ func (all *Exchanges) bumpWhere(ctx context.Context, nodeID int64, bumpable func
 		}
 	}
 	if chosen == nil {
-		all.mutex.Unlock()
 		return false
 	}
-	chosen.isBeingBumped = true
-	attempt := chosen.Attempt
-	all.mutex.Unlock()
-	all.bump(ctx, attempt, fmt.Errorf("work of a higher priority took its place on node %d", nodeID))
+	chosen.yieldsTo = taker
 	return true
+}
+
+// roomTakenBy is the tokens of the attempts that yield to the taker's, in order, for its command to
+// name to the node (nodeproto.Command.TakesRoomOf).
+func (all *Exchanges) roomTakenBy(taker string) []string {
+	all.mutex.Lock()
+	defer all.mutex.Unlock()
+	var tokens []string
+	for token, held := range all.attempts {
+		if held.yieldsTo == taker {
+			tokens = append(tokens, token)
+		}
+	}
+	slices.Sort(tokens)
+	return tokens
+}
+
+// giveBackRoom ends the yielding to a taker, which was not given to the node after all or is
+// forgotten: each attempt that gave it room holds its own again.
+func (all *Exchanges) giveBackRoom(taker string) {
+	all.mutex.Lock()
+	defer all.mutex.Unlock()
+	for _, held := range all.attempts {
+		if held.yieldsTo == taker {
+			held.yieldsTo = ""
+		}
+	}
 }
 
 // isBackgroundTrickplay is whether a held attempt is a trickplay run no one plays the film of: below
@@ -80,30 +101,18 @@ func isBackgroundTrickplay(held Attempt) bool {
 	return held.Work.MakeTrickplay != nil && held.Priority < priorityOnNode(held.Work, jobs.PriorityPlayNow)
 }
 
-// displaceForPlayedTrickplay makes way on its node for a played film's trickplay run, once its
-// attempt is kept (D573): every trickplay run held there that no one raised, waiting or running, is
-// bumped, so the played film's scrub-bar pictures are made first. Both stay in the idle scheduling
-// class on the node (priorityOnNode), which two runs would share: the played one alone is
-// play-driven there (D580). A bumped run's job goes back to the head of its queue, and is given
-// again to wait behind the played one; a run stopped loses at most the sheet it was making.
-func (all *Exchanges) displaceForPlayedTrickplay(ctx context.Context, nodeID int64) {
-	for all.bumpWhere(ctx, nodeID, isBackgroundTrickplay) {
+// displaceForPlayedTrickplay makes way on its node for a played film's trickplay run, the taker's,
+// once its attempt is kept (D573): every trickplay run held there that no one raised, waiting or
+// running, yields to it, so the played film's scrub-bar pictures are made first. Both stay in the
+// idle scheduling class on the node (priorityOnNode), which two runs would share: the played one
+// alone is play-driven there (D580). A run that yields is paused on its node and goes on from the
+// sheet it was making once the played one ends (D582 §3).
+func (all *Exchanges) displaceForPlayedTrickplay(nodeID int64, taker string) {
+	for all.takeRoomWhere(nodeID, taker, isBackgroundTrickplay) {
 	}
 }
 
-// bump stops an attempt a bump chose, marked isBeingBumped: its node is told to stop and its work is
-// thrown away, and its job goes back to the head of its priority's queue at no cost, why.
-func (all *Exchanges) bump(ctx context.Context, attempt Attempt, why error) {
-	assignee, _ := all.assigneeOf(attempt.Kind)
-	all.stop(ctx, attempt)
-	if err := all.resolve(ctx, attempt, assignee, func(jobs.Job) error { return jobs.Bump(why) }); err != nil {
-		all.logger.WarnContext(ctx, "could not bump a job", "jobId", attempt.JobID, "why", why, "err", err)
-	}
-	all.logger.InfoContext(ctx, "a job was bumped", "jobId", attempt.JobID, "kind", attempt.Kind,
-		"nodeId", attempt.NodeID, "why", why)
-}
-
-// isBumpedBefore is whether one held attempt is bumped before another: the lower tier, then the
+// isBumpedBefore is whether one held attempt gives its room before another: the lower tier, then the
 // lower priority, as the background's below the shown-interest rung's (D324 §4), then the one its
 // node holds waiting, then the newer, and of two sent at once the later job.
 func isBumpedBefore(one, other heldAttempt) bool {

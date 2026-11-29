@@ -59,7 +59,8 @@ func (agent *Agent) listWork(ctx context.Context, nodeID int64, held attempt, co
 				slogx.EventKey, "listingStarted",
 				"jobId", held.jobID, "rootPath", command.RootPath,
 				"path", command.Path, "waitedMs", startedAt.Sub(heldAt).Milliseconds())
-			listing := agent.runList(jobCtx, command)
+			between := func() error { return agent.work.waitWhilePaused(jobCtx, held.token) }
+			listing := agent.runList(jobCtx, command, between)
 			agent.logger.InfoContext(ctx, "a listing ended",
 				slogx.EventKey, "listingEnded",
 				"jobId", held.jobID, "rootPath", command.RootPath,
@@ -77,8 +78,9 @@ func (agent *Agent) listWork(ctx context.Context, nodeID int64, held attempt, co
 // not given is refused, whatever the core asks (D107), and so is a folder reached through a link; a
 // library folder that cannot be opened, gone or unreadable, is listed as a root that could not be
 // read (scan.FolderNotOpened); a listing stopped partway says so with its records, and never that it
-// is complete.
-func (agent *Agent) runList(ctx context.Context, command nodeproto.List) nodeproto.Listing {
+// is complete. It waits, between one directory and the next, while between does: while its work is
+// paused (D582 §5).
+func (agent *Agent) runList(ctx context.Context, command nodeproto.List, between func() error) nodeproto.Listing {
 	root, done, err := agent.mediaRootOf(command.RootPath)
 	if err != nil && !errors.Is(err, errNotGiven) && !errors.Is(err, confine.ErrNotARealFolder) {
 		agent.logger.WarnContext(ctx, "a library folder could not be opened; it is listed as unreadable",
@@ -90,7 +92,7 @@ func (agent *Agent) runList(ctx context.Context, command nodeproto.List) nodepro
 		return nodeproto.Listing{Refusal: err.Error()}
 	}
 	defer done()
-	records, err := agent.workers.Scanner.List(ctx, root, command)
+	records, err := agent.workers.Scanner.List(ctx, root, command, between)
 	if err != nil && ctx.Err() == nil {
 		agent.logger.WarnContext(ctx, "a listing ended early", "rootPath", root.Path(), "err", err)
 	}

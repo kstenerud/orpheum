@@ -266,10 +266,10 @@ func TestAgent_RefusesToListOrExamineARootItWasNotGiven(t *testing.T) {
 }
 
 // List lists as the node's scanner does.
-func (fakeScanner) List(ctx context.Context, root *confine.MediaRoot, command nodeproto.List) (
-	[]nodeproto.ScanRecord, error,
-) {
-	return realScanner().List(ctx, root, command)
+func (fakeScanner) List(
+	ctx context.Context, root *confine.MediaRoot, command nodeproto.List, between func() error,
+) ([]nodeproto.ScanRecord, error) {
+	return realScanner().List(ctx, root, command, between)
 }
 
 // Examine examines as the node's scanner does, with a prober that finds every video a Matroska.
@@ -299,7 +299,7 @@ type hangingScanner struct {
 	testCtx                    context.Context //nolint:containedctx // the test's, which bounds the hang
 }
 
-func (scanner hangingScanner) List(context.Context, *confine.MediaRoot, nodeproto.List) (
+func (scanner hangingScanner) List(context.Context, *confine.MediaRoot, nodeproto.List, func() error) (
 	[]nodeproto.ScanRecord, error,
 ) {
 	close(scanner.started)

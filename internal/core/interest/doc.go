@@ -23,12 +23,12 @@
 //     its raise, so the raise finds their job (Pictures, D582 §1); an asking that failed is made
 //     again. Enforced by TestRaiser_APlayAsksForItsFilmsPicturesOnce.
 //   - Work raised to a play's priority that waits for room on a node, a slot, a device's readers or a
-//     scan's quick pass, is brought back, so its claim bumps the lowest work of a lower tier holding
-//     the room (D324 §4, D255 §2); work a look raised keeps its place in the queue and is not, having
+//     scan's quick pass, is brought back, so its claim takes the room of the lowest work of a lower tier holding
+//     it (D324 §4, D255 §2); work a look raised keeps its place in the queue and is not, having
 //     no claim on the room (D582 §2); work given to a node is told its new priority.
 //     Enforced by TestRaiser_BringsBackRaisedWorkWaitingForRoomOnANode and
-//     TestRaiser_BringsBackOnlyAPlaysWorkWaitingForRoomOnANode, and the bump in
-//     internal/core/nodes by TestAssign_WorkOfAHigherTierBumpsTheLowestWhereNothingIsFree.
+//     TestRaiser_BringsBackOnlyAPlaysWorkWaitingForRoomOnANode, and the taking in
+//     internal/core/nodes by TestAssign_WorkOfAHigherTierTakesTheRoomOfTheLowestWhichIsNotStopped.
 //   - A look at a series' own page raises the series and its person's Next Up alone, as that
 //     episode's own page would (the owner, 2026-10-25), by library.MembersAhead over the ordering its
 //     person watches it in (library.ViewingOrdering; D159, D160): the one partway through, the
