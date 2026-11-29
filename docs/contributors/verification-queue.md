@@ -4569,7 +4569,7 @@ An item is ticked only by the person who did it, and only with what they saw.
   film and is offered no admin's page, the core's log naming its request "direct from away"; (4)
   with no router named, whether the System page says to name one. (`cmd/orpheum/https.go`,
   `cmd/orpheum/config_discovery.go`, `internal/core/api/home_network.go`)
-- [ ] **VQ444** — Windows's compose file, as built, installs by the guide and plays (D594).
+- [x] **VQ444** — Windows's compose file, as built, installs by the guide and plays (D594).
   On the Windows 11 VM with Docker Desktop and WSL 2, follow docs/users/install.md's On Windows
   with `deploy/windows/compose.yaml` and a `.env` naming `ORPHEUM_MEDIA` alone, then with
   `ORPHEUM_MEDIA_2` too, and report: (1) whether `docker compose ps` lists `orpheum-core` and
@@ -4579,5 +4579,14 @@ An item is ticked only by the person who did it, and only with what they saw.
   `/media/1/<a folder>` scans, and a film plays on the phone; (4) whether `/media/2` is offered
   with `ORPHEUM_MEDIA_2` set and not without; (5) whether the Update page shows the Docker steps;
   (6) after `docker compose down` and `up -d`, whether the admin and the library are kept.
+  **Passed but for part 5** (the lead, 2026-11-29, on the Windows 11 VM, Docker Desktop 29.9.3, the
+  file as generated and an image of main, `APPUSER_PUID` and `APPUSER_PGID` left unset as the guide
+  says): (1) both healthy at the first start, the three volumes there; (2) the admin made by typing
+  the code on the page at port `8440`, from a headless Chromium on another machine of the network,
+  not a phone; (3) the folder under `/media/1` made a library, scanned, and its film played at
+  1080p; (4) `/media/2` offered with `ORPHEUM_MEDIA_2` set and not without; (6) the admin and the
+  library kept. Part 5 is unseen: a development build's Update page shows no steps, so the first
+  release's walk owes it. The setup page still names the data folder `appdata/orpheum`, which
+  Windows has none of.
   (`deploy/windows/compose.yaml`, `internal/deployment/templates/household.yaml`,
   `internal/deployment/household.go`)
