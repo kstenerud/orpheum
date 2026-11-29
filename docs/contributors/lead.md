@@ -204,8 +204,11 @@ nothing outside the sandbox need enforce it):
    (nodes then update with the core) and whether the discovery must be deployed first (D586 §4).
 5. **At the owner's go, an annotated tag** on that commit, its message the batch's summary. No
    other tag is ever made.
-6. **Tell the owner what is theirs**: `yoloai apply --tags` and push, then `make release` in
-   orpheum-ops, which waits for CI, packages and deploys the discovery when its loader is not the
-   tag's, and signs (the lead builds no package: one made in the sandbox names commits the owner's
-   checkout never has, A105); then their own core, `make prod-deploy`; and which verification queue
-   items wait on the release.
+6. **Tell the owner what is theirs**, and build nothing more: `yoloai apply --tags` and push, then
+   `make release` in orpheum-ops, which waits for CI, packages and deploys the discovery when its
+   loader is not the tag's, and signs. Where no security key is seen it ends before the signing, so
+   it may be run on a machine with Docker first and again on the one with the key. Then their own
+   core, `make prod-deploy`; and which verification queue items wait on the release.
+
+The lead makes no Connect package for a release (the owner, 2026-11-29): one made in the sandbox
+names commits the owner's checkout never has (A105), and `make release` makes its own.
