@@ -621,3 +621,45 @@ func TestRaiser_APlayAsksForItsFilmsPicturesOnce(t *testing.T) {
 		t.Errorf("the pictures asked for were of files %v; want %v", pictures.askings, want)
 	}
 }
+
+// Work a look raised that waits for room on a node is not brought back: a look gives its film's work
+// its place in the queue and no claim on the room other work holds, which a play's alone has (D582
+// §2).
+func TestRaiser_BringsBackOnlyAPlaysWorkWaitingForRoomOnANode(t *testing.T) {
+	t.Parallel()
+	database := storetest.OpenMigrated(t)
+	nodeID, libraryID := librarytest.NodeWithLibrary(t, database,
+		librarytest.Library{Name: "Films", Kind: "movie", MetadataSource: "tmdb", Root: "/m"})
+	librarytest.Title(t, database, librarytest.TitleSpec{ID: 10, Library: libraryID})
+	librarytest.Version(t, database, librarytest.VersionSpec{ID: 1, TitleID: 10})
+	librarytest.File(t, database, librarytest.FileSpec{
+		ID: 100, LibraryID: libraryID, NodeID: nodeID, Path: "/m/a.mkv", SizeBytes: 1, PayloadHash: []byte{0x01},
+		Filing: "listed", VersionID: 1,
+	})
+	now := clocktest.NewFake(time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC))
+	reader, slot := jobs.ReaderDestination(1, "disk:sda"), jobs.SlotDestination(1, "read_through")
+	record := &raising{answers: map[int64][]jobs.Raised{
+		jobs.PriorityLookedAt: {
+			{ID: 1, Priority: jobs.PriorityLookedAt, Destination: reader},
+			{ID: 2, Priority: jobs.PriorityLookedAt, IsAssigned: true, Destination: slot, HasRisen: true},
+		},
+		jobs.PriorityPlayNow: {{ID: 3, Priority: jobs.PriorityPlayNow, Destination: slot}},
+	}}
+	room := &waitingRoom{}
+	register := NewRegister(now)
+	raiser := mustRaiser(t, Parts{
+		Register: register, Jobs: record, Nodes: room, Waiting: room, Reads: &readsAsked{},
+		Playing: func() []int64 { return []int64{200} }, Database: database,
+		Settings: settingstest.Seeded(t, database), Clock: now, Logger: slog.New(slog.DiscardHandler),
+	})
+	register.Look("first", 1, 10, NoSeason)
+	if err := raiser.Raise(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if want := []jobs.Destination{slot}; !slices.Equal(room.unparked, want) {
+		t.Errorf("brought back %q; want %q, the play's alone", room.unparked, want)
+	}
+	if !slices.Equal(room.reprioritized, []int64{2}) {
+		t.Errorf("told the nodes of %v; want job 2, the looked-at one given to a node", room.reprioritized)
+	}
+}

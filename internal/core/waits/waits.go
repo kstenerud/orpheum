@@ -257,7 +257,7 @@ func (estimator *Estimator) bytesAhead(
 // level with it and older.
 func isAhead(row, own store.OpenJob) bool {
 	if row.IsAssigned {
-		isBumpedByOwn := own.Priority >= jobs.PriorityPersonsRequest && row.Priority < jobs.PriorityPersonsRequest
+		isBumpedByOwn := jobs.HasAPersonsClaim(own.Priority) && !jobs.HasAPersonsClaim(row.Priority)
 		return !isBumpedByOwn
 	}
 	return row.Priority > own.Priority || (row.Priority == own.Priority && row.ID < own.ID)

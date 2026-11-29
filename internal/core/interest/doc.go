@@ -22,10 +22,12 @@
 //   - A play asks for its film's scrub-bar pictures once, at the pass that first sees it and before
 //     its raise, so the raise finds their job (Pictures, D582 §1); an asking that failed is made
 //     again. Enforced by TestRaiser_APlayAsksForItsFilmsPicturesOnce.
-//   - Work raised to a person's tier that waits for room on a node, a slot, a device's readers or a
+//   - Work raised to a play's priority that waits for room on a node, a slot, a device's readers or a
 //     scan's quick pass, is brought back, so its claim bumps the lowest work of a lower tier holding
-//     the room (D324 §4, D255 §2); work given to a node is told its new priority.
-//     Enforced by TestRaiser_BringsBackRaisedWorkWaitingForRoomOnANode, and the bump in
+//     the room (D324 §4, D255 §2); work a look raised keeps its place in the queue and is not, having
+//     no claim on the room (D582 §2); work given to a node is told its new priority.
+//     Enforced by TestRaiser_BringsBackRaisedWorkWaitingForRoomOnANode and
+//     TestRaiser_BringsBackOnlyAPlaysWorkWaitingForRoomOnANode, and the bump in
 //     internal/core/nodes by TestAssign_WorkOfAHigherTierBumpsTheLowestWhereNothingIsFree.
 //   - A look at a series' own page raises the series and its person's Next Up alone, as that
 //     episode's own page would (the owner, 2026-10-25), by library.MembersAhead over the ordering its

@@ -20,11 +20,12 @@ const (
 	tierPersons
 )
 
-// tierOf is work's tier: a person's, by its job's priority; else slow when it reads whole films or
+// tierOf is work's tier: a person's, by its job's priority, which a person's own request and a play
+// give and a look does not (jobs.HasAPersonsClaim, D582 §2); else slow when it reads whole films or
 // encodes them, and fast otherwise, as a scan's listing and examining are.
 func tierOf(work nodeproto.Work, priority int64) tier {
 	switch {
-	case priority >= jobs.PriorityPersonsRequest:
+	case jobs.HasAPersonsClaim(priority):
 		return tierPersons
 	case readsWholeFiles(work) || work.MakeChunks != nil:
 		return tierSlow

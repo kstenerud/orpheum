@@ -110,8 +110,9 @@ func TestAssign_ABackgroundReadThroughWaitsForAScansQuickPassOfItsDisk(t *testin
 	}
 }
 
-// A read-through of a film someone looks at, a person's work below a play's priority, goes ahead of
-// a scan's quick pass of its disk as a play's does; one at the shown-interest rung waits (D324 §4).
+// A read-through a person asked for goes ahead of a scan's quick pass of its disk as a play's does;
+// one at the shown-interest rung waits (D324 §4), and so does one of a film someone looks at, whose
+// look gives it a place in the queue and no pass (D582 §2).
 func TestAssign_APersonsReadThroughGoesAheadOfAScansQuickPass(t *testing.T) {
 	t.Parallel()
 	bench := newExchanges(t)
@@ -132,12 +133,19 @@ func TestAssign_APersonsReadThroughGoesAheadOfAScansQuickPass(t *testing.T) {
 			"waiting on the quick pass", shown)
 	}
 	looked := bench.exchanges.Assign(t.Context(), 1,
-		jobs.Job{ID: 2, Kind: jobs.KindReadThrough, Priority: jobs.PriorityLookedAt}, readThroughOf("/media"))
-	if !jobqueue.IsAssigned(looked) {
-		t.Fatalf("a read-through of a film someone looks at during tank's quick pass was answered %v; want it "+
-			"given to the node", looked)
+		jobs.Job{ID: 3, Kind: jobs.KindReadThrough, Priority: jobs.PriorityLookedAt}, readThroughOf("/media"))
+	if parking, isParked := jobqueue.ParkingOf(looked); !isParked ||
+		parking.Destination != jobs.QuickPassDestination(1, "zfs:tank") {
+		t.Errorf("a read-through of a film someone looks at during tank's quick pass was answered %v; want it "+
+			"waiting on the quick pass", looked)
 	}
-	jobqueue.HandOver(t.Context(), looked)
+	persons := bench.exchanges.Assign(t.Context(), 1,
+		jobs.Job{ID: 2, Kind: jobs.KindReadThrough, Priority: jobs.PriorityPersonsRequest}, readThroughOf("/media"))
+	if !jobqueue.IsAssigned(persons) {
+		t.Fatalf("a read-through a person asked for during tank's quick pass was answered %v; want it "+
+			"given to the node", persons)
+	}
+	jobqueue.HandOver(t.Context(), persons)
 }
 
 // A played film's trickplay run is a part of its playback (D580): while a scan is on its quick pass of

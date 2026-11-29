@@ -11,6 +11,14 @@ import (
 	"github.com/kstenerud/orpheum/internal/store"
 )
 
+// HasAPersonsClaim is whether work at priority takes room on a node from the work holding it, as
+// work a person asked for does (D255 §1): a person's own request, and a play's. A look gives its
+// film's work a place between the two, ahead in the queue, and no claim on the room others hold
+// (D582 §2).
+func HasAPersonsClaim(priority int64) bool {
+	return priority == PriorityPersonsRequest || priority >= PriorityPlayNow
+}
+
 // The priorities a person's interest gives work (D324 §2), between a play's and the background's.
 const (
 	// PriorityLookedAt is the work of a film or series whose page someone is looking at: the latest

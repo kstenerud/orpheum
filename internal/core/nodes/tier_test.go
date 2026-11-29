@@ -38,3 +38,34 @@ func TestReadsWholeFiles_MakingTrickplayPicturesDoes(t *testing.T) {
 		t.Error("making trickplay pictures reads no whole file; want it to wait for a quick pass")
 	}
 }
+
+// A look gives its film's work a place in the queue and no tier: a read through at any of a look's
+// priorities is slow work as in the background, where a person's own request and a play's are the
+// person's (D582 §2).
+func TestTier_ALookedAtFilmsWorkIsTieredByWhatItIs(t *testing.T) {
+	t.Parallel()
+	whole := nodeproto.Work{
+		Type:        nodeproto.CommandReadThrough,
+		ReadThrough: &nodeproto.ReadThrough{VideoTimeline: &nodeproto.VideoTimelineAsk{}},
+	}
+	examine := nodeproto.Work{Type: nodeproto.CommandExamine}
+	for _, each := range []struct {
+		priority         int64
+		ofWhole, ofQuick tier
+	}{
+		{jobs.PriorityBackground, tierSlow, tierFast},
+		{jobs.PriorityShownInterest, tierSlow, tierFast},
+		{jobs.PriorityPersonsRequest, tierPersons, tierPersons},
+		{jobs.PriorityPersonsRequest + 1, tierSlow, tierFast},
+		{jobs.PriorityLookedAt, tierSlow, tierFast},
+		{jobs.PriorityPlayNow - 1, tierSlow, tierFast},
+		{jobs.PriorityPlayNow, tierPersons, tierPersons},
+	} {
+		if got := tierOf(whole, each.priority); got != each.ofWhole {
+			t.Errorf("a read through at priority %d is tier %d; want %d", each.priority, got, each.ofWhole)
+		}
+		if got := tierOf(examine, each.priority); got != each.ofQuick {
+			t.Errorf("an examining at priority %d is tier %d; want %d", each.priority, got, each.ofQuick)
+		}
+	}
+}

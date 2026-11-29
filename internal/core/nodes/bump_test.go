@@ -117,7 +117,8 @@ func TestAssign_WorkOfAHigherTierBumpsTheLowestWhereNothingIsFree(t *testing.T) 
 }
 
 // Of the work held in one tier, the lowest priority is bumped before the newest: a read-through no
-// one showed interest in goes before a newer one at the shown-interest rung (D324 §4).
+// one showed interest in goes before a newer one at the shown-interest rung (D324 §4). A looked-at
+// film's read-through, slow work as they are, bumps neither and waits (D582 §2).
 func TestAssign_OfOneTierTheLowestPriorityIsBumpedFirst(t *testing.T) {
 	t.Parallel()
 	bench := newBumpBench(t)
@@ -130,11 +131,15 @@ func TestAssign_OfOneTierTheLowestPriorityIsBumpedFirst(t *testing.T) {
 		}
 		bench.now.Advance(time.Second)
 	}
-	if answer := bench.assign(3, jobs.KindReadThrough, jobs.PriorityLookedAt,
-		readThroughOf("/media")); !jobqueue.IsAssigned(answer) {
-		t.Fatalf("a looked-at film's read-through on full tank was answered %v; want it given", answer)
+	if _, isParked := jobqueue.ParkingOf(bench.assign(4, jobs.KindReadThrough, jobs.PriorityLookedAt,
+		readThroughOf("/media"))); !isParked {
+		t.Fatal("a looked-at film's read-through on full tank was not parked; want it waiting, bumping nothing")
 	}
-	bench.wantBumped(1, "the looked-at film's read-through")
+	if answer := bench.assign(3, jobs.KindReadThrough, jobs.PriorityPersonsRequest,
+		readThroughOf("/media")); !jobqueue.IsAssigned(answer) {
+		t.Fatalf("a read-through a person asked for on full tank was answered %v; want it given", answer)
+	}
+	bench.wantBumped(1, "the person's read-through")
 }
 
 // Two works bumping at once bump two attempts: one chosen is not chosen again while it is told to

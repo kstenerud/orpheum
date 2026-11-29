@@ -142,9 +142,14 @@ func TestEstimator_AReadThroughWaitsForTheBytesAheadOfItOnItsNode(t *testing.T) 
 		t.Errorf("waiting in the background, file 100's read-through takes %v (running %t); want 58s", left,
 			isRunning)
 	}
+	// Looked at, it passes file 102's in the queue and bumps nothing (D582 §2): 80 MiB of 101, then its own.
 	storetest.ExecRaw(t, bench.cachePath, `UPDATE job SET priority = 100 WHERE id = 1`)
+	if left, _ := bench.left(t); left != 28*time.Second {
+		t.Errorf("looked at, file 100's read-through takes %v; want 28s, behind the one running", left)
+	}
+	storetest.ExecRaw(t, bench.cachePath, `UPDATE job SET priority = 1000 WHERE id = 1`)
 	if left, _ := bench.left(t); left != 20*time.Second {
-		t.Errorf("looked at, file 100's read-through takes %v; want 20s, the background bumped", left)
+		t.Errorf("played, file 100's read-through takes %v; want 20s, the background bumped", left)
 	}
 	storetest.ExecRaw(t, bench.cachePath, `UPDATE job SET state = 'assigned' WHERE id = 1`)
 	bench.running[1] = bench.clock.Now().Add(-5 * time.Second)

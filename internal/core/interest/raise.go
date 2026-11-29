@@ -280,7 +280,7 @@ func (raiser *Raiser) raise(ctx context.Context, interested jobs.Interested, pri
 			if job.HasRisen {
 				raiser.parts.Nodes.Reprioritize(ctx, job.ID, job.Priority)
 			}
-		case job.Priority >= jobs.PriorityPersonsRequest && isRoomOnANode(job.Destination) &&
+		case job.Priority >= jobs.PriorityPlayNow && isRoomOnANode(job.Destination) &&
 			!slices.Contains(waitingOn, job.Destination):
 			waitingOn = append(waitingOn, job.Destination)
 		}

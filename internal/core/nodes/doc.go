@@ -9,11 +9,14 @@
 //
 //   - The core never reaches os/exec, and starts no process. Enforced by the depguard rule
 //     core-boundary and TestArch_CoreNeverExecs.
+//
 //   - A node's speed trials are kept from its last status, in memory, for the start's choice of quality
 //     (start-quality-by-node-speed.md §1). TestSpeedTrials_AreKeptFromTheNodesLastStatus.
+//
 //   - A node's speed key, which its runs' figures are kept under, changes with its FFmpeg's version or
 //     build, its chosen encoder and the quality recipe (start-quality-by-node-speed.md §3).
 //     TestSpeedKey_ChangesWithTheNodesFFmpegAndEncoder.
+//
 //   - A node is enrolled once per name (D207), and its hello asks for a scan of each of its roots a
 //     library covers, and no other, when shouldScanOnNodeHello says so: a folder is scanned only
 //     once it is in a library, which says what kind of thing it holds (the owner, 2026-10-02).
@@ -22,6 +25,7 @@
 //     status names is that root's: scanned at the hello, unavailable when the root is not named or its
 //     disk is not answering, and scanned again when the disk answers (D359 §4).
 //     TestHello_TheLibraryFoldersInsideARootItNamesAreItsAsTheRootsOwnWere.
+//
 //   - The FFmpeg build each node last said in its hello it runs (the SHA-256 of its binary) is kept in
 //     its row; a hello naming another, before its work resumes, forgets the failures FFmpeg made of
 //     the files at a live place on it (loudness, the picture timeline, repeat measurements, subtitle
@@ -31,21 +35,27 @@
 //     TestHello_AnotherFFmpegForgetsTheFailuresOfTheNodesFilesAlone,
 //     TestHello_TheSameFFmpegNoneOrAFirstForgetsNothing,
 //     TestBuild_ANodesNewFFmpegForgetsTheTrickplaysFFmpegFailedOfItsFiles (internal/core/assembly).
+//
 //   - A locked node is enrolled by its report and shown locked until its hello; an admin's leave to run
 //     it unconfined is in the database with who gave it and when, and in its report's reply (D450 §1).
 //     TestLocked_ANodeIsHeldUntilAnAdminLetsItRunUnconfined.
+//
 //   - The folders in a folder on a node are asked of its byte socket, outside every queue (D359 §2).
 //     TestListFolders_AsksTheNodesByteSocket.
+//
 //   - What a node's machine can do is its config's, told in its hello: after each hello the
 //     encode and remux slots of every node that said one are added up for whoever runs work in them, and
 //     each node's slowest read is kept for waiting on its measurements (nodeproto.Capacity).
 //     TestHello_TellsTheCoreEachNodesSlotsAndHowFastItReads.
+//
 //   - Each status a node posts is taken as it arrives: the node is heard, and its last status kept;
 //     one that is not a status is refused. TestStatus_TheLastIsKeptAndTheNodeHeard,
 //     TestStatus_ABodyThatIsNotAStatusIsRefused.
+//
 //   - A node silent for nodeSilentAfterSeconds is reported as silent; restarting a node that
 //     hangs or exits is its service manager's (D234 §4).
 //     TestNodeConnection_IsConnectedWhileItPollsOrWasHeardLatelyAndSilentOtherwise.
+//
 //   - A node's word on how a job ended, bounded, is one Result posted to one path, whichever the
 //     work: it goes to the result sink (Exchanges) and nowhere else, and one from a node that has
 //     not said hello is refused. An artwork result is the artwork store's one way in (D212 §8).
@@ -67,6 +77,7 @@
 //     job's OnProgress, its own attempt's only (D234 §5).
 //     TestProgress_ReachesTheResultSinkFromAKnownNodeOnly,
 //     TestExchange_ProgressKeepsTheWaitAliveAndOnlyItsOwnReachesTheJob.
+//
 //   - A job gives a node work through Exchanges, the one way it is done: the command sent, named
 //     by an attempt token made for that sending, the node's results resolving the job by that
 //     token and only from the node it was given to, never by the job's id alone, which an earlier
@@ -78,6 +89,7 @@
 //     TestExchange_ACancelTellsTheNodeToStop,
 //     TestExchanges_AResultForNoWaitingJobIsLoggedByItsJobID,
 //     TestService_ACancelledJobTellsTheNodeToStopItByItsID.
+//
 //   - A job whose work a node does is given to it, not waited for (D234 §7): Assign keeps its attempt,
 //     by token, with its job, kind, work and the start of its node (D238 §3), in cache.db, and is
 //     the handler's answer, the job assigned until assignedJobLimitHours; the command is sent
@@ -101,10 +113,12 @@
 //     becomes of its job's context, and one kept as its job is cancelled, after the cancel looked
 //     for it, is forgotten and the cancel answered: never sent, it filled the node's window (D540
 //     §8). TestAssign_AnAttemptKeptAsItsJobIsCancelledIsForgotten.
+//
 //   - A job that ends while its command waits for the node's next poll has the command withdrawn,
 //     its work and its cancel, and never sent (S27, G4); a stop of work the node never took sends
 //     nothing. TestWithdraw_TakesAnEndedAttemptsCommandsOutBeforeTheNodeTakesThem,
 //     TestExchange_ACancelBeforeTheNodeTookTheWorkSendsItNothing.
+//
 //   - Each status is reconciled with what the node was given (D234 §6), judging no attempt whose command
 //     the node had not taken: one held is adopted, heard of (S82); one not held, given to the start
 //     it says hello from, is lost, a broken invariant logged and counted, its job resolved as work
@@ -113,21 +127,26 @@
 //     whose result is on its way is left to it.
 //     TestReconcile_ReconcilesWhatANodeWasGivenWithWhatItHolds,
 //     TestStatus_IsReconciledWithWhatTheNodeWasGivenButForCommandsOnTheirWay.
+//
 //   - The core holds work only while its node says it moves: work held that the status says has not
 //     moved for MovementWindow, past every window the node judges its own work by, is stopped and
 //     resolved as ErrNotMoving, which UnansweredOutcome takes as a stall (D233 §5).
 //     TestReconcile_WorkItsNodeSaysHasNotMovedForTheWindowIsStopped.
+//
 //   - A hello makes each library root on its node that it does not name unavailable, whether or not
 //     it asks for scans (D241 §2). TestHello_MakesALibraryRootItNoLongerNamesUnavailable.
+//
 //   - Work that stalls waiting on its disk the first time makes the root it reads unavailable
 //     (DiskStalls, which asks for a scan) and parks on the root as the tool's failure; a listing
 //     or an examining, the scan itself, is tried again instead. The same stall after is the
 //     target's own failure, its disk unreadable (D233 §10).
 //     TestExchange_AStallOnTheDiskParksOnItsRootTheFirstTimeAndIsTheKindsToAnswerAfter,
 //     TestStallOutcome_ASecondStallOnTheDiskIsTheTargetsUnreadableDisk.
+//
 //   - Work whose run waited on a file outside its root, as its node said, as a run of chunks on its
 //     prepared directory's disk, leaves its root available; the stall is its kind's to answer (D344).
 //     TestExchange_AStallOutsideTheRootLeavesTheRootAndIsTheKindsToAnswer.
+//
 //   - A node whose hello names another start than the one an attempt given to it keeps started again
 //     and lost the work it held in memory (D238 §3), whether or not the core started again too: at
 //     each hello every job given to another start of its node learns so at once (ErrNodeRestarted),
@@ -137,8 +156,10 @@
 //     TestHello_ANodeThatStartedAgainWithTheCoreInterruptsTheWorkItsLastStartWasGiven,
 //     TestLoad_AnAttemptKeptThroughARestartKeepsTheStartOfItsNode,
 //     TestExchange_ANodeThatStartedAgainEndsTheWaitOfItsJobsOnly.
+//
 //   - A command carries its job's priority, by which the node orders what waits (D234 §3).
 //     TestExchange_PlayPriorityWorkIsSentPlayDrivenAndBackgroundWorkIsNot.
+//
 //   - The core gives a node only as many jobs of a slot as it runs at once, and as many reading a
 //     device as may read it, each with nodeJobsBeyondFreeSlots more; work beyond waits, parked at no
 //     cost on the slot or device that is full, brought back when one of the node's jobs there ends
@@ -149,6 +170,12 @@
 //     TestAssign_PlayDrivenWorkIsNotHeldBackForItsDevicesReaders,
 //     TestHello_BringsBackTheWorkParkedOnTheNodeAndOnAnyNode,
 //     TestHello_BringsBackTheWorkParkedOnADeviceTheNodeNoLongerNames.
+//
+//   - A look gives its film's work no tier: work at a priority between a person's own request and a
+//     play's is tiered by what it is, so it neither bumps, nor passes a scan's quick pass, nor takes
+//     the kept last reader, as a person's request and a play's do (jobs.HasAPersonsClaim, D582 §2).
+//     TestTier_ALookedAtFilmsWorkIsTieredByWhatItIs.
+//
 //   - Work is in one of three tiers (D255 §1): a person's, by its job's priority; slow, reading whole
 //     films or encoding them; and fast, the rest, as a scan's examining. Where a slot or device is
 //     full, work of a higher tier bumps the lowest held there, the lowest priority of it, then the
@@ -156,22 +183,26 @@
 //     (D255 §2, D324 §4). Work of the same tier or lower waits.
 //     TestAssign_WorkOfAHigherTierBumpsTheLowestWhereNothingIsFree,
 //     TestAssign_OfOneTierTheLowestPriorityIsBumpedFirst.
+//
 //   - A played film's trickplay run, raised by its play, displaces every trickplay run on its node
 //     that no one plays the film of, running or waiting, bumped as a higher tier's work bumps, so the
 //     played film's scrub-bar pictures are made first (D573); all stay in the idle class on the node.
 //     TestAssign_APlayedFilmsTrickplayDisplacesTheBackgroundTrickplayOnItsNode.
+//
 //   - Slow work leaves a device's last reader to work of a higher tier that came for it within the
 //     last five seconds, waiting on the device's last reader, its own destination, until then, so
 //     that work's next piece is not given the reader by bumping a read-through just started (D255
 //     §4). A person's work is never held for it.
 //     TestAssign_SlowWorkLeavesADisksLastReaderToFasterWorkThatCameLately,
 //     TestAssign_SlowWorkTakesTheLastReaderOnceFasterWorkIsQuiet.
+//
 //   - Background work that reads whole films, a read-through or a subtitle extracted from inside one,
 //     waits while a scan is on its quick pass of the film's disk, on that disk's quick pass rather
 //     than its readers, asking again every half minute (D255); a person's goes ahead (D324 §4).
 //     TestAssign_ABackgroundReadThroughWaitsForAScansQuickPassOfItsDisk,
 //     TestAssign_APersonsReadThroughGoesAheadOfAScansQuickPass and, for when a root is on it,
 //     TestScans_ARootIsOnItsQuickPassUntilItsNewFilesAreRead (internal/core/library).
+//
 //   - Playing is not starved (D324 §5): a node that encodes in software and holds a played encode
 //     is given no other encode, which waits on its encode slot; held back (HoldBackFor), its played
 //     encode behind playback, it stops the work no one plays and is given none until the hold ends,
@@ -185,46 +216,58 @@
 //     TestHoldBackFor_StopsATrickplayRunAndGivesNoneUntilItEndsOnAGPUToo,
 //     TestEndHoldToMeasure_LiftsItsHoldAtOnceButNeverAHoldForAnEncodeBehindPlayback; whether a node encodes in software
 //     is its last hello's, TestHello_TellsTheCoreWhetherEachNodeEncodesInSoftware.
+//
 //   - A job no one waits for any more is told to its node at its new priority, no longer
 //     play-driven (D234 §3). TestReprioritize_TellsTheNodeHoldingAJobsAttemptItsNewPriority.
+//
 //   - Work a person waits for, to play, is sent play-driven (D240 §6), and each answer to a poll for
 //     commands carries the reader limits the settings say then. Where a node last said a job's work
 //     is, by its progress or status, is kept for the job view (ReportedProgressOf).
 //     TestExchange_PlayPriorityWorkIsSentPlayDrivenAndBackgroundWorkIsNot,
 //     TestCommands_EachAnswerCarriesTheReaderLimitsTheSettingsSayNow,
 //     TestReportedProgressOf_IsWhereTheNodeLastSaidAJobsWorkIs.
+//
 //   - A device's reader limit an admin set wins over its kind's setting until cleared, in the hello's
 //     reply, each poll's answer and the System page (D240 §5).
 //     TestSetReaderLimit_ADevicesSetLimitWinsOverItsKindsUntilCleared.
+//
 //   - The reply to a hello gives each device it lists the reader limit of its kind's setting
 //     (device_readers_*), an unknown kind's for one the core does not know (D240 §5).
 //     TestHello_RepliesWithEachDevicesReaderLimitByItsKind.
+//
 //   - What a node's last hello said about its FFmpeg's confinement is kept while the core runs,
 //     for doctor and the admin to say out loud (D112).
 //     TestHello_KeepsWhatTheNodeSaidAboutItsConfinement.
+//
 //   - A node that says hello in another version of the node protocol is refused, shown as needing
 //     an update, and its work parks with that reason until it says hello in the core's version; a
 //     command it refused, not knowing it, parks its job the same way (D233 §9).
 //     TestHello_ANodeOnAnotherProtocolIsRefusedAndItsWorkWaitsUntilItIsUpdated,
 //     TestExchange_ARefusalParksTheJobUntilTheNodeIsUpdatedAndStopsNothing.
+//
 //   - A node's last hello and last status are kept whole, for the System page (D225): its
 //     hardware, disks and prepared directory. TestFacts_KeepTheHellosHardwareAndTheLastStatussDisks.
+//
 //   - A node is connected while a long-poll for its commands is open or it was heard within
 //     nodeSilentAfterSeconds, silent after, and awaiting its hello until it says one since the
 //     core started (D231 §11). TestNodeConnection_IsConnectedWhileItPollsOrWasHeardLatelyAndSilentOtherwise.
+//
 //   - Work is sent with Send, which parks its job on a node that is not connected and sends
 //     nothing; a wait for an answer that runs out parks the job when the node went away, and is
 //     the job's own failure when it did not. TestSend_ACommandToANodeNotConnectedParksItsJobAndSendsNothing,
 //     TestUnanswered_ParksOnANodeThatWentAwayAndIsTheJobsOwnFailureOtherwise.
+//
 //   - A node's hello brings back the work parked on it and on any node; its status showing room
 //     brings back the runs parked on its prepared directory (D231 §5, §6).
 //     TestHello_BringsBackTheWorkParkedOnTheNodeAndOnAnyNode,
 //     TestStatus_ShowingRoomBringsBackTheRunsParkedOnThePreparedDirectory. Room is the disk
 //     within its fullness limit and keeping its floor of free space.
+//
 //   - A node an admin retired is removed and forgotten: it is told to say hello first, and its
 //     name, saying hello again, enrols a new node (D231 §7); a long-poll it holds open is told so
 //     at once. TestRemoveNode_ARetiredNodeIsToldToSayHelloAgainAndItsNameEnrolsANewNode,
 //     TestRemoveNode_ALongPollWaitingForTheRetiredNodeIsToldAtOnceToSayHelloFirst.
+//
 //   - A node watcher's notice of a change is handed to what scans it, and each root's watch its
 //     last status said is kept for the libraries page (D272 §9).
 //     TestChanged_AWatchersNoticeIsHandedOnAndItsRootsWatchesKept. The hello's reply and each poll's
