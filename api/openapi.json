@@ -292,6 +292,7 @@
               "keyMissing",
               "secretNeedsReentry",
               "updateAvailable",
+              "updateWaitsOnDiscovery",
               "securityFix",
               "updateCheckFailed",
               "composePinned",
@@ -327,6 +328,7 @@
               "keyMissing",
               "secretNeedsReentry",
               "updateAvailable",
+              "updateWaitsOnDiscovery",
               "securityFix",
               "updateCheckFailed",
               "composePinned",
@@ -3169,6 +3171,44 @@
         "required": [
           "status",
           "reasons"
+        ],
+        "type": "object"
+      },
+      "HeldBackBody": {
+        "properties": {
+          "isSuggested": {
+            "description": "Whether the discovery is the one this build suggests, the known Orpheum service, which the project updates",
+            "type": "boolean"
+          },
+          "issuer": {
+            "description": "The discovery that must be updated first, the address its admin enrolled the server by",
+            "type": "string"
+          },
+          "name": {
+            "description": "What the discovery's address document calls it; empty when it names none",
+            "type": "string"
+          },
+          "needs": {
+            "description": "What it needs of the discovery, each \u003cboundary\u003e=\u003cmajor\u003e, discovery-core=2",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "release": {
+            "description": "The release the discovery runs, as it said; empty when it did not say",
+            "type": "string"
+          },
+          "version": {
+            "description": "The newest release, newer than this server's, which waits until the discovery is updated",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "needs",
+          "issuer",
+          "isSuggested"
         ],
         "type": "object"
       },
@@ -10492,6 +10532,9 @@
           "digest": {
             "description": "The newest release's image digest, sha256:..., for the admin to check",
             "type": "string"
+          },
+          "heldBack": {
+            "$ref": "#/components/schemas/HeldBackBody"
           },
           "installDirectory": {
             "description": "The folder on the server's machine the install script installed it in, which the command names; absent when unknown",

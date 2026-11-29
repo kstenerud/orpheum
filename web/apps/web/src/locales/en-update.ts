@@ -17,6 +17,10 @@ export const enUpdate = {
     nothingKnown: "Its discovery has said nothing of newer versions yet.",
     developmentBuild: "It is a development build, which hears of no updates.",
     available: "{{latest}} is available.",
+    heldBackHosted:
+      "{{version}} is out, but {{discovery}} must be upgraded first. The Orpheum project does that, and this clears by itself once it has.",
+    heldBackOwn:
+      "{{version}} is out, but it needs a newer discovery server than {{discovery}} runs. Update the discovery server on its own machine first, then update this server.",
     securityFix: "Your version lacks a security fix, which {{version}} has: {{summary}}.",
     scriptIf: "If you installed the server with its install script:",
     step1: "Open a terminal on the machine the server runs on, as the user who installed it.",

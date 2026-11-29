@@ -77,6 +77,7 @@ const kindLines: Readonly<Record<AttentionItem["kind"], KindLine>> = {
     values: (t, item) => ({ name: settingLabel(t, "secretLabels", item.name ?? "") }),
   },
   updateAvailable: { place: "update" },
+  updateWaitsOnDiscovery: { place: "update" },
   securityFix: { place: "update" },
   updateCheckFailed: { place: "update" },
   composePinned: { place: "update" },

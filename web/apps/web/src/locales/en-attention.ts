@@ -50,6 +50,7 @@ export const enAttention = {
     keyMissing: "{{name}} has no key or login set, so the server can't use it.",
     secretNeedsReentry: "{{name}} must be entered again.",
     updateAvailable: "{{version}} is available.",
+    updateWaitsOnDiscovery: "{{version}} is out, and waits until the discovery server is updated.",
     securityFix: "Your version lacks a security fix, in {{version}}: {{detail}}",
     updateCheckFailed: "The last check for updates failed: {{detail}}",
     composePinned: "Your compose file pins version {{version}}, so it does not update.",

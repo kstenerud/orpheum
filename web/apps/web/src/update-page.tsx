@@ -368,6 +368,13 @@ function UpdateStanding(props: { readonly update: Update }): JSX.Element {
     known = t("update.developmentBuild");
   } else if (update.latest !== undefined) {
     known = t("update.available", { latest: update.latest });
+  } else if (update.heldBack !== undefined) {
+    // Held back until the discovery is updated (D586 §4): the suggested service's is the project's
+    // to do, a household's own discovery its own. No command is offered for it.
+    known = t(update.heldBack.isSuggested ? "update.heldBackHosted" : "update.heldBackOwn", {
+      version: update.heldBack.version,
+      discovery: hostOf(update.heldBack.issuer),
+    });
   } else if (update.checkedAt > 0) {
     known = t("update.latestKnown");
   }
@@ -376,6 +383,11 @@ function UpdateStanding(props: { readonly update: Update }): JSX.Element {
       {t("update.runs", { version: update.version })} {known}
     </p>
   );
+}
+
+/** The host an issuer names, as a person reads it; the issuer itself when it is no URL. */
+function hostOf(issuer: string): string {
+  return URL.canParse(issuer) ? new URL(issuer).host : issuer;
 }
 
 /** The setting Checking turns on and off: whether the server looks for a newer release itself. */

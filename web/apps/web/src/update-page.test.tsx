@@ -238,6 +238,35 @@ describe("a security fix the version lacks", () => {
   });
 });
 
+// D586 §4, §8: a release the discovery cannot serve yet is said as waiting on it, with nothing to
+// install: on the suggested service the project updates it; on a household's own, its admin does.
+describe("a release held back until the discovery is updated", () => {
+  const heldBack = {
+    version: "v0.4.0",
+    needs: ["discovery-core=2"],
+    issuer: "https://discovery.example",
+    isSuggested: true,
+  };
+  it("says the suggested service is the project's to update, and offers no command", async () => {
+    const shown = await mountView({ ...latest, heldBack });
+    expect(shown.textContent).toContain(
+      "v0.4.0 is out, but discovery.example must be upgraded first. The Orpheum project does that, and this clears by itself once it has.",
+    );
+    expect(shown.textContent).not.toContain("is available");
+    expect(codes(shown)).toEqual([]);
+  });
+  it("says a household's own discovery is updated first, then this server", async () => {
+    const shown = await mountView({
+      ...latest,
+      heldBack: { ...heldBack, issuer: "https://home.example:8443", isSuggested: false },
+    });
+    expect(shown.textContent).toContain(
+      "v0.4.0 is out, but it needs a newer discovery server than home.example:8443 runs. Update the discovery server on its own machine first, then update this server.",
+    );
+    expect(codes(shown)).toEqual([]);
+  });
+});
+
 // D462 §4, §10.5: a newer compose file is handed over filled in, with Copy, the step that takes it on
 // the server's way, and to keep a copy of the old one.
 describe("a newer compose file", () => {

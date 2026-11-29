@@ -28,6 +28,19 @@ type SecurityFixBody struct {
 	FixedIn string `doc:"The first release that has it, \"v0.3.2\"" json:"fixedIn"`
 }
 
+// HeldBackBody is the newest release, held back because the discovery the server is enrolled with
+// does not speak what it needs: the discovery is updated first, and then this server (D586 §4).
+type HeldBackBody struct {
+	Version string   `doc:"The newest release, newer than this server's, which waits until the discovery is updated" json:"version"` //nolint:lll // one struct tag
+	Needs   []string `doc:"What it needs of the discovery, each <boundary>=<major>, discovery-core=2" json:"needs" nullable:"false"` //nolint:lll // one struct tag
+	Issuer  string   `doc:"The discovery that must be updated first, the address its admin enrolled the server by" json:"issuer"`    //nolint:lll // one struct tag
+	Name    string   `doc:"What the discovery's address document calls it; empty when it names none" json:"name,omitempty"`          //nolint:lll // one struct tag
+	Release string   `doc:"The release the discovery runs, as it said; empty when it did not say" json:"release,omitempty"`          //nolint:lll // one struct tag
+	// IsSuggested is whether the discovery is the suggested service, which the project runs and
+	// updates itself, so that the wait ends with nothing for the admin to do.
+	IsSuggested bool `doc:"Whether the discovery is the one this build suggests, the known Orpheum service, which the project updates" json:"isSuggested"` //nolint:lll // one struct tag
+}
+
 // UpdateBody is what the server knows of an update for its admins (security-updates.md Part B): a
 // security fix its version lacks, shown on every page, or a newer release, shown on its settings.
 type UpdateBody struct {
@@ -35,11 +48,14 @@ type UpdateBody struct {
 	Latest  string `doc:"The newest release, when it is newer than this server's; empty when it runs the latest or knows of none" json:"latest,omitempty"` //nolint:lll // one struct tag
 	Digest  string `doc:"The newest release's image digest, sha256:..., for the admin to check" json:"digest,omitempty"`
 	// Security is the security fix this version lacks; absent when none is pending.
-	Security  *SecurityFixBody `json:"security,omitempty"`
-	Command   string           `doc:"What installs the update, run on the server's machine as the user who installed it (D314); empty with no update" json:"command,omitempty"`                //nolint:lll // one struct tag
-	CheckedAt int64            `doc:"Unix milliseconds a signed release record was last read; 0 before one has" json:"checkedAt"`                                                              //nolint:lll // one struct tag
-	StaleAt   int64            `doc:"Unix milliseconds the release record held expired, since when the server cannot confirm it knows of every fix; 0 while current" json:"staleAt,omitempty"` //nolint:lll // one struct tag
-	Problem   string           `doc:"What the last reading of the release record found wrong, for the admin" json:"problem,omitempty"`                                                         //nolint:lll // one struct tag
+	Security *SecurityFixBody `json:"security,omitempty"`
+	// HeldBack is the newest release while the discovery cannot serve it: Latest and Command are then
+	// empty, so that nothing is offered to install (D586 §4); absent when nothing waits.
+	HeldBack  *HeldBackBody `json:"heldBack,omitempty"`
+	Command   string        `doc:"What installs the update, run on the server's machine as the user who installed it (D314); empty with no update" json:"command,omitempty"`                //nolint:lll // one struct tag
+	CheckedAt int64         `doc:"Unix milliseconds a signed release record was last read; 0 before one has" json:"checkedAt"`                                                              //nolint:lll // one struct tag
+	StaleAt   int64         `doc:"Unix milliseconds the release record held expired, since when the server cannot confirm it knows of every fix; 0 while current" json:"staleAt,omitempty"` //nolint:lll // one struct tag
+	Problem   string        `doc:"What the last reading of the release record found wrong, for the admin" json:"problem,omitempty"`                                                         //nolint:lll // one struct tag
 	// InstallRoute is how the server was installed, so the page shows only that way's steps to update
 	// (D450 §2).
 	InstallRoute string `doc:"How the server was installed: script (the install script) or the route of the compose file it runs; absent when unknown, when every route's steps apply" enum:"script,omv,synology,portainer,casaos,docker" json:"installRoute,omitempty"` //nolint:lll // one struct tag
@@ -154,6 +170,13 @@ func updateOutput(dependencies *Dependencies, known discovery.Release) *UpdateOu
 	if dependencies.Releases != nil {
 		body = updateBody(known, dependencies.Installation.PublishedImage)
 	}
+	if known.HeldBack != nil {
+		var status discovery.Status
+		if dependencies.Discovery != nil {
+			status = dependencies.Discovery.Status()
+		}
+		body.HeldBack = heldBackBody(*known.HeldBack, status)
+	}
 	body.InstallRoute = dependencies.Installation.Route
 	// The script's folder written out, so the command is right as copied (the owner, 2026-11-17):
 	// without it the script installs over ~/orpheum, which a server elsewhere is not.
@@ -168,11 +191,20 @@ func updateOutput(dependencies *Dependencies, known discovery.Release) *UpdateOu
 	return &UpdateOutput{Body: body}
 }
 
+// heldBackBody is the release held back, as the API sends it, with the discovery that status names.
+func heldBackBody(held discovery.HeldBack, status discovery.Status) *HeldBackBody {
+	return &HeldBackBody{
+		Version: held.Version, Needs: append([]string{}, held.Needs.Pairs()...), Issuer: status.Issuer,
+		Name: status.Name, Release: status.DiscoveryRelease, IsSuggested: status.IsSuggested,
+	}
+}
+
 // latestTag is the image tag a compose file runs unless it pins a version.
 const latestTag = "latest"
 
 // updateBody is known as the API sends it, its command the install script of the release to go to
-// from image, the repository each version is published in: the latest, which has every fix.
+// from image, the repository each version is published in: the latest, which has every fix. While a
+// release is held back nothing is installed: every route follows the latest (D586 §4).
 func updateBody(known discovery.Release, image string) UpdateBody {
 	body := UpdateBody{Version: known.Version, Latest: known.Latest, Digest: known.Digest, Problem: known.Problem}
 	if !known.CheckedAt.IsZero() {
@@ -189,6 +221,7 @@ func updateBody(known discovery.Release, image string) UpdateBody {
 		}
 	}
 	switch {
+	case known.HeldBack != nil:
 	case known.Latest != "" && known.Location != "" && known.Digest != "":
 		// From where the signed record says the release may be pulled, by its digest, which the
 		// record signed: the registry is a mirror (D391 §6).

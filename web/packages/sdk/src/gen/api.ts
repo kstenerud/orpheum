@@ -2987,7 +2987,7 @@ export interface components {
             /** @description A problem, shown first and in the problem style; otherwise a notice */
             isProblem: boolean;
             /** @enum {string} */
-            kind: "folderOffline" | "diskOffline" | "folderWaiting" | "unread" | "rescanGaveUp" | "needsMatch" | "seriesReadWrongly" | "filmsWithoutSound" | "finding" | "workFailing" | "destinationDown" | "diskFull" | "certificateMissing" | "unknownFailures" | "failedFiles" | "machineLocked" | "machineOutdated" | "machineSilent" | "keyRefused" | "keyMissing" | "secretNeedsReentry" | "updateAvailable" | "securityFix" | "updateCheckFailed" | "composePinned" | "composeNewer" | "stoodAside" | "copyRefused" | "addressesExpired" | "removed" | "deadEnds" | "protocolEnding";
+            kind: "folderOffline" | "diskOffline" | "folderWaiting" | "unread" | "rescanGaveUp" | "needsMatch" | "seriesReadWrongly" | "filmsWithoutSound" | "finding" | "workFailing" | "destinationDown" | "diskFull" | "certificateMissing" | "unknownFailures" | "failedFiles" | "machineLocked" | "machineOutdated" | "machineSilent" | "keyRefused" | "keyMissing" | "secretNeedsReentry" | "updateAvailable" | "updateWaitsOnDiscovery" | "securityFix" | "updateCheckFailed" | "composePinned" | "composeNewer" | "stoodAside" | "copyRefused" | "addressesExpired" | "removed" | "deadEnds" | "protocolEnding";
             /** Format: int64 */
             libraryId?: number;
             libraryName?: string;
@@ -4011,6 +4011,20 @@ export interface components {
             reasons: string[] | null;
             /** @enum {string} */
             status: "starting" | "migrating" | "ready" | "degraded";
+        };
+        HeldBackBody: {
+            /** @description The discovery that must be updated first, the address its admin enrolled the server by */
+            issuer: string;
+            /** @description Whether the discovery is the one this build suggests, the known Orpheum service, which the project updates */
+            isSuggested: boolean;
+            /** @description What the discovery's address document calls it; empty when it names none */
+            name?: string;
+            /** @description What it needs of the discovery, each <boundary>=<major>, discovery-core=2 */
+            needs: string[];
+            /** @description The release the discovery runs, as it said; empty when it did not say */
+            release?: string;
+            /** @description The newest release, newer than this server's, which waits until the discovery is updated */
+            version: string;
         };
         HomeOutputBody: {
             continueWatching: components["schemas"]["InProgressBody"][] | null;
@@ -6525,6 +6539,7 @@ export interface components {
             composeFile?: components["schemas"]["ComposeFileBody"];
             /** @description The newest release's image digest, sha256:..., for the admin to check */
             digest?: string;
+            heldBack?: components["schemas"]["HeldBackBody"];
             /** @description The folder on the server's machine the install script installed it in, which the command names; absent when unknown */
             installDirectory?: string;
             /**

@@ -51,7 +51,7 @@ type AttentionPageBody struct {
 // fields its kind names, the rest absent.
 type AttentionItemBody struct {
 	// Kind is what it is; a later server may add kinds, which a client skips (D432 §2).
-	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,addressesExpired,removed,deadEnds,protocolEnding" json:"kind"` //nolint:lll // one struct tag
+	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,addressesExpired,removed,deadEnds,protocolEnding" json:"kind"` //nolint:lll // one struct tag
 	IsProblem bool   `doc:"A problem, shown first and in the problem style; otherwise a notice" json:"isProblem"`
 	// Count is how many: files waiting removal (folderWaiting), files and folders unread (unread),
 	// titles (needsMatch, seriesReadWrongly, filmsWithoutSound), jobs failed (workFailing), kinds
@@ -113,6 +113,7 @@ const (
 	attentionKeyMissing         = "keyMissing"
 	attentionSecretNeedsReentry = "secretNeedsReentry"
 	attentionUpdateAvailable    = "updateAvailable"
+	attentionUpdateWaits        = "updateWaitsOnDiscovery"
 	attentionSecurityFix        = "securityFix"
 	attentionUpdateCheckFailed  = "updateCheckFailed"
 	attentionComposePinned      = "composePinned"
@@ -411,14 +412,17 @@ func settingsAttention(ctx context.Context, dependencies *Dependencies) (attenti
 	return page, nil
 }
 
-// updateAttention is Update's items, from what the Update page reads: a newer version, a notice; the
-// security fix this version lacks and the last check failing, problems; a pinned tag and a newer
-// compose file, notices.
+// updateAttention is Update's items, from what the Update page reads: a newer version, or one held
+// back until the discovery is updated (D586 §4), a notice; the security fix this version lacks and
+// the last check failing, problems; a pinned tag and a newer compose file, notices.
 func updateAttention(dependencies *Dependencies) attentionPage {
 	update := knownUpdateOutput(dependencies).Body
 	var page attentionPage
 	if update.Latest != "" {
 		page = append(page, AttentionItemBody{Kind: attentionUpdateAvailable, Version: update.Latest})
+	}
+	if held := update.HeldBack; held != nil {
+		page = append(page, AttentionItemBody{Kind: attentionUpdateWaits, Version: held.Version})
 	}
 	if fix := update.Security; fix != nil {
 		page = append(page, AttentionItemBody{
