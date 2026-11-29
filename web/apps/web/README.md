@@ -33,8 +33,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   setting (revamp question 20). `src/settings.test.tsx`, `src/settings-pages.browser.test.tsx`.
 - **Anyone signed in reports a problem to the household's admin, who alone reads it** (D524 §2,
   §4): *Report a problem* is in the account menu for a person signed in and in the player's ⁝, which
-  adds where the film stood as it was chosen; it sends their words, the page and the device's facts
-  (`src/problem-report.tsx`). The System page lists the reports, and each downloads shareable or
+  adds where the film stood as it was chosen; it sends their words, the page, the device's facts
+  and the page's own recent failures (`recentFailures`, D590 §2) (`src/problem-report.tsx`). The System page lists the reports, and each downloads shareable or
   full at a press of one or the other, neither the default, the other library's names only in the
   full form and only when asked. A report that suggests a file's sound offset (the Sound menu's
   Tell the admin, D537 §5) says it, and its Apply to everyone, at a confirmed press, sets the file's

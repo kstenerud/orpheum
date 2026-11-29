@@ -3,7 +3,8 @@
 
 import "./i18n.ts";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { reportFailure } from "@orpheum/sdk";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
 import { deviceFacts, playbackNow } from "./problem-report.tsx";
@@ -26,6 +27,7 @@ let mounted: Mounted | undefined;
 afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
+  vi.restoreAllMocks();
 });
 
 /** The shell, signed in as karl unless signedIn is false, its server answering answers. */
@@ -82,6 +84,30 @@ describe("Report a problem (D524 §2)", () => {
     expect(names).toEqual(expect.arrayContaining(["Screen", "Window", "Language", "Time zone"]));
     expect(dialogOf(on)?.textContent).toContain(
       "This household's admin finds it on the System page",
+    );
+  });
+
+  // A report held none of the page's own errors, only the core's log of those sent to it (D590 §2).
+  it("sends the page's own recent failures with their code and what failed", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    reportFailure(new Error("the film stopped"), "Orpheum: playback failed", {
+      code: "decode",
+      whatFailed: "the decoder",
+    });
+    const heard: Heard[] = [];
+    const on = await shell({ "POST /problem-reports": [201, { id: 7 }] }, heard);
+    const dialog = await reportFromTheMenu(on, "it stopped");
+    await click(buttonWithText(dialog ?? on.container, "Send"));
+    const sent = heard.find((each) => each.methodAndPath === "POST /problem-reports");
+    expect(bodyField(sent!, "clientFailures")).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          message: "Error: the film stopped",
+          code: "decode",
+          whatFailed: "the decoder",
+          atMs: expect.any(Number) as unknown,
+        }),
+      ]),
     );
   });
 

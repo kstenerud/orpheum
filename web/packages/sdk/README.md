@@ -18,6 +18,10 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
 - **No React, React DOM or player import.** `sdk-not-to-react-or-player`
   (`web/.dependency-cruiser.cjs`) and `no-restricted-imports` for `packages/sdk/**`
   (`web/eslint.config.js`).
+- **A page load keeps its last `recentFailuresMost` (20) failures for a problem report** (D590 §2),
+  each with its code, what failed and when, kept by `reportFailure` alone whether or not it could be
+  sent on (signed out, or past the bound of those sent), each text one line within the core's bound:
+  `recentFailures`. `src/recent-failures.test.ts`.
 - **The only code that talks to the server.** `fetch`, `WebSocket`, `EventSource` and
   `XMLHttpRequest` are banned everywhere else by `no-restricted-globals` and
   `no-restricted-properties`; this package is the one exemption.
@@ -444,7 +448,8 @@ for Watch Together:
   before a start or a seek plays: `src/start-gate.ts`.
 - Reading a refusal (`ApiProblem`, `dataOrThrow`, `throwIfRefused`), and writing a failure's
   cause to the console (`reportFailure`, the one place the client logs), with a player's failure's facts
-  for the core's log and that log's body (`FailureFacts`, `clientProblemOf`, D590 §2): `src/problem.ts`;
+  for the core's log and that log's body (`FailureFacts`, `clientProblemOf`, D590 §2), and the page's
+  recent failures a problem report holds (`recentFailures`): `src/problem.ts`;
   what a page does not catch, reported as a caught failure is (`reportUncaught`): `src/uncaught.ts`.
 - Watch Together: the wire messages and the browser's socket, `src/together.ts`; the
   connection (hello, ping and the minimum round trip, where the group is placed, state reports,

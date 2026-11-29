@@ -3,7 +3,7 @@
 import "./problem-report.css";
 
 import type { TFunction } from "i18next";
-import type { components, PlaybackReport } from "@orpheum/sdk";
+import { recentFailures, type components, type PlaybackReport } from "@orpheum/sdk";
 import { useId, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -18,6 +18,14 @@ import { useServices } from "./services.tsx";
 import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
 import { SubmitButton } from "./submit-button.tsx";
+
+/** The page's own recent failures, for the report's body (D590 §2); nothing for none. */
+function pageFailures(): {
+  clientFailures?: components["schemas"]["ProblemReportClientFailureBody"][];
+} {
+  const failures = recentFailures();
+  return failures.length === 0 ? {} : { clientFailures: [...failures] };
+}
 
 /** One of the device's facts, as a report carries it: "Screen", "1920×1080". */
 type Fact = components["schemas"]["ProblemReportFactBody"];
@@ -141,6 +149,7 @@ function ReportForm(props: {
             device: deviceFacts(),
             ...(props.playback === undefined ? {} : { playback: props.playback }),
             ...(props.soundOffset === undefined ? {} : { soundOffset: props.soundOffset }),
+            ...pageFailures(),
           },
           ...idempotent(idempotencyKey),
         }),

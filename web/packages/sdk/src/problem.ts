@@ -139,7 +139,52 @@ export function reportFailure(
 ): void {
   // eslint-disable-next-line no-console -- this is the reporter the console is for (standards/typescript.md)
   console.error(consoleLead, cause);
-  sendOn(failureText(cause), "failure", facts);
+  const text = failureText(cause);
+  keepRecent(text, facts);
+  sendOn(text, "failure", facts);
+}
+
+/**
+ * One of the failures this page load met, as a problem report holds it (D590 §2): its line, a
+ * player's failure's code and what failed, and when, each text one line.
+ */
+export type RecentFailure = components["schemas"]["ProblemReportClientFailureBody"];
+
+/** How many of its failures a page load keeps for a problem report: its last. */
+export const recentFailuresMost = 20;
+
+/** The page load's last failures, oldest first, kept whether or not each could be sent on. */
+const recent: RecentFailure[] = [];
+
+/**
+ * Keeps a failure in the page's recent ones, its oldest dropped past recentFailuresMost. Kept apart
+ * from the line sent on, so a failure met while signed out, or past the page's bound of those sent,
+ * is still in the person's report.
+ */
+function keepRecent(text: string, facts: FailureFacts | undefined): void {
+  const message = oneLine(text);
+  const kept: RecentFailure = { message: message === "" ? "-" : message, atMs: Date.now() };
+  if (facts?.code !== undefined && /^[A-Za-z0-9_]{1,40}$/u.test(facts.code)) {
+    kept.code = facts.code;
+  }
+  const whatFailed = oneLine(facts?.whatFailed?.slice(0, textMost) ?? "");
+  if (whatFailed !== "") {
+    kept.whatFailed = whatFailed;
+  }
+  recent.push(kept);
+  if (recent.length > recentFailuresMost) {
+    recent.shift();
+  }
+}
+
+/** The failures this page load met, at most recentFailuresMost, oldest first: a problem report's. */
+export function recentFailures(): readonly RecentFailure[] {
+  return [...recent];
+}
+
+/** Text with each control character, line end and terminal escape made a space: the core takes one line. */
+function oneLine(text: string): string {
+  return text.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, " ");
 }
 
 /**

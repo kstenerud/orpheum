@@ -230,11 +230,20 @@ export {
   dataOrThrow,
   noteForTheLog,
   problemFromAnswer,
+  recentFailures,
+  recentFailuresMost,
   reportFailure,
   sendFailuresTo,
   throwIfRefused,
 } from "./problem.ts";
-export type { ClientProblem, FailureFacts, FailureSend, SentLevel, SentLine } from "./problem.ts";
+export type {
+  ClientProblem,
+  FailureFacts,
+  FailureSend,
+  RecentFailure,
+  SentLevel,
+  SentLine,
+} from "./problem.ts";
 export type { ProblemBody, ProblemCode, ProblemWithCode, UnknownProblemBody } from "./problem.ts";
 export { reportUncaught, type UncaughtTarget } from "./uncaught.ts";
 export type { WaitOptions } from "./ready.ts";
