@@ -105,7 +105,7 @@ function sendLoaderFailures(config: LoaderConfig): void {
   sendFailuresToConnect(
     config.clientApi,
     () => window.location.pathname,
-    directFetch(new URL(config.clientApi).origin),
+    directFetch(new URL(config.clientApi, window.location.href).origin),
   );
 }
 
