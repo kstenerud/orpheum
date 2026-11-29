@@ -323,9 +323,9 @@
 //     TestStrangerProblems_OnlyAReportKeepingEveryRuleIsKeptAndEveryAnswerIsTheSame,
 //     TestStrangerProblems_ABodyPastTwoKilobytesIsDropped and TestStrangerRoutes_AreTheClientsRoutes.
 //   - A stranger's reports are taken under one limit for all and one for each site beside it, kept
-//     apart from a signed-in page's in a bounded store of their own and logged as from a sender not
-//     known; the dropped are counted and logged as one line a period.
-//     TestStrangerProblems_EachSiteAndAllTogetherAreLimited and
+//     apart from a signed-in page's and from the log, in a capped file of their own in the cache's
+//     stranger-reports directory (D591 §2); the log holds one line a period counting the kept and
+//     the dropped. TestStrangerProblems_EachSiteAndAllTogetherAreLimited and
 //     TestStrangerProblems_DropsAreLoggedAsOneLineAPeriod; discovery/strangerreport takes them, by the
 //     rules Connect takes them by too (D591 §1), and keeps them (TestTaker_OnlyTheNewestAreKept).
 //   - A page's report, signed in or not, holds one line of plain text in each text, and its trace

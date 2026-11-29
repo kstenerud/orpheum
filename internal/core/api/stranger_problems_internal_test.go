@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/discovery/strangerreport"
+	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
@@ -25,12 +26,35 @@ func strangerServer(t *testing.T) (*Server, *clocktest.Fake, *testutil.Log) {
 	logs := &testutil.Log{}
 	server := NewServer(slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	now := clocktest.NewFake(time.Date(2026, time.November, 29, 12, 0, 0, 0, time.UTC))
-	strangers, err := NewStrangers(now, server.logger)
+	directories, err := instancedir.Open(instancedir.PathsIn(t.TempDir()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder, err := directories.OpenStrangerReports()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if closeErr := folder.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	strangers, err := NewStrangers(now, server.logger, folder)
 	if err != nil {
 		t.Fatal(err)
 	}
 	server.dependencies.Store(&Dependencies{Clock: now, Strangers: strangers})
 	return server, now, logs
+}
+
+// keptReports are the reports server's taker has kept, the oldest first.
+func keptReports(t *testing.T, server *Server) []strangerreport.Report {
+	t.Helper()
+	reports, err := server.dependencies.Load().Strangers.Newest(100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return reports
 }
 
 // reportAsStranger sends body, raw, from remote, and is the answer's status and body.
@@ -105,11 +129,11 @@ func TestStrangerProblems_OnlyAReportKeepingEveryRuleIsKeptAndEveryAnswerIsTheSa
 		if status != http.StatusNoContent || answer != "" {
 			t.Errorf("%s: answered %d %q, not the empty answer", name, status, answer)
 		}
-		if reports := server.StrangerReports(); len(reports) != 0 {
+		if reports := keptReports(t, server); len(reports) != 0 {
 			t.Errorf("%s: kept %+v", name, reports)
 		}
-		if strings.Contains(logs.String(), "strangerPageFailed") {
-			t.Errorf("%s: logged as kept: %s", name, logs)
+		if logs.String() != "" {
+			t.Errorf("%s: logged at once: %s", name, logs)
 		}
 	}
 	server, _, logs := strangerServer(t)
@@ -117,11 +141,23 @@ func TestStrangerProblems_OnlyAReportKeepingEveryRuleIsKeptAndEveryAnswerIsTheSa
 	if status != http.StatusNoContent || answer != "" {
 		t.Fatalf("a report keeping every rule: %d %q", status, answer)
 	}
-	logs.AwaitEvent(t, "strangerPageFailed", `"sender":"not known`, `possibly an attack or spam`,
-		`"page":"/welcome/discovery"`, `"code":"unknown"`, `"message":"TypeError: x is undefined"`,
-		`"version":"v0.8.18"`, `"trace":"signIn /assets/index-1a2b3c.js:1:4012"`)
-	if reports := server.StrangerReports(); len(reports) != 1 || reports[0].Page != "/welcome/discovery" {
-		t.Errorf("kept %+v", reports)
+	checkKeptWhole(t, server, logs)
+}
+
+// checkKeptWhole checks server kept the one report strangerReport makes, whole, and logged none of it.
+func checkKeptWhole(t *testing.T, server *Server, logs *testutil.Log) {
+	t.Helper()
+	reports := keptReports(t, server)
+	if len(reports) != 1 {
+		t.Fatalf("kept %+v", reports)
+	}
+	kept := reports[0]
+	if kept.Page != "/welcome/discovery" || kept.Code != "unknown" || kept.Message != "TypeError: x is undefined" ||
+		kept.Version != "v0.8.18" || strangerreport.TraceText(kept.Trace) != "signIn /assets/index-1a2b3c.js:1:4012" {
+		t.Errorf("kept %+v", kept)
+	}
+	if strings.Contains(logs.String(), "TypeError") || strings.Contains(logs.String(), "/welcome/discovery") {
+		t.Errorf("the server's log holds the report (D591 §2): %s", logs)
 	}
 }
 
@@ -136,11 +172,11 @@ func TestStrangerProblems_ABodyPastTwoKilobytesIsDropped(t *testing.T) {
 	if status, _ := reportAsStranger(t, server, "203.0.113.7:4000", past); status != http.StatusNoContent {
 		t.Errorf("a body past 2 KB answered %d", status)
 	}
-	if reports := server.StrangerReports(); len(reports) != 0 {
+	if reports := keptReports(t, server); len(reports) != 0 {
 		t.Errorf("a body past 2 KB was kept: %+v", reports)
 	}
 	reportAsStranger(t, server, "203.0.113.8:4000", within)
-	if reports := server.StrangerReports(); len(reports) != 1 {
+	if reports := keptReports(t, server); len(reports) != 1 {
 		t.Errorf("a body of 2 KB was not kept: %+v", reports)
 	}
 }
@@ -149,7 +185,7 @@ func TestStrangerProblems_ABodyPastTwoKilobytesIsDropped(t *testing.T) {
 // file not the client's own, one with a field more, one whose function is no name, one with no line.
 func TestStrangerProblems_ATracesEntriesNotOfTheFormAreDropped(t *testing.T) {
 	t.Parallel()
-	server, _, logs := strangerServer(t)
+	server, _, _ := strangerServer(t)
 	trace := []any{
 		map[string]any{"function": "signIn", "file": "/assets/index-1a2b3c.js", "line": 1, "column": 9},
 		map[string]any{"function": "load", "file": "https://elsewhere.example/x.js", "line": 1, "column": 1},
@@ -160,8 +196,14 @@ func TestStrangerProblems_ATracesEntriesNotOfTheFormAreDropped(t *testing.T) {
 		map[string]any{"function": "Object.render", "file": "/assets/vendor-9z.js", "line": 3, "column": 2},
 	}
 	reportAsStranger(t, server, "203.0.113.7:4000", strangerReport(t, map[string]any{"trace": trace}))
-	logs.AwaitEvent(t, "strangerPageFailed",
-		`"trace":"signIn /assets/index-1a2b3c.js:1:9; Object.render /assets/vendor-9z.js:3:2"`)
+	reports := keptReports(t, server)
+	if len(reports) != 1 {
+		t.Fatalf("kept %+v", reports)
+	}
+	if text := strangerreport.TraceText(reports[0].Trace); text !=
+		"signIn /assets/index-1a2b3c.js:1:9; Object.render /assets/vendor-9z.js:3:2" {
+		t.Errorf("the trace kept is %q", text)
+	}
 }
 
 // One site's reports past its limit are dropped while another's are taken, an IPv6 /48 being one
@@ -172,30 +214,31 @@ func TestStrangerProblems_EachSiteAndAllTogetherAreLimited(t *testing.T) {
 	report := strangerReport(t, nil)
 	reportAsStranger(t, server, "203.0.113.7:4000", report)
 	reportAsStranger(t, server, "203.0.113.7:4001", report)
-	if reports := server.StrangerReports(); len(reports) != 1 {
+	if reports := keptReports(t, server); len(reports) != 1 {
 		t.Fatalf("a second report from one address at once was kept: %d kept", len(reports))
 	}
 	now.Advance(5 * time.Second)
 	reportAsStranger(t, server, "[2001:db8:1:2::9]:4000", report)
 	reportAsStranger(t, server, "[2001:db8:1:3::9]:4000", report)
-	if reports := server.StrangerReports(); len(reports) != 2 {
+	if reports := keptReports(t, server); len(reports) != 2 {
 		t.Fatalf("one IPv6 /48 was not one site, or another site was refused: %d kept", len(reports))
 	}
 	now.Advance(30 * time.Second)
 	reportAsStranger(t, server, "203.0.113.7:4000", report)
-	if reports := server.StrangerReports(); len(reports) != 3 {
+	if reports := keptReports(t, server); len(reports) != 3 {
 		t.Fatalf("a site's limit did not fill again: %d kept", len(reports))
 	}
 	now.Advance(time.Minute)
 	for site := range 5 {
 		reportAsStranger(t, server, "198.51.100."+strconv.Itoa(site+1)+":4000", report)
 	}
-	if kept := len(server.StrangerReports()) - 3; kept != 1 {
+	if kept := len(keptReports(t, server)) - 3; kept != 1 {
 		t.Errorf("at once past the limit shared by all, %d were kept, not 1", kept)
 	}
 }
 
-// What is dropped is counted and logged as one line at its period's end, however many (D590 §3).
+// What is kept and what is dropped are counted and logged as one line at their period's end, however
+// many (D590 §3, D591 §2).
 func TestStrangerProblems_DropsAreLoggedAsOneLineAPeriod(t *testing.T) {
 	t.Parallel()
 	server, now, logs := strangerServer(t)
@@ -205,19 +248,20 @@ func TestStrangerProblems_DropsAreLoggedAsOneLineAPeriod(t *testing.T) {
 	if !now.AwaitArmed(t.Context(), 1) {
 		t.Fatal("no period was started")
 	}
-	if strings.Contains(logs.String(), "strangerReportsDropped") {
+	if strings.Contains(logs.String(), "strangerReportsTaken") {
 		t.Fatal("drops were logged before the period's end")
 	}
 	now.Advance(strangerreport.PeriodLogged)
-	logs.AwaitEvent(t, "strangerReportsDropped", `"dropped":3`, `"sender":"not known`)
+	logs.AwaitEvent(t, "strangerReportsTaken", `"kept":0`, `"dropped":3`, `"sender":"not known`)
+	reportAsStranger(t, server, "203.0.113.8:4000", strangerReport(t, nil))
 	reportAsStranger(t, server, "203.0.113.7:4000", `{"page":"/"}`)
 	if !now.AwaitArmed(t.Context(), 1) {
 		t.Fatal("no next period was started")
 	}
 	now.Advance(strangerreport.PeriodLogged)
-	logs.AwaitEvent(t, "strangerReportsDropped", `"dropped":1`)
-	if lines := strings.Count(logs.String(), "strangerReportsDropped"); lines != 2 {
-		t.Errorf("%d lines for two periods' drops", lines)
+	logs.AwaitEvent(t, "strangerReportsTaken", `"kept":1`, `"dropped":1`)
+	if lines := strings.Count(logs.String(), "strangerReportsTaken"); lines != 2 {
+		t.Errorf("%d lines for two periods' reports", lines)
 	}
 }
 

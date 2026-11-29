@@ -4,8 +4,9 @@
 // §3): the one implementation every server that takes them uses (AGENTS.md rule 11), the core and
 // Connect alike (D591 §1). A server mounts it at its API's /client-problems/stranger, hands Take the
 // body (at most a byte past BodyMost of it) and the sender's site, and answers every report with the
-// same empty answer. The server names its own client's routes and its API's codes: Connect serves
-// fewer pages than the core.
+// same empty answer. The server names its own client's routes and its API's codes, Connect serving
+// fewer pages than the core, and hands it a folder of its own, where the reports kept are written
+// (D591 §2); Newest reads them back.
 //
 // It also holds the rules of a page's text and of a trace's entries, which a signed-in page's report
 // keeps too (D590 §3): IsPlainText, IsTraceEntry, TraceEntries and TraceText.
@@ -20,22 +21,30 @@
 //     TestStrangerProblems_ABodyPastTwoKilobytesIsDropped and
 //     TestStrangerProblems_ATracesEntriesNotOfTheFormAreDropped (internal/core/api).
 //   - Reports are taken under one limit for all senders and one for each site beside it, and what
-//     is dropped is counted and logged as one line a period. The core's
-//     TestStrangerProblems_EachSiteAndAllTogetherAreLimited and
-//     TestStrangerProblems_DropsAreLoggedAsOneLineAPeriod.
-//   - What is kept is bounded, the newest kept. TestTaker_OnlyTheNewestAreKept.
+//     is kept and what is dropped are counted and logged as one line a period: the server's log
+//     holds nothing a stranger wrote (D591 §2). The core's
+//     TestStrangerProblems_EachSiteAndAllTogetherAreLimited,
+//     TestStrangerProblems_DropsAreLoggedAsOneLineAPeriod and
+//     TestStrangerProblems_OnlyAReportKeepingEveryRuleIsKeptAndEveryAnswerIsTheSame.
+//   - Each report kept is one line of CurrentFile, written in one write, mode 0600.
+//     TestTaker_EachReportKeptIsALineOfTheCurrentFile.
+//   - What is kept is bounded: a line that would take CurrentFile past FileMost (1 MiB) starts it
+//     again, what it held replacing PreviousFile, so there are never more than two files.
+//     TestTaker_TheCurrentFileStartsAgainPastAMebibyteAndTheOlderIsDiscarded.
+//   - Newest reads the newest across both files, the oldest first, passing over a line that is not
+//     a report; what was written outlasts a restart. TestTaker_OnlyTheNewestAreKept,
+//     TestTaker_ARestartKeepsWhatWasWritten.
 //   - Take answers nothing, so no caller can answer a sender by what came of its report.
 //     Its signature.
-//   - It is public, for Connect as for the module, and imports nothing of the module's but the
-//     other public packages. TestArch_PublicPackagesImportNothingInternal; the depguard rule
-//     pkg-is-a-leaf.
+//   - It is public, for Connect as for the module, and imports nothing of the module's but pkg/.
+//     TestArch_PublicPackagesImportNothingInternal.
 //
 // # Read before changing
 //
 //   - D590 §3: what a stranger's report may hold, how it is kept and how it is answered.
-//   - D591: Connect takes them too, by this package.
+//   - D591: Connect takes them too, by this package (§1); the capped file (§2).
 //
 // # Where to change
 //
-//   - taker.go: the bounds, the rules, the limits, the keeping. text.go: a text's and a trace's rules.
+//   - taker.go: the bounds, the rules, the limits, the files. text.go: a text's and a trace's rules.
 package strangerreport

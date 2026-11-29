@@ -3,10 +3,14 @@
 package strangerreport
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
+	"os"
 	"regexp"
 	"slices"
 	"strings"
@@ -14,6 +18,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/kstenerud/orpheum/pkg/atomics"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 	"github.com/kstenerud/orpheum/pkg/tokenbucket"
 )
@@ -50,11 +55,24 @@ const sitesMost = 10_000
 // sitesSweptEvery is how often the sites whose limit has filled again are forgotten.
 const sitesSweptEvery = time.Minute
 
-// reportsKept are the reports kept, the newest: a store of their own, apart from a signed-in page's,
-// so that no flood of them pushes anything else out.
-const reportsKept = 50
+// The capped file a taker keeps its reports in (D591 §2): a store of their own, apart from a
+// signed-in page's and from the server's log, so that no flood of them pushes anything else out.
 
-// PeriodLogged is the period whose dropped reports are logged as one line.
+// CurrentFile is the file of the newest reports, one JSON line each, and PreviousFile what it held
+// before it last reached FileMost: the only two files a taker writes.
+const (
+	CurrentFile  = "stranger-reports.jsonl"
+	PreviousFile = "stranger-reports.previous.jsonl"
+)
+
+// FileMost is the most bytes the current file holds: a line that would take it past starts it again,
+// what it held becoming the previous file's, the previous file's discarded.
+const FileMost = 1 << 20
+
+// fileMode is the files' mode: only the server's user reads them.
+const fileMode = 0o600
+
+// PeriodLogged is the period whose reports, kept and dropped, are logged as one line.
 const PeriodLogged = time.Minute
 
 // Sender is what the log says of a stranger's every line: who sent it is not known.
@@ -77,6 +95,9 @@ const (
 // ErrNoClock is a Config with no clock.
 var ErrNoClock = errors.New("a stranger's report taker needs a clock")
 
+// ErrNoFolder is a Config with no folder.
+var ErrNoFolder = errors.New("a stranger's report taker needs a folder")
+
 // Report is a stranger's report as kept (D590 §3), its sender not known.
 type Report struct {
 	At      time.Time    `json:"at"`
@@ -96,13 +117,17 @@ type body struct {
 	Trace   []TraceEntry `json:"trace"`
 }
 
-// Config is what a Taker is made with: the server's clock, its log, and what its client is.
+// Config is what a Taker is made with: the server's clock, its log, its folder, and what its client
+// is.
 type Config struct {
 	// Now is the time, and Wait a wait of the time given on the same clock, for the period's line.
 	Now  func() time.Time
 	Wait func(time.Duration) <-chan time.Time
-	// Logger is the server's log, which holds the period's line.
+	// Logger is the server's log, which holds the period's line and never a report.
 	Logger *slog.Logger
+	// Folder is the server's own folder for the reports' files (CurrentFile, PreviousFile), held open
+	// for the taker's life: the caller closes it after.
+	Folder *os.Root
 	// Routes are the client's routes the server serves, each a regular expression of a page's whole
 	// path (^/films/?$): a report naming any other page is dropped.
 	Routes []string
@@ -116,25 +141,33 @@ type Taker struct {
 	now    func() time.Time
 	wait   func(time.Duration) <-chan time.Time
 	logger *slog.Logger
+	folder *os.Root
 	route  *regexp.Regexp
 	codes  []string
 
 	mutex sync.Mutex
-	// Guarded by mutex: everyone is the shared limit; bySite each site's, swept at sweptAt; kept the
-	// reports kept, the oldest first; dropped those dropped since the period's line was last due, and
+	// Guarded by mutex, which a write to the files holds too: everyone is the shared limit; bySite
+	// each site's, swept at sweptAt; counts those taken since the period's line was last due, and
 	// isLineDue whether one waits on its period.
 	everyone  *tokenbucket.Bucket
 	bySite    map[string]*tokenbucket.Bucket
 	sweptAt   time.Time
-	kept      []Report
-	dropped   int64
+	counts    counts
 	isLineDue bool
+}
+
+// counts are a period's reports: kept, dropped, and kept but not written, the files refusing them.
+type counts struct {
+	kept, dropped, unwritten int64
 }
 
 // New is a Taker made with config, or an error when a route is no regular expression.
 func New(config Config) (*Taker, error) {
 	if config.Now == nil || config.Wait == nil {
 		return nil, ErrNoClock
+	}
+	if config.Folder == nil {
+		return nil, ErrNoFolder
 	}
 	route, err := regexp.Compile(strings.Join(config.Routes, "|"))
 	if err != nil {
@@ -145,39 +178,32 @@ func New(config Config) (*Taker, error) {
 		logger = slog.New(slog.DiscardHandler)
 	}
 	return &Taker{
-		now: config.Now, wait: config.Wait, logger: logger, route: route, codes: slices.Clone(config.Codes),
+		now: config.Now, wait: config.Wait, logger: logger, folder: config.Folder, route: route,
+		codes:  slices.Clone(config.Codes),
 		bySite: map[string]*tokenbucket.Bucket{},
 	}, nil
 }
 
 // Take takes body, a report from site (an IPv4 address, an IPv6 /48; empty when not known): kept when
 // it is within BodyMost, within both limits and keeps every rule of D590 §3, its trace's entries not
-// of a trace entry's form dropped; dropped, and counted, otherwise. It answers nothing, so that a
-// caller answers every sender the same, whatever came of the report; ctx is the request's, for the
-// log.
+// of a trace entry's form dropped, as a line of the current file; dropped otherwise; counted either
+// way, for the period's line. It answers nothing, so that a caller answers every sender the same,
+// whatever came of the report; ctx is the request's, for the log.
 func (taker *Taker) Take(ctx context.Context, site string, body []byte) {
 	now := taker.now()
 	report, isTaken := taker.reportOf(site, body, now)
-	if !isTaken {
-		if taker.drop() {
-			go taker.logDrops(context.WithoutCancel(ctx))
-		}
-		return
+	var outcome counts
+	switch {
+	case !isTaken:
+		outcome.dropped = 1
+	case taker.write(report) != nil:
+		outcome.unwritten = 1
+	default:
+		outcome.kept = 1
 	}
-	taker.keep(report)
-	attributes := []any{
-		eventKey, "strangerPageFailed", "sender", Sender, fieldPage, report.Page, fieldCode, report.Code,
+	if taker.count(outcome) {
+		go taker.logCounts(context.WithoutCancel(ctx))
 	}
-	if report.Message != "" {
-		attributes = append(attributes, fieldMessage, report.Message)
-	}
-	if report.Version != "" {
-		attributes = append(attributes, fieldVersion, report.Version)
-	}
-	if len(report.Trace) > 0 {
-		attributes = append(attributes, fieldTrace, TraceText(report.Trace))
-	}
-	taker.logger.InfoContext(ctx, "a page with no sign-in reported a failure, its sender not known", attributes...)
 }
 
 // reportOf is the report body holds, from site at now, or false when it is dropped: past BodyMost
@@ -292,48 +318,108 @@ func (taker *Taker) sweep(now time.Time) {
 	}
 }
 
-// keep keeps report, the oldest dropped past reportsKept.
-func (taker *Taker) keep(report Report) {
-	taker.mutex.Lock()
-	defer taker.mutex.Unlock()
-	taker.kept = append(taker.kept, report)
-	if len(taker.kept) > reportsKept {
-		taker.kept = slices.Delete(taker.kept, 0, len(taker.kept)-reportsKept)
+// write writes report as one line of the current file, in one write, the current file starting again
+// first when the line would take it past FileMost (D591 §2).
+func (taker *Taker) write(report Report) error {
+	line, err := json.Marshal(report)
+	if err != nil {
+		return fmt.Errorf("a stranger's report: %w", err)
 	}
-}
-
-// Reports are the reports kept, the oldest first: their senders are not known, and nothing an admin
-// is told of or shown a count of comes from them.
-func (taker *Taker) Reports() []Report {
+	line = append(line, '\n')
 	taker.mutex.Lock()
 	defer taker.mutex.Unlock()
-	return slices.Clone(taker.kept)
+	err = taker.rotateFor(int64(len(line)))
+	if err != nil {
+		return err
+	}
+	file, err := taker.folder.OpenFile(CurrentFile, os.O_WRONLY|os.O_APPEND|os.O_CREATE, fileMode)
+	if err != nil {
+		return fmt.Errorf("open %s: %w", CurrentFile, err)
+	}
+	_, err = file.Write(line)
+	return errors.Join(err, file.Close())
 }
 
-// drop counts a report dropped, and says whether it is the period's first, whose caller has its line
-// logged at the period's end (logDrops).
-func (taker *Taker) drop() (isFirst bool) {
+// rotateFor starts the current file again when a line of size would take it past FileMost: what it
+// held becomes the previous file, which it replaces, so there are never more than two. The caller
+// holds the mutex.
+func (taker *Taker) rotateFor(size int64) error {
+	info, err := taker.folder.Stat(CurrentFile)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("look at %s: %w", CurrentFile, err)
+	}
+	if info.Size()+size <= FileMost {
+		return nil
+	}
+	held, err := taker.folder.ReadFile(CurrentFile)
+	if err != nil {
+		return fmt.Errorf("read %s: %w", CurrentFile, err)
+	}
+	if err = atomics.Replace(taker.folder, PreviousFile, held, fileMode); err != nil {
+		return fmt.Errorf("keep %s as %s: %w", CurrentFile, PreviousFile, err)
+	}
+	if err = atomics.Replace(taker.folder, CurrentFile, nil, fileMode); err != nil {
+		return fmt.Errorf("start %s again: %w", CurrentFile, err)
+	}
+	return nil
+}
+
+// Newest are the newest most reports kept, across both files, the oldest first: their senders are
+// not known, and nothing an admin is told of or shown a count of comes from them. A line that is not
+// a report, as a write cut short by a crash leaves, is passed over.
+func (taker *Taker) Newest(most int) ([]Report, error) {
 	taker.mutex.Lock()
 	defer taker.mutex.Unlock()
-	taker.dropped++
+	var reports []Report
+	for _, name := range []string{PreviousFile, CurrentFile} {
+		held, err := taker.folder.ReadFile(name)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", name, err)
+		}
+		for line := range bytes.Lines(held) {
+			var report Report
+			if strictjson.Unmarshal(line, &report) == nil {
+				reports = append(reports, report)
+			}
+		}
+	}
+	return reports[max(0, len(reports)-most):], nil
+}
+
+// count counts outcome in the period, and says whether it is the period's first, whose caller has
+// its line logged at the period's end (logCounts).
+func (taker *Taker) count(outcome counts) (isFirst bool) {
+	taker.mutex.Lock()
+	defer taker.mutex.Unlock()
+	taker.counts.kept += outcome.kept
+	taker.counts.dropped += outcome.dropped
+	taker.counts.unwritten += outcome.unwritten
 	isFirst = !taker.isLineDue
 	taker.isLineDue = true
 	return isFirst
 }
 
-// takeDropped is the count dropped this period, which starts the next.
-func (taker *Taker) takeDropped() int64 {
+// takeCounts are the period's counts, which starts the next.
+func (taker *Taker) takeCounts() counts {
 	taker.mutex.Lock()
 	defer taker.mutex.Unlock()
-	dropped := taker.dropped
-	taker.dropped, taker.isLineDue = 0, false
-	return dropped
+	taken := taker.counts
+	taker.counts, taker.isLineDue = counts{}, false
+	return taken
 }
 
-// logDrops logs, at the end of the period a drop started, how many reports were dropped in it.
-func (taker *Taker) logDrops(ctx context.Context) {
+// logCounts logs, at the end of the period a report started, how many reports were kept, dropped
+// and not written in it: the log's one line of them, which holds nothing a stranger wrote (D591 §2).
+func (taker *Taker) logCounts(ctx context.Context) {
 	<-taker.wait(PeriodLogged)
-	taker.logger.InfoContext(ctx, "reports from pages with no sign-in were dropped",
-		eventKey, "strangerReportsDropped", "dropped", taker.takeDropped(),
-		"period", PeriodLogged.String(), "sender", Sender)
+	taken := taker.takeCounts()
+	taker.logger.InfoContext(ctx, "reports from pages with no sign-in were taken",
+		eventKey, "strangerReportsTaken", "kept", taken.kept, "dropped", taken.dropped,
+		"unwritten", taken.unwritten, "period", PeriodLogged.String(), "sender", Sender)
 }

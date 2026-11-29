@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -67,28 +68,17 @@ func strangerCodes() []string {
 }
 
 // NewStrangers is the core's taker of strangers' reports (D590 §3), on clock, its period's line in
-// logger: the core's routes and codes.
-func NewStrangers(on clock.Clock, logger *slog.Logger) (*strangerreport.Taker, error) {
+// logger, the reports in folder's files (D591 §2): the core's routes and codes.
+func NewStrangers(on clock.Clock, logger *slog.Logger, folder *os.Root) (*strangerreport.Taker, error) {
 	taker, err := strangerreport.New(strangerreport.Config{
 		Now:    on.Now,
 		Wait:   func(wait time.Duration) <-chan time.Time { return on.NewTimer(wait).C() },
-		Logger: logger, Routes: strangerRouteForms(), Codes: strangerCodes(),
+		Logger: logger, Folder: folder, Routes: strangerRouteForms(), Codes: strangerCodes(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("strangers' reports: %w", err)
 	}
 	return taker, nil
-}
-
-// StrangerReports are the reports kept from pages with no grant (D590 §3), the oldest first: their
-// senders are not known, and nothing an admin is told of or shown a count of comes from them. None
-// before the server's dependencies are set.
-func (server *Server) StrangerReports() []strangerreport.Report {
-	dependencies := server.dependencies.Load()
-	if dependencies == nil || dependencies.Strangers == nil {
-		return nil
-	}
-	return dependencies.Strangers.Reports()
 }
 
 func (server *Server) registerStrangerProblems() {

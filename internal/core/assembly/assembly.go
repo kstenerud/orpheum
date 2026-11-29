@@ -205,7 +205,11 @@ const nodeWorkMaxSilence = 5 * time.Minute
 func Build(ctx context.Context, parts Parts) (*Services, error) {
 	services := &Services{clock: parts.Clock, settings: parts.Settings}
 	services.API = buildAccounts(ctx, parts)
-	strangers, strangersErr := api.NewStrangers(parts.Clock, parts.Logger)
+	strangersFolder, strangersErr := parts.Directories.OpenStrangerReports()
+	if strangersErr != nil {
+		return nil, fmt.Errorf("strangers' reports: %w", strangersErr)
+	}
+	strangers, strangersErr := api.NewStrangers(parts.Clock, parts.Logger, strangersFolder)
 	if strangersErr != nil {
 		return nil, strangersErr
 	}
