@@ -171,8 +171,10 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   takes no chmod. OrbStack takes it. **Built**, and walked on the Intel Mac's Docker Desktop 2.3 (2026-11-29: both healthy, the sockets in the volume, port 8441 answering on the Mac's loopback alone, the setup page offering the Mac's address); a current Docker Desktop is VQ442: the `mac` route's compose file,
   `deploy/mac/compose.yaml` (D589 §2), with `/run/orpheum` a named volume both containers mount and
   the core's ports published in place of the host's network, and the quirk in idiosyncrasies.md. Walked
-  on the M4's Docker Desktop 4.43.1 and OrbStack (2026-11-29): healthy. **To do**: VQ442's part 3, a
-  film played from another device.
+  on the M4's Docker Desktop 4.43.1 and OrbStack (2026-11-29): healthy. An arm64 image played a film on the
+  test phone from the M4's OrbStack (VQ442, passed). **To do**: the owner's word on who is at home on
+  a Mac, the router's port mapping there, the install guide, and freezing the file with the release
+  that first names a Mac supported.
 - **A file with no picture in a video library is a problem for the admin, not a film** (the owner,
   2026-11-29, media-kinds-and-sets.md §11.2): today it becomes a film, and fails where it must be
   converted. **To do**: the scanner flags it, the admin sees it, and it is not browsed.

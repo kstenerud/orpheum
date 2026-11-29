@@ -4545,7 +4545,7 @@ An item is ticked only by the person who did it, and only with what they saw.
   on; Pause pressed 300 ms after a scrub left the TV paused at the new place and the button Play;
   paused, a scrub and a step left the button Play and the TV paused at the new place.
   (`web/apps/web/src/session-remote.tsx`, `web/packages/sdk/src/together-roster.ts`)
-- [ ] **VQ442** — A Mac's compose file starts on a current Docker Desktop (D589 §2). On a Mac with
+- [x] **VQ442** — A Mac's compose file starts on a current Docker Desktop (D589 §2). On a Mac with
   Docker Desktop 4.43 or newer and no change to its settings, start `deploy/mac/compose.yaml` in a
   folder of its own with a release that knows the route, and report: (1) whether `docker ps` shows
   orpheum-core and orpheum-node healthy; (2) whether `http://127.0.0.1:8440` opens the setup page,
@@ -4554,6 +4554,9 @@ An item is ticked only by the person who did it, and only with what they saw.
   showed the socket's refused chmod. **Parts 1 and 2 passed** (the owner, 2026-11-29, on the M4 with
   Docker Desktop 4.43.1, engine 28.3.0, and the lead on the same Mac's OrbStack, engine 29.8, both
   with main's x86 image under emulation): both containers healthy, and the first request naming the
-  Mac's own address taught the server it, which the setup page then offered (D592). Part 3, a film
-  played from another device, and an arm64 image are still to walk.
+  Mac's own address taught the server it, which the setup page then offered (D592). **Part 3 passed**
+  (the lead, 2026-11-29): an arm64 image of main, built on the M4 and run on its OrbStack, made its
+  admin and a library by the welcome page's one press, and a film of it, converted by the arm64
+  FFmpeg, played in Chrome on the test Pixel over the house's network for 36 seconds with no error in
+  either log. Not walked: an arm64 image on Docker Desktop itself, and a release's own pulled image.
   (`internal/deployment/templates/household.yaml`, `internal/deployment/mac_test.go`)
