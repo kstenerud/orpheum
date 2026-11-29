@@ -128,6 +128,7 @@ is the evidence. The first column names each package by its path; the check read
 | `internal/nodeproto` | R8 | — |
 | `internal/relay` | R1 (the hosted TURN relay, `orpheum relay`: closed to a household's own core and clients, at its rate, its records, D558) | — (shares the listeners and the bucket with the core's voice relay through internal/platform, never importing internal/core) |
 | `discovery/discoveryproto` | R1 (the wire between a core and its discovery, D273) | — (public: the closed service imports it, D275 §1) |
+| `discovery/compat` | R1 (the one question that never changes, "are we compatible?", at `/.well-known/orpheum/compat`: the question, the verdict and the frozen answer the core and every discovery give, D586 §3, §6, §7) | — (public: the closed service answers it in the same shape, D275 §1) |
 | `discovery/link` | R1 (a core's link as a client reads it, `<coreId>.<secret>.<fingerprint>`, and its locate hash, the protocol's §3.1) | — (public: the closed service and the client read links one way, D275 §1) |
 | `discovery/proof` | R1 (what a core's signatures cover, to its discovery and over a WebRTC answer, their checks, and the identity key's fingerprint, D273) | — (public: the closed service imports it, D275 §1) |
 | `discovery/safe32code` | R1 (the codes a person types, written one way: a core's device and setup codes, a discovery's claim code, D218 §3, D223 §2) | — (public: the closed service writes the same codes, D275 §1) |
