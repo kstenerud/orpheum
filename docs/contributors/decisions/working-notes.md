@@ -33223,8 +33223,8 @@ wait, so reporting more often without more would have moved every follower's tar
 ## D588 — The setup page offers the address the admin's browser reached the server at, and the log's link names the address at home when one is known
 
 **Date:** 2026-11-29. **Status:** decided in outline (the owner, 2026-11-29: *the home address is
-taken from the address the admin's browser used to reach setup*); §1, §3 and §5 built (§5 on the lead's walk, for the
-owner to confirm), §2, §4 and §6 the agent's proposals, awaiting the owner. **Amends**
+taken from the address the admin's browser used to reach setup*; and the same day, on the rest:
+§5 as built, §2's and §4's proposals to be built, §6 left as it is). §1, §3 and §5 are built. **Amends**
 [D452](#d452--home-is-any-private-network-but-the-servers-own-the-address-at-home-is-learned-not-typed)
 §4 (the setup page's address, "with the core's best guess filled in") and [D527](#d527--setting-up-a-server-made-from-the-home-network-then-linked-to-a-discovery-by-one-button) §1.2's links, one
 for each of the machine's addresses. Keeps D452 §3's rule, the owner's of 2026-11-09, that a core
@@ -33261,7 +33261,7 @@ device in the house opens. The causes, in the code:
    `TestHomeAddress_TheSetupPageIsOfferedTheGuessFromHome`. Telling a VM's interfaces from a
    machine's own is not built: from inside the VM nothing names it reliably (Docker Desktop's
    and OrbStack's networks are their own choice, and a person may change them). **The agent's
-   proposal, awaiting the owner:** a direct request from home naming a private address no interface
+   proposal, taken by the owner (2026-11-29):** a direct request from home naming a private address no interface
    holds is the evidence; the System page could say so beside a guessed address ("this machine's
    address may not be this one: Docker may run in a VM"), where an admin sets it. Not built.
 3. **The log's link names the address at home when one is known**: learned, set, or the
@@ -33271,7 +33271,7 @@ device in the house opens. The causes, in the code:
    prints a link that opens. `TestSetupReach_LinksTheAddressAtHomeAloneWhenOneIsKnown`,
    `TestKnownAddressAtHome_IsTheOneLearnedOrSetButNotTheGuess`, `TestSetupCodesOf_LinkTheSeed`.
 4. **Before any request, with no seed, the core knows no address that reaches it.** **The agent's
-   proposal, awaiting the owner:** where the links come from the interfaces alone, the log adds
+   proposal, taken by the owner (2026-11-29):** where the links come from the interfaces alone, the log adds
    one line in words, as it already says when it has no link: "if no link opens (Docker in a VM,
    as on a Mac), open http://<this machine's address>:8440/#code=… instead". Not built: the
    interface links are right on a Linux machine, and no route tells the two apart (§2).
@@ -33287,8 +33287,8 @@ device in the house opens. The causes, in the code:
    at home; Docker's bridges stay away, and a core in a container's own network has no such
    network. Home is no wider than v0.8.18 made it on the same machine, where that network held
    the guess. **Built on the agent's judgement while the owner was away, as the fix of a lock-out
-   §1 made; the owner's to confirm or change.**
+   §1 made; confirmed by the owner (2026-11-29).**
    `TestHomeAddress_TheHostsNetworkStaysHomeWhenTheAddressSetIsOneNoInterfaceHolds`.
 6. **A name.** D452 §4 looks a name up only to learn; a name resolving to the Mac's address on a
    core that cannot hold it is not offered (the lookup runs apart from the request). **The agent's
-   proposal, awaiting the owner:** leave it; the field falls to the guess, which the admin corrects.
+   proposal, taken by the owner (2026-11-29):** leave it; the field falls to the guess, which the admin corrects.
