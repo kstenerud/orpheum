@@ -159,10 +159,13 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
 - **The core is unhealthy on Docker Desktop for Mac with the compose file as written.** Its health
   says "the node channel could not start: make /run/orpheum/core/core.sock mode 0600: chmod …:
   invalid argument": `/run/orpheum` is a folder of the Mac shared into the VM, and a socket there
-  takes no chmod. OrbStack takes it. Built, not yet walked on a Mac: the `mac` route's compose file,
+  takes no chmod. OrbStack takes it. Built, and walked on the Intel Mac's Docker Desktop 2.3 (2026-11-29: both healthy, the sockets in the volume, port 8441 answering on the Mac's loopback alone, the setup page offering the Mac's address); a current Docker Desktop is VQ442: the `mac` route's compose file,
   `deploy/mac/compose.yaml` (D589 §2), with `/run/orpheum` a named volume both containers mount and
   the core's ports published in place of the host's network, and the quirk in idiosyncrasies.md. To
   do: walk it on the M4.
+- **A file with no picture in a video library is a problem for the admin, not a film** (the owner,
+  2026-11-29, media-kinds-and-sets.md §11.2): today it becomes a film, and fails where it must be
+  converted. To do: the scanner flags it, the admin sees it, and it is not browsed.
 - **The address at home is the Docker VM's** on every Mac route (172.18.0.2, 192.168.139.2,
   192.168.65.x): the setup links the log prints and "Address at home" are wrong.
 - **Docker 19.03's seccomp profile aborts the node's tools** (`seccomp=unconfined` let them run);

@@ -4545,3 +4545,11 @@ An item is ticked only by the person who did it, and only with what they saw.
   on; Pause pressed 300 ms after a scrub left the TV paused at the new place and the button Play;
   paused, a scrub and a step left the button Play and the TV paused at the new place.
   (`web/apps/web/src/session-remote.tsx`, `web/packages/sdk/src/together-roster.ts`)
+- [ ] **VQ442** — A Mac's compose file starts on a current Docker Desktop (D589 §2). On a Mac with
+  Docker Desktop 4.43 or newer and no change to its settings, start `deploy/mac/compose.yaml` in a
+  folder of its own with a release that knows the route, and report: (1) whether `docker ps` shows
+  orpheum-core and orpheum-node healthy; (2) whether `http://127.0.0.1:8440` opens the setup page,
+  and which address it offers as the one at home; (3) whether a film plays in a browser on another
+  device of the house. Walked by the lead on the Intel Mac's Docker Desktop 2.3 alone, which never
+  showed the socket's refused chmod.
+  (`internal/deployment/templates/household.yaml`, `internal/deployment/mac_test.go`)

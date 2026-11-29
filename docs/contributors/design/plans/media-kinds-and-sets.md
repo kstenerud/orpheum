@@ -282,3 +282,30 @@ screens.
   "finished" is one share of the length for every kind; the player is rebuilt with each page, so a
   strip that keeps playing moves playback above the pages; and a Watch Together group lives in
   memory alone.
+
+## 11. Settled by the owner on the audit's questions (2026-11-29)
+
+These overrule the sections above where they differ.
+
+1. **A place stays a file's (D157), and what a thing is made of is the scanner's matter.** Two
+   copies of a film are two things. A film is one file today; a thing of several files (a disc's
+   dump, a book in parts) would be a change to the scanner, not to the schema. Telling that two
+   things are one is best effort: the server may mark a suspected duplicate, and the person puts
+   it right in the file system, not in the app. So no place is kept for "the thing", and §4.2's
+   place carried between a podcast's sound and its video is not promised.
+2. **A file with no picture in a video library is a problem shown to the admin, and is not
+   browsed.** The reverse is allowed: a video in a sound library is listened to (a concert's film).
+3. **A set is its own entry in Continue Watching**, its poster made of up to four of its members'.
+   A video partly watched by itself and partly watched in a set are two things there, each with
+   its place: the video's poster and the set's. This overrules §5.3's "watching one member on its
+   own counts". The lead's reading: a run through a set keeps places of its own, which the place
+   per person and file cannot hold, so sets add a store of a run's places; nothing changes before
+   them. "After this" follows from what was opened: the set's entry plays on through the set, the
+   video's own page through its series.
+4. **A Watch Together group keeps no run.** What it watches is its host's progress. This
+   overrules §5.3's run that belongs to the group.
+5. **"Watch again from the start" comes before sets**, as the first use of a run, after the closed
+   beta.
+6. **A book's and a podcast's details are the files' own**, their tags and names, until a better
+   source is found.
+
