@@ -33152,7 +33152,9 @@ to the loader and the client, and adds what holds when the window is passed.
    first, and installs nothing automatically past it.
 5. **A release goes out discovery first.** The discovery's package is built with the tag, and the
    release check fails while the public loader's client is not the tag's (the package for v0.8.18
-   was not built: a step that was remembered, not checked; principles §17).
+   was not built: a step that was remembered, not checked; principles §17). The check compares
+   source trees, not commits: a package built in the sandbox names a commit the owner's checkout
+   never has, and v0.8.19's signing was refused for it (agent-failures A105).
 
 The owner's word on the shape (2026-11-29), after the survey:
 

@@ -49,6 +49,20 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A105 — Built a release check on a commit hash the owner's checkout never has (2026-11-29)
+
+- **What happened:** D586 §5's check refused to sign a release while the public loader was not
+  built from the tag's commit, comparing the package's commit hash with the tag's. The lead builds
+  the package in the sandbox, and `yoloai apply` gives every commit a new hash (A64), so the check
+  could never pass on a package the lead made. The lead had said the check "depends on apply
+  keeping the tag's commit hash" and built it anyway, without testing that it does.
+- **Caught by:** the owner, whose `make release-sign` for v0.8.19 was refused: "I'm hitting this
+  issue".
+- **Gate:** the package now names Orpheum's tree, which is the same on both sides, and the check
+  compares trees (orpheum-ops `test/run.sh`, "release-check fails while the publisher's loader
+  page is not built from the tag"). The practice: nothing that crosses out of the sandbox is
+  compared by commit hash.
+
 ### A104 — Put native apps to the owner as an open question, though it was decided (2026-11-29)
 
 - **What happened:** reporting the audiobook research, the lead called "whether Orpheum will ship
