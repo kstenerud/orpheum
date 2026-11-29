@@ -67,6 +67,13 @@ func (instance Instance) paths() instancedir.Paths {
 	}
 }
 
+// setupCodeCommand is the command that prints the instance's setup code, as a person must type it:
+// with the instance directory, without which setup-code refuses to run. Every line that sends a
+// person to setup-code words it so.
+func (instance Instance) setupCodeCommand() string {
+	return "`orpheum setup-code --instance " + instance.directory + "`"
+}
+
 // fullConfigPath is where the instance's full config is.
 func (instance Instance) fullConfigPath() string {
 	return filepath.Join(instance.PersistentDir, fullConfigFileName)

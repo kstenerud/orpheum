@@ -95,7 +95,8 @@ func diagnose(ctx context.Context, config Config, logger *slog.Logger, now time.
 	findings := []finding{checkWritable(directories, config.Instance.PersistentDir)}
 	key, keyFinding := checkSecretKey(directories)
 	findings = append(findings, keyFinding)
-	databaseFindings, oldBackupAge := checkDatabase(ctx, directories, key, config.openOptions(), logger)
+	databaseFindings, oldBackupAge := checkDatabase(
+		ctx, directories, key, config.openOptions(), config.Instance.setupCodeCommand(), logger)
 	findings = append(findings, databaseFindings...)
 	findings = append(findings, checkBackups(directories, now, oldBackupAge))
 	return append(findings, confinementOfThisMachine(confine.MechanismStates()))
@@ -143,10 +144,11 @@ func checkSecretKey(directories *instancedir.Directories) (*secrets.Key, finding
 }
 
 // checkDatabase checks persistent.db and returns, from its settings, the age at which a backup is
-// old; nil when the settings cannot be read.
+// old; nil when the settings cannot be read. With no admin yet, it names setupCodeCommand, the
+// command that prints the setup code.
 func checkDatabase(
 	ctx context.Context, directories *instancedir.Directories, key *secrets.Key, options store.OpenOptions,
-	logger *slog.Logger,
+	setupCodeCommand string, logger *slog.Logger,
 ) (
 	[]finding, *time.Duration,
 ) {
@@ -173,7 +175,7 @@ func checkDatabase(
 	case count == 0:
 		findings = append(findings, finding{
 			api.VerdictWarning, "setup is not complete: there is no admin yet",
-			"create one with the code `orpheum setup-code` prints",
+			"create one with the code " + setupCodeCommand + " prints",
 		})
 	default:
 		findings = append(findings, finding{api.VerdictOK, fmt.Sprintf("setup is complete; %d users", count), ""})

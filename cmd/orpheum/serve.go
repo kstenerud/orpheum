@@ -554,15 +554,15 @@ func ensureSetupCode(
 	}
 	if links := codes.reach.links(code); len(links) > 0 {
 		logger.WarnContext(ctx, "no one can sign in yet: open one of these links in a browser at home to make the "+
-			"first admin; it fills the one-time setup code in (`orpheum setup-code` prints both again)",
-			"open", strings.Join(links, " "), "setupCode", code)
+			"first admin; it fills the one-time setup code in (printAgain prints both again)",
+			"open", strings.Join(links, " "), "setupCode", code, "printAgain", codes.command)
 		logFinishSetup(ctx, logger, links)
 		logIfNoLinkOpens(ctx, logger, codes.reach, code)
 		return nil
 	}
 	logger.WarnContext(ctx, "no one can sign in yet: open Orpheum in a browser at home, at open, and make the "+
-		"first admin there with this one-time setup code; `orpheum setup-code` prints it again",
-		"open", codes.addressInWords(), "setupCode", code)
+		"first admin there with this one-time setup code; printAgain prints it again",
+		"open", codes.addressInWords(), "setupCode", code, "printAgain", codes.command)
 	return nil
 }
 
@@ -590,11 +590,13 @@ func loadOrCreateSecretKey(directories *instancedir.Directories, logger *slog.Lo
 
 // runSetupCodes keeps the setup code in the instance's run directory, mode 0600 (D242 §3), and, when
 // shown names a file, shows it there too while no admin exists, for a person who looks in the data
-// folder rather than the log (D449 §3). Its reach makes the links that carry the code (D527 §1.2).
+// folder rather than the log (D449 §3). Its reach makes the links that carry the code (D527 §1.2),
+// and command is the setup-code command that prints them again (Instance.setupCodeCommand).
 type runSetupCodes struct {
 	directories *instancedir.Directories
 	shown       setupCodeShown
 	reach       setupReach
+	command     string
 }
 
 // setupCodesOf are the setup codes of a core running with config: the port a browser at home opens it
@@ -610,7 +612,8 @@ func setupCodesOf(directories *instancedir.Directories, config Config, outside w
 	}
 	return runSetupCodes{
 		directories: directories, shown: outside.setupCodeShown,
-		reach: setupReach{port: port, interfaces: interfaces, known: seededAddressAtHome(config)},
+		reach:   setupReach{port: port, interfaces: interfaces, known: seededAddressAtHome(config)},
+		command: config.Instance.setupCodeCommand(),
 	}
 }
 

@@ -266,7 +266,7 @@ func commandStartOver(_ context.Context, call invocation) int {
 		return call.fail(err)
 	}
 	return write(call.stdout, fmt.Sprintf("Set aside as %s. Start the server; it makes an empty database, and "+
-		"`orpheum setup-code` prints the code that makes its first admin.\n", aside), exitSuccess)
+		"%s prints the code that makes its first admin.\n", aside, config.Instance.setupCodeCommand()), exitSuccess)
 }
 
 // commandSetupCode prints the one-time setup code, for a server whose log has scrolled away.

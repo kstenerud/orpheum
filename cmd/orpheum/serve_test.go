@@ -462,7 +462,7 @@ func TestServe_HealthSaysMigratingBeforeTheMigrationStarts(t *testing.T) {
 // seeded persistent.db (seedPersistentDatabase).
 func TestServe_ComesUpReadyAndStopsCleanly(t *testing.T) {
 	t.Parallel()
-	config, _ := testConfig(t)
+	config, path := testConfig(t)
 	captured := newCapturedLog("ready")
 	server := startServingCold(t, config, captured, "ready")
 	health := requestAPI(t, http.MethodGet, server.baseURL+"/health", "", nil)
@@ -482,6 +482,7 @@ func TestServe_ComesUpReadyAndStopsCleanly(t *testing.T) {
 				"container's log (D447):\n%s", line)
 		}
 	}
+	checkSetupCodeCommandNamed(t, captured.String(), path)
 	if err := server.stop(); err != nil {
 		t.Errorf("serve returned %v after a clean stop, want nil", err)
 	}
@@ -597,6 +598,18 @@ func checkSetupLinkSaidAlone(t *testing.T, logged, link string) {
 	}
 }
 
+// checkSetupCodeCommandNamed fails unless the log's setup code line names the setup-code command as
+// it must be typed, with the instance directory it refuses to run without.
+func checkSetupCodeCommandNamed(t *testing.T, logged, instanceDir string) {
+	t.Helper()
+	want := "`orpheum setup-code --instance " + instanceDir + "`"
+	for line := range strings.Lines(logged) {
+		if strings.Contains(line, `"setupCode"`) && !strings.Contains(line, want) {
+			t.Errorf("the setup code's line does not name %s, as setup-code must be typed:\n%s", want, line)
+		}
+	}
+}
+
 // A compose file's server also shows the setup code in a file of the data folder, its user's alone,
 // saying where it goes, while no admin exists, and removes the file once the first admin is made
 // (D449 §3).
@@ -625,6 +638,7 @@ func TestServe_ShowsTheSetupCodeInTheDataFolderUntilTheFirstAdmin(t *testing.T) 
 		t.Errorf("the setup code's log line names no link %q and the code:\n%s", link, captured)
 	}
 	checkSetupLinkSaidAlone(t, captured.String(), link)
+	checkSetupCodeCommandNamed(t, captured.String(), path)
 	// Made from the interfaces alone, the link is followed by the address in words (D588 §4).
 	if inWords := `"msg":"` + ifNoLinkOpensMessage + `","open":"http://<this machine's address>:28440/#code=` +
 		code + `"`; !strings.Contains(

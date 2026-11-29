@@ -117,6 +117,11 @@ func TestDoctor_SaysWhatIsMissingAndHowToFixIt(t *testing.T) {
 		}
 	}
 	config, path := startServerOnce(t)
+	noAdmin := runCommand(t, "doctor", "--instance", path)
+	if want := "create one with the code `orpheum setup-code --instance " + path + "` prints"; !strings.Contains(
+		noAdmin.stdout, want) {
+		t.Errorf("doctor with no admin does not say %q, as setup-code must be typed:\n%s", want, noAdmin.stdout)
+	}
 	keyPath := filepath.Join(config.Instance.PersistentDir, "secret.key")
 	if err := os.WriteFile(keyPath, []byte("damaged"), 0o600); err != nil {
 		t.Fatal(err)
@@ -260,6 +265,9 @@ func TestStartOver_SetsTheDatabaseAsideAndKeepsTheRest(t *testing.T) {
 	done := runCommand(t, "start-over", "--instance", path, "--yes")
 	if done.status != exitSuccess {
 		t.Fatalf("start-over --yes = %+v", done)
+	}
+	if want := "`orpheum setup-code --instance " + path + "` prints the code"; !strings.Contains(done.stdout, want) {
+		t.Errorf("start-over --yes says %q; want %q, as setup-code must be typed", done.stdout, want)
 	}
 	if _, err := os.Stat(persistentDB); !os.IsNotExist(err) {
 		t.Errorf("the database is still in the persistent directory (%v)", err)
