@@ -33348,11 +33348,12 @@ Nothing here is built yet.
 2. **A fatal failure reaches the server with its code and its detail**, not only the sentence its
    viewer read; what a page does not catch is reported too; and a problem report (D524) holds the
    client's own list of errors.
-3. **No route takes an error from a page with no grant at all.** The owner: a device not signed in
-   plays only in Watch Together, where it already holds a grant, so the route a signed-in page
-   uses takes that grant too. A page with neither (the sign-in page) holds its first errors and
-   sends them once signed in: a route open to anyone who reaches the server would let them write
-   into its log.
+3. **A page with no grant may report too, as a stranger.** The lead first read the owner as
+   refusing it; the owner (2026-11-29): "For things like the sign-in page, we rate-limit globally,
+   and any reports from such a page are treated as potential attacks or spam." So a report with no
+   credential is taken under one limit shared by every such sender, and is logged apart from a
+   signed-in page's, marked as from no one known: never counted against a file, never read as a
+   fact. A Watch Together guest reports by the grant it holds, as a signed-in page does.
 4. **The cast receiver sends its errors to the server itself**, by the route the player uses, so a
    television's failures are in the log and in a report.
 
