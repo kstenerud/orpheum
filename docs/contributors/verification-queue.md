@@ -4606,6 +4606,11 @@ An item is ticked only by the person who did it, and only with what they saw.
   the arrows, not the Fire TV): seven long errors each folded to four lines (of 16 to 116); two
   presses of Down a row, the focused button on the screen at each, at its foot; OK opens and OK
   folds again, the focus kept. **Found:** opened, the button is under the whole error, so for a
-  long one it is far off the screen (some 3,800 px down) while it holds the focus. The Fire TV's
-  walk and part 5 are owed.
+  long one it is far off the screen (some 3,800 px down) while it holds the focus. **Walked on the
+  test Fire TV** (the same day, Silk, the admin of the lead's tests, at the staging core's own
+  address): parts 1 to 4 pass (two presses of Down a row with a long error, one with a short; the
+  focused button on the screen at each; four lines and "Show the whole error" on a long error, no
+  such button on a short; OK shows it whole; OK again folds it with the focus on the button), and
+  the same finding: opened, the button is off the screen under the error. Part 5 is owed: over
+  plain http the browser turns copying off, so it needs the https address and a computer.
   (`web/apps/web/src/failed-files.tsx`, `web/apps/web/src/folded-text.tsx`)
