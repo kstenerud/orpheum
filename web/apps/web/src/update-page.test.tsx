@@ -150,7 +150,7 @@ describe("the steps of each way", () => {
   });
 
   it("gives Portainer, CasaOS, a household's own file and a Mac's the docker compose command", async () => {
-    for (const installRoute of ["portainer", "casaos", "docker", "mac"] as const) {
+    for (const installRoute of ["portainer", "casaos", "docker", "mac", "windows"] as const) {
       const container = await mountView({ ...newer, installRoute });
       expect(codes(container)).toEqual(["docker compose pull && docker compose up -d"]);
       expect(container.textContent).not.toContain("Container Manager");

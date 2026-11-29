@@ -100,8 +100,8 @@ func databaseHealth(database *store.Database) func(context.Context) error {
 // public addresses and, of its private ones, the address at home alone (publicOrAtHome), the router's
 // mappings, and the addresses the config names (the protocol's §2.4); in a container that sees none of
 // the machine's addresses and is told none at home, the address at home as it is now, learned or set,
-// at the HTTPS port (D452 §3), as in Docker's VM on a Mac, whose interfaces hold the VM's addresses
-// alone and never the Mac's (D592).
+// at the HTTPS port (D452 §3), as in Docker's VM on a Mac or Windows, whose interfaces hold the VM's
+// addresses alone and never the machine's (D592, D594).
 func heartbeatCandidates(
 	config Config, mapped func() []discoveryproto.Candidate, atHome func() netip.Addr,
 ) func() []discoveryproto.Candidate {
@@ -331,10 +331,10 @@ var errRouterUnnamed = errors.New("the core runs in a container, whose default r
 	"bridge, not the house's router: name the router as lan.router in the deployment's values file and " +
 	"write the deployment again")
 
-// errRouterUnnamedInTheVM is a core in Docker's VM on a Mac whose System page names no router: its
+// errRouterUnnamedInTheVM is a core in Docker's VM, on a Mac or Windows, whose System page names no router: its
 // default route's gateway is the VM's, which maps nothing for the house (D593 §4).
-var errRouterUnnamedInTheVM = errors.New("the core runs in Docker's VM on this Mac, whose default route is the " +
-	"VM's gateway, not the house's router: name the router on the System page")
+var errRouterUnnamedInTheVM = errors.New("the core runs in Docker's VM on this Mac or Windows machine, " +
+	"whose default route is the VM's gateway, not the house's router: name the router on the System page")
 
 // routesFile is Linux's IPv4 routing table.
 const routesFile = "/proc/net/route"

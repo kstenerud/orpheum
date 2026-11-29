@@ -77,11 +77,15 @@ func (service *composeService) readUnder(key, trimmed string) {
 var householdComposeFiles = []string{
 	"../../deploy/omv/compose.yaml", "../../deploy/synology/compose.yaml", "../../deploy/portainer/compose.yaml",
 	"../../deploy/docker/compose.yaml", "../../deploy/catalogue/casaos/docker-compose.yml",
-	macComposeFile, "templates/compose-direct.yaml",
+	macComposeFile, windowsComposeFile, "templates/compose-direct.yaml",
 }
 
 // macComposeFile is a Mac's published file, whose core publishes its ports instead (D589 §2).
 const macComposeFile = "../../deploy/mac/compose.yaml"
+
+// windowsComposeFile is Windows's published file, whose core publishes its ports as a Mac's does, and
+// whose data is in a volume and media at fixed paths (D594).
+const windowsComposeFile = "../../deploy/windows/compose.yaml"
 
 // householdCompose is a household's compose file by its path in householdComposeFiles.
 func householdCompose(t *testing.T, name string) string {
@@ -129,12 +133,12 @@ func TestCompose_AHouseholdsFileAsksTheKernelForNothing(t *testing.T) {
 }
 
 // With no tunnel the core shares this machine's network, publishing nothing, so it sees the house's
-// addresses and takes its ports itself; the node keeps no network (D454 §5). A Mac's is
+// addresses and takes its ports itself; the node keeps no network (D454 §5). A Mac's and Windows's are
 // TestMacCompose_TheCorePublishesItsPortsAndTheNodeHasNoNetwork's.
 func TestCompose_AHouseholdsCoreSharesThisMachinesNetwork(t *testing.T) {
 	t.Parallel()
 	for _, name := range householdComposeFiles {
-		if name == macComposeFile {
+		if _, isInTheVM := vmComposeFiles[name]; isInTheVM {
 			continue
 		}
 		services := composeServices(householdCompose(t, name))

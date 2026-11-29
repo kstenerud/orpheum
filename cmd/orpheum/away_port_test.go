@@ -114,6 +114,7 @@ func TestConfig_TheAwayPortIsRefusedWhereTheRouterNeverForwardsToIt(t *testing.T
 		refused           bool
 	}{
 		"a Mac's":                   {string(deployment.ByMac), ":8445", true, false},
+		"Windows's":                 {string(deployment.ByWindows), ":8445", true, false},
 		"a container's":             {string(deployment.ByDocker), ":8445", false, false},
 		"one sharing the machine's": {string(deployment.ByDocker), ":8445", true, true},
 		"none":                      {string(deployment.ByDocker), "", true, false},

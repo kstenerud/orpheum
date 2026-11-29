@@ -181,6 +181,14 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   forward), a walk on a Mac
   behind a router that maps ports (VQ443), and freezing the file with the release that first names a
   Mac supported.
+  **The install guides, for Mac and Windows** (the owner, 2026-11-29: "Once we have all of this
+  verified, I want the install guides updated so that windows and mac users can easily install and
+  use orpheum"). **Built**: a `windows` route, `deploy/windows/compose.yaml` (D594), Docker's VM as
+  on a Mac (the shared `RunsInDockersVM`), its data in a named volume and its media at `/media/1` to
+  `/media/4`; the guide's Mac and Windows parts, which D593 §6's hand-made forward is now part of.
+  **To do**: the Windows file walked as built (VQ444); the release attaching `orpheum-mac.yaml` and
+  `orpheum-windows.yaml`, which the guide links (the release workflow, the owner's); a backup of the
+  Windows data volume; freezing both files with the release that first names them supported.
 - **A file with no picture in a video library is a problem for the admin, not a film** (the owner,
   2026-11-29, media-kinds-and-sets.md §11.2): today it becomes a film, and fails where it must be
   converted. **To do**: the scanner flags it, the admin sees it, and it is not browsed.

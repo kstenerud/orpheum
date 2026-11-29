@@ -77,9 +77,9 @@ func releasedComposeFiles(t *testing.T, version string) []string {
 // composeAnchor is a value under the Synology file's "Yours" named for its services to use: an anchor.
 var composeAnchor = regexp.MustCompile(`(?m)^\s+[a-z0-9-]+: &([a-z0-9]+) (.*)$`)
 
-// composeSubstitution is one of compose's ${NAME}, ${NAME:-default} or ${NAME:?message} with no other
-// inside it: an inner one is filled in first.
-var composeSubstitution = regexp.MustCompile(`\$\{([A-Z_][A-Z0-9_]*)(?:(:-|:\?)([^${}]*))?\}`)
+// composeSubstitution is one of compose's ${NAME}, ${NAME:-default}, ${NAME:?message} or
+// ${NAME:+replacement} with no other inside it: an inner one is filled in first.
+var composeSubstitution = regexp.MustCompile(`\$\{([A-Z_][A-Z0-9_]*)(?:(:-|:\?|:\+)([^${}]*))?\}`)
 
 // composeResolved is a compose file's text as compose reads it with environment as its .env: its
 // variables filled in and its anchors' values where they are used. It fails a variable that is needed
@@ -105,7 +105,13 @@ func composeResolved(t *testing.T, name string, environment map[string]string) s
 		text = composeSubstitution.ReplaceAllStringFunc(text, func(found string) string {
 			parts := composeSubstitution.FindStringSubmatch(found)
 			if value := environment[parts[1]]; value != "" {
+				if parts[2] == ":+" {
+					return parts[3]
+				}
 				return value
+			}
+			if parts[2] == ":+" {
+				return ""
 			}
 			if parts[2] == ":?" {
 				t.Fatalf("%s needs %s, which the test's .env does not set", name, parts[1])

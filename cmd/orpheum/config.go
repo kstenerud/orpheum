@@ -127,7 +127,7 @@ type HTTPSConfig struct {
 	Listen  string `toml:"listen"`
 	// AwayListen is HTTPS for the internet alone, served beside Listen with the same certificates,
 	// which the house's router forwards to: a request on it is away whatever its address, as one must
-	// be where every request arrives from the same address, Docker's VM's gateway on a Mac (D593 §1,
+	// be where every request arrives from the same address, Docker's VM's gateway on a Mac or Windows (D593 §1,
 	// §2). Empty serves none.
 	AwayListen string `toml:"away_listen"`
 	// ACMEDirectory is the CA the certificate comes from: Let's Encrypt's production directory, or
@@ -151,7 +151,8 @@ func (config *Config) checkAwayListen() error {
 		return fmt.Errorf("https.away_listen %q: want host:port, or empty", config.HTTPS.AwayListen)
 	case seesTheMachinesNetwork(*config):
 		return fmt.Errorf("https.away_listen %q: want empty for a core that shares this machine's network; a "+
-			"core in a network of its own, or in Docker's VM on a Mac, takes one (D593 §3)", config.HTTPS.AwayListen)
+			"core in a network of its own, or in Docker's VM on a Mac or Windows, takes one (D593 §3)",
+			config.HTTPS.AwayListen)
 	}
 	return nil
 }

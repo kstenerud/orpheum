@@ -100,7 +100,7 @@ type Values struct {
 		Address   string `toml:"address"`
 		HTTPSPort int    `toml:"https_port"`
 		// AwayPort is the HTTPS port for the internet alone, which the router's mapping forwards to and
-		// a request on which is away whatever its address: a Mac's compose file takes one, as Docker's
+		// a request on which is away whatever its address: a Mac's or Windows's compose file takes one, as Docker's
 		// VM hands the core every request from its gateway (D593 §1, §4). 0 takes none.
 		AwayPort int `toml:"away_port"`
 		// WebRTCPort is the UDP port WebRTC is published on at the address, the same inside (D300 §1).

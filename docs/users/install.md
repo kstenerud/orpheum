@@ -26,7 +26,11 @@ A public beta will likely begin somewhere between Q4 2026 and Q1 2027.
   on both; `v0.3.0` ran on amd64 only. Nothing 32-bit can run it.
 - **Your films and series in folders that machine can read.**
 
-Mac and Windows are not officially supported yet. It may work on Windows/Mac Docker. It may not.
+A Mac or a Windows PC with Docker Desktop can run it too, to try it or for a small household: on a
+Mac, a current Docker Desktop or OrbStack; on Windows, Docker Desktop on WSL 2
+([a Mac or Windows](#quick-start-a-mac-or-windows)). These are not yet supported as the Linux
+routes are. A NAS or a Linux machine that stays on is the better home: a computer that sleeps
+serves nothing.
 
 Orpheum runs as two containers from one image:
 
@@ -162,6 +166,29 @@ The last line prints the link that makes you the server's first admin: open it i
 ([the first admin](#the-first-admin)). The full steps are in
 [On any machine with Docker](#on-any-machine-with-docker).
 
+### Quick start: a Mac or Windows
+
+A Mac or a Windows PC suits trying Orpheum, or a small household. A NAS or a Linux machine that
+stays on is the better home for it: Docker runs in a virtual machine on a Mac and on Windows, and
+a computer that sleeps serves nothing.
+
+1. Install Docker: on Windows, [WSL first, then Docker Desktop](#on-windows); on a Mac,
+   [a current Docker Desktop or OrbStack](#on-a-mac).
+2. Make a folder, `orpheum`, in your home folder, and save the compose file in it as
+   `compose.yaml`:
+   [`orpheum-mac.yaml`](https://github.com/kstenerud/orpheum/releases/latest/download/orpheum-mac.yaml)
+   on a Mac,
+   [`orpheum-windows.yaml`](https://github.com/kstenerud/orpheum/releases/latest/download/orpheum-windows.yaml)
+   on Windows.
+3. Beside it, make a text file named `.env` naming your media folder (and, on a Mac, a folder for
+   the server's data). The sections below show it.
+4. In a terminal in that folder, run `docker compose up -d`. Allow it through the firewall if
+   Windows asks.
+5. Make yourself the [first admin](#the-first-admin) with the code the server prints:
+   `docker logs orpheum-core`.
+
+The full steps are in [On a Mac](#on-a-mac) and [On Windows](#on-windows).
+
 ### After any of them
 
 If you were invited to the Orpheum service, the whole way is:
@@ -188,19 +215,23 @@ There are two ways to install Orpheum:
 - **[The install script](#the-install-script)**: one command at a terminal. It finds the machine's
   address, starts the server and asks for the first admin at the terminal.
 
-Each release comes with three compose files, one for each kind of machine:
+Each release comes with a compose file for each kind of machine:
 
 - on OpenMediaVault, [`orpheum-omv.yaml`](https://github.com/kstenerud/orpheum/releases/latest/download/orpheum-omv.yaml);
 - on a Synology, [`orpheum-synology.yaml`](https://github.com/kstenerud/orpheum/releases/latest/download/orpheum-synology.yaml);
+- on a Mac, [`orpheum-mac.yaml`](https://github.com/kstenerud/orpheum/releases/latest/download/orpheum-mac.yaml);
+- on Windows, [`orpheum-windows.yaml`](https://github.com/kstenerud/orpheum/releases/latest/download/orpheum-windows.yaml);
 - on any other machine with Docker, [`orpheum-docker.yaml`](https://github.com/kstenerud/orpheum/releases/latest/download/orpheum-docker.yaml).
 
 The links always give the latest release's files, which were tested with that release. Each link
 downloads the file; open it in a text editor to copy it.
 
-The three files differ in one line, which tells the server how it was installed. The server's
-**Update** page uses it to show only the update steps for your kind of machine. The Synology file
-also has its values written in it, under `# Yours`
-([the Synology compose file](#the-synology-compose-file)); the other two read them from variables.
+Each file has a line that tells the server how it was installed. The server's **Update** page uses
+it to show only the update steps for your kind of machine. The Synology file also has its values
+written in it, under `# Yours` ([the Synology compose file](#the-synology-compose-file)); the others
+read them from variables. The Mac's and Windows's files also publish the server's ports, as Docker
+runs in a virtual machine there, and the Windows file keeps the server's data in a Docker volume
+and has no `PATH_TO_APPDATA` ([On Windows](#on-windows)).
 
 ### The variables
 
@@ -283,6 +314,133 @@ the `docker` group. The server itself runs as `APPUSER_PUID`, which needs no Doc
 
 To update, follow the server's **Update** page: in the same folder, run
 `docker compose pull && docker compose up -d`.
+
+### On a Mac
+
+Docker runs in a virtual machine on a Mac, so the Mac's file publishes the server's ports rather
+than sharing the machine's network.
+
+1. **Install Docker.** Install a current
+   [Docker Desktop](https://www.docker.com/products/docker-desktop/) or
+   [OrbStack](https://orbstack.dev/), and start it once: its icon appears in the menu bar. An old
+   Docker Desktop (2.x, from 2020) cannot start the server: its log ends at
+   `pthread_create failed: Operation not permitted`. Update it.
+2. **Make the folders.** Open **Terminal** and make a folder for the compose file and one for the
+   server's data, and download the file:
+
+   ```sh
+   mkdir -p ~/orpheum ~/orpheum-data && cd ~/orpheum
+   curl -fL -o compose.yaml https://github.com/kstenerud/orpheum/releases/latest/download/orpheum-mac.yaml
+   touch .env && open -e .env
+   ```
+
+3. **Write the `.env` file** that TextEdit opens, with your own user name, media folder and time
+   zone, and save it:
+
+   ```sh
+   PATH_TO_APPDATA=/Users/anna/orpheum-data
+   ORPHEUM_MEDIA=/Users/anna/Movies
+   TIME_ZONE_VALUE=Europe/Berlin
+   ```
+
+   Write each folder in full, from `/Users`, not with `~`. A folder on an external disk is under
+   `/Volumes`, such as `/Volumes/Media/Films`. `ORPHEUM_MEDIA_2` to `ORPHEUM_MEDIA_4` are more
+   media folders, and may be left out. If macOS asks whether Docker may read a folder in
+   **Documents**, **Desktop** or **Downloads**, or on an external disk, allow it.
+4. **Start it**: `docker compose up -d`. The first time, it downloads the image, then waits a
+   minute or two at `orpheum-core Waiting`. `docker compose ps` then lists `orpheum-core` and
+   `orpheum-node` as `healthy`.
+5. **Open it.** Find the Mac's address at home in **System Settings → Network** (or run
+   `ipconfig getifaddr en0`), such as `192.168.1.30`, and open `http://192.168.1.30:8440` in a
+   browser on the Mac or on a phone at home. Make the [first admin](#the-first-admin) with the code
+   in `docker logs orpheum-core`. The links the log prints name Docker's virtual machine, which no
+   browser reaches: type the code on the page instead.
+
+**Keep it awake.** A Mac that sleeps serves nothing. In **System Settings → Energy** (on a laptop,
+**Battery → Options**), turn on **Prevent automatic sleeping when the display is off**, and keep a
+laptop on power. Docker Desktop (or OrbStack) must be running, and set to start at login, for the
+server to come back after a restart.
+
+**From away from home**, your router forwards to the Mac: give the Mac a fixed address in your
+router first. The server asks the router itself once you name the router on the **System** page.
+A forward made by hand on the router points the outside HTTPS port at the Mac's
+port `8445`, never `8444` or `8440`: Docker hands the server every request from one address, so
+only the port tells it that a request came from outside.
+
+To update, follow the server's **Update** page: in the same folder, run
+`docker compose pull && docker compose up -d`.
+
+### On Windows
+
+Docker runs in WSL 2's virtual machine on Windows. So the Windows file publishes the server's
+ports, keeps the server's data in a Docker volume, and shows your media folders as `/media/1` to
+`/media/4`.
+
+1. **Install WSL.** Open **Terminal** as administrator (right-click **Start**, **Terminal
+   (Admin)**) and run `wsl --install`. Restart Windows when it asks. Docker Desktop installed
+   without it says `Docker Desktop is unable to start`.
+2. **Install Docker Desktop.** Install
+   [Docker Desktop](https://www.docker.com/products/docker-desktop/) with its default settings
+   (**Use WSL 2**), start it, and accept its terms. It is ready when its window says **Engine
+   running**.
+3. **Make the folder.** In **Terminal** (not as administrator), make a folder for the compose file,
+   download the file, and open the `.env` file in Notepad:
+
+   ```powershell
+   mkdir $HOME\orpheum
+   cd $HOME\orpheum
+   curl.exe -fL -o compose.yaml https://github.com/kstenerud/orpheum/releases/latest/download/orpheum-windows.yaml
+   notepad .env
+   ```
+
+4. **Write the `.env` file** that Notepad offers to make (say **Yes**), with your own media folder
+   and time zone, and save it:
+
+   ```sh
+   ORPHEUM_MEDIA=C:/Users/anna/Videos
+   ORPHEUM_MEDIA_2=D:/Films
+   TIME_ZONE_VALUE=Europe/Berlin
+   ```
+
+   Write each folder with forward slashes, `/`, as above. `ORPHEUM_MEDIA_2` to `ORPHEUM_MEDIA_4`
+   are more media folders, and may be left out. In the server's pages the first folder is
+   `/media/1` and the second `/media/2`: a library's folder `C:/Users/anna/Videos/Films` is
+   `/media/1/Films` there. Check that Notepad did not save it as `.env.txt`: `dir` lists `.env`.
+5. **Start it**: `docker compose up -d`. The first time, it downloads the image, then waits a
+   minute or two at `orpheum-core Waiting`. `docker compose ps` then lists `orpheum-core` and
+   `orpheum-node` as `healthy`.
+6. **Allow it through the firewall.** The first start shows a **Windows Security Alert** for
+   **Docker Desktop Backend**. Tick both **Private** and **Public** networks, and press **Allow
+   access**: Windows often counts a home network as public. If the alert was closed or cancelled,
+   Windows blocks the server from every other device, though it opens on the PC itself. Then open
+   **Windows Defender Firewall with Advanced Security**, then **Inbound Rules**, and delete both
+   rules named **Docker Desktop Backend** that block. Make a **New Rule…** for a **Program**,
+   `C:\Program Files\Docker\Docker\resources\com.docker.backend.exe`, that allows the connection on
+   every profile.
+7. **Open it.** Find the PC's address at home with `ipconfig` (its **IPv4 Address**, such as
+   `192.168.1.30`), and open `http://192.168.1.30:8440` in a browser on the PC or on a phone at
+   home. Make the [first admin](#the-first-admin) with the code in `docker logs orpheum-core`. The
+   links the log prints name Docker's virtual machine, which no browser reaches: type the code on
+   the page instead.
+
+**Keep it awake.** A PC that sleeps serves nothing. In **Settings → System → Power**, set it never
+to sleep when plugged in, and keep a laptop on power. In Docker Desktop's **Settings → General**,
+turn on **Start Docker Desktop when you sign in**, so the server comes back after a restart.
+
+**The data is in a Docker volume**, `orpheum_data`, not in a folder of Windows: the server refuses
+a Windows folder for its database, as its locking is not reliable there. Nothing backs the volume
+up yet. `docker compose down -v`, or uninstalling Docker Desktop, deletes it, and with it the
+server's people, libraries and keys; `docker compose down` alone keeps it. Your media is never in
+it.
+
+**From away from home**, your router forwards to the PC: give the PC a fixed address in your router
+first. The server asks the router itself once you name the router on the **System** page. A
+forward made by hand on the router points the outside HTTPS port at the PC's
+port `8445`, never `8444` or `8440`: Docker hands the server every request from one address, so
+only the port tells it that a request came from outside.
+
+To update, follow the server's **Update** page: in the same folder, run
+`docker compose pull; docker compose up -d`.
 
 ### OpenMediaVault
 
@@ -756,6 +914,15 @@ Go back to the version before, which your data still works with:
    On a Synology the folder is the project's `data` folder, `/volume1/docker/orpheum/data` (and
    `/volume1/docker/orpheum/data/run` for the second), and `sudo` goes before `docker`. The command
    says what it would do; run it again with `--yes` to restore. Then start the server as in step 2.
+
+   On Windows the data is in the `orpheum_data` volume, and the command, in the compose file's
+   folder, is:
+
+   ```powershell
+   docker run --rm --user 1000:100 -v orpheum_data:/var/lib/orpheum -v orpheum_run:/run/orpheum `
+     ghcr.io/kstenerud/orpheum:vX.Y.Z restore --instance /var/lib/orpheum/core `
+     --from /var/lib/orpheum/core/backups/pre-migrate-v<n>.sqlite
+   ```
 
 The Update page then says your compose file pins a version. Set it back to `latest` once a newer
 release fixes what broke.

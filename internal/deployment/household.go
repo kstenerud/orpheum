@@ -31,22 +31,34 @@ const (
 	// the sockets are in a volume of the VM's own, as a socket in a folder of the Mac takes no chmod
 	// (D589 §2). A Mac is not a supported install yet.
 	ByMac InstallRoute = "mac"
+	// ByWindows is `docker compose` on Windows with Docker Desktop, beside a .env file,
+	// deploy/windows/compose.yaml: Docker runs in WSL 2's VM there, so the core publishes its ports
+	// as on a Mac; its data is in a volume of the VM's own, as the core refuses a folder of Windows
+	// shared into the VM for SQLite, and its media at fixed paths, as a Windows path is no container's
+	// (D594). Windows is not a supported install yet.
+	ByWindows InstallRoute = "windows"
 )
+
+// RunsInDockersVM is whether the route's core runs in Docker's VM with its ports published, on a
+// Mac or on Windows: none of the addresses its interfaces hold is the house's, every request comes
+// from the VM's gateway, and a folder of the machine shared into the VM takes no socket (D589 §2,
+// D592, D593, D594).
+func (route InstallRoute) RunsInDockersVM() bool { return route == ByMac || route == ByWindows }
 
 // ComposeHTTPSPort is the port a compose file's deployment takes HTTPS and WebRTC on at home until
 // the System page sets another, and the one it falls back to when that will not bind (D462 §10.11):
 // 8444, as OpenMediaVault's own web UI may take 8443. A Mac's file publishes it.
 const ComposeHTTPSPort = 8444
 
-// MacAwayPort is the HTTPS port a Mac's compose file publishes for the internet alone, the one the
-// router's mapping forwards to: Docker's VM hands the core every request from its gateway, so the
-// door a request came in by is what tells away from home there (D593 §1, §4).
-const MacAwayPort = 8445
+// VMAwayPort is the HTTPS port a Mac's or Windows's compose file publishes for the internet alone, the
+// one the router's mapping forwards to: Docker's VM hands the core every request from its gateway, so
+// the door a request came in by is what tells away from home there (D593 §1, §4; D594 §1).
+const VMAwayPort = 8445
 
 // ComposeRoutes are the compose-file routes, each with its published file, in the order the Update
 // page lists them.
 func ComposeRoutes() []InstallRoute {
-	return []InstallRoute{ByOMV, BySynology, ByPortainer, ByCasaOS, ByDocker, ByMac}
+	return []InstallRoute{ByOMV, BySynology, ByPortainer, ByCasaOS, ByDocker, ByMac, ByWindows}
 }
 
 // IsCompose is whether the route is a compose file's, whose every start is `orpheum start`.
@@ -67,7 +79,7 @@ func (route InstallRoute) PublishedPath() string {
 	switch route {
 	case ByCasaOS:
 		return "deploy/catalogue/casaos/docker-compose.yml"
-	case ByOMV, BySynology, ByPortainer, ByDocker, ByMac:
+	case ByOMV, BySynology, ByPortainer, ByDocker, ByMac, ByWindows:
 		return "deploy/" + string(route) + "/compose.yaml"
 	case ByInstallScript:
 	}
@@ -128,30 +140,56 @@ func (file householdFile) isSynology() bool { return file.Route == BySynology }
 
 func (file householdFile) isCasaOS() bool { return file.Route == ByCasaOS }
 
+// isWindows is a Windows file's, whose data is in a volume and its media at fixed paths (D594).
+func (file householdFile) isWindows() bool { return file.Route == ByWindows }
+
+// InDockersVM is whether the file's core runs in Docker's VM with its ports published.
+func (file householdFile) InDockersVM() bool { return file.Route.RunsInDockersVM() }
+
 // RunFolder is what the core and the node mount at /run/orpheum, where the node reaches the core by
-// its sockets: on a Mac the volume run, Docker's VM's own, since a folder of the Mac shared into the
-// VM refuses a socket's chmod; everywhere else the data folder's run/.
+// its sockets: in Docker's VM, on a Mac or Windows, the volume run, the VM's own, since a folder of
+// the machine shared into the VM refuses a socket's chmod; everywhere else the data folder's run/.
 func (file householdFile) RunFolder() string {
-	if file.Route == ByMac {
-		return macRunVolume
+	if file.InDockersVM() {
+		return vmRunVolume
 	}
 	return file.DataFolder() + "/run"
 }
 
-// macRunVolume is the named volume a Mac's compose file holds the sockets in.
-const macRunVolume = "run"
+// vmRunVolume is the named volume a Mac's or Windows's compose file holds the sockets in.
+const vmRunVolume = "run"
+
+// windowsDataVolume is the named volume a Windows file holds the data in, in WSL's own filesystem:
+// the core refuses a folder of Windows, which Docker shares into the VM over 9P, as SQLite's locking
+// is not reliable there (D594 §2).
+const windowsDataVolume = "data"
+
+// windowsEmptyVolume is the named volume a Windows file mounts for a media folder not set: a source
+// naming no path is a volume, and empty (D594 §3).
+const windowsEmptyVolume = "orpheum-empty"
+
+// WindowsMediaPath is where a Windows file mounts media folder number n, the path the server shows:
+// a Windows path is no container's (D594 §3).
+func WindowsMediaPath(number int) string { return "/media/" + strconv.Itoa(number) }
+
+// MediaPath is media folder number n's fixed path in a Windows file.
+func (householdFile) MediaPath(number int) string { return WindowsMediaPath(number) }
+
+// EmptyVolume is the volume a Windows file mounts for a media folder not set.
+func (householdFile) EmptyVolume() string { return windowsEmptyVolume }
 
 // StartHTTPSPort is the port HTTPS and WebRTC are taken on until the System page sets others, which a
-// Mac's file publishes.
+// Mac's or Windows's file publishes.
 func (householdFile) StartHTTPSPort() int { return ComposeHTTPSPort }
 
-// AwayPort is the HTTPS port for the internet alone a Mac's file publishes and starts the core with.
-func (householdFile) AwayPort() int { return MacAwayPort }
+// AwayPort is the HTTPS port for the internet alone a Mac's or Windows's file publishes and starts the
+// core with.
+func (householdFile) AwayPort() int { return VMAwayPort }
 
 // DataFolderNeeded is the data folder where the compose file first names it, refusing to start
 // without it; DataFolder is it everywhere after.
 func (file householdFile) DataFolderNeeded() string {
-	if file.isSynology() || file.isCasaOS() {
+	if file.isSynology() || file.isCasaOS() || file.isWindows() {
 		return file.DataFolder()
 	}
 	return "${PATH_TO_APPDATA:?set PATH_TO_APPDATA to the folder that holds each app's data}/orpheum"
@@ -164,6 +202,8 @@ func (file householdFile) DataFolder() string {
 		return "./data"
 	case file.isCasaOS():
 		return "/DATA/AppData/orpheum"
+	case file.isWindows():
+		return windowsDataVolume
 	}
 	return "${PATH_TO_APPDATA:?}/orpheum"
 }
@@ -239,15 +279,20 @@ func (file householdFile) Media1() string {
 		return "*media"
 	case file.isCasaOS():
 		return "${ORPHEUM_MEDIA:-/DATA/Media}"
+	case file.isWindows():
+		return file.MediaPath(1)
 	}
 	return "${ORPHEUM_MEDIA}"
 }
 
 // Media is the optional media folder number, as start's --media is given it: empty when not set,
-// or a Synology's Unset path.
+// or a Synology's Unset path; on Windows its fixed path, given only when it is set (D594 §3).
 func (file householdFile) Media(number int) string {
-	if file.isSynology() {
+	switch {
+	case file.isSynology():
 		return "*media" + strconv.Itoa(number)
+	case file.isWindows():
+		return "${ORPHEUM_MEDIA_" + strconv.Itoa(number) + ":+" + file.MediaPath(number) + "}"
 	}
 	return "${ORPHEUM_MEDIA_" + strconv.Itoa(number) + ":-}"
 }

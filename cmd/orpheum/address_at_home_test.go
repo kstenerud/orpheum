@@ -85,7 +85,12 @@ func TestKeepAddressAtHome_OnAMacTheAddressARequestAtHomeNamesIsLearned(t *testi
 	for _, each := range []struct {
 		route   deployment.InstallRoute
 		learned bool
-	}{{deployment.ByMac, true}, {deployment.ByDocker, false}, {deployment.ByInstallScript, false}} {
+	}{
+		{deployment.ByMac, true},
+		{deployment.ByWindows, true},
+		{deployment.ByDocker, false},
+		{deployment.ByInstallScript, false},
+	} {
 		database := storetest.OpenMigrated(t)
 		opened := openedServices{database: database, settings: settingstest.Seeded(t, database)}
 		var config Config

@@ -284,12 +284,12 @@ type renderData struct {
 	InstallDirectory string
 }
 
-// ThisMachineListen is server.this_machine_listen: Values.ThisMachineListen, but for a Mac's compose
-// file, whose core is in its own network as one behind a tunnel is, and so takes the port on every
-// address there, which the file publishes on the Mac's loopback alone (D334 §4, D589 §2): on its own
-// loopback, no request Docker forwards would reach it.
+// ThisMachineListen is server.this_machine_listen: Values.ThisMachineListen, but for a compose file
+// whose core runs in Docker's VM, a Mac's or Windows's, in its own network as one behind a tunnel is,
+// and so takes the port on every address there, which the file publishes on the machine's loopback
+// alone (D334 §4, D589 §2, D594): on its own loopback, no request Docker forwards would reach it.
 func (data renderData) ThisMachineListen() string {
-	if InstallRoute(data.InstallRoute) == ByMac {
+	if InstallRoute(data.InstallRoute).RunsInDockersVM() {
 		return net.JoinHostPort(everyAddress, strconv.Itoa(data.Values.HTTP.ThisMachinePort))
 	}
 	return data.Values.ThisMachineListen()

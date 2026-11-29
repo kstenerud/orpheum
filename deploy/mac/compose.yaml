@@ -16,8 +16,7 @@
 # writes its deployment at every start from what this file tells it; every other setting, its
 # address at home, its HTTPS port and your router among them, is on its System page. Until the first
 # admin is made, the setup code is in SETUP-CODE.txt in the data folder, and in orpheum-core's log.
-# docs/users/install.md does not cover a Mac yet; its steps for Docker apply. To update, see the
-# server's Update page.
+# docs/users/install.md says how, step by step. To update, see the server's Update page.
 #
 # It asks the kernel for nothing: no setting, no network but the one Docker gives the server.
 #
@@ -61,7 +60,7 @@ services:
   # The server: the API, the web client, HTTPS at home by its LAN name, WebRTC. It writes the
   # deployment at every start, its own instance and the node's the first time. It is in a network of
   # its own and publishes its ports: plain HTTP, HTTPS and WebRTC (UDP) at home, HTTPS for the
-  # internet alone, and this Mac's port on its loopback alone.
+  # internet alone, and this machine's port on its loopback alone.
   orpheum-core:
     container_name: orpheum-core
     image: ghcr.io/kstenerud/orpheum:${ORPHEUM_TAG:-latest}
@@ -179,5 +178,5 @@ services:
       start_period: 30s
 
 volumes:
-  # The sockets the node reaches the server by, in Docker's VM: a folder of the Mac takes no socket.
+  # The sockets the node reaches the server by, in Docker's VM: a folder of the machine takes no socket.
   run:

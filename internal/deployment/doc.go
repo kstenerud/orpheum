@@ -61,18 +61,27 @@
 //     machine's on its loopback; with one, it listens in its own network on 8440 and 443, published
 //     (D454 §5). TestCompose_AHouseholdsCoreSharesThisMachinesNetwork,
 //     TestWrite_ACoreWithNoTunnelTakesItsOwnPortsAndServesNoRelay.
-//   - A Mac's compose file (ByMac), Docker running in a VM there, publishes the core's ports in its
-//     own network, this machine's on the Mac's loopback and taken on every address of that network,
-//     and holds the sockets in a named volume every service mounts, as a folder of the Mac takes no
-//     socket's chmod; no other route's file changes for it (D589 §2).
+//   - A Mac's and Windows's compose files (ByMac, ByWindows: RunsInDockersVM), Docker running in a VM
+//     there, publish the core's ports in its own network, this machine's on its loopback and taken on
+//     every address of that network, and hold the sockets in a named volume every service mounts, as
+//     a folder of the machine takes no socket's chmod; no other route's file changes for them (D589
+//     §2, D594 §1). TestInstallRoute_OnlyAMacsAndWindowssRunInDockersVM,
 //     TestMacCompose_TheCorePublishesItsPortsAndTheNodeHasNoNetwork,
 //     TestMacCompose_TheSocketsAreInOneVolumeEveryServiceMounts,
 //     TestStart_AMacsCoreTakesThisMachinesPortInItsOwnNetwork.
-//   - A Mac's file publishes the away port, 8445, and starts the core with --away-port, HTTPS for the
-//     internet alone, as Docker's VM hands the core every request from its gateway and only the port
-//     tells away from home there; a start writes it for the mac route alone (D593 §4).
+//   - A Mac's and Windows's files publish the away port, 8445, and start the core with --away-port,
+//     HTTPS for the internet alone, as Docker's VM hands the core every request from its gateway and
+//     only the port tells away from home there; a start writes it for those routes alone (D593 §4,
+//     D594 §1).
 //     TestMacCompose_TheCorePublishesItsPortsAndTheNodeHasNoNetwork,
 //     TestStart_AMacsCoreTakesTheAwayPortAndNoOtherDoes.
+//   - Windows's file holds the data in a named volume, as the core refuses a folder of Windows (9P)
+//     for SQLite, the node mounting its part alone, and mounts each media folder at /media/1 to
+//     /media/4, as a Windows path is no container's, an unset one the empty volume and no --media
+//     (D594 §2, §3). TestWindowsCompose_TheDataIsInAVolumeTheNodeMountingItsPartAlone,
+//     TestWindowsCompose_EachMediaFolderIsAtAFixedPathAndAnUnsetOneIsNone.
+//   - The install page tells a Mac's and Windows's household a forward made by hand points at the
+//     away port (D593 §6). TestInstallGuide_AMacsAndWindowssHandMadeForwardPointsAtTheAwayPort.
 //   - The node's root is read-only and its /tmp a tmpfs mounted noexec, nosuid and nodev, so what an
 //     exploited FFmpeg writes outside the node's volumes can be neither run nor loaded; the node and
 //     FFmpeg write nothing outside them (noexec step 1). TestCompose_TheNodesRootIsReadOnlyAndItsTmpRunsNothing.

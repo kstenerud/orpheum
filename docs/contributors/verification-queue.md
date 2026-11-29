@@ -4569,3 +4569,15 @@ An item is ticked only by the person who did it, and only with what they saw.
   film and is offered no admin's page, the core's log naming its request "direct from away"; (4)
   with no router named, whether the System page says to name one. (`cmd/orpheum/https.go`,
   `cmd/orpheum/config_discovery.go`, `internal/core/api/home_network.go`)
+- [ ] **VQ444** — Windows's compose file, as built, installs by the guide and plays (D594).
+  On the Windows 11 VM with Docker Desktop and WSL 2, follow docs/users/install.md's On Windows
+  with `deploy/windows/compose.yaml` and a `.env` naming `ORPHEUM_MEDIA` alone, then with
+  `ORPHEUM_MEDIA_2` too, and report: (1) whether `docker compose ps` lists `orpheum-core` and
+  `orpheum-node` healthy, and `docker volume ls` shows `orpheum_data`, `orpheum_run` and
+  `orpheum_orpheum-empty`; (2) whether the first admin is made at `http://<the PC's address>:8440`
+  from a phone at home with the code from `docker logs orpheum-core`; (3) whether a library made of
+  `/media/1/<a folder>` scans, and a film plays on the phone; (4) whether `/media/2` is offered
+  with `ORPHEUM_MEDIA_2` set and not without; (5) whether the Update page shows the Docker steps;
+  (6) after `docker compose down` and `up -d`, whether the admin and the library are kept.
+  (`deploy/windows/compose.yaml`, `internal/deployment/templates/household.yaml`,
+  `internal/deployment/household.go`)

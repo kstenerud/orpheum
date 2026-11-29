@@ -10711,7 +10711,8 @@
               "portainer",
               "casaos",
               "docker",
-              "mac"
+              "mac",
+              "windows"
             ],
             "type": "string"
           },

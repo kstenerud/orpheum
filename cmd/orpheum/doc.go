@@ -127,8 +127,9 @@
 //     on a core sharing the machine's network, which the router never forwards to, is refused (D593
 //     §3). Enforced by TestForwardTo_IsTheAwayPortWhereTheCoreHasOne and
 //     TestConfig_TheAwayPortIsRefusedWhereTheRouterNeverForwardsToIt.
-//   - A Mac's core, in Docker's VM, maps ports as a container's: it asks the router named, saying so
-//     when none is, never the VM's gateway, and forwards to the address at home (D593 §4). Enforced by
+//   - A Mac's or Windows's core, in Docker's VM, maps ports as a container's: it asks the router
+//     named, saying so when none is, never the VM's gateway, and forwards to the address at home
+//     (D593 §4, D594 §1). Enforced by
 //     TestPortMappingParts_OnAMacAskTheNamedRouterForTheAddressAtHome.
 //
 // # Read before changing

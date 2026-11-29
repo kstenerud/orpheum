@@ -139,7 +139,7 @@ func (discovery DiscoveryConfig) checkRouter() error {
 
 // seesTheMachinesNetwork is whether the core sees this machine's own network, sharing it, as a core
 // with no tunnel does (D454 §5): not in a container's network of its own, whose interfaces nothing at
-// home reaches, nor in Docker's VM on a Mac, whose interfaces hold the VM's addresses alone (D592),
+// home reaches, nor in Docker's VM on a Mac or Windows, whose interfaces hold the VM's addresses alone (D592),
 // and whose default route is the VM's gateway, not the house's router (D593 §4).
 func seesTheMachinesNetwork(config Config) bool {
 	return config.Discovery.SendInterfaceAddresses && !isInDockersVM(config)

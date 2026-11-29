@@ -23,10 +23,10 @@ const (
 
 // keepAddressAtHome is the server's address at home (D452 §3, §4): the one the settings keep, the
 // config's seed kept first when they keep none (D462 §10.6), else, for a core sharing the machine's
-// network, the default route's interface's; on a Mac's compose file, whose core is in Docker's VM, none
-// until a request at home names the Mac's (D592). The API learns it from the requests at home that name the server on
-// its plain or HTTPS port, and WebRTC offers it as the host candidate of its port at home from the
-// next offer after each change.
+// network, the default route's interface's; on a Mac's or Windows's compose file, whose core is in
+// Docker's VM, none until a request at home names the machine's (D592, D594). The API learns it from
+// the requests at home that name the server on its plain or HTTPS port, and WebRTC offers it as the
+// host candidate of its port at home from the next offer after each change.
 func keepAddressAtHome(
 	ctx context.Context, config Config, server *api.Server, opened openedServices, logger *slog.Logger,
 ) (*home.AddressAtHome, error) {
@@ -55,11 +55,12 @@ func keepAddressAtHome(
 	return keeper, nil
 }
 
-// isInDockersVM is whether the core runs in Docker's VM with its ports published, as a Mac's compose
-// file runs it (deployment.ByMac, D589 §2): none of the addresses its interfaces hold is the house's,
-// and the house's, the Mac's, is one they never hold (D592).
+// isInDockersVM is whether the core runs in Docker's VM with its ports published, as a Mac's or
+// Windows's compose file runs it (deployment.InstallRoute.RunsInDockersVM, D589 §2, D594): none of the
+// addresses its interfaces hold is the house's, and the house's, the machine's, is one they never
+// hold (D592).
 func isInDockersVM(config Config) bool {
-	return deployment.InstallRoute(config.Server.InstallRoute) == deployment.ByMac
+	return deployment.InstallRoute(config.Server.InstallRoute).RunsInDockersVM()
 }
 
 // knownAddressAtHome is the address at home keeper knows, learned, set or the deployment's seed kept as

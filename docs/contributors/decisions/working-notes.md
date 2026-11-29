@@ -33487,7 +33487,7 @@ reaches.
 
 ## D593 — On a Mac a request is judged by the door it came in by: the router forwards to an away port, and a request on it is away
 
-**Date:** 2026-11-29. **Status:** built, §1–5; §6 is not built (the owner, 2026-11-29:
+**Date:** 2026-11-29. **Status:** built, §1–6, §6 for Windows too as D594 amends it (the owner, 2026-11-29:
 "yes", to the lead's proposal; §5 as "when the server's home port answers from outside, it treats
 nothing as at home and tells the admin"). **Amends**
 [D452](#d452--home-is-any-private-network-but-the-servers-own-the-address-at-home-is-learned-not-typed)
@@ -33542,8 +33542,9 @@ itself.
    server's home port, so the server can't tell the house's devices from the internet's, and treats
    none as at home. Point the router's forward at port 8445 instead, or remove it."; its Needs you,
    and the Needs attention page, hold it as a problem (`homePortExposed`).
-6. **Not built: the install guide.** It should say a forward made by hand on a Mac points at the away
-   port, 8445, not the HTTPS port.
+6. **The install guide** (docs/users/install.md, On a Mac and On Windows) says a forward made by
+   hand points the outside HTTPS port at the away port, 8445, never 8444 or 8440, as only the port
+   tells the server a request came from outside.
 
 **Proven by:**
 
@@ -33552,3 +33553,75 @@ itself.
 - 3: `TestStep_ForwardsTheOutsidePortToAnInsidePortOfItsOwn`, `TestForwardTo_IsTheAwayPortWhereTheCoreHasOne`, `TestConfig_TheAwayPortIsRefusedWhereTheRouterNeverForwardsToIt`
 - 4: `TestStart_AMacsCoreTakesTheAwayPortAndNoOtherDoes`, `TestMacCompose_TheCorePublishesItsPortsAndTheNodeHasNoNetwork`, `TestPortMappingParts_OnAMacAskTheNamedRouterForTheAddressAtHome`
 - 5: `TestEchoReachability_AProbeOnTheHomePortMarksEveryAddressAway`, `TestEchoReachability_TheCoresOwnCheckOnTheHomePortExposesNothing`, `TestEchoReachability_WithNoAwayPortNothingIsExposed`, `TestMarkingHome_NothingTeachesTheAddressAtHomeWhileTheHomePortIsExposed`, `TestStandingBody_SaysTheHomePortIsExposedAndWhereToForward`, `TestRecognisesProbe_OnlyTheDiscoverysProbesNonceWhileLive`
+- 6: `TestInstallGuide_AMacsAndWindowssHandMadeForwardPointsAtTheAwayPort`
+
+## D594 — Windows is installed by a compose file of its own: Docker's VM as on a Mac, the data in a volume, the media at fixed paths
+
+**Date:** 2026-11-29. **Status:** built, §1–5; walked on Windows 11 by hand before it was built
+(the facts below), the file as built not yet walked (VQ444). Windows is not yet a supported route,
+as a Mac is not (the owner, 2026-11-29: "Once we have all of this verified, I want the install
+guides updated so that windows and mac users can easily install and use orpheum"). **Amends**
+[D589](#d589--a-library-made-by-one-press-on-the-welcome-page-watches-for-changes-and-a-macs-run-folder-is-a-macs-compose-files)
+§2, whose Mac route is now one of the two that run the core in Docker's VM, and
+[D593](#d593--on-a-mac-a-request-is-judged-by-the-door-it-came-in-by-the-router-forwards-to-an-away-port-and-a-request-on-it-is-away),
+whose away port serves Windows as it does a Mac.
+
+Measured on a Windows 11 VM, Docker Desktop 29.9.3 on WSL 2 3.0.5, by hand:
+
+- The container sees the bridge's gateway, 172.17.0.1, as the source of every TCP and UDP
+  connection, as on a Mac: only the port says which request is away.
+- The core refuses a data folder bound from Windows, shared over 9P: "…/core/persistent is on 9P, a
+  network filesystem; SQLite's locking is not reliable there". With the data in a named volume, in
+  WSL's own ext4, the core and the node both start healthy, the node's part mounted long-form with
+  `volume: {subpath: node}`.
+- A Windows path (`C:/win-test/media`) is no container path, so a media folder cannot be mounted
+  at its own path as on Linux and a Mac. Mounted read-only from a Windows folder (9P) at a fixed
+  path given to `--media`, a film was scanned and played, transcoded at 1080p, in a browser on the
+  LAN. A Windows folder's files are readable by any user in the container (the trial ran as
+  1000:1000).
+- Windows Firewall's first prompt for Docker Desktop Backend, left unanswered or cancelled, leaves
+  two inbound Block rules for Public networks, which beat any allow: the server answered on the
+  machine alone until they were removed and an allow rule made for `com.docker.backend.exe`.
+  Windows often counts a home network as Public.
+- Docker Desktop started before `wsl --install` says "Docker Desktop is unable to start".
+
+Measured on the Intel Mac, Docker Desktop 2.3 (engine 19.03): the core aborts at start with
+"runtime/cgo: pthread_create failed: Operation not permitted", the old seccomp profile refusing
+clone3. The guide asks for a current Docker Desktop or OrbStack; no file loosens seccomp.
+
+1. **The `windows` route** (`deployment.ByWindows`), `deploy/windows/compose.yaml`, generated
+   from the household template as every route's file is. A Mac's and Windows's routes are the two
+   that **run in Docker's VM** (`InstallRoute.RunsInDockersVM`), and every branch that served the
+   Mac alone serves both by it: the ports published and this machine's port taken on every address
+   of the core's network, the sockets in the `run` volume, the away port 8445 and `--away-port`
+   (D593 §1–5), the address at home learned from a request (D592), the router to be named
+   (`errRouterUnnamedInTheVM`), and the Update page's steps, a Docker machine's.
+2. **The data is in a named volume, `data`**, which `orpheum-folders` and the core mount whole and
+   the node by its `node` subpath alone; the file reads no `PATH_TO_APPDATA`. The project is named
+   `orpheum`, so the volume is `orpheum_data` whatever the folder. Nothing backs it up yet: the
+   guide says `docker compose down -v` or uninstalling Docker Desktop deletes it, and how to
+   restore a pre-migration copy within it.
+3. **Each media folder is at a fixed path**, `/media/1` to `/media/4`, which the core's command
+   gives to `--media`: `ORPHEUM_MEDIA` is the first and required, a missing one stopping the
+   start; another unset mounts the empty volume `orpheum-empty` (`${ORPHEUM_MEDIA_n:-orpheum-empty}`)
+   and gives `--media` an empty path, no folder (`${ORPHEUM_MEDIA_n:+/media/n}`, compose's
+   interpolation, documented as "replacement if VAR is set and non-empty, otherwise empty"). For
+   the admin, a library's folder is `/media/1/Films`, not the Windows path; the guide says which is
+   which.
+4. **No GPU lines**: Windows has no `/dev/dri` for the node.
+5. **The install guide** has a Mac and a Windows part, quick start and detail, for someone new to
+   Docker: Docker Desktop (WSL first on Windows; on a Mac a current Docker Desktop or OrbStack),
+   the folder and `.env` with examples, starting and opening it, the firewall prompt and its
+   repair, sleep, the hand-made forward (D593 §6), and that a NAS or Linux machine is the better
+   home.
+
+The release does not yet attach the Mac's and Windows's files, which the guide links as
+`orpheum-mac.yaml` and `orpheum-windows.yaml`: the release workflow is a gate, the owner's.
+
+**Proven by:**
+
+- 1: `TestInstallRoute_OnlyAMacsAndWindowssRunInDockersVM`, `TestMacCompose_TheCorePublishesItsPortsAndTheNodeHasNoNetwork`, `TestMacCompose_TheSocketsAreInOneVolumeEveryServiceMounts`, `TestStart_AMacsCoreTakesThisMachinesPortInItsOwnNetwork`, `TestStart_AMacsCoreTakesTheAwayPortAndNoOtherDoes`, `TestKeepAddressAtHome_OnAMacTheAddressARequestAtHomeNamesIsLearned`, `TestConfig_TheAwayPortIsRefusedWhereTheRouterNeverForwardsToIt`
+- 2: `TestWindowsCompose_TheDataIsInAVolumeTheNodeMountingItsPartAlone`
+- 3: `TestWindowsCompose_EachMediaFolderIsAtAFixedPathAndAnUnsetOneIsNone`
+- 4: `TestWindowsCompose_OffersNoGPU`
+- 5: `TestInstallGuide_AMacsAndWindowssHandMadeForwardPointsAtTheAwayPort`

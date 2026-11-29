@@ -287,6 +287,10 @@ User-Agent (D263; the User-Agent is logged only).
 | The pad's Mute muted a Chromecast and never showed pressed; pressed again, it muted again. | [The Cast Web Sender tells no VOLUME_CHANGED for a mute set through its own session](#the-cast-web-sender-tells-no-volume_changed-for-a-mute-set-through-its-own-session) |
 | Google's Cast console would not publish a receiver application: "You must add details about at least one sender application", the Chrome website URL saved and then gone. | [Google's Cast developer console in Chrome loses a sender's details, and publishing refuses](#googles-cast-developer-console-in-chrome-loses-a-senders-details-and-publishing-refuses) |
 | On a Mac with Docker Desktop, orpheum-core was unhealthy ("make /run/orpheum/core/core.sock mode 0600: chmod …: invalid argument") and the node never started; no browser on the Mac reached the core. | [Docker Desktop for Mac refuses a socket's chmod in a folder of the Mac, and the host network is its VM's](#docker-desktop-for-mac-refuses-a-sockets-chmod-in-a-folder-of-the-mac-and-the-host-network-is-its-vms) |
+| On Windows the core refused its data folder ("…/core/persistent is on 9P, a network filesystem; SQLite's locking is not reliable there"), a media folder's Windows path was no container path, and every request came from 172.17.0.1. | [Docker Desktop for Windows shares a folder over 9P, names it by a Windows path, and hands every connection from its gateway](#docker-desktop-for-windows-shares-a-folder-over-9p-names-it-by-a-windows-path-and-hands-every-connection-from-its-gateway) |
+| On Windows the server opened on the PC itself and on no other device, though its ports were published. | [Windows Firewall's unanswered prompt for Docker Desktop Backend leaves block rules](#windows-firewalls-unanswered-prompt-for-docker-desktop-backend-leaves-block-rules) |
+| Docker Desktop on Windows said "Docker Desktop is unable to start". | [Docker Desktop for Windows does not start before WSL is installed](#docker-desktop-for-windows-does-not-start-before-wsl-is-installed) |
+| On an Intel Mac's old Docker Desktop the core aborted at start: "runtime/cgo: pthread_create failed: Operation not permitted". | [An old Docker's seccomp profile refuses clone3](#an-old-dockers-seccomp-profile-refuses-clone3) |
 
 ---
 
@@ -4633,6 +4637,61 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   met the same EINVAL and moved the socket onto a named volume
   ([getpaseo/paseo#10577](https://github.com/getpaseo/paseo/issues/10577),
   [jfryman/ferry#51](https://github.com/jfryman/ferry/pull/51)) (checked 2026-11-29).
+
+
+### Docker Desktop for Windows shares a folder over 9P, names it by a Windows path, and hands every connection from its gateway
+
+- **Symptom:** on a Windows 11 VM with Docker Desktop 29.9.3 on WSL 2 3.0.5, the core refused a data
+  folder bound from Windows: "…/core/persistent is on 9P, a network filesystem; SQLite's locking is
+  not reliable there". A media folder's path, such as `C:/win-test/media`, is no valid path inside a
+  container, so `--media` could not name it. The core saw 172.17.0.1 as the source of every TCP and
+  UDP connection, from the house and the internet alike.
+- **Cause:** Docker runs in WSL 2's VM. A folder of Windows is shared into it over 9P, a network
+  filesystem, whose locks SQLite cannot rely on; a named volume is in WSL's own ext4. Published
+  ports reach the container through the VM's NAT, as on a Mac.
+- **What we do:** the `windows` route, `deploy/windows/compose.yaml` (D594): the data in a named
+  volume, the node mounting its part by `volume: {subpath: node}`; each media folder at
+  `/media/1` to `/media/4`, given to `--media`, an unset one the empty volume and no folder; the
+  ports published and the away port, 8445, telling away from home, as on a Mac (D593). A Windows
+  folder's files are readable by any user in the container, so the media needs no ownership.
+- **Evidence:** **[measured]** the Windows 11 VM trial, 2026-11-29: with the data in a named volume
+  the core and the node started healthy, and a film mounted read-only from a Windows folder was
+  scanned and played, transcoded at 1080p, in a browser on the LAN. Not yet looked up online.
+
+
+### Windows Firewall's unanswered prompt for Docker Desktop Backend leaves block rules
+
+- **Symptom:** the server answered on the Windows PC itself and on no other device, though its
+  ports were published.
+- **Cause:** the first port published shows a **Windows Security Alert** for **Docker Desktop
+  Backend**. Unanswered or cancelled, it leaves two inbound Block rules named "Docker Desktop
+  Backend" for Public networks, and a block beats any allow. Windows often marks a home network
+  Public.
+- **What we do:** the install guide (On Windows) says to allow it on Private and Public networks,
+  and, if it was missed, to delete the block rules and allow
+  `C:\Program Files\Docker\Docker\resources\com.docker.backend.exe` (D594 §5).
+- **Evidence:** **[measured]** the Windows 11 VM trial, 2026-11-29: other devices reached the server
+  once the block rules were removed and the allow rule made. Not yet looked up online.
+
+
+### Docker Desktop for Windows does not start before WSL is installed
+
+- **Symptom:** Docker Desktop, started on a Windows without WSL, said "Docker Desktop is unable to
+  start".
+- **Cause:** its default backend is WSL 2, which a fresh Windows does not have.
+- **What we do:** the install guide (On Windows) runs `wsl --install` first (D594 §5).
+- **Evidence:** **[measured]** the Windows 11 VM trial, 2026-11-29.
+
+
+### An old Docker's seccomp profile refuses clone3
+
+- **Symptom:** on an Intel Mac with Docker Desktop 2.3 (engine 19.03), the core aborted at start:
+  "runtime/cgo: pthread_create failed: Operation not permitted".
+- **Cause:** the engine's default seccomp profile predates clone3 and refuses it with EPERM rather
+  than ENOSYS, so the C library does not fall back to clone.
+- **What we do:** the install guide asks for a current Docker Desktop or OrbStack on a Mac (D594).
+  No file loosens seccomp.
+- **Evidence:** **[measured]** the Intel Mac, 2026-11-29. Not yet looked up online.
 
 
 ### Docker keeps a container's log without end, and Synology's Container Manager shows only its own driver's

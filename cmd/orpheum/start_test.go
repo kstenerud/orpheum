@@ -346,7 +346,9 @@ func TestStart_WritesTheDeploymentWithoutTheAddressAtHomeOnEveryAddress(t *testi
 // Mac's file publishes on the Mac's loopback alone, and every other route's on its loopback (D589 §2).
 func TestStart_AMacsCoreTakesThisMachinesPortInItsOwnNetwork(t *testing.T) {
 	t.Parallel()
-	for route, want := range map[string]string{"mac": "0.0.0.0:8451", "docker": "127.0.0.1:8451"} {
+	for route, want := range map[string]string{
+		"mac": "0.0.0.0:8451", "windows": "0.0.0.0:8451", "docker": "127.0.0.1:8451",
+	} {
 		dir, runDir := t.TempDir(), filepath.Join(testutil.SocketDirectory(t), "run")
 		if err := makeMissingInstances(dir, runDir); err != nil {
 			t.Fatal(err)
@@ -370,7 +372,7 @@ func TestStart_AMacsCoreTakesThisMachinesPortInItsOwnNetwork(t *testing.T) {
 // apart by the address and takes none, whatever the flags say (D593 §4).
 func TestStart_AMacsCoreTakesTheAwayPortAndNoOtherDoes(t *testing.T) {
 	t.Parallel()
-	for route, want := range map[string]string{"mac": ":8445", "docker": ""} {
+	for route, want := range map[string]string{"mac": ":8445", "windows": ":8445", "docker": ""} {
 		dir, runDir := t.TempDir(), filepath.Join(testutil.SocketDirectory(t), "run")
 		if err := makeMissingInstances(dir, runDir); err != nil {
 			t.Fatal(err)
