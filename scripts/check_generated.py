@@ -36,6 +36,7 @@ GENERATED_BY = {
     "generate-sql": ("internal/store/sqlcgen", "internal/store/cachegen"),
     "generate-api": ("api/openapi.json", "web/packages/sdk/src/gen", "deploy/omv/compose.yaml",
                      "deploy/synology/compose.yaml", "deploy/portainer/compose.yaml", "deploy/docker/compose.yaml",
+                     "deploy/mac/compose.yaml",
                      "deploy/catalogue/casaos/docker-compose.yml"),
 }
 GENERATED = tuple(path for paths in GENERATED_BY.values() for path in paths)

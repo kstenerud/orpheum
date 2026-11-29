@@ -371,7 +371,8 @@ class Generated(unittest.TestCase):
     def test_each_routes_compose_file_is_generated_code_to_both_gates(self):
         """make compose-files writes them from one template (D462 §10.2): a hand edit is refused and caught."""
         routes = ("deploy/omv/compose.yaml", "deploy/synology/compose.yaml", "deploy/portainer/compose.yaml",
-                  "deploy/docker/compose.yaml", "deploy/catalogue/casaos/docker-compose.yml")
+                  "deploy/docker/compose.yaml", "deploy/mac/compose.yaml",
+                  "deploy/catalogue/casaos/docker-compose.yml")
         for rel in routes:
             self.assertTrue(gate_paths.is_generated(rel), rel)
             self.assertIn(rel, cg.GENERATED)

@@ -49,7 +49,7 @@ GENERATED_PATTERNS = (
     r"^web/packages/sdk/src/gen/",
     r"^api/openapi\.json$",
     # Each route's compose file, from internal/deployment/templates/household.yaml (D462 §10.2).
-    r"^deploy/(omv|synology|portainer|docker)/compose\.yaml$",
+    r"^deploy/(omv|synology|portainer|docker|mac)/compose\.yaml$",
     r"^deploy/catalogue/casaos/docker-compose\.yml$",
     r"(^|/)package-lock\.json$",
 )
