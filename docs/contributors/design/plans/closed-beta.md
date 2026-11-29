@@ -186,6 +186,11 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   module (each row's time, and each channel's note, instrument and volume), from which our own
   client draws the scrolling pattern and the channels' meters; a spectrum needs no data, the
   browser reads it from the sound it plays. FFmpeg gives the sound alone: the timeline needs libopenmpt's own interface, in a tool of the node's.
+  Much later, arcade machines' music too (the owner, 2026-11-29). A first look, nothing decided: the
+  player the owner remembers, M1, plays from the machines' ROMs and has not been released since
+  2008; the kept form today is the VGM file, a log of what the game wrote to its sound chips,
+  which a player library (libvgm, unchecked) renders. The node's FFmpeg build has no reader for
+  either.
 - **Later** (the owner's marks): cast, crew and ratings; collections; external lists; NFO write;
   the metadata editor; play statistics; parental controls and the rules engine; limits per role;
   the sharing page; scoped API keys; bigger Watch Together groups and reactions; bitmap subtitles
