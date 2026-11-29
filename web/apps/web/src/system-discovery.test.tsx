@@ -378,6 +378,27 @@ it("tells a dead end whose secure connection never completed as that", async () 
   );
 });
 
+// D593 §5: a router forwarding the internet to the home port makes the server treat nothing as at
+// home; the page says so first, with the port the forward should point at.
+it("says the router forwards the internet to the home port, and the port to forward to instead", async () => {
+  const exposed =
+    "Your router forwards the internet to this server's home port, so the server can't tell the house's devices from the internet's, and treats none as at home. Point the router's forward at port 8445 instead, or remove it.";
+  const claimed = { ...none, issuer: "https://discovery.example.com", state: "claimed" };
+  const services = servedBy({
+    "GET /system/discovery": [200, { ...claimed, isHomePortExposed: true, awayPort: 8445 }],
+  });
+  mounted = await mount(withServices(<SystemDiscovery />, services));
+  const line = [...mounted.container.querySelectorAll(".needs-fixing")].find(
+    (each) => each.textContent === exposed,
+  );
+  expect(line?.querySelector("output")).not.toBeNull();
+  mounted.unmount();
+
+  const notExposed = servedBy({ "GET /system/discovery": [200, { ...claimed, awayPort: 8445 }] });
+  mounted = await mount(withServices(<SystemDiscovery />, notExposed));
+  expect(mounted.container.textContent).not.toContain("home port");
+});
+
 it("tells the dead ends' count alone when the discovery keeps no causes", async () => {
   const services = servedBy({
     "GET /system/discovery": [

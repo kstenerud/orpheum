@@ -104,12 +104,21 @@ type Parts struct {
 type Checker struct {
 	parts  Parts
 	mutex  sync.Mutex
-	nonces map[string]time.Time // guarded by mutex: each live nonce, by when it stops being recognised
+	nonces map[string]liveNonce // guarded by mutex: each live nonce
+}
+
+// liveNonce is a nonce the echo recognises: until when, and whether the discovery's outside probe
+// asks for it or the core's own check does. Only the probe's tells the door the internet comes in
+// by: the core's own request may rightly reach it by the house's address, from inside the house
+// (D593 §5).
+type liveNonce struct {
+	endsAt  time.Time
+	isProbe bool
 }
 
 // New is a checker.
 func New(parts Parts) *Checker {
-	return &Checker{parts: parts, nonces: map[string]time.Time{}}
+	return &Checker{parts: parts, nonces: map[string]liveNonce{}}
 }
 
 // Check checks each hop now.
@@ -134,14 +143,24 @@ func (checker *Checker) Check(ctx context.Context) Report {
 func (checker *Checker) Recognises(nonce string) bool {
 	checker.mutex.Lock()
 	defer checker.mutex.Unlock()
-	endsAt, found := checker.nonces[nonce]
-	return found && checker.parts.Clock.Now().Before(endsAt)
+	live, found := checker.nonces[nonce]
+	return found && checker.parts.Clock.Now().Before(live.endsAt)
+}
+
+// RecognisesProbe is whether nonce is one this server sent the discovery for its outside probe,
+// still within its lifetime: a request asking for it came from outside, by the door the internet
+// reaches the server at (D593 §5). A check's own nonce never is.
+func (checker *Checker) RecognisesProbe(nonce string) bool {
+	checker.mutex.Lock()
+	defer checker.mutex.Unlock()
+	live, found := checker.nonces[nonce]
+	return found && live.isProbe && checker.parts.Clock.Now().Before(live.endsAt)
 }
 
 // ProbeNonce is a new nonce for the discovery's outside probe to ask the echo for, recognised for
 // probeNonceLifetime: the core issues it, so an answer to it is this server (the protocol's §2.6).
 func (checker *Checker) ProbeNonce() (string, error) {
-	return checker.newNonce(probeNonceLifetime)
+	return checker.newNonce(probeNonceLifetime, true)
 }
 
 // checkHTTPS resolves the name, then asks it for the echo of a new nonce: an answer from this
@@ -151,7 +170,7 @@ func (checker *Checker) checkHTTPS(ctx context.Context) ([]string, Result) {
 	if err != nil || len(addresses) == 0 {
 		return nil, Result{Outcome: NameUnresolved, Detail: errorText(err)}
 	}
-	nonce, err := checker.newNonce(nonceLifetime)
+	nonce, err := checker.newNonce(nonceLifetime, false)
 	if err != nil {
 		return addresses, Result{Outcome: NotAnswering, Detail: err.Error()}
 	}
@@ -180,8 +199,9 @@ func (checker *Checker) checkHTTPS(ctx context.Context) ([]string, Result) {
 	return addresses, Result{Outcome: Reached}
 }
 
-// newNonce makes a nonce and keeps it for lifetime, forgetting those past theirs.
-func (checker *Checker) newNonce(lifetime time.Duration) (string, error) {
+// newNonce makes a nonce and keeps it for lifetime, a probe's when isProbe, forgetting those past
+// theirs.
+func (checker *Checker) newNonce(lifetime time.Duration, isProbe bool) (string, error) {
 	nonce, err := randbytes.Base64URLSecret(checker.parts.Random, nonceBytes)
 	if err != nil {
 		return "", fmt.Errorf("make a reachability nonce: %w", err)
@@ -189,12 +209,12 @@ func (checker *Checker) newNonce(lifetime time.Duration) (string, error) {
 	now := checker.parts.Clock.Now()
 	checker.mutex.Lock()
 	defer checker.mutex.Unlock()
-	for each, endsAt := range checker.nonces {
-		if !now.Before(endsAt) {
+	for each, kept := range checker.nonces {
+		if !now.Before(kept.endsAt) {
 			delete(checker.nonces, each)
 		}
 	}
-	checker.nonces[nonce] = now.Add(lifetime)
+	checker.nonces[nonce] = liveNonce{endsAt: now.Add(lifetime), isProbe: isProbe}
 	return nonce, nil
 }
 

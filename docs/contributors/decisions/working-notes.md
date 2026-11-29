@@ -33487,8 +33487,9 @@ reaches.
 
 ## D593 — On a Mac a request is judged by the door it came in by: the router forwards to an away port, and a request on it is away
 
-**Date:** 2026-11-29. **Status:** built, §1–4; §5 and §6 are not built (the owner, 2026-11-29:
-"yes", to the lead's proposal). **Amends**
+**Date:** 2026-11-29. **Status:** built, §1–5; §6 is not built (the owner, 2026-11-29:
+"yes", to the lead's proposal; §5 as "when the server's home port answers from outside, it treats
+nothing as at home and tells the admin"). **Amends**
 [D452](#d452--home-is-any-private-network-but-the-servers-own-the-address-at-home-is-learned-not-typed)
 §1 (home by the request's address) on a deployment with an away port, and
 [D592](#d592--on-a-macs-compose-file-the-server-learns-the-address-a-request-at-home-names-though-it-does-not-hold-it)
@@ -33523,10 +33524,24 @@ itself.
    own address, which no router reaches. Now the router must be named (`lan.router`, the System
    page); naming none, the System page's port-mapping report says so (`errRouterUnnamedInTheVM`),
    and the mapping forwards to the address at home.
-5. **Not built: the home HTTPS port answering from outside.** Where the house's router forwards to
-   the home HTTPS port by hand, a request from the internet arrives there and counts as at home. The
-   core should notice a request on the home port that came from outside and tell the admin, as a
-   check on the System page, not a warning in the log.
+5. **When the home HTTPS port answers from outside, nothing is at home, and the admin is told.**
+   Where the house's router forwards to the home HTTPS port by hand, a request from the internet
+   arrives there and would count as at home. The evidence is the door the discovery's outside probe
+   came in by (discovery-protocol.md §2.6): on a deployment with an away port, when the echo
+   recognises a probe's nonce (`reachability.Checker.RecognisesProbe`; never the core's own
+   one-minute check's, as a public name may rightly resolve to the house's address inside the house)
+   on a request that came in by the house's HTTPS or plain port, not the away port, not this
+   machine's port and not over WebRTC, the home port is **exposed**; a probe recognised on the away
+   port clears it. The state is the door of the latest probe, false at start and kept in memory
+   alone (`api.Server.homePortExposed`, set by `judgeTheHomePort`). While exposed, `markingHome`
+   counts no direct request at home by its address, this machine's port alone staying home so an
+   admin can still administer at the server's own computer; nothing teaches the address at home;
+   WebRTC keeps rtcapi's judgement. A deployment with no away port is never exposed. Each change is
+   logged once (`logEvent=homePortExposed`, `homePortNoLongerExposed`); the Network page's report
+   carries `isHomePortExposed` and `awayPort`, and says: "Your router forwards the internet to this
+   server's home port, so the server can't tell the house's devices from the internet's, and treats
+   none as at home. Point the router's forward at port 8445 instead, or remove it."; its Needs you,
+   and the Needs attention page, hold it as a problem (`homePortExposed`).
 6. **Not built: the install guide.** It should say a forward made by hand on a Mac points at the away
    port, 8445, not the HTTPS port.
 
@@ -33536,3 +33551,4 @@ itself.
 - 2: `TestMarkingHome_TheAwayPortIsAwayFromAnyAddress`, `TestMarkingHome_TheAwayPortNeverTeachesTheAddressAtHome`
 - 3: `TestStep_ForwardsTheOutsidePortToAnInsidePortOfItsOwn`, `TestForwardTo_IsTheAwayPortWhereTheCoreHasOne`, `TestConfig_TheAwayPortIsRefusedWhereTheRouterNeverForwardsToIt`
 - 4: `TestStart_AMacsCoreTakesTheAwayPortAndNoOtherDoes`, `TestMacCompose_TheCorePublishesItsPortsAndTheNodeHasNoNetwork`, `TestPortMappingParts_OnAMacAskTheNamedRouterForTheAddressAtHome`
+- 5: `TestEchoReachability_AProbeOnTheHomePortMarksEveryAddressAway`, `TestEchoReachability_TheCoresOwnCheckOnTheHomePortExposesNothing`, `TestEchoReachability_WithNoAwayPortNothingIsExposed`, `TestMarkingHome_NothingTeachesTheAddressAtHomeWhileTheHomePortIsExposed`, `TestStandingBody_SaysTheHomePortIsExposedAndWhereToForward`, `TestRecognisesProbe_OnlyTheDiscoverysProbesNonceWhileLive`

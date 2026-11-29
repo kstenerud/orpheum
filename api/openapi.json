@@ -306,7 +306,8 @@
               "addressesExpired",
               "removed",
               "deadEnds",
-              "protocolEnding"
+              "protocolEnding",
+              "homePortExposed"
             ],
             "type": "string",
             "x-extensible-enum": [
@@ -342,7 +343,8 @@
               "addressesExpired",
               "removed",
               "deadEnds",
-              "protocolEnding"
+              "protocolEnding",
+              "homePortExposed"
             ]
           },
           "libraryId": {
@@ -1707,6 +1709,11 @@
             "description": "Where the discovery's households keep their admin accounts, as its address document names it; absent at a discovery with none",
             "type": "string"
           },
+          "awayPort": {
+            "description": "The HTTPS port meant for the internet alone, which the router forwards to; absent for none (D593 §1)",
+            "format": "int64",
+            "type": "integer"
+          },
           "claimCode": {
             "type": "string"
           },
@@ -1800,6 +1807,10 @@
           },
           "isHomeAddressReady": {
             "description": "Whether the certificate the home addresses need is held: until it is, a browser at home reaches the server the long way, which gives no admin (D297 §6)",
+            "type": "boolean"
+          },
+          "isHomePortExposed": {
+            "description": "Whether the router forwards the internet to the house's HTTPS port, so that nothing counts as at home (D593 §5)",
             "type": "boolean"
           },
           "isSuggested": {

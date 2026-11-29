@@ -74,6 +74,13 @@ type DiscoveryStatusBody struct {
 	IsHomeAddressReady bool                 `doc:"Whether the certificate the home addresses need is held: until it is, a browser at home reaches the server the long way, which gives no admin (D297 §6)" json:"isHomeAddressReady"`                         //nolint:lll // one struct tag
 	Fingerprint        string               `doc:"The identity key's fingerprint as a person reads it, in safe32 groups; links carry the same digest" json:"fingerprint"`                                                                                     //nolint:lll // one struct tag
 	PortMapping        PortMappingBody      `json:"portMapping"`
+	// IsHomePortExposed is whether the discovery's outside probe last came in by the house's HTTPS
+	// port, not the away port: the router forwards the internet there, and until it no longer does,
+	// nothing counts as at home (D593 §5). Never on a deployment with no away port.
+	IsHomePortExposed bool `doc:"Whether the router forwards the internet to the house's HTTPS port, so that nothing counts as at home (D593 §5)" json:"isHomePortExposed,omitempty"` //nolint:lll // one struct tag
+	// AwayPort is the HTTPS port meant for the internet alone, which the router's forward should
+	// point at (D593 §1); 0 for none.
+	AwayPort int `doc:"The HTTPS port meant for the internet alone, which the router forwards to; absent for none (D593 §1)" json:"awayPort,omitempty"` //nolint:lll // one struct tag
 	// WebRTCPaths are how many WebRTC connections took each path since the core started (D274 §3).
 	WebRTCPaths []WebRTCPathBody `json:"webrtcPaths"`
 	// HouseNetworks are the house's public IPv6 networks the discovery recognises devices at home by
@@ -250,10 +257,18 @@ func (server *Server) getDiscovery(ctx context.Context, input *AuthorizationHead
 	if err != nil {
 		return nil, err
 	}
-	body := discoveryStatusBody(dependencies.Discovery.Status())
+	return &DiscoveryStatusOutput{Body: server.standingBody(dependencies, dependencies.Discovery.Status())}, nil
+}
+
+// standingBody is the Network page's report: the discovery's status, with what the core itself
+// knows beside it: the router's openings, the WebRTC paths, and whether the house's HTTPS port
+// answers the internet (D593 §5).
+func (server *Server) standingBody(dependencies *Dependencies, status discovery.Status) DiscoveryStatusBody {
+	body := discoveryStatusBody(status)
 	body.PortMapping = portMappingBody(dependencies.PortMapping.Report())
 	body.WebRTCPaths = server.webrtcPathsBody()
-	return &DiscoveryStatusOutput{Body: body}, nil
+	body.IsHomePortExposed, body.AwayPort = server.homePortExposed.Load(), int(server.awayPort.Load())
+	return body
 }
 
 // identifyDiscovery is what the issuer the admin typed shows: its identity and name, its chain and
@@ -437,10 +452,7 @@ func (server *Server) discoveryAnswer(
 	if err != nil {
 		return nil, failingLeg(err)
 	}
-	body := discoveryStatusBody(status)
-	body.PortMapping = portMappingBody(dependencies.PortMapping.Report())
-	body.WebRTCPaths = server.webrtcPathsBody()
-	return &DiscoveryStatusOutput{Body: body}, nil
+	return &DiscoveryStatusOutput{Body: server.standingBody(dependencies, status)}, nil
 }
 
 func (server *Server) leaveDiscovery(ctx context.Context, input *AuthorizationHeader) (*struct{}, error) {

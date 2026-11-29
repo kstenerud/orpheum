@@ -173,10 +173,12 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   the core's ports published in place of the host's network, and the quirk in idiosyncrasies.md. Walked
   on the M4's Docker Desktop 4.43.1 and OrbStack (2026-11-29): healthy. An arm64 image played a film on the
   test phone from the M4's OrbStack (VQ442, passed). Who is at home on a Mac, and the router's port
-  mapping there: **Built** (D593 §1–4): the file publishes an away port, 8445, the router's mapping
+  mapping there: **Built** (D593 §1–5): the file publishes an away port, 8445, the router's mapping
   forwards to it at the address at home, and a request on it is away whatever its address, the
-  router having to be named on the System page. **To do**: D593 §5 (the home HTTPS port answering
-  from outside is told the admin) and §6 (the install guide's hand-made forward), a walk on a Mac
+  router having to be named on the System page; when the discovery's outside probe comes in by the
+  home HTTPS port instead, a forward made by hand, nothing counts as at home and the Network page
+  tells the admin to point it at 8445 (§5). **To do**: D593 §6 (the install guide's hand-made
+  forward), a walk on a Mac
   behind a router that maps ports (VQ443), and freezing the file with the release that first names a
   Mac supported.
 - **A file with no picture in a video library is a problem for the admin, not a film** (the owner,

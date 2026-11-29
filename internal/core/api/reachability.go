@@ -69,14 +69,18 @@ func (server *Server) checkReachability(ctx context.Context, input *Authorizatio
 }
 
 // echoReachability answers 204 for a nonce this server's check made, and as for nothing otherwise:
-// it says only "this is the server that asked", to whoever asks.
-func (server *Server) echoReachability(_ context.Context, input *ReachabilityEchoInput) (*struct{}, error) {
+// it says only "this is the server that asked", to whoever asks. A nonce the discovery's outside
+// probe asks for also says the door the internet came in by (judgeTheHomePort; D593 §5).
+func (server *Server) echoReachability(ctx context.Context, input *ReachabilityEchoInput) (*struct{}, error) {
 	dependencies, err := server.readyDependencies()
 	if err != nil {
 		return nil, err
 	}
 	if !dependencies.Reachability.Recognises(input.Nonce) {
 		return nil, newError(http.StatusNotFound, CodeNotFound, "no such check")
+	}
+	if dependencies.Reachability.RecognisesProbe(input.Nonce) {
+		server.judgeTheHomePort(ctx)
 	}
 	return &struct{}{}, nil
 }

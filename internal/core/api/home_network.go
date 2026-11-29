@@ -12,6 +12,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/home"
 	"github.com/kstenerud/orpheum/internal/core/rtcapi"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // homeKey is the context key of whether a request came from one of the house's networks.
@@ -54,13 +55,15 @@ func (server *Server) SetAwayPort(port int) {
 
 // markingHome notes in each request's context whether it came from a home network, or through the
 // port only the server's own machine reaches, and not through the port meant for the internet alone,
-// which is away whatever its address (D593 §2); for a request over WebRTC, rtcapi's judgement of its
-// connection's pair, which counts a direct pair from home alone (D439). A direct request from home
-// teaches the address at home on the way (D452 §3).
+// which is away whatever its address (D593 §2); while the house's HTTPS port answers the internet,
+// no address is home, this machine's port alone (D593 §5); for a request over WebRTC, rtcapi's
+// judgement of its connection's pair, which counts a direct pair from home alone (D439). A direct
+// request from home teaches the address at home on the way (D452 §3).
 func (server *Server) markingHome(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		isHome := (server.isHomeAddress(request.RemoteAddr) || server.isOnThisMachinesPort(request)) &&
-			!server.isOnTheAwayPort(request)
+		isHomeAddress := server.isHomeAddress(request.RemoteAddr) && !server.homePortExposed.Load()
+		isHome := (isHomeAddress || server.isOnThisMachinesPort(request.Context())) &&
+			!server.isOnTheAwayPort(request.Context())
 		if rtcapi.IsOverWebRTC(request.Context()) {
 			isHome = rtcapi.IsDirectlyFromHome(request.Context())
 		}
@@ -72,19 +75,47 @@ func (server *Server) markingHome(next http.Handler) http.Handler {
 	})
 }
 
-// isOnThisMachinesPort is whether request came in on the port only the server's own machine reaches.
-func (server *Server) isOnThisMachinesPort(request *http.Request) bool {
-	return isOnPort(request, server.thisMachinePort.Load())
+// isOnThisMachinesPort is whether the request whose context ctx is came in on the port only the
+// server's own machine reaches.
+func (server *Server) isOnThisMachinesPort(ctx context.Context) bool {
+	return isOnPort(ctx, server.thisMachinePort.Load())
 }
 
-// isOnTheAwayPort is whether request came in on the port meant for the internet alone (D593 §2).
-func (server *Server) isOnTheAwayPort(request *http.Request) bool {
-	return isOnPort(request, server.awayPort.Load())
+// isOnTheAwayPort is whether the request whose context ctx is came in on the port meant for the
+// internet alone (D593 §2).
+func (server *Server) isOnTheAwayPort(ctx context.Context) bool {
+	return isOnPort(ctx, server.awayPort.Load())
 }
 
-// isOnPort is whether request came in on port, by its connection's local address; never for 0.
-func isOnPort(request *http.Request, port int32) bool {
-	local, isAddress := request.Context().Value(http.LocalAddrContextKey).(net.Addr)
+// judgeTheHomePort takes the door the discovery's outside probe came in by, on the request whose
+// context ctx is, as the evidence of where the router forwards the internet (D593 §5): on a
+// deployment with an away port, a probe on the house's HTTPS or plain port means the house's port
+// answers the internet, and one on the away port means it does not. One on this machine's port or
+// over WebRTC says nothing of the router, and with no away port nothing is judged. A change either
+// way is logged once.
+func (server *Server) judgeTheHomePort(ctx context.Context) {
+	awayPort := server.awayPort.Load()
+	if awayPort == 0 || rtcapi.IsOverWebRTC(ctx) || server.isOnThisMachinesPort(ctx) {
+		return
+	}
+	isExposed := !isOnPort(ctx, awayPort)
+	if server.homePortExposed.Swap(isExposed) == isExposed {
+		return
+	}
+	if isExposed {
+		server.logger.WarnContext(ctx, "the internet reaches the server at its home HTTPS port: nothing counts "+
+			"as at home until the router forwards to the away port instead, or no longer forwards",
+			slogx.EventKey, "homePortExposed", "awayPort", awayPort)
+		return
+	}
+	server.logger.InfoContext(ctx, "the internet reaches the server at its away port again: a request "+
+		"from home counts as at home", slogx.EventKey, "homePortNoLongerExposed", "awayPort", awayPort)
+}
+
+// isOnPort is whether the request whose context ctx is came in on port, by its connection's local
+// address; never for 0.
+func isOnPort(ctx context.Context, port int32) bool {
+	local, isAddress := ctx.Value(http.LocalAddrContextKey).(net.Addr)
 	if port == 0 || !isAddress {
 		return false
 	}

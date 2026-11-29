@@ -51,7 +51,7 @@ type AttentionPageBody struct {
 // fields its kind names, the rest absent.
 type AttentionItemBody struct {
 	// Kind is what it is; a later server may add kinds, which a client skips (D432 §2).
-	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,addressesExpired,removed,deadEnds,protocolEnding" json:"kind"` //nolint:lll // one struct tag
+	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,addressesExpired,removed,deadEnds,protocolEnding,homePortExposed" json:"kind"` //nolint:lll // one struct tag
 	IsProblem bool   `doc:"A problem, shown first and in the problem style; otherwise a notice" json:"isProblem"`
 	// Count is how many: files waiting removal (folderWaiting), files and folders unread (unread),
 	// titles (needsMatch, seriesReadWrongly, filmsWithoutSound), jobs failed (workFailing), kinds
@@ -124,6 +124,7 @@ const (
 	attentionRemoved            = "removed"
 	attentionDeadEnds           = "deadEnds"
 	attentionProtocolEnding     = "protocolEnding"
+	attentionHomePortExposed    = "homePortExposed"
 )
 
 // attentionPage is one page's items as they are gathered.
@@ -174,7 +175,7 @@ func (server *Server) attentionPages(
 	}
 	pages.Update = updateAttention(dependencies).body()
 	if dependencies.Discovery != nil {
-		pages.Network = networkAttention(dependencies.Discovery.Status()).body()
+		pages.Network = append(networkAttention(dependencies.Discovery.Status()), server.homePortAttention()...).body()
 	}
 	return pages
 }
@@ -472,6 +473,15 @@ func networkAttention(status discovery.Status) attentionPage {
 		page = append(page, AttentionItemBody{Kind: attentionProtocolEnding, Until: status.DeprecatedUntil})
 	}
 	return page
+}
+
+// homePortAttention is the Network page's problem while the house's HTTPS port answers the internet,
+// so that nothing counts as at home (D593 §5); nothing otherwise.
+func (server *Server) homePortAttention() attentionPage {
+	if !server.homePortExposed.Load() {
+		return nil
+	}
+	return attentionPage{{Kind: attentionHomePortExposed, IsProblem: true}}
 }
 
 // diskFullItem is a machine whose prepared directory is parked for want of room (D543): a node

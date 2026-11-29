@@ -64,5 +64,7 @@ export const enAttention = {
     deadEnds: "{{count}} devices could not reach this server in the last week.",
     deadEndsOne: "1 device could not reach this server in the last week.",
     protocolEnding: "The discovery stops answering this version of the server on {{until}}.",
+    homePortExposed:
+      "Your router forwards the internet to this server's home port, so no device counts as at home.",
   },
 };

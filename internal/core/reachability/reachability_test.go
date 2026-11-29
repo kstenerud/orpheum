@@ -132,7 +132,7 @@ func TestRecognises_OnlyANonceItMadeWithinAMinute(t *testing.T) {
 	t.Parallel()
 	staged := newStage(t, echo, true)
 	checker := staged.checker
-	nonce, err := checker.newNonce(nonceLifetime)
+	nonce, err := checker.newNonce(nonceLifetime, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,6 +162,35 @@ func TestProbeNonce_IsRecognisedForTenMinutes(t *testing.T) {
 	staged.clock.Advance(time.Second)
 	if checker.Recognises(nonce) {
 		t.Error("a probe's nonce is recognised after ten minutes")
+	}
+}
+
+// Only a nonce sent to the discovery for its outside probe is a probe's, and only while it is
+// recognised: the core's own check's never is, nor one never made (D593 §5).
+func TestRecognisesProbe_OnlyTheDiscoverysProbesNonceWhileLive(t *testing.T) {
+	t.Parallel()
+	staged := newStage(t, echo, true)
+	checker := staged.checker
+	probe, err := checker.ProbeNonce()
+	if err != nil {
+		t.Fatal(err)
+	}
+	own, err := checker.newNonce(nonceLifetime, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !checker.RecognisesProbe(probe) {
+		t.Error("the discovery's probe's nonce is not recognised as a probe's")
+	}
+	if !checker.Recognises(own) || checker.RecognisesProbe(own) {
+		t.Error("the core's own check's nonce is not recognised, or is taken for a probe's")
+	}
+	if checker.RecognisesProbe("made-up") {
+		t.Error("a nonce never made is taken for a probe's")
+	}
+	staged.clock.Advance(probeNonceLifetime)
+	if checker.RecognisesProbe(probe) {
+		t.Error("a probe's nonce is still a probe's after ten minutes")
 	}
 }
 

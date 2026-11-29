@@ -3005,7 +3005,7 @@ export interface components {
             /** @description A problem, shown first and in the problem style; otherwise a notice */
             isProblem: boolean;
             /** @enum {string} */
-            kind: "folderOffline" | "diskOffline" | "folderWaiting" | "unread" | "rescanGaveUp" | "needsMatch" | "seriesReadWrongly" | "filmsWithoutSound" | "finding" | "workFailing" | "destinationDown" | "diskFull" | "certificateMissing" | "unknownFailures" | "failedFiles" | "machineLocked" | "machineOutdated" | "machineSilent" | "keyRefused" | "keyMissing" | "secretNeedsReentry" | "updateAvailable" | "updateWaitsOnDiscovery" | "securityFix" | "updateCheckFailed" | "composePinned" | "composeNewer" | "stoodAside" | "copyRefused" | "addressesExpired" | "removed" | "deadEnds" | "protocolEnding";
+            kind: "folderOffline" | "diskOffline" | "folderWaiting" | "unread" | "rescanGaveUp" | "needsMatch" | "seriesReadWrongly" | "filmsWithoutSound" | "finding" | "workFailing" | "destinationDown" | "diskFull" | "certificateMissing" | "unknownFailures" | "failedFiles" | "machineLocked" | "machineOutdated" | "machineSilent" | "keyRefused" | "keyMissing" | "secretNeedsReentry" | "updateAvailable" | "updateWaitsOnDiscovery" | "securityFix" | "updateCheckFailed" | "composePinned" | "composeNewer" | "stoodAside" | "copyRefused" | "addressesExpired" | "removed" | "deadEnds" | "protocolEnding" | "homePortExposed";
             /** Format: int64 */
             libraryId?: number;
             libraryName?: string;
@@ -3492,6 +3492,11 @@ export interface components {
             account?: string;
             /** @description Where the discovery's households keep their admin accounts, as its address document names it; absent at a discovery with none */
             accountOrigin?: string;
+            /**
+             * Format: int64
+             * @description The HTTPS port meant for the internet alone, which the router forwards to; absent for none (D593 §1)
+             */
+            awayPort?: number;
             claimCode?: string;
             /**
              * Format: int64
@@ -3541,6 +3546,8 @@ export interface components {
             identity?: string;
             /** @description Whether the certificate the home addresses need is held: until it is, a browser at home reaches the server the long way, which gives no admin (D297 §6) */
             isHomeAddressReady: boolean;
+            /** @description Whether the router forwards the internet to the house's HTTPS port, so that nothing counts as at home (D593 §5) */
+            isHomePortExposed?: boolean;
             /** @description The discovery's issuer, the origin the server was enrolled by; empty when it is enrolled with none (D391 §3) */
             issuer: string;
             /** @description Whether the discovery is the one this build suggests, the known Orpheum service */

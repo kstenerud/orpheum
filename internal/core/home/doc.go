@@ -92,7 +92,8 @@
 //
 // D452 §1–4; D297 §6 and D300 §3, which it amends; D334 §2, §4; D356 §7; D588, which amends D452 §4;
 // D592, which amends D452 §3 for a Mac's compose file; D593, under which internal/core/api counts a
-// request on the away port as away whatever this rule says of its address.
+// request on the away port as away whatever this rule says of its address, and, while the router
+// forwards the internet to the house's HTTPS port, every request but on this machine's port (§5).
 //
 // # Where to change
 //

@@ -23,6 +23,9 @@
 //   - A nonce sent to the discovery for its outside probe is recognised for ten minutes, past the
 //     next heartbeat's (discovery-protocol.md §2.6). Enforced by
 //     TestProbeNonce_IsRecognisedForTenMinutes.
+//   - The echo tells a probe's nonce from a check's own: only the probe's comes from outside, so only
+//     it says the door the internet reaches the server at (D593 §5). Enforced by
+//     TestRecognisesProbe_OnlyTheDiscoverysProbesNonceWhileLive.
 //
 // # Read before changing
 //

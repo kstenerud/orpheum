@@ -480,13 +480,22 @@ function KeyForm(props: { readonly claiming: Claiming }): JSX.Element {
   );
 }
 
-/** How the server is reached: from where, by which names, and how often a client found no way in. */
+/**
+ * How the server is reached: whether the router forwards the internet to the house's own port, so
+ * that nothing counts as at home (D593 §5), from where, by which names, and how often a client found
+ * no way in.
+ */
 function Reach(props: { readonly standing: Standing }): JSX.Element {
   const { t } = useTranslation();
-  const { reachableFrom, deadEndsLastWeek } = props.standing;
+  const { reachableFrom, deadEndsLastWeek, isHomePortExposed, awayPort } = props.standing;
   const published = props.standing.published ?? [];
   return (
     <>
+      {isHomePortExposed !== true || awayPort === undefined ? null : (
+        <p className="needs-fixing">
+          <output>{t("system.discovery.homePortExposed", { port: awayPort })}</output>
+        </p>
+      )}
       {reachableFrom === undefined ? null : (
         <p>{t(`system.discovery.reachable.${camelKey(reachableFrom)}`)}</p>
       )}

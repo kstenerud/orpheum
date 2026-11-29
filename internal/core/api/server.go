@@ -216,6 +216,10 @@ type Server struct {
 	// awayPort is the HTTPS port meant for the internet alone, a request on which is away, 0 for none
 	// (SetAwayPort; D593 §2).
 	awayPort atomic.Int32
+	// homePortExposed is whether the discovery's outside probe last came in by the house's HTTPS or
+	// plain port, not the away port, so that the router forwards the internet there and no address
+	// counts as at home (judgeTheHomePort; D593 §5). In memory alone, false at start.
+	homePortExposed atomic.Bool
 	// addressAtHome is the address at home a request teaches, and the ports that teach it
 	// (SetAddressAtHome; D452 §3, §4); none until named.
 	addressAtHome atomic.Pointer[addressAtHome]

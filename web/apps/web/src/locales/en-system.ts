@@ -297,6 +297,8 @@ export const enSystem = {
           "The discovery could not reach it from outside. Clients connect over WebRTC, and at home directly.",
       },
       published: "Published as {{names}}.",
+      homePortExposed:
+        "Your router forwards the internet to this server's home port, so the server can't tell the house's devices from the internet's, and treats none as at home. Point the router's forward at port {{port}} instead, or remove it.",
       deadEnds:
         "Times in the last week a device found no way to reach this server: {{count}}. Most often the device was on a VPN or a travel eSIM, which can't reach a home server. Giving this machine a public IPv6 address helps the most: devices with IPv6 then reach it directly. Turning on UPnP, NAT-PMP or PCP on the home router helps devices without.",
       deadEndCauses: "Why, as each device judged it: {{causes}}.",

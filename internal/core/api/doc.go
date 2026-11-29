@@ -110,6 +110,19 @@
 //     judged by its address as before (D593 §2). TestMarkingHome_TheAwayPortIsAwayFromAnyAddress.
 //   - Nor does it teach the address at home (D593 §2).
 //     TestMarkingHome_TheAwayPortNeverTeachesTheAddressAtHome.
+//   - On a deployment with an away port, the door the discovery's outside probe came in by is where
+//     the router forwards the internet: its nonce recognised on the house's HTTPS or plain port marks
+//     every direct request away, whatever its address, until a probe comes in by the away port again;
+//     this machine's port stays home, WebRTC keeps rtcapi's judgement, each change is logged once
+//     (homePortExposed, homePortNoLongerExposed), and the Network page's report and Needs you say it
+//     (D593 §5). TestEchoReachability_AProbeOnTheHomePortMarksEveryAddressAway,
+//     TestStandingBody_SaysTheHomePortIsExposedAndWhereToForward.
+//   - The core's own check's nonce on the home port, which a public name resolving to the house's
+//     address rightly brings there, judges nothing; nor does any probe with no away port (D593 §5).
+//     TestEchoReachability_TheCoresOwnCheckOnTheHomePortExposesNothing,
+//     TestEchoReachability_WithNoAwayPortNothingIsExposed.
+//   - While the home port is exposed, nothing teaches the address at home (D593 §5).
+//     TestMarkingHome_NothingTeachesTheAddressAtHomeWhileTheHomePortIsExposed.
 //   - While setup is required, a request from home is offered the address at home known (learned or
 //     set); else the private IPv4 address it named the server by on a port that teaches, though a core
 //     that cannot hold it to its own interfaces (Docker in a VM) learns nothing from it; else the guess,

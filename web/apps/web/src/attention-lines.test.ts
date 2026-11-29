@@ -14,6 +14,17 @@ function diskFull(prepared?: NonNullable<AttentionItem["prepared"]>): AttentionI
   return prepared === undefined ? item : { ...item, prepared };
 }
 
+describe("the router forwarding the internet to the home port (D593 §5)", () => {
+  it("says no device counts as at home, and leads to Network", () => {
+    const t = i18n.t.bind(i18n);
+    const line = attentionLine(t, { kind: "homePortExposed", isProblem: true }, "en");
+    expect(line?.text).toBe(
+      "Your router forwards the internet to this server's home port, so no device counts as at home.",
+    );
+    expect(line?.to.screen).toBe("network");
+  });
+});
+
 describe("a machine's disk too full to prepare videos (D543)", () => {
   it("says the free space against the floor it keeps, or how full against its limit, on System", () => {
     const t = i18n.t.bind(i18n);

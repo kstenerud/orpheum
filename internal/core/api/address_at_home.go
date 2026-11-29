@@ -58,7 +58,8 @@ func (server *Server) keeper() *home.AddressAtHome {
 // named, whether or not it taught it, for the setup page to offer (D588 §1); invalid for none.
 func (server *Server) learnAddressAtHome(request *http.Request, isHome bool) netip.Addr {
 	named := server.addressAtHome.Load()
-	if named == nil || !isHome || rtcapi.IsOverWebRTC(request.Context()) || server.isOnThisMachinesPort(request) ||
+	ctx := request.Context()
+	if named == nil || !isHome || rtcapi.IsOverWebRTC(ctx) || server.isOnThisMachinesPort(ctx) ||
 		server.isLoopback(request.RemoteAddr) {
 		return netip.Addr{}
 	}
