@@ -77,7 +77,7 @@ Phased in [b1.md](b1.md) (proposed, 2026-11-20).
 | Skip intro, recap and credits | D82 | S | | **Built** (`web/apps/web/src/segments.tsx`); its TV walk, VQ373, is open |
 | The next-episode countdown, which a person can turn off | D82, D139; the owner's note | S | Autoplay is the countdown's ending, with its setting | **Built** (D339; it starts at the credits where a segment says so, `up-next.tsx`) |
 | Scrub-bar thumbnails (trickplay) | D102, D114 | M | No plan file yet | **Built** (trickplay.md F1–F3: `internal/core/trickplay`, `web/apps/web/src/scrub-pictures.tsx`); VQ423 open |
-| A Watch Together group carried from episode to episode | D121, D135 | M | Needs Next Up | **Built** (D339, up-next.md §10); b1.md E.2's two-member Playwright run is not in `web/e2e/together.spec.ts` |
+| A Watch Together group carried from episode to episode | D121, D135 | M | Needs Next Up | **Built** (D339, up-next.md §10); b1.md E.2's two-member Playwright run is in `web/e2e/together.spec.ts`; its device walk, VQ70, open |
 | The host's media keys and lock screen move the group | D268 §4 | M | | **Built** (`watchMediaSession` in `player-commands.ts`; b1.md E.1); its device walk, VQ373, is open |
 | Chapters in the player | media-segments.md | S | Only if it comes easily, else the open beta (the owner) | **Not started** (no chapter marks or list in `web/apps/web/src` or `web/packages/player`) |
 
