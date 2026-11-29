@@ -6,7 +6,8 @@
 // body (at most a byte past BodyMost of it) and the sender's site, and answers every report with the
 // same empty answer. The server names the routes of the client it serves (ClientRoutes, the web
 // client's, which both serve) and its own API's codes, and hands it a folder of its own, where the
-// reports kept are written (D591 §2); Newest reads them back.
+// reports kept are written (D591 §2); Newest reads them back, for the core's problem report's section
+// of them (internal/core/problemreport).
 //
 // It also holds the rules of a page's text and of a trace's entries, which a signed-in page's report
 // keeps too (D590 §3): IsPlainText, IsTraceEntry, TraceEntries and TraceText.

@@ -65,6 +65,10 @@ type Report struct {
 	// ClientFailures are the failures the reporting page met in its load before the report, oldest
 	// first, at most MaxClientFailures (D590 §2).
 	ClientFailures []ClientFailure
+	// Strangers are the newest reports the core kept from pages with no sign-in (D590 §3, D591 §2),
+	// or why there are none; nil for a report kept from before they were gathered, which has no
+	// section for them.
+	Strangers *Strangers
 	// Known are the values the caller knows can identify (every title, file path, library root,
 	// user, device and house name, address), looked for in free text. There may be thousands.
 	Known []Known
@@ -243,8 +247,10 @@ type model struct {
 	failedFilesLeftOut int
 	// clientFailures are the reporting page's own failures (D590 §2).
 	clientFailures []clientFailureModel
-	table          []*entry
-	summaryNote    string
+	// strangers are the strangers' reports the core kept (D590 §3), nil for none gathered.
+	strangers   *strangersModel
+	table       []*entry
+	summaryNote string
 }
 
 type factRow struct {
@@ -334,6 +340,7 @@ func (builder *builder) build(report Report) *model {
 			said: builder.freeText(each.Text),
 		})
 	}
+	built.strangers = builder.strangers(report.Strangers)
 	built.words = builder.freeText(report.Words)
 	return built
 }

@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kstenerud/orpheum/discovery/strangerreport"
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
@@ -66,7 +67,10 @@ type Parts struct {
 	// FailedFiles is the admin's list of files that failed now, the newest first (D583 §5); nil
 	// gathers none.
 	FailedFiles func(ctx context.Context) ([]FailedFile, error)
-	Logger      *slog.Logger
+	// Strangers are the newest most of the strangers' reports the core kept, the oldest first: its
+	// taker's Newest (D590 §3, D591 §2); nil is a core with no taker, which a report says.
+	Strangers func(most int) ([]strangerreport.Report, error)
+	Logger    *slog.Logger
 }
 
 // Keeper makes a household's problem reports, keeps them as gathered for its admin alone, and
@@ -156,6 +160,7 @@ func (keeper *Keeper) Make(ctx context.Context, request Request) (int64, error) 
 		}
 		gathered.FailedFiles, gathered.FailedFilesLeftOut = gatherFailedFiles(failed)
 	}
+	gathered.Strangers = gatherStrangers(keeper.parts.Strangers)
 	encoded, err := json.Marshal(gathered)
 	if err != nil {
 		return 0, fmt.Errorf("encode the problem report: %w", err)

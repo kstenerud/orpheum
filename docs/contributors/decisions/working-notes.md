@@ -33403,7 +33403,9 @@ and Connect each make with their own folder and codes; the files are `stranger-r
 `stranger-reports.previous.jsonl`, 1 MiB each at most, in the core's cache folder and beside
 Connect's database. Walked on staging: an error thrown on the sign-in page at the loader's name
 reached Connect's file. The walk found that the loader's page reported nothing it did not catch,
-which is fixed with it. Not built: a problem report's section of them.
+which is fixed with it. A problem report's section of them is built too (2026-11-29): the core's
+report holds the newest 50 its taker kept, saying their sender is not known
+(`internal/core/problemreport/strangers.go`).
 
 1. **A page served by Connect reports as a stranger to Connect.** The sign-in page a person
    reaches by Connect has no core behind it until they are signed in, so its failures reached no

@@ -19,7 +19,8 @@
 // downloaded; Expiring's sweep deletes it, as the core starts and each hour after, logging
 // EventExpired. The API (internal/core/api/problem_reports.go) makes a report for anyone signed in
 // and lists, downloads and deletes them for the admin; the assembly hands the keeper the process's
-// recent log and the node byte socket's client as its NodeLogs. `orpheum bugreport` (cmd/orpheum,
+// recent log, the node byte socket's client as its NodeLogs and the strangers' taker's Newest as its
+// Strangers. `orpheum bugreport` (cmd/orpheum,
 // D524 §5) gathers a report itself for a core that does not start, and renders it the same way,
 // with the same names looked up (AddKnown) and the command that made it in place of the page.
 //
@@ -79,6 +80,16 @@
 //     TestRender_APagesOwnFailuresArePlainTextScrubbedInTheShareableForm,
 //     TestMake_KeepsThePagesNewestFailuresAndAReportWithNoneHasNoSection and
 //     TestProblemReports_AReportCarriesThePagesOwnFailuresAndRefusesAnyNotOneLine (internal/core/api).
+//   - A report holds the newest MaxStrangerReports (50) of the strangers' reports the core's taker
+//     kept (strangerreport.Taker.Newest), the oldest first, as one section saying their sender is
+//     not known: each only as the taker vetted it (time, code, page, version, message, trace), a
+//     line of an indented code block, escaped, scrubbed in the shareable form as free text; nothing
+//     of theirs goes to the log. A report with none says so, a core with no taker still makes one
+//     and says it keeps none, and a report kept from before has no section (D590 §3, D591 §2).
+//     Enforced by TestMake_AReportHoldsTheNewestStrangersReportsOldestFirstAndSaysTheirSenderIsNotKnown,
+//     TestMake_AReportWithNoStrangersReportsSaysSo, TestMake_ACoreWithNoTakerStillMakesAReportThatSaysItKeepsNone,
+//     TestRender_AStrangersReportIsPlainTextScrubbedInTheShareableForm and
+//     TestProblemReports_AReportMadeByTheAssembledServerHoldsTheStrangersReports (internal/core/assembly).
 //   - The form has no default: an empty or unknown one is an error. Enforced by
 //     TestRender_TheFormIsRequired.
 //   - Free text looks a known value up by its first two words, so a common first word ("the")
@@ -123,7 +134,8 @@
 //     under it.
 //   - scrub.go: what free text is scrubbed of, and in what order. names.go: tags.
 //   - markdown.go: the report's sections and the summary's cut; client_failures.go: the page's
-//     own failures, as kept and as listed.
+//     own failures, as kept and as listed; strangers.go: the strangers' reports, as kept and as
+//     listed.
 //   - keeper.go: what is gathered, the rate limit and how long a report is kept; gathered.go: the
 //     stored shape (gathered_json), which a report already kept must still read.
 package problemreport

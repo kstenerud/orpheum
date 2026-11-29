@@ -25,6 +25,9 @@ type gatheredReport struct {
 	// ClientFailures are the reporting page's own failures (D590 §2); a report kept from before
 	// has none.
 	ClientFailures []gatheredClientFailure `json:"clientFailures,omitempty"`
+	// Strangers are the strangers' reports the core kept, or why there are none (D590 §3, D591 §2);
+	// a report kept from before has neither.
+	Strangers *gatheredStrangers `json:"strangers,omitempty"`
 }
 
 // gatheredFact is one of the device's facts.
@@ -95,6 +98,7 @@ func (gathered gatheredReport) report(made time.Time, version, words string) Rep
 	for _, each := range gathered.ClientFailures {
 		report.ClientFailures = append(report.ClientFailures, each.clientFailure())
 	}
+	report.Strangers = gathered.Strangers.strangers()
 	return report
 }
 

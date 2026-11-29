@@ -223,17 +223,22 @@ func (services *Services) nodeBytes(parts Parts) (api.NodeBytes, error) {
 }
 
 // problemReports keep the problem reports (D524): the core's recent log and each node's, read on its
-// byte socket; a test's faked bytes keep no node's log, and each report names every node absent.
+// byte socket; a test's faked bytes keep no node's log, and each report names every node absent. Each
+// holds the newest strangers' reports the core's taker kept (D590 §3, D591 §2).
 func (services *Services) problemReports(parts Parts, nodeBytes api.NodeBytes) *problemreport.Keeper {
 	logs, isLogs := nodeBytes.(problemreport.NodeLogs)
 	if !isLogs {
 		logs = noNodeLogs{}
 	}
-	return problemreport.NewKeeper(problemreport.Parts{
+	keeperParts := problemreport.Parts{
 		Database: parts.Database, Clock: parts.Clock, Version: parts.Build.Version, Recent: parts.Recent,
 		NodeLogs: logs, Connections: services.nodes, House: services.API.Auth.Realm, Logger: parts.Logger,
 		FailedFiles: services.API.FailedFiles.Reported,
-	})
+	}
+	if strangers := services.API.Strangers; strangers != nil {
+		keeperParts.Strangers = strangers.Newest
+	}
+	return problemreport.NewKeeper(keeperParts)
 }
 
 // noNodeLogs are the node logs of a test whose node bytes are faked: none.

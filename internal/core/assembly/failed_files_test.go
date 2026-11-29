@@ -53,3 +53,35 @@ func TestProblemReports_AReportMadeByTheAssembledServerHoldsTheFilesThatFailed(t
 		t.Errorf("the report = %s; want file 7 among the files that failed", rendered.Whole)
 	}
 }
+
+// TestProblemReports_AReportMadeByTheAssembledServerHoldsTheStrangersReports is the report's section
+// of strangers' reports wired (D590 §3, D591 §2): Build hands the keeper its taker's Newest, so a
+// report a stranger sent is in a report a person makes.
+func TestProblemReports_AReportMadeByTheAssembledServerHoldsTheStrangersReports(t *testing.T) {
+	t.Parallel()
+	services, err := Build(t.Context(), testParts(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	services.API.Strangers.Take(t.Context(), "192.0.2.7",
+		[]byte(`{"code":"unknown","message":"the welcome page broke","page":"/welcome","version":"v0.9.0"}`))
+	userID, err := services.API.Auth.CreateUser(t.Context(),
+		auth.NewUser{Name: "partner", Password: "partner-password", Role: auth.RoleUser})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reportID, err := services.API.ProblemReports.Make(t.Context(),
+		problemreport.Request{UserID: userID, Words: "the welcome page", Page: "/watch/12"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rendered, err := services.API.ProblemReports.Download(t.Context(), reportID,
+		problemreport.Options{Form: problemreport.FormFull})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rendered.Whole, "## Strangers' reports") ||
+		!strings.Contains(rendered.Whole, " unknown /welcome v0.9.0 the welcome page broke") {
+		t.Errorf("the report = %s; want the stranger's report among the strangers' reports", rendered.Whole)
+	}
+}
