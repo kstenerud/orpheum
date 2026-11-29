@@ -74,7 +74,8 @@
 //     an offer with no relayed candidate, asks nothing.
 //     TestAnswer_AnOfferThroughARelayAsksForARelayCredentialOnlyWhenTheCoreHoldsNoneFresh.
 //   - An answer through a relay waits for the core's relayed candidate relayWait at most (a STUN
-//     server's wait, two seconds), then goes with the candidates the core has, failing only with none.
+//     server's wait, two seconds), then goes with the candidates the core has; it fails with none,
+//     then or when gathering ends first.
 //     A relay that gave no relayed candidate in that time is marked failed: logged and reported once
 //     (ReportRelayFailuresWith) and left out of every answer until the discovery says it announced
 //     itself after the failure, or, when the discovery says nothing of it, relayLeftOutFor after

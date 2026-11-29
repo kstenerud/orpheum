@@ -167,13 +167,16 @@ func (gathered *gathering) heard(candidate *webrtc.ICECandidate) {
 	}
 }
 
-// errNoCandidate is an answer through a relay with no candidate at all once relayWait is over.
-var errNoCandidate = errors.New("gather the core's candidates: none within the relay's wait")
+// errNoCandidate is an answer through a relay with no candidate at all once relayWait is over or
+// gathering has ended.
+var errNoCandidate = errors.New("gather the core's candidates: none, gathering ended or the relay's wait over")
 
 // awaitRelay waits for the core's candidates through the relays asked: until they are gathered,
 // gatherAfterReflexive after the first relayed one, or relayWait. Past relayWait with no relayed
-// candidate it marks every relay asked failed and answers with what it has, failing only with no
-// candidate at all (D567 §3). A context ended first judges no relay.
+// candidate it marks every relay asked failed and answers with what it has. Either way it fails with
+// no candidate at all (D567 §3): gathering can end with none before relayWait, as it does at once for
+// a core with no address of its own, which pion asks no relay for. A context ended first judges no
+// relay.
 func (server *Server) awaitRelay(
 	ctx context.Context, gathered <-chan struct{}, heard *gathering, asked []string,
 ) error {
@@ -183,7 +186,7 @@ func (server *Server) awaitRelay(
 	defer wait.Stop()
 	select {
 	case <-gathered:
-		return nil
+		return heldAny(heard)
 	case <-heard.relayed:
 		return nil
 	case <-ctx.Done():
@@ -193,6 +196,11 @@ func (server *Server) awaitRelay(
 	if !heard.isRelayed.Load() {
 		server.markFailed(ctx, asked)
 	}
+	return heldAny(heard)
+}
+
+// heldAny is errNoCandidate when the answer has gathered no candidate at all.
+func heldAny(heard *gathering) error {
 	if heard.candidates.Load() == 0 {
 		return errNoCandidate
 	}

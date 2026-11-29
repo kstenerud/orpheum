@@ -143,20 +143,20 @@ func await(t *testing.T, done chan answered) answered {
 }
 
 // failRelay answers once through the relay, which gives nothing, and returns the failure reported.
-func (stage *relayStage) failRelay(t *testing.T) (answered, rtcapi.RelayFailure) {
+func (stage *relayStage) failRelay(t *testing.T) rtcapi.RelayFailure {
 	t.Helper()
 	done := stage.answer(t)
 	if !stage.clock.AwaitArmed(patient(t), 1) {
 		t.Fatal("the answer did not wait for the relay")
 	}
 	stage.clock.Advance(rtcapi.RelayWait)
-	got := await(t, done)
+	await(t, done)
 	select {
 	case failure := <-stage.reports:
-		return got, failure
+		return failure
 	case <-time.After(relayPatience):
 		t.Fatal("the relay's failure was not reported")
-		return got, rtcapi.RelayFailure{}
+		return rtcapi.RelayFailure{}
 	}
 }
 
@@ -229,11 +229,13 @@ func TestAnswer_AnUnansweringRelayHoldsTheAnswerTwoSecondsThenIsLeftOut(t *testi
 }
 
 // An answer through a relay that gives nothing, when the core has no candidate of its own either,
-// fails once the relay's wait is over.
+// fails. With no address of its own the core's gathering ends at once, asking pion no relay, so the
+// answer fails then, the relay's wait not over: the clock never moves here. (Waiting for the wait's
+// timer to be armed raced that end, and lost under load: the timer was stopped before it was seen.)
 func TestAnswer_ThroughAnUnansweringRelayWithNoCandidateAtAllFails(t *testing.T) {
 	t.Parallel()
 	stage := newRelayStage(t, false)
-	got, _ := stage.failRelay(t)
+	got := await(t, stage.answer(t))
 	if got.err == nil {
 		t.Fatalf("answered with no candidate at all:\n%s", got.answer.SDP)
 	}
@@ -245,7 +247,7 @@ func TestAnswer_AFailedRelayIsTakenBackByANewerAnnouncementOnly(t *testing.T) {
 	t.Parallel()
 	stage := newRelayStage(t, true)
 	stage.announced(stage.clock.Now(), true)
-	_, failure := stage.failRelay(t)
+	failure := stage.failRelay(t)
 	stage.announced(failure.At.Add(-time.Second), true)
 	stage.clock.Advance(rtcapi.RelayLeftOutFor) // a discovery's word holds, however long
 	if stage.asksTheRelay(t) {
@@ -262,7 +264,7 @@ func TestAnswer_AFailedRelayIsTakenBackByANewerAnnouncementOnly(t *testing.T) {
 func TestAnswer_AFailedRelayIsTakenBackAfterFiveMinutesWhenTheDiscoverySaysNothing(t *testing.T) {
 	t.Parallel()
 	stage := newRelayStage(t, true)
-	_, failure := stage.failRelay(t)
+	failure := stage.failRelay(t)
 	stage.clock.Set(failure.At.Add(rtcapi.RelayLeftOutFor - time.Second))
 	if stage.asksTheRelay(t) {
 		t.Error("the relay was taken back before five minutes")
