@@ -273,7 +273,11 @@ test("a page on the discovery's origin plays from its core's own name, its poste
   const toCore: { url: string; authorization: string | undefined; cookie: string | undefined }[] =
     [];
   page.on("request", (made) => {
-    if (atACoreName.test(made.url()) && !made.url().endsWith("/api/v1/health")) {
+    // Not the two questions asked of a core before any sign-in: its health, and whether the page and
+    // it work together (D586 §6), which the loader asks before it runs the core's client.
+    const path = new URL(made.url()).pathname;
+    const isAskedUnsigned = path === "/api/v1/health" || path === "/.well-known/orpheum/compat";
+    if (atACoreName.test(made.url()) && !isAskedUnsigned) {
       const headers = made.headers();
       toCore.push({
         url: made.url(),
