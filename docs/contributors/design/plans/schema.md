@@ -303,7 +303,8 @@ CREATE TABLE file_filing (
 -- 0060 (D363 §2, D116): a file's every byte hashed, for a likely copy and its file.
 CREATE TABLE whole_file_hash (
   file_id     INTEGER PRIMARY KEY REFERENCES file(id) ON DELETE RESTRICT,
-  sha256      BLOB, size_bytes INTEGER, modified_at INTEGER, failure TEXT, hashed_at INTEGER NOT NULL
+  sha256      BLOB, size_bytes INTEGER, modified_at INTEGER, failure TEXT, hashed_at INTEGER NOT NULL,
+  failed_on_version TEXT                 -- 0102: the Orpheum version a failure happened on; NULL for none or one kept before (D583 §2)
 );
 
 -- D303 (M8, step 0047): what is wide and rarely read sits beside the file, so the row a scan stamps
@@ -420,6 +421,7 @@ CREATE TABLE loudness (                                    -- class O: what the 
   true_peak_dbtp  REAL,                  -- NULL for silence, which has no peak, or a failure
   failure         TEXT,                  -- FFmpeg's words when it could not be measured
   measured_at     INTEGER NOT NULL,
+  failed_on_version TEXT,                -- 0102: the Orpheum version a failure happened on; NULL for none or one kept before (D583 §2)
   PRIMARY KEY (payload_hash, stream_index, measured_mix, recipe)
 ) WITHOUT ROWID;
 ```
@@ -440,6 +442,7 @@ CREATE TABLE video_timeline (                              -- class O: what the 
   failure     TEXT,                      -- FFmpeg's words when the file could not be read through; the JSON is then empty
   made_at     INTEGER NOT NULL,
   read_failure TEXT,                     -- 0036: FFmpeg's words when a read through failed after the index gave the keyframes, which are kept (D270 §1)
+  failed_on_version TEXT,                -- 0102: the Orpheum version a failure happened on; NULL for none or one kept before (D583 §2), of failure's or read_failure's
   PRIMARY KEY (payload_hash, video_stream_index)
 ) WITHOUT ROWID;
 ```
@@ -1493,6 +1496,7 @@ CREATE TABLE subtitle_text (                               -- class O; migration
   vtt          BLOB,                     -- for the cast receiver; NULL when it could not be made
   failure      TEXT,                     -- why it could not be made: FFmpeg's exit and stderr tail
   made_at      INTEGER NOT NULL,
+  failed_on_version TEXT,                -- 0102: the Orpheum version a failure happened on; NULL for none or one kept before (D583 §2)
   PRIMARY KEY (source_hash, stream_index),
   CHECK ((failure IS NULL) = (ass IS NOT NULL AND vtt IS NOT NULL))
 );

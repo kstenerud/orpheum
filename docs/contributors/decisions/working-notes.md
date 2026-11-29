@@ -33024,7 +33024,22 @@ None answered "which of my files do not work, and what do I send to have one loo
    matched to its video; a failed job whose failure had a known cause and was retried to success is
    not a failed file. **The first two are to be closed in the next batch** (the owner, 2026-11-29:
    "Put them in now so we don't need to migrate later"): one appended migration, a `version` on
-   each fact and a time on the pictures'. Not built yet.
+   each fact and a time on the pictures'. **Built** (2026-11-29): step 0102 adds a nullable
+   `failed_on_version` to `loudness`, `subtitle_text`, `video_timeline` and `whole_file_hash`, and
+   cache schema version 60 adds `failed_at` and `failed_on_version` to `trickplay` (the cache is
+   remade, so its pictures are made again). Each writer keeps the server's version with a failure,
+   and the pictures their time besides:
+   `TestReadThrough_AFileFFmpegCannotReadIsNotAskedAgainButOneTheNodeDidNotTryIs`,
+   `TestSubtitles_AFailedExtractionSaysSoAndIsTriedAgainWhenNextPlayed`,
+   `TestTrickplay_FFmpegsFailureAndTwoStallsInARowAreKeptAndNotAskedAgain`,
+   `TestCopies_AWholeReadThatFailedKeepsTheVersionItFailedOn`,
+   `TestVideoTimeline_TheFailureKeptNamesTheVersionItFailedOn`. The list shows them, and dated
+   pictures sort and are looked at by time:
+   `TestList_AFailureKeptWithItsVersionAndTimeListsThemAndIsSeenByTime`. A failure kept before
+   names neither, and its row is listed as before (the version and time "not kept"); none is
+   invented: `TestMigrate_AFailureKeptBeforeStep0102NamesNoVersionAndTheStepRaisesNothing`. The
+   step does not raise the compatible version: the columns are nullable, and a binary before it
+   writes its facts as it did, with no version.
 3. **Nothing is said until an admin looks, but for one line** (the owner's point 2). What needs an
    admin (`GET /needs-attention`, D538 §12) gains one item, `failedFiles`, a notice and not a
    problem, on the System page's list: "3 files failed since you last looked.", leading to the

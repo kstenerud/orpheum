@@ -150,6 +150,7 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
 
 - **D583's gaps are closed now, so that no later migration is needed** (the owner): a `version` on
   each fact of a file's bytes that keeps a failure, and a time on the scrub-bar pictures' fact.
+  **Built** (step 0102 and cache schema version 60; D583 §2).
 - **Failures the player met go on the list of files that failed** (the owner; D583 §6). Which
   errors of a client count as the file's fault is put to the owner with the build.
 - **An error either side meets is recorded in the logs** (the owner: "We should also in general be
