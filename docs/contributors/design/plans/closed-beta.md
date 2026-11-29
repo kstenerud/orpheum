@@ -186,8 +186,11 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   use orpheum"). **Built**: a `windows` route, `deploy/windows/compose.yaml` (D594), Docker's VM as
   on a Mac (the shared `RunsInDockersVM`), its data in a named volume and its media at `/media/1` to
   `/media/4`; the guide's Mac and Windows parts, which D593 §6's hand-made forward is now part of.
-  **To do**: the Windows file walked as built (VQ444); the release attaching `orpheum-mac.yaml` and
-  `orpheum-windows.yaml`, which the guide links (the release workflow, the owner's); a backup of the
+  The Windows file as generated is walked on the VM (VQ444, 2026-11-29: installed by the guide,
+  played, kept its data), and the release attaches `orpheum-mac.yaml` and `orpheum-windows.yaml`
+  (`.github/workflows/release-image.yml`). **To do**: the Update page's steps on Windows, seen on
+  the first release (VQ444 part 5), and its `&&`, which Windows PowerShell 5.1 does not read; the
+  setup page naming `appdata/orpheum` on Windows, which keeps its data in a volume; a backup of the
   Windows data volume; freezing both files with the release that first names them supported.
 - **A file with no picture in a video library is a problem for the admin, not a film** (the owner,
   2026-11-29, media-kinds-and-sets.md §11.2): today it becomes a film, and fails where it must be
@@ -199,14 +202,21 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   though it does not hold it, `internal/core/home`'s `MachineIsAVM`, set in
   `cmd/orpheum/address_at_home.go`, and its discovery is told that address). Walked on the Intel Mac and on
   the M4's Docker Desktop and OrbStack (2026-11-29, VQ442 parts 1 and 2).
-- **Docker 19.03's seccomp profile aborts the node's tools** (`seccomp=unconfined` let them run);
-  the DS218 is to be checked for the same. **To do** (nothing in `deploy/` or `docs/users/` names
-  it yet).
+- **Docker 19.03's seccomp profile aborts the node's tools** (`seccomp=unconfined` let them run),
+  and the core too since the 2026-11-29 image (`pthread_create failed`: it refuses clone3;
+  idiosyncrasies.md). The guide asks a Mac for a current Docker Desktop or OrbStack (D594).
+  **To do**: the DS218 checked for the same; no shipped file turns seccomp off.
 - **A library made on the welcome page is `changeDetection: "manual"`.** **Built**: it watches for changes (D589 §1).
 - **The install guide:** Docker Desktop needs published ports; an old Intel Mac; and the log's
-  `orpheum setup-code` line needs `--instance /var/lib/orpheum/core`. **To do** (`docs/users/install.md`
-  still calls Mac unsupported, and the log's lines in `cmd/orpheum/serve.go` name the command
-  without `--instance`).
+  `orpheum setup-code` line needs `--instance /var/lib/orpheum/core`. **Built**: the guide's On a Mac and On Windows (D593 §6, D594), and the
+  log, doctor and start-over name the command with its folder (`Instance.setupCodeCommand`,
+  `cmd/orpheum/instance.go`). The log's sentence now reads "printAgain prints both again", the
+  command in a field of its own, as the log's lint wants one fixed message: the wording is the
+  owner's to judge.
+- **An answer through a relay could hold no candidate at all and no error**, when gathering ended
+  before the relay's wait, as it does for a core with no address of its own (found as a flaky test,
+  2026-11-29). **Built**: `awaitRelay` fails it however gathering ends
+  (`internal/core/rtcapi/relay_failed.go`).
 - **A resume after a pause of about a minute takes about four seconds; after a short one it is at
   once** (the owner, 2026-11-29, on staging). The browser's: Chromium lets go of a paused
   player's decoders after about 15 seconds and makes them again at the resume (idiosyncrasies.md;
