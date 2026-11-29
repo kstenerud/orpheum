@@ -286,6 +286,24 @@ it("says where a claimed server is reached from, and warns of the discovery's de
   expect(text).not.toContain("directly over IPv6");
 });
 
+it("says when the router forwards the internet to the home port, naming the away port to forward to instead (D593 §5)", async () => {
+  const claimed = { ...none, issuer: "https://discovery.example.com", state: "claimed" };
+  const homePortSentence = "Your router forwards the internet to this server's home port";
+  const shown = async (extra: object): Promise<string> => {
+    mounted?.unmount();
+    const services = servedBy({ "GET /system/discovery": [200, { ...claimed, ...extra }] });
+    mounted = await mount(withServices(<SystemDiscovery />, services));
+    return mounted.container.textContent;
+  };
+  const exposed = await shown({ isHomePortExposed: true, awayPort: 8443 });
+  expect(exposed).toContain(homePortSentence);
+  expect(exposed).toContain("Point the router's forward at port 8443 instead, or remove it.");
+  expect(await shown({ isHomePortExposed: false, awayPort: 8443 })).not.toContain(homePortSentence);
+  expect(await shown({ awayPort: 8443 })).not.toContain(homePortSentence);
+  // Exposed, but with no away port to name, it says nothing rather than a sentence without one.
+  expect(await shown({ isHomePortExposed: true })).not.toContain(homePortSentence);
+});
+
 it("lists the house's IPv6 networks the discovery recognises devices at home by (D356 §10)", async () => {
   const witnessedAt = 1_790_000_000_000;
   const services = servedBy({

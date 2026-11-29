@@ -433,3 +433,103 @@ describe("a title's backdrop, dimmed as far as its picture needs (backdrop-dimmi
     expect(getComputedStyle(backdrop ?? document.body).opacity).toBe("0.2");
   });
 });
+
+/** A length a token names, in pixels, as the page's root lays it out. */
+function tokenPx(name: string): number {
+  const probe = document.createElement("div");
+  probe.style.inlineSize = `var(${name})`;
+  document.body.append(probe);
+  const px = probe.getBoundingClientRect().width;
+  probe.remove();
+  return px;
+}
+
+// The information page's first build (plans/info-page-revamp.md §2, §5): what a person sees of its
+// picture's watched check, its synopsis, its fold and its Play, as title.css and title-head.css lay
+// them out.
+describe("a title page's picture, synopsis, fold and Play", () => {
+  let walking: Walking | undefined;
+  afterEach(() => {
+    walking?.unmount();
+    walking = undefined;
+  });
+
+  /** The page of film 103, watched, with a poster and a long synopsis, on a laptop's window. */
+  async function watchedFilmPage(): Promise<void> {
+    await page.viewport(1366, 768);
+    const watched = { ...film, isWatched: true, art: { posterSha256: "p103" } };
+    walking = await mountApp(
+      walkServices({ ...signedIn, "GET /items/103": watched }, "/titles/103"),
+    );
+    await expect.poll(() => document.querySelector(".title__play-icon") !== null).toBe(true);
+  }
+
+  it("draws the watched check inside its picture, in the picture's top end corner", async () => {
+    await watchedFilmPage();
+    const picture = document.querySelector<HTMLElement>(".title__picture");
+    const mark = document.querySelector<HTMLElement>(".title__picture > .watched-row-mark");
+    expect(mark).not.toBeNull();
+    const frame = picture?.getBoundingClientRect() ?? new DOMRect();
+    const check = mark?.getBoundingClientRect() ?? new DOMRect();
+    expect(frame.width).toBeGreaterThan(check.width);
+    expect(check.top).toBeGreaterThanOrEqual(frame.top);
+    expect(check.bottom).toBeLessThanOrEqual(frame.bottom);
+    expect(check.left).toBeGreaterThanOrEqual(frame.left);
+    expect(check.right).toBeLessThanOrEqual(frame.right);
+    // Its corner, the top's end, by the room the page keeps between small things (--space-2).
+    const inset = tokenPx("--space-2");
+    expect(check.top - frame.top).toBeCloseTo(inset, 0);
+    expect(frame.right - check.right).toBeCloseTo(inset, 0);
+  });
+
+  it("sets its whole synopsis under the head, no wider than reading, with room under it", async () => {
+    await watchedFilmPage();
+    const about = document.querySelector<HTMLElement>(".title-head__about");
+    const paragraphs = [...(about?.querySelectorAll<HTMLElement>(":scope > p") ?? [])];
+    expect(paragraphs.length).toBeGreaterThan(0);
+    const reading = tokenPx("--size-reading");
+    for (const paragraph of paragraphs) {
+      expect(paragraph.getBoundingClientRect().width).toBeLessThanOrEqual(reading + 0.5);
+    }
+    // What follows it is set apart by its paragraph's foot and its own: --space-2 and --space-4.
+    const last = paragraphs.at(-1)?.getBoundingClientRect() ?? new DOMRect();
+    const whole = about?.getBoundingClientRect() ?? new DOMRect();
+    expect(whole.bottom - last.bottom).toBeCloseTo(tokenPx("--space-2") + tokenPx("--space-4"), 0);
+  });
+
+  it("gives its fold's summary at least a control's height, and room under the fold", async () => {
+    await watchedFilmPage();
+    const fold = document.querySelector<HTMLElement>(".title__fold");
+    const summary = document.querySelector<HTMLElement>(".title__fold > summary");
+    expect(summary?.getBoundingClientRect().height).toBeGreaterThanOrEqual(
+      tokenPx("--size-control") - 0.5,
+    );
+    expect(parseFloat(getComputedStyle(fold ?? document.body).marginBlockEnd)).toBeCloseTo(
+      tokenPx("--space-6"),
+      0,
+    );
+  });
+
+  it("draws Play's triangle at its size, before its word, apart from it", async () => {
+    await watchedFilmPage();
+    const play = document.querySelector<HTMLElement>(".title__play");
+    const icon = play?.querySelector(".title__play-icon")?.getBoundingClientRect() ?? new DOMRect();
+    expect(icon.width).toBeCloseTo(20, 0);
+    expect(icon.height).toBeCloseTo(20, 0);
+    const word = [...(play?.childNodes ?? [])].find((node) => node.nodeType === Node.TEXT_NODE);
+    expect(word?.textContent).toBe("Play");
+    const range = document.createRange();
+    range.selectNodeContents(word ?? document.body);
+    const text = range.getBoundingClientRect();
+    expect(text.left).toBeGreaterThan(icon.right);
+    expect(text.left - icon.right).toBeCloseTo(tokenPx("--space-2"), 0);
+  });
+
+  it("lays Play out in the actions row itself, its holder drawing no box of its own", async () => {
+    await watchedFilmPage();
+    const main = document.querySelector<HTMLElement>(".title-head__main");
+    expect(main).not.toBeNull();
+    const holder = main?.getBoundingClientRect() ?? new DOMRect(0, 0, 1, 1);
+    expect([holder.width, holder.height]).toEqual([0, 0]);
+  });
+});

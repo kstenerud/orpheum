@@ -64,4 +64,21 @@ describe("the receiver's entry point", () => {
     vi.advanceTimersByTime(1);
     expect(stop).toHaveBeenCalledOnce();
   });
+  it("reports what the receiver does not catch, as a page does (D590 §2, §4)", async () => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    document.body.replaceChildren();
+    await import("./main.ts");
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const uncaught = new Error("a receiver's failure no one caught");
+      window.dispatchEvent(new ErrorEvent("error", { error: uncaught, message: uncaught.message }));
+      expect(consoleError).toHaveBeenCalledWith(
+        "Orpheum: the page did not catch a failure",
+        uncaught,
+      );
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
 });
