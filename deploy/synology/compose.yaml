@@ -64,7 +64,7 @@ services:
       - start
       # Which file this is, so the Update page shows its own steps.
       - --compose-version
-      - "2"
+      - "3"
       - --compose-file
       - synology
       - --image-tag

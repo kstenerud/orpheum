@@ -4612,6 +4612,28 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   [jfryman/ferry#51](https://github.com/jfryman/ferry/pull/51)) (checked 2026-11-29).
 
 
+### Docker keeps a container's log without end, and Synology's Container Manager shows only its own driver's
+
+- **Symptom:** none yet on a household's machine: Docker's default driver, `json-file`, has no cap, so
+  a server left running writes its log to the disk Docker lives on until that is full. On a Synology,
+  a compose file naming `json-file` for a service leaves that container's Log tab in Container
+  Manager empty, though `docker logs` still answers.
+- **Cause:** `json-file` rotates only when given `max-size`. DSM's Docker runs with a driver of its
+  own, `db`, as its default, which is what Container Manager's Log tab reads; a service's `logging:`
+  block replaces it.
+- **What we do:** each compose file but Synology's caps the server's and the media node's log at three
+  files of 10 MB (`internal/deployment/templates/household.yaml`, compose file version 3);
+  Synology's names no driver, so DSM's stays.
+  `TestComposeFiles_CapTheLogDockerKeepsOfTheServerAndTheNode`.
+- **Evidence:** **[web]** Docker's documentation of the json-file driver: `max-size` "defaults to -1
+  (unlimited)" ([docs.docker.com](https://docs.docker.com/engine/logging/drivers/json-file/)); projects
+  that set `json-file` in a compose file and found the Log tab empty on DSM, and took the block out
+  ([gregwym/compose-cd-engine#20](https://github.com/gregwym/compose-cd-engine/pull/20),
+  [turesheim/eclipse-timekeeper#704](https://github.com/turesheim/eclipse-timekeeper/pull/704),
+  [gliderlabs/logspout#455](https://github.com/gliderlabs/logspout/issues/455)) (checked 2026-11-29).
+  Not seen on a Synology of ours: none is at hand. Whether DSM bounds what its `db` driver keeps is
+  not established.
+
 ### A container sharing another's network loses it when that container restarts alone
 
 - **Symptom:** `./staging status` shows the core unhealthy after the tunnel's container restarted on its own.

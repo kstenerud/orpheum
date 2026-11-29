@@ -196,6 +196,15 @@ services:
       orpheum-folders:
         condition: service_completed_successfully
     restart: unless-stopped
+{{- if ne .Route "synology"}}
+    # Docker keeps what the server writes without end unless told otherwise: at most three files of
+    # 10 MB each are kept, the oldest discarded.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+{{- end}}
     healthcheck:
       # /api/v1/health answers while the server starts, migrates or is degraded, and says which and
       # why. Asked on this machine's loopback, where the core takes the port a browser here opens. It
@@ -261,6 +270,15 @@ services:
       orpheum-core:
         condition: service_healthy
     restart: unless-stopped
+{{- if ne .Route "synology"}}
+    # Docker keeps what the server writes without end unless told otherwise: at most three files of
+    # 10 MB each are kept, the oldest discarded.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+{{- end}}
     healthcheck:
       test: ["CMD", "test", "-S", "/run/orpheum/node/node.sock"]
       interval: 10s

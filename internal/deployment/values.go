@@ -132,7 +132,7 @@ type Installation struct {
 // with any change to a published file but its comments, which ComposeFileChanges says, and each
 // version is frozen in cmd/orpheum/testdata/released/compose-v<n>/ (`make freeze-compose`), where
 // TestReleasedCompose_EveryReleasedFileStillStartsThisServer holds every later start to it (D462 §6).
-const ComposeFileVersion = 2
+const ComposeFileVersion = 3
 
 // ComposeFileChanges says what each compose file version after the first brings, by its version, for
 // the System page to tell a household whose file is older, in a sentence each.
@@ -140,6 +140,8 @@ func ComposeFileChanges() map[int]string {
 	return map[int]string{
 		2: "The server's health check says why the server is not ready, where Docker and your NAS show " +
 			"its health, not only that it is unhealthy.",
+		3: "Docker keeps at most 30 MB of the server's log and as much of the media node's, discarding " +
+			"the oldest: before, the log grew for as long as the container lived. Synology's file is as it was.",
 	}
 }
 

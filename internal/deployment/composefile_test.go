@@ -5,6 +5,7 @@ package deployment
 import (
 	"regexp"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -56,6 +57,31 @@ func TestHouseholdComposeFiles_CiteNoDecisionAHouseholdCannotLookUp(t *testing.T
 		name := "../../" + route.PublishedPath()
 		if cited := decisionReference.FindAllString(householdCompose(t, name), -1); len(cited) > 0 {
 			t.Errorf("%s cites %q, which a household cannot look up; say it in plain words", name, cited)
+		}
+	}
+}
+
+// logCap is a service's cap on what Docker keeps of its log: three files of 10 MB.
+var logCap = regexp.MustCompile(`(?m)^    logging:\n      driver: json-file\n      options:\n` +
+	`        max-size: "10m"\n        max-file: "3"$`)
+
+// Docker keeps a container's log without end unless told otherwise, so each published compose file
+// caps the server's and the media node's, the two that run on. Synology's caps neither: its
+// Container Manager shows only the log its own driver keeps
+// (docs/contributors/idiosyncrasies.md).
+func TestComposeFiles_CapTheLogDockerKeepsOfTheServerAndTheNode(t *testing.T) {
+	t.Parallel()
+	for _, route := range ComposeRoutes() {
+		want := 2
+		if route == BySynology {
+			want = 0
+		}
+		text := householdCompose(t, "../../"+route.PublishedPath())
+		if caps := len(logCap.FindAllString(text, -1)); caps != want {
+			t.Errorf("%s caps the log of %d services; want %d", route.PublishedPath(), caps, want)
+		}
+		if named := strings.Count(text, "logging:"); named != want {
+			t.Errorf("%s has %d logging blocks; want %d, each the cap", route.PublishedPath(), named, want)
 		}
 	}
 }
