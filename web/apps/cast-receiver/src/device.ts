@@ -10,6 +10,7 @@ import {
   everyRight,
   followGroup,
   putOnCommands,
+  reportFailure,
   requestPlayback,
   expectedGroupPositionMs,
   failureText,
@@ -444,8 +445,14 @@ export class CastDevice {
       const panels = this.panelsFor(decision);
       const { sound } = panels;
       this.playback = startsFilm(video, new URL(played, globalThis.location.origin).href, {
-        onFailed: (failure) => {
-          note(`failed: ${failure}`);
+        onFailed: (failure, whatFailed) => {
+          // Its fatal failure goes to the core's log with its code, what failed and its file (D590 §4).
+          reportFailure(new Error(`the player failed: ${failure}`), "Orpheum: the player failed", {
+            code: failure,
+            whatFailed,
+            fileId,
+          });
+          note(`failed: ${failure}${whatFailed === undefined ? "" : ` (${whatFailed})`}`);
         },
         ...ladderStartOf(decision.onLadder),
         startPositionS: positionMs / 1000,
@@ -464,6 +471,7 @@ export class CastDevice {
       this.upNext.plays(fileId, decision.segments ?? []);
       return positionMs;
     } catch (cause) {
+      reportFailure(cause, `Orpheum: could not start file ${String(fileId)}`);
       note(`could not start file ${String(fileId)}: ${failureText(cause)}`);
       return undefined;
     }

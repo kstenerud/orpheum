@@ -3,6 +3,8 @@
 // First, before anything that calls what it fills.
 import "./old-engine.ts";
 
+import { reportUncaught } from "@orpheum/sdk";
+
 import { startReceiver } from "./caf.ts";
 import { castNamespace } from "./guest.ts";
 import { closesWhenIdle } from "./idle.ts";
@@ -49,6 +51,8 @@ function start(): void {
   } catch (cause) {
     log.note(`CAF did not start: ${cause instanceof Error ? cause.message : "failed"}`);
   }
+  // What the receiver does not catch reaches the core's log, as a page's does (D590 §2, §4).
+  reportUncaught(window);
   log.note(navigator.userAgent);
   closesWhenIdle(video, () => {
     log.note("idle for too long: closing");

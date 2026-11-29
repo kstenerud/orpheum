@@ -14,8 +14,9 @@ import (
 
 // ClientProblemInput is a failure a page met, which it otherwise writes only to the browser's
 // console: on a phone no one reads that, and a phone's playback that started over by itself left
-// nothing to say why (staging, 2026-10-14). Signed in only, bounded, and only logged, as a player's
-// report is; the page sends at most a few each time it loads. A player's fatal failure carries its
+// nothing to say why (staging, 2026-10-14). Signed in, or a cast receiver's guest session, whose
+// television's failures lived on its own screen alone (D590 §4); bounded, and only logged, as a
+// player's report is; the page sends at most a few each time it loads. A player's fatal failure carries its
 // code, what failed and the file beside the viewer's words, which were all the log had (D590 §2).
 type ClientProblemInput struct {
 	AuthorizationHeader
@@ -40,24 +41,37 @@ const clientNoteLevel = "debug"
 // logKeyClientMessage is the log's key for a page's own words of what failed or what it did.
 const logKeyClientMessage = "message"
 
+// The kinds of session a page's line came from, in the log: a person's, or a cast receiver's for its
+// cast alone (D465 §2).
+const (
+	clientSessionPerson        = "person"
+	clientSessionGuestReceiver = "guestReceiver"
+)
+
 func (server *Server) registerClientProblems() {
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "reportClientProblem", Method: http.MethodPost, Path: "/client-problems",
 		Summary:       "A failure the page met, for the server's log",
 		Tags:          []string{tagPlayback},
 		DefaultStatus: http.StatusNoContent,
-		Extensions:    callableBy(capabilitySignedIn),
+		Extensions:    callableBy(capabilitySignedInOrGuest),
 	}, server.reportClientProblem)
 }
 
 func (server *Server) reportClientProblem(ctx context.Context, input *ClientProblemInput) (*struct{}, error) {
-	_, principal, err := server.requireSignedIn(ctx, input.Authorization)
+	// A guest receiver's session is taken, so a television's failures reach the log (D590 §4); a
+	// request with no session is refused still (D590 §3).
+	_, principal, err := server.requireSignedInOrGuest(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
 	}
+	session := clientSessionPerson
+	if principal.IsGuestReceiver() {
+		session = clientSessionGuestReceiver
+	}
 	body := input.Body
 	attributes := []any{
-		logKeyUserID, principal.UserID, logKeyDeviceID, principal.DeviceID, "page", body.Page,
+		logKeyUserID, principal.UserID, logKeyDeviceID, principal.DeviceID, "session", session, "page", body.Page,
 		logKeyClientMessage, body.Message, logKeyUserAgent, input.userAgent,
 	}
 	if body.Code != "" {

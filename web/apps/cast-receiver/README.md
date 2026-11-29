@@ -102,6 +102,11 @@ answered is gone (D555 §12).
   Once shown it stays for the page's life. It makes no device report and no call of its own: the
   report's WebRTC check played through the TV as a trill (the owner, 2026-11-12), and went with the
   lab's sender (D555 §12). `src/log.ts`, `src/log.test.ts`.
+- **Sends its failures to the core's log by its cast's guest session** (D590 §4), as a page does
+  (`reportFailure`, within the SDK's bounds): its player's fatal failure with its code, what failed
+  and its file, a file it could not start, a grant it could not cast under, and what it did not catch.
+  Not by a Watch Together guest's membership, which the core refuses the route, nor after its cast
+  ends. `src/failure-reports.ts`, `src/guest.test.ts`.
 - **Runs on Chromium 90**, the 3rd-generation Chromecast's: the build lowers syntax to it
   (`vite.config.ts`'s target) and `src/old-engine.ts`, imported first, fills the methods the bundle
   calls that it lacks. `src/old-engine.test.ts`, `src/main.test.ts`; only a device shows the whole: VQ58.
@@ -120,5 +125,6 @@ answered is gone (D555 §12).
   regular cast it asks for: `src/regular-cast.ts`. The log, its memory notes and when it shows:
   `src/log.ts`. The receiver as a cast target (its live connection, the cast it follows):
   `src/device.ts`. A cast under a grant:
-  `src/guest.ts`; a Watch Together guest's part: `src/guest-part.ts`.
+  `src/guest.ts`; a Watch Together guest's part: `src/guest-part.ts`. Its failures' way to the core's log:
+  `src/failure-reports.ts`.
 - The CAF receiver SDK script tag: `index.html`.

@@ -303,12 +303,14 @@
 //     TestTogether_TheCoreAndTheClientSpeakVersion3.
 //   - A guest receiver's session (D465 §2) is refused at every route requireSignedIn guards; only
 //     its cast's routes (accept, end, playing nothing in it at its film's end, playback of its cast's
-//     films, the byte paths, reports and the sockets) take it, through requireSignedInOrGuest, and
+//     films, the byte paths, reports, the failures it meets (D590 §4) and the sockets) take it,
+//     through requireSignedInOrGuest, and
 //     the grant that made it is in no log.
 //     TestGuestReceiver_ReachesItsCastAlone,
 //     TestGuestReceiver_EndsItsOwnCastAloneAsAReceiverDoes,
-//     TestGuestReceiver_PlaysNothingInItsOwnCastAlone and
-//     TestGuestReceiver_IsSignedInByAGrantTradedOnceAndCastToByItsSenderAlone.
+//     TestGuestReceiver_PlaysNothingInItsOwnCastAlone,
+//     TestGuestReceiver_IsSignedInByAGrantTradedOnceAndCastToByItsSenderAlone and
+//     TestClientProblems_ACastReceiversGuestSessionReportsItsFailures.
 //   - Cast to this device (D469 §1, §4) signs the device that showed a code its person scanned in as
 //     a guest receiver the answering device alone casts to; GET /me and its session's body say it is
 //     one and nothing of the person.

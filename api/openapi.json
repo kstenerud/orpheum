@@ -12214,7 +12214,7 @@
         "tags": [
           "Playback"
         ],
-        "x-orpheum-capability": "signedIn"
+        "x-orpheum-capability": "signedInOrGuest"
       }
     },
     "/client-settings": {

@@ -3,6 +3,7 @@
 package api_test
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -65,6 +66,28 @@ func TestClientProblems_APlayersFailureIsLoggedWithItsCodeWhatFailedAndItsFile(t
 		http.StatusUnprocessableEntity {
 		t.Errorf("what failed longer than 500 characters was taken: %d", answer.status)
 	}
+}
+
+// A cast receiver's guest session reports its television's failures, logged as a guest receiver's, a
+// person's page's as a person's: they lived on the receiver's screen alone (D590 §4).
+func TestClientProblems_ACastReceiversGuestSessionReportsItsFailures(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	phoneToken := harness.createAdminAndSignIn(t)
+	guest := tradedGuest(t, harness.tradeGuestGrant(t, harness.guestGranted(t, phoneToken))).Body
+	failure := map[string]any{"message": "Error: the player failed: decode", "page": "/cast/", "code": "decode"}
+	if answer := harness.do(t, http.MethodPost, "/client-problems", guest.Token, failure); answer.status !=
+		http.StatusNoContent {
+		t.Fatalf("POST /client-problems from a guest receiver = %d %s", answer.status, answer.body)
+	}
+	harness.logs.AwaitEvent(t, "pageFailed", fmt.Sprintf(`"deviceId":%d`, guest.DeviceID),
+		`"session":"guestReceiver"`, `"code":"decode"`)
+	failure["page"] = "/play/17"
+	if answer := harness.do(t, http.MethodPost, "/client-problems", phoneToken, failure); answer.status !=
+		http.StatusNoContent {
+		t.Fatalf("POST /client-problems = %d %s", answer.status, answer.body)
+	}
+	harness.logs.AwaitEvent(t, "pageFailed", `"page":"/play/17"`, `"session":"person"`)
 }
 
 // A page's note of what it did, not a failure, is logged at the debug level, so a remote's OK on a

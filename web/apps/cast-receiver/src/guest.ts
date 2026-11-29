@@ -4,12 +4,14 @@ import {
   createApi,
   dataOrThrow,
   failureText,
+  reportFailure,
   targetOfGuestGrant,
   type Api,
   type HeldSession,
 } from "@orpheum/sdk";
 
 import { CastDevice } from "./device.ts";
+import { reportFailuresThrough } from "./failure-reports.ts";
 import { GuestPart } from "./guest-part.ts";
 import { coreReachOf, reachThrough, type CoreReach, type Reached } from "./reach.ts";
 
@@ -124,6 +126,7 @@ export async function castAsGuest(
     return takePersonsDevice({ api, token, deviceId, reached }, steps);
   } catch (cause) {
     reached?.close();
+    reportFailure(cause, "Orpheum: could not cast under the grant");
     note(`could not cast under the grant: ${failureText(cause)}`);
     steps.answer({ type: "failed", reason: failureText(cause) });
     return undefined;
@@ -173,11 +176,14 @@ function takePersonsDevice(
       }
     },
   });
+  // Its failures go to the core's log by its session, as a page's do (D590 §4).
+  const stopReports = reportFailuresThrough(way.api);
   const stopDevice = device.start();
   const stop = (): void => {
     if (!isStopped) {
       isStopped = true;
       stopDevice();
+      stopReports();
       reached.close();
     }
   };

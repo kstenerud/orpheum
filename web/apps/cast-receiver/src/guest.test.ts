@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { apiPrefix, type HeldSession, type OpenTogetherSocket } from "@orpheum/sdk";
+import { apiPrefix, reportFailure, type HeldSession, type OpenTogetherSocket } from "@orpheum/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { receiverFormats } from "./device.ts";
@@ -52,6 +52,7 @@ const video = {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("a sender's launch under a grant (D465 §2)", () => {
@@ -156,6 +157,39 @@ describe("a Google Cast device casting under a grant (D465 §2)", () => {
     expect(isClosed).toBe(true);
     expect(asked.some((each) => each.includes("/pairings"))).toBe(false);
     expect([...storage.keys()]).toEqual([]);
+  });
+
+  // A television's failures lived on its own screen alone (D590 §4).
+  it("sends its failures to the core's log by the guest's session while it casts, and none after", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const asked: string[] = [];
+    const stop = await castAsGuest(
+      { grant: "a guest grant", reach, showsLog: false },
+      {
+        reach: () =>
+          Promise.resolve({
+            fetch: guestCore(asked),
+            openSocket: () => ({ send: () => undefined, close: () => undefined }),
+            close: () => undefined,
+          }),
+        video,
+        note: () => undefined,
+        answer: () => undefined,
+        goHome: () => undefined,
+      },
+    );
+    reportFailure(new Error("the player failed: decode"), "a test", { code: "decode", fileId: 7 });
+    await vi.waitFor(() => {
+      expect(asked.filter((each) => each.includes("/client-problems"))).toHaveLength(1);
+    });
+    const [sent] = asked.filter((each) => each.includes("/client-problems"));
+    expect(sent).toMatch(/^POST \/api\/v1\/client-problems Bearer the-guests-token /u);
+    expect(sent).toContain('"code":"decode"');
+    expect(sent).toContain('"fileId":7');
+    stop?.();
+    reportFailure(new Error("after the cast"), "a test");
+    await Promise.resolve();
+    expect(asked.filter((each) => each.includes("after the cast"))).toEqual([]);
   });
 
   it("answers that it failed where the core refuses its live connection before welcoming it", async () => {
@@ -413,6 +447,10 @@ describe("a Google Cast device taking the part of a Watch Together guest by link
     await vi.waitFor(() => {
       expect(part.asked.some((each) => each.startsWith("POST /together/playback"))).toBe(true);
     });
+    // Its failures are not sent by the membership, which the core refuses the route (D590 §3, §4).
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    reportFailure(new Error("the player failed: decode"), "a test");
+    await new Promise((resolve) => setTimeout(resolve, 0));
     part.socket()?.onMessage(JSON.stringify({ v: 3, type: "ended", reason: "ejected" }));
     expect(part.asked.length).toBeGreaterThan(1);
     expect(part.refused).toEqual([]);
