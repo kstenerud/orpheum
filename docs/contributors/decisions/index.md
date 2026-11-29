@@ -595,6 +595,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D587](working-notes.md#d587--a-watch-together-leader-says-where-it-plays-every-5-s-and-its-best-placed-report-of-the-last-15-s-places-the-group) A Watch Together leader says where it plays every 5 s, and its best placed report of the last 15 s places the group
 - [D588](working-notes.md#d588--the-setup-page-offers-the-address-the-admins-browser-reached-the-server-at-and-the-logs-link-names-the-address-at-home-when-one-is-known) The setup page offers the address the admin's browser reached the server at, and the log's link names the address at home when one is known
 - [D589](working-notes.md#d589--a-library-made-by-one-press-on-the-welcome-page-watches-for-changes-and-a-macs-run-folder-is-a-macs-compose-files) A library made by one press on the welcome page watches for changes, and a Mac's run folder is a Mac's compose file's
+- [D590](working-notes.md#d590--which-of-a-players-failures-are-a-files-fault-and-how-a-clients-errors-reach-the-server) Which of a player's failures are a file's fault, and how a client's errors reach the server
 
 ## Archived
 

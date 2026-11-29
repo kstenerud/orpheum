@@ -33333,3 +33333,26 @@ which asks at a library's creation how its changes are noticed and never chooses
    and a Mac is not supported yet: they are not changed. Not built: the Mac's file, walked on the
    M4, then the quirk in idiosyncrasies.md.
 
+## D590 — Which of a player's failures are a file's fault, and how a client's errors reach the server
+
+**Date:** 2026-11-29. **Status:** decided (the owner, 2026-11-29, on the audit of what each side
+logs, `error-logging-audit-2026-11-29`: "1: agreed … 3: agreed", and on §3 as it says). Settles the
+choice [D583](#d583--an-admins-list-of-the-files-that-failed-quiet-until-looked-for) §6 left open.
+Nothing here is built yet.
+
+1. **A player's failure is a file's fault** when the server could not make a chunk (`cannotMake`),
+   always; and when the player could not decode (`decode`), only once a second device has failed so
+   on the same file. `network`, `aborted` and `tooBusy` never are; `unsupported` and
+   `hlsUnsupported` are the device's; `diskFull` is the server's; `unknown` waits for its detail.
+   Only a file's fault is listed among the files that failed.
+2. **A fatal failure reaches the server with its code and its detail**, not only the sentence its
+   viewer read; what a page does not catch is reported too; and a problem report (D524) holds the
+   client's own list of errors.
+3. **No route takes an error from a page with no grant at all.** The owner: a device not signed in
+   plays only in Watch Together, where it already holds a grant, so the route a signed-in page
+   uses takes that grant too. A page with neither (the sign-in page) holds its first errors and
+   sends them once signed in: a route open to anyone who reaches the server would let them write
+   into its log.
+4. **The cast receiver sends its errors to the server itself**, by the route the player uses, so a
+   television's failures are in the log and in a report.
+
