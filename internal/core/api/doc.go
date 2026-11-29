@@ -18,6 +18,11 @@
 //     TestCrossOrigin_TheLoadersOriginCallsTheAPIAsACastReceiverThere,
 //     TestCrossOrigin_TheClientOriginReadsTheCoresClientAndTheLoadersDoesNot and
 //     TestCrossOrigin_TheSessionSocketOpensFromTheDiscoverysClientAlone.
+//   - The one question that never changes, compat.Path, is answered from the server's start to
+//     anyone, signed in or not, any origin, in words naming which side is too old (D586 §3, §6); the
+//     API's major it says is the one Prefix names. TestCompat_AnsweredWithoutSignIn,
+//     TestCompat_TheCoreSaysWhichSideIsTooOldInWordsNamingItsRelease,
+//     TestCompat_TheCoreSpeaksTheAPIItsPrefixNames.
 //   - The plain-HTTP listener answers only the names a household reaches it by (its addresses,
 //     localhost, names public DNS never answers, the configured names and the core's names at its
 //     discovery) and refuses any other with 421, against DNS rebinding (S15). Enforced by

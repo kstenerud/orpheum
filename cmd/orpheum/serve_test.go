@@ -24,6 +24,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kstenerud/orpheum/discovery/compat"
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/home"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
@@ -548,6 +549,12 @@ func TestServe_AnswersTheClientsAddressesAtTheRoot(t *testing.T) {
 	}
 	if health := requestAPI(t, http.MethodGet, server.baseURL+"/health", "", nil); health.status != http.StatusOK {
 		t.Errorf("/health beside the web client = %d, want 200", health.status)
+	}
+	// The one question that never changes is answered at the root, with no sign-in (D586 §6).
+	asked := requestAPI(t, http.MethodGet, root+compat.Path+"?speaks=api:1-1", "", nil)
+	if asked.status != http.StatusOK || !strings.Contains(asked.body, `"role":"core"`) ||
+		!strings.Contains(asked.body, `"verdict":"ok"`) {
+		t.Errorf("%s beside the web client = %d %q, want the core's answer", compat.Path, asked.status, asked.body)
 	}
 	if err := server.stop(); err != nil {
 		t.Fatal(err)

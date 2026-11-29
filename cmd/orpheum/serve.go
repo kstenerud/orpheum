@@ -33,6 +33,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/together"
 	"github.com/kstenerud/orpheum/internal/core/webclient"
 	"github.com/kstenerud/orpheum/internal/deployment"
+	"github.com/kstenerud/orpheum/internal/platform/build"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/host"
 	"github.com/kstenerud/orpheum/internal/platform/localtime"
@@ -705,9 +706,11 @@ func homeRuleOf(config Config) *home.Rule {
 }
 
 // newAPIServer is the API's server, an admin administering from the addresses the config's home rule
-// holds (D297 §6, D452), and that rule, which WebRTC judges home by too.
+// holds (D297 §6, D452), and that rule, which WebRTC judges home by too. It answers whether an asker
+// is compatible with this build from the start (D586 §6).
 func newAPIServer(config Config, logger *slog.Logger) (*api.Server, *home.Rule) {
 	server := api.NewServer(logger)
+	server.ServeCompat(build.This().Version)
 	homeRule := homeRuleOf(config)
 	server.SetHome(homeRule)
 	server.SetThisMachinePort(config.Server.thisMachinePort())
