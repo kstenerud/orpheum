@@ -65,9 +65,10 @@ func commandDevDiscovery(ctx context.Context, call invocation) int {
 		return call.fail(fmt.Errorf("listen on %s: %w", *listen, err))
 	}
 	base := "http://" + listener.Addr().String()
-	clientFiles, hasClient := webclient.Files()
+	clientFiles, hasClient := webClientFiles()
 	if !hasClient {
-		return call.fail(errors.New("this binary was built without the web client"))
+		return call.fail(errors.New("no web client: this binary was built without one, or " + webClientVariable +
+			" names a directory holding none"))
 	}
 	handler, err := devDiscoveryHandler(devDiscoverySite{
 		base: base, recordPath: filepath.Join(*state, "single.json"), realm: *realm, clientFiles: clientFiles,

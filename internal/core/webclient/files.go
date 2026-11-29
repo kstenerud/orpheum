@@ -25,6 +25,12 @@ func builtClient(embedded fs.FS) (fs.FS, bool) {
 	if err != nil {
 		return nil, false
 	}
+	return Built(files)
+}
+
+// Built is files as a built web client, or false when they hold no index.html to serve: a client
+// built elsewhere, as a development build serves a released tag's (D586 §2).
+func Built(files fs.FS) (fs.FS, bool) {
 	if _, err := fs.Stat(files, "index.html"); err != nil {
 		return nil, false
 	}

@@ -5,8 +5,11 @@
 package main
 
 import (
+	"io/fs"
 	"log/slog"
 	"net/http"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -34,5 +37,22 @@ func TestRelaxForDevelopment_ChangesNothingInARelease(t *testing.T) {
 		slog.New(slog.DiscardHandler))
 	if rtc.AcceptsAnyRelayedAddress() {
 		t.Error("a release build lets a discovery's offers check the core's own networks")
+	}
+}
+
+// A release serves the web client built into it whatever its environment names: only a development
+// build serves another (D586 §2). Not parallel: it sets the environment.
+func TestWebClientFiles_ServeOnlyTheBuiltInClientInARelease(t *testing.T) {
+	elsewhere := t.TempDir()
+	if err := os.WriteFile(filepath.Join(elsewhere, "index.html"), []byte("<p>elsewhere</p>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(webClientVariable, elsewhere)
+	files, hasClient := webClientFiles()
+	if !hasClient {
+		return // a test binary has no client built in, and serves none from elsewhere either
+	}
+	if index, err := fs.ReadFile(files, "index.html"); err == nil && string(index) == "<p>elsewhere</p>" {
+		t.Errorf("a release serves the client %s names", webClientVariable)
 	}
 }

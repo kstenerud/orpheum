@@ -85,7 +85,7 @@ func serve(
 	logger *slog.Logger,
 ) (err error) {
 	server, homeRule := newAPIServer(config, logger)
-	clientFiles, hasClient := webclient.Files()
+	clientFiles, hasClient := webClientFiles()
 	if clientErr := serveClient(server, clientFiles, hasClient); clientErr != nil {
 		return clientErr
 	}
@@ -718,11 +718,26 @@ func homeRuleOf(config Config) *home.Rule {
 // is compatible with this build, and with the web client built into it, from the start (D586 §6).
 func newAPIServer(config Config, logger *slog.Logger) (*api.Server, *home.Rule) {
 	server := api.NewServer(logger)
-	server.ServeCompat(build.This().Version, builtClientSpeaks(webclient.Files()))
+	server.ServeCompat(build.This().Version, builtClientSpeaks(webClientFiles()))
 	homeRule := homeRuleOf(config)
 	server.SetHome(homeRule)
 	server.SetThisMachinePort(config.Server.thisMachinePort())
 	return server, homeRule
+}
+
+// webClientVariable names a directory holding a built web client that a development build serves in
+// place of the one built into it, as the core's own client and as a discovery's loader: the
+// cross-release browser test serves a released tag's from it, each side's against this source's other
+// (D586 §2). A release reads no environment (environmentLookup), so it serves its own alone.
+const webClientVariable = "ORPHEUM_DEV_WEB_CLIENT"
+
+// webClientFiles is the web client this binary serves: the one webClientVariable names, in a
+// development build, or else the one built into it; false when it has none.
+func webClientFiles() (fs.FS, bool) {
+	if directory, isNamed := environmentLookup()(webClientVariable); isNamed && directory != "" {
+		return webclient.Built(os.DirFS(directory))
+	}
+	return webclient.Files()
 }
 
 // builtClientSpeaks is what the web client clientFiles speaks that the core states for it: the
