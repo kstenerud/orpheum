@@ -286,6 +286,7 @@ User-Agent (D263; the User-Agent is logged only).
 | A receiver change deployed to staging did nothing on the Chromecast after stopping the cast and casting again. | [A Chromecast keeps its receiver page running after a cast is stopped, so a new receiver build does not load](#a-chromecast-keeps-its-receiver-page-running-after-a-cast-is-stopped-so-a-new-receiver-build-does-not-load) |
 | The pad's Mute muted a Chromecast and never showed pressed; pressed again, it muted again. | [The Cast Web Sender tells no VOLUME_CHANGED for a mute set through its own session](#the-cast-web-sender-tells-no-volume_changed-for-a-mute-set-through-its-own-session) |
 | Google's Cast console would not publish a receiver application: "You must add details about at least one sender application", the Chrome website URL saved and then gone. | [Google's Cast developer console in Chrome loses a sender's details, and publishing refuses](#googles-cast-developer-console-in-chrome-loses-a-senders-details-and-publishing-refuses) |
+| On a Mac with Docker Desktop, orpheum-core was unhealthy ("make /run/orpheum/core/core.sock mode 0600: chmod …: invalid argument") and the node never started; no browser on the Mac reached the core. | [Docker Desktop for Mac refuses a socket's chmod in a folder of the Mac, and the host network is its VM's](#docker-desktop-for-mac-refuses-a-sockets-chmod-in-a-folder-of-the-mac-and-the-host-network-is-its-vms) |
 
 ---
 
@@ -4583,6 +4584,32 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
 - **What we do:** where `docker info` names `rootless` among its security options, the script runs
   write-deployment as `0:0`, which is the user on the host, and the services run so.
 - **Evidence:** the GPU test machine, 2026-10-23 (Docker 29.9.2 rootless).
+
+
+### Docker Desktop for Mac refuses a socket's chmod in a folder of the Mac, and the host network is its VM's
+
+- **Symptom:** on an M4 Mac with Docker Desktop 4.43.1, the docker route's compose file left
+  orpheum-core unhealthy and orpheum-node never started; the core's health said "the node channel
+  could not start: make /run/orpheum/core/core.sock mode 0600: chmod …: invalid argument". With the
+  core on `network_mode: host`, no browser on the Mac reached it either, unless Docker Desktop's
+  host networking setting was turned on.
+- **Cause:** Docker runs in a VM on a Mac. `/run/orpheum` was the data folder's `run/`, a folder of
+  the Mac shared into the VM (virtiofs), where a socket is made but a chmod of it fails; and the
+  "host" network is the VM's, not the Mac's. OrbStack takes both, and an Intel Mac on Docker Desktop
+  2.3 (Docker 19.03) did not show the chmod failure.
+- **What we do:** a compose file for a Mac alone, the `mac` route, `deploy/mac/compose.yaml` (D589
+  §2): `/run/orpheum` is a named volume the core and the node both mount, which orpheum-folders gives
+  the services' user, and the core publishes its ports (plain HTTP, this machine's on 127.0.0.1, and
+  8444 TCP and UDP) in place of the host's network, taking this machine's port on every address of
+  its own network. The files every other route ships are not changed.
+- **Evidence:** **[owner]** the M4's walk on Docker Desktop 4.43.1 and OrbStack, and the Intel Mac's
+  hand-changed file with published ports, 2026-11-28/29; the Mac file itself is not yet walked.
+  **[web]** Docker's own report has a chmod of a socket on its VMM virtiofs backend fail, the socket
+  then giving "Invalid argument"
+  ([desktop-feedback#710](https://github.com/docker/desktop-feedback/issues/710), moby#53805); others
+  met the same EINVAL and moved the socket onto a named volume
+  ([getpaseo/paseo#10577](https://github.com/getpaseo/paseo/issues/10577),
+  [jfryman/ferry#51](https://github.com/jfryman/ferry/pull/51)) (checked 2026-11-29).
 
 
 ### A container sharing another's network loses it when that container restarts alone

@@ -43,16 +43,15 @@ is also in ` + setupCodeFile + ` in the directory.
                        (8441 unless named)
   --compose-version    the version of the compose file starting it, 1 unless named: the Update page says
                        when a newer one brings something (D461 §3)
-  --compose-file       the route the compose file is published for: omv, synology, portainer, casaos or
+  --compose-file       the route the compose file is published for: omv, synology, portainer, casaos, mac or
                        docker, the Update page showing its steps; docker unless named, or not known (D462 §9)
   --image-tag          the image tag the file runs, latest unless named: the Update page says to change a
                        pinned one (D462 §10.7)
 `
 
 // startHTTPSPort is the port a compose file's deployment takes HTTPS and WebRTC on at home until the
-// System page sets another, and the one it falls back to when that will not bind (D462 §10.11):
-// 8444, as OpenMediaVault's own web UI may take 8443.
-const startHTTPSPort = 8444
+// System page sets another, and the one it falls back to when that will not bind (D462 §10.11).
+const startHTTPSPort = deployment.ComposeHTTPSPort
 
 // startOptions are what a start writes a deployment from: what values.toml's [media] and [http] say,
 // and how it was installed.

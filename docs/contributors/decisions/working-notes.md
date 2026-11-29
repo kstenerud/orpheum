@@ -33345,8 +33345,11 @@ which asks at a library's creation how its changes are noticed and never chooses
    There `/run/orpheum`, a folder beside the data, is a folder of the Mac shared into Docker's VM,
    where a socket takes no chmod, so the core is unhealthy; a named volume both containers mount
    takes it. The files shipped work on every machine supported, people have pasted them (D455),
-   and a Mac is not supported yet: they are not changed. Not built: the Mac's file, walked on the
-   M4, then the quirk in idiosyncrasies.md.
+   and a Mac is not supported yet: they are not changed. Built, not yet walked on the M4: the `mac`
+   route's file, `deploy/mac/compose.yaml`, whose core also publishes its ports in place of the
+   host's network, which no browser on the Mac reaches, and the quirk in idiosyncrasies.md.
+   `TestMacCompose_TheSocketsAreInOneVolumeEveryServiceMounts`,
+   `TestMacCompose_TheCorePublishesItsPortsAndTheNodeHasNoNetwork`.
 
 ## D590 — Which of a player's failures are a file's fault, and how a client's errors reach the server
 

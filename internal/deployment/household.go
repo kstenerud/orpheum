@@ -26,12 +26,22 @@ const (
 	// ByDocker is plain `docker compose` beside a .env file, deploy/docker/compose.yaml; it is also
 	// the route of a file naming no route, or one this release does not know (D462 §9, §10.10).
 	ByDocker InstallRoute = "docker"
+	// ByMac is `docker compose` on a Mac, beside a .env file, deploy/mac/compose.yaml: Docker runs in a
+	// VM there, so the core publishes its ports rather than sharing a network no browser reaches, and
+	// the sockets are in a volume of the VM's own, as a socket in a folder of the Mac takes no chmod
+	// (D589 §2). A Mac is not a supported install yet.
+	ByMac InstallRoute = "mac"
 )
+
+// ComposeHTTPSPort is the port a compose file's deployment takes HTTPS and WebRTC on at home until
+// the System page sets another, and the one it falls back to when that will not bind (D462 §10.11):
+// 8444, as OpenMediaVault's own web UI may take 8443. A Mac's file publishes it.
+const ComposeHTTPSPort = 8444
 
 // ComposeRoutes are the compose-file routes, each with its published file, in the order the Update
 // page lists them.
 func ComposeRoutes() []InstallRoute {
-	return []InstallRoute{ByOMV, BySynology, ByPortainer, ByCasaOS, ByDocker}
+	return []InstallRoute{ByOMV, BySynology, ByPortainer, ByCasaOS, ByDocker, ByMac}
 }
 
 // IsCompose is whether the route is a compose file's, whose every start is `orpheum start`.
@@ -52,7 +62,7 @@ func (route InstallRoute) PublishedPath() string {
 	switch route {
 	case ByCasaOS:
 		return "deploy/catalogue/casaos/docker-compose.yml"
-	case ByOMV, BySynology, ByPortainer, ByDocker:
+	case ByOMV, BySynology, ByPortainer, ByDocker, ByMac:
 		return "deploy/" + string(route) + "/compose.yaml"
 	case ByInstallScript:
 	}
@@ -112,6 +122,23 @@ func (householdFile) More() []int { return []int{2, 3, 4} }
 func (file householdFile) isSynology() bool { return file.Route == BySynology }
 
 func (file householdFile) isCasaOS() bool { return file.Route == ByCasaOS }
+
+// RunFolder is what the core and the node mount at /run/orpheum, where the node reaches the core by
+// its sockets: on a Mac the volume run, Docker's VM's own, since a folder of the Mac shared into the
+// VM refuses a socket's chmod; everywhere else the data folder's run/.
+func (file householdFile) RunFolder() string {
+	if file.Route == ByMac {
+		return macRunVolume
+	}
+	return file.DataFolder() + "/run"
+}
+
+// macRunVolume is the named volume a Mac's compose file holds the sockets in.
+const macRunVolume = "run"
+
+// StartHTTPSPort is the port HTTPS and WebRTC are taken on until the System page sets others, which a
+// Mac's file publishes.
+func (householdFile) StartHTTPSPort() int { return ComposeHTTPSPort }
 
 // DataFolderNeeded is the data folder where the compose file first names it, refusing to start
 // without it; DataFolder is it everywhere after.

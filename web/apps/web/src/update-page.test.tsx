@@ -149,8 +149,8 @@ describe("the steps of each way", () => {
     expect(container.textContent).not.toContain("press Pull, then Up.");
   });
 
-  it("gives Portainer, CasaOS and a household's own file the docker compose command", async () => {
-    for (const installRoute of ["portainer", "casaos", "docker"] as const) {
+  it("gives Portainer, CasaOS, a household's own file and a Mac's the docker compose command", async () => {
+    for (const installRoute of ["portainer", "casaos", "docker", "mac"] as const) {
       const container = await mountView({ ...newer, installRoute });
       expect(codes(container)).toEqual(["docker compose pull && docker compose up -d"]);
       expect(container.textContent).not.toContain("Container Manager");

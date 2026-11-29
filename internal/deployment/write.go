@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -281,6 +282,17 @@ type renderData struct {
 	// InstallDirectory is the folder on the machine the install script installed the deployment in,
 	// empty when not known or for a compose file's.
 	InstallDirectory string
+}
+
+// ThisMachineListen is server.this_machine_listen: Values.ThisMachineListen, but for a Mac's compose
+// file, whose core is in its own network as one behind a tunnel is, and so takes the port on every
+// address there, which the file publishes on the Mac's loopback alone (D334 §4, D589 §2): on its own
+// loopback, no request Docker forwards would reach it.
+func (data renderData) ThisMachineListen() string {
+	if InstallRoute(data.InstallRoute) == ByMac {
+		return net.JoinHostPort(everyAddress, strconv.Itoa(data.Values.HTTP.ThisMachinePort))
+	}
+	return data.Values.ThisMachineListen()
 }
 
 // render renders the named template; a value it names that data lacks is an error, not a blank.

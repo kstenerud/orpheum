@@ -328,6 +328,7 @@ function ComposeSteps(props: {
     portainer: [docker],
     casaos: [docker],
     docker: [docker],
+    mac: [docker],
   };
   return (
     <>

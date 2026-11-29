@@ -61,6 +61,13 @@
 //     machine's on its loopback; with one, it listens in its own network on 8440 and 443, published
 //     (D454 §5). TestCompose_AHouseholdsCoreSharesThisMachinesNetwork,
 //     TestWrite_ACoreWithNoTunnelTakesItsOwnPortsAndServesNoRelay.
+//   - A Mac's compose file (ByMac), Docker running in a VM there, publishes the core's ports in its
+//     own network, this machine's on the Mac's loopback and taken on every address of that network,
+//     and holds the sockets in a named volume every service mounts, as a folder of the Mac takes no
+//     socket's chmod; no other route's file changes for it (D589 §2).
+//     TestMacCompose_TheCorePublishesItsPortsAndTheNodeHasNoNetwork,
+//     TestMacCompose_TheSocketsAreInOneVolumeEveryServiceMounts,
+//     TestStart_AMacsCoreTakesThisMachinesPortInItsOwnNetwork.
 //   - The node's root is read-only and its /tmp a tmpfs mounted noexec, nosuid and nodev, so what an
 //     exploited FFmpeg writes outside the node's volumes can be neither run nor loaded; the node and
 //     FFmpeg write nothing outside them (noexec step 1). TestCompose_TheNodesRootIsReadOnlyAndItsTmpRunsNothing.

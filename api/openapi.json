@@ -10552,7 +10552,8 @@
               "synology",
               "portainer",
               "casaos",
-              "docker"
+              "docker",
+              "mac"
             ],
             "type": "string"
           },

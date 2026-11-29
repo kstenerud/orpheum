@@ -6547,7 +6547,7 @@ export interface components {
              * @description How the server was installed: script (the install script) or the route of the compose file it runs; absent when unknown, when every route's steps apply
              * @enum {string}
              */
-            installRoute?: "script" | "omv" | "synology" | "portainer" | "casaos" | "docker";
+            installRoute?: "script" | "omv" | "synology" | "portainer" | "casaos" | "docker" | "mac";
             /** @description The newest release, when it is newer than this server's; empty when it runs the latest or knows of none */
             latest?: string;
             /** @description The image tag the compose file pins in place of latest, which its update button keeps pulling until it is changed; absent with latest */

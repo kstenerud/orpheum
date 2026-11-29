@@ -15,8 +15,9 @@
 [server]
 listen = {{toml .Values.PlainListen}}
 # Plain HTTP for a browser on this machine alone, on its loopback: a request on it is from home
-# (D334 §4).
-this_machine_listen = {{toml .Values.ThisMachineListen}}
+# (D334 §4). A Mac's core, in its own network, takes it on every address there, which its compose file
+# publishes on the Mac's loopback alone, as a core behind a tunnel does (D589 §2).
+this_machine_listen = {{toml .ThisMachineListen}}
 read_header_timeout_seconds = 10
 shutdown_grace_seconds = 10
 # Names the house reaches the plain listener by, beside its addresses and local names; the HTTPS
@@ -32,7 +33,7 @@ not_home_networks = {{toml .Values.NotHomeNetworks}}
 # an admin sets it; behind a tunnel its default route is its container's bridge, so it guesses none.
 address_at_home_from_default_route = {{not .Values.HasTunnel}}
 # How this server was installed, the install script or the compose file of one route (omv, synology,
-# portainer, casaos, docker): the Update page shows only its steps (D450 §2, D462 §9).
+# portainer, casaos, docker, mac): the Update page shows only its steps (D450 §2, D462 §9).
 install_route = {{toml .InstallRoute}}
 # The folder on this machine the install script installed it in, which the Update page's command
 # names, so it is right as copied; empty for a compose file, or when not known.

@@ -341,6 +341,30 @@ func TestStart_WritesTheDeploymentWithoutTheAddressAtHomeOnEveryAddress(t *testi
 	}
 }
 
+// A Mac's core is in a network of its own, whose published ports Docker forwards to its address
+// there, never its loopback: it takes this machine's port on every address of that network, which the
+// Mac's file publishes on the Mac's loopback alone, and every other route's on its loopback (D589 §2).
+func TestStart_AMacsCoreTakesThisMachinesPortInItsOwnNetwork(t *testing.T) {
+	t.Parallel()
+	for route, want := range map[string]string{"mac": "0.0.0.0:8451", "docker": "127.0.0.1:8451"} {
+		dir, runDir := t.TempDir(), filepath.Join(testutil.SocketDirectory(t), "run")
+		if err := makeMissingInstances(dir, runDir); err != nil {
+			t.Fatal(err)
+		}
+		options := startOptionsFrom(t, "--compose-file", route, "--http-port", "8450", "--this-machine-port", "8451")
+		if err := startIn(dir, runDir, "mac", options); err != nil {
+			t.Fatal(err)
+		}
+		coreConfig, _ := writtenConfig(t, filepath.Join(dir, "core"), kindCore)
+		if got := coreConfig["server"]["this_machine_listen"]; got != want {
+			t.Errorf("%s: the core's this_machine_listen = %#v; want %q", route, got, want)
+		}
+		if got := coreConfig["server"]["listen"]; got != ":8450" {
+			t.Errorf("%s: the core's listen = %#v; want every address, \":8450\"", route, got)
+		}
+	}
+}
+
 // The network settings are the System page's: a start keeps the ones there, and the first takes them
 // once from the values file an earlier release's start wrote, so an update keeps a household's ports
 // and router (D462 §10.6).

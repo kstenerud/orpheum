@@ -77,8 +77,11 @@ func (service *composeService) readUnder(key, trimmed string) {
 var householdComposeFiles = []string{
 	"../../deploy/omv/compose.yaml", "../../deploy/synology/compose.yaml", "../../deploy/portainer/compose.yaml",
 	"../../deploy/docker/compose.yaml", "../../deploy/catalogue/casaos/docker-compose.yml",
-	"templates/compose-direct.yaml",
+	macComposeFile, "templates/compose-direct.yaml",
 }
+
+// macComposeFile is a Mac's published file, whose core publishes its ports instead (D589 §2).
+const macComposeFile = "../../deploy/mac/compose.yaml"
 
 // householdCompose is a household's compose file by its path in householdComposeFiles.
 func householdCompose(t *testing.T, name string) string {
@@ -126,10 +129,14 @@ func TestCompose_AHouseholdsFileAsksTheKernelForNothing(t *testing.T) {
 }
 
 // With no tunnel the core shares this machine's network, publishing nothing, so it sees the house's
-// addresses and takes its ports itself; the node keeps no network (D454 §5).
+// addresses and takes its ports itself; the node keeps no network (D454 §5). A Mac's is
+// TestMacCompose_TheCorePublishesItsPortsAndTheNodeHasNoNetwork's.
 func TestCompose_AHouseholdsCoreSharesThisMachinesNetwork(t *testing.T) {
 	t.Parallel()
 	for _, name := range householdComposeFiles {
+		if name == macComposeFile {
+			continue
+		}
 		services := composeServices(householdCompose(t, name))
 		core, node := services["orpheum-core"], services["orpheum-node"]
 		if core == nil || node == nil {
