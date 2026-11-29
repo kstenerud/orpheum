@@ -105,7 +105,7 @@ func TestDevDiscovery_AnswersTheCompatibilityQuestionAsThisBuildsRelease(t *test
 	}
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, httptest.NewRequestWithContext(t.Context(), http.MethodGet, compat.Path, http.NoBody))
-	var said compat.Statement
+	var said compat.AnswerV1
 	if err := json.Unmarshal(recorder.Body.Bytes(), &said); err != nil {
 		t.Fatalf("the answer %q is no statement: %v", recorder.Body.String(), err)
 	}
