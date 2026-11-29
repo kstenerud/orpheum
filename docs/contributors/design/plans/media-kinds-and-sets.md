@@ -302,8 +302,9 @@ These overrule the sections above where they differ.
    per person and file cannot hold, so sets add a store of a run's places; nothing changes before
    them. "After this" follows from what was opened: the set's entry plays on through the set, the
    video's own page through its series.
-4. **A Watch Together group keeps no run.** What it watches is its host's progress. This
-   overrules §5.3's run that belongs to the group.
+4. **A Watch Together group keeps no run.** Each person signed in is watching, so each one's own
+   progress moves, as today; nothing is kept for the group, and whoever hosts again has their own
+   progress from the last time. This overrules §5.3's run that belongs to the group.
 5. **"Watch again from the start" comes before sets**, as the first use of a run, after the closed
    beta.
 6. **A book's and a podcast's details are the files' own**, their tags and names, until a better
