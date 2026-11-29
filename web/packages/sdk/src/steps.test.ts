@@ -27,6 +27,10 @@ function tabStorage(): Pick<Storage, "getItem" | "setItem" | "removeItem"> {
 
 beforeEach(() => {
   vi.stubGlobal("sessionStorage", tabStorage());
+  // A file before this one in the worker may note a step from a timer it left, after the file's
+  // setup forgot them and before a test here begins: under load the first test counted five for
+  // its two (2026-11-29).
+  forgetSteps();
 });
 
 afterEach(() => {
