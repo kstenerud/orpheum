@@ -86,8 +86,9 @@ func TestHub_AFilmPutOnStandsForItsLeaderAloneAndPlaysAsTheLeaderPlays(t *testin
 	}
 }
 
-// The group's position is its leader's: each state the leader reports while the group plays places
-// the group where it is, with or without followers, and nothing corrects the leader (D371 §1); a
+// The group's position is its leader's: a state the leader reports while the group plays, with none
+// of the last 15 s placing the group further on, places the group where it is, with or without
+// followers, and nothing corrects the leader (D371 §1, D587 §2); a
 // leader's stall holds no one: the group plays on, and the leader playing again within its grace
 // catches up to it, the group never stepping back (D373 §1, §2, D374). A follower's stall changes
 // nothing: it catches up (D371 §2).
@@ -95,35 +96,68 @@ func TestHub_TheGroupIsWhereItsLeaderIsAndAFollowersStallChangesNothing(t *testi
 	t.Parallel()
 	stage := playing(t)
 	host, hostBox := stage.host, stage.hostBox
-	stage.clock.Advance(10 * time.Second)
-	stage.report(t, host, 9_200, true, false)
+	stage.clock.Advance(20 * time.Second)
+	stage.report(t, host, 19_200, true, false)
 	stage.clock.Advance(time.Second)
-	if group := stage.pongGroup(t, host, hostBox); group.State != GroupPlaying || group.PositionMs != 10_220 {
-		t.Errorf("a second after the leader said it plays at 9.2 s, 40 ms its round trip: %+v; "+
-			"want Playing at 10.22 s, where it is, with a follower along", group)
+	if group := stage.pongGroup(t, host, hostBox); group.State != GroupPlaying || group.PositionMs != 20_220 {
+		t.Errorf("a second after the leader said it plays at 19.2 s, 40 ms its round trip: %+v; "+
+			"want Playing at 20.22 s, where it is, with a follower along", group)
 	}
 	seq := hostBox.last(MessageGroup).Seq
 	stage.report(t, stage.guestDevice, 4_000, true, true)
 	if hostBox.last(MessageGroup).Seq != seq {
 		t.Errorf("a follower's stall changed the group: %+v", hostBox.last(MessageGroup).Group)
 	}
-	stage.report(t, host, 10_300, true, true)
+	stage.report(t, host, 20_300, true, true)
 	if hostBox.last(MessageGroup).Seq != seq {
-		t.Fatalf("the leader's stall at 10.3 s changed the group: %+v; want it playing on, untold (D373)",
+		t.Fatalf("the leader's stall at 20.3 s changed the group: %+v; want it playing on, untold (D373)",
 			hostBox.last(MessageGroup).Group)
 	}
 	stage.clock.Advance(2 * time.Second)
-	if group := stage.pongGroup(t, host, hostBox); group.State != GroupPlaying || group.PositionMs != 12_220 {
-		t.Errorf("2 s into its leader's stall, the group: %+v; want Playing on at 12.22 s", group)
+	if group := stage.pongGroup(t, host, hostBox); group.State != GroupPlaying || group.PositionMs != 22_220 {
+		t.Errorf("2 s into its leader's stall, the group: %+v; want Playing on at 22.22 s", group)
 	}
-	stage.report(t, host, 10_300, true, false)
-	if at := stage.groupPositionMs(stage.opened.SessionID); at != 12_220 || hostBox.last(MessageGroup).Seq != seq {
-		t.Errorf("the leader plays again at 10.3 s: the group at %d ms, %+v; want it playing on at 12.22 s, "+
+	stage.report(t, host, 20_300, true, false)
+	if at := stage.groupPositionMs(stage.opened.SessionID); at != 22_220 || hostBox.last(MessageGroup).Seq != seq {
+		t.Errorf("the leader plays again at 20.3 s: the group at %d ms, %+v; want it playing on at 22.22 s, "+
 			"untold, for the leader to catch up to (D374)", at, hostBox.last(MessageGroup).Group)
 	}
 	line := testutil.LineWith(t, stage.logs.String(), eventFollowedLeader)
 	if !strings.Contains(line, "steppedMs=-780") {
 		t.Errorf("the group's first step to its leader logged as %q; want steppedMs=-780", line)
+	}
+}
+
+// A leader's report only ever reaches the server late, so the group is placed by the report of the
+// last 15 s that puts it furthest on, once that moves it 20 ms or more (D587 §2, §3): a report placed
+// late, as one delayed on a loaded machine was, 245 ms, for a whole episode (CI, 2026-11-29), is
+// corrected by the next one placed better; a later report within its noise, behind or ahead, moves
+// nothing, so followers are not stepped by each report's wait; and a leader that stays behind past
+// the 15 s is followed.
+func TestHub_ALeaderReportPlacedLateIsCorrectedByTheNextPlacedBetter(t *testing.T) {
+	t.Parallel()
+	stage := playing(t) // the leader plays from 0 by its report, taken to be placed 245 ms late
+	host, session := stage.host, stage.opened.SessionID
+	stage.clock.Advance(5 * time.Second)
+	stage.report(t, host, 5_225, true, false)
+	if at := stage.groupPositionMs(session); at != 5_245 {
+		t.Errorf("the leader's next report puts the group at 5.245 s: the group at %d ms; want it moved there", at)
+	}
+	stage.clock.Advance(5 * time.Second)
+	stage.report(t, host, 10_195, true, false)
+	if at := stage.groupPositionMs(session); at != 10_245 {
+		t.Errorf("a report 30 ms behind the best of the last 15 s: the group at %d ms; want 10.245 s, unmoved", at)
+	}
+	stage.clock.Advance(2 * time.Second)
+	stage.report(t, host, 12_240, true, false)
+	if at := stage.groupPositionMs(session); at != 12_245 {
+		t.Errorf("a report 15 ms ahead of the group: the group at %d ms; want 12.245 s, unmoved under 20 ms", at)
+	}
+	stage.clock.Advance(16 * time.Second)
+	stage.report(t, host, 27_900, true, false)
+	if at := stage.groupPositionMs(session); at != 27_920 {
+		t.Errorf("a report behind, none of the last 15 s further on: the group at %d ms; want 27.92 s, "+
+			"where the leader is", at)
 	}
 }
 

@@ -18759,6 +18759,8 @@ tab to WebRTC for testing, nothing says it yet, and the preload is made as befor
 
 ## D261 — The M4 audit's questions, answered
 
+> **§1 amended by [D587](#d587--a-watch-together-leader-says-where-it-plays-every-5-s-and-its-best-placed-report-of-the-last-15-s-places-the-group)** (2026-11-29): the 150 ms stands; where a follower believes its group is, from which it is measured, is corrected within seconds of a leader's report placed late.
+
 > **§7 revised by [D263](#d263--the-acceptances-networks-are-realistic-links-emulated-without-artefacts-its-bounds-are-per-client-pair-and-the-server-sends-media-with-bbr)
 > §2, confirmed by D270 §3** (2026-10-08): voice on the congested profile is held to its bounds.
 
@@ -18858,6 +18860,8 @@ packets.
 **Status:** Decided 2026-10-07.
 
 ## D264 — A follower places its group by the pong with the shortest round trip, which carries where the group is
+
+> **§1 refined by [D587](#d587--a-watch-together-leader-says-where-it-plays-every-5-s-and-its-best-placed-report-of-the-last-15-s-places-the-group) §4** (2026-11-29): a pong that cannot agree with the placing, off by more than both may be, places the group anew, the server having moved it.
 
 > **§1–§2 refined by [D268](#d268--a-watch-together-player-corrects-drift-as-its-device-measures-it-places-its-group-by-recent-pongs-starts-at-a-moment-the-server-names-and-its-hosts-moves-are-taken-at-the-controls) §1** (2026-10-08): a placing ages by 50 parts per million of its age, so a later pong with a somewhat longer round trip may place the group anew; a device pings each second three times after a new timeline, then every 15 s.
 
@@ -19035,6 +19039,8 @@ the same person, and having it back on one device replaced the credential of the
 **Status:** Decided 2026-10-08.
 
 ## D268 — A Watch Together player corrects drift as its device measures it, places its group by recent pongs, starts at a moment the server names, and its host's moves are taken at the controls
+
+> **§1 refined by [D587](#d587--a-watch-together-leader-says-where-it-plays-every-5-s-and-its-best-placed-report-of-the-last-15-s-places-the-group) §4** (2026-11-29): a pong that cannot agree with the placing, off by more than both may be, places the group anew, the server having moved it.
 
 > **§3 superseded by [D371](#d371--a-session-has-a-leader-that-plays-as-a-device-plays-alone-everyone-else-catches-up-to-it-and-a-cast-takes-its-senders-part)** (2026-10-28): a group names no moment to start at; it plays at once as its leader plays, or, with none, as it is told, and each follower plays as it hears it and is corrected into step (§2). `together_start_lead_ms` is retired. §1, §2, §4 and §5 stand.
 
@@ -33164,3 +33170,50 @@ The owner's word on the shape (2026-11-29), after the survey:
 10. **A compose file stays on `latest`** (the owner, 2026-11-29): §5 keeps `latest` within the hosted
     discovery, and a core pulled past a self-hosted one is told so by §3's message at its start.
     Pinning would cost every upgrade an edit and leave servers without their fixes.
+
+## D587 — A Watch Together leader says where it plays every 5 s, and its best placed report of the last 15 s places the group
+
+**Date:** 2026-11-29. **Status:** decided (the owner, 2026-11-29: the leader reports its position
+more often than every 60 s, so a badly placed report is corrected within seconds; the 150 ms a
+follower leaves alone stays). The mechanism below is the design built for that choice.
+**Amends** [D261](#d261--the-m4-audits-questions-answered) §1, whose 150 ms is measured from where
+a follower believes its group is: that belief is now corrected, the 150 ms unchanged. **Refines**
+[D264](#d264--a-follower-places-its-group-by-the-pong-with-the-shortest-round-trip-which-carries-where-the-group-is)
+§1 and [D268](#d268--a-watch-together-player-corrects-drift-as-its-device-measures-it-places-its-group-by-recent-pongs-starts-at-a-moment-the-server-names-and-its-hosts-moves-are-taken-at-the-controls)
+§1 (when a pong places the group anew), and [D371](#d371--a-session-has-a-leader-that-plays-as-a-device-plays-alone-everyone-else-catches-up-to-it-and-a-cast-takes-its-senders-part)
+§1's "each state the leader reports places the group".
+
+The server worked out where the group is from its leader's report plus half the leader's least
+round trip, and a leader reported on its player's events and every 60 s. One report that reached
+the server late, delayed on a loaded machine, placed the group behind its leader for as long as
+the timeline lasted: in a reproduced run 245 ms behind the host's player for a whole 20 s episode,
+the guest inside its 150 ms of that wrong place, and nothing correcting it (CI, the group's play-on
+into the next episode, 238 ms apart against 200 ms). Each report also moved the group by its own
+wait, so reporting more often without more would have moved every follower's target with each one.
+
+1. **A device that leads its session and plays says where it is every 5 s**
+   (`leaderStateEveryMs`), besides on its player's events and the 60 s every device keeps. A cast's
+   castee already says it every 5 s (D555 §3). It costs one state message of a few hundred bytes
+   every 5 s from one device per group, twelve a minute where there was one, and nothing sent to
+   anyone else: the followers' pings are unchanged.
+2. **The best placed of the leader's reports of the last 15 s places the group.** A report reaches
+   the server late, never early, beyond half its leader's least round trip, so of several the one
+   that puts the group furthest on is the best placed, as NTP's clock filter keeps the sample of
+   its last eight with the least delay. 15 s is three of the leader's reports: one delayed is
+   outweighed by the next, and a leader that truly fell behind with no stall said is followed
+   within 15 s. The reports kept start anew as the timeline changes (a play, a seek, a film put on,
+   a rate), as another device leads, and as a leader catches up after a stall (D374).
+3. **A step under 20 ms moves nothing.** Below it, a report's noise would move where the group is
+   for no one's gain: 20 ms is a seventh of the 150 ms left alone, and a misplacing worth a nudge
+   always moves it.
+4. **A follower places its group anew by a pong that cannot agree with its placing.** A pong placed
+   the group only when its round trip was shorter, so a follower placed before the server's
+   correction kept the old place until a shorter round trip came, which may never. Now a pong
+   whose position lies further from where the follower expects the group than the two placings
+   could be off together (half each one's round trip, and the placing's age times 50 parts per
+   million, D268 §1) says the server moved its group, and places it. Within that bound the two
+   agree, and the better one stands as before, so a group that does not move moves no follower.
+5. **No message or field is added**: the state, the pong and the protocol version are as they
+   were. The server's correction is in place within 5 s of a badly placed report when the next is
+   placed well; a follower takes it at its next pong, within its 15 s ping interval, and corrects
+   its drift as before (D268 §2).

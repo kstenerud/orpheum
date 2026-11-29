@@ -35,7 +35,10 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   position plus the local monotonic time since what placed it was sent, the time since it arrived
   and half a round trip, times its rate: that of the pong that is off by least now, half its round trip
   and, as it ages, 50 ppm of its age, which says where the group is, or until one has, the group
-  message's, half the shortest round trip (D264, D268 §1); a new timeline is pinged each second
+  message's, half the shortest round trip (D264, D268 §1), and a pong that cannot agree with that
+  placing, off by more than both may be, places the group anew, the server having moved it (D587
+  §4); a device that leads and plays says where it is every 5 s (`leaderStateEveryMs`, D587 §1);
+  a new timeline is pinged each second
   three times, and each pong is noted with its residual; a group that starts playing moves on from
   when it was told, with no moment named to start at and no run-up, a follower held while its group
   stood for its leader playing at once and catching up (D371 §2); drift within `leaveDriftUpToMs` is left, up to
@@ -416,6 +419,8 @@ for Watch Together:
 - [D268](../../../docs/contributors/decisions/working-notes.md#d268--a-watch-together-player-corrects-drift-as-its-device-measures-it-places-its-group-by-recent-pongs-starts-at-a-moment-the-server-names-and-its-hosts-moves-are-taken-at-the-controls):
   a placing ages, drift is corrected as the device measures it, the group starts at a named
   moment, and a follower's own moves are marked.
+- [D587](../../../docs/contributors/decisions/working-notes.md#d587--a-watch-together-leader-says-where-it-plays-every-5-s-and-its-best-placed-report-of-the-last-15-s-places-the-group):
+  a leader reports every 5 s, and a pong that says the group moved places it anew.
 - [D371](../../../docs/contributors/decisions/working-notes.md#d371--a-session-has-a-leader-that-plays-as-a-device-plays-alone-everyone-else-catches-up-to-it-and-a-cast-takes-its-senders-part):
   a session's leader plays as a device plays alone, and everyone else catches up to it.
 - [D373](../../../docs/contributors/decisions/working-notes.md#d373--no-ones-stall-holds-a-watch-together-group-a-leader-stalled-past-a-short-grace-passes-the-lead):

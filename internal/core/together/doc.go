@@ -88,13 +88,16 @@
 //   - Play or pause is the session's (D377 §5): a leader paused by its browser, not its person, while
 //     another plays the film neither stops the group nor keeps the lead past stalledLeaderGrace
 //     (goneBecause=paused). Enforced by TestHub_ALeadersOwnPauseNeitherStopsTheGroupNorHoldsTheLead.
-//   - The group's position is its leader's, which nothing steers (D371 §1): each state the leader
-//     reports while the group plays places the group where it is, and a group to play (a film put
-//     on, a play, a seek) stands where it is until its leader plays, then plays from there at once:
-//     starting still waits (D373 §4), and loading before the group plays is no stall. Enforced by
+//   - The group's position is its leader's, which nothing steers (D371 §1): while the group plays,
+//     the leader's reports of its last 15 s place it where the one that puts it furthest on says,
+//     a report reaching the server only ever late, once that is 20 ms or more from where it was
+//     (D587 §2, §3; leader_reports.go), and a group to play (a film put on, a play, a seek) stands
+//     where it is until its leader plays, then plays from there at once: starting still waits (D373
+//     §4), and loading before the group plays is no stall. Enforced by
 //     TestHub_AFilmPutOnStandsForItsLeaderAloneAndPlaysAsTheLeaderPlays,
-//     TestHub_AHostsSeekStillWaitsForItsLeaderAndPassesNoLead and
-//     TestHub_TheGroupIsWhereItsLeaderIsAndAFollowersStallChangesNothing.
+//     TestHub_AHostsSeekStillWaitsForItsLeaderAndPassesNoLead,
+//     TestHub_TheGroupIsWhereItsLeaderIsAndAFollowersStallChangesNothing and
+//     TestHub_ALeaderReportPlacedLateIsCorrectedByTheNextPlacedBetter.
 //   - No one's stall holds a Watch Together group that plays while another contender plays the film
 //     (D373 §1): neither its leader's nor a follower's moves it to Waiting, and each stall is logged
 //     as it ends, who and how long (stallNotWaitedFor). The only contender's stall its group stands
@@ -334,6 +337,8 @@
 //   - D250 §4–§5: a member's trouble is theirs to catch up on, from what is already being made.
 //   - D191: the session behaves as if nobody has an account.
 //   - D264, D268 §1: a pong carries where the group is, by which a follower places it.
+//   - D587: a playing leader reports every 5 s, and the best placed of its last 15 s of reports
+//     places the group, so one placed late is corrected (amending D261 §1's means, not its 150 ms).
 //   - D267: a membership kept by the browser that joined or a signed-in person's account, on
 //     several devices at once; its §2 amended by D442: the session a person hosts stays on the
 //     device that started it until they move it to another.

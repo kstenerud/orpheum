@@ -7,6 +7,7 @@ import { ShownCheck } from "./shown-check.ts";
 import { whenPageChanges } from "./shown-page.ts";
 import { expectedPositionMs } from "./together-drift.ts";
 import { stateFlagsOf, type PlayerNote, type PlayerState } from "./together-notes.ts";
+import { isLeaderOf } from "./together-roster.ts";
 import {
   afterMessage,
   expectedGroupPositionMs,
@@ -40,6 +41,14 @@ export type { ConnectionStatus, TogetherConnectionOptions, TogetherSnapshot };
  * a minute is plenty.
  */
 export const stateEveryMs = 60_000;
+
+/**
+ * How often a device that leads its session says where its player plays, while it plays (D587 §1):
+ * the server places the group by the best placed of its leader's last 15 s of reports, so one placed
+ * late, delayed on a loaded machine, is corrected by the next, 5 s on, not a minute on. Twelve small
+ * messages a minute from one device per group, and none to anyone else.
+ */
+export const leaderStateEveryMs = 5_000;
 
 /**
  * How often a cast's castee says where it is (TogetherConnectionOptions.stateEveryMs): the server
@@ -468,6 +477,14 @@ class SessionConnection
     this.#send({ type: "ping", tMono: Math.max(1, this.#now()) });
   };
 
+  /** The leader's report every leaderStateEveryMs, while it leads and its player plays (D587 §1). */
+  readonly #reportLeading = (): void => {
+    const state = this.#readPlayer?.();
+    if (state?.isPlaying === true && !state.isBuffering && isLeaderOf(this.#snapshot)) {
+      this.reportState();
+    }
+  };
+
   /**
    * One of a young timeline's pings, while any are left: only once the last is answered, so pings a
    * second apart on a link slower than that never count as unanswered (D268 §1).
@@ -610,6 +627,7 @@ class SessionConnection
       setInterval(this.#ping, pingEveryMs),
       setInterval(this.#pingYoung, youngPingEveryMs),
       setInterval(this.reportState, this.#options.stateEveryMs ?? stateEveryMs),
+      setInterval(this.#reportLeading, leaderStateEveryMs),
     ];
   }
 

@@ -169,6 +169,9 @@ type session struct {
 	lastActiveAt time.Time
 	// toldParts are its signed-in people's parts as onPartChanged was last told them (partsChanged).
 	toldParts map[int64]part
+	// leaderReports are its leader's recent reports of where it plays, by which the group is placed
+	// (placeByLeader, D587).
+	leaderReports leaderReports
 }
 
 // group is the group's state: Position is where it was at At, moving at Rate while it plays.

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { PictureChoice, PlaybackPicture } from "./playback-picture.ts";
 import type { PlaybackSound, SoundChoice } from "./playback-sound.ts";
-import { createTogetherConnection } from "./together-connection.ts";
+import { createTogetherConnection, leaderStateEveryMs } from "./together-connection.ts";
 import { PlaybackTold } from "./together-leader.ts";
 import { isLeaderOf, leaderOf } from "./together-roster.ts";
 import type { TogetherSocketListeners } from "./together.ts";
@@ -495,5 +495,49 @@ describe("what a film shows, between a player and its remote", () => {
     expect(told.report()).toEqual({ delivery: "converted", picture });
     now = undefined;
     expect(told.report()).toEqual({ delivery: "converted" });
+  });
+});
+
+describe("a leader's reports (D587 §1)", () => {
+  /** The states sent in the 10 s after a welcome, as device 9, by a player that plays or not. */
+  function statesAfterWelcome(roster: readonly unknown[], isPlaying: boolean): number {
+    vi.useFakeTimers();
+    try {
+      const { connection, socket } = welcomed(roster);
+      connection.setPlayer(() => ({
+        fileId: 3,
+        positionMs: 10_000,
+        isPlaying,
+        isBuffering: false,
+      }));
+      const states = (): number => socket.sent.filter((each) => each["type"] === "state").length;
+      const welcomedWith = states();
+      vi.advanceTimersByTime(2 * leaderStateEveryMs);
+      connection.close();
+      return states() - welcomedWith;
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+  const leading = [{ id: 7, name: "Karl", devices: [{ id: 9, role: "video", isLeader: true }] }];
+  const following = [
+    {
+      id: 7,
+      name: "Karl",
+      devices: [
+        { id: 9, role: "video" },
+        { id: 12, role: "video", isLeader: true },
+      ],
+    },
+  ];
+
+  it("says where it plays every 5 s while it leads and plays, so a report placed late is soon outweighed", () => {
+    expect(leaderStateEveryMs).toBe(5_000);
+    expect(statesAfterWelcome(leading, true)).toBe(2);
+  });
+
+  it("says nothing more while it follows, or while its player does not play", () => {
+    expect(statesAfterWelcome(following, true)).toBe(0);
+    expect(statesAfterWelcome(leading, false)).toBe(0);
   });
 });

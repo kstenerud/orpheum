@@ -198,7 +198,7 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
         v: 3,
         type: "pong",
         tMono: 3000,
-        group: { ...playing, positionMs: 11_000 },
+        group: { ...playing, positionMs: 11_100 },
       }),
     );
     socket.onMessage(
@@ -208,13 +208,14 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
       group: { positionMs: 10_240, fileId: 3 },
       groupPlacedByRttMs: 80,
     });
-    // The longer one is noted with where it said the group is: 11.25 s, against 11.6 s expected.
+    // The longer one is noted with where it said the group is: 11.35 s, against 11.6 s expected,
+    // within what the two placings may be off together, 250 ms and 40 ms (D587 §4).
     // The other timeline's says nothing of this one.
     expect(
       sockets.sent.filter((each) => each["type"] === "note").map((each) => each["note"]),
     ).toEqual([
       { kind: "ponged", roundTripMs: 80, aheadOfExpectedMs: 100, why: "placed" },
-      { kind: "ponged", roundTripMs: 500, aheadOfExpectedMs: -350, why: "kept" },
+      { kind: "ponged", roundTripMs: 500, aheadOfExpectedMs: -250, why: "kept" },
     ]);
     // A new timeline is placed by its group message again, until a pong places it.
     monotonicNowMs = 4000;
@@ -241,16 +242,79 @@ describe("a device's connection to its session (cut-a §5.1)", () => {
     monotonicNowMs = 2040;
     socket.onMessage(JSON.stringify({ v: 3, type: "pong", tMono: 2000, group: playing }));
     expect(connection.snapshot().groupPlacedByRttMs).toBe(40);
-    // A minute on, 60 ms against 40: off by 30 ms, against 20 ms and 3 ms of age. Kept.
+    // A minute on, 60 ms against 40: off by 30 ms, against 20 ms and 3 ms of age. Kept. Each pong
+    // says the group where the first placed it, answered halfway along its round trip.
     monotonicNowMs = 62_040;
-    socket.onMessage(JSON.stringify({ v: 3, type: "pong", tMono: 61_980, group: playing }));
+    socket.onMessage(
+      JSON.stringify({
+        v: 3,
+        type: "pong",
+        tMono: 61_980,
+        group: { ...playing, positionMs: 69_990 },
+      }),
+    );
     expect(connection.snapshot().groupPlacedByRttMs).toBe(40);
     // Seven minutes on, 21 ms of age: the 60 ms pong places it.
     monotonicNowMs = 422_040;
-    socket.onMessage(JSON.stringify({ v: 3, type: "pong", tMono: 421_980, group: playing }));
+    socket.onMessage(
+      JSON.stringify({
+        v: 3,
+        type: "pong",
+        tMono: 421_980,
+        group: { ...playing, positionMs: 429_990 },
+      }),
+    );
     expect(connection.snapshot()).toMatchObject({
       groupPlacedByRttMs: 60,
       groupReceivedAtMs: 422_040,
+    });
+  });
+
+  it("takes the group moved where a pong cannot agree with its placing, though its round trip is longer (D587 §4)", () => {
+    const sockets = fakeSockets();
+    const connection = createTogetherConnection({
+      credential: "c",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    const socket = sockets.opened[0]!;
+    socket.onOpen();
+    socket.onMessage(JSON.stringify(welcome));
+    const playing = { state: "playing", positionMs: 10_000, rate: 1, fileId: 3 };
+    monotonicNowMs = 2000;
+    socket.onMessage(JSON.stringify({ v: 3, type: "group", seq: 2, group: playing }));
+    monotonicNowMs = 2040;
+    socket.onMessage(JSON.stringify({ v: 3, type: "pong", tMono: 2000, group: playing }));
+    // Placed at 10 s as of 2020. 5 s on, 60 ms its round trip: 30 ms off where it is expected, within
+    // the 30 ms and 20 ms the two placings may be off. Kept.
+    monotonicNowMs = 7040;
+    socket.onMessage(
+      JSON.stringify({
+        v: 3,
+        type: "pong",
+        tMono: 6980,
+        group: { ...playing, positionMs: 15_020 },
+      }),
+    );
+    expect(connection.snapshot()).toMatchObject({
+      group: { positionMs: 10_000 },
+      groupPlacedByRttMs: 40,
+    });
+    // The server moved its group 245 ms on, its leader's report placed late corrected: placed anew.
+    monotonicNowMs = 12_040;
+    socket.onMessage(
+      JSON.stringify({
+        v: 3,
+        type: "pong",
+        tMono: 11_980,
+        group: { ...playing, positionMs: 20_235 },
+      }),
+    );
+    expect(connection.snapshot()).toMatchObject({
+      group: { positionMs: 20_235 },
+      groupReceivedAtMs: 12_040,
+      groupPlacedByRttMs: 60,
     });
   });
 

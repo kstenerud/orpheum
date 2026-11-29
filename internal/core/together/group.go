@@ -211,8 +211,9 @@ func (current *session) seek(now time.Time, sender *member, position time.Durati
 // the group's position is the leader's, which nothing steers (D371 §1). A group to play (a film put
 // on, a play, a seek) stands where its leader is while the leader loads (Waiting), and plays from
 // where the leader plays once it does, at once, with no lead to start on; a playing leader is placed
-// half its round trip on from where it said, and nothing is announced: the followers read where the
-// group is from their next pong. A Watch Together group that plays never waits for its leader's
+// half its round trip on from where it said, by the best placed of its last 15 s of reports and only
+// for a step of 20 ms or more (placeByLeader, D587), and nothing is announced: the followers read
+// where the group is from their next pong. A Watch Together group that plays never waits for its leader's
 // stall while another contender plays the film: it plays on, and a leader stalled past
 // stalledLeaderGrace hands on the lead (passStalledLead, D373 §1, §2); one that plays again within
 // the grace catches up to the group, its states placing it only once in step (leaderCatchesUp,
@@ -232,11 +233,11 @@ func (current *session) followLeader(ctx context.Context, now time.Time, who *me
 	case state == GroupPlaying && !message.IsBuffering && !from.catchingUpSince.IsZero():
 		current.leaderCatchesUp(ctx, now, who, from, message)
 	case state == GroupPlaying && isPlaying:
-		stepped := position - current.positionAt(now)
-		current.group.position, current.group.at = position, now
+		stepped, moved := current.placeByLeader(now, from, position)
 		current.logger.DebugContext(ctx, "watch together: the group follows its leader",
 			append(current.deviceAttributes(who, from), slogx.EventKey, eventFollowedLeader,
-				positionMsAttribute, position.Milliseconds(), "steppedMs", stepped.Milliseconds())...)
+				positionMsAttribute, position.Milliseconds(), "steppedMs", stepped.Milliseconds(),
+				"moved", moved)...)
 	case state == GroupPlaying && !current.isOnlyContender(from):
 		// no one's stall is waited for while another plays the film (D373 §1, D374 §3), nor the
 		// leader's own pause, its browser's, not a person's: play or pause is the session's (D377 §5)
@@ -246,6 +247,7 @@ func (current *session) followLeader(ctx context.Context, now time.Time, who *me
 	case isPlaying: // a group waiting for its leader, which plays
 		current.group.position, current.group.at = position, now
 		current.change(now, GroupPlaying, EventLeaderPlays, who.id)
+		current.startLeaderReports(now, from, position)
 	}
 }
 
@@ -265,7 +267,7 @@ func (current *session) leaderCatchesUp(
 	catchingUpFor := now.Sub(from.catchingUpSince)
 	from.catchingUpSince = time.Time{}
 	position := current.reportedPosition(from, message)
-	current.group.position, current.group.at = position, now
+	current.startLeaderReports(now, from, position)
 	current.logger.InfoContext(ctx, "watch together: the leader caught up to its group after its stall",
 		append(current.deviceAttributes(who, from), slogx.EventKey, eventLeaderCaughtUp, "offGroupMs", offMs,
 			"catchingUpMs", catchingUpFor.Milliseconds(), positionMsAttribute, position.Milliseconds())...)

@@ -231,7 +231,34 @@ export function isBetterPlacing(current: TogetherSnapshot, rttMs: number, nowMs:
   return rttMs / 2 < placedRttMs / 2 + (ageMs * assumedClockSkewPpm) / 1_000_000;
 }
 
-/** The snapshot after a pong: its round trip measured, and the group placed anew by it (D264). */
+/**
+ * Whether a pong of rttMs, heard at nowMs, says the server moved its group on the timeline a snapshot
+ * follows (D587 §4): where it says the group is lies further from where the snapshot expects it
+ * than both placings could be off together, half each one's round trip and the snapshot's age times
+ * assumedClockSkewPpm. A group whose leader's reports placed it anew is so (D587 §2); within that,
+ * the two placings agree, and the better one stands.
+ */
+export function isMovedPlacing(
+  current: TogetherSnapshot,
+  group: GroupView,
+  { rttMs, nowMs }: { readonly rttMs: number; readonly nowMs: number },
+): boolean {
+  const placedRttMs = current.groupPlacedByRttMs;
+  const expectedMs = expectedGroupPositionMs(current, nowMs);
+  if (placedRttMs === undefined || expectedMs === undefined) {
+    return false;
+  }
+  const saysMs = expectedPositionMs(group, { receivedAtMs: nowMs, nowMs, transitMs: rttMs / 2 });
+  const ageMs = nowMs - current.groupReceivedAtMs;
+  const mayBeOffMs =
+    (rttMs / 2 + placedRttMs / 2 + (ageMs * assumedClockSkewPpm) / 1_000_000) * group.rate;
+  return Math.abs(saysMs - expectedMs) > mayBeOffMs;
+}
+
+/**
+ * The snapshot after a pong: its round trip measured, and the group placed anew by it when it places
+ * it better (D264, D268 §1) or says the server moved it (D587 §4).
+ */
 export function afterPong(
   current: TogetherSnapshot,
   message: Extract<TogetherServerMessage, { readonly type: "pong" }>,
@@ -240,10 +267,12 @@ export function afterPong(
   const rttMs = Math.max(0, nowMs - message.tMono);
   const measured = { ...current, minimumRttMs: Math.min(rttMs, current.minimumRttMs ?? rttMs) };
   // A pong of the timeline followed places it anew when it is off by less than the placing now:
-  // its wait is bounded by what was measured, a group message's by nothing (D264, D268 §1).
+  // its wait is bounded by what was measured, a group message's by nothing (D264, D268 §1); or when
+  // the two cannot both be right, the server having moved its group since (D587 §4).
   return message.group !== undefined &&
     isSameTimeline(current.group, message.group) &&
-    isBetterPlacing(current, rttMs, nowMs)
+    (isBetterPlacing(current, rttMs, nowMs) ||
+      isMovedPlacing(current, message.group, { rttMs, nowMs }))
     ? {
         ...measured,
         group: { ...current.group, positionMs: message.group.positionMs },
