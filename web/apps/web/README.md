@@ -103,6 +103,12 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `pageFreezeReportEveryMs` (5 s), those within it told together at its end. A Fire TV's focus stuck
   on a series' season row for many presses and nothing said whether the page had frozen (the owner,
   staging, 2026-10-30; VQ198). `src/page-freezes.test.ts`.
+- **The client runs under a loader of an older release** (`src/loader-interface.ts`, D308): what a
+  loader hands it is a protocol, the session it keeps included, named member by member
+  (`LoaderSession`), so that a member the client's own `Session` gains is no part of it until it is
+  added there, optional, with its minor, and `sessionUnderLoader` answers for a loader without it;
+  until then the client does not compile. v0.8.18's client called a member v0.8.17's loader lacked
+  and drew a black page (the owner's production, 2026-11-29). `src/loader-interface.test.ts`.
 - **A hidden page needs its WebRTC connection as when shown only while a film plays in it or a
   cast's remote is shown** (`src/hidden-need.ts`, D482 §3): one `createHiddenNeed` in
   `client-main.tsx`, which the remotes mark through `Services.hiddenNeed` and which the transport

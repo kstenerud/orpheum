@@ -17,7 +17,7 @@ import type { Session } from "./session.ts";
 export const loaderMajor = 1;
 
 /** The loader interface's minor version: what this source adds within the major. */
-export const loaderMinor = 7;
+export const loaderMinor = 8;
 
 /** The kind of path a loader's requests and media go over: a core's name, or WebRTC. */
 export type LoaderPathKind = "direct" | "webrtc";
@@ -27,6 +27,43 @@ export interface LoadedCore {
   readonly coreId: string;
   readonly fingerprint: string;
   readonly realm?: string | undefined;
+}
+
+/**
+ * The session as a loader hands it: the members every loader of this major has, and, optional, each
+ * one added since. A loader builds it from its own release's session.ts, so a member the client's
+ * Session has gained is absent under an older loader: v0.8.18's client called isKnownAdmin on
+ * v0.8.17's loader, which had none, and drew a black page (the owner's production, 2026-11-29). It
+ * is named member by member so that one added to Session is no part of it until it is added here,
+ * optional and with its minor, and sessionUnderLoader says what the client does without it: until
+ * then sessionUnderLoader does not compile.
+ */
+export type LoaderSession = Pick<
+  Session,
+  | "token"
+  | "signIn"
+  | "signOut"
+  | "signOutBecause"
+  | "lastEndReason"
+  | "deviceId"
+  | "deviceProof"
+  | "locator"
+  | "handedUser"
+  | "knownAs"
+  | "noteKnownAs"
+  | "subscribe"
+> & {
+  /**
+   * Since minor 8: an older loader has none, and its client draws an admin's controls once GET /me
+   * has answered, as before there was one.
+   */
+  readonly isKnownAdmin?: Session["isKnownAdmin"];
+};
+
+/** The loader's session as the client's own, each member an older loader lacks answered here. */
+export function sessionUnderLoader(loader: Pick<OrpheumLoader, "session">): Session {
+  const kept = loader.session;
+  return { ...kept, isKnownAdmin: kept.isKnownAdmin ?? ((): boolean => false) };
 }
 
 /** The loader, as the client it runs finds it on the window. */
@@ -89,7 +126,7 @@ export interface OrpheumLoader {
    * The session at this client origin, which the loader keeps, so the two never disagree about
    * where it is stored: the client signs in and out through it alone.
    */
-  readonly session: Session;
+  readonly session: LoaderSession;
   /**
    * Names what the media loads the loader carries for the client are signed in with: the session's
    * token by default, and a Watch Together viewer's membership beside it once the client says.

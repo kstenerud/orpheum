@@ -36,7 +36,12 @@ import { askGuestCastGrantOf } from "./google-cast.ts";
 import { followPressesForRefusals } from "./start-refused.ts";
 import { followPressesOfPlay } from "./video-pressed-for-play.ts";
 import { LinkDebug } from "./link-debug.ts";
-import { loaderOf, loaderRefusal, type OrpheumLoader } from "./loader-interface.ts";
+import {
+  loaderOf,
+  loaderRefusal,
+  sessionUnderLoader,
+  type OrpheumLoader,
+} from "./loader-interface.ts";
 import { createNavigation } from "./navigation.ts";
 import { createHiddenNeed } from "./hidden-need.ts";
 import { isFilmPlayingOn, reportPageFreezes } from "./page-freezes.ts";
@@ -222,11 +227,12 @@ function mountOnOwnOrigin(): void {
  * client origin (D308): every request, the session socket and the media go the loader's way.
  */
 function mountUnderLoader(loader: OrpheumLoader): void {
-  loader.setMediaCredentials(mediaCredentialsOf(loader.session));
+  const session = sessionUnderLoader(loader);
+  loader.setMediaCredentials(mediaCredentialsOf(session));
   // The loader's WebRTC transport paces its tries while the page is hidden unless it needs them (D482).
   loader.setNeededHidden?.(hiddenNeed.isNeeded);
   takeMediaCarriers(loader);
-  mountApp(loader.session, reachesUnderLoader(loader, document), root);
+  mountApp(session, reachesUnderLoader(loader, document), root);
 }
 
 // What an older release kept, and no part of this one reads, goes (the owner, 2026-10-17).
