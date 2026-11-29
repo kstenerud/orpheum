@@ -4492,10 +4492,16 @@ An item is ticked only by the person who did it, and only with what they saw.
   played film 1 and sought four times):** each time the playback's run of chunks started, the
   examinings running on the node read "paused" in the jobs list, and they ran on within seconds of
   the run's end; none failed or was queued again; the playback gained 5.0 s of film every 5 s
-  throughout. **Still to see:** staging's files are short and its film needed only its sound
-  encoded, so no job was long enough to show its progress going on from where it was, the node was
-  never held back for a slow encode, and the read-throughs beside a scan were over in seconds. It
-  needs a slow node and long files: the Intel Mac of the install trials is the candidate.
+  throughout. **More seen 2026-11-29 (the lead, the Intel Mac of the install trials, a 2011 Sandy Bridge, on
+  this batch's build, three generated 40-minute HEVC films):** a scan's whole-file hash of a new
+  film had run 17 s when a browser's playback of another film on the same disk started its
+  encode; the hash read "paused" for the 69 s the playback lasted, under the same job, never
+  queued again, and was running 1 s after the playback stopped. It then ended in 15 s, where the
+  two hashes after it, unpaused, took 26 s and 25 s each: it went on from where it was. The
+  playback gained 10.0 s of film every 10 s. **Still to see:** the node was never held back,
+  since even that machine's software encode kept up; and a read-through pausing for a scan's
+  examining, which there lasts under a second. Both need a node slower than any the lead has, or
+  a film far heavier; the mechanism each rests on is the one seen here.
 - [x] **VQ440** — Files that failed is reached and read with a remote, and its line goes when it is
   opened (D583). On staging, as an admin, with at least one file that has failed since the last
   look: (1) on a Fire TV, open Needs attention from the header's sign and report whether the line
