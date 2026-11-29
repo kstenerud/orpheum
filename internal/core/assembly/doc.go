@@ -35,6 +35,8 @@
 //     Build, once every kind's retry is registered, tries once more those of an earlier start: for
 //     fetch_metadata, by clearing the item's own failure (D511 §4).
 //     TestBuild_TriesOnceMoreTheFetchesAnEarlierStartGaveUpForAnUnknownCause.
+//   - The problem reports the API makes hold the files that failed: Build gives the keeper the API's
+//     list of them (D583 §5). TestProblemReports_AReportMadeByTheAssembledServerHoldsTheFilesThatFailed.
 //
 // # Read before changing
 //
