@@ -88,6 +88,12 @@
 //     TestSetupReach_LinksTheAddressAtHomeAloneWhenOneIsKnown,
 //     TestKnownAddressAtHome_IsTheOneLearnedOrSetButNotTheGuess, TestSetupCodesOf_LinkTheSeed and
 //     TestSetupCode_PrintsTheCodeAloneAndTheLinksBesideIt.
+//   - Links made from the interfaces alone are followed in the start log by a line in words, "if no
+//     link opens (Docker in a VM, as on a Mac), open this instead, with this machine's address put
+//     in", naming http://<this machine's address>:<port>/#code=…; none follows the address at home
+//     known (D588 §4). Enforced by
+//     TestLogIfNoLinkOpens_SaysTheAddressInWordsBesideTheInterfacesLinks and
+//     TestServe_ShowsTheSetupCodeInTheDataFolderUntilTheFirstAdmin.
 //   - Only this package prints. Enforced by the forbidigo rule tagged [print].
 //   - A planned subcommand that is not built yet exits 2 and says so; it never exits 0.
 //     Enforced by TestDispatch_PlannedSubcommandsAreNotImplementedYet in main_test.go.

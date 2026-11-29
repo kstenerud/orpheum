@@ -54,6 +54,27 @@ func (reach setupReach) links(code string) []string {
 	return links
 }
 
+// knowsTheAddressAtHome is whether the links are made at an address at home known to reach the core,
+// rather than at the machine's interfaces, which in a VM are the VM's (D588 §3).
+func (reach setupReach) knowsTheAddressAtHome() bool {
+	return reach.known != nil && reach.known().IsValid()
+}
+
+// ifNoLinkOpens is the address in words said beside links made from the machine's interfaces alone:
+// they are right on a Linux machine, but a core in a VM (Docker on a Mac) holds the VM's addresses, and
+// nothing in the VM tells the two apart, so the person is told the address to fill in (D588 §4). It is
+// empty when the links name the address at home known, or there is no port to say.
+func (reach setupReach) ifNoLinkOpens(code string) string {
+	if reach.port <= 0 || reach.knowsTheAddressAtHome() {
+		return ""
+	}
+	host := "<this machine's address>"
+	if reach.port != plainHTTPDefaultPort {
+		host += ":" + strconv.Itoa(reach.port)
+	}
+	return "http://" + host + setupLinkRoute + "#" + setupLinkCodeKey + "=" + url.QueryEscape(code)
+}
+
 // setupLink is the address that opens the web app on setting up with code already filled in:
 // http://address:port/#code=code, the port left out when it is the scheme's own.
 func setupLink(address netip.Addr, port int, code string) string {
@@ -74,5 +95,17 @@ const finishSetupMessage = "to finish setting up, open this link in a browser at
 func logFinishSetup(ctx context.Context, logger *slog.Logger, links []string) {
 	for _, link := range links {
 		logger.InfoContext(ctx, finishSetupMessage, "link", link)
+	}
+}
+
+// ifNoLinkOpensMessage is what the address in words is said with, after the interfaces' links.
+const ifNoLinkOpensMessage = "if no link opens (Docker in a VM, as on a Mac), open this instead, " +
+	"with this machine's address put in"
+
+// logIfNoLinkOpens says, after links made from the machine's interfaces alone, the address to open in
+// words instead (D588 §4); nothing when the links name the address at home known.
+func logIfNoLinkOpens(ctx context.Context, logger *slog.Logger, reach setupReach, code string) {
+	if address := reach.ifNoLinkOpens(code); address != "" {
+		logger.InfoContext(ctx, ifNoLinkOpensMessage, "open", address)
 	}
 }

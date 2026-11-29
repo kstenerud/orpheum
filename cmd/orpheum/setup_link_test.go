@@ -165,3 +165,28 @@ func TestSetupCodesOf_LinkTheSeed(t *testing.T) {
 		t.Errorf("with a seed, links = %v; want %q alone", got, want)
 	}
 }
+
+// Links made from the machine's interfaces alone are followed by a line in words naming the address to
+// open instead, as a core in a VM holds the VM's addresses (D588 §4); none follows the address at home
+// known, whose link opens.
+func TestLogIfNoLinkOpens_SaysTheAddressInWordsBesideTheInterfacesLinks(t *testing.T) {
+	t.Parallel()
+	var logged bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logged, nil))
+	logIfNoLinkOpens(t.Context(), logger, setupReach{port: 8440, interfaces: houseInterfaces}, "7kqm-2xhp-9rtw")
+	want := `level=INFO msg="` + ifNoLinkOpensMessage +
+		`" open="http://<this machine's address>:8440/#code=7kqm-2xhp-9rtw"`
+	if !strings.Contains(logged.String(), want) {
+		t.Errorf("beside the interfaces' links the log says:\n%s\nwant %s", logged.String(), want)
+	}
+	logged.Reset()
+	known := func() netip.Addr { return netip.MustParseAddr("192.168.111.18") }
+	logIfNoLinkOpens(t.Context(), logger, setupReach{port: 8440, interfaces: houseInterfaces, known: known}, "code")
+	if logged.Len() != 0 {
+		t.Errorf("beside the address at home known, the log says %q; want nothing", logged.String())
+	}
+	if got := (setupReach{port: 80, interfaces: houseInterfaces}).ifNoLinkOpens("code"); got !=
+		"http://<this machine's address>/#code=code" {
+		t.Errorf("on port 80 the line is %q; want the port left out", got)
+	}
+}

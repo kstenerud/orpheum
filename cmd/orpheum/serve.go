@@ -557,6 +557,7 @@ func ensureSetupCode(
 			"first admin; it fills the one-time setup code in (`orpheum setup-code` prints both again)",
 			"open", strings.Join(links, " "), "setupCode", code)
 		logFinishSetup(ctx, logger, links)
+		logIfNoLinkOpens(ctx, logger, codes.reach, code)
 		return nil
 	}
 	logger.WarnContext(ctx, "no one can sign in yet: open Orpheum in a browser at home, at open, and make the "+
