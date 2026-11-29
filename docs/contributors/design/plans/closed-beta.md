@@ -173,6 +173,11 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
 - **A library made on the welcome page is `changeDetection: "manual"`.** Built: it watches for changes (D589 §1).
 - **The install guide:** Docker Desktop needs published ports; an old Intel Mac; and the log's
   `orpheum setup-code` line needs `--instance /var/lib/orpheum/core`.
+- **A resume after a pause of about a minute takes about four seconds; after a short one it is at
+  once** (the owner, 2026-11-29, on staging). The browser's: Chromium lets go of a paused
+  player's decoders after about 15 seconds and makes them again at the resume (idiosyncrasies.md;
+  0.2 s against about 1 s in headless Chromium, nothing asked of the server). To do: measure it on
+  the owner's device and film, and if the keyframe's distance is the cost, weigh what shortens it.
 - **Files that failed is long to walk with a remote** (the walk of VQ440 on the test Fire TV): a
   row shows its error whole, which for FFmpeg's account of a file is up to eight thousand
   characters, so ten rows took some fifty presses of Down, the focused button off the screen
@@ -209,8 +214,8 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   the sharing page; scoped API keys; bigger Watch Together groups and reactions; bitmap subtitles
   (sooner if people ask); fetched subtitles checked automatically; wider prepared outputs; an
   external player; audio description; playback speed; store apps for TVs; a Jellyfin-compatible
-  API; DLNA; native phone apps; offline downloads; small player extras; a metrics endpoint; the
-  update check; a second media node; several cores per account; billing; plugins; other languages;
+  API; DLNA; native apps, which start at the owner's word that the web client has settled (D584);
+  offline downloads; small player extras; a metrics endpoint; a second media node; several cores per account; billing; plugins; other languages;
   accessibility as a release gate; the dependency audit; and an optimisation sweep once most
   features are in (the owner, 2026-10-18: first loads after a deploy pay one-off costs, and the
   regular timings are acceptable); and, at the same point, a sweep of other media servers' and

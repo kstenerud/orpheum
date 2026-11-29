@@ -33356,7 +33356,7 @@ which asks at a library's creation how its changes are noticed and never chooses
 **Date:** 2026-11-29. **Status:** decided (the owner, 2026-11-29, on the audit of what each side
 logs, `error-logging-audit-2026-11-29`: "1: agreed … 3: agreed", and on §3 as it says). Settles the
 choice [D583](#d583--an-admins-list-of-the-files-that-failed-quiet-until-looked-for) §6 left open.
-Nothing here is built yet.
+§3 is built, as D591 amends it (2026-11-29); §1 is not.
 
 1. **A player's failure is a file's fault** when the server could not make a chunk (`cannotMake`),
    always; and when the player could not decode (`decode`), only once a second device has failed so
@@ -33416,3 +33416,8 @@ which is fixed with it. Not built: a problem report's section of them.
    dropped and kept; the file and the one before it are all that is held, and they are the "small
    separate store" of D590 §3, read for a problem report's section.
 
+The owner accepted the readings the build made (2026-11-29: "I'm fine with each"): a report's code
+is one of the server's list or `unknown`; a trace of more than ten entries drops the report; no
+address and no browser's name is kept; a page holds its notes while signed out; the limits are one
+report in 30 seconds for a site and one in two seconds for all; and D583's column keeps the name
+`failed_on_version`.

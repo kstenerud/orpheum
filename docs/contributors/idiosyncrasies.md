@@ -1178,6 +1178,27 @@ remote tries to connect at most every 10 s, and after two minutes hidden not at 
 [Freezing on Energy Saver](https://developer.chrome.com/blog/freezing-on-energy-saver) (a page with a
 peer connection is not frozen on the desktop, which is why a desktop browser does not show this).
 
+### Chromium lets go of a paused film's decoders after about 15 seconds, and the resume pays for them
+
+- **Symptom:** a film paused for a short while resumes at once; paused for about a minute it takes
+  a second or more to move (the owner, 2026-11-29: about four seconds), with a minute and more
+  buffered ahead and `readyState` 4 throughout.
+- **Cause:** Chromium suspends the pipeline of a player that is paused and idle, which destroys its
+  decoders; the resume makes them again and, as an MSE player's seek is never skipped, decodes
+  again from the keyframe before the position. What that costs is the device's and the file's: how
+  long a decoder takes to make, and how far back the keyframe is.
+- **What we do:** nothing yet: the wait is the browser's, and nothing of ours waits in it. Filed in
+  `design/plans/closed-beta.md` with what could shorten it.
+- **Evidence:** **[observed]** headless Chromium on staging's public address, a prepared film,
+  2026-11-29, the time from `play()` to the position moving: after pauses of 8 and 12 s, 160 to
+  220 ms; after 17, 20, 40, 75 and 130 s, 340 to 1230 ms; the page asked the server nothing while
+  paused. Not measured on the owner's device. **[web]** Chromium's `WebMediaPlayerImpl` counts a
+  player idle-suspended when it is idle and paused and not seeking, restarts the pipeline "in order
+  to destruct and reinitialize the decoders", and never elides an MSE seek
+  ([webmediaplayer_impl.cc](https://chromium.googlesource.com/chromium/src/+/ed8e7091b5b0a51a8c0781f95813a5929c1f8110/media/blink/webmediaplayer_impl.cc),
+  an older revision; checked 2026-11-29). The 15 seconds is what the walk shows (between 12 and
+  17), not read from the source.
+
 ### Chrome reports no long task for code run from DevTools' console
 
 - **Symptom:** `const t = Date.now(); while (Date.now() - t < 2000) {}` typed into DevTools' console
