@@ -49,6 +49,18 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A104 — Put native apps to the owner as an open question, though it was decided (2026-11-29)
+
+- **What happened:** reporting the audiobook research, the lead called "whether Orpheum will ship
+  native phone apps" the question that decides the rest. It was decided: the web alone until enough
+  of the functionality and interface is there that native apps are not a moving target, then React
+  Native releases, Apple TV by another route. The lead passed on the research agent's question
+  without looking for the decision, and the agent's brief had not told it either.
+- **Caught by:** the owner: "We've already decided the native apps thing".
+- **Gate:** none can check it. The practice: before putting a question to the owner, search the
+  decisions and the memory for its answer, and give a research agent the decisions its subject
+  touches.
+
 ### A103 — Walked the Fire TV's scrub-bar pictures by a route no viewer takes (2026-11-28)
 
 - **What happened:** walking v0.8.17 on the Fire TV, Right pressed while the film alone showed
