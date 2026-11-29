@@ -33224,7 +33224,7 @@ wait, so reporting more often without more would have moved every follower's tar
 
 **Date:** 2026-11-29. **Status:** decided in outline (the owner, 2026-11-29: *the home address is
 taken from the address the admin's browser used to reach setup*; and the same day, on the rest:
-§5 as built, §2's and §4's proposals to be built, §6 left as it is). §1, §3, §4 and §5 are built. **Amends**
+§5 as built, §2's and §4's proposals built, §6 left as it is). §1–5 are built. **Amends**
 [D452](#d452--home-is-any-private-network-but-the-servers-own-the-address-at-home-is-learned-not-typed)
 §4 (the setup page's address, "with the core's best guess filled in") and [D527](#d527--setting-up-a-server-made-from-the-home-network-then-linked-to-a-discovery-by-one-button) §1.2's links, one
 for each of the machine's addresses. Keeps D452 §3's rule, the owner's of 2026-11-09, that a core
@@ -33260,10 +33260,17 @@ device in the house opens. The causes, in the code:
    it in the field to confirm, after the request's own address (§1).
    `TestHomeAddress_TheSetupPageIsOfferedTheGuessFromHome`. Telling a VM's interfaces from a
    machine's own is not built: from inside the VM nothing names it reliably (Docker Desktop's
-   and OrbStack's networks are their own choice, and a person may change them). **The agent's
-   proposal, taken by the owner (2026-11-29):** a direct request from home naming a private address no interface
-   holds is the evidence; the System page could say so beside a guessed address ("this machine's
-   address may not be this one: Docker may run in a VM"), where an admin sets it. Not built.
+   and OrbStack's networks are their own choice, and a person may change them). A direct request
+   from home naming a private address no interface holds is the evidence: while the address is only
+   guessed and such a request has been seen since the start, the System page says beside it "This
+   may not be this machine's address: Docker may run in a VM. Set it here.", where an admin sets it
+   (`isGuessDoubted` in its address at home). The evidence is kept in memory alone, no new
+   setting: after a restart the admin's own request opening the System page names the address
+   again. Built (the owner, 2026-11-29).
+   `TestHomeAddress_TheGuessMayBeWrongOnceARequestNamesAnAddressNoInterfaceHolds`,
+   `TestHomeAddress_TheSystemPageIsToldTheGuessMayBeWrong`, and the web's
+   `system-address-at-home.test.tsx`, "says beside a guess a browser at home contradicted that it
+   may be wrong".
 3. **The log's link names the address at home when one is known**: learned, set, or the
    deployment's seed kept as set, never the default route's guess, one link alone; else, as before,
    one for each private address of the machine's interfaces. `orpheum setup-code`, which runs no

@@ -2925,6 +2925,7 @@ export interface components {
              * @description Unix milliseconds; absent when guessed or none
              */
             at?: number;
+            isGuessDoubted: boolean;
             learnedFrom?: string;
             /** @enum {string} */
             origin: "learned" | "set" | "guessed" | "";

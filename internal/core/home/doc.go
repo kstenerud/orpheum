@@ -73,6 +73,9 @@
 //   - A core sharing the host's network learns only an address one of its interfaces holds, since a
 //     request's Host is the device's to write; an admin's set is not held to it.
 //     TestHomeAddress_ACoreOnTheHostsNetworkLearnsOnlyAnAddressItHolds.
+//   - A guess may be wrong once a request from home, since the start, named a private address no
+//     interface holds (Docker in a VM, D588 §2); an address learned or set is never doubted.
+//     TestHomeAddress_TheGuessMayBeWrongOnceARequestNamesAnAddressNoInterfaceHolds.
 //   - A core sharing the host's network keeps its default route's network home while the address at
 //     home is one no interface network holds; a bridge stays away.
 //     TestHomeAddress_TheHostsNetworkStaysHomeWhenTheAddressSetIsOneNoInterfaceHolds.

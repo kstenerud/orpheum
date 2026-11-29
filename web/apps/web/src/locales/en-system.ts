@@ -35,6 +35,8 @@ export const enSystem = {
       setByRemoved: "Set by an admin, {{at}}.",
       guessed:
         "Guessed from the machine's own network until a device at home opens the server by its address.",
+      guessMayBeWrong:
+        "This may not be this machine's address: Docker may run in a VM. Set it here.",
       field: "Address",
       save: "Set address",
       refusedNotKept: "This server keeps no address at home, so none can be set here.",

@@ -168,3 +168,26 @@ func TestHomeAddress_TheSetupPageIsOfferedTheAddressTheBrowserReachedItAt(t *tes
 			known.Address, known.Origin)
 	}
 }
+
+// The System page is told a guessed address may be wrong once a direct request from home has named
+// the server by a private address no interface of it holds, as a browser does on a Mac whose Docker
+// runs in a VM (D588 §2); before it, the guess is shown undoubted.
+func TestHomeAddress_TheSystemPageIsToldTheGuessMayBeWrong(t *testing.T) {
+	t.Parallel()
+	vmAddress := netip.MustParseAddr("192.168.139.2")
+	interfaces := func() []home.Interface {
+		return []home.Interface{{Name: "eth0", Addresses: []netip.Addr{vmAddress}}}
+	}
+	server, _ := learningServer(t, home.AddressParts{
+		Interfaces: interfaces, DefaultRoute: func() netip.Addr { return vmAddress }, LearnsOnlyHeld: true,
+	})
+	if body := server.addressAtHomeBody(); body.Origin != "guessed" || body.IsGuessDoubted {
+		t.Errorf("before any request, the System page's address at home is %+v; want the guess, not doubted", body)
+	}
+	server.markingHome(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(
+		httptest.NewRecorder(), requestTo(t, "192.168.111.30:40000", "192.168.111.18:8440", 8440, false))
+	if body := server.addressAtHomeBody(); body.Address != "192.168.139.2" || !body.IsGuessDoubted {
+		t.Errorf("after a request named the Mac's address, the System page's address at home is %+v; "+
+			"want the guess, which may be wrong", body)
+	}
+}

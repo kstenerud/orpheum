@@ -134,12 +134,18 @@ type AddressAtHomeBody struct {
 	// SetByName is the name of the admin who set it; empty once they are removed.
 	SetByName string `json:"setByName,omitempty"`
 	At        int64  `doc:"Unix milliseconds; absent when guessed or none" json:"at,omitempty"`
+	// IsGuessDoubted is whether the address is only guessed and a direct request from home named the
+	// server by a private IPv4 address no interface of it holds, as when Docker runs in a VM (D588 §2).
+	IsGuessDoubted bool `json:"isGuessDoubted"`
 }
 
 // addressAtHomeBody is the address at home as the System page shows it.
 func (server *Server) addressAtHomeBody() AddressAtHomeBody {
 	known := server.keeper().Known()
-	body := AddressAtHomeBody{Origin: string(known.Origin), LearnedFrom: known.Device, SetByName: known.SetByName}
+	body := AddressAtHomeBody{
+		Origin: string(known.Origin), LearnedFrom: known.Device, SetByName: known.SetByName,
+		IsGuessDoubted: server.keeper().GuessMayBeWrong(),
+	}
 	if known.Address.IsValid() {
 		body.Address = known.Address.String()
 	}

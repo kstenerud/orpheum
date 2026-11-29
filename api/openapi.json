@@ -104,6 +104,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "isGuessDoubted": {
+            "type": "boolean"
+          },
           "learnedFrom": {
             "type": "string"
           },
@@ -122,7 +125,8 @@
         },
         "required": [
           "address",
-          "origin"
+          "origin",
+          "isGuessDoubted"
         ],
         "type": "object"
       },

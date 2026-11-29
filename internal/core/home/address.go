@@ -98,6 +98,9 @@ type AddressAtHome struct {
 	known atomic.Pointer[Known]
 	// guess is the default route's address, read once at the start; invalid for none.
 	guess netip.Addr
+	// namedUnheld is whether a request from home has named the server, since the start, by a private
+	// IPv4 address no interface holds: the evidence that the guess is a VM's (D588 §2).
+	namedUnheld atomic.Bool
 
 	mutex sync.Mutex
 	// Guarded by mutex: the reactions to a change, and the names already looked up.
@@ -243,6 +246,7 @@ func (keeper *AddressAtHome) Learn(ctx context.Context, address netip.Addr, devi
 		return
 	}
 	if keeper.parts.LearnsOnlyHeld && !keeper.holds(address) {
+		keeper.namedUnheld.Store(true)
 		keeper.parts.Logger.InfoContext(ctx, "a request at home named an address this machine does not hold; "+
 			"it is not learned", "address", address, "device", truncated(device))
 		return
@@ -265,6 +269,14 @@ func (keeper *AddressAtHome) holds(address netip.Addr) bool {
 		}
 	}
 	return false
+}
+
+// GuessMayBeWrong is whether the address at home is only guessed and a request from home has named the
+// server, since the start, by a private IPv4 address no interface holds: Docker in a VM, whose
+// default route is the VM's, which no device in the house reaches (D588 §2). It is kept in memory
+// alone: the next such request, the admin's own opening the System page, says it again.
+func (keeper *AddressAtHome) GuessMayBeWrong() bool {
+	return keeper != nil && keeper.Known().Origin == OriginGuessed && keeper.namedUnheld.Load()
 }
 
 // IsLearning is whether a name may still teach the address at home: none is known but a guess.

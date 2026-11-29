@@ -399,3 +399,34 @@ func TestDefaultRouteAddress_IsTheDefaultRoutesInterfacesPrivateIPv4AddressButNo
 		}
 	}
 }
+
+// A guess may be wrong once a request from home names the server by a private address no interface
+// holds: Docker in a VM, whose default route is the VM's (D588 §2). A request naming an address held,
+// or one not private, is no such evidence, and once the address is learned or set it is not doubted.
+func TestHomeAddress_TheGuessMayBeWrongOnceARequestNamesAnAddressNoInterfaceHolds(t *testing.T) {
+	t.Parallel()
+	vmAddress := netip.MustParseAddr("192.168.139.2")
+	interfaces := func() []home.Interface {
+		return []home.Interface{{Name: "eth0", Addresses: []netip.Addr{vmAddress}}}
+	}
+	database := storetest.OpenMigrated(t)
+	adminID := storetest.InsertUser(t, database, "owner", "admin")
+	running := keeperOver(t, database, home.AddressParts{
+		Interfaces: interfaces, DefaultRoute: func() netip.Addr { return vmAddress }, LearnsOnlyHeld: true,
+	})
+	running.Learn(t.Context(), netip.MustParseAddr("8.8.8.8"), "a phone")
+	if running.GuessMayBeWrong() {
+		t.Error("after a request named a public address, the guess may be wrong; want it not doubted")
+	}
+	running.Learn(t.Context(), netip.MustParseAddr("192.168.111.18"), "Safari on a Mac")
+	if known := running.Known(); known.Origin != home.OriginGuessed || !running.GuessMayBeWrong() {
+		t.Errorf("after a request named an address no interface holds, the address at home is %+v, doubted %v;"+
+			" want the guess, doubted", known, running.GuessMayBeWrong())
+	}
+	if err := running.Set(t.Context(), netip.MustParseAddr("192.168.111.18"), adminID); err != nil {
+		t.Fatal(err)
+	}
+	if running.GuessMayBeWrong() {
+		t.Error("an address set is doubted; want only a guess to be")
+	}
+}

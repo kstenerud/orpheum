@@ -38,18 +38,24 @@ export function SystemAddressAtHome(props: {
   );
 }
 
-/** The address, or that none is known yet, and how it was known. */
+/**
+ * The address, or that none is known yet, and how it was known; and, beside a guess a browser at home
+ * contradicted by naming an address the server does not hold, that it may be wrong (D588 §2).
+ */
 function AddressFacts(props: { readonly addressAtHome: AddressAtHome }): JSX.Element {
   const { t } = useTranslation();
-  const { address } = props.addressAtHome;
+  const { address, isGuessDoubted } = props.addressAtHome;
   if (address === "") {
     return <p>{t("system.addressAtHome.none")}</p>;
   }
   return (
-    <p>
-      {t("system.addressAtHome.address", { address })}{" "}
-      {originText(t, props.addressAtHome, i18n.language)}
-    </p>
+    <>
+      <p>
+        {t("system.addressAtHome.address", { address })}{" "}
+        {originText(t, props.addressAtHome, i18n.language)}
+      </p>
+      {isGuessDoubted ? <p>{t("system.addressAtHome.guessMayBeWrong")}</p> : null}
+    </>
   );
 }
 
