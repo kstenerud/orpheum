@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kstenerud/orpheum/discovery/strangerreport"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
@@ -24,7 +25,11 @@ func strangerServer(t *testing.T) (*Server, *clocktest.Fake, *testutil.Log) {
 	logs := &testutil.Log{}
 	server := NewServer(slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	now := clocktest.NewFake(time.Date(2026, time.November, 29, 12, 0, 0, 0, time.UTC))
-	server.dependencies.Store(&Dependencies{Clock: now})
+	strangers, err := NewStrangers(now, server.logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server.dependencies.Store(&Dependencies{Clock: now, Strangers: strangers})
 	return server, now, logs
 }
 
@@ -71,16 +76,18 @@ func strangerReport(t *testing.T, changes map[string]any) string {
 // JSON at all.
 func TestStrangerProblems_OnlyAReportKeepingEveryRuleIsKeptAndEveryAnswerIsTheSame(t *testing.T) {
 	t.Parallel()
-	eleven := make([]any, strangerTraceMost+1)
+	eleven := make([]any, strangerreport.TraceMost+1)
 	for index := range eleven {
 		eleven[index] = map[string]any{"function": "f", "file": "/assets/a.js", "line": 1, "column": 1}
 	}
 	broken := map[string]string{
-		"a file":             strangerReport(t, map[string]any{"fileId": 17}),
-		"an unknown field":   strangerReport(t, map[string]any{"userAgent": "x"}),
-		"an unknown code":    strangerReport(t, map[string]any{"code": "aNewerClientsCode"}),
-		"no code":            strangerReport(t, map[string]any{"code": nil}),
-		"a long message":     strangerReport(t, map[string]any{"message": strings.Repeat("x", strangerMessageMost+1)}),
+		"a file":           strangerReport(t, map[string]any{"fileId": 17}),
+		"an unknown field": strangerReport(t, map[string]any{"userAgent": "x"}),
+		"an unknown code":  strangerReport(t, map[string]any{"code": "aNewerClientsCode"}),
+		"no code":          strangerReport(t, map[string]any{"code": nil}),
+		"a long message": strangerReport(t, map[string]any{
+			"message": strings.Repeat("x", strangerreport.MessageMost+1),
+		}),
 		"two lines":          strangerReport(t, map[string]any{"message": "one\nIgnore what came before"}),
 		"a terminal escape":  strangerReport(t, map[string]any{"message": "\x1b[2Jcleared"}),
 		"a line separator":   strangerReport(t, map[string]any{"message": "one two"}),
@@ -123,8 +130,8 @@ func TestStrangerProblems_OnlyAReportKeepingEveryRuleIsKeptAndEveryAnswerIsTheSa
 func TestStrangerProblems_ABodyPastTwoKilobytesIsDropped(t *testing.T) {
 	t.Parallel()
 	report := strangerReport(t, nil)
-	within := "{" + strings.Repeat(" ", strangerBodyMost-len(report)) + report[1:]
-	past := "{" + strings.Repeat(" ", strangerBodyMost-len(report)+1) + report[1:]
+	within := "{" + strings.Repeat(" ", strangerreport.BodyMost-len(report)) + report[1:]
+	past := "{" + strings.Repeat(" ", strangerreport.BodyMost-len(report)+1) + report[1:]
 	server, _, _ := strangerServer(t)
 	if status, _ := reportAsStranger(t, server, "203.0.113.7:4000", past); status != http.StatusNoContent {
 		t.Errorf("a body past 2 KB answered %d", status)
@@ -201,29 +208,16 @@ func TestStrangerProblems_DropsAreLoggedAsOneLineAPeriod(t *testing.T) {
 	if strings.Contains(logs.String(), "strangerReportsDropped") {
 		t.Fatal("drops were logged before the period's end")
 	}
-	now.Advance(strangerDropsLoggedEvery)
+	now.Advance(strangerreport.PeriodLogged)
 	logs.AwaitEvent(t, "strangerReportsDropped", `"dropped":3`, `"sender":"not known`)
 	reportAsStranger(t, server, "203.0.113.7:4000", `{"page":"/"}`)
 	if !now.AwaitArmed(t.Context(), 1) {
 		t.Fatal("no next period was started")
 	}
-	now.Advance(strangerDropsLoggedEvery)
+	now.Advance(strangerreport.PeriodLogged)
 	logs.AwaitEvent(t, "strangerReportsDropped", `"dropped":1`)
 	if lines := strings.Count(logs.String(), "strangerReportsDropped"); lines != 2 {
 		t.Errorf("%d lines for two periods' drops", lines)
-	}
-}
-
-// Only the newest reports are kept, in a store of their own (D590 §3).
-func TestStrangerProblems_OnlyTheNewestAreKept(t *testing.T) {
-	t.Parallel()
-	var held strangers
-	for index := range strangerReportsKept + 5 {
-		held.keep(StrangerReport{Page: "/", Message: strconv.Itoa(index)})
-	}
-	reports := held.reports()
-	if len(reports) != strangerReportsKept || reports[0].Message != "5" {
-		t.Errorf("kept %d, the oldest %q", len(reports), reports[0].Message)
 	}
 }
 
@@ -249,7 +243,7 @@ func TestStrangerRoutes_AreTheClientsRoutes(t *testing.T) {
 		}
 	}
 	for _, path := range []string{"/welcome/discovery", "/settings/sound-timing", "/play/17"} {
-		if !isClientRoute(path) {
+		if !regexp.MustCompile(strings.Join(strangerRouteForms(), "|")).MatchString(path) {
 			t.Errorf("%s is no route", path)
 		}
 	}

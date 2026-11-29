@@ -17,6 +17,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 
+	"github.com/kstenerud/orpheum/discovery/strangerreport"
 	"github.com/kstenerud/orpheum/internal/core/artwork"
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/backup"
@@ -158,6 +159,8 @@ type Dependencies struct {
 	ConfigFileKeys []ConfigFileKey
 	// Clock is the server's time: how long an answer is kept for a repeat of its Idempotency-Key.
 	Clock clock.Clock
+	// Strangers takes what pages with no grant report (D590 §3, D591): NewStrangers makes it.
+	Strangers *strangerreport.Taker
 }
 
 // Installation is this build and how it was installed: what the Update page's steps to update name,
@@ -203,8 +206,6 @@ type Server struct {
 	logger         *slog.Logger
 	health         health
 	dependencies   atomic.Pointer[Dependencies]
-	// strangers holds what pages with no grant report (D590 §3).
-	strangers strangers
 	// clientScript is the served web client's script, set before the server serves.
 	clientScript string
 	// home is the rule of where an admin administers from (SetHome; D297 §6, D452); none until named.

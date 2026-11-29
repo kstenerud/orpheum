@@ -15,7 +15,7 @@ import (
 
 	"github.com/kstenerud/orpheum/discovery/relaycred"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
-	"github.com/kstenerud/orpheum/internal/platform/tokenbucket"
+	"github.com/kstenerud/orpheum/pkg/tokenbucket"
 )
 
 // The limits on allocations, each a refusal (the plan's §2.4; D559 §3, the relayed ports being

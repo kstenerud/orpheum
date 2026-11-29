@@ -14,7 +14,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/jobqueue"
 	"github.com/kstenerud/orpheum/internal/platform/outbound"
-	"github.com/kstenerud/orpheum/internal/platform/tokenbucket"
+	"github.com/kstenerud/orpheum/pkg/tokenbucket"
 )
 
 // Health is where a host's health is kept: the job queue's destinations (jobs.Queue), so a host

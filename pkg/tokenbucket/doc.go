@@ -3,7 +3,9 @@
 // Package tokenbucket is the one token bucket (AGENTS.md rule 11): it holds up to a second's worth
 // of tokens, which flow back in at its rate on the caller's clock. A provider keeps to a host's
 // request rate with it, a token a request (internal/core/providers), and the hosted relay keeps a
-// household to its rate, a token a byte (internal/relay, D558 §1).
+// household to its rate, a token a byte (internal/relay, D558 §1), and a server takes strangers'
+// reports under their limits (discovery/strangerreport, D591 §1). It is public, so that Connect's server
+// takes them by the one implementation the core uses.
 //
 // # Invariants
 //
@@ -15,7 +17,8 @@
 //   - A new rate keeps the tokens held within its new capacity. Enforced by
 //     TestBucket_SetRateKeepsTheTokensWithinTheNewCapacity.
 //   - Times come from the caller, so every rate is testable on a fake clock. This package imports
-//     nothing from the module. Enforced by the depguard rule platform-is-a-leaf.
+//     nothing from the module. Enforced by the depguard rule pkg-is-a-leaf and
+//     TestArch_PublicPackagesImportNothingInternal.
 //
 // # Read before changing
 //

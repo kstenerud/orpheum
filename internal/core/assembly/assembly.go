@@ -205,6 +205,11 @@ const nodeWorkMaxSilence = 5 * time.Minute
 func Build(ctx context.Context, parts Parts) (*Services, error) {
 	services := &Services{clock: parts.Clock, settings: parts.Settings}
 	services.API = buildAccounts(ctx, parts)
+	strangers, strangersErr := api.NewStrangers(parts.Clock, parts.Logger)
+	if strangersErr != nil {
+		return nil, strangersErr
+	}
+	services.API.Strangers = strangers
 	// The Watch Together sessions are made before the discovery, which finds the core by their links.
 	services.API.Together = newTogether(&services.API, parts)
 	if err := services.openJobs(ctx, parts); err != nil {

@@ -9,6 +9,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/kstenerud/orpheum/discovery/strangerreport"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
@@ -90,7 +91,7 @@ func (server *Server) reportClientProblem(ctx context.Context, input *ClientProb
 		attributes = append(attributes, "fileId", body.FileID)
 	}
 	if trace := traceEntries(body.Trace); len(trace) > 0 {
-		attributes = append(attributes, logKeyTrace, traceText(trace))
+		attributes = append(attributes, logKeyTrace, strangerreport.TraceText(trace))
 	}
 	if body.Level == clientNoteLevel {
 		server.logger.DebugContext(ctx, "a page noted", append(attributes, slogx.EventKey, "pageNoted")...)

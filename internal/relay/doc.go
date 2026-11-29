@@ -46,7 +46,7 @@
 //     TestAnnounce_AFailingSelfTestAnnouncesNothing; that a secret no `[[announce]]` names is
 //     announced to no one, by cmd/orpheum's TestRelay_AnnouncesOnlyToTheDiscoveriesItsConfigNames.
 //   - The relay imports nothing from internal/core: what it shares with the core's voice relay is in
-//     internal/platform/turnserver and internal/platform/tokenbucket. Review-only.
+//     internal/platform/turnserver and pkg/tokenbucket. Review-only.
 //
 // # Read before changing
 //
