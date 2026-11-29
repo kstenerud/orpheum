@@ -10,7 +10,7 @@ import {
   type FetchRequest,
   type KeptCore,
 } from "@orpheum/sdk";
-import { act } from "react";
+import { act, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DiscoveryGate, type GateParts } from "./discovery-gate.tsx";
@@ -21,7 +21,12 @@ import {
   pathLostRetryMostMs,
 } from "./discovery-gate-message.tsx";
 import type { Start } from "./discovery-start.ts";
-import { HandOffRefused, isLoaderPathLost, redeemOnce } from "./loader-at-client-origin.tsx";
+import {
+  failedToRun,
+  HandOffRefused,
+  isLoaderPathLost,
+  redeemOnce,
+} from "./loader-at-client-origin.tsx";
 import type { OrpheumLoader } from "./loader-interface.ts";
 import { checkedClient, ClientRefused } from "./loader-run-client.ts";
 import { createSession } from "./session.ts";
@@ -360,5 +365,47 @@ describe("the loader's page while its path is lost (§28)", () => {
       expect(retried).toBe(1);
       shown.unmount();
     }
+  });
+});
+
+describe("a core that refuses this loader before its client runs (D586 §6)", () => {
+  it("is said in the core's words on the could-not-start page, the path closed and the loader's page down", async () => {
+    const done: string[] = [];
+    let shown: JSX.Element | undefined;
+    const refused = new ClientRefused("incompatible", "The loader asked the server.", {
+      kind: "answered",
+      compat: 1,
+      role: "core",
+      release: "v9.0.0",
+      speaks: {},
+      verdict: "askerTooOld",
+      words: "The site is too old for this server.",
+      recover: "https://example.invalid/how",
+    });
+    await failedToRun(refused, {
+      at: {
+        unmount: () => done.push("unmount"),
+        showFailure: (page) => {
+          done.push("show");
+          shown = page;
+        },
+      },
+      kept: {
+        close: () => done.push("close"),
+        fetch: () => Promise.reject(new Error("the refusal is told to no core")),
+      },
+      session: createSession(undefined),
+    });
+    expect(done).toEqual(["close", "unmount", "show"]);
+    if (shown === undefined) {
+      throw new Error("no page was shown");
+    }
+    const page = await mount(shown);
+    expect(page.container.textContent).toContain("The site is too old for this server.");
+    expect(page.container.textContent).toContain("The loader asked the server.");
+    expect(page.container.querySelector("a")?.getAttribute("href")).toBe(
+      "https://example.invalid/how",
+    );
+    page.unmount();
   });
 });

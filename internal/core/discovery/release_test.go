@@ -397,6 +397,12 @@ func TestRelease_AsksItsDiscoveryWhatItSpeaks(t *testing.T) {
 	if status.DiscoveryRelease != "v0.9.1" || !maps.Equal(status.DiscoverySpeaks, speaks) {
 		t.Errorf("the core keeps %v, %q; want what the discovery said", status.DiscoverySpeaks, status.DiscoveryRelease)
 	}
+	// What Status hands out is the reader's own: one changing it changes nothing the service holds.
+	status.DiscoverySpeaks["discovery-core"] = compat.RangeOf(7, 9)
+	said := compat.Speaks{"discovery-core": compat.RangeOf(1, 2)}
+	if status = built.service.Status(); !maps.Equal(status.DiscoverySpeaks, said) {
+		t.Errorf("after a reader changed its copy the core keeps %v; want what it was told", status.DiscoverySpeaks)
+	}
 	major := discoveryproto.ProtocolMajor
 	asked := built.setCompat(nil, true)
 	if len(asked) != 2 || asked[1].Compat != compat.Version || asked[1].Role != compat.RoleCore ||

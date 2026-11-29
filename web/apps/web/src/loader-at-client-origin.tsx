@@ -430,7 +430,11 @@ async function tellCoreLog(send: FetchRequest, session: Session, text: string): 
  * too old (D586 §6): its words and way to recover on the could-not-start page, which a reload or the
  * gate's dead end, saying the server cannot be reached, would not fix or tell.
  */
-function showClientRefused(at: AtClientOrigin, refusal: StartRefusal, happened: string): void {
+function showClientRefused(
+  at: Pick<AtClientOrigin, "unmount" | "showFailure">,
+  refusal: StartRefusal,
+  happened: string,
+): void {
   at.unmount();
   at.showFailure(<StartRefusedPage refusal={refusal} text={startRefusedText(happened)} />);
 }
@@ -539,9 +543,13 @@ export function AtClientOriginPage({ at }: { readonly at: AtClientOrigin }): JSX
  * of this loader on the could-not-start page (showClientRefused); reloads once in the tab for a page
  * no worker controlled (reloadOnceWhenUncontrolled); else throws cause for the gate to show.
  */
-async function failedToRun(
+export async function failedToRun(
   cause: unknown,
-  over: { readonly at: AtClientOrigin; readonly kept: KeptPath; readonly session: Session },
+  over: {
+    readonly at: Pick<AtClientOrigin, "unmount" | "showFailure">;
+    readonly kept: Pick<KeptPath, "close" | "fetch">;
+    readonly session: Session;
+  },
 ): Promise<void> {
   const { at, kept, session } = over;
   if (cause instanceof ClientRefused && cause.answer !== undefined) {

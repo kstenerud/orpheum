@@ -5,6 +5,7 @@
 package main
 
 import (
+	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
@@ -13,6 +14,9 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/kstenerud/orpheum/discovery/compat"
+	"github.com/kstenerud/orpheum/internal/platform/build"
 )
 
 // The development discovery serves its page saying it has realms when its operator names one, as a
@@ -84,5 +88,28 @@ func TestDevDiscovery_TheClaimRefusesACodeSaidTwice(t *testing.T) {
 		strings.NewReader(`{"code": "ABCD-EFGH", "code": "IJKL-MNOP"}`)))
 	if recorder.Code != http.StatusBadRequest {
 		t.Errorf("a claim saying its code twice is answered %d, want %d", recorder.Code, http.StatusBadRequest)
+	}
+}
+
+// The development discovery answers "are we compatible?" as this build's release (D586): a core
+// that asks it is told what it runs against, not a discovery of no release.
+func TestDevDiscovery_AnswersTheCompatibilityQuestionAsThisBuildsRelease(t *testing.T) {
+	t.Parallel()
+	files := fstest.MapFS{"index.html": {Data: []byte("<!doctype html><html><head></head><body></body></html>")}}
+	handler, err := devDiscoveryHandler(devDiscoverySite{
+		base: "http://127.0.0.1:1", recordPath: filepath.Join(t.TempDir(), "single.json"), clientFiles: files,
+		published: t.TempDir(),
+	}, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequestWithContext(t.Context(), http.MethodGet, compat.Path, http.NoBody))
+	var said compat.Statement
+	if err := json.Unmarshal(recorder.Body.Bytes(), &said); err != nil {
+		t.Fatalf("the answer %q is no statement: %v", recorder.Body.String(), err)
+	}
+	if want := build.This().Version; want == "" || said.Release != want {
+		t.Errorf("the discovery names its release %q; want this build's, %q", said.Release, want)
 	}
 }
