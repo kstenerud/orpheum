@@ -588,6 +588,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D580](working-notes.md#d580--a-played-films-scrub-bar-pictures-are-a-part-of-its-playback) A played film's scrub-bar pictures are a part of its playback
 - [D581](working-notes.md#d581--a-play-gives-its-treatment-only-to-what-its-playback-needs-its-files-first-read-among-them) A play gives its treatment only to what its playback needs, its file's first read among them — *revisited by D582*
 - [D582](working-notes.md#d582--work-in-the-way-of-a-playback-or-of-quicker-work-is-paused-and-goes-on-from-where-it-was-a-look-gives-its-films-work-its-place-and-no-more) Work in the way of a playback, or of quicker work, is paused and goes on from where it was; a look gives its film's work its place and no more
+- [D583](working-notes.md#d583--an-admins-list-of-the-files-that-failed-quiet-until-looked-for) An admin's list of the files that failed, quiet until looked for
 
 ## Archived
 

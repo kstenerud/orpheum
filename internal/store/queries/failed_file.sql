@@ -1,0 +1,55 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- The files that failed, for the admin's list (D583): the failures each kind of work keeps as a fact
+-- of a file's bytes (D231 section 4), gathered by file.
+
+-- name: ListFailedFileFacts :many
+-- Every failure kept as a fact of a live file: its sound not measured, a subtitle track's text not
+-- made, the file not read through, its whole read failed. One row for each fact, with the file it is
+-- of, what failed, the words kept and when. A file whose places are all removed is left out, as
+-- file_place has none of it.
+SELECT file_place.file_id, CAST('sound' AS TEXT) AS what, CAST(loudness.failure AS TEXT) AS failure,
+  loudness.measured_at AS failed_at
+FROM loudness
+JOIN file ON file.payload_hash = loudness.payload_hash
+JOIN file_place ON file_place.file_id = file.id
+WHERE loudness.failure IS NOT NULL
+UNION ALL
+SELECT file_place.file_id, CAST('subtitles' AS TEXT), CAST(subtitle_text.failure AS TEXT), subtitle_text.made_at
+FROM subtitle_text
+JOIN file ON file.payload_hash = subtitle_text.source_hash
+JOIN file_place ON file_place.file_id = file.id
+WHERE subtitle_text.failure IS NOT NULL
+UNION ALL
+SELECT file_place.file_id, CAST('scan' AS TEXT), CAST(coalesce(video_timeline.failure, video_timeline.read_failure) AS TEXT),
+  video_timeline.made_at
+FROM video_timeline
+JOIN file ON file.payload_hash = video_timeline.payload_hash
+JOIN file_place ON file_place.file_id = file.id
+WHERE video_timeline.failure IS NOT NULL OR video_timeline.read_failure IS NOT NULL
+UNION ALL
+SELECT file_place.file_id, CAST('scan' AS TEXT), CAST(whole_file_hash.failure AS TEXT), whole_file_hash.hashed_at
+FROM whole_file_hash
+JOIN file_place ON file_place.file_id = whole_file_hash.file_id
+WHERE whole_file_hash.failure IS NOT NULL
+ORDER BY 1, 2, 4;
+
+-- name: ListLiveFileIDsOfPayloadHash :many
+-- The live files of some bytes, wherever they are: whose a fact kept by payload hash in cache.db is.
+SELECT file_place.file_id
+FROM file
+JOIN file_place ON file_place.file_id = file.id
+WHERE file.payload_hash = sqlc.arg(payload_hash)
+ORDER BY file_place.file_id;
+
+-- name: ListLivePathsOfFiles :many
+-- Where each of some files is, the ids a JSON array: its own place's path, for the admin's eyes alone.
+-- A file whose place is removed is left out.
+SELECT file_place.file_id, place.path
+FROM file_place
+JOIN place ON place.id = file_place.place_id AND place.removed_at IS NULL
+WHERE file_place.file_id IN (SELECT value FROM json_each(CAST(sqlc.arg(file_ids_json) AS TEXT)))
+ORDER BY file_place.file_id;
+
+-- name: GetVideoFileOfFetchedSubtitle :one
+-- The video a fetched subtitle is for: the file a failure to convert it is listed under.
+SELECT fetched_subtitle.video_file FROM fetched_subtitle WHERE fetched_subtitle.id = sqlc.arg(id);

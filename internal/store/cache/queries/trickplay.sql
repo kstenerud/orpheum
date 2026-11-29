@@ -77,3 +77,13 @@ SELECT EXISTS (
   SELECT 1 FROM trickplay_sheet
   WHERE payload_hash = sqlc.arg(payload_hash) AND sheet_sha256_hex = sqlc.arg(sheet_sha256_hex)
 );
+
+-- name: ListTrickplayFailures :many
+-- The bytes whose scrub-bar pictures FFmpeg could not make, at any version, and none made at
+-- another: what the admin's list of files that failed names (D583). The newest version's words first.
+SELECT failed.payload_hash, failed.version, CAST(failed.failure AS TEXT) AS failure
+FROM trickplay AS failed
+WHERE failed.failure IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM trickplay AS made
+    WHERE made.payload_hash = failed.payload_hash AND made.done_at IS NOT NULL)
+ORDER BY failed.payload_hash, failed.version DESC;

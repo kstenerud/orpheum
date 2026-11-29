@@ -32980,3 +32980,84 @@ the option that changes least of what a person sees. **Amends**
 9. **The node protocol is 85:** the hold-back command and a command's `TakesRoomOf`.
 10. **To walk on a busy machine (VQ433):** a playback started during a scan and a read-through, the
     background work shown paused and going on from where it was.
+## D583 — An admin's list of the files that failed, quiet until looked for
+
+**Date:** 2026-11-29. **Status:** decided in outline (the owner, 2026-11-29: "What I want is the
+ability to know when things aren't working so that we can investigate. It's just a question of
+loudness vs actual inconvenience when shit's broken", accepting the lead's four points); where the
+four points left a choice, the choice below is marked **the agent's proposal, awaiting the owner**.
+
+A file that fails was written down in three places an admin had to know of: the failures of unknown
+cause on Needs attention (D511 §6), by kind of work; the failed jobs; and the facts a file's
+read-through, hash and pictures keep of what FFmpeg could not do (D231 §4), which no page showed.
+None answered "which of my files do not work, and what do I send to have one looked at".
+
+1. **One list, Files that failed, beside Jobs, for an admin** (`GET /failed-files`, the page
+   `/failed-files`). A row is one file and one thing that failed of it: the file by its id and, for
+   the admin's eyes, where it is; what failed (play, scan, pictures, subtitles, sound) and the kind
+   of work where one is kept; when it first and last failed; how many times; the Orpheum version;
+   and the newest error whole. The newest failure is first.
+   `TestFailedFiles_AnAdminReadsTheListWithATextToCopyThatHoldsNoPathAndNoOneElseDoes`.
+2. **It is fed from what the server already keeps, and keeps nothing of its own** (package
+   `internal/core/failedfiles`; no migration):
+   - the failures of unknown cause (D511) whose subject is a file, a chunk store or a fetched
+     subtitle, each under its file: making chunks is "play", a subtitle's extraction or conversion
+     "subtitles", the scrub-bar pictures "pictures", any other work on a file "scan". These keep the
+     version, both times and the count.
+     `TestList_AFailureOfUnknownCauseIsListedUnderTheFileItsSubjectNames`.
+   - the failures kept as facts of a file's bytes (D231 §4), under each live file of the bytes:
+     loudness ("sound"), a subtitle's text ("subtitles"), the picture's timeline and the whole-file
+     hash ("scan"), and the scrub-bar pictures FFmpeg could not make ("pictures").
+     `TestList_AFailureKeptAsAFactIsListedUnderEachLiveFileOfItsBytes`.
+   - a file with no live place is left out: what is gone cannot be investigated.
+     `TestList_AFileNoLongerThereIsLeftOut`.
+
+   What the list cannot say, because nothing keeps it: **a fact keeps no version**, so those rows
+   say the version was not kept; **the pictures' fact keeps no time**, so those rows say so and sort
+   last; a fetched subtitle's text failure is kept under the subtitle's own bytes and is not
+   matched to its video; a failed job whose failure had a known cause and was retried to success is
+   not a failed file. *The agent's proposal, awaiting the owner:* leave these gaps until a file
+   shows one matters; closing the first two is one appended migration (a `version` on each fact, a
+   time on the pictures').
+3. **Nothing is said until an admin looks, but for one line** (the owner's point 2). What needs an
+   admin (`GET /needs-attention`, D538 §12) gains one item, `failedFiles`, a notice and not a
+   problem, on the System page's list: "3 files failed since you last looked.", leading to the
+   list. So the header's sign shows it as it shows any notice, and there is no toast, no banner and
+   nothing added to the Play page. Opening the list is looking at it:
+   the page tells the server (`PUT /failed-files/looked-at`), the line goes, and the rows seen for
+   the first time stay marked "(new)" for that visit. The line comes back when a file fails again.
+   **Looked at is each admin's own** (*the agent's proposal, awaiting the owner*): the time of the
+   look is a preference of the admin (`failed_files_looked_at`, with the keys of the rows that keep
+   no time, which cannot be compared to it), so one admin's look does not hide a failure from
+   another, and no schema changes. A house with one admin sees no difference from one look for the
+   whole server.
+   `TestFailedFiles_WhatNeedsAnAdminCountsThoseFailedSinceTheirOwnLastLook`,
+   `TestUnseen_CountsWhatFailedAfterTheLookAndTheUndatedRowsNotSeen`,
+   `TestLookAtFailedFiles_KeepsEachAdminsOwnLookAndTheUndatedRowsSeen`.
+4. **Copy for the report, on each row, copies a text the server makes:** the file's id, what failed
+   and the kind of work, the Orpheum version, how many times, the first and last time, and the
+   error scrubbed as a shareable problem report scrubs free text (D524): a path, a file's name, a
+   library's, a person's become tags. No title, no path, no file name. The page shows the admin the
+   path and the error as kept; neither is what is copied.
+   `TestFailedFileReports_NameTheFileByItsIDAndNoPathOrName`.
+5. **A problem report holds the list** (D524), as the section "The files that failed": the first
+   100 rows, newest first, and how many were left out. The shareable form scrubs each error as in
+   §4; the full form, which names everything by design, keeps the errors as they are. A report made
+   while nothing has failed has no such section. `orpheum bugreport` is not changed (*the agent's
+   proposal, awaiting the owner*: add it when a report from a server with no working web page is
+   wanted).
+   `TestMake_AReportHoldsTheFilesThatFailedAndTheShareableFormNamesNoPath`,
+   `TestMake_AReportHoldsTheFirstFilesThatFailedAndSaysHowManyItLeftOut`.
+6. **Not built: a play that failed in the player.** The server keeps no play failure today: a play
+   report's errors are logged, not kept by file. "Play"
+   in the list is therefore the server's side of a play alone: a chunk run that failed in a way
+   nothing knew how to handle. *The agent's proposal, awaiting the owner:* keep a player's fatal
+   error by file as its own change, one appended migration (file, error's code and words, version,
+   first and last time, count, one row for each file and code) written where the play report is
+   kept, and listed here as "play". It was left out because what a player reports is the client's
+   words, and which of them are a file's fault (and not the network's or the device's) is a choice
+   to make with the owner.
+7. **Not changed:** the failures of unknown cause stay on Needs attention by kind (D511 §6), and
+   their alert stays a problem (D517 §2); the list is the same failures by file. Nothing is
+   forgotten by looking: a row goes when its failure does, as when the failure of unknown cause is
+   forgotten, the fact is discarded, or the file is removed.

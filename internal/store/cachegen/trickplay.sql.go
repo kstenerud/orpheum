@@ -104,6 +104,46 @@ func (q *Queries) HasTrickplaySheetFile(ctx context.Context, arg HasTrickplayShe
 	return exists, err
 }
 
+const listTrickplayFailures = `-- name: ListTrickplayFailures :many
+SELECT failed.payload_hash, failed.version, CAST(failed.failure AS TEXT) AS failure
+FROM trickplay AS failed
+WHERE failed.failure IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM trickplay AS made
+    WHERE made.payload_hash = failed.payload_hash AND made.done_at IS NOT NULL)
+ORDER BY failed.payload_hash, failed.version DESC
+`
+
+type ListTrickplayFailuresRow struct {
+	PayloadHash []byte
+	Version     int64
+	Failure     string
+}
+
+// The bytes whose scrub-bar pictures FFmpeg could not make, at any version, and none made at
+// another: what the admin's list of files that failed names (D583). The newest version's words first.
+func (q *Queries) ListTrickplayFailures(ctx context.Context) ([]ListTrickplayFailuresRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTrickplayFailures)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTrickplayFailuresRow{}
+	for rows.Next() {
+		var i ListTrickplayFailuresRow
+		if err := rows.Scan(&i.PayloadHash, &i.Version, &i.Failure); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTrickplayPayloadHashes = `-- name: ListTrickplayPayloadHashes :many
 SELECT payload_hash FROM trickplay
 UNION

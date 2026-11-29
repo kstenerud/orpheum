@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Package failedfiles gathers the admin's list of files that failed (D583): one row for each file
+// and each thing that failed of it (its play, its scan, its pictures, its subtitles, its sound),
+// with the words the failure left, when, how many times and on which version. It keeps nothing: it
+// reads what the server already keeps, the failures of unknown cause (D511, internal/core/unexpected)
+// whose subject is a file, and the failures each kind of work keeps as a fact of a file's bytes
+// (D231 §4). It also says which of its rows an admin has not looked at, given when they last looked.
+//
+// # Invariants
+//
+//   - A failure of unknown cause is listed under the file its subject names, a chunk store's and a
+//     fetched subtitle's under the file they are of, with its kind, version, times and count; one
+//     whose subject is no file is not listed. Enforced by
+//     TestList_AFailureOfUnknownCauseIsListedUnderTheFileItsSubjectNames.
+//   - A failure kept as a fact is listed under each live file of its bytes, the facts of one file and
+//     one thing gathered into one row; scrub-bar pictures made at another version list none.
+//     Enforced by TestList_AFailureKeptAsAFactIsListedUnderEachLiveFileOfItsBytes.
+//   - A file with no live place is not listed. Enforced by TestList_AFileNoLongerThereIsLeftOut.
+//   - A row is not looked at when it failed after the admin last looked, and a row that keeps no time
+//     when the admin has not seen it. Enforced by
+//     TestUnseen_CountsWhatFailedAfterTheLookAndTheUndatedRowsNotSeen.
+//
+// # Read before changing
+//
+//   - D583: what feeds the list, what a row is, and what "looked at" means.
+//   - D511: the failures of unknown cause. D231 §4: a failure kept as a fact.
+//
+// # Where to change
+//
+//   - A new kind of work whose failures belong here: its case in whatOfKind, or its fact in
+//     internal/store/queries/failed_file.sql.
+package failedfiles

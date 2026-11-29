@@ -71,6 +71,31 @@ func Subject(target Target) string {
 	return theServer
 }
 
+// TargetOf is the target a subject names, Subject read back: the list of files that failed finds a
+// failure's file with it (D583). False for the server's subject and for words that are no subject.
+func TargetOf(subject string) (Target, bool) {
+	space := strings.LastIndexByte(subject, ' ')
+	if space < 0 {
+		return Target{}, false
+	}
+	id, err := strconv.ParseInt(subject[space+1:], 10, 64)
+	if err != nil || id <= 0 {
+		return Target{}, false
+	}
+	var target Target
+	ids := []*int64{
+		&target.ItemID, &target.StreamID, &target.FetchedSubtitleID, &target.FileID, &target.ScanID,
+		&target.ScanBatchID, &target.ChunkStoreID, &target.GroupID,
+	}
+	for at, each := range targetSubjects(Target{}) {
+		if each.word == subject[:space] {
+			*ids[at] = id
+			return target, true
+		}
+	}
+	return Target{}, false
+}
+
 // ItemIDsOf are the items the subjects name, in order; a subject naming no item is passed over. A
 // kind's Retry reads its subjects with it.
 func ItemIDsOf(subjects []string) []int64 {

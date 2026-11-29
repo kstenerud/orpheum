@@ -30,6 +30,9 @@
 //     TestMoveChoicesToCopysFile_MovesEveryonesSoundOffsetWhereTheFileHasNone and
 //     TestFileSoundOffset_EveryonesIsAnAdminsAndAPersonsOwnOverridesItUntilForgotten
 //     (internal/core/api).
+//   - An admin's look at the files that failed is their own: the time of it, and the rows seen that
+//     keep no time (D583 §3). Enforced by
+//     TestLookAtFailedFiles_KeepsEachAdminsOwnLookAndTheUndatedRowsSeen.
 //   - The last subtitle and audio language a person chose in a series, or among a film's copies,
 //     is what its unwatched files start with, an episode added later and a file whose tracks changed
 //     included; a started file plays again with what was last used in it, which a choice made

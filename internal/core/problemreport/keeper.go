@@ -62,8 +62,11 @@ type Parts struct {
 	NodeLogs    NodeLogs
 	Connections NodeConnections
 	// House is the household's realm name now, empty for none.
-	House  func() string
-	Logger *slog.Logger
+	House func() string
+	// FailedFiles is the admin's list of files that failed now, the newest first (D583 §5); nil
+	// gathers none.
+	FailedFiles func(ctx context.Context) ([]FailedFile, error)
+	Logger      *slog.Logger
 }
 
 // Keeper makes a household's problem reports, keeps them as gathered for its admin alone, and
@@ -139,6 +142,13 @@ func (keeper *Keeper) Make(ctx context.Context, request Request) (int64, error) 
 	}
 	if request.Playback != nil {
 		gathered.Playback = keeper.playback(ctx, *request.Playback)
+	}
+	if keeper.parts.FailedFiles != nil {
+		failed, failedErr := keeper.parts.FailedFiles(ctx)
+		if failedErr != nil {
+			return 0, fmt.Errorf("gather the files that failed: %w", failedErr)
+		}
+		gathered.FailedFiles, gathered.FailedFilesLeftOut = gatherFailedFiles(failed)
 	}
 	encoded, err := json.Marshal(gathered)
 	if err != nil {
@@ -282,14 +292,18 @@ func (keeper *Keeper) Download(ctx context.Context, reportID int64, options Opti
 	if row.UserName != nil {
 		report.Reporter.UserName = *row.UserName
 	}
-	house := ""
-	if keeper.parts.House != nil {
-		house = keeper.parts.House()
-	}
-	if knownErr := AddKnown(ctx, keeper.parts.Database, house, &report); knownErr != nil {
+	if knownErr := AddKnown(ctx, keeper.parts.Database, keeper.house(), &report); knownErr != nil {
 		return Rendered{}, knownErr
 	}
 	return Render(report, options)
+}
+
+// house is the household's realm name now, empty for none.
+func (keeper *Keeper) house() string {
+	if keeper.parts.House == nil {
+		return ""
+	}
+	return keeper.parts.House()
 }
 
 // NewSalt is a new report's own salt, random: every report has one (Report.Salt).

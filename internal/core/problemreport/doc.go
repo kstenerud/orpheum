@@ -62,6 +62,12 @@
 //   - The summary is at most SummaryLimit bytes, shows the newest lines, says how many it leaves
 //     out; a component with no log is listed as absent with its reason. Enforced by
 //     TestRender_TheSummaryFitsAnIssueAndSaysWhatItLeavesOut.
+//   - A report holds the files that failed (D583 §5), at most MaxFailedFiles of them, saying how
+//     many it left out, each by its id; the shareable form scrubs each error as free text, and so
+//     does the text an admin copies for a report of one file. Enforced by
+//     TestMake_AReportHoldsTheFilesThatFailedAndTheShareableFormNamesNoPath,
+//     TestMake_AReportHoldsTheFirstFilesThatFailedAndSaysHowManyItLeftOut and
+//     TestFailedFileReports_NameTheFileByItsIDAndNoPathOrName.
 //   - The form has no default: an empty or unknown one is an error. Enforced by
 //     TestRender_TheFormIsRequired.
 //   - Free text looks a known value up by its first two words, so a common first word ("the")

@@ -65,6 +65,30 @@ func TestSubject_NamesEachTargetAndItemIDsOfReadsTheItemsBack(t *testing.T) {
 	}
 }
 
+// D583: the list of files that failed reads a failure's file from its subject.
+func TestTargetOf_ReadsBackEverySubjectAndRefusesWhatIsNone(t *testing.T) {
+	t.Parallel()
+	for _, target := range []Target{
+		{ItemID: 12},
+		{StreamID: 5},
+		{FetchedSubtitleID: 8},
+		{FileID: 7},
+		{ScanID: 2},
+		{ScanBatchID: 31},
+		{ChunkStoreID: 9},
+		{GroupID: 3},
+	} {
+		if got, ok := TargetOf(Subject(target)); !ok || got != target {
+			t.Errorf("TargetOf(%q) = %+v, %v, want %+v", Subject(target), got, ok, target)
+		}
+	}
+	for _, none := range []string{Subject(Target{}), "file", "file seven", "file 0", "folder 7", ""} {
+		if got, ok := TargetOf(none); ok {
+			t.Errorf("TargetOf(%q) = %+v, want none", none, got)
+		}
+	}
+}
+
 // failsUnknownBut2 fails item 2's fetch with TMDB's 500, a cause that passes, and any other's for a
 // cause not known.
 func failsUnknownBut2(_ context.Context, job Job) error {

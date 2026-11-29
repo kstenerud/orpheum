@@ -58,6 +58,10 @@ type Report struct {
 	Playback *Playback
 	// Components are the core and each node, in the order the report lists them.
 	Components []Component
+	// FailedFiles are the files that failed when the report was made, the newest first, and
+	// FailedFilesLeftOut how many more there were than a report holds (D583 §5).
+	FailedFiles        []FailedFile
+	FailedFilesLeftOut int
 	// Known are the values the caller knows can identify (every title, file path, library root,
 	// user, device and house name, address), looked for in free text. There may be thousands.
 	Known []Known
@@ -218,21 +222,24 @@ func (builder *builder) freeText(words string) text {
 
 // model is a report made safe, before it is read in a form.
 type model struct {
-	options     Options
-	made        time.Time
-	version     string
-	user        text
-	device      text
-	words       text
-	page        text
-	command     string
-	facts       []factRow
-	playback    []factRow
-	file        []factRow
-	streams     []Stream
-	components  []componentModel
-	table       []*entry
-	summaryNote string
+	options    Options
+	made       time.Time
+	version    string
+	user       text
+	device     text
+	words      text
+	page       text
+	command    string
+	facts      []factRow
+	playback   []factRow
+	file       []factRow
+	streams    []Stream
+	components []componentModel
+	// failedFiles are the files that failed, and failedFilesLeftOut how many more there were.
+	failedFiles        []failedFileModel
+	failedFilesLeftOut int
+	table              []*entry
+	summaryNote        string
 }
 
 type factRow struct {
@@ -312,6 +319,10 @@ func (builder *builder) build(report Report) *model {
 	for _, each := range report.Device {
 		built.facts = append(built.facts, factRow{each.Name, builder.freeText(each.Value)})
 	}
+	for _, each := range report.FailedFiles {
+		built.failedFiles = append(built.failedFiles, failedFileModel{file: each, said: builder.freeText(each.Error)})
+	}
+	built.failedFilesLeftOut = report.FailedFilesLeftOut
 	built.words = builder.freeText(report.Words)
 	return built
 }

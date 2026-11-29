@@ -18,6 +18,10 @@ type gatheredReport struct {
 	Device     []gatheredFact      `json:"device,omitempty"`
 	Playback   *gatheredPlayback   `json:"playback,omitempty"`
 	Components []gatheredComponent `json:"components"`
+	// FailedFiles are the files that failed when the report was made, and FailedFilesLeftOut how
+	// many more there were (D583 §5); a report kept from before has neither.
+	FailedFiles        []gatheredFailedFile `json:"failedFiles,omitempty"`
+	FailedFilesLeftOut int                  `json:"failedFilesLeftOut,omitempty"`
 }
 
 // gatheredFact is one of the device's facts.
@@ -81,6 +85,10 @@ func (gathered gatheredReport) report(made time.Time, version, words string) Rep
 			Absent: component.Absent,
 		})
 	}
+	for _, file := range gathered.FailedFiles {
+		report.FailedFiles = append(report.FailedFiles, file.failedFile())
+	}
+	report.FailedFilesLeftOut = gathered.FailedFilesLeftOut
 	return report
 }
 
