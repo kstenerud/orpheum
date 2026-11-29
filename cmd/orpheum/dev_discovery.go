@@ -30,6 +30,7 @@ import (
 	"github.com/kstenerud/orpheum/discovery/trust"
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/webclient"
+	"github.com/kstenerud/orpheum/internal/platform/build"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
@@ -171,7 +172,7 @@ func devDiscoveryHandler(site devDiscoverySite, logger *slog.Logger) (http.Handl
 	store := single.FileStore{Path: site.recordPath}
 	discovery, err := single.New(single.Parts{
 		Identity: identity, Published: site.published, Zone: "discovery.test", Store: store,
-		Now: clock.System{}.Now, Random: rand.Reader, Logger: logger, Realm: realm,
+		Now: clock.System{}.Now, Random: rand.Reader, Logger: logger, Realm: realm, Release: build.This().Version,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("make the discovery: %w", err)

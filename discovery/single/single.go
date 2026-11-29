@@ -37,6 +37,13 @@ const secretBytes = 24
 // 130 bits, too many to guess (the protocol's §2.7; the security audit's A3).
 const coreIDChars = 26
 
+// servedMajors are the majors of the core's protocol the discovery answers, any minor of each (the
+// protocol's §5): what its handler serves, and what it names when asked "are we compatible?" (D586
+// §6).
+func servedMajors() []int {
+	return []int{discoveryproto.ProtocolMajor}
+}
+
 // bodyMost is the largest request body it reads: a heartbeat's candidates are a few kilobytes.
 const bodyMost = 64 << 10
 
@@ -88,6 +95,9 @@ type Parts struct {
 	// Wait waits out a duration, or until ctx ends: how a realm sign-in that failed answers no sooner
 	// than one that the core refused (D297 §2). Nil waits by a timer; a test passes its own.
 	Wait func(ctx context.Context, wait time.Duration)
+	// Release is the discovery's own release, a tag or "dev", which it names when asked "are we
+	// compatible?" (D586 §6).
+	Release string
 	// HolderWindow is how long an installation other than the one that last held the core's realm
 	// waits for it to come back (D437 §5); zero is HolderWindowDefault.
 	HolderWindow time.Duration
@@ -158,7 +168,7 @@ func (discovery *Discovery) serve(writer http.ResponseWriter, request *http.Requ
 	// Every call says its version, the signalling connection's too; any minor of a served major is
 	// answered (the protocol's §5).
 	version := request.Header.Get(discoveryproto.ProtocolHeader)
-	if !discoveryproto.Serves([]int{discoveryproto.ProtocolMajor}, version) {
+	if !discoveryproto.Serves(servedMajors(), version) {
 		refuse(writer, http.StatusBadRequest, discoveryproto.RefusalVersion, fmt.Sprintf(
 			"%s %q: this discovery serves %d.x", discoveryproto.ProtocolHeader, version, discoveryproto.ProtocolMajor))
 		return

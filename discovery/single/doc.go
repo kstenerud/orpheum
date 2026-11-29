@@ -92,6 +92,10 @@
 //     record, is served under /.well-known/ as it is, byte for byte, and nothing outside it (the root
 //     key audit's §3.1), through trust.Served. TestWellKnown_ServesTheOperatorsSignedDocumentAsItIs.
 //
+//   - Beside it, at compat.Path, it answers "are we compatible?" with or without a directory, naming
+//     its release and the majors of the core's protocol its handler serves, and no boundary it does
+//     not know (D586 §6). TestCompat_TheDiscoveryAnswersWhatItServesWithNothingPublished.
+//
 //   - A core's signatures are bound to the discovery's identity, not a name or URL (the audit's F14).
 //     TestCore_ACoreEnrolsIsClaimedAndSendsItsAddresses, whose core enrols by issuer and identity.
 //
