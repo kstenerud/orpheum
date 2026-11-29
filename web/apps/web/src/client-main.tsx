@@ -14,6 +14,7 @@ import {
   keepPageAudio,
   reportFailure,
   reportPathNotes,
+  reportUncaught,
   sayMediaGoesOverHttp,
   SwitchableFetch,
   type Api,
@@ -145,6 +146,8 @@ function mountApp(parts: PageParts, sessionGiven: Session, given: Reaches): Api 
   );
   api.use(pageUpdateWatch.middleware(reaches.ownScript));
   sendFailuresToCore(api, session, () => window.location.pathname);
+  // What the page does not catch is reported too, as its caught failures are (D590 §2).
+  reportUncaught(window);
   // A film the browser will not start says how long ago the page's last press was (start-refused.ts,
   // VQ272).
   followPressesForRefusals();

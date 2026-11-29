@@ -29,3 +29,31 @@ test(
     expect(body).toMatchObject({ page: "/play/999999" });
   },
 );
+
+// Nothing the page did not catch reached the server (D590 §2).
+test(
+  "a failure the page does not catch is sent to the core, an error thrown and a rejection alike",
+  { tag: oneBrowserTag },
+  async ({ page }) => {
+    await signIn(page);
+    const sentWith = async (words: string): Promise<unknown> =>
+      (
+        await page.waitForRequest(
+          (request) =>
+            request.method() === "POST" &&
+            request.url().endsWith("/api/v1/client-problems") &&
+            request.postData()?.includes(words) === true,
+        )
+      ).postDataJSON();
+    const thrown = sentWith("thrown and not caught");
+    const rejected = sentWith("rejected and not handled");
+    await page.evaluate(() => {
+      setTimeout(() => {
+        throw new Error("thrown and not caught");
+      }, 0);
+      void Promise.reject(new Error("rejected and not handled"));
+    });
+    expect(await thrown).toMatchObject({ message: "Error: thrown and not caught" });
+    expect(await rejected).toMatchObject({ message: "Error: rejected and not handled" });
+  },
+);

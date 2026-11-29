@@ -443,7 +443,9 @@ for Watch Together:
 - How much a player waits to have loaded before it plays: `src/ready-ahead.ts`; the wait itself,
   before a start or a seek plays: `src/start-gate.ts`.
 - Reading a refusal (`ApiProblem`, `dataOrThrow`, `throwIfRefused`), and writing a failure's
-  cause to the console (`reportFailure`, the one place the client logs): `src/problem.ts`.
+  cause to the console (`reportFailure`, the one place the client logs), with a player's failure's facts
+  for the core's log and that log's body (`FailureFacts`, `clientProblemOf`, D590 §2): `src/problem.ts`;
+  what a page does not catch, reported as a caught failure is (`reportUncaught`): `src/uncaught.ts`.
 - Watch Together: the wire messages and the browser's socket, `src/together.ts`; the
   connection (hello, ping and the minimum round trip, where the group is placed, state reports,
   commands, reconnecting),
