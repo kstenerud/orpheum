@@ -204,9 +204,8 @@ nothing outside the sandbox need enforce it):
    (nodes then update with the core) and whether the discovery must be deployed first (D586 §4).
 5. **At the owner's go, an annotated tag** on that commit, its message the batch's summary. No
    other tag is ever made.
-6. **The production Connect package**, when the loader, the sign-in page or connectd changed since
-   the one deployed: in `../orpheum-connect`, `make check-pin`, then `make package OUT=/yoloai/files`;
-   name the file to the owner, and say it is not deployed.
-7. **Tell the owner what is theirs**: deploy the package, `yoloai apply --tags`, push, wait for CI,
-   sign and publish (`bin/release.sh` in orpheum-ops), update production; and which verification
-   queue items wait on the release.
+6. **Tell the owner what is theirs**: `yoloai apply --tags` and push, then `make release` in
+   orpheum-ops, which waits for CI, packages and deploys the discovery when its loader is not the
+   tag's, and signs (the lead builds no package: one made in the sandbox names commits the owner's
+   checkout never has, A105); then their own core, `make prod-deploy`; and which verification queue
+   items wait on the release.
