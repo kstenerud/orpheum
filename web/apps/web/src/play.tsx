@@ -340,6 +340,9 @@ function pageComposition(
   const hasTelevisionControls = isOnTelevision() || props.receiving !== undefined;
   return {
     hasControls: false,
+    // The person's own player, whatever draws its controls (D473): not a cast's receiver, which
+    // another device's Cast menu drives.
+    isOfferedToAirPlay: props.receiving === undefined,
     over: overTheFilm(hasTelevisionControls),
     isAutoPlay: props.isStartPaused !== true,
     isFailureHidden: props.isReconnecting === true,

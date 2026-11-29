@@ -3156,6 +3156,18 @@ An item is ticked only by the person who did it, and only with what they saw.
   (`internal/core/auth/airplay.go`, `admits`; `internal/core/api/airplay.go`, `loggingAirPlay`;
   `internal/core/api/chunks.go`, `relayChunkFile`; `web/packages/player/src/airplay.ts`,
   `playOnAirPlay`; `web/apps/web/src/airplay-entry.tsx`, `web/apps/web/src/ladder-playback.ts`)
+  **Part seen 2026-11-29 (the lead, the test iPhone on iOS 18.5 driven through WebDriverAgent,
+  signed in on staging, film 206, the receiver UxPlay 1.73 on the NUC7):** the walk's first try
+  found Cast's menu offering no AirPlay at all on the Play page, on the direct path: the page's
+  player was offered to AirPlay only "with controls", which no page composed (fixed, with
+  `play-airplay.test.tsx`). After the fix: AirPlay is in Cast's menu with no setting on; a touch on
+  it shows Safari's picker; picking the receiver, the page's film is wireless, its Cast button reads
+  "Playing on AirPlay" and its menu "AirPlay controls" alone; the core logs the grant and the
+  iPhone's fetches of the master and both playlists, 200, with no grant in them; AirPlay controls,
+  then the iPhone, and the film plays on in the page from where it stood, Cast offering AirPlay
+  again. **Still to see, on an Apple receiver:** the receiver's own playing, seeking and pausing,
+  the idle drop, `clientGone`, and the master refused to another machine: UxPlay takes HLS from
+  YouTube's app alone ("Unsupported HLS streaming format"), so it fetched nothing.
 - [ ] **VQ316** — On a lossy network, the core's data link keeps answering within the page's 40 s:
   each SCTP resend waits at most 3 s and the send window stays at least four packets. On the next
   train (or a phone on a link that loses most full-size packets), after the deploy, play a film
