@@ -4,7 +4,7 @@ import "./tokens.css";
 import "./base.css";
 import "./i18n.ts";
 
-import { noteForTheLog, waitMs } from "@orpheum/sdk";
+import { directFetch, noteForTheLog, waitMs } from "@orpheum/sdk";
 import { StrictMode, type JSX } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -12,7 +12,8 @@ import { storageIfAllowed, tabStorage } from "./browser-storage.ts";
 import type { ClientFilesMessage } from "./client-files.ts";
 import { i18n } from "./i18n.ts";
 import { guardFormsOk } from "./form-ok.ts";
-import { coreIdOfOrigin, loaderConfigOf } from "./loader-config.ts";
+import { sendFailuresToConnect } from "./failure-reports.ts";
+import { coreIdOfOrigin, loaderConfigOf, type LoaderConfig } from "./loader-config.ts";
 import { removeUnownedKeys } from "./browser-storage.ts";
 import { clearCookies } from "./loader-sweep.ts";
 import type * as AtClientOriginRole from "./loader-at-client-origin.tsx";
@@ -97,6 +98,18 @@ function unregisterTheWholeClientsWorker(): void {
 }
 
 /**
+ * Sends the loader's failures to Connect, as a stranger's (D591 §1): the loader has no core session.
+ * A client it runs sends its own to its core in their place (client-main.tsx).
+ */
+function sendLoaderFailures(config: LoaderConfig): void {
+  sendFailuresToConnect(
+    config.clientApi,
+    () => window.location.pathname,
+    directFetch(new URL(config.clientApi).origin),
+  );
+}
+
+/**
  * The loader's page, at whichever origin it is served. Each origin's role is loaded as it is
  * needed, so a page parses only the one it runs (web architecture audit, 2026-11-10: a television
  * at a client's origin parsed the loader origin's too); the service worker keeps a role's file as it
@@ -108,6 +121,7 @@ async function loaderPage(): Promise<JSX.Element | undefined> {
     return <p>{i18n.t("loader.notConfigured")}</p>;
   }
   clearOtherCoresCookies();
+  sendLoaderFailures(config);
   const coreId = coreIdOfOrigin(window.location.origin, config.clientOrigins);
   if (coreId === undefined) {
     removeUnownedKeys(localStore, (key) => ownedAtLoaderOrigin.has(key));

@@ -3,7 +3,7 @@
 import { ApiProblem, noteForTheLog, reportFailure } from "@orpheum/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { sendFailuresToCore } from "./failure-reports.ts";
+import { sendFailuresToConnect, sendFailuresToCore } from "./failure-reports.ts";
 import { failOnUnexpectedRequests, servedBy, type Heard } from "./test-dom.tsx";
 
 describe("the page's failures", () => {
@@ -113,6 +113,37 @@ describe("the page's failures", () => {
       {
         methodAndPath: "POST /client-problems",
         body: { message: "a form's OK on a checkbox: keydown Enter/13", page: "/", level: "debug" },
+      },
+    ]);
+  });
+});
+
+// The loader's own failures, before any core is reached, reached no log (D591 §1).
+describe("a page of Connect's failures", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("reach Connect's API as a stranger's, and its notes go nowhere", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "debug").mockImplementation(() => undefined);
+    const sent: { url: string; method: string; body: unknown }[] = [];
+    sendFailuresToConnect(
+      "https://connect.example/api/client/v1",
+      () => "/activate",
+      async (request) => {
+        sent.push({ url: request.url, method: request.method, body: await request.json() });
+        return new Response(null, { status: 204 });
+      },
+    );
+    noteForTheLog("a note no one will read");
+    reportFailure(new TypeError("Failed to fetch"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(sent).toEqual([
+      {
+        url: "https://connect.example/api/client/v1/client-problems/stranger",
+        method: "POST",
+        body: { code: "unknown", page: "/activate", message: "TypeError: Failed to fetch" },
       },
     ]);
   });

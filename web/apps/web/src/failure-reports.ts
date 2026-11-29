@@ -52,6 +52,34 @@ export function sendFailuresToCore(api: Api, session: Session, page: () => strin
   });
 }
 
+/** The path of Connect's API a stranger's report goes to: the core's own, under Connect's (D591 §1). */
+const strangerProblemsPath = "/client-problems/stranger";
+
+/**
+ * Sends each failure a page of Connect's meets (the loader, which has no core session) to Connect's
+ * API at clientApi as a stranger's, in its reduced form (D590 §3, D591 §1): the same report at the
+ * same path the core takes it at, with send. A note goes nowhere: no session will come to send it to.
+ * A failure to send one is dropped, not reported, or one failure would send another.
+ */
+export function sendFailuresToConnect(
+  clientApi: string,
+  page: () => string,
+  send: (request: Request) => Promise<Response>,
+): void {
+  sendFailuresTo((text, level, facts) => {
+    if (level !== "failure") {
+      return;
+    }
+    const body = strangerProblemOf({ text, level, facts }, page(), pageBuild());
+    const request = new Request(`${clientApi}${strangerProblemsPath}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    send(request).catch(() => undefined);
+  });
+}
+
 /** The page's build, its meta's, or nothing where there is no document. */
 function pageBuild(): string {
   return typeof document === "undefined" ? "" : (buildOfPage(document) ?? "");
