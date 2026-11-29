@@ -4488,6 +4488,14 @@ An item is ticked only by the person who did it, and only with what they saw.
   from the start; (3) whether the playback itself kept up. Then, with two read-throughs running on one
   disk, ask for a scan of a library on that disk from its page: report whether a read-through shows
   paused while the scan's examining runs, and runs on after it.
+  **Part seen 2026-11-29 (the lead, staging, a rescan of a film library while headless Chromium
+  played film 1 and sought four times):** each time the playback's run of chunks started, the
+  examinings running on the node read "paused" in the jobs list, and they ran on within seconds of
+  the run's end; none failed or was queued again; the playback gained 5.0 s of film every 5 s
+  throughout. **Still to see:** staging's files are short and its film needed only its sound
+  encoded, so no job was long enough to show its progress going on from where it was, the node was
+  never held back for a slow encode, and the read-throughs beside a scan were over in seconds. It
+  needs a slow node and long files: the Intel Mac of the install trials is the candidate.
 - [x] **VQ440** — Files that failed is reached and read with a remote, and its line goes when it is
   opened (D583). On staging, as an admin, with at least one file that has failed since the last
   look: (1) on a Fire TV, open Needs attention from the header's sign and report whether the line
