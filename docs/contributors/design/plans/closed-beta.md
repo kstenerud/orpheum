@@ -147,7 +147,10 @@ resuming at home continues from the remote position.
 
 - **Before the open beta:** the discovery a household runs on its own VPS (D310 §7; possibly during
   the closed beta if a tester wants it).
-- **Revisited when the closed beta ends:** music ([music-opensubsonic-2026-10-18.md](../research/music-opensubsonic-2026-10-18.md)).
+- **Revisited when the closed beta ends:** music ([music-opensubsonic-2026-10-18.md](../research/music-opensubsonic-2026-10-18.md));
+  with it, tracker module files (MOD, XM, S3M, IT) are to play too (the owner, 2026-11-29). Open:
+  rendered by the server or played by the client. The clients of an API that already exists play
+  no module, which speaks for the server; whether the FFmpeg build reads them is unchecked.
 - **Later** (the owner's marks): cast, crew and ratings; collections; external lists; NFO write;
   the metadata editor; play statistics; parental controls and the rules engine; limits per role;
   the sharing page; scoped API keys; bigger Watch Together groups and reactions; bitmap subtitles
