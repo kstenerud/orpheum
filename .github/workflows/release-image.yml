@@ -200,6 +200,8 @@ jobs:
           cp deploy/portainer/compose.yaml files/orpheum-portainer.yaml
           cp deploy/catalogue/casaos/docker-compose.yml files/orpheum-casaos.yaml
           cp deploy/docker/compose.yaml files/orpheum-docker.yaml
+          cp deploy/mac/compose.yaml files/orpheum-mac.yaml
+          cp deploy/windows/compose.yaml files/orpheum-windows.yaml
           # A run started again for the same tag finds its release made and replaces the files.
           if gh release view "$TAG" --repo "$REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" files/* --repo "$REPOSITORY" --clobber
