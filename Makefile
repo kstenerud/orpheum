@@ -647,6 +647,15 @@ test-acceptance-here: browsers
 # time (agent-failures A24).
 ACCEPTANCE_HOME_MINUTES ?= 0.5
 
+# The releases the cross-release test pairs this source with: the three newest release tags, a tag
+# on this commit left out (it is this source).
+CROSS_RELEASES ?= $(shell git tag --list 'v[0-9]*' --sort=-v:refname --no-contains HEAD | head -3 | tr '\n' ' ')
+
+.PHONY: test-cross-release
+test-cross-release: browsers ## D586 §2: this source's client under each of CROSS_RELEASES' loaders, and each of those releases' clients under this source's loader; run as a release is prepared, not in check-pr
+	@test -n '$(strip $(CROSS_RELEASES))' || { echo "test-cross-release: no release to pair with; name them, CROSS_RELEASES=\"v0.8.17 v0.8.18\"" >&2; exit 2; }
+	@ORPHEUM_CROSS_RELEASES='$(strip $(CROSS_RELEASES))' $(MAKE) --no-print-directory browser-tier
+
 .PHONY: test-acceptance-home test-acceptance-home-here
 test-acceptance-home: ## M4's acceptance under the home profile for ACCEPTANCE_HOME_MINUTES (D252 §2); in check-pr, only when Watch Together, voice, WebRTC, the player or playback changed
 	@$(PYTHON) scripts/in_dev_image.py test-acceptance-home-here $(if $(BASE),BASE='$(BASE)') \

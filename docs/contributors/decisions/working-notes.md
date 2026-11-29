@@ -33134,6 +33134,12 @@ to the loader and the client, and adds what holds when the window is passed.
    source's loader with each of those releases' clients: a sign-in, the shell drawn, an admin
    reaching the Update page. What a loader hands the client is a protocol, its session included
    (`LoaderSession`), and a member added to one side alone does not compile.
+   Built 2026-11-29 as `make test-cross-release` (`web/e2e/cross-release.spec.ts`), run as a release
+   is prepared and not in `check-pr` (the owner: "this might be better as part of the release prep
+   ceremony rather than a tax we pay on every batch"): about 30 s for two releases in two browsers,
+   each release's web built once and kept. It pairs with the three newest releases unless
+   `CROSS_RELEASES` names others. A release's client runs against this source's core, not its own:
+   the test is of the loader and the client, and no old core is run.
 3. **One message never changes** (the owner: "a non-changing 'are we compatible?' API message that
    any client can forevermore send to the server. Then no matter how far the versions drift, the
    user is always left in a state where they can see what's wrong and how to recover"). Every
