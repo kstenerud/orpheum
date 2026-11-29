@@ -52,8 +52,24 @@ const pairings: readonly Pairing[] = [
 ];
 
 /**
- * Runs steps on page, and when one fails says what the page shows: the could-not-start page's words,
- * or that it is black, showing nothing (D586 §1). After them the page still shows words.
+ * How long the steps may take, well inside the test's own timeout: a step waiting on what a page that
+ * could not start never draws is stopped while the page is still there to be read.
+ */
+const stepsTimeoutMs = 60_000;
+
+/** Rejects once stepsTimeoutMs has passed, saying the steps took too long. */
+async function stepsTimedOut(): Promise<never> {
+  return await new Promise((_resolve, reject) => {
+    setTimeout(() => {
+      reject(new Error(`the steps took more than ${String(stepsTimeoutMs / 1000)} s`));
+    }, stepsTimeoutMs).unref();
+  });
+}
+
+/**
+ * Runs steps on page, and when one fails, or they take more than stepsTimeoutMs, says what the page
+ * shows: the could-not-start page's words, or that it is black, showing nothing (D586 §1). After them
+ * the page still shows words.
  */
 async function neverBlack(page: Page, steps: () => Promise<void>): Promise<void> {
   const shown = async (): Promise<string> =>
@@ -64,7 +80,7 @@ async function neverBlack(page: Page, steps: () => Promise<void>): Promise<void>
         .catch(() => "")
     ).trim();
   try {
-    await steps();
+    await Promise.race([steps(), stepsTimedOut()]);
   } catch (error) {
     const words = await shown();
     const what = words === "" ? "the page is black: it shows nothing" : `the page shows:\n${words}`;
