@@ -4498,11 +4498,16 @@ An item is ticked only by the person who did it, and only with what they saw.
   the line is gone and the header's sign with it, if nothing else needs you; (5) on a computer,
   press the same button and paste: passes when the text names the file by its id and holds no
   path, file name or title. (`web/apps/web/src/failed-files.tsx`, `internal/core/failedfiles`)
-- [ ] **VQ441** — A cast's remote keeps its Pause through a seek (the owner, 2026-11-29, casting
+- [x] **VQ441** — A cast's remote keeps its Pause through a seek (the owner, 2026-11-29, casting
   from Chrome on a Mac to a Fire TV: the button flipped to Play at each seek and back after). On
   staging, cast a film from a computer's browser to a Fire TV and let it play: (1) seek forward with
   the remote's scrub bar and with its step buttons and report whether the button stays Pause until
   the TV plays on; (2) seek again and press Pause before the TV plays on: report whether the TV
   stops paused at the new place and the button shows Play; (3) while paused, seek, and report
   whether the button stays Play and the TV stays paused at the new place.
+  **Passed 2026-11-29 (the lead, staging, headless Chromium casting film 1 to the test Fire TV):**
+  the button read every 50 ms, the TV's video every 250 ms. Playing, a scrub and three step presses
+  left the button Pause in every sample (180 and 197) while the TV sought for 4 to 6 s and played
+  on; Pause pressed 300 ms after a scrub left the TV paused at the new place and the button Play;
+  paused, a scrub and a step left the button Play and the TV paused at the new place.
   (`web/apps/web/src/session-remote.tsx`, `web/packages/sdk/src/together-roster.ts`)
