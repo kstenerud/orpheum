@@ -4488,7 +4488,7 @@ An item is ticked only by the person who did it, and only with what they saw.
   from the start; (3) whether the playback itself kept up. Then, with two read-throughs running on one
   disk, ask for a scan of a library on that disk from its page: report whether a read-through shows
   paused while the scan's examining runs, and runs on after it.
-- [ ] **VQ440** — Files that failed is reached and read with a remote, and its line goes when it is
+- [x] **VQ440** — Files that failed is reached and read with a remote, and its line goes when it is
   opened (D583). On staging, as an admin, with at least one file that has failed since the last
   look: (1) on a Fire TV, open Needs attention from the header's sign and report whether the line
   "N files failed since you last looked." is there; (2) press OK on it and report whether Files
@@ -4498,6 +4498,14 @@ An item is ticked only by the person who did it, and only with what they saw.
   the line is gone and the header's sign with it, if nothing else needs you; (5) on a computer,
   press the same button and paste: passes when the text names the file by its id and holds no
   path, file name or title. (`web/apps/web/src/failed-files.tsx`, `internal/core/failedfiles`)
+  **Passed 2026-11-29 (the lead, staging, the test Fire TV and headless Chromium, as an admin of
+  the lead's own), after one fix:** on the TV the line was there, OK opened the list, every row's
+  button was reached with the arrows and said it copied, and the line was gone on the way back (the
+  sign stayed for other items). Step 5 failed at first: the copied text held the title two files
+  carry in their own tags, in FFmpeg's account of them, which the scrubber now drops ("fix(problemreport):
+  a report drops what a media file says of itself in FFmpeg's output"); after it, all ten texts
+  copied in the computer's browser named the file by its id and held no path, file name or title.
+  The page is long to walk with a remote: filed for the next batch (closed-beta.md).
 - [x] **VQ441** — A cast's remote keeps its Pause through a seek (the owner, 2026-11-29, casting
   from Chrome on a Mac to a Fire TV: the button flipped to Play at each seek and back after). On
   staging, cast a film from a computer's browser to a Fire TV and let it play: (1) seek forward with

@@ -168,6 +168,12 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
 - **A library made on the welcome page is `changeDetection: "manual"`.**
 - **The install guide:** Docker Desktop needs published ports; an old Intel Mac; and the log's
   `orpheum setup-code` line needs `--instance /var/lib/orpheum/core`.
+- **Files that failed is long to walk with a remote** (the walk of VQ440 on the test Fire TV): a
+  row shows its error whole, which for FFmpeg's account of a file is up to eight thousand
+  characters, so ten rows took some fifty presses of Down, the focused button off the screen
+  between them; and after Back from the page the focus was on the page's body, not on the line
+  that led there. To do: the error folded to its first lines until asked for, and the focus
+  returned.
 
 ## After the closed beta
 
