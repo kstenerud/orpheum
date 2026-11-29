@@ -33223,8 +33223,8 @@ wait, so reporting more often without more would have moved every follower's tar
 ## D588 — The setup page offers the address the admin's browser reached the server at, and the log's link names the address at home when one is known
 
 **Date:** 2026-11-29. **Status:** decided in outline (the owner, 2026-11-29: *the home address is
-taken from the address the admin's browser used to reach setup*); §1 and §3 built, §2 and §4–6 the
-agent's proposals, awaiting the owner. **Amends**
+taken from the address the admin's browser used to reach setup*); §1, §3 and §5 built (§5 on the lead's walk, for the
+owner to confirm), §2, §4 and §6 the agent's proposals, awaiting the owner. **Amends**
 [D452](#d452--home-is-any-private-network-but-the-servers-own-the-address-at-home-is-learned-not-typed)
 §4 (the setup page's address, "with the core's best guess filled in") and [D527](#d527--setting-up-a-server-made-from-the-home-network-then-linked-to-a-discovery-by-one-button) §1.2's links, one
 for each of the machine's addresses. Keeps D452 §3's rule, the owner's of 2026-11-09, that a core
@@ -33275,15 +33275,20 @@ device in the house opens. The causes, in the code:
    one line in words, as it already says when it has no link: "if no link opens (Docker in a VM,
    as on a Mac), open http://<this machine's address>:8440/#code=… instead". Not built: the
    interface links are right on a Linux machine, and no route tells the two apart (§2).
-5. **The agent's note, awaiting the owner: which network is home may move.** D452 §1 counts as home
-   an interface network that holds the address at home. On a VM route the VM's network held the
-   guess, so the requests the VM hands the core (from its gateway, as Docker Desktop's published
-   ports hand every one, the deployment audit of 2026-11-08) were home. Once the admin keeps the
-   Mac's address (§1), the VM's network holds it no longer, and a request from its gateway is from
-   away: an admin would then administer only on this machine's port. Whether the trials' routes
-   hand the core the gateway's address or the device's is for the Mac walk to show. **Proposal:**
-   while the address at home is one no interface holds, the default route's interface's network
-   stays home, as it was while it held the guess. Not built; it widens home and is the owner's.
+5. **The host's network stays home while the address at home is one no interface holds.** D452 §1
+   counts as home an interface network that holds the address at home. On a VM route the VM's
+   network held the guess, so the requests the VM hands the core were home. Once the admin kept the
+   Mac's address (§1), the VM's network held it no longer. **The walk on the Intel Mac (the lead,
+   2026-11-29, a new install of this batch's build) showed the lock-out:** the setup page offered
+   the Mac's address, the first admin kept it, and their next sign-in was "direct from away",
+   `isAdmin` false, the System page refused: no one could administer, on a new install, by the
+   offered route. So it is built, as the proposal was: for a core sharing its host's network, the
+   default route's interface's network stays home while no interface network holds the address
+   at home; Docker's bridges stay away, and a core in a container's own network has no such
+   network. Home is no wider than v0.8.18 made it on the same machine, where that network held
+   the guess. **Built on the agent's judgement while the owner was away, as the fix of a lock-out
+   §1 made; the owner's to confirm or change.**
+   `TestHomeAddress_TheHostsNetworkStaysHomeWhenTheAddressSetIsOneNoInterfaceHolds`.
 6. **A name.** D452 §4 looks a name up only to learn; a name resolving to the Mac's address on a
    core that cannot hold it is not offered (the lookup runs apart from the request). **The agent's
    proposal, awaiting the owner:** leave it; the field falls to the guess, which the admin corrects.

@@ -304,6 +304,37 @@ func TestHomeAddress_ACoreOnTheHostsNetworkGuessesTheDefaultRoutesAddressUntilOn
 	}
 }
 
+// Where Docker runs in a VM, the "host" a core shares its network with is the VM, and the house's
+// requests arrive from the VM's network. An admin who keeps the machine's own address at setup,
+// which no interface of the core holds, still administers: the default route's network stays home,
+// as it was while it held the guess, and Docker's bridges stay away (D588 §5; the Intel Mac's
+// install trial, 2026-11-29, where the first admin could administer nothing).
+func TestHomeAddress_TheHostsNetworkStaysHomeWhenTheAddressSetIsOneNoInterfaceHolds(t *testing.T) {
+	t.Parallel()
+	rule := home.NewRule(home.Networks{Interfaces: []netip.Prefix{
+		netip.MustParsePrefix("192.168.139.0/24"), netip.MustParsePrefix("172.17.0.0/16"),
+	}})
+	database := storetest.OpenMigrated(t)
+	adminID := storetest.InsertUser(t, database, "owner", "admin")
+	vmAddress := func() netip.Addr { return netip.MustParseAddr("192.168.139.2") }
+	running := keeperOver(t, database, home.AddressParts{Rule: rule, DefaultRoute: vmAddress, LearnsOnlyHeld: true})
+	if err := running.Set(t.Context(), netip.MustParseAddr("192.168.1.18"), adminID); err != nil {
+		t.Fatal(err)
+	}
+	gateway, proxy := netip.MustParseAddr("192.168.139.1"), netip.MustParseAddr("172.17.0.5")
+	if !rule.Contains(gateway) || rule.Contains(proxy) {
+		t.Errorf("with the machine's address set, the VM's gateway is home %v and a bridge's proxy home %v; "+
+			"want the gateway alone", rule.Contains(gateway), rule.Contains(proxy))
+	}
+	// A core in a container's own network has no host's network: its bridge stays away.
+	bridged := home.NewRule(home.Networks{Interfaces: []netip.Prefix{netip.MustParsePrefix("172.17.0.0/16")}})
+	inBridge := keeperOver(t, storetest.OpenMigrated(t), home.AddressParts{Rule: bridged})
+	inBridge.Learn(t.Context(), netip.MustParseAddr("192.168.1.18"), "Firefox on Linux")
+	if bridged.Contains(proxy) {
+		t.Error("a core in a container's network, its address at home learned, counts its bridge home")
+	}
+}
+
 // A core sharing the host's network learns only an address one of its interfaces holds: the Host a
 // request names is the device's to write, and a device at home naming another private address does
 // not repoint the server; an admin's set is not held to it (D452 §3).

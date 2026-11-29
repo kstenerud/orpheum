@@ -27,7 +27,10 @@ type Networks struct {
 type Rule struct {
 	networks      atomic.Pointer[Networks]
 	addressAtHome atomic.Pointer[netip.Addr]
-	ownIPv6       atomic.Pointer[func() []netip.Prefix]
+	// hostAddress is the address of the interface carrying the default route of a core sharing its
+	// host's network (SetHostAddress); none for any other core.
+	hostAddress atomic.Pointer[netip.Addr]
+	ownIPv6     atomic.Pointer[func() []netip.Prefix]
 	// listedAlone makes the listed networks the whole of home (Listed).
 	listedAlone bool
 }
@@ -62,6 +65,17 @@ func (rule *Rule) Set(networks Networks) {
 func (rule *Rule) SetAddressAtHome(address netip.Addr) {
 	address = address.Unmap().WithZone("")
 	rule.addressAtHome.Store(&address)
+}
+
+// SetHostAddress names the address of the interface carrying the default route, for a core sharing
+// its host's network: that interface's network is the house's as the core sees it, and stays home
+// while the address at home is one no interface network holds (D588 §5). Where Docker runs in a VM
+// the host is the VM, and the machine's own address, which an admin keeps at setup, is in none of
+// the core's networks: the VM's network, through which every request of the house arrives, would
+// be away, and no admin could administer.
+func (rule *Rule) SetHostAddress(address netip.Addr) {
+	address = address.Unmap().WithZone("")
+	rule.hostAddress.Store(&address)
 }
 
 // AddressAtHome is the address SetAddressAtHome last named; invalid for none.
@@ -123,11 +137,15 @@ func (rule *Rule) ownIPv6Networks() []netip.Prefix {
 }
 
 // isInAForeignInterfaceNetwork is whether address is in one of the core's interface networks that
-// does not hold the address at home.
+// does not hold the address at home, or, when none of them holds it, the host's address
+// (SetHostAddress).
 func (rule *Rule) isInAForeignInterfaceNetwork(address netip.Addr, interfaces []netip.Prefix) bool {
 	atHome := netip.Addr{}
 	if held := rule.addressAtHome.Load(); held != nil {
 		atHome = *held
+	}
+	if host := rule.hostAddress.Load(); host != nil && atHome.IsValid() && !isInAny(atHome, interfaces) {
+		atHome = *host
 	}
 	return slices.ContainsFunc(interfaces, func(network netip.Prefix) bool {
 		return network.Contains(address) && !network.Contains(atHome) // an invalid atHome is in none

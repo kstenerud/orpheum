@@ -19,6 +19,9 @@
 //  5. Any other is, unless it is in a network of the core's own interfaces (Docker's bridge, whose
 //     gateway is where docker-proxy hands the core the internet's requests: the Plex-chain review's
 //     L1) that does not hold the address at home, so a core on the host's network keeps the house's.
+//     Where no interface network holds the address at home, the default route's network of a core
+//     sharing its host's network stands for it (D588 §5): Docker in a VM, whose machine's address
+//     an admin kept.
 //
 // No config makes a listed network win outright any more (the owner, 2026-11-09); Listed, which does,
 // is for tests alone.
@@ -70,6 +73,9 @@
 //   - A core sharing the host's network learns only an address one of its interfaces holds, since a
 //     request's Host is the device's to write; an admin's set is not held to it.
 //     TestHomeAddress_ACoreOnTheHostsNetworkLearnsOnlyAnAddressItHolds.
+//   - A core sharing the host's network keeps its default route's network home while the address at
+//     home is one no interface network holds; a bridge stays away.
+//     TestHomeAddress_TheHostsNetworkStaysHomeWhenTheAddressSetIsOneNoInterfaceHolds.
 //
 // # Read before changing
 //

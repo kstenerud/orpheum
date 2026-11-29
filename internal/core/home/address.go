@@ -113,6 +113,7 @@ func NewAddressAtHome(ctx context.Context, parts AddressParts) (*AddressAtHome, 
 	if parts.DefaultRoute != nil {
 		if guess := parts.DefaultRoute(); IsAtHome(guess) {
 			keeper.guess = guess.Unmap()
+			parts.Rule.SetHostAddress(keeper.guess)
 		}
 	}
 	if err := keeper.reload(ctx); err != nil {
