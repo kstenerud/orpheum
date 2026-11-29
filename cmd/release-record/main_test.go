@@ -5,10 +5,12 @@ package main
 import (
 	"bytes"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/kstenerud/orpheum/discovery/discoveryproto"
 	"github.com/kstenerud/orpheum/discovery/release"
 )
 
@@ -144,6 +146,24 @@ func TestRun_WritesWhatAReleaseNeedsOfTheDiscovery(t *testing.T) {
 	if record.Latest != "v0.3.2" || record.Sequence != 2 || record.Needs["v0.3.1"]["discovery-core"] != "1" ||
 		record.Needs["v0.3.2"]["discovery-core"] != "2" || len(record.Pending) != 0 {
 		t.Errorf("the record is %+v; want v0.3.2 needing discovery-core=2 and nothing of the refused runs", record)
+	}
+}
+
+// The workflow names no number: the need is the protocol major the tag's own source speaks (D586 §4).
+func TestRun_WritesTheProtocolMajorItsSourceSpeaksAsTheReleasesNeed(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "release")
+	var stdout, stderr bytes.Buffer
+	status := run([]string{
+		"--record", path, "--version", "v0.3.1", "--digest", "sha256:" + strings.Repeat("a", 64),
+		"--id", "op1-publisher", "--root-version", "1", "--needs-of-source",
+	}, time.UnixMilli(1_800_000_000_000), &stdout, &stderr)
+	if status != exitSuccess {
+		t.Fatalf("status %d: %s", status, stderr.String())
+	}
+	want := strconv.Itoa(discoveryproto.ProtocolMajor)
+	if got := mustRead(t, path).Needs["v0.3.1"]; len(got) != 1 || got["discovery-core"] != want {
+		t.Errorf("the release needs %v; want discovery-core=%s alone", got, want)
 	}
 }
 

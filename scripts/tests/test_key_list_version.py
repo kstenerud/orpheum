@@ -54,6 +54,13 @@ class Wiring(unittest.TestCase):
         self.assertIn('--root-version "$root_version"', workflow)
         self.assertNotIn("PUBLISHER_ROOT_VERSION", workflow)
 
+    def test_the_release_workflow_writes_what_the_release_needs_of_the_discovery_from_its_source(self):
+        # D586 §4: a core is offered no release past its discovery, which a record naming no need
+        # cannot hold back; the number is the tag's source's, not one a person writes at a release.
+        workflow = (self.ROOT / ".github/workflows/release-image.yml").read_text()
+        self.assertIn('--pull "$image" --needs-of-source', workflow)
+        self.assertNotIn("--needs discovery-core", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()

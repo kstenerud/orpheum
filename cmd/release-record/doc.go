@@ -5,7 +5,8 @@
 //
 //	go run ./cmd/release-record --record release --version v0.3.2 --digest sha256:… \
 //	  [--security "what the release fixes, in a sentence for an admin"] [--pull registry.example/orpheum] \
-//	  [--needs discovery-core=2]...   (what the release needs of the discovery, D586 §4)
+//	  [--needs discovery-core=2]... [--needs-of-source]   (what the release needs of the discovery,
+//	  D586 §4; --needs-of-source, which the workflow passes, is the protocol major the source speaks)
 //	  [--id op1-… --root-version <n>]   (for a record made new, or after a rotation)
 //
 // and says how to sign it with an everyday key of the publisher root: `ssh-keygen -Y sign -n
@@ -24,6 +25,9 @@
 //   - What a release needs of the discovery is written with it; a need that is no
 //     <boundary>=<major>, and a security release needing more than the release before it, write
 //     nothing and exit non-zero (D586 §8). TestRun_WritesWhatAReleaseNeedsOfTheDiscovery.
+//   - With --needs-of-source a release needs a discovery that answers the protocol major its source
+//     speaks, so no person writes the number at a release (principles §17).
+//     TestRun_WritesTheProtocolMajorItsSourceSpeaksAsTheReleasesNeed.
 //
 // # Read before changing
 //

@@ -9,6 +9,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/kstenerud/orpheum/discovery/discoveryproto"
 	"github.com/kstenerud/orpheum/discovery/release"
 	"github.com/kstenerud/orpheum/discovery/trust"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
@@ -43,13 +44,20 @@ func run(arguments []string, now time.Time, stdout, stderr io.Writer) int {
 	flags.Func("needs", "what the release needs of the discovery its core is enrolled with, "+
 		"<boundary>=<major>, discovery-core=2: a core is offered it only once its discovery speaks that "+
 		"(D586 §4); repeated; omitted, it needs nothing", appendTo(&needed))
+	ofSource := flags.Bool("needs-of-source", false, "the release also needs what the source this program is "+
+		"built from speaks to its discovery, discovery-core=<its protocol major>: the release workflow, "+
+		"which runs the tag's own source, passes it")
 	flags.Func("pull", "an image repository the release may be pulled from, registry.example/orpheum; "+
 		"repeated; omitted, the record's own", appendTo(&pulls))
 	flags.Func("location", "a place the record is served; repeated; omitted, the record's own", appendTo(&locations))
 	if err := flags.Parse(arguments); err != nil || *path == "" || *tag == "" || *digest == "" || flags.NArg() != 0 {
 		return write(stderr, "usage: release-record --record <file> --version <tag> --digest <sha256:...> "+
-			"[--security <summary>] [--needs <boundary>=<major>]... [--id <op1-...>] [--root-version <n>] "+
+			"[--security <summary>] [--needs <boundary>=<major>]... [--needs-of-source] [--id <op1-...>] "+
+			"[--root-version <n>] "+
 			"[--pull <repository>]... [--location <url>]...\n", exitUsage)
+	}
+	if *ofSource {
+		needed = append(needed, sourceNeeds()...)
 	}
 	record, err := release.Read(*path)
 	if err == nil {
@@ -82,6 +90,12 @@ func run(arguments []string, now time.Time, stdout, stderr io.Writer) int {
 		"  go run ./cmd/discovery-sign check --ledger <ledger> --kind release --payload %s --publish <dir>\n",
 		*path, record.Latest, record.Sequence, len(record.Images), len(record.Pending), trust.NamespaceRelease, *path,
 		*path), exitSuccess)
+}
+
+// sourceNeeds is what a release of this source needs of the discovery its core is enrolled with: one
+// that answers the major of the protocol the core speaks to it (D586 §4).
+func sourceNeeds() []string {
+	return []string{fmt.Sprintf("discovery-core=%d", discoveryproto.ProtocolMajor)}
 }
 
 // releasing is the release the flags name: its tag and digest, what it fixes, where it is pulled
