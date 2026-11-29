@@ -162,10 +162,11 @@ func (all *Exchanges) parkIfWindowFull(
 		return fmt.Errorf("read nodeJobsBeyondFreeSlots: %w", err)
 	}
 	slot, device := work.Slot(), resources.deviceOf(work)
-	full := func(destination jobs.Destination) error {
+	// what is the work there is no room for: a slot's, or what reads the disk, since work with no
+	// slot (an examining) waits for a reader too, and "more  work" named nothing (staging, 2026-11-29).
+	full := func(destination jobs.Destination, what string) error {
 		parking := jobs.Parking{Destination: destination, Reason: "busy", AwaitsSignal: true, IsBackPressure: true}
-		return jobs.Park(parking,
-			fmt.Errorf("node %d has no room for more %s work: %w", nodeID, slot, errWindowFull))
+		return jobs.Park(parking, fmt.Errorf("node %d has no room for more %s: %w", nodeID, what, errWindowFull))
 	}
 	if parked := all.parkBesidePlaying(nodeID, resources, work); parked != nil {
 		return parked
@@ -179,7 +180,7 @@ func (all *Exchanges) parkIfWindowFull(
 		inSlot >= resources.Capacity.SlotCount(slot)+int(extra) {
 		inThisSlot := func(held Attempt) bool { return held.Work.Slot() == slot }
 		if !all.takeRoomFor(nodeID, taker, incoming, inThisSlot) {
-			return full(jobs.SlotDestination(nodeID, string(slot)))
+			return full(jobs.SlotDestination(nodeID, string(slot)), string(slot)+" work")
 		}
 	}
 	_, onDevice := all.heldOn(nodeID, resources, "", device)
@@ -187,7 +188,7 @@ func (all *Exchanges) parkIfWindowFull(
 	if device != "" && onDevice >= readers {
 		readsDevice := func(held Attempt) bool { return resources.deviceOf(held.Work) == device }
 		if !all.takeRoomFor(nodeID, taker, incoming, readsDevice) {
-			return full(jobs.ReaderDestination(nodeID, device))
+			return full(jobs.ReaderDestination(nodeID, device), "work reading the disk")
 		}
 	}
 	if parked := all.parkForFasterWork(nodeID, device, incoming, onDevice, readers); parked != nil {

@@ -108,12 +108,17 @@ func TestAssign_WorkOfAHigherTierTakesTheRoomOfTheLowestWhichIsNotStopped(t *tes
 	}
 	bench.wantRoomTaken(2, 3, "the examining")
 	// Another read-through is slow, as one held is: it waits for tank's readers.
-	wantWaiting := func(id int64, when string, on jobs.Destination) {
+	wantWaiting := func(id int64, when string, full jobs.Destination) {
 		t.Helper()
-		if parking, _ := jobqueue.ParkingOf(bench.assign(id, jobs.KindReadThrough, jobs.PriorityBackground,
-			readThroughOf("/media"))); parking.Destination != on || !parking.IsBackPressure {
+		answer := bench.assign(id, jobs.KindReadThrough, jobs.PriorityBackground, readThroughOf("/media"))
+		if parking, _ := jobqueue.ParkingOf(answer); parking.Destination != full || !parking.IsBackPressure {
 			t.Errorf("a read-through on full tank %s waits on %q, back-pressure %v; want %q, full and not down",
-				when, parking.Destination, parking.IsBackPressure, on)
+				when, parking.Destination, parking.IsBackPressure, full)
+		}
+		// What it waits on is said of the disk, not of its slot, which has room.
+		said := "node 1 has no room for more work reading the disk: its window is full"
+		if full == jobs.ReaderDestination(1, "zfs:tank") && answer.Error() != said {
+			t.Errorf("a read-through on full tank %s says %q, want %q", when, answer, said)
 		}
 	}
 	wantWaiting(4, "beside the examining", jobs.ReaderDestination(1, "zfs:tank"))
