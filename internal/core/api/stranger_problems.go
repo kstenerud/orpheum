@@ -41,22 +41,6 @@ type StrangerProblemInput struct {
 	ClientFacts
 }
 
-// strangerRouteForms are the client's routes, each a path's whole form: web/apps/web/src/router.ts's
-// shapes, its welcome steps' and settings pages' as one form each. A stranger's report names one.
-// TestStrangerRoutes_AreTheClientsRoutes keeps them in step with it.
-func strangerRouteForms() []string {
-	return []string{
-		`^/$`, `^/films/?$`, `^/series/?$`, `^/titles/([1-9]\d{0,15})$`, `^/series/([1-9]\d{0,15})$`,
-		`^/play/([1-9]\d{0,15})$`, `^/browse/?$`, `^/identify/?$`, `^/libraries/?$`, `^/libraries/new/?$`,
-		`^/libraries/([1-9]\d{0,15})/?$`, `^/libraries/([1-9]\d{0,15})/files$`, `^/about/?$`,
-		`^/welcome/?$`, `^/welcome/[a-z]+(-[a-z]+)*/?$`, `^/settings/?$`, `^/settings/[a-z]+(-[a-z]+)*/?$`,
-		`^/jobs/?$`, `^/failed-files/?$`, `^/system/?$`, `^/network/?$`, `^/remote-access/?$`, `^/update/?$`,
-		`^/needs-attention/?$`, `^/users/?$`, `^/users/([1-9]\d{0,15})$`, `^/people/([1-9]\d{0,15})$`,
-		`^/account/?$`, `^/this-device/?$`, `^/this-device/sound-timing/?$`, `^/register/?$`,
-		`^/together/?$`, `^/watch-together/?$`, `^/casting/?$`, `^/cast-ready/?$`, `^/ui-gallery/?$`,
-	}
-}
-
 // strangerCodes are the codes a stranger's failure may carry beside unknown: the API's own.
 func strangerCodes() []string {
 	known := codes()
@@ -73,7 +57,7 @@ func NewStrangers(on clock.Clock, logger *slog.Logger, folder *os.Root) (*strang
 	taker, err := strangerreport.New(strangerreport.Config{
 		Now:    on.Now,
 		Wait:   func(wait time.Duration) <-chan time.Time { return on.NewTimer(wait).C() },
-		Logger: logger, Folder: folder, Routes: strangerRouteForms(), Codes: strangerCodes(),
+		Logger: logger, Folder: folder, Routes: strangerreport.ClientRoutes(), Codes: strangerCodes(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("strangers' reports: %w", err)

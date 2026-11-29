@@ -4,9 +4,9 @@
 // §3): the one implementation every server that takes them uses (AGENTS.md rule 11), the core and
 // Connect alike (D591 §1). A server mounts it at its API's /client-problems/stranger, hands Take the
 // body (at most a byte past BodyMost of it) and the sender's site, and answers every report with the
-// same empty answer. The server names its own client's routes and its API's codes, Connect serving
-// fewer pages than the core, and hands it a folder of its own, where the reports kept are written
-// (D591 §2); Newest reads them back.
+// same empty answer. The server names the routes of the client it serves (ClientRoutes, the web
+// client's, which both serve) and its own API's codes, and hands it a folder of its own, where the
+// reports kept are written (D591 §2); Newest reads them back.
 //
 // It also holds the rules of a page's text and of a trace's entries, which a signed-in page's report
 // keeps too (D590 §3): IsPlainText, IsTraceEntry, TraceEntries and TraceText.
@@ -47,4 +47,5 @@
 // # Where to change
 //
 //   - taker.go: the bounds, the rules, the limits, the files. text.go: a text's and a trace's rules.
+//     routes.go: the web client's routes, when router.ts gains or loses one.
 package strangerreport

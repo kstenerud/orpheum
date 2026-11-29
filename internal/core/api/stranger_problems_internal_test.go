@@ -278,7 +278,7 @@ func TestStrangerRoutes_AreTheClientsRoutes(t *testing.T) {
 		t.Fatalf("found %d of the router's shapes; its form has changed", len(patterns))
 	}
 	known := map[string]bool{}
-	for _, form := range strangerRouteForms() {
+	for _, form := range strangerreport.ClientRoutes() {
 		known[form] = true
 	}
 	for _, pattern := range patterns {
@@ -287,7 +287,7 @@ func TestStrangerRoutes_AreTheClientsRoutes(t *testing.T) {
 		}
 	}
 	for _, path := range []string{"/welcome/discovery", "/settings/sound-timing", "/play/17"} {
-		if !regexp.MustCompile(strings.Join(strangerRouteForms(), "|")).MatchString(path) {
+		if !regexp.MustCompile(strings.Join(strangerreport.ClientRoutes(), "|")).MatchString(path) {
 			t.Errorf("%s is no route", path)
 		}
 	}
