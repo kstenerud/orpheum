@@ -226,6 +226,7 @@ export type { CarrierSeen, FetchRequest } from "./rtc-transport.ts";
 export { candidatePairsOf, pairsReportedMost, type CandidatePairSeen } from "./rtc-pairs.ts";
 export {
   ApiProblem,
+  clientProblemOf,
   dataOrThrow,
   noteForTheLog,
   problemFromAnswer,
@@ -233,7 +234,7 @@ export {
   sendFailuresTo,
   throwIfRefused,
 } from "./problem.ts";
-export type { SentLevel } from "./problem.ts";
+export type { ClientProblem, FailureFacts, FailureSend, SentLevel, SentLine } from "./problem.ts";
 export type { ProblemBody, ProblemCode, ProblemWithCode, UnknownProblemBody } from "./problem.ts";
 export type { WaitOptions } from "./ready.ts";
 export {

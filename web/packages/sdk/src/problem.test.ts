@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   ApiProblem,
+  clientProblemOf,
   failuresSentMost,
   failureText,
   reportFailure,
@@ -50,6 +51,47 @@ describe("reportFailure", () => {
     fresh.sendFailuresTo((text) => sent.push(text));
     fresh.reportFailure(new Error("after it"));
     expect(sent).toEqual(["Error: before the sign-in", "Error: after it"]);
+  });
+
+  // A player's fatal failure reached the log as the viewer's words alone, its code lost (D590 §2).
+  it("sends a failure's facts on with its line, held alike until there is a sink", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.resetModules();
+    const fresh = await import("./problem.ts");
+    const facts = { code: "decode", whatFailed: "mediaError bufferAppendError", fileId: 17 };
+    fresh.reportFailure(new Error("held"), "Orpheum: the player failed", facts);
+    const sent: unknown[] = [];
+    fresh.sendFailuresTo((text, _level, sentFacts) => sent.push([text, sentFacts]));
+    fresh.reportFailure(new Error("sent"), "Orpheum: the player failed", facts);
+    expect(sent).toEqual([
+      ["Error: held", facts],
+      ["Error: sent", facts],
+    ]);
+  });
+
+  it("makes the core's body of a line with its facts, each within the core's bound", () => {
+    expect(clientProblemOf({ text: "Error: a request failed", level: "failure" }, "/")).toEqual({
+      message: "Error: a request failed",
+      page: "/",
+    });
+    expect(clientProblemOf({ text: "a note", level: "debug" }, "/")).toEqual({
+      message: "a note",
+      page: "/",
+      level: "debug",
+    });
+    const facts = { code: "network", whatFailed: "w".repeat(600), fileId: 17 };
+    expect(
+      clientProblemOf(
+        { text: "Error: the player failed", level: "failure", facts },
+        `/${"p".repeat(300)}`,
+      ),
+    ).toEqual({
+      message: "Error: the player failed",
+      page: `/${"p".repeat(199)}`,
+      code: "network",
+      whatFailed: "w".repeat(500),
+      fileId: 17,
+    });
   });
 
   // A Fire TV's sign-in submitted on a checkbox's OK, and nothing said what the remote's keys had

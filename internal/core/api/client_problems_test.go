@@ -32,6 +32,41 @@ func TestClientProblems_ALoggedFailureSaysWhoseAndWhereAndIsBounded(t *testing.T
 	}
 }
 
+// A player's fatal failure is logged with its code, what failed and the file beside the viewer's words,
+// which were all the log had (D590 §2); a code this server does not know is logged, not refused, and
+// one that is no word is.
+func TestClientProblems_APlayersFailureIsLoggedWithItsCodeWhatFailedAndItsFile(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	failure := map[string]any{
+		"message": "Error: the player failed: the film could not be loaded", "page": "/play/17",
+		"code": "network", "whatFailed": "networkError fragLoadError status 503", "fileId": 17,
+	}
+	if answer := harness.do(t, http.MethodPost, "/client-problems", user, failure); answer.status !=
+		http.StatusNoContent {
+		t.Fatalf("POST /client-problems = %d %s", answer.status, answer.body)
+	}
+	harness.logs.AwaitEvent(t, "pageFailed", `"code":"network"`,
+		`"whatFailed":"networkError fragLoadError status 503"`, `"fileId":17`)
+	failure["code"] = "aNewerClientsCode"
+	if answer := harness.do(t, http.MethodPost, "/client-problems", user, failure); answer.status !=
+		http.StatusNoContent {
+		t.Errorf("a code this server does not know was refused: %d %s", answer.status, answer.body)
+	}
+	harness.logs.AwaitEvent(t, "pageFailed", `"code":"aNewerClientsCode"`)
+	failure["code"] = "not a word"
+	if answer := harness.do(t, http.MethodPost, "/client-problems", user, failure); answer.status !=
+		http.StatusUnprocessableEntity {
+		t.Errorf("a code that is no word was taken: %d", answer.status)
+	}
+	failure["code"], failure["whatFailed"] = "decode", strings.Repeat("x", 501)
+	if answer := harness.do(t, http.MethodPost, "/client-problems", user, failure); answer.status !=
+		http.StatusUnprocessableEntity {
+		t.Errorf("what failed longer than 500 characters was taken: %d", answer.status)
+	}
+}
+
 // A page's note of what it did, not a failure, is logged at the debug level, so a remote's OK on a
 // Fire TV's form says what its keys did (the owner, 2026-10-30); any other level is refused.
 func TestClientProblems_APagesNoteIsLoggedAtTheDebugLevel(t *testing.T) {

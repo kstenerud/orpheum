@@ -3,7 +3,8 @@
 
 import "./i18n.ts";
 
-import { sendFailuresTo } from "@orpheum/sdk";
+import type { PlaybackFailure } from "@orpheum/player";
+import { sendFailuresTo, type FailureFacts } from "@orpheum/sdk";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -161,18 +162,51 @@ describe("a playback that fails (D241 §7)", () => {
     sendFailuresTo(() => undefined);
   });
 
+  // The log had the viewer's words alone, in their language, the failure's code lost (D590 §2).
+  it("tells the server the failure's code, what the browser said and the file, apart from its words", async () => {
+    const sent: (FailureFacts | undefined)[] = [];
+    sendFailuresTo((_text, _level, facts) => sent.push(facts));
+    const services = servedBy({
+      "GET /files/2/waits": [200, {}],
+      "GET /files/2/up-next": [200, {}],
+      "GET /files/2/trickplay": [404, {}],
+      "GET /files/2/availability": [200, {}],
+      "POST /playback/t/report": [200, {}],
+      "DELETE /playback/t": [204, null],
+    });
+    mounted = await mount(
+      withServices(
+        <PlayView fileId={2} decision={directDecision()} onDecideAgain={() => undefined} />,
+        services,
+      ),
+    );
+    const video = mounted.container.querySelector("video");
+    if (video !== null) {
+      Object.defineProperty(video, "error", {
+        value: { code: 3, message: "PIPELINE_ERROR_DECODE" },
+      });
+    }
+    await fire(video, new Event("error"));
+    expect(sent).toContainEqual({ code: "decode", whatFailed: "PIPELINE_ERROR_DECODE", fileId: 2 });
+    sendFailuresTo(() => undefined);
+  });
+
   it("tells the server what failed where the player says, which its words alone never did (staging, 2026-10-29)", async () => {
     const sent: string[] = [];
     sendFailuresTo((text) => sent.push(text));
     const services = servedBy({ "GET /files/2/availability": [200, {}] });
-    let fail: ((seen: string, whatFailed?: string) => void) | undefined;
+    let fail: ((seen: string, code: PlaybackFailure, whatFailed?: string) => void) | undefined;
     function Failing(): null {
       [, fail] = usePlaybackFailure(2);
       return null;
     }
     mounted = await mount(withServices(<Failing />, services));
     await act(async () => {
-      fail?.("the browser gave no reason", "otherError internalException (fatal): x; status none");
+      fail?.(
+        "the browser gave no reason",
+        "unknown",
+        "otherError internalException (fatal): x; status none",
+      );
       await Promise.resolve();
     });
     expect(sent).toContainEqual(

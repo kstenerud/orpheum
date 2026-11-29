@@ -15,7 +15,8 @@ import (
 // ClientProblemInput is a failure a page met, which it otherwise writes only to the browser's
 // console: on a phone no one reads that, and a phone's playback that started over by itself left
 // nothing to say why (staging, 2026-10-14). Signed in only, bounded, and only logged, as a player's
-// report is; the page sends at most a few each time it loads.
+// report is; the page sends at most a few each time it loads. A player's fatal failure carries its
+// code, what failed and the file beside the viewer's words, which were all the log had (D590 §2).
 type ClientProblemInput struct {
 	AuthorizationHeader
 	Body struct {
@@ -24,6 +25,11 @@ type ClientProblemInput struct {
 		// Level is "debug" for a note of what the page did rather than a failure, logged at the
 		// debug level (a Fire TV's sign-in that submitted on a checkbox's OK, the owner, 2026-10-30).
 		Level string `doc:"debug for a note of what the page did, logged at the debug level; absent for a failure" enum:"debug" json:"level,omitempty" required:"false"` //nolint:lll // one struct tag
+		// Code is a player's failure's code (the player's PlaybackFailure): a word, not an enum, so a
+		// newer client's code is logged rather than its failure refused.
+		Code       string `doc:"A player's failure's code, as the player names it: network, decode, cannotMake..." json:"code,omitempty" maxLength:"40" pattern:"^[A-Za-z0-9_]+$" required:"false"` //nolint:lll // one struct tag
+		WhatFailed string `doc:"What failed where the player says, for the log alone" json:"whatFailed,omitempty" maxLength:"500" required:"false"`                                                 //nolint:lll // one struct tag
+		FileID     int64  `doc:"The file that was playing" json:"fileId,omitempty" minimum:"1" required:"false"`
 	}
 	ClientFacts
 }
@@ -49,11 +55,21 @@ func (server *Server) reportClientProblem(ctx context.Context, input *ClientProb
 	if err != nil {
 		return nil, err
 	}
+	body := input.Body
 	attributes := []any{
-		logKeyUserID, principal.UserID, logKeyDeviceID, principal.DeviceID, "page", input.Body.Page,
-		logKeyClientMessage, input.Body.Message, logKeyUserAgent, input.userAgent,
+		logKeyUserID, principal.UserID, logKeyDeviceID, principal.DeviceID, "page", body.Page,
+		logKeyClientMessage, body.Message, logKeyUserAgent, input.userAgent,
 	}
-	if input.Body.Level == clientNoteLevel {
+	if body.Code != "" {
+		attributes = append(attributes, "code", body.Code)
+	}
+	if body.WhatFailed != "" {
+		attributes = append(attributes, "whatFailed", body.WhatFailed)
+	}
+	if body.FileID != 0 {
+		attributes = append(attributes, "fileId", body.FileID)
+	}
+	if body.Level == clientNoteLevel {
 		server.logger.DebugContext(ctx, "a page noted", append(attributes, slogx.EventKey, "pageNoted")...)
 	} else {
 		server.logger.InfoContext(ctx, "a page reported a failure", append(attributes, slogx.EventKey, "pageFailed")...)

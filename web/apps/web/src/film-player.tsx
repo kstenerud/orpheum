@@ -524,7 +524,9 @@ function DirectFilm(props: {
         failure={failure}
         src={props.decision.url}
         onError={(error) => {
-          setFailure(playbackFailureText(t, mediaErrorFailure(error)));
+          const seen = mediaErrorFailure(error);
+          const said = error?.message; // the browser's own words, for the log alone (D590 §2)
+          setFailure(playbackFailureText(t, seen), seen, said === "" ? undefined : said);
         }}
       />
       {failure === undefined || props.composition.isFailureHidden === true ? null : (
@@ -552,7 +554,7 @@ function useLadderFailure(
   });
   const onFailed = useCallback(
     (seen: PlaybackFailure, whatFailed?: string) => {
-      setFailure(playbackFailureText(t, seen), whatFailed);
+      setFailure(playbackFailureText(t, seen), seen, whatFailed);
     },
     [setFailure, t],
   );

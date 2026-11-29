@@ -3234,6 +3234,13 @@ export interface components {
             webrtcPairs?: components["schemas"]["CandidatePairBody"][] | null;
         };
         ClientProblemInputBody: {
+            /** @description A player's failure's code, as the player names it: network, decode, cannotMake... */
+            code?: string;
+            /**
+             * Format: int64
+             * @description The file that was playing
+             */
+            fileId?: number;
             /**
              * @description debug for a note of what the page did, logged at the debug level; absent for a failure
              * @enum {string}
@@ -3243,6 +3250,8 @@ export interface components {
             message: string;
             /** @description The page's path when it failed */
             page: string;
+            /** @description What failed where the player says, for the log alone */
+            whatFailed?: string;
         };
         ClientSettingsBody: {
             /** Format: int64 */

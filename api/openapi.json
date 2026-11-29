@@ -1006,6 +1006,18 @@
       "ClientProblemInputBody": {
         "additionalProperties": false,
         "properties": {
+          "code": {
+            "description": "A player's failure's code, as the player names it: network, decode, cannotMake...",
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9_]+$",
+            "type": "string"
+          },
+          "fileId": {
+            "description": "The file that was playing",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
           "level": {
             "description": "debug for a note of what the page did, logged at the debug level; absent for a failure",
             "enum": [
@@ -1022,6 +1034,11 @@
           "page": {
             "description": "The page's path when it failed",
             "maxLength": 200,
+            "type": "string"
+          },
+          "whatFailed": {
+            "description": "What failed where the player says, for the log alone",
+            "maxLength": 500,
             "type": "string"
           }
         },

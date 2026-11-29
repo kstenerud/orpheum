@@ -129,12 +129,27 @@ export function isProblemBody(value: unknown): value is UnknownProblemBody {
  * actually failed can be read: an empty answer, a reply that is not JSON, a request cut off.
  * consoleLead heads the console's line; a report that is no request's failure, such as the page's
  * freeze, gives its own, or the console read "a request failed the page froze 2.0 s" (the owner,
- * 2026-11-01).
+ * 2026-11-01). facts go to the core's log beside the line: a player's failure's code, what failed and
+ * its file, where the line alone said only the viewer's words (D590 §2).
  */
-export function reportFailure(cause: unknown, consoleLead = "Orpheum: a request failed"): void {
+export function reportFailure(
+  cause: unknown,
+  consoleLead = "Orpheum: a request failed",
+  facts?: FailureFacts,
+): void {
   // eslint-disable-next-line no-console -- this is the reporter the console is for (standards/typescript.md)
   console.error(consoleLead, cause);
-  sendOn(failureText(cause), "failure");
+  sendOn(failureText(cause), "failure", facts);
+}
+
+/**
+ * What the core's log takes of a player's failure beside its line (D590 §2): its code (the player's
+ * PlaybackFailure), what failed where the player says, and the file that was playing.
+ */
+export interface FailureFacts {
+  readonly code?: string | undefined;
+  readonly whatFailed?: string | undefined;
+  readonly fileId?: number | undefined;
 }
 
 /** The longest line the core's log takes from a page (POST /client-problems' message). */
@@ -156,16 +171,19 @@ export function noteForTheLog(text: string): void {
 export type SentLevel = "failure" | "debug";
 
 /** Sends text on as level, or holds it until there is somewhere to send it, within the bound. */
-function sendOn(text: string, level: SentLevel): void {
+function sendOn(text: string, level: SentLevel, facts?: FailureFacts): void {
   if (failureSink.send === undefined) {
     if (failureSink.held.length < failureSink.most) {
-      failureSink.held.push({ text, level });
+      failureSink.held.push({ text, level, facts });
     }
   } else if (failureSink.sent < failureSink.most) {
     failureSink.sent += 1;
-    failureSink.send(text, level);
+    failureSink.send(text, level, facts);
   }
 }
+
+/** Where a page's failures go beside the console: its line, its level and, for a player's, its facts. */
+export type FailureSend = (text: string, level: SentLevel, facts?: FailureFacts) => void;
 
 /** How many failures one page load sends on at most: a few say what went wrong, more only flood. */
 export const failuresSentMost = 20;
@@ -176,10 +194,10 @@ export const failuresSentMost = 20;
  * minute said so nowhere (staging, 2026-10-23).
  */
 const failureSink: {
-  send?: (text: string, level: SentLevel) => void;
+  send?: FailureSend;
   sent: number;
   most: number;
-  held: { readonly text: string; readonly level: SentLevel }[];
+  held: SentLine[];
 } = {
   sent: 0,
   most: failuresSentMost,
@@ -192,13 +210,49 @@ const failureSink: {
  * one reads the console, and a playback that started over by itself left nothing to say why
  * (staging, 2026-10-14). send must not report its own failure, or one failure would send another.
  */
-export function sendFailuresTo(send: (text: string, level: SentLevel) => void): void {
+export function sendFailuresTo(send: FailureSend): void {
   failureSink.send = send;
   failureSink.sent = 0;
-  for (const { text, level } of failureSink.held.splice(0)) {
+  for (const { text, level, facts } of failureSink.held.splice(0)) {
     failureSink.sent += 1;
-    send(text, level);
+    send(text, level, facts);
   }
+}
+
+/** What POST /client-problems takes of one failure or note a page sent on. */
+export type ClientProblem = components["schemas"]["ClientProblemInputBody"];
+
+/** The longest page path the core takes with a failure. */
+const pageMost = 200;
+
+/** A line a page sent on (sendFailuresTo): its text, its level and, for a player's failure, its facts. */
+export interface SentLine {
+  readonly text: string;
+  readonly level: SentLevel;
+  readonly facts?: FailureFacts | undefined;
+}
+
+/**
+ * The body POST /client-problems takes of a line the page sent on at page: its level where it is a
+ * note, and a player's failure's facts, each cut to the core's bound, so a long detail costs its tail
+ * and not the whole report.
+ */
+export function clientProblemOf(line: SentLine, page: string): ClientProblem {
+  const { text, level, facts } = line;
+  const body: ClientProblem = { message: text, page: page.slice(0, pageMost) };
+  if (level === "debug") {
+    body.level = level;
+  }
+  if (facts?.code !== undefined) {
+    body.code = facts.code;
+  }
+  if (facts?.whatFailed !== undefined && facts.whatFailed !== "") {
+    body.whatFailed = facts.whatFailed.slice(0, textMost);
+  }
+  if (facts?.fileId !== undefined) {
+    body.fileId = facts.fileId;
+  }
+  return body;
 }
 
 /** A failure as a line of text, its kind and its words, at most 500 characters. */

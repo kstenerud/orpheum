@@ -31,6 +31,33 @@ describe("the page's failures", () => {
     ]);
   });
 
+  // A player's fatal failure reached the log as the viewer's words alone, its code lost (D590 §2).
+  it("reach the core's log with a player's failure's code, what failed and its file", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const heard: Heard[] = [];
+    const { api, session } = servedBy({ "POST /client-problems": [204, undefined] }, heard);
+    session.signIn("token", { deviceId: 5 });
+    sendFailuresToCore(api, session, () => "/play/17");
+    reportFailure(new Error("the player failed"), "Orpheum: the player failed", {
+      code: "cannotMake",
+      whatFailed: "networkError fragLoadError status 422",
+      fileId: 17,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(heard).toEqual([
+      {
+        methodAndPath: "POST /client-problems",
+        body: {
+          message: "Error: the player failed",
+          page: "/play/17",
+          code: "cannotMake",
+          whatFailed: "networkError fragLoadError status 422",
+          fileId: 17,
+        },
+      },
+    ]);
+  });
+
   // A Fire TV's sign-in submitted on a checkbox's OK (the owner, 2026-10-30): the note of what its
   // keys did is made signed out, and reaches the core's log once signed in.
   it("send a note at the debug level, one made signed out once the page signs in", async () => {
