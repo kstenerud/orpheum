@@ -287,12 +287,16 @@ screens.
 
 These overrule the sections above where they differ.
 
-1. **A place stays a file's (D157), and what a thing is made of is the scanner's matter.** Two
-   copies of a film are two things. A film is one file today; a thing of several files (a disc's
-   dump, a book in parts) would be a change to the scanner, not to the schema. Telling that two
-   things are one is best effort: the server may mark a suspected duplicate, and the person puts
-   it right in the file system, not in the app. So no place is kept for "the thing", and §4.2's
-   place carried between a podcast's sound and its video is not promised.
+1. **A place stays a file's (D157), and what a thing is made of is the scanner's matter.** Any
+   thing may be made of several files as a detail: a film's folder holding a disc's `VIDEO_TS`
+   and its video files is one film, as a book in parts is one book. A film is one file today;
+   several would be a change to the scanner, not to the schema. Several instances of one film
+   are told apart as they are today, by edition, resolution and the rest, and stay one film on
+   the shelf with its files behind it. Where the scanner does not see that two things are one (a
+   disc's dump beside a single file, say), that is best effort: the server may mark a suspected
+   duplicate, and the person puts it right in the file system, not in the app. So no place is
+   kept for "the thing", and §4.2's place carried between a podcast's sound and its video is not
+   promised.
 2. **A file with no picture in a video library is a problem shown to the admin, and is not
    browsed.** The reverse is allowed: a video in a sound library is listened to (a concert's film).
 3. **A set is its own entry in Continue Watching**, its poster made of up to four of its members'.
