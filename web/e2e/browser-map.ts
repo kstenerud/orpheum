@@ -195,11 +195,9 @@ export const test: TestType<
   server: [
     // eslint-disable-next-line no-empty-pattern -- Playwright reads a fixture's first parameter for what it needs, which is nothing
     async ({}, use, workerInfo) => {
-      const stop = await startServer(
-        [],
-        true,
-        `${process.env["ORPHEUM_E2E_TIMING"] === "1" ? "timed-" : ""}${workerInfo.project.name}-${String(workerInfo.workerIndex)}`,
-      );
+      const stop = await startServer([], {
+        logName: `${process.env["ORPHEUM_E2E_TIMING"] === "1" ? "timed-" : ""}${workerInfo.project.name}-${String(workerInfo.workerIndex)}`,
+      });
       try {
         await use(undefined);
       } finally {

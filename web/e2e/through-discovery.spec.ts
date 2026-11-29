@@ -10,16 +10,16 @@
  * discovery meets the core, the loader and the web client here.
  */
 
-import { createHash } from "node:crypto";
-
 import { expect, request, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 
 import { test } from "./browser-map.ts";
 import {
-  answerField,
+  awaitLocatable,
   connectAndClaim,
   fieldOf,
+  invitationThrough,
   ownersToken,
+  registerAndOpenFilms,
   signedIn,
   startDiscovery,
   type Discovery,
@@ -35,11 +35,6 @@ import {
   startSessionWithLink,
   talkBothWays,
 } from "./together-pages.ts";
-
-/** A link's locate hash, as the client makes it (discovery/link.LocateHash). */
-function locateHash(secret: string): string {
-  return createHash("sha256").update(`orpheum-locate${secret}`).digest("base64url");
-}
 
 /** The discovery the tests here share, with the owner's API, claimed once for them all. */
 interface Claimed {
@@ -81,53 +76,6 @@ test.afterAll(async () => {
   await api.dispose();
   discovery.process.kill();
 });
-
-/**
- * An invitation as a person is sent it, in the discovery's form: at the core's own client origin
- * (D308), by the core's id and fingerprint. Returned once the discovery finds the core by it, online
- * on its signalling connection.
- */
-async function invitationThrough(
-  api: APIRequestContext,
-  token: string,
-  discovery: Discovery,
-): Promise<string> {
-  const invited = await api.post(`${serverUrl()}/api/v1/invitations`, {
-    headers: signedIn(token),
-    data: { role: "admin", adminNote: "through the discovery" },
-  });
-  expect(invited.status()).toBe(201);
-  const secret = fieldOf(await answerField(invited, "link"), "secret");
-  const core: unknown = await (await api.get(`${discovery.address}/dev/core`)).json();
-  const coreId = fieldOf(core, "coreId");
-  const fingerprint = fieldOf(core, "fingerprint");
-  if (typeof secret !== "string" || typeof coreId !== "string" || typeof fingerprint !== "string") {
-    throw new Error("the invitation or the discovery's core is not as made");
-  }
-  await awaitLocatable(api, discovery.address, secret);
-  return `${discovery.clientOriginOf(coreId)}/register#${coreId}.${secret}.${fingerprint}`;
-}
-
-/** Waits until the discovery finds the core, online, by the link whose secret is secret. */
-async function awaitLocatable(
-  api: APIRequestContext,
-  discovery: string,
-  secret: string,
-): Promise<void> {
-  await expect
-    .poll(
-      async () =>
-        await answerField(
-          await api.post(`${discovery}/client/v1/locate`, {
-            headers: { "Orpheum-Discovery-Protocol": "1.0" },
-            data: { hash: locateHash(secret) },
-          }),
-          "state",
-        ),
-      { timeout: 60_000 },
-    )
-    .toBe("online");
-}
 
 test("a browser registers and plays through a discovery, over WebRTC, its core's answer checked by the link's fingerprint", async ({
   page,
@@ -195,14 +143,6 @@ async function posterShows(card: Locator): Promise<boolean> {
     .locator("img")
     .first()
     .evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0);
-}
-
-/** Registers as a person through the invitation the page was opened on, and opens the films. */
-async function registerAndOpenFilms(page: Page, name: string): Promise<void> {
-  await page.getByLabel("Your name").fill(name);
-  await page.getByLabel("Password", { exact: true }).fill("guest-password");
-  await page.getByRole("button", { name: "Set password and sign in" }).click();
-  await page.getByRole("link", { name: "Films", exact: true }).click();
 }
 
 /**

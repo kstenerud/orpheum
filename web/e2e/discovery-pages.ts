@@ -2,19 +2,21 @@
 
 /**
  * A development discovery for the browser tests that reach the core through one
- * (through-discovery.spec.ts, through-discovery-realm.spec.ts): started, the core connected to it and
- * claimed in its operator's place, and the owner's API beside.
+ * (through-discovery.spec.ts, through-discovery-realm.spec.ts, cross-release.spec.ts): started, the
+ * core connected to it and claimed in its operator's place, the owner's API beside, and a person
+ * invited through it.
  */
 
 import { spawn, type ChildProcess } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { expect, type APIRequestContext } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 import { serverUrl } from "./pages.ts";
-import { owner } from "./server.ts";
+import { owner, servingWebClient } from "./server.ts";
 
 /** A development discovery: its process, the address the core calls, and where the loader is. */
 export interface Discovery {
@@ -26,11 +28,21 @@ export interface Discovery {
   readonly clientOriginOf: (coreId: string) => string;
 }
 
+/** How a discovery is started: a paid discovery's realm, and the built web client its loader is. */
+export interface DiscoveryOptions {
+  readonly realm?: string;
+  /** A built web client's folder, served as the loader in place of the binary's own. */
+  readonly webClient?: string | undefined;
+}
+
 /**
  * Starts `orpheum dev discovery` on a free loopback port, a paid discovery's realm when one is named,
- * and is it.
+ * its loader the web client named when one is, and is it.
  */
-export async function startDiscovery(realm?: string): Promise<Discovery> {
+export async function startDiscovery({
+  realm,
+  webClient,
+}: DiscoveryOptions = {}): Promise<Discovery> {
   const binary = process.env["ORPHEUM_TEST_BINARY"];
   if (binary === undefined) {
     throw new Error("ORPHEUM_TEST_BINARY names no binary");
@@ -42,6 +54,7 @@ export async function startDiscovery(realm?: string): Promise<Discovery> {
     ["dev", "discovery", "--listen", "127.0.0.1:0", "--state", state, ...realmFlags],
     {
       stdio: ["ignore", "pipe", "pipe"],
+      env: servingWebClient(webClient),
     },
   );
   let output = "";
@@ -159,4 +172,64 @@ export async function connectAndClaim(
       { timeout: 60_000 },
     )
     .toBe("claimed");
+}
+
+/** A link's locate hash, as the client makes it (discovery/link.LocateHash). */
+function locateHash(secret: string): string {
+  return createHash("sha256").update(`orpheum-locate${secret}`).digest("base64url");
+}
+
+/**
+ * An invitation as a person is sent it, in the discovery's form: at the core's own client origin
+ * (D308), by the core's id and fingerprint. Returned once the discovery finds the core by it, online
+ * on its signalling connection.
+ */
+export async function invitationThrough(
+  api: APIRequestContext,
+  token: string,
+  discovery: Discovery,
+): Promise<string> {
+  const invited = await api.post(`${serverUrl()}/api/v1/invitations`, {
+    headers: signedIn(token),
+    data: { role: "admin", adminNote: "through the discovery" },
+  });
+  expect(invited.status()).toBe(201);
+  const secret = fieldOf(await answerField(invited, "link"), "secret");
+  const core: unknown = await (await api.get(`${discovery.address}/dev/core`)).json();
+  const coreId = fieldOf(core, "coreId");
+  const fingerprint = fieldOf(core, "fingerprint");
+  if (typeof secret !== "string" || typeof coreId !== "string" || typeof fingerprint !== "string") {
+    throw new Error("the invitation or the discovery's core is not as made");
+  }
+  await awaitLocatable(api, discovery.address, secret);
+  return `${discovery.clientOriginOf(coreId)}/register#${coreId}.${secret}.${fingerprint}`;
+}
+
+/** Waits until the discovery finds the core, online, by the link whose secret is secret. */
+export async function awaitLocatable(
+  api: APIRequestContext,
+  discovery: string,
+  secret: string,
+): Promise<void> {
+  await expect
+    .poll(
+      async () =>
+        await answerField(
+          await api.post(`${discovery}/client/v1/locate`, {
+            headers: { "Orpheum-Discovery-Protocol": "1.0" },
+            data: { hash: locateHash(secret) },
+          }),
+          "state",
+        ),
+      { timeout: 60_000 },
+    )
+    .toBe("online");
+}
+
+/** Registers as a person through the invitation the page was opened on, and opens the films. */
+export async function registerAndOpenFilms(page: Page, name: string): Promise<void> {
+  await page.getByLabel("Your name").fill(name);
+  await page.getByLabel("Password", { exact: true }).fill("guest-password");
+  await page.getByRole("button", { name: "Set password and sign in" }).click();
+  await page.getByRole("link", { name: "Films", exact: true }).click();
 }

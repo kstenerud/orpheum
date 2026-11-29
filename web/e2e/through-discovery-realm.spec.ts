@@ -29,7 +29,7 @@ test("a person with no link signs in at a paid discovery's page by realm, name a
   page,
 }) => {
   test.setTimeout(180_000);
-  const discovery = await startDiscovery("karlnas");
+  const discovery = await startDiscovery({ realm: "karlnas" });
   const api = await request.newContext();
   const token = await ownersToken(api);
   try {

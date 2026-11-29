@@ -4,6 +4,7 @@ import { defineConfig, devices, type PlaywrightTestConfig } from "@playwright/te
 
 import { chromiumArguments, firefoxUserPrefs } from "./browsers.ts";
 import { oneBrowserTag, testsOfThisPass } from "./only-these-tests.ts";
+import { isCrossReleaseRun } from "./released-builds.ts";
 
 /**
  * The browser tier's second pass (`make browser-tier` runs both): only the tests tagged as timed,
@@ -23,21 +24,31 @@ const pass = testsOfThisPass(process.env["ORPHEUM_E2E_ONLY"], isTimingPass);
  */
 const sideBySide = Number(process.env["ORPHEUM_E2E_WORKERS"] ?? "3");
 
+/**
+ * The cross-release test alone (D586 §2), when ORPHEUM_CROSS_RELEASES names releases: as a release is
+ * prepared, never in the tier's own run (the owner, 2026-11-29). Each of its tests starts a core and a
+ * discovery of its own, so they run side by side.
+ */
+const isCrossRelease = isCrossReleaseRun();
+const crossReleaseSpec = "cross-release.spec.ts";
+
 /** The browser tier: real browsers against a real server (D217 §4). `make test-browser` runs it. */
 const config: PlaywrightTestConfig = defineConfig({
   testDir: ".",
   // Browser specs alone: a *.test.ts beside them is a unit test of a helper, vitest's to run.
-  testMatch: "*.spec.ts",
-  // M4's acceptance runs for two and a half hours, at a milestone's end (D252 §2).
-  testIgnore: "acceptance.spec.ts",
+  testMatch: isCrossRelease ? crossReleaseSpec : "*.spec.ts",
+  // M4's acceptance runs for two and a half hours, at a milestone's end (D252 §2); the cross-release
+  // test as a release is prepared, against the releases it names (isCrossRelease).
+  testIgnore: isCrossRelease ? [] : ["acceptance.spec.ts", crossReleaseSpec],
   // Traces and screenshots of a failure, beside the dev loop's state and ignored by git.
   outputDir: "../../.dev/browser-results",
-  // The repository's test lock first, taken however the run was started (test-lock.ts).
+  // The repository's test lock first, taken however the run was started (test-lock.ts); then the
+  // films, or the cross-release run's released clients (server.ts).
   globalSetup: ["./test-lock.ts", "./server.ts"],
   // Workers side by side, each with a server of its own (browser-map.ts), a spec's tests in turn on
   // one; a timed test's pass, one, as a time measured beside other work measures the work.
   workers: isTimingPass ? 1 : sideBySide,
-  fullyParallel: false,
+  fullyParallel: isCrossRelease,
   forbidOnly: true,
   ...pass,
   retries: 0,

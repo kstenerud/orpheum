@@ -19,6 +19,7 @@ import path from "node:path";
 
 import { filmCache } from "./film-cache.ts";
 import { deliveries, ownAddresses, rewritten, rewrittenMessage } from "./local-paths.ts";
+import { buildReleasedClients, isCrossReleaseRun } from "./released-builds.ts";
 
 /** The people and films the tests use; the spec reads them from here. */
 export const owner = { name: "owner", password: "owner-browser-test" } as const;
@@ -197,12 +198,15 @@ function freePort(): Promise<number> {
 /**
  * The core instance's full config (D242): where it listens, its home network and its log. The browser
  * reaches it on loopback, which a deployment never counts as home (the Plex-chain review's L1), so the
- * tests' admin names it.
+ * tests' admin names it. When isOnTheMachinesNetwork, the core takes the default route's address as
+ * its address at home (D452 §3), so a browser on this machine reaching it over WebRTC from that
+ * address is home too.
  */
-function coreConfigToml(port: number): string {
+function coreConfigToml(port: number, isOnTheMachinesNetwork: boolean): string {
   return `[server]
 listen = "127.0.0.1:${String(port)}"
 home_networks = ["127.0.0.0/8", "::1/128"]
+address_at_home_from_default_route = ${String(isOnTheMachinesNetwork)}
 
 [log]
 level = "info"
@@ -299,20 +303,36 @@ async function waitUntilReady(
   throw new Error(`the core was not ready within 60 s:\n${readLog()}`);
 }
 
-/** How a role is started: the binary, the instances, and where its output goes. */
+/**
+ * How a role is started: the binary, the instances, where its output goes, and the built web client
+ * the core serves in place of the binary's own, when one is named (webClientVariable).
+ */
 interface Launch {
   readonly binary: string;
   readonly instances: { readonly core: string; readonly node: string };
   readonly appendToLog: (chunk: Buffer) => void;
+  readonly webClient?: string | undefined;
+}
+
+/**
+ * The environment variable naming a built web client's folder that a development binary serves in
+ * place of its own, as the core's client or as a discovery's loader (Go's webClientVariable).
+ */
+export const webClientVariable = "ORPHEUM_DEV_WEB_CLIENT";
+
+/** The environment a role is started in: this process's, with webClient served when one is named. */
+export function servingWebClient(webClient: string | undefined): NodeJS.ProcessEnv {
+  return webClient === undefined ? process.env : { ...process.env, [webClientVariable]: webClient };
 }
 
 /** Starts one of orpheum's roles on its own instance, its output appended to the log. */
 function startRole(
   role: "core" | "node",
-  { binary, instances, appendToLog }: Launch,
+  { binary, instances, appendToLog, webClient }: Launch,
 ): ChildProcess {
   const started = spawn(binary, [role, "--instance", instances[role]], {
     stdio: ["ignore", "pipe", "pipe"],
+    env: servingWebClient(role === "core" ? webClient : undefined),
   });
   started.stdout.on("data", appendToLog);
   started.stderr.on("data", appendToLog);
@@ -329,12 +349,16 @@ function makeInstances(paths: {
   libraries: readonly string[];
   ffmpegDirectory: string;
   port: number;
+  isOnTheMachinesNetwork: boolean;
 }): Launch["instances"] {
-  const { binary, root, libraries, ffmpegDirectory, port } = paths;
+  const { binary, root, libraries, ffmpegDirectory, port, isOnTheMachinesNetwork } = paths;
   const instances = { core: path.join(root, "core"), node: path.join(root, "node") };
   execFileSync(binary, ["default-config", instances.core]);
   execFileSync(binary, ["default-config", "--node", instances.node]);
-  writeFileSync(path.join(instances.core, "persistent", "config.toml"), coreConfigToml(port));
+  writeFileSync(
+    path.join(instances.core, "persistent", "config.toml"),
+    coreConfigToml(port, isOnTheMachinesNetwork),
+  );
   writeFileSync(
     path.join(instances.node, "persistent", "config.toml"),
     nodeConfigToml({
@@ -349,12 +373,18 @@ function makeInstances(paths: {
 /**
  * The browser tier's setup: the films every spec uses made once, into the film cache, before the
  * workers start a server each over them (the worker's fixture, browser-map.ts), so no two encode the
- * same film at once. The last run's server logs go, as each server writes its own.
+ * same film at once; in a cross-release run, which plays no film, each release's web client built or
+ * found kept instead (released-builds.ts). The last run's server logs go, as each server writes its
+ * own.
  */
 export default async function globalSetup(): Promise<void> {
   const found = rewritten(await deliveries(ownAddresses()));
   if (found.length > 0) {
     throw new Error(rewrittenMessage(found));
+  }
+  if (isCrossReleaseRun()) {
+    buildReleasedClients();
+    return;
   }
   const ffmpeg = path.join(requiredEnv("ORPHEUM_TEST_FFMPEG_DIR"), "ffmpeg");
   const root = mkdtempSync(path.join(tmpdir(), "orpheum-browser-films-"));
@@ -443,16 +473,35 @@ async function makeFilms(ffmpeg: string, library: string, films: readonly Film[]
   );
 }
 
+/** How startServer starts the server; each is the ordinary run's when not given. */
+export interface ServerOptions {
+  /** Whether the films and the series every spec uses are made; the acceptance plays none of them. */
+  readonly shouldMakeSpecFilms?: boolean;
+  /** The name the server's log is kept under. */
+  readonly logName?: string;
+  /** A built web client's folder, which the core serves in place of the binary's own. */
+  readonly webClient?: string | undefined;
+  /**
+   * Whether the core shares this machine's network, so a browser reaching it over WebRTC from the
+   * machine's own address administers; only loopback is home otherwise.
+   */
+  readonly isOnTheMachinesNetwork?: boolean;
+}
+
 /**
  * Makes the library, with extraFilms beside the films and the series every spec uses, or alone when
  * shouldMakeSpecFilms is false, as for the acceptance, which plays none of them (the test audit, 2026-10-08); starts
- * the server — the core, then the node beside it, two services as in deployment (D235 §4) — and
- * returns what stops both, keeps its log as logName's, and removes everything.
+ * the server — the core, then the node beside it, two services as in deployment (D235 §4), the core
+ * serving webClient's built client when one is named — and returns what stops both, keeps its log as logName's, and removes everything.
  */
 export async function startServer(
   extraFilms: readonly Film[],
-  shouldMakeSpecFilms = true,
-  logName = "acceptance",
+  {
+    shouldMakeSpecFilms = true,
+    logName = "acceptance",
+    webClient,
+    isOnTheMachinesNetwork = false,
+  }: ServerOptions = {},
 ): Promise<() => Promise<void>> {
   const binary = requiredEnv("ORPHEUM_TEST_BINARY");
   const ffmpegDirectory = requiredEnv("ORPHEUM_TEST_FFMPEG_DIR");
@@ -468,7 +517,14 @@ export async function startServer(
 
   const port = await freePort();
   const libraries = shows === undefined ? [library] : [library, shows];
-  const instances = makeInstances({ binary, root, libraries, ffmpegDirectory, port });
+  const instances = makeInstances({
+    binary,
+    root,
+    libraries,
+    ffmpegDirectory,
+    port,
+    isOnTheMachinesNetwork,
+  });
   const seedPath = path.join(root, "seed.toml");
   writeFileSync(seedPath, seedToml(library, shows));
   execFileSync(binary, ["dev", "seed", "--instance", instances.core, "--seed", seedPath]);
@@ -477,7 +533,7 @@ export async function startServer(
   const appendToLog = (chunk: Buffer): void => {
     log += chunk.toString();
   };
-  const launch: Launch = { binary, instances, appendToLog };
+  const launch: Launch = { binary, instances, appendToLog, webClient };
   const core = startRole("core", launch);
   const url = `http://127.0.0.1:${String(port)}`;
   // The spec reads the address from here: in a worker, the server its fixture started.
