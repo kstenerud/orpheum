@@ -177,8 +177,11 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   converted. **To do**: the scanner flags it, the admin sees it, and it is not browsed.
 - **The address at home is the Docker VM's** on every Mac route (172.18.0.2, 192.168.139.2,
   192.168.65.x): the setup links the log prints and "Address at home" are wrong.
-  **Built** (D588 §1–5: the setup page offers the address the admin's browser reached, and the
-  System page says a guessed address may be a VM's).
+  **Built** (D588 §1–5: the setup page offers the address the admin's browser reached; and for the
+  `mac` route D592: its core guesses none and learns the Mac's address a request at home names,
+  though it does not hold it, `internal/core/home`'s `MachineIsAVM`, set in
+  `cmd/orpheum/address_at_home.go`, and its discovery is told that address). **To do**: walk it on a
+  Mac.
 - **Docker 19.03's seccomp profile aborts the node's tools** (`seccomp=unconfined` let them run);
   the DS218 is to be checked for the same. **To do** (nothing in `deploy/` or `docs/users/` names
   it yet).

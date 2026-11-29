@@ -25,6 +25,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings/settingstest"
 	"github.com/kstenerud/orpheum/internal/core/together"
 	"github.com/kstenerud/orpheum/internal/core/turn"
+	"github.com/kstenerud/orpheum/internal/deployment"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
@@ -414,5 +415,23 @@ func TestHeartbeatCandidates_SendTheAddressAtHomeAsTheKeeperHoldsIt(t *testing.T
 	}
 	if got := candidates(); !slices.Equal(got, []discoveryproto.Candidate{want}) {
 		t.Errorf("once learned, the heartbeat sends %+v; want the address at home at the HTTPS port", got)
+	}
+}
+
+// A Mac's core, in Docker's VM, sends its discovery the address at home it learned, at its HTTPS port,
+// though told to send its interfaces' addresses: they are the VM's, and never hold the Mac's (D592).
+func TestHeartbeatCandidates_OnAMacSendTheAddressAtHomeNoInterfaceHolds(t *testing.T) {
+	t.Parallel()
+	var config Config
+	config.HTTPS.Listen = ":8444"
+	config.Discovery.SendInterfaceAddresses, config.Server.InstallRoute = true, string(deployment.ByMac)
+	none := func() []discoveryproto.Candidate { return nil }
+	// No machine running the tests holds this one: it is the last host of a /8 no lab hands out.
+	atHome := func() netip.Addr { return netip.MustParseAddr("10.255.255.254") }
+	want := discoveryproto.Candidate{
+		Address: "10.255.255.254", Port: 8444, Source: discoveryproto.SourceConfigured, Scope: discoveryproto.ScopeLAN,
+	}
+	if got := heartbeatCandidates(config, none, atHome)(); !slices.Contains(got, want) {
+		t.Errorf("on a Mac, the heartbeat sends %+v; want the address at home at the HTTPS port", got)
 	}
 }

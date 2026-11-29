@@ -87,6 +87,15 @@ type AddressParts struct {
 	// heartbeat at another address. A core in a container's own network holds none of the house's
 	// addresses and cannot check this; there a request never replaces an address set.
 	LearnsOnlyHeld bool
+	// MachineIsAVM is set for a core in Docker's VM with its ports published, a Mac's compose file's
+	// (deployment.ByMac, D589 §2): the machine it sees is the VM, whose addresses no device in the house
+	// reaches, and the house's address is one it never holds (D592). DefaultRoute then names only the
+	// VM's network to the rule (Rule.SetHostAddress) and is no guess, nor is Guess made: no address is
+	// known until a request names one. A request at home naming a private IPv4 address is learned
+	// though no interface holds it, but never one an interface holds or one in an interface's network
+	// (the container's own, its bridge's gateway, another container's), and never over an admin's set;
+	// a name is not looked up, as the VM's resolver is not the house's.
+	MachineIsAVM bool
 }
 
 // AddressAtHome is the server's address at home (D452 §3, §4): the one last learned from a request
@@ -115,8 +124,10 @@ func NewAddressAtHome(ctx context.Context, parts AddressParts) (*AddressAtHome, 
 	keeper.known.Store(&Known{})
 	if parts.DefaultRoute != nil {
 		if guess := parts.DefaultRoute(); IsAtHome(guess) {
-			keeper.guess = guess.Unmap()
-			parts.Rule.SetHostAddress(keeper.guess)
+			parts.Rule.SetHostAddress(guess.Unmap())
+			if !parts.MachineIsAVM {
+				keeper.guess = guess.Unmap()
+			}
 		}
 	}
 	if err := keeper.reload(ctx); err != nil {
@@ -245,6 +256,11 @@ func (keeper *AddressAtHome) Learn(ctx context.Context, address netip.Addr, devi
 		!keeper.parts.LearnsOnlyHeld && known.Origin == OriginSet {
 		return
 	}
+	if keeper.parts.MachineIsAVM && keeper.isTheVMs(address) {
+		keeper.parts.Logger.InfoContext(ctx, "a request at home named an address of Docker's VM, which no device "+
+			"in the house reaches; it is not learned", "address", address, "device", truncated(device))
+		return
+	}
 	if keeper.parts.LearnsOnlyHeld && !keeper.holds(address) {
 		keeper.namedUnheld.Store(true)
 		keeper.parts.Logger.InfoContext(ctx, "a request at home named an address this machine does not hold; "+
@@ -271,6 +287,16 @@ func (keeper *AddressAtHome) holds(address netip.Addr) bool {
 	return false
 }
 
+// isTheVMs is whether address is one of the machine's interfaces' or in one of their networks: on a
+// core in Docker's VM (MachineIsAVM), the VM's, never the house's.
+func (keeper *AddressAtHome) isTheVMs(address netip.Addr) bool {
+	if keeper.holds(address) {
+		return true
+	}
+	networks := keeper.parts.Rule.networks.Load()
+	return networks != nil && isInAny(address, networks.Interfaces)
+}
+
 // GuessMayBeWrong is whether the address at home is only guessed and a request from home has named the
 // server, since the start, by a private IPv4 address no interface holds: Docker in a VM, whose
 // default route is the VM's, which no device in the house reaches (D588 §2). It is kept in memory
@@ -288,7 +314,7 @@ func (keeper *AddressAtHome) IsLearning() bool {
 // LearnName looks name up, which a request from home named the server by, while no address at home is
 // known but a guess, and learns its first private IPv4 answer (D452 §4). Each name is looked up once.
 func (keeper *AddressAtHome) LearnName(ctx context.Context, name, device string) {
-	if keeper == nil || keeper.parts.Resolve == nil || !keeper.IsLearning() {
+	if keeper == nil || keeper.parts.Resolve == nil || keeper.parts.MachineIsAVM || !keeper.IsLearning() {
 		return
 	}
 	name = strings.TrimSuffix(strings.ToLower(name), ".")
@@ -341,9 +367,9 @@ func (keeper *AddressAtHome) write(ctx context.Context, address netip.Addr, devi
 
 // Guess is the core's best guess at the address at home, for the setup page to fill in (D452 §4): the
 // first private IPv4 address of an interface that is no container network's, and not in a network
-// the rule excepts; invalid for none.
+// the rule excepts; invalid for none, and for a core in Docker's VM, whose interfaces are the VM's.
 func (keeper *AddressAtHome) Guess() netip.Addr {
-	if keeper == nil || keeper.parts.Interfaces == nil {
+	if keeper == nil || keeper.parts.Interfaces == nil || keeper.parts.MachineIsAVM {
 		return netip.Addr{}
 	}
 	var notHome []netip.Prefix

@@ -10,6 +10,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/home"
 	"github.com/kstenerud/orpheum/internal/core/settings/settingstest"
+	"github.com/kstenerud/orpheum/internal/deployment"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
@@ -74,5 +75,31 @@ func TestKeepAddressAtHome_ACoreOnTheHostsNetworkLearnsNoAddressItDoesNotHold(t 
 	keeper.Learn(t.Context(), netip.MustParseAddr("10.255.255.254"), "a guest's phone")
 	if got := keeper.Known(); got.Origin == home.OriginLearned {
 		t.Errorf("on the host's network, an address no interface holds was learned: %+v", got)
+	}
+}
+
+// A Mac's compose file's core, in Docker's VM, learns the address a request at home names though no
+// interface holds it: the Mac's, which the VM never holds; every other route still refuses it (D592).
+func TestKeepAddressAtHome_OnAMacTheAddressARequestAtHomeNamesIsLearned(t *testing.T) {
+	t.Parallel()
+	for _, each := range []struct {
+		route   deployment.InstallRoute
+		learned bool
+	}{{deployment.ByMac, true}, {deployment.ByDocker, false}, {deployment.ByInstallScript, false}} {
+		database := storetest.OpenMigrated(t)
+		opened := openedServices{database: database, settings: settingstest.Seeded(t, database)}
+		var config Config
+		config.Server.AddressAtHomeFromDefaultRoute, config.Server.InstallRoute = true, string(each.route)
+		server, _ := newAPIServer(config, slog.New(slog.DiscardHandler))
+		keeper, err := keepAddressAtHome(t.Context(), config, server, opened, slog.New(slog.DiscardHandler))
+		if err != nil {
+			t.Fatal(err)
+		}
+		// No machine running the tests holds this one: it is the last host of a /8 no lab hands out.
+		keeper.Learn(t.Context(), netip.MustParseAddr("10.255.255.254"), "Safari on a Mac")
+		if got := keeper.Known(); (got.Origin == home.OriginLearned) != each.learned {
+			t.Errorf("on the %q route, after a request named an address no interface holds, the address at home is "+
+				"%+v; want it learned %v", each.route, got, each.learned)
+		}
 	}
 }

@@ -72,7 +72,9 @@ func (rule *Rule) SetAddressAtHome(address netip.Addr) {
 // while the address at home is one no interface network holds (D588 §5). Where Docker runs in a VM
 // the host is the VM, and the machine's own address, which an admin keeps at setup, is in none of
 // the core's networks: the VM's network, through which every request of the house arrives, would
-// be away, and no admin could administer.
+// be away, and no admin could administer. It stands while no address at home is known too: a core
+// in Docker's VM guesses none (D592), and the house's first request, arriving from the VM's network,
+// must be home to teach one.
 func (rule *Rule) SetHostAddress(address netip.Addr) {
 	address = address.Unmap().WithZone("")
 	rule.hostAddress.Store(&address)
@@ -137,14 +139,14 @@ func (rule *Rule) ownIPv6Networks() []netip.Prefix {
 }
 
 // isInAForeignInterfaceNetwork is whether address is in one of the core's interface networks that
-// does not hold the address at home, or, when none of them holds it, the host's address
-// (SetHostAddress).
+// does not hold the address at home, or, when none of them holds it or none is known, the host's
+// address (SetHostAddress).
 func (rule *Rule) isInAForeignInterfaceNetwork(address netip.Addr, interfaces []netip.Prefix) bool {
 	atHome := netip.Addr{}
 	if held := rule.addressAtHome.Load(); held != nil {
 		atHome = *held
 	}
-	if host := rule.hostAddress.Load(); host != nil && atHome.IsValid() && !isInAny(atHome, interfaces) {
+	if host := rule.hostAddress.Load(); host != nil && !isInAny(atHome, interfaces) { // an invalid atHome too
 		atHome = *host
 	}
 	return slices.ContainsFunc(interfaces, func(network netip.Prefix) bool {

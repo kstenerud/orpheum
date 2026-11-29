@@ -100,13 +100,14 @@ func databaseHealth(database *store.Database) func(context.Context) error {
 // public addresses and, of its private ones, the address at home alone (publicOrAtHome), the router's
 // mappings, and the addresses the config names (the protocol's §2.4); in a container that sees none of
 // the machine's addresses and is told none at home, the address at home as it is now, learned or set,
-// at the HTTPS port (D452 §3).
+// at the HTTPS port (D452 §3), as in Docker's VM on a Mac, whose interfaces hold the VM's addresses
+// alone and never the Mac's (D592).
 func heartbeatCandidates(
 	config Config, mapped func() []discoveryproto.Candidate, atHome func() netip.Addr,
 ) func() []discoveryproto.Candidate {
 	return func() []discoveryproto.Candidate {
 		var candidates []discoveryproto.Candidate
-		if config.Discovery.SendInterfaceAddresses {
+		if config.Discovery.SendInterfaceAddresses && !isInDockersVM(config) {
 			candidates = publicOrAtHome(interfaceCandidates(httpsPort(config)), atHome())
 		} else if address := atHome(); address.IsValid() && httpsPort(config) != 0 {
 			candidates = append(candidates, discoveryproto.Candidate{

@@ -4622,7 +4622,9 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   §2): `/run/orpheum` is a named volume the core and the node both mount, which orpheum-folders gives
   the services' user, and the core publishes its ports (plain HTTP, this machine's on 127.0.0.1, and
   8444 TCP and UDP) in place of the host's network, taking this machine's port on every address of
-  its own network. The files every other route ships are not changed.
+  its own network. The files every other route ships are not changed. On that route alone the core,
+  whose interfaces are the VM's, guesses no address at home and learns the Mac's private address a
+  request at home names, though it holds it not (D592).
 - **Evidence:** **[owner]** the M4's walk on Docker Desktop 4.43.1 and OrbStack, and the Intel Mac's
   hand-changed file with published ports, 2026-11-28/29; the Mac file itself is not yet walked.
   **[web]** Docker's own report has a chmod of a socket on its VMM virtiofs backend fail, the socket

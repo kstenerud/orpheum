@@ -430,3 +430,93 @@ func TestHomeAddress_TheGuessMayBeWrongOnceARequestNamesAnAddressNoInterfaceHold
 		t.Error("an address set is doubted; want only a guess to be")
 	}
 }
+
+// vmParts are a Mac's core's, in Docker's VM with its ports published: its container's eth0 on the
+// VM's bridge carries the default route, and every request of the house arrives from the bridge's
+// gateway (D589 §2).
+func vmParts(rule *home.Rule) home.AddressParts {
+	container := netip.MustParseAddr("172.20.0.2")
+	return home.AddressParts{
+		Rule: rule, MachineIsAVM: true, DefaultRoute: func() netip.Addr { return container },
+		Interfaces: func() []home.Interface {
+			return []home.Interface{
+				{Name: "lo", Addresses: []netip.Addr{netip.MustParseAddr("127.0.0.1")}},
+				{Name: "eth0", Addresses: []netip.Addr{container}},
+			}
+		},
+	}
+}
+
+// vmRule is the home rule of a core in Docker's VM: its loopback's and its bridge's networks.
+func vmRule() *home.Rule {
+	return home.NewRule(home.Networks{Interfaces: []netip.Prefix{
+		netip.MustParsePrefix("127.0.0.0/8"), netip.MustParsePrefix("172.20.0.0/16"),
+	}})
+}
+
+// In Docker's VM on a Mac, the core guesses no address from its interfaces, which are the VM's, yet
+// the VM's network stays home so the house's first request can teach; that request's private IPv4
+// address is learned though no interface holds it, and the next one the Mac moves to replaces it
+// (D592). A guess the same machine made before (origin guessed, never written) is gone.
+func TestHomeAddress_InDockersVMTheAddressARequestAtHomeNamesIsLearned(t *testing.T) {
+	t.Parallel()
+	database := storetest.OpenMigrated(t)
+	before := vmParts(vmRule())
+	before.MachineIsAVM = false
+	if got := keeperOver(t, database, before).Known(); got.Origin != home.OriginGuessed {
+		t.Fatalf("without the VM's mark, the address at home is %+v; want the VM's guessed", got)
+	}
+	rule := vmRule()
+	running := keeperOver(t, database, vmParts(rule))
+	gateway := netip.MustParseAddr("172.20.0.1")
+	if got := running.Known(); got.Address.IsValid() || running.Guess().IsValid() || !rule.Contains(gateway) {
+		t.Fatalf("in the VM, the address at home is %+v, the setup page's guess %v, the gateway home %v; "+
+			"want none, none and home", got, running.Guess(), rule.Contains(gateway))
+	}
+	mac := netip.MustParseAddr("192.168.1.18")
+	running.Learn(t.Context(), mac, "Safari on a Mac")
+	if got := running.Known(); got.Address != mac || got.Origin != home.OriginLearned || !rule.Contains(gateway) {
+		t.Fatalf("after a request named the Mac's address, the address at home is %+v, the gateway home %v; "+
+			"want it learned and the gateway home", got, rule.Contains(gateway))
+	}
+	moved := netip.MustParseAddr("192.168.1.19")
+	running.Learn(t.Context(), moved, "Safari on a Mac")
+	if got := running.Known(); got.Address != moved {
+		t.Errorf("after the Mac's address changed, the address at home is %+v; want %v", got, moved)
+	}
+}
+
+// In Docker's VM a request still teaches no public, loopback or link-local address, none of the VM's
+// (the container's own, its gateway's, another container's on its bridge), and no name, which the
+// VM's resolver answers, not the house's (D592).
+func TestHomeAddress_InDockersVMTheVMsAndNoPrivateAddressStayRefused(t *testing.T) {
+	t.Parallel()
+	parts := vmParts(vmRule())
+	parts.Resolve = func(context.Context, string) ([]netip.Addr, error) {
+		return []netip.Addr{netip.MustParseAddr("192.168.1.50")}, nil
+	}
+	running := keeperOver(t, storetest.OpenMigrated(t), parts)
+	running.LearnName(t.Context(), "macbook.local", "Safari on a Mac")
+	for _, refused := range []string{"8.8.8.8", "127.0.0.1", "169.254.1.1", "172.20.0.2", "172.20.0.1", "172.20.0.7"} {
+		running.Learn(t.Context(), netip.MustParseAddr(refused), "a phone")
+	}
+	if got := running.Known(); got.Address.IsValid() {
+		t.Errorf("after a name and refused addresses, the address at home is %+v; want none", got)
+	}
+}
+
+// In Docker's VM an admin's set address is never replaced by a request's (D592, D452 §4).
+func TestHomeAddress_InDockersVMAnAdminsSetIsKept(t *testing.T) {
+	t.Parallel()
+	database := storetest.OpenMigrated(t)
+	adminID := storetest.InsertUser(t, database, "owner", "admin")
+	running := keeperOver(t, database, vmParts(vmRule()))
+	set := netip.MustParseAddr("192.168.1.18")
+	if err := running.Set(t.Context(), set, adminID); err != nil {
+		t.Fatal(err)
+	}
+	running.Learn(t.Context(), netip.MustParseAddr("192.168.1.66"), "a guest's phone")
+	if got := running.Known(); got.Address != set || got.Origin != home.OriginSet {
+		t.Errorf("after a request named another address, the address at home is %+v; want the admin's %v", got, set)
+	}
+}

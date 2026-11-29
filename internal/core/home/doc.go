@@ -79,10 +79,19 @@
 //   - A core sharing the host's network keeps its default route's network home while the address at
 //     home is one no interface network holds; a bridge stays away.
 //     TestHomeAddress_TheHostsNetworkStaysHomeWhenTheAddressSetIsOneNoInterfaceHolds.
+//   - A core in Docker's VM (MachineIsAVM, a Mac's compose file) guesses nothing, its default route's
+//     network staying home, and learns a private IPv4 address a request at home names though no
+//     interface holds it, the next replacing it (D592).
+//     TestHomeAddress_InDockersVMTheAddressARequestAtHomeNamesIsLearned.
+//   - There it still learns no public, loopback or link-local address, none an interface holds or an
+//     interface's network holds, no name, and never over an admin's set.
+//     TestHomeAddress_InDockersVMTheVMsAndNoPrivateAddressStayRefused,
+//     TestHomeAddress_InDockersVMAnAdminsSetIsKept.
 //
 // # Read before changing
 //
-// D452 §1–4; D297 §6 and D300 §3, which it amends; D334 §2, §4; D356 §7; D588, which amends D452 §4.
+// D452 §1–4; D297 §6 and D300 §3, which it amends; D334 §2, §4; D356 §7; D588, which amends D452 §4;
+// D592, which amends D452 §3 for a Mac's compose file.
 //
 // # Where to change
 //

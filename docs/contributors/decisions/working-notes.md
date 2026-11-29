@@ -33438,3 +33438,49 @@ is one of the server's list or `unknown`; a trace of more than ten entries drops
 address and no browser's name is kept; a page holds its notes while signed out; the limits are one
 report in 30 seconds for a site and one in two seconds for all; and D583's column keeps the name
 `failed_on_version`.
+
+## D592 — On a Mac's compose file the server learns the address a request at home names, though it does not hold it
+
+**Date:** 2026-11-29. **Status:** decided (the owner, 2026-11-29: "yes", to the lead's proposal that
+on the Mac route alone the server learns a private address named by a request at home though the
+container does not hold it). **Amends**
+[D452](#d452--home-is-any-private-network-but-the-servers-own-the-address-at-home-is-learned-not-typed)
+§3 for that route; builds on
+[D589](#d589--a-library-made-by-one-press-on-the-welcome-page-watches-for-changes-and-a-macs-run-folder-is-a-macs-compose-files)
+§2.
+
+On the `mac` route (`deploy/mac/compose.yaml`, `deployment.ByMac`) the core runs in Docker's VM with
+its ports published. It holds only the VM's addresses, so it guessed the VM's container address as
+the address at home (`guessed`), and, as a core said to share its host's network, refused the Mac's
+own address when a browser at home named it ("a request at home named an address this machine does
+not hold"). The System page, the setup links and the discovery were then told an address no device
+reaches.
+
+1. **On the Mac route alone, a request at home that names a private IPv4 address the machine does
+   not hold teaches it.** Nothing is typed, and the address follows the Mac when it changes. What
+   counts as at home (§1, the teaching ports, not over WebRTC, not loopback, not this machine's
+   port) and what is valid (a private IPv4 address) are unchanged. The cost, accepted: the check
+   against a wrong address is looser there, a device at home naming another private address
+   repointing the server until the next names the Mac's.
+2. **No guess on that route.** The default route's address is the VM's: it is neither taken as the
+   address at home nor offered on the setup page; none is known until a request names one. A guess
+   was never written (`guessed` is what a read makes of no setting), so a Mac's install upgraded has
+   none, and the first request learns. Its network still stands for the host's, home while no
+   address at home is known too, as the house's requests arrive from the VM's network (D588 §5).
+3. **Still refused there:** a public, loopback or link-local address (no device reaches the server
+   there, and they were never private IPv4); an address one of the core's interfaces holds or in one
+   of their networks (the container's own, its bridge's gateway, another container's: a request
+   from inside the VM names them, and none is the house's); a name, which the VM's resolver answers,
+   not the house's; and any change over an admin's set address (§4).
+4. **What reads it:** the System page, the setup page's offer and the log's link read the address
+   known, unchanged; the heartbeat sends the discovery the address at home at the HTTPS port on that
+   route, as a core in a container's network does, its interfaces holding the VM's alone. Every
+   other route is unchanged.
+
+**Built** (2026-11-29): `internal/core/home`'s `AddressParts.MachineIsAVM`, which
+`cmd/orpheum/address_at_home.go` sets on the `mac` route. Not yet walked on a Mac.
+`TestHomeAddress_InDockersVMTheAddressARequestAtHomeNamesIsLearned`,
+`TestHomeAddress_InDockersVMTheVMsAndNoPrivateAddressStayRefused`,
+`TestHomeAddress_InDockersVMAnAdminsSetIsKept`,
+`TestKeepAddressAtHome_OnAMacTheAddressARequestAtHomeNamesIsLearned`,
+`TestHeartbeatCandidates_OnAMacSendTheAddressAtHomeNoInterfaceHolds`.
