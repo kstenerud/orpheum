@@ -211,12 +211,19 @@ def _group_alive(group: int) -> bool:
 
 
 @contextlib.contextmanager
-def stopping_with_the_gate(process: subprocess.Popen) -> Iterator[Callable[[int], None]]:
-    """Yields what signals the make's whole session; while it holds, a gate stopped from outside
-    stops its make first."""
+def stopping_with_the_gate(
+        start: Callable[[], subprocess.Popen]) -> Iterator[tuple[subprocess.Popen, Callable[[int], None]]]:
+    """Starts the make and yields it with what signals its whole session; while it holds, a gate
+    stopped from outside stops its make first. The make is started here, after the gate listens for
+    its own stopping: started before, a gate stopped in the moment between was ended by the signal
+    itself and left its make running (under load, 2026-11-29: the test's exit -15 for 143)."""
+    started: list[subprocess.Popen] = []
+    asked_before: list[int] = []
+
     def stop(sig: int) -> None:
         try:
-            os.killpg(process.pid, sig)
+            if started:
+                os.killpg(started[0].pid, sig)
         except ProcessLookupError:
             pass
 
@@ -224,12 +231,20 @@ def stopping_with_the_gate(process: subprocess.Popen) -> Iterator[Callable[[int]
     # stopped by its process group left its steps running, revert-red among them (the owner,
     # 2026-11-24, the test-time stock-take's item 9).
     def ended(signum: int, _frame: object) -> None:
+        # Asked while the make is being started, there is not yet a session to stop: it is kept, and
+        # acted on as soon as there is one.
+        if not started:
+            asked_before.append(signum)
+            return
         stop(signal.SIGTERM)
         raise SystemExit(128 + signum)
 
     previous = {signum: signal.signal(signum, ended) for signum in (signal.SIGTERM, signal.SIGHUP)}
     try:
-        yield stop
+        started.append(start())
+        if asked_before:
+            ended(asked_before[0], None)
+        yield started[0], stop
     except KeyboardInterrupt:
         stop(signal.SIGTERM)
         raise
@@ -242,22 +257,20 @@ def run_make_shown(make_args: list[str]) -> int:
     """Runs make with its output as it comes (VERBOSE=1, which CI uses): its exit code. Stopped
     from outside it stops its make as the quiet run does: by its process id alone it had left the
     make running (the owner, 2026-11-27)."""
-    process = subprocess.Popen(["make", "--no-print-directory", *make_args], start_new_session=True)
-    with stopping_with_the_gate(process):
+    with stopping_with_the_gate(lambda: subprocess.Popen(
+            ["make", "--no-print-directory", *make_args], start_new_session=True)) as (process, _stop):
         return process.wait()
 
 
 def run_make(make_args: list[str], fail_fast: bool, env: dict[str, str] | None = None) -> tuple[int, str, str]:
     """Runs make: its exit code, its whole output, and the part a summary reads, which with
     fail_fast ends at the first failed step, whose stopping ends the run."""
-    process = subprocess.Popen(
-        ["make", "--no-print-directory", *make_args], stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT, text=True, start_new_session=True, env=env,
-    )
     lines: list[str] = []
     read_up_to: int | None = None
     killer: list[threading.Timer] = []
-    with stopping_with_the_gate(process) as stop:
+    with stopping_with_the_gate(lambda: subprocess.Popen(
+            ["make", "--no-print-directory", *make_args], stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, text=True, start_new_session=True, env=env)) as (process, stop):
         assert process.stdout is not None
         for line in process.stdout:
             lines.append(line)

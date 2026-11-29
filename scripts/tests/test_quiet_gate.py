@@ -4,6 +4,7 @@
 import io
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -223,6 +224,23 @@ class Running(unittest.TestCase):
         while running(step):
             self.assertLess(time.monotonic(), deadline, "the step ran on after its gate was stopped")
             time.sleep(0.05)
+
+    def test_a_gate_stopped_while_its_make_starts_stops_that_make(self):
+        # The make was started before the gate listened: stopped in between, the gate ended by the
+        # signal itself (-15 for 143) and its make ran on (under load, 2026-11-29).
+        started: list[subprocess.Popen] = []
+
+        def start() -> subprocess.Popen:
+            started.append(subprocess.Popen(["sleep", "60"], start_new_session=True))
+            self.addCleanup(started[0].kill)
+            os.kill(os.getpid(), signal.SIGTERM)
+            return started[0]
+
+        with self.assertRaises(SystemExit) as stopped:
+            with qg.stopping_with_the_gate(start):
+                self.fail("the gate ran on after it was stopped")
+        self.assertEqual(stopped.exception.code, 128 + 15)
+        self.assertEqual(started[0].wait(timeout=15), -15)
 
     def test_without_fail_fast_every_running_step_finishes(self):
         makefile = ("gate:\n\t@$(MAKE) --no-print-directory -j2 fast slow\n"
