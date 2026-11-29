@@ -24,6 +24,11 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
 - **The device report decides nothing and never ends early**: a probe that throws is no answer,
   and an old WebView's odd answers are reported as they are; the Fire TV line is a hint from the
   user agent, never the answer. `src/device-report.test.ts`, `src/rtc-loopback.test.ts`.
+- **The question that never changes is read as the oldest asker must read the newest answer**
+  (D586 §3, §7): `askCompat` asks for version 1 of the answer at `/.well-known/orpheum/compat`, passes
+  over keys it does not know, reads a verdict it does not know as unknown, and never throws: a fetch
+  that fails, a status not 200 or a body not JSON comes back as could not ask. It reads Go's golden,
+  `discovery/compat/testdata/golden/compat-v1.json`. `src/compat.test.ts`.
 - **One public entry.** `exports` in `package.json` exposes only `src/index.ts`;
   `not-into-another-package-by-path` and `no-barrel-files` stop other routes in.
 - **Watch Together keeps no shared clock** (D66): a playing group's expected position is its

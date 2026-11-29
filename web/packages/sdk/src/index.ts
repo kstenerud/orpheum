@@ -92,6 +92,18 @@ export {
   type DirectEnding,
   type DirectOutcome,
 } from "./direct-path.ts";
+export { askCompat, compatAnswerOf, compatPath, compatVersion } from "./compat.ts";
+export type {
+  CompatAnswered,
+  CompatAsking,
+  CompatNotAsked,
+  CompatQuestion,
+  CompatRange,
+  CompatResult,
+  CompatRole,
+  CompatSpeaks,
+  CompatVerdict,
+} from "./compat.ts";
 export { ipv6ProbeFastMs, probeIpv6 } from "./ipv6-probe.ts";
 export { isNetworkFailure, namingFailures, PathKeeper } from "./path-keeper.ts";
 export type { PathWays } from "./path-keeper.ts";
