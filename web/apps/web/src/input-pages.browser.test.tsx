@@ -179,6 +179,9 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     more?.focus();
     await press("{Enter}");
     await drawn('dialog .list-box [role="button"]');
+    // Mark as watched is the "…"'s first entry now (plans/info-page-revamp.md), the correction next.
+    expect(focusedName()).toBe("Mark as watched");
+    await press("{ArrowDown}");
     expect(focusedName()).toBe("Identified incorrectly");
     await press("{Enter}");
     await drawn('dialog[aria-label="Identified incorrectly"]');

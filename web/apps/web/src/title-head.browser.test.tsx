@@ -99,9 +99,9 @@ const screens = [
   { name: "a phone", width: 390, height: 700 },
 ] as const;
 
-/** The page's main action, the actions row's first. */
+/** The page's main action, the first of the actions after what comes before it (a Previous). */
 function mainAction(): HTMLElement | null {
-  return document.querySelector<HTMLElement>(".title-head__actions > :first-child");
+  return document.querySelector<HTMLElement>(".title-head__main > :first-child");
 }
 
 describe.each(screens)("a title's first screen, on $name", ({ width, height }) => {
@@ -136,9 +136,10 @@ describe.each(screens)("a title's first screen, on $name", ({ width, height }) =
     expect(top).toBeLessThan(window.innerHeight);
   });
 
-  it("clamps what a film is about, and More shows the rest, Less hides it again", async () => {
+  // A film's is whole under its picture (plans/info-page-revamp.md); a series' is still clamped.
+  it("clamps what a series is about, and More shows the rest, Less hides it again", async () => {
     await page.viewport(width, height);
-    walking = await mountApp(walkServices({ ...signedIn, "GET /items/103": film }, "/titles/103"));
+    walking = await mountApp(walkServices({ ...signedIn, "GET /items/20": series }, "/series/20"));
     await expect.poll(() => isDrawn(".title-head__more")).toBe(true);
     const synopsis = document.querySelector<HTMLElement>("#title-synopsis");
     const more = document.querySelector<HTMLButtonElement>(".title-head__more");
@@ -180,12 +181,24 @@ describe("a title's actions row, by a remote", () => {
     await expect.poll(() => isFocusIn(".title-head__actions")).toBe(true);
     expect(focusedName()).toBe("More actions");
     expect(document.querySelector(".title-head__actions .title__play")).toBeNull();
-    expect(document.querySelector(".title-head__actions .watched-marking")).not.toBeNull();
+    // Mark as watched is the "…"'s, no longer loose in the row (plans/info-page-revamp.md).
+    expect(document.querySelector(".title-head__actions .watched-marking")).toBeNull();
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => document.body.textContent).toContain("Mark as watched");
   });
 
-  it("arrives on the words saying why a person's film cannot play, where it has no …, and OK there changes nothing (D420)", async () => {
+  // A person's film has its "…" now, for Mark as watched (plans/info-page-revamp.md); an extra has none.
+  it("arrives on the words saying why a person's extra cannot play, where it has no …, and OK there changes nothing (D420)", async () => {
     await page.viewport(1280, 800);
-    const away = { ...film, id: 105, unavailable: { reason: "nodeAway", nodeName: "devnas" } };
+    const away = {
+      ...film,
+      id: 105,
+      kind: "extra",
+      overview: "A short one.",
+      extras: null,
+      filmOfExtra: { id: 103, name: "Metropolis" },
+      unavailable: { reason: "nodeAway", nodeName: "devnas" },
+    };
     const heard: string[] = [];
     walking = await mountAfterTheOpening(
       walkServices({ ...signedIn, "GET /items/105": away }, "/titles/105", heard),
@@ -198,7 +211,7 @@ describe("a title's actions row, by a remote", () => {
     expect(routeHref(walking.services.navigation.route())).toBe("/titles/105");
     expect(heard.slice(asked).filter((request) => !request.startsWith("GET "))).toEqual([]);
     await userEvent.keyboard("{ArrowDown}");
-    expect(document.activeElement?.closest(".watched-marking")).not.toBeNull();
+    expect(focusedName()).toBe("Cast, crew and file details");
   });
 
   it("arrives on the … of a series with nothing next, not on Mark as watched", async () => {
@@ -245,8 +258,8 @@ describe("a title's actions row, by a remote", () => {
     expect(isFocusIn(".title-head__actions")).toBe(true);
   });
 
-  // D418 §6: an episode's Next episode starts playing it.
-  it("plays the next episode from an episode's Next episode", async () => {
+  // plans/info-page-revamp.md: an episode's Next episode goes to its page, no longer playing it.
+  it("goes to the next episode's page from an episode's Next episode", async () => {
     await page.viewport(1280, 800);
     walking = await mountApp(
       walkServices(
@@ -270,15 +283,14 @@ describe("a title's actions row, by a remote", () => {
         "/titles/230",
       ),
     );
-    await expect.poll(() => isDrawn(".title-head__actions .title__action")).toBe(true);
-    const next = [...document.querySelectorAll<HTMLElement>(".title-head__actions a")].find(
-      (link) => link.textContent === "Next episode",
-    );
-    next?.focus();
+    const next = (): HTMLElement | null =>
+      document.querySelector<HTMLElement>('.title-head__actions button[aria-label="Next episode"]');
+    await expect.poll(() => next() !== null).toBe(true);
+    next()?.focus();
     await userEvent.keyboard("{Enter}");
     await expect
       .poll(() => walking?.services.navigation.route())
-      .toMatchObject({ screen: "play", fileId: 2310 });
+      .toMatchObject({ screen: "title", itemId: 231 });
   });
 });
 
@@ -289,9 +301,10 @@ describe("a title's genres, by a remote", () => {
     walking = undefined;
   });
 
-  // b2.md Phase A: each genre is a link among the facts, above the actions row, which a remote
-  // reaches by Up from Play, moves along by Right, and follows by OK to Films filtered by it.
-  it("reaches a film's genres by Up from Play, and OK opens Films filtered by one", async () => {
+  // b2.md Phase A: each genre is a link, under the page's fold now (plans/info-page-revamp.md), opened
+  // by OK on its summary; a remote moves along them by Right and follows one by OK to Films
+  // filtered by it.
+  it("reaches a film's genres in its fold, and OK opens Films filtered by one", async () => {
     await page.viewport(1280, 800);
     const genred = {
       ...film,
@@ -306,7 +319,18 @@ describe("a title's genres, by a remote", () => {
     );
     await expect.poll(() => isFocusIn(".title-head__actions")).toBe(true);
     expect(focusedName()).toBe("Play");
-    await userEvent.keyboard("{ArrowUp}");
+    // The first Down reads its whole synopsis, scrolling, Play kept (focus-navigation.ts's reading
+    // gap); the next reaches its fold, in line below Play, OK opens it, and Down reaches its genres.
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focusedName()).toBe("Play");
+    expect(window.scrollY).toBeGreaterThan(0);
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focusedName()).toBe("Cast, crew and file details");
+    await userEvent.keyboard("{Enter}");
+    await expect
+      .poll(() => document.querySelector(".title__fold")?.hasAttribute("open"))
+      .toBe(true);
+    await userEvent.keyboard("{ArrowDown}");
     expect(focusedName()).toBe("Crime");
     await userEvent.keyboard("{ArrowRight}");
     expect(focusedName()).toBe("Drama");
@@ -343,6 +367,11 @@ describe("a title's cast list under its backdrop", () => {
     };
     walking = await mountApp(
       walkServices({ ...signedIn, "GET /items/103": crowded }, "/titles/103"),
+    );
+    // The cast is under the page's fold (plans/info-page-revamp.md), opened as a person opens it.
+    await expect.poll(() => document.querySelector(".title__fold > summary") !== null).toBe(true);
+    await userEvent.click(
+      document.querySelector<HTMLElement>(".title__fold > summary") ?? document.body,
     );
     await expect.poll(() => document.querySelectorAll(".credit").length).toBe(40);
     const entries = [...document.querySelectorAll<HTMLElement>(".credit")];

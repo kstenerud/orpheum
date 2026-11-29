@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import "./i18n.ts";
+import { i18n } from "./i18n.ts";
 
 import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -20,9 +20,11 @@ import {
   type Heard,
 } from "./test-dom.tsx";
 import { IsAdminContext } from "./warning-sign.tsx";
-import { Loaded, Title, TitleView, type TitleDetail } from "./title.tsx";
+import { Loaded, Title, TitleView, titleUpward, type TitleDetail } from "./title.tsx";
+import { UpTrail } from "./up-trail.tsx";
 import { createPathMoves } from "./services.tsx";
-import { withServices } from "./test-services.tsx";
+import { fakePlace, withServices } from "./test-services.tsx";
+import { createNavigation } from "./navigation.ts";
 
 const metropolis: TitleDetail = {
   id: 10,
@@ -149,38 +151,12 @@ describe("TitleView", () => {
     expect(details).not.toContain("Play");
     // Play is the actions row's first, above the synopsis, not a file's below the cast (R8).
     expect(markup).toMatch(
-      /<div class="page-actions title-head__actions"[^>]*><a [^>]*class="title__play"[^>]*>Play<\/a>/u,
+      /<div class="page-actions title-head__actions"[^>]*><span class="title-head__main"[^>]*><a [^>]*class="title__play"[^>]*><svg[^]*?<\/svg>Play<\/a>/u,
     );
     expect(markup.indexOf('class="title__play"')).toBeLessThan(
       markup.indexOf('<details class="title__details">'),
     );
     expect(markup.match(/class="title__play"/gu)).toHaveLength(1);
-  });
-
-  // The owner, 2026-10-29: "Play is the page's first button, not its last", and the rarely used
-  // ones under a vertical "…".
-  it("has Play as its first button, then Mark as watched and an admin's …, no correction loose on the page", () => {
-    const markup = renderToStaticMarkup(
-      withServices(
-        <IsAdminContext value={true}>
-          <TitleView
-            title={metropolis}
-            onMatchCorrected={() => undefined}
-            onWatchedChanged={() => undefined}
-          />
-        </IsAdminContext>,
-      ),
-    );
-    const controls = [
-      ...markup.matchAll(
-        /<(?:a [^>]*class="title__play"|button|div [^>]*role="button")[^>]*>([^<]*)/gu,
-      ),
-    ].map((control) =>
-      control[0].includes('aria-label="More actions"') ? "More actions" : control[1],
-    );
-    expect(controls).toEqual(["Play", "Mark as watched", "More actions"]);
-    expect(markup).not.toContain("Identified incorrectly");
-    expect(markup).not.toContain("Report this");
   });
 
   it("says why a title cannot be played now, and offers no play (D241 §3)", () => {
@@ -237,7 +213,7 @@ describe("TitleView", () => {
     expect(markup).toContain("No poster");
   });
 
-  it("places an episode in its series and its season, each a link, with its still", () => {
+  it("places an episode in its series and its season, each a link of its trail, with its still", () => {
     const episode: TitleDetail = {
       ...metropolis,
       kind: "episode",
@@ -248,9 +224,14 @@ describe("TitleView", () => {
       extras: null,
     };
     const markup = renderToStaticMarkup(withServices(<TitleView title={episode} />));
-    // The series and its season each a link up (research/back-navigation-2026-10-24.md).
-    expect(markup).toContain('<a href="/series/20">Brass Arena</a> · ');
-    expect(markup).toContain('<a href="/series/20?season=1">season 1</a>, episode 1');
+    // The series and its season each a link up (research/back-navigation-2026-10-24.md), in the
+    // page's one row of navigation, not its words (plans/info-page-revamp.md §1).
+    const trail = renderToStaticMarkup(
+      withServices(<UpTrail upward={titleUpward(episode, { t: i18n.t, behind: [] })} />),
+    );
+    expect(trail).toContain('<a href="/series/20">Brass Arena</a>');
+    expect(trail).toContain('<a href="/series/20?season=1">S1</a>');
+    expect(markup).not.toContain("Brass Arena");
     expect(markup).toContain('src="/api/v1/bytes/art/s1/landscape-m.webp"');
   });
 
@@ -517,8 +498,10 @@ describe("a film whose match is a guess (D301)", () => {
     const forUser = await mount(withServices(<Title id={12} />, services));
     expect(forUser.container.textContent).toContain("may be another work of the same name");
     // A correction is an admin's alone, and the "…" holds no File details (D418 §5): a person's
-    // page has no "…" for a film of one version.
-    expect(buttonNamed(forUser.container, "More actions")).toBeUndefined();
+    // "…" for a film of one version holds Mark as watched alone (plans/info-page-revamp.md).
+    await settleUntil(() => buttonNamed(forUser.container, "More actions") !== undefined);
+    await click(buttonNamed(forUser.container, "More actions"));
+    expect(buttonWithText(forUser.container, "Mark as watched")).toBeDefined();
     expect(forUser.container.textContent).not.toContain("Identified incorrectly");
     forUser.unmount();
     const forAdmin = await mount(
@@ -677,7 +660,8 @@ describe("the title template (ui-audit-2026-11-04.md §3, R8)", () => {
     mounted.unmount();
   });
 
-  it("offers an episode's Next episode in its actions row, from what its own read carries, asking nothing more", async () => {
+  // plans/info-page-revamp.md: Next goes to the next episode's page, no longer playing it at once.
+  it("offers an episode's Next episode in its actions row, to its page, from what its own read carries, asking nothing more", async () => {
     const pilot: TitleDetail = {
       ...metropolis,
       id: 40,
@@ -701,23 +685,26 @@ describe("the title template (ui-audit-2026-11-04.md §3, R8)", () => {
       },
       heard,
     );
-    const mounted = await mount(withServices(<Title id={40} />, services));
+    const place = fakePlace("/titles/40");
+    const mounted = await mount(
+      withServices(<Title id={40} />, { ...services, navigation: createNavigation(place) }),
+    );
     const page = mounted.container;
-    const next = (): Element | undefined =>
-      [...page.querySelectorAll(".title-head__actions a")].find(
-        (link) => link.textContent === "Next episode",
+    const next = (): HTMLElement | undefined =>
+      [...page.querySelectorAll<HTMLElement>(".title-head__actions button")].find(
+        (button) => button.getAttribute("aria-label") === "Next episode",
       );
     await settleUntil(() => next() !== undefined);
-    expect(next()?.getAttribute("href")).toBe("/play/7?item=41");
+    await click(next());
+    expect(place.location.pathname).toBe("/titles/41");
     // Its one read (D477 §2): no second for what plays after it.
     expect(heard.map((request) => request.methodAndPath)).not.toContain("GET /files/1/up-next");
-    // Its series and season sit above its name, the breadcrumb line.
+    // Its series and season are the trail above the page, its name the words' first.
     const words = page.querySelector(".title-head__words");
-    expect(words?.firstElementChild?.textContent).toContain("Brass Arena");
-    expect(words?.firstElementChild?.nextElementSibling?.tagName).toBe("H1");
+    expect(page.querySelector(".up-trail")?.textContent).toContain("Brass Arena");
+    expect(words?.firstElementChild?.tagName).toBe("H1");
     mounted.unmount();
   });
-
   it("asks a film for no next episode", async () => {
     const heard: Heard[] = [];
     const services = servedBy(
@@ -734,13 +721,6 @@ describe("the title template (ui-audit-2026-11-04.md §3, R8)", () => {
     expect(heard.map((request) => request.methodAndPath)).not.toContain("GET /files/1/up-next");
     expect(mounted.container.textContent).not.toContain("Next episode");
     mounted.unmount();
-  });
-
-  it("says its facts on one line: year, length and the sound its Play plays", () => {
-    const markup = renderToStaticMarkup(withServices(<TitleView title={metropolis} />));
-    expect(markup).toContain(
-      '<p class="title-head__facts"><span>1927</span><span>170 min</span><span>TRUEHD · 7.1</span></p>',
-    );
   });
 
   it("plays its first version, and keeps the choice of the others under its …", async () => {

@@ -71,9 +71,22 @@
   color: var(--color-muted);
 }
 
-/* The "…"'s holder, there to mark it the arrival where nothing plays; no box of its own in the row. */
+/* The main actions' holder and the "…"'s, there to mark one the arrival (the main actions where
+   something plays, else the "…"); no box of its own in the row. */
+.title-head__main,
 .title-head__overflow {
   display: contents;
+}
+
+/* What a film or an episode is about, whole, under its art and its words, across both
+   (plans/info-page-revamp.md). */
+.title-head__about {
+  padding-block-end: var(--space-4);
+}
+
+.title-head__about > p {
+  max-width: var(--size-reading);
+  margin-block: 0 var(--space-2);
 }
 
 .title-head__tagline {

@@ -99,10 +99,12 @@ function crumb(container: HTMLElement, label: string): HTMLAnchorElement | undef
 }
 
 describe("a title's trail (D367 §8)", () => {
-  it("shows where an episode is, each part a link, its series the parent, and no Back", async () => {
+  // plans/info-page-revamp.md §1: one row, "Series > [the series] > S1 > E2", not naming the episode.
+  it("shows where an episode is, each part a link, its season the parent, not its name, and no Back", async () => {
     const page = await showAt(fakePlace("/titles/12"), pageAnswers(episode), <Title id={12} />);
-    expect(trailOf(page)).toBe("Series › Long Run › S2E1 Pilot");
-    expect(crumb(page, "Long Run")?.getAttribute("href")).toBe("/series/5?season=2");
+    expect(trailOf(page)).toBe("Series › Long Run › S2 › E1");
+    expect(crumb(page, "Long Run")?.getAttribute("href")).toBe("/series/5");
+    expect(crumb(page, "S2")?.getAttribute("href")).toBe("/series/5?season=2");
     expect(page.querySelector(".back-button")).toBeNull();
   });
 
@@ -121,7 +123,7 @@ describe("a title's trail (D367 §8)", () => {
   it("goes up from an episode opened from outside to its series at its season, in its place", async () => {
     const place = fakePlace("/titles/12");
     const page = await showAt(place, pageAnswers(episode), <Title id={12} />);
-    await click(crumb(page, "Long Run"));
+    await click(crumb(page, "S2"));
     expect(place.addresses).toEqual(["/series/5?season=2"]);
   });
 
@@ -173,7 +175,7 @@ describe("a title's trail (D367 §8)", () => {
     const services = { ...servedBy(pageAnswers(episode)), navigation: createNavigation(place) };
     shown = await mount(withServices(<Title id={12} />, services));
     const { container } = shown;
-    await settleUntil(() => container.querySelector(".up-trail__up")?.textContent === "‹ Long Run");
+    await settleUntil(() => container.querySelector(".up-trail__up")?.textContent === "‹ S2");
     expect(container.querySelectorAll(".up-trail a")).toHaveLength(1);
   });
 });

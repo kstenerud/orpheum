@@ -13,7 +13,7 @@ import "./libraries-words.ts";
 import type { components } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
 
-import { placeCode } from "./episode-place.ts";
+import { groupName, placeCode } from "./episode-place.ts";
 import type { Route } from "./router.ts";
 
 /** A library a title or a series is listed in, by id and name, as the server sends it. */
@@ -185,6 +185,50 @@ export function episodeHere(t: TFunction, place: EpisodePlace, name: string): st
       ? t("title.episodeCode", { season: place.seasonNumber, number: place.episodeNumber })
       : placeCode(t, place.ordering, place.inOrdering);
   return t("trail.episode", { code, name });
+}
+
+/**
+ * Where an episode's own page sits, its one row of navigation (plans/info-page-revamp.md §1): its
+ * library, its series, its season and its number there, "Series > [the series] > S1 > E2", which
+ * does not name the episode, its heading's job. In an ordering its person chose over aired, the
+ * season is its group there ("Disc 2"), and one run has no group: "Episode 812". One that ordering
+ * leaves out is at its aired place, "S1E2", under the series alone, whose page shows no aired season.
+ */
+export function episodePageUpward(
+  place: EpisodePlace,
+  libraries: readonly LibraryName[] | undefined,
+  context: LibraryContext,
+): Upward {
+  const { t } = context;
+  const above = [
+    libraryCrumb("series", libraries, context),
+    seriesCrumb(place.seriesId, place.seriesName),
+  ];
+  const ordering = place.ordering;
+  if (ordering === undefined) {
+    const season = place.seasonNumber;
+    const label =
+      season === 0 ? groupName(t, ordering, { number: season }) : t("trail.season", { season });
+    return {
+      crumbs: [...above, seriesCrumb(place.seriesId, label, season)],
+      here: t("trail.episodeNumber", { number: place.episodeNumber }),
+    };
+  }
+  const inOrdering = place.inOrdering;
+  if (inOrdering === undefined) {
+    return {
+      crumbs: above,
+      here: t("title.episodeCode", { season: place.seasonNumber, number: place.episodeNumber }),
+    };
+  }
+  if (inOrdering.isOnlyGroup === true) {
+    return { crumbs: above, here: placeCode(t, ordering, inOrdering) };
+  }
+  const group = { number: inOrdering.groupNumber, name: inOrdering.groupName };
+  return {
+    crumbs: [...above, seriesCrumb(place.seriesId, groupName(t, ordering, group), group.number)],
+    here: t("trail.episodeNumber", { number: inOrdering.numberInGroup }),
+  };
 }
 
 /** An episode's ancestors: its library and its series, at its season. */

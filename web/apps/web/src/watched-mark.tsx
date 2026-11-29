@@ -126,25 +126,32 @@ function MarkedUndo(props: {
   );
 }
 
+/** A mark by hand of a target (useWatchedMarking): what does it, and what it says once done. */
+export interface WatchedMarking {
+  /** Marks it watched where it is not, else unwatched. */
+  readonly mark: () => void;
+  readonly isBusy: boolean;
+  /** What the mark did, with its Undo, or why it failed; nothing before a mark. */
+  readonly said: JSX.Element | null;
+}
+
 /**
- * "Mark as watched", or "Mark as unwatched" once it is, on a title's, a season's or a series' page
- * (D370 §4): a button like any other, reached by a remote's arrows, and no question: the change shows
- * at once, with an Undo that puts every mark back as it was, as Continue Watching's Hide does (D188).
+ * A mark by hand of target (D370 §4), and no question: the change shows at once, with an Undo that
+ * puts every mark back as it was, as Continue Watching's Hide does (D188). A season's or a series'
+ * Mark as watched button (MarkWatched) and a title page's entry under its "…"
+ * (plans/info-page-revamp.md) each mark by it.
  */
-export function MarkWatched(props: {
-  readonly target: WatchedTarget;
-  /** Whether it is watched now, as the page has it. */
-  readonly isWatched: boolean;
-  /** Told the marks changed: the page reads them again. */
-  readonly onChanged: () => void;
-}): JSX.Element {
+export function useWatchedMarking(
+  target: WatchedTarget,
+  isWatched: boolean,
+  onChanged: () => void,
+): WatchedMarking {
   const { t } = useTranslation();
   const { api } = useServices();
   const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
   const [undoable, setUndoable] = useState<
     { readonly previous: readonly WatchedState[]; readonly isMarkedWatched: boolean } | undefined
   >(undefined);
-  const { target, isWatched, onChanged } = props;
   const mark = (): void => {
     runRequest(async () => {
       try {
@@ -165,6 +172,48 @@ export function MarkWatched(props: {
       }
     });
   };
+  const said =
+    undoable === undefined && problem === undefined ? null : (
+      <>
+        {undoable === undefined ? null : (
+          <MarkedUndo
+            isMarkedWatched={undoable.isMarkedWatched}
+            isBusy={isBusy}
+            onUndo={() => {
+              undo(undoable.previous);
+            }}
+          />
+        )}
+        {problem === undefined ? null : (
+          <span className="watched-marking__failed"> {t("watched.failed", { why: problem })}</span>
+        )}
+      </>
+    );
+  return { mark, isBusy, said };
+}
+
+/** What a mark by hand is called, its button's or its "…" entry's: Mark as watched, or unwatched. */
+export function markWatchedLabel(
+  t: ReturnType<typeof useTranslation>["t"],
+  isWatched: boolean,
+): string {
+  return isWatched ? t("watched.markUnwatched") : t("watched.markWatched");
+}
+
+/**
+ * "Mark as watched", or "Mark as unwatched" once it is, on a season's or a series' page (D370 §4): a
+ * button like any other, reached by a remote's arrows, marking by useWatchedMarking.
+ */
+export function MarkWatched(props: {
+  readonly target: WatchedTarget;
+  /** Whether it is watched now, as the page has it. */
+  readonly isWatched: boolean;
+  /** Told the marks changed: the page reads them again. */
+  readonly onChanged: () => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { target, isWatched, onChanged } = props;
+  const { mark, isBusy, said } = useWatchedMarking(target, isWatched, onChanged);
   return (
     <p className="watched-marking">
       <button
@@ -173,20 +222,9 @@ export function MarkWatched(props: {
         aria-label={labelOf(t, target, isWatched)}
         onClick={mark}
       >
-        {isWatched ? t("watched.markUnwatched") : t("watched.markWatched")}
+        {markWatchedLabel(t, isWatched)}
       </button>
-      {undoable === undefined ? null : (
-        <MarkedUndo
-          isMarkedWatched={undoable.isMarkedWatched}
-          isBusy={isBusy}
-          onUndo={() => {
-            undo(undoable.previous);
-          }}
-        />
-      )}
-      {problem === undefined ? null : (
-        <span className="watched-marking__failed"> {t("watched.failed", { why: problem })}</span>
-      )}
+      {said}
     </p>
   );
 }

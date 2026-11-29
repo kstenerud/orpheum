@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import "./i18n.ts";
+import { i18n } from "./i18n.ts";
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -10,7 +10,8 @@ import { rowName, type EpisodeNaming } from "./continue-watching.tsx";
 import { SeriesView, type SeriesDetail } from "./series.tsx";
 import { buttonNamed, click, mount, servedBy, type Heard } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { TitleView, titleUp, type TitleDetail } from "./title.tsx";
+import { TitleView, titleUp, titleUpward, type TitleDetail } from "./title.tsx";
+import { UpTrail } from "./up-trail.tsx";
 import { IsAdminContext } from "./warning-sign.tsx";
 
 const aired = { name: "aired", kind: "aired", episodeCount: 4 };
@@ -292,10 +293,17 @@ describe("an episode in the ordering its person chose (§7 Q8)", () => {
     episode: placeInDVDOrder,
   };
 
-  it("is placed in its group there, a link up, with its aired place on a second line", () => {
+  // Its trail, "Series > [the series] > Disc 1 > E2" (plans/info-page-revamp.md §1); its aired
+  // place under its fold.
+  it("is placed in its group there, a link up of its trail, with its aired place in its fold", () => {
     const markup = renderToStaticMarkup(withServices(<TitleView title={pilot} />));
-    expect(markup).toContain('<a href="/series/20?season=1">Disc 1</a> · 2');
-    expect(markup).toContain("Aired as S1E1");
+    const trail = renderToStaticMarkup(
+      withServices(<UpTrail upward={titleUpward(pilot, { t: i18n.t, behind: [] })} />),
+    );
+    expect(trail).toMatch(/<a href="\/series\/20\?season=1">Disc 1<\/a>.*E2/su);
+    expect(/<details class="title__fold">.*<\/details>/su.exec(markup)?.[0]).toContain(
+      "Aired as S1E1",
+    );
     expect(titleUp(pilot)).toEqual({ screen: "series-page", collectionId: 20, season: 1 });
   });
 

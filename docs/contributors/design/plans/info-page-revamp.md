@@ -4,7 +4,8 @@
 
 # The information page's revamp
 
-- **Status:** PLANNED — the owner's layout, 2026-11-26, for a later batch (not the next one).
+- **Status:** FIRST BUILD — the owner's layout, 2026-11-26, built once (2026-11-29); the design
+  cycle with the owner is to come (standards/design-cycle.md).
   Nothing is built. The open points at the end are the lead's, for the owner.
 - **Depends on:** —
 

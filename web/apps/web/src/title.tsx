@@ -35,18 +35,18 @@ import { Link } from "./link.tsx";
 import type { Route } from "./router.ts";
 import { noteEpisodeReached } from "./episode-reached.ts";
 import { i18n } from "./i18n.ts";
-import { UpLink, UpTrail, useLibraryContext } from "./up-trail.tsx";
+import { UpTrail, useLibraryContext } from "./up-trail.tsx";
 import {
-  episodeCrumbs,
-  episodeHere,
+  episodePageUpward,
   libraryCrumb,
   parentOf,
   seasonOfEpisode,
-  seriesCrumb,
   titleCrumb,
   type LibraryContext,
   type Upward,
 } from "./upward.ts";
+import { IconButton } from "./icon-button.tsx";
+import { NextIcon, PlayIcon, PreviousIcon } from "./player-icons.tsx";
 import { usePageInterest } from "./page-interest.ts";
 import { useServices } from "./services.tsx";
 import { useResource } from "./use-resource.ts";
@@ -54,9 +54,13 @@ import { watchingOf } from "./watching.ts";
 import { firstPlayableFile } from "./first-playable.ts";
 import { readTitle, titleKey } from "./item-detail.ts";
 import { Loaded } from "./loaded.tsx";
-import { groupName, placeCode } from "./episode-place.ts";
 import { rememberedInTheTab, useRemembered } from "./remembered.ts";
-import { MarkWatched } from "./watched-mark.tsx";
+import {
+  markWatchedLabel,
+  useWatchedMarking,
+  WatchedRowMark,
+  type WatchedMarking,
+} from "./watched-mark.tsx";
 
 // Where they were before a screen that shows no title used them: a title's page loads with the player
 // (later-screens.tsx), and they do not (the audit of 2026-10-25, W1).
@@ -66,6 +70,7 @@ export { firstPlayableFile, Loaded };
 export type TitleDetail = components["schemas"]["ItemBody"];
 type Stream = components["schemas"]["StreamBody"];
 type EpisodePlace = components["schemas"]["EpisodePlaceBody"];
+type NextUp = components["schemas"]["NextUpBody"];
 
 /** A stream in a line: its kind, codec, language and channels, where it has them. */
 export function StreamLine(props: { readonly stream: Stream }): JSX.Element | null {
@@ -96,13 +101,15 @@ export function StreamLine(props: { readonly stream: Stream }): JSX.Element | nu
 /** The episode after one, as the server's up-next says it (GET /files/{id}/up-next). */
 
 /**
- * A title's page, a film's, an episode's or an extra's, in the title template (title-head.tsx,
- * ui-audit-2026-11-04.md R8): its backdrop behind its first screen; an episode's series and season
- * above its name; one line of facts; the actions row, Play or Resume first (the owner, 2026-10-29:
- * "Play is the page's first button, not its last"), Start over when resuming, an episode's Next
- * episode, Mark as watched and the "…" of what is rarely used, the choice of version among them; what
- * it is about, clamped; then its cast and crew, its versions' technical detail and its extras. Play
- * plays the first version's first file (firstPlayableFile), the one its page warms up.
+ * A title's page, a film's, an episode's or an extra's, as the owner laid it out
+ * (plans/info-page-revamp.md, 2026-11-26), in the title template (title-head.tsx): its backdrop
+ * behind its first screen; its picture, a check on it once watched; beside it its name, its year and
+ * length alone, and the actions row: an episode's Previous, Play or Resume (the owner, 2026-10-29:
+ * "Play is the page's first button, not its last"), Start over when resuming, an episode's Next, and
+ * the "…" of what is rarely used, Mark as watched first; under them what it is about, whole; then its
+ * extras, its parts; then a fold, closed, for the rest: its cast and crew, its genres and sound, and
+ * its versions' technical detail. Play plays the first version's first file (firstPlayableFile), the
+ * one its page warms up.
  */
 export function TitleView(props: {
   readonly title: TitleDetail;
@@ -113,61 +120,151 @@ export function TitleView(props: {
   /** Told it was marked watched or unwatched by hand (D370 §4): the page reads it again. */
   readonly onWatchedChanged?: () => void;
 }): JSX.Element {
-  const { t } = useTranslation();
   const { title } = props;
   const fileId = firstPlayableFile(title);
-  const nextEpisode = nextEpisodeOf(title);
+  const isWatched = title.isWatched === true;
+  const marking = useWatchedMarking(
+    { kind: "title", id: title.id },
+    isWatched,
+    props.onWatchedChanged ?? noChange,
+  );
+  // An extra is a different work, never marked watched (D370 §2, D162).
+  const isMarkable = title.kind !== "extra" && props.onWatchedChanged !== undefined;
+  const isEpisode = title.episode !== undefined;
   return (
     <article className="title">
       <TitleHead
         backdropSha256={title.art.backdropSha256}
-        art={<TitleArt title={title} />}
-        above={title.episode === undefined ? null : <EpisodePlaceFacts place={title.episode} />}
+        art={<TitlePicture title={title} />}
         name={title.name}
         facts={<TitleFacts title={title} />}
-        notes={<StatusNotes subject={title} />}
+        notes={
+          <>
+            {/* Its check is on its picture, no note of its own (plans/info-page-revamp.md §2). */}
+            <StatusNotes subject={{ ...title, isWatched: false }} />
+            <TitleStateNotes title={title} />
+            {marking.said === null ? null : <p className="watched-marking">{marking.said}</p>}
+          </>
+        }
+        before={isEpisode ? <SequenceMove to={title.previous} isForward={false} /> : null}
         actions={
           <>
             {fileId === undefined ? null : (
               <PlayActions fileId={fileId} itemId={title.id} resumeMs={resumeMsOf(title)} />
             )}
-            {nextEpisode === undefined || nextEpisode.unavailable !== undefined ? null : (
-              <Link
-                to={{ screen: "play", fileId: nextEpisode.fileId, itemId: nextEpisode.itemId }}
-                className="title__action"
-              >
-                {t("title.nextEpisode")}
-              </Link>
-            )}
-            {/* An extra is a different work, never marked watched (D370 §2, D162). */}
-            {title.kind === "extra" || props.onWatchedChanged === undefined ? null : (
-              <MarkWatched
-                target={{ kind: "title", id: title.id }}
-                isWatched={title.isWatched === true}
-                onChanged={props.onWatchedChanged}
-              />
-            )}
+            {isEpisode ? <SequenceMove to={nextEpisodeOf(title)} isForward /> : null}
           </>
         }
         hasMainAction={fileId !== undefined}
-        more={<TitleMoreActions title={title} onMatchCorrected={props.onMatchCorrected} />}
+        more={
+          <TitleMoreActions
+            title={title}
+            onMatchCorrected={props.onMatchCorrected}
+            marking={isMarkable ? { ...marking, isWatched } : undefined}
+          />
+        }
         tagline={title.tagline}
         overview={title.overview}
+        isOverviewWhole
       />
+      <Extras extras={title.extras ?? []} />
+      <TitleFold
+        title={title}
+        {...(props.onRetireFile === undefined ? {} : { onRetireFile: props.onRetireFile })}
+      />
+    </article>
+  );
+}
+
+/** What a page told of nothing calls: nothing. */
+function noChange(): void {
+  // No page to read again.
+}
+
+/**
+ * The rest of a title's page, under a fold a person opens (plans/info-page-revamp.md §5): its cast
+ * and crew; a film's genres and the sound its Play plays, the facts beside its name being its year
+ * and length alone; an episode's aired place where its person watches its series in another
+ * ordering; and its versions' technical detail.
+ */
+function TitleFold(props: {
+  readonly title: TitleDetail;
+  readonly onRetireFile?: (fileId: number) => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { title } = props;
+  const sound = soundOf(t, title);
+  const place = title.episode;
+  return (
+    <details className="title__fold">
+      <summary>{t("title.fold")}</summary>
+      {title.kind === "film" || sound !== undefined ? (
+        <p className="title-head__facts">
+          {title.kind === "film" ? <GenreLinks genres={title.genres} list="films" /> : null}
+          {sound === undefined ? null : <span>{sound}</span>}
+        </p>
+      ) : null}
+      {place?.ordering === undefined ? null : <AiredPlace place={place} />}
       <TitlePeople credits={title.credits} />
       <Versions
         versions={title.versions ?? []}
         isPlayable={title.unavailable === undefined}
         {...(props.onRetireFile === undefined ? {} : { onRetireFile: props.onRetireFile })}
       />
-      <Extras extras={title.extras ?? []} />
-    </article>
+    </details>
   );
 }
 
 /**
- * The actions row's first: Play, or, where its person stopped partway, Resume with the point, which
- * plays from there as Play always has (the server's resume position), and Start over, from its start.
+ * An episode's aired place, the number other sites use, where its person watches its series in
+ * another ordering, whose place the trail says; and that the ordering leaves it out, where it does
+ * (episode-orderings.md §7 Q8).
+ */
+function AiredPlace(props: { readonly place: EpisodePlace }): JSX.Element {
+  const { t } = useTranslation();
+  const { place } = props;
+  return (
+    <>
+      {place.inOrdering === undefined ? <p>{t("ordering.notInThisOrderNote")}</p> : null}
+      <p className="title__aired-place">
+        {t("ordering.airedPlace", { season: place.seasonNumber, number: place.episodeNumber })}
+      </p>
+    </>
+  );
+}
+
+/**
+ * An episode's Previous or Next (plans/info-page-revamp.md, "The action buttons"): the "|<" or ">|"
+ * that goes to the episode before or after it, the whole series through, as the Play page's do,
+ * to its page, playing nothing; in the history in this page's place, as the Play page's moves are.
+ * Faint, yet a remote's stop, where there is none: on the series' first episode, and its last, its
+ * extras not counted.
+ */
+function SequenceMove(props: {
+  readonly to: NextUp | undefined;
+  readonly isForward: boolean;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const { navigation } = useServices();
+  const { to, isForward } = props;
+  return (
+    <IconButton
+      label={isForward ? t("title.next") : t("title.previous")}
+      icon={isForward ? <NextIcon /> : <PreviousIcon />}
+      isUnavailable={to === undefined}
+      onClick={() => {
+        if (to !== undefined) {
+          navigation.replace({ screen: "title", itemId: to.itemId });
+        }
+      }}
+    />
+  );
+}
+
+/**
+ * The actions row's main one: Play, or, where its person stopped partway, Resume with the point,
+ * which plays from there as Play always has (the server's resume position), and Start over, from its
+ * start; Play's triangle before its word (plans/info-page-revamp.md).
  */
 function PlayActions(props: {
   readonly fileId: number;
@@ -181,6 +278,7 @@ function PlayActions(props: {
   return (
     <>
       <Link to={{ screen: "play", fileId, itemId }} className="title__play">
+        <PlayIcon className="title__play-icon" />
         {isResuming
           ? t("title.resumeFrom", { at: clockText(resumeMs, i18n.language) })
           : t("title.play")}
@@ -195,7 +293,9 @@ function PlayActions(props: {
 }
 
 /**
- * A title's rarely used actions, under its "…": an admin's "Identified incorrectly" (none for an
+ * A title's rarely used actions, under its "…": Mark as watched, or unwatched, where it is marked
+ * (plans/info-page-revamp.md, "The action buttons"), what it did said among the notes, with its
+ * Undo (useWatchedMarking); an admin's "Identified incorrectly" (none for an
  * extra, a work of its film's), its match chosen again only for a film, the one kind of title matched
  * itself (D301 §2), and only where the page is told of a correction; while its match is a guess,
  * "Identified correctly", which confirms it (D301 §4); then, for everyone, where it has more than
@@ -205,11 +305,20 @@ function PlayActions(props: {
 function TitleMoreActions(props: {
   readonly title: TitleDetail;
   readonly onMatchCorrected: (() => void) | undefined;
+  /** Its mark by hand, where it is marked, and whether it is watched now. */
+  readonly marking: (WatchedMarking & { readonly isWatched: boolean }) | undefined;
 }): JSX.Element | null {
   const { t } = useTranslation();
   const isAdmin = use(IsAdminContext);
-  const { title, onMatchCorrected } = props;
+  const { title, onMatchCorrected, marking } = props;
   const actions: MoreAction[] = [];
+  if (marking !== undefined) {
+    actions.push({
+      key: "watched",
+      label: markWatchedLabel(t, marking.isWatched),
+      onChoose: marking.mark,
+    });
+  }
   if (isAdmin && title.kind !== "extra") {
     const isWork = title.kind === "film" && onMatchCorrected !== undefined;
     const onCorrected = onMatchCorrected ?? (() => undefined);
@@ -253,112 +362,62 @@ function versionChoices(
 /**
  * A film's poster, else its list card's still in the "No poster" card (D362 §2); an other video's
  * poster, else its card's 16:9 picture alone, as an episode's still is shown (D496); an episode's
- * still. A 16:9 picture with none to show is the "No poster" card in its shape (D497).
+ * still. A 16:9 picture with none to show is the "No poster" card in its shape (D497). Once watched,
+ * the check is on it, in its corner, as on a season's row, and "Watched" no separate note
+ * (plans/info-page-revamp.md §2).
  */
-function TitleArt(props: { readonly title: TitleDetail }): JSX.Element | null {
+function TitlePicture(props: { readonly title: TitleDetail }): JSX.Element {
   const { art, kind } = props.title;
-  if (kind !== "episode" && !isPictureAlone({ kind, posterSha256: art.posterSha256 })) {
-    return <Poster sourceSha256={art.posterSha256} stillSha256={art.noPosterStillSha256} />;
-  }
-  return (
-    <WideArt
-      sourceSha256={kind === "episode" ? art.stillSha256 : art.noPosterStillSha256}
-      size="landscape-m"
-      className="title__still"
-      isNoPosterMarked
-    />
-  );
-}
-
-/**
- * An episode's series and its place, each a link up, an Up adding no step to the history (D367 §7):
- * one press from an episode reached by search or Continue Watching to its season
- * (research/back-navigation-2026-10-24.md). In an ordering the person
- * chose over aired, the place is its group there, "Disc 2 · 3", with its aired place as a second line,
- * the number other sites use; one that ordering leaves out says so (episode-orderings.md §7 Q8).
- */
-function EpisodePlaceFacts(props: { readonly place: EpisodePlace }): JSX.Element {
-  const { t } = useTranslation();
-  const { place } = props;
-  const series = (
-    <UpLink crumb={seriesCrumb(place.seriesId, place.seriesName)}>{place.seriesName}</UpLink>
-  );
-  if (place.ordering === undefined) {
-    return (
-      <p>
-        {series}
-        {t("title.placeBetween")}
-        <UpLink crumb={seriesCrumb(place.seriesId, place.seriesName, place.seasonNumber)}>
-          {t("title.placeSeason", { season: place.seasonNumber })}
-        </UpLink>
-        {t("title.placeEpisode", { number: place.episodeNumber })}
-      </p>
+  const picture =
+    kind !== "episode" && !isPictureAlone({ kind, posterSha256: art.posterSha256 }) ? (
+      <Poster sourceSha256={art.posterSha256} stillSha256={art.noPosterStillSha256} />
+    ) : (
+      <WideArt
+        sourceSha256={kind === "episode" ? art.stillSha256 : art.noPosterStillSha256}
+        size="landscape-m"
+        className="title__still"
+        isNoPosterMarked
+      />
     );
-  }
-  const inOrdering = place.inOrdering;
   return (
-    <>
-      <p>
-        {series}
-        {t("title.placeBetween")}
-        {inOrdering === undefined ? (
-          t("ordering.notInThisOrderNote")
-        ) : (
-          <InOrdering place={place} inOrdering={inOrdering} />
-        )}
-      </p>
-      <p className="title__aired-place">
-        {t("ordering.airedPlace", { season: place.seasonNumber, number: place.episodeNumber })}
-      </p>
-    </>
+    <div className="title__picture">
+      {picture}
+      {props.title.isWatched === true ? <WatchedRowMark /> : null}
+    </div>
   );
 }
 
 /**
- * An episode's place in the ordering its person chose: "Episode 812" in one run, else its group
- * there, a link up to it, and its number in it.
- */
-function InOrdering(props: {
-  readonly place: EpisodePlace;
-  readonly inOrdering: NonNullable<EpisodePlace["inOrdering"]>;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const { place, inOrdering } = props;
-  if (inOrdering.isOnlyGroup === true) {
-    return <>{placeCode(t, place.ordering, inOrdering)}</>;
-  }
-  const group = { number: inOrdering.groupNumber, name: inOrdering.groupName };
-  return (
-    <>
-      <UpLink crumb={seriesCrumb(place.seriesId, place.seriesName, group.number)}>
-        {groupName(t, place.ordering, group)}
-      </UpLink>
-      {t("title.placeBetween")}
-      {inOrdering.numberInGroup}
-    </>
-  );
-}
-
-/**
- * A title's facts, one line (R8): its year, its length, a film's genres (an episode's are its
- * series', shown on the series' page), the sound of the file its Play plays, and that it is not
- * identified yet. What the server does not send, a rating or a picture's size, is left out.
+ * A title's quick details, one line beside its picture (plans/info-page-revamp.md §3): its year and
+ * its length, and nothing else; its genres and its sound are under its fold (TitleFold).
  */
 function TitleFacts(props: { readonly title: TitleDetail }): JSX.Element {
   const { t } = useTranslation();
   const { title } = props;
-  const sound = soundOf(t, title);
   return (
     <>
       {title.year === undefined ? null : <span>{title.year}</span>}
       {title.runtimeMs === undefined ? null : (
         <span>{t("title.runtime", { minutes: Math.round(title.runtimeMs / 60_000) })}</span>
       )}
-      {title.kind === "film" ? <GenreLinks genres={title.genres} list="films" /> : null}
-      {sound === undefined ? null : <span>{sound}</span>}
-      {title.identificationState === "unidentified" ? <span>{t("title.unidentified")}</span> : null}
-      {title.isRescanning === true ? <span>{t("title.rescanning")}</span> : null}
     </>
+  );
+}
+
+/** That a title is not identified yet, and that a rescan of it runs, among its notes (D535 §7). */
+function TitleStateNotes(props: { readonly title: TitleDetail }): JSX.Element | null {
+  const { t } = useTranslation();
+  const { title } = props;
+  const isUnidentified = title.identificationState === "unidentified";
+  const isRescanning = title.isRescanning === true;
+  if (!isUnidentified && !isRescanning) {
+    return null;
+  }
+  return (
+    <p className="title-head__facts">
+      {isUnidentified ? <span>{t("title.unidentified")}</span> : null}
+      {isRescanning ? <span>{t("title.rescanning")}</span> : null}
+    </p>
   );
 }
 
@@ -491,10 +550,7 @@ export function titleUpward(title: TitleDetail | undefined, context: LibraryCont
   const libraries = title.libraries ?? undefined;
   const place = title.episode;
   if (place !== undefined) {
-    return {
-      crumbs: episodeCrumbs(place, libraries, context),
-      here: episodeHere(context.t, place, title.name),
-    };
+    return episodePageUpward(place, libraries, context);
   }
   const library = libraryCrumb(title.kind === "other" ? "other" : "film", libraries, context);
   const film = title.filmOfExtra;
@@ -528,8 +584,8 @@ function useEpisodeReached(title: TitleDetail | undefined): void {
 /** The titles' pages this tab has shown. */
 const rememberedTitles = rememberedInTheTab<TitleDetail>();
 
-/** An episode's next, which its Next episode plays, as its own read carries it (D477 §2). */
-function nextEpisodeOf(title: TitleDetail): components["schemas"]["NextUpBody"] | undefined {
+/** An episode's next, whose page its Next goes to, as its own read carries it (D477 §2). */
+function nextEpisodeOf(title: TitleDetail): NextUp | undefined {
   return title.upNext?.episode;
 }
 

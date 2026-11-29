@@ -762,10 +762,12 @@ The web client: the browser and phone interface, served embedded by the core. MP
   §2, §3), drawn by `Icon` in `--color-watched` on the tray's dark patch and read "Watched": on films,
   series, other videos, Continue Watching's rewatches and a season's and an episode's rows, never on
   an extra, and nothing fades or greys what it marks; a series or season once its person watched every
-  episode. A title's page says it beside the check, among its status notes. `src/status-cues.test.tsx`,
+  episode. A title's page has the check on its picture, in its corner, and no note of its own
+  (plans/info-page-revamp.md). `src/status-cues.test.tsx`,
   `src/watched-mark.test.tsx`, `src/ui-gallery.test.tsx`; on devices, VQ89.
 - **A person marks a video, a season or a whole series watched or unwatched on its page** (D370 §4):
-  *Mark as watched*, or *Mark as unwatched* once it is, a button like any other that a remote reaches,
+  *Mark as watched*, or *Mark as unwatched* once it is, a button like any other that a remote reaches
+  (on a film's or an episode's page the first entry of its "…", its Undo among the notes),
   never a control on a poster; it changes at once and offers Undo, which puts every mark back as it
   was, never a question. `src/watched-mark.test.tsx`; on devices, VQ89.
 - **A series is shown in the ordering its person chose** (D159 §1, episode-orderings.md §4): a series

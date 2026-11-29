@@ -1,5 +1,36 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
+/* The picture beside the title's words, its watched check in its corner, as on a season's row
+   (series.css's still frame; plans/info-page-revamp.md §2). */
+.title__picture {
+  position: relative;
+}
+
+.title__picture > .watched-row-mark {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+}
+
+/* The rest of the page, closed until a person opens it (plans/info-page-revamp.md §5). */
+.title__fold {
+  margin-block-end: var(--space-6);
+}
+
+.title__fold > summary {
+  min-block-size: var(--size-control);
+  padding-block: var(--space-2);
+  cursor: pointer;
+  font-weight: var(--font-weight-strong);
+}
+
+/* Play's triangle, before its word. */
+.title__play-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-inline-end: var(--space-2);
+}
+
 .title__still {
   width: 100%;
   aspect-ratio: 16 / 9;
@@ -56,7 +87,7 @@
   color: var(--color-on-accent);
 }
 
-/* The actions row's others, Start over, Next episode, a version's Play: a quiet button's look
+/* The actions row's others, Start over, a version's Play: a quiet button's look
    (base.css), drawn on its link. */
 .title__action {
   display: inline-flex;

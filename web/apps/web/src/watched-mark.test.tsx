@@ -117,14 +117,15 @@ describe("the watched check on rows (D370 §2, §3)", () => {
 });
 
 describe("marking by hand (D370 §4)", () => {
-  it("is not offered on an extra's page", () => {
+  // A film's is under its "…" (plans/info-page-revamp.md); an extra's page has no "…" for it.
+  it("is not offered on an extra's page", async () => {
     const extra = renderToStaticMarkup(
       withServices(<TitleView title={{ ...film, kind: "extra" }} onWatchedChanged={nothing} />),
     );
     expect(extra).not.toContain("Mark as watched");
-    expect(
-      renderToStaticMarkup(withServices(<TitleView title={film} onWatchedChanged={nothing} />)),
-    ).toContain("Mark as watched");
+    shown = await mount(withServices(<TitleView title={film} onWatchedChanged={nothing} />));
+    await click(buttonNamed(shown.container, "More actions"));
+    expect(shown.container.textContent).toContain("Mark as watched");
   });
 
   it("marks a film watched at once, says so, and its Undo puts the marks back as they were", async () => {
@@ -142,17 +143,29 @@ describe("marking by hand (D370 §4)", () => {
       "DELETE /interest/page": [204, null],
     };
     shown = await mount(withServices(<Title id={10} />, servedBy(answers, heard)));
-    await click(buttonWithText(shown.container, "Mark as watched"));
+    const page = shown.container;
+    // Mark as watched is under the "…" (plans/info-page-revamp.md), its Undo among the notes.
+    const fromMore = async (label: string): Promise<HTMLElement | undefined> => {
+      await settleUntil(() => buttonNamed(page, "More actions") !== undefined);
+      // Opened unless still open from the last look.
+      if (page.querySelector("dialog[open] .list-box") === null) {
+        await click(buttonNamed(page, "More actions"));
+      }
+      return buttonWithText(page, label);
+    };
+    await click(await fromMore("Mark as watched"));
     expect(heard.map((each) => each.methodAndPath)).toContain("PUT /items/10/watched");
-    expect(shown.container.textContent).toContain("Marked as watched.");
-    // The page read again: it is watched, says so beside the check, and offers the way back.
-    expect(buttonWithText(shown.container, "Mark as unwatched")).toBeDefined();
-    expect(shown.container.querySelector(".status-note .watched-icon")).not.toBeNull();
-    await click(buttonWithText(shown.container, "Undo"));
+    expect(page.textContent).toContain("Marked as watched.");
+    // The page read again: it is watched, its check on its picture, no note of its own, and its
+    // "…" offers the way back.
+    expect(page.querySelector(".title__picture .watched-row-mark")).not.toBeNull();
+    expect(page.querySelector(".status-note .watched-icon")).toBeNull();
+    expect(await fromMore("Mark as unwatched")).toBeDefined();
+    await click(buttonWithText(page, "Undo"));
     const undo = heard.find((each) => each.methodAndPath === "PUT /me/watched");
     expect(undo === undefined ? undefined : bodyField(undo, "states")).toEqual(previous);
-    expect(shown.container.textContent).not.toContain("Marked as watched.");
-    expect(buttonWithText(shown.container, "Mark as watched")).toBeDefined();
+    expect(page.textContent).not.toContain("Marked as watched.");
+    expect(await fromMore("Mark as watched")).toBeDefined();
   });
 
   it("marks a season, named for a screen reader, and reads its episodes again", async () => {

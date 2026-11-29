@@ -12,6 +12,8 @@ export const enNavigation = {
     label: "Where you are",
     up: "‹ {{name}}",
     episode: "{{code}} {{name}}",
+    season: "S{{season}}",
+    episodeNumber: "E{{number}}",
     playing: "Playing",
     home: "Home",
   },
