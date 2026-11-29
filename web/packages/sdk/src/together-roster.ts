@@ -6,7 +6,7 @@
  */
 
 import type { GroupState, RosterDevice } from "./together.ts";
-import type { TogetherSnapshot } from "./together-connection.ts";
+import type { TogetherSnapshot } from "./together-connection-snapshot.ts";
 
 /** The devices in a snapshot's roster that play, other than this one: none a panel. */
 export function otherPlayersOf(snapshot: TogetherSnapshot): RosterDevice[] {
