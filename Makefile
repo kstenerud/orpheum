@@ -655,6 +655,12 @@ CROSS_RELEASES ?= $(shell git tag --list 'v[0-9]*' --sort=-v:refname --no-contai
 test-cross-release: browsers ## D586 §2: this source's client under each of CROSS_RELEASES' loaders, and each of those releases' clients under this source's loader; run as a release is prepared, not in check-pr
 	@test -n '$(strip $(CROSS_RELEASES))' || { echo "test-cross-release: no release to pair with; name them, CROSS_RELEASES=\"v0.8.17 v0.8.18\"" >&2; exit 2; }
 	@ORPHEUM_CROSS_RELEASES='$(strip $(CROSS_RELEASES))' $(MAKE) --no-print-directory browser-tier
+	@$(PYTHON) scripts/release_tag.py --passed '$(strip $(CROSS_RELEASES))'
+
+.PHONY: release-tag
+release-tag: ## A release's annotated tag, VERSION=v<x.y.z> MESSAGE=<file of the batch's summary>: refused until check-pr closed the batch here and test-cross-release passed on this tree (lead.md §9)
+	@test -n '$(VERSION)' -a -n '$(MESSAGE)' || { echo "release-tag: name both, VERSION=v0.8.20 MESSAGE=<file>" >&2; exit 2; }
+	@$(PYTHON) scripts/release_tag.py --tag '$(VERSION)' --message-file '$(MESSAGE)'
 
 .PHONY: test-acceptance-home test-acceptance-home-here
 test-acceptance-home: ## M4's acceptance under the home profile for ACCEPTANCE_HOME_MINUTES (D252 §2); in check-pr, only when Watch Together, voice, WebRTC, the player or playback changed

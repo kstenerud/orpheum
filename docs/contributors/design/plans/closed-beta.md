@@ -176,8 +176,9 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
 - **A resume after a pause of about a minute takes about four seconds; after a short one it is at
   once** (the owner, 2026-11-29, on staging). The browser's: Chromium lets go of a paused
   player's decoders after about 15 seconds and makes them again at the resume (idiosyncrasies.md;
-  0.2 s against about 1 s in headless Chromium, nothing asked of the server). To do: measure it on
-  the owner's device and film, and if the keyframe's distance is the cost, weigh what shortens it.
+  0.2 s against about 1 s in headless Chromium, nothing asked of the server).
+  Closed: the owner's four seconds were on a very old laptop (the owner, 2026-11-29), where making
+  the decoders again is slow; nothing of ours waits.
 - **Files that failed is long to walk with a remote** (the walk of VQ440 on the test Fire TV): a
   row shows its error whole, which for FFmpeg's account of a file is up to eight thousand
   characters, so ten rows took some fifty presses of Down, the focused button off the screen

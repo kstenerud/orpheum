@@ -449,6 +449,15 @@ class PreBash(unittest.TestCase):
     def test_hook_bypass_and_force_push_are_refused(self):
         self.assertEqual(self.bash("git commit --no-verify -m x"), "deny")
         self.assertEqual(self.bash("git push --force origin main"), "deny")
+
+    def test_a_tag_is_made_by_the_release_tag_target_alone(self):
+        for made in ("git tag -a v1.2.3 -m release", "git tag v1.2.3", "cd x && git tag -a v1.2.3 -F msg",
+                     "git tag -f v1.2.3 HEAD"):
+            self.assertEqual(self.bash(made), "deny", made)
+        for read in ("git tag", "git tag --list 'v[0-9]*' --sort=-v:refname", "git tag -l", "git tag -d v1.2.3",
+                     "git tag --contains HEAD", "git tag -n3", "git describe --tags",
+                     "make release-tag VERSION=v1.2.3 MESSAGE=/tmp/m"):
+            self.assertEqual(self.bash(read), "", read)
         self.assertEqual(self.bash("git push origin work/scan"), "")
 
     def test_shell_writes_to_gates_are_refused(self):

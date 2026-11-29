@@ -198,12 +198,16 @@ nothing outside the sandbox need enforce it):
    passed at the commit to be tagged. If anything was committed since, the batch is not closed:
    close it first (the owner, 2026-11-29). The ceremony runs no `check-pr` of its own.
 2. **`make test-cross-release`** passes at that commit (D586 §2): this source's loader and client
-   against the three newest releases'. A red here stops the release.
+   against the three newest releases'. A red here stops the release. A pass is recorded for the
+   commit's tree.
 3. **The batch is on staging and walked**, on the lead's own devices first, as its closing left it.
 4. **Propose the version**, saying what the batch holds, whether the node protocol's number changed
    (nodes then update with the core) and whether the discovery must be deployed first (D586 §4).
-5. **At the owner's go, an annotated tag** on that commit, its message the batch's summary. No
-   other tag is ever made.
+5. **At the owner's go, an annotated tag** on that commit, its message the batch's summary, made by
+   `make release-tag VERSION=v<x.y.z> MESSAGE=<file>` and no other way: it refuses unless check-pr
+   last passed at this commit and the cross-release test passed on its tree, so steps 1 and 2 are
+   checked, not remembered (principles §17; the owner, 2026-11-29), and the shell guard refuses a
+   `git tag` that makes one. No other tag is ever made.
 6. **Tell the owner what is theirs**, and build nothing more: `yoloai apply --tags` and push, then
    `make release` in orpheum-ops, which waits for CI, packages and deploys the discovery when its
    loader is not the tag's, and signs. Where no security key is seen it ends before the signing, so

@@ -31,6 +31,9 @@ ADD_DEPENDENCY = re.compile(r"\bgo\s+get\b|\b(?:pnpm|yarn)\s+add\b|\bpip3?\s+ins
 NPM_INSTALL = frozenset({"i", "install", "add", "isntall"})
 NPM_VALUE_FLAGS = frozenset({"--prefix", "-w", "--workspace", "-C", "--registry"})
 NO_VERIFY = re.compile(r"--no-verify\b")
+# `git tag` making a tag: an operand that is no option, with none of the flags that only read or delete.
+MAKES_TAG = re.compile(r"\bgit\s+tag\b(?![^;&|\n]*\s(?:-l|--list|-d|--delete|-v|--verify|-n\d*|--contains|"
+                       r"--points-at|--merged|--no-merged|--sort\S*|--format\S*)\b)[^;&|\n]*\s[^-\s;&|][^\s;&|]*")
 FORCE_PUSH = re.compile(r"\bgit\s+push\b.*(?:\s--force\b|\s-f\b|\s--force-with-lease\b)")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n\s*\2\s*(?:\n|$)", re.S)
 QUOTED = re.compile(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"")
@@ -543,6 +546,13 @@ def main() -> None:
         )
     elif FORCE_PUSH.search(shell_text(command)):
         refusals.append("No force-pushes. Add a commit that fixes the problem instead.")
+    elif MAKES_TAG.search(shell_text(command)):
+        # The steps before a release's tag were remembered, not checked (the owner, 2026-11-29).
+        refusals.append(
+            "A tag is a release's alone, and `make release-tag VERSION=v<x.y.z> MESSAGE=<file>` makes "
+            "it: it refuses until check-pr closed the batch at this commit and `make "
+            "test-cross-release` passed on its tree (docs/contributors/lead.md §9). No other tag is made."
+        )
     elif loads_the_machine(command, cwd) and (run := hooklib.check_pr_running()) is not None:
         # Edits made while check-pr ran, and tests run beside it, failed its runs again and again
         # though a written rule forbade them (the owner, 2026-10-20: "trying to remember will lead

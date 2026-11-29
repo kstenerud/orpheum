@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ABOUTME: A release's tag is made here alone, and refused unless check-pr closed the batch at this
+# ABOUTME: commit and the cross-release test passed on this tree (lead.md §9; principles §17).
+"""Make a release's tag, only when the commit has earned it.
+
+A release is prepared in steps a person or an agent had to remember (docs/contributors/lead.md §9):
+the batch closed by `make check-pr`, then `make test-cross-release`, then the tag. A step that must
+happen gets a check, not a memory (principles §17; the owner, 2026-11-29), so the tag is made by
+`make release-tag` and by nothing else:
+
+* **`--passed "<releases>"`**, run by `make test-cross-release` when it passed, records the tree it
+  ran on and the releases it paired with, in the repository's git folder. The tree, not the commit:
+  a commit's name differs between clones, a tree's does not (agent-failures A105).
+* **`--tag <version> --message-file <file>`** refuses unless the working tree is clean, the commit
+  is the one check-pr last passed (`refs/orpheum/checked`, scripts/branch_base.py), and the record
+  names this commit's tree. Then it makes the annotated tag, its message the file's with a last
+  line saying which releases the cross-release test passed against.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import branch_base
+
+RECORD = "cross-release-passed.json"
+VERSION = re.compile(r"^v\d+\.\d+\.\d+$")
+
+
+class Refused(Exception):
+    """Why no tag is made."""
+
+
+def _git(*args: str, text_in: str | None = None) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", *args], capture_output=True, text=True, check=False, input=text_in)
+
+
+def _out(*args: str) -> str:
+    done = _git(*args)
+    if done.returncode != 0:
+        raise Refused(f"git {' '.join(args)}: {done.stderr.strip()}")
+    return done.stdout.strip()
+
+
+def record_path() -> Path:
+    """Where the cross-release pass is recorded: the git folder every worktree shares."""
+    return Path(_out("rev-parse", "--path-format=absolute", "--git-common-dir")) / RECORD
+
+
+def changes() -> str:
+    """What the working tree holds that HEAD does not, as git status prints it; empty when clean."""
+    return _out("status", "--porcelain")
+
+
+def record_pass(releases: list[str]) -> str:
+    """Records that the cross-release test passed on HEAD's tree against releases; returns the tree."""
+    if not releases:
+        raise Refused("no release was paired with: nothing passed")
+    dirty = changes()
+    if dirty:
+        raise Refused("the cross-release test ran on a tree that is not a commit's:\n" + dirty)
+    tree = _out("rev-parse", "HEAD^{tree}")
+    record_path().write_text(json.dumps({"tree": tree, "releases": releases}) + "\n")
+    return tree
+
+
+def passed_releases(tree: str) -> list[str]:
+    """The releases the cross-release test passed against on tree; refuses when it did not."""
+    again = "run `make test-cross-release` on this commit"
+    try:
+        record = json.loads(record_path().read_text())
+    except FileNotFoundError:
+        raise Refused(f"the cross-release test has not passed here: {again}") from None
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        raise Refused(f"the cross-release test's record cannot be read: {again}") from None
+    releases = record.get("releases") if isinstance(record, dict) else None
+    if not isinstance(releases, list) or not releases or not all(isinstance(r, str) for r in releases):
+        raise Refused(f"the cross-release test's record names no release: {again}")
+    if record.get("tree") != tree:
+        raise Refused(f"the cross-release test passed on another tree, not this commit's: {again}")
+    return releases
+
+
+def tag(version: str, message: str) -> str:
+    """Makes the release's annotated tag on HEAD, or refuses, saying which step is missing."""
+    if not VERSION.match(version):
+        raise Refused(f"{version} is not a release's version: v<major>.<minor>.<patch>")
+    if _git("rev-parse", "--verify", "--quiet", f"refs/tags/{version}").returncode == 0:
+        raise Refused(f"{version} is already a tag")
+    if not message.strip():
+        raise Refused("the tag's message is empty: it is the batch's summary")
+    dirty = changes()
+    if dirty:
+        raise Refused("the working tree holds what no commit does:\n" + dirty)
+    head = _out("rev-parse", "HEAD")
+    if branch_base.commit_of(branch_base.CHECKED_REF) != head:
+        raise Refused("check-pr has not passed at this commit, so the batch is not closed: run "
+                      "`make check-pr`")
+    releases = passed_releases(_out("rev-parse", "HEAD^{tree}"))
+    whole = f"{message.strip()}\n\nCross-release: passed against {' '.join(releases)}\n"
+    done = _git("tag", "-a", version, "-F", "-", "--cleanup=verbatim", text_in=whole)
+    if done.returncode != 0:
+        raise Refused(f"git tag: {done.stderr.strip()}")
+    return whole
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--passed", metavar="RELEASES", help="record the cross-release test's pass")
+    parser.add_argument("--tag", metavar="VERSION", help="make the release's tag")
+    parser.add_argument("--message-file", type=Path, help="the tag's message, the batch's summary")
+    args = parser.parse_args(argv)
+    try:
+        if args.passed is not None:
+            tree = record_pass(args.passed.split())
+            print(f"release_tag: the cross-release test's pass is recorded for tree {tree[:12]}")
+            return 0
+        if args.tag is None or args.message_file is None:
+            parser.error("give --passed, or --tag with --message-file")
+        tag(args.tag, args.message_file.read_text())
+        print(f"release_tag: {args.tag} is tagged")
+        return 0
+    except (Refused, OSError) as refusal:
+        print(f"release_tag: refused: {refusal}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
