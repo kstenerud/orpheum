@@ -267,7 +267,7 @@ export {
   pingEveryMs,
   castReportEveryMs,
 } from "./together-connection.ts";
-export { isLeaderOf, leaderOf } from "./together-roster.ts";
+export { isGroupToPlay, isLeaderOf, leaderOf } from "./together-roster.ts";
 export { createLiveConnection } from "./live-connection.ts";
 export { scrubPauseWindowMs } from "./together-lead.ts";
 export type {

@@ -131,6 +131,32 @@ describe("the castee as the playback target (D555 §8)", () => {
     expect(connection.command).toHaveBeenCalledWith({ command: "play" });
   });
 
+  it("shows Pause through a seek of its playing film, and a pause pressed then lands paused where the seek went (the owner, 2026-11-29)", async () => {
+    // The core holds a playing group's seek Waiting until its castee plays from the new place.
+    const seeking = {
+      ...snapshot,
+      group: { ...snapshot.group, state: "waiting", event: "seeked", positionMs: 300_000 },
+    } as unknown as TogetherSnapshot;
+    const connection = heardConnection();
+    const session = { snapshot: seeking, connection };
+    const target = await targetOf({
+      worked: session,
+      cast: session,
+      sent: { fileId: 4, durationMs: 600_000 },
+      isHeard: true,
+    });
+    expect(target().isPaused).toBe(false);
+    await act(async () => {
+      target().seekTo(420_000);
+      target().playOrPause();
+      await Promise.resolve();
+    });
+    expect(connection.command.mock.calls).toEqual([
+      [{ command: "seek", positionMs: 420_000 }],
+      [{ command: "pause" }],
+    ]);
+  });
+
   it("shows a seek chosen at once, its reported place left where the castee said until the castee says another (the rework plan, phase 3)", async () => {
     const connection = heardConnection();
     const session = { snapshot, connection };

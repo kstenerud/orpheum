@@ -5,7 +5,7 @@
  * whether this one leads or follows (D371 §1), read from its connection's snapshot.
  */
 
-import type { RosterDevice } from "./together.ts";
+import type { GroupState, RosterDevice } from "./together.ts";
 import type { TogetherSnapshot } from "./together-connection.ts";
 
 /** The devices in a snapshot's roster that play, other than this one: none a panel. */
@@ -69,13 +69,22 @@ export class LeaderAwaited {
 }
 
 /**
+ * Whether a group in state is to play: playing, or waiting for its leader to play, as after a play,
+ * a film put on or a seek of a playing group, which stands until its leader has loaded the new place
+ * (D371 §1). A remote that drew Waiting as paused flipped its Pause to Play through every seek of a
+ * cast, and back as it landed (the owner, casting from a Mac to a Fire TV, 2026-11-29).
+ */
+export function isGroupToPlay(state: GroupState | undefined): boolean {
+  return state === "playing" || state === "waiting";
+}
+
+/**
  * Whether this device follows a group that plays, or waits for its players to: its player, held
  * paused while it loads, is asked to play, and its slow load is a stall (D247 §2); one a paused
  * group holds is not.
  */
 export function isAskedByItsGroup(snapshot: TogetherSnapshot): boolean {
-  const state = snapshot.group?.state;
-  return isFollowerOf(snapshot) && (state === "playing" || state === "waiting");
+  return isFollowerOf(snapshot) && isGroupToPlay(snapshot.group?.state);
 }
 
 /**

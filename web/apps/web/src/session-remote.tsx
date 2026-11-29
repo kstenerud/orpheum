@@ -4,6 +4,7 @@ import "./cast-words.ts";
 
 import {
   expectedGroupPositionMs,
+  isGroupToPlay,
   scrubPauseWindowMs,
   type GroupCommand,
   type GroupState,
@@ -124,8 +125,9 @@ export function usePositionNow(
 
 /**
  * A session's film as the remote's bar plays it: where it stands, as its player last said and the
- * clock has moved it on, or where a seek being chosen sends it (ahead); its commands sent over the
- * session, a seek once its moves rest.
+ * clock has moved it on, or where a seek being chosen sends it (ahead); playing while its group is to
+ * play (isGroupToPlay), a seek's wait for its player included; its commands sent over the session, a
+ * seek once its moves rest.
  */
 function remoteSource(remote: {
   readonly snapshot: TogetherSnapshot | undefined;
@@ -136,7 +138,9 @@ function remoteSource(remote: {
   readonly isHeard: boolean;
 }): RemoteSource {
   const { connection, positionMs, durationMs, ahead } = remote;
-  const isPlaying = remote.snapshot?.group?.state === "playing";
+  // A group waiting for its leader to play, as through each seek of a playing film, is to play: it
+  // shows Pause, and a press pauses it where the seek lands (isGroupToPlay).
+  const isPlaying = isGroupToPlay(remote.snapshot?.group?.state);
   const send = (command: GroupCommand): void => {
     connection?.command(command);
   };

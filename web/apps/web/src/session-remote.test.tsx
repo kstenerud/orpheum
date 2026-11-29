@@ -40,4 +40,29 @@ describe("a session's remote", () => {
     );
     expect(stateLine(connected)).toBe("Starting…");
   });
+
+  it("draws Pause while its group waits for its player to play from a seek, Play only while paused (the owner, 2026-11-29)", () => {
+    const group = {
+      state: "waiting",
+      positionMs: 300_000,
+      rate: 1,
+      fileId: 4,
+      event: "seeked",
+      seekedFromMs: 60_000,
+      byMemberId: 1,
+      isHeldPlaying: false,
+    } as const;
+    const drawn = (state: "waiting" | "playing" | "paused"): string =>
+      renderToStaticMarkup(
+        <SessionRemote
+          snapshot={{ ...connected, group: { ...group, state } }}
+          connection={undefined}
+          durationMs={600_000}
+        />,
+      );
+    expect(drawn("waiting")).toContain('aria-label="Pause"');
+    expect(drawn("waiting")).not.toContain('aria-label="Play"');
+    expect(drawn("playing")).toContain('aria-label="Pause"');
+    expect(drawn("paused")).toContain('aria-label="Play"');
+  });
 });
