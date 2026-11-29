@@ -33139,3 +33139,28 @@ to the loader and the client, and adds what holds when the window is passed.
 5. **A release goes out discovery first.** The discovery's package is built with the tag, and the
    release check fails while the public loader's client is not the tag's (the package for v0.8.18
    was not built: a step that was remembered, not checked; principles §17).
+
+The owner's word on the shape (2026-11-29), after the survey:
+
+6. **The message is `GET /.well-known/orpheum/compat`**, outside every versioned prefix, needing no
+   sign-in and no protocol header, answered by the core and by every discovery in one shape from one
+   package. The asker says its role, its release and the range it speaks on each boundary; the
+   answer is always HTTP 200 with `compat`, `role`, `release`, `speaks` (a range for each boundary),
+   `verdict` (`ok`, `askerTooOld`, `answererTooOld`, `unknown`), `words` and `recover`. The
+   answering side works out the verdict and writes the words, so the oldest asker has only two
+   strings and a link to show, and shows a verdict it does not know the same way.
+7. **The asker names the version of the answer it expects** (the owner: "A version field that the
+   client fills in, telling which version of response they expect. The server will always honor all
+   versions in the appropriate shape in perpetuity. We aim to not change the shape, but this gives
+   us the possibility should we need it in future"). A question naming none is answered in version
+   1; one naming a version the answerer does not know is answered in the newest it knows, which
+   says its own version. Each version's shape is pinned by a golden that only the owner changes.
+8. **A security fix is held back like any release** when its needs pass the discovery's, and a
+   security fix never raises what a release needs of the discovery: a release rule.
+9. **The hosted discovery answers the two majors before its own and says when one ends**
+   (D273 §7, which connectd had half built: it answered its own major alone and never sent the
+   date). A loader the client cannot recognise is refused in words, not taken for the core's own
+   address.
+10. **A compose file stays on `latest`** (the owner, 2026-11-29): §5 keeps `latest` within the hosted
+    discovery, and a core pulled past a self-hosted one is told so by §3's message at its start.
+    Pinning would cost every upgrade an edit and leave servers without their fixes.

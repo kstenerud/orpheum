@@ -1,0 +1,14 @@
+{
+  "compat": 1,
+  "role": "core",
+  "release": "v0.8.19",
+  "speaks": {
+    "api": [1, 1],
+    "discovery-core": [1, 1],
+    "loader": [1, 1],
+    "together": [3, 3]
+  },
+  "verdict": "askerTooOld",
+  "words": "This page is older than this server can work with. Reload it to get the server's own.",
+  "recover": "https://example.org/"
+}
