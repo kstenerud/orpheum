@@ -235,9 +235,10 @@ separate group and keep their places.
   not settled.
 - **Who a set belongs to.** One person, or the household. Runs always belong to a person or a
   group.
-- **A place belongs to the thing, not to a file.** A place is kept per file today. A book in many
-  files and a podcast episode held as both sound and video ask the same change, not an exception
-  each.
+- **A place belongs to the thing, or is worked out from its files' places.** A place is kept per
+  file, by decision (D157: two copies may not share a timeline), and Continue Watching already
+  works one place out for a film in two copies. Whether a book in many files and a podcast episode
+  held as both sound and video are read the same way, or are D157's exception, is the owner's.
 - **What "after this" means in a set of live entries.** A set may hold a series that grows, inside
   another set: a set must not come to hold itself, and episodes added behind a run's place need a
   rule.
@@ -253,16 +254,31 @@ Nothing in §7 is built ahead of the kinds (the owner, 2026-11-29). The bar and 
 kind without a picture arrives, and the phone's width, where room is least, leads that design.
 Sets need none of it: they arrive in the interface as it is.
 
-## 10. Against the store today
+## 10. Against the design today
 
-A first reading of the schema alone, 2026-11-29; an audit of the store, the API, the scanner and
-the player against this note follows it.
+From the audit of the store, the API, the scanner and the player against this note (2026-11-29,
+`media-kinds-audit-2026-11-29` in the owner's files). Its verdict: the design takes the later kinds
+and sets, and little is dear to add later because of the data kept; the costs are in code and
+screens.
 
 - **Holds:** an ordered run of works (`sequence`, `ordering`, `position`, whose places are a
-  season's episodes or a disc's tracks), and watched kept per work, so one thing in two forms has
-  one mark.
-- **Would change:** a place is kept per file (`play_position`); a sequence can only be a series;
-  an entry of an ordering can only be one work, not a series, a season or a set; no run exists,
-  so nothing restarts or belongs to a group; the kinds of an item and of a work are closed lists;
-  and nothing counts plays for what is never finished.
-
+  season's episodes or a disc's tracks); watched kept per work, so one thing in two forms has one
+  mark; every finished play kept in the play log and counted when its file goes
+  (`purged_watching`), so play counts and past runs can be worked out; and the closed lists of
+  kinds, which widen in place at any size (standards: sql.md), by a step the migration runner
+  must first learn.
+- **Cheap now, dear later:**
+  1. Code takes a work to sit in one series: one row answers where an episode is, and Up Next,
+     Previous and Next, Home's Next Up and Watch Together's end build on it. The first set makes
+     it wrong, and each feature copying it (the info page's Previous and Next is the next)
+     enlarges the mend.
+  2. The API's words, while every client is the core's own build: Continue Watching says "movie"
+     where the rest says "film", Up Next's field is `episode`, and Home takes no kind.
+  3. D157 against §8's place of a thing: a rule over the files' places is cheap at any time; a
+     table of places is dear once places must be turned into it by guessing.
+- **Not there, and code alone:** a file with no picture that needs converting fails (chunks are cut
+  at the picture's keyframes); sound files are not scanned; a work of several files
+  (`part_index`) is never written; no run is kept, so a finished series offers nothing next;
+  "finished" is one share of the length for every kind; the player is rebuilt with each page, so a
+  strip that keeps playing moves playback above the pages; and a Watch Together group lives in
+  memory alone.
