@@ -136,3 +136,35 @@ func TestHomeAddress_TheSetupPageIsOfferedTheGuessFromHome(t *testing.T) {
 		t.Errorf("once one is learned, setup offers %q (known %v); want 192.168.1.25, known", address, isKnown)
 	}
 }
+
+// A core that cannot hold the address a browser reached it at to its own interfaces (Docker in a VM,
+// its default route the VM's) offers the setup page that address, not its guess, and learns nothing
+// from it; a request naming no address is offered the guess (D588 §1).
+func TestHomeAddress_TheSetupPageIsOfferedTheAddressTheBrowserReachedItAt(t *testing.T) {
+	t.Parallel()
+	vmAddress := netip.MustParseAddr("192.168.139.2")
+	interfaces := func() []home.Interface {
+		return []home.Interface{{Name: "eth0", Addresses: []netip.Addr{vmAddress}}}
+	}
+	server, keeper := learningServer(t, home.AddressParts{
+		Interfaces: interfaces, DefaultRoute: func() netip.Addr { return vmAddress }, LearnsOnlyHeld: true,
+	})
+	offered := func(host string) (address string, isKnown bool) {
+		server.markingHome(http.HandlerFunc(func(_ http.ResponseWriter, request *http.Request) {
+			address, isKnown = server.setupAddressAtHome(request.Context())
+		})).ServeHTTP(httptest.NewRecorder(), requestTo(t, "192.168.111.30:40000", host, 8440, false))
+		return address, isKnown
+	}
+	for host, want := range map[string]string{
+		"192.168.111.18:8440": "192.168.111.18", "mac.example.com:8440": "192.168.139.2",
+		"192.168.111.18:9000": "192.168.139.2",
+	} {
+		if address, isKnown := offered(host); address != want || isKnown {
+			t.Errorf("opened at %s, setup offers %q (known %v); want %q, not known", host, address, isKnown, want)
+		}
+	}
+	if known := keeper.Known(); known.Address != vmAddress || known.Origin != home.OriginGuessed {
+		t.Errorf("after the requests, the address at home is %v (%s); want the guess kept, nothing learned",
+			known.Address, known.Origin)
+	}
+}

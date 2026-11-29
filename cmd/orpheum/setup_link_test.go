@@ -11,6 +11,8 @@ import (
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/core/home"
+	"github.com/kstenerud/orpheum/internal/core/settings/settingstest"
+	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
 // houseInterfaces is a machine with a wired and a wireless address in the house, a Docker bridge, a
@@ -112,5 +114,54 @@ func TestLogFinishSetup_SaysEachLinkAsALineOfItsOwn(t *testing.T) {
 		if !strings.Contains(line, want) {
 			t.Errorf("line %d does not say its link plainly at info: %s", index, line)
 		}
+	}
+}
+
+// An address at home known to reach the core, learned, set or the deployment's seed, is the one link:
+// a core in a VM holds the VM's addresses, which no browser at home reaches (D588 §3).
+func TestSetupReach_LinksTheAddressAtHomeAloneWhenOneIsKnown(t *testing.T) {
+	t.Parallel()
+	known := func() netip.Addr { return netip.MustParseAddr("192.168.111.18") }
+	got := (setupReach{port: 8440, interfaces: houseInterfaces, known: known}).links("code")
+	if want := []string{"http://192.168.111.18:8440/#code=code"}; strings.Join(got, " ") != strings.Join(want, " ") {
+		t.Errorf("with an address at home known, links = %v; want %v", got, want)
+	}
+	none := func() netip.Addr { return netip.Addr{} }
+	if got = (setupReach{port: 8440, interfaces: houseInterfaces, known: none}).links("code"); len(got) != 2 {
+		t.Errorf("with none known, links = %v; want one for each address at home", got)
+	}
+}
+
+// The address at home the log's link names is the one learned, set or seeded, never the default
+// route's guess, which in a VM is the VM's own address (D588 §3).
+func TestKnownAddressAtHome_IsTheOneLearnedOrSetButNotTheGuess(t *testing.T) {
+	t.Parallel()
+	database := storetest.OpenMigrated(t)
+	vmAddress := netip.MustParseAddr("192.168.139.2")
+	keeper, err := home.NewAddressAtHome(t.Context(), home.AddressParts{
+		Rule: home.NewRule(home.Networks{}), Settings: settingstest.Seeded(t, database), Database: database,
+		Logger: slog.New(slog.DiscardHandler), DefaultRoute: func() netip.Addr { return vmAddress },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	known := knownAddressAtHome(keeper)
+	if keeper.Address() != vmAddress || known().IsValid() {
+		t.Errorf("with the guess %v alone, the known address is %v; want none", keeper.Address(), known())
+	}
+	keeper.Learn(t.Context(), netip.MustParseAddr("192.168.111.18"), "device")
+	if got := known(); got != netip.MustParseAddr("192.168.111.18") {
+		t.Errorf("once one is learned, the known address is %v; want 192.168.111.18", got)
+	}
+}
+
+// `orpheum setup-code`, which runs no server, links the deployment's seed when it names one (D588 §3).
+func TestSetupCodesOf_LinkTheSeed(t *testing.T) {
+	t.Parallel()
+	var config Config
+	config.Server.Listen, config.Discovery.AddressAtHomeSeed = "0.0.0.0:8440", "192.168.111.18"
+	got := setupCodesOf(nil, config, wiring{interfaces: houseInterfaces}).reach.links("code")
+	if want := "http://192.168.111.18:8440/#code=code"; len(got) != 1 || got[0] != want {
+		t.Errorf("with a seed, links = %v; want %q alone", got, want)
 	}
 }

@@ -33219,3 +33219,71 @@ wait, so reporting more often without more would have moved every follower's tar
    were. The server's correction is in place within 5 s of a badly placed report when the next is
    placed well; a follower takes it at its next pong, within its 15 s ping interval, and corrects
    its drift as before (D268 §2).
+
+## D588 — The setup page offers the address the admin's browser reached the server at, and the log's link names the address at home when one is known
+
+**Date:** 2026-11-29. **Status:** decided in outline (the owner, 2026-11-29: *the home address is
+taken from the address the admin's browser used to reach setup*); §1 and §3 built, §2 and §4–6 the
+agent's proposals, awaiting the owner. **Amends**
+[D452](#d452--home-is-any-private-network-but-the-servers-own-the-address-at-home-is-learned-not-typed)
+§4 (the setup page's address, "with the core's best guess filled in") and [D527](#d527--setting-up-a-server-made-from-the-home-network-then-linked-to-a-discovery-by-one-button) §1.2's links, one
+for each of the machine's addresses. Keeps D452 §3's rule, the owner's of 2026-11-09, that a core
+sharing the host's network learns only an address one of its interfaces holds.
+
+In the install trials on Macs (2026-11-28/29), wherever Docker runs in a VM the setup page filled
+"Address at home" with the VM's or the bridge's address (172.18.0.2 on an Intel Mac whose compose
+file had published ports put in place of the host's network; 192.168.139.2 under OrbStack's host
+network on an M4), though the admin's browser had opened the page at the Mac's own address, and the
+log's setup links named the VM's addresses (192.168.65.3 and .6 under Docker Desktop), which no
+device in the house opens. The causes, in the code:
+
+- Both routes run the deployment with no tunnel, so the core is told it shares the host's network
+  (`server.address_at_home_from_default_route`). Inside a VM that "host" is the VM: the default
+  route's interface holds the VM's address, which became the address at home, `guessed`.
+- Such a core learns only an address it holds (D452 §3). The Mac's address, which the browser's
+  request named, is held by no interface the core sees, so it was refused, the guess stood, and the
+  setup page, which offered the address known or guessed, offered the VM's.
+- The log's links were made from the machine's interfaces alone, never from the address at home,
+  not even the deployment's seed (`discovery.address_at_home_seed`, which the install script fills
+  from the Mac's default route, D462 §10.6).
+
+1. **The setup page offers the address the admin's own request named.** While setup is required,
+   a direct request from home is offered the address at home when one is learned or set, as known;
+   else the private IPv4 address its Host named the server by, on a port that teaches the address
+   at home (D452 §3's conditions: not loopback, not this machine's port, not over WebRTC); else the
+   guess. The last two are offered as unknown, so the field is shown filled in and the admin
+   confirms it with the setup code, which keeps it as set (D452 §4). Nothing is learned that was
+   not before: a device's word alone still never repoints a core on the host's network.
+   `TestHomeAddress_TheSetupPageIsOfferedTheAddressTheBrowserReachedItAt`,
+   `TestHomeAddress_TheSetupPageIsOfferedTheGuessFromHome`.
+2. **A guess is not offered as if known**: it was not before, and is not now; the setup page shows
+   it in the field to confirm, after the request's own address (§1).
+   `TestHomeAddress_TheSetupPageIsOfferedTheGuessFromHome`. Telling a VM's interfaces from a
+   machine's own is not built: from inside the VM nothing names it reliably (Docker Desktop's
+   and OrbStack's networks are their own choice, and a person may change them). **The agent's
+   proposal, awaiting the owner:** a direct request from home naming a private address no interface
+   holds is the evidence; the System page could say so beside a guessed address ("this machine's
+   address may not be this one: Docker may run in a VM"), where an admin sets it. Not built.
+3. **The log's link names the address at home when one is known**: learned, set, or the
+   deployment's seed kept as set, never the default route's guess, one link alone; else, as before,
+   one for each private address of the machine's interfaces. `orpheum setup-code`, which runs no
+   server, takes the seed from the config. With the install script's values, a Mac's install now
+   prints a link that opens. `TestSetupReach_LinksTheAddressAtHomeAloneWhenOneIsKnown`,
+   `TestKnownAddressAtHome_IsTheOneLearnedOrSetButNotTheGuess`, `TestSetupCodesOf_LinkTheSeed`.
+4. **Before any request, with no seed, the core knows no address that reaches it.** **The agent's
+   proposal, awaiting the owner:** where the links come from the interfaces alone, the log adds
+   one line in words, as it already says when it has no link: "if no link opens (Docker in a VM,
+   as on a Mac), open http://<this machine's address>:8440/#code=… instead". Not built: the
+   interface links are right on a Linux machine, and no route tells the two apart (§2).
+5. **The agent's note, awaiting the owner: which network is home may move.** D452 §1 counts as home
+   an interface network that holds the address at home. On a VM route the VM's network held the
+   guess, so the requests the VM hands the core (from its gateway, as Docker Desktop's published
+   ports hand every one, the deployment audit of 2026-11-08) were home. Once the admin keeps the
+   Mac's address (§1), the VM's network holds it no longer, and a request from its gateway is from
+   away: an admin would then administer only on this machine's port. Whether the trials' routes
+   hand the core the gateway's address or the device's is for the Mac walk to show. **Proposal:**
+   while the address at home is one no interface holds, the default route's interface's network
+   stays home, as it was while it held the guess. Not built; it widens home and is the owner's.
+6. **A name.** D452 §4 looks a name up only to learn; a name resolving to the Mac's address on a
+   core that cannot hold it is not offered (the lookup runs apart from the request). **The agent's
+   proposal, awaiting the owner:** leave it; the field falls to the guess, which the admin corrects.

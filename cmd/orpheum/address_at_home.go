@@ -50,6 +50,25 @@ func keepAddressAtHome(
 	return keeper, nil
 }
 
+// knownAddressAtHome is the address at home keeper knows, learned, set or the deployment's seed kept as
+// set, read when asked: invalid while it knows none but the default route's guess, which in a VM is the
+// VM's (D588 §3).
+func knownAddressAtHome(keeper *home.AddressAtHome) func() netip.Addr {
+	return func() netip.Addr {
+		if known := keeper.Known(); known.Origin != home.OriginGuessed {
+			return known.Address
+		}
+		return netip.Addr{}
+	}
+}
+
+// seededAddressAtHome is the deployment's seed (discovery.address_at_home_seed), for a command that
+// runs no server and so reads no address learned or set; invalid for none.
+func seededAddressAtHome(config Config) func() netip.Addr {
+	seed := config.Discovery.addressAtHomeSeed()
+	return func() netip.Addr { return seed }
+}
+
 // teachingPorts are the ports a request naming the server's address at home teaches it on: the plain
 // listener's and HTTPS's, and the ones a Host naming no port means; never this machine's own port.
 func teachingPorts(config Config) []uint16 {

@@ -54,8 +54,11 @@ func (server *Server) markingHome(next http.Handler) http.Handler {
 		if rtcapi.IsOverWebRTC(request.Context()) {
 			isHome = rtcapi.IsDirectlyFromHome(request.Context())
 		}
-		server.learnAddressAtHome(request, isHome)
-		next.ServeHTTP(writer, request.WithContext(context.WithValue(request.Context(), homeKey{}, isHome)))
+		ctx := context.WithValue(request.Context(), homeKey{}, isHome)
+		if named := server.learnAddressAtHome(request, isHome); named.IsValid() {
+			ctx = context.WithValue(ctx, namedAtHomeKey{}, named)
+		}
+		next.ServeHTTP(writer, request.WithContext(ctx))
 	})
 }
 

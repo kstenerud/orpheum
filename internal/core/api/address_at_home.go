@@ -54,28 +54,45 @@ func (server *Server) keeper() *home.AddressAtHome {
 // learnAddressAtHome has request, which came directly from home (isHome), teach the address at home:
 // its Host's private IPv4 address on a teaching port, or its name, looked up apart from the request.
 // Loopback, the port only this machine reaches and a request over WebRTC never teach (D452 §3); one
-// that names the address known costs one comparison.
-func (server *Server) learnAddressAtHome(request *http.Request, isHome bool) {
+// that names the address known costs one comparison. It returns the private IPv4 address the request
+// named, whether or not it taught it, for the setup page to offer (D588 §1); invalid for none.
+func (server *Server) learnAddressAtHome(request *http.Request, isHome bool) netip.Addr {
 	named := server.addressAtHome.Load()
 	if named == nil || !isHome || rtcapi.IsOverWebRTC(request.Context()) || server.isOnThisMachinesPort(request) ||
 		server.isLoopback(request.RemoteAddr) {
-		return
+		return netip.Addr{}
 	}
 	host, port := hostAndPort(request)
 	if !slices.Contains(named.teaching, port) {
-		return
+		return netip.Addr{}
 	}
 	// The device's own words, recorded as where the address was learned and never branched on, as
 	// session.go records them (D2, D103).
 	device := request.Header.Get("User-Agent")
 	if address, err := netip.ParseAddr(host); err == nil {
 		named.keeper.Learn(request.Context(), address, device)
-		return
+		if address = address.Unmap(); home.IsAtHome(address) {
+			return address
+		}
+		return netip.Addr{}
 	}
-	if !named.keeper.IsLearning() {
-		return
+	if named.keeper.IsLearning() {
+		go named.keeper.LearnName(context.WithoutCancel(request.Context()), host, device)
 	}
-	go named.keeper.LearnName(context.WithoutCancel(request.Context()), host, device)
+	return netip.Addr{}
+}
+
+// namedAtHomeKey is the context key of the private IPv4 address a direct request from home named the
+// server by, on a port that teaches the address at home (learnAddressAtHome).
+type namedAtHomeKey struct{}
+
+// namedAtHome is the private IPv4 address the request whose context ctx is named the server by, when it
+// came directly from home on a port that teaches the address at home; invalid otherwise (D588 §1).
+func namedAtHome(ctx context.Context) netip.Addr {
+	if address, isNamed := ctx.Value(namedAtHomeKey{}).(netip.Addr); isNamed {
+		return address
+	}
+	return netip.Addr{}
 }
 
 // hostAndPort is the host and port request's Host names, the port its scheme's when it names none.

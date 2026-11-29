@@ -457,7 +457,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D449](working-notes.md#d449--the-compose-files-server-settings-at-every-start-its-machines-port-the-setup-codes-file-media-folders-and-catalogues) The compose file's server: settings at every start, its machine's port, the setup code's file, media folders and catalogues
 - [D450](working-notes.md#d450--an-unconfined-node-accepted-in-the-servers-pages-and-updates-announced) An unconfined node accepted in the server's pages, and updates announced — *revisited by D454*
 - [D451](working-notes.md#d451--reserved-remote-access-approved-from-the-account) Reserved: remote access approved from the account
-- [D452](working-notes.md#d452--home-is-any-private-network-but-the-servers-own-the-address-at-home-is-learned-not-typed) Home is any private network but the server's own; the address at home is learned, not typed — *revisited by D454*
+- [D452](working-notes.md#d452--home-is-any-private-network-but-the-servers-own-the-address-at-home-is-learned-not-typed) Home is any private network but the server's own; the address at home is learned, not typed — *revisited by D454, D588*
 - [D453](working-notes.md#d453--orpheum-is-the-name-no-longer-provisional) "Orpheum" is the name, no longer provisional
 - [D454](working-notes.md#d454--a-missing-kernel-feature-degrades-and-is-named-it-never-stops-a-server-that-can-play) A missing kernel feature degrades and is named; it never stops a server that can play
 - [D455](working-notes.md#d455--the-closed-beta-runs-on-official-releases-and-orpheumcc-alone) The closed beta runs on official releases and orpheum.cc alone
@@ -593,6 +593,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D585](working-notes.md#d585--audiobooks-and-podcasts-are-in-scope-films-and-series-with-sound-alone) Audiobooks and podcasts are in scope: films and series, with sound alone
 - [D586](working-notes.md#d586--no-drift-between-releases-leaves-a-person-stuck-one-message-that-never-changes-asks-are-we-compatible-and-a-core-is-offered-no-release-its-discovery-does-not-support) No drift between releases leaves a person stuck: one message that never changes asks "are we compatible?", and a core is offered no release its discovery does not support
 - [D587](working-notes.md#d587--a-watch-together-leader-says-where-it-plays-every-5-s-and-its-best-placed-report-of-the-last-15-s-places-the-group) A Watch Together leader says where it plays every 5 s, and its best placed report of the last 15 s places the group
+- [D588](working-notes.md#d588--the-setup-page-offers-the-address-the-admins-browser-reached-the-server-at-and-the-logs-link-names-the-address-at-home-when-one-is-known) The setup page offers the address the admin's browser reached the server at, and the log's link names the address at home when one is known
 
 ## Archived
 

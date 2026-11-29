@@ -104,6 +104,12 @@
 //     the one rtcapi judges a pair by: any private address but the tunnel's and the core's own
 //     interfaces' (Docker's bridge), and the core's own public IPv6 /64, never a typed /24 alone, so a
 //     new lease locks no admin out (D452 §1, §2). TestMarkingHome_ADirectRequestIsHomeByTheSharedRule.
+//   - While setup is required, a request from home is offered the address at home known (learned or
+//     set); else the private IPv4 address it named the server by on a port that teaches, though a core
+//     that cannot hold it to its own interfaces (Docker in a VM) learns nothing from it; else the guess,
+//     each offered as unknown, for the admin to confirm (D452 §4, D588 §1). A request from away is
+//     offered none. TestHomeAddress_TheSetupPageIsOfferedTheGuessFromHome,
+//     TestHomeAddress_TheSetupPageIsOfferedTheAddressTheBrowserReachedItAt.
 //   - The System page is told the house's IPv6 networks, how each was had, and for a learnt one by
 //     which device and when (D356 §10). TestDiscoveryStatusBody_CarriesTheHouseNetworks.
 //   - Doctor warns while devices reach the server through the provider and back, naming the UDP port

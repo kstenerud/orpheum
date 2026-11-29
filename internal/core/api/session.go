@@ -301,22 +301,31 @@ func (server *Server) getSetup(ctx context.Context, _ *struct{}) (*SetupOutput, 
 }
 
 // setupAddressAtHome is the address at home the setup page offers to the request whose context ctx
-// is, and whether it is known rather than guessed: the one known, else the guess; none to a request
-// from away, to which a private address is no help and should not be told (D452 §4).
+// is, and whether it is known rather than guessed: the one learned or set; else the private IPv4
+// address the request itself named the server by, which the browser reached it at (D588 §1); else the
+// guess; none to a request from away, to which a private address is no help and should not be told
+// (D452 §4). The request's address is offered, not known: the admin confirms it with the setup code,
+// so a core that cannot hold it to its own interfaces (one in a VM, D588 §1) keeps no device's word.
 func (server *Server) setupAddressAtHome(ctx context.Context) (string, bool) {
 	keeper := server.keeper()
 	if keeper == nil || !isFromHome(ctx) {
 		return "", false
 	}
 	known := keeper.Known()
-	address := known.Address
+	if known.Address.IsValid() && known.Origin != home.OriginGuessed {
+		return known.Address.String(), true
+	}
+	address := namedAtHome(ctx)
+	if !address.IsValid() {
+		address = known.Address
+	}
 	if !address.IsValid() {
 		address = keeper.Guess()
 	}
 	if !address.IsValid() {
 		return "", false
 	}
-	return address.String(), known.Address.IsValid() && known.Origin != home.OriginGuessed
+	return address.String(), false
 }
 
 func (server *Server) setup(ctx context.Context, input *SetupInput) (*UserOutput, error) {

@@ -27,12 +27,24 @@ const setupLinkCodeKey = "code"
 type setupReach struct {
 	port       int
 	interfaces func() []home.Interface
+	// known is the address at home known to reach the core, learned, set or the deployment's seed, read
+	// when asked; nil, or an invalid address, for none (D588 §3).
+	known func() netip.Addr
 }
 
-// links are the magic links (D527 §1.2) that make the first admin with code, one for each private
-// address of this machine; none when the machine has no such address or the port is not known.
+// links are the magic links (D527 §1.2) that make the first admin with code: one at the address at
+// home when one is known, as the interfaces of a core in a VM are the VM's (D588 §3); else one for each
+// private address of this machine; none when the machine has no such address or the port is not known.
 func (reach setupReach) links(code string) []string {
-	if reach.port <= 0 || reach.interfaces == nil {
+	if reach.port <= 0 {
+		return nil
+	}
+	if reach.known != nil {
+		if known := reach.known(); known.IsValid() {
+			return []string{setupLink(known, reach.port, code)}
+		}
+	}
+	if reach.interfaces == nil {
 		return nil
 	}
 	var links []string

@@ -361,7 +361,7 @@ func wireCore(
 		return opened, api.Dependencies{}, err
 	}
 	opened = opened.with(core)
-	codes := setupCodesOf(opened.directories, config, outside)
+	codes := setupCodesOf(opened.directories, config, outside).knowing(opened.addressAtHome)
 	if setupErr := ensureSetupCode(ctx, core.API.Auth, codes, logger); setupErr != nil {
 		return opened, api.Dependencies{}, setupErr
 	}
@@ -609,8 +609,15 @@ func setupCodesOf(directories *instancedir.Directories, config Config, outside w
 	}
 	return runSetupCodes{
 		directories: directories, shown: outside.setupCodeShown,
-		reach: setupReach{port: port, interfaces: interfaces},
+		reach: setupReach{port: port, interfaces: interfaces, known: seededAddressAtHome(config)},
 	}
+}
+
+// knowing is codes with their links made at the address at home keeper knows, when it knows one
+// (D588 §3), rather than at the seed alone.
+func (codes runSetupCodes) knowing(keeper *home.AddressAtHome) runSetupCodes {
+	codes.reach.known = knownAddressAtHome(keeper)
+	return codes
 }
 
 func (codes runSetupCodes) Read() (string, error) {

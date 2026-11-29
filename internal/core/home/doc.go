@@ -57,8 +57,9 @@
 //     TestHomeAddress_ANameIsLookedUpForItsPrivateIPv4Answer.
 //   - An admin's set is kept naming them; their removal forgets the name, not the address.
 //     TestHomeAddress_AnAdminsSetIsKeptWithTheirName.
-//   - The setup page's guess is a private IPv4 address of no container's interface.
-//     TestHomeAddress_TheGuessIsAPrivateIPv4AddressOfNoContainerInterface.
+//   - The setup page's guess is a private IPv4 address of no container's interface, which the setup
+//     page offers only after the address known and the one the admin's own request named (D588 §1,
+//     internal/core/api's invariant). TestHomeAddress_TheGuessIsAPrivateIPv4AddressOfNoContainerInterface.
 //   - It is kept as two settings, so the settings page's change or reset reaches the rule at once.
 //     TestHomeAddress_TheSettingsPageChangesItLive.
 //   - A core sharing the host's network takes its default route's interface's address until one is
@@ -72,7 +73,7 @@
 //
 // # Read before changing
 //
-// D452 §1–4; D297 §6 and D300 §3, which it amends; D334 §2, §4; D356 §7.
+// D452 §1–4; D297 §6 and D300 §3, which it amends; D334 §2, §4; D356 §7; D588, which amends D452 §4.
 //
 // # Where to change
 //
