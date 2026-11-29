@@ -179,6 +179,8 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
 
 - **Before the open beta:** the discovery a household runs on its own VPS (D310 §7; possibly during
   the closed beta if a tester wants it).
+- **The picture the later kinds and sets are placed by:**
+  [media-kinds-and-sets.md](media-kinds-and-sets.md) (a sketch; the owner, 2026-11-29).
 - **Revisited when the closed beta ends:** music ([music-opensubsonic-2026-10-18.md](../research/music-opensubsonic-2026-10-18.md));
   with it, tracker module files (MOD, XM, S3M, IT) are to play too (the owner, 2026-11-29). Open:
   rendered by the server or played by the client. The clients of an API that already exists play
