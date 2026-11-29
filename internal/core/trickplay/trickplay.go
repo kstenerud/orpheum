@@ -78,6 +78,8 @@ type Parts struct {
 	// results and keeps its sheets with them.
 	Exchanges *nodes.Exchanges
 	Clock     clock.Clock
+	// Version is the server's version, kept with each failure (D583 §2).
+	Version string
 }
 
 // Service has each live video's scrub-bar pictures made once per payload hash and version, and keeps
@@ -90,6 +92,7 @@ type Service struct {
 	nodes     Nodes
 	exchanges *nodes.Exchanges
 	clock     clock.Clock
+	version   string
 	// files is held from a sheet's image written to its row kept, and while images are removed, so a
 	// removal never takes an image whose row is on its way.
 	files sync.Mutex
@@ -100,7 +103,7 @@ type Service struct {
 func NewService(parts Parts) *Service {
 	service := &Service{
 		database: parts.Database, cache: parts.Cache, sheets: parts.Sheets, queue: parts.Queue, nodes: parts.Nodes,
-		exchanges: parts.Exchanges, clock: parts.Clock,
+		exchanges: parts.Exchanges, clock: parts.Clock, version: parts.Version,
 	}
 	parts.Exchanges.Record(nodeproto.CommandMakeTrickplay, service.record)
 	parts.Exchanges.TakeSheetsBy(service.takeSheet)
@@ -238,10 +241,10 @@ func (service *Service) keepEnd(ctx context.Context, command nodeproto.MakeTrick
 	row := cachegen.UpsertTrickplayParams{
 		PayloadHash: payloadHash, Version: StoredVersion(), VideoStreamIndex: int64(command.VideoStreamIndex),
 	}
+	now := service.clock.Now().UnixMilli()
 	if failure != "" {
-		row.Failure = &failure
+		row.Failure, row.FailedAt, row.FailedOnVersion = &failure, &now, &service.version
 	} else {
-		now := service.clock.Now().UnixMilli()
 		row.DoneAt = &now
 	}
 	if err := service.cache.Write(ctx, func(queries *cachegen.Queries) error {

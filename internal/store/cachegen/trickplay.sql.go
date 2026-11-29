@@ -61,7 +61,7 @@ func (q *Queries) ForgetTrickplayFailureOf(ctx context.Context, payloadHash []by
 }
 
 const getTrickplay = `-- name: GetTrickplay :one
-SELECT payload_hash, version, video_stream_index, failure, done_at
+SELECT payload_hash, version, video_stream_index, failure, done_at, failed_at, failed_on_version
 FROM trickplay
 WHERE payload_hash = ?1 AND version = ?2
 `
@@ -80,6 +80,8 @@ func (q *Queries) GetTrickplay(ctx context.Context, arg GetTrickplayParams) (Tri
 		&i.VideoStreamIndex,
 		&i.Failure,
 		&i.DoneAt,
+		&i.FailedAt,
+		&i.FailedOnVersion,
 	)
 	return i, err
 }
@@ -105,7 +107,8 @@ func (q *Queries) HasTrickplaySheetFile(ctx context.Context, arg HasTrickplayShe
 }
 
 const listTrickplayFailures = `-- name: ListTrickplayFailures :many
-SELECT failed.payload_hash, failed.version, CAST(failed.failure AS TEXT) AS failure
+SELECT failed.payload_hash, failed.version, CAST(failed.failure AS TEXT) AS failure, failed.failed_at,
+  failed.failed_on_version
 FROM trickplay AS failed
 WHERE failed.failure IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM trickplay AS made
@@ -114,13 +117,16 @@ ORDER BY failed.payload_hash, failed.version DESC
 `
 
 type ListTrickplayFailuresRow struct {
-	PayloadHash []byte
-	Version     int64
-	Failure     string
+	PayloadHash     []byte
+	Version         int64
+	Failure         string
+	FailedAt        *int64
+	FailedOnVersion *string
 }
 
 // The bytes whose scrub-bar pictures FFmpeg could not make, at any version, and none made at
-// another: what the admin's list of files that failed names (D583). The newest version's words first.
+// another: what the admin's list of files that failed names (D583). The newest version's words first,
+// each with when it failed and on which Orpheum version.
 func (q *Queries) ListTrickplayFailures(ctx context.Context) ([]ListTrickplayFailuresRow, error) {
 	rows, err := q.db.QueryContext(ctx, listTrickplayFailures)
 	if err != nil {
@@ -130,7 +136,13 @@ func (q *Queries) ListTrickplayFailures(ctx context.Context) ([]ListTrickplayFai
 	items := []ListTrickplayFailuresRow{}
 	for rows.Next() {
 		var i ListTrickplayFailuresRow
-		if err := rows.Scan(&i.PayloadHash, &i.Version, &i.Failure); err != nil {
+		if err := rows.Scan(
+			&i.PayloadHash,
+			&i.Version,
+			&i.Failure,
+			&i.FailedAt,
+			&i.FailedOnVersion,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -283,13 +295,16 @@ func (q *Queries) ListTrickplaysEnded(ctx context.Context, version int64) ([][]b
 
 const upsertTrickplay = `-- name: UpsertTrickplay :exec
 
-INSERT INTO trickplay (payload_hash, version, video_stream_index, failure, done_at)
+INSERT INTO trickplay (payload_hash, version, video_stream_index, failure, done_at, failed_at, failed_on_version)
 VALUES (?1, ?2, ?3, ?4,
-  ?5)
+  ?5, ?6, ?7)
 ON CONFLICT (payload_hash, version) DO UPDATE
-SET video_stream_index = excluded.video_stream_index, failure = excluded.failure, done_at = excluded.done_at
-WHERE (trickplay.video_stream_index, trickplay.failure, trickplay.done_at)
-  IS NOT (excluded.video_stream_index, excluded.failure, excluded.done_at)
+SET video_stream_index = excluded.video_stream_index, failure = excluded.failure, done_at = excluded.done_at,
+  failed_at = excluded.failed_at, failed_on_version = excluded.failed_on_version
+WHERE (trickplay.video_stream_index, trickplay.failure, trickplay.done_at, trickplay.failed_at,
+  trickplay.failed_on_version)
+  IS NOT (excluded.video_stream_index, excluded.failure, excluded.done_at, excluded.failed_at,
+    excluded.failed_on_version)
 `
 
 type UpsertTrickplayParams struct {
@@ -298,13 +313,16 @@ type UpsertTrickplayParams struct {
 	VideoStreamIndex int64
 	Failure          *string
 	DoneAt           *int64
+	FailedAt         *int64
+	FailedOnVersion  *string
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A video's scrub-bar pictures (trickplay.md section 4), by its bytes' payload hash and the
 // trickplay version they were made at: the run's row, and each sheet the node posted
 // (internal/core/trickplay).
-// The run's row: what it was made of and at, its end (done_at) or FFmpeg's failure.
+// The run's row: what it was made of and at, its end (done_at) or FFmpeg's failure, when that was
+// and the Orpheum version it was on (D583 section 2).
 // Only when it changes something (D303, DL9).
 func (q *Queries) UpsertTrickplay(ctx context.Context, arg UpsertTrickplayParams) error {
 	_, err := q.db.ExecContext(ctx, upsertTrickplay,
@@ -313,6 +331,8 @@ func (q *Queries) UpsertTrickplay(ctx context.Context, arg UpsertTrickplayParams
 		arg.VideoStreamIndex,
 		arg.Failure,
 		arg.DoneAt,
+		arg.FailedAt,
+		arg.FailedOnVersion,
 	)
 	return err
 }

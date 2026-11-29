@@ -209,6 +209,7 @@ func TestTrickplay_FFmpegsFailureAndTwoStallsInARowAreKeptAndNotAskedAgain(t *te
 			harness.createAdminAndSignIn(t)
 			harness.shelveFilmsForTrickplay(t)
 			var err error
+			var command nodeproto.Command
 			for attempt, answer := range test.answers {
 				if attempt > 0 {
 					if ids := harness.filesForTrickplay(t); !slices.Equal(ids, []int64{1, 2}) {
@@ -216,7 +217,8 @@ func TestTrickplay_FFmpegsFailureAndTwoStallsInARowAreKeptAndNotAskedAgain(t *te
 					}
 				}
 				jobID := int64(94 + attempt)
-				_, finished := harness.startTrickplay(t, jobID, attempt > 0)
+				var finished <-chan error
+				command, finished = harness.startTrickplay(t, jobID, attempt > 0)
 				harness.deliver(t, jobID, nodeproto.Result{Trickplay: &answer})
 				err = testutil.Receive(t, finished, "the trickplay to end")
 			}
@@ -226,7 +228,28 @@ func TestTrickplay_FFmpegsFailureAndTwoStallsInARowAreKeptAndNotAskedAgain(t *te
 			if ids := harness.filesForTrickplay(t); !slices.Equal(ids, []int64{1}) {
 				t.Errorf("after %s the sweep finds %v; want film 1 alone", name, ids)
 			}
+			harness.wantFailedNowOnThisVersion(t, command)
 		})
+	}
+}
+
+// wantFailedNowOnThisVersion checks that the pictures command asked for keep their failure with when
+// it was and the server's version, for the admin's list of files that failed (D583 §2).
+func (harness testHarness) wantFailedNowOnThisVersion(t *testing.T, command nodeproto.Command) {
+	t.Helper()
+	payloadHash, err := hex.DecodeString(command.MakeTrickplay.Video.PayloadHash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kept, err := harness.cache.Read().GetTrickplay(t.Context(), cachegen.GetTrickplayParams{
+		PayloadHash: payloadHash, Version: trickplay.StoredVersion(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if now := harness.clock.Now().UnixMilli(); kept.FailedAt == nil || *kept.FailedAt != now ||
+		kept.FailedOnVersion == nil || *kept.FailedOnVersion != "test" {
+		t.Errorf("the pictures' row = %+v; want failed at %d on version test", kept, now)
 	}
 }
 

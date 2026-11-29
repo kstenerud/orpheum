@@ -71,15 +71,6 @@ type Setting struct {
 	Revision    int64
 }
 
-type SubtitleText struct {
-	SourceHash  []byte
-	StreamIndex int64
-	ASS         []byte
-	VTT         []byte
-	Failure     *string
-	MadeAt      int64
-}
-
 type UnknownFailure struct {
 	Kind          string
 	Subject       string
@@ -100,4 +91,5 @@ type VideoTimeline struct {
 	Failure               *string
 	MadeAt                int64
 	ReadFailure           *string
+	FailedOnVersion       *string
 }

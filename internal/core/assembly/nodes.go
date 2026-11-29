@@ -116,7 +116,7 @@ func openCopies(services *Services, parts Parts) *library.Copies {
 			playback.MoveWatchingToCopysFile, preferences.MoveChoicesToCopysFile, subtitles.MoveFetchedToCopysFile,
 		},
 		Passes: func(_ context.Context, libraryID int64) { pass.OwePass(libraryID) },
-		Clock:  parts.Clock, Logger: parts.Logger,
+		Clock:  parts.Clock, Logger: parts.Logger, Version: parts.Build.Version,
 	})
 }
 

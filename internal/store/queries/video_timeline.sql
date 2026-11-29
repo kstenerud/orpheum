@@ -4,18 +4,19 @@
 
 -- name: GetVideoTimeline :one
 SELECT payload_hash, video_stream_index, keyframes_ms_json, bytes_in_each_second_json, failure, made_at,
-  read_failure
+  read_failure, failed_on_version
 FROM video_timeline WHERE payload_hash = ? AND video_stream_index = ?;
 
 -- name: UpsertVideoTimeline :exec
 -- A timeline's keyframes, once known, are kept, so the grid a playback is cut on does not move: a
 -- later read through adds its bytes in each second, and a failure of one is kept as read_failure,
 -- the film still cut on its keyframes, so the sweep does not read it again (D259 section 2, D270
--- section 1); a read through that succeeds clears it.
+-- section 1); a read through that succeeds clears it. The failure kept, either one, names the version
+-- it happened on (D583 section 2): the write's when its failure is the one kept, none once neither is.
 INSERT INTO video_timeline (payload_hash, video_stream_index, keyframes_ms_json, bytes_in_each_second_json, failure,
-  made_at)
+  failed_on_version, made_at)
 VALUES (sqlc.arg(payload_hash), sqlc.arg(video_stream_index), sqlc.arg(keyframes_ms_json),
-  sqlc.arg(bytes_in_each_second_json), sqlc.arg(failure), sqlc.arg(made_at))
+  sqlc.arg(bytes_in_each_second_json), sqlc.arg(failure), sqlc.narg(failed_on_version), sqlc.arg(made_at))
 ON CONFLICT (payload_hash, video_stream_index) DO UPDATE SET
   keyframes_ms_json = CASE WHEN video_timeline.keyframes_ms_json = '[]' THEN excluded.keyframes_ms_json
     ELSE video_timeline.keyframes_ms_json END,
@@ -27,15 +28,22 @@ ON CONFLICT (payload_hash, video_stream_index) DO UPDATE SET
       AND excluded.failure IS NOT NULL THEN excluded.failure
     WHEN excluded.bytes_in_each_second_json <> '[]' THEN NULL
     ELSE video_timeline.read_failure END,
+  failed_on_version = CASE
+    WHEN video_timeline.keyframes_ms_json = '[]' THEN excluded.failed_on_version
+    WHEN video_timeline.bytes_in_each_second_json = '[]' AND excluded.failure IS NOT NULL
+      THEN excluded.failed_on_version
+    WHEN excluded.bytes_in_each_second_json <> '[]' AND video_timeline.failure IS NULL THEN NULL
+    ELSE video_timeline.failed_on_version END,
   made_at = excluded.made_at
 -- Only when it changes something (D303, DL9).
 WHERE (video_timeline.keyframes_ms_json, video_timeline.bytes_in_each_second_json, video_timeline.failure,
-  video_timeline.read_failure, video_timeline.made_at)
+  video_timeline.read_failure, video_timeline.failed_on_version, video_timeline.made_at)
   IS NOT (
     CASE WHEN video_timeline.keyframes_ms_json = '[]' THEN excluded.keyframes_ms_json ELSE video_timeline.keyframes_ms_json END,
     CASE WHEN excluded.bytes_in_each_second_json = '[]' THEN video_timeline.bytes_in_each_second_json ELSE excluded.bytes_in_each_second_json END,
     CASE WHEN video_timeline.keyframes_ms_json = '[]' THEN excluded.failure ELSE video_timeline.failure END,
     CASE WHEN video_timeline.keyframes_ms_json <> '[]' AND video_timeline.bytes_in_each_second_json = '[]' AND excluded.failure IS NOT NULL THEN excluded.failure WHEN excluded.bytes_in_each_second_json <> '[]' THEN NULL ELSE video_timeline.read_failure END,
+    CASE WHEN video_timeline.keyframes_ms_json = '[]' THEN excluded.failed_on_version WHEN video_timeline.bytes_in_each_second_json = '[]' AND excluded.failure IS NOT NULL THEN excluded.failed_on_version WHEN excluded.bytes_in_each_second_json <> '[]' AND video_timeline.failure IS NULL THEN NULL ELSE video_timeline.failed_on_version END,
     excluded.made_at);
 
 -- name: DeleteVideoTimelineFailedBefore :execrows

@@ -24,26 +24,28 @@ func (q *Queries) GetVideoFileOfFetchedSubtitle(ctx context.Context, id int64) (
 const listFailedFileFacts = `-- name: ListFailedFileFacts :many
 
 SELECT file_place.file_id, CAST('sound' AS TEXT) AS what, CAST(loudness.failure AS TEXT) AS failure,
-  loudness.measured_at AS failed_at
+  loudness.measured_at AS failed_at, loudness.failed_on_version
 FROM loudness
 JOIN file ON file.payload_hash = loudness.payload_hash
 JOIN file_place ON file_place.file_id = file.id
 WHERE loudness.failure IS NOT NULL
 UNION ALL
-SELECT file_place.file_id, CAST('subtitles' AS TEXT), CAST(subtitle_text.failure AS TEXT), subtitle_text.made_at
+SELECT file_place.file_id, CAST('subtitles' AS TEXT), CAST(subtitle_text.failure AS TEXT), subtitle_text.made_at,
+  subtitle_text.failed_on_version
 FROM subtitle_text
 JOIN file ON file.payload_hash = subtitle_text.source_hash
 JOIN file_place ON file_place.file_id = file.id
 WHERE subtitle_text.failure IS NOT NULL
 UNION ALL
 SELECT file_place.file_id, CAST('scan' AS TEXT), CAST(coalesce(video_timeline.failure, video_timeline.read_failure) AS TEXT),
-  video_timeline.made_at
+  video_timeline.made_at, video_timeline.failed_on_version
 FROM video_timeline
 JOIN file ON file.payload_hash = video_timeline.payload_hash
 JOIN file_place ON file_place.file_id = file.id
 WHERE video_timeline.failure IS NOT NULL OR video_timeline.read_failure IS NOT NULL
 UNION ALL
-SELECT file_place.file_id, CAST('scan' AS TEXT), CAST(whole_file_hash.failure AS TEXT), whole_file_hash.hashed_at
+SELECT file_place.file_id, CAST('scan' AS TEXT), CAST(whole_file_hash.failure AS TEXT), whole_file_hash.hashed_at,
+  whole_file_hash.failed_on_version
 FROM whole_file_hash
 JOIN file_place ON file_place.file_id = whole_file_hash.file_id
 WHERE whole_file_hash.failure IS NOT NULL
@@ -51,10 +53,11 @@ ORDER BY 1, 2, 4
 `
 
 type ListFailedFileFactsRow struct {
-	FileID   *int64
-	What     string
-	Failure  string
-	FailedAt int64
+	FileID          *int64
+	What            string
+	Failure         string
+	FailedAt        int64
+	FailedOnVersion *string
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -62,7 +65,8 @@ type ListFailedFileFactsRow struct {
 // of a file's bytes (D231 section 4), gathered by file.
 // Every failure kept as a fact of a live file: its sound not measured, a subtitle track's text not
 // made, the file not read through, its whole read failed. One row for each fact, with the file it is
-// of, what failed, the words kept and when. A file whose places are all removed is left out, as
+// of, what failed, the words kept, when, and the version it failed on (NULL for a fact kept before
+// facts kept one). A file whose places are all removed is left out, as
 // file_place has none of it.
 func (q *Queries) ListFailedFileFacts(ctx context.Context) ([]ListFailedFileFactsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listFailedFileFacts)
@@ -78,6 +82,7 @@ func (q *Queries) ListFailedFileFacts(ctx context.Context) ([]ListFailedFileFact
 			&i.What,
 			&i.Failure,
 			&i.FailedAt,
+			&i.FailedOnVersion,
 		); err != nil {
 			return nil, err
 		}

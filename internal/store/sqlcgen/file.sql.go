@@ -2250,26 +2250,29 @@ func (q *Queries) UpsertStream(ctx context.Context, arg UpsertStreamParams) erro
 }
 
 const upsertWholeFileHash = `-- name: UpsertWholeFileHash :exec
-INSERT INTO whole_file_hash (file_id, sha256, size_bytes, modified_at, failure, hashed_at)
+INSERT INTO whole_file_hash (file_id, sha256, size_bytes, modified_at, failure, failed_on_version, hashed_at)
 VALUES (?1, ?2, ?3, ?4, ?5,
-  ?6)
+  ?6, ?7)
 ON CONFLICT (file_id) DO UPDATE SET sha256 = excluded.sha256, size_bytes = excluded.size_bytes,
-  modified_at = excluded.modified_at, failure = excluded.failure, hashed_at = excluded.hashed_at
+  modified_at = excluded.modified_at, failure = excluded.failure, failed_on_version = excluded.failed_on_version,
+  hashed_at = excluded.hashed_at
 WHERE (whole_file_hash.sha256, whole_file_hash.size_bytes, whole_file_hash.modified_at, whole_file_hash.failure)
   IS NOT (excluded.sha256, excluded.size_bytes, excluded.modified_at, excluded.failure)
 `
 
 type UpsertWholeFileHashParams struct {
-	FileID     int64
-	Sha256     []byte
-	SizeBytes  *int64
-	ModifiedAt *int64
-	Failure    *string
-	HashedAt   int64
+	FileID          int64
+	Sha256          []byte
+	SizeBytes       *int64
+	ModifiedAt      *int64
+	Failure         *string
+	FailedOnVersion *string
+	HashedAt        int64
 }
 
 // A file's every byte hashed by its node, or why it could not be, at the size and modified time it
-// had (D116, D363 section 2); written only when it changed (D303, DL9).
+// had (D116, D363 section 2), a failure with the version it happened on (D583 section 2); written only
+// when it changed (D303, DL9), so the time and the version kept are of the write that changed it.
 func (q *Queries) UpsertWholeFileHash(ctx context.Context, arg UpsertWholeFileHashParams) error {
 	_, err := q.db.ExecContext(ctx, upsertWholeFileHash,
 		arg.FileID,
@@ -2277,6 +2280,7 @@ func (q *Queries) UpsertWholeFileHash(ctx context.Context, arg UpsertWholeFileHa
 		arg.SizeBytes,
 		arg.ModifiedAt,
 		arg.Failure,
+		arg.FailedOnVersion,
 		arg.HashedAt,
 	)
 	return err

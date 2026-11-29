@@ -15,6 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/problemreport"
 	"github.com/kstenerud/orpheum/internal/core/unexpected"
+	"github.com/kstenerud/orpheum/internal/platform/ptr"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
 )
@@ -55,11 +56,11 @@ type Row struct {
 	Kind string
 	// Error is the newest failure's words, whole: a path may be in them.
 	Error string
-	// Version is the Orpheum version the newest failure happened on; empty for a fact, which keeps
-	// none.
+	// Version is the Orpheum version the newest failure happened on; empty for a fact kept before
+	// facts kept one (D583 §2).
 	Version string
-	// FirstAt and LastAt are when it first and last failed; zero for scrub-bar pictures, whose fact
-	// keeps no time.
+	// FirstAt and LastAt are when it first and last failed; zero for scrub-bar pictures whose fact
+	// was kept before their facts kept a time (D583 §2).
 	FirstAt, LastAt time.Time
 	// Count is how many times it failed: a failure of unknown cause's own count, or the facts of
 	// the file that failed.
@@ -187,19 +188,22 @@ func (lister *Lister) facts(ctx context.Context) ([]Row, error) {
 		failedAt := time.UnixMilli(fact.FailedAt)
 		if last := len(rows) - 1; last >= 0 && rows[last].FileID == *fact.FileID && rows[last].What == What(fact.What) {
 			rows[last].Error, rows[last].LastAt = fact.Failure, failedAt
+			rows[last].Version = ptr.ValueOrZero(fact.FailedOnVersion)
 			rows[last].Count++
 			continue
 		}
 		rows = append(rows, Row{
-			FileID: *fact.FileID, What: What(fact.What), Error: fact.Failure, FirstAt: failedAt, LastAt: failedAt,
-			Count: 1,
+			FileID: *fact.FileID, What: What(fact.What), Error: fact.Failure,
+			Version: ptr.ValueOrZero(fact.FailedOnVersion), FirstAt: failedAt, LastAt: failedAt, Count: 1,
 		})
 	}
 	return rows, nil
 }
 
 // pictures are the scrub-bar pictures FFmpeg could not make, kept by payload hash in cache.db, under
-// each live file of the bytes: the newest version's words, and how many versions failed.
+// each live file of the bytes: the newest trickplay version's words, the Orpheum version it failed on,
+// when its versions first and last failed, and how many versions failed. A failure kept with no time
+// leaves the row's times zero, and one with no Orpheum version leaves it empty.
 func (lister *Lister) pictures(ctx context.Context) ([]Row, error) {
 	failures, err := lister.parts.Cache.Read().ListTrickplayFailures(ctx)
 	if err != nil {
@@ -211,6 +215,7 @@ func (lister *Lister) pictures(ctx context.Context) ([]Row, error) {
 		for end < len(failures) && slices.Equal(failures[end].PayloadHash, newest.PayloadHash) {
 			end++
 		}
+		firstAt, lastAt := failedAtOf(failures[start:end])
 		fileIDs, err := lister.parts.Database.Read().ListLiveFileIDsOfPayloadHash(ctx, newest.PayloadHash)
 		if err != nil {
 			return nil, fmt.Errorf("find the files of the pictures that failed: %w", err)
@@ -218,13 +223,33 @@ func (lister *Lister) pictures(ctx context.Context) ([]Row, error) {
 		for _, fileID := range fileIDs {
 			if fileID != nil {
 				rows = append(rows, Row{
-					FileID: *fileID, What: WhatPictures, Error: newest.Failure, Count: int64(end - start),
+					FileID: *fileID, What: WhatPictures, Error: newest.Failure,
+					Version: ptr.ValueOrZero(newest.FailedOnVersion), FirstAt: firstAt, LastAt: lastAt,
+					Count: int64(end - start),
 				})
 			}
 		}
 		start = end
 	}
 	return rows, nil
+}
+
+// failedAtOf is when the earliest and the latest of failures happened, of those that keep a time;
+// zero when none does.
+func failedAtOf(failures []cachegen.ListTrickplayFailuresRow) (firstAt, lastAt time.Time) {
+	for _, failure := range failures {
+		if failure.FailedAt == nil {
+			continue
+		}
+		at := time.UnixMilli(*failure.FailedAt)
+		if firstAt.IsZero() || at.Before(firstAt) {
+			firstAt = at
+		}
+		if at.After(lastAt) {
+			lastAt = at
+		}
+	}
+	return firstAt, lastAt
 }
 
 // withPaths is rows with where each file is, and without the rows of a file with no live place.

@@ -4,18 +4,22 @@
 -- (internal/core/trickplay).
 
 -- name: UpsertTrickplay :exec
--- The run's row: what it was made of and at, its end (done_at) or FFmpeg's failure.
-INSERT INTO trickplay (payload_hash, version, video_stream_index, failure, done_at)
+-- The run's row: what it was made of and at, its end (done_at) or FFmpeg's failure, when that was
+-- and the Orpheum version it was on (D583 section 2).
+INSERT INTO trickplay (payload_hash, version, video_stream_index, failure, done_at, failed_at, failed_on_version)
 VALUES (sqlc.arg(payload_hash), sqlc.arg(version), sqlc.arg(video_stream_index), sqlc.narg(failure),
-  sqlc.narg(done_at))
+  sqlc.narg(done_at), sqlc.narg(failed_at), sqlc.narg(failed_on_version))
 ON CONFLICT (payload_hash, version) DO UPDATE
-SET video_stream_index = excluded.video_stream_index, failure = excluded.failure, done_at = excluded.done_at
+SET video_stream_index = excluded.video_stream_index, failure = excluded.failure, done_at = excluded.done_at,
+  failed_at = excluded.failed_at, failed_on_version = excluded.failed_on_version
 -- Only when it changes something (D303, DL9).
-WHERE (trickplay.video_stream_index, trickplay.failure, trickplay.done_at)
-  IS NOT (excluded.video_stream_index, excluded.failure, excluded.done_at);
+WHERE (trickplay.video_stream_index, trickplay.failure, trickplay.done_at, trickplay.failed_at,
+  trickplay.failed_on_version)
+  IS NOT (excluded.video_stream_index, excluded.failure, excluded.done_at, excluded.failed_at,
+    excluded.failed_on_version);
 
 -- name: GetTrickplay :one
-SELECT payload_hash, version, video_stream_index, failure, done_at
+SELECT payload_hash, version, video_stream_index, failure, done_at, failed_at, failed_on_version
 FROM trickplay
 WHERE payload_hash = sqlc.arg(payload_hash) AND version = sqlc.arg(version);
 
@@ -80,8 +84,10 @@ SELECT EXISTS (
 
 -- name: ListTrickplayFailures :many
 -- The bytes whose scrub-bar pictures FFmpeg could not make, at any version, and none made at
--- another: what the admin's list of files that failed names (D583). The newest version's words first.
-SELECT failed.payload_hash, failed.version, CAST(failed.failure AS TEXT) AS failure
+-- another: what the admin's list of files that failed names (D583). The newest version's words first,
+-- each with when it failed and on which Orpheum version.
+SELECT failed.payload_hash, failed.version, CAST(failed.failure AS TEXT) AS failure, failed.failed_at,
+  failed.failed_on_version
 FROM trickplay AS failed
 WHERE failed.failure IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM trickplay AS made

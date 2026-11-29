@@ -71,15 +71,24 @@ type GetSubtitleTextParams struct {
 	StreamIndex int64
 }
 
+type GetSubtitleTextRow struct {
+	SourceHash  []byte
+	StreamIndex int64
+	ASS         []byte
+	VTT         []byte
+	Failure     *string
+	MadeAt      int64
+}
+
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Subtitle text (schema.md, subtitle_text; D217 section 6, D224 section 5): a text track as ASS and
 // WebVTT, or why it could not be made, kept by its source's hash: the payload hash of the file an
 // embedded track's bytes are in, so a move or a rescan keeps it, or the SHA-256 of a fetched
 // subtitle's stored body. It is kept in persistent.db, since making it again reads a whole video
 // (the architecture map's F1); a track being made has no row until the node answers.
-func (q *Queries) GetSubtitleText(ctx context.Context, arg GetSubtitleTextParams) (SubtitleText, error) {
+func (q *Queries) GetSubtitleText(ctx context.Context, arg GetSubtitleTextParams) (GetSubtitleTextRow, error) {
 	row := q.db.QueryRowContext(ctx, getSubtitleText, arg.SourceHash, arg.StreamIndex)
-	var i SubtitleText
+	var i GetSubtitleTextRow
 	err := row.Scan(
 		&i.SourceHash,
 		&i.StreamIndex,
@@ -92,24 +101,29 @@ func (q *Queries) GetSubtitleText(ctx context.Context, arg GetSubtitleTextParams
 }
 
 const keepSubtitleText = `-- name: KeepSubtitleText :exec
-INSERT INTO subtitle_text (source_hash, stream_index, ass, vtt, failure, made_at)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+INSERT INTO subtitle_text (source_hash, stream_index, ass, vtt, failure, failed_on_version, made_at)
+VALUES (?1, ?2, ?3, ?4, ?5,
+  ?6, ?7)
 ON CONFLICT (source_hash, stream_index) DO UPDATE SET
-  ass = excluded.ass, vtt = excluded.vtt, failure = excluded.failure, made_at = excluded.made_at
-WHERE (subtitle_text.ass, subtitle_text.vtt, subtitle_text.failure, subtitle_text.made_at)
-  IS NOT (excluded.ass, excluded.vtt, excluded.failure, excluded.made_at)
+  ass = excluded.ass, vtt = excluded.vtt, failure = excluded.failure,
+  failed_on_version = excluded.failed_on_version, made_at = excluded.made_at
+WHERE (subtitle_text.ass, subtitle_text.vtt, subtitle_text.failure, subtitle_text.failed_on_version,
+  subtitle_text.made_at)
+  IS NOT (excluded.ass, excluded.vtt, excluded.failure, excluded.failed_on_version, excluded.made_at)
 `
 
 type KeepSubtitleTextParams struct {
-	SourceHash  []byte
-	StreamIndex int64
-	ASS         []byte
-	VTT         []byte
-	Failure     *string
-	MadeAt      int64
+	SourceHash      []byte
+	StreamIndex     int64
+	ASS             []byte
+	VTT             []byte
+	Failure         *string
+	FailedOnVersion *string
+	MadeAt          int64
 }
 
-// What the node answered: the text, or why none could be made. A later answer replaces it.
+// What the node answered: the text, or why none could be made and the version that happened on
+// (D583 section 2). A later answer replaces it.
 // Only when it changes something (D303, DL9).
 func (q *Queries) KeepSubtitleText(ctx context.Context, arg KeepSubtitleTextParams) error {
 	_, err := q.db.ExecContext(ctx, keepSubtitleText,
@@ -118,6 +132,7 @@ func (q *Queries) KeepSubtitleText(ctx context.Context, arg KeepSubtitleTextPara
 		arg.ASS,
 		arg.VTT,
 		arg.Failure,
+		arg.FailedOnVersion,
 		arg.MadeAt,
 	)
 	return err

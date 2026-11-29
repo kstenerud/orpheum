@@ -106,7 +106,7 @@ func (service *Service) finishSubtitles(ctx context.Context, texts []keptText) e
 				SourceHash: text.key.SourceHash, StreamIndex: text.key.StreamIndex, MadeAt: madeAt,
 			}
 			if text.answer.Failure != "" {
-				kept.Failure = &text.answer.Failure
+				kept.Failure, kept.FailedOnVersion = &text.answer.Failure, &service.version
 			} else {
 				kept.ASS, kept.VTT = nonNil(text.answer.ASS), nonNil(text.answer.VTT)
 			}

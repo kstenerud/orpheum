@@ -102,6 +102,23 @@ describe("the files that failed", () => {
     expect(second).toContain("The version was not kept.");
   });
 
+  // D583 §2: pictures that failed since the server keeps their time and version show both.
+  it("shows the time and version a pictures failure kept, as any other row's", async () => {
+    mounted = await mountList([
+      {
+        ...pictures,
+        version: "v0.9.1",
+        firstAt: Date.UTC(2026, 10, 29, 8, 0),
+        lastAt: Date.UTC(2026, 10, 29, 9, 0),
+      },
+    ]);
+    const [only] = rows(mounted);
+    expect(only).toContain("Scrub-bar pictures");
+    expect(only).toContain("Orpheum v0.9.1.");
+    expect(only).not.toContain("The version was not kept.");
+    expect(only).not.toContain("The time it failed was not kept.");
+  });
+
   it("says so when no file has failed", async () => {
     mounted = await mountList([]);
     expect(mounted.container.textContent).toContain("No file has failed.");

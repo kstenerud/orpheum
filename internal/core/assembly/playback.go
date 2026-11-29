@@ -20,17 +20,18 @@ func (services *Services) openPlayback(parts Parts) {
 	database, queue := parts.Database, services.Queue
 	services.ReadThrough = readthrough.NewService(readthrough.Parts{
 		Database: database, Queue: queue, Nodes: services.nodes, Exchanges: services.Exchanges, Clock: parts.Clock,
-		Logger: parts.Logger,
+		Logger: parts.Logger, Version: parts.Build.Version,
 	})
 	// The scrub bar's pictures, made in the background of every video's bytes (trickplay.md section 4).
 	services.Trickplay = trickplay.NewService(trickplay.Parts{
 		Database: database, Cache: parts.Cache, Sheets: parts.Directories, Queue: queue, Nodes: services.nodes,
-		Exchanges: services.Exchanges, Clock: parts.Clock,
+		Exchanges: services.Exchanges, Clock: parts.Clock, Version: parts.Build.Version,
 	})
 	levels := loudness.NewService(loudness.Parts{Database: database, Settings: parts.Settings})
 	services.subtitles = subtitles.NewService(subtitles.Parts{
 		Database: database, Queue: queue, Nodes: services.nodes, Exchanges: services.Exchanges,
 		Subtitler: services.subtitler, Clock: parts.Clock, MaxSilence: nodeWorkMaxSilence,
+		Version: parts.Build.Version,
 	})
 	// A discarding rescan throws out what is kept of the subtitles fetched for its files (D535 §6).
 	services.matcher.SetFetchedDiscarder(services.subtitles)

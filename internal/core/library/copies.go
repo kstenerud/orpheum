@@ -53,6 +53,8 @@ type CopiesParts struct {
 	Passes func(ctx context.Context, libraryID int64)
 	Clock  clock.Clock
 	Logger *slog.Logger
+	// Version is the server's version, kept with each failure (D583 §2).
+	Version string
 }
 
 // Copies confirms the files found at a second place that are copies of one found before (D363 §2).
@@ -220,10 +222,15 @@ func (copies *Copies) take(ctx context.Context, fileID int64, answer nodeproto.W
 	if err != nil {
 		return fmt.Errorf("list the files found at a second place: %w", err)
 	}
+	var failedOnVersion *string // the version a failure happened on (D583 §2)
+	if answer.Failure != "" {
+		failedOnVersion = &copies.parts.Version
+	}
 	err = copies.parts.Database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.UpsertWholeFileHash(ctx, sqlcgen.UpsertWholeFileHashParams{
 			FileID: fileID, Sha256: sha256, SizeBytes: &answer.SizeBytes, ModifiedAt: &answer.ModifiedAt,
-			Failure: ptr.NilIfZero(answer.Failure), HashedAt: copies.parts.Clock.Now().UnixMilli(),
+			Failure: ptr.NilIfZero(answer.Failure), FailedOnVersion: failedOnVersion,
+			HashedAt: copies.parts.Clock.Now().UnixMilli(),
 		})
 	})
 	if err != nil {

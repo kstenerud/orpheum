@@ -10,19 +10,22 @@ WHERE payload_hash = sqlc.arg(payload_hash) AND recipe = sqlc.arg(recipe)
 ORDER BY stream_index, measured_mix;
 
 -- name: UpsertLoudness :exec
--- A measurement, keyed by the recipe it was made with (D536 section 3).
+-- A measurement, keyed by the recipe it was made with (D536 section 3); a failure names the version it
+-- happened on (D583 section 2).
 INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe, integrated_lufs, range_lu, true_peak_dbtp,
-  failure, measured_at)
+  failure, failed_on_version, measured_at)
 VALUES (sqlc.arg(payload_hash), sqlc.arg(stream_index), sqlc.arg(measured_mix), sqlc.arg(recipe),
-  sqlc.arg(integrated_lufs), sqlc.arg(range_lu), sqlc.arg(true_peak_dbtp), sqlc.arg(failure), sqlc.arg(measured_at))
+  sqlc.arg(integrated_lufs), sqlc.arg(range_lu), sqlc.arg(true_peak_dbtp), sqlc.arg(failure),
+  sqlc.narg(failed_on_version), sqlc.arg(measured_at))
 ON CONFLICT (payload_hash, stream_index, measured_mix, recipe) DO UPDATE SET
   integrated_lufs = excluded.integrated_lufs, range_lu = excluded.range_lu,
-  true_peak_dbtp = excluded.true_peak_dbtp, failure = excluded.failure, measured_at = excluded.measured_at
+  true_peak_dbtp = excluded.true_peak_dbtp, failure = excluded.failure,
+  failed_on_version = excluded.failed_on_version, measured_at = excluded.measured_at
 -- Only when it changes something (D303, DL9).
 WHERE (loudness.integrated_lufs, loudness.range_lu, loudness.true_peak_dbtp, loudness.failure,
-  loudness.measured_at)
+  loudness.failed_on_version, loudness.measured_at)
   IS NOT (excluded.integrated_lufs, excluded.range_lu, excluded.true_peak_dbtp, excluded.failure,
-    excluded.measured_at);
+    excluded.failed_on_version, excluded.measured_at);
 
 -- name: DeleteLoudnessOfSound :execrows
 -- What was measured of one track of a file's bytes, both mixes, thrown out once the track's facts in

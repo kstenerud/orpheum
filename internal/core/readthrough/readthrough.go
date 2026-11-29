@@ -56,6 +56,8 @@ type Parts struct {
 	Clock     clock.Clock
 	// Logger says how long each read of a file's index took (D414 §5); nil says nothing.
 	Logger *slog.Logger
+	// Version is the server's version, kept with each failure (D583 §2).
+	Version string
 }
 
 // Timings are told each node's full read-throughs: the bytes read and how long their reading took
@@ -73,6 +75,7 @@ type Service struct {
 	exchanges *nodes.Exchanges
 	clock     clock.Clock
 	logger    *slog.Logger
+	version   string
 	// timings are told how long each full read took, for how long the next will (D324 §6); nil tells
 	// nothing (TimeReadsBy).
 	timings Timings
@@ -96,7 +99,7 @@ func noIndexKey(payloadHash []byte, videoStreamIndex int) string {
 func NewService(parts Parts) *Service {
 	service := &Service{
 		database: parts.Database, queue: parts.Queue, nodes: parts.Nodes,
-		exchanges: parts.Exchanges, clock: parts.Clock, logger: parts.Logger,
+		exchanges: parts.Exchanges, clock: parts.Clock, logger: parts.Logger, version: parts.Version,
 		noIndex: noIndexes{byKey: map[string]bool{}},
 	}
 	parts.Exchanges.Record(nodeproto.CommandReadThrough, service.record)
@@ -621,11 +624,12 @@ func (service *Service) keep(
 	ctx context.Context, payloadHash []byte, command nodeproto.ReadThrough, answer nodeproto.ReadThroughResult,
 ) error {
 	now := service.clock.Now().UnixMilli()
-	loudnessRows := loudnessRows(payloadHash, command.LoudnessTracks, answer, now)
+	loudnessRows := loudnessRows(payloadHash, command.LoudnessTracks, answer, service.version, now)
 	var timeline *sqlcgen.UpsertVideoTimelineParams
 	if command.VideoTimeline != nil {
 		var err error
-		if timeline, err = timelineRow(payloadHash, command.VideoTimeline.VideoStreamIndex, answer, now); err != nil {
+		timeline, err = timelineRow(payloadHash, command.VideoTimeline.VideoStreamIndex, answer, service.version, now)
+		if err != nil {
 			return err
 		}
 	}
@@ -652,14 +656,15 @@ func (service *Service) keep(
 // loudnessRows are each measured track's sounds, or FFmpeg's word for each asked track as stereo, each
 // keyed by the recipe that measured it (D536 §3).
 func loudnessRows(
-	payloadHash []byte, tracks []nodeproto.LoudnessTrack, answer nodeproto.ReadThroughResult, now int64,
+	payloadHash []byte, tracks []nodeproto.LoudnessTrack, answer nodeproto.ReadThroughResult, version string,
+	now int64,
 ) []sqlcgen.UpsertLoudnessParams {
 	var rows []sqlcgen.UpsertLoudnessParams
 	if answer.Failure != "" {
 		for _, track := range tracks {
 			rows = append(rows, sqlcgen.UpsertLoudnessParams{
 				PayloadHash: payloadHash, StreamIndex: int64(track.StreamIndex), MeasuredMix: decide.MixStereo,
-				Recipe: nodeproto.LoudnessRecipe, Failure: &answer.Failure, MeasuredAt: now,
+				Recipe: nodeproto.LoudnessRecipe, Failure: &answer.Failure, FailedOnVersion: &version, MeasuredAt: now,
 			})
 		}
 	}
@@ -688,7 +693,7 @@ func loudnessRow(
 // could not be read; nil for an answer that lacks the timeline it was asked for, which keeps
 // nothing, so the next sweep asks again.
 func timelineRow(
-	payloadHash []byte, videoStreamIndex int, answer nodeproto.ReadThroughResult, now int64,
+	payloadHash []byte, videoStreamIndex int, answer nodeproto.ReadThroughResult, version string, now int64,
 ) (*sqlcgen.UpsertVideoTimelineParams, error) {
 	row := sqlcgen.UpsertVideoTimelineParams{
 		PayloadHash: payloadHash, VideoStreamIndex: int64(videoStreamIndex), KeyframesMsJSON: "[]",
@@ -696,7 +701,7 @@ func timelineRow(
 	}
 	switch {
 	case answer.Failure != "":
-		row.Failure = &answer.Failure
+		row.Failure, row.FailedOnVersion = &answer.Failure, &version
 	case answer.VideoTimeline != nil:
 		keyframes, err := json.Marshal(answer.VideoTimeline.KeyframesMs)
 		if err != nil {

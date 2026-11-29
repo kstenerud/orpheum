@@ -84,7 +84,7 @@ func newCopiesBench(t *testing.T) *copiesBench {
 			return nil
 		}},
 		Passes: func(_ context.Context, libraryID int64) { bench.passes = append(bench.passes, libraryID) },
-		Clock:  bench.clock, Logger: slog.New(slog.NewTextHandler(bench.logs, nil)),
+		Clock:  bench.clock, Logger: slog.New(slog.NewTextHandler(bench.logs, nil)), Version: "v0.9.0",
 	})
 	return bench
 }
@@ -235,6 +235,38 @@ func TestCopies_AFileWithTheSamePayloadAndOtherBytesStaysAFileOfItsOwn(t *testin
 	storetest.ExecRaw(t, bench.database.Path(), "UPDATE place SET modified_at = 9 WHERE id = "+itoa(bench.second))
 	if owed := bench.sweep(); !slices.Equal(owed, []int64{bench.second}) {
 		t.Errorf("after the second changed, the sweep queued %v; want its read again", owed)
+	}
+}
+
+// A whole read FFmpeg could not make keeps the server's version with its failure, for the admin's list
+// of files that failed (D583 §2); one that succeeds after keeps none.
+func TestCopies_AWholeReadThatFailedKeepsTheVersionItFailedOn(t *testing.T) {
+	t.Parallel()
+	bench := newCopiesBench(t)
+	bench.sweep()
+	answer := func(result nodeproto.WholeHash) {
+		t.Helper()
+		job := jobs.Job{Kind: jobs.KindHashWholeFile, Target: jobs.Target{FileID: bench.first}}
+		if err := bench.copies.HandleHashWhole(t.Context(), job); err != nil {
+			t.Fatal(err)
+		}
+		// A failure's answer may end the job as failed; what is kept is what this test reads.
+		attempt := nodes.Attempt{NodeID: bench.nodeID}
+		_ = bench.copies.Assignee(nil).Answer(t.Context(), job, attempt, nodeproto.Result{WholeHash: &result}) //nolint:errcheck,lll // read below
+	}
+	kept := func() string {
+		t.Helper()
+		return strings.Join(storetest.QueryRaw(t, bench.database.Path(),
+			"SELECT coalesce(failure, 'none'), coalesce(failed_on_version, 'none') FROM whole_file_hash "+
+				"WHERE file_id = "+itoa(bench.first)), "; ")
+	}
+	answer(nodeproto.WholeHash{SizeBytes: 100, ModifiedAt: 5, Failure: "the disk went away"})
+	if got := kept(); got != "the disk went away|v0.9.0" {
+		t.Errorf("after a failed whole read the file's hash row = %s; want the failure on v0.9.0", got)
+	}
+	answer(nodeproto.WholeHash{SHA256: strings.Repeat("ab", 32), SizeBytes: 100, ModifiedAt: 5})
+	if got := kept(); got != "none|none" {
+		t.Errorf("after a whole read that succeeded the file's hash row = %s; want no failure and no version", got)
 	}
 }
 

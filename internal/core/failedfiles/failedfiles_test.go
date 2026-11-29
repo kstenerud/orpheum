@@ -222,3 +222,52 @@ func TestUnseen_CountsWhatFailedAfterTheLookAndTheUndatedRowsNotSeen(t *testing.
 		t.Errorf("unseen after a look at them all = %d, want 0", got)
 	}
 }
+
+// A fact kept with the version it failed on lists that version, the newest failure's when a file's
+// thing failed more than once, and pictures kept with a time list it: they sort by it and count as
+// seen by it, not among the undated rows (D583 §2).
+func TestList_AFailureKeptWithItsVersionAndTimeListsThemAndIsSeenByTime(t *testing.T) {
+	t.Parallel()
+	fixture := newFixture(t)
+	storetest.ExecRaw(t, fixture.database.Path(),
+		`INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe, failure, failed_on_version,
+			measured_at) VALUES
+			(X'0b', 1, 'multichannel', 1, 'no sound was read', 'v0.8.9', 1000),
+			(X'0b', 1, 'stereo', 1, 'no sound was read at all', 'v0.9.0', 3000)`)
+	pictures := func(version, failedAt int64, on string) {
+		t.Helper()
+		failure := "no frame"
+		row := cachegen.UpsertTrickplayParams{
+			PayloadHash: []byte{0x0a}, Version: version, Failure: &failure, FailedAt: &failedAt, FailedOnVersion: &on,
+		}
+		if err := fixture.cache.Write(t.Context(), func(queries *cachegen.Queries) error {
+			return queries.UpsertTrickplay(t.Context(), row)
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pictures(1, 500, "v0.8.9")
+	pictures(2, 2000, "v0.9.0")
+
+	atMilli := time.UnixMilli
+	want := []failedfiles.Row{
+		{
+			FileID: 8, What: failedfiles.WhatSound, Error: "no sound was read at all", Version: "v0.9.0",
+			FirstAt: atMilli(1000), LastAt: atMilli(3000), Count: 2, Path: "/m/b.mkv",
+		},
+		{
+			FileID: 7, What: failedfiles.WhatPictures, Error: "no frame", Version: "v0.9.0",
+			FirstAt: atMilli(500), LastAt: atMilli(2000), Count: 2, Path: "/m/a.mkv",
+		},
+	}
+	got := fixture.list(t)
+	if !slices.EqualFunc(got, want, sameRow) {
+		t.Fatalf("list =\n%+v\nwant\n%+v", got, want)
+	}
+	if keys := failedfiles.UndatedKeys(got); len(keys) != 0 {
+		t.Errorf("the undated keys = %v; want none, the pictures keep when they failed", keys)
+	}
+	if got := failedfiles.Unseen(got, atMilli(2500), nil); got != 1 {
+		t.Errorf("unseen after a look between the failures = %d; want 1, the sound alone", got)
+	}
+}

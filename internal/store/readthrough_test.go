@@ -260,3 +260,55 @@ func TestVideoTimeline_KeepsItsKeyframesAndALaterReadAddsItsBytes(t *testing.T) 
 		t.Errorf("after a failed read, the timeline = %+v; want it as it was", failed)
 	}
 }
+
+// The failure a timeline keeps, its first read's or a later read through's, names the version it
+// happened on, and a read that clears it clears the version (D583 §2); a failure that keeps nothing,
+// after the timeline is whole, leaves no version.
+func TestVideoTimeline_TheFailureKeptNamesTheVersionItFailedOn(t *testing.T) {
+	t.Parallel()
+	database := storetest.OpenMigrated(t)
+	failure, first, later := "Invalid data found", "v0.9.0", "v0.9.1"
+	upsert := func(row sqlcgen.UpsertVideoTimelineParams) string {
+		t.Helper()
+		row.PayloadHash, row.VideoStreamIndex = []byte{0x0c}, 0
+		if err := database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
+			return queries.UpsertVideoTimeline(t.Context(), row)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		kept, err := database.Read().GetVideoTimeline(t.Context(),
+			sqlcgen.GetVideoTimelineParams{PayloadHash: []byte{0x0c}, VideoStreamIndex: 0})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if kept.FailedOnVersion == nil {
+			return "none"
+		}
+		return *kept.FailedOnVersion
+	}
+	for _, step := range []struct {
+		name string
+		row  sqlcgen.UpsertVideoTimelineParams
+		want string
+	}{
+		{"the first read failed", sqlcgen.UpsertVideoTimelineParams{
+			KeyframesMsJSON: "[]", BytesInEachSecondJSON: "[]", Failure: &failure, FailedOnVersion: &first, MadeAt: 1,
+		}, first},
+		{"the index gave the keyframes", sqlcgen.UpsertVideoTimelineParams{
+			KeyframesMsJSON: "[0,2000]", BytesInEachSecondJSON: "[]", MadeAt: 2,
+		}, "none"},
+		{"the read through failed", sqlcgen.UpsertVideoTimelineParams{
+			KeyframesMsJSON: "[]", BytesInEachSecondJSON: "[]", Failure: &failure, FailedOnVersion: &later, MadeAt: 3,
+		}, later},
+		{"the read through succeeded", sqlcgen.UpsertVideoTimelineParams{
+			KeyframesMsJSON: "[0,2000]", BytesInEachSecondJSON: "[5,6]", MadeAt: 4,
+		}, "none"},
+		{"a read failed after it was whole", sqlcgen.UpsertVideoTimelineParams{
+			KeyframesMsJSON: "[]", BytesInEachSecondJSON: "[]", Failure: &failure, FailedOnVersion: &later, MadeAt: 5,
+		}, "none"},
+	} {
+		if got := upsert(step.row); got != step.want {
+			t.Errorf("after %s the timeline's failure names version %s; want %s", step.name, got, step.want)
+		}
+	}
+}

@@ -529,12 +529,14 @@ LIMIT sqlc.arg(max_rows);
 
 -- name: UpsertWholeFileHash :exec
 -- A file's every byte hashed by its node, or why it could not be, at the size and modified time it
--- had (D116, D363 section 2); written only when it changed (D303, DL9).
-INSERT INTO whole_file_hash (file_id, sha256, size_bytes, modified_at, failure, hashed_at)
+-- had (D116, D363 section 2), a failure with the version it happened on (D583 section 2); written only
+-- when it changed (D303, DL9), so the time and the version kept are of the write that changed it.
+INSERT INTO whole_file_hash (file_id, sha256, size_bytes, modified_at, failure, failed_on_version, hashed_at)
 VALUES (sqlc.arg(file_id), sqlc.arg(sha256), sqlc.arg(size_bytes), sqlc.arg(modified_at), sqlc.arg(failure),
-  sqlc.arg(hashed_at))
+  sqlc.narg(failed_on_version), sqlc.arg(hashed_at))
 ON CONFLICT (file_id) DO UPDATE SET sha256 = excluded.sha256, size_bytes = excluded.size_bytes,
-  modified_at = excluded.modified_at, failure = excluded.failure, hashed_at = excluded.hashed_at
+  modified_at = excluded.modified_at, failure = excluded.failure, failed_on_version = excluded.failed_on_version,
+  hashed_at = excluded.hashed_at
 WHERE (whole_file_hash.sha256, whole_file_hash.size_bytes, whole_file_hash.modified_at, whole_file_hash.failure)
   IS NOT (excluded.sha256, excluded.size_bytes, excluded.modified_at, excluded.failure);
 

@@ -16,6 +16,11 @@
 //   - A failure kept as a fact is listed under each live file of its bytes, the facts of one file and
 //     one thing gathered into one row; scrub-bar pictures made at another version list none.
 //     Enforced by TestList_AFailureKeptAsAFactIsListedUnderEachLiveFileOfItsBytes.
+//   - A fact's row names the version its newest failure happened on, and pictures that failed keep
+//     when, so they sort by it and are looked at by it, not by key; a fact kept before either was
+//     kept leaves it empty, and the row is listed as before. Enforced by
+//     TestList_AFailureKeptWithItsVersionAndTimeListsThemAndIsSeenByTime and, for a fact with
+//     neither, TestList_AFailureKeptAsAFactIsListedUnderEachLiveFileOfItsBytes.
 //   - A file with no live place is not listed. Enforced by TestList_AFileNoLongerThereIsLeftOut.
 //   - A row is not looked at when it failed after the admin last looked, and a row that keeps no time
 //     when the admin has not seen it. Enforced by

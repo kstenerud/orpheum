@@ -136,4 +136,6 @@ type Trickplay struct {
 	VideoStreamIndex int64
 	Failure          *string
 	DoneAt           *int64
+	FailedAt         *int64
+	FailedOnVersion  *string
 }

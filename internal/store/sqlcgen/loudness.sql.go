@@ -107,31 +107,35 @@ func (q *Queries) ListLoudnessOfPayload(ctx context.Context, arg ListLoudnessOfP
 
 const upsertLoudness = `-- name: UpsertLoudness :exec
 INSERT INTO loudness (payload_hash, stream_index, measured_mix, recipe, integrated_lufs, range_lu, true_peak_dbtp,
-  failure, measured_at)
+  failure, failed_on_version, measured_at)
 VALUES (?1, ?2, ?3, ?4,
-  ?5, ?6, ?7, ?8, ?9)
+  ?5, ?6, ?7, ?8,
+  ?9, ?10)
 ON CONFLICT (payload_hash, stream_index, measured_mix, recipe) DO UPDATE SET
   integrated_lufs = excluded.integrated_lufs, range_lu = excluded.range_lu,
-  true_peak_dbtp = excluded.true_peak_dbtp, failure = excluded.failure, measured_at = excluded.measured_at
+  true_peak_dbtp = excluded.true_peak_dbtp, failure = excluded.failure,
+  failed_on_version = excluded.failed_on_version, measured_at = excluded.measured_at
 WHERE (loudness.integrated_lufs, loudness.range_lu, loudness.true_peak_dbtp, loudness.failure,
-  loudness.measured_at)
+  loudness.failed_on_version, loudness.measured_at)
   IS NOT (excluded.integrated_lufs, excluded.range_lu, excluded.true_peak_dbtp, excluded.failure,
-    excluded.measured_at)
+    excluded.failed_on_version, excluded.measured_at)
 `
 
 type UpsertLoudnessParams struct {
-	PayloadHash    []byte
-	StreamIndex    int64
-	MeasuredMix    string
-	Recipe         int64
-	IntegratedLUFS *float64
-	RangeLU        *float64
-	TruePeakDBTP   *float64
-	Failure        *string
-	MeasuredAt     int64
+	PayloadHash     []byte
+	StreamIndex     int64
+	MeasuredMix     string
+	Recipe          int64
+	IntegratedLUFS  *float64
+	RangeLU         *float64
+	TruePeakDBTP    *float64
+	Failure         *string
+	FailedOnVersion *string
+	MeasuredAt      int64
 }
 
-// A measurement, keyed by the recipe it was made with (D536 section 3).
+// A measurement, keyed by the recipe it was made with (D536 section 3); a failure names the version it
+// happened on (D583 section 2).
 // Only when it changes something (D303, DL9).
 func (q *Queries) UpsertLoudness(ctx context.Context, arg UpsertLoudnessParams) error {
 	_, err := q.db.ExecContext(ctx, upsertLoudness,
@@ -143,6 +147,7 @@ func (q *Queries) UpsertLoudness(ctx context.Context, arg UpsertLoudnessParams) 
 		arg.RangeLU,
 		arg.TruePeakDBTP,
 		arg.Failure,
+		arg.FailedOnVersion,
 		arg.MeasuredAt,
 	)
 	return err

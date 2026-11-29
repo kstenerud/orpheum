@@ -77,6 +77,12 @@ func TestReadThrough_AFileFFmpegCannotReadIsNotAskedAgainButOneTheNodeDidNotTryI
 	if ids := harness.filesToReadThrough(t); !slices.Equal(ids, []int64{1}) {
 		t.Errorf("after FFmpeg could not measure film 2, a sweep finds %v, want only film 1", ids)
 	}
+	// Each failure kept names the server's version, for the admin's list of files that failed (D583 §2).
+	versions := storetest.QueryRaw(t, harness.databasePath, `SELECT DISTINCT coalesce(failed_on_version, 'none')
+		FROM loudness WHERE failure IS NOT NULL`)
+	if !slices.Equal(versions, []string{"test"}) {
+		t.Errorf("the sounds FFmpeg could not measure keep the versions %v; want the server's, test", versions)
+	}
 }
 
 func TestReadThrough_AReadThroughTheNodeRefusedIsTriedAgainOnItsBackoff(t *testing.T) {

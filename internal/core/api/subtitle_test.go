@@ -15,6 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
+	"github.com/kstenerud/orpheum/internal/store/storetest"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
@@ -250,6 +251,12 @@ func TestSubtitles_AFailedExtractionSaysSoAndIsTriedAgainWhenNextPlayed(t *testi
 	if _, err := harness.extract(t, 91, failedTrack); err == nil ||
 		!strings.Contains(err.Error(), "ffmpeg: bad") {
 		t.Errorf("the job ended %v, want FFmpeg's failure", err)
+	}
+	// The failure kept names the server's version, for the admin's list of files that failed (D583 §2).
+	kept := storetest.QueryRaw(t, harness.databasePath,
+		"SELECT failure, coalesce(failed_on_version, 'none') FROM subtitle_text WHERE failure IS NOT NULL")
+	if !slices.Equal(kept, []string{"ffmpeg: bad|test"}) {
+		t.Errorf("the failed track's text is kept as %v; want FFmpeg's failure on the server's version, test", kept)
 	}
 	failed := harness.getBytePath(t, decided.Subtitles[0].ASSURL, user, true, "")
 	if failed.status != http.StatusBadGateway || !strings.Contains(failed.body, `"code":"prepareFailed"`) ||

@@ -6,7 +6,7 @@
 -- A job's kind is checked in Go where a job is written (internal/core/jobs' Enqueue, against
 -- jobs.Kinds()), not by a CHECK here, since version 54: a new kind changes nothing here, so it
 -- discards no cache (the code audit of 2026-11-21, finding 2).
--- cache schema version 59
+-- cache schema version 60
 
 CREATE TABLE job (                                         -- the one work queue (D193)
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -250,6 +250,10 @@ CREATE TABLE trickplay (                                   -- trickplay.md secti
   video_stream_index INTEGER NOT NULL,   -- the picture it was made of, as the probe numbers it
   failure            TEXT,               -- FFmpeg's word that it cannot: a fact, not asked again
   done_at            INTEGER,            -- when the node said every sheet was made
+  -- When it failed and the Orpheum version it failed on (D583 section 2); since cache schema
+  -- version 60, NULL with no failure
+  failed_at          INTEGER,
+  failed_on_version  TEXT,
   CHECK (failure IS NULL OR done_at IS NULL),
   PRIMARY KEY (payload_hash, version)
 ) WITHOUT ROWID, STRICT;

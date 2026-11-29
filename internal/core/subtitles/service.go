@@ -41,6 +41,8 @@ type Parts struct {
 	Clock     clock.Clock
 	// MaxSilence is how long a fetch waits for its node to convert what it fetched.
 	MaxSilence time.Duration
+	// Version is the server's version, kept with each failure (D583 §2).
+	Version string
 }
 
 // Service offers a played video's text subtitles, has their text made by the nodes and kept, serves
@@ -53,6 +55,7 @@ type Service struct {
 	subtitler  Subtitler
 	clock      clock.Clock
 	maxSilence time.Duration
+	version    string
 	// keptTexts tells a fetch waiting for its conversion that the text was kept.
 	keptTexts *keptTexts
 	// fetchesUnderway holds one fetch of a subtitle for a file at a time.
@@ -63,8 +66,8 @@ type Service struct {
 func NewService(parts Parts) *Service {
 	service := &Service{
 		database: parts.Database, queue: parts.Queue, nodes: parts.Nodes, exchanges: parts.Exchanges,
-		subtitler: parts.Subtitler, clock: parts.Clock, maxSilence: parts.MaxSilence, keptTexts: newKeptTexts(),
-		fetchesUnderway: newFetchesUnderway(),
+		subtitler: parts.Subtitler, clock: parts.Clock, maxSilence: parts.MaxSilence, version: parts.Version,
+		keptTexts: newKeptTexts(), fetchesUnderway: newFetchesUnderway(),
 	}
 	parts.Exchanges.Record(nodeproto.CommandExtractSubtitle, service.record)
 	return service
