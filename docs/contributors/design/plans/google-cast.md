@@ -4,7 +4,8 @@
 
 # Cast to any Google Cast device
 
-- **Status:** DECIDED, NOT STARTED — 2026-11-12. The owner answered the lead's four questions
+- **Status:** BUILT (checked 2026-11-29: steps 1–4 below, VQ302, VQ303 and VQ305 passed, VQ304
+  open) — decided 2026-11-12. The owner answered the lead's four questions
   ([D465](../../decisions/working-notes.md#d465--any-google-cast-device-on-the-network-receives-a-cast-under-a-grant-for-that-cast-alone-beside-the-persons-own-devices)).
   The steps below are the lead's proposal; the owner schedules them.
 - **Builds on:** [cast-to-device.md](cast-to-device.md) (D337's cast to one's own devices, which
@@ -65,6 +66,7 @@ no package is added.
      The sender then casts to the device it names as to any of the person's (`POST /me/casts`).
    - Tests: the second trade is refused; the credential is refused outside its cast and after its
      end; the receiver's row is gone after each kind of end; the grant never appears in a URL or a log.
+   **Built** (`internal/core/api/guest_receivers.go`).
 2. **The receiver: the grant in place of a pairing.**
    - On our namespace, the sender's launch message carries the grant and how to reach the core (its
      discovery, as the lab's does now). The receiver trades it, then takes the cast as `receive()`
@@ -87,6 +89,7 @@ no package is added.
      log on the TV, kept per browser; a launch without it, as an older sender's, hides it, and an
      older receiver ignores it. The lab's sender, a debug tool itself, has it shown by any request
      (the owner, 2026-11-12).
+   **Built** (`web/apps/cast-receiver/src/guest.ts`; VQ302 passed).
 3. **The sender: the Cast menu's icons, and Chromecast in it.**
    - Google's Cast sender script, loaded only in Chrome and only when the menu is first opened (§1).
      The web client's content security policy allowed it on the lab's pages alone; allowing it on
@@ -106,14 +109,17 @@ no package is added.
    - Tests: the menu offers Chromecast only in Chrome, each device has its kind's icon, and the
      sender script is not loaded before the menu opens; the grant
      goes over the namespace and nowhere else.
+   **Built** (VQ302 and VQ305 passed).
 4. **Google's console (the owner's account).** Register production's receiver application, its
    address production's loader's `/cast/`, and publish it; staging's stays unpublished on the
    registered TVs. Publishing is self-service, with no review, and reaches every Cast device.
+   **Built** (production's application published; VQ303 passed 2026-11-12).
 5. **Device checks (VQ items).** The owner's Chromecast with its registration removed, under
    production's application; a TV with Cast built in (an Android TV or Google TV) and a Chromecast
    with Google TV; from Chrome on Android; at a house that is not the core's, through its discovery;
    and a second sender on the same network that cannot trade a grant already traded. (Queued
-   2026-11-12 as VQ303 to VQ307, after VQ302 for steps 2 and 3.)
+   2026-11-12 as VQ303 to VQ307, after VQ302 for steps 2 and 3.) **Partly**: VQ303 and VQ305
+   passed; VQ304, VQ306 and VQ307 are open.
 
 ## 3. What could go wrong
 

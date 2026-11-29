@@ -196,7 +196,10 @@ nothing outside the sandbox need enforce it):
 
 1. **A release is made only from a closed batch**: closing the batch ran `make check-pr`, and it
    passed at the commit to be tagged. If anything was committed since, the batch is not closed:
-   close it first (the owner, 2026-11-29). The ceremony runs no `check-pr` of its own.
+   close it first (the owner, 2026-11-29). The ceremony runs no `check-pr` of its own. Closing a
+   batch also brings up to date the status of each plan item the batch touched, checked against
+   the code (closed-beta.md's Status column and Next batch words; elsewhere, the bold status at an
+   item's end), in a commit before that `check-pr` (the owner, 2026-11-29).
 2. **`make test-cross-release`** passes at that commit (D586 §2): this source's loader and client
    against the three newest releases'. A red here stops the release. A pass is recorded for the
    commit's tree.

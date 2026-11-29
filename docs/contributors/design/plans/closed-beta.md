@@ -23,6 +23,12 @@ Every phase, as in M4: behaviour changes carry tests that fail when reverted; a 
 changes only once its clauses are read back against the code; `make check-pr` passes at each
 phase's end.
 
+Each item's status (the tables' Status column, and the bold word ending each Next batch entry)
+was checked against the code, the decisions and the verification queue on 2026-11-29, and is
+brought up to date at each batch's close, for the items the batch touched (lead.md §9). A
+decision's own Status line can lag the code; where they disagree the code is what the status
+says.
+
 ## B0 — joining the beta
 
 Phased in [b0.md](b0.md).
@@ -30,22 +36,22 @@ Phased in [b0.md](b0.md).
 A household goes from an invitation to watching, alone. Nothing here is new to the owner's own
 household; nothing after it reaches anyone else without it.
 
-| Item | Source | Size | Notes |
-| --- | --- | --- | --- |
-| The service's accounts: username and password, sessions, the account's panel with its server and *Generate key* | D310 §3, §11, §13; orpheum-connect's service.md P2 | L | The password sign-in's own design is still to write: hashing, the breached-password check, throttling, the idle limit (D312 §6, §8, §9) |
-| Passkeys for the service's accounts | D312 §7 | M | WebAuthn |
-| The operator's panel and invitations | D310 §10, D312 §4 | M | Over WireGuard only, with a passkey; invitations as URLs and QR codes with notes |
-| Enrolment by a one-use key | D310 §5, §8, §9; D311 §5; D312 §5 | M | 16 safe32 characters, an hour to use; a new key removes the old core |
-| The accounts' safeguards | D312 §1–§3, §10–§17 | L | Re-confirmation and a record; the household told when its core changes; recovery done as recovery; timing-safe sign-in |
-| Every code to one pattern | D311 | M | The core's invitations, Watch Together's links, device codes: what each made, and the escape hatch |
-| A core that is very simple to install | D310 §5 | L | *Undesigned*: an image and steps a household follows without help, on a NAS, a mini PC or a VPS, needing no tunnel |
-| The identity key's recovery code | D292 §4 (K8a) | M | |
-| Connections that heal on network changes | discovery-core K3b, K4 | M | Replacing a failed connection is built (W2d); ICE restart and change events are not |
-| The System page in plain words | discovery-core K12, K16 | M | First-run form, home address, counting where people get stuck |
-| The paid service made whole | service.md M-S1–M-S4, M-S6 | L | Probe, names and certificates, caps, client integrity and kill switch, lapse |
-| Bug reports from inside the app | [bug-reports.md](bug-reports.md); D74, D524 | M | Being built (2026-11-19) |
-| Log levels changeable while running | the owner, 2026-10-15; D347 | M | The core's (D347), the nodes' (D525 §1) and connectd's (D529) are built; per-part levels come later (D347 §4) |
-| Terms, privacy policy, Impressum | service.md P13 | ? | Not drafted (orpheum-site holds only its landing page, 2026-11-19). After the basics: the first outside household is a friend, "so the legal stuff isn't as important as getting the basics going" (the owner, 2026-11-19) |
+| Item | Source | Size | Notes | Status |
+| --- | --- | --- | --- | --- |
+| The service's accounts: username and password, sessions, the account's panel with its server and *Generate key* | D310 §3, §11, §13; orpheum-connect's service.md P2 | L | The password sign-in's own design is still to write: hashing, the breached-password check, throttling, the idle limit (D312 §6, §8, §9) | **Built** (orpheum-connect; b0.md B.1–B.2, C.1; D315) |
+| Passkeys for the service's accounts | D312 §7 | M | WebAuthn | **Built** (orpheum-connect, `internal/core/auth/passkeys.go`) |
+| The operator's panel and invitations | D310 §10, D312 §4 | M | Over WireGuard only, with a passkey; invitations as URLs and QR codes with notes | **Built** (orpheum-connect's console: invitations, accounts, servers; its operator-console.md) |
+| Enrolment by a one-use key | D310 §5, §8, §9; D311 §5; D312 §5 | M | 16 safe32 characters, an hour to use; a new key removes the old core | **Built** (b0.md C.1–C.2, C.6) |
+| The accounts' safeguards | D312 §1–§3, §10–§17 | L | Re-confirmation and a record; the household told when its core changes; recovery done as recovery; timing-safe sign-in | **Built** (b0.md C.4–C.5; D318) |
+| Every code to one pattern | D311 | M | The core's invitations, Watch Together's links, device codes: what each made, and the escape hatch | **Built** (b0.md phase D; D318, migration 0053) |
+| A core that is very simple to install | D310 §5 | L | *Undesigned*: an image and steps a household follows without help, on a NAS, a mini PC or a VPS, needing no tunnel | **Built** (b0.md A.1–A.3: the image and `install-script`; D588, D589); a friend's OpenMediaVault install has run; the Mac routes' gaps are under Next batch |
+| The identity key's recovery code | D292 §4 (K8a) | M | | **Later** (deferred by the owner 2026-10-20, b0.md E.1: a new key from the account page is the beta's recovery) |
+| Connections that heal on network changes | discovery-core K3b, K4 | M | Replacing a failed connection is built (W2d); ICE restart and change events are not | **Partly**: replacing a failed connection is built; ICE restart and change events deferred by the owner (b0.md E.2) |
+| The System page in plain words | discovery-core K12, K16 | M | First-run form, home address, counting where people get stuck | **Built** (b0.md E.3; VQ44 passed) |
+| The paid service made whole | service.md M-S1–M-S4, M-S6 | L | Probe, names and certificates, caps, client integrity and kill switch, lapse | **Partly**: the probe, the zone writer, the kill switch (VQ374 passed), lapse (VQ371) and the backup (VQ372) are built; M-S6's Litestream, uptime checks and status page are not (orpheum-connect's service.md) |
+| Bug reports from inside the app | [bug-reports.md](bug-reports.md); D74, D524 | M | Being built (2026-11-19) | **Built** (`internal/core/problemreport`, `web/apps/web/src/problem-report.tsx`; D524, D591), though D524's Status still says "to build" |
+| Log levels changeable while running | the owner, 2026-10-15; D347 | M | The core's (D347), the nodes' (D525 §1) and connectd's (D529) are built; per-part levels come later (D347 §4) | **Built** (D347, D525 §1, D529); per-part levels **Later** (D347 §4) |
+| Terms, privacy policy, Impressum | service.md P13 | ? | Not drafted (orpheum-site holds only its landing page, 2026-11-19). After the basics: the first outside household is a friend, "so the legal stuff isn't as important as getting the basics going" (the owner, 2026-11-19) | **Partly**: placeholder pages are built in orpheum-connect (`internal/panel/legal.go`; b0.md phase F, the owner 2026-11-27); a lawyer reads them later |
 
 **Order:** the install and the service's accounts first, since everything else is reached through
 them; then enrolment and the safeguards, which are one design; then the codes' pattern across the
@@ -64,16 +70,16 @@ for anything else (D524 §1).
 
 Phased in [b1.md](b1.md) (proposed, 2026-11-20).
 
-| Item | Source | Size | Notes |
-| --- | --- | --- | --- |
-| Next Up: the Home row and a series' next episode | [play-state.md](play-state.md); cut-a §1 | S–M | |
-| Intros and credits detected | [media-segments.md](media-segments.md); D82; the owner, 2026-10-18 | L | Chapters first, then audio fingerprints across a season |
-| Skip intro, recap and credits | D82 | S | |
-| The next-episode countdown, which a person can turn off | D82, D139; the owner's note | S | Autoplay is the countdown's ending, with its setting |
-| Scrub-bar thumbnails (trickplay) | D102, D114 | M | No plan file yet |
-| A Watch Together group carried from episode to episode | D121, D135 | M | Needs Next Up |
-| The host's media keys and lock screen move the group | D268 §4 | M | |
-| Chapters in the player | media-segments.md | S | Only if it comes easily, else the open beta (the owner) |
+| Item | Source | Size | Notes | Status |
+| --- | --- | --- | --- | --- |
+| Next Up: the Home row and a series' next episode | [play-state.md](play-state.md); cut-a §1 | S–M | | **Built** (`internal/core/api/home.go`, `web/apps/web/src/home.tsx`; b1.md A) |
+| Intros and credits detected | [media-segments.md](media-segments.md); D82; the owner, 2026-10-18 | L | Chapters first, then audio fingerprints across a season | **Built** (chapters: `internal/core/library/segments.go`; fingerprints: `internal/core/repeats`, b1.md D) |
+| Skip intro, recap and credits | D82 | S | | **Built** (`web/apps/web/src/segments.tsx`); its TV walk, VQ373, is open |
+| The next-episode countdown, which a person can turn off | D82, D139; the owner's note | S | Autoplay is the countdown's ending, with its setting | **Built** (D339; it starts at the credits where a segment says so, `up-next.tsx`) |
+| Scrub-bar thumbnails (trickplay) | D102, D114 | M | No plan file yet | **Built** (trickplay.md F1–F3: `internal/core/trickplay`, `web/apps/web/src/scrub-pictures.tsx`); VQ423 open |
+| A Watch Together group carried from episode to episode | D121, D135 | M | Needs Next Up | **Built** (D339, up-next.md §10); b1.md E.2's two-member Playwright run is not in `web/e2e/together.spec.ts` |
+| The host's media keys and lock screen move the group | D268 §4 | M | | **Built** (`watchMediaSession` in `player-commands.ts`; b1.md E.1); its device walk, VQ373, is open |
+| Chapters in the player | media-segments.md | S | Only if it comes easily, else the open beta (the owner) | **Not started** (no chapter marks or list in `web/apps/web/src` or `web/packages/player`) |
 
 **Order:** Next Up, then the segment table and detection, then the controls that read it (skip,
 countdown, chapters), then Watch Together's episode-to-episode, then thumbnails.
@@ -87,17 +93,17 @@ watching out of order. A Watch Together group plays on into the next episode tog
 
 Phased in [b2.md](b2.md) (proposed, 2026-11-21).
 
-| Item | Source | Size | Notes |
-| --- | --- | --- | --- |
-| Genres on the title page and as a filter | D95 (the owner: genres first) | M | Cast, crew and ratings later |
-| Browse filters and more sorts | the feature-standing audit | S–M | |
-| Watched marks, and marking watched | the owner's note | S | One more icon in the poster's tray, which a person can toggle |
-| The watchlist | D140 §3, D150 §3 | S | ~~Its tables exist~~ It has no table yet (b2.md, 2026-11-21) |
-| Episode orderings | D96, D210 | M | |
-| Missing episodes | D187 | S–M | |
-| Disc images (ISO, VIDEO_TS) | D306 §4–§5 | M | Filed as not supported today |
-| Profiles: who's watching, a PIN to switch | D150 | M | The profile picker is unplanned |
-| A second factor on the core's own accounts | F47 | M | |
+| Item | Source | Size | Notes | Status |
+| --- | --- | --- | --- | --- |
+| Genres on the title page and as a filter | D95 (the owner: genres first) | M | Cast, crew and ratings later | **Built** (b2.md A, `GenreLinks` in `title-head.tsx`; the filter by D417, D480 §1) |
+| Browse filters and more sorts | the feature-standing audit | S–M | | **Partly**: genre, decade, unwatched and five sorts are built (D366, D480); b2.md E's languages, resolution, runtime and date watched are not |
+| Watched marks, and marking watched | the owner's note | S | One more icon in the poster's tray, which a person can toggle | **Built** (D370), marked on the pages rather than in the tray (b2.md question 3, the owner 2026-11-27) |
+| The watchlist | D140 §3, D150 §3 | S | ~~Its tables exist~~ It has no table yet (b2.md, 2026-11-21) | **Not started** (b2.md C; no table or handler) |
+| Episode orderings | D96, D210 | M | | **Built** for B2 (the viewing order; b2.md B's refresh and the files' order); a person's own ordering waits for B4 (b2.md question 2) |
+| Missing episodes | D187 | S–M | | **Not started** (b2.md D) |
+| Disc images (ISO, VIDEO_TS) | D306 §4–§5 | M | Filed as not supported today | **Partly**: an ISO is read (`internal/node/disc`; D350, D404; VQ73–VQ75 open); VIDEO_TS folders are still skipped (`SkipDiscFolder`, b2.md F) |
+| Profiles: who's watching, a PIN to switch | D150 | M | The profile picker is unplanned | **Not started** (b2.md H) |
+| A second factor on the core's own accounts | F47 | M | | **Not started** (b2.md G; nothing in `internal/core/auth` checks one) |
 
 **Accepted when (proposed):** genres from TMDB filter the films page; a film marked watched shows
 it in its tray and moves out of Continue Watching; a series in DVD order plays in that order; a
@@ -106,15 +112,15 @@ account with a second factor cannot sign in by its password alone.
 
 ## B3 — every file plays well
 
-| Item | Source | Size | Notes |
-| --- | --- | --- | --- |
-| The playback survey | [playback-survey.md](playback-survey.md) | M | First: it aims the rest |
-| HDR tone mapping to SDR | transcoding.md | M | Scoped before it is committed to; deferred if large (the owner) |
-| VAAPI and AMD encoding | transcoding.md | S–M | |
-| Caption style controls | D90, D137 | M | |
-| Language defaults per person; forced subtitles | D23, D24, D138 §7 | M | |
-| Night mode | audio-presentation.md | M | Dynamic range compression, beside the dialogue boost |
-| HEVC played as it is where the browser can | the owner's note | S–M | Prepares stay H.264 for the beta |
+| Item | Source | Size | Notes | Status |
+| --- | --- | --- | --- | --- |
+| The playback survey | [playback-survey.md](playback-survey.md) | M | First: it aims the rest | **Not started** (playback-survey.md is PLANNED; no results under `design/research/`) |
+| HDR tone mapping to SDR | transcoding.md | M | Scoped before it is committed to; deferred if large (the owner) | **Not started** (no tone-mapping filter in `internal/node`) |
+| VAAPI and AMD encoding | transcoding.md | S–M | | **Built** (`internal/node/encode` encodes by `h264_vaapi`; an AMD RX 6600 XT passed in deploy/hwtest, D332) |
+| Caption style controls | D90, D137 | M | | **Not started** (no caption style setting in `web/apps/web/src` or `internal/core/preferences`) |
+| Language defaults per person; forced subtitles | D23, D24, D138 §7 | M | | **Partly**: the last language chosen follows a series (D230, `internal/core/preferences`) and a forced track is a kind of its own; no per-person default language found |
+| Night mode | audio-presentation.md | M | Dynamic range compression, beside the dialogue boost | **Not started** (no range compression in `internal/node` or the player) |
+| HEVC played as it is where the browser can | the owner's note | S–M | Prepares stay H.264 for the beta | **Built** (`internal/core/decide` places `hevc-sdr` and `hevc-hdr10`; the client reports them, `web/packages/sdk/src/playable-formats.ts`) |
 
 **Accepted when (proposed):** the survey's results are recorded and name the next format to support.
 An HDR film on an SDR screen shows its test pattern's tones within a stated tolerance. A film plays
@@ -129,14 +135,14 @@ rest. m5.md's open questions are answered when it starts.
 
 ## B5 — the living room
 
-| Item | Source | Size | Notes |
-| --- | --- | --- | --- |
-| TV mode for a TV's own browser | m5.md Q5 | M–L | Remote-control navigation and a layout for across the room; Fire TV's browser already plays (the owner) |
-| TV sign-in by a code the TV shows, through the paid service too | D93, D288; discovery-core K15 | M | |
-| Google Cast | cut-a M6; D88, D135–D137; D226 §4 | L | A receiver page registered with Google, no app store |
-| AirPlay from Safari | [airplay.md](airplay.md) | M | A playlist the TV fetches itself and a grant lasting the film; the spike first |
-| "Get this ready" and the session-start prepare | cut-a M6 | S | |
-| Voice on a second device as the same person | watch-together.md; D120 | M | The film on the TV, voice on the phone |
+| Item | Source | Size | Notes | Status |
+| --- | --- | --- | --- | --- |
+| TV mode for a TV's own browser | m5.md Q5 | M–L | Remote-control navigation and a layout for across the room; Fire TV's browser already plays (the owner) | **Partly**: remote-control focus navigation is built (`focus-engine.ts`, `focus-navigation.ts`; walked on the Fire TV); no layout for across the room |
+| TV sign-in by a code the TV shows, through the paid service too | D93, D288; discovery-core K15 | M | | **Built** (b0.md E.4; VQ46 passed) |
+| Google Cast | cut-a M6; D88, D135–D137; D226 §4 | L | A receiver page registered with Google, no app store | **Built** (`web/apps/cast-receiver`; VQ287 passed, VQ286 open); any Cast device on the network under a grant is built too (D465, google-cast.md; VQ302, VQ303 passed) |
+| AirPlay from Safari | [airplay.md](airplay.md) | M | A playlist the TV fetches itself and a grant lasting the film; the spike first | **Built** (airplay.md; D473, D523); VQ367 and VQ368 open |
+| "Get this ready" and the session-start prepare | cut-a M6 | S | | **Not started**: the whole-film prepare it named was retired by D344, so it wants a new shape (inventory-2026-10-27.md item 11) |
+| Voice on a second device as the same person | watch-together.md; D120 | M | The film on the TV, voice on the phone | **Partly**: the `voice` and playback roles are built (D120, `internal/core/together`); a second device joining as the same person is not (watch-together.md) |
 
 **Accepted when (proposed):** cut-a's M6 acceptance, on the TV the beta's households actually use:
 with the film on the TV and voice on the phone, a whole film completes with no manual
@@ -153,37 +159,45 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   **Built** (step 0102 and cache schema version 60; D583 §2).
 - **Failures the player met go on the list of files that failed** (the owner; D583 §6). Which
   errors of a client count as the file's fault is put to the owner with the build.
+  **To do**: D590 §1 settles which; it is not built (D590's Status).
 - **An error either side meets is recorded in the logs** (the owner: "We should also in general be
   recording errors that either side has in the logs"): the player's and the server's alike, so a
   report holds both. What each side logs today is audited first.
+  **Built**: the audit, then D590 §3 as D591 amends it (a client's failures reach the core's log,
+  a stranger's reach Connect's, and a problem report holds them).
 - **The core is unhealthy on Docker Desktop for Mac with the compose file as written.** Its health
   says "the node channel could not start: make /run/orpheum/core/core.sock mode 0600: chmod …:
   invalid argument": `/run/orpheum` is a folder of the Mac shared into the VM, and a socket there
-  takes no chmod. OrbStack takes it. Built, and walked on the Intel Mac's Docker Desktop 2.3 (2026-11-29: both healthy, the sockets in the volume, port 8441 answering on the Mac's loopback alone, the setup page offering the Mac's address); a current Docker Desktop is VQ442: the `mac` route's compose file,
+  takes no chmod. OrbStack takes it. **Built**, and walked on the Intel Mac's Docker Desktop 2.3 (2026-11-29: both healthy, the sockets in the volume, port 8441 answering on the Mac's loopback alone, the setup page offering the Mac's address); a current Docker Desktop is VQ442: the `mac` route's compose file,
   `deploy/mac/compose.yaml` (D589 §2), with `/run/orpheum` a named volume both containers mount and
-  the core's ports published in place of the host's network, and the quirk in idiosyncrasies.md. To
-  do: walk it on the M4.
+  the core's ports published in place of the host's network, and the quirk in idiosyncrasies.md. **To
+  do**: walk it on the M4.
 - **A file with no picture in a video library is a problem for the admin, not a film** (the owner,
   2026-11-29, media-kinds-and-sets.md §11.2): today it becomes a film, and fails where it must be
-  converted. To do: the scanner flags it, the admin sees it, and it is not browsed.
+  converted. **To do**: the scanner flags it, the admin sees it, and it is not browsed.
 - **The address at home is the Docker VM's** on every Mac route (172.18.0.2, 192.168.139.2,
   192.168.65.x): the setup links the log prints and "Address at home" are wrong.
+  **Built** (D588 §1–5: the setup page offers the address the admin's browser reached, and the
+  System page says a guessed address may be a VM's).
 - **Docker 19.03's seccomp profile aborts the node's tools** (`seccomp=unconfined` let them run);
-  the DS218 is to be checked for the same.
-- **A library made on the welcome page is `changeDetection: "manual"`.** Built: it watches for changes (D589 §1).
+  the DS218 is to be checked for the same. **To do** (nothing in `deploy/` or `docs/users/` names
+  it yet).
+- **A library made on the welcome page is `changeDetection: "manual"`.** **Built**: it watches for changes (D589 §1).
 - **The install guide:** Docker Desktop needs published ports; an old Intel Mac; and the log's
-  `orpheum setup-code` line needs `--instance /var/lib/orpheum/core`.
+  `orpheum setup-code` line needs `--instance /var/lib/orpheum/core`. **To do** (`docs/users/install.md`
+  still calls Mac unsupported, and the log's lines in `cmd/orpheum/serve.go` name the command
+  without `--instance`).
 - **A resume after a pause of about a minute takes about four seconds; after a short one it is at
   once** (the owner, 2026-11-29, on staging). The browser's: Chromium lets go of a paused
   player's decoders after about 15 seconds and makes them again at the resume (idiosyncrasies.md;
   0.2 s against about 1 s in headless Chromium, nothing asked of the server).
-  Closed: the owner's four seconds were on a very old laptop (the owner, 2026-11-29), where making
+  **Closed**: the owner's four seconds were on a very old laptop (the owner, 2026-11-29), where making
   the decoders again is slow; nothing of ours waits.
 - **Files that failed is long to walk with a remote** (the walk of VQ440 on the test Fire TV): a
   row shows its error whole, which for FFmpeg's account of a file is up to eight thousand
   characters, so ten rows took some fifty presses of Down, the focused button off the screen
   between them; and after Back from the page the focus was on the page's body, not on the line
-  that led there. To do: the error folded to its first lines until asked for, and the focus
+  that led there. **To do**: the error folded to its first lines until asked for, and the focus
   returned.
 
 ## After the closed beta

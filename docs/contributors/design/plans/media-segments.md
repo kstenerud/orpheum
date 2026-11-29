@@ -109,7 +109,7 @@ detector and survives re-detection ([principles §3](../../principles/03-explain
 
 1. **Chapter-derived.** Nearly free, and a large fraction of ripped television already carries
    chapter marks with names like "Intro" or "Opening Credits". Jellyfin ships exactly this as an
-   official plugin. Build it first.
+   official plugin. Build it first. **Built** (`internal/core/library/segments.go`, b1.md B).
 2. **Audio fingerprint across episodes of a season** — the approach intro-skipper uses, the one
    that works on files with no chapters, and — measured 2026-09-20 — **the cheap one**:
    chromaprint runs at **802× realtime** where black-frame detection runs at 13.5×, because one
@@ -118,10 +118,12 @@ detector and survives re-detection ([principles §3](../../principles/03-explain
    stereo downmix in front of it, which is the kind of thing found in production if it is not
    written down. It is the same repeated-signal problem Netflix
    solves with audio fingerprinting plus shot-boundary detection plus human review; we get the
-   first third of that cheaply because a season is a small, closed corpus.
+   first third of that cheaply because a season is a small, closed corpus. **Built**
+   (`internal/node/fingerprint`, `internal/core/repeats`; b1.md D).
 3. **Black-frame and silence detection** for outro boundaries — a **second-line** pass for what
    fingerprinting misses (a film, or a season with no repeated theme), not a default. It is 9.8
-   single-core days over a reference library against the fingerprint's 4 hours.
+   single-core days over a reference library against the fingerprint's 4 hours. **Not started**
+   (no black-frame or silence pass in `internal/node`).
 
 **Detection runs in the node**, because it decodes audio and video and by
 [D26](../../decisions/working-notes.md) the core never parses media. It **reports candidate

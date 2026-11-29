@@ -74,7 +74,8 @@ Where nothing above decides, the build chose the conventional behaviour:
    own playback, the remote by `GET /files/{id}/segments`, so all of them still show and go
    together; the remote offers the skips as the player does. **Not built:** *Still watching?* on a
    cast's receiver, which keeps counting, since its presses are Take back control's and its remote
-   has no card yet.
+   has no card yet. **Partly** (checked 2026-11-29): the cue is built locally and on a cast; *Still
+   watching?* on the receiver is not.
 10. **Built by D339:** after `stillWatchingAfterAutoplays` (3) episodes autoplayed in a row with no
    press on the page (a remote's command, a key, a tap or a click), the next film's end shows *Still
    watching?* in the offer's place, Continue focused (plays the next) and Stop (leaves the film), and
