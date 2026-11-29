@@ -159,13 +159,13 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   says "the node channel could not start: make /run/orpheum/core/core.sock mode 0600: chmod …:
   invalid argument": `/run/orpheum` is a folder of the Mac shared into the VM, and a socket there
   takes no chmod. OrbStack takes it. To do: keep `/run/orpheum` off the shared folder (a named
-  volume both containers mount), walked on the M4; then the quirk goes into idiosyncrasies.md with
+  volume both containers mount) in a compose file for a Mac alone (D589 §2), walked on the M4; then the quirk goes into idiosyncrasies.md with
   its fix.
 - **The address at home is the Docker VM's** on every Mac route (172.18.0.2, 192.168.139.2,
   192.168.65.x): the setup links the log prints and "Address at home" are wrong.
 - **Docker 19.03's seccomp profile aborts the node's tools** (`seccomp=unconfined` let them run);
   the DS218 is to be checked for the same.
-- **A library made on the welcome page is `changeDetection: "manual"`.**
+- **A library made on the welcome page is `changeDetection: "manual"`.** Built: it watches for changes (D589 §1).
 - **The install guide:** Docker Desktop needs published ports; an old Intel Mac; and the log's
   `orpheum setup-code` line needs `--instance /var/lib/orpheum/core`.
 - **Files that failed is long to walk with a remote** (the walk of VQ440 on the test Fire TV): a

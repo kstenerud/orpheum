@@ -12,6 +12,7 @@ import { createNavigation } from "./navigation.ts";
 import { parseRoute, welcomeSteps } from "./router.ts";
 import type { Services } from "./services.tsx";
 import {
+  bodyField,
   buttonWithText,
   click,
   mount,
@@ -19,6 +20,7 @@ import {
   servedBy,
   settleUntil,
   type Answers,
+  type Heard,
 } from "./test-dom.tsx";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { Welcome } from "./welcome.tsx";
@@ -97,6 +99,24 @@ describe("the offer of a library for each folder (D527 §3)", () => {
     const ticks = [...mounted.container.querySelectorAll<HTMLInputElement>("input[type=checkbox]")];
     expect(ticks.map((tick) => tick.checked)).toEqual([true, true, false]);
     mounted.unmount();
+  });
+
+  it("makes a library that watches for changes, the form's question not being asked", async () => {
+    const heard: Heard[] = [];
+    const mounted = await mount(
+      withServices(
+        <LibraryOffer onMade={() => undefined} />,
+        servedBy(
+          houseServing(["Movies"], {
+            "POST /libraries": [201, { id: 1, name: "Movies", kind: "film" }],
+          }),
+          heard,
+        ),
+      ),
+    );
+    await click(buttonWithText(mounted.container, "Make a library of each ticked folder"));
+    const sent = heard.filter((each) => each.methodAndPath === "POST /libraries");
+    expect(sent.map((each) => bodyField(each, "changeDetection"))).toEqual(["watch"]);
   });
 
   it("makes each ticked library, and names the row the server refused", async () => {

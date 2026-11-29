@@ -33311,3 +33311,25 @@ device in the house opens. The causes, in the code:
 6. **A name.** D452 §4 looks a name up only to learn; a name resolving to the Mac's address on a
    core that cannot hold it is not offered (the lookup runs apart from the request). **The agent's
    proposal, taken by the owner (2026-11-29):** leave it; the field falls to the guess, which the admin corrects.
+
+## D589 — A library made by one press on the welcome page watches for changes, and a Mac's run folder is a Mac's compose file's
+
+**Date:** 2026-11-29. **Status:** decided (the owner, 2026-11-29, to the lead's two recommendations:
+"Go with your recommendations"). **Amends**
+[D184](#d184--the-defaults-audit-four-become-questions-seven-must-be-made-visible-the-rest-pass),
+which asks at a library's creation how its changes are noticed and never chooses for a person.
+
+1. **A library the welcome page makes by one press watches for changes.** The press asks nothing,
+   so it sent the form's unanswered starting value, "only when I ask": on the Intel Mac's install
+   trial a file added afterwards went unnoticed. A person at their first library expects a new
+   file to appear. D184's question stands wherever the form is shown, and the library's page
+   changes the answer after. The cost D184 named, disks kept awake on some machines, is taken for
+   this one route. Built: `welcome.test.tsx`, "makes a library that watches for changes, the
+   form's question not being asked".
+2. **Docker Desktop for Mac's run folder is fixed in a compose file for a Mac, not in every one.**
+   There `/run/orpheum`, a folder beside the data, is a folder of the Mac shared into Docker's VM,
+   where a socket takes no chmod, so the core is unhealthy; a named volume both containers mount
+   takes it. The files shipped work on every machine supported, people have pasted them (D455),
+   and a Mac is not supported yet: they are not changed. Not built: the Mac's file, walked on the
+   M4, then the quirk in idiosyncrasies.md.
+

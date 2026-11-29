@@ -117,6 +117,9 @@ function useMakeLibraries(
             await api.POST("/libraries", {
               body: libraryToCreate({
                 ...blankLibrary(),
+                // One press makes it, so the form's question is not asked: a file added later is
+                // noticed, as a person at their first library expects (the owner, 2026-11-29).
+                changeDetection: "watch",
                 name: row.name,
                 kind: row.kind,
                 nodeName: row.nodeName,
