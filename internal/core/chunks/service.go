@@ -143,8 +143,8 @@ type Service struct {
 	clock        clock.Clock
 	encoders     Encoders
 	absences     *library.Absences
-	// holdBack stops a node's other work while a run players want, encoded in software, is behind
-	// playback (D324 §5): the exchanges; nil holds nothing back.
+	// holdBack pauses a node's other work while a run players want, of a quality, is behind
+	// playback (D324 §5, D582 §4 and §6): the exchanges; nil holds nothing back.
 	holdBack HoldBack
 	// measuring is the run, by node, each node's work is held back to measure (D572, D573).
 	measuring *measuredRuns

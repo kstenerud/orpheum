@@ -32907,7 +32907,8 @@ found these gaps.
 **Date:** 2026-11-29. **Status:** decided in outline (the owner, 2026-11-29: "go ahead with D581"),
 and builds [D581](#d581--a-play-gives-its-treatment-only-to-what-its-playback-needs-its-files-first-read-among-them)
 §3–6. The choices D581 left open are marked **the agent's proposal, awaiting the owner**: each is
-the option that changes least of what a person sees. **Amends**
+the option that changes least of what a person sees. §6 and §7 were proposals too, and the owner
+took both (2026-11-29). **Amends**
 [D324](#d324--work-follows-interest-what-is-played-comes-first-then-what-is-being-looked-at-then-everything-else-work-in-the-way-is-stopped-and-what-waits-says-how-long)
 §4–5 (work in the way was stopped, and only a node encoding in software was held back),
 [D255](#d255--work-has-three-priorities-a-persons-a-fast-operations-and-a-slow-ones-and-a-higher-one-bumps-the-lowest-when-nothing-is-free)
@@ -32961,22 +32962,21 @@ the option that changes least of what a person sees. **Amends**
    `TestHoldBackFor_PausesWhatIsNotPlayedAndGivesNoneUntilItEnds`.
 5. **A scan's listing pauses between directories (D581 §3),** as an examining does between files.
    `TestList_WaitsBetweenDirectoriesWhileItIsPaused`.
-6. **Holding back on a node that encodes on a GPU (D581 §3). The agent's proposal, awaiting the
-   owner:** the same rule as in software, a played encode measured slower than
-   `chunkRunSlowestSpeedPercent` holds the node's other work back. A GPU's encode still decodes,
-   scales and reads on the CPU and the disk, and now that a hold pauses and loses nothing its cost
-   is the background's time alone. It comes before a run is evicted or its players moved down a
-   quality, so on such a node a person sees fewer of those and nothing new. Not chosen: holding at
-   every play's start, which would hold a GPU node at every play for nothing most times.
-   **Not built yet:** the hold still skips a node that encodes on a GPU; its test is to be
+6. **Holding back on a node that encodes on a GPU (D581 §3), decided (the owner, 2026-11-29):** the
+   same rule as in software, a played encode measured slower than `chunkRunSlowestSpeedPercent`
+   holds the node's other work back. A GPU's encode still decodes, scales and reads on the CPU and
+   the disk, and now that a hold pauses and loses nothing its cost is the background's time alone.
+   It comes before a run is evicted or its players moved down a quality, so on such a node a person
+   sees fewer of those and nothing new. Not chosen: holding at every play's start, which would hold
+   a GPU node at every play for nothing most times. A GPU node is still given other encodes beside
+   its played one (D324 §5).
    `TestKeepRunsFast_HoldsBackANodeThatEncodesOnAGPUToo`.
-7. **Holding back before the window shows a playback behind (D581 §3). The agent's proposal,
-   awaiting the owner:** the hold alone is judged on the evidence a jump is judged on (D353), a run
-   sampled over two chunks made, where an eviction still waits for half the window. A hold that
-   proves needless costs the background the window's length; a run evicted on as little would stop
-   a film. Not chosen: a hold from every played encode's start until its first window, which D572
-   has for runs still to be measured and D573 bounded for the sake of a library's pictures.
-   **Not built yet:** the hold is still judged on half the window; its test is to be
+7. **Holding back before the window shows a playback behind (D581 §3), decided (the owner,
+   2026-11-29):** the hold alone is judged on the evidence a jump is judged on (D353), a run sampled
+   over two chunks made, where an eviction still waits for half the window. A hold that proves
+   needless costs the background the window's length; a run evicted on as little would stop a
+   film. Not chosen: a hold from every played encode's start until its first window, which D572 has
+   for runs still to be measured and D573 bounded for the sake of a library's pictures.
    `TestKeepRunsFast_HoldsBackOnTheEvidenceAJumpIsJudgedOn`.
 8. **Checked, nothing to build: no starting player waits for the frame still (D581 §6).** The
    still is an item's picture of last resort (D362). The player in a browser shows no art; a cast's

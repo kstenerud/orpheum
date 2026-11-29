@@ -214,7 +214,8 @@
 //     encode behind playback, it is told to pause the work no one plays for as long as the hold
 //     lasts (nodeproto.CommandHoldBack), which goes on from where it was after and is not stopped
 //     (D582 §4), and is given none until the hold ends, on its playing destination. A node that
-//     encodes on a GPU runs work beside it. A hold of the same kind measures a played run alone
+//     encodes on a GPU is given other encodes beside its played one, and is held back the same when
+//     that one is behind (D582 §6). A hold of the same kind measures a played run alone
 //     (HoldBackToMeasure, D572, internal/core/chunks): it pauses a trickplay run, on a GPU too, and
 //     gives none until it ends; a played run is never held. It is kept apart from the hold for an
 //     encode behind playback, so EndHoldToMeasure lifts it, tells the node the hold that still

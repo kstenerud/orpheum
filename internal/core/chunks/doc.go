@@ -328,10 +328,15 @@
 //     TestKeepRunsFast_CancelsTheOldestRunNoOneIsPlayingFromRefusingNoOne,
 //     TestKeepRunsFast_EvictsARunASeekLeftThoughItsQualityIsStillPlayed and
 //     TestKeepRunsFast_EvictsNothingWhileEveryRunKeepsUpOrOneRunsAlone. Before any is evicted, a run
-//     players want of a quality, encoded in software, that is behind holds its node back for a speed
-//     window, its other work paused (HoldBack, D324 §5, D582 §4), and the node settles; a run still
-//     behind when measured under its hold is not held for again, and one is evicted. Enforced by
+//     players want of a quality that is behind holds its node back for a speed window, its other
+//     work paused (HoldBack, D324 §5, D582 §4), and the node settles; a node that encodes on a GPU
+//     is held back as one in software is (D582 §6), and the hold is judged on two chunks made, the
+//     evidence a jump is judged on (D353), where an eviction still waits for half the window
+//     (D582 §7); a run still behind when measured under its hold is not held for again, and one is
+//     evicted. Enforced by
 //     TestKeepRunsFast_APlayedEncodeBehindPlaybackHoldsItsNodeBackBeforeAnyRunIsEvicted,
+//     TestKeepRunsFast_HoldsBackANodeThatEncodesOnAGPUToo,
+//     TestKeepRunsFast_HoldsBackOnTheEvidenceAJumpIsJudgedOn,
 //     TestKeepRunsFast_AHoldThatDidNotHelpIsNotTakenAgainAndARunIsEvicted and
 //     TestKeepRunsFast_ARunNoOneWantsHoldsNothingBack; through the API, the refusal
 //     is a 429 by TestChunks_AnEvictedQualityIsRefusedWithItsOwnStatusAndCode (internal/core/api).

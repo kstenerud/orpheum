@@ -72,7 +72,8 @@ func (each *run) speedOver(now time.Time, window, atLeast time.Duration) (float6
 	return float64(latest.madeEndMs-first.madeEndMs) / (float64(spanned) / float64(time.Millisecond)), true
 }
 
-// runningRun is a run a node is making, as the capacity watch sees it.
+// runningRun is a run a node is making, as the capacity watch sees it: its speed over half the
+// window, which an eviction is judged on, and over two chunks made, which a hold is (D582 §7).
 type runningRun struct {
 	dir                 string
 	first, last         int
@@ -80,6 +81,8 @@ type runningRun struct {
 	startedAt           time.Time
 	speed               float64
 	isMeasured, isInUse bool
+	earlySpeed          float64
+	isEarlyMeasured     bool
 }
 
 // runningOn is every run nodeID is making at now, with its speed where it is measured and whether a
@@ -95,9 +98,11 @@ func (tracker *runTracker) runningOn(
 				continue
 			}
 			speed, isMeasured := each.speedAt(now, tracker.timing.speedWindow)
+			earlySpeed, isEarlyMeasured := each.speedOver(now, tracker.timing.speedWindow, 0)
 			running = append(running, runningRun{
 				dir: dir, first: each.first, last: each.last, startedAt: each.startedAt, speed: speed,
 				isMeasured: isMeasured, isInUse: true, jobID: each.jobID,
+				earlySpeed: earlySpeed, isEarlyMeasured: isEarlyMeasured,
 			})
 		}
 	}
@@ -190,7 +195,10 @@ func (service *Service) keepRunsFast(ctx context.Context, nodeID int64) error {
 	}
 	running := service.runs.runningOn(nodeID, now, service.interestsOf, keptAhead.Milliseconds())
 	isTooSlow := func(each runningRun) bool { return each.isMeasured && each.speed*100 < float64(slowestPercent) }
-	if service.holdBackFor(ctx, nodeID, running, isTooSlow, now, timing.speedWindow) {
+	isBehindEarly := func(each runningRun) bool {
+		return each.isEarlyMeasured && each.earlySpeed*100 < float64(slowestPercent)
+	}
+	if service.holdBackFor(ctx, nodeID, running, isBehindEarly, now, timing.speedWindow) {
 		service.runs.settle(nodeID, now)
 		return nil
 	}
@@ -240,16 +248,19 @@ func (service *Service) cancelSlowed(ctx context.Context, jobID int64) error {
 }
 
 // holdBackFor holds back the node's other work, for a speed window from now, when a run players
-// want of a quality, an encode, is too slow on a node that encodes in software (D324 §5): the node
-// pauses the work no one plays and is given none, so the played encode has the CPU (D582 §4). It
-// reports whether the node held any such work, after which the node's runs are left to settle before
-// any is evicted. A run still too slow when measured under a hold is not helped by another: within
+// want of a quality, an encode, is too slow (D324 §5): the node pauses the work no one plays and is
+// given none, so the played encode has the CPU and the disk (D582 §4). A node that encodes on a GPU
+// is held back too: its encode still decodes, scales and reads on the CPU and the disk, and a hold
+// loses nothing (D582 §6). The isTooSlow given judges a run on the evidence a jump is judged on,
+// two chunks made (D353, D582 §7), where an eviction still waits for half the window. It reports
+// whether the node held any such work, after which the node's runs are left to settle before any is
+// evicted. A run still too slow when measured under a hold is not helped by another: within
 // heldEvidenceWindows of the last hold none is taken, and the watch goes on to its eviction.
 func (service *Service) holdBackFor(
 	ctx context.Context, nodeID int64, running []runningRun, isTooSlow func(runningRun) bool,
 	now time.Time, window time.Duration,
 ) bool {
-	if service.holdBack == nil || (service.encoders != nil && service.encoders.EncodesOnAGPU(nodeID)) {
+	if service.holdBack == nil {
 		return false
 	}
 	isPlayedEncodeBehind := slices.ContainsFunc(running, func(each runningRun) bool {
@@ -265,8 +276,8 @@ func (service *Service) holdBackFor(
 	until := now.Add(window)
 	paused := service.holdBack.HoldBackFor(ctx, nodeID, until)
 	if paused > 0 {
-		service.logger.WarnContext(ctx, "paused a node's other work: the film it encodes for a player, in "+
-			"software, fell behind playback", "nodeId", nodeID, "pausedCount", paused, "heldBackUntil", until)
+		service.logger.WarnContext(ctx, "paused a node's other work: the film it encodes for a player fell "+
+			"behind playback", "nodeId", nodeID, "pausedCount", paused, "heldBackUntil", until)
 	}
 	return paused > 0
 }

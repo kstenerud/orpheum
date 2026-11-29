@@ -256,7 +256,7 @@ func (gpuEncoders) SpeedKey(int64) string { return "" }
 
 // A run players want of a quality, encoded in software, that falls behind playback holds its node
 // back for a speed window: the node's other work is paused, and no run is evicted while the node
-// settles. With nothing to pause, a run is evicted as before; on a GPU nothing is held back (D324 §5).
+// settles. With nothing to pause, a run is evicted as before (D324 §5).
 func TestKeepRunsFast_APlayedEncodeBehindPlaybackHoldsItsNodeBackBeforeAnyRunIsEvicted(t *testing.T) {
 	t.Parallel()
 	stage := newCapacityStage(t)
@@ -276,12 +276,76 @@ func TestKeepRunsFast_APlayedEncodeBehindPlaybackHoldsItsNodeBackBeforeAnyRunIsE
 		t.Errorf("with nothing left to stop, the jobs cancelled = %v; want the newer run's, 12",
 			stage.queue.cancelledJobs)
 	}
+}
+
+// A node that encodes on a GPU is held back as one in software is: its encode still decodes, scales
+// and reads on the CPU and the disk, and the hold pauses and loses nothing (D582 §6).
+func TestKeepRunsFast_HoldsBackANodeThatEncodesOnAGPUToo(t *testing.T) {
+	t.Parallel()
 	onGPU := newCapacityStage(t)
-	gpuHold := &holding{stopped: 1}
-	onGPU.service.holdBack, onGPU.service.encoders = gpuHold, gpuEncoders{}
+	hold := &holding{stopped: 1}
+	onGPU.service.holdBack, onGPU.service.encoders = hold, gpuEncoders{}
 	onGPU.progress(t, 3, 1.05, func(string) bool { return true })
-	if len(gpuHold.holds) != 0 {
-		t.Errorf("on a GPU, the holds = %v; want none", gpuHold.holds)
+	if want := onGPU.clock.Now().Add(speedWindow); len(hold.holds) != 1 || !hold.holds[0].Equal(want) {
+		t.Errorf("on a GPU, the holds = %v; want one, until %v", hold.holds, want)
+	}
+	if len(onGPU.queue.cancelledJobs) != 0 {
+		t.Errorf("on a GPU, with the node's other work paused, the jobs cancelled = %v; want none",
+			onGPU.queue.cancelledJobs)
+	}
+}
+
+// sampleTwoChunks samples both runs twice, 5 s apart, the older making film at olderSpeed and the
+// newer at newerSpeed times playback, both wanted by their players; then the node's runs are kept
+// fast. Two chunks made span less than half the speed window.
+func (stage capacityStage) sampleTwoChunks(t *testing.T, olderSpeed, newerSpeed float64) {
+	t.Helper()
+	stage.wanted.say(playingAt(quality(1200, 480), 0), playingAt(quality(700, 432), 0))
+	start := stage.clock.Now()
+	for step := range 2 {
+		if step > 0 {
+			stage.clock.Advance(5 * time.Second)
+		}
+		now := stage.clock.Now()
+		elapsedMs := float64(now.Sub(start).Milliseconds())
+		stage.service.runs.sample(stage.older, 0, now, int64(olderSpeed*elapsedMs))
+		stage.service.runs.sample(stage.newer, 0, now, int64(newerSpeed*elapsedMs))
+	}
+	if err := stage.service.keepRunsFast(t.Context(), 1); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A played encode behind playback over its first two chunks made holds its node back, the evidence
+// a jump is judged on (D353), before half the window has been sampled; with nothing to pause, no run
+// is evicted on so little, and one is once half the window shows the run behind (D582 §7).
+func TestKeepRunsFast_HoldsBackOnTheEvidenceAJumpIsJudgedOn(t *testing.T) {
+	t.Parallel()
+	if 5*time.Second >= speedWindow/2 {
+		t.Fatalf("the speed window is %v; two chunks 5 s apart must span less than half of it", speedWindow)
+	}
+	stage := newCapacityStage(t)
+	hold := &holding{stopped: 1}
+	stage.service.holdBack = hold
+	stage.sampleTwoChunks(t, 3, 1.05)
+	if want := stage.clock.Now().Add(speedWindow); len(hold.holds) != 1 || !hold.holds[0].Equal(want) {
+		t.Errorf("behind over two chunks made, the holds = %v; want one, until %v", hold.holds, want)
+	}
+	if len(stage.queue.cancelledJobs) != 0 {
+		t.Errorf("behind over two chunks made, the jobs cancelled = %v; want none", stage.queue.cancelledJobs)
+	}
+
+	unheld := newCapacityStage(t)
+	unheld.service.holdBack = &holding{stopped: 0}
+	unheld.sampleTwoChunks(t, 3, 1.05)
+	if len(unheld.queue.cancelledJobs) != 0 {
+		t.Errorf("with nothing to pause, behind over two chunks made, the jobs cancelled = %v; want none: "+
+			"an eviction waits for half the window", unheld.queue.cancelledJobs)
+	}
+	unheld.progress(t, 3, 1.05, func(string) bool { return true })
+	if !slices.Equal(unheld.queue.cancelledJobs, []int64{12}) {
+		t.Errorf("with nothing to pause, behind over half the window, the jobs cancelled = %v; want the "+
+			"newer run's, 12", unheld.queue.cancelledJobs)
 	}
 }
 
