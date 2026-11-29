@@ -33108,3 +33108,34 @@ wearing the same clothes". Comics and live TV/DVR stay declined there.
    2026-11-29). It reads the folders a person has and takes no part in getting a book out of a shop.
 5. **No other server's API is spoken for it**, as with Jellyfin's for video: the owner is "still not
    convinced it's worthwhile" (2026-11-29). Not built; raised again only with new evidence.
+
+## D586 — No drift between releases leaves a person stuck: one message that never changes asks "are we compatible?", and a core is offered no release its discovery does not support
+
+**Date:** 2026-11-29. **Status:** decided (the owner, 2026-11-29), after production drew a black page:
+v0.8.18's client, served by the core, ran under v0.8.17's loader, served by the discovery, and called
+what that loader's session lacked. The wire shape of §3 and the fields of §4 are proposed after the
+survey of every version boundary, and built at the owner's word on them.
+**Applies** D273 §6–7 (the parts never upgrade in lockstep; a window of older versions is answered)
+to the loader and the client, and adds what holds when the window is passed.
+
+1. **A page is never black.** Whatever fails as the client starts or draws, the person is told what
+   is wrong and how to recover: the page says it could not start, with what happened to copy, the
+   versions on each side, Reload and a way to sign out.
+2. **The parts released apart are tested against each other's releases.** In a real browser the gate
+   runs this source's client under the loader of each release still in D273 §7's window, and this
+   source's loader with each of those releases' clients: a sign-in, the shell drawn, an admin
+   reaching the Update page. What a loader hands the client is a protocol, its session included
+   (`LoaderSession`), and a member added to one side alone does not compile.
+3. **One message never changes** (the owner: "a non-changing 'are we compatible?' API message that
+   any client can forevermore send to the server. Then no matter how far the versions drift, the
+   user is always left in a state where they can see what's wrong and how to recover"). Every
+   client, of any release and any kind, can ask it before anything else, and its answer is enough to
+   say which side is too old and what to do. Its shape is frozen: a change to it needs the owner's
+   word.
+4. **A core is offered no release beyond what its discovery supports** (the owner: "never offer to
+   upgrade the user's core beyond what their discovery server supports. Instead let them know that
+   they need to upgrade that first"). The Update page then says the discovery is to be upgraded
+   first, and installs nothing automatically past it.
+5. **A release goes out discovery first.** The discovery's package is built with the tag, and the
+   release check fails while the public loader's client is not the tag's (the package for v0.8.18
+   was not built: a step that was remembered, not checked; principles §17).

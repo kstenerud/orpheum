@@ -591,6 +591,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D583](working-notes.md#d583--an-admins-list-of-the-files-that-failed-quiet-until-looked-for) An admin's list of the files that failed, quiet until looked for
 - [D584](working-notes.md#d584--native-apps-are-in-the-plan-and-start-when-the-owner-says-the-web-client-has-settled) Native apps are in the plan, and start when the owner says the web client has settled
 - [D585](working-notes.md#d585--audiobooks-and-podcasts-are-in-scope-films-and-series-with-sound-alone) Audiobooks and podcasts are in scope: films and series, with sound alone
+- [D586](working-notes.md#d586--no-drift-between-releases-leaves-a-person-stuck-one-message-that-never-changes-asks-are-we-compatible-and-a-core-is-offered-no-release-its-discovery-does-not-support) No drift between releases leaves a person stuck: one message that never changes asks "are we compatible?", and a core is offered no release its discovery does not support
 
 ## Archived
 
