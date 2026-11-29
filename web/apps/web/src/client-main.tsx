@@ -23,7 +23,15 @@ import { createRoot, type Root } from "react-dom/client";
 
 import { ownScriptOf, pageUpdateWatch } from "./app-update.ts";
 import { App, signOutHere } from "./app.tsx";
-import { ClientBoundary, sayClientNotStarted, startOrSay } from "./client-failed.tsx";
+import {
+  ClientBoundary,
+  loaderStartRefusal,
+  sayClientNotStarted,
+  startOrSay,
+  StartRefusedPage,
+  startRefusedText,
+  type StartRefusal,
+} from "./client-failed.tsx";
 import {
   ownOriginPathBack,
   reachesUnderLoader,
@@ -31,24 +39,24 @@ import {
   type Reaches,
 } from "./client-reaches.ts";
 import { removeLeftOverKeys } from "./client-keys.ts";
+import {
+  askCoreCompat,
+  ownOriginSpeaks,
+  refusalHappened,
+  startedUnlessRefused,
+} from "./compat-asked.ts";
 import { storageIfAllowed, tabStorage } from "./browser-storage.ts";
 import { sendFailuresToCore } from "./failure-reports.ts";
 import { askGuestCastGrantOf } from "./google-cast.ts";
 import { followPressesForRefusals } from "./start-refused.ts";
 import { followPressesOfPlay } from "./video-pressed-for-play.ts";
 import { LinkDebug } from "./link-debug.ts";
-import {
-  loaderOf,
-  loaderRefusal,
-  sessionUnderLoader,
-  type OrpheumLoader,
-} from "./loader-interface.ts";
+import { loaderFoundOn, sessionUnderLoader, type OrpheumLoader } from "./loader-interface.ts";
 import { createNavigation, type Navigation } from "./navigation.ts";
 import { createHiddenNeed, type HiddenNeed } from "./hidden-need.ts";
 import { isFilmPlayingOn, reportPageFreezes } from "./page-freezes.ts";
 import { notePolicyViolations } from "./policy-violations.ts";
 import { newerClientOver, reportReloadNote, watchForNewerClient } from "./newer-client.ts";
-import { i18n } from "./i18n.ts";
 import { createPathMoves, ServicesContext, type Services } from "./services.tsx";
 import { createSession, type Session } from "./session.ts";
 import {
@@ -271,17 +279,54 @@ function start(mountedOn: HTMLElement): void {
     storageIfAllowed(() => window.localStorage),
     storageIfAllowed(() => window.sessionStorage),
   ]);
-  const loader = loaderOf(window);
-  if (loader === undefined) {
-    mountOnOwnOrigin(pagePartsOn(mountedOn));
+  const found = loaderFoundOn(window);
+  if (found.kind === "none") {
+    startOnOwnOrigin(mountedOn);
     return;
   }
-  const refusal = loaderRefusal(loader);
-  if (refusal === undefined) {
-    mountUnderLoader(pagePartsOn(mountedOn), loader);
-  } else {
-    mountedOn.replaceChildren(i18n.t("loader.refused", { ...refusal }));
+  const refused = loaderStartRefusal(found);
+  if (refused !== undefined) {
+    drawStartRefused(createRoot(mountedOn), refused.refusal, refused.happened);
+  } else if (found.kind === "loader") {
+    mountUnderLoader(pagePartsOn(mountedOn), found.loader);
   }
+}
+
+/**
+ * Starts the client on the core's own origin once the core has answered whether they work together
+ * (D586 §6), before its first API call: an answer naming a side too old is said on the could-not-start
+ * page; a core too old to answer, no answer in time (compatWaitMs) or a network that answers
+ * nothing, as for a page its service worker started offline, starts it as before.
+ */
+function startOnOwnOrigin(mountedOn: HTMLElement): void {
+  const parts = pagePartsOn(mountedOn);
+  void startedUnlessRefused(
+    askCoreCompat(undefined, {
+      role: "web-client",
+      speaks: ownOriginSpeaks,
+      page: document,
+    }),
+    {
+      start: () => {
+        mountOnOwnOrigin(parts);
+      },
+      refused: (answer) => {
+        drawStartRefused(parts.root, answer, refusalHappened("web-client", answer));
+      },
+      failed: (problem) => {
+        sayClientNotStarted(mountedOn, { problem, failedWhile: "starting" });
+      },
+    },
+  );
+}
+
+/** Draws on root that the client was refused before it ran, refusal's words and its way to recover. */
+function drawStartRefused(root: Root, refusal: StartRefusal, happened: string): void {
+  root.render(
+    <StrictMode>
+      <StartRefusedPage refusal={refusal} text={startRefusedText(happened)} />
+    </StrictMode>,
+  );
 }
 
 // A failure as the page starts, outside React, is said in the page, never left empty

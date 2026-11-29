@@ -19,6 +19,27 @@ export const loaderMajor = 1;
 /** The loader interface's minor version: what this source adds within the major. */
 export const loaderMinor = 8;
 
+/**
+ * The meta element the client's build writes into its page's head naming loaderMajor, which the
+ * core reads (Go's webclient.LoaderMajor) to state the loader interface its client speaks when it
+ * answers the compatibility question (D586 §6, §9): a loader of another is told so before it runs
+ * the client.
+ */
+export const loaderMajorMetaName = "orpheum-loader-major";
+
+/** The tag the client's build adds to its page's head, as Vite's transformIndexHtml takes one. */
+export function loaderMajorMeta(): {
+  readonly tag: "meta";
+  readonly attrs: { readonly name: string; readonly content: string };
+  readonly injectTo: "head";
+} {
+  return {
+    tag: "meta",
+    attrs: { name: loaderMajorMetaName, content: String(loaderMajor) },
+    injectTo: "head",
+  };
+}
+
 /** The kind of path a loader's requests and media go over: a core's name, or WebRTC. */
 export type LoaderPathKind = "direct" | "webrtc";
 
@@ -167,6 +188,26 @@ function isLoader(found: unknown): found is OrpheumLoader {
 export function loaderOf(window: object): OrpheumLoader | undefined {
   const found: unknown = Reflect.get(window, loaderProperty);
   return isLoader(found) ? found : undefined;
+}
+
+/**
+ * What runs this page, as the client finds it on window: no loader, the core's own origin; a loader
+ * it recognises; or something set where the loader is that it does not, a loader of a release whose
+ * shape it does not know, which is refused in words (D586 §9) rather than taken for no loader and
+ * started as on the core's own origin, where none of its requests reach the core.
+ */
+export type LoaderFound =
+  | { readonly kind: "none" }
+  | { readonly kind: "loader"; readonly loader: OrpheumLoader }
+  | { readonly kind: "unrecognised" };
+
+/** What runs the page on window: see LoaderFound. */
+export function loaderFoundOn(window: object): LoaderFound {
+  const found: unknown = Reflect.get(window, loaderProperty);
+  if (found === undefined || found === null) {
+    return { kind: "none" };
+  }
+  return isLoader(found) ? { kind: "loader", loader: found } : { kind: "unrecognised" };
 }
 
 /** The loader's major a client needs and the one it found, when they differ. */

@@ -183,6 +183,7 @@ const enOwn = {
     said: "This page could not start.",
     releasesDiffer:
       "This server and the site that opened it are of different releases. Ask the person who runs your server to update it.",
+    recover: "How to fix this",
     next: "Reload to try again. If this comes back, copy what happened and send it to the person who runs your server.",
   },
   whatHappened: {

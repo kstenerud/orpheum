@@ -4,6 +4,7 @@
 import "./i18n.ts";
 
 import {
+  compatPath,
   discoveryAnswerMs,
   PageNotControlled,
   type FetchRequest,
@@ -164,7 +165,12 @@ describe("the loader's page while its path is lost (§28)", () => {
     await settleUntil(() => mountedOn.length > 0);
     expect(mountedOn).toEqual([2]);
     // The manifest is asked for again, on the new connection.
-    expect(askedOn).toEqual([[manifestPath], [manifestPath, "/"]]);
+    // The core is asked whether it works with this loader on each connection, alongside the
+    // manifest (D586 §6).
+    expect(askedOn).toEqual([
+      [compatPath, manifestPath],
+      [compatPath, manifestPath, "/"],
+    ]);
   });
 
   it("keeps a refusal as a refusal: a manifest another key signed is never tried again", async () => {

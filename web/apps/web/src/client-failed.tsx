@@ -21,7 +21,13 @@ import { builtScriptOf } from "./app-update.ts";
 import { copyToClipboard } from "./clipboard.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { i18n } from "./i18n.ts";
-import { loaderMajor, loaderMinor, loaderOf } from "./loader-interface.ts";
+import {
+  loaderMajor,
+  loaderMinor,
+  loaderOf,
+  loaderRefusal,
+  type LoaderFound,
+} from "./loader-interface.ts";
 import { buildOfPage } from "./page-build.ts";
 import { reloadPage } from "./screen-load.tsx";
 import type { Session } from "./session.ts";
@@ -109,9 +115,32 @@ function textOn(page: Window, problem: unknown, failedWhile: FailedWhile): strin
 }
 
 /**
+ * Why the page was not started, refused before anything ran (D586 §1, §9): the words the side that
+ * refused gives, and the link to recover by it names, "" for none.
+ */
+export interface StartRefusal {
+  readonly words: string;
+  readonly recover: string;
+}
+
+/** The address to recover by, when it is a web page's: never a script's or another scheme's. */
+function recoverAddressOf(recover: string, base: string): string | undefined {
+  if (recover === "") {
+    return undefined;
+  }
+  try {
+    const address = new URL(recover, base);
+    return address.protocol === "https:" || address.protocol === "http:" ? address.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * The page saying the client could not start: what to do, under a loader that the server and the
  * site that loaded it are of different releases, Reload, Sign out where someone is signed in, and
- * what happened to copy.
+ * what happened to copy. Refused before it ran, it says the refusal's words in their place, and
+ * links to the way to recover it names.
  */
 export function ClientNotStartedPage(props: {
   readonly text: string;
@@ -119,12 +148,25 @@ export function ClientNotStartedPage(props: {
   readonly reload: () => void;
   /** Signs out; undefined where no one is signed in. */
   readonly signOut: (() => void) | undefined;
+  /** Why the page was refused before it ran; undefined where it failed. */
+  readonly refusal?: StartRefusal | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
+  const { refusal } = props;
+  const recover =
+    refusal === undefined ? undefined : recoverAddressOf(refusal.recover, window.location.href);
   return (
     <div className="screen-not-loaded">
       <StatusNote told={{ kind: "problem", text: t("clientNotStarted.said") }} />
-      {props.isUnderLoader ? <p>{t("clientNotStarted.releasesDiffer")}</p> : null}
+      {refusal === undefined ? null : <p>{refusal.words}</p>}
+      {refusal === undefined && props.isUnderLoader ? (
+        <p>{t("clientNotStarted.releasesDiffer")}</p>
+      ) : null}
+      {recover === undefined ? null : (
+        <p>
+          <a href={recover}>{t("clientNotStarted.recover")}</a>
+        </p>
+      )}
       <p>{t("clientNotStarted.next")}</p>
       <button type="button" onClick={props.reload}>
         {t("screenNotLoaded.reload")}
@@ -141,6 +183,65 @@ export function ClientNotStartedPage(props: {
       )}
       <CopyWhatHappened text={props.text} copy={copyToClipboard} />
     </div>
+  );
+}
+
+/**
+ * What happened when the page was refused before anything of it ran, happened saying who refused
+ * and why, for its person to copy; the core's log is told it too.
+ */
+export function startRefusedText(happened: string, page: Window = window): string {
+  const text = textOn(page, new Error(happened), "starting");
+  tellTheLog(text);
+  return text;
+}
+
+/**
+ * Why the client refuses the loader it found, in words and for the log, or undefined where it runs:
+ * on the core's own origin, or under a loader of its major. A loader it does not recognise is
+ * refused as one of another major is, not taken for none (D586 §9).
+ */
+export function loaderStartRefusal(
+  found: LoaderFound,
+): { readonly refusal: StartRefusal; readonly happened: string } | undefined {
+  if (found.kind === "none") {
+    return undefined;
+  }
+  if (found.kind === "unrecognised") {
+    return {
+      refusal: { words: i18n.t("loader.unrecognised"), recover: "" },
+      happened: "The page was opened by a loader whose shape this client does not recognise.",
+    };
+  }
+  const refused = loaderRefusal(found.loader);
+  return refused === undefined
+    ? undefined
+    : {
+        refusal: { words: i18n.t("loader.refused", { ...refused }), recover: "" },
+        happened: `This client needs the loader interface ${String(refused.needs)}; its loader's is ${String(refused.has)}.`,
+      };
+}
+
+/**
+ * The could-not-start page for a page refused before it ran (D586 §9): the refusal's words, its way
+ * to recover, Reload, and Sign out where someone is signed in. It is the one page saying a client
+ * did not start, whichever side refused it.
+ */
+export function StartRefusedPage(props: {
+  readonly refusal: StartRefusal;
+  readonly text: string;
+  /** Signs out; undefined where no one is signed in. */
+  readonly signOut?: (() => void) | undefined;
+  readonly reload?: () => void;
+}): JSX.Element {
+  return (
+    <ClientNotStartedPage
+      text={props.text}
+      isUnderLoader={false}
+      reload={props.reload ?? reloadPage}
+      signOut={props.signOut}
+      refusal={props.refusal}
+    />
   );
 }
 

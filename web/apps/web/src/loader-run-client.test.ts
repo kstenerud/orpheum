@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { forgetSteps, stepsSoFar, type FetchRequest } from "@orpheum/sdk";
+import { compatPath, forgetSteps, stepsSoFar, type FetchRequest } from "@orpheum/sdk";
 import { describe, expect, it } from "vitest";
 
 import type { ClientFilesMessage } from "./client-files.ts";
@@ -92,6 +92,49 @@ describe("the core's client, as the loader runs it (D308 §6)", () => {
     }
     expect(refusals).toEqual(["unsigned", "pageChanged", "refusedVersion"]);
     expect(heard.told).toEqual([]);
+  });
+
+  it("runs none of it when the core answers that it and this loader do not work together (D586 §6)", async () => {
+    const served = await coreServing(clientPage);
+    /** The core, answering the question with verdict. */
+    const answering =
+      (verdict: string): FetchRequest =>
+      async (request) =>
+        new URL(request.url).pathname === compatPath
+          ? Response.json({
+              compat: 1,
+              role: "core",
+              release: "v9.9.9",
+              speaks: { loader: [2, 2] },
+              verdict,
+              words: `the core's words for ${verdict}`,
+              recover: "https://example.invalid/how",
+            })
+          : await served.send(request);
+    const outcomes: string[] = [];
+    const heard = { told: [] as ClientFilesMessage[], mounted: [] as (readonly ClientPart[])[] };
+    for (const verdict of ["askerTooOld", "answererTooOld", "ok", "unknown"]) {
+      try {
+        await checkedClient(partsOf({ ...served, send: answering(verdict) }, heard));
+        outcomes.push(`${verdict}: ran`);
+      } catch (problem: unknown) {
+        outcomes.push(
+          problem instanceof ClientRefused
+            ? `${verdict}: ${problem.reason}, ${problem.answer?.words ?? "no words"}`
+            : `${verdict}: failed`,
+        );
+      }
+    }
+    expect(outcomes).toEqual([
+      "askerTooOld: incompatible, the core's words for askerTooOld",
+      "answererTooOld: incompatible, the core's words for answererTooOld",
+      // A core that works with it, or cannot tell, is run; so is one too old to answer, as every
+      // test above, whose core answers the question 404.
+      "ok: ran",
+      "unknown: ran",
+    ]);
+    // Nothing of a refused client went to the worker: only the two that ran.
+    expect(heard.told).toHaveLength(2);
   });
 
   it("asks the discovery's floor alongside the manifest, not once it has come (D486)", async () => {

@@ -11,6 +11,7 @@ import { defineConfig, loadEnv, type Plugin, type UserConfigFnObject } from "vit
 import { agentHelpFiles, agentHelpSource, buildMetaName, buildOf } from "./src/agent-help";
 import { chunkModules } from "./src/chunk-modules";
 import { devAllowedHosts } from "./src/dev-hosts";
+import { loaderMajorMeta } from "./src/loader-interface";
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 
@@ -55,6 +56,20 @@ function agentHelp(build: string | undefined): Plugin {
       for (const file of agentHelpFiles(source, build)) {
         this.emitFile({ type: "asset", fileName: file.fileName, source: file.source });
       }
+    },
+  };
+}
+
+/**
+ * Names in the page's head the loader interface the client speaks, which the core states for it
+ * when it answers the compatibility question (D586 §6, §9).
+ */
+function loaderInterface(): Plugin {
+  return {
+    name: "orpheum-loader-interface",
+    apply: "build",
+    transformIndexHtml() {
+      return [loaderMajorMeta()];
     },
   };
 }
@@ -107,6 +122,7 @@ const config: UserConfigFnObject = defineConfig(({ command, mode }) => {
       recordChunkModules(mapDirectory, "client"),
       // Built, the client names its build; the dev loop's names none, and runs no git for it.
       agentHelp(command === "build" ? buildOf(env["ORPHEUM_BUILD"], describedCheckout) : undefined),
+      loaderInterface(),
     ],
     // No .env files: the configuration is what the process was given (D204).
     envDir: false,

@@ -14,6 +14,7 @@ import {
   fromBase64,
   noteStep,
   verifyClientManifest,
+  type CompatAnswered,
   type FetchRequest,
 } from "@orpheum/sdk";
 
@@ -23,15 +24,23 @@ import {
   type ClientFilesMessage,
   type ClientManifest,
 } from "./client-files.ts";
+import { askCoreCompat, loaderSpeaks, refusalHappened, refusingAnswer } from "./compat-asked.ts";
 import { loaderProperty, type OrpheumLoader } from "./loader-interface.ts";
 
-/** Why the loader does not run the core's client. */
+/**
+ * Why the loader does not run the core's client: an unsigned manifest, a changed page, a version the
+ * discovery refuses, or the core's answer to the compatibility question naming a side too old
+ * (incompatible, D586 §6), which it carries for its words to be shown.
+ */
 export class ClientRefused extends Error {
-  readonly reason: "unsigned" | "refusedVersion" | "pageChanged";
+  readonly reason: "unsigned" | "refusedVersion" | "pageChanged" | "incompatible";
+  /** The core's answer, where it refused for one. */
+  readonly answer: CompatAnswered | undefined;
 
-  constructor(reason: ClientRefused["reason"], message: string) {
+  constructor(reason: ClientRefused["reason"], message: string, answer?: CompatAnswered) {
     super(message);
     this.reason = reason;
+    this.answer = answer;
   }
 }
 
@@ -167,16 +176,32 @@ export function mountClient(
 /**
  * Checks the core's client, its manifest, version and page, and hands its files to the service
  * worker; returns what runs it on this page under a loader. Throws ClientRefused, having run none
- * of it, when any check fails, so the loader's page still says why.
+ * of it, when any check fails, so the loader's page still says why. The core is asked first whether
+ * it works with this loader (D586 §6): an answer naming a side too old refuses the client before
+ * anything else, since a client of another loader interface drew a black page (the owner's
+ * production, 2026-11-29); a core too old to answer, as every one before the question was, is run
+ * as before.
  */
 export async function checkedClient(parts: RunParts): Promise<(loader: OrpheumLoader) => void> {
   noteStep("loading the core's client");
-  // The floor is asked alongside the manifest, not after it: on a slow link each is a round trip
-  // or more the page waits on (D486).
-  const [manifest, refused] = await Promise.all([
+  // The question, the floor and the manifest are asked together, not one after another: on a slow
+  // link each is a round trip or more the page waits on (D486).
+  const asked = askCoreCompat(parts.send, {
+    role: "loader",
+    speaks: loaderSpeaks,
+    page: parts.inertPage,
+  });
+  const checked = Promise.all([
     checkedManifest(parts.send, parts.fingerprint),
     parts.refusedVersions(),
   ]);
+  // Its failure is thrown below, once the answer, which says more, is read.
+  checked.catch(() => undefined);
+  const refusing = refusingAnswer(await asked);
+  if (refusing !== undefined) {
+    throw new ClientRefused("incompatible", refusalHappened("loader", refusing), refusing);
+  }
+  const [manifest, refused] = await checked;
   if (refused.includes(manifest.version)) {
     throw new ClientRefused(
       "refusedVersion",

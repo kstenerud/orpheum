@@ -172,5 +172,7 @@ export const enDiscovery = {
       "If this browser's developer tools are open, they may be bypassing the service worker that loads it: untick “Bypass for network” under Application → Service workers, then reload.",
     refused:
       "This server's client needs version {{needs}} of the page that reaches it, which serves version {{has}}. Ask the person who runs your server to update it.",
+    unrecognised:
+      "The site that opened this page is of a release this server's page does not recognise. Ask the person who runs your server to update them both.",
   },
 };

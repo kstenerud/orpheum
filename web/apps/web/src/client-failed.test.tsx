@@ -7,7 +7,13 @@ import { sendFailuresTo } from "@orpheum/sdk";
 import { useSyncExternalStore, type JSX } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { ClientBoundary, sayClientNotStarted, startOrSay } from "./client-failed.tsx";
+import {
+  ClientBoundary,
+  sayClientNotStarted,
+  startOrSay,
+  StartRefusedPage,
+  startRefusedText,
+} from "./client-failed.tsx";
 import { loaderMajor, loaderMinor, loaderProperty } from "./loader-interface.ts";
 import { createSession, type Session } from "./session.ts";
 import { buttonWithText, click, mount, type Mounted } from "./test-dom.tsx";
@@ -182,4 +188,39 @@ it("reloads from the written page's Reload, at its person's press alone", () => 
   expect(reload).not.toHaveBeenCalled();
   buttonWithText(rootElement, "Reload")?.click();
   expect(reload).toHaveBeenCalledTimes(1);
+});
+
+it("says a refusal before the page ran in its words, linking only a web page to recover by (D586 §9)", async () => {
+  const reload = vi.fn();
+  const text = startRefusedText("The loader asked the server whether they work together.");
+  expect(text).toContain("The loader asked the server whether they work together.");
+  mounted = await mount(
+    <StartRefusedPage
+      refusal={{
+        words: "The site is too old for this server.",
+        recover: "https://example.invalid/how",
+      }}
+      text={text}
+      reload={reload}
+    />,
+  );
+  const page = mounted.container;
+  expect(page.textContent).toContain("This page could not start.");
+  expect(page.textContent).toContain("The site is too old for this server.");
+  // The refusal's words say why, in place of the guess that the releases differ.
+  expect(page.textContent).not.toContain("are of different releases");
+  const link = page.querySelector("a");
+  expect(link?.textContent).toBe("How to fix this");
+  expect(link?.getAttribute("href")).toBe("https://example.invalid/how");
+  await click(buttonWithText(page, "Reload"));
+  expect(reload).toHaveBeenCalledOnce();
+  mounted.unmount();
+  for (const recover of ["", "javascript:alert(1)", "data:text/html,x"]) {
+    mounted = await mount(
+      <StartRefusedPage refusal={{ words: "Too old.", recover }} text={text} reload={reload} />,
+    );
+    expect(mounted.container.querySelector("a")).toBeNull();
+    mounted.unmount();
+  }
+  mounted = undefined;
 });

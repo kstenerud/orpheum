@@ -109,6 +109,16 @@ The web client: the browser and phone interface, served embedded by the core. MP
   added there, optional, with its minor, and `sessionUnderLoader` answers for a loader without it;
   until then the client does not compile. v0.8.18's client called a member v0.8.17's loader lacked
   and drew a black page (the owner's production, 2026-11-29). `src/loader-interface.test.ts`.
+- **The core is asked whether it works with the page before the page runs anything** (D586 §6,
+  §9; `src/compat-asked.ts`): the loader asks before it runs the core's client, saying the loader
+  interface it hands it and the API, and the client on the core's own origin before its first API
+  call. Only an answer naming a side too old stops either, on the could-not-start page in the
+  answer's words, its `recover` a link when it is a web page's; a core too old to answer, an answer
+  not come in `compatWaitMs` or a page started offline goes on as before. The core states the
+  loader interface its client speaks from the meta its build writes (`orpheum-loader-major`). A
+  loader the client does not recognise is refused in words, as one of another major is, never
+  taken for none. `src/compat-asked.test.ts`, `src/loader-run-client.test.ts`,
+  `src/loader-interface.test.ts`, `src/client-failed.test.tsx`.
 - **A hidden page needs its WebRTC connection as when shown only while a film plays in it or a
   cast's remote is shown** (`src/hidden-need.ts`, D482 §3): one `createHiddenNeed` in
   `client-main.tsx`, which the remotes mark through `Services.hiddenNeed` and which the transport

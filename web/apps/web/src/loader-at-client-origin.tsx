@@ -29,6 +29,7 @@ import {
 import { storageThatNeverThrows, type StringStorage } from "./browser-storage.ts";
 import { keepPath, type KeptPath } from "./kept-path.ts";
 import type { ClientFilesMessage } from "./client-files.ts";
+import { StartRefusedPage, startRefusedText, type StartRefusal } from "./client-failed.tsx";
 import { ClientFailedPage, clientFailedText } from "./loader-client-failed.tsx";
 import { PathRefusedNote } from "./loader-path-refused.tsx";
 import { isFilmPlayingOn } from "./page-freezes.ts";
@@ -347,8 +348,8 @@ export function redeemOnce(code: string): (send: FetchRequest, session: Session)
  * Whether problem, which ended the page's reach of its core or its run of the core's client, is the
  * path's loss, which the page waits out on a new connection (GateParts.isPathLost; §28; the owner's
  * train, 2026-11-13): anything but a refusal, which a new connection would not change. The client's
- * own (ClientRefused: an unsigned manifest, a changed page, a refused version) is the loader's
- * security check, not the network's; so is a refused hand-off, and a page no worker controls.
+ * own (ClientRefused: an unsigned manifest, a changed page, a refused version, the core refusing
+ * the loader) is the loader's security check, or the core's word, not the network's; so is a refused hand-off, and a page no worker controls.
  */
 export function isLoaderPathLost(problem: unknown): boolean {
   return !(
@@ -422,6 +423,16 @@ async function tellCoreLog(send: FetchRequest, session: Session, text: string): 
       page: window.location.pathname.slice(0, pageMost),
     },
   });
+}
+
+/**
+ * Says the core refused this loader before it ran the core's client, the core's answer naming a side
+ * too old (D586 §6): its words and way to recover on the could-not-start page, which a reload or the
+ * gate's dead end, saying the server cannot be reached, would not fix or tell.
+ */
+function showClientRefused(at: AtClientOrigin, refusal: StartRefusal, happened: string): void {
+  at.unmount();
+  at.showFailure(<StartRefusedPage refusal={refusal} text={startRefusedText(happened)} />);
 }
 
 /** Says the core's client did not load, by the address of its script that did not. */
@@ -516,7 +527,7 @@ export function AtClientOriginPage({ at }: { readonly at: AtClientOrigin }): JSX
         showWhenPathRefused(kept, { at, core });
         run(loaderOver(at, { core, session, kept, reaching, setNeededHidden }));
       } catch (cause: unknown) {
-        await failedToRun(cause, kept, session);
+        await failedToRun(cause, { at, kept, session });
       }
     },
   };
@@ -524,11 +535,20 @@ export function AtClientOriginPage({ at }: { readonly at: AtClientOrigin }): JSX
 }
 
 /**
- * Ends the page's run of the core's client over kept, which failed for cause: reloads once in the
- * tab for a page no worker controlled (reloadOnceWhenUncontrolled), else throws cause for the gate
- * to show.
+ * Ends the page's run of the core's client over kept, which failed for cause: says a core's refusal
+ * of this loader on the could-not-start page (showClientRefused); reloads once in the tab for a page
+ * no worker controlled (reloadOnceWhenUncontrolled); else throws cause for the gate to show.
  */
-async function failedToRun(cause: unknown, kept: KeptPath, session: Session): Promise<void> {
+async function failedToRun(
+  cause: unknown,
+  over: { readonly at: AtClientOrigin; readonly kept: KeptPath; readonly session: Session },
+): Promise<void> {
+  const { at, kept, session } = over;
+  if (cause instanceof ClientRefused && cause.answer !== undefined) {
+    kept.close();
+    showClientRefused(at, cause.answer, cause.message);
+    return;
+  }
   const isReloading = await reloadOnceWhenUncontrolled(cause, {
     tab: tabStorage(),
     tell: (text) => tellCoreLog(kept.fetch, session, text),
