@@ -33398,7 +33398,12 @@ Nothing here is built yet.
 record such errors as well. The log for this should also be capped so it can't grow indefinitely.
 Probably simplest to rotate and discard older?"). Amends
 [D590](#d590--which-of-a-players-failures-are-a-files-fault-and-how-a-clients-errors-reach-the-server)
-§3. Built in the core (the capped file); Connect's route is not built yet.
+§3. **Built** (2026-11-29), both servers: the taker is `discovery/strangerreport`, which the core
+and Connect each make with their own folder and codes; the files are `stranger-reports.jsonl` and
+`stranger-reports.previous.jsonl`, 1 MiB each at most, in the core's cache folder and beside
+Connect's database. Walked on staging: an error thrown on the sign-in page at the loader's name
+reached Connect's file. The walk found that the loader's page reported nothing it did not catch,
+which is fixed with it. Not built: a problem report's section of them.
 
 1. **A page served by Connect reports as a stranger to Connect.** The sign-in page a person
    reaches by Connect has no core behind it until they are signed in, so its failures reached no
