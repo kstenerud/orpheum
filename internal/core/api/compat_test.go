@@ -20,8 +20,16 @@ import (
 // question query asks.
 func askedCompat(t *testing.T, release, query string) (status int, header http.Header, answer compat.AnswerV1) {
 	t.Helper()
+	return askedCompatOfClient(t, release, nil, query)
+}
+
+// askedCompatOfClient is what askedCompat answers, of a core whose built-in client speaks client.
+func askedCompatOfClient(
+	t *testing.T, release string, client compat.Speaks, query string,
+) (status int, header http.Header, answer compat.AnswerV1) {
+	t.Helper()
 	server := api.NewServer(slog.New(slog.DiscardHandler))
-	server.ServeCompat(release)
+	server.ServeCompat(release, client)
 	served := httptest.NewServer(server.Handler())
 	t.Cleanup(served.Close)
 	target := served.URL + compat.Path + "?" + query
@@ -86,5 +94,37 @@ func TestCompat_TheCoreSaysWhichSideIsTooOldInWordsNamingItsRelease(t *testing.T
 			t.Errorf("?%s was answered %q %q %q, want %q saying %q and no link",
 				test.query, answer.Verdict, answer.Words, answer.Recover, test.verdict, test.says)
 		}
+	}
+}
+
+// v0.8.18's client ran under v0.8.17's loader and drew a black page (the owner's production,
+// 2026-11-29): a loader asks of the loader interface the core's client speaks before it runs it.
+func TestCompat_TheCoreStatesTheLoaderInterfaceItsClientSpeaks(t *testing.T) {
+	t.Parallel()
+	client := compat.Speaks{"loader": compat.RangeOf(2, 2)}
+	for _, test := range []struct {
+		query   string
+		verdict compat.Verdict
+		says    string
+	}{
+		{"role=loader&speaks=loader:2-2,api:1-1", compat.VerdictOK, "works with this server"},
+		{
+			"role=loader&speaks=loader:1-1,api:1-1", compat.VerdictAskerTooOld,
+			"The site this server was opened through is older than the server can work with",
+		},
+		{"role=loader&speaks=loader:3-3", compat.VerdictAnswererTooOld, "This server runs v0.1.0, older"},
+	} {
+		_, _, answer := askedCompatOfClient(t, "v0.1.0", client, test.query)
+		if answer.Speaks["loader"] != compat.RangeOf(2, 2) || answer.Speaks["api"] != compat.RangeOf(1, 1) {
+			t.Errorf("the core speaks %v, want its client's loader 2-2 beside its own", answer.Speaks)
+		}
+		if answer.Verdict != test.verdict || !strings.Contains(answer.Words, test.says) {
+			t.Errorf("?%s was answered %q %q, want %q saying %q",
+				test.query, answer.Verdict, answer.Words, test.verdict, test.says)
+		}
+	}
+	_, _, answer := askedCompat(t, "v0.1.0", "role=loader&speaks=loader:1-1")
+	if answer.Verdict != compat.VerdictUnknown {
+		t.Errorf("a core built without its client judged a loader %q, want unknown", answer.Verdict)
 	}
 }

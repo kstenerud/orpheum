@@ -6,6 +6,7 @@ import (
 	"embed"
 	"io/fs"
 	"regexp"
+	"strconv"
 )
 
 // dist holds the built web client once `make build` has copied it in; in a clone it holds only
@@ -47,4 +48,26 @@ func ScriptName(files fs.FS) string {
 		return ""
 	}
 	return string(found[1])
+}
+
+// loaderMajorPattern finds the major of the loader interface the built client speaks, which its
+// build writes into its index.html's head (web/apps/web/src/loader-interface.ts,
+// loaderMajorMetaName).
+var loaderMajorPattern = regexp.MustCompile(`<meta\s+name="orpheum-loader-major"\s+content="([0-9]{1,4})"`)
+
+// LoaderMajor is the major of the discovery's loader interface the built client in files speaks,
+// which the core states in its answer to the compatibility question (D586 §6), so that a loader of
+// another is refused in words before it runs the client; false when files names none, as a client
+// built before it was named does.
+func LoaderMajor(files fs.FS) (int, bool) {
+	index, err := fs.ReadFile(files, "index.html")
+	if err != nil {
+		return 0, false
+	}
+	found := loaderMajorPattern.FindSubmatch(index)
+	if found == nil {
+		return 0, false
+	}
+	major, err := strconv.Atoi(string(found[1]))
+	return major, err == nil
 }

@@ -10,6 +10,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/kstenerud/orpheum/discovery/compat"
 	"github.com/kstenerud/orpheum/internal/core/api"
 )
 
@@ -41,5 +42,22 @@ func TestServeClient_ServesTheClientAndNamesItsScriptOnEveryAnswer(t *testing.T)
 		if home.Code != http.StatusOK || !strings.Contains(home.Body.String(), "index-DCLi77_b.js") {
 			t.Errorf("/ answered %d %q; want the client's page", home.Code, home.Body.String())
 		}
+	}
+}
+
+// The core states the loader interface its built client speaks, which its build names, so a loader
+// of another is refused in words before it runs the client (D586 §6, §9).
+func TestBuiltClientSpeaks_IsTheLoaderInterfaceItsBuildNames(t *testing.T) {
+	t.Parallel()
+	client := fstest.MapFS{"index.html": {Data: []byte(`<meta name="orpheum-loader-major" content="1">`)}}
+	if speaks := builtClientSpeaks(client, true); len(speaks) != 1 || speaks["loader"] != compat.RangeOf(1, 1) {
+		t.Errorf("a client of loader major 1 speaks %v, want loader 1-1", speaks)
+	}
+	if speaks := builtClientSpeaks(client, false); speaks != nil {
+		t.Errorf("a binary built without its client speaks %v for it, want nothing", speaks)
+	}
+	unnamed := fstest.MapFS{"index.html": {Data: []byte("<!doctype html>")}}
+	if speaks := builtClientSpeaks(unnamed, true); speaks != nil {
+		t.Errorf("a client naming no loader major speaks %v, want nothing", speaks)
 	}
 }

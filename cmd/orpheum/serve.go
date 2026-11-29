@@ -17,6 +17,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/kstenerud/orpheum/discovery/compat"
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/assembly"
 	"github.com/kstenerud/orpheum/internal/core/auth"
@@ -707,14 +708,28 @@ func homeRuleOf(config Config) *home.Rule {
 
 // newAPIServer is the API's server, an admin administering from the addresses the config's home rule
 // holds (D297 §6, D452), and that rule, which WebRTC judges home by too. It answers whether an asker
-// is compatible with this build from the start (D586 §6).
+// is compatible with this build, and with the web client built into it, from the start (D586 §6).
 func newAPIServer(config Config, logger *slog.Logger) (*api.Server, *home.Rule) {
 	server := api.NewServer(logger)
-	server.ServeCompat(build.This().Version)
+	server.ServeCompat(build.This().Version, builtClientSpeaks(webclient.Files()))
 	homeRule := homeRuleOf(config)
 	server.SetHome(homeRule)
 	server.SetThisMachinePort(config.Server.thisMachinePort())
 	return server, homeRule
+}
+
+// builtClientSpeaks is what the web client clientFiles speaks that the core states for it: the
+// discovery's loader interface its build names. Nil for a binary built without the client,
+// hasClient false, or a client naming none.
+func builtClientSpeaks(clientFiles fs.FS, hasClient bool) compat.Speaks {
+	if !hasClient {
+		return nil
+	}
+	major, isNamed := webclient.LoaderMajor(clientFiles)
+	if !isNamed {
+		return nil
+	}
+	return compat.Speaks{"loader": compat.RangeOf(major, major)}
 }
 
 // serveClient serves the built web client, clientFiles, at "/", and has every API answer name its

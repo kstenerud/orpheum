@@ -3,6 +3,8 @@
 package api
 
 import (
+	"maps"
+
 	"github.com/kstenerud/orpheum/discovery/compat"
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
 	"github.com/kstenerud/orpheum/internal/core/together"
@@ -15,9 +17,10 @@ const apiMajor = 1
 // ServeCompat answers the one question that never changes, "are we compatible?", at compat.Path
 // for a core of release, from the moment the server exists and with no sign-in (D586 §3, §6): what
 // the core speaks of the API, its discovery's protocol and Watch Together's, and words for each
-// verdict. The loader's interface is the web client's and its loader's, which this binary does not
-// know, so the core names it not.
-func (server *Server) ServeCompat(release string) {
+// verdict. The client argument is what the web client built into the binary speaks beyond those,
+// as its build names it: the discovery's loader interface ("loader"), which a loader asks of before it runs the
+// client; nil for a binary built without the client, whose core names no loader interface.
+func (server *Server) ServeCompat(release string, client compat.Speaks) {
 	statement := compat.Statement{
 		Role: compat.RoleCore, Release: release,
 		Speaks: compat.Speaks{
@@ -26,6 +29,7 @@ func (server *Server) ServeCompat(release string) {
 			"together":       compat.RangeOf(together.ProtocolVersion, together.ProtocolVersion),
 		},
 	}
+	maps.Copy(statement.Speaks, client)
 	server.mux.Handle("GET "+compat.Path, compat.Handler(statement, coreWords(release)))
 }
 
@@ -42,8 +46,14 @@ func coreWords(release string) compat.Words {
 		case compat.VerdictOK:
 			return "This " + thing + " works with this server, which runs " + release + ".", ""
 		case compat.VerdictAskerTooOld:
-			if asker == compat.RoleNative {
+			switch asker {
+			case compat.RoleNative:
 				return "This app is older than this server can work with. Update the app.", ""
+			case compat.RoleLoader:
+				// A reload brings the same loader back: the discovery that serves it is to be updated.
+				return "The site this server was opened through is older than the server can work with, " +
+					"and needs updating first. Tell the person who runs your server.", ""
+			case compat.RoleWebClient, compat.RoleCore, compat.RoleDiscovery, compat.RoleUnknown:
 			}
 			return "This page is older than this server can work with. Reload it to get the server's own.", ""
 		case compat.VerdictAnswererTooOld:

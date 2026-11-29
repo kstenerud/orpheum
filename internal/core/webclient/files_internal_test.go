@@ -41,3 +41,19 @@ func TestScriptName_IsTheBuiltClientsOwnScript(t *testing.T) {
 		t.Errorf("no index.html names %q, want none", name)
 	}
 }
+
+func TestLoaderMajor_IsTheLoaderInterfaceTheBuiltClientSpeaks(t *testing.T) {
+	t.Parallel()
+	built := fstest.MapFS{"index.html": {Data: []byte(
+		`<!doctype html><head><meta name="orpheum-loader-major" content="3"></head>`,
+	)}}
+	if major, isNamed := LoaderMajor(built); major != 3 || !isNamed {
+		t.Errorf("LoaderMajor = %d, %v, want 3, true", major, isNamed)
+	}
+	if major, isNamed := LoaderMajor(fstest.MapFS{"index.html": {Data: []byte("<!doctype html>")}}); isNamed {
+		t.Errorf("a client naming no loader major speaks %d", major)
+	}
+	if _, isNamed := LoaderMajor(fstest.MapFS{}); isNamed {
+		t.Error("files with no index.html name a loader major")
+	}
+}
