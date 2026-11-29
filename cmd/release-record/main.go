@@ -39,14 +39,17 @@ func run(arguments []string, now time.Time, stdout, stderr io.Writer) int {
 	identity := flags.String("id", "", "the publisher's identity, op1-...: needed for a record made new")
 	rootVersion := flags.Int64("root-version", 0, "the publisher chain's version the record is signed under; "+
 		"omitted, the record's own")
-	var pulls, locations []string
+	var pulls, locations, needed []string
+	flags.Func("needs", "what the release needs of the discovery its core is enrolled with, "+
+		"<boundary>=<major>, discovery-core=2: a core is offered it only once its discovery speaks that "+
+		"(D586 §4); repeated; omitted, it needs nothing", appendTo(&needed))
 	flags.Func("pull", "an image repository the release may be pulled from, registry.example/orpheum; "+
 		"repeated; omitted, the record's own", appendTo(&pulls))
 	flags.Func("location", "a place the record is served; repeated; omitted, the record's own", appendTo(&locations))
 	if err := flags.Parse(arguments); err != nil || *path == "" || *tag == "" || *digest == "" || flags.NArg() != 0 {
 		return write(stderr, "usage: release-record --record <file> --version <tag> --digest <sha256:...> "+
-			"[--security <summary>] [--id <op1-...>] [--root-version <n>] [--pull <repository>]... "+
-			"[--location <url>]...\n", exitUsage)
+			"[--security <summary>] [--needs <boundary>=<major>]... [--id <op1-...>] [--root-version <n>] "+
+			"[--pull <repository>]... [--location <url>]...\n", exitUsage)
 	}
 	record, err := release.Read(*path)
 	if err == nil {
@@ -64,7 +67,7 @@ func run(arguments []string, now time.Time, stdout, stderr io.Writer) int {
 		if len(locations) > 0 {
 			record.Locations = locations
 		}
-		record, err = record.Released(*tag, *digest, *security, pulls, now)
+		record, err = released(record, releasing{*tag, *digest, *security, pulls, needed}, now)
 	}
 	if err == nil {
 		err = release.Write(*path, record)
@@ -79,6 +82,28 @@ func run(arguments []string, now time.Time, stdout, stderr io.Writer) int {
 		"  go run ./cmd/discovery-sign check --ledger <ledger> --kind release --payload %s --publish <dir>\n",
 		*path, record.Latest, record.Sequence, len(record.Images), len(record.Pending), trust.NamespaceRelease, *path,
 		*path), exitSuccess)
+}
+
+// releasing is the release the flags name: its tag and digest, what it fixes, where it is pulled
+// from and what it needs of the discovery, as "<boundary>=<major>" pairs.
+type releasing struct {
+	tag, digest, security string
+	pulls, needs          []string
+}
+
+// released is record once the release is in it, needing what it needs of the discovery, a security
+// release refused when it needs more than the release before it (D586 §8).
+func released(record release.Record, each releasing, now time.Time) (release.Record, error) {
+	needs, err := release.ParseNeeds(each.needs)
+	if err != nil {
+		return record, fmt.Errorf("--needs: %w", err)
+	}
+	previous := record.Latest
+	next, err := record.Released(each.tag, each.digest, each.security, each.pulls, now)
+	if err != nil {
+		return record, err
+	}
+	return next.Needing(each.tag, needs, each.security != "", previous)
 }
 
 // appendTo is a flag that appends each value it is given to values.

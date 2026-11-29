@@ -49,7 +49,11 @@ type Record struct {
 	// Images are each release's image digest, the multi-architecture index's, by its tag.
 	Images map[string]string
 	// Pending are the security fixes each older release lacks, by its tag.
-	Pending   map[string]Fix
+	Pending map[string]Fix
+	// Needs are what each release needs of the discovery, by its tag; one that needs nothing has none
+	// (D586 §4), and nil when none needs anything. A core older than this line skips it, as it skips
+	// every plain line it does not know.
+	Needs     map[string]Needs
 	Pulls     []string
 	Locations []string
 }
@@ -67,6 +71,8 @@ type Told struct {
 	Latest, Digest, Location string
 	// Security is the security fix the version lacks, nil when none is pending.
 	Security *Fix
+	// Needs are what Latest needs of the discovery, none when it needs nothing (D586 §4).
+	Needs Needs
 }
 
 // recordSchema is the release record's lines, format 1.
@@ -80,6 +86,7 @@ func recordSchema() trust.Schema {
 		{Name: "latest", IsRequired: true},
 		{Name: "image", IsRepeated: true, IsRequired: true},
 		{Name: "pending", IsRepeated: true},
+		{Name: "needs", IsRepeated: true},
 		{Name: "pull", IsRepeated: true},
 		{Name: "location", IsRepeated: true},
 	}}
@@ -135,10 +142,30 @@ func Parse(payload []byte) (Record, error) {
 		}
 		record.Pending[fields[0]] = Fix{FixedIn: fields[1], Summary: fields[2]}
 	}
+	if record.Needs, err = parseNeedsLines(lines["needs"]); err != nil {
+		return Record{}, err
+	}
 	if record.Images[record.Latest] == "" {
 		return Record{}, fmt.Errorf("%w: the latest, %s, has no image", ErrNotARecord, record.Latest)
 	}
 	return record, nil
+}
+
+// parseNeedsLines reads the needs lines, "<tag> <boundary>=<major>...", each tag once; none is nil.
+func parseNeedsLines(lines []string) (map[string]Needs, error) {
+	var byTag map[string]Needs
+	for _, line := range lines {
+		fields := strings.Split(line, " ")
+		needs, err := ParseNeeds(fields[1:])
+		if _, isRelease := parse(fields[0]); !isRelease || len(fields) < 2 || err != nil || byTag[fields[0]] != nil {
+			return nil, fmt.Errorf("%w: needs %q", ErrNotARecord, line)
+		}
+		if byTag == nil {
+			byTag = map[string]Needs{}
+		}
+		byTag[fields[0]] = needs
+	}
+	return byTag, nil
 }
 
 // Payload is the record written as its lines, which a key then signs: images and fixes newest first.
@@ -155,6 +182,11 @@ func (record Record) Payload() ([]byte, error) {
 	for _, tag := range newestFirst(slices.Collect(maps.Keys(record.Pending))) {
 		fix := record.Pending[tag]
 		lines["pending"] = append(lines["pending"], tag+" "+fix.FixedIn+" "+fix.Summary)
+	}
+	for _, tag := range newestFirst(slices.Collect(maps.Keys(record.Needs))) {
+		if needs := record.Needs[tag]; len(needs) > 0 {
+			lines["needs"] = append(lines["needs"], strings.Join(append([]string{tag}, needs.Pairs()...), " "))
+		}
 	}
 	return recordSchema().Write(lines)
 }
@@ -218,6 +250,7 @@ func (record Record) For(version string) Told {
 	var told Told
 	if order, isRelease := Compare(record.Latest, version); isRelease && order > 0 {
 		told.Latest, told.Digest = record.Latest, record.Images[record.Latest]
+		told.Needs = maps.Clone(record.Needs[record.Latest])
 		if len(record.Pulls) > 0 {
 			told.Location = record.Pulls[0]
 		}
@@ -258,8 +291,12 @@ func (record Record) Released(tag, digest, securitySummary string, pulls []strin
 	}
 	next := record
 	next.Images, next.Pending = maps.Clone(record.Images), maps.Clone(record.Pending)
+	next.Needs = maps.Clone(record.Needs)
 	if next.Images == nil {
 		next.Images, next.Pending = map[string]string{}, map[string]Fix{}
+	}
+	if next.Pending == nil {
+		next.Pending = map[string]Fix{}
 	}
 	if securitySummary != "" {
 		for older := range next.Images {
@@ -274,6 +311,34 @@ func (record Record) Released(tag, digest, securitySummary string, pulls []strin
 	}
 	next.Sequence++
 	next.Issued, next.Expires = now.UTC().Truncate(time.Second), now.UTC().Truncate(time.Second).Add(recordLasts)
+	return next, nil
+}
+
+// ErrSecurityRaisesNeeds is a security release needing more of the discovery than the release before
+// it: a fix is never held back for a discovery that served the release it fixes (D586 §8).
+var ErrSecurityRaisesNeeds = errors.New("a security release may not need more of the discovery than " +
+	"the release before it")
+
+// Needing is the record once release tag, already named, needs these of the discovery; none removes
+// what it needed. A security release (isSecurity) needing more than previous, the release before it,
+// is refused (D586 §8).
+func (record Record) Needing(tag string, needs Needs, isSecurity bool, previous string) (Record, error) {
+	if _, isNamed := record.Images[tag]; !isNamed {
+		return record, fmt.Errorf("%s: %w: it names no image", tag, ErrNotARelease)
+	}
+	if isSecurity && needs.Raises(record.Needs[previous]) {
+		return record, fmt.Errorf("%s needs %s, %s needed %s: %w", tag, strings.Join(needs.Pairs(), " "),
+			previous, strings.Join(record.Needs[previous].Pairs(), " "), ErrSecurityRaisesNeeds)
+	}
+	next := record
+	next.Needs = maps.Clone(record.Needs)
+	if next.Needs == nil {
+		next.Needs = map[string]Needs{}
+	}
+	delete(next.Needs, tag)
+	if len(needs) > 0 {
+		next.Needs[tag] = maps.Clone(needs)
+	}
 	return next, nil
 }
 

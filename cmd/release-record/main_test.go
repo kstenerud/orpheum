@@ -113,6 +113,40 @@ func TestRun_RefusesARootVersionOlderThanTheRecords(t *testing.T) {
 	}
 }
 
+// What a release needs of the discovery is written into the record with it (D586 §4); a need that is
+// not <boundary>=<major>, and a security release needing more than the release before it (D586 §8),
+// are refused, writing nothing.
+func TestRun_WritesWhatAReleaseNeedsOfTheDiscovery(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "release")
+	digest := func(hex string) string { return "sha256:" + strings.Repeat(hex, 64) }
+	now := time.UnixMilli(1_800_000_000_000)
+	runs := func(arguments ...string) int {
+		var stdout, stderr bytes.Buffer
+		return run(append([]string{"--record", path}, arguments...), now, &stdout, &stderr)
+	}
+	if status := runs("--version", "v0.3.1", "--digest", digest("a"), "--id", "op1-publisher", "--root-version", "1",
+		"--needs", "discovery-core=1"); status != exitSuccess {
+		t.Fatalf("a release needing discovery-core=1: status %d", status)
+	}
+	later := digest("b")
+	if status := runs("--version", "v0.3.2", "--digest", later, "--needs", "discovery-core"); status != exitFailure {
+		t.Errorf("a need with no major: status %d; want a failure", status)
+	}
+	if status := runs("--version", "v0.3.2", "--digest", later, "--security", "a sign-in could be guessed",
+		"--needs", "discovery-core=2"); status != exitFailure {
+		t.Errorf("a security release needing more: status %d; want a failure", status)
+	}
+	if status := runs("--version", "v0.3.2", "--digest", later, "--needs", "discovery-core=2"); status != exitSuccess {
+		t.Fatalf("a plain release needing discovery-core=2: status %d", status)
+	}
+	record := mustRead(t, path)
+	if record.Latest != "v0.3.2" || record.Sequence != 2 || record.Needs["v0.3.1"]["discovery-core"] != "1" ||
+		record.Needs["v0.3.2"]["discovery-core"] != "2" || len(record.Pending) != 0 {
+		t.Errorf("the record is %+v; want v0.3.2 needing discovery-core=2 and nothing of the refused runs", record)
+	}
+}
+
 // mustRead is the record at path.
 func mustRead(t *testing.T, path string) release.Record {
 	t.Helper()

@@ -5,6 +5,7 @@
 //
 //	go run ./cmd/release-record --record release --version v0.3.2 --digest sha256:… \
 //	  [--security "what the release fixes, in a sentence for an admin"] [--pull registry.example/orpheum] \
+//	  [--needs discovery-core=2]...   (what the release needs of the discovery, D586 §4)
 //	  [--id op1-… --root-version <n>]   (for a record made new, or after a rotation)
 //
 // and says how to sign it with an everyday key of the publisher root: `ssh-keygen -Y sign -n
@@ -20,6 +21,9 @@
 //     TestRun_WritesEachReleaseIntoTheRecordAndRefusesAnOlderOne.
 //   - A --root-version older than the record's own writes nothing and exits non-zero, in the workflow
 //     and not at the signing. TestRun_RefusesARootVersionOlderThanTheRecords.
+//   - What a release needs of the discovery is written with it; a need that is no
+//     <boundary>=<major>, and a security release needing more than the release before it, write
+//     nothing and exit non-zero (D586 §8). TestRun_WritesWhatAReleaseNeedsOfTheDiscovery.
 //
 // # Read before changing
 //

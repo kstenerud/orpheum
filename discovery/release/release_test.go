@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kstenerud/orpheum/discovery/compat"
 	"github.com/kstenerud/orpheum/discovery/release"
 	"github.com/kstenerud/orpheum/discovery/trust"
 	"github.com/kstenerud/orpheum/discovery/trust/trusttest"
@@ -198,5 +199,119 @@ func TestCompare_OrdersAsSemanticVersions(t *testing.T) {
 		if _, isRelease := release.Compare(none, "v1.0.0"); isRelease {
 			t.Errorf("Compare(%q) took it for a release", none)
 		}
+	}
+}
+
+// What a release needs of the discovery is a plain needs line per release that needs anything, newest
+// first, read back as written; the format stays 1, and a core that predates the line, reading the
+// format's schema without it, skips it and reads the rest as before (D586 §4).
+func TestNeeds_AreWrittenAsAPlainLineThatAnOlderCoreSkips(t *testing.T) {
+	t.Parallel()
+	record, err := aRecord("op1-x").Needing("v0.3.3", release.Needs{"discovery-core": "2", "loader": "1"}, false, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if record, err = record.Needing("v0.3.2", release.Needs{"discovery-core": "1"}, false, ""); err != nil {
+		t.Fatal(err)
+	}
+	payload, err := record.Payload()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := "\nneeds v0.3.3 discovery-core=2 loader=1\nneeds v0.3.2 discovery-core=1\npull "
+	if !strings.HasPrefix(string(payload), "orpheum-signed release 1\n") || !strings.Contains(string(payload), lines) {
+		t.Errorf("the payload %q; want format 1, a needs line per release that needs anything, newest first", payload)
+	}
+	read, err := release.Parse(payload)
+	if err != nil || !reflect.DeepEqual(read, record) {
+		t.Errorf("read back %+v, %v; want %+v", read, err, record)
+	}
+	if told := read.For("v0.3.1"); !reflect.DeepEqual(told.Needs, release.Needs{"discovery-core": "2", "loader": "1"}) {
+		t.Errorf("For(v0.3.1).Needs = %v; want the latest's", told.Needs)
+	}
+	readsAsAnOlderCore(t, payload)
+	for _, line := range []string{
+		"needs v0.3.3", "needs v0.3.3 discovery-core", "needs v0.3.3 discovery-core=2 discovery-core=3",
+		"needs v0.3.3 Discovery=2", "needs latest discovery-core=2", "needs v0.3.3 discovery-core=",
+	} {
+		malformed := strings.Replace(string(payload), "needs v0.3.3 discovery-core=2 loader=1", line, 1)
+		if _, parseErr := release.Parse([]byte(malformed)); !errors.Is(parseErr, release.ErrNotARecord) {
+			t.Errorf("%q: %v; want ErrNotARecord", line, parseErr)
+		}
+	}
+}
+
+// readsAsAnOlderCore checks that the schema of format 1 as a core before D586 read it takes payload,
+// reading every line it knows and skipping the needs.
+func readsAsAnOlderCore(t *testing.T, payload []byte) {
+	t.Helper()
+	older := trust.Schema{Type: "release", Format: 1, Fields: []trust.Field{
+		{Name: "id", IsRequired: true},
+		{Name: "root-version", IsRequired: true},
+		{Name: "sequence", IsRequired: true},
+		{Name: "issued", IsRequired: true},
+		{Name: "expires", IsRequired: true},
+		{Name: "latest", IsRequired: true},
+		{Name: "image", IsRepeated: true, IsRequired: true},
+		{Name: "pending", IsRepeated: true},
+		{Name: "pull", IsRepeated: true},
+		{Name: "location", IsRepeated: true},
+	}}
+	lines, err := older.Parse(payload)
+	if err != nil || lines.One("latest") != "v0.3.3" || len(lines["image"]) != 4 || len(lines["pending"]) != 2 ||
+		len(lines["pull"]) != 1 || lines["needs"] != nil {
+		t.Errorf("an older core read %v, %v; want every line it knows and no needs", lines, err)
+	}
+}
+
+// A discovery meets a release's needs when it names each boundary needed and speaks the major needed
+// there; a boundary it does not name, a major outside its range or a value that is no major is not met.
+func TestNeeds_AreMetByADiscoverySpeakingEachMajorNeeded(t *testing.T) {
+	t.Parallel()
+	speaks := compat.Speaks{"discovery-core": compat.RangeOf(1, 2)}
+	for _, each := range []struct {
+		needs  release.Needs
+		isMet  bool
+		saying string
+	}{
+		{nil, true, "nothing needed"},
+		{release.Needs{"discovery-core": "1"}, true, "its oldest"},
+		{release.Needs{"discovery-core": "2"}, true, "its newest"},
+		{release.Needs{"discovery-core": "3"}, false, "a newer major"},
+		{release.Needs{"discovery-core": "0"}, false, "an older major"},
+		{release.Needs{"discovery-core": "2.1"}, false, "no major"},
+		{release.Needs{"discovery-core": "2", "loader": "1"}, false, "a boundary it does not name"},
+	} {
+		if isMet := each.needs.MetBy(speaks); isMet != each.isMet {
+			t.Errorf("%s: MetBy = %v; want %v", each.saying, isMet, each.isMet)
+		}
+	}
+}
+
+// A security release that needs more of the discovery than the release before it is refused, so a fix
+// is never held back from a core whose discovery served the release it fixes (D586 §8); one needing
+// the same, or less, is written.
+func TestNeeding_ASecurityReleaseNeverNeedsMoreThanTheReleaseBeforeIt(t *testing.T) {
+	t.Parallel()
+	record, err := aRecord("op1-x").Needing("v0.3.2", release.Needs{"discovery-core": "1"}, false, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, refused := range []release.Needs{{"discovery-core": "2"}, {"discovery-core": "1", "loader": "1"}} {
+		if _, err = record.Needing("v0.3.3", refused, true, "v0.3.2"); !errors.Is(err, release.ErrSecurityRaisesNeeds) {
+			t.Errorf("a security release needing %v after discovery-core=1: %v; want ErrSecurityRaisesNeeds",
+				refused, err)
+		}
+	}
+	for _, written := range []release.Needs{nil, {"discovery-core": "1"}} {
+		if _, err = record.Needing("v0.3.3", written, true, "v0.3.2"); err != nil {
+			t.Errorf("a security release needing %v after discovery-core=1: %v; want it written", written, err)
+		}
+	}
+	if _, err = record.Needing("v0.3.3", release.Needs{"discovery-core": "2"}, false, "v0.3.2"); err != nil {
+		t.Errorf("a plain release raising what it needs: %v; want it written", err)
+	}
+	if _, err = record.Needing("v0.9.9", release.Needs{"discovery-core": "2"}, false, "v0.3.3"); err == nil {
+		t.Error("a release the record names no image of: written; want it refused")
 	}
 }

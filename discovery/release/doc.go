@@ -19,6 +19,7 @@
 //	latest v0.4.0
 //	image v0.4.0 sha256:…        (each release's multi-architecture image digest, newest first)
 //	pending v0.3.2 v0.4.0 <summary>   (a fix a version lacks: version, fixed in, what it fixes)
+//	needs v0.4.0 discovery-core=2     (what a release needs of the discovery: <boundary>=<major>...)
 //	pull ghcr.io/kstenerud/orpheum    (where an image may be pulled: mirrors, the digest is the release)
 //	location https://…                (where the record is served)
 //
@@ -34,6 +35,13 @@
 //   - A security release marks every older release lacking a fix; an older release, a tag that is
 //     none and a digest that is none are refused; each release dates the record and adds one to its
 //     sequence. TestReleased_ASecurityFixMarksEveryOlderReleaseThatLacksOne.
+//   - What a release needs of the discovery (D586 §4) is a plain line, the format staying 1, so a
+//     core that predates it skips it; a release that needs nothing has none. A discovery meets a need
+//     when it names the boundary and speaks the major, and nothing else meets one.
+//     TestNeeds_AreWrittenAsAPlainLineThatAnOlderCoreSkips,
+//     TestNeeds_AreMetByADiscoverySpeakingEachMajorNeeded.
+//   - A security release never needs more of the discovery than the release before it (D586 §8).
+//     TestNeeding_ASecurityReleaseNeverNeedsMoreThanTheReleaseBeforeIt.
 //   - Versions are compared as semantic versions, a pre-release before its release.
 //     TestCompare_OrdersAsSemanticVersions.
 //   - Imports nothing from internal/. Enforced by TestArch_PublicPackagesImportNothingInternal.
@@ -41,9 +49,11 @@
 // # Read before changing
 //
 //   - docs/contributors/design/plans/security-updates.md; D393 §2, §6, §8; the audit's F2, F4, F11.
+//   - D586 §4, §8: a core is offered no release its discovery does not support.
 //
 // # Where to change
 //
 //   - release.go: the record, its lines, opening a signed one, telling a core, a release's change.
+//   - needs.go: what a release needs of the discovery, and whether a discovery meets it.
 //   - version.go: comparing versions.
 package release
