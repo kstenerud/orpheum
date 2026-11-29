@@ -356,7 +356,8 @@ Listed once above; here is what folds into what, and which records disagree with
 
 11. **"Get this ready" and the session-start prepare** (closed-beta B5, cut-a M6): both made a
     whole-film prepared copy, which [D344](../../decisions/working-notes.md#d344--the-whole-film-prepare-is-retired-every-playback-the-device-cannot-play-as-it-is-plays-from-its-ladder-cut-on-time-where-its-keyframes-cannot-be-had) retired. Not listed as rows; if still wanted they need a
-    new shape (chunks made ahead on the ladder).
+    new shape (chunks made ahead on the ladder). Dropped (the owner, 2026-11-29): what a person shows
+    interest in is made ahead already.
 12. **The database access-pattern audit** queued on 2026-10-05: done by the 2026-10-25 audit's store
     and core findings (S1–S5, C3–C6); its one leftover, the three ad-hoc settings caches, is in G-3.
 13. **The subfolder picker** handed on from M4 to m5: built as [D359](../../decisions/working-notes.md#d359--a-librarys-folder-is-any-folder-beneath-one-of-its-nodes-configured-roots-chosen-by-browsing-the-nodes-folders).

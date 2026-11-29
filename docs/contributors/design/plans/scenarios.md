@@ -283,7 +283,7 @@ The people are **the owner**, at home, admin, and **the partner**, remote, a use
 - **S50** — The partner watches a whole film on their TV with voice on the phone, and resumes it
   at home later from where they stopped.
 - **S51** — "Get this ready" before a film night; it plays over a congested link without
-  stalling.
+  stalling. Dropped with the feature (the owner, 2026-11-29, closed-beta.md B5).
 
 ## Running it (walk before M3)
 

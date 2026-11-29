@@ -38,7 +38,7 @@ household; nothing after it reaches anyone else without it.
 
 | Item | Source | Size | Notes | Status |
 | --- | --- | --- | --- | --- |
-| The service's accounts: username and password, sessions, the account's panel with its server and *Generate key* | D310 §3, §11, §13; orpheum-connect's service.md P2 | L | The password sign-in's own design is still to write: hashing, the breached-password check, throttling, the idle limit (D312 §6, §8, §9) | **Built** (orpheum-connect; b0.md B.1–B.2, C.1; D315) |
+| The service's accounts: username and password, sessions, the account's panel with its server and *Generate key* | D310 §3, §11, §13; orpheum-connect's service.md P2 | L | The password sign-in's own design (hashing, the breached-password check, throttling, the idle limit: D312 §6, §8, §9) is written and built (D315) | **Built** (orpheum-connect; b0.md B.1–B.2, C.1; D315) |
 | Passkeys for the service's accounts | D312 §7 | M | WebAuthn | **Built** (orpheum-connect, `internal/core/auth/passkeys.go`) |
 | The operator's panel and invitations | D310 §10, D312 §4 | M | Over WireGuard only, with a passkey; invitations as URLs and QR codes with notes | **Built** (orpheum-connect's console: invitations, accounts, servers; its operator-console.md) |
 | Enrolment by a one-use key | D310 §5, §8, §9; D311 §5; D312 §5 | M | 16 safe32 characters, an hour to use; a new key removes the old core | **Built** (b0.md C.1–C.2, C.6) |
@@ -51,7 +51,7 @@ household; nothing after it reaches anyone else without it.
 | The paid service made whole | service.md M-S1–M-S4, M-S6 | L | Probe, names and certificates, caps, client integrity and kill switch, lapse | **Partly**: the probe, the zone writer, the kill switch (VQ374 passed), lapse (VQ371) and the backup (VQ372) are built; M-S6's Litestream, uptime checks and status page are not (orpheum-connect's service.md) |
 | Bug reports from inside the app | [bug-reports.md](bug-reports.md); D74, D524 | M | Being built (2026-11-19) | **Built** (`internal/core/problemreport`, `web/apps/web/src/problem-report.tsx`; D524, D591), though D524's Status still says "to build" |
 | Log levels changeable while running | the owner, 2026-10-15; D347 | M | The core's (D347), the nodes' (D525 §1) and connectd's (D529) are built; per-part levels come later (D347 §4) | **Built** (D347, D525 §1, D529); per-part levels **Later** (D347 §4) |
-| Terms, privacy policy, Impressum | service.md P13 | ? | Not drafted (orpheum-site holds only its landing page, 2026-11-19). After the basics: the first outside household is a friend, "so the legal stuff isn't as important as getting the basics going" (the owner, 2026-11-19) | **Partly**: placeholder pages are built in orpheum-connect (`internal/panel/legal.go`; b0.md phase F, the owner 2026-11-27); a lawyer reads them later |
+| Terms, privacy policy, Impressum | service.md P13 | ? | Placeholder pages only (orpheum-connect's panel), no lawyer's read. After the basics: the first outside household is a friend, "so the legal stuff isn't as important as getting the basics going" (the owner, 2026-11-19) | **Partly**: placeholder pages are built in orpheum-connect (`internal/panel/legal.go`; b0.md phase F, the owner 2026-11-27); a lawyer reads them later |
 
 **Order:** the install and the service's accounts first, since everything else is reached through
 them; then enrolment and the safeguards, which are one design; then the codes' pattern across the
@@ -141,7 +141,7 @@ rest. m5.md's open questions are answered when it starts.
 | TV sign-in by a code the TV shows, through the paid service too | D93, D288; discovery-core K15 | M | | **Built** (b0.md E.4; VQ46 passed) |
 | Google Cast | cut-a M6; D88, D135–D137; D226 §4 | L | A receiver page registered with Google, no app store | **Built** (`web/apps/cast-receiver`; VQ287 passed, VQ286 open); any Cast device on the network under a grant is built too (D465, google-cast.md; VQ302, VQ303 passed) |
 | AirPlay from Safari | [airplay.md](airplay.md) | M | A playlist the TV fetches itself and a grant lasting the film; the spike first | **Built** (airplay.md; D473, D523); VQ367 and VQ368 open |
-| "Get this ready" and the session-start prepare | cut-a M6 | S | | **Not started**: the whole-film prepare it named was retired by D344, so it wants a new shape (inventory-2026-10-27.md item 11) |
+| "Get this ready" and the session-start prepare | cut-a M6 | S | | **Dropped** (the owner, 2026-11-29: "I don't see much value in it now that we've implemented a full interest system"): the whole-film prepare it named was retired by D344, and what a person shows interest in is made ahead already |
 | Voice on a second device as the same person | watch-together.md; D120 | M | The film on the TV, voice on the phone | **Partly**: the `voice` and playback roles are built (D120, `internal/core/together`); a second device joining as the same person is not (watch-together.md) |
 
 **Accepted when (proposed):** cut-a's M6 acceptance, on the TV the beta's households actually use:

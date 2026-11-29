@@ -21958,10 +21958,8 @@ Play page works the castee as it works the video (plans/playing-casting-together
 - 3: web/apps/web/src/together-host.test.ts
 
 **Status:** Decided, and built (2026-10-26, an earlier commit; point 3's test 2026-10-27). Point 1's move to the
-credits' start waits on credits detection, which nothing makes yet
-([D82](#d82--media-segments-are-typed-attach-at-the-version-and-carry-provenance),
-[media-segments.md](../design/plans/media-segments.md)); until then the fixed 30 s lead is the
-whole of it.
+credits' start is built too, now that credits are detected (`creditsStartOf`, the web client's `segments.tsx`;
+[media-segments.md](../design/plans/media-segments.md)): a file with none detected keeps the fixed 30 s lead.
 
 ## D340 — A video's text subtitle tracks are extracted by one job from one read of it, and a failed track alone is tried again when next played
 
@@ -30360,7 +30358,17 @@ own message) has its paths (depth and extension kept), addresses, URLs' queries 
 report pseudonymised elsewhere replaced by tags. One salt per report, so the core's and the nodes'
 lines name the same file by the same tag. D194 §5's canary test covers the report.
 
-**Status:** decided (2026-11-19); to build.
+**Status:** decided (2026-11-19); built (`internal/core/problemreport`, the web client's report pages).
+
+**Proven by:**
+
+- 1: `TestProblemReports_APersonReportsAndTheAdminAloneListsAndDownloadsIt`
+- 2: `web/apps/web/src/filing-report.test.tsx`, `web/apps/web/src/problem-report.test.tsx`
+- 3: `TestRecent_KeepsEveryLineHalfAnHourAndThoseAtInfoADay`, `TestRecent_KeepsALineBelowTheLevelItDoesNotWrite`,
+  `TestMake_KeepsTheCoresAndEachNodesLogAndNamesANodeThatGaveNoneAbsent`
+- 4: `TestDownload_TheShareableFormHidesTheNamesTheDatabaseHolds`, `TestList_AReportGoesAfterSixtyDays`
+- 5: `TestBugreport_SafeHidesTheNamesTheDatabaseHoldsAndUnsafeNamesThemWithTheirTags`,
+  `TestBugreport_ADatabaseThatDoesNotOpenStillGivesAReportSayingWhy`
 
 ## D525 — The logLevel setting moves the nodes too, and connectd's level is an operator's control while it runs
 
@@ -30382,7 +30390,14 @@ D347 §1, which kept a node's level its config file's.
    debug lines whatever it writes (D524 §3), so a problem report carries them without anyone having
    turned them on.
 
-**Status:** decided (2026-11-19); to build.
+**Status:** decided (2026-11-19); built (§3 is not built, being later): the nodes follow the setting
+(`internal/core/nodes`), and connectd's level is a row its panel and command set (orpheum-connect's
+`internal/loglevel`, D529).
+
+**Proven by:**
+
+- 1: `TestHelloAndCommands_NameTheLogLevelTheSettingHolds`
+- 2: VQ370 (D529's, whose tests are orpheum-connect's)
 
 ## D526 — What a household signs in by is called its household, not its realm
 
