@@ -12,8 +12,8 @@
 # against the registry's and signs it. Nothing is signed here: the publisher's keys never leave their
 # devices. The repository's variables say where the record lives: PUBLISHER_PLACE, the origin
 # serving the publisher's published files (unset, until the owner's ceremony made the publisher
-# root: the step does nothing); PUBLISHER_ID and PUBLISHER_ROOT_VERSION, for the first record and
-# after a rotation. A release fixing a security problem says so on a line of its tag's message,
+# root: the step does nothing); PUBLISHER_ID, for the first record. The record's key-list version is
+# the version of the list that place serves, read on each release (scripts/key_list_version.py). A release fixing a security problem says so on a line of its tag's message,
 # `Security: <what it fixes, in a sentence for an admin>`.
 name: release-image
 
@@ -123,7 +123,6 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           PLACE: ${{ vars.PUBLISHER_PLACE }}
           PUBLISHER_ID: ${{ vars.PUBLISHER_ID }}
-          ROOT_VERSION: ${{ vars.PUBLISHER_ROOT_VERSION }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
@@ -141,6 +140,11 @@ jobs:
             404) rm -f release ;;
             *) echo "fetching the release record from $PLACE said $status" >&2; exit 1 ;;
           esac
+          # The key list as served says the version the record is signed under: a core that has followed
+          # the list takes no record under an older one, and a repository variable was a number a person
+          # had to remember after each key change (v0.8.15, 2026-11-27). Unreadable, the step stops.
+          curl -fsS --proto '=https' -o key-list "$PLACE/.well-known/orpheum/publisher-root/latest"
+          root_version="$(python3 scripts/key_list_version.py key-list)"
           # The tag's message, through the API: the checkout keeps no annotated tag's message.
           ref="$(gh api "repos/$REPOSITORY/git/ref/tags/$TAG" --jq '.object.type + " " + .object.sha')"
           message=""
@@ -151,7 +155,7 @@ jobs:
           set -- --record release --version "$TAG" --digest "$digest" --pull "$image"
           if [ -n "$security" ]; then set -- "$@" --security "$security"; fi
           if [ -n "$PUBLISHER_ID" ]; then set -- "$@" --id "$PUBLISHER_ID"; fi
-          if [ -n "$ROOT_VERSION" ]; then set -- "$@" --root-version "$ROOT_VERSION"; fi
+          set -- "$@" --root-version "$root_version"
           # The runner's Go fetches the toolchain go.mod names, checked against Go's checksum database.
           GOTOOLCHAIN=auto go run ./cmd/release-record "$@"
           echo "record=$(base64 -w0 release)" >> "$GITHUB_OUTPUT"

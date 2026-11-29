@@ -2220,7 +2220,7 @@ An item is ticked only by the person who did it, and only with what they saw.
   `internal/core/chunks/files.go`, `internal/core/library/derived.go`)
 - [ ] **VQ231** — the release workflow writes the unsigned release record (D394 §8), at the first
   release after the owner's ceremony. Set the repository's variables `PUBLISHER_PLACE` (the origin
-  serving the publisher's published files), `PUBLISHER_ID` and `PUBLISHER_ROOT_VERSION`, then push an
+  serving the publisher's published files) and `PUBLISHER_ID`, then push an
   annotated tag whose message has a line `Security: <a test sentence>`, and approve the run. Passes
   when the run's "Write the release" step names the tag, the digest and the security line, its
   artifact `release-record` downloads, its digest matches the one the image push printed, and
@@ -4472,3 +4472,10 @@ An item is ticked only by the person who did it, and only with what they saw.
   change the page went to the title's page in three tries of three, Silk leaving full screen 80 ms
   after the next player's stage was put there; after it the whole page is what is full screen, the
   three presses left the next episode playing on its Play page, and Back still left the film.
+- [ ] **VQ432** — the release workflow writes the record under the key list served, with no
+  repository variable. At the next release's run of release-image, open the step "Write the release
+  into the unsigned release record": passes when it ends without error and the attached
+  `release-record` has a `root-version` line equal to the `version` line of
+  `<PUBLISHER_PLACE>/.well-known/orpheum/publisher-root/latest`. The repository's variable
+  `PUBLISHER_ROOT_VERSION` can then be deleted. (`.github/workflows/release-image.yml`,
+  `scripts/key_list_version.py`)

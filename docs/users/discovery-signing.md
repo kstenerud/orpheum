@@ -110,9 +110,10 @@ key by the name the ceremony gave it.
   tool says what it did and what is left. It signs the address document again itself only when the
   key that signed it stopped counting; otherwise sign it again under the new version with the
   `address` command. The release record is always yours: make a new unsigned record
-  (`release-record --root-version <n>`, the new version of the publisher's key list, which the
-  release workflow does not take from the list) and sign it with
-  `release <version> --record <the record>`.
+  (`release-record --root-version <n>`, the new version of the publisher's key list) and sign it
+  with `release <version> --record <the record>`; the next release's workflow reads the version from
+  the list served, and orpheum-ops' `make release-check` refuses a release while the address
+  document is under an older list than the one served.
 - **Then** copy the files to publish to the server, check the watcher shows every place the same,
   commit the records folder, and look for cores whose heartbeat names an older root version.
 

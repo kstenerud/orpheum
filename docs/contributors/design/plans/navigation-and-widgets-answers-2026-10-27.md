@@ -5364,6 +5364,8 @@ To build, each with its test:
    raises it and says so (the owner's choice), so no record cores will pass over can be signed.
 2. The release workflow reads the version of the key list the publisher serves, in place of the
    repository variable, which a person must remember after each change.
+   Built 2026-11-29 (`scripts/key_list_version.py`, the workflow's record step; the variable
+   `PUBLISHER_ROOT_VERSION` is read no more). First run on the next release: VQ432.
 3. `discovery-sign add`, `remove`, `suspend` and `resume`, and discovery-signing.md's "After a
    change", say that every change to a key list needs the newest release record and the address
    document signed again under the new version, not only a change to the key that signed them.
@@ -5384,7 +5386,8 @@ To build, each with its test:
    (`TestRelease_ANewKeyListLiftsTheFloorAboveARecordUnderTheOldOne`), on the owner's order of
    2026-11-29: the address document served is still under version 1 with the list at 2, and a core
    with the mend takes no newer document under version 1, so the document is signed again under
-   the list's version before the release that carries the mend.
+   the list's version before the release that carries the mend, which orpheum-ops' release-check
+   holds to: it fails while the document served is under an older list than the one served.
 5. A core says, in its discovery status, when the newest record served is under an older key list
    than it holds, instead of passing over it in silence.
    Built 2026-11-28: said in the release's problem line, which the Update and needs-attention pages
