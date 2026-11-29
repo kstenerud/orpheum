@@ -127,6 +127,8 @@ export type Route =
   /** How to update the server, for an admin (security-updates.md Part B). */
   | { readonly screen: "update" }
   | { readonly screen: "needs-attention" }
+  /** The admin's list of files that failed (D583). */
+  | { readonly screen: "failed-files" }
   | { readonly screen: "users" }
   | { readonly screen: "user"; readonly userId: number }
   /** Someone a title credits, cast or crew, and the titles that credit them (D416 §4). */
@@ -215,6 +217,7 @@ const shapes: readonly Shape[] = [
         ? { screen: "jobs", isFailedOnly: true }
         : { screen: "jobs" },
   },
+  { pattern: /^\/failed-files\/?$/u, toRoute: () => ({ screen: "failed-files" }) },
   { pattern: /^\/system\/?$/u, toRoute: () => ({ screen: "system" }) },
   { pattern: /^\/network\/?$/u, toRoute: () => ({ screen: "network" }) },
   // Network's address before D538 §11, for a bookmark or a link written down (movedPath).

@@ -29,6 +29,7 @@ const enOwn = {
     libraries: "Libraries",
     settings: "Settings",
     jobs: "Jobs",
+    failedFiles: "Files that failed",
     system: "System",
     network: "Network",
     update: "Update",

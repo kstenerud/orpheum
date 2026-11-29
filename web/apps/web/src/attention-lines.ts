@@ -22,7 +22,8 @@ export interface AttentionLine {
 type Values = Readonly<Record<string, string | number>>;
 
 /** Where a kind's items are fixed. */
-type Place = "library" | "identify" | "system" | "jobs" | "settings" | "update" | "network";
+type Place =
+  "library" | "identify" | "system" | "jobs" | "failed-files" | "settings" | "update" | "network";
 
 /** How a kind's line is made: where it leads, whether its words count, and any values of its own. */
 interface KindLine {
@@ -65,6 +66,7 @@ const kindLines: Readonly<Record<AttentionItem["kind"], KindLine>> = {
   diskFull: { place: "system", values: (t, item) => ({ room: diskRoomText(t, item) }) },
   certificateMissing: { place: "system" },
   unknownFailures: { place: "system", isCounted: true },
+  failedFiles: { place: "failed-files", isCounted: true },
   machineLocked: { place: "system" },
   machineOutdated: { place: "system" },
   machineSilent: { place: "system" },

@@ -30,6 +30,7 @@ import {
   HowToUpdate,
   Identify,
   Jobs,
+  FailedFiles,
   Libraries,
   LibraryBrowse,
   LibraryPage,
@@ -534,9 +535,6 @@ function adminScreen(route: Route): JSX.Element | undefined {
   if (route.screen === "settings") {
     return <Settings page={route.page} setting={route.setting} />;
   }
-  if (route.screen === "jobs") {
-    return <Jobs isFailedOnly={route.isFailedOnly === true} />;
-  }
   if (route.screen === "system") {
     return <System />;
   }
@@ -555,7 +553,15 @@ function adminScreen(route: Route): JSX.Element | undefined {
   if (route.screen === "user") {
     return <UserPage key={route.userId} userId={route.userId} />;
   }
-  return librariesScreen(route);
+  return workScreen(route) ?? librariesScreen(route);
+}
+
+/** The admin's screens of the server's work: the jobs, and the files that failed (D583). */
+function workScreen(route: Route): JSX.Element | undefined {
+  if (route.screen === "jobs") {
+    return <Jobs isFailedOnly={route.isFailedOnly === true} />;
+  }
+  return route.screen === "failed-files" ? <FailedFiles /> : undefined;
 }
 
 /**

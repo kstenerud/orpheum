@@ -424,6 +424,22 @@ export const anAdmin: WalkAnswers = {
   },
   // Settings' posters key: none of a person's own, Orpheum's in its place (D527 §1.3).
   "GET /secrets": { secrets: [{ name: "tmdb_api_key", isSet: false }] },
+  // Two files that failed (D583), each row with its Copy for the report.
+  "GET /failed-files": {
+    files: [7, 8].map((fileId) => ({
+      fileId,
+      path: `/m/${String(fileId)}.mkv`,
+      what: "play",
+      kind: "make_chunks",
+      error: "ffmpeg: Invalid data found",
+      version: "v0.9.0",
+      firstAt: 1,
+      lastAt: 2,
+      count: 2,
+      isUnseen: false,
+      report: `File ${String(fileId)}: play (make_chunks) failed`,
+    })),
+  },
   // Two films partway, so Home's walk reaches each card and its "…".
   "GET /home": {
     continueWatching: [101, 102].map((id) => ({
@@ -513,6 +529,7 @@ export const managePages: readonly string[] = [
   "/settings/keys",
   "/settings/general",
   "/jobs",
+  "/failed-files",
   "/system",
   "/update",
   "/needs-attention",

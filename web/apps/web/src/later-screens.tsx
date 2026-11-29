@@ -8,6 +8,7 @@ import type { Title as TitleComponent } from "./title.tsx";
 import type { TogetherViewer as TogetherViewerComponent } from "./together-viewer.tsx";
 import type { UiGallery as UiGalleryComponent } from "./ui-gallery.tsx";
 import type { Identify as IdentifyComponent } from "./identify.tsx";
+import type { FailedFiles as FailedFilesComponent } from "./failed-files.tsx";
 import type { Jobs as JobsComponent } from "./jobs.tsx";
 import type { System as SystemComponent } from "./system.tsx";
 import type { Network as NetworkComponent } from "./network.tsx";
@@ -71,6 +72,9 @@ const loadIdentify = async (): Promise<{ default: typeof IdentifyComponent }> =>
 });
 const loadJobs = async (): Promise<{ default: typeof JobsComponent }> => ({
   default: (await import("./jobs.tsx")).Jobs,
+});
+const loadFailedFiles = async (): Promise<{ default: typeof FailedFilesComponent }> => ({
+  default: (await import("./failed-files.tsx")).FailedFiles,
 });
 const loadSystem = async (): Promise<{ default: typeof SystemComponent }> => ({
   default: (await import("./system.tsx")).System,
@@ -178,6 +182,10 @@ export let UiGallery: LazyScreenOf<typeof UiGalleryComponent> = lazyScreen(
 );
 export let Identify: LazyScreenOf<typeof IdentifyComponent> = lazyScreen("identify", loadIdentify);
 export let Jobs: LazyScreenOf<typeof JobsComponent> = lazyScreen("jobs", loadJobs);
+export let FailedFiles: LazyScreenOf<typeof FailedFilesComponent> = lazyScreen(
+  "failed-files",
+  loadFailedFiles,
+);
 export let System: LazyScreenOf<typeof SystemComponent> = lazyScreen("system", loadSystem);
 export let Network: LazyScreenOf<typeof NetworkComponent> = lazyScreen("network", loadNetwork);
 export let HowToUpdate: LazyScreenOf<typeof HowToUpdateComponent> = lazyScreen(
@@ -326,6 +334,7 @@ export function resetLazyScreensForTests(): void {
   UiGallery = lazyScreen("ui-gallery", loadUiGallery);
   Identify = lazyScreen("identify", loadIdentify);
   Jobs = lazyScreen("jobs", loadJobs);
+  FailedFiles = lazyScreen("failed-files", loadFailedFiles);
   System = lazyScreen("system", loadSystem);
   Network = lazyScreen("network", loadNetwork);
   HowToUpdate = lazyScreen("update", loadHowToUpdate);

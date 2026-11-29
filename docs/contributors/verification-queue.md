@@ -4488,3 +4488,13 @@ An item is ticked only by the person who did it, and only with what they saw.
   from the start; (3) whether the playback itself kept up. Then, with two read-throughs running on one
   disk, ask for a scan of a library on that disk from its page: report whether a read-through shows
   paused while the scan's examining runs, and runs on after it.
+- [ ] **VQ440** — Files that failed is reached and read with a remote, and its line goes when it is
+  opened (D583). On staging, as an admin, with at least one file that has failed since the last
+  look: (1) on a Fire TV, open Needs attention from the header's sign and report whether the line
+  "N files failed since you last looked." is there; (2) press OK on it and report whether Files
+  that failed opens, each row saying the file's id, what failed, when, how often and the version;
+  (3) with the arrows alone, reach each row's "Copy for the report" and press OK: report whether it
+  says it copied, or shows the text to select; (4) go back to Needs attention and report whether
+  the line is gone and the header's sign with it, if nothing else needs you; (5) on a computer,
+  press the same button and paste: passes when the text names the file by its id and holds no
+  path, file name or title. (`web/apps/web/src/failed-files.tsx`, `internal/core/failedfiles`)

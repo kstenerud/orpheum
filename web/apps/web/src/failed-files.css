@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The files that failed (D583): one card of lines for each, as the jobs are (jobs.css). */
+.failed-files {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.failed-files__file {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.failed-files__file > span {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+/* The error whole, in a monospace block that wraps, so nothing is cut off at any width. */
+.failed-files__file > pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
+}
+
+.failed-files__file > p {
+  margin: 0;
+}

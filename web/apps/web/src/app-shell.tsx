@@ -127,6 +127,7 @@ interface Destination {
     | "users"
     | "settings"
     | "jobs"
+    | "failedFiles"
     | "system"
     | "network"
     | "update"
@@ -197,6 +198,12 @@ const destinations: readonly Destination[] = [
   { route: { screen: "users" }, labelKey: "users", audience: "admin", group: "manage" },
   { route: { screen: "settings" }, labelKey: "settings", audience: "admin", group: "manage" },
   { route: { screen: "jobs" }, labelKey: "jobs", audience: "admin", group: "manage" },
+  {
+    route: { screen: "failed-files" },
+    labelKey: "failedFiles",
+    audience: "admin",
+    group: "manage",
+  },
   { route: { screen: "system" }, labelKey: "system", audience: "admin", group: "manage" },
   {
     route: { screen: "network" },
