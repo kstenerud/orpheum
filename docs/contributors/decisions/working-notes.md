@@ -33369,6 +33369,10 @@ Nothing here is built yet.
    credential is taken under one limit shared by every such sender, and is logged apart from a
    signed-in page's, marked as from no one known: never counted against a file, never read as a
    fact. A Watch Together guest reports by the grant it holds, as a signed-in page does.
+   What such a report may hold (the owner, 2026-11-29): only the kinds of data expected, nothing
+   more; a field a sender writes freely, a message among them, short enough to hold no instruction
+   to an agent that reads the log; and a stack trace as a list of entries, each checked to have a
+   trace entry's form.
 4. **The cast receiver sends its errors to the server itself**, by the route the player uses, so a
    television's failures are in the log and in a report.
 
