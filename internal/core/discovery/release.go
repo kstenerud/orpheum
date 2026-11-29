@@ -43,8 +43,14 @@ type Release struct {
 	// Latest is the newest release, only when it is newer than Version, Digest its image's and
 	// Location where it may be pulled from; all empty when the core runs the latest, or knows of none.
 	Latest, Digest, Location string
-	// Security is the security fix this version lacks, nil when none is pending.
+	// Security is the security fix this version lacks, nil when none is pending; it is told even
+	// while the release that has it is held back, which is then no release to install.
 	Security *release.Fix
+	// HeldBack is the newest release, newer than Version, when the discovery the core is enrolled
+	// with does not speak what it needs: Latest is then empty, so that no release is offered that the
+	// discovery cannot serve, an install script's or a compose file's alike (D586 §4). Nil when
+	// nothing is held back, and while what the discovery speaks is unknown.
+	HeldBack *HeldBack
 	// CheckedAt is when a record that holds was last read; zero before the first.
 	CheckedAt time.Time
 	// LatestSince is when this run first knew Latest as the latest, on the monotonic clock.
@@ -56,6 +62,13 @@ type Release struct {
 	Problem    string
 	// isCaughtUp is whether, this run, a place answered a look at the publisher's chain.
 	isCaughtUp bool
+}
+
+// HeldBack is a release held back because the discovery does not speak what it needs: its version,
+// and what it needs of the discovery.
+type HeldBack struct {
+	Version string
+	Needs   release.Needs
 }
 
 // IsRelease is whether the build is a release's, which reads the release record: a development build
@@ -316,12 +329,17 @@ func (service *Service) adoptRecord(ctx context.Context, held publisherHeld, now
 		CheckedAt: was.CheckedAt, LatestSince: was.LatestSince, Problem: strings.Join(problems, "; "),
 		isCaughtUp: was.isCaughtUp || isReached,
 	}
+	// An unknown discovery, nil, holds nothing back: every discovery before D586 lacks the question.
+	if speaks := service.status.DiscoverySpeaks; told.Latest != "" && speaks != nil && !told.Needs.MetBy(speaks) {
+		known.HeldBack = &HeldBack{Version: told.Latest, Needs: maps.Clone(told.Needs)}
+		known.Latest, known.Digest, known.Location = "", "", ""
+	}
 	if held.record.Latest != "" {
 		known.CheckedAt = now
 	}
-	if told.Latest != was.Latest {
+	if known.Latest != was.Latest {
 		known.LatestSince = time.Time{}
-		if told.Latest != "" {
+		if known.Latest != "" {
 			known.LatestSince = now
 		}
 	}
@@ -336,7 +354,7 @@ func (service *Service) adoptRecord(ctx context.Context, held publisherHeld, now
 	}); err != nil {
 		service.parts.Logger.WarnContext(ctx, "discovery: could not keep the publisher's trust state", "err", err)
 	}
-	service.toldRelease(ctx, was, told)
+	service.toldRelease(ctx, was, known)
 }
 
 // setReleaseChecked records a reading at now, the next after wait.
@@ -363,19 +381,27 @@ func (service *Service) Release() Release {
 		fix := *known.Security
 		known.Security = &fix
 	}
+	if known.HeldBack != nil {
+		heldBack := HeldBack{Version: known.HeldBack.Version, Needs: maps.Clone(known.HeldBack.Needs)}
+		known.HeldBack = &heldBack
+	}
 	return known
 }
 
-// toldRelease logs what the record changed: a security fix newly pending, or a newer release newly
-// known.
-func (service *Service) toldRelease(ctx context.Context, was Release, told release.Told) {
+// toldRelease logs what the record changed: a security fix newly pending, a newer release newly
+// known, or one newly held back until the discovery is updated.
+func (service *Service) toldRelease(ctx context.Context, was, known Release) {
 	switch {
-	case told.Security != nil && (was.Security == nil || *was.Security != *told.Security):
+	case known.Security != nil && (was.Security == nil || *was.Security != *known.Security):
 		service.parts.Logger.WarnContext(ctx, "discovery: a security update is available; the admins are shown it",
-			"version", service.parts.Version, "fixedIn", told.Security.FixedIn, "latest", told.Latest,
-			"summary", told.Security.Summary)
-	case told.Latest != was.Latest && told.Latest != "":
+			"version", service.parts.Version, "fixedIn", known.Security.FixedIn, "latest", known.Latest,
+			"heldBack", known.HeldBack != nil, "summary", known.Security.Summary)
+	case known.Latest != was.Latest && known.Latest != "":
 		service.parts.Logger.InfoContext(ctx, "discovery: a newer release is available",
-			"version", service.parts.Version, "latest", told.Latest)
+			"version", service.parts.Version, "latest", known.Latest)
+	case known.HeldBack != nil && (was.HeldBack == nil || was.HeldBack.Version != known.HeldBack.Version):
+		service.parts.Logger.InfoContext(ctx, "discovery: a newer release waits until the discovery is updated",
+			"version", service.parts.Version, "heldBack", known.HeldBack.Version,
+			"needs", strings.Join(known.HeldBack.Needs.Pairs(), " "))
 	}
 }

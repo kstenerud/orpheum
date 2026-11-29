@@ -418,3 +418,67 @@ func TestRelease_AsksItsDiscoveryWhatItSpeaks(t *testing.T) {
 			status.DiscoverySpeaks)
 	}
 }
+
+// needingDiscoveryCore2 is aSecurityRelease with its latest needing major 2 of the discovery's
+// protocol, and its security fix in a release before it that needs nothing.
+func needingDiscoveryCore2() *release.Record {
+	record := aSecurityRelease()
+	record.Needs = map[string]release.Needs{"v0.2.1": {"discovery-core": "2"}}
+	return record
+}
+
+// A release whose needs the discovery does not speak is held back: no release is offered and the
+// one held back is said with what it needs, so that an admin updates the discovery first; once the
+// discovery speaks it, the release is offered. A discovery whose speech is unknown, as every one
+// before D586 is, holds nothing back (D586 §4).
+func TestRelease_HoldsBackAReleaseItsDiscoveryCannotServe(t *testing.T) {
+	t.Parallel()
+	built := connected(t)
+	ctx := t.Context()
+	built.setRelease(needingDiscoveryCore2())
+	built.service.step(ctx)
+	if known := built.service.Release(); known.Latest != "v0.2.1" || known.HeldBack != nil {
+		t.Errorf("with the discovery's speech unknown the core knows %+v; want v0.2.1 offered", known)
+	}
+	built.setCompat(&compat.Statement{
+		Role: compat.RoleDiscovery, Release: "v0.9.0", Speaks: compat.Speaks{"discovery-core": compat.RangeOf(1, 1)},
+	}, false)
+	built.clock.Advance(releaseCheckEvery)
+	built.service.step(ctx)
+	known := built.service.Release()
+	if known.Latest != "" || known.Digest != "" || known.Location != "" || !known.LatestSince.IsZero() ||
+		known.HeldBack == nil || known.HeldBack.Version != "v0.2.1" ||
+		!maps.Equal(known.HeldBack.Needs, release.Needs{"discovery-core": "2"}) {
+		t.Errorf("with a discovery speaking discovery-core 1 the core knows %+v; want nothing offered and v0.2.1 "+
+			"held back, needing discovery-core=2", known)
+	}
+	if known.MayInstallAutomatically(built.clock.Now().Add(AutomaticInstallHold)) {
+		t.Error("a held-back release may be installed automatically; want never")
+	}
+	built.setCompat(&compat.Statement{
+		Role: compat.RoleDiscovery, Release: "v0.9.1", Speaks: compat.Speaks{"discovery-core": compat.RangeOf(1, 2)},
+	}, false)
+	built.clock.Advance(releaseCheckEvery)
+	built.service.step(ctx)
+	if known = built.service.Release(); known.Latest != "v0.2.1" || known.HeldBack != nil ||
+		!known.LatestSince.Equal(built.clock.Now()) {
+		t.Errorf("once the discovery speaks discovery-core 2 the core knows %+v; want v0.2.1 offered from now", known)
+	}
+}
+
+// A pending security fix is held back the same way: the core still says it lacks the fix, but offers
+// no release while the latest is held back, since every route to install follows the latest.
+func TestRelease_HoldsBackASecurityFixLikeAnyRelease(t *testing.T) {
+	t.Parallel()
+	built := connected(t)
+	built.setCompat(&compat.Statement{
+		Role: compat.RoleDiscovery, Release: "v0.9.0", Speaks: compat.Speaks{"discovery-core": compat.RangeOf(1, 1)},
+	}, false)
+	built.setRelease(needingDiscoveryCore2())
+	built.service.step(t.Context())
+	known := built.service.Release()
+	if known.Security == nil || known.Security.FixedIn != "v0.2.0" || known.Latest != "" || known.HeldBack == nil ||
+		known.HeldBack.Version != "v0.2.1" {
+		t.Errorf("a core lacking a fix, its latest held back, knows %+v; want the fix said and v0.2.1 held back", known)
+	}
+}

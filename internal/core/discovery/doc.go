@@ -116,6 +116,10 @@
 //   - With the release check the core asks its discovery "are we compatible?" and keeps the release
 //     it runs and what it speaks; a discovery before D586, which lacks the route, is unknown, and one
 //     that cannot answer keeps what it last said (D586 §6). TestRelease_AsksItsDiscoveryWhatItSpeaks.
+//   - A release whose needs the discovery does not speak is held back: no release is offered, a
+//     pending security fix's no more than another's, and the one held back is said with what it needs
+//     (D586 §4, §8); a discovery whose speech is unknown holds nothing back.
+//     TestRelease_HoldsBackAReleaseItsDiscoveryCannotServe, TestRelease_HoldsBackASecurityFixLikeAnyRelease.
 //   - A record no key of the publisher root signed, a discovery's no more than a stranger's, is never
 //     believed (D393 §2).
 //     TestRelease_ARecordNoRootKeySignedIsNotBelieved.
