@@ -284,6 +284,7 @@
               "diskFull",
               "certificateMissing",
               "unknownFailures",
+              "failedFiles",
               "machineLocked",
               "machineOutdated",
               "machineSilent",
@@ -318,6 +319,7 @@
               "diskFull",
               "certificateMissing",
               "unknownFailures",
+              "failedFiles",
               "machineLocked",
               "machineOutdated",
               "machineSilent",
@@ -2250,6 +2252,103 @@
           "id",
           "extraType",
           "name"
+        ],
+        "type": "object"
+      },
+      "FailedFileBody": {
+        "properties": {
+          "count": {
+            "description": "How many times it failed",
+            "format": "int64",
+            "type": "integer"
+          },
+          "error": {
+            "description": "The newest failure's words, as kept",
+            "type": "string"
+          },
+          "fileId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "firstAt": {
+            "description": "When it first failed, in Unix milliseconds; 0 where no time is kept",
+            "format": "int64",
+            "type": "integer"
+          },
+          "isUnseen": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "lastAt": {
+            "description": "When it last failed, in Unix milliseconds; 0 where no time is kept",
+            "format": "int64",
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "report": {
+            "type": "string"
+          },
+          "version": {
+            "description": "The server's version when it last failed; empty where none is kept",
+            "type": "string"
+          },
+          "what": {
+            "enum": [
+              "play",
+              "scan",
+              "pictures",
+              "subtitles",
+              "sound"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileId",
+          "path",
+          "what",
+          "kind",
+          "error",
+          "version",
+          "firstAt",
+          "lastAt",
+          "count",
+          "isUnseen",
+          "report"
+        ],
+        "type": "object"
+      },
+      "FailedFilesBody": {
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FailedFileBody"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "type": "object"
+      },
+      "FailedFilesLookedAtBody": {
+        "properties": {
+          "lookedAt": {
+            "description": "When the admin looked, in Unix milliseconds",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lookedAt"
         ],
         "type": "object"
       },
@@ -4584,6 +4683,10 @@
             "type": "string"
           },
           "diskCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "failedFilesUnseenCount": {
             "format": "int64",
             "type": "integer"
           },
@@ -12300,6 +12403,80 @@
         "summary": "Set a server setting to default: its starting value, no longer marked modified, so it follows its starting value when a release changes it",
         "tags": [
           "Settings"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
+    "/failed-files": {
+      "get": {
+        "operationId": "getFailedFiles",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailedFilesBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The files that failed, with what failed of each, when, how often and on which version (D583)",
+        "tags": [
+          "Running it"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
+    "/failed-files/looked-at": {
+      "put": {
+        "operationId": "lookAtFailedFiles",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailedFilesLookedAtBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Keep that the admin has looked at the files that failed: none is unseen until one fails (D583)",
+        "tags": [
+          "Running it"
         ],
         "x-orpheum-capability": "admin"
       }

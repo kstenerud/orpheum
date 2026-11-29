@@ -22,6 +22,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/backup"
 	"github.com/kstenerud/orpheum/internal/core/chunks"
 	"github.com/kstenerud/orpheum/internal/core/discovery"
+	"github.com/kstenerud/orpheum/internal/core/failedfiles"
 	"github.com/kstenerud/orpheum/internal/core/home"
 	"github.com/kstenerud/orpheum/internal/core/identify"
 	"github.com/kstenerud/orpheum/internal/core/interest"
@@ -84,6 +85,8 @@ type Dependencies struct {
 	// UnknownFailures are the failures of unknown cause, for the alert, the Needs attention page and
 	// the export (D509, D511).
 	UnknownFailures *unexpected.Recorder
+	// FailedFiles gathers the admin's list of files that failed (D583); nil lists none.
+	FailedFiles *failedfiles.Lister
 	// ProblemReports keep the problem reports people make, for the admin to download (D524).
 	ProblemReports *problemreport.Keeper
 	// Rescans are an admin's rescans of every library of films or series, of one, or of one film or

@@ -314,6 +314,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/failed-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The files that failed, with what failed of each, when, how often and on which version (D583) */
+        get: operations["getFailedFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/failed-files/looked-at": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Keep that the admin has looked at the files that failed: none is unseen until one fails (D583) */
+        put: operations["lookAtFailedFiles"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/files": {
         parameters: {
             query?: never;
@@ -2953,7 +2987,7 @@ export interface components {
             /** @description A problem, shown first and in the problem style; otherwise a notice */
             isProblem: boolean;
             /** @enum {string} */
-            kind: "folderOffline" | "diskOffline" | "folderWaiting" | "unread" | "rescanGaveUp" | "needsMatch" | "seriesReadWrongly" | "filmsWithoutSound" | "finding" | "workFailing" | "destinationDown" | "diskFull" | "certificateMissing" | "unknownFailures" | "machineLocked" | "machineOutdated" | "machineSilent" | "keyRefused" | "keyMissing" | "secretNeedsReentry" | "updateAvailable" | "securityFix" | "updateCheckFailed" | "composePinned" | "composeNewer" | "stoodAside" | "copyRefused" | "addressesExpired" | "removed" | "deadEnds" | "protocolEnding";
+            kind: "folderOffline" | "diskOffline" | "folderWaiting" | "unread" | "rescanGaveUp" | "needsMatch" | "seriesReadWrongly" | "filmsWithoutSound" | "finding" | "workFailing" | "destinationDown" | "diskFull" | "certificateMissing" | "unknownFailures" | "failedFiles" | "machineLocked" | "machineOutdated" | "machineSilent" | "keyRefused" | "keyMissing" | "secretNeedsReentry" | "updateAvailable" | "securityFix" | "updateCheckFailed" | "composePinned" | "composeNewer" | "stoodAside" | "copyRefused" | "addressesExpired" | "removed" | "deadEnds" | "protocolEnding";
             /** Format: int64 */
             libraryId?: number;
             libraryName?: string;
@@ -3669,6 +3703,45 @@ export interface components {
             /** Format: int64 */
             id: number;
             name: string;
+        };
+        FailedFileBody: {
+            /**
+             * Format: int64
+             * @description How many times it failed
+             */
+            count: number;
+            /** @description The newest failure's words, as kept */
+            error: string;
+            /** Format: int64 */
+            fileId: number;
+            /**
+             * Format: int64
+             * @description When it first failed, in Unix milliseconds; 0 where no time is kept
+             */
+            firstAt: number;
+            isUnseen: boolean;
+            kind: string;
+            /**
+             * Format: int64
+             * @description When it last failed, in Unix milliseconds; 0 where no time is kept
+             */
+            lastAt: number;
+            path: string;
+            report: string;
+            /** @description The server's version when it last failed; empty where none is kept */
+            version: string;
+            /** @enum {string} */
+            what: "play" | "scan" | "pictures" | "subtitles" | "sound";
+        };
+        FailedFilesBody: {
+            files: components["schemas"]["FailedFileBody"][] | null;
+        };
+        FailedFilesLookedAtBody: {
+            /**
+             * Format: int64
+             * @description When the admin looked, in Unix milliseconds
+             */
+            lookedAt: number;
         };
         FetchFailureBody: {
             /** Format: int64 */
@@ -4433,6 +4506,8 @@ export interface components {
             copyRefusedFrom: string;
             /** Format: int64 */
             diskCount: number;
+            /** Format: int64 */
+            failedFilesUnseenCount?: number;
             filmsWithoutSound: components["schemas"]["FilmWithoutSoundBody"][] | null;
             /** Format: int64 */
             filmsWithoutSoundCount: number;
@@ -7462,6 +7537,64 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getFailedFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailedFilesBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    lookAtFailedFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailedFilesLookedAtBody"];
+                };
             };
             /** @description Error */
             default: {

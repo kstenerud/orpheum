@@ -57,6 +57,9 @@ type NeedsAttentionBody struct {
 	// unknown cause piling up (D509 §2), as GET /unknown-failures/alerts lists them: the warning
 	// sign shows while any is, leading to the page that lists the failures (D517 §2).
 	UnknownFailureAlertCount int `json:"unknownFailureAlertCount"`
+	// FailedFilesUnseenCount is how many files that failed the asking admin has not looked at: the
+	// list of them is its own page, and looking at it clears the count (D583).
+	FailedFilesUnseenCount int `json:"failedFilesUnseenCount,omitempty"`
 	// StoodAsideAt is when the discovery refused this server as a copy of another that serves, so
 	// that it asks no more until an admin asks again (D437 §3, §4); 0 while it asks.
 	StoodAsideAt int64 `json:"stoodAsideAt"`
@@ -103,16 +106,19 @@ func (server *Server) registerNeedsAttention() {
 func (server *Server) getNeedsAttention(
 	ctx context.Context, input *AuthorizationHeader,
 ) (*NeedsAttentionOutput, error) {
-	dependencies, _, err := server.requireAdmin(ctx, input.Authorization)
+	dependencies, principal, err := server.requireAdmin(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
 	}
-	return server.needsAttention(ctx, dependencies)
+	return server.needsAttention(ctx, dependencies, principal.UserID)
 }
 
-// needsAttention is what needs an admin, as GET /needs-attention and an admin's shell read of /me
-// say it (D476).
-func (server *Server) needsAttention(ctx context.Context, dependencies *Dependencies) (*NeedsAttentionOutput, error) {
+// needsAttention is what needs the admin userID, as GET /needs-attention and an admin's shell read
+// of /me say it (D476): the same for every admin but for the files that failed, which each admin
+// looks at for themselves (D583).
+func (server *Server) needsAttention(
+	ctx context.Context, dependencies *Dependencies, userID int64,
+) (*NeedsAttentionOutput, error) {
 	offline, err := dependencies.Libraries.Offline(ctx)
 	if err != nil {
 		return nil, server.libraryError(ctx, "list what is offline", err)
@@ -167,16 +173,29 @@ func (server *Server) needsAttention(ctx context.Context, dependencies *Dependen
 	if err := addRescansGivenUp(ctx, output, dependencies.Rescans); err != nil {
 		return nil, server.libraryError(ctx, "list the rescans given up", err)
 	}
-	if dependencies.UnknownFailures != nil {
-		alerts, err := dependencies.UnknownFailures.Alerts(ctx)
-		if err != nil {
-			return nil, server.logInternalError(ctx, "count the unknown failures' alerts", err)
-		}
-		output.Body.UnknownFailureAlertCount = len(alerts)
+	if failuresErr := server.addFailures(ctx, dependencies, userID, &output.Body); failuresErr != nil {
+		return nil, failuresErr
 	}
 	output.Body.Pages = server.attentionPages(ctx, dependencies, &output.Body,
 		attentionPlaces{offline: offline, waiting: waiting, unread: unread})
 	return output, nil
+}
+
+// addFailures counts into body the kinds of work whose failures of unknown cause alert, and the files
+// that failed since the admin userID last looked (D583 §3).
+func (server *Server) addFailures(
+	ctx context.Context, dependencies *Dependencies, userID int64, body *NeedsAttentionBody,
+) error {
+	if dependencies.UnknownFailures != nil {
+		alerts, err := dependencies.UnknownFailures.Alerts(ctx)
+		if err != nil {
+			return server.logInternalError(ctx, "count the unknown failures' alerts", err)
+		}
+		body.UnknownFailureAlertCount = len(alerts)
+	}
+	unseen, err := server.failedFilesUnseen(ctx, dependencies, userID)
+	body.FailedFilesUnseenCount = unseen
+	return err
 }
 
 // addRescansGivenUp lists into output the libraries whose rescan gave up (the owner, 2026-11-13).

@@ -152,6 +152,11 @@
 //     D306 §8). TestPeople_TheListSaysWhenEachLastWatched.
 //   - A library checks for changes every 1 to 168 hours, a week at most; more is refused (D538 §12).
 //     TestLibraries_TheHoursBetweenChecksAreAWeekAtMost.
+//   - An admin alone reads the files that failed, each with a text to copy that names the file by
+//     its id and holds no path; what needs an admin counts those failed since that admin's own last
+//     look, as a notice, and looking clears it for them alone (D583). Enforced by
+//     TestFailedFiles_AnAdminReadsTheListWithATextToCopyThatHoldsNoPathAndNoOneElseDoes and
+//     TestFailedFiles_WhatNeedsAnAdminCountsThoseFailedSinceTheirOwnLastLook.
 //   - An admin alone reads which kinds of work raise the alert of failures of unknown cause, and
 //     every such failure by kind with all it said, for the page and the export (D509, D511).
 //     TestUnknownFailures_AnAdminReadsTheAlertAndEveryFailureInFullAndNoOneElseDoes.

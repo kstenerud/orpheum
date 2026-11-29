@@ -51,7 +51,7 @@ type AttentionPageBody struct {
 // fields its kind names, the rest absent.
 type AttentionItemBody struct {
 	// Kind is what it is; a later server may add kinds, which a client skips (D432 §2).
-	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,addressesExpired,removed,deadEnds,protocolEnding" json:"kind"` //nolint:lll // one struct tag
+	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,addressesExpired,removed,deadEnds,protocolEnding" json:"kind"` //nolint:lll // one struct tag
 	IsProblem bool   `doc:"A problem, shown first and in the problem style; otherwise a notice" json:"isProblem"`
 	// Count is how many: files waiting removal (folderWaiting), files and folders unread (unread),
 	// titles (needsMatch, seriesReadWrongly, filmsWithoutSound), jobs failed (workFailing), kinds
@@ -105,6 +105,7 @@ const (
 	attentionDiskFull           = "diskFull"
 	attentionCertificateMissing = "certificateMissing"
 	attentionUnknownFailures    = "unknownFailures"
+	attentionFailedFiles        = "failedFiles"
 	attentionMachineLocked      = "machineLocked"
 	attentionMachineOutdated    = "machineOutdated"
 	attentionMachineSilent      = "machineSilent"
@@ -317,16 +318,28 @@ func (server *Server) systemAttention(
 			})
 		}
 	}
-	if body.UnknownFailureAlertCount > 0 {
-		page = append(page, AttentionItemBody{
-			Kind: attentionUnknownFailures, IsProblem: true, Count: int64(body.UnknownFailureAlertCount),
-		})
-	}
+	page = append(page, failureItems(body)...)
 	machines, err := machinesAttention(ctx, dependencies)
 	if err != nil {
 		return nil, err
 	}
 	return append(page, machines...), nil
+}
+
+// failureItems is the item of the failures of unknown cause alerting, a problem, and the item of the
+// files that failed since the admin last looked, a notice: the list is where they are looked at
+// (D583 §3).
+func failureItems(body *NeedsAttentionBody) attentionPage {
+	var page attentionPage
+	if body.UnknownFailureAlertCount > 0 {
+		page = append(page, AttentionItemBody{
+			Kind: attentionUnknownFailures, IsProblem: true, Count: int64(body.UnknownFailureAlertCount),
+		})
+	}
+	if body.FailedFilesUnseenCount > 0 {
+		page = append(page, AttentionItemBody{Kind: attentionFailedFiles, Count: int64(body.FailedFilesUnseenCount)})
+	}
+	return page
 }
 
 // machineAttentionKind is the item a machine's connection makes, and false for one that needs no

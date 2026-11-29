@@ -232,6 +232,7 @@ func (services *Services) problemReports(parts Parts, nodeBytes api.NodeBytes) *
 	return problemreport.NewKeeper(problemreport.Parts{
 		Database: parts.Database, Clock: parts.Clock, Version: parts.Build.Version, Recent: parts.Recent,
 		NodeLogs: logs, Connections: services.nodes, House: services.API.Auth.Realm, Logger: parts.Logger,
+		FailedFiles: services.API.FailedFiles.Reported,
 	})
 }
 

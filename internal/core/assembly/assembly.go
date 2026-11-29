@@ -16,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/backup"
 	"github.com/kstenerud/orpheum/internal/core/chunks"
+	"github.com/kstenerud/orpheum/internal/core/failedfiles"
 	"github.com/kstenerud/orpheum/internal/core/identify"
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/interest"
@@ -432,6 +433,9 @@ func (services *Services) openJobs(ctx context.Context, parts Parts) error {
 		return err
 	}
 	services.API.UnknownFailures = services.UnknownFailures
+	services.API.FailedFiles = failedfiles.NewLister(failedfiles.Parts{
+		Database: parts.Database, Cache: parts.Cache, Unknown: services.UnknownFailures,
+	})
 	services.OutboundClient, err = outbound.NewClient(providerTimeout, parts.Build.String())
 	if err != nil {
 		return err

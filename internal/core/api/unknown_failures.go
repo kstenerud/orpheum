@@ -65,6 +65,7 @@ type UnknownFailureBody struct {
 }
 
 func (server *Server) registerUnknownFailures() {
+	server.registerFailedFiles() // the same failures, by file (D583)
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "getUnknownFailureAlerts", Method: http.MethodGet, Path: "/unknown-failures/alerts",
 		Summary:    "The kinds of work whose failures of unknown cause raise the admin's alert (D509)",

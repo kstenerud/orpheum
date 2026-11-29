@@ -481,7 +481,7 @@ func (server *Server) readShell(
 	if !administersHere(ctx, principal) {
 		return shell, nil
 	}
-	attention, err := server.needsAttention(ctx, dependencies)
+	attention, err := server.needsAttention(ctx, dependencies, principal.UserID)
 	if err != nil {
 		return nil, err
 	}
