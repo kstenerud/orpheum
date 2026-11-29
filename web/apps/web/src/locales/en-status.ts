@@ -68,6 +68,8 @@ export const enStatus = {
     timesOne: "Once.",
     version: "Orpheum {{version}}.",
     noVersion: "The version was not kept.",
+    errorMore: "Show the whole error",
+    errorLess: "Show less of the error",
     copy: "Copy for the report",
     copied: "Copied.",
     copyRefused: "Your browser did not allow the copy.",

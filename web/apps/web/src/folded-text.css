@@ -1,0 +1,10 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* A text folded to its first lines (folded-text.tsx): as many as what holds it sets, else three. */
+.folded-text__folded {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--folded-lines, 3);
+  line-clamp: var(--folded-lines, 3);
+}

@@ -3,19 +3,12 @@
 import "./title-head.css";
 
 import type { components } from "@orpheum/sdk";
-import {
-  Fragment,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type JSX,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { Fragment, useLayoutEffect, useRef, type JSX, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { dimToReadable } from "./backdrop-dimming.ts";
 import { focusableSelector } from "./focus-engine.ts";
+import { FoldedText } from "./folded-text.tsx";
 import { arrivalMark, arrivalValue, focusStartAttribute } from "./focus-navigation.ts";
 import { Link } from "./link.tsx";
 import { WideArt } from "./poster.tsx";
@@ -186,52 +179,19 @@ function useNotesArrival(hasMainAction: boolean): {
 }
 
 /**
- * What a title is about, clamped to a few lines with More, which shows the rest, and Less: offered
- * only where the text runs past the clamp, measured as laid out (ui-audit-2026-11-04.md §3).
+ * What a title is about, clamped to three lines with More, which shows the rest, and Less: offered
+ * only where the text runs past the clamp (FoldedText).
  */
 export function Synopsis(props: { readonly text: string }): JSX.Element {
   const { t } = useTranslation();
-  const ref = useRef<HTMLParagraphElement>(null);
-  const [isOpen, setIsOpen] = useState(false);
-  const [isClamped, setIsClamped] = useState(false);
-  // Measured as laid out, before the first frame is painted, and again as its width changes: first
-  // measured as it was observed, after the first paint, More came a frame late and pushed down what
-  // is under it (the late-redraws audit, 2026-11-28).
-  useLayoutEffect(() => {
-    if (ref.current === null || isOpen) {
-      return undefined;
-    }
-    setIsClamped(ref.current.scrollHeight > ref.current.clientHeight + 1);
-    const text = ref.current;
-    if (typeof ResizeObserver === "undefined") {
-      return undefined;
-    }
-    const resizes = new ResizeObserver(() => {
-      setIsClamped(text.scrollHeight > text.clientHeight + 1);
-    });
-    resizes.observe(text);
-    return () => {
-      resizes.disconnect();
-    };
-  }, [props.text, isOpen]);
   return (
-    <div className="title-head__synopsis">
-      <p ref={ref} id="title-synopsis" className={isOpen ? undefined : "title-head__clamped"}>
-        {props.text}
-      </p>
-      {isClamped || isOpen ? (
-        <button
-          type="button"
-          className="title-head__more"
-          aria-expanded={isOpen}
-          aria-controls="title-synopsis"
-          onClick={() => {
-            setIsOpen(!isOpen);
-          }}
-        >
-          {isOpen ? t("title.synopsisLess") : t("title.synopsisMore")}
-        </button>
-      ) : null}
-    </div>
+    <FoldedText
+      text={props.text}
+      more={t("title.synopsisMore")}
+      less={t("title.synopsisLess")}
+      id="title-synopsis"
+      className="title-head__synopsis"
+      moreClassName="title-head__more"
+    />
   );
 }

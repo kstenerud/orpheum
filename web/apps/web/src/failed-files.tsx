@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { camelKey } from "./catalogue-key.ts";
 import { CopyButton } from "./copy-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
+import { FoldedText } from "./folded-text.tsx";
 import { Loaded } from "./loaded.tsx";
 import { needsAttentionKey, readNeedsAttention } from "./needs-attention-read.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
@@ -31,7 +32,7 @@ export async function lookAtFailedFiles(api: Api): Promise<void> {
 
 /**
  * The admin's list of files that failed (D583), beside Jobs: each file with what failed of it, when,
- * how many times and on which version, the error whole, and Copy for the report, which copies the
+ * how many times and on which version, the error folded to its first lines, and Copy for the report, which copies the
  * server's text of it: the file's id, never where it is. Opening the list is looking at it: once it
  * shows a file that failed since the admin last looked, the server is told, and what needs the admin
  * is read again, so its line of files that failed goes. The rows seen for the first time stay marked
@@ -99,7 +100,10 @@ export function FailedFileList(props: { readonly files: readonly FailedFile[] })
 
 /**
  * One file that failed: which, where it is, what failed, when, how often and on which version, the
- * error whole, and Copy for the report. A browser that refuses the copy is shown the text to select.
+ * error folded to its first lines with a button that shows it whole (FoldedText: FFmpeg's account of
+ * a file runs to thousands of characters, which a remote walked past line by line), and Copy for the
+ * report, which copies the whole of it, folded or not. A browser that refuses the copy is shown the
+ * text to select.
  */
 function FailedFileRow(props: { readonly file: FailedFile }): JSX.Element {
   const { t, i18n } = useTranslation();
@@ -122,7 +126,13 @@ function FailedFileRow(props: { readonly file: FailedFile }): JSX.Element {
           ? t("failedFiles.noVersion")
           : t("failedFiles.version", { version: file.version })}
       </span>
-      <pre>{file.error}</pre>
+      <FoldedText
+        text={file.error}
+        more={t("failedFiles.errorMore")}
+        less={t("failedFiles.errorLess")}
+        className="failed-files__error"
+        isPreformatted
+      />
       <p>
         <CopyButton
           text={file.report}

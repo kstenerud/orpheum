@@ -94,15 +94,6 @@
   font-style: italic;
 }
 
-/* What it is about, three lines until More shows the rest. */
-.title-head__clamped {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-}
-
 .title-head__synopsis > p {
   margin-block-end: var(--space-2);
 }

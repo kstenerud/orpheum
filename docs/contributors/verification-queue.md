@@ -4590,3 +4590,16 @@ An item is ticked only by the person who did it, and only with what they saw.
   Windows has none of.
   (`deploy/windows/compose.yaml`, `internal/deployment/templates/household.yaml`,
   `internal/deployment/household.go`)
+- [ ] **VQ445** — A file's error on Files that failed is folded to its first lines, and a remote
+  opens and folds it (closed-beta.md, "Files that failed is long to walk with a remote"). On
+  staging, as an admin, with at least one file whose error runs past four lines (a play that failed
+  in FFmpeg) and one whose error is a single line, on the test Fire TV: (1) open Files that failed
+  and report how many presses of Down take the focus from the first row's button to the second
+  row's, and whether the focused button stays on the screen at each press; (2) on a row with a long
+  error, report whether it shows four lines and a "Show the whole error" button, and on a row with
+  a short one, whether it shows no such button; (3) press OK on "Show the whole error" and report
+  whether the whole error shows and the button now says "Show less of the error"; (4) press OK
+  again and report whether it folds back to four lines with the focus still on the button; (5) with
+  the error folded, press "Copy for the report", then on a computer paste the same row's copy:
+  passes when the pasted text holds the whole error, not its first four lines.
+  (`web/apps/web/src/failed-files.tsx`, `web/apps/web/src/folded-text.tsx`)

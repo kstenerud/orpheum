@@ -155,11 +155,15 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/unknown-failures.test.tsx`.
 - **Files that failed is the admin's list of them, beside Jobs** (D583; `src/failed-files.tsx`): each
   file by its id and where it is, what failed and the kind of work, when, how often, the version and
-  the error whole. Opening it while a row is unseen tells the server the admin looked and reads what
+  the error, folded to its first four lines until its button ("Show the whole error", which says
+  whether it is open) shows it whole, and no button where it fits (`FoldedText`,
+  `src/folded-text.tsx`, the one fold of a text, a series' synopsis's too): FFmpeg's account of a
+  file runs to thousands of characters, and ten rows took a remote some fifty presses of Down (the
+  walk of VQ440). Opening it while a row is unseen tells the server the admin looked and reads what
   needs them again, so the line "N files failed since you last looked." (`src/attention-lines.ts`)
   goes; the rows stay marked "(new)" for the visit. Copy for the report copies the server's text,
-  which holds no path, through `CopyButton`; a browser that refuses is shown it to select.
-  `src/failed-files.test.tsx`.
+  which holds no path and the error whole, folded or not, through `CopyButton`; a browser that
+  refuses is shown it to select. `src/failed-files.test.tsx`, `src/failed-files.browser.test.tsx`.
 - **A debug tool shows only to a person who shows them, and is marked one way** (the owner,
   2026-10-29): a control or readout for testing is wrapped in `DebugTool` (`src/debug-tools.tsx`),
   which renders it only while the signed-in person's own Show debug tools is on, off until they turn

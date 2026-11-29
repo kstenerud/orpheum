@@ -227,8 +227,16 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   row shows its error whole, which for FFmpeg's account of a file is up to eight thousand
   characters, so ten rows took some fifty presses of Down, the focused button off the screen
   between them; and after Back from the page the focus was on the page's body, not on the line
-  that led there. **To do**: the error folded to its first lines until asked for, and the focus
-  returned.
+  that led there. **Built** (VQ445 to walk): the error folded to its first four lines until
+  "Show the whole error" shows it whole, by the app's one fold of a text (`FoldedText`, which a
+  series' synopsis uses too); Copy for the report still copies it whole. **Left, the owner's to
+  decide**: the focus on the way back. Back returns focus to what had it on the page left, found
+  by its note once the page draws it (web/apps/web/README.md, *Back's restore*), but opening the
+  list is looking at it (D583), so the line that led there is gone when Needs attention is drawn
+  again, and no rule says where focus goes when what had it is gone: it stays on nothing, which
+  ui.md's checklist forbids ("focus never lands on nothing"). A rule for it (the page's own
+  arrival, say, or the line that came after the one gone) would hold for every page Back returns
+  to, so it is not built here.
 
 ## After the closed beta
 

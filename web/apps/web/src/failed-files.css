@@ -22,8 +22,20 @@
   font-size: var(--font-size-small);
 }
 
-/* The error whole, in a monospace block that wraps, so nothing is cut off at any width. */
-.failed-files__file > pre {
+/*
+ * The error in a monospace block that wraps, so nothing runs off at any width: folded to its first
+ * four lines until its button shows it whole (folded-text.tsx), so a remote's Down passes a row in a
+ * press or two however long FFmpeg's account; and the report, where a browser would not copy it.
+ */
+.failed-files__error {
+  --folded-lines: 4;
+
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.failed-files__file pre {
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

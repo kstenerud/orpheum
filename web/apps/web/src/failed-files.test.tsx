@@ -160,6 +160,91 @@ describe("the files that failed", () => {
   });
 });
 
+/** An FFmpeg's account of a file, as long as one runs: many lines, thousands of characters. */
+const longError = Array.from(
+  { length: 120 },
+  (_, index) =>
+    `[matroska @ 0x1] line ${String(index + 1)}: Invalid data found when processing input`,
+).join("\n");
+
+/**
+ * Lays each text out as a browser would, folded to its first foldedChars characters: happy-dom
+ * lays nothing out, so every height is 0 and no text would run past its fold. The browser's own
+ * measure is failed-files.browser.test.tsx's.
+ */
+function layOutFoldedTo(foldedChars: number): void {
+  vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (this: Element) {
+    return this.textContent.length;
+  });
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const length = this.textContent.length;
+    return this.classList.contains("folded-text__folded") ? Math.min(length, foldedChars) : length;
+  });
+}
+
+/** The row's error, as drawn: its text, folded or not. */
+function errorOf(page: Mounted): HTMLElement {
+  const error = page.container.querySelector<HTMLElement>(".failed-files__error pre");
+  if (error === null) {
+    throw new Error("no error drawn");
+  }
+  return error;
+}
+
+/** The button of that text, where the page draws one. */
+function drawnButton(page: Mounted, text: string): HTMLElement {
+  const button = buttonWithText(page.container, text);
+  if (button === undefined) {
+    throw new Error(`no button "${text}"`);
+  }
+  return button;
+}
+
+// The walk of VQ440 on the test Fire TV: a row showed its error whole, some fifty presses of Down
+// for ten rows. A row's error is folded to its first lines until asked for.
+describe("a file's error, folded", () => {
+  it("is folded where it runs past its first lines, and its button opens it and folds it again", async () => {
+    layOutFoldedTo(200);
+    mounted = await mountList([{ ...played, error: longError }]);
+    const error = errorOf(mounted);
+    expect(error.classList.contains("folded-text__folded")).toBe(true);
+    const more = drawnButton(mounted, "Show the whole error");
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    expect(more.getAttribute("aria-controls")).toBe(error.id);
+    await click(more);
+    expect(error.classList.contains("folded-text__folded")).toBe(false);
+    expect(more.textContent).toBe("Show less of the error");
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    await click(more);
+    expect(error.classList.contains("folded-text__folded")).toBe(true);
+    expect(more.textContent).toBe("Show the whole error");
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("offers no button where the error fits in the fold", async () => {
+    layOutFoldedTo(200);
+    mounted = await mountList([played]);
+    expect(errorOf(mounted).textContent).toBe(played.error);
+    expect(buttonWithText(mounted.container, "Show the whole error")).toBeUndefined();
+  });
+
+  it("is copied whole for the report while it is folded", async () => {
+    const writes: string[] = [];
+    vi.stubGlobal("isSecureContext", true);
+    vi.spyOn(globalThis.navigator.clipboard, "writeText").mockImplementation((text: string) =>
+      Promise.resolve(void writes.push(text)),
+    );
+    layOutFoldedTo(200);
+    const report = `File 7: play (make_chunks) failed\nError: ${longError}`;
+    mounted = await mountList([{ ...played, error: longError, report }]);
+    expect(errorOf(mounted).classList.contains("folded-text__folded")).toBe(true);
+    await click(buttonWithText(mounted.container, "Copy for the report"));
+    expect(writes).toEqual([report]);
+  });
+});
+
 // D583 §2: what needs the admin says how many files failed since they last looked, and leads to the
 // list, which has its own address.
 describe("the line of files that failed", () => {
