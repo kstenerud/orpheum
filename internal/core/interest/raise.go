@@ -41,6 +41,12 @@ type Reads interface {
 	ReadWhenViewed(ctx context.Context, titleID int64) error
 }
 
+// Pictures queues the scrub-bar pictures of the files played that have none made nor queued, for
+// the raise to give a play's priority (D582 §1): trickplay.Service.
+type Pictures interface {
+	QueueForPlay(ctx context.Context, fileIDs []int64) error
+}
+
 // Parts are what the raiser reads and raises.
 type Parts struct {
 	Register *Register
@@ -48,6 +54,7 @@ type Parts struct {
 	Nodes    Nodes
 	Waiting  Waiting
 	Reads    Reads
+	Pictures Pictures
 	// Playing are the files played now: the playback service's NowPlaying.
 	Playing  func() []int64
 	Database *store.Database
@@ -72,6 +79,9 @@ type Raiser struct {
 	// asked are the titles whose reads each look going on has asked for, so a look said again does
 	// not ask again: a read asked for while its scan lists asks for one more scan after it.
 	asked map[askedRead]bool
+	// picturesAsked are the files played at the last pass whose scrub-bar pictures were asked for, so
+	// a playback asks once.
+	picturesAsked map[int64]bool
 	// raiseFailing and watchedFailing are a lasting failure of the raise and of the watched files'
 	// raise, said once a minute while it lasts rather than at every 5 s tick (the audit of
 	// 2026-10-25, C12).
@@ -108,6 +118,7 @@ func NewRaiser(parts Parts) (*Raiser, error) {
 		{"Nodes", parts.Nodes == nil},
 		{"Waiting", parts.Waiting == nil},
 		{"Reads", parts.Reads == nil},
+		{"Pictures", parts.Pictures == nil},
 		{"Playing", parts.Playing == nil},
 		{"Database", parts.Database == nil},
 		{"Settings", parts.Settings == nil},
@@ -118,7 +129,10 @@ func NewRaiser(parts Parts) (*Raiser, error) {
 			return nil, fmt.Errorf("%s: %w", part.name, ErrMissingPart)
 		}
 	}
-	return &Raiser{parts: parts, lastLooked: map[page]jobs.Interested{}, asked: map[askedRead]bool{}}, nil
+	return &Raiser{
+		parts: parts, lastLooked: map[page]jobs.Interested{}, asked: map[askedRead]bool{},
+		picturesAsked: map[int64]bool{},
+	}, nil
 }
 
 // Raise raises the work of what is played and looked at now, kept wanted for interest's lapse, and
@@ -127,8 +141,9 @@ func (raiser *Raiser) Raise(ctx context.Context) error {
 	lapse := settings.DurationOrStarting(ctx, raiser.parts.Settings, settings.InterestLapsesAfterSeconds,
 		raiser.parts.Logger)
 	until := raiser.parts.Clock.Now().Add(lapse)
-	if err := raiser.raise(ctx, jobs.Interested{FileIDs: raiser.parts.Playing()}, jobs.PriorityPlayNow,
-		until); err != nil {
+	playing := raiser.parts.Playing()
+	raiser.askForPictures(ctx, playing)
+	if err := raiser.raise(ctx, jobs.Interested{FileIDs: playing}, jobs.PriorityPlayNow, until); err != nil {
 		return err
 	}
 	looked := map[page]jobs.Interested{}
@@ -166,6 +181,35 @@ func (raiser *Raiser) Raise(ctx context.Context) error {
 	raiser.lastLooked = looked
 	raiser.asked = asked
 	return nil
+}
+
+// askForPictures asks, once for each playback seen from one pass to the next, for the scrub-bar
+// pictures of each file played, before the raise that gives their job a play's priority (D582 §1).
+// A file whose asking failed is asked for again at the next pass.
+func (raiser *Raiser) askForPictures(ctx context.Context, playing []int64) {
+	asked := make(map[int64]bool, len(playing))
+	var toAsk []int64
+	for _, fileID := range playing {
+		if raiser.picturesAsked[fileID] {
+			asked[fileID] = true
+		} else {
+			toAsk = append(toAsk, fileID)
+		}
+	}
+	raiser.picturesAsked = asked
+	if len(toAsk) == 0 {
+		return
+	}
+	if err := raiser.parts.Pictures.QueueForPlay(ctx, toAsk); err != nil {
+		if ctx.Err() == nil {
+			raiser.parts.Logger.WarnContext(ctx, "could not queue the scrub-bar pictures of the files played",
+				"fileIds", toAsk, "err", err)
+		}
+		return
+	}
+	for _, fileID := range toAsk {
+		asked[fileID] = true
+	}
 }
 
 // askForReads asks, once for each look, for the read of each of titleIDs' files its listing stored

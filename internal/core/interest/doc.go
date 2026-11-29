@@ -19,6 +19,9 @@
 //     §3); what another look still raises is not released. Enforced by
 //     TestRaiser_RaisesThePlayedTheLookedAtAndTheWatched, TestRaiser_ALookThatGoesOnReleasesWhatLeftIt
 //     and TestRaiser_ALookAtASeasonRaisesItsEpisodes.
+//   - A play asks for its film's scrub-bar pictures once, at the pass that first sees it and before
+//     its raise, so the raise finds their job (Pictures, D582 §1); an asking that failed is made
+//     again. Enforced by TestRaiser_APlayAsksForItsFilmsPicturesOnce.
 //   - Work raised to a person's tier that waits for room on a node, a slot, a device's readers or a
 //     scan's quick pass, is brought back, so its claim bumps the lowest work of a lower tier holding
 //     the room (D324 §4, D255 §2); work given to a node is told its new priority.

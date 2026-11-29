@@ -318,3 +318,30 @@ func (harness testHarness) hasTrickplayImage(t *testing.T, image string) bool {
 	}
 	return err == nil
 }
+
+// A play queues the pictures of its film as the sweep would: a file with none made nor queued gets a
+// job in the background for the play to raise, once, and a file whose pictures are made gets none
+// (D582 §1).
+func TestTrickplay_APlayQueuesThePicturesOfAFilmThatHasNone(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	harness.createAdminAndSignIn(t)
+	harness.shelveFilmsForTrickplay(t)
+	command, finished := harness.startTrickplay(t, 90, false)
+	harness.postSheetsZeroTwiceAndOne(t, command)
+	harness.deliver(t, 90, nodeproto.Result{Trickplay: &nodeproto.TrickplayResult{}})
+	if err := testutil.Receive(t, finished, "the trickplay to end"); err != nil {
+		t.Fatalf("a made trickplay ended %v; want done", err)
+	}
+	for _, played := range [][]int64{{1, 2}, {1}} {
+		if err := harness.trickplay.QueueForPlay(t.Context(), played); err != nil {
+			t.Fatal(err)
+		}
+		open := harness.openJobs(t, jobs.KindTrickplay)
+		if len(open) != 1 || open[0].FileID == nil || *open[0].FileID != 1 ||
+			open[0].Priority != jobs.PriorityBackground {
+			t.Errorf("playing files %v left the trickplays %+v open; want film 1's alone, in the background",
+				played, open)
+		}
+	}
+}

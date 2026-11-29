@@ -94,9 +94,13 @@ func (record *raising) Raise(
 	return record.answers[priority], nil
 }
 
-// mustRaiser is the raiser of parts, which name every one.
+// mustRaiser is the raiser of parts, which name every one but, where a test does not read it, the
+// pictures' queue.
 func mustRaiser(t *testing.T, parts Parts) *Raiser {
 	t.Helper()
+	if parts.Pictures == nil {
+		parts.Pictures = &picturesAsked{}
+	}
 	raiser, err := NewRaiser(parts)
 	if err != nil {
 		t.Fatal(err)
@@ -565,5 +569,55 @@ func TestRaiser_BringsBackRaisedWorkWaitingForRoomOnANode(t *testing.T) {
 	}
 	if len(room.unparked) != 0 {
 		t.Errorf("a raise to the shown-interest rung brought back %q; want nothing", room.unparked)
+	}
+}
+
+// picturesAsked records the files whose scrub-bar pictures each asking named, and fails the askings
+// left in failing.
+type picturesAsked struct {
+	askings [][]int64
+	failing int
+}
+
+func (pictures *picturesAsked) QueueForPlay(_ context.Context, fileIDs []int64) error {
+	pictures.askings = append(pictures.askings, slices.Clone(fileIDs))
+	if pictures.failing > 0 {
+		pictures.failing--
+		return errors.New("the queue is closed")
+	}
+	return nil
+}
+
+// A play asks for its film's scrub-bar pictures once, at the pass that first sees it, before its
+// raise; an asking that failed is made again at the next pass, and a film played again after it
+// stopped is asked for again (D582 §1).
+func TestRaiser_APlayAsksForItsFilmsPicturesOnce(t *testing.T) {
+	t.Parallel()
+	database := storetest.OpenMigrated(t)
+	now := clocktest.NewFake(time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC))
+	playing := []int64{100}
+	pictures := &picturesAsked{failing: 1}
+	room := &waitingRoom{}
+	raiser := mustRaiser(t, Parts{
+		Register: NewRegister(now), Jobs: &raising{}, Nodes: room, Waiting: room, Reads: &readsAsked{},
+		Pictures: pictures, Playing: func() []int64 { return playing }, Database: database,
+		Settings: settingstest.Seeded(t, database), Clock: now, Logger: slog.New(slog.DiscardHandler),
+	})
+	raise := func(nowPlaying ...int64) {
+		t.Helper()
+		playing = nowPlaying
+		if err := raiser.Raise(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	raise(100)      // asked, and the asking fails
+	raise(100)      // asked again
+	raise(100)      // asked already
+	raise(100, 200) // file 200 alone is new
+	raise(200)      // file 100 stopped
+	raise(100, 200) // and is played again
+	want := [][]int64{{100}, {100}, {200}, {100}}
+	if !slices.EqualFunc(pictures.askings, want, slices.Equal[[]int64]) {
+		t.Errorf("the pictures asked for were of files %v; want %v", pictures.askings, want)
 	}
 }

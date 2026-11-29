@@ -561,6 +561,7 @@ func (services *Services) newInterestRaiser(parts Parts) (*interest.Raiser, erro
 	raiser, err := interest.NewRaiser(interest.Parts{
 		Register: dependencies.Interest, Jobs: jobs.NewInterestJobs(parts.Cache, parts.Clock),
 		Nodes: services.Exchanges, Waiting: services.Queue, Reads: dependencies.Playback,
+		Pictures: services.Trickplay,
 		Playing:  playingFiles(dependencies.Playback),
 		Database: parts.Database, Settings: parts.Settings, Clock: parts.Clock, Logger: parts.Logger,
 	})

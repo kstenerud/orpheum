@@ -300,38 +300,92 @@ func (service *Service) FilesToMake(ctx context.Context) ([]int64, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list the trickplays made: %w", err)
 	}
-	isEnded := make(map[string]bool, len(ended))
+	endedHashes := make(map[string]bool, len(ended))
 	for _, payloadHash := range ended {
-		isEnded[string(payloadHash)] = true
+		endedHashes[string(payloadHash)] = true
 	}
-	queries := service.database.Read()
-	lastFileID, err := queries.GetMaxFileID(ctx)
+	isEnded := func(payloadHash []byte) (bool, error) { return endedHashes[string(payloadHash)], nil }
+	lastFileID, err := service.database.Read().GetMaxFileID(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read the last file id: %w", err)
 	}
-	unavailability := library.NewUnavailability(queries)
 	var ids []int64
 	for after := int64(0); after < lastFileID; after += fileIDsPerSweepRead {
-		rows, listErr := queries.ListVideosForTrickplay(ctx, sqlcgen.ListVideosForTrickplayParams{
-			AfterID: after, ThroughID: after + fileIDsPerSweepRead,
-		})
-		if listErr != nil {
-			return nil, fmt.Errorf("list the videos for trickplay: %w", listErr)
+		among, amongErr := service.toMakeAmong(ctx, after, after+fileIDsPerSweepRead, isEnded)
+		if amongErr != nil {
+			return nil, amongErr
 		}
-		for _, row := range rows {
-			if isEnded[string(row.PayloadHash)] {
-				continue
-			}
-			_, isUnavailable, underErr := unavailability.Under(ctx, row.NodeID, row.ReportedPathRaw)
-			if underErr != nil {
-				return nil, underErr
-			}
-			if !isUnavailable {
-				ids = append(ids, row.ID)
-			}
+		ids = append(ids, among...)
+	}
+	return ids, nil
+}
+
+// toMakeAmong are the files FilesToMake finds among the ids past after and up to through, isEnded
+// saying whether a payload hash's pictures are made or failed.
+func (service *Service) toMakeAmong(
+	ctx context.Context, after, through int64, isEnded func(payloadHash []byte) (bool, error),
+) ([]int64, error) {
+	queries := service.database.Read()
+	rows, err := queries.ListVideosForTrickplay(ctx, sqlcgen.ListVideosForTrickplayParams{
+		AfterID: after, ThroughID: through,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list the videos for trickplay: %w", err)
+	}
+	unavailability := library.NewUnavailability(queries)
+	var ids []int64
+	for _, row := range rows {
+		ended, endedErr := isEnded(row.PayloadHash)
+		if endedErr != nil {
+			return nil, endedErr
+		}
+		if ended {
+			continue
+		}
+		_, isUnavailable, underErr := unavailability.Under(ctx, row.NodeID, row.ReportedPathRaw)
+		if underErr != nil {
+			return nil, underErr
+		}
+		if !isUnavailable {
+			ids = append(ids, row.ID)
 		}
 	}
 	return ids, nil
+}
+
+// QueueForPlay queues a trickplay for each of the files played that FilesToMake would find, as the
+// sweep queues it, so a film played before the sweep after its scan has a job for the play to raise
+// (D582 §1). A file whose job is open already, or whose pictures are made or failed, gets none.
+func (service *Service) QueueForPlay(ctx context.Context, fileIDs []int64) error {
+	isEnded := func(payloadHash []byte) (bool, error) {
+		ended, _, err := service.made(ctx, payloadHash)
+		return ended, err
+	}
+	var requests []jobs.Request
+	for _, fileID := range fileIDs {
+		ids, err := service.toMakeAmong(ctx, fileID-1, fileID, isEnded)
+		if err != nil {
+			return err
+		}
+		requests = append(requests, sweptRequests(ids)...)
+	}
+	if _, err := service.queue.EnqueueBatch(ctx, requests); err != nil {
+		return fmt.Errorf("queue the trickplays of the files played: %w", err)
+	}
+	return nil
+}
+
+// sweptRequests are the trickplay jobs of ids as the sweep queues them: at background priority,
+// behind every cheaper pass in the queue's order (trickplay.md section 4, D102).
+func sweptRequests(ids []int64) []jobs.Request {
+	requests := make([]jobs.Request, 0, len(ids))
+	for _, id := range ids {
+		requests = append(requests, jobs.Request{
+			Kind: jobs.KindTrickplay, Target: jobs.Target{FileID: id}, Priority: jobs.PriorityBackground,
+			Reason: "makes the scrub bar's pictures of it",
+		})
+	}
+	return requests
 }
 
 // QueueTrickplays queues a trickplay for every file FilesToMake finds, at background priority, behind
@@ -342,14 +396,7 @@ func (service *Service) QueueTrickplays(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	requests := make([]jobs.Request, 0, len(ids))
-	for _, id := range ids {
-		requests = append(requests, jobs.Request{
-			Kind: jobs.KindTrickplay, Target: jobs.Target{FileID: id}, Priority: jobs.PriorityBackground,
-			Reason: "makes the scrub bar's pictures of it",
-		})
-	}
-	queued, err := service.queue.EnqueueBatch(ctx, requests) // a batch to each write, not a write each (S4)
+	queued, err := service.queue.EnqueueBatch(ctx, sweptRequests(ids)) // a batch to each write, not a write each (S4)
 	if err != nil {
 		return queued, fmt.Errorf("queue the swept trickplays: %w", err)
 	}

@@ -14,6 +14,11 @@
 //     not asked again. TestTrickplay_EachVideoHasItsPicturesMadeOnceAndEachSheetKeptAsItArrives
 //     (internal/core/api).
 //
+//   - A play queues the pictures of its film as the sweep would, where none is made, failed nor
+//     queued, so a film played before the sweep after its scan has a job for the play to raise
+//     (QueueForPlay, D582 §1). TestTrickplay_APlayQueuesThePicturesOfAFilmThatHasNone
+//     (internal/core/api).
+//
 //   - Each sheet a node posts is kept as it arrives, its image before its row, so a row never names
 //     an image not there; a sheet posted again changes nothing, and one for a run the core no longer
 //     holds is refused, which stops its node. A run refused or lost keeps its sheets, and the next
