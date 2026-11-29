@@ -114,6 +114,24 @@ func listenForClients(ctx context.Context, server ServerConfig, logger *slog.Log
 	return joinListeners(listener, thisMachine), nil
 }
 
+// listenForHTTPS listens where HTTPS is served: https.listen, and the port meant for the internet alone
+// beside it when the config names one (D593 §1), one listener, as listenForClients joins this machine's.
+func listenForHTTPS(ctx context.Context, https HTTPSConfig, logger *slog.Logger) (net.Listener, error) {
+	listener, err := listenForMedia(ctx, https.Listen, logger)
+	if err != nil {
+		return nil, fmt.Errorf("listen for HTTPS on %s: %w", https.Listen, err)
+	}
+	if https.AwayListen == "" {
+		return listener, nil
+	}
+	away, err := listenForMedia(ctx, https.AwayListen, logger)
+	if err != nil {
+		return nil, errors.Join(fmt.Errorf("listen for HTTPS from away on %s: %w", https.AwayListen, err),
+			listener.Close())
+	}
+	return joinListeners(listener, away), nil
+}
+
 // listenAndServeHTTPS serves handler over HTTPS on https.listen, as serveHTTPS says: at once for a
 // server with a public name, and for one without, once its discovery's certificate can be served
 // (D273); nothing before. It returns what stops it.
@@ -122,9 +140,9 @@ func listenAndServeHTTPS(
 ) (func() error, error) {
 	served := opened.certificates
 	listen := func() (func() error, error) {
-		listener, err := listenForMedia(ctx, config.HTTPS.Listen, logger)
+		listener, err := listenForHTTPS(ctx, config.HTTPS, logger)
 		if err != nil {
-			return nil, fmt.Errorf("listen for HTTPS on %s: %w", config.HTTPS.Listen, err)
+			return nil, err
 		}
 		return serveHTTPS(ctx, config, listener, served, handler, logger), nil
 	}

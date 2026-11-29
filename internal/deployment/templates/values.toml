@@ -65,6 +65,10 @@ this_machine_port = {{.HTTP.ThisMachinePort}}
 address = {{toml .LAN.Address}}
 # The port HTTPS is published on at that address.
 https_port = {{.LAN.HTTPSPort}}
+# The port HTTPS from the internet alone is taken on, which the router's mapping forwards to: a
+# request on it is away whatever its address, as one must be where Docker hands the server every
+# request from the same address, on a Mac (D593). 0 takes none.
+away_port = {{.LAN.AwayPort}}
 # The UDP port WebRTC is published on at that address, so a device at home reaches the server in the
 # house over WebRTC too (D300).
 webrtc_port = {{.LAN.WebRTCPort}}

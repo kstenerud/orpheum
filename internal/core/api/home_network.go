@@ -44,13 +44,23 @@ func (server *Server) thisMachineHint() string {
 	return fmt.Sprintf("; on the server's own computer, open http://localhost:%d", port)
 }
 
+// SetAwayPort names the HTTPS port meant for the internet alone, which the house's router forwards
+// to: a request on it is away whatever address it came from, as in Docker's VM on a Mac, which hands
+// the core every request from its gateway, the house's and the internet's alike (D593 §2). 0 names
+// none.
+func (server *Server) SetAwayPort(port int) {
+	server.awayPort.Store(int32(port)) //nolint:gosec // G115: a port, which int32 holds
+}
+
 // markingHome notes in each request's context whether it came from a home network, or through the
-// port only the server's own machine reaches; for a request over WebRTC, rtcapi's judgement of its
+// port only the server's own machine reaches, and not through the port meant for the internet alone,
+// which is away whatever its address (D593 §2); for a request over WebRTC, rtcapi's judgement of its
 // connection's pair, which counts a direct pair from home alone (D439). A direct request from home
 // teaches the address at home on the way (D452 §3).
 func (server *Server) markingHome(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		isHome := server.isHomeAddress(request.RemoteAddr) || server.isOnThisMachinesPort(request)
+		isHome := (server.isHomeAddress(request.RemoteAddr) || server.isOnThisMachinesPort(request)) &&
+			!server.isOnTheAwayPort(request)
 		if rtcapi.IsOverWebRTC(request.Context()) {
 			isHome = rtcapi.IsDirectlyFromHome(request.Context())
 		}
@@ -64,7 +74,16 @@ func (server *Server) markingHome(next http.Handler) http.Handler {
 
 // isOnThisMachinesPort is whether request came in on the port only the server's own machine reaches.
 func (server *Server) isOnThisMachinesPort(request *http.Request) bool {
-	port := server.thisMachinePort.Load()
+	return isOnPort(request, server.thisMachinePort.Load())
+}
+
+// isOnTheAwayPort is whether request came in on the port meant for the internet alone (D593 §2).
+func (server *Server) isOnTheAwayPort(request *http.Request) bool {
+	return isOnPort(request, server.awayPort.Load())
+}
+
+// isOnPort is whether request came in on port, by its connection's local address; never for 0.
+func isOnPort(request *http.Request, port int32) bool {
 	local, isAddress := request.Context().Value(http.LocalAddrContextKey).(net.Addr)
 	if port == 0 || !isAddress {
 		return false

@@ -4560,3 +4560,12 @@ An item is ticked only by the person who did it, and only with what they saw.
   FFmpeg, played in Chrome on the test Pixel over the house's network for 36 seconds with no error in
   either log. Not walked: an arm64 image on Docker Desktop itself, and a release's own pulled image.
   (`internal/deployment/templates/household.yaml`, `internal/deployment/mac_test.go`)
+- [ ] **VQ443** — On a Mac, a request through the router is away and one at home is at home (D593).
+  On a Mac behind a router that maps ports by UPnP, NAT-PMP or PCP, start `deploy/mac/compose.yaml`
+  with a release that has D593, name the router on the System page, and report: (1) whether the
+  System page's port mapping says the router forwards the HTTPS port outside to the Mac's address at
+  home at 8445; (2) whether a browser at home on `https://<the LAN name>:8444` is offered the admin's
+  pages; (3) whether the test phone off the house's Wi-Fi, opening the server's public name, plays a
+  film and is offered no admin's page, the core's log naming its request "direct from away"; (4)
+  with no router named, whether the System page says to name one. (`cmd/orpheum/https.go`,
+  `cmd/orpheum/config_discovery.go`, `internal/core/api/home_network.go`)

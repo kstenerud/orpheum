@@ -68,6 +68,11 @@
 //     TestMacCompose_TheCorePublishesItsPortsAndTheNodeHasNoNetwork,
 //     TestMacCompose_TheSocketsAreInOneVolumeEveryServiceMounts,
 //     TestStart_AMacsCoreTakesThisMachinesPortInItsOwnNetwork.
+//   - A Mac's file publishes the away port, 8445, and starts the core with --away-port, HTTPS for the
+//     internet alone, as Docker's VM hands the core every request from its gateway and only the port
+//     tells away from home there; a start writes it for the mac route alone (D593 §4).
+//     TestMacCompose_TheCorePublishesItsPortsAndTheNodeHasNoNetwork,
+//     TestStart_AMacsCoreTakesTheAwayPortAndNoOtherDoes.
 //   - The node's root is read-only and its /tmp a tmpfs mounted noexec, nosuid and nodev, so what an
 //     exploited FFmpeg writes outside the node's volumes can be neither run nor loaded; the node and
 //     FFmpeg write nothing outside them (noexec step 1). TestCompose_TheNodesRootIsReadOnlyAndItsTmpRunsNothing.

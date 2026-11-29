@@ -26,6 +26,9 @@
 //   - Asked to forward elsewhere (ForwardTo), the router is asked for that address and port, not the
 //     machine's own: in a container on a bridge network, the machine's address at home and its
 //     published HTTPS port. TestStep_AskedToForwardElsewhereMapsTheMachinesAddressAndPublishedPort.
+//   - The outside port asked for is Port, the one the discovery publishes, whatever ForwardTo's
+//     port, so an away port inside is forwarded from the HTTPS port outside by PCP, NAT-PMP and UPnP
+//     alike (D593 §3). TestStep_ForwardsTheOutsidePortToAnInsidePortOfItsOwn.
 //
 // # Limits
 //

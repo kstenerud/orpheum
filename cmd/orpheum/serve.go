@@ -722,6 +722,7 @@ func newAPIServer(config Config, logger *slog.Logger) (*api.Server, *home.Rule) 
 	homeRule := homeRuleOf(config)
 	server.SetHome(homeRule)
 	server.SetThisMachinePort(config.Server.thisMachinePort())
+	server.SetAwayPort(config.HTTPS.awayPort())
 	return server, homeRule
 }
 

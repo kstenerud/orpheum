@@ -38,6 +38,11 @@ const (
 // 8444, as OpenMediaVault's own web UI may take 8443. A Mac's file publishes it.
 const ComposeHTTPSPort = 8444
 
+// MacAwayPort is the HTTPS port a Mac's compose file publishes for the internet alone, the one the
+// router's mapping forwards to: Docker's VM hands the core every request from its gateway, so the
+// door a request came in by is what tells away from home there (D593 §1, §4).
+const MacAwayPort = 8445
+
 // ComposeRoutes are the compose-file routes, each with its published file, in the order the Update
 // page lists them.
 func ComposeRoutes() []InstallRoute {
@@ -139,6 +144,9 @@ const macRunVolume = "run"
 // StartHTTPSPort is the port HTTPS and WebRTC are taken on until the System page sets others, which a
 // Mac's file publishes.
 func (householdFile) StartHTTPSPort() int { return ComposeHTTPSPort }
+
+// AwayPort is the HTTPS port for the internet alone a Mac's file publishes and starts the core with.
+func (householdFile) AwayPort() int { return MacAwayPort }
 
 // DataFolderNeeded is the data folder where the compose file first names it, refusing to start
 // without it; DataFolder is it everywhere after.

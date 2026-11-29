@@ -5,6 +5,7 @@ package deployment
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/netip"
 	"path/filepath"
 	"strings"
@@ -130,5 +131,34 @@ func TestWriteNetwork_RefusesSettingsWithAProblem(t *testing.T) {
 	}
 	if problems := (Network{HTTPSPort: 8440, WebRTCPort: 8444}).Problems(8440); len(problems) == 0 {
 		t.Error("an HTTPS port that is the plain HTTP port has no problem; want one")
+	}
+}
+
+// The away port is a port of its own, never one the core takes for something else, or none (D593 §1);
+// the core takes it on the HTTPS port's host.
+func TestValues_TheAwayPortIsAPortOfItsOwn(t *testing.T) {
+	t.Parallel()
+	values := filledValues(t, Release)
+	taken := map[int]bool{
+		0: false, 8445: false, values.LAN.HTTPSPort: true, values.HTTP.Port: true,
+		values.HTTP.ThisMachinePort: true, 70000: true,
+	}
+	for port, refused := range taken {
+		values.LAN.AwayPort = port
+		problems := values.Check()
+		if isRefused := problems != nil && strings.Contains(problems.Error(), "lan.away_port"); isRefused != refused {
+			t.Errorf("away port %d: %v; want refused %v", port, problems, refused)
+		}
+	}
+	values.LAN.AwayPort = 8445
+	host, _, err := net.SplitHostPort(values.HTTPSListen())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if listen, want := values.AwayListen(), net.JoinHostPort(host, "8445"); listen != want {
+		t.Errorf("the away port is taken at %q; want %q, beside HTTPS", listen, want)
+	}
+	if values.LAN.AwayPort = 0; values.AwayListen() != "" {
+		t.Errorf("with no away port, away_listen is %q; want empty", values.AwayListen())
 	}
 }

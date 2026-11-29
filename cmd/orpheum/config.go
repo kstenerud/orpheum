@@ -125,9 +125,35 @@ type HTTPSConfig struct {
 	Domain  string `toml:"domain"`
 	Contact string `toml:"contact"`
 	Listen  string `toml:"listen"`
+	// AwayListen is HTTPS for the internet alone, served beside Listen with the same certificates,
+	// which the house's router forwards to: a request on it is away whatever its address, as one must
+	// be where every request arrives from the same address, Docker's VM's gateway on a Mac (D593 §1,
+	// §2). Empty serves none.
+	AwayListen string `toml:"away_listen"`
 	// ACMEDirectory is the CA the certificate comes from: Let's Encrypt's production directory, or
 	// its staging one, which spends no production quota (D261 §5).
 	ACMEDirectory string `toml:"acme_directory"`
+}
+
+// awayPort is the port AwayListen names, 0 for none; check refused one that names none.
+func (https HTTPSConfig) awayPort() int {
+	return portOf(https.AwayListen)
+}
+
+// checkAwayListen refuses an away port that names no port, and one on a core that sees this machine's
+// network, whose router forwards to the machine's own address on the HTTPS port and so never to the
+// away port (D593 §3).
+func (config *Config) checkAwayListen() error {
+	switch {
+	case config.HTTPS.AwayListen == "":
+		return nil
+	case config.HTTPS.awayPort() == 0:
+		return fmt.Errorf("https.away_listen %q: want host:port, or empty", config.HTTPS.AwayListen)
+	case seesTheMachinesNetwork(*config):
+		return fmt.Errorf("https.away_listen %q: want empty for a core that shares this machine's network; a "+
+			"core in a network of its own, or in Docker's VM on a Mac, takes one (D593 §3)", config.HTTPS.AwayListen)
+	}
+	return nil
 }
 
 // isOn is whether the server has a public name to serve HTTPS on.
@@ -356,8 +382,8 @@ func (config *Config) check(kind instanceKind) error {
 	if kind == kindNode {
 		problems = append(problems, config.Node.check())
 	} else {
-		problems = append(problems, config.Server.check(), config.HTTPS.check(), config.TURN.check(),
-			config.Discovery.check(), config.WebRTC.check(), config.Database.check())
+		problems = append(problems, config.Server.check(), config.HTTPS.check(), config.checkAwayListen(),
+			config.TURN.check(), config.Discovery.check(), config.WebRTC.check(), config.Database.check())
 	}
 	return errors.Join(problems...)
 }

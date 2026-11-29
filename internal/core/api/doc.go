@@ -104,6 +104,12 @@
 //     the one rtcapi judges a pair by: any private address but the tunnel's and the core's own
 //     interfaces' (Docker's bridge), and the core's own public IPv6 /64, never a typed /24 alone, so a
 //     new lease locks no admin out (D452 §1, §2). TestMarkingHome_ADirectRequestIsHomeByTheSharedRule.
+//   - A request on the away port (SetAwayPort), the HTTPS port the router forwards to, is away
+//     whatever its address, and so administers nothing from home and logs "direct from away", as
+//     Docker's VM on a Mac hands the core every request from one address; on the home port, it is
+//     judged by its address as before (D593 §2). TestMarkingHome_TheAwayPortIsAwayFromAnyAddress.
+//   - Nor does it teach the address at home (D593 §2).
+//     TestMarkingHome_TheAwayPortNeverTeachesTheAddressAtHome.
 //   - While setup is required, a request from home is offered the address at home known (learned or
 //     set); else the private IPv4 address it named the server by on a port that teaches, though a core
 //     that cannot hold it to its own interfaces (Docker in a VM) learns nothing from it; else the guess,

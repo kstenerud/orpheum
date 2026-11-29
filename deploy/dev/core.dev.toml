@@ -37,6 +37,7 @@ compose_media = []
 domain = ""
 contact = ""
 listen = ":443"
+away_listen = ""
 acme_directory = "https://acme-v02.api.letsencrypt.org/directory"
 
 # No voice relay in the dev loop: browsers on the house network reach each other (D243 §8 is the

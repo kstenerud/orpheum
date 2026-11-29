@@ -52,6 +52,8 @@ compose_media = {{toml .ComposeMedia}}
 domain = {{toml .Values.Domain}}
 contact = {{toml .Values.Contact}}
 listen = {{toml .Values.HTTPSListen}}
+# HTTPS for the internet alone, which the router forwards to; empty serves none (D593).
+away_listen = {{toml .Values.AwayListen}}
 # Production, as the phones that test staging trust only its certificates; Let's Encrypt's staging
 # directory spends no quota, for a server no real browser opens (D261 §5).
 acme_directory = "https://acme-v02.api.letsencrypt.org/directory"

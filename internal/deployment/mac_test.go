@@ -68,7 +68,9 @@ func TestMacCompose_TheSocketsAreInOneVolumeEveryServiceMounts(t *testing.T) {
 
 // Docker Desktop for Mac's host network is its VM's, which no browser reaches, so a Mac's core is in
 // a network of its own and publishes its ports: plain HTTP at home, this Mac's port on its loopback
-// alone, and HTTPS and WebRTC's start port, TCP and UDP. The node keeps no network (D589 §2).
+// alone, HTTPS and WebRTC's start port, TCP and UDP, and HTTPS for the internet alone, the away port
+// the core is started with, as Docker hands it every request from one address (D593 §4). The node
+// keeps no network (D589 §2).
 func TestMacCompose_TheCorePublishesItsPortsAndTheNodeHasNoNetwork(t *testing.T) {
 	t.Parallel()
 	text := householdCompose(t, macComposeFile)
@@ -91,9 +93,12 @@ func TestMacCompose_TheCorePublishesItsPortsAndTheNodeHasNoNetwork(t *testing.T)
 	https := strconv.Itoa(ComposeHTTPSPort)
 	want := []string{
 		http + ":" + http, "127.0.0.1:" + thisMachine + ":" + thisMachine, https + ":" + https,
-		https + ":" + https + "/udp",
+		https + ":" + https + "/udp", "8445:8445",
 	}
 	if got := serviceLists(text, "ports:")["orpheum-core"]; !slices.Equal(got, want) {
 		t.Errorf("the core publishes %v; want %v", got, want)
+	}
+	if !strings.Contains(text, "      - --away-port\n      - \"8445\"\n") {
+		t.Error("the core is not started with --away-port 8445, the port the file publishes for away")
 	}
 }

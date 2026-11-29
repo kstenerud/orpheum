@@ -106,6 +106,11 @@ func coreConfigKeys() []configKey {
 		{tableHTTPS, "contact", `""`, "the e-mail address the certificate's CA writes to about it"},
 		{tableHTTPS, keyListen, `":443"`, "the address and port HTTPS is served on"},
 		{
+			tableHTTPS, "away_listen", `""`,
+			"HTTPS for the internet alone, which the house's router forwards to: a request on it is away whatever " +
+				"its address (D593); empty serves none",
+		},
+		{
 			tableHTTPS, "acme_directory", strconv.Quote(certificate.LetsEncrypt),
 			"the ACME directory the certificate comes from; Let's Encrypt's staging one, " +
 				"https://acme-staging-v02.api.letsencrypt.org/directory, spends no production quota (D261 §5)",

@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/netip"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -98,6 +99,10 @@ type Values struct {
 	LAN struct {
 		Address   string `toml:"address"`
 		HTTPSPort int    `toml:"https_port"`
+		// AwayPort is the HTTPS port for the internet alone, which the router's mapping forwards to and
+		// a request on which is away whatever its address: a Mac's compose file takes one, as Docker's
+		// VM hands the core every request from its gateway (D593 §1, §4). 0 takes none.
+		AwayPort int `toml:"away_port"`
 		// WebRTCPort is the UDP port WebRTC is published on at the address, the same inside (D300 §1).
 		WebRTCPort int `toml:"webrtc_port"`
 		// Router is the machine's router at home, which the core's port mapping asks: its container's
@@ -278,6 +283,18 @@ func (values Values) HTTPSListen() string {
 	return net.JoinHostPort(values.listenHost(), strconv.Itoa(values.LAN.HTTPSPort))
 }
 
+// AwayListen is where the core takes HTTPS for the internet alone (https.away_listen), beside
+// HTTPSListen and on its host; empty for no away port (D593 §1).
+func (values Values) AwayListen() string {
+	switch {
+	case values.LAN.AwayPort == 0:
+		return ""
+	case values.HasTunnel():
+		return ":" + strconv.Itoa(values.LAN.AwayPort)
+	}
+	return net.JoinHostPort(values.listenHost(), strconv.Itoa(values.LAN.AwayPort))
+}
+
 // NotHomeNetworks are the private networks never home (server.not_home_networks): with a tunnel, its
 // 10.77.0.0/24 and fd77::/64, through which the internet arrives (D452 §1); none without one.
 func (values Values) NotHomeNetworks() []string {
@@ -403,6 +420,9 @@ func (values Values) httpProblems() []string {
 		problems = append(problems, fmt.Sprintf("http.this_machine_port %d: want a port of its own, not http.port's "+
 			"nor one the dev loop uses (%d, %d)", port, devServerPort, devVitePort))
 	}
+	if problem := values.awayPortProblem(); problem != "" {
+		problems = append(problems, problem)
+	}
 	return append(problems, values.lanProblems()...)
 }
 
@@ -430,6 +450,18 @@ func (values Values) lanProblems() []string {
 			`network, "192.168.1.1", or nothing`, values.LAN.Router))
 	}
 	return problems
+}
+
+// awayPortProblem is what is wrong with lan.away_port, empty for nothing: 0 takes none; else it is a
+// port of its own (D593 §1).
+func (values Values) awayPortProblem() string {
+	port := values.LAN.AwayPort
+	taken := []int{values.LAN.HTTPSPort, values.HTTP.Port, values.HTTP.ThisMachinePort, devServerPort, devVitePort}
+	if port == 0 || (port > 0 && port <= 65535 && !slices.Contains(taken, port)) {
+		return ""
+	}
+	return fmt.Sprintf("lan.away_port %d: want a port of its own, not lan.https_port's, http.port's, "+
+		"http.this_machine_port's or the dev loop's, or 0 for none", port)
 }
 
 // Check is an error listing the values file's problems, or nil when it has none.

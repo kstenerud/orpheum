@@ -137,14 +137,25 @@ func (discovery DiscoveryConfig) checkRouter() error {
 	return nil
 }
 
+// seesTheMachinesNetwork is whether the core sees this machine's own network, sharing it, as a core
+// with no tunnel does (D454 §5): not in a container's network of its own, whose interfaces nothing at
+// home reaches, nor in Docker's VM on a Mac, whose interfaces hold the VM's addresses alone (D592),
+// and whose default route is the VM's gateway, not the house's router (D593 §4).
+func seesTheMachinesNetwork(config Config) bool {
+	return config.Discovery.SendInterfaceAddresses && !isInDockersVM(config)
+}
+
 // portMappingGateway is the router port mapping asks: the one the config names, else the default
-// route's, except in a container, where that is its own network's bridge (item 15 of the owner's
-// comments of 2026-11-02).
-func (discovery DiscoveryConfig) portMappingGateway() func() (netip.Addr, error) {
-	if router, err := netip.ParseAddr(discovery.Router); err == nil {
+// route's, except where the core does not see the machine's network, where that is its own network's
+// bridge or Docker's VM's gateway (item 15 of the owner's comments of 2026-11-02; D593 §4).
+func portMappingGateway(config Config) func() (netip.Addr, error) {
+	if router, err := netip.ParseAddr(config.Discovery.Router); err == nil {
 		return func() (netip.Addr, error) { return router, nil }
 	}
-	if !discovery.SendInterfaceAddresses {
+	switch {
+	case isInDockersVM(config):
+		return func() (netip.Addr, error) { return netip.Addr{}, errRouterUnnamedInTheVM }
+	case !seesTheMachinesNetwork(config):
 		return func() (netip.Addr, error) { return netip.Addr{}, errRouterUnnamed }
 	}
 	return defaultGateway
@@ -159,11 +170,16 @@ func (discovery DiscoveryConfig) searchAddress() string {
 	return portmap.SSDPAddress
 }
 
-// forwardTo is where port mapping asks the router to forward, in a container: the machine's address
-// at home as it is now, atHome's, on its published HTTPS port; none outside a container, where the
-// router forwards to the machine's own address.
-func (discovery DiscoveryConfig) forwardTo(atHome func() netip.Addr, port int) func() netip.AddrPort {
-	if discovery.SendInterfaceAddresses || port <= 0 || port > 0xFFFF {
+// forwardTo is where port mapping asks the router to forward where the core does not see the
+// machine's network: the machine's address at home as it is now, atHome's, on its away port when it
+// has one (D593 §3), else on its published HTTPS port; none where it sees it, and the router forwards
+// to the machine's own address.
+func forwardTo(config Config, atHome func() netip.Addr) func() netip.AddrPort {
+	port := httpsPort(config)
+	if away := config.HTTPS.awayPort(); away != 0 {
+		port = away
+	}
+	if seesTheMachinesNetwork(config) || port <= 0 || port > 0xFFFF {
 		return nil
 	}
 	published := uint16(port)

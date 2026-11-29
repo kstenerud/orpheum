@@ -5,8 +5,10 @@
 # It differs from the file for any machine with Docker in two ways, as Docker runs in a VM on a Mac.
 # The server publishes its ports, rather than sharing the VM's network, which no browser reaches: the
 # port a browser at home opens, the one a browser on this Mac alone opens (on its loopback), and
-# 8444, HTTPS (TCP) and WebRTC (UDP) at home. An HTTPS or WebRTC port changed on the System
-# page is not published: change 8444 below to it too. And the sockets the media node reaches
+# 8444, HTTPS (TCP) and WebRTC (UDP) at home, and 8445, HTTPS from the internet alone,
+# which the router forwards to, since Docker hands the server every request from the VM's gateway and
+# only the port says which is away. An HTTPS or WebRTC port changed on the System page is not
+# published: change 8444 below to it too. And the sockets the media node reaches
 # the server by are in a volume of Docker's own, run, not in a folder of the Mac, where a socket cannot
 # be made private and the server does not start.
 #
@@ -58,8 +60,8 @@ services:
 
   # The server: the API, the web client, HTTPS at home by its LAN name, WebRTC. It writes the
   # deployment at every start, its own instance and the node's the first time. It is in a network of
-  # its own and publishes its ports: plain HTTP, HTTPS and WebRTC (UDP) at home, and this Mac's port
-  # on its loopback alone.
+  # its own and publishes its ports: plain HTTP, HTTPS and WebRTC (UDP) at home, HTTPS for the
+  # internet alone, and this Mac's port on its loopback alone.
   orpheum-core:
     container_name: orpheum-core
     image: ghcr.io/kstenerud/orpheum:${ORPHEUM_TAG:-latest}
@@ -78,6 +80,10 @@ services:
       - ${ORPHEUM_HTTP_PORT:-8440}
       - --this-machine-port
       - ${ORPHEUM_THIS_MACHINE_PORT:-8441}
+      # HTTPS for the internet alone, which the router forwards to: Docker hands the server every
+      # request from its VM's gateway, so this port is what says a request is away.
+      - --away-port
+      - "8445"
       # Each media folder by the path the node mounts it at, its own; one not set is no folder.
       - --media
       - ${ORPHEUM_MEDIA}
@@ -96,6 +102,7 @@ services:
       - "127.0.0.1:${ORPHEUM_THIS_MACHINE_PORT:-8441}:${ORPHEUM_THIS_MACHINE_PORT:-8441}"
       - "8444:8444"
       - "8444:8444/udp"
+      - "8445:8445"
     volumes:
       - ${PATH_TO_APPDATA:?}/orpheum:/var/lib/orpheum
       - run:/run/orpheum

@@ -9,8 +9,9 @@ import (
 )
 
 // joinedListener accepts the connections of several listeners as one, so one HTTP server serves
-// them all: the house's plain HTTP and the port the server's own machine alone reaches (D334 §4). A
-// handler tells them apart by the connection's local address (http.LocalAddrContextKey).
+// them all: the house's plain HTTP and the port the server's own machine alone reaches (D334 §4), or
+// HTTPS and the port meant for the internet alone (D593 §1). A handler tells them apart by the
+// connection's local address (http.LocalAddrContextKey).
 type joinedListener struct {
 	listeners []net.Listener
 	accepted  chan accepted

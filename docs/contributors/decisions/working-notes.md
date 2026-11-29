@@ -33484,3 +33484,55 @@ reaches.
 `TestHomeAddress_InDockersVMAnAdminsSetIsKept`,
 `TestKeepAddressAtHome_OnAMacTheAddressARequestAtHomeNamesIsLearned`,
 `TestHeartbeatCandidates_OnAMacSendTheAddressAtHomeNoInterfaceHolds`.
+
+## D593 — On a Mac a request is judged by the door it came in by: the router forwards to an away port, and a request on it is away
+
+**Date:** 2026-11-29. **Status:** built, §1–4; §5 and §6 are not built (the owner, 2026-11-29:
+"yes", to the lead's proposal). **Amends**
+[D452](#d452--home-is-any-private-network-but-the-servers-own-the-address-at-home-is-learned-not-typed)
+§1 (home by the request's address) on a deployment with an away port, and
+[D592](#d592--on-a-macs-compose-file-the-server-learns-the-address-a-request-at-home-names-though-it-does-not-hold-it)
+§1, whose teaching such a request never does. Mirrors D334 §4's port for this machine alone.
+
+On the `mac` route Docker's VM hands the core every request from the VM's gateway, the house's and
+the internet's alike, so the address cannot tell home from away, and every request on a Mac counted
+as at home: a stranger through the router's forward administered as one at home would. The port a
+request came in by can tell them, as this machine's port already tells a request from the machine
+itself.
+
+1. **The away port.** A deployment may name an HTTPS port for the internet alone,
+   `https.away_listen` (8445 on a Mac). The core serves HTTPS on it beside `https.listen`, the same
+   server, handler and certificates, one listener joined as this machine's port is joined to the
+   house's (`listenForHTTPS`).
+2. **A request on the away port is away, whatever address it came from.** It never counts as at
+   home (`markingHome`: the away port beats the address rule and this machine's port), so it
+   administers only where the admin set it so (D302), never teaches the address at home (D452 §3,
+   D592 §1), and is logged "direct from away". A request over WebRTC keeps rtcapi's own judgement
+   (D439). A deployment with no away port is judged as before.
+3. **The router's mapping forwards to the away port.** Where the core does not share the machine's
+   network and has an away port, port mapping asks the router to forward the HTTPS port outside, the
+   one the discovery publishes, to the address at home at the away port; with no away port, to the
+   HTTPS port, as before. `portmap` asks PCP, NAT-PMP and UPnP for an inside port that differs from
+   the outside one. An away port on a core that shares the machine's network, whose router forwards
+   to its own address on the HTTPS port and never to the away port, is refused at load.
+4. **The Mac route.** `deploy/mac/compose.yaml` publishes `8445:8445` and starts the core with
+   `--away-port 8445`; `orpheum start --away-port` writes `lan.away_port` and `https.away_listen` for
+   the `mac` route alone. The Mac's port mapping behaves as a container's in a network of its own:
+   found before this decision, it asked the VM's default gateway, as a core with no tunnel sends its
+   interfaces' addresses and so was taken to share the machine's network, and forwarded to the VM's
+   own address, which no router reaches. Now the router must be named (`lan.router`, the System
+   page); naming none, the System page's port-mapping report says so (`errRouterUnnamedInTheVM`),
+   and the mapping forwards to the address at home.
+5. **Not built: the home HTTPS port answering from outside.** Where the house's router forwards to
+   the home HTTPS port by hand, a request from the internet arrives there and counts as at home. The
+   core should notice a request on the home port that came from outside and tell the admin, as a
+   check on the System page, not a warning in the log.
+6. **Not built: the install guide.** It should say a forward made by hand on a Mac points at the away
+   port, 8445, not the HTTPS port.
+
+**Proven by:**
+
+- 1: `TestListenForHTTPS_TakesTheAwayPortBesideTheHTTPSPort`
+- 2: `TestMarkingHome_TheAwayPortIsAwayFromAnyAddress`, `TestMarkingHome_TheAwayPortNeverTeachesTheAddressAtHome`
+- 3: `TestStep_ForwardsTheOutsidePortToAnInsidePortOfItsOwn`, `TestForwardTo_IsTheAwayPortWhereTheCoreHasOne`, `TestConfig_TheAwayPortIsRefusedWhereTheRouterNeverForwardsToIt`
+- 4: `TestStart_AMacsCoreTakesTheAwayPortAndNoOtherDoes`, `TestMacCompose_TheCorePublishesItsPortsAndTheNodeHasNoNetwork`, `TestPortMappingParts_OnAMacAskTheNamedRouterForTheAddressAtHome`

@@ -26,7 +26,7 @@ const setupCodeFile = "SETUP-CODE.txt"
 
 // startUsage says how a compose file runs the core of a deployment it starts on its own (D447, D449).
 const startUsage = `usage: orpheum start [--media <folder>]... [--http-port <port>] [--this-machine-port <port>]
-                     [--compose-version <n>] [--compose-file <route>] [--image-tag <tag>]
+                     [--away-port <port>] [--compose-version <n>] [--compose-file <route>] [--image-tag <tag>]
 
 Runs the core of a deployment whose directory is mounted at ` + deploymentMount + ` and its run/ at
 ` + deploymentRun + `, as one compose file starts it (deploy/omv/compose.yaml). At every start it writes the
@@ -41,6 +41,8 @@ is also in ` + setupCodeFile + ` in the directory.
   --http-port          the port the core takes plain HTTP on from the house's network (8440 unless named)
   --this-machine-port  the port it takes on this machine's loopback alone, a browser on which is at home
                        (8441 unless named)
+  --away-port          on a Mac, the HTTPS port for the internet alone, which the router forwards to: a
+                       request on it is away whatever its address (none unless named; D593)
   --compose-version    the version of the compose file starting it, 1 unless named: the Update page says
                        when a newer one brings something (D461 §3)
   --compose-file       the route the compose file is published for: omv, synology, portainer, casaos, mac or
@@ -59,6 +61,8 @@ type startOptions struct {
 	media           []string
 	httpPort        int
 	thisMachinePort int
+	// awayPort is the HTTPS port for the internet alone, 0 for none; a Mac's alone takes one (D593 §4).
+	awayPort int
 	// composeVersion is the version the compose file says it is, 1 for one that says none (D461 §3).
 	composeVersion int
 	// composeFile is the route the compose file names (D462 §9), taken as docker when unknown.
@@ -115,6 +119,7 @@ func parseStart(arguments []string, stderr io.Writer) (startOptions, bool) {
 	flags.IntVar(&options.httpPort, "http-port", defaults.HTTP.Port, "the port plain HTTP is taken on")
 	flags.IntVar(&options.thisMachinePort, "this-machine-port", defaults.HTTP.ThisMachinePort,
 		"the port published on this machine's loopback alone")
+	flags.IntVar(&options.awayPort, "away-port", 0, "on a Mac, the HTTPS port for the internet alone")
 	flags.IntVar(&options.composeVersion, "compose-version", 1, "the version of the compose file starting it")
 	composeFile := flags.String("compose-file", string(deployment.ByDocker), "the route the compose file is for")
 	flags.StringVar(&options.imageTag, "image-tag", "latest", "the image tag the compose file runs")
@@ -183,6 +188,11 @@ func startDeployment(dir, runDir, hostName string, options startOptions, binds f
 	values.Media.Roots = options.media
 	values.HTTP.ThisMachinePort = options.thisMachinePort
 	values.LAN.HTTPSPort, values.LAN.WebRTCPort = startHTTPSPort, startHTTPSPort
+	if options.composeFile == deployment.ByMac {
+		// Only Docker's VM hands the core every request from one address; elsewhere the address
+		// tells away from home, and the router forwards to the HTTPS port (D593 §4).
+		values.LAN.AwayPort = options.awayPort
+	}
 	if err := values.Check(); err != nil {
 		return nil, fmt.Errorf("the flags, as %w", err)
 	}

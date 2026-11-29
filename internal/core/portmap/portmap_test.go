@@ -50,6 +50,8 @@ type fakeRouter struct {
 	nonces    [][]byte
 	// internals are each PCP mapping's client address and internal port, as the request names them.
 	internals []netip.AddrPort
+	// ports are each PCP or NAT-PMP mapping's inside port and the outside port it suggests.
+	ports     [][2]uint16
 	actions   []string
 	arguments []map[string]string
 }
@@ -124,6 +126,9 @@ func (router *fakeRouter) answer(request []byte) []byte {
 	case request[0] == pcpVersion:
 		router.lifetimes = append(router.lifetimes, binary.BigEndian.Uint32(request[4:]))
 		router.nonces = append(router.nonces, append([]byte(nil), request[24:36]...))
+		router.ports = append(router.ports, [2]uint16{
+			binary.BigEndian.Uint16(request[pcpHeaderSize+16:]), binary.BigEndian.Uint16(request[pcpHeaderSize+18:]),
+		})
 		client := netip.AddrFrom16([16]byte(request[8:24])).Unmap()
 		router.internals = append(router.internals,
 			netip.AddrPortFrom(client, binary.BigEndian.Uint16(request[pcpHeaderSize+16:])))
@@ -140,6 +145,8 @@ func (router *fakeRouter) answer(request []byte) []byte {
 		return append(answer, publicAddress.AsSlice()...)
 	default:
 		router.lifetimes = append(router.lifetimes, binary.BigEndian.Uint32(request[8:]))
+		router.ports = append(router.ports,
+			[2]uint16{binary.BigEndian.Uint16(request[4:]), binary.BigEndian.Uint16(request[6:])})
 		answer := make([]byte, natpmpMapSize)
 		answer[1] = natpmpResponse + natpmpOpMapTCP
 		copy(answer[8:10], request[4:6])
@@ -333,6 +340,42 @@ func TestStep_AskedToForwardElsewhereMapsTheMachinesAddressAndPublishedPort(t *t
 	}
 	if report := service.Report(); len(report.Mappings) != 1 || report.Mappings[0].Internal != forwardTo {
 		t.Errorf("report = %+v; want one mapping to %s", report, forwardTo)
+	}
+}
+
+// A deployment with an away port has the router forward the HTTPS port outside to the away port
+// inside, by each way it asks: the outside port the discovery publishes is unchanged, and what
+// arrives through the router comes in by the door that is away whatever its address (D593 §3).
+func TestStep_ForwardsTheOutsidePortToAnInsidePortOfItsOwn(t *testing.T) {
+	t.Parallel()
+	forwardTo := netip.MustParseAddrPort("192.168.1.20:8445")
+	for _, speaks := range []string{speaksPCP, speaksNATPMP, ""} {
+		router := startRouter(t, speaks)
+		isWanted := true
+		parts := router.parts(clocktest.NewFake(time.Date(2026, 11, 29, 18, 0, 0, 0, time.UTC)), &isWanted)
+		parts.ForwardTo = func() netip.AddrPort { return forwardTo }
+		service, err := New(parts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		service.step(t.Context())
+		router.mutex.Lock()
+		ports := slices.Clone(router.ports)
+		var added map[string]string
+		if len(router.arguments) > 0 {
+			added = router.arguments[0]
+		}
+		router.mutex.Unlock()
+		if speaks == "" {
+			if added["NewInternalPort"] != "8445" || added["NewExternalPort"] != "443" {
+				t.Errorf("UPnP's AddPortMapping was given %v; want 443 outside forwarded to 8445 inside", added)
+			}
+		} else if len(ports) != 1 || ports[0] != [2]uint16{8445, 443} {
+			t.Errorf("%s was asked for inside and outside ports %v; want 8445 inside, 443 outside", speaks, ports)
+		}
+		if report := service.Report(); len(report.Mappings) != 1 || report.Mappings[0].Internal != forwardTo {
+			t.Errorf("%q: report = %+v; want one mapping to %s", speaks, report, forwardTo)
+		}
 	}
 }
 

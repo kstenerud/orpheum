@@ -120,6 +120,16 @@
 //   - The discovery's heartbeat sends the machine's public addresses and, of its private ones, the
 //     address at home alone, never a container bridge's gateway (D452 §3). Enforced by
 //     TestPublicOrAtHome_SendsNoPrivateAddressButTheAddressAtHome.
+//   - HTTPS is served on https.away_listen beside https.listen, one listener, the port the router
+//     forwards to and a request on which is away (D593 §1). Enforced by
+//     TestListenForHTTPS_TakesTheAwayPortBesideTheHTTPSPort.
+//   - Port mapping forwards to the away port where there is one, else to the HTTPS port; an away port
+//     on a core sharing the machine's network, which the router never forwards to, is refused (D593
+//     §3). Enforced by TestForwardTo_IsTheAwayPortWhereTheCoreHasOne and
+//     TestConfig_TheAwayPortIsRefusedWhereTheRouterNeverForwardsToIt.
+//   - A Mac's core, in Docker's VM, maps ports as a container's: it asks the router named, saying so
+//     when none is, never the VM's gateway, and forwards to the address at home (D593 §4). Enforced by
+//     TestPortMappingParts_OnAMacAskTheNamedRouterForTheAddressAtHome.
 //
 // # Read before changing
 //

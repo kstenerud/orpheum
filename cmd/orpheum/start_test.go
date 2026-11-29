@@ -365,6 +365,27 @@ func TestStart_AMacsCoreTakesThisMachinesPortInItsOwnNetwork(t *testing.T) {
 	}
 }
 
+// On a Mac, Docker's VM hands the core every request from its gateway, so the core takes HTTPS from the
+// internet on a port of its own, the away port, which the router forwards to; a core elsewhere is told
+// apart by the address and takes none, whatever the flags say (D593 §4).
+func TestStart_AMacsCoreTakesTheAwayPortAndNoOtherDoes(t *testing.T) {
+	t.Parallel()
+	for route, want := range map[string]string{"mac": ":8445", "docker": ""} {
+		dir, runDir := t.TempDir(), filepath.Join(testutil.SocketDirectory(t), "run")
+		if err := makeMissingInstances(dir, runDir); err != nil {
+			t.Fatal(err)
+		}
+		options := startOptionsFrom(t, "--compose-file", route, "--away-port", "8445")
+		if err := startIn(dir, runDir, "mac", options); err != nil {
+			t.Fatal(err)
+		}
+		coreConfig, _ := writtenConfig(t, filepath.Join(dir, "core"), kindCore)
+		if got := coreConfig["https"]["away_listen"]; got != want {
+			t.Errorf("%s: the core's https.away_listen = %#v; want %q", route, got, want)
+		}
+	}
+}
+
 // The network settings are the System page's: a start keeps the ones there, and the first takes them
 // once from the values file an earlier release's start wrote, so an update keeps a household's ports
 // and router (D462 §10.6).

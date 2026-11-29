@@ -172,9 +172,13 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   `deploy/mac/compose.yaml` (D589 §2), with `/run/orpheum` a named volume both containers mount and
   the core's ports published in place of the host's network, and the quirk in idiosyncrasies.md. Walked
   on the M4's Docker Desktop 4.43.1 and OrbStack (2026-11-29): healthy. An arm64 image played a film on the
-  test phone from the M4's OrbStack (VQ442, passed). **To do**: the owner's word on who is at home on
-  a Mac, the router's port mapping there, the install guide, and freezing the file with the release
-  that first names a Mac supported.
+  test phone from the M4's OrbStack (VQ442, passed). Who is at home on a Mac, and the router's port
+  mapping there: **Built** (D593 §1–4): the file publishes an away port, 8445, the router's mapping
+  forwards to it at the address at home, and a request on it is away whatever its address, the
+  router having to be named on the System page. **To do**: D593 §5 (the home HTTPS port answering
+  from outside is told the admin) and §6 (the install guide's hand-made forward), a walk on a Mac
+  behind a router that maps ports (VQ443), and freezing the file with the release that first names a
+  Mac supported.
 - **A file with no picture in a video library is a problem for the admin, not a film** (the owner,
   2026-11-29, media-kinds-and-sets.md §11.2): today it becomes a film, and fails where it must be
   converted. **To do**: the scanner flags it, the admin sees it, and it is not browsed.

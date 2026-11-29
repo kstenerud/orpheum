@@ -292,7 +292,7 @@ func TestPortMappingParts_InAContainerAskTheNamedRouterForTheMachinesAddress(t *
 		t.Error("with no address at home known, the router is asked to forward somewhere; want nowhere yet")
 	}
 	atHome := netip.MustParseAddr("192.168.1.20")
-	forwardTo := config.Discovery.forwardTo(func() netip.Addr { return atHome }, httpsPort(config))
+	forwardTo := forwardTo(config, func() netip.Addr { return atHome })
 	if want := netip.MustParseAddrPort("192.168.1.20:8443"); forwardTo() != want {
 		t.Errorf("the router is asked to forward to %s; want the machine's address at home, %s", forwardTo(), want)
 	}

@@ -457,7 +457,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D449](working-notes.md#d449--the-compose-files-server-settings-at-every-start-its-machines-port-the-setup-codes-file-media-folders-and-catalogues) The compose file's server: settings at every start, its machine's port, the setup code's file, media folders and catalogues
 - [D450](working-notes.md#d450--an-unconfined-node-accepted-in-the-servers-pages-and-updates-announced) An unconfined node accepted in the server's pages, and updates announced — *revisited by D454*
 - [D451](working-notes.md#d451--reserved-remote-access-approved-from-the-account) Reserved: remote access approved from the account
-- [D452](working-notes.md#d452--home-is-any-private-network-but-the-servers-own-the-address-at-home-is-learned-not-typed) Home is any private network but the server's own; the address at home is learned, not typed — *revisited by D454, D588, D592*
+- [D452](working-notes.md#d452--home-is-any-private-network-but-the-servers-own-the-address-at-home-is-learned-not-typed) Home is any private network but the server's own; the address at home is learned, not typed — *revisited by D454, D588, D592, D593*
 - [D453](working-notes.md#d453--orpheum-is-the-name-no-longer-provisional) "Orpheum" is the name, no longer provisional
 - [D454](working-notes.md#d454--a-missing-kernel-feature-degrades-and-is-named-it-never-stops-a-server-that-can-play) A missing kernel feature degrades and is named; it never stops a server that can play
 - [D455](working-notes.md#d455--the-closed-beta-runs-on-official-releases-and-orpheumcc-alone) The closed beta runs on official releases and orpheum.cc alone
@@ -598,6 +598,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D590](working-notes.md#d590--which-of-a-players-failures-are-a-files-fault-and-how-a-clients-errors-reach-the-server) Which of a player's failures are a file's fault, and how a client's errors reach the server — *revisited by D591*
 - [D591](working-notes.md#d591--connect-takes-a-strangers-report-too-and-what-strangers-send-is-kept-in-a-capped-file) Connect takes a stranger's report too, and what strangers send is kept in a capped file
 - [D592](working-notes.md#d592--on-a-macs-compose-file-the-server-learns-the-address-a-request-at-home-names-though-it-does-not-hold-it) On a Mac's compose file the server learns the address a request at home names, though it does not hold it
+- [D593](working-notes.md#d593--on-a-mac-a-request-is-judged-by-the-door-it-came-in-by-the-router-forwards-to-an-away-port-and-a-request-on-it-is-away) On a Mac a request is judged by the door it came in by: the router forwards to an away port, and a request on it is away
 
 ## Archived
 

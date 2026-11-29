@@ -107,7 +107,7 @@ func heartbeatCandidates(
 ) func() []discoveryproto.Candidate {
 	return func() []discoveryproto.Candidate {
 		var candidates []discoveryproto.Candidate
-		if config.Discovery.SendInterfaceAddresses && !isInDockersVM(config) {
+		if seesTheMachinesNetwork(config) {
 			candidates = publicOrAtHome(interfaceCandidates(httpsPort(config)), atHome())
 		} else if address := atHome(); address.IsValid() && httpsPort(config) != 0 {
 			candidates = append(candidates, discoveryproto.Candidate{
@@ -318,8 +318,8 @@ func portMappingParts(
 			}
 			return isOn
 		},
-		Gateway:       config.Discovery.portMappingGateway(),
-		ForwardTo:     config.Discovery.forwardTo(opened.addressAtHome.Address, httpsPort(config)),
+		Gateway:       portMappingGateway(config),
+		ForwardTo:     forwardTo(config, opened.addressAtHome.Address),
 		IPv6Addresses: portmap.GlobalIPv6Addresses,
 		GatewayPort:   portmap.GatewayPort, SearchAddress: config.Discovery.searchAddress(),
 	}
@@ -330,6 +330,11 @@ func portMappingParts(
 var errRouterUnnamed = errors.New("the core runs in a container, whose default route is its own network's " +
 	"bridge, not the house's router: name the router as lan.router in the deployment's values file and " +
 	"write the deployment again")
+
+// errRouterUnnamedInTheVM is a core in Docker's VM on a Mac whose System page names no router: its
+// default route's gateway is the VM's, which maps nothing for the house (D593 §4).
+var errRouterUnnamedInTheVM = errors.New("the core runs in Docker's VM on this Mac, whose default route is the " +
+	"VM's gateway, not the house's router: name the router on the System page")
 
 // routesFile is Linux's IPv4 routing table.
 const routesFile = "/proc/net/route"

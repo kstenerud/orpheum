@@ -61,7 +61,8 @@ type Parts struct {
 	// ForwardTo, when set and its answer valid, is where the router forwards to instead of this
 	// machine's own address on Port, read at each step: in a container on a bridge network, the
 	// machine's address at home as it is now and the port HTTPS is published on there, which the
-	// container's own address and port are not.
+	// container's own address and port are not; the router is still asked to open Port outside, so a
+	// deployment with an away port has the outside port forwarded to it inside (D593 §3).
 	ForwardTo func() netip.AddrPort
 	// IPv6Addresses are the machine's addresses the router's firewall is asked to open: GlobalIPv6Addresses.
 	IPv6Addresses func() []netip.Addr
@@ -281,22 +282,25 @@ func (service *Service) forwardTo() netip.AddrPort {
 	return service.parts.ForwardTo()
 }
 
-// mapIPv4 asks the router to forward its public port to local, by PCP, then NAT-PMP, then UPnP.
+// mapIPv4 asks the router to forward its public port to local, by PCP, then NAT-PMP, then UPnP: the
+// outside port it suggests is Port, the inside one ForwardTo's where it names one, which may differ, an
+// away port (D593 §3).
 func (service *Service) mapIPv4(
 	ctx context.Context, routerAddress, local netip.Addr, findUPnP func() (router, error), report *Report,
 ) (held, bool) {
-	port := uint16(service.parts.Port) //nolint:gosec // a port
+	outside := uint16(service.parts.Port) //nolint:gosec // a port
+	port := outside
 	if forwardTo := service.forwardTo(); forwardTo.IsValid() {
 		port = forwardTo.Port()
 	}
 	internal := netip.AddrPortFrom(local, port)
 	lifetime := service.wait(ctx, settings.PortMappingLeaseSeconds)
 	asked := service.gatewayAt(routerAddress)
-	external, granted, err := asked.mapPCP(ctx, service.nonce, internal, internal.Port(), lifetime)
+	external, granted, err := asked.mapPCP(ctx, service.nonce, internal, outside, lifetime)
 	method := MethodPCP
 	if errors.Is(err, errOldProtocol) {
 		method = MethodNATPMP
-		external, granted, err = asked.mapNATPMP(ctx, internal, internal.Port(), lifetime)
+		external, granted, err = asked.mapNATPMP(ctx, internal, outside, lifetime)
 	}
 	if err == nil {
 		return service.heldFor(ctx, method, internal, external, granted, router{}), true
@@ -304,7 +308,7 @@ func (service *Service) mapIPv4(
 	report.Problems = append(report.Problems, method+": "+err.Error())
 	found, err := findUPnP()
 	if err == nil {
-		external, granted, err = service.mapUPnP(ctx, found, internal, internal.Port(), lifetime)
+		external, granted, err = service.mapUPnP(ctx, found, internal, outside, lifetime)
 	}
 	if err != nil {
 		report.Problems = append(report.Problems, "upnp: "+err.Error())
