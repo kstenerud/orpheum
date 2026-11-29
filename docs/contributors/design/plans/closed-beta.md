@@ -170,8 +170,9 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   invalid argument": `/run/orpheum` is a folder of the Mac shared into the VM, and a socket there
   takes no chmod. OrbStack takes it. **Built**, and walked on the Intel Mac's Docker Desktop 2.3 (2026-11-29: both healthy, the sockets in the volume, port 8441 answering on the Mac's loopback alone, the setup page offering the Mac's address); a current Docker Desktop is VQ442: the `mac` route's compose file,
   `deploy/mac/compose.yaml` (D589 §2), with `/run/orpheum` a named volume both containers mount and
-  the core's ports published in place of the host's network, and the quirk in idiosyncrasies.md. **To
-  do**: walk it on the M4.
+  the core's ports published in place of the host's network, and the quirk in idiosyncrasies.md. Walked
+  on the M4's Docker Desktop 4.43.1 and OrbStack (2026-11-29): healthy. **To do**: VQ442's part 3, a
+  film played from another device.
 - **A file with no picture in a video library is a problem for the admin, not a film** (the owner,
   2026-11-29, media-kinds-and-sets.md §11.2): today it becomes a film, and fails where it must be
   converted. **To do**: the scanner flags it, the admin sees it, and it is not browsed.
@@ -180,8 +181,8 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   **Built** (D588 §1–5: the setup page offers the address the admin's browser reached; and for the
   `mac` route D592: its core guesses none and learns the Mac's address a request at home names,
   though it does not hold it, `internal/core/home`'s `MachineIsAVM`, set in
-  `cmd/orpheum/address_at_home.go`, and its discovery is told that address). **To do**: walk it on a
-  Mac.
+  `cmd/orpheum/address_at_home.go`, and its discovery is told that address). Walked on the Intel Mac and on
+  the M4's Docker Desktop and OrbStack (2026-11-29, VQ442 parts 1 and 2).
 - **Docker 19.03's seccomp profile aborts the node's tools** (`seccomp=unconfined` let them run);
   the DS218 is to be checked for the same. **To do** (nothing in `deploy/` or `docs/users/` names
   it yet).

@@ -4551,5 +4551,9 @@ An item is ticked only by the person who did it, and only with what they saw.
   orpheum-core and orpheum-node healthy; (2) whether `http://127.0.0.1:8440` opens the setup page,
   and which address it offers as the one at home; (3) whether a film plays in a browser on another
   device of the house. Walked by the lead on the Intel Mac's Docker Desktop 2.3 alone, which never
-  showed the socket's refused chmod.
+  showed the socket's refused chmod. **Parts 1 and 2 passed** (the owner, 2026-11-29, on the M4 with
+  Docker Desktop 4.43.1, engine 28.3.0, and the lead on the same Mac's OrbStack, engine 29.8, both
+  with main's x86 image under emulation): both containers healthy, and the first request naming the
+  Mac's own address taught the server it, which the setup page then offered (D592). Part 3, a film
+  played from another device, and an arm64 image are still to walk.
   (`internal/deployment/templates/household.yaml`, `internal/deployment/mac_test.go`)
