@@ -18556,6 +18556,8 @@ fullscreen, show the `<video>` element by itself, and the layer is left behind.
 
 ## D255 — Work has three priorities, a person's, a fast operation's and a slow one's, and a higher one bumps the lowest when nothing is free
 
+> **§2 revised by [D582](#d582--work-in-the-way-of-a-playback-or-of-quicker-work-is-paused-and-goes-on-from-where-it-was-a-look-gives-its-films-work-its-place-and-no-more)** (2026-11-29).
+
 > **§2 and §3 revised by [D329](#d329--work-is-scheduled-from-wants-each-resource-is-decided-next-to-it-playback-is-admitted-and-long-work-is-cut-into-pieces)** (2026-10-22): tiers replace the three priorities; preemption happens at a piece boundary and throws no work away; the quick pass goes.
 
 **Decided** (2026-10-07), by the project owner, watching a new library of films on the NAS take
@@ -21270,6 +21272,8 @@ falls to the quality below the picture given up, as before §2; §4 is D286 §4'
 stream and so moves a twin's players too.
 
 ## D324 — Work follows interest: what is played comes first, then what is being looked at, then everything else; work in the way is stopped, and what waits says how long
+
+> **§4 and §5 revised by [D582](#d582--work-in-the-way-of-a-playback-or-of-quicker-work-is-paused-and-goes-on-from-where-it-was-a-look-gives-its-films-work-its-place-and-no-more)** (2026-11-29).
 
 > **§2 and §4 revised by [D329](#d329--work-is-scheduled-from-wants-each-resource-is-decided-next-to-it-playback-is-admitted-and-long-work-is-cut-into-pieces)** (2026-10-22): interest is a source of wants whose tier the core gives; numbers are no longer raised, and work in the way yields at its next piece.
 
@@ -32845,6 +32849,8 @@ bar shows them, and a cast's remote shows them as its picture.
 
 ## D581 — A play gives its treatment only to what its playback needs, its file's first read among them
 
+> **§3, §4 and §6 built, and §6's frame still checked, by [D582](#d582--work-in-the-way-of-a-playback-or-of-quicker-work-is-paused-and-goes-on-from-where-it-was-a-look-gives-its-films-work-its-place-and-no-more)** (2026-11-29).
+
 **Date:** 2026-11-28. **Status:** decided (the owner, 2026-11-28: "go ahead with your proposal", on
 the audit [D580](#d580--a-played-films-scrub-bar-pictures-are-a-part-of-its-playback) §5 owed).
 **Amends** [D324](#d324--work-follows-interest-what-is-played-comes-first-then-what-is-being-looked-at-then-everything-else-work-in-the-way-is-stopped-and-what-waits-says-how-long)
@@ -32889,3 +32895,81 @@ found these gaps.
    after a scan's pass queues it. Subtitle text reads the whole file and cannot meet a few seconds
    on a large one, however it is scheduled. A play does not raise the frame still (an item's job);
    whether a starting player waits for it is not checked.
+
+## D582 — Work in the way of a playback, or of quicker work, is paused and goes on from where it was; a look gives its film's work its place and no more
+
+**Date:** 2026-11-29. **Status:** decided in outline (the owner, 2026-11-29: "go ahead with D581"),
+and builds [D581](#d581--a-play-gives-its-treatment-only-to-what-its-playback-needs-its-files-first-read-among-them)
+§3–6. The choices D581 left open are marked **the agent's proposal, awaiting the owner**: each is
+the option that changes least of what a person sees. **Amends**
+[D324](#d324--work-follows-interest-what-is-played-comes-first-then-what-is-being-looked-at-then-everything-else-work-in-the-way-is-stopped-and-what-waits-says-how-long)
+§4–5 (work in the way was stopped, and only a node encoding in software was held back),
+[D255](#d255--work-has-three-priorities-a-persons-a-fast-operations-and-a-slow-ones-and-a-higher-one-bumps-the-lowest-when-nothing-is-free)
+§2 (a bump threw the bumped work away, and a look's work bumped as a person's),
+[D240](#d240--the-core-keeps-the-smarts-a-scan-is-a-listing-the-core-compares-the-work-it-implies-is-the-cores-to-schedule-and-the-node-enforces-its-devices-limits-and-pauses-background-work-for-play)
+§6 (the node paused work for play-driven work on its device alone) and
+[D573](#d573--a-first-play-goes-before-a-fair-reading-no-hold-while-its-films-pictures-are-to-be-made-and-a-hold-ends-with-its-window)
+(a hold to measure stopped the work it held).
+
+1. **A play queues its film's scrub-bar pictures (D581 §6).** Interest's pass asks, once for each
+   playback it sees, for the trickplay job of each file played, by the sweep's own rule of what is
+   to make: a live video with a picture whose bytes' pictures are neither made nor failed. The job
+   is queued as the sweep queues it and raised by the same pass, as one already queued is (D580).
+   Before this a film played before the sweep after its scan's pass had no job to raise.
+   `TestRaiser_APlayAsksForItsFilmsPicturesOnce`,
+   `TestTrickplay_APlayQueuesThePicturesOfAFilmThatHasNone`.
+2. **A looked-at film's work is tiered by what it is (D581 §4).** Priorities between a person's
+   request and a play's are interest's places in the queue. Work there is slow or fast as it would
+   be in the background: it bumps no slower work for being looked at, waits for a scan's quick pass
+   of its disk and leaves a disk's last reader to quicker work. A played film's work that is no
+   part of its playback, which D581 §2 gave the looked-at priority, is the same. The raise brings
+   back, to claim room, only the work it raised to a play's. **The agent's proposal, awaiting the
+   owner:** a person's own request (Look again, a rescan asked for) keeps a person's tier, since
+   D581 §4 names only the looked-at places; the other reading, that nothing but a playback bumps,
+   would change what a pressed button waits for.
+   `TestTier_ALookedAtFilmsWorkIsTieredByWhatItIs`,
+   `TestRaiser_BringsBackOnlyAPlaysWorkWaitingForRoomOnANode`.
+3. **A bump pauses (D581 §3).** The core chooses the work that gives up its room as before
+   (D255 §2), and no longer stops it: the work taking the room is sent naming it
+   (`nodeproto.Command.TakesRoomOf`), and the node keeps the named work from running while it holds
+   the taker, by the pause the disk has for play-driven work (D240 §6): FFmpeg's process group
+   stopped, a hash at its next chunk, an examining between files. Work that yields frees its reader
+   and its slot; it goes on when the taker ends, is cancelled or is lost, with no word from the
+   core, so a lost message cannot leave it paused. The core counts it out of its window until then.
+   A played film's trickplay displaces the background runs (D573) the same way. Play-driven work
+   never yields.
+   `TestWorkList_WorkWhoseRoomIsTakenYieldsUntilTheTakerEnds`,
+   `TestAssign_WorkOfAHigherTierTakesTheRoomOfTheLowestWhichIsNotStopped`.
+4. **A hold-back pauses (D581 §3).** The core tells the node how long to hold back and below which
+   priority (`nodeproto.CommandHoldBack`), for an encode behind playback and to measure a run
+   alone, and stops nothing. The node pauses the work below that priority, starts none of it, and
+   goes on at the hold's end by its own clock, or sooner when the core lifts it. The core gives the
+   node no new work meanwhile, as before. A played film's pictures are paused by a hold, not
+   stopped (D581 §5 otherwise stands).
+   `TestWorkList_AHoldBackPausesWhatIsNotPlayedAndItGoesOnAtItsEnd`,
+   `TestHoldBackFor_PausesWhatIsNotPlayedAndGivesNoneUntilItEnds`.
+5. **A scan's listing pauses between directories (D581 §3),** as an examining does between files.
+   `TestList_WaitsBetweenDirectoriesWhileItIsPaused`.
+6. **Holding back on a node that encodes on a GPU (D581 §3). The agent's proposal, awaiting the
+   owner:** the same rule as in software, a played encode measured slower than
+   `chunkRunSlowestSpeedPercent` holds the node's other work back. A GPU's encode still decodes,
+   scales and reads on the CPU and the disk, and now that a hold pauses and loses nothing its cost
+   is the background's time alone. It comes before a run is evicted or its players moved down a
+   quality, so on such a node a person sees fewer of those and nothing new. Not chosen: holding at
+   every play's start, which would hold a GPU node at every play for nothing most times.
+   `TestKeepRunsFast_HoldsBackANodeThatEncodesOnAGPUToo`.
+7. **Holding back before the window shows a playback behind (D581 §3). The agent's proposal,
+   awaiting the owner:** the hold alone is judged on the evidence a jump is judged on (D353), a run
+   sampled over two chunks made, where an eviction still waits for half the window. A hold that
+   proves needless costs the background the window's length; a run evicted on as little would stop
+   a film. Not chosen: a hold from every played encode's start until its first window, which D572
+   has for runs still to be measured and D573 bounded for the sake of a library's pictures.
+   `TestKeepRunsFast_HoldsBackOnTheEvidenceAJumpIsJudgedOn`.
+8. **Checked, nothing to build: no starting player waits for the frame still (D581 §6).** The
+   still is an item's picture of last resort (D362). The player in a browser shows no art; a cast's
+   remote shows it as its picture's fallback and shows its placeholder while there is none (D548
+   §2). A play does not raise it, and by the owner's rule (D580) need not: it serves the title's
+   page and the lists, whose looks raise it.
+9. **The node protocol is 85:** the hold-back command and a command's `TakesRoomOf`.
+10. **To walk on a busy machine (VQ433):** a playback started during a scan and a read-through, the
+    background work shown paused and going on from where it was.
