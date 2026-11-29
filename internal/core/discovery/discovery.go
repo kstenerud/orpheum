@@ -351,6 +351,7 @@ func (service *Service) Status() Status {
 	status.Probe = slices.Clone(status.Probe)
 	status.ICEServers = slices.Clone(status.ICEServers)
 	status.DeadEndCausesLastWeek = maps.Clone(status.DeadEndCausesLastWeek)
+	status.DiscoverySpeaks = maps.Clone(status.DiscoverySpeaks)
 	if status.IsPublished() {
 		status.HomeAddresses = homeAddresses(service.lastSent, status.CoreID, status.Zone)
 		status.IsHomeAddressReady = service.parts.HasCertificate != nil && service.parts.HasCertificate()

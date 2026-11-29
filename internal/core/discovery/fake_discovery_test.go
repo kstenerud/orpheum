@@ -19,6 +19,7 @@ import (
 	"github.com/coder/websocket/wsjson"
 
 	"github.com/kstenerud/orpheum/discovery/addressdoc"
+	"github.com/kstenerud/orpheum/discovery/compat"
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
 	"github.com/kstenerud/orpheum/discovery/proof"
 	"github.com/kstenerud/orpheum/discovery/release"
@@ -119,6 +120,10 @@ type fakeDiscovery struct {
 	release        *release.Record
 	recordSigner   *trusttest.Key
 	releaseFetches int
+	// compat is what it answers "are we compatible?" with, nil for none, as every discovery before
+	// D586 (a not-found); compatAsks are the questions the core asked, in turn.
+	compat     *compat.Statement
+	compatAsks []compat.Question
 }
 
 // fakeKey is the one key the fake discovery takes.
@@ -168,6 +173,21 @@ func (fake *fakeDiscovery) servedWellKnown(writer http.ResponseWriter, request *
 	index := strings.Index(request.URL.Path, "/.well-known/")
 	if request.Method != http.MethodGet || index < 0 {
 		return false
+	}
+	if request.URL.Path == compat.Path {
+		fake.compatAsks = append(fake.compatAsks, compat.QuestionOf(request.URL.Query()))
+		if fake.failing["GET "+compat.Path] {
+			http.Error(writer, "the discovery failed", http.StatusInternalServerError)
+			return true
+		}
+		if fake.compat == nil {
+			http.NotFound(writer, request)
+			return true
+		}
+		compat.Handler(*fake.compat, func(compat.Verdict, compat.Role) (string, string) {
+			return "the fake discovery's words", ""
+		}).ServeHTTP(writer, request)
+		return true
 	}
 	name, isSignature := strings.CutSuffix(request.URL.Path[index:], addressdoc.SignatureEnd)
 	if name == release.RecordPath && fake.failing["GET "+release.RecordPath] {

@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/kstenerud/orpheum/discovery/compat"
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
 )
 
@@ -78,6 +79,11 @@ type Status struct {
 	DocumentProblem    string
 	// SuggestedIssuer is the discovery an admin is offered first (Suggested); empty offers none.
 	SuggestedIssuer string
+	// DiscoveryRelease is the release the discovery runs and DiscoverySpeaks what it speaks, as it
+	// answered "are we compatible?" at the last release check (D586 §6); nil Speaks is unknown, as from
+	// every discovery before D586, which lacks the route.
+	DiscoveryRelease string
+	DiscoverySpeaks  compat.Speaks
 	// HomeAddresses are the core's addresses at home, "https://<label>.<coreId>.<zone>:<port>", from
 	// the house's addresses it sends, which reach it directly in the house; none until the discovery
 	// publishes it (D292 §6). IsHomeAddressReady is whether the certificate they need is held yet:

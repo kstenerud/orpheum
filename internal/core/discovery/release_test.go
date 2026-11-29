@@ -4,10 +4,14 @@ package discovery
 
 import (
 	"errors"
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/kstenerud/orpheum/discovery/compat"
+	"github.com/kstenerud/orpheum/discovery/discoveryproto"
 	"github.com/kstenerud/orpheum/discovery/release"
 	"github.com/kstenerud/orpheum/discovery/trust"
 	"github.com/kstenerud/orpheum/discovery/trust/trusttest"
@@ -359,5 +363,58 @@ func TestRelease_ARecordUnderAnOlderKeyListIsPassedOverAndSaid(t *testing.T) {
 	built.service.step(t.Context())
 	if known = built.service.Release(); known.Problem != "" || known.Latest != "v0.2.1" {
 		t.Errorf("with a record under key list 2 the core knows %+v; want no problem", known)
+	}
+}
+
+// setCompat has the fake discovery answer "are we compatible?" as statement says, nil as one before
+// D586, which lacks the route, or fail to answer it (isFailing); it is the questions asked so far.
+func (built *world) setCompat(statement *compat.Statement, isFailing bool) []compat.Question {
+	built.fake.mutex.Lock()
+	defer built.fake.mutex.Unlock()
+	built.fake.compat, built.fake.failing["GET "+compat.Path] = statement, isFailing
+	return slices.Clone(built.fake.compatAsks)
+}
+
+// With the release check the core asks its discovery "are we compatible?" as a core of its own
+// release speaking its discovery's protocol, and keeps the release the discovery runs and what it
+// speaks in its Status (D586 §6). A discovery before D586 answers not-found, which is unknown; one
+// that cannot answer keeps what it last said.
+func TestRelease_AsksItsDiscoveryWhatItSpeaks(t *testing.T) {
+	t.Parallel()
+	built := connected(t)
+	ctx := t.Context()
+	built.setRelease(aSecurityRelease())
+	built.service.step(ctx)
+	if status := built.service.Status(); status.DiscoverySpeaks != nil || status.DiscoveryRelease != "" {
+		t.Errorf("from a discovery without the route the core keeps %v, %q; want unknown",
+			status.DiscoverySpeaks, status.DiscoveryRelease)
+	}
+	speaks := compat.Speaks{"discovery-core": compat.RangeOf(1, 2)}
+	built.setCompat(&compat.Statement{Role: compat.RoleDiscovery, Release: "v0.9.1", Speaks: speaks}, false)
+	built.clock.Advance(releaseCheckEvery)
+	built.service.step(ctx)
+	status := built.service.Status()
+	if status.DiscoveryRelease != "v0.9.1" || !maps.Equal(status.DiscoverySpeaks, speaks) {
+		t.Errorf("the core keeps %v, %q; want what the discovery said", status.DiscoverySpeaks, status.DiscoveryRelease)
+	}
+	major := discoveryproto.ProtocolMajor
+	asked := built.setCompat(nil, true)
+	if len(asked) != 2 || asked[1].Compat != compat.Version || asked[1].Role != compat.RoleCore ||
+		asked[1].Release != "v0.1.0" || !maps.Equal(asked[1].Speaks, compat.Speaks{
+		"discovery-core": compat.RangeOf(major, major),
+	}) {
+		t.Errorf("the core asked %+v; want at each check, as a core of its release speaking its protocol", asked)
+	}
+	built.clock.Advance(releaseCheckEvery)
+	built.service.step(ctx)
+	if status = built.service.Status(); !maps.Equal(status.DiscoverySpeaks, speaks) {
+		t.Errorf("when the discovery fails to answer the core keeps %v; want what it last said", status.DiscoverySpeaks)
+	}
+	built.setCompat(nil, false)
+	built.clock.Advance(releaseCheckEvery)
+	built.service.step(ctx)
+	if status = built.service.Status(); status.DiscoverySpeaks != nil {
+		t.Errorf("from a discovery that no longer has the route the core keeps %v; want unknown",
+			status.DiscoverySpeaks)
 	}
 }

@@ -113,6 +113,9 @@
 //     TestRelease_ADiscoveryWithoutTheCallKnowsNothingAndAFailureAsksAgainInAnHour.
 //   - An admin's Check now reads the record at once, at most once a minute, and the hourly check
 //     counts on from it (D462 §8). TestRelease_AnAdminChecksNowAtMostOnceAMinute.
+//   - With the release check the core asks its discovery "are we compatible?" and keeps the release
+//     it runs and what it speaks; a discovery before D586, which lacks the route, is unknown, and one
+//     that cannot answer keeps what it last said (D586 §6). TestRelease_AsksItsDiscoveryWhatItSpeaks.
 //   - A record no key of the publisher root signed, a discovery's no more than a stranger's, is never
 //     believed (D393 §2).
 //     TestRelease_ARecordNoRootKeySignedIsNotBelieved.
@@ -166,6 +169,7 @@
 //   - D391: a discovery is a key set and its names are locations; enrolment by issuer.
 //   - D393, and the root key audit's §3: the chains, the trust state, and following them.
 //   - docs/contributors/design/plans/discovery-core.md: the wire and the phases.
+//   - D586: "are we compatible?", asked of the discovery, and no release offered it cannot serve.
 //
 // # Where to change
 //
@@ -174,5 +178,6 @@
 //     carry; renewal.go: one session renewal at a time; signal.go: the signalling connection;
 //     document.go: enrolment, the chain followed and the address document looked for hourly;
 //     trustfile.go: the trust state kept; release.go: the publisher root and the release record;
+//     discovery_compat.go: what the discovery speaks, asked with the release check;
 //     suggested.go: the suggested discovery; house_networks.go: the house's IPv6 networks (D356).
 package discovery

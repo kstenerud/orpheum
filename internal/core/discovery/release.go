@@ -141,7 +141,7 @@ func (service *Service) CheckReleaseNow(ctx context.Context) (Release, error) {
 	}
 	service.releaseNowAt, service.releaseAskedAt = now, time.Time{}
 	service.mutex.Unlock()
-	service.checkRelease(ctx, Status{})
+	service.checkRelease(ctx, service.Status())
 	return service.Release(), nil
 }
 
@@ -149,9 +149,10 @@ func (service *Service) CheckReleaseNow(ctx context.Context) (Release, error) {
 // that found none that holds (§3.5): it follows the publisher's chain, then takes the newest record
 // that holds under it, above the floor, from the record's places, this build's and the discovery's
 // (every discovery serves it); refuses one naming another digest for a version it has seen, and two
-// of one sequence; and keeps what the record says of its own version. A development build reads
-// nothing, and a failure is never the step's problem.
-func (service *Service) checkRelease(ctx context.Context, _ Status) {
+// of one sequence; and keeps what the record says of its own version. It asks the discovery what it
+// speaks first (askDiscoveryCompat). A development build reads nothing, and a failure is never the
+// step's problem.
+func (service *Service) checkRelease(ctx context.Context, status Status) {
 	service.releaseChecking.Lock()
 	defer service.releaseChecking.Unlock()
 	now := service.parts.Clock.Now()
@@ -168,6 +169,7 @@ func (service *Service) checkRelease(ctx context.Context, _ Status) {
 		service.setReleaseProblem("this build holds no publisher root, so no release record is checked")
 		return
 	}
+	service.askDiscoveryCompat(ctx, status.Issuer)
 	held := *publisher
 	held.digests = maps.Clone(publisher.digests)
 	places := placesOf(service.parts.Publisher.Locations, held.record.Locations, discoveryPlaces)
