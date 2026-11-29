@@ -225,7 +225,7 @@ func (guide *guided) refreshSigned(place *folder) (isAddressSigned bool, err err
 	if record.signed.Payload != "" && publisher.Verify(trust.NamespaceRelease, record.signed) != nil {
 		guide.say.sayf("\nThe newest release record was signed by a key whose signatures no longer count, so cores\n"+
 			"will refuse it. Make a new unsigned record (release-record --root-version %d) and sign it\n"+
-			"with sign-release.", publisher.Version())
+			"with discovery-sign release.", publisher.Version())
 	}
 	return isAddressSigned, nil
 }

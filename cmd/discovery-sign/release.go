@@ -69,6 +69,9 @@ func (guide *guided) signRelease(arguments []string) error {
 	if err != nil {
 		return err
 	}
+	if record, err = guide.raiseToChain(place, record); err != nil {
+		return err
+	}
 	run := releaseRun{place: place, version: version, record: record, isNewRegistry: *isNewRegistry}
 	if isSigned, confirmErr := guide.confirmRelease(run); confirmErr != nil || !isSigned {
 		return confirmErr
@@ -110,6 +113,24 @@ func (guide *guided) unsignedRecord(version, file string) (release.Record, error
 		return release.Record{}, fmt.Errorf("the record's latest release is %q, not %s, so nothing was signed",
 			record.Latest, version)
 	}
+	return record, nil
+}
+
+// raiseToChain is record under the version of the folder's publisher key list, when it is under an
+// older one, said: a core that follows the list to its newest version lifts its floor to it and takes
+// no record under an older one, so a record left there would offer no release. The release workflow
+// carries over the version of the record served, which an added or removed key leaves behind. A
+// record ahead of the list is left as it is, for release.Open to refuse at the signing.
+func (guide *guided) raiseToChain(place *folder, record release.Record) (release.Record, error) {
+	chain, isHeld, err := place.ledger().chain(trust.ChainPublisher)
+	if err != nil || !isHeld || record.RootVersion >= chain.Version() {
+		return record, err
+	}
+	guide.say.sayf("The record says it is signed under version %d of the publisher key list, but the folder's key\n"+
+		"list is at version %d, so it is raised to %d: a core that follows the list to version %d takes no\n"+
+		"record under an older one, and would never offer this release.",
+		record.RootVersion, chain.Version(), chain.Version(), chain.Version())
+	record.RootVersion = chain.Version()
 	return record, nil
 }
 

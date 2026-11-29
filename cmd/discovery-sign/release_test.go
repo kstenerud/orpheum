@@ -218,6 +218,36 @@ func TestRelease_CopiesReadsBackAndCommits(t *testing.T) {
 	}
 }
 
+// A record under an older version of the publisher key list than the folder's, as the release
+// workflow makes after a key is added, is raised to the list's version and said, so no record a core
+// following the list passes over is signed.
+func TestRelease_ARecordUnderAnOlderKeyListIsRaisedAndSaid(t *testing.T) {
+	t.Parallel()
+	digest := "sha256:" + strings.Repeat("ab12", 16)
+	folder, fake, world := releaseFolder(t, digest, digest)
+	status, said := guidedRunIn(t, fake, world, "\n\n\n\n\n", "add", "--folder", folder, "--key", "e2")
+	if status != exitSuccess {
+		t.Fatalf("add = %d: %s", status, said)
+	}
+	status, said = guidedRunIn(t, fake, world, "yes\n\n"+testDestination+"\n", "release", "v1.0.0", "--folder", folder)
+	if status != exitSuccess {
+		t.Fatalf("release = %d: %s", status, said)
+	}
+	if !strings.Contains(said, "signed under version 1 of the publisher key list, but the folder's key\n"+
+		"list is at version 2, so it is raised to 2") {
+		t.Errorf("the raise was not said: %s", said)
+	}
+	publisher, isHeld, err := ledger(filepath.Join(folder, ledgerDirectory)).chain(trust.ChainPublisher)
+	if err != nil || !isHeld || publisher.Version() != 2 {
+		t.Fatalf("the publisher chain: %v %v; want version 2", isHeld, err)
+	}
+	published := readPublished(t, filepath.Join(folder, publishDirectory), release.RecordPath)
+	opened, err := release.Open(published, publisher)
+	if err != nil || opened.RootVersion != 2 {
+		t.Errorf("the published record: root version %d, %v; want 2", opened.RootVersion, err)
+	}
+}
+
 // A record whose image is pulled from another registry than the last release signed names, as one
 // changed on its way from GitHub could, signs nothing and asks no registry, unless the owner says the
 // move is meant.

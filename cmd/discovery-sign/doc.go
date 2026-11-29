@@ -50,6 +50,10 @@
 //   - A record naming other registries than the ledger's last release record signs nothing and asks no
 //     registry, unless the owner gives --new-registry, as a record changed on its way from GitHub
 //     could name a registry serving its digest. TestRelease_RefusesARegistryTheLastReleaseWasNotPulledFrom.
+//   - release raises a record under an older version of the publisher key list than the folder's to
+//     the list's, and says so, before it shows or signs it: a core that follows the list takes no
+//     record under an older one.
+//     TestRelease_ARecordUnderAnOlderKeyListIsRaisedAndSaid.
 //   - A signed release is copied to the destination the folder keeps, read back from where cores read
 //     it and committed; a failed push is said and the run still succeeds, and a server serving another
 //     record than the one signed fails it before the commit.

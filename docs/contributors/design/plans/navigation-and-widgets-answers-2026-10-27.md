@@ -5362,6 +5362,7 @@ To build, each with its test:
 
 1. `discovery-sign release` refuses a record whose root version is below the folder's chain's, or
    raises it and says so (the owner's choice), so no record cores will pass over can be signed.
+   Built 2026-11-29: raises and says so (`TestRelease_ARecordUnderAnOlderKeyListIsRaisedAndSaid`).
 2. The release workflow reads the version of the key list the publisher serves, in place of the
    repository variable, which a person must remember after each change.
    Built 2026-11-29 (`scripts/key_list_version.py`, the workflow's record step; the variable

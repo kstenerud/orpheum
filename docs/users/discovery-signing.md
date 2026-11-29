@@ -113,7 +113,8 @@ key by the name the ceremony gave it.
   (`release-record --root-version <n>`, the new version of the publisher's key list) and sign it
   with `release <version> --record <the record>`; the next release's workflow reads the version from
   the list served, and orpheum-ops' `make release-check` refuses a release while the address
-  document is under an older list than the one served.
+  document is under an older list than the one served. A record under an older version than the folder's
+  key list is raised to the list's by `release` itself, which says so.
 - **Then** copy the files to publish to the server, check the watcher shows every place the same,
   commit the records folder, and look for cores whose heartbeat names an older root version.
 
@@ -135,7 +136,10 @@ It fetches the record from the release and shows the version, whether the releas
 problem, and the digest (the fingerprint of the exact software cores will install) twice: the
 record's, and the one the image registry serves for the tag. It refuses when they differ, and
 before that when the record names another registry than the last release you signed, as a record
-changed on its way from GitHub could. If you moved the image on purpose, add `--new-registry`. Answer
+changed on its way from GitHub could. If you moved the image on purpose, add `--new-registry`. A record
+under an older version of the publisher key list than the records folder holds, as the workflow makes
+after a key changed, is raised to the list's version and said: a core that follows the list to its
+newest version takes no record under an older one. Answer
 `yes` to sign it with a publisher everyday key. It then checks the signature, copies the files to
 publish to the server with `scp` and reads the record back from where cores read it, refusing one that
 is not the file just signed. Last, it commits the records folder and pushes it. A push that fails is
