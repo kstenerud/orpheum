@@ -98,6 +98,7 @@ is the evidence. The first column names each package by its path; the check read
 | `internal/core/reachability` | OPS (the System page's check of the public path, from outside in; built 2026-10-05) | ⚑ R1: asks the server's own public name and relay through the outbound client |
 | `internal/core/turn` | LIVE (the TURN relay carrying voice, and its credentials; built 2026-10-05) | — (pion/turn does the protocol; the ICE endpoint is internal/core/api's) |
 | `internal/core/unexpected` | OPS (the failures of unknown cause, kept whole, held unavailable until the next start and tried once more at it; counted per kind per hour for the alert; D509, D511) | — |
+| `internal/core/failedfiles` | OPS (the admin's list of the files that failed, gathered from the failures of unknown cause and the failures kept as facts of a file; keeps nothing, D583) | — |
 | `internal/core/webclient` | R9 (delivers the client) | — |
 | `internal/node/agent` | R8 | — |
 | `internal/node/artwork` | R3 | — |
