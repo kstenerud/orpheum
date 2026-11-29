@@ -33061,3 +33061,50 @@ None answered "which of my files do not work, and what do I send to have one loo
    their alert stays a problem (D517 §2); the list is the same failures by file. Nothing is
    forgotten by looking: a row goes when its failure does, as when the failure of unknown cause is
    forgotten, the fact is discarded, or the file is removed.
+## D584 — Native apps are in the plan, and start when the owner says the web client has settled
+
+**Date:** 2026-11-29. **Status:** decided (the owner, 2026-11-29: "Record the decision that native
+apps are in the plan, gated by my decision that we have enough of the functionality in place and UI
+polish that maintaining native apps won't amplify the slowdown from UI churn").
+**Builds on** [D10](#d10--clients-react-native-shell-native-player-modules-two-engines), D28 and D29,
+which chose React Native and its fallbacks; this says when.
+
+1. **Native apps are planned.** They are not a question to put to the owner again
+   (agent-failures A104).
+2. **Until then the client is the web's alone.** Every change to what a person sees would
+   otherwise be made once more in each native app, so apps begun while the interface still moves
+   multiply the cost of that movement.
+3. **The gate is the owner's word, not a date or a list.** The owner says when enough of the
+   functionality is in place and the interface polished enough that keeping native apps in step
+   would not amplify the slowdown from its churn. No agent starts native work, or sizes other work
+   as if it had started, before that.
+4. **Then: React Native releases** (the owner, 2026-11-29), **but for Apple TV, which needs another
+   route**, not chosen yet.
+5. **What needs a native app waits for it.** A feature whose worth is on a phone away from a
+   browser (a download to keep, a lock screen, a car, a watch) is planned behind the native
+   releases, and is not built for the web first as a lesser copy.
+
+## D585 — Audiobooks and podcasts are in scope: films and series, with sound alone
+
+**Date:** 2026-11-29. **Status:** decided (the owner, 2026-11-29: "I don't consider audio books and
+podcasts to be that different to what we're offering at the core. They're basically like movies and
+series, but audio only. So we can amend that line").
+**Amends** design/overview.md's "declined" table, which declined audiobooks as "a different product
+wearing the same clothes". Comics and live TV/DVR stay declined there.
+
+1. **An audiobook is a film with no picture, and a podcast a series with none.** They are a future
+   enhancement of the same library, not another product: the same server, accounts, progress and
+   players.
+2. **Nothing is built or scheduled by this.** What people ask of a place for their audiobooks is
+   mostly a phone's (a download to keep, a place never lost, the car, a watch: the research of
+   2026-11-29, 458 comments on Audible's removal of its website's download). A car and a watch wait
+   for the native apps ([D584](#d584--native-apps-are-in-the-plan-and-start-when-the-owner-says-the-web-client-has-settled)
+   §5); a download kept in the browser for playing offline is the web client's to try first (the
+   owner's question, 2026-11-29), and is walked on real phones before anything is promised of it.
+3. **Every layout people's files have is read** (the owner, 2026-11-29: "We should support however
+   this is actually done (chapters, folders, whatever)"): one file with chapters, a folder of files,
+   and what else a library is found to hold.
+4. **Orpheum plays; getting the files is the person's concern**, as for video (the owner,
+   2026-11-29). It reads the folders a person has and takes no part in getting a book out of a shop.
+5. **No other server's API is spoken for it**, as with Jellyfin's for video: the owner is "still not
+   convinced it's worthwhile" (2026-11-29). Not built; raised again only with new evidence.

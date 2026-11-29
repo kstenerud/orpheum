@@ -589,6 +589,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D581](working-notes.md#d581--a-play-gives-its-treatment-only-to-what-its-playback-needs-its-files-first-read-among-them) A play gives its treatment only to what its playback needs, its file's first read among them — *revisited by D582*
 - [D582](working-notes.md#d582--work-in-the-way-of-a-playback-or-of-quicker-work-is-paused-and-goes-on-from-where-it-was-a-look-gives-its-films-work-its-place-and-no-more) Work in the way of a playback, or of quicker work, is paused and goes on from where it was; a look gives its film's work its place and no more
 - [D583](working-notes.md#d583--an-admins-list-of-the-files-that-failed-quiet-until-looked-for) An admin's list of the files that failed, quiet until looked for
+- [D584](working-notes.md#d584--native-apps-are-in-the-plan-and-start-when-the-owner-says-the-web-client-has-settled) Native apps are in the plan, and start when the owner says the web client has settled
+- [D585](working-notes.md#d585--audiobooks-and-podcasts-are-in-scope-films-and-series-with-sound-alone) Audiobooks and podcasts are in scope: films and series, with sound alone
 
 ## Archived
 
