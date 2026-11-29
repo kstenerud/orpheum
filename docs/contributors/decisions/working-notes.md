@@ -33372,7 +33372,20 @@ Nothing here is built yet.
    What such a report may hold (the owner, 2026-11-29): only the kinds of data expected, nothing
    more; a field a sender writes freely, a message among them, short enough to hold no instruction
    to an agent that reads the log; and a stack trace as a list of entries, each checked to have a
-   trace entry's form.
+   trace entry's form. And, proposed by the lead and agreed (the owner, 2026-11-29):
+   - **Taken:** a failure's code from a closed list, and a message of at most 120 characters, not
+     needed; no control character, line end or terminal escape in any text; a body of at most
+     2 KB, refused before it is read as JSON; a trace of at most ten entries, each a function's
+     name, one of the page's own script files, a line and a column, any other entry dropped; a
+     page path that is a route the page has; a version in a release's form; and no file's id.
+   - **Kept:** in a small store of its own, so that no flood pushes the log's lines out; under a
+     key of its own in the log and a section of its own in a problem report, each saying the
+     sender is not known; shown nowhere as markup or as a link; and nothing an admin is told of
+     or shown a count of comes from it.
+   - **Answered:** under a limit for each address beside the one shared by all; by the same empty
+     answer whether kept, dropped or refused; and what is dropped is counted, one line a period.
+   The rules of text and of a trace's entries hold for a signed-in page's report too, its lengths
+   longer: a guest, or an account someone else has taken, is trusted only a little more.
 4. **The cast receiver sends its errors to the server itself**, by the route the player uses, so a
    television's failures are in the log and in a report.
 
