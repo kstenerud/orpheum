@@ -3,6 +3,7 @@
 package discoveryproto_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
@@ -33,5 +34,28 @@ func TestServes_AnyMinorOfAServedMajorAndNothingElse(t *testing.T) {
 		if got := discoveryproto.Serves(served, header); got != want {
 			t.Errorf("Serves(%v, %q) = %t, want %t", served, header, got, want)
 		}
+	}
+}
+
+func TestServedOf_AHostedDiscoveryAnswersItsMajorAndTheTwoBeforeItAndSaysWhenOneEnds(t *testing.T) {
+	t.Parallel()
+	served := discoveryproto.ServedOf(4, map[int]string{2: "2027-01-31"})
+	if got := served.Majors(); !slices.Equal(got, []int{2, 3, 4}) {
+		t.Fatalf("a discovery of major 4 serves %v, want 2, 3 and 4", got)
+	}
+	for header, want := range map[string]struct {
+		until    string
+		isServed bool
+	}{
+		"4.0": {"", true}, "3.9": {"", true}, "2.1": {"2027-01-31", true},
+		"1.0": {"", false}, "5.0": {"", false}, "4": {"", false}, "": {"", false},
+	} {
+		if until, isServed := served.Answers(header); until != want.until || isServed != want.isServed {
+			t.Errorf("Answers(%q) = %q, %v, want %q, %v", header, until, isServed, want.until, want.isServed)
+		}
+	}
+	// The first major has none before it.
+	if got := discoveryproto.ServedOf(1, nil).Majors(); !slices.Equal(got, []int{1}) {
+		t.Errorf("a discovery of major 1 serves %v, want 1 alone", got)
 	}
 }

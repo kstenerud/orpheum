@@ -26,6 +26,9 @@
 //     discovery answers the previous two majors for at least six months each (D273 §6, §7). The
 //     header alone says the version, "major.minor", and a discovery answers any minor of a major it
 //     serves. TestServes_AnyMinorOfAServedMajorAndNothingElse. Review, for the rest.
+//   - A hosted discovery answers its own major and the two before it, and names the date one ends
+//     (D273 §7, D586 §9).
+//     TestServedOf_AHostedDiscoveryAnswersItsMajorAndTheTwoBeforeItAndSaysWhenOneEnds.
 //
 // # Read before changing
 //

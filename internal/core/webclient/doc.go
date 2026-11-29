@@ -46,10 +46,6 @@
 //   - The client's manifest names every file it serves by its size and SHA-256, in path order, so
 //     the same client is always the same bytes, which the core signs for a discovery's loader to
 //     check (D308 §6). Enforced by TestManifestOf_NamesEveryFileByItsHashInPathOrder.
-//   - The major of the discovery's loader interface the client speaks is read from the meta element
-//     its build writes into index.html (`orpheum-loader-major`), for the core's answer to the
-//     compatibility question (D586 §6, §9); a client naming none names no loader interface.
-//     Enforced by TestLoaderMajor_IsTheLoaderInterfaceTheBuiltClientSpeaks.
 //
 // # Read before changing
 //

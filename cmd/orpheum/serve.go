@@ -724,7 +724,7 @@ func builtClientSpeaks(clientFiles fs.FS, hasClient bool) compat.Speaks {
 	if !hasClient {
 		return nil
 	}
-	major, isNamed := webclient.LoaderMajor(clientFiles)
+	major, isNamed := compat.LoaderMajor(clientFiles)
 	if !isNamed {
 		return nil
 	}

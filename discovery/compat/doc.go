@@ -19,6 +19,11 @@
 //   - Every question is answered 200, never kept by a cache and readable from any origin; one it
 //     cannot read is answered unknown, never with an error.
 //     TestHandler_AGarbledQuestionIsStillAnsweredUnknown.
+//   - The major of the discovery's loader interface a built client speaks is read from the meta
+//     element its build writes into index.html (`orpheum-loader-major`), for a core's answer and a
+//     discovery's (D586 §6, §9); a client naming none names no loader interface.
+//     TestLoaderMajor_IsTheLoaderInterfaceTheBuiltClientSpeaks.
+//   - Every discovery says each verdict in the same words. DiscoveryWords.
 //   - Imports nothing from internal/. Enforced by TestArch_PublicPackagesImportNothingInternal.
 //
 // # Read before changing
