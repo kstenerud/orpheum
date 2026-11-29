@@ -289,7 +289,8 @@ describe("a submit", () => {
     const ring = the(".submit-button__spinner .spinner__ring");
     expect(getComputedStyle(ring).animationName).toBe("spinner-turn");
     expect(getComputedStyle(ring, "::before").backgroundImage).toContain("conic-gradient");
-    // --space-3, 0.75rem: 12 px at the page's 16 px.
-    expect(ring.getBoundingClientRect().width).toBeCloseTo(12, 0);
+    // --space-3, 0.75rem: 12 px at the page's 16 px. Its laid-out width, not its box on the screen:
+    // the ring turns, and a turned square's box is wider (13.18 px on a slow machine, CI of v0.8.18).
+    expect(parseFloat(getComputedStyle(ring).width)).toBeCloseTo(12, 1);
   });
 });
