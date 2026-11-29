@@ -33392,3 +33392,22 @@ Nothing here is built yet.
 4. **The cast receiver sends its errors to the server itself**, by the route the player uses, so a
    television's failures are in the log and in a report.
 
+## D591 — Connect takes a stranger's report too, and what strangers send is kept in a capped file
+
+**Date:** 2026-11-29. **Status:** decided (the owner, 2026-11-29: "I want connect to be able to
+record such errors as well. The log for this should also be capped so it can't grow indefinitely.
+Probably simplest to rotate and discard older?"). Amends
+[D590](#d590--which-of-a-players-failures-are-a-files-fault-and-how-a-clients-errors-reach-the-server)
+§3. Built in the core (the capped file); Connect's route is not built yet.
+
+1. **A page served by Connect reports as a stranger to Connect.** The sign-in page a person
+   reaches by Connect has no core behind it until they are signed in, so its failures reached no
+   one. Connect takes them under D590 §3's rules, every one of them, by the one implementation
+   the core uses.
+2. **What strangers send is written to a file of its own, capped: it is rotated at a size, and
+   the older file discarded.** Anyone can send to the route, so what it writes must not be able
+   to fill a disk or drown the server's own log. The lead's reading: the report's line leaves the
+   server's log for that file, the log keeping only the line a period that counts what was
+   dropped and kept; the file and the one before it are all that is held, and they are the "small
+   separate store" of D590 §3, read for a problem report's section.
+
