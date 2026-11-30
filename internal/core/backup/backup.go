@@ -370,10 +370,11 @@ type Service struct {
 	copies    *instancedir.BackupCopies
 	hasPeople func(ctx context.Context) (bool, error)
 	logger    *slog.Logger
-	// copyMutex guards copyCause: why the last copy failed, empty after one written, so each cause
-	// is logged once.
-	copyMutex sync.Mutex
-	copyCause string
+	// copyMutex guards copyCause, why the last copy failed, empty after one written, so each cause
+	// is logged once, and copyFailure, that failure's whole text, which the System page shows (D595 §8).
+	copyMutex   sync.Mutex
+	copyCause   string
+	copyFailure string
 }
 
 // NewService returns the backup service of the server whose database and directories these are.
@@ -427,26 +428,28 @@ func (service *Service) copiesFor(ctx context.Context) *instancedir.BackupCopies
 	return service.copies
 }
 
-// sayCopy logs a copy that failed, once for each cause, the innermost error's (the folder missing,
-// full or read-only), and that copies are written again after one did.
+// sayCopy keeps whether the last copy failed, and why, for CopyFailure, and logs a copy that failed,
+// once for each cause, the innermost error's (the folder missing, full or read-only), and that copies
+// are written again after one did.
 func (service *Service) sayCopy(ctx context.Context, err error) {
-	if service.logger == nil {
-		return
-	}
 	service.copyMutex.Lock()
 	defer service.copyMutex.Unlock()
 	if err == nil {
-		if service.copyCause != "" {
+		if service.copyCause != "" && service.logger != nil {
 			service.logger.InfoContext(ctx, "backup copies are written again", "folder", service.copies.Directory())
 		}
-		service.copyCause = ""
+		service.copyCause, service.copyFailure = "", ""
 		return
 	}
+	service.copyFailure = err.Error()
 	cause := innermost(err).Error()
 	if cause == service.copyCause {
 		return
 	}
 	service.copyCause = cause
+	if service.logger == nil {
+		return
+	}
 	service.logger.WarnContext(ctx, "a backup's copy could not be written or removed; the backup itself stands, "+
 		"and this is said again only for another cause", "folder", service.copies.Directory(), "err", err)
 }
@@ -473,6 +476,23 @@ func innermost(err error) error {
 // Directory is where the backups are.
 func (service *Service) Directory() string {
 	return service.directories.BackupDirectory()
+}
+
+// CopiesDirectory is the backup copies folder each backup is also written to, with the server's keys,
+// as the server sees it; empty when there is none (D595 §1).
+func (service *Service) CopiesDirectory() string {
+	if service.copies == nil {
+		return ""
+	}
+	return service.copies.Directory()
+}
+
+// CopyFailure is why the last copy into the backup copies folder could not be written or removed,
+// empty when it was or none was tried since the server started (D595 §8).
+func (service *Service) CopyFailure() string {
+	service.copyMutex.Lock()
+	defer service.copyMutex.Unlock()
+	return service.copyFailure
 }
 
 // List lists the backups directory, newest first: the backups, and the copies kept before a

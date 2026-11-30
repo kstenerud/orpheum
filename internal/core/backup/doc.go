@@ -50,7 +50,9 @@
 //     them out (D289 §2). Enforced by TestMake_CopiesEachBackupWithTheKeysAndTheInstancesOwnStillWithout
 //     and TestMake_WritesNoCopyWhileTheServerHasNoOne.
 //   - A copy that fails costs nothing else: the backup stands, and the failure is logged once for
-//     each cause; no page shows it. Enforced by TestMake_ACopyThatFailsLeavesTheBackupStandingAndIsLoggedOnce.
+//     each cause. Enforced by TestMake_ACopyThatFailsLeavesTheBackupStandingAndIsLoggedOnce.
+//   - The last copy's failure is kept in memory, its whole text, for the System page (CopyFailure,
+//     D595 §8), until a copy is written again. Enforced by TestCopyFailure_IsKeptUntilACopyIsWrittenAgain.
 //   - At start, the hidden temporary a copy cut short by a crash left in the folder is removed, and
 //     no other file of it. Enforced by TestCatchUpCopies_RemovesWhatACopyCutShortLeftAndNoOtherFile.
 //   - Thinning removes the copy of each backup it prunes and no other file of the folder, which is the

@@ -109,6 +109,41 @@ func TestMake_ACopyThatFailsLeavesTheBackupStandingAndIsLoggedOnce(t *testing.T)
 	}
 }
 
+// The last copy's failure is kept, its whole text, for the System page to show, and cleared by a
+// copy written after it (D595 §8); a service with no copies folder names none.
+func TestCopyFailure_IsKeptUntilACopyIsWrittenAgain(t *testing.T) {
+	t.Parallel()
+	folder := filepath.Join(t.TempDir(), "not-yet")
+	bench := newCopiesBench(t, folder, true)
+	if failure := bench.service.CopyFailure(); failure != "" {
+		t.Fatalf("before any copy, the failure is %q; want none", failure)
+	}
+	written, err := bench.service.Make(t.Context(), false)
+	if err != nil || written.CopyErr == nil {
+		t.Fatalf("a copy into a missing folder: %v, %v; want it failed and the backup made", err, written.CopyErr)
+	}
+	if failure := bench.service.CopyFailure(); failure != written.CopyErr.Error() {
+		t.Fatalf("the failure kept is %q; want %q", failure, written.CopyErr)
+	}
+	if err = os.Mkdir(folder, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	bench.clock.Advance(time.Hour)
+	if written, err = bench.service.Make(t.Context(), false); err != nil || written.CopyErr != nil {
+		t.Fatalf("a copy into the folder made: %v, %v", err, written.CopyErr)
+	}
+	if failure := bench.service.CopyFailure(); failure != "" {
+		t.Errorf("after a copy was written, the failure is %q; want none", failure)
+	}
+	if got := bench.service.CopiesDirectory(); got != bench.copies.Directory() {
+		t.Errorf("the copies folder is %q; want %q", got, bench.copies.Directory())
+	}
+	none := NewService(bench.original.database, bench.original.directories, bench.clock)
+	if got := none.CopiesDirectory(); got != "" {
+		t.Errorf("a service with no copies folder names %q; want none", got)
+	}
+}
+
 // A server nobody has set up writes no copy: a fresh install's empty backup would otherwise be the
 // newest a restore from the folder takes.
 func TestMake_WritesNoCopyWhileTheServerHasNoOne(t *testing.T) {

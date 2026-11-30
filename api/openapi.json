@@ -529,8 +529,16 @@
               "null"
             ]
           },
+          "copiesDirectory": {
+            "description": "Where each backup is copied, with the keys (D595)",
+            "type": "string"
+          },
           "directory": {
             "description": "Where the backups are, on the server's machine",
+            "type": "string"
+          },
+          "lastCopyFailure": {
+            "description": "Why the last copy was not written (D595 §8)",
             "type": "string"
           }
         },

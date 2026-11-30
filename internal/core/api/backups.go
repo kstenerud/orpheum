@@ -30,6 +30,11 @@ type BackupsOutput struct {
 type BackupsOutputBody struct {
 	Directory string       `doc:"Where the backups are, on the server's machine" json:"directory"`
 	Backups   []BackupBody `json:"backups"`
+	// CopiesDirectory is where each backup is also written, with the server's keys, and
+	// LastCopyFailure why the last copy there was not, while it was not; both absent without a
+	// backup copies folder (D595 §8).
+	CopiesDirectory string `doc:"Where each backup is copied, with the keys (D595)" json:"copiesDirectory,omitempty"`
+	LastCopyFailure string `doc:"Why the last copy was not written (D595 §8)" json:"lastCopyFailure,omitempty"`
 }
 
 // MakeBackupInput asks for a backup now.
@@ -80,6 +85,9 @@ func (server *Server) backupsListed(ctx context.Context, dependencies *Dependenc
 	}
 	output := &BackupsOutput{}
 	output.Body.Directory = dependencies.Backups.Directory()
+	if copies := dependencies.Backups.CopiesDirectory(); copies != "" {
+		output.Body.CopiesDirectory, output.Body.LastCopyFailure = copies, dependencies.Backups.CopyFailure()
+	}
 	output.Body.Backups = make([]BackupBody, 0, len(files))
 	for _, file := range files {
 		output.Body.Backups = append(output.Body.Backups, BackupBody{

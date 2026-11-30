@@ -5,11 +5,14 @@ package api_test
 import (
 	"encoding/json"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/api"
+	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 )
 
@@ -84,6 +87,51 @@ func TestIdempotencyKey_ARepeatIsGivenTheFirstAnswerAndDoesNothingAgain(t *testi
 	}
 }
 
+// GET /backups names the backup copies folder only when there is one, and, while the last copy into it
+// failed, why; a copy written after clears it (D595 §8).
+func TestBackups_SayTheCopiesFolderAndWhyTheLastCopyFailed(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	listed := harness.do(t, http.MethodGet, "/backups", admin, nil)
+	if strings.Contains(listed.body, "copiesDirectory") || strings.Contains(listed.body, "lastCopyFailure") {
+		t.Fatalf("GET /backups with no copies folder = %s; want neither field", listed.body)
+	}
+	folder := filepath.Join(t.TempDir(), "backups")
+	copies, err := instancedir.OpenBackupCopies(folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	harness.backups.KeepCopiesIn(copies, nil, nil) // with no request in flight, as the server sets it
+	harness.do(t, http.MethodPost, "/backups", admin, map[string]bool{"includesKey": false})
+	harness.runBackups(t)
+	failed := harness.listBackups(t, admin)
+	if failed.CopiesDirectory != copies.Directory() || !strings.Contains(failed.LastCopyFailure, "no such file") {
+		t.Errorf("GET /backups after a copy into a missing folder = %+v; want the folder and why", failed)
+	}
+	if err = os.Mkdir(folder, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	harness.clock.Advance(time.Hour)
+	harness.do(t, http.MethodPost, "/backups", admin, map[string]bool{"includesKey": false})
+	harness.runBackups(t)
+	if written := harness.listBackups(t, admin); written.CopiesDirectory != copies.Directory() ||
+		written.LastCopyFailure != "" {
+		t.Errorf("GET /backups after a copy was written = %+v; want the folder and no failure", written)
+	}
+}
+
+// listBackups is GET /backups' answer.
+func (harness testHarness) listBackups(t *testing.T, admin string) api.BackupsOutputBody {
+	t.Helper()
+	var backups api.BackupsOutput
+	listed := harness.do(t, http.MethodGet, "/backups", admin, nil)
+	if err := json.Unmarshal([]byte(listed.body), &backups.Body); err != nil || listed.status != http.StatusOK {
+		t.Fatalf("GET /backups = %d %s", listed.status, listed.body)
+	}
+	return backups.Body
+}
+
 // runBackups runs the backup jobs that are due, as the server's runner would.
 func (harness testHarness) runBackups(t *testing.T) {
 	t.Helper()
@@ -95,10 +143,5 @@ func (harness testHarness) runBackups(t *testing.T) {
 // backupCount is how many backups GET /backups lists.
 func (harness testHarness) backupCount(t *testing.T, admin string) int {
 	t.Helper()
-	var backups api.BackupsOutput
-	listed := harness.do(t, http.MethodGet, "/backups", admin, nil)
-	if err := json.Unmarshal([]byte(listed.body), &backups.Body); err != nil {
-		t.Fatalf("GET /backups = %d %s", listed.status, listed.body)
-	}
-	return len(backups.Body.Backups)
+	return len(harness.listBackups(t, admin).Backups)
 }

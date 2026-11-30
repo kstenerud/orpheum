@@ -3069,8 +3069,12 @@ export interface components {
         };
         BackupsOutputBody: {
             backups: components["schemas"]["BackupBody"][] | null;
+            /** @description Where each backup is copied, with the keys (D595) */
+            copiesDirectory?: string;
             /** @description Where the backups are, on the server's machine */
             directory: string;
+            /** @description Why the last copy was not written (D595 §8) */
+            lastCopyFailure?: string;
         };
         BuildBody: {
             binarySha256?: string;
