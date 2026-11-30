@@ -198,13 +198,16 @@ D181 is the policy and [migrations.md](../design/plans/migrations.md) the mechan
   opening would set them on one):
   `file:persistent.db?_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(15000)&_pragma=temp_store(MEMORY)&_pragma=cache_size(-16384)&_pragma=journal_size_limit(67108864)`
   (the last two since D303: a 16 MiB page cache per connection, and the WAL file trimmed to
-  64 MiB after a checkpoint).
+  64 MiB after a checkpoint). The serving core's databases add `&_pragma=wal_autocheckpoint(0)`
+  and checkpoint on a connection of their own, so no commit runs a checkpoint's disk syncs (D596);
+  a database opened with no clock keeps SQLite's 1000 pages.
 - **They are read back at startup, and the server refuses to run if any is wrong**:
   `journal_mode`, `synchronous`, `foreign_keys`, `busy_timeout`, `temp_store`, `cache_size`,
-  `journal_size_limit`, and `application_id`. A file
+  `journal_size_limit`, `wal_autocheckpoint`, and `application_id`. A file
   without our `application_id` is refused, not migrated; a database on a network filesystem is
   refused with a message (D31). **Enforced by:** `Open()`'s checks and their tests
-  (`TestVerifyPragmas_RefusesAConnectionWithoutThem`, `TestOpen_RefusesAFileThatIsNotOurs`); the
+  (`TestVerifyPragmas_RefusesAConnectionWithoutThem`, `TestOpen_RefusesAFileThatIsNotOurs`,
+  `TestOpen_LeavesSQLitesCheckpointOutOfEveryCommitWhereItsCheckpointerRuns`); the
   network-filesystem refusal is `instancedir`'s (`TestRefuseNetworkFilesystemType_RefusesNetworkFilesystems`).
 - The choice between modernc and ncruces is made by benchmark on the development NAS and does not block M1
   (audit §5); both take this DSN form.
@@ -408,7 +411,7 @@ then; [audit-checklist](../audit-checklist.md) item 23 asks the questions at eve
   `persistent.db`'s write path; wide, rarely read payloads (probe output, NFO text, provider
   bodies) live in side tables so hot rows stay narrow. **Review-only.**
 - **Connections are tuned by measurement and read back** (DL16, §7): `cache_size`,
-  `journal_size_limit`; a read transaction never stays open across a slow consumer.
+  `journal_size_limit`, `wal_autocheckpoint` (D596); a read transaction never stays open across a slow consumer.
   **Enforced by:** `verifyPragmas` *(D303 A)*.
 - **Slow work names itself** (DL17): a write that waited names the write that held the writer; a
   slow request lists its statements; a slow statement its name, time and pages touched.

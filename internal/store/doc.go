@@ -38,6 +38,18 @@
 //     choice (OFF: a test's file outlives no power cut); left unset it is NORMAL, and Open refuses
 //     a connection at anything but what was asked. Enforced by
 //     TestOpen_SyncsTheDiskUnlessToldToSkipIt.
+//   - A database opened with a clock checkpoints on a connection of its own and no commit runs a
+//     checkpoint: every connection, the checkpointer's too, reads back wal_autocheckpoint 0, or
+//     Open refuses; with no clock, SQLite's 1000 pages (D596 §1). Enforced by
+//     TestOpen_LeavesSQLitesCheckpointOutOfEveryCommitWhereItsCheckpointerRuns and
+//     TestWrite_PastAThousandPagesLeavesTheCheckpointToTheCheckpointer.
+//   - The checkpointer copies the log into the database file with a PASSIVE checkpoint at each
+//     tick, truncates a log past journal_size_limit's pages, and reports a checkpoint slower than
+//     SlowCheckpointAfter (D596 §2–3). Enforced by TestCheckpointer_CopiesTheLogIntoTheDatabaseOnItsTick,
+//     TestCheckpointer_TruncatesALogPastItsBound and TestCheckpointer_ReportsACheckpointThatTookLong.
+//   - Close stops the checkpointer before it closes the connections, and the last close still
+//     checkpoints the log whole and removes it (D596 §4). Enforced by
+//     TestClose_StopsTheCheckpointerAndTheLastCloseStillCheckpoints.
 //   - A non-empty file without our application_id is refused, never migrated. Enforced by
 //     TestOpen_RefusesAFileThatIsNotOurs.
 //   - An open its filesystem refused WAL's shared memory map (SQLITE_IOERR_SHMMAP, a mergerfs pool
@@ -189,6 +201,7 @@
 //   - D460: migrations are live from the baseline at 0086, production's schema.
 //   - D185: the schema as SQL that runs.
 //   - D303: the data-layer principles (standards/sql.md §13).
+//   - D596: each database's own checkpointer; no commit runs a checkpoint.
 //   - D173: tombstones, not deletes; live_* views.
 //   - docs/contributors/design/plans/schema.md, docs/contributors/design/plans/migrations.md.
 //   - docs/contributors/standards/sql.md.
@@ -209,6 +222,7 @@
 //     cache.db (JobStorage), which internal/platform/jobqueue drives.
 //   - search.go: search's three statements, hand-written because sqlc cannot parse FTS5's MATCH;
 //     static SQL with parameters only.
+//   - checkpoint.go: the checkpointer each database opened with a clock runs (D596).
 //   - open.go: Open, the pragmas and their read-back, Read, ReadTx, Write, Commits and OrNotFound;
 //     derive.go: WriteUnlessUnchanged and WouldWrite;
 //     writer_gate.go: the order in which writes take the one writer; tally.go: counting each

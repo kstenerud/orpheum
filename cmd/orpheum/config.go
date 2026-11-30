@@ -47,6 +47,9 @@ type Config struct {
 	// slowWrites, when set, is told each database write that was slow (store.OpenOptions): the
 	// serving core's log.
 	slowWrites func(store.SlowWrite)
+	// slowCheckpoints, when set, is told each database checkpoint that was slow or failed
+	// (store.OpenOptions): the serving core's log.
+	slowCheckpoints func(store.SlowCheckpoint)
 	// slowWriteClock times the writes slowWrites hears of: the system's unless a test names another.
 	slowWriteClock clock.Clock
 	// serviceClock is the clock the serving core's services read: the system's unless a test names
@@ -510,6 +513,7 @@ func (config *Config) openOptions() store.OpenOptions {
 	}
 	if config.slowWrites != nil {
 		options.Clock, options.OnSlowWrite = config.slowWriteClock, config.slowWrites
+		options.OnSlowCheckpoint = config.slowCheckpoints
 		if options.Clock == nil {
 			options.Clock = clock.System{}
 		}
@@ -538,6 +542,23 @@ func loggingSlowWrites(ctx context.Context, logger *slog.Logger) func(store.Slow
 			attributes = append(attributes, "behind", write.Behind)
 		}
 		logger.InfoContext(ctx, "a database write was slow", attributes...)
+	}
+}
+
+// loggingSlowCheckpoints logs each database checkpoint that took longer than
+// store.SlowCheckpointAfter, with its mode, how long it took and the write-ahead log's pages as it
+// ran and left uncopied, and each one that failed: what says whether a checkpoint's disk syncs are
+// what held the writer for seconds on the production machine (D596).
+func loggingSlowCheckpoints(ctx context.Context, logger *slog.Logger) func(store.SlowCheckpoint) {
+	return func(checkpoint store.SlowCheckpoint) {
+		if checkpoint.Err != nil {
+			logger.WarnContext(ctx, "a database checkpoint failed", "file", checkpoint.File, "mode", checkpoint.Mode,
+				"reason", checkpoint.Err.Error())
+			return
+		}
+		logger.InfoContext(ctx, "a database checkpoint was slow", "file", checkpoint.File, "mode", checkpoint.Mode,
+			"tookMs", checkpoint.Took.Milliseconds(), "walPages", checkpoint.WALPages,
+			"uncopiedPages", checkpoint.UncopiedPages)
 	}
 }
 

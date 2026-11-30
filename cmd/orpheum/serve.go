@@ -440,6 +440,7 @@ func openAndMigrateOrStartOver(
 	setStatus func(api.Status, string, ...string), logger *slog.Logger,
 ) (*store.Database, error) {
 	config.slowWrites, config.slowWriteClock = loggingSlowWrites(ctx, logger), now
+	config.slowCheckpoints = loggingSlowCheckpoints(ctx, logger)
 	config.readerWrites = loggingReaderWrites(ctx, logger)
 	var beforeStep func(step, total int)
 	if setStatus != nil {
@@ -489,6 +490,7 @@ func openCache(
 	ctx context.Context, config Config, directories *instancedir.Directories, logger *slog.Logger,
 ) (*store.Cache, error) {
 	config.slowWrites, config.readerWrites = loggingSlowWrites(ctx, logger), loggingReaderWrites(ctx, logger)
+	config.slowCheckpoints = loggingSlowCheckpoints(ctx, logger)
 	cache, err := store.OpenCache(ctx, directories.CacheDatabasePath(), config.openOptions())
 	if !errors.Is(err, store.ErrCacheOutdated) {
 		return cache, err

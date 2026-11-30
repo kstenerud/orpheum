@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -122,6 +123,88 @@ func TestLoggingSlowWrites_NamesTheWriteItWaitedBehind(t *testing.T) {
 	if text := logged.String(); !strings.Contains(text, "behind=identify.IdentifyLibrary") ||
 		!strings.Contains(text, "waitedMs=16000") {
 		t.Errorf("the slow write's line does not name the write it waited behind:\n%s", text)
+	}
+}
+
+// steppingClock is a fake clock whose time moves on by step each time it is read, so whatever it
+// times took step.
+type steppingClock struct {
+	*clocktest.Fake
+	step  time.Duration
+	mutex sync.Mutex
+	reads time.Duration
+}
+
+// Now is the fake's time, moved on by step at each read.
+func (stepping *steppingClock) Now() time.Time {
+	stepping.mutex.Lock()
+	defer stepping.mutex.Unlock()
+	stepping.reads += stepping.step
+	return stepping.Fake.Now().Add(stepping.reads)
+}
+
+// linesWriter hands each line logged to lines.
+type linesWriter struct{ lines chan string }
+
+func (writer linesWriter) Write(line []byte) (int, error) {
+	writer.lines <- string(line)
+	return len(line), nil
+}
+
+// The database the serving core opens checkpoints on its own, and logs a checkpoint that took long
+// (D596 §2–3).
+func TestOpenAndMigrateOrStartOver_LogsASlowCheckpoint(t *testing.T) {
+	t.Parallel()
+	config, _ := testConfig(t)
+	directories, err := instancedir.Open(config.Instance.paths())
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := clocktest.NewFake(time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC))
+	logged := linesWriter{lines: make(chan string, 64)}
+	database, err := openAndMigrateOrStartOver(t.Context(), config, directories,
+		&steppingClock{Fake: now, step: store.SlowCheckpointAfter + time.Millisecond}, nil,
+		slog.New(slog.NewTextHandler(logged, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close() }) //nolint:errcheck // the test is over
+	if !now.AwaitArmed(t.Context(), 1) {
+		t.Fatal("the database's checkpointer armed no timer")
+	}
+	now.Advance(time.Minute)
+	for {
+		select {
+		case line := <-logged.lines:
+			if strings.Contains(line, `msg="a database checkpoint was slow" file=persistent.db mode=PASSIVE`) {
+				return
+			}
+		case <-t.Context().Done():
+			t.Fatal("no slow checkpoint was logged")
+		}
+	}
+}
+
+// A slow checkpoint is logged with its file, its mode, how long it took and the log's pages, and a
+// failed one as a warning with why: what settles whether checkpoints held the writer (D596 §3).
+func TestLoggingSlowCheckpoints_SaysTheModeTheTimeAndTheLogsPages(t *testing.T) {
+	t.Parallel()
+	var logged bytes.Buffer
+	logSlowCheckpoint := loggingSlowCheckpoints(t.Context(), slog.New(slog.NewTextHandler(&logged, nil)))
+	logSlowCheckpoint(store.SlowCheckpoint{
+		File: "cache.db", Mode: "PASSIVE", Took: 3200 * time.Millisecond, WALPages: 1400, UncopiedPages: 200,
+	})
+	logSlowCheckpoint(store.SlowCheckpoint{File: "cache.db", Mode: "TRUNCATE", Err: errors.New("disk I/O error")})
+	text := logged.String()
+	wants := []string{
+		`level=INFO msg="a database checkpoint was slow" file=cache.db mode=PASSIVE tookMs=3200 walPages=1400 ` +
+			`uncopiedPages=200`,
+		`level=WARN msg="a database checkpoint failed" file=cache.db mode=TRUNCATE reason="disk I/O error"`,
+	}
+	for _, want := range wants {
+		if !strings.Contains(text, want) {
+			t.Errorf("the log lacks %q:\n%s", want, text)
+		}
 	}
 }
 

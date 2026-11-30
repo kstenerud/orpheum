@@ -28,7 +28,8 @@ const busyTimeoutMs = 15000
 
 // The pragmas every connection gets, in the pure-Go driver's DSN form, so the pool applies them
 // to each connection it opens rather than to whichever one ran an Exec (standards/sql.md §7).
-// A test's are unsyncedPragmas (OpenOptions.SkipsDiskSyncs): the same, but synchronous OFF.
+// A test's are unsyncedPragmas (OpenOptions.SkipsDiskSyncs): the same, but synchronous OFF. A
+// database with a checkpointer of its own (OpenOptions.Clock) adds noAutocheckpoint.
 const (
 	pragmasButSynchronous = "_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)" +
 		"&_pragma=busy_timeout(15000)&_pragma=temp_store(MEMORY)&_pragma=cache_size(-16384)" +
@@ -37,6 +38,7 @@ const (
 	unsyncedPragmas   = pragmasButSynchronous + "&_pragma=synchronous(OFF)"
 	writerOptions     = "&_txlock=immediate"
 	readerOptions     = "&_pragma=query_only(1)"
+	noAutocheckpoint  = "&_pragma=wal_autocheckpoint(0)"
 )
 
 // PRAGMA synchronous's values for OFF and NORMAL.
@@ -72,6 +74,11 @@ type Database struct {
 	// query_only reader refuses, reads a snapshot through it while writes go on (D303, the
 	// independent audit's S7).
 	maintenance *sql.DB
+	// checkpointerPool is the one connection the checkpointer runs on, and checkpoints the
+	// checkpointer; both nil when the options named no clock, and SQLite checkpoints inside the
+	// commits instead (D596).
+	checkpointerPool *sql.DB
+	checkpoints      *checkpointer
 	// gate hands the writer to one write at a time, people's before background work.
 	gate writerGate
 	// slowWrites says each write that waited for the writer or held it past SlowWriteAfter; none
@@ -99,6 +106,11 @@ type OpenOptions struct {
 	// times nothing.
 	Clock       clock.Clock
 	OnSlowWrite func(SlowWrite)
+	// Clock, set, also runs the database's own checkpointer, and every connection then leaves
+	// SQLite's checkpoint out of its commits (wal_autocheckpoint 0); OnSlowCheckpoint, set, is told
+	// each checkpoint that took longer than SlowCheckpointAfter, or failed (D596). Clock nil, as a
+	// command that opens the database and closes it soon does, leaves checkpointing to SQLite.
+	OnSlowCheckpoint func(SlowCheckpoint)
 	// OnReaderWrite, set, is told each write made under a request that only reads
 	// (waiting.ForAReader), with the database file's name and the function outside the store that
 	// wrote: reading never writes (D303, DL10).
@@ -109,14 +121,24 @@ type OpenOptions struct {
 	// together for a database that wrote (test-weight.md §35). It is a test's choice: a test's file
 	// outlives no power cut. Unset, as production leaves it, is NORMAL.
 	SkipsDiskSyncs bool
+	// onCheckpoint, set, is told each checkpoint the checkpointer runs; truncateAfterPages, set, is
+	// the log past which it truncates, in place of journal_size_limit's pages. The store's tests set
+	// them.
+	onCheckpoint       func(checkpointRun)
+	truncateAfterPages int64
 }
 
-// pragmas are the options' connection pragmas, in the DSN's form, and the synchronous they set.
-func (options OpenOptions) pragmas() (dsn string, synchronous int) {
+// pragmas are the options' connection pragmas, in the DSN's form, the synchronous they set, and the
+// wal_autocheckpoint: none where the database's own checkpointer runs, SQLite's own otherwise.
+func (options OpenOptions) pragmas() (dsn string, synchronous, autocheckpoint int) {
+	dsn, synchronous, autocheckpoint = connectionPragmas, synchronousNormal, sqliteAutocheckpointPages
 	if options.SkipsDiskSyncs {
-		return unsyncedPragmas, synchronousOff
+		dsn, synchronous = unsyncedPragmas, synchronousOff
 	}
-	return connectionPragmas, synchronousNormal
+	if options.Clock != nil {
+		dsn, autocheckpoint = dsn+noAutocheckpoint, 0
+	}
+	return dsn, synchronous, autocheckpoint
 }
 
 // SlowWriteAfter is how long a write may wait for the writer, or hold it, before it is reported.
@@ -166,7 +188,7 @@ func open(ctx context.Context, path string, options OpenOptions, applicationID i
 		// (backup-restore.md, from Navidrome).
 		return nil, fmt.Errorf("open database %q: a path may not contain '?'", path)
 	}
-	pragmas, synchronous := options.pragmas()
+	pragmas, synchronous, autocheckpoint := options.pragmas()
 	writer, err := sql.Open("sqlite", path+"?"+pragmas+writerOptions)
 	if err != nil {
 		return nil, fmt.Errorf("open database %q for writing: %w", path, err)
@@ -192,8 +214,20 @@ func open(ctx context.Context, path string, options OpenOptions, applicationID i
 		slowWrites:    slowWrites{file: filepath.Base(path), clock: options.Clock, report: options.OnSlowWrite},
 		onReaderWrite: options.OnReaderWrite,
 	}
-	if err := database.verify(ctx, synchronous, applicationID); err != nil {
+	if options.Clock != nil {
+		if database.checkpointerPool, err = sql.Open("sqlite", path+"?"+pragmas); err != nil {
+			return nil, errors.Join(fmt.Errorf("open database %q for checkpoints: %w", path, err), database.Close())
+		}
+		database.checkpointerPool.SetMaxOpenConns(1)
+	}
+	if err = database.verify(ctx, synchronous, autocheckpoint, applicationID); err != nil {
 		return nil, errors.Join(explainOpenFailure(err), database.Close())
+	}
+	if database.checkpointerPool != nil {
+		database.checkpoints, err = startCheckpointer(ctx, database.checkpointerPool, filepath.Base(path), options)
+		if err != nil {
+			return nil, errors.Join(fmt.Errorf("database %q: %w", path, err), database.Close())
+		}
 	}
 	return database, nil
 }
@@ -219,10 +253,20 @@ func (database *Database) Path() string {
 	return database.path
 }
 
-// Close closes the reader pool, the writer and the maintenance connection.
+// Close stops the checkpointer, then closes the reader pool, the writer, the maintenance connection
+// and the checkpointer's. The last connection to close checkpoints the log whole and removes it, as
+// SQLite always does (D596 §4).
 func (database *Database) Close() error {
 	database.isClosed.Store(true)
-	return errors.Join(database.readers.Close(), database.maintenance.Close(), database.writer.Close())
+	var stopped, closedCheckpointer error
+	if database.checkpoints != nil {
+		stopped = database.checkpoints.stopAndWait()
+	}
+	if database.checkpointerPool != nil {
+		closedCheckpointer = database.checkpointerPool.Close()
+	}
+	return errors.Join(stopped, database.readers.Close(), database.maintenance.Close(), database.writer.Close(),
+		closedCheckpointer)
 }
 
 // ErrClosed is returned by a check of a database already closed.
@@ -351,11 +395,16 @@ func OrNotFound[Row any](row Row, err error) (Row, error) {
 	return row, err
 }
 
-// verify reads back every pragma on every pool, synchronous as wantSynchronous, and checks the
-// application_id.
-func (database *Database) verify(ctx context.Context, wantSynchronous int, wantApplicationID int64) error {
-	for _, pool := range []*sql.DB{database.writer, database.readers, database.maintenance} {
+// verify reads back every pragma on every pool, synchronous as wantSynchronous and
+// wal_autocheckpoint as wantAutocheckpoint, and checks the application_id.
+func (database *Database) verify(
+	ctx context.Context, wantSynchronous, wantAutocheckpoint int, wantApplicationID int64,
+) error {
+	for _, pool := range database.pools() {
 		if err := verifyPragmas(ctx, pool, wantSynchronous); err != nil {
+			return fmt.Errorf("database %q: %w", database.path, err)
+		}
+		if err := verifyAutocheckpoint(ctx, pool, wantAutocheckpoint); err != nil {
 			return fmt.Errorf("database %q: %w", database.path, err)
 		}
 	}
@@ -365,6 +414,29 @@ func (database *Database) verify(ctx context.Context, wantSynchronous int, wantA
 	}
 	if applicationID != wantApplicationID && !isEmpty {
 		return fmt.Errorf("database %q: %w (found %d)", database.path, ErrNotOurs, applicationID)
+	}
+	return nil
+}
+
+// pools are the database's pools: the writer, the readers, the maintenance connection and, when it
+// has one, the checkpointer's.
+func (database *Database) pools() []*sql.DB {
+	pools := []*sql.DB{database.writer, database.readers, database.maintenance}
+	if database.checkpointerPool != nil {
+		pools = append(pools, database.checkpointerPool)
+	}
+	return pools
+}
+
+// verifyAutocheckpoint refuses a connection whose wal_autocheckpoint is not want: none where the
+// database checkpoints on its own, so no commit runs a checkpoint's disk syncs (D596 §1).
+func verifyAutocheckpoint(ctx context.Context, pool *sql.DB, want int) error {
+	var autocheckpoint int
+	if err := pool.QueryRowContext(ctx, "PRAGMA wal_autocheckpoint").Scan(&autocheckpoint); err != nil {
+		return fmt.Errorf("read PRAGMA wal_autocheckpoint: %w", err)
+	}
+	if autocheckpoint != want {
+		return fmt.Errorf("wal_autocheckpoint is %d, want %d", autocheckpoint, want)
 	}
 	return nil
 }

@@ -33705,3 +33705,65 @@ secrets or keep the server's identity, the owner said: "with keys".
 - 6: `TestMakePlan_FromAFolderTakesTheNewestBackupAndNamesIt`
 - 7: `TestWindowsCompose_TheBackupsFolderIsGivenToTheServersUser`
 - 8: `TestCopyFailure_IsKeptUntilACopyIsWrittenAgain`, `TestBackups_SayTheCopiesFolderAndWhyTheLastCopyFailed`, `web/apps/web/src/system-backups.test.tsx`
+
+## D596 — Each database checkpoints on a connection of its own, and no write runs a checkpoint
+
+**Date:** 2026-11-30. **Status:** built, §1–4. **Amends**
+[D303](#d303--the-data-layer-is-rebuilt-to-written-principles-short-writes-that-re-check-what-they-decided-a-fresh-baseline-committed-statistics-hourly-backups)
+§1's connection settings (DL16): every connection of the serving core's databases now also sets
+`wal_autocheckpoint`, read back like the others.
+
+The owner asked, 2026-11-30, for it in the next release, after a cast was slow to start on the
+production machine: one small job-queue write held `cache.db`'s one writer for 10.4 s
+(`waitedMs=0 heldMs=10447`), so the transcode the person waited for was queued 10 s late, and
+other writes queued behind it. In 25 hours that machine logged 733 slow writes, 585 on `cache.db`
+and 148 on `persistent.db`, holding the writer 309 ms at the median, 3.2 s at the 90th percentile
+and 10.6 s at most, mostly tiny job-queue writes. Both databases and FFmpeg's chunks share one
+ext4 disk there, which reports itself rotational; FFmpeg was writing chunks at the time, and the
+disk's I/O pressure ("some") was about 11 %.
+
+**The cause is a hypothesis, which §3's log line is there to settle.** With `journal_mode=WAL`
+and `synchronous=NORMAL` a commit does not sync the disk, but SQLite's default
+`wal_autocheckpoint` (1000 pages) runs a PASSIVE checkpoint inside `sqlite3_step` of the commit
+that takes the log past 1000 pages, on the committing connection (the driver's
+`sqlite3WalDefaultHook`, called from `doWalCallbacks` as the statement ends), and that checkpoint
+syncs the log before it copies the pages and the database file after. The store's writer is one
+connection, and a slow write's `heldMs` runs from when the gate handed it the writer until the
+transaction's `Commit` returned, so a checkpoint's syncs are inside it. On ext4, a sync can wait
+behind the disk's other writes; so whichever small write happened to cross the 1000 pages would
+hold the writer for seconds. What is not measured is that the checkpoints are what took the time.
+
+1. **No commit runs a checkpoint.** Where the database's own checkpointer runs (§2), every
+   connection is opened `wal_autocheckpoint(0)`, and Open refuses one that reads back otherwise. A
+   database opened with no clock, as a command that opens it and closes it soon is (`migrate`,
+   `doctor`, `restore`), keeps SQLite's 1000 pages and checkpoints as before, so no log grows
+   unwatched.
+2. **A checkpointer per database, on a connection of its own.** Every 2 s it runs a PASSIVE
+   checkpoint, which takes no lock a writer or a reader waits on and, with nothing to copy, syncs
+   nothing: 2 s keeps the log near the 1000 pages SQLite's own checkpoint left it at under the
+   server's ordinary writes, while a burst of small writes shares one pair of syncs. A passive
+   checkpoint cannot reset a log readers keep reading, so when the log has reached
+   `journal_size_limit`'s 64 MiB (16,384 pages of 4 KiB) it runs a TRUNCATE after it, which
+   resets the log whatever the next write finds; TRUNCATE rather than RESTART, because a RESTART
+   leaves the log's length as it was until the next write, and an idle database would be
+   restarted again at every tick. TRUNCATE holds SQLite's write lock while it waits for readers,
+   so its connection waits 1 s at most (a lowered `busy_timeout` on that connection alone,
+   against every other connection's 15 s), and after one readers kept from finishing it waits a
+   minute before the next.
+3. **A slow checkpoint names itself.** One that took longer than 250 ms
+   (`store.SlowCheckpointAfter`, a quarter of `SlowWriteAfter`) logs
+   `a database checkpoint was slow` with `file`, `mode`, `tookMs`, `walPages` (the pages the log
+   held as it ran) and `uncopiedPages` (those it could not copy into the database file); one that
+   failed logs `a database checkpoint failed` with its reason, once until a checkpoint succeeds
+   again. If, after this release, slow writes stop and slow checkpoints appear in their place, the
+   hypothesis holds; if slow writes go on, it was wrong, and their cause is elsewhere.
+4. **Close stops the checkpointer** before it closes the connections, waiting for a checkpoint it
+   is running to end, and the last connection's close copies the log whole into the database file
+   and removes it, as SQLite always did.
+
+**Proven by:**
+
+- 1: `TestOpen_LeavesSQLitesCheckpointOutOfEveryCommitWhereItsCheckpointerRuns`, `TestWrite_PastAThousandPagesLeavesTheCheckpointToTheCheckpointer`
+- 2: `TestCheckpointer_CopiesTheLogIntoTheDatabaseOnItsTick`, `TestCheckpointer_TruncatesALogPastItsBound`, `TestOpenAndMigrateOrStartOver_LogsASlowCheckpoint`
+- 3: `TestCheckpointer_ReportsACheckpointThatTookLong`, `TestLoggingSlowCheckpoints_SaysTheModeTheTimeAndTheLogsPages`
+- 4: `TestClose_StopsTheCheckpointerAndTheLastCloseStillCheckpoints`
