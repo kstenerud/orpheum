@@ -130,7 +130,8 @@ func (matcher *Matcher) givenUpScope(
 // (SetMadeDiscarders). One left nil throws out nothing.
 type MadeDiscarders struct {
 	// OfFiles each throw out, in the rescan's write, one package's rows of the files named, a JSON array
-	// of ids, and say how many: library.DiscardHashesOfFiles, playback.DiscardOwnPicturesGivenUpOfFiles.
+	// of ids, and say how many: library.DiscardHashesOfFiles, playback.DiscardOwnPicturesGivenUpOfFiles,
+	// failedfiles.DiscardPlayerFailuresOfFiles.
 	OfFiles []FileFailuresForgetter
 }
 

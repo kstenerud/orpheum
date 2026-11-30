@@ -272,6 +272,8 @@ func TestRescan_ADiscardingRescanThrowsOutWhatTheAppMadeAndKeepsWhatAPersonDid(t
 		{"guessed_match", rowBySQL(`INSERT INTO guessed_match (item_id, guessed_at) VALUES (40, 1)`), false},
 		{"own_picture_given_up", rowBySQL(`INSERT INTO own_picture_given_up (device_id, file_id, given_up_at)
 			VALUES (900, FILE, 1)`), false},
+		{"player_failure", rowBySQL(`INSERT INTO player_failure (file_id, code, failure, failed_on_version,
+			first_failed_at, last_failed_at, failure_count) VALUES (FILE, 'cannotMake', 'no', 'v1', 1, 1, 1)`), false},
 	}
 	personsDoing := []aRowOf{
 		{"field_override", rowBySQL(`INSERT INTO field_override (item_id, field, override_value, origin, set_at)

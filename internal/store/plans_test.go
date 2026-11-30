@@ -206,6 +206,8 @@ func wholeReadsAllowed() map[string]string {
 			"its free text, every title, root, library, person, device and node (D524)",
 		"ListUnknownFailures": "an admin's export and Needs attention page show every failure of unknown cause, " +
 			"as many as the kinds and subjects that failed (D509 section 3)",
+		"ListPlayerFailures": "an admin's list of the files that failed reads every player's failure kept as its " +
+			"file's fault, as many as the files and codes that failed (D590 section 1)",
 		"ListFailedFileFacts": "an admin's list of the files that failed, and its count in what needs them, " +
 			"read every live place for the few whose file keeps a failure as a fact; no failure column has an " +
 			"index (D583; code-debt.md)",

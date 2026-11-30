@@ -3,13 +3,16 @@
 package api
 
 import (
+	"cmp"
 	"context"
+	"fmt"
 	"net/http"
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/kstenerud/orpheum/discovery/strangerreport"
+	"github.com/kstenerud/orpheum/internal/core/failedfiles"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
@@ -68,7 +71,7 @@ func (server *Server) registerClientProblems() {
 func (server *Server) reportClientProblem(ctx context.Context, input *ClientProblemInput) (*struct{}, error) {
 	// A guest receiver's session is taken, so a television's failures reach the log (D590 §4); a
 	// request with no session is refused still (D590 §3).
-	_, principal, err := server.requireSignedInOrGuest(ctx, input.Authorization)
+	dependencies, principal, err := server.requireSignedInOrGuest(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
 	}
@@ -97,8 +100,29 @@ func (server *Server) reportClientProblem(ctx context.Context, input *ClientProb
 		server.logger.DebugContext(ctx, "a page noted", append(attributes, slogx.EventKey, "pageNoted")...)
 	} else {
 		server.logger.InfoContext(ctx, "a page reported a failure", append(attributes, slogx.EventKey, "pageFailed")...)
+		if err := keepPlayerFailure(ctx, dependencies, principal.DeviceID, body.Code, body.FileID,
+			cmp.Or(body.WhatFailed, body.Message)); err != nil {
+			return nil, server.logInternalError(ctx, "keep a player's failure", err)
+		}
 	}
 	return &struct{}{}, nil
+}
+
+// keepPlayerFailure has the list of files that failed keep a player's failure of fileID with code,
+// reported from deviceID in words, where it is the file's fault (D590 §1): the list says which.
+func keepPlayerFailure(
+	ctx context.Context, dependencies *Dependencies, deviceID int64, code string, fileID int64, words string,
+) error {
+	if dependencies.FailedFiles == nil || code == "" || fileID == 0 {
+		return nil
+	}
+	_, err := dependencies.FailedFiles.PlayerFailed(ctx, failedfiles.PlayerFailure{
+		FileID: fileID, DeviceID: deviceID, Code: code, Words: words,
+	})
+	if err != nil {
+		return fmt.Errorf("list a player's failure of file %d: %w", fileID, err)
+	}
+	return nil
 }
 
 // ClientPathInput is how a page served by a discovery chose its path to the core, and what WebRTC's

@@ -7,6 +7,9 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/kstenerud/orpheum/internal/store/rowstest"
+	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
 // A failure a page met is logged with whose page it was, and only from a signed-in page, bounded:
@@ -222,4 +225,42 @@ func TestClientProblems_ItsTextsAreOneLineAndItsTraceIsOfTheClientsOwnScripts(t 
 	}
 	harness.logs.AwaitEvent(t, "pageFailed",
 		`"trace":"play /assets/index-1a2b3c.js:1:812; <anonymous> /assets/vendor-9z.js:2:7"`)
+}
+
+// D590 §1 and §3: a signed-in player's report of a chunk the server could not make lists its file
+// among the files that failed, as its play; a failure that is not the file's fault lists nothing,
+// nor does one sent with no credential, or a stranger's, which names no file.
+func TestClientProblems_APlayersFailureThatIsTheFilesFaultListsTheFileAndAStrangersNever(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	storetest.ExecRaw(t, harness.databasePath,
+		rowstest.Node(rowstest.NodeSpec{ID: 1}),
+		rowstest.File(rowstest.FileSpec{ID: 7, NodeID: 1, Path: "/m/x.mkv", PayloadHash: []byte{0x0a}}))
+	failure := map[string]any{
+		"message": "Error: the player failed", "page": "/play/7", "code": "network",
+		"whatFailed": "networkError fragLoadError status 422", "fileId": 7,
+	}
+	for _, sent := range []struct{ code, session, path string }{
+		{"network", admin, "/client-problems"},
+		{"cannotMake", "", "/client-problems"},
+		{"cannotMake", "", "/client-problems/stranger"},
+	} {
+		failure["code"] = sent.code
+		harness.do(t, http.MethodPost, sent.path, sent.session, failure)
+		if files := failedFilesOf(t, &harness, admin); len(files) != 0 {
+			t.Fatalf("after a %s to %s signed in %v, files = %+v, want none", sent.code, sent.path,
+				sent.session != "", files)
+		}
+	}
+	failure["code"] = "cannotMake"
+	if answer := harness.do(t, http.MethodPost, "/client-problems", admin, failure); answer.status !=
+		http.StatusNoContent {
+		t.Fatalf("POST /client-problems = %d %s", answer.status, answer.body)
+	}
+	files := failedFilesOf(t, &harness, admin)
+	if len(files) != 1 || files[0].FileID != 7 || files[0].What != "play" || files[0].Count != 1 ||
+		files[0].Error != "cannotMake: networkError fragLoadError status 422" {
+		t.Errorf("files = %+v, want file 7's play, failed once in the player's words", files)
+	}
 }

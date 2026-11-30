@@ -33094,7 +33094,9 @@ None answered "which of my files do not work, and what do I send to have one loo
    first and last time, count, one row for each file and code) written where the play report is
    kept, and listed here as "play". It was left out because what a player reports is the client's
    words, and which of them are a file's fault (and not the network's or the device's) is a choice
-   to make with the owner.
+   to make with the owner. **Built** (2026-11-30) as D590 §1 chose: step 0103's `player_failure`,
+   written where a client's reported failure arrives (`POST /client-problems`), and listed as
+   "play".
 7. **Not changed:** the failures of unknown cause stay on Needs attention by kind (D511 §6), and
    their alert stays a problem (D517 §2); the list is the same failures by file. Nothing is
    forgotten by looking: a row goes when its failure does, as when the failure of unknown cause is
@@ -33371,7 +33373,14 @@ which asks at a library's creation how its changes are noticed and never chooses
 **Date:** 2026-11-29. **Status:** decided (the owner, 2026-11-29, on the audit of what each side
 logs, `error-logging-audit-2026-11-29`: "1: agreed … 3: agreed", and on §3 as it says). Settles the
 choice [D583](#d583--an-admins-list-of-the-files-that-failed-quiet-until-looked-for) §6 left open.
-§3 is built, as D591 amends it (2026-11-29); §1 is not.
+§3 is built, as D591 amends it (2026-11-29); §1 is built (2026-11-30): a signed-in page's or a
+guest receiver's report (`POST /client-problems`) hands its code and file to
+`internal/core/failedfiles`, which keeps a file's fault in `player_failure` (step 0103, the one
+appended migration D583 §6 named): one row a file and code, its newest words, version, first and
+last time and count, and for `decode` the one device that has failed so, emptied once a second
+does, which is all the second device's rule needs remembered. A file's player failures are one
+"play" row; of a file whose play the server already lists failing (its chunks' run), they are
+counted in the server's row and not listed again.
 
 1. **A player's failure is a file's fault** when the server could not make a chunk (`cannotMake`),
    always; and when the player could not decode (`decode`), only once a second device has failed so
@@ -33406,6 +33415,9 @@ choice [D583](#d583--an-admins-list-of-the-files-that-failed-quiet-until-looked-
    longer: a guest, or an account someone else has taken, is trusted only a little more.
 4. **The cast receiver sends its errors to the server itself**, by the route the player uses, so a
    television's failures are in the log and in a report.
+
+**Proven by:**
+- 1: TestPlayerFailed_ACannotMakeIsTheFilesFaultAtOnceADecodeOnceASecondDeviceFailsSo, TestList_APlayersFailureOfAFileTheServerListsAPlayOfIsCountedInTheServersRow, TestClientProblems_APlayersFailureThatIsTheFilesFaultListsTheFileAndAStrangersNever
 
 ## D591 — Connect takes a stranger's report too, and what strangers send is kept in a capped file
 

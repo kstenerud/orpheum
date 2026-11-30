@@ -910,6 +910,18 @@ CREATE TABLE unknown_failure (                              -- class O (migratio
   PRIMARY KEY (kind, subject)                               -- start's is tried once more (§4)
 ) WITHOUT ROWID, STRICT;
 
+CREATE TABLE player_failure (                               -- class O (migration 0103, D590 §1)
+  file_id           INTEGER NOT NULL REFERENCES file(id) ON DELETE CASCADE,
+  code              TEXT NOT NULL CHECK (code IN ('cannotMake', 'decode')),
+  failure           TEXT NOT NULL,                          -- the newest report's words
+  failed_on_version TEXT NOT NULL,                          -- the server's version it was last reported on
+  first_failed_at   INTEGER NOT NULL,
+  last_failed_at    INTEGER NOT NULL CHECK (last_failed_at >= first_failed_at),
+  failure_count     INTEGER NOT NULL CHECK (failure_count > 0),
+  sole_device_id    INTEGER,                                -- the one device that failed so; NULL once a second has
+  PRIMARY KEY (file_id, code)                               -- a decode is listed only once it is NULL
+) WITHOUT ROWID, STRICT;
+
 CREATE TABLE problem_report (                               -- class A (migration 0092, D524)
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id       INTEGER REFERENCES user(id) ON DELETE SET NULL,  -- who made it, none once deleted
@@ -1562,6 +1574,7 @@ second writer, or on a writer this table does not name. A table no package write
 | `system_library` | persistent.db | `internal/core/library` | the server's own videos' library, found by its kind (D435) |
 | `own_picture_given_up` | persistent.db | `internal/core/playback` | a device's report that it gave up a film's own picture (D266, D493) |
 | `unknown_failure` | persistent.db | `internal/core/unexpected` | each failure of unknown cause, recorded by the work that gave up: the job queue's give-up (D511) |
+| `player_failure` | persistent.db | `internal/core/failedfiles` | a player's failure that is its file's fault, as a signed-in page reported it (D590 §1) |
 | `problem_report` | persistent.db | `internal/core/problemreport` | a problem report a signed-in person made, as gathered; each download renders it shareable or full (D524) |
 | `link_memory` | persistent.db | `internal/core/playback` | what each player last said of its link on each network, kept across restarts (D257 §1, D352 Q2; `speeds.go`) |
 | `loudness` | persistent.db | `internal/core/readthrough` | the read-through that measures it; `internal/core/loudness` reads it for the gains |
@@ -1632,6 +1645,7 @@ rows. Each class that would grow with no bound but time is kept to a limit a set
 | Files' sound offsets | `file_sound_offset` | one row a file an admin moved the sound of; deleted with the file (D537) |
 | Pictures given up | `own_picture_given_up` | one row a device a film whose own picture it could not play; deleted with the device or the file (D493) |
 | Failures of unknown cause | `unknown_failure` | one row a kind of work a subject it failed on; deleted when the work succeeds (D511) |
+| Players' failures of files | `player_failure` | one row a file a code that can be its fault (`cannotMake`, `decode`); deleted with the file (D590 §1) |
 | Problem reports | `problem_report` | at most ten a person an hour, each deleted 60 days after it was made, or when the admin deletes it (D524 §4) |
 | Players' links | `link_memory` | one row a player a network it played from; a row said nothing of within `linkSpeedFreshHours` (24) is deleted at the next player's word (D257 §1) |
 | Settings, roles, invitations, secrets | `setting`, `role`, `role_library`, `invitation`, `invitation_link`, `secret` | what an admin made; deleted when they delete it |

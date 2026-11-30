@@ -351,6 +351,10 @@
 //     holds only entries of a function, one of the client's own scripts, a line and a column; others
 //     are dropped (D590 §3). TestClientProblems_ItsTextsAreOneLineAndItsTraceIsOfTheClientsOwnScripts
 //     and TestStrangerProblems_ATracesEntriesNotOfTheFormAreDropped.
+//   - A signed-in page's, or a guest receiver's, report of a player's failure with its code and file
+//     is handed to the list of files that failed, which keeps those that are the file's fault
+//     (D590 §1, internal/core/failedfiles); a stranger's never is.
+//     TestClientProblems_APlayersFailureThatIsTheFilesFaultListsTheFileAndAStrangersNever.
 //   - Every server in a process after the first shares the first's schemas, which nothing writes
 //     to once it is built, and serves the document a server built on new schemas serves, byte for
 //     byte. TestNewServer_ALaterServerSharesTheFirstsSchemas and

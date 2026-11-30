@@ -123,6 +123,8 @@ INSERT INTO unknown_failure (kind, subject, error_text, output, version, first_f
 INSERT INTO problem_report (id, user_id, made_at, version, words, gathered_json, sound_file_id, sound_offset_ms)
   VALUES (1, 2, 1790000000000, 'v0.8.4', 'the picture stopped', '{"components":[]}', 1, -1200);
 INSERT INTO file_sound_offset (file_id, offset_ms, set_at) VALUES (1, -1200, 1790000000000);
+INSERT INTO player_failure (file_id, code, failure, failed_on_version, first_failed_at, last_failed_at, failure_count, sole_device_id)
+  VALUES (1, 'decode', 'decode: mediaError bufferAppendError', 'v0.8.19', 1790000000000, 1790000000000, 1, 1);
 INSERT INTO locator (session_secret_sha256, hash, issued_at) VALUES (X'01', X'0E0F', 1790000000000);
 INSERT INTO realm_key (user_id, master_realm, key, made_at) VALUES (1, 'karlnas', X'0A0B', 1790000000000);
 INSERT INTO person_key (user_id, key, made_at) VALUES (1, X'0A0B', 1790000000000);

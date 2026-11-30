@@ -48,7 +48,9 @@ func newFixture(t *testing.T) *fixture {
 	}
 	return &fixture{
 		database: database, cache: cache, clock: fakeClock, recorder: recorder,
-		lister: failedfiles.NewLister(failedfiles.Parts{Database: database, Cache: cache, Unknown: recorder}),
+		lister: failedfiles.NewLister(failedfiles.Parts{
+			Database: database, Cache: cache, Unknown: recorder, Clock: fakeClock, Version: "v0.9.0",
+		}),
 	}
 }
 

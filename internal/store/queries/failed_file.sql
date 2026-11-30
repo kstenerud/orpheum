@@ -56,3 +56,40 @@ ORDER BY file_place.file_id;
 -- name: GetVideoFileOfFetchedSubtitle :one
 -- The video a fetched subtitle is for: the file a failure to convert it is listed under.
 SELECT fetched_subtitle.video_file FROM fetched_subtitle WHERE fetched_subtitle.id = sqlc.arg(id);
+
+-- name: RecordPlayerFailure :exec
+-- A player's failure that is a file's fault kept, or kept again (D590 section 1): its words and
+-- version the newest's, its count raised. A file that is no file keeps nothing. sole_device_id is
+-- the device that reported it, for a code that waits for a second device, NULL for one that does
+-- not; kept again from another device, or once NULL, it is NULL. The count changes the row at every
+-- write, so no write here changes nothing (D303).
+-- @sqlc-vet-disable upsert-only-if-changed
+INSERT INTO player_failure (
+  file_id, code, failure, failed_on_version, first_failed_at, last_failed_at, failure_count, sole_device_id
+)
+SELECT file.id, sqlc.arg(code), sqlc.arg(failure), sqlc.arg(failed_on_version), sqlc.arg(failed_at),
+  sqlc.arg(failed_at), 1, sqlc.narg(sole_device_id)
+FROM file
+WHERE file.id = sqlc.arg(file_id)
+ON CONFLICT (file_id, code) DO UPDATE SET
+  failure = excluded.failure,
+  failed_on_version = excluded.failed_on_version,
+  last_failed_at = max(player_failure.last_failed_at, excluded.last_failed_at),
+  failure_count = player_failure.failure_count + 1,
+  sole_device_id = CASE
+    WHEN player_failure.sole_device_id IS excluded.sole_device_id THEN player_failure.sole_device_id
+  END;
+
+-- name: ListPlayerFailures :many
+-- The players' failures that are their file's fault: every one but a failure kept from one device
+-- alone that waits for a second (D590 section 1). Ordered by file and when each was last reported.
+SELECT file_id, code, failure, failed_on_version, first_failed_at, last_failed_at, failure_count
+FROM player_failure
+WHERE sole_device_id IS NULL
+ORDER BY file_id, last_failed_at, code;
+
+-- name: DiscardPlayerFailuresOfFiles :execrows
+-- The players' failures of the files named, a JSON array of ids: a discarding rescan throws each out,
+-- as it does every failure the app learned (D535 section 10, D590 section 1).
+DELETE FROM player_failure
+WHERE file_id IN (SELECT value FROM json_each(CAST(sqlc.arg(file_ids_json) AS TEXT)));

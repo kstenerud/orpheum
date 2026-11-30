@@ -159,7 +159,9 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   **Built** (step 0102 and cache schema version 60; D583 §2).
 - **Failures the player met go on the list of files that failed** (the owner; D583 §6). Which
   errors of a client count as the file's fault is put to the owner with the build.
-  **To do**: D590 §1 settles which; it is not built (D590's Status).
+  **Built** (D590 §1): a signed-in page's report of a chunk the server could not make lists its
+  file as its play at once, a failure to decode once a second device has failed so on the file, and
+  no other code; kept in step 0103's `player_failure`, which `internal/core/failedfiles` writes.
 - **An error either side meets is recorded in the logs** (the owner: "We should also in general be
   recording errors that either side has in the logs"): the player's and the server's alike, so a
   report holds both. What each side logs today is audited first.

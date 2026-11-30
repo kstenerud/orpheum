@@ -9,6 +9,21 @@ import (
 	"context"
 )
 
+const discardPlayerFailuresOfFiles = `-- name: DiscardPlayerFailuresOfFiles :execrows
+DELETE FROM player_failure
+WHERE file_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
+`
+
+// The players' failures of the files named, a JSON array of ids: a discarding rescan throws each out,
+// as it does every failure the app learned (D535 section 10, D590 section 1).
+func (q *Queries) DiscardPlayerFailuresOfFiles(ctx context.Context, fileIdsJson string) (int64, error) {
+	result, err := q.db.ExecContext(ctx, discardPlayerFailuresOfFiles, fileIdsJson)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const getVideoFileOfFetchedSubtitle = `-- name: GetVideoFileOfFetchedSubtitle :one
 SELECT fetched_subtitle.video_file FROM fetched_subtitle WHERE fetched_subtitle.id = ?1
 `
@@ -165,4 +180,99 @@ func (q *Queries) ListLivePathsOfFiles(ctx context.Context, fileIdsJson string) 
 		return nil, err
 	}
 	return items, nil
+}
+
+const listPlayerFailures = `-- name: ListPlayerFailures :many
+SELECT file_id, code, failure, failed_on_version, first_failed_at, last_failed_at, failure_count
+FROM player_failure
+WHERE sole_device_id IS NULL
+ORDER BY file_id, last_failed_at, code
+`
+
+type ListPlayerFailuresRow struct {
+	FileID          int64
+	Code            string
+	Failure         string
+	FailedOnVersion string
+	FirstFailedAt   int64
+	LastFailedAt    int64
+	FailureCount    int64
+}
+
+// The players' failures that are their file's fault: every one but a failure kept from one device
+// alone that waits for a second (D590 section 1). Ordered by file and when each was last reported.
+func (q *Queries) ListPlayerFailures(ctx context.Context) ([]ListPlayerFailuresRow, error) {
+	rows, err := q.db.QueryContext(ctx, listPlayerFailures)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPlayerFailuresRow{}
+	for rows.Next() {
+		var i ListPlayerFailuresRow
+		if err := rows.Scan(
+			&i.FileID,
+			&i.Code,
+			&i.Failure,
+			&i.FailedOnVersion,
+			&i.FirstFailedAt,
+			&i.LastFailedAt,
+			&i.FailureCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const recordPlayerFailure = `-- name: RecordPlayerFailure :exec
+INSERT INTO player_failure (
+  file_id, code, failure, failed_on_version, first_failed_at, last_failed_at, failure_count, sole_device_id
+)
+SELECT file.id, ?1, ?2, ?3, ?4,
+  ?4, 1, ?5
+FROM file
+WHERE file.id = ?6
+ON CONFLICT (file_id, code) DO UPDATE SET
+  failure = excluded.failure,
+  failed_on_version = excluded.failed_on_version,
+  last_failed_at = max(player_failure.last_failed_at, excluded.last_failed_at),
+  failure_count = player_failure.failure_count + 1,
+  sole_device_id = CASE
+    WHEN player_failure.sole_device_id IS excluded.sole_device_id THEN player_failure.sole_device_id
+  END
+`
+
+type RecordPlayerFailureParams struct {
+	Code            string
+	Failure         string
+	FailedOnVersion string
+	FailedAt        int64
+	SoleDeviceID    *int64
+	FileID          int64
+}
+
+// A player's failure that is a file's fault kept, or kept again (D590 section 1): its words and
+// version the newest's, its count raised. A file that is no file keeps nothing. sole_device_id is
+// the device that reported it, for a code that waits for a second device, NULL for one that does
+// not; kept again from another device, or once NULL, it is NULL. The count changes the row at every
+// write, so no write here changes nothing (D303).
+// @sqlc-vet-disable upsert-only-if-changed
+func (q *Queries) RecordPlayerFailure(ctx context.Context, arg RecordPlayerFailureParams) error {
+	_, err := q.db.ExecContext(ctx, recordPlayerFailure,
+		arg.Code,
+		arg.Failure,
+		arg.FailedOnVersion,
+		arg.FailedAt,
+		arg.SoleDeviceID,
+		arg.FileID,
+	)
+	return err
 }

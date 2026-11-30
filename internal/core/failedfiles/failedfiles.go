@@ -15,6 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/problemreport"
 	"github.com/kstenerud/orpheum/internal/core/unexpected"
+	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
@@ -81,6 +82,10 @@ type Parts struct {
 	Cache    *store.Cache
 	// Unknown keeps the failures of unknown cause.
 	Unknown *unexpected.Recorder
+	// Clock and Version are when a player's failure is kept, and the server's version it is kept
+	// with (PlayerFailed).
+	Clock   clock.Clock
+	Version string
 }
 
 // Lister gathers the list of files that failed.
@@ -108,7 +113,11 @@ func (lister *Lister) List(ctx context.Context) ([]Row, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := lister.withPaths(ctx, slices.Concat(unknown, facts, pictures))
+	played, err := lister.played(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := lister.withPaths(ctx, withPlayed(slices.Concat(unknown, facts, pictures), played))
 	if err != nil {
 		return nil, err
 	}

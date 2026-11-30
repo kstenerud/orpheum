@@ -257,6 +257,7 @@ func Build(ctx context.Context, parts Parts) (*Services, error) {
 	services.rescans.SetMadeDiscarders(identify.MadeDiscarders{
 		OfFiles: []identify.FileFailuresForgetter{
 			library.DiscardHashesOfFiles, playback.DiscardOwnPicturesGivenUpOfFiles,
+			failedfiles.DiscardPlayerFailuresOfFiles,
 		},
 	})
 	dependencies.Playback, dependencies.Subtitles, dependencies.Artwork, dependencies.Chunks =
@@ -453,7 +454,8 @@ func (services *Services) openJobs(ctx context.Context, parts Parts) error {
 	}
 	services.API.UnknownFailures = services.UnknownFailures
 	services.API.FailedFiles = failedfiles.NewLister(failedfiles.Parts{
-		Database: parts.Database, Cache: parts.Cache, Unknown: services.UnknownFailures,
+		Database: parts.Database, Cache: parts.Cache, Unknown: services.UnknownFailures, Clock: parts.Clock,
+		Version: parts.Build.Version,
 	})
 	services.OutboundClient, err = outbound.NewClient(providerTimeout, parts.Build.String())
 	if err != nil {

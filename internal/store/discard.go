@@ -109,6 +109,10 @@ func tablesDiscardedAsItStarts() map[string]TableInADiscard {
 			"the app's guess that a match is a guess (D301): guessed again by the match again or the pass",
 			provenByTheRescansStart,
 		},
+		"player_failure": {
+			DiscardedAsItStarts, "", "a player's failure that is its file's fault (D590 §1): learned again",
+			provenByTheRescansStart,
+		},
 		"own_picture_given_up": {
 			DiscardedAsItStarts, "", "what the app learned of a device's player (D493): learned again",
 			provenByTheRescansStart,
