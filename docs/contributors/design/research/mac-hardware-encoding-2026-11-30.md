@@ -190,3 +190,67 @@ picture of 60 s with a cut every 2.5 s. macOS 26.6.2.
 
 Still unknown: a launchd daemon with nobody signed in, and the permissions macOS asks a
 launchd-started server for (both need an admin on the Mac); the patched FFmpeg built for macOS.
+
+## The trial's second run: the server itself, and the encoder's speed (the M4, 2026-11-30)
+
+Over ssh by the Mac's Tailscale address, as the same non-admin user. Everything was made under
+that user's home; the server was stopped after.
+
+**The server runs natively today, in software.** The binary cross-built for darwin/arm64
+(`CGO_ENABLED=0`, the web client in it) started a core and a node as two processes, the node
+dialled the core's socket, a library of two generated films was scanned, and a browser in the
+sandbox signed in and played both, a 1080p H.264 and a 2160p 10-bit HEVC, for 30 s each with no
+stall. macOS ran the binary as built (Go's linker signs it ad hoc). What the node said it lacks:
+
+- no confinement of FFmpeg (Landlock and seccomp are Linux's), run here under policy "report";
+- no mount table (`/proc/self/mountinfo`), so every folder is watched as if local and no disk is
+  named;
+- no reading of its own processor time (`proc/self/stat`), so its status says nothing of it;
+- the encoder chosen was x264, nothing knowing VideoToolbox.
+
+**In the node's own command** (its segment muxer, its keyframe list, its rates) with
+`h264_videotoolbox` in place of libx264: 18 chunks of 18, each starting on its asked time to the
+millisecond, the mean within 0.1% of the rate asked and the busiest chunk within 2% of it, at
+2160p, 1080p, 720p and 360p.
+
+**Speed.** The source was 1080p noise at 31 Mbit/s, harder than any film, and a 2160p HDR one.
+
+| | at once | each | in all |
+| --- | --- | --- | --- |
+| VideoToolbox H.264 alone, 1080p from raw frames | 1 | 9.3× | 9.3× |
+| | 2 | 4.7× | 9.4× |
+| | 4 | 2.3× | 9.4× |
+| VideoToolbox HEVC alone, 1080p | 1 | 8.9× | 8.9× |
+| libx264 `veryfast` alone, 1080p | 1 | 9.3× | 9.3× |
+| Whole run, 1080p from 1080p: libx264 | 1 | 4.9× | 4.9× |
+| the same: VideoToolbox, decoded in software | 1 | 9.0× | 9.0× |
+| the same: VideoToolbox, decoded in hardware | 1 | 4.9× | 4.9× |
+| | 8 | 1.2× | 9.4× |
+| | 12 | 0.8× | 9.4× |
+| Whole run, 1080p from 2160p HDR: libx264 | 1 | 5.2× | 5.2× |
+| the same: decode, `scale_vt` and encode all on the chip | 1 | 9.4× | 9.4× |
+| | 4 | 2.3× | 9.4× |
+| libx264, 1080p from 1080p | 4 | 1.2× | 5.0× |
+
+- **The chip's encoder is one engine of about 9.4× real time at 1080p**, shared by however many
+  encodes run: eight at once each keep ahead of real time, twelve do not. It is as fast as
+  libx264 `veryfast` on all ten cores for one encode, and leaves the cores free, so a whole run
+  is about twice as fast as software's.
+- **Decoding H.264 in hardware halved the run** (4.7× alone, against 9.7× in software): it seems
+  to share the engine with the encoder. HEVC decoded faster in hardware (13× against 10×). Which
+  codec to decode where is a choice the node's design must make by measurement, not by rule.
+- `-realtime`, `-prio_speed` changed nothing; `-allow_sw 0` passed, so the encodes were the
+  chip's; the software VideoToolbox encoder (`-require_sw 1`) ran at 3.2×.
+- `scale_vt` took HDR to BT.709 tags on the chip; `tonemap_videotoolbox` refused the options
+  tried, and a `hwdownload` after `scale_vt` gave no frames: the HDR chain is not yet worked out.
+
+**Under launchd:** not run. `launchctl bootstrap user/<uid>` is refused to a user who is not an
+admin, and `gui/<uid>` exists only while that user is signed in at the screen. But an ssh
+session is itself of launchd's `Background` kind, with no window server, and the chip's encoder
+and decoder worked in it with `-allow_sw 0`. A daemon in the system domain, started before
+anyone signs in, is still to be tried, by an admin.
+
+**Left for the design:** a VideoToolbox encoder kind and its trial; a confinement for macOS
+(`sandbox-exec` is there, deprecated; the App Sandbox needs signing); the mount table and the
+processor reading by macOS's own calls; the HDR chain; the patched FFmpeg's macOS build; the
+daemon, its permissions and its signing, for which the owner is getting a developer account.
