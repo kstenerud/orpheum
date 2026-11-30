@@ -195,9 +195,13 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   read `&&`; the setup page on Windows says the code is in the core's log; and the Windows file
   mounts a `backups` folder beside it at `/backups`, where `start --backup-copies` writes a copy of
   each backup, with the server's keys (the owner, 2026-11-30), which `restore --from /backups` takes
-  the newest of, so the volume's loss loses nothing (compose file version 4). **To do**: walking
-  them (VQ444 parts 5, 7 to 11); freezing both files with the release that first names them
-  supported.
+  the newest of, so the volume's loss loses nothing (compose file version 4). **Walked** on the VM
+  (VQ444 parts 7, 8, 10, 11, 2026-11-30: the volume deleted and restored twice by the guide's
+  steps), which found a deleted folder made again as root's and unwritable, mended by
+  `orpheum-folders` giving it to the server's user (D595 §7). **To do**: the Update page's two
+  lines on a release's image (VQ444 parts 5 and 9); freezing both files with the release that first
+  names them supported. **Put to the owner**: the System page's Backups text on Windows, which
+  says nothing of the folder or of a copy that fails.
 - **A file with no picture in a video library is a problem for the admin, not a film** (the owner,
   2026-11-29, media-kinds-and-sets.md §11.2): it became a film, and failed where it must be
   converted. **Built**: a file of a video's extension whose read finds no picture is filed skipped
@@ -241,7 +245,9 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   between them; and after Back from the page the focus was on the page's body, not on the line
   that led there. A fold to the first four lines was built and walked first, then replaced on the
   owner's word (2026-11-30): "a short summary per line and a button to pop up the details rather
-  than fold a huge chunk of data out on the page". **Built** (VQ445 to walk): a row shows the
+  than fold a huge chunk of data out on the page". **Built** (VQ445; steps 1 to 5 walked on the
+  test Fire TV, 2026-11-30, with one-line errors; an error of many lines, step 6 at a computer and
+  step 7 are still to see): a row shows the
   error's first line, cut by an ellipsis; "Show the whole error" opens it whole in the app's
   dialog (`ModalDialog`), its text scrolled inside the dialog by a remote's Up and Down
   (`readThroughMark`, focus-navigation.ts), Copy for the report above it as in the row, Done, Back
@@ -249,7 +255,8 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   owner's word (2026-11-30): where Back returns to a page that no longer draws what had focus, focus
   goes to the page's usual landing place, as a fresh visit has it, once the page has drawn what it
   will and only while focus is on nothing (input-layer.tsx `startOnEntry`); Needs attention's
-  arrival is its first section's first line.
+  arrival is its first section's first line. **Put to the owner**: a row whose error is one line
+  still offers "Show the whole error", which shows that same line.
 
 ## After the closed beta
 
