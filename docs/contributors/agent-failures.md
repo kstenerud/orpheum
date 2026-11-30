@@ -49,6 +49,18 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A108 — Offered the owner three next-batch items that were already built or closed (2026-11-30)
+
+- **What happened:** asked what it could do while the owner was busy, the lead listed three items
+  of the plan's Next batch as open (the long remote walk on Files that failed, the four-second
+  resume, the relay answer with no candidate) and asked which to take. The owner answered "all".
+  Each entry ended **Built** or **Closed**: the lead had listed them from the entries' bold first
+  lines, cut at 230 characters, without reading on to the status. It is A106 again, the same day.
+- **Caught by:** the lead, reading the entries whole before starting on them.
+- **Gate:** none. The practice (A106) stands and was not followed; what would have caught it is
+  mechanical: an entry's status is its last bold word, so a list of what is open is made by
+  reading that word (`**Built**`, `**Closed**`, `**To do**`), never the heading.
+
 ### A107 — Told the owner a setting was stuck that had already mended itself (2026-11-30)
 
 - **What happened:** after production's core moved from ainas to nas.lan, the lead's steps for the
