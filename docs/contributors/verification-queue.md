@@ -4776,6 +4776,11 @@ An item is ticked only by the person who did it, and only with what they saw.
      within a few seconds, and whether loud scenes are quieter.
   8. Stop the cast and cast the film to the Chromecast again. Report whether the Sound menu says
      **Night mode** from the start. Then choose **Full range** to put it back.
+  Walked by the lead in two headless browsers on staging (2026-11-30), one the receiving device:
+  the remote's Sound menu offered Dynamic range, Night mode made the receiver ask for the film
+  again and play on from where it was, the receiver kept the range as its own preference, and the
+  menu then said Night mode. The hearing, the Fire TV's own menu and the Chromecast (steps 4–8)
+  are left.
   (`web/apps/web/src/cast-remote-choices.tsx`, `web/apps/web/src/cast-remote-keep.ts`,
   `web/apps/web/src/player-tracks.tsx`, `web/apps/cast-receiver/src/sound-panel.ts`,
   `web/apps/cast-receiver/src/device.ts`, `internal/core/api/devices.go`)
