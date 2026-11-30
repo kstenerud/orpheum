@@ -4714,3 +4714,20 @@ An item is ticked only by the person who did it, and only with what they saw.
      whether tapping or clicking it opens the menu with Hide.
   (`web/apps/web/src/card-hold.ts`, `web/apps/web/src/card-menu-hint.ts`,
   `web/apps/web/src/poster-card.tsx`, `web/apps/web/src/poster-card.css`)
+- [ ] **VQ449** — A Watch Together guest chooses the dynamic range and the dialogue boost of their
+  own sound, and hears it made for them alone (D598 §2). Only real ears hear night mode and the
+  boost. On staging, with a film whose sound is 5.1 surround:
+  1. On a desktop browser signed in as `admin`, open Watch Together and copy a guest link. Put the
+     5.1 film on.
+  2. On the Pixel 3a, in a private Chrome window signed in to nothing, open the link and join. Open
+     the Sound menu. Report whether it has Dynamic range and Dialogue boost.
+  3. Choose Dynamic range, then Night mode. Report whether the film plays on from where the group is
+     within a few seconds, and whether loud scenes are quieter while speech stays clear.
+  4. Report whether the host's sound on the desktop did not change.
+  5. Turn Dialogue boost on. Report whether the voices are clearer.
+  6. Have the host put another film on, then back. Report whether the Pixel's Sound menu still shows
+     Night mode and the boost on.
+  7. On the Fire TV, signed in as `admin`, join the same session as a guest and open the Sound
+     menu. Report whether its range is the one the Fire TV's own films play at.
+  (`web/apps/web/src/together-sound.ts`, `web/apps/web/src/together-guest-tracks.tsx`,
+  `internal/core/api/together.go`)

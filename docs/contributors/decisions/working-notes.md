@@ -33808,7 +33808,9 @@ way a page can time; if it does not, this comes back to the owner.
 
 ## D598 — Night mode's choices stand, and a Watch Together guest and a cast choose the sound's features too
 
-**Date:** 2026-11-30. **Status:** decided; §1 built, §2–3 not built.
+**Date:** 2026-11-30. **Status:** decided; §1 built; §2 built (a guest by link's sound kept in
+their browser, a signed-in guest's as their preferences, sent with each ask for the group's film;
+VQ449); §3 not built.
 
 Night mode was built on 2026-11-30 (D336 §2, §5; VQ447) with five choices the lead made and put
 to the owner: the two compressors' numbers, the menu's words, that a change mid-film asks for
