@@ -62,6 +62,10 @@ describe("a voice's channels", () => {
 });
 
 describe("the loudest a voice played since it was last said", () => {
+  it("is looked at often enough that an analyser's 43 ms of samples miss little between looks", () => {
+    expect(playedLevelLookEveryMs).toBeLessThanOrEqual(50);
+  });
+
   it("is the loudest look since it was taken, and starts again from nothing", () => {
     vi.useFakeTimers();
     try {

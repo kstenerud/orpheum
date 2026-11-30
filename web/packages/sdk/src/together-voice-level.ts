@@ -94,8 +94,13 @@ export function meterMicrophone(
   };
 }
 
-/** How often a played voice's level is looked at, in ms: a word is longer. */
-export const playedLevelLookEveryMs = 200;
+/**
+ * How often a played voice's level is looked at, in ms. A look sees the analyser's last 43 ms, so
+ * looks this far apart see nearly all of it: at 200 ms they saw a fifth, in step with a sound that
+ * came once a second, and a guest's page that played a beep at 0.27 said 0.016 for as long as the
+ * call lasted (staging, 2026-11-30).
+ */
+export const playedLevelLookEveryMs = 50;
 
 /**
  * The loudest read gave since it was last taken, looked at every playedLevelLookEveryMs: a call says
