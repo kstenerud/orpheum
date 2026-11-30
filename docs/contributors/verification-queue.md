@@ -4609,5 +4609,9 @@ An item is ticked only by the person who did it, and only with what they saw.
   6. On a computer at the https address, open the same page, press "Copy for the report" in a row
      and paste it into a text editor, then open its dialog and do the same with its "Copy for the
      report". Report whether each paste holds the whole error, to its last line.
-  (`web/apps/web/src/failed-files.tsx`, `web/apps/web/src/focus-navigation.ts`)
+  7. On the test Fire TV, with files failed since you last looked, open Needs attention, press OK
+     on "N files failed since you last looked.", then Back. Report what has focus (expected: the
+     page's landing place, its first line, never nothing).
+  (`web/apps/web/src/failed-files.tsx`, `web/apps/web/src/focus-navigation.ts`,
+  `web/apps/web/src/input-layer.tsx`, `web/apps/web/src/needs-attention.tsx`)
 

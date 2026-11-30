@@ -13,6 +13,7 @@ import {
   type AttentionItem,
   type AttentionPageKey,
 } from "./attention-pages.ts";
+import { arrivalMark } from "./focus-navigation.ts";
 import { WarningIcon } from "./icons.tsx";
 import { Link } from "./link.tsx";
 import {
@@ -93,7 +94,11 @@ function ProblemTitles(props: { readonly value: NeedsAttentionCounts }): JSX.Ele
   );
 }
 
-/** One page's section: its name with the warning icon, the way to it, then its lines. */
+/**
+ * One page's section: its name with the warning icon, the way to it, then its lines, which are the
+ * page's arrival: focus goes to the first section's first line as the page opens, and as Back
+ * returns to it once the line that had focus is gone (input-layer.tsx startOnEntry).
+ */
 function PageSection(props: {
   readonly page: AttentionPageKey;
   readonly value: NeedsAttentionCounts;
@@ -109,10 +114,12 @@ function PageSection(props: {
         <Link to={attentionPageRoute[props.page]}>{t("attention.goTo", { page: name })}</Link>
       }
     >
-      <AttentionList items={itemsOf(props.value.pages, props.page)}>
-        {props.page === "titlesToCheck" ? <ProblemTitles value={props.value} /> : null}
-      </AttentionList>
-      {props.page === "system" ? <UnknownFailures report={props.unknownFailures} /> : null}
+      <div {...arrivalMark}>
+        <AttentionList items={itemsOf(props.value.pages, props.page)}>
+          {props.page === "titlesToCheck" ? <ProblemTitles value={props.value} /> : null}
+        </AttentionList>
+        {props.page === "system" ? <UnknownFailures report={props.unknownFailures} /> : null}
+      </div>
     </Section>
   );
 }

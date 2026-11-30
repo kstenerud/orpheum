@@ -6,6 +6,7 @@ import type { TFunction } from "i18next";
 import { useCallback, useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { stillLoadingMark } from "./focus-navigation.ts";
 import { WarningIcon, WatchedIcon } from "./icons.tsx";
 import { Link } from "./link.tsx";
 import { problemText } from "./problem.ts";
@@ -80,7 +81,11 @@ export function StatusNote(props: {
     }
     case "loading": {
       return (
-        <output className="status-line status-line--loading" aria-live="polite">
+        <output
+          className="status-line status-line--loading"
+          aria-live="polite"
+          {...stillLoadingMark}
+        >
           {told.text}
         </output>
       );

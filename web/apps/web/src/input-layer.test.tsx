@@ -3,13 +3,16 @@
 
 import "./i18n.ts";
 
-import { act, useLayoutEffect, useState, type JSX } from "react";
+import { act, useLayoutEffect, useState, useSyncExternalStore, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BackButton } from "./back-button.tsx";
+import { EndOfList } from "./end-of-list.tsx";
+import { arrivalMark, arrivalOnceDrawn } from "./focus-navigation.ts";
 import { commandEventName } from "./input-commands.ts";
 import { useCommands } from "./input-layer.tsx";
 import { Link } from "./link.tsx";
+import { StatusNote } from "./status-note.tsx";
 import { useRoute } from "./services.tsx";
 import { mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
@@ -31,6 +34,69 @@ function TwoScreens(): JSX.Element {
       <Link to={{ screen: "title", itemId: 2 }}>Nosferatu</Link>
     </main>
   );
+}
+
+/** What the list of Attention draws: whether its line is there, and whether it still loads. */
+const attentionShown = {
+  isLineThere: true,
+  isLoading: false,
+  listeners: new Set<() => void>(),
+  set(change: { readonly isLineThere?: boolean; readonly isLoading?: boolean }): void {
+    act(() => {
+      this.isLineThere = change.isLineThere ?? this.isLineThere;
+      this.isLoading = change.isLoading ?? this.isLoading;
+      for (const listener of this.listeners) {
+        listener();
+      }
+    });
+  },
+};
+
+/** Draws again whenever attentionShown changes. */
+function useAttentionShown(): string {
+  return useSyncExternalStore(
+    (listener) => {
+      attentionShown.listeners.add(listener);
+      return () => attentionShown.listeners.delete(listener);
+    },
+    () => `${String(attentionShown.isLineThere)} ${String(attentionShown.isLoading)}`,
+  );
+}
+
+/**
+ * A page of lines, as Needs attention is: its arrival first, a line that a visit to the film it
+ * leads to can take away, and a loading note while it reads; and a film's page with its own Back.
+ */
+function AttentionScreens(): JSX.Element {
+  const route = useRoute();
+  useAttentionShown();
+  if (route.screen === "title") {
+    return (
+      <main>
+        <BackButton up={{ screen: "films" }} />
+      </main>
+    );
+  }
+  return (
+    <main>
+      <div {...arrivalMark}>
+        <Link to={{ screen: "jobs" }}>Jobs</Link>
+      </div>
+      {attentionShown.isLoading ? <StatusNote told={{ kind: "loading", text: "Loading" }} /> : null}
+      {attentionShown.isLineThere && !attentionShown.isLoading ? (
+        <Link to={{ screen: "title", itemId: 1 }}>3 files failed</Link>
+      ) : null}
+    </main>
+  );
+}
+
+/** Lets frames pass, each a look of a watch on the page as it draws. */
+async function framesPass(count: number): Promise<void> {
+  for (let frame = 0; frame < count; frame += 1) {
+    await act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+  }
 }
 
 /** Presses key on what has focus, as a remote's press reaches the page. */
@@ -64,6 +130,47 @@ describe("the input layer in the app", () => {
     expect(press("Escape", 27).defaultPrevented).toBe(true);
     await settleUntil(() => document.activeElement?.textContent === "Nosferatu");
     expect(services.navigation.route()).toEqual({ screen: "films" });
+  });
+
+  // The owner, 2026-11-30: Needs attention's line of files that failed is gone once the list it
+  // leads to is looked at, and Back to the page left focus on nothing.
+  it("gives focus to the page's arrival when Back returns to a page that no longer draws what had it", async () => {
+    attentionShown.set({ isLineThere: true, isLoading: false });
+    const services = testServices("token", "/films");
+    mounted = await mount(withServices(<AttentionScreens />, services));
+    const line = [...mounted.container.querySelectorAll("a")].find(
+      (link) => link.textContent === "3 files failed",
+    );
+    act(() => {
+      line?.focus();
+      line?.click();
+    });
+    expect(services.navigation.route()).toEqual({ screen: "title", itemId: 1 });
+    attentionShown.set({ isLineThere: false });
+    press("Escape", 27);
+    await settleUntil(() => document.activeElement?.textContent === "Jobs");
+    expect(services.navigation.route()).toEqual({ screen: "films" });
+  });
+
+  it("waits for the page to draw what it will before giving its arrival what had focus's place", async () => {
+    attentionShown.set({ isLineThere: true, isLoading: false });
+    const services = testServices("token", "/films");
+    mounted = await mount(withServices(<AttentionScreens />, services));
+    const line = [...mounted.container.querySelectorAll("a")].find(
+      (link) => link.textContent === "3 files failed",
+    );
+    act(() => {
+      line?.focus();
+      line?.click();
+    });
+    attentionShown.set({ isLoading: true });
+    press("Escape", 27);
+    // Its arrival is drawn, but the page still reads: the line may yet come, and focus waits for it.
+    await framesPass(4);
+    expect(mounted.container.textContent).toContain("Jobs");
+    expect(document.activeElement).toBe(document.body);
+    attentionShown.set({ isLoading: false });
+    await settleUntil(() => document.activeElement?.textContent === "3 files failed");
   });
 
   // The owner's Fire TV, 2026-10-29: a series chosen far down the Series list opened scrolled to
@@ -176,6 +283,42 @@ function BackOnceShown(props: { readonly shown: string }): null {
   }, [props.shown]);
   return null;
 }
+
+// What Back's fallback waits for: a page that has drawn what it will (focus-navigation.ts).
+describe("a page's arrival once it has drawn what it will", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  /** A page with its arrival drawn, and what still loads beside it. */
+  async function pageWith(stillLoading: JSX.Element | null): Promise<HTMLElement | undefined> {
+    mounted = await mount(
+      <main>
+        <button type="button" {...arrivalMark}>
+          arrival
+        </button>
+        {stillLoading}
+      </main>,
+    );
+    const arrival = arrivalOnceDrawn();
+    mounted.unmount();
+    mounted = undefined;
+    return arrival;
+  }
+
+  it("is none while a loading note, a busy part or a list's next page is drawn, and the arrival after", async () => {
+    expect(await pageWith(<StatusNote told={{ kind: "loading", text: "Loading" }} />)).toBe(
+      undefined,
+    );
+    expect(await pageWith(<EndOfList isLoadingMore onMore={() => undefined} />)).toBe(undefined);
+    expect(await pageWith(<section aria-busy="true" />)).toBe(undefined);
+    expect(
+      (await pageWith(<EndOfList isLoadingMore={false} onMore={() => undefined} />))?.textContent,
+    ).toBe("arrival");
+  });
+});
 
 describe("a component's commands", () => {
   let mounted: Mounted | undefined;

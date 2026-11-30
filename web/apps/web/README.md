@@ -1122,10 +1122,18 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (`src/input-layer.tsx`); "stays off the heading, which is announced, on a page opened and on one
   Back returns to" in `src/arrival.browser.test.tsx`. *Back's restore* (R5): Back returns focus to
   what had it on the page left, noted on its history entry and found once the page draws it, before
-  the page's arrival (`src/focus-memory.ts`); a closed dialog or pop-up gives focus back to its
+  the page's arrival (`src/focus-memory.ts`); where the page returned to, having drawn what it
+  will (no loading note, busy part or growing list left in it: `arrivalOnceDrawn`,
+  `src/focus-navigation.ts`), no longer draws it and focus is on nothing, its arrival, as a fresh
+  visit has it (the owner, 2026-11-30), never at the first look, which still sees the page left,
+  and never over what a closed menu gave focus back to; a closed dialog or pop-up gives focus back to its
   opener (`src/modal-layer.tsx`); a series' season is chosen in its place, no history step.
   `src/focus-memory.test.ts`, "gives focus back to the link a page was left by when Back returns to
-  it" in `src/input-layer.test.tsx`, "goes back to the episode it opened at %s, not the page's Play"
+  it", "gives focus to the page's arrival when Back returns to a page that no longer draws what had
+  it", "waits for the page to draw what it will before giving its arrival what had focus's place"
+  and "a page's arrival once it has drawn what it will" in `src/input-layer.test.tsx`, "lands on
+  Needs attention's arrival by Back from Files that failed, its line gone" in
+  `src/input-pages.browser.test.tsx`, "goes back to the episode it opened at %s, not the page's Play"
   in `src/input-rows.browser.test.tsx`, "a modal dialog closed" in
   `src/modal-dialog.browser.test.tsx`, "a pop-up closed" in `src/popover.browser.test.tsx`, "reaches
   every control of a series' page, and picks a season in its place" in

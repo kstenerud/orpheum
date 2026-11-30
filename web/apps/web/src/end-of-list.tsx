@@ -5,6 +5,8 @@ import "./end-of-list.css";
 import { useCallback, useEffect, useRef, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { stillLoadingMark } from "./focus-navigation.ts";
+
 /**
  * How far below the screen the end of a list asks for more: two screens, a held Down's second or so
  * on a TV, so the next page has come before focus reaches the last row. A best guess, measured by
@@ -33,7 +35,9 @@ export function EndOfList(props: {
   useAskedWhenNear(end, props.onMore, props.isLoadingMore);
   return (
     <div ref={endRef} className="end-of-list">
-      <output>{props.isLoadingMore ? t("common.loading") : ""}</output>
+      <output {...(props.isLoadingMore ? stillLoadingMark : {})}>
+        {props.isLoadingMore ? t("common.loading") : ""}
+      </output>
     </div>
   );
 }

@@ -21,11 +21,13 @@ import { page, userEvent } from "vitest/browser";
 
 import { caretOf, focusTargetsIn } from "./focus-engine.ts";
 import { createNavigation } from "./navigation.ts";
-import { fakePlace } from "./test-services.tsx";
+import { fakePlace, testServices } from "./test-services.tsx";
 import {
   screens,
   signedIn,
   aLibrary,
+  anAdmin,
+  walkAnswer,
   glassTide,
   manyLibraries,
   isScrollingWithin,
@@ -297,4 +299,68 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
       );
     },
   );
+
+  // The owner, 2026-11-30: Needs attention's line of files that failed leads to the list, and
+  // opening it is looking at it (D583), so Back returns to a page without the line that had focus.
+  it("lands on Needs attention's arrival by Back from Files that failed, its line gone", async () => {
+    await page.viewport(width, height);
+    const pageOf = (kind: string, extra: object): object => ({
+      isProblem: false,
+      itemCount: 1,
+      items: [{ kind, isProblem: false, ...extra }],
+    });
+    const update = pageOf("updateAvailable", { version: "v0.4.0" });
+    const answers: Record<string, unknown> = {
+      ...anAdmin,
+      "GET /needs-attention": {
+        pages: { system: pageOf("failedFiles", { count: 3 }), update },
+      },
+      "GET /failed-files": {
+        files: [
+          {
+            fileId: 7,
+            path: "/m/a.mkv",
+            what: "play",
+            kind: "",
+            error: "no frame",
+            version: "",
+            firstAt: 0,
+            lastAt: 0,
+            count: 1,
+            isUnseen: true,
+            report: "File 7: play failed",
+          },
+        ],
+      },
+      "PUT /failed-files/looked-at": { lookedAt: 1 },
+    };
+    let isLookedAt = false;
+    let readsAfterTheLook = 0;
+    // The walk's server, which once the list is looked at no longer counts its files.
+    const services = testServices("token", "/needs-attention", async (request) => {
+      await Promise.resolve();
+      const { pathname } = new URL(request.url);
+      if (request.method === "PUT" && pathname.endsWith("/looked-at")) {
+        isLookedAt = true;
+        answers["GET /needs-attention"] = { pages: { update } };
+      } else if (isLookedAt && pathname.endsWith("/needs-attention")) {
+        readsAfterTheLook += 1;
+      }
+      const answer = walkAnswer(answers, request);
+      return answer === undefined
+        ? Response.json({ error: { code: "notFound", message: "none" } }, { status: 404 })
+        : Response.json(answer.body, { status: 200 });
+    });
+    walking = await mountAfterTheOpening(services);
+    const line = "3 files failed since you last looked.";
+    // The page opens on its first line, its arrival.
+    await expect.poll(focusedName).toBe(line);
+    await press("{Enter}");
+    await drawn(".failed-files__file");
+    // The list was looked at, and what needs the admin read again without its line.
+    await expect.poll(() => readsAfterTheLook).toBeGreaterThan(0);
+    await press("{Escape}");
+    await expect.poll(focusedName).toBe("v0.4.0 is available.");
+    expect(services.navigation.route()).toEqual({ screen: "needs-attention" });
+  });
 });

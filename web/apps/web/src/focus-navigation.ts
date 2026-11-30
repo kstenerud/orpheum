@@ -13,6 +13,7 @@ import {
   entryAttribute,
   firstFocusTargetIn,
   geometricFocus,
+  growsAttribute,
   holdsArrowsAttribute,
   isFocusTarget,
   nextInContainers,
@@ -89,6 +90,30 @@ function firstMarkedIn(root: ParentNode, selector: string): HTMLElement | undefi
 /** Where focus goes as the page or dialog root opens: its marked arrival, where it has drawn it. */
 export function arrivalIn(root: ParentNode): HTMLElement | undefined {
   return firstMarkedIn(root, `[${focusStartAttribute}="${arrivalValue}"]`);
+}
+
+/**
+ * The attribute marking what says its page is still loading (status-note.tsx's loading note, the
+ * end of a list while its next page comes): while any is drawn in a page, or anything in it is
+ * aria-busy or still growing (focus-engine.ts growsAttribute), the page has not drawn what it will.
+ */
+export const stillLoadingAttribute = "data-still-loading";
+
+/** The mark of what says its page is still loading, spread into its JSX. */
+export const stillLoadingMark: { readonly [stillLoadingAttribute]: "" } = {
+  [stillLoadingAttribute]: "",
+};
+
+/**
+ * The arrival of the page drawn in the document's main content once it has drawn what it will: no
+ * loading note, busy part or growing list left in it (stillLoadingAttribute); undefined before, or
+ * where the page marks none. Where Back gives focus when the page no longer draws what had it
+ * (input-layer.tsx startOnEntry).
+ */
+export function arrivalOnceDrawn(): HTMLElement | undefined {
+  const main = document.querySelector("main");
+  const stillLoading = `[${stillLoadingAttribute}], [aria-busy="true"], [${growsAttribute}]`;
+  return main?.querySelector(stillLoading) === null ? arrivalIn(main) : undefined;
 }
 
 /**

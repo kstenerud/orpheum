@@ -164,14 +164,47 @@ export function restoreWhenDrawn(
   root: HTMLElement,
   focus: (element: HTMLElement) => void,
 ): () => void {
+  return restoreOrElseWhenDrawn(note, root, { focus, instead: () => undefined });
+}
+
+/**
+ * Gives focus as restoreWhenDrawn does; and where the element is not drawn, focus is on nothing, and
+ * instead finds an element (a page that has drawn what it will, without the element, finds its
+ * arrival: input-layer.tsx), gives focus there instead, never at the first look, which still sees
+ * the page left. Watching ends with either given, or as restoreWhenDrawn's does. Returns the
+ * stopping.
+ */
+export function restoreOrElseWhenDrawn(
+  note: FocusNote,
+  root: HTMLElement,
+  given: {
+    readonly focus: (element: HTMLElement) => void;
+    readonly instead: () => HTMLElement | undefined;
+  },
+): () => void {
+  const { focus, instead } = given;
+  let isFirstLook = true;
   return watchWhileDrawn(root, (give) => {
     const element = elementOfNote(note, root);
-    if (element === undefined) {
+    if (element !== undefined) {
+      give(element, focus);
+      return true;
+    }
+    const wasFirstLook = isFirstLook;
+    isFirstLook = false;
+    const focused = document.activeElement;
+    const other = wasFirstLook || !isOnNothing(focused) ? undefined : instead();
+    if (other === undefined) {
       return false;
     }
-    give(element, focus);
+    give(other, focus);
     return true;
   });
+}
+
+/** Whether focused, the document's active element, is focus on nothing. */
+function isOnNothing(focused: Element | null): boolean {
+  return focused === null || focused === document.body;
 }
 
 /**

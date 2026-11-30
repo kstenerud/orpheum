@@ -25,11 +25,12 @@ import {
   asFocusNote,
   elementOfNote,
   noteOf,
+  restoreOrElseWhenDrawn,
   restoreWaitsMs,
-  restoreWhenDrawn,
 } from "./focus-memory.ts";
 import {
   arrivalIn,
+  arrivalOnceDrawn,
   arriveWhenDrawn,
   focusAfterNoPress,
   focusAndShow,
@@ -154,7 +155,10 @@ function announceWhenDrawn(announce: (heading: string) => void): () => void {
 
 /**
  * Starts focus on a page shown by anything but a link opening it new; returns the stopping. A page
- * Back returned to gets what had focus as it was left, once drawn. A page Up opened in the place of
+ * Back returned to gets what had focus as it was left, once drawn; where the page, having drawn what
+ * it will, no longer draws it and focus is on nothing, the page's own arrival, as a fresh visit has
+ * it (arrivalOnceDrawn; the owner, 2026-11-30: Needs attention's line of files that failed is gone
+ * once the list it leads to is looked at). A page Up opened in the place of
  * the one left (no page up was behind to go back to) is new to the person: it opens at its top with
  * focus on what they left where the page lists it, a list's tile of the film just shown, else on the
  * page's own arrival (the owner, 2026-11-28; before, on nothing).
@@ -166,9 +170,12 @@ function startOnEntry(
 ): () => void {
   const note = asFocusNote(navigation.entryNote());
   if (note !== undefined) {
-    return restoreWhenDrawn(note, document.body, (element) => {
-      focusAndShow(element, input.lastSource() === "pad");
-      showAgainOnceLaidOut(element);
+    return restoreOrElseWhenDrawn(note, document.body, {
+      focus: (element) => {
+        focusAndShow(element, input.lastSource() === "pad");
+        showAgainOnceLaidOut(element);
+      },
+      instead: arrivalOnceDrawn,
     });
   }
   const left = navigation.leftGoingUp();

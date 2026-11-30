@@ -233,10 +233,11 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   error's first line, cut by an ellipsis; "Show the whole error" opens it whole in the app's
   dialog (`ModalDialog`), its text scrolled inside the dialog by a remote's Up and Down
   (`readThroughMark`, focus-navigation.ts), Copy for the report above it as in the row, Done, Back
-  and Escape closing it with focus back on the button. **To do**, decided (the owner,
-  2026-11-30): where Back returns to a page that no longer draws what had focus, focus goes to the
-  page's usual landing place, as a fresh visit has it. A first build of it took focus from a menu
-  Back had closed and is not in; Needs attention marks no arrival either, so it needs one.
+  and Escape closing it with focus back on the button. **Built** too (VQ445 step 7), on the
+  owner's word (2026-11-30): where Back returns to a page that no longer draws what had focus, focus
+  goes to the page's usual landing place, as a fresh visit has it, once the page has drawn what it
+  will and only while focus is on nothing (input-layer.tsx `startOnEntry`); Needs attention's
+  arrival is its first section's first line.
 
 ## After the closed beta
 
