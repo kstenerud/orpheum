@@ -33770,3 +33770,31 @@ database checkpoints on its own connection and logs the same two lines.
 - 2: `TestCheckpointer_CopiesTheLogIntoTheDatabaseOnItsTick`, `TestCheckpointer_TruncatesALogPastItsBound`, `TestOpenAndMigrateOrStartOver_LogsASlowCheckpoint`
 - 3: `TestCheckpointer_ReportsACheckpointThatTookLong`, `TestLoggingSlowCheckpoints_SaysTheModeTheTimeAndTheLogsPages`
 - 4: `TestClose_StopsTheCheckpointerAndTheLastCloseStillCheckpoints`
+
+## D597 — A card's "…" opens by a long press of select, and is drawn as a badge over the poster only where a pointer or a finger is in use
+
+**Date:** 2026-11-30. **Status:** decided; not built.
+
+On a television the "…" of a card (Continue Watching's Hide) is a stop of its own above the
+poster: the first Down from Home's banner lands on it, and only the next on the poster (found on
+the Fire TV, 2026-11-28). The owner then: *"I'm wondering if we can put that functionality into a
+long select press, and have a ... thing over the poster when in touch or mouse mode?"* The lead
+put three recommendations on 2026-11-30; the owner: *"Agreed on long press. The ... Menu should
+be shown over the poster, like a badge, always at the top position, and not shown in d-pad
+navigation schemes"*.
+
+1. **A long press of select on a card opens what its "…" holds**, with a remote and with a
+   keyboard (holding Enter). On a keyboard the Menu key and Shift+F10 open it too.
+2. **The "…" is a badge over the poster, always at its top**, drawn only where a pointer or a
+   finger is in use. Where the arrows of a remote move focus it is not drawn and is no stop.
+   Which corner of the top is the lead's reading until the owner says: the trailing one, where a
+   menu's opener sits elsewhere.
+3. **It stays a real button**: Tab and a screen reader reach it wherever it is drawn, and where
+   it is not drawn the card says it has a menu.
+4. **A person learns of the long press from a hint**, "Hold OK for more", shown by a focused card
+   the first few times on a device with a remote, and never again once they have used it.
+5. **Every card with a "…" follows this**, not Continue Watching's alone.
+
+Before the build, the lead checks on the test Fire TV that its browser reports a held select in a
+way a page can time; if it does not, this comes back to the owner.
+

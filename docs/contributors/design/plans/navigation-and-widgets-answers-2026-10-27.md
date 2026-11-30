@@ -5522,8 +5522,9 @@ choose the best order)"*. The order, and why; none started.
    drop where the Play page ends it at once. The one wiring of the video's events in
    `@orpheum/player` is the larger job beside it, and is not needed for this.
 2. **A long press of select opens a card's "…"** ("A card's '…' is not a stop for a remote",
-   above). Every walk with a remote meets it. Its three open points are the owner's, put with a
-   recommendation before the build.
+   above). Every walk with a remote meets it. **Decided 2026-11-30 (D597)**: the long press, a
+   badge at the poster's top where a pointer or a finger is in use, none with a remote, a hint,
+   every card. Not built.
 3. **Night mode** (inventory A-3; D336 §2, §5; audio-presentation.md: full range, light
    compression, night mode, kept per device). Designed and decided, size M, a build alone.
 4. **Choosing among several GPUs** (inventory A-13; D332 §4: VAAPI takes the first render node).

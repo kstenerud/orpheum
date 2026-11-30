@@ -602,6 +602,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D594](working-notes.md#d594--windows-is-installed-by-a-compose-file-of-its-own-dockers-vm-as-on-a-mac-the-data-in-a-volume-the-media-at-fixed-paths) Windows is installed by a compose file of its own: Docker's VM as on a Mac, the data in a volume, the media at fixed paths — *revisited by D595*
 - [D595](working-notes.md#d595--on-windows-each-backup-is-also-written-with-the-keys-to-a-folder-beside-the-compose-file) On Windows each backup is also written, with the keys, to a folder beside the compose file
 - [D596](working-notes.md#d596--each-database-checkpoints-on-a-connection-of-its-own-and-no-write-runs-a-checkpoint) Each database checkpoints on a connection of its own, and no write runs a checkpoint
+- [D597](working-notes.md#d597--a-cards--opens-by-a-long-press-of-select-and-is-drawn-as-a-badge-over-the-poster-only-where-a-pointer-or-a-finger-is-in-use) A card's "…" opens by a long press of select, and is drawn as a badge over the poster only where a pointer or a finger is in use
 
 ## Archived
 
