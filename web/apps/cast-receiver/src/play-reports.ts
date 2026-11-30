@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { PlayReporter, ReportRefused, reportEveryMs, type PlayReport } from "@orpheum/player";
-import { startGateOf, type Api, type components } from "@orpheum/sdk";
+import { leavePlayback, startGateOf, type Api, type components, type LeftFor } from "@orpheum/sdk";
 
 /**
  * The receiver's reports of the playback it plays, to POST /playback/{token}/report, as a Play page
@@ -55,13 +55,14 @@ async function sendReport(api: Api, mediaToken: string, report: PlayReport): Pro
  * Reports what video does while it plays the playback mediaToken names, started at startPositionMs:
  * its starts, pauses, seeks and end, and where it is every report interval while it plays. Events of
  * a video with no media are ignored, and where it last was while it held some is kept, for the end:
- * the returned stopping says the playback was left there.
+ * the returned stopping lets go of the playback, saying why, as the Play page's does (D258 §2, D309
+ * §7), so the core ends its work at once and not at its idle drop, and reports it was left there.
  */
 export function reportPlaying(
   api: Api,
   video: HTMLVideoElement,
   playback: { readonly mediaToken: string; readonly startPositionMs: number },
-): () => void {
+): (leftFor: LeftFor) => void {
   const { mediaToken } = playback;
   let reportSeq = 0;
   const reporter = new PlayReporter(
@@ -105,11 +106,12 @@ export function reportPlaying(
       reporter.flush(positionMs(video));
     }
   }, reportEveryMs);
-  return () => {
+  return (leftFor) => {
     clearInterval(ticker);
     for (const [event, listener] of Object.entries(listeners)) {
       video.removeEventListener(event, listener);
     }
+    leavePlayback(api, mediaToken, leftFor);
     reporter.recordAbandoned(lastHeldPositionMs);
   };
 }

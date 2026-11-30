@@ -5494,7 +5494,9 @@ Continue Watching's alone.
   One wiring belongs in `@orpheum/player`, which both can import; moving it pulls several of the web
   app's modules with it. Also seen there: the receiver never tells the core it left a playback, as
   the Play page does, and a film only guests by link play is never raised, since they report stalls
-  alone (D243 §2).
+  alone (D243 §2). The receiver's letting go of its playback is **Built** (2026-11-30, VQ446): it
+  lets go by the SDK's `leavePlayback` as its film is replaced, taken off, or its cast ends; the one
+  shared wiring of the video's events is still to do.
 
 ## Work pauses for a playback where it is stopped today, next batch (the owner, 2026-11-28)
 

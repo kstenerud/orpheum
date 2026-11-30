@@ -26,6 +26,7 @@ import {
   type CastToReceive,
   type GroupCommand,
   type GroupView,
+  type LeftFor,
   type PlayableFormats,
   type TellsCastState,
   type TellsPlaybackAlone,
@@ -152,6 +153,16 @@ export function receiverFormats(): PlayableFormats {
   return { ...browserPlayableFormats(), containers: [] };
 }
 
+/**
+ * Why the receiver lets go of the playback its film plays as (D309 §7), nextFileId being the film it
+ * goes on to, 0 for none: replaced where it plays another, or the same again as another playback, as
+ * the web app's Watching lets go of one, its runs stopped at once; left where it plays nothing, as
+ * the Play page lets go of its own as it goes, its runs finishing what it keeps ahead.
+ */
+export function leftForNext(nextFileId: number): LeftFor {
+  return nextFileId === 0 ? "left" : "replaced";
+}
+
 /** What a cast target needs: its API, session and path to the core, its video, and its log. */
 export interface CastDeviceOptions {
   readonly api: Api;
@@ -198,8 +209,11 @@ export class CastDevice {
   private castId: number | undefined;
   private together: CastSession | undefined;
   private playback: ChunkedPlayback | undefined;
-  /** Stops the reports of the playback the film plays as, saying it was left where it was. */
-  private stopReporting: (() => void) | undefined;
+  /**
+   * Stops the reports of the playback the film plays as, letting go of it for the reason given and
+   * saying it was left where it was.
+   */
+  private stopReporting: ((leftFor: LeftFor) => void) | undefined;
   /** The SDK's follower of the session's group for the film playing, or the telling of none. */
   private stopFollowing: (() => void) | undefined;
   /** The film's sound and subtitles as its remote works them, and the stopping of its working. */
@@ -300,7 +314,8 @@ export class CastDevice {
           this.receive(handed);
         } else if (what === "join") {
           this.options.note(`cast ${String(handed.castId)} moved to another session`);
-          this.leaveSession();
+          // Played again there, its film is another playback; the one here is let go of.
+          this.leaveSession(leftForNext(handed.fileId));
           this.join(handed);
         } else if (what === "putOn") {
           this.options.note(`the cast plays ${handed.fileId === 0 ? "nothing" : handed.itemName}`);
@@ -312,14 +327,14 @@ export class CastDevice {
     return () => {
       stop();
       live.close();
-      this.endCast();
+      this.endCast("left");
     };
   }
 
   /** Takes the cast handed, and plays its film, leading its session. */
   private receive(handed: CastToReceive): void {
     const { api, note } = this.options;
-    this.endCast();
+    this.endCast(leftForNext(handed.fileId));
     this.castId = handed.castId;
     note(`cast ${String(handed.castId)} from ${handed.fromDeviceName}: ${handed.itemName}`);
     void api
@@ -365,7 +380,7 @@ export class CastDevice {
     this.handedFileId = handed.fileId;
     this.toPutOn = [];
     if (handed.fileId === 0) {
-      this.stopFilm();
+      this.stopFilm("left");
       this.together?.setCastState("running");
       return;
     }
@@ -407,7 +422,7 @@ export class CastDevice {
     }
     if (snapshot.endReason !== undefined) {
       this.options.note(`the cast ended: ${snapshot.endReason}`);
-      this.endCast();
+      this.endCast("left");
       return;
     }
     this.putOn();
@@ -417,7 +432,7 @@ export class CastDevice {
     if (step?.step === "load") {
       void this.load(step.fileId, step.positionMs, step.itemId);
     } else if (step?.step === "stop") {
-      this.stopFilm();
+      this.stopFilm("left");
     }
   }
 
@@ -432,11 +447,13 @@ export class CastDevice {
   ): Promise<number | undefined> {
     const { token, reached, video, note } = this.options;
     const startsFilm = this.options.startsFilm ?? playChunked;
-    this.stopFilm();
+    this.stopFilm("replaced");
     this.playingFileId = fileId;
     try {
       const decision = await this.decisionFor(fileId, itemId);
       if (this.playingFileId !== fileId) {
+        // Another film, or none, was put on while it was asked for: its playback is let go of.
+        leavePlayback(this.options.api, decision.mediaToken, leftForNext(this.playingFileId));
         return undefined;
       }
       const positionMs = atMs ?? decision.resumePositionMs;
@@ -612,9 +629,13 @@ export class CastDevice {
     });
   }
 
-  private stopFilm(): void {
+  /**
+   * Takes the film off, letting go of its playback for leftFor (D258 §2, D309 §7), as the Play page
+   * lets go of its own as it goes, so the core ends its work now and not at its idle drop.
+   */
+  private stopFilm(leftFor: LeftFor): void {
     // First, while the video still holds the film: where it was is where it was left.
-    this.stopReporting?.();
+    this.stopReporting?.(leftFor);
     this.stopReporting = undefined;
     this.stopFollowing?.();
     this.stopFollowing = undefined;
@@ -630,13 +651,14 @@ export class CastDevice {
     this.upNext.plays(0);
   }
 
-  private endCast(): void {
-    this.leaveSession();
+  /** Ends the cast, its film's playback let go of for leftFor. */
+  private endCast(leftFor: LeftFor): void {
+    this.leaveSession(leftFor);
     this.castId = undefined;
   }
 
-  /** Leaves the session the cast played in, its film off, the cast still taken. */
-  private leaveSession(): void {
+  /** Leaves the session the cast played in, its film off for leftFor, the cast still taken. */
+  private leaveSession(leftFor: LeftFor): void {
     // Let go of the session before closing it: its close tells its listener, follow, which ended the
     // cast again while it was still this cast's, over and over until the stack ran out, and the
     // receiver took no cast after (the owner's Chromecast, 2026-11-12).
@@ -647,6 +669,6 @@ export class CastDevice {
     this.handedFileId = 0;
     this.toPutOn = [];
     this.nextWarm.letGo();
-    this.stopFilm();
+    this.stopFilm(leftFor);
   }
 }

@@ -4651,3 +4651,19 @@ An item is ticked only by the person who did it, and only with what they saw.
   reaches a row's "Copy for the report", the nearer button, not "Show the whole error"; and a row
   whose error is one line still offers "Show the whole error", which shows that same line.
 
+- [ ] **VQ446** — A Chromecast tells the core at once that it left a playback, as the Play page
+  does (D258 §2, D309 §7; navigation-and-widgets-answers-2026-10-27.md, "The receiver's play
+  reports are a second wiring"): before, the core kept a cast film's work, its run on the node,
+  until its idle drop. Only a real Chromecast and node show the core hearing it. On staging, from a
+  phone, cast a film to the Chromecast and let it play a minute, then:
+  1. On the phone, play another film to the same cast. In the core's log, report whether a line
+     `a player left its playback` with `logEvent=playerLeft` and `reason=replaced` comes within a
+     second or two of the press, and whether the node's log shows the first film's run stopped then,
+     not minutes later.
+  2. Seek the second film to a minute before its end (a film with nothing next) and let it end.
+     Report whether the log shows `playerLeft` with `reason=left` as the screen goes black.
+  3. Cast an episode with a next one, seek to its Up next, and press Next on the phone's remote.
+     Report whether the log shows `playerLeft` with `reason=replaced` for the episode left.
+  4. Cast a film again, let it play, and press Stop on the phone's remote. Report whether the log
+     shows `playerLeft` with `reason=left` as the cast ends.
+  (`web/apps/cast-receiver/src/device.ts`, `web/apps/cast-receiver/src/play-reports.ts`)

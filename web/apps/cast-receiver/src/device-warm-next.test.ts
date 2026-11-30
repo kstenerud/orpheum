@@ -163,7 +163,12 @@ describe("a Chromecast's next episode, warmed as its Up next shows (the owner, 2
       expect(cast.started).toEqual(["/chunks/7-1/master.m3u8", "/chunks/8-1/master.m3u8"]);
     });
     await settled();
-    expect(cast.heard).toEqual(["ask file 7 for playPage", "ask file 8 for upNext"]);
+    // The film it moved on from is let go of, as the web app's move to the next lets go of its own.
+    expect(cast.heard).toEqual([
+      "ask file 7 for playPage",
+      "ask file 8 for upNext",
+      "let go of 7-1",
+    ]);
     cast.stop();
   });
 
@@ -177,9 +182,9 @@ describe("a Chromecast's next episode, warmed as its Up next shows (the owner, 2
     await settled();
     expect(cast.heard.slice(0, 2)).toEqual(["ask file 7 for playPage", "ask file 8 for upNext"]);
     expect(new Set(cast.heard.slice(2))).toEqual(
-      new Set(["let go of 8-1", "ask file 9 for playPage"]),
+      new Set(["let go of 7-1", "let go of 8-1", "ask file 9 for playPage"]),
     );
-    expect(cast.heard).toHaveLength(4);
+    expect(cast.heard).toHaveLength(5);
     cast.stop();
   });
 
@@ -194,9 +199,9 @@ describe("a Chromecast's next episode, warmed as its Up next shows (the owner, 2
     await settled();
     expect(stale.heard.slice(0, 2)).toEqual(["ask file 7 for playPage", "ask file 8 for upNext"]);
     expect(new Set(stale.heard.slice(2))).toEqual(
-      new Set(["ask file 8 for warmUpStale", "let go of 8-1"]),
+      new Set(["let go of 7-1", "ask file 8 for warmUpStale", "let go of 8-1"]),
     );
-    expect(stale.heard).toHaveLength(4);
+    expect(stale.heard).toHaveLength(5);
     stale.stop();
     document.body.replaceChildren();
 
@@ -204,15 +209,15 @@ describe("a Chromecast's next episode, warmed as its Up next shows (the owner, 2
     await nearItsEnd(failed);
     failed.hand(8, 8);
     await settled();
-    expect(failed.heard).toEqual([
-      "ask file 7 for playPage",
-      "ask file 8 for upNext",
-      "ask file 8 for warmUpFailed",
-    ]);
+    expect(failed.heard.slice(0, 2)).toEqual(["ask file 7 for playPage", "ask file 8 for upNext"]);
+    expect(new Set(failed.heard.slice(2))).toEqual(
+      new Set(["let go of 7-1", "ask file 8 for warmUpFailed"]),
+    );
+    expect(failed.heard).toHaveLength(4);
     failed.stop();
   });
 
-  it("lets go of the warmed playback as the cast ends, the film playing's own left to the core", async () => {
+  it("lets go of the warmed playback as the cast ends, and of the film playing's own", async () => {
     const cast = castOfFilm7();
     await nearItsEnd(cast);
     cast.stop();
@@ -221,6 +226,7 @@ describe("a Chromecast's next episode, warmed as its Up next shows (the owner, 2
       "ask file 7 for playPage",
       "ask file 8 for upNext",
       "let go of 8-1",
+      "let go of 7-1",
     ]);
   });
 });

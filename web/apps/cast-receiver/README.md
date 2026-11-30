@@ -52,6 +52,13 @@ answered is gone (D555 §12).
   was. So the core hears the film played and raises its work to a play's (D324 §2); a Chromecast
   that reported nothing left its film's work at the background's for the whole cast (staging,
   2026-11-28). `src/play-reports.test.ts`; only a device shows the whole.
+- **Lets go of its film's playback as the film goes, as the Play page does** (D258 §2, D309 §7), by
+  the SDK's `leavePlayback`: `replaced` where it goes on to another film (the sender's, Up next's,
+  or the same film again in another session), `left` where its cast plays nothing, ends, or the
+  receiver stops; a playback decided after another film was put on is let go of too. So the core
+  ends the film's work at once, not at its idle drop. A Watch Together guest's part lets go of
+  nothing, as a guest's page does not. `src/device-leave.test.ts`; only a device shows the core
+  hearing it: VQ446.
 - **Warms its next episode as its Up next shows, and plays on that decision** (the owner,
   2026-11-27: a Chromecast's next episode started cold, 10 to 20 s), as a browser's Up next warms
   its own: by the same rule (`isNearItsEnd`, from the credits), it asks the next episode's playback
