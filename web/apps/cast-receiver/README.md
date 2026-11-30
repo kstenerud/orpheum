@@ -77,7 +77,10 @@ answered is gone (D555 §12).
   `src/cast-remote-keep.ts`), as the Play page keeps it, and a later cast starts with them. A track switches
   in place; levelling and the timing are Web Audio's, made only once the sound needs them; subtitles
   show as the video's own WebVTT track. It offers no original (it asks for no container of a file's
-  own) and no file offset (D537), which asks for the film again. `src/sound-panel.test.ts`,
+  own) and no file offset (D537), which asks for the film again. It says its device's dynamic range,
+  the core's for it, and a range chosen, which the sender keeps for the device (PUT
+  /me/devices/{id}) before the choice comes, asks for the film again where it plays (D598 §3;
+  `src/device-range.test.ts`); taking a guest's part it says none. `src/sound-panel.test.ts`,
   the web app's `src/cast-remote-keep.test.tsx`,
   `src/picture-panel.test.ts`, `src/device-follow.test.ts`; only a device shows the whole: VQ407.
 - **Says the Cast device's own volume as its film's channel, and sets it as its remote chooses**

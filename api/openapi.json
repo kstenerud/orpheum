@@ -850,6 +850,15 @@
             "maximum": 2000,
             "minimum": -2000,
             "type": "integer"
+          },
+          "soundRange": {
+            "description": "The range the device plays sound at: full, or narrowed by light compression or night mode",
+            "enum": [
+              "full",
+              "light",
+              "night"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -16829,7 +16838,7 @@
             "session": []
           }
         ],
-        "summary": "Rename one of one's devices, or set how far it moves its sound, or its data caps",
+        "summary": "Rename one of one's devices, or set its sound's offset or range, or its data caps",
         "tags": [
           "Users"
         ],

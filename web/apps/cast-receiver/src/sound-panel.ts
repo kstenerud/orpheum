@@ -11,6 +11,7 @@ import {
 import type {
   components,
   PlaybackSound,
+  PlayerSoundRange,
   RemotesPanel,
   SoundChoice,
   SoundTrack,
@@ -64,6 +65,11 @@ export interface PanelWays {
 /** What the sound panel works with besides: the Cast device's own volume, undefined off a Cast device. */
 export interface SoundWays extends PanelWays {
   readonly volume?: SystemVolume | undefined;
+  /**
+   * Asks for the film again, where it plays, at the range the sender has kept for this device
+   * (D598 §3); the range is not offered where it is not given.
+   */
+  readonly askAgainAtRange?: (() => void) | undefined;
 }
 
 /** Web Audio's parts of the sound panel, a test's stand-ins where given. */
@@ -86,7 +92,9 @@ export interface SoundAudio {
  * at here: said as CAF says it, again at each change, the TV's remote's too, and set as the remote
  * chooses (D557 §5), as the sender's own Cast session could not be relied on to set it
  * (docs/contributors/idiosyncrasies.md); it lasts as the device keeps it. The file's own offset
- * (D537) is not said, as it asks for the film again.
+ * (D537) is not said, as it asks for the film again. The device's dynamic range, the core's for it,
+ * is said, and a range chosen, kept for the device by the sender before the choice comes, asks for
+ * the film again at it, as the Play page's Dynamic range does (D598 §3).
  */
 export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
   private readonly listeners = new Set<() => void>();
@@ -153,8 +161,12 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
     );
     const canBoost = this.renditionOf(this.audioTrackIndex, true) !== undefined;
     const volume = this.ways.volume?.read();
+    const range = this.decision.preferences?.soundRange;
     return {
       ...(canBoost ? { isBoostOn: this.isBoosted } : {}),
+      ...(range === undefined || this.ways.askAgainAtRange === undefined
+        ? {}
+        : { soundRange: range }),
       isLevellingOn: this.isLevellingOn,
       ...(track === undefined ? {} : { audioStreamId: track.streamId }),
       audioTracks: this.tracks,
@@ -182,12 +194,23 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
       case "channel":
         this.chooseVolume(choice.level, choice.isMuted);
         return;
-      case "fileSoundOffset":
       case "soundRange":
+        this.chooseRange(choice.range);
+        return;
+      case "fileSoundOffset":
         // Not said, so no remote offers it.
         return;
     }
   };
+
+  /** Asks for the film again at a range other than the one it plays at (D598 §3). */
+  private chooseRange(range: PlayerSoundRange): void {
+    if (range === this.decision.preferences?.soundRange) {
+      return;
+    }
+    this.ways.note(`asking for the film again at the range ${range}`);
+    this.ways.askAgainAtRange?.();
+  }
 
   /** Sets the device's volume as chosen, each part only where it changes; CAF tells the change. */
   private chooseVolume(level: number, isMuted: boolean): void {

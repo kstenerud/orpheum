@@ -132,3 +132,42 @@ describe("a cast's remote keeping the person's choices (D465 §2)", () => {
     expect(heard).toEqual([]);
   });
 });
+
+/** Sends the remote's choice of night mode through the kept connection once it is drawn. */
+function SendsNight(props: {
+  readonly connection: ReceiverChoices;
+  readonly sending: CastSending;
+}): JSX.Element | null {
+  const kept = useKeptByTheSender(props.connection, props.sending).connection;
+  useEffect(() => {
+    kept?.chooseSound({ kind: "soundRange", range: "night" });
+  }, [kept]);
+  return null;
+}
+
+describe("a cast's remote keeping a guest receiver's dynamic range (D598 §3)", () => {
+  it("keeps the range as the receiving device's own, then sends it the choice to ask again by", async () => {
+    const heard: Heard[] = [];
+    // What the server had heard as the receiver heard the choice.
+    const heardBefore: Heard[][] = [];
+    const connection = {
+      ...connectionNoting([]),
+      chooseSound: () => {
+        heardBefore.push([...heard]);
+      },
+    };
+    mounted = await mount(
+      withServices(
+        <SendsNight connection={connection} sending={sendingTo(true)} />,
+        servedBy({ "PUT /me/devices/2": [204, undefined] }, heard),
+      ),
+    );
+    await settleUntil(() => heardBefore.length === 1);
+    const keptForTheReceiver = {
+      methodAndPath: "PUT /me/devices/2",
+      body: { soundRange: "night" },
+    };
+    expect(heard).toEqual([keptForTheReceiver]);
+    expect(heardBefore).toEqual([[keptForTheReceiver]]);
+  });
+});

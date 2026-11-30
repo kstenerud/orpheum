@@ -1425,7 +1425,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Rename one of one's devices, or set how far it moves its sound, or its data caps */
+        /** Rename one of one's devices, or set its sound's offset or range, or its data caps */
         put: operations["changeMyDevice"];
         post?: never;
         /** Remove one of one's devices; it is signed out at its next request */
@@ -3220,6 +3220,11 @@ export interface components {
              * @description How far the device moves its sound from its picture, in ms: later when positive, earlier when negative
              */
             soundOffsetMs?: number;
+            /**
+             * @description The range the device plays sound at: full, or narrowed by light compression or night mode
+             * @enum {string}
+             */
+            soundRange?: "full" | "light" | "night";
         };
         ChangePasswordInputBody: {
             currentPassword: string;

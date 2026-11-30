@@ -33810,7 +33810,10 @@ way a page can time; if it does not, this comes back to the owner.
 
 **Date:** 2026-11-30. **Status:** decided; §1 built; §2 built (a guest by link's sound kept in
 their browser, a signed-in guest's as their preferences, sent with each ask for the group's film;
-VQ449); §3 not built.
+VQ449); §3 built for Orpheum's own cast devices and a Chromecast casting as its person (the
+range kept as the receiving device's own, by its sender for a Chromecast; the boost was already
+there; VQ451), not for a Chromecast taking a Watch Together guest's part, whose remote offers no
+range.
 
 Night mode was built on 2026-11-30 (D336 §2, §5; VQ447) with five choices the lead made and put
 to the owner: the two compressors' numbers, the menu's words, that a change mid-film asks for

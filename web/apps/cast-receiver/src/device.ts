@@ -385,7 +385,7 @@ export class CastDevice {
       return;
     }
     const { fileId, isPaused, itemId } = handed;
-    void this.load(fileId, handed.positionMs, itemId).then((startedAtMs) => {
+    void this.load(fileId, handed.positionMs, { itemId }).then((startedAtMs) => {
       if (startedAtMs !== undefined && this.handedFileId === fileId) {
         this.toPutOn = putOnCommands({ fileId, itemId }, startedAtMs, isPaused === true);
         this.putOn();
@@ -430,7 +430,7 @@ export class CastDevice {
     const group = groupToFollow(snapshot.group, this.handedFileId);
     const step = filmToFollow(group, expectedMs, this.playingFileId);
     if (step?.step === "load") {
-      void this.load(step.fileId, step.positionMs, step.itemId);
+      void this.load(step.fileId, step.positionMs, { itemId: step.itemId });
     } else if (step?.step === "stop") {
       this.stopFilm("left");
     }
@@ -443,14 +443,18 @@ export class CastDevice {
   private async load(
     fileId: number,
     atMs: number | undefined,
-    itemId?: number,
+    asked: { readonly itemId?: number | undefined; readonly again?: "soundRangeChosen" } = {},
   ): Promise<number | undefined> {
+    const { itemId, again } = asked;
     const { token, reached, video, note } = this.options;
     const startsFilm = this.options.startsFilm ?? playChunked;
     this.stopFilm("replaced");
     this.playingFileId = fileId;
     try {
-      const decision = await this.decisionFor(fileId, itemId);
+      const decision =
+        again === undefined
+          ? await this.decisionFor(fileId, itemId)
+          : await this.ask(fileId, itemId, again);
       if (this.playingFileId !== fileId) {
         // Another film, or none, was put on while it was asked for: its playback is let go of.
         leavePlayback(this.options.api, decision.mediaToken, leftForNext(this.playingFileId));
@@ -459,7 +463,10 @@ export class CastDevice {
       const positionMs = atMs ?? decision.resumePositionMs;
       const played = decision.onLadder?.url ?? decision.url;
       note(`playing file ${String(fileId)} from ${(positionMs / 1000).toFixed(1)} s: ${played}`);
-      const panels = this.panelsFor(decision);
+      const panels = this.panelsFor(decision, () => {
+        // Asked again where it plays, at the range the sender kept for this device (D598 §3).
+        void this.load(fileId, video.currentTime * 1000, { itemId, again: "soundRangeChosen" });
+      });
       const { sound } = panels;
       this.playback = startsFilm(video, new URL(played, globalThis.location.origin).href, {
         onFailed: (failure, whatFailed) => {
@@ -495,7 +502,7 @@ export class CastDevice {
   }
 
   /** The film's sound and subtitles as its remote works them, from the core's decision. */
-  private panelsFor(decision: PlaybackDecision): FilmPanels {
+  private panelsFor(decision: PlaybackDecision, askAgainAtRange: () => void): FilmPanels {
     const { token, reached, video, note } = this.options;
     // An older core's decision may lack the parts the panels read: they then offer nothing.
     const told: Partial<PlaybackDecision> = decision;
@@ -503,7 +510,7 @@ export class CastDevice {
     return {
       sound: new ReceiverSoundPanel(
         told,
-        { ...ways, volume: systemVolumeOf() },
+        { ...ways, volume: systemVolumeOf(), askAgainAtRange },
         this.options.audio,
       ),
       picture: new ReceiverPicturePanel(told, ways, {
@@ -560,7 +567,7 @@ export class CastDevice {
   private ask(
     fileId: number,
     itemId: number | undefined,
-    cause: "playPage" | "upNext" | WarmUpAskedAgain,
+    cause: "playPage" | "upNext" | "soundRangeChosen" | WarmUpAskedAgain,
   ): Promise<PlaybackDecision> {
     return requestPlayback(this.options.api, {
       fileId,

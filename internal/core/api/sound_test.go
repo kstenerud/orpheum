@@ -331,3 +331,45 @@ func TestPlayback_NightModeIsTheDevicesAndMakesItsSoundOnTheServer(t *testing.T)
 		t.Errorf("PUT an unknown range: %d; want 422", status)
 	}
 }
+
+// A device keeps the range another device of its person's chooses for it, as a Google Cast
+// device's sender keeps the range its remote chooses for the Cast device, which is refused the
+// person's routes (D598 §3); the device choosing keeps its own, and no one keeps a range for a
+// device not theirs.
+func TestDevices_ADevicesRangeIsKeptForItByAnotherOfItsPersonsDevices(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	receiver := harness.signIn(t, "owner", "owner-password")
+	harness.shelveFilms(t)
+	harness.shelveSurroundFilm(t)
+	rangeOf := func(token string) string {
+		t.Helper()
+		answer := harness.do(t, http.MethodPost, "/playback", token, surroundFormats())
+		var answered rangeDecision
+		if err := json.Unmarshal([]byte(answer.body), &answered); err != nil || answer.status != http.StatusOK {
+			t.Fatalf("POST /playback = %d %s", answer.status, answer.body)
+		}
+		return answered.Preferences.SoundRange
+	}
+	put := func(deviceID int64, soundRange string) int {
+		path := "/me/devices/" + strconv.FormatInt(deviceID, 10)
+		return harness.do(t, http.MethodPut, path, user, map[string]string{"soundRange": soundRange}).status
+	}
+	if status := put(harness.thisDeviceID(t, receiver), "night"); status != http.StatusNoContent {
+		t.Fatalf("PUT the receiver's range: %d", status)
+	}
+	if got := rangeOf(receiver); got != "night" {
+		t.Errorf("the receiver plays at %q; want night", got)
+	}
+	if got := rangeOf(user); got != "full" {
+		t.Errorf("the device that chose plays at %q; want its own, full", got)
+	}
+	harness.logs.AwaitEvent(t, "soundRangeChosen", `"soundRange":"night"`)
+	if status := put(9999, "night"); status != http.StatusNotFound {
+		t.Errorf("PUT a range for a device not the person's: %d; want 404", status)
+	}
+	if status := put(harness.thisDeviceID(t, receiver), "loud"); status != http.StatusUnprocessableEntity {
+		t.Errorf("PUT an unknown range: %d; want 422", status)
+	}
+}

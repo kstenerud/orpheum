@@ -6,6 +6,7 @@ import type {
   CarriesSoundChoices,
   CastSending,
   PictureChoice,
+  PlayerSoundRange,
   SoundChoice,
 } from "@orpheum/sdk";
 import { useMemo, useState } from "react";
@@ -13,7 +14,7 @@ import { useTranslation } from "react-i18next";
 
 import { keepAudioChoice } from "./audio-tracks.tsx";
 import { useIsGuest } from "./guest-page.ts";
-import { problemText } from "./problem.ts";
+import { problemText, throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.tsx";
 import { keepOwnChoice } from "./sound.tsx";
 import { keepOffset, keepSubtitleChoice } from "./subtitles.tsx";
@@ -37,6 +38,8 @@ export interface KeptChoices {
  * of it race. A guest's remote keeps nothing, refused the person's routes as well (D469 §4). Only the
  * person's own choices are kept: the boost and levelling for every file; the audio track, the
  * subtitles and their timing in the receiver's file. The sound's timing on the device is its own.
+ * The dynamic range is the receiving device's own (D336 §5), kept for it here by its id before the
+ * receiver hears the choice, for the receiver asks for the film again at the range kept (D598 §3).
  */
 export function useKeptByTheSender(
   connection: ReceiverChoices | undefined,
@@ -47,6 +50,7 @@ export function useKeptByTheSender(
   const isGuest = useIsGuest();
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const fileId = sending?.fileId ?? 0;
+  const receiverDeviceId = sending?.receiverDeviceId ?? 0;
   const isKeptHere = sending?.isGuestReceiver === true && !isGuest && fileId !== 0;
   const kept = useMemo((): ReceiverChoices | undefined => {
     if (connection === undefined || !isKeptHere) {
@@ -64,6 +68,14 @@ export function useKeptByTheSender(
     };
     return {
       chooseSound: (choice) => {
+        if (choice.kind === "soundRange") {
+          keep(
+            keepRangeFor(api, receiverDeviceId, choice.range).then(() => {
+              connection.chooseSound(choice);
+            }),
+          );
+          return;
+        }
         connection.chooseSound(choice);
         keep(keptSound(api, fileId, choice));
       },
@@ -74,8 +86,18 @@ export function useKeptByTheSender(
       },
       subscribeToPictureChoices: (listener) => connection.subscribeToPictureChoices(listener),
     };
-  }, [api, connection, fileId, isKeptHere, t]);
+  }, [api, connection, fileId, receiverDeviceId, isKeptHere, t]);
   return { connection: kept, problem };
+}
+
+/** Keeps the range the receiving device plays sound at, as its own (D598 §3). */
+async function keepRangeFor(api: Api, deviceId: number, range: PlayerSoundRange): Promise<void> {
+  throwIfRefused(
+    await api.PUT("/me/devices/{id}", {
+      params: { path: { id: deviceId } },
+      body: { soundRange: range },
+    }),
+  );
 }
 
 /** Keeps a sound choice the person keeps, as the Play page does; undefined for one they do not. */

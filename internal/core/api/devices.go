@@ -4,12 +4,14 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"slices"
 
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/kstenerud/orpheum/internal/core/auth"
+	"github.com/kstenerud/orpheum/internal/core/preferences"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
@@ -78,6 +80,10 @@ type ChangeDeviceInput struct {
 		// DataCaps are the device's caps, the three at once, a kind absent No limit, as its person
 		// chose them on it; its browser keeps a copy (D493).
 		DataCaps *DataCapsBody `doc:"The device's data caps, all three at once: a kind absent is No limit" json:"dataCaps,omitempty" required:"false"` //nolint:lll // one struct tag
+		// SoundRange is the range the device plays sound at, kept for it as its own Play page keeps
+		// it (D336 §2, §5): set from a Google Cast device's sender, whose remote chooses it, for the
+		// Cast device is refused the person's routes (D465 §2; D598 §3).
+		SoundRange string `doc:"The range the device plays sound at: full, or narrowed by light compression or night mode" enum:"full,light,night" json:"soundRange,omitempty" required:"false"` //nolint:lll // one struct tag
 	}
 }
 
@@ -105,7 +111,7 @@ func (server *Server) registerDevices() {
 	}, server.listMyDevices)
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "changeMyDevice", Method: http.MethodPut, Path: "/me/devices/{id}",
-		Summary: "Rename one of one's devices, or set how far it moves its sound, or its data caps", Tags: tags,
+		Summary: "Rename one of one's devices, or set its sound's offset or range, or its data caps", Tags: tags,
 		DefaultStatus: http.StatusNoContent,
 		Extensions:    callableBy(capabilitySignedIn),
 	}, server.changeMyDevice)
@@ -176,9 +182,10 @@ func (server *Server) changeMyDevice(ctx context.Context, input *ChangeDeviceInp
 	if err != nil {
 		return nil, err
 	}
-	if input.Body.Name == nil && input.Body.SoundOffsetMs == nil && input.Body.DataCaps == nil {
+	body := &input.Body
+	if body.Name == nil && body.SoundOffsetMs == nil && body.DataCaps == nil && body.SoundRange == "" {
 		return nil, invalidRequestAt(http.StatusBadRequest, "body",
-			"a change names a new name, its sound offset or its data caps")
+			"a change names a new name, its sound offset, its data caps or its sound's range")
 	}
 	if name := input.Body.Name; name != nil {
 		err = dependencies.Auth.RenameDevice(ctx, principal.UserID, input.DeviceID, *name)
@@ -205,7 +212,28 @@ func (server *Server) changeMyDevice(ctx context.Context, input *ChangeDeviceInp
 				"fromDeviceId", principal.DeviceID)
 		}
 	}
+	if err == nil && body.SoundRange != "" {
+		err = server.setDeviceSoundRange(ctx, dependencies, principal, input.DeviceID, body.SoundRange)
+	}
 	return server.deviceAnswer(ctx, "change a device", err)
+}
+
+// setDeviceSoundRange keeps the range one of principal's devices plays sound at (D598 §3): a device
+// of theirs alone, as each other change here is.
+func (server *Server) setDeviceSoundRange(
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal, deviceID int64, soundRange string,
+) error {
+	if _, err := dependencies.Auth.DeviceOf(ctx, principal.UserID, deviceID); err != nil {
+		return fmt.Errorf("find the device: %w", err)
+	}
+	err := dependencies.Preferences.SetSoundRange(ctx, principal.UserID, deviceID, preferences.SoundRange(soundRange))
+	if err != nil {
+		return fmt.Errorf("keep the device's sound range: %w", err)
+	}
+	server.logger.InfoContext(ctx, "a device's sound range was set",
+		slogx.EventKey, "soundRangeChosen", "userId", principal.UserID, "deviceId", deviceID,
+		"soundRange", soundRange, "fromDeviceId", principal.DeviceID)
+	return nil
 }
 
 func (server *Server) removeMyDevice(ctx context.Context, input *DeviceInput) (*struct{}, error) {

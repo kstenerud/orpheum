@@ -4756,3 +4756,26 @@ An item is ticked only by the person who did it, and only with what they saw.
      card back in the compose file after.
   (`internal/node/encode/encoder.go`, `cmd/orpheum/node.go`, `internal/core/api/system.go`,
   `web/apps/web/src/system-card.tsx`)
+- [ ] **VQ451** — A cast plays at the dynamic range chosen for it on the remote that casts, kept as
+  the receiving device's own (D598 §3). Only real ears hear night mode, and only the devices show
+  the remote working them. On staging, with a film whose sound is 5.1 surround:
+  1. On the Fire TV, open Orpheum signed in as `admin` and leave it on the ready page. On a desktop
+     browser signed in as `admin`, open the 5.1 film and press **Cast**, then choose the Fire TV.
+  2. On the desktop, open the **Sound** menu. Report whether it shows **Dynamic range: Full range**
+     after **Dialogue boost**.
+  3. Choose **Dynamic range**, then **Night mode**. Report whether the Fire TV plays on from where
+     it was within a few seconds, whether loud scenes are quieter while speech stays clear, and
+     whether the desktop's Sound menu now says **Dynamic range: Night mode**.
+  4. Stop the cast. On the Fire TV itself, play the film and open its **Sound** menu. Report
+     whether it says **Night mode**; then on the desktop open the film without casting and report
+     whether its own Sound menu still says **Full range**.
+  5. Set the Fire TV back to **Full range** from its own Sound menu.
+  6. On the desktop in Chrome, press **Cast** and choose the Chromecast. Open the **Sound** menu and
+     report whether it shows **Dynamic range: Full range**.
+  7. Choose **Dynamic range**, then **Night mode**. Report whether the TV plays on from where it was
+     within a few seconds, and whether loud scenes are quieter.
+  8. Stop the cast and cast the film to the Chromecast again. Report whether the Sound menu says
+     **Night mode** from the start. Then choose **Full range** to put it back.
+  (`web/apps/web/src/cast-remote-choices.tsx`, `web/apps/web/src/cast-remote-keep.ts`,
+  `web/apps/web/src/player-tracks.tsx`, `web/apps/cast-receiver/src/sound-panel.ts`,
+  `web/apps/cast-receiver/src/device.ts`, `internal/core/api/devices.go`)
