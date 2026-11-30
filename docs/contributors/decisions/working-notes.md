@@ -33834,8 +33834,8 @@ can"*.
    AirPlay has them already: it plays the sending page's stream, made at that device's choice.
 4. **A guest's page asks for the group's film again where their choice needs another sound**: as
    they keep a new range, or turn the boost on over the film's own file. The lead's reading until
-   the owner says, D471 having a guest ask for nothing again: this one cause is the guest's own
-   sound and changes nothing for the group.
+   sound and changes nothing for the group (the lead's reading of D471, which had a guest ask for
+   nothing again; the owner agreed, 2026-11-30).
 
 **Amends:** D471, by §4 alone; adds to D336 §2 and §5.
 
@@ -33853,5 +33853,32 @@ the kernel listed first, which may be the one that cannot. The lead's recommenda
    the choice is kept by the core, per node. A named card that fails its trial is not replaced by
    another: the node encodes in software and its page says so.
 3. **One card at a time.** A node does not spread its encodes across cards.
+4. **VAAPI alone, for now.** Quick Sync and NVENC keep their library's first device until someone
+   has a machine with two such cards (the owner, 2026-11-30). As built, a named card bars them too:
+   its failure means software. A change of card starts the node again in its process, and the core
+   keeps the choice, so a node with a card named starts once more after each start.
 
 **Amends:** D332 §4.
+
+## D600 — A Mac is a supported server, installed natively, encoding through VideoToolbox
+
+**Date:** 2026-11-30. **Status:** decided; not built. A trial on the M4 comes before its design.
+
+Docker on a Mac runs the server in a Linux machine that cannot reach the Mac's encoder, and no
+other container technology there can either (research:
+[mac-hardware-encoding-2026-11-30.md](../design/research/mac-hardware-encoding-2026-11-30.md)).
+The lead recommended leaving a Mac as a place to try the server out; the owner: *"I want Mac
+hardware support."* The route is the research's, which the owner agreed to:
+
+1. **A Mac is a supported server**, and it encodes in hardware.
+2. **The whole server runs natively on macOS**, core and node on one filesystem, the node
+   encoding with FFmpeg's VideoToolbox encoders. Not a node beside a core in Docker, which the
+   sockets between them forbid (D589 §2), and not another container technology.
+3. **A trial on the M4 first**, of what nobody documents: keyframes where the chunks need them,
+   the encoder under a background service with nobody signed in, and the permissions macOS asks
+   for. Its findings come before the design of the install, the signing and the confinement
+   (D235 §7), each of which is the owner's to decide then.
+4. **Docker on a Mac stays** as it is, in software, until the native install replaces it.
+
+**Amends:** D235 §7, which deferred a Mac; D205, in that darwin/arm64 becomes a platform a
+release is made for.
