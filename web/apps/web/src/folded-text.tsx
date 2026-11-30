@@ -5,11 +5,10 @@ import "./folded-text.css";
 import { useId, useLayoutEffect, useRef, useState, type JSX } from "react";
 
 /**
- * A text folded to its first lines, with a button that shows the rest and one that folds it again,
- * offered only where the text runs past the fold, measured as laid out (ui-audit-2026-11-04.md §3).
- * How many lines it keeps is the --folded-lines of what holds it (folded-text.css). The button says
- * whether the text is open (aria-expanded) and names the text it opens (aria-controls). A series'
- * synopsis (title-head.tsx Synopsis) and a file's error (failed-files.tsx) are folded so.
+ * A text folded to its first three lines, with a button that shows the rest and one that folds it
+ * again, offered only where the text runs past the fold, measured as laid out (ui-audit-2026-11-04.md
+ * §3). The button says whether the text is open (aria-expanded) and names the text it opens
+ * (aria-controls). A series' synopsis (title-head.tsx Synopsis) is folded so.
  */
 export function FoldedText(props: {
   readonly text: string;
@@ -19,8 +18,6 @@ export function FoldedText(props: {
   readonly less: string;
   /** The text's id, where something else names it; else one of its own. */
   readonly id?: string;
-  /** Whether the text keeps its line breaks and spaces, as a block of monospace (an error's account). */
-  readonly isPreformatted?: boolean;
   readonly className?: string;
   readonly moreClassName?: string;
 }): JSX.Element {
@@ -33,15 +30,9 @@ export function FoldedText(props: {
     <div
       className={props.className === undefined ? "folded-text" : `folded-text ${props.className}`}
     >
-      {props.isPreformatted === true ? (
-        <pre ref={keep} id={id} className={textClassName}>
-          {props.text}
-        </pre>
-      ) : (
-        <p ref={keep} id={id} className={textClassName}>
-          {props.text}
-        </p>
-      )}
+      <p ref={keep} id={id} className={textClassName}>
+        {props.text}
+      </p>
       {isFolded || isOpen ? (
         <button
           type="button"

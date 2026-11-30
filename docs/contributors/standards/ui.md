@@ -301,7 +301,7 @@ named yet.
 | GridList | `grid-list.tsx` | A list of rows whose columns line up, each row one target |
 | The trail | `up-trail.tsx` | Where a page sits and the way up; Page draws it |
 | Copy | `copy-button.tsx` | Copying a text, and saying it was copied |
-| FoldedText | `folded-text.tsx` | A long text folded to its first lines, with a button that shows the rest where it runs past (a series' synopsis, a file's error) |
+| FoldedText | `folded-text.tsx` | A long text folded to its first lines, with a button that shows the rest where it runs past (a series' synopsis; a file's error is summed up in a line and shown whole in a ModalDialog instead) |
 | Switch, Checkbox, Field, PasswordField, HelpButton | batch 1 | The form controls (rule 14) |
 | Menu, PickerScreen, Banner, StatusNote | batch 1 | The player's menus, a picker on a phone, a page-wide note, a state's note |
 

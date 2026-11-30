@@ -14,7 +14,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { growsAttribute } from "./focus-engine.ts";
-import { arrivalMark, beforeArrivalMark, scrollIntoViewGently } from "./focus-navigation.ts";
+import {
+  arrivalMark,
+  beforeArrivalMark,
+  readThroughMark,
+  scrollIntoViewGently,
+} from "./focus-navigation.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
@@ -55,6 +60,58 @@ describe("an arrow over a page of text", () => {
     }
     expect(document.activeElement?.textContent).toBe("above");
     expect(window.scrollY).toBe(0);
+  });
+});
+
+// A file's whole error in its dialog (failed-files.tsx, the owner, 2026-11-30): a text that takes
+// focus to be read, longer than the box it scrolls in.
+describe("an arrow on a text read through", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+  });
+
+  it("scrolls its box a step at a time before the control after it takes focus, both ways", async () => {
+    await page.viewport(960, 480);
+    mounted = await mount(
+      withServices(
+        <main>
+          <div style={{ height: "300px", overflowY: "auto" }}>
+            <button type="button">above</button>
+            {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- a text read by its arrows */}
+            <p tabIndex={0} {...readThroughMark} style={{ height: "1200px", margin: 0 }}>
+              Four boxes of text.
+            </p>
+          </div>
+          <button type="button">below</button>
+        </main>,
+      ),
+    );
+    const box = mounted.container.querySelector("div");
+    const text = mounted.container.querySelector("p");
+    if (box === null || text === null) {
+      throw new Error("nothing drawn");
+    }
+    text.focus();
+    const scrolls: number[] = [];
+    for (let press = 0; press < 8 && document.activeElement === text; press += 1) {
+      await userEvent.keyboard("{ArrowDown}");
+      scrolls.push(box.scrollTop);
+    }
+    expect(document.activeElement?.textContent).toBe("below");
+    // Each press but the last scrolled the box on by less than the box's height.
+    expect(scrolls.length).toBeGreaterThan(2);
+    const steps = scrolls.slice(1, -1).map((at, index) => at - (scrolls[index] ?? 0));
+    expect(steps.every((step) => step > 0 && step < 300)).toBe(true);
+    expect(box.scrollTop + box.clientHeight).toBeGreaterThanOrEqual(box.scrollHeight - 1);
+    await userEvent.keyboard("{ArrowUp}");
+    expect(document.activeElement).toBe(text);
+    for (let press = 0; press < 8 && document.activeElement === text; press += 1) {
+      await userEvent.keyboard("{ArrowUp}");
+    }
+    expect(document.activeElement?.textContent).toBe("above");
+    expect(box.scrollTop).toBe(0);
   });
 });
 

@@ -155,14 +155,18 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/unknown-failures.test.tsx`.
 - **Files that failed is the admin's list of them, beside Jobs** (D583; `src/failed-files.tsx`): each
   file by its id and where it is, what failed and the kind of work, when, how often, the version and
-  the error, folded to its first four lines until its button ("Show the whole error", which says
-  whether it is open) shows it whole, and no button where it fits (`FoldedText`,
-  `src/folded-text.tsx`, the one fold of a text, a series' synopsis's too): FFmpeg's account of a
-  file runs to thousands of characters, and ten rows took a remote some fifty presses of Down (the
-  walk of VQ440). Opening it while a row is unseen tells the server the admin looked and reads what
+  the error's first line, cut short by an ellipsis where it runs past the row, so a row is a few
+  lines however long the error: FFmpeg's account of a file runs to thousands of characters, and ten
+  rows folded out took a remote some fifty presses of Down (the walk of VQ440; the owner,
+  2026-11-30: "a short summary per line and a button to pop up the details"). "Show the whole
+  error" opens it whole in the app's dialog (`ModalDialog`), its text scrolling inside the dialog
+  and taking focus as it opens, so a remote's Up and Down read it through before moving on
+  (`readThroughMark`, `src/focus-navigation.ts`); Done, Back and Escape close it, focus back on the
+  button. A row has no fold (`FoldedText` is the synopsis's alone). Opening the list while a row is unseen tells the server the admin looked and reads what
   needs them again, so the line "N files failed since you last looked." (`src/attention-lines.ts`)
-  goes; the rows stay marked "(new)" for the visit. Copy for the report copies the server's text,
-  which holds no path and the error whole, folded or not, through `CopyButton`; a browser that
+  goes; the rows stay marked "(new)" for the visit. Copy for the report, in the row and in the
+  dialog above the error, copies the server's text, which holds no path and the error whole, through
+  `CopyButton`; a browser that
   refuses is shown it to select. `src/failed-files.test.tsx`, `src/failed-files.browser.test.tsx`.
 - **A debug tool shows only to a person who shows them, and is marked one way** (the owner,
   2026-10-29): a control or readout for testing is wrapped in `DebugTool` (`src/debug-tools.tsx`),
@@ -1012,7 +1016,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   first arrow starts in the main content, not the banner; an arrow into a container or the main
   content goes back to what last had focus there; the focused element is scrolled into view no
   further than it must be, clear of the sticky banner, and Up or Down over more than half a screen
-  of text scrolls through it a step at a time before the control past it takes focus; a
+  of text scrolls through it a step at a time before the control past it takes focus, as Up or
+  Down on a text that takes focus to be read (`readThroughMark`: a file's whole error in its
+  dialog) scrolls the box it scrolls in, or the page, a step at a time until its end shows; a
   controller's move is shown as a key's is (`:focus-visible`), a pointer's never, and an arrow's
   always, the ring shown on the focus an arrow that cannot move stays on; Back returns focus to what had it on the page left, noted
   on its history entry as the page was left and found once the page draws it (`src/focus-memory.ts`),

@@ -224,22 +224,19 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   **Closed**: the owner's four seconds were on a very old laptop (the owner, 2026-11-29), where making
   the decoders again is slow; nothing of ours waits.
 - **Files that failed is long to walk with a remote** (the walk of VQ440 on the test Fire TV): a
-  row shows its error whole, which for FFmpeg's account of a file is up to eight thousand
+  row showed its error whole, which for FFmpeg's account of a file is up to eight thousand
   characters, so ten rows took some fifty presses of Down, the focused button off the screen
   between them; and after Back from the page the focus was on the page's body, not on the line
-  that led there. **Built** (VQ445 to walk): the error folded to its first four lines until
-  "Show the whole error" shows it whole, by the app's one fold of a text (`FoldedText`, which a
-  series' synopsis uses too); Copy for the report still copies it whole. **Left, the owner's to
-  decide**: the focus on the way back. Back returns focus to what had it on the page left, found
-  by its note once the page draws it (web/apps/web/README.md, *Back's restore*), but opening the
-  list is looking at it (D583), so the line that led there is gone when Needs attention is drawn
-  again, and no rule says where focus goes when what had it is gone: it stays on nothing, which
-  ui.md's checklist forbids ("focus never lands on nothing"). A rule for it (the page's own
-  arrival, say, or the line that came after the one gone) would hold for every page Back returns
-  to, so it is not built here.
-  Found on staging (2026-11-30, VQ445's part walk): an opened error's button is under the whole
-  error, off the screen while it holds the focus. **To do**: the owner's word on where it goes
-  (above the error, or the page scrolled to it).
+  that led there. A fold to the first four lines was built and walked first, then replaced on the
+  owner's word (2026-11-30): "a short summary per line and a button to pop up the details rather
+  than fold a huge chunk of data out on the page". **Built** (VQ445 to walk): a row shows the
+  error's first line, cut by an ellipsis; "Show the whole error" opens it whole in the app's
+  dialog (`ModalDialog`), its text scrolled inside the dialog by a remote's Up and Down
+  (`readThroughMark`, focus-navigation.ts), Copy for the report above it as in the row, Done, Back
+  and Escape closing it with focus back on the button. **To do**, decided (the owner,
+  2026-11-30): where Back returns to a page that no longer draws what had focus, focus goes to the
+  page's usual landing place, as a fresh visit has it. A first build of it took focus from a menu
+  Back had closed and is not in; Needs attention marks no arrival either, so it needs one.
 
 ## After the closed beta
 

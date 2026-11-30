@@ -4590,27 +4590,24 @@ An item is ticked only by the person who did it, and only with what they saw.
   Windows has none of.
   (`deploy/windows/compose.yaml`, `internal/deployment/templates/household.yaml`,
   `internal/deployment/household.go`)
-- [ ] **VQ445** — A file's error on Files that failed is folded to its first lines, and a remote
-  opens and folds it (closed-beta.md, "Files that failed is long to walk with a remote"). On
-  staging, as an admin, with at least one file whose error runs past four lines (a play that failed
-  in FFmpeg) and one whose error is a single line, on the test Fire TV: (1) open Files that failed
-  and report how many presses of Down take the focus from the first row's button to the second
-  row's, and whether the focused button stays on the screen at each press; (2) on a row with a long
-  error, report whether it shows four lines and a "Show the whole error" button, and on a row with
-  a short one, whether it shows no such button; (3) press OK on "Show the whole error" and report
-  whether the whole error shows and the button now says "Show less of the error"; (4) press OK
-  again and report whether it folds back to four lines with the focus still on the button; (5) with
-  the error folded, press "Copy for the report", then on a computer paste the same row's copy:
-  passes when the pasted text holds the whole error, not its first four lines.
-  **Walked in part by the lead** (2026-11-30, staging, a headless Chromium at 960×540 driven by
-  the arrows, not the Fire TV): seven long errors each folded to four lines (of 16 to 116); two
-  presses of Down a row, the focused button on the screen at each, at its foot; OK opens and OK
-  folds again, the focus kept. **Found:** opened, the button is under the whole error, so for a
-  long one it is far off the screen (some 3,800 px down) while it holds the focus. **Walked on the
-  test Fire TV** (the same day, Silk, the admin of the lead's tests, at the staging core's own
-  address): parts 1 to 4 pass (two presses of Down a row with a long error, one with a short; the
-  focused button on the screen at each; four lines and "Show the whole error" on a long error, no
-  such button on a short; OK shows it whole; OK again folds it with the focus on the button), and
-  the same finding: opened, the button is off the screen under the error. Part 5 is owed: over
-  plain http the browser turns copying off, so it needs the https address and a computer.
-  (`web/apps/web/src/failed-files.tsx`, `web/apps/web/src/folded-text.tsx`)
+- [ ] **VQ445** — A file's error on Files that failed is summed up in one line in its row and shown
+  whole in a dialog (closed-beta.md, "Files that failed is long to walk with a remote"). The fold this
+  item first walked is gone, replaced on the owner's word (2026-11-30): "a short summary per line
+  and a button to pop up the details rather than fold a huge chunk of data out on the page". On
+  staging, as an admin, with at least two files whose error runs to many lines (plays that failed in
+  FFmpeg), on the test Fire TV:
+  1. Open Files that failed and press Down from the first row's "Show the whole error" until focus
+     is on the second row's. Report how many presses it took and whether the focused button stayed
+     on the screen at each.
+  2. Report whether each row shows its error as one line, cut with "…" where it runs past.
+  3. Press OK on "Show the whole error". Report whether a dialog opens titled "File N's error" with
+     the whole error in it, and the whole dialog on the screen.
+  4. Press Down, then Up, a few times. Report whether the error scrolls a step at a time inside the
+     dialog, and whether Down at its end reaches Done.
+  5. Press Back. Report whether the dialog closes with focus on the "Show the whole error" that
+     opened it.
+  6. On a computer at the https address, open the same page, press "Copy for the report" in a row
+     and paste it into a text editor, then open its dialog and do the same with its "Copy for the
+     report". Report whether each paste holds the whole error, to its last line.
+  (`web/apps/web/src/failed-files.tsx`, `web/apps/web/src/focus-navigation.ts`)
+

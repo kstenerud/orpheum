@@ -23,19 +23,25 @@
 }
 
 /*
- * The error in a monospace block that wraps, so nothing runs off at any width: folded to its first
- * four lines until its button shows it whole (folded-text.tsx), so a remote's Down passes a row in a
- * press or two however long FFmpeg's account; and the report, where a browser would not copy it.
+ * The error's first line, on one line however long, cut with an ellipsis where it runs past the
+ * row: the whole error is its dialog's (failed-files.tsx), so a remote's Down passes a row in a
+ * press or two however long FFmpeg's account of the file (the owner, 2026-11-30).
  */
-.failed-files__error {
-  --folded-lines: 4;
-
-  display: grid;
-  justify-items: start;
-  gap: var(--space-1);
+.failed-files__summary {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-small);
 }
 
-.failed-files__file pre {
+/*
+ * The whole error in its dialog, and the report where a browser would not copy it: a monospace
+ * block that wraps, so nothing runs off at any width.
+ */
+.failed-files__error pre,
+.failed-files__report {
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -43,6 +49,7 @@
   font-size: var(--font-size-small);
 }
 
-.failed-files__file > p {
-  margin: 0;
+.failed-files__details {
+  display: grid;
+  gap: var(--space-3);
 }

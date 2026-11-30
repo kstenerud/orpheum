@@ -167,81 +167,82 @@ const longError = Array.from(
     `[matroska @ 0x1] line ${String(index + 1)}: Invalid data found when processing input`,
 ).join("\n");
 
-/**
- * Lays each text out as a browser would, folded to its first foldedChars characters: happy-dom
- * lays nothing out, so every height is 0 and no text would run past its fold. The browser's own
- * measure is failed-files.browser.test.tsx's.
- */
-function layOutFoldedTo(foldedChars: number): void {
-  vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (this: Element) {
-    return this.textContent.length;
-  });
-  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (
-    this: HTMLElement,
-  ) {
-    const length = this.textContent.length;
-    return this.classList.contains("folded-text__folded") ? Math.min(length, foldedChars) : length;
-  });
-}
-
-/** The row's error, as drawn: its text, folded or not. */
-function errorOf(page: Mounted): HTMLElement {
-  const error = page.container.querySelector<HTMLElement>(".failed-files__error pre");
-  if (error === null) {
-    throw new Error("no error drawn");
-  }
-  return error;
-}
+/** File 7's play, failed with the long error, its report holding it whole. */
+const playedLong: FailedFile = {
+  ...played,
+  error: longError,
+  report: `File 7: play (make_chunks) failed\nError: ${longError}`,
+};
 
 /** The button of that text, where the page draws one. */
-function drawnButton(page: Mounted, text: string): HTMLElement {
-  const button = buttonWithText(page.container, text);
+function drawnButton(root: HTMLElement, text: string): HTMLElement {
+  const button = buttonWithText(root, text);
   if (button === undefined) {
     throw new Error(`no button "${text}"`);
   }
   return button;
 }
 
-// The walk of VQ440 on the test Fire TV: a row showed its error whole, some fifty presses of Down
-// for ten rows. A row's error is folded to its first lines until asked for.
-describe("a file's error, folded", () => {
-  it("is folded where it runs past its first lines, and its button opens it and folds it again", async () => {
-    layOutFoldedTo(200);
-    mounted = await mountList([{ ...played, error: longError }]);
-    const error = errorOf(mounted);
-    expect(error.classList.contains("folded-text__folded")).toBe(true);
-    const more = drawnButton(mounted, "Show the whole error");
-    expect(more.getAttribute("aria-expanded")).toBe("false");
-    expect(more.getAttribute("aria-controls")).toBe(error.id);
-    await click(more);
-    expect(error.classList.contains("folded-text__folded")).toBe(false);
-    expect(more.textContent).toBe("Show less of the error");
-    expect(more.getAttribute("aria-expanded")).toBe("true");
-    await click(more);
-    expect(error.classList.contains("folded-text__folded")).toBe(true);
-    expect(more.textContent).toBe("Show the whole error");
-    expect(more.getAttribute("aria-expanded")).toBe("false");
-  });
+/** The dialog open on the page, where one is. */
+function openDialog(): HTMLDialogElement | null {
+  return document.querySelector<HTMLDialogElement>("dialog[open]");
+}
 
-  it("offers no button where the error fits in the fold", async () => {
-    layOutFoldedTo(200);
-    mounted = await mountList([played]);
-    expect(errorOf(mounted).textContent).toBe(played.error);
-    expect(buttonWithText(mounted.container, "Show the whole error")).toBeUndefined();
-  });
+/** Copies into writes, as a browser that allows the copy does. */
+function copiesInto(writes: string[]): void {
+  vi.stubGlobal("isSecureContext", true);
+  vi.spyOn(globalThis.navigator.clipboard, "writeText").mockImplementation((text: string) =>
+    Promise.resolve(void writes.push(text)),
+  );
+}
 
-  it("is copied whole for the report while it is folded", async () => {
-    const writes: string[] = [];
-    vi.stubGlobal("isSecureContext", true);
-    vi.spyOn(globalThis.navigator.clipboard, "writeText").mockImplementation((text: string) =>
-      Promise.resolve(void writes.push(text)),
+// The owner, 2026-11-30: "for problems we should just have a short summary per line and a button to
+// pop up the details rather than fold a huge chunk of data out on the page."
+describe("a file's error, summed up in its row and whole in a dialog", () => {
+  it("shows the error's first line in its row, and no more of it", async () => {
+    mounted = await mountList([playedLong]);
+    const summary = mounted.container.querySelector(".failed-files__summary");
+    expect(summary?.textContent).toBe(
+      "[matroska @ 0x1] line 1: Invalid data found when processing input",
     );
-    layOutFoldedTo(200);
-    const report = `File 7: play (make_chunks) failed\nError: ${longError}`;
-    mounted = await mountList([{ ...played, error: longError, report }]);
-    expect(errorOf(mounted).classList.contains("folded-text__folded")).toBe(true);
-    await click(buttonWithText(mounted.container, "Copy for the report"));
-    expect(writes).toEqual([report]);
+    expect(mounted.container.textContent).not.toContain("line 2:");
+    expect(openDialog()).toBeNull();
+  });
+
+  it("opens the whole error in a labelled dialog, focus on the error, and gives focus back to its button as it closes", async () => {
+    mounted = await mountList([playedLong]);
+    const show = drawnButton(mounted.container, "Show the whole error");
+    expect(show.getAttribute("aria-haspopup")).toBe("dialog");
+    show.focus();
+    await click(show);
+    const dialog = openDialog();
+    expect(dialog?.getAttribute("aria-label")).toBe("File 7's error");
+    const error = dialog?.querySelector<HTMLElement>(".failed-files__error");
+    expect(error?.textContent).toBe(longError);
+    expect(error?.tagName).toBe("SECTION");
+    expect(error?.getAttribute("aria-label")).toBe("The whole error");
+    await settleUntil(() => document.activeElement === error);
+    if (dialog === null) {
+      throw new Error("no dialog");
+    }
+    await click(drawnButton(dialog, "Done"));
+    expect(openDialog()).toBeNull();
+    await settleUntil(() => document.activeElement === show);
+  });
+
+  it("copies the whole error for the report from its row and from its dialog", async () => {
+    const writes: string[] = [];
+    copiesInto(writes);
+    mounted = await mountList([playedLong]);
+    await click(drawnButton(mounted.container, "Copy for the report"));
+    await click(drawnButton(mounted.container, "Show the whole error"));
+    const dialog = openDialog();
+    if (dialog === null) {
+      throw new Error("no dialog");
+    }
+    await click(drawnButton(dialog, "Copy for the report"));
+    expect(writes).toEqual([playedLong.report, playedLong.report]);
+    expect(dialog.textContent).toContain("Copied.");
   });
 });
 

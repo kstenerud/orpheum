@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The files that failed as a real browser lays them out (failed-files.css, folded-text.css): a row's
- * error folded to its first four lines, with a button that shows it whole, so a remote's Down passes
- * a row in a press or two however long FFmpeg's account of the file (the walk of VQ440 on the test
- * Fire TV); and a short error whole, with no button.
+ * The files that failed as a real browser lays them out (failed-files.css): a row's error summed up in
+ * one line however long FFmpeg's account of the file, so a remote's Down passes a row in a press (the
+ * owner, 2026-11-30); and the whole error in a dialog, scrolled inside it, the dialog within the
+ * screen.
  */
 
 import "./tokens.css";
@@ -16,6 +16,7 @@ import { page } from "vitest/browser";
 
 import { FailedFileList, type FailedFile } from "./failed-files.tsx";
 import { click, mount, type Mounted } from "./test-dom.tsx";
+import { withServices } from "./test-services.tsx";
 
 /** File 7's play, which failed with a short error; changed below to fail with a long one. */
 const played: FailedFile = {
@@ -32,12 +33,18 @@ const played: FailedFile = {
   report: "File 7: play (make_chunks) failed\nError: ffmpeg: path:1: Invalid data found",
 };
 
-/** An FFmpeg's account of a file, as long as one runs: many lines, thousands of characters. */
-const longError = Array.from(
-  { length: 120 },
-  (_, index) =>
-    `[matroska @ 0x1] line ${String(index + 1)}: Invalid data found when processing input`,
-).join("\n");
+/**
+ * An FFmpeg's account of a file, as long as one runs: many lines, thousands of characters, the first
+ * of them longer than a screen is wide.
+ */
+const longError = [
+  `[matroska @ 0x1] ${"Invalid data found when processing input; ".repeat(60)}`,
+  ...Array.from(
+    { length: 120 },
+    (_, index) =>
+      `[matroska @ 0x1] line ${String(index + 1)}: Invalid data found when processing input`,
+  ),
+].join("\n");
 
 describe("a file's error, as a browser lays it out", () => {
   let mounted: Mounted | undefined;
@@ -46,34 +53,40 @@ describe("a file's error, as a browser lays it out", () => {
     mounted = undefined;
   });
 
-  it("is folded to its first four lines, and its button shows it whole", async () => {
+  it("is one line high in its row however long, and scrolls inside its dialog within the screen", async () => {
     await page.viewport(1280, 800);
     mounted = await mount(
-      <FailedFileList files={[{ ...played, fileId: 8, error: longError }, played]} />,
+      withServices(<FailedFileList files={[{ ...played, fileId: 8, error: longError }, played]} />),
     );
     const [long, short] = [
-      ...mounted.container.querySelectorAll<HTMLElement>(".failed-files__error"),
+      ...mounted.container.querySelectorAll<HTMLElement>(".failed-files__summary"),
     ];
-    const longText = long?.querySelector("pre");
-    const shortText = short?.querySelector("pre");
-    const more = long?.querySelector("button");
-    if (!(
-      longText instanceof HTMLElement &&
-      shortText instanceof HTMLElement &&
-      more instanceof HTMLElement
-    )) {
-      throw new Error("no error drawn, or no button to show the whole of the long one");
+    if (long === undefined || short === undefined) {
+      throw new Error("no summary drawn");
     }
-    // The short error is one line, laid out whole: the height of a line.
-    const line = shortText.clientHeight;
+    // The short error is one line: the height of a line; the long one's summary no higher.
+    const line = short.clientHeight;
     expect(line).toBeGreaterThan(0);
-    expect(shortText.parentElement?.querySelector("button")).toBeNull();
-    const folded = longText.clientHeight;
-    expect(folded).toBeGreaterThan(line * 3.5);
-    expect(folded).toBeLessThan(line * 4.5);
-    expect(longText.scrollHeight).toBeGreaterThan(folded);
-    await click(more);
-    await expect.poll(() => longText.clientHeight).toBeGreaterThan(line * 100);
-    expect(more.getAttribute("aria-expanded")).toBe("true");
+    expect(long.clientHeight).toBe(line);
+    expect(long.scrollWidth).toBeGreaterThan(long.clientWidth);
+    const show = [...mounted.container.querySelectorAll("button")].find(
+      (button) => button.textContent === "Show the whole error",
+    );
+    if (show === undefined) {
+      throw new Error("no button to show the whole error");
+    }
+    await click(show);
+    const dialog = document.querySelector<HTMLDialogElement>("dialog[open]");
+    const body = dialog?.querySelector<HTMLElement>(".modal-dialog__body");
+    if (dialog === null || body === null || body === undefined) {
+      throw new Error("no dialog drawn");
+    }
+    const box = dialog.getBoundingClientRect();
+    expect(box.top).toBeGreaterThanOrEqual(0);
+    expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
+    expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
+    expect(dialog.querySelector("pre")?.textContent).toBe(longError);
+    // Laid out whole, not one line of it wider than the dialog.
+    expect(body.scrollWidth).toBeLessThanOrEqual(body.clientWidth);
   });
 });

@@ -525,18 +525,27 @@ export function moveFocus(
   const region = focusRegion();
   const from = document.activeElement;
   const isFromFocused = from instanceof HTMLElement && from !== region && region.contains(from);
+  if (isFromFocused && isReadThrough(from, direction)) {
+    return true;
+  }
   const next = isFromFocused ? destinationOf(from, direction, { region, moving }) : startIn(region);
   if (next === undefined) {
-    if (isFromFocused) {
-      showFocusOn(from);
-    }
-    return isFromFocused && from.closest(`[${holdsArrowsAttribute}]`) !== null;
+    return isFromFocused && staysOn(from);
   }
   if (isFromFocused && isReadOnTheWay(from, next, direction)) {
     return true;
   }
   focusAndShow(next, isFromAController);
   return true;
+}
+
+/**
+ * Where an arrow from from, which has focus, finds nothing that way: from's focus shown, and whether
+ * the press ends there, inside what holds its arrows (holdsArrowsAttribute).
+ */
+function staysOn(from: HTMLElement): boolean {
+  showFocusOn(from);
+  return from.closest(`[${holdsArrowsAttribute}]`) !== null;
 }
 
 /**
@@ -581,6 +590,58 @@ function isReadOnTheWay(from: HTMLElement, next: HTMLElement, direction: Directi
   const scrolledBefore = window.scrollY;
   window.scrollBy({ top: (isDown ? 1 : -1) * height * readingStepScreens });
   return window.scrollY !== scrolledBefore;
+}
+
+/**
+ * The attribute on a text that takes focus to be read, longer than the box it scrolls in can show: a
+ * file's whole error in its dialog (failed-files.tsx). Up and Down on it scroll its box a step at a
+ * time while it runs past the box's edge that way, and only then move focus on, so a remote reads it
+ * whole: an arrow on text that takes no focus goes to the next control, past what is in between.
+ */
+export const readThroughAttribute = "data-focus-read-through";
+
+/** The mark of a text read through by Up and Down, spread into its JSX. */
+export const readThroughMark: { readonly [readThroughAttribute]: "" } = {
+  [readThroughAttribute]: "",
+};
+
+/** The box that scrolls element: its nearest ancestor that scrolls, else the page. */
+function scrollerOf(element: HTMLElement): HTMLElement | undefined {
+  for (let at = element.parentElement; at !== null; at = at.parentElement) {
+    const overflow = getComputedStyle(at).overflowY;
+    if ((overflow === "auto" || overflow === "scroll") && at.scrollHeight > at.clientHeight) {
+      return at;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Scrolls the box from scrolls in a step toward direction, instead of moving focus, where from is a
+ * text read through (readThroughAttribute) that runs past the box's edge that way; whether it did.
+ * A step is readingStepScreens of the box, as the page's reading step is of the screen.
+ */
+function isReadThrough(from: HTMLElement, direction: Direction): boolean {
+  if ((direction !== "up" && direction !== "down") || !from.hasAttribute(readThroughAttribute)) {
+    return false;
+  }
+  const scroller = scrollerOf(from);
+  const shown = scroller?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
+  const text = from.getBoundingClientRect();
+  const isDown = direction === "down";
+  const isPast = isDown ? text.bottom > shown.bottom + 1 : text.top < shown.top - 1;
+  if (!isPast) {
+    return false;
+  }
+  const step = (isDown ? 1 : -1) * (shown.bottom - shown.top) * readingStepScreens;
+  if (scroller === undefined) {
+    const before = window.scrollY;
+    window.scrollBy({ top: step });
+    return window.scrollY !== before;
+  }
+  const before = scroller.scrollTop;
+  scroller.scrollBy({ top: step });
+  return scroller.scrollTop !== before;
 }
 
 /** The input types whose value is typed. */
