@@ -183,9 +183,11 @@ What that work and a read of the code found:
 
 ## Open
 
-- Which of the two ways past hls.js's `disableRemotePlayback` works (the spike; see above): it does
-  not leave room for the alternative source by itself.
-- Whether the receiver's own controls (an Apple TV remote) reach the sender's page, so the
-  position is recorded (the spike, then an Apple TV).
 - How a core reached only through Connect is told apart, so the page does not offer AirPlay where
-  the TV cannot reach it.
+  the TV cannot reach it. The owner's lean (2026-11-25, the navigation plan's "Kinds of castee"):
+  AirPlay probably stays local only.
+- The two device walks: VQ367 (D523 whole, on an Apple receiver) and VQ368 (AirPlay started from
+  Control Center, which D523 does not cover; a fix follows from what it shows).
+
+Answered by D523 (2026-11-18): the way past hls.js's `disableRemotePlayback` (§1, WebKit's own
+handover), and what the receiver's controls do to the page (§5).

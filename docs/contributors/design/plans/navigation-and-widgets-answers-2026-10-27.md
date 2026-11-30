@@ -5509,3 +5509,27 @@ The audit D580 owed, recorded in D581 §3–6, to design as one decision and wal
   quick pass and the kept reader.
 - A played film with no trickplay job queued gets one from the play.
 - Whether a starting player waits for the frame still, which a play does not raise.
+
+## After what is batched: six things soon, in the lead's order (the owner, 2026-11-30)
+
+The owner: *"after the stuff that's currently batched, I want the following things done soon (you
+choose the best order)"*. The order, and why; none started.
+
+1. **The cast receiver tells the core it left a playback** (the bullet above, 2026-11-28). First:
+   it is small, it is a gap and no design, and the core holds a playback's work until its idle
+   drop where the Play page ends it at once. The one wiring of the video's events in
+   `@orpheum/player` is the larger job beside it, and is not needed for this.
+2. **A long press of select opens a card's "…"** ("A card's '…' is not a stop for a remote",
+   above). Every walk with a remote meets it. Its three open points are the owner's, put with a
+   recommendation before the build.
+3. **Night mode** (inventory A-3; D336 §2, §5; audio-presentation.md: full range, light
+   compression, night mode, kept per device). Designed and decided, size M, a build alone.
+4. **Choosing among several GPUs** (inventory A-13; D332 §4: VAAPI takes the first render node).
+   Decided that it is wanted, with no design of the choice: proposed to the owner first, size S–M.
+5. **A design for parental controls, profile switching and PINs.** A document, not a build:
+   parental-controls.md (D84, D125) and b2.md's Phase H (D150 §4, question 9's answers) are its
+   start, and what it adds is the owner's to decide. Written beside the builds above, since it
+   waits on the owner's reading and not on them.
+6. **Uptime checks and the status page** (orpheum-connect: service.md M-S6, the spec's §7.1). Built
+   in Connect beside the rest, after the off-site backup, with which it shares the owner's part: an
+   account outside Cloudflare and Hetzner for each.
