@@ -4638,6 +4638,12 @@ owner agreed the lead's proposals ("yes to both, go ahead"):
   no change: its `host.locator("video")` found two videos, the player's and a hidden one with a
   blob source, as the first episode ended. Find what the hidden video is and whether the spec or
   the page is wrong. **Open.**
+- **Next batch:** the browser test "draws the controls under the picture on a phone held upright,
+  never over it" (`web/apps/web/src/play-layout.browser.test.tsx`) failed once on CI in Firefox,
+  2026-11-30, on a push that changed nothing of the Play page, and passed on the two runs after:
+  the controls under the picture were drawn, but held no button named Play at the moment the test
+  looked, with no wait. Find what the controls show before Play (another name, or nothing yet) and
+  whether the test or the page is wrong. **Open.**
 
 ## The 11-20 batch (the owner, 2026-11-19: "do the next batch")
 
