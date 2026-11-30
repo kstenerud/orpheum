@@ -157,6 +157,16 @@
 //   - Every path a scan enumerated has a row with its filing and reason (D163).
 //     TestIngest_EveryEnumeratedPathGetsARowWithItsFilingAndReason.
 //
+//   - A file of a video's extension whose read finds no picture (sound alone, or sound and covers;
+//     decide.MainVideo) is filed skipped for having none, ReasonNoPicture, as a problem for the admin
+//     (internal/core/failedfiles), and is no video: no kind of library files it, so it is not browsed,
+//     searched, identified or worked on, and a film made of it before leaves the shelf at that scan;
+//     the scan that reads a picture there makes a video of it as of any new file. A file of an
+//     extension no library reads, an .mp3 among a film's extras, is skipped by it and never read.
+//     Every kind of library is one of videos today (media-kinds-and-sets.md §11.2). Enforced by
+//     TestIngest_AFileWithNoPictureIsFiledSoAndNoVideoAndOneOfNoVideosExtensionIsNeverRead and
+//     TestBrowse_AFilmOfAFileWithNoPictureLeavesTheShelfAndOneWithAPictureIsAVideo.
+//
 //   - A file is matched by its payload hash: seen again, moved (its row follows it), replaced
 //     (the old row tombstoned, D173) or new (D179). TestIngest_D179MatchesAFileByItsPayloadWhereverItIs.
 //

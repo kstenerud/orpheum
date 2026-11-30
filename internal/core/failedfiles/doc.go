@@ -4,7 +4,8 @@
 // and each thing that failed of it (its play, its scan, its pictures, its subtitles, its sound),
 // with the words the failure left, when, how many times and on which version. It reads what the
 // server already keeps, the failures of unknown cause (D511, internal/core/unexpected) whose subject
-// is a file, and the failures each kind of work keeps as a fact of a file's bytes (D231 §4); and it
+// is a file, the failures each kind of work keeps as a fact of a file's bytes (D231 §4), and the
+// files a scan found no picture in (media-kinds-and-sets.md §11.2); and it
 // keeps the one thing nothing else did, a player's failure that is its file's fault (D590 §1,
 // player_failure), as a signed-in page reports it. It also says which of its rows an admin has not
 // looked at, given when they last looked.
@@ -34,6 +35,10 @@
 //   - A player's failures of one file are one play row; of a file whose play the server already lists
 //     failing, they are counted in the server's row and not listed again. Enforced by
 //     TestList_APlayersFailureOfAFileTheServerListsAPlayOfIsCountedInTheServersRow.
+//   - A file a scan found no picture in (library.ReasonNoPicture) is listed as its scan, with
+//     NoPictureError, in place of its other scan rows of no kind of work, and keeps no time, so it is
+//     unseen once and not again at each scan of the same file; a file skipped for any other reason is
+//     not listed. Enforced by TestList_AFileWithNoPictureIsListedOnceAndAFileSkippedOtherwiseNever.
 //   - A file with no live place is not listed. Enforced by TestList_AFileNoLongerThereIsLeftOut.
 //   - A row is not looked at when it failed after the admin last looked, and a row that keeps no time
 //     when the admin has not seen it. Enforced by
@@ -44,6 +49,7 @@
 //   - D583: what feeds the list, what a row is, and what "looked at" means.
 //   - D511: the failures of unknown cause. D231 §4: a failure kept as a fact.
 //   - D590 §1: which of a player's failures are a file's fault.
+//   - media-kinds-and-sets.md §11.2: a file with no picture is the admin's problem, not a video.
 //
 // # Where to change
 //

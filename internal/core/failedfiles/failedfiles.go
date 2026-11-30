@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
+	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/problemreport"
 	"github.com/kstenerud/orpheum/internal/core/unexpected"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
@@ -117,7 +118,12 @@ func (lister *Lister) List(ctx context.Context) ([]Row, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := lister.withPaths(ctx, withPlayed(slices.Concat(unknown, facts, pictures), played))
+	noPicture, err := lister.noPicture(ctx)
+	if err != nil {
+		return nil, err
+	}
+	failed := withNoPicture(withPlayed(slices.Concat(unknown, facts, pictures), played), noPicture)
+	rows, err := lister.withPaths(ctx, failed)
 	if err != nil {
 		return nil, err
 	}
@@ -151,6 +157,40 @@ func (lister *Lister) unknown(ctx context.Context) ([]Row, error) {
 		}
 	}
 	return rows, nil
+}
+
+// NoPictureError is the words a file with no picture is listed with: why it is not a video.
+const NoPictureError = "This file has no picture, so it is not shown as a video."
+
+// noPicture are the files a scan found no picture in, each its scan's row (library.ReasonNoPicture,
+// media-kinds-and-sets.md §11.2). Its place keeps no time it was found so, only the last scan's, so
+// the row keeps none: it is unseen until an admin has looked at the list while it was in it, and not
+// again while the file is the same file (Row.Key).
+func (lister *Lister) noPicture(ctx context.Context) ([]Row, error) {
+	reason := library.ReasonNoPicture
+	fileIDs, err := lister.parts.Database.Read().ListFilesWithNoPicture(ctx, &reason)
+	if err != nil {
+		return nil, fmt.Errorf("list the files with no picture: %w", err)
+	}
+	rows := make([]Row, 0, len(fileIDs))
+	for _, fileID := range fileIDs {
+		rows = append(rows, Row{FileID: fileID, What: WhatScan, Error: NoPictureError, Count: 1})
+	}
+	return rows, nil
+}
+
+// withNoPicture is rows with the files that have no picture, each in place of any other row of its
+// scan with no kind of work: what a read of it as a video failed at, before it was found to have no
+// picture, is beside the point, and one file's scan is one row.
+func withNoPicture(rows, noPicture []Row) []Row {
+	hasNoPicture := make(map[int64]bool, len(noPicture))
+	for _, row := range noPicture {
+		hasNoPicture[row.FileID] = true
+	}
+	rows = slices.DeleteFunc(rows, func(row Row) bool {
+		return hasNoPicture[row.FileID] && row.What == WhatScan && row.Kind == ""
+	})
+	return append(rows, noPicture...)
 }
 
 // fileOf is the file a failure's subject names or is of; 0 when it names none, or one that is gone.

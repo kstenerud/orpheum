@@ -112,6 +112,40 @@ func (q *Queries) ListFailedFileFacts(ctx context.Context) ([]ListFailedFileFact
 	return items, nil
 }
 
+const listFilesWithNoPicture = `-- name: ListFilesWithNoPicture :many
+SELECT DISTINCT CAST(place.file_id AS INTEGER) AS file_id
+FROM place
+WHERE place.removed_at IS NULL AND place.filing = 'skipped' AND place.filing_reason = ?1
+  AND place.file_id IS NOT NULL
+ORDER BY 1
+`
+
+// The live files a scan filed skipped for having no picture (library.ReasonNoPicture,
+// media-kinds-and-sets.md section 11.2): each a problem the admin is shown, once a file however many
+// places it is at.
+func (q *Queries) ListFilesWithNoPicture(ctx context.Context, reason *string) ([]int64, error) {
+	rows, err := q.db.QueryContext(ctx, listFilesWithNoPicture, reason)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var file_id int64
+		if err := rows.Scan(&file_id); err != nil {
+			return nil, err
+		}
+		items = append(items, file_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLiveFileIDsOfPayloadHash = `-- name: ListLiveFileIDsOfPayloadHash :many
 SELECT file_place.file_id
 FROM file

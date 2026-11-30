@@ -93,3 +93,13 @@ ORDER BY file_id, last_failed_at, code;
 -- as it does every failure the app learned (D535 section 10, D590 section 1).
 DELETE FROM player_failure
 WHERE file_id IN (SELECT value FROM json_each(CAST(sqlc.arg(file_ids_json) AS TEXT)));
+
+-- name: ListFilesWithNoPicture :many
+-- The live files a scan filed skipped for having no picture (library.ReasonNoPicture,
+-- media-kinds-and-sets.md section 11.2): each a problem the admin is shown, once a file however many
+-- places it is at.
+SELECT DISTINCT CAST(place.file_id AS INTEGER) AS file_id
+FROM place
+WHERE place.removed_at IS NULL AND place.filing = 'skipped' AND place.filing_reason = sqlc.arg(reason)
+  AND place.file_id IS NOT NULL
+ORDER BY 1;

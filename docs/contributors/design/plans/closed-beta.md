@@ -199,8 +199,14 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   them (VQ444 parts 5, 7 to 11); freezing both files with the release that first names them
   supported.
 - **A file with no picture in a video library is a problem for the admin, not a film** (the owner,
-  2026-11-29, media-kinds-and-sets.md §11.2): today it becomes a film, and fails where it must be
-  converted. **To do**: the scanner flags it, the admin sees it, and it is not browsed.
+  2026-11-29, media-kinds-and-sets.md §11.2): it became a film, and failed where it must be
+  converted. **Built**: a file of a video's extension whose read finds no picture is filed skipped
+  for having none (`internal/core/library`'s `fileNoPicture`, reason `noPicture`), so no kind of
+  library files it: not browsed, identified, searched or worked on, and a film made of it before
+  leaves the shelf at the next scan; a later read with a picture makes it a video. Files that failed
+  lists it as its scan, "This file has no picture, so it is not shown as a video.", counted once in
+  Needs attention (`internal/core/failedfiles`). A file of a non-video extension (an .mp3 among a
+  film's extras) is never read nor listed. Every library kind today is one of videos.
 - **The address at home is the Docker VM's** on every Mac route (172.18.0.2, 192.168.139.2,
   192.168.65.x): the setup links the log prints and "Address at home" are wrong.
   **Built** (D588 §1–5: the setup page offers the address the admin's browser reached; and for the

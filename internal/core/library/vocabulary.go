@@ -21,6 +21,10 @@ const (
 	FilingAttached = "attached"
 	FilingSkipped  = "skipped"
 	FilingErrored  = "errored"
+	// ReasonNoPicture is why a read video is filed skipped when its probe found no picture, only
+	// sound or covers (media-kinds-and-sets.md §11.2): a problem the admin is shown, not a video. The
+	// skip rules the node applies are nodeproto.SkipRule's; this one is the core's, from the probe.
+	ReasonNoPicture = "noPicture"
 
 	// LibraryKindMovie is a library of films, whose names may also make episodes (D363 removed the
 	// mixed kind).

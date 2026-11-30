@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"slices"
 
+	"github.com/kstenerud/orpheum/internal/core/decide"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
@@ -33,6 +34,9 @@ func (batch *ingestBatch) ingestObserved(ctx context.Context, scan *scanState, o
 	seenFile, err := observationOf(scan.root, observed)
 	if err != nil {
 		return err
+	}
+	if _, hasPicture := decide.MainVideo(observed.Probe); !hasPicture {
+		return batch.fileNoPicture(ctx, scan, seenFile)
 	}
 	existing, err := store.OrNotFound(batch.queries.GetLiveFileByReportedPathRaw(ctx,
 		sqlcgen.GetLiveFileByReportedPathRawParams{
@@ -56,6 +60,32 @@ func (batch *ingestBatch) ingestObserved(ctx context.Context, scan *scanState, o
 		return err
 	}
 	return batch.placeRead(ctx, scan, seenFile, 0)
+}
+
+// fileNoPicture files a file read whose probe found no picture, only sound or covers, as skipped
+// for having none (ReasonNoPicture): a problem the admin is shown on Files that failed, not a video
+// (media-kinds-and-sets.md §11.2). It is no film or episode, so nothing is identified, searched or
+// made of it, and a film made of it before leaves the shelf, its filings dropped (recordFiling). Its
+// place is filed skipped, so it is read again at each scan, and the scan that finds a picture there
+// makes a video of it as of any new file. A different file at the path than the one stored
+// there is a replacement whose old row keeps its history (D173). Every kind of library today, movie,
+// series and other, is a library of videos, so the rule holds in all of them; there is no library of
+// sound yet, where such a file would be its own kind.
+func (batch *ingestBatch) fileNoPicture(ctx context.Context, scan *scanState, seenFile observation) error {
+	existing, err := store.OrNotFound(batch.queries.GetLiveFileByReportedPathRaw(ctx,
+		sqlcgen.GetLiveFileByReportedPathRawParams{
+			NodeID: batch.nodeID, ReportedPathRaw: seenFile.reportedBytes,
+		}))
+	switch {
+	case err == nil && existing.PayloadHash != nil && !bytes.Equal(existing.PayloadHash, seenFile.hash):
+		tombstone := sqlcgen.TombstoneFileParams{RemovedAt: &batch.nowMs, ID: existing.ID}
+		if tombstoneErr := batch.queries.TombstoneFile(ctx, tombstone); tombstoneErr != nil {
+			return fmt.Errorf("tombstone the file replaced at %s: %w", seenFile.path, tombstoneErr)
+		}
+	case err != nil && !errors.Is(err, store.ErrNotFound):
+		return err
+	}
+	return batch.recordFiling(ctx, scan, seenFile.observed.Path, FilingSkipped, ReasonNoPicture, nil)
 }
 
 // placeRead places a video read at a path no read file holds: a move of a file this scan has not
