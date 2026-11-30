@@ -60,8 +60,9 @@ export interface PlayerTracks {
   /** The dialogue boost, undefined where the sound playing has no boost to offer. */
   readonly boost: OwnChoiceState | undefined;
   /**
-   * The range this device plays sound at (D336 §2, §5), undefined where the page offers none: only
-   * the Play page's own film does, its sound made at the range its device keeps.
+   * The range this device plays sound at (D336 §2, §5), undefined where the page offers none: the
+   * Play page's own film offers it, its sound made at the range its device keeps, and a Watch
+   * Together guest's film, at the range their GuestSoundKeeper keeps (D598 §2).
    */
   readonly soundRange?: SoundRangeState | undefined;
   /**

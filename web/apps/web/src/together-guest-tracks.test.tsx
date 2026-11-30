@@ -9,7 +9,7 @@ import path from "node:path";
 import { apiPrefix } from "@orpheum/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buttonWithText, click, mount, type Mounted } from "./test-dom.tsx";
+import { buttonWithText, click, mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { choosing, opened, openedSubmenu, places } from "./test-player-menus.tsx";
 import type { SubtitleTrack } from "./subtitles.tsx";
 import { directDecision, unmeasuredSound } from "./test-fixtures.ts";
@@ -90,6 +90,8 @@ interface Asked {
   readonly asked: string[];
   readonly refused: string[];
   readonly wants: unknown[];
+  /** The bodies of the asks for the group's film, where kept. */
+  readonly plays?: unknown[];
 }
 
 /**
@@ -112,6 +114,7 @@ function guestsServer(kept: Asked): (request: Request) => Promise<Response> {
       kept.wants.push(JSON.parse(text));
     }
     if (methodAndPath === "POST /together/playback") {
+      kept.plays?.push(JSON.parse(text));
       return answer(200, twoOfEach());
     }
     // A track's text is not answered: drawing it is JASSUB's, which needs a worker this page lacks.
@@ -202,6 +205,45 @@ describe("a Watch Together guest's sound and subtitles (D471)", () => {
     expect(kept.asked.filter((each) => each.includes("/preferences"))).toEqual([]);
     expect(kept.refused).toEqual([]);
     expect(server.heard.slice(heardBefore)).toEqual([]);
+  });
+
+  it("offer a guest by link the dynamic range, kept in their browser, the group's film asked for again with it (D598 §2)", async () => {
+    window.localStorage.setItem(
+      "orpheum.together.viewer",
+      JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
+    );
+    const kept: Asked = { asked: [], refused: [], wants: [], plays: [] };
+    const server = fakeTogetherServer();
+    const services = {
+      ...testServices(undefined, "/together", guestsServer(kept)),
+      openTogetherSocket: server.openSocket,
+    };
+    mounted = await mount(withServices(<TogetherViewer />, services));
+    await click(buttonWithText(mounted.container, "Tap to continue"));
+    await server.accept();
+    await server.say(welcome);
+    await server.say({
+      type: "group",
+      seq: 2,
+      group: { state: "playing", positionMs: 60_000, rate: 1, fileId: 5 },
+    });
+    await opened(mounted, "Sound");
+    await openedSubmenu(mounted, "Dynamic range");
+    await choosing(mounted, "Night mode");
+    await settleUntil(() => (kept.plays ?? []).length === 2);
+    const soundsAsked = (kept.plays ?? []).map((body) => {
+      const { soundRange, isDialogueBoostOn } = body as Record<string, unknown>;
+      return { soundRange, isDialogueBoostOn };
+    });
+    expect(soundsAsked).toEqual([
+      { soundRange: "full", isDialogueBoostOn: false },
+      { soundRange: "night", isDialogueBoostOn: false },
+    ]);
+    expect(JSON.parse(window.localStorage.getItem("orpheum.together.sound") ?? "{}")).toEqual({
+      soundRange: "night",
+      isDialogueBoostOn: false,
+    });
+    expect(kept.refused).toEqual([]);
   });
 
   it("offer no sound where another track cannot switch in place, the film played as it is", async () => {

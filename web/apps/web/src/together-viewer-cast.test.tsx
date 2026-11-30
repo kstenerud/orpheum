@@ -42,6 +42,7 @@ describe("a signed-in guest's Play page of the group's film while their device c
       ...servedBy(
         {
           "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
+          "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
           "GET /me/together": [200, { sessions: [] }],
         },
         [],
@@ -88,6 +89,7 @@ describe("a signed-in guest's Play page of the group's film while their device c
     const services = servedBy(
       {
         "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
+        "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
         "GET /me/together": [200, { sessions: [] }],
       },
       [],
@@ -154,6 +156,7 @@ describe("a cast from over a guest's Play page of the group's film (D371 §4, VQ
       ...servedBy(
         {
           "POST /together/playback": [200, directDecision({})],
+          "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
           "GET /me/devices": [200, { devices }],
           "POST /me/casts": [201, { castId: 9, isSender: true, membershipCredential: "sender" }],
         },

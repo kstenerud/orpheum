@@ -85,6 +85,8 @@ async function groupFilm(
         "GET /me": [200, signedInOnDevice7],
         "GET /me/devices": [200, { devices }],
         "GET /me/together": [200, { sessions: [] }],
+        // The signed-in guest's own sound, sent with their ask (D598 §2).
+        "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
       },
       heard,
       "token",

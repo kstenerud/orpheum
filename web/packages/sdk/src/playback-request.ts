@@ -20,19 +20,29 @@ export async function requestPlayback(api: Api, asked: PlaybackAsked): Promise<P
 }
 
 /**
+ * The sound a Watch Together viewer asks for with their playback (D598 §2): the range it is made at
+ * and the dialogue boost, theirs alone, each as the server takes it where left out.
+ */
+export type ViewersSound = Pick<
+  components["schemas"]["ViewerPlaybackInputBody"],
+  "soundRange" | "isDialogueBoostOn"
+>;
+
+/**
  * Asks how the film a Watch Together session has on plays for a viewer, by their membership's
- * credential (D246 §3): the same decision as POST /playback. The one way a guest's page and a
- * Chromecast taking a guest's part ask (D555 §3, D518 §1).
+ * credential (D246 §3): the same decision as POST /playback, its sound made as the viewer's sound
+ * asked with the formats says, else as the film is. The one way a guest's page and a Chromecast taking a guest's part ask (D555 §3, D518 §1).
  */
 export async function requestTogetherPlayback(
   api: Api,
   credential: string,
-  playableFormats: PlayableFormats,
+  asked: PlayableFormats | ({ readonly playableFormats: PlayableFormats } & ViewersSound),
 ): Promise<PlaybackDecision> {
+  const body = "playableFormats" in asked ? asked : { playableFormats: asked };
   return dataOrThrow(
     await api.POST("/together/playback", {
       headers: { authorization: `Bearer ${credential}` },
-      body: { playableFormats },
+      body,
     }),
   );
 }

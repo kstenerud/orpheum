@@ -3,10 +3,11 @@
 
 import "./i18n.ts";
 
-import type { JSX } from "react";
+import { useState, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  mount,
   mountToRevisit,
   servedBy,
   settleUntil,
@@ -16,7 +17,14 @@ import {
 } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
+import type { StringStorage } from "./browser-storage.ts";
 import { useGroupFilmDecision } from "./together-playback.ts";
+import {
+  browserKeptSound,
+  guestSoundKey,
+  preferencesKeptSound,
+  type GuestSoundKeeper,
+} from "./together-sound.ts";
 
 let mounted: Mounted | undefined;
 
@@ -25,9 +33,23 @@ afterEach(() => {
   mounted = undefined;
 });
 
-/** A guest's page that reads the group's film's playback, and shows the media token it plays. */
-function GroupFilm(): JSX.Element {
-  const decision = useGroupFilmDecision({ fileId: 2, credential: "membership" });
+/** A browser's storage of its own, empty to start. */
+function storageOfItsOwn(): StringStorage {
+  const kept = new Map<string, string>();
+  return {
+    getItem: (key) => kept.get(key) ?? null,
+    setItem: (key, value) => kept.set(key, value),
+    removeItem: (key) => kept.delete(key),
+  };
+}
+
+/**
+ * A guest's page that reads the group's film's playback, its sound as sound keeps it, and shows the
+ * media token it plays.
+ */
+function GroupFilm(props: { readonly sound?: GuestSoundKeeper }): JSX.Element {
+  const [sound] = useState(() => props.sound ?? browserKeptSound(storageOfItsOwn));
+  const decision = useGroupFilmDecision({ fileId: 2, credential: "membership", sound, round: 0 });
   return (
     <output>{decision.state === "loaded" ? decision.value.mediaToken : decision.state}</output>
   );
@@ -55,5 +77,68 @@ describe("a Watch Together guest's page come back to in the same tab", () => {
     await page.comeBack();
     expect(heard.filter((one) => one.methodAndPath === "POST /together/playback")).toHaveLength(2);
     expect(shown()).toBe("loading");
+  });
+});
+
+describe("a Watch Together guest's sound (D598 §2)", () => {
+  /** The sound fields of each ask for the group's film heard. */
+  function soundsAsked(heard: readonly Heard[]): unknown[] {
+    return heard
+      .filter((one) => one.methodAndPath === "POST /together/playback")
+      .map((one) => {
+        const body = one.body as Record<string, unknown>;
+        return { soundRange: body["soundRange"], isDialogueBoostOn: body["isDialogueBoostOn"] };
+      });
+  }
+
+  it("asks for the group's film as the film is, for a guest by link who has kept no sound", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy(
+      { "POST /together/playback": [[200, directDecision({ mediaToken: "played" })]] },
+      heard,
+    );
+    mounted = await mount(withServices(<GroupFilm />, services));
+    await settleUntil(() => mounted?.container.textContent === "played");
+    expect(soundsAsked(heard)).toEqual([{ soundRange: "full", isDialogueBoostOn: false }]);
+  });
+
+  it("sends the sound a guest by link kept in this browser, which keeps it for the next film", async () => {
+    const heard: Heard[] = [];
+    const storage = storageOfItsOwn();
+    const keeper = browserKeptSound(() => storage);
+    await keeper.keep({ soundRange: "night" });
+    await keeper.keep({ isDialogueBoostOn: true });
+    const services = servedBy(
+      { "POST /together/playback": [[200, directDecision({ mediaToken: "played" })]] },
+      heard,
+    );
+    mounted = await mount(withServices(<GroupFilm sound={keeper} />, services));
+    await settleUntil(() => mounted?.container.textContent === "played");
+    expect(soundsAsked(heard)).toEqual([{ soundRange: "night", isDialogueBoostOn: true }]);
+    expect(JSON.parse(storage.getItem(guestSoundKey) ?? "{}")).toEqual({
+      soundRange: "night",
+      isDialogueBoostOn: true,
+    });
+  });
+
+  it("sends a signed-in guest's own, their device's range and their boost, and keeps a change there", async () => {
+    const heard: Heard[] = [];
+    const preferences = { soundRange: "light", isDialogueBoostOn: true };
+    const services = servedBy(
+      {
+        "GET /me/preferences": [[200, { ...preferences, isLevellingOn: false }]],
+        "PUT /me/preferences": [[204, undefined]],
+        "POST /together/playback": [[200, directDecision({ mediaToken: "played" })]],
+      },
+      heard,
+      "token",
+    );
+    const keeper = preferencesKeptSound(services.api, storageOfItsOwn);
+    mounted = await mount(withServices(<GroupFilm sound={keeper} />, services));
+    await settleUntil(() => mounted?.container.textContent === "played");
+    expect(soundsAsked(heard)).toEqual([preferences]);
+    await keeper.keep({ soundRange: "night" });
+    const kept = heard.filter((one) => one.methodAndPath === "PUT /me/preferences");
+    expect(kept.map((one) => one.body)).toEqual([{ soundRange: "night" }]);
   });
 });

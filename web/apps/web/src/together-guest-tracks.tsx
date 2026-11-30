@@ -5,10 +5,18 @@ import { useMemo, useState, type JSX, type ReactNode } from "react";
 
 import { useAudioChoice } from "./audio-tracks.tsx";
 import type { FilmParts } from "./film-player.tsx";
-import { playTrackChosen, useOwnTrackChoice } from "./ladder-sound.ts";
+import {
+  hasACentre,
+  ladderAudioRenditionIndex,
+  playTrackChosen,
+  soundChoiceCause,
+  useOwnTrackChoice,
+} from "./ladder-sound.ts";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks.tsx";
+import { useOwnChoice, useSoundRangeChoice, type OwnChoiceState } from "./sound.tsx";
 import { useThisDeviceSoundTiming } from "./sound-delay.tsx";
 import { useSubtitleChoice, useSubtitlesWorkedByARemote } from "./subtitles.tsx";
+import type { GuestSoundOf } from "./together-sound.ts";
 import type { PlaybackDecision } from "./watching.ts";
 
 /**
@@ -21,10 +29,14 @@ import type { PlaybackDecision } from "./watching.ts";
  * alone. Nothing is sent to the group, nothing is kept as a person's choice (IsGuestContext), and the
  * playback is told the sound playing by the membership. The audio track is not offered where the
  * element cannot switch it in place, the film played as it is on a browser that lists no tracks: a
- * guest cannot ask for the host's film again. Neither levelling nor the dialogue boost is offered:
- * each is a person's own choice, kept by the server. A cast's remote reads and works the subtitles,
- * the audio track and the timing whether or not a menu is drawn, as a receiver playing a guest's
- * part draws none.
+ * guest cannot ask for the host's film again for a track. Levelling is not offered: it is a
+ * person's own choice, kept by the server. The dialogue boost and the dynamic range are the guest's
+ * (D598 §2), kept by their GuestSoundKeeper, as a person's own film offers them: the boost where
+ * the ladder has a boosted mix, switched in place, or over the film's own surround sound, and any
+ * range; a range, or the boost over the film's own sound, kept asks for the group's film again, its
+ * sound then made for the guest. A cast's remote reads and works the subtitles, the audio track and
+ * the timing whether or not a menu is drawn, as a receiver playing a guest's part draws none; the
+ * boost and the range are worked on the guest's own page alone.
  */
 export function GuestTracksProvider(
   props: FilmParts & {
@@ -32,10 +44,16 @@ export function GuestTracksProvider(
     readonly decision: PlaybackDecision;
     /** The guest's membership's authorization, by which the playback is told the sound playing. */
     readonly headers: Readonly<Record<string, string>>;
+    readonly sound: GuestSoundOf;
     readonly children: ReactNode;
   },
 ): JSX.Element {
   const { fileId, decision, headers, videoRef, ladder } = props;
+  const boost = useGuestsBoost(decision, ladder, props.sound);
+  const { keeper, onKept } = props.sound;
+  const soundRange = useSoundRangeChoice(decision.preferences.soundRange, onKept, (chosen) =>
+    keeper.keep({ soundRange: chosen }),
+  );
   const subtitles = useSubtitleChoice({
     fileId,
     tracks: decision.subtitles ?? [],
@@ -68,12 +86,49 @@ export function GuestTracksProvider(
       audio: canSwitch ? audio : { ...audio, tracks: [] },
       level: own.level,
       measuring: undefined,
-      boost: undefined,
+      boost,
+      soundRange,
       deviceTimingMs,
     }),
-    [subtitles, audio, canSwitch, own.level, deviceTimingMs],
+    [subtitles, audio, canSwitch, own.level, boost, soundRange, deviceTimingMs],
   );
   return <PlayerTracksContext value={tracks}>{props.children}</PlayerTracksContext>;
+}
+
+/**
+ * The guest's dialogue boost, as a person's own film offers it (LadderTracks, OwnFileTracks): on the
+ * ladder where the track playing has a boosted mix, switched in place; over the film's own sound
+ * where it has a centre to raise, starting off, and turned on, asking for the film again. Undefined
+ * where it is not offered.
+ */
+function useGuestsBoost(
+  decision: PlaybackDecision,
+  ladder: FilmParts["ladder"],
+  sound: GuestSoundOf,
+): OwnChoiceState | undefined {
+  const playing = ladder?.sound;
+  const isOffered =
+    ladder === undefined
+      ? hasACentre(decision)
+      : playing !== undefined &&
+        ladderAudioRenditionIndex(decision.tracks, { ...playing, isBoosted: true }) !== undefined;
+  const boost = useOwnChoice("isDialogueBoostOn", {
+    isInitiallyOn: ladder === undefined ? false : decision.preferences.isDialogueBoostOn,
+    onSwitched: (isOn) => {
+      if (ladder !== undefined && playing !== undefined) {
+        const boosted = { audioTrackIndex: playing.audioTrackIndex, isBoosted: isOn };
+        ladder.playSound(boosted, soundChoiceCause(boosted));
+      }
+    },
+    onKept: (isOn) => {
+      if (ladder === undefined && isOn) {
+        sound.onKept();
+      }
+    },
+    keep: (isOn) => sound.keeper.keep({ isDialogueBoostOn: isOn }),
+    isOffered,
+  });
+  return isOffered ? boost : undefined;
 }
 
 /** What a guest's choice that cannot play in place does: nothing, the film playing on as it is. */

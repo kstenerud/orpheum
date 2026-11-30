@@ -393,6 +393,7 @@ export {
   type LeftFor,
   type PlaybackAsked,
   type PlaybackDecision,
+  type ViewersSound,
 } from "./playback-request.ts";
 export type {
   ChunkLoaded,

@@ -140,7 +140,15 @@ describe("the group's film on a guest's Play page (D384 §2)", () => {
   it("moves to the Play page of the next film the group plays", async () => {
     const server = fakeTogetherServer();
     const services = {
-      ...servedBy({ "POST /together/playback": [200, directDecision({})] }, [], "token"),
+      ...servedBy(
+        {
+          "POST /together/playback": [200, directDecision({})],
+          // The signed-in guest's own sound, sent with their ask (D598 §2).
+          "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
+        },
+        [],
+        "token",
+      ),
       navigation: createNavigation(fakePlace("/play/5")),
       openTogetherSocket: server.openSocket,
     };

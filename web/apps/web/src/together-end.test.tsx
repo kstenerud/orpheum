@@ -86,7 +86,14 @@ describe("a Watch Together film played to its end with nothing next (the owner, 
   it("takes a guest's Play page to the page they had before the host played anything", async () => {
     const server = fakeTogetherServer();
     const services = {
-      ...servedBy({ "POST /together/playback": [200, directDecision({})] }, [], "token"),
+      ...servedBy(
+        {
+          "POST /together/playback": [200, directDecision({})],
+          "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
+        },
+        [],
+        "token",
+      ),
       navigation: createNavigation(fakePlace("/play/5")),
       openTogetherSocket: server.openSocket,
     };

@@ -64,6 +64,7 @@ function signedInGuest(
           "GET /home": [200, { continueWatching: [] }],
           "GET /items": [200, { items: [], nextCursor: "" }],
           "POST /together/playback": [200, directDecision({})],
+          "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
           ...more,
         },
         heard,

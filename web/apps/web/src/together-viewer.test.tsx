@@ -265,7 +265,12 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     expect(heard).toEqual([
       {
         methodAndPath: "POST /together/playback",
-        body: { playableFormats: services.playableFormats() },
+        body: {
+          playableFormats: services.playableFormats(),
+          // As the film is: a guest by link who kept no sound of their own (D598 §2).
+          soundRange: "full",
+          isDialogueBoostOn: false,
+        },
       },
     ]);
     expect(mounted.container.querySelector("video")?.getAttribute("src")).toBe(

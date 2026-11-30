@@ -5,6 +5,7 @@ import {
   type Api,
   type MediaCredentials,
   type PlayableFormats,
+  type ViewersSound,
 } from "@orpheum/sdk";
 
 import type { AroundFile } from "./around-file.ts";
@@ -12,6 +13,7 @@ import type { PlaybackDecision } from "./watching.ts";
 import { dataOrThrow } from "./problem.ts";
 import type { Session } from "./session.ts";
 import { useServices } from "./services.tsx";
+import type { GuestSoundKeeper } from "./together-sound.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 
 /**
@@ -23,10 +25,13 @@ import { useResource, type Resource } from "./use-resource.ts";
 export async function requestTogetherPlayback(
   api: Api,
   credential: string,
-  asked: { readonly playableFormats: PlayableFormats },
+  asked: { readonly playableFormats: PlayableFormats; readonly sound?: ViewersSound },
 ): Promise<PlaybackDecision> {
   mediaViewer.credential = credential;
-  return await requestTogetherPlaybackOfTheCore(api, credential, asked.playableFormats);
+  return await requestTogetherPlaybackOfTheCore(api, credential, {
+    playableFormats: asked.playableFormats,
+    ...asked.sound,
+  });
 }
 
 /**
@@ -60,17 +65,25 @@ export function mediaCredentialsOf(session: Pick<Session, "token">): () => Media
 }
 
 /**
- * How the group's film plays for this guest, as the server decides, asked for once per film: a
- * playback opened is this guest's alone, kept for no other reader (D478).
+ * How the group's film plays for this guest, as the server decides, asked for once per film and
+ * again each time the guest keeps another sound (round), with the sound their keeper reads (D598
+ * §2): a playback opened is this guest's alone, kept for no other reader (D478).
  */
 export function useGroupFilmDecision(film: {
   readonly fileId: number;
   readonly credential: string;
+  readonly sound: GuestSoundKeeper;
+  /** How many times the guest has kept another sound for this film, each asking for it again. */
+  readonly round: number;
 }): Resource<PlaybackDecision> {
   const { api, playableFormats } = useServices();
   const [decision] = useResource(
-    `together-play/${String(film.fileId)}`,
-    () => requestTogetherPlayback(api, film.credential, { playableFormats: playableFormats() }),
+    `together-play/${String(film.fileId)}/${String(film.round)}`,
+    async () =>
+      await requestTogetherPlayback(api, film.credential, {
+        playableFormats: playableFormats(),
+        sound: await film.sound.read(),
+      }),
     { isSingleUse: true },
   );
   return decision;

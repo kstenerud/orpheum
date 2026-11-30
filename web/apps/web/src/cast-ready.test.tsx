@@ -60,6 +60,7 @@ describe("a cast's receiver between videos (D364 §5, §9, §10)", () => {
         "POST /me/casts/5/accept": [200, { castId: 5 }],
         "POST /me/casts/5/end": [200, { positionMs: 0, isPlaying: false }],
         "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
+        "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
       },
       heard,
       "token",

@@ -52,6 +52,11 @@ export interface OwnChoiceWays {
   readonly isInitiallyOn: boolean;
   readonly onSwitched: (isOn: boolean) => void;
   readonly onKept?: ((isOn: boolean) => void) | undefined;
+  /**
+   * Keeps the choice where no person's preferences do: a Watch Together guest's, kept by their
+   * GuestSoundKeeper (D598 §2); undefined, it is kept as the person's (PUT /me/preferences).
+   */
+  readonly keep?: ((isOn: boolean) => Promise<void>) | undefined;
 }
 
 /**
@@ -71,7 +76,7 @@ export function useOwnChoice(
   const switchTo = (isNowOn: boolean): void => {
     setIsOn(isNowOn);
     ways.onSwitched(isNowOn);
-    keepOwnChoice(api, choice, isNowOn).then(
+    (ways.keep?.(isNowOn) ?? keepOwnChoice(api, choice, isNowOn)).then(
       () => {
         setProblem(undefined);
         ways.onKept?.(isNowOn);
@@ -83,7 +88,7 @@ export function useOwnChoice(
   };
   const kind = choice === "isDialogueBoostOn" ? "boost" : "levelling";
   // A guest is refused the person's preferences it would keep (D469 §4, D471), so its remote is
-  // offered no choice.
+  // offered no choice: a Watch Together guest's own is worked on their page alone (D598 §2).
   const isGuest = useIsGuest();
   const isOffered = ways.isOffered !== false && !isGuest;
   useSoundPart(isOffered ? { kind, isOn } : undefined, (chosen) => {
@@ -134,13 +139,15 @@ export interface SoundRangeState {
 
 /**
  * The device's sound range, starting as the playback was made: another chosen is kept for this
- * device, not the person's others (the server keeps it at the device's scope, D103), and onKept
- * follows once it is, for the film to be asked for again with its sound made at the new range, as
- * the boost over the original is (D336 §3, §5).
+ * device, not the person's others (the server keeps it at the device's scope, D103), or by keep
+ * where it is given, a Watch Together guest's (D598 §2), and onKept follows once it is, for the
+ * film to be asked for again with its sound made at the new range, as the boost over the original
+ * is (D336 §3, §5).
  */
 export function useSoundRangeChoice(
   initial: SoundRange,
   onKept: (soundRange: SoundRange) => void,
+  keep?: (soundRange: SoundRange) => Promise<void>,
 ): SoundRangeState {
   const { t } = useTranslation();
   const { api } = useServices();
@@ -151,7 +158,7 @@ export function useSoundRangeChoice(
       return;
     }
     setCurrent(soundRange);
-    keepSoundRange(api, soundRange).then(
+    (keep?.(soundRange) ?? keepSoundRange(api, soundRange)).then(
       () => {
         setProblem(undefined);
         onKept(soundRange);

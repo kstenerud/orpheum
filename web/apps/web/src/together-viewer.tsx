@@ -66,6 +66,7 @@ import { TogetherDebug } from "./together-debug.tsx";
 import { TogetherNews } from "./together-news.tsx";
 import { useNotesTheGroupsFilmShown } from "./playing-here.ts";
 import { useGroupFilmDecision } from "./together-playback.ts";
+import { useGuestSound, type GuestSoundOf } from "./together-sound.ts";
 import { creditsStartOf } from "./segments.tsx";
 import { AsksWhatPlays, type GroupPlays } from "./together-what-plays.tsx";
 import {
@@ -457,9 +458,16 @@ interface Following {
  * guest's rights give them (D271 §4, D555 §8), when it ends under its name as the Play page's is
  * (EndsUnderTheHeading; the owner, 2026-11-26), Tap for sound over it, its stalls told by the
  * membership, its sound and subtitles the guest's own (D471, IsGuestContext). A guest may not ask
- * why the host's file cannot be read: the player's own words are told.
+ * why the host's file cannot be read: the player's own words are told. Asked for again as the
+ * guest keeps another sound range or boost (useGuestSound, D598 §2).
  */
-function GroupFilm(props: {
+function GroupFilm(props: GroupFilmOf): JSX.Element {
+  const { sound, round } = useGuestSound();
+  return <GroupFilmAsked key={round} {...props} {...{ sound, round }} />;
+}
+
+/** What the group's film plays for: the session's video, the film and the membership. */
+interface GroupFilmOf {
   readonly keptVideo: HTMLVideoElement;
   readonly isVoiceWaiting: boolean;
   readonly fileId: number;
@@ -467,8 +475,13 @@ function GroupFilm(props: {
   readonly following: Following;
   /** Whether the guest's player is offered to AirPlay whatever its controls (D519 §1). */
   readonly isOfferedToAirPlay?: boolean | undefined;
-}): JSX.Element {
-  const decision = useGroupFilmDecision(props);
+}
+
+/** The group's film as asked for with the guest's sound, round counting the asks (GroupFilm). */
+function GroupFilmAsked(
+  props: GroupFilmOf & { readonly sound: GuestFilm["sound"]; readonly round: number },
+): JSX.Element {
+  const decision = useGroupFilmDecision({ ...props, sound: props.sound.keeper });
   const headers = useMemo(() => membershipHeaders(props.credential), [props.credential]);
   // An update waits while the film shows, and reloads the page as soon as it stops.
   useShowsAFilm();
@@ -497,6 +510,7 @@ function GroupFilm(props: {
               decision: value,
               headers,
               onLowerQuality,
+              sound: props.sound,
             }}
           >
             <GuestsPage titleName={value.titleName}>
@@ -581,6 +595,7 @@ interface GuestFilm {
   readonly headers: Readonly<Record<string, string>>;
   /** Moves the player to offer, its original having played audioTrackIndex (MovedDown). */
   readonly onLowerQuality: (offer: LadderOffer, audioTrackIndex: number | undefined) => void;
+  readonly sound: GuestSoundOf; // the guest's range and boost (D598 §2)
 }
 
 const GuestFilmContext = createContext<GuestFilm | undefined>(undefined);
