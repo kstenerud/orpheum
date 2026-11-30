@@ -10,7 +10,7 @@ import (
 
 // Windows's file alone has the core write a copy of each backup to a folder of Windows beside it,
 // mounted at /backups, which outlives the data volume; no other service mounts the folder, so
-// orpheum-folders never changes its owner, and every other route's file has neither (D594).
+// orpheum-folders never changes its owner, and every other route's file has neither (D595).
 func TestWindowsCompose_AloneCopiesEachBackupToAFolderBesideIt(t *testing.T) {
 	t.Parallel()
 	const flag, mount = "      - --backup-copies\n      - /backups\n", "${ORPHEUM_BACKUPS:-./backups}:/backups"

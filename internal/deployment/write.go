@@ -282,7 +282,7 @@ type renderData struct {
 	// InstallDirectory is the folder on the machine the install script installed the deployment in,
 	// empty when not known or for a compose file's.
 	InstallDirectory string
-	// BackupCopies is the folder a copy of each backup is written to, empty for none (D594).
+	// BackupCopies is the folder a copy of each backup is written to, empty for none (D595).
 	BackupCopies string
 }
 

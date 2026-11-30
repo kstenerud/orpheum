@@ -67,7 +67,7 @@ type startOptions struct {
 	// awayPort is the HTTPS port for the internet alone, 0 for none; a Mac's or Windows's alone takes
 	// one (D593 §4, D594).
 	awayPort int
-	// backupCopies is the folder a copy of each backup is written to, empty for none (D594).
+	// backupCopies is the folder a copy of each backup is written to, empty for none (D595).
 	backupCopies string
 	// composeVersion is the version the compose file says it is, 1 for one that says none (D461 §3).
 	composeVersion int

@@ -44,7 +44,7 @@
 //     Enforced by TestWrite_RefusesADamagedCopyAndLeavesNothingBehind,
 //     TestWrite_ACopyCutShortLeavesNothingBehind and
 //     TestWrite_LeavesTheSnapshotOfAnotherBackupInTheSameSecondAlone.
-//   - With a backup copies folder (`start --backup-copies`, Windows's compose file, D594), each
+//   - With a backup copies folder (`start --backup-copies`, Windows's compose file, D594, D595), each
 //     backup made once the server has anyone is also written there whole, and that copy holds the
 //     server's keys (the owner, 2026-11-30), while the instance's own scheduled backup still leaves
 //     them out (D289 §2). Enforced by TestMake_CopiesEachBackupWithTheKeysAndTheInstancesOwnStillWithout

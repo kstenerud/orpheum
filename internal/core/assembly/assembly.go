@@ -552,7 +552,7 @@ func (services *Services) wireJobsInto(ctx context.Context, parts Parts) error {
 	dependencies.Jobs, dependencies.Providers = services.Queue, services.providerServices.all()
 	dependencies.Backups.UseQueue(services.Queue, parts.Settings)
 	services.backups = dependencies.Backups
-	// The first start after an update copies the newest backup at once, keys and all (D594).
+	// The first start after an update copies the newest backup at once, keys and all (D595).
 	if err := dependencies.Backups.CatchUpCopies(ctx); err != nil {
 		parts.Logger.WarnContext(ctx, "could not ask for the backup copies folder's first copy", "err", err)
 	}

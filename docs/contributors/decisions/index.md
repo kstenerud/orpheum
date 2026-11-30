@@ -599,7 +599,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D591](working-notes.md#d591--connect-takes-a-strangers-report-too-and-what-strangers-send-is-kept-in-a-capped-file) Connect takes a stranger's report too, and what strangers send is kept in a capped file
 - [D592](working-notes.md#d592--on-a-macs-compose-file-the-server-learns-the-address-a-request-at-home-names-though-it-does-not-hold-it) On a Mac's compose file the server learns the address a request at home names, though it does not hold it
 - [D593](working-notes.md#d593--on-a-mac-a-request-is-judged-by-the-door-it-came-in-by-the-router-forwards-to-an-away-port-and-a-request-on-it-is-away) On a Mac a request is judged by the door it came in by: the router forwards to an away port, and a request on it is away
-- [D594](working-notes.md#d594--windows-is-installed-by-a-compose-file-of-its-own-dockers-vm-as-on-a-mac-the-data-in-a-volume-the-media-at-fixed-paths) Windows is installed by a compose file of its own: Docker's VM as on a Mac, the data in a volume, the media at fixed paths
+- [D594](working-notes.md#d594--windows-is-installed-by-a-compose-file-of-its-own-dockers-vm-as-on-a-mac-the-data-in-a-volume-the-media-at-fixed-paths) Windows is installed by a compose file of its own: Docker's VM as on a Mac, the data in a volume, the media at fixed paths — *revisited by D595*
+- [D595](working-notes.md#d595--on-windows-each-backup-is-also-written-with-the-keys-to-a-folder-beside-the-compose-file) On Windows each backup is also written, with the keys, to a folder beside the compose file
 
 ## Archived
 

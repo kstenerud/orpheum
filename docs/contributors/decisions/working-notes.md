@@ -33564,7 +33564,7 @@ guides updated so that windows and mac users can easily install and use orpheum"
 [D589](#d589--a-library-made-by-one-press-on-the-welcome-page-watches-for-changes-and-a-macs-run-folder-is-a-macs-compose-files)
 §2, whose Mac route is now one of the two that run the core in Docker's VM, and
 [D593](#d593--on-a-mac-a-request-is-judged-by-the-door-it-came-in-by-the-router-forwards-to-an-away-port-and-a-request-on-it-is-away),
-whose away port serves Windows as it does a Mac.
+whose away port serves Windows as it does a Mac. §2's "Nothing backs it up yet" is amended by D595.
 
 Measured on a Windows 11 VM, Docker Desktop 29.9.3 on WSL 2 3.0.5, by hand:
 
@@ -33625,3 +33625,56 @@ The release does not yet attach the Mac's and Windows's files, which the guide l
 - 3: `TestWindowsCompose_EachMediaFolderIsAtAFixedPathAndAnUnsetOneIsNone`
 - 4: `TestWindowsCompose_OffersNoGPU`
 - 5: `TestInstallGuide_AMacsAndWindowssHandMadeForwardPointsAtTheAwayPort`
+
+## D595 — On Windows each backup is also written, with the keys, to a folder beside the compose file
+
+**Date:** 2026-11-30. **Status:** built, §1–6; the file as built not yet walked on Windows (VQ444).
+**Amends**
+[D594](#d594--windows-is-installed-by-a-compose-file-of-its-own-dockers-vm-as-on-a-mac-the-data-in-a-volume-the-media-at-fixed-paths)
+§2, whose "Nothing backs it up yet" no longer holds, and
+[D289](#d289--the-paid-discoverys-questions-answered-accounts-for-payers-only-the-identity-key-backed-up-as-the-secret-key-is-byte-paths-by-header-one-client-build-per-core-api-major)
+§2 for this one folder.
+
+The owner, 2026-11-30, of Windows: "We need a place that doesn't die if they delete the docker
+container", and steps that "don't risk losing important data if they do something like delete the
+docker container". On Windows the data is in a Docker volume (D594 §2) and the server's own backups
+are in that volume too, so `docker compose down -v`, Docker Desktop's Clean / Purge data or its
+uninstall deleted the server and every backup of it together. The instance's backups directory
+cannot itself be a Windows folder: a restore renames within the instance, which fails across
+devices, and SQLite's snapshot is not to be written over 9P (D594's measurement). Asked whether a
+copy outside the volume should hold the server's keys, without which a restore cannot open the
+secrets or keep the server's identity, the owner said: "with keys".
+
+1. **`orpheum start --backup-copies <folder>`** (config `server.backup_copies`): each backup the
+   core makes is also written whole to that folder, through a temporary renamed over its name.
+   Empty, the default, copies nothing, and every route but Windows leaves it empty.
+2. **The copy holds the server's keys**, leaving out only what a backup always does; the instance's
+   own backup still leaves the keys out (D289 §2). The folder is on the household's own disk, where
+   the volume holding the same keys already is.
+3. **Windows's compose file** mounts `${ORPHEUM_BACKUPS:-./backups}`, a folder beside
+   `compose.yaml` unless the `.env` names another, at `/backups` and gives it to
+   `--backup-copies`. The compose files are version 4: the version is one number for every route
+   (D461 §3), so every route's Update page offers the new file, whose change note says only
+   Windows's changed.
+4. **The folder is the user's.** Thinning removes the copy of each backup it prunes and no other
+   file; a copy from an earlier install stays. No copy is written while the server has no one. A
+   copy that fails leaves the backup standing and is logged once for each cause, and once more
+   when copying works again.
+5. **At start** the core removes the hidden temporary a copy cut short left in the folder, and no
+   other file, and asks for a backup when the folder has no copy of the newest one, so the first
+   start after an update has a copy at once.
+6. **`restore --from <folder>`** takes the folder's newest backup, and its plan names the file.
+   The guide's Windows restore is four short steps through the compose file
+   (`docker compose run --rm --no-deps orpheum-core restore …`), so it cannot name the wrong
+   volume.
+
+Not built: a copy's failure shows in the log alone, not on the System page (put to the owner).
+
+**Proven by:**
+
+- 1: `TestStart_TheBackupCopiesFolderReachesTheCoresConfig`, `TestBackupCopies_WritesACopyWholeAndListsOnlyPlainFiles`
+- 2: `TestMake_CopiesEachBackupWithTheKeysAndTheInstancesOwnStillWithout`
+- 3: `TestWindowsCompose_AloneCopiesEachBackupToAFolderBesideIt`
+- 4: `TestPrune_RemovesAPrunedBackupsCopyAndLeavesEveryOtherFile`, `TestMake_WritesNoCopyWhileTheServerHasNoOne`, `TestMake_ACopyThatFailsLeavesTheBackupStandingAndIsLoggedOnce`
+- 5: `TestCatchUpCopies_RemovesWhatACopyCutShortLeftAndNoOtherFile`, `TestCatchUpCopies_AsksForABackupWhenTheNewestHasNoCopy`
+- 6: `TestMakePlan_FromAFolderTakesTheNewestBackupAndNamesIt`

@@ -131,7 +131,7 @@ type Installation struct {
 	ImageTag       string
 	Directory      string
 	// BackupCopies is the folder, as the core sees it, a copy of each backup is written to: the
-	// Windows file's /backups (D594); empty for none.
+	// Windows file's /backups (D595); empty for none.
 	BackupCopies string
 }
 
