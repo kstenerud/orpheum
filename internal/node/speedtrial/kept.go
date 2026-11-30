@@ -25,14 +25,16 @@ const keptName = "speed-trials.json"
 
 const keptMode = 0o600
 
-// Key is what a node's results hold for: the same FFmpeg, encoder and quality recipe make a film at
+// Key is what a node's results hold for: the same FFmpeg, encoder, card and quality recipe make a film at
 // the same speed, so a restart with the same key runs no trial, and a changed one runs them all.
 type Key struct {
 	FFmpegVersion string         `json:"ffmpegVersion"`
 	FFmpegSha256  string         `json:"ffmpegSha256"`
 	Encoder       encode.Encoder `json:"encoder"`
-	QualityRecipe int            `json:"qualityRecipe"`
-	TrialRecipe   int            `json:"trialRecipe"`
+	// Card is the card a VAAPI encoder opens (D599): another card may make a film at another speed.
+	Card          string `json:"card,omitempty"`
+	QualityRecipe int    `json:"qualityRecipe"`
+	TrialRecipe   int    `json:"trialRecipe"`
 }
 
 // kept is the results file: the trials ended so far under Key, and whether all have.

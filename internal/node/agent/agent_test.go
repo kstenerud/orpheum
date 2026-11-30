@@ -81,6 +81,9 @@ type fakeCore struct {
 	mayRunUnconfined bool
 	// lockedReports are the reports a locked node posts; the reply says mayRunUnconfined.
 	lockedReports chan nodeproto.LockedReport
+	// namedCard is the card for VAAPI the reply to a hello and each poll's answer name (D599 §2).
+	// Guarded by mutex.
+	namedCard string
 }
 
 // sendsTokenless has the core send job's commands naming no attempt.
@@ -152,7 +155,7 @@ func startFakeCore(t *testing.T) (*fakeCore, string) {
 		}
 		core.mutex.Lock()
 		core.hellos = append(core.hellos, hello)
-		statusEvery, watchFolders := core.statusEverySeconds, core.watchFolders
+		statusEvery, watchFolders, namedCard := core.statusEverySeconds, core.watchFolders, core.namedCard
 		core.mutex.Unlock()
 		select {
 		case core.helloHeard <- struct{}{}:
@@ -160,6 +163,7 @@ func startFakeCore(t *testing.T) (*fakeCore, string) {
 		}
 		if err := json.NewEncoder(writer).Encode(nodeproto.HelloReply{
 			NodeID: 7, Tuning: nodeproto.Tuning{StatusEverySeconds: statusEvery}, WatchFolders: watchFolders,
+			NamedCard: namedCard,
 		}); err != nil {
 			t.Error(err)
 		}
@@ -170,13 +174,14 @@ func startFakeCore(t *testing.T) (*fakeCore, string) {
 			// Work and its cancel name an attempt, as the core's do: job N's one attempt, unless the
 			// test named another.
 			core.mutex.Lock()
-			isTokenless, watchFolders := core.tokenlessJobIDs[command.JobID], core.watchFolders
+			isTokenless, watchFolders, namedCard := core.tokenlessJobIDs[command.JobID], core.watchFolders,
+				core.namedCard
 			core.mutex.Unlock()
 			if command.AttemptToken == "" && !isTokenless {
 				command.AttemptToken = tokenOf(command.JobID)
 			}
 			answer := nodeproto.Commands{
-				Commands: []nodeproto.Command{command}, WatchFolders: watchFolders,
+				Commands: []nodeproto.Command{command}, WatchFolders: watchFolders, NamedCard: namedCard,
 			}
 			if err := json.NewEncoder(writer).Encode(answer); err != nil {
 				t.Error(err)

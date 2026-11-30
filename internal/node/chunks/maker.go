@@ -80,7 +80,7 @@ type Maker struct {
 	runner    Runner
 	keeper    Keeper
 	directory string
-	encoder   encode.Encoder
+	encoder   encode.Encoding
 	logger    *slog.Logger
 
 	mutex sync.Mutex
@@ -92,7 +92,7 @@ type Maker struct {
 // NewMaker returns a maker writing under directory, the prepared directory, encoding with encoder,
 // and telling logger each video the card could not decode.
 func NewMaker(
-	runner Runner, keeper Keeper, directory string, encoder encode.Encoder, logger *slog.Logger,
+	runner Runner, keeper Keeper, directory string, encoder encode.Encoding, logger *slog.Logger,
 ) *Maker {
 	return &Maker{
 		runner: runner, keeper: keeper, directory: directory, encoder: encoder, logger: logger,

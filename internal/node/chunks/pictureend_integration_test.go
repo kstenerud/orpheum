@@ -111,7 +111,7 @@ func TestMake_APictureThatEndsBeforeItsFilmHoldsItsLastPictureToTheFilmsEnd(t *t
 			directory := t.TempDir()
 			shelf := prepared.New(directory, prepared.Budget{MaxBytes: 1 << 30, DiskUsedLimitPercent: 100},
 				clocktest.NewFake(time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)), slog.New(slog.DiscardHandler))
-			maker := chunks.NewMaker(runner, shelf, directory, encode.EncoderX264, slog.New(slog.DiscardHandler))
+			maker := chunks.NewMaker(runner, shelf, directory, encode.Software(), slog.New(slog.DiscardHandler))
 			storeDir := "1/chunks-picture/0123456789abcdef"
 			command := nodeproto.MakeChunks{
 				Stream: stream, StoreDir: storeDir, VideoStreamIndex: 0, VideoCodec: "h264",

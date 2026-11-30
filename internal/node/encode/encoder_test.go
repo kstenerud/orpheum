@@ -15,17 +15,24 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/execx"
 )
 
-// fakeTrialRunner is a machine whose encoders work or not, as works says, recording each trial's access.
+// fakeTrialRunner is a machine whose encoders work or not, as works says, by the encoder's name, or
+// "h264_vaapi@<card>" for VAAPI on a card, recording each trial's access and arguments.
 type fakeTrialRunner struct {
 	worksByEncoder map[string]bool
 	accesses       []confine.Access
+	runs           [][]string
 }
 
 func (machine *fakeTrialRunner) RunStreaming(
 	_ context.Context, _ execx.Tool, access confine.Access, arguments []string, _ io.Writer,
 ) error {
 	machine.accesses = append(machine.accesses, access)
-	if machine.worksByEncoder[after(arguments, "-c:v")] {
+	machine.runs = append(machine.runs, arguments)
+	tried := after(arguments, "-c:v")
+	if card, isOnCard := strings.CutPrefix(after(arguments, "-init_hw_device"), "vaapi=va:"); isOnCard {
+		tried += "@" + card
+	}
+	if machine.worksByEncoder[tried] {
 		return nil
 	}
 	return errors.New("no such device")
@@ -34,9 +41,9 @@ func (machine *fakeTrialRunner) RunStreaming(
 func TestChooseEncoder_TakesTheFirstHardwareEncoderThatWorksConfinedOrX264(t *testing.T) {
 	t.Parallel()
 	nvidia := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_nvenc": true}}
-	choice := encode.ChooseEncoder(t.Context(), nvidia)
+	choice := encode.ChooseEncoder(t.Context(), nvidia, nil, "")
 	wantUsable := []encode.Encoder{encode.EncoderNVENC, encode.EncoderX264}
-	if choice.Chosen != encode.EncoderNVENC || !slices.Equal(choice.Usable(), wantUsable) {
+	if choice.Chosen.Encoder != encode.EncoderNVENC || !slices.Equal(choice.Usable(), wantUsable) {
 		t.Errorf("with NVENC only: %+v; want NVENC, and x264 usable too", choice)
 	}
 	for _, access := range nvidia.accesses {
@@ -44,19 +51,20 @@ func TestChooseEncoder_TakesTheFirstHardwareEncoderThatWorksConfinedOrX264(t *te
 			t.Errorf("a trial ran without the GPU granted: %+v; it would fail confined, as a real encode would", access)
 		}
 	}
-	none := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: map[string]bool{}})
-	if none.Chosen != encode.EncoderX264 || !slices.Equal(none.Usable(), []encode.Encoder{encode.EncoderX264}) {
+	none := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: map[string]bool{}}, nil, "")
+	if none.Chosen.Encoder != encode.EncoderX264 || !slices.Equal(none.Usable(), []encode.Encoder{encode.EncoderX264}) {
 		t.Errorf("with no GPU: %+v; want x264 (cut-a §6)", none)
 	}
 	both := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_qsv": true, "h264_nvenc": true}}
-	if chosen := encode.ChooseEncoder(t.Context(), both).Chosen; chosen != encode.EncoderQuickSync {
+	if chosen := encode.ChooseEncoder(t.Context(), both, nil, "").Chosen.Encoder; chosen != encode.EncoderQuickSync {
 		t.Errorf("with Quick Sync and NVENC: %s, want Quick Sync first (cut-a §6)", chosen)
 	}
 }
 
 func TestChooseEncoder_EachTrialSaysWhyItFailedInFFmpegsWords(t *testing.T) {
 	t.Parallel()
-	choice := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_nvenc": true}})
+	nvidia := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_nvenc": true}}
+	choice := encode.ChooseEncoder(t.Context(), nvidia, nil, "")
 	if len(choice.Trials) != 3 {
 		t.Fatalf("trials %+v; want Quick Sync's, NVENC's and VAAPI's (D225 §3, D332)", choice.Trials)
 	}
@@ -77,9 +85,9 @@ func TestChooseEncoder_EachTrialSaysWhyItFailedInFFmpegsWords(t *testing.T) {
 func TestChooseEncoder_AnAMDCardEncodesThroughVAAPIAfterQuickSyncAndNVENC(t *testing.T) {
 	t.Parallel()
 	amd := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_vaapi": true}}
-	choice := encode.ChooseEncoder(t.Context(), amd)
-	if want := []encode.Encoder{encode.EncoderVAAPI, encode.EncoderX264}; choice.Chosen != encode.EncoderVAAPI ||
-		!slices.Equal(choice.Usable(), want) {
+	choice := encode.ChooseEncoder(t.Context(), amd, nil, "")
+	want := []encode.Encoder{encode.EncoderVAAPI, encode.EncoderX264}
+	if choice.Chosen.Encoder != encode.EncoderVAAPI || !slices.Equal(choice.Usable(), want) {
 		t.Errorf("with an AMD card: %+v; want VAAPI, and x264 usable too", choice)
 	}
 	for _, access := range amd.accesses {
@@ -88,7 +96,8 @@ func TestChooseEncoder_AnAMDCardEncodesThroughVAAPIAfterQuickSyncAndNVENC(t *tes
 		}
 	}
 	nvidiaAndAMD := &fakeTrialRunner{worksByEncoder: map[string]bool{"h264_nvenc": true, "h264_vaapi": true}}
-	if chosen := encode.ChooseEncoder(t.Context(), nvidiaAndAMD).Chosen; chosen != encode.EncoderNVENC {
+	chosen := encode.ChooseEncoder(t.Context(), nvidiaAndAMD, nil, "").Chosen.Encoder
+	if chosen != encode.EncoderNVENC {
 		t.Errorf("with NVENC and VAAPI: %s, want NVENC first (D332)", chosen)
 	}
 }
@@ -97,8 +106,8 @@ func TestChooseEncoder_AnAMDCardEncodesThroughVAAPIAfterQuickSyncAndNVENC(t *tes
 // times and nowhere else, as every encoder's (D332, D247 §6).
 func TestQualityArguments_OnVAAPIScaleThenUploadWithTheChunksKeyframes(t *testing.T) {
 	t.Parallel()
-	vaapi := encode.EncoderVAAPI.QualityArguments(1500, 480, "0,1.5,4", encode.DecodedOnCPU)
-	x264 := encode.EncoderX264.QualityArguments(1500, 480, "0,1.5,4", encode.DecodedOnCPU)
+	vaapi := encode.Encoding{Encoder: encode.EncoderVAAPI}.QualityArguments(1500, 480, "0,1.5,4", encode.DecodedOnCPU)
+	x264 := encode.Software().QualityArguments(1500, 480, "0,1.5,4", encode.DecodedOnCPU)
 	if got := after(vaapi, "-vf"); got != "setpts=PTS-STARTPTS,scale=-2:480,format=nv12,hwupload" {
 		t.Errorf("a VAAPI quality's filter is %q, want its times from its first picture, the scale, then the upload",
 			got)
@@ -122,8 +131,8 @@ func TestQualityArguments_OnVAAPIScaleThenUploadWithTheChunksKeyframes(t *testin
 // rates and keyframes are the same as decoded on the CPU (the owner, 2026-11-27).
 func TestQualityArguments_OnVAAPIDecodedOnTheGPUScaleOnTheCard(t *testing.T) {
 	t.Parallel()
-	onGPU := encode.EncoderVAAPI.QualityArguments(1500, 480, "0,1.5,4", encode.DecodedOnGPU)
-	onCPU := encode.EncoderVAAPI.QualityArguments(1500, 480, "0,1.5,4", encode.DecodedOnCPU)
+	onGPU := encode.Encoding{Encoder: encode.EncoderVAAPI}.QualityArguments(1500, 480, "0,1.5,4", encode.DecodedOnGPU)
+	onCPU := encode.Encoding{Encoder: encode.EncoderVAAPI}.QualityArguments(1500, 480, "0,1.5,4", encode.DecodedOnCPU)
 	if got := after(onGPU, "-vf"); got != "setpts=PTS-STARTPTS,scale_vaapi=w=-2:h=480:format=nv12" {
 		t.Errorf("a quality decoded on the GPU is filtered %q; want its times from its first picture, then "+
 			"scaled on the card to NV12", got)
@@ -149,12 +158,12 @@ func TestQualityArguments_OnVAAPIDecodedOnTheGPUScaleOnTheCard(t *testing.T) {
 		if got := encoder.DecodeArguments(encode.DecodedOnGPU); got != nil {
 			t.Errorf("%s has GPU decode options %q; want none, as only VAAPI decodes on the GPU", encoder, got)
 		}
-		if !slices.Equal(encoder.QualityArguments(1500, 480, "0,4", encode.DecodedOnGPU),
-			encoder.QualityArguments(1500, 480, "0,4", encode.DecodedOnCPU)) {
+		if !slices.Equal(encode.Encoding{Encoder: encoder}.QualityArguments(1500, 480, "0,4", encode.DecodedOnGPU),
+			encode.Encoding{Encoder: encoder}.QualityArguments(1500, 480, "0,4", encode.DecodedOnCPU)) {
 			t.Errorf("%s's quality changes with where it is decoded; want it untouched", encoder)
 		}
 	}
-	if got := after(encode.EncoderX264.QualityArguments(1500, 480, "0,4", encode.DecodedOnCPU), "-vf"); got !=
+	if got := after(encode.Software().QualityArguments(1500, 480, "0,4", encode.DecodedOnCPU), "-vf"); got !=
 		"setpts=PTS-STARTPTS,scale=-2:480" {
 		t.Errorf("x264's filter is %q; want it as before", got)
 	}
@@ -164,12 +173,12 @@ func TestQualityArguments_OnVAAPIDecodedOnTheGPUScaleOnTheCard(t *testing.T) {
 // can start only on one (Quick Sync's lacked it, 2026-10-23).
 func TestQualityArguments_ForcedKeyframesAreIDRsOnQuickSyncAndNVENC(t *testing.T) {
 	t.Parallel()
-	if got := after(encode.EncoderQuickSync.QualityArguments(1500, 480, "0,4", encode.DecodedOnCPU),
-		"-forced_idr"); got != "1" {
+	quickSync := encode.Encoding{Encoder: encode.EncoderQuickSync}
+	if got := after(quickSync.QualityArguments(1500, 480, "0,4", encode.DecodedOnCPU), "-forced_idr"); got != "1" {
 		t.Errorf("Quick Sync's -forced_idr is %q, want 1", got)
 	}
-	if got := after(encode.EncoderNVENC.QualityArguments(1500, 480, "0,4", encode.DecodedOnCPU),
-		"-forced-idr"); got != "1" {
+	nvenc := encode.Encoding{Encoder: encode.EncoderNVENC}
+	if got := after(nvenc.QualityArguments(1500, 480, "0,4", encode.DecodedOnCPU), "-forced-idr"); got != "1" {
 		t.Errorf("NVENC's -forced-idr is %q, want 1", got)
 	}
 }
@@ -180,4 +189,83 @@ func after(arguments []string, flag string) string {
 		return arguments[at+1]
 	}
 	return ""
+}
+
+// A node with several cards tries VAAPI on each in turn, after Quick Sync and NVENC, and encodes on
+// the first whose trial works (D599 §1); each card's trial is on the page.
+func TestChooseEncoder_TriesVAAPIOnEachCardAndTakesTheFirstThatWorks(t *testing.T) {
+	t.Parallel()
+	cards := []string{"/dev/dri/renderD128", "/dev/dri/renderD129", "/dev/dri/renderD130"}
+	machine := &fakeTrialRunner{worksByEncoder: map[string]bool{
+		"h264_vaapi@/dev/dri/renderD129": true, "h264_vaapi@/dev/dri/renderD130": true,
+	}}
+	choice := encode.ChooseEncoder(t.Context(), machine, cards, "")
+	want := encode.Encoding{Encoder: encode.EncoderVAAPI, Card: "/dev/dri/renderD129"}
+	if choice.Chosen != want {
+		t.Errorf("with the second and third cards working: chose %+v, want the second (D599 §1)", choice.Chosen)
+	}
+	var tried []string
+	for _, trial := range choice.Trials {
+		tried = append(tried, string(trial.Encoder)+"@"+trial.Card)
+	}
+	wantTried := []string{
+		"h264_qsv@", "h264_nvenc@", "h264_vaapi@/dev/dri/renderD128",
+		"h264_vaapi@/dev/dri/renderD129", "h264_vaapi@/dev/dri/renderD130",
+	}
+	if !slices.Equal(tried, wantTried) {
+		t.Errorf("tried %q; want Quick Sync, NVENC, then VAAPI on each card in turn", tried)
+	}
+	if failure := choice.Trials[2].Failure; !strings.Contains(failure, "/dev/dri/renderD128") {
+		t.Errorf("the first card's failure is %q; want it to name the card", failure)
+	}
+	if usable := choice.Usable(); !slices.Equal(usable, []encode.Encoder{encode.EncoderVAAPI, encode.EncoderX264}) {
+		t.Errorf("usable %q; want VAAPI once, and x264", usable)
+	}
+}
+
+// A card an admin names is the only hardware a node encodes on: VAAPI on it when its trial works,
+// else software, never another card nor Quick Sync or NVENC (D599 §2). One the node did not find is
+// tried, and fails.
+func TestChooseEncoder_ANamedCardIsUsedOrTheNodeEncodesInSoftware(t *testing.T) {
+	t.Parallel()
+	cards := []string{"/dev/dri/renderD128", "/dev/dri/renderD129"}
+	everything := map[string]bool{
+		"h264_qsv": true, "h264_nvenc": true, "h264_vaapi@/dev/dri/renderD128": true,
+		"h264_vaapi@/dev/dri/renderD129": true,
+	}
+	named := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: everything}, cards,
+		"/dev/dri/renderD129")
+	if want := (encode.Encoding{Encoder: encode.EncoderVAAPI, Card: "/dev/dri/renderD129"}); named.Chosen != want ||
+		named.Named != "/dev/dri/renderD129" {
+		t.Errorf("with the second card named and working: %+v; want VAAPI on it", named)
+	}
+	failing := map[string]bool{"h264_qsv": true, "h264_nvenc": true, "h264_vaapi@/dev/dri/renderD128": true}
+	failed := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: failing}, cards,
+		"/dev/dri/renderD129")
+	if failed.Chosen != encode.Software() {
+		t.Errorf("with the named card failing: chose %+v; want software, not another (D599 §2)", failed.Chosen)
+	}
+	if len(failed.Trials) != 4 {
+		t.Errorf("trials %+v; want every one still run, for the page", failed.Trials)
+	}
+	gone := encode.ChooseEncoder(t.Context(), &fakeTrialRunner{worksByEncoder: everything}, cards,
+		"/dev/dri/renderD131")
+	last := gone.Trials[len(gone.Trials)-1]
+	if gone.Chosen.Encoder != encode.EncoderX264 || last.Card != "/dev/dri/renderD131" || last.Failure == "" {
+		t.Errorf("with a named card the node did not find: %+v; want it tried, failed, and software", gone)
+	}
+}
+
+// A VAAPI encode opens the card it names, and FFmpeg's own first one when it names none (D599).
+func TestQualityArguments_OnVAAPIOpenTheEncodingsCard(t *testing.T) {
+	t.Parallel()
+	onCard := encode.Encoding{Encoder: encode.EncoderVAAPI, Card: "/dev/dri/renderD129"}
+	if got := after(onCard.QualityArguments(1500, 480, "0", encode.DecodedOnCPU), "-init_hw_device"); got !=
+		"vaapi=va:/dev/dri/renderD129" {
+		t.Errorf("VAAPI on the second card opens %q; want that card", got)
+	}
+	if got := after(encode.Encoding{Encoder: encode.EncoderVAAPI}.QualityArguments(1500, 480, "0",
+		encode.DecodedOnCPU), "-init_hw_device"); got != "vaapi=va" {
+		t.Errorf("VAAPI on no card opens %q; want FFmpeg's own", got)
+	}
 }

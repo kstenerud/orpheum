@@ -239,6 +239,10 @@ var wireShapeByVersion = map[int]string{
 	// 86 adds a sound's range to its run's recipe, light compression or night mode (D336 §2, §5): a
 	// node of 85 would make a narrowed sound at its full range, in the narrowed sound's store.
 	86: "b5e66af76b528ba3188cedc0dec07ee13a09616e389d667d4c9b67ac280e6952",
+	// 87 adds the card an admin named for a node's VAAPI encodes, sent in the hello's reply and each
+	// poll's answer, and the card each VAAPI trial ran on and the node chose (D599): a node of 86
+	// would encode on its first card whatever the admin named.
+	87: "34c87eedc7163d278e1a5ce2d06d0520813d93048b5d01979e3ec683483f8dbe",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this
@@ -432,6 +436,15 @@ var routesByVersion = map[int][]string{
 	},
 	// 86 changes no route: a sound's run names its range (D336 §2, §5).
 	86: {
+		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
+		"PathBytesProbe /bytes/v1/probe",
+		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",
+		"PathChanged /node/v1/changed", "PathCommands /node/v1/commands", "PathHello /node/v1/hello",
+		"PathLocked /node/v1/locked", "PathProgress /node/v1/progress", "PathResult /node/v1/result",
+		"PathStatus /node/v1/status", "PathTrickplaySheet /node/v1/trickplay-sheet",
+	},
+	// 87 changes no route: the hello's reply and each poll's answer name a card (D599).
+	87: {
 		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
 		"PathBytesProbe /bytes/v1/probe",
 		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",

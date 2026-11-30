@@ -26,19 +26,20 @@ func (instance Instance) speedTrialsDir() string {
 }
 
 // speedTrialsOf are the node's start-up speed trials (internal/node/speedtrial) on a node that makes
-// chunks, keyed by its FFmpeg, as its hello names it, its chosen encoder and the quality recipe; none
+// chunks, keyed by its FFmpeg, as its hello names it, its chosen encoder and card and the quality recipe; none
 // on a node whose prepared directory did not open, which makes no chunk to choose a quality of.
 func speedTrialsOf(
-	config Config, runner *execx.Runner, hello nodeproto.Hello, encoder encode.Encoder,
+	config Config, runner *execx.Runner, hello nodeproto.Hello, encoding encode.Encoding,
 	directory preparedDirectory, logger *slog.Logger,
 ) *speedtrial.Trials {
 	if directory.root == nil {
 		return nil
 	}
 	return speedtrial.New(speedtrial.Config{
-		Runner: runner, Encoder: encoder,
+		Runner: runner, Encoding: encoding,
 		Key: speedtrial.Key{
-			FFmpegVersion: hello.FFmpegVersion, FFmpegSha256: hello.FFmpegSha256, Encoder: encoder,
+			FFmpegVersion: hello.FFmpegVersion, FFmpegSha256: hello.FFmpegSha256, Encoder: encoding.Encoder,
+			Card:          encoding.Card,
 			QualityRecipe: nodeproto.QualityRecipe,
 		},
 		ClipsDir: config.Instance.speedTrialClipsDir(), KeptDir: config.Instance.speedTrialsDir(),

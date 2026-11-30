@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -308,13 +309,37 @@ func (agent *Agent) setStatusEvery(ctx context.Context, seconds int) {
 	}
 }
 
-// Run keeps a session with the core until ctx ends. Each tick sends a status record, and after
-// a failed session the next tick starts another.
+// CardNamedError ends the node's start: the core names a card for VAAPI other than the one this start
+// chose its encoder by, and the node starts again to choose by it (D599 §2).
+type CardNamedError struct {
+	// Card is the card the core names, empty for Automatic.
+	Card string
+}
+
+func (named CardNamedError) Error() string {
+	return fmt.Sprintf("the core names card %q for VAAPI; the node starts again to choose by it", named.Card)
+}
+
+// cardNamedOtherThan is CardNamedError when the core names a card other than chosenBy, the card this
+// start chose its encoder by, and nil when it names the same.
+func cardNamedOtherThan(named, chosenBy string) error {
+	if named == chosenBy {
+		return nil
+	}
+	return CardNamedError{Card: named}
+}
+
+// Run keeps a session with the core until ctx ends or the core names another card (CardNamedError),
+// which it returns. Each tick sends a status record, and after a failed session the next tick
+// starts another.
 func (agent *Agent) Run(ctx context.Context, tick <-chan time.Time) error {
 	for {
 		err := agent.session(ctx, tick)
 		if ctx.Err() != nil {
 			return nil //nolint:nilerr // a session always fails when the node is told to stop
+		}
+		if named := (CardNamedError{}); errors.As(err, &named) {
+			return named
 		}
 		agent.logger.WarnContext(ctx, "lost the core; saying hello again at the next tick", "err", err)
 		select {
@@ -337,6 +362,10 @@ func (agent *Agent) session(ctx context.Context, tick <-chan time.Time) error {
 		return err
 	}
 	agent.logger.InfoContext(ctx, "said hello to the core", slogx.EventKey, "helloSaid", "nodeId", reply.NodeID)
+	chosenBy := hello.Hardware.NamedCard
+	if named := cardNamedOtherThan(reply.NamedCard, chosenBy); named != nil {
+		return named
+	}
 	agent.evictUnfinished(ctx)
 	agent.work.setReaderLimits(reply.DeviceReaderLimits)
 	agent.takeTuning(ctx, reply.Tuning)
@@ -348,7 +377,7 @@ func (agent *Agent) session(ctx context.Context, tick <-chan time.Time) error {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	var sessionTasks sync.WaitGroup
-	sessionTasks.Go(func() { cancel(agent.pollCommands(ctx, nodeCtx, reply.NodeID)) })
+	sessionTasks.Go(func() { cancel(agent.pollCommands(ctx, nodeCtx, reply.NodeID, chosenBy)) })
 	if agent.workers.Watcher != nil {
 		sessionTasks.Go(func() { agent.postChanges(ctx, reply.NodeID) })
 	}
@@ -463,7 +492,7 @@ func (agent *Agent) watchFolders(folders []string) {
 
 // pollCommands long-polls for commands. Work is held by the node; a cancel or a reprioritize is
 // carried out as it arrives.
-func (agent *Agent) pollCommands(ctx, nodeCtx context.Context, nodeID int64) error {
+func (agent *Agent) pollCommands(ctx, nodeCtx context.Context, nodeID int64, chosenBy string) error {
 	var lastTakenCommandSeq int64
 	agent.takenCommandSeq.Store(0)
 	for {
@@ -471,6 +500,9 @@ func (agent *Agent) pollCommands(ctx, nodeCtx context.Context, nodeID int64) err
 		path := nodeproto.PathCommands + "?" + nodeproto.QueryAfterCommandSeq + "=" +
 			strconv.FormatInt(lastTakenCommandSeq, 10)
 		if err := agent.exchange(ctx, http.MethodGet, path, nodeID, http.NoBody, &answer); err != nil {
+			return err
+		}
+		if err := cardNamedOtherThan(answer.NamedCard, chosenBy); err != nil {
 			return err
 		}
 		agent.takeAnswersSettings(ctx, answer)

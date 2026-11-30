@@ -31,11 +31,11 @@ type SpeedRunner interface {
 	RunWatched(ctx context.Context, run execx.WatchedRun) (execx.Ran, error)
 }
 
-// MeasureSpeed is how fast encoder makes the lowest quality on this machine, in percent of real
+// MeasureSpeed is how fast encoding makes the lowest quality on this machine, in percent of real
 // time, as FFmpeg last said while encoding the speed trial, confined as a run of chunks is (D457).
 // A trial cut short by its timeout gives the speed it had reached; one that never said a speed is
 // an error.
-func MeasureSpeed(ctx context.Context, runner SpeedRunner, encoder Encoder) (int, error) {
+func MeasureSpeed(ctx context.Context, runner SpeedRunner, encoding Encoding) (int, error) {
 	ctx, cancel := context.WithTimeout(ctx, speedTrialTimeout)
 	defer cancel()
 	var (
@@ -43,9 +43,9 @@ func MeasureSpeed(ctx context.Context, runner SpeedRunner, encoder Encoder) (int
 		latest float64
 	)
 	arguments := append([]string{"-v", "error", "-f", "lavfi", "-i", speedTrialSource},
-		encoder.QualityArguments(speedTrialKbps, speedTrialHeight, "0", DecodedOnCPU)...)
+		encoding.QualityArguments(speedTrialKbps, speedTrialHeight, "0", DecodedOnCPU)...)
 	_, err := runner.RunWatched(ctx, execx.WatchedRun{
-		Access:    confine.Access{UsesGPU: encoder.UsesGPU()},
+		Access:    confine.Access{UsesGPU: encoding.UsesGPU()},
 		Arguments: append(arguments, "-f", "null", "-"),
 		Watch: execx.Watch{
 			StartGrace: speedTrialTimeout, StallWindow: speedTrialTimeout, Deadline: speedTrialTimeout,
@@ -64,7 +64,7 @@ func MeasureSpeed(ctx context.Context, runner SpeedRunner, encoder Encoder) (int
 		return max(1, int(math.Round(latest*100))), nil
 	}
 	if err != nil {
-		return 0, fmt.Errorf("measure %s's speed: %w", encoder, err)
+		return 0, fmt.Errorf("measure %s's speed: %w", encoding.Encoder, err)
 	}
-	return 0, fmt.Errorf("measure %s's speed: FFmpeg said none", encoder)
+	return 0, fmt.Errorf("measure %s's speed: FFmpeg said none", encoding.Encoder)
 }

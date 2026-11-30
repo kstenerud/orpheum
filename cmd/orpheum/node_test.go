@@ -470,19 +470,43 @@ func TestCapabilityNames_AreRemuxAACAndTheEncodersTheNodeFound(t *testing.T) {
 func TestHardwareReport_IsTheDevicesEachTrialTheEncoderChosenAndItsSpeed(t *testing.T) {
 	t.Parallel()
 	found := nodeCapabilities{
-		encoderChoice: encode.Choice{Chosen: encode.EncoderNVENC, Trials: []encode.Trial{
-			{Encoder: encode.EncoderQuickSync, Failure: "no render node"}, {Encoder: encode.EncoderNVENC},
-		}},
-		encodeSpeedPercent: 1200, gpus: []nodeproto.GPU{{DevicePath: "/dev/nvidia0", Driver: "nvidia"}},
+		encoderChoice: encode.Choice{
+			Chosen: encode.Encoding{Encoder: encode.EncoderVAAPI, Card: "/dev/dri/renderD129"},
+			Named:  "/dev/dri/renderD129",
+			Trials: []encode.Trial{
+				{Encoding: encode.Encoding{Encoder: encode.EncoderQuickSync}, Failure: "no render node"},
+				{Encoding: encode.Encoding{Encoder: encode.EncoderVAAPI, Card: "/dev/dri/renderD129"}},
+			},
+		},
+		encodeSpeedPercent: 1200, gpus: []nodeproto.GPU{{DevicePath: "/dev/dri/renderD129", Driver: "amdgpu"}},
 	}
 	got := hardwareReport(found)
 	want := nodeproto.Hardware{
-		GPUs: found.gpus, ChosenEncoder: "h264_nvenc", EncodeSpeedPercent: 1200,
-		Trials: []nodeproto.EncoderTrial{{Encoder: "h264_qsv", Failure: "no render node"}, {Encoder: "h264_nvenc"}},
+		GPUs: found.gpus, ChosenEncoder: "h264_vaapi", ChosenCard: "/dev/dri/renderD129",
+		NamedCard: "/dev/dri/renderD129", EncodeSpeedPercent: 1200,
+		Trials: []nodeproto.EncoderTrial{
+			{Encoder: "h264_qsv", Failure: "no render node"}, {Encoder: "h264_vaapi", Card: "/dev/dri/renderD129"},
+		},
 	}
 	if got.ChosenEncoder != want.ChosenEncoder || !slices.Equal(got.Trials, want.Trials) || !slices.Equal(got.GPUs,
-		want.GPUs) || got.EncodeSpeedPercent != want.EncodeSpeedPercent {
-		t.Errorf("the hello's hardware = %+v, want %+v (D225 §3, D457)", got, want)
+		want.GPUs) || got.EncodeSpeedPercent != want.EncodeSpeedPercent || got.ChosenCard != want.ChosenCard ||
+		got.NamedCard != want.NamedCard {
+		t.Errorf("the hello's hardware = %+v, want %+v (D225 §3, D457, D599)", got, want)
+	}
+}
+
+// The cards VAAPI may open are the render nodes the node found, in order: not an NVIDIA device node,
+// nor a card's primary node (D599 §1).
+func TestRenderNodes_AreTheRenderNodesAmongTheGPUs(t *testing.T) {
+	t.Parallel()
+	got := renderNodes([]nodeproto.GPU{
+		{DevicePath: "/dev/dri/renderD128"},
+		{DevicePath: "/dev/nvidia0"},
+		{DevicePath: "/dev/dri/card0"},
+		{DevicePath: "/dev/dri/renderD129"},
+	})
+	if want := []string{"/dev/dri/renderD128", "/dev/dri/renderD129"}; !slices.Equal(got, want) {
+		t.Errorf("the cards are %q, want %q", got, want)
 	}
 }
 

@@ -28,13 +28,44 @@ const (
 	EncoderX264      Encoder = nodeproto.EncoderX264
 )
 
-// hardwareEncoders are tried in order; x264 needs no trial.
-func hardwareEncoders() []Encoder { return []Encoder{EncoderQuickSync, EncoderNVENC, EncoderVAAPI} }
+// Encoding is the encoder an encode uses and, on VAAPI, the card it opens: a render node's path, or
+// empty for FFmpeg's own first one (D332 §2, D599).
+type Encoding struct {
+	Encoder
 
-// vaapiDevice opens FFmpeg's own VAAPI device for the run, the first render node, and makes it the
-// one filters upload to (D332).
-func vaapiDevice() []string {
-	return []string{"-init_hw_device", "vaapi=va", "-filter_hw_device", "va"}
+	Card string
+}
+
+// Software is the encoding every node can fall back on: x264 on the CPU, which needs no trial (D332 §1).
+func Software() Encoding {
+	return Encoding{Encoder: EncoderX264}
+}
+
+// candidates are the encodings a node tries, in order (D332 §1, D599 §1): Quick Sync, NVENC, then
+// VAAPI on each card, and on the named one though the node did not find it, which its trial then
+// fails, or on FFmpeg's own first card where it found none; x264 needs no trial.
+func candidates(cards []string, named string) []Encoding {
+	tried := []Encoding{{Encoder: EncoderQuickSync}, {Encoder: EncoderNVENC}}
+	if named != "" && !slices.Contains(cards, named) {
+		cards = append(slices.Clone(cards), named)
+	}
+	if len(cards) == 0 {
+		return append(tried, Encoding{Encoder: EncoderVAAPI})
+	}
+	for _, card := range cards {
+		tried = append(tried, Encoding{Encoder: EncoderVAAPI, Card: card})
+	}
+	return tried
+}
+
+// vaapiDevice opens FFmpeg's own VAAPI device for the run, on card, or FFmpeg's first render node
+// when it names none, and makes it the one filters upload to (D332 §2, D599).
+func vaapiDevice(card string) []string {
+	device := "vaapi=va"
+	if card != "" {
+		device += ":" + card
+	}
+	return []string{"-init_hw_device", device, "-filter_hw_device", "va"}
 }
 
 // startAtZero is the filter that starts an encode's times at its first picture, as a copied
@@ -105,13 +136,15 @@ func vaapiScale(height int) string {
 // UsesGPU is whether an encode with it opens the GPU, which its confinement must grant.
 func (encoder Encoder) UsesGPU() bool { return encoder != EncoderX264 }
 
-// QualityArguments are the encoder's video arguments for a chunk's quality (D247 §6): 8-bit H.264
+// QualityArguments are the encoding's video arguments for a chunk's quality (D247 §6): 8-bit H.264
 // at kbps, its peak at most 1.5 times that, scaled to height with the source's shape, and keyframes
 // at keyframesAt, a list of seconds from its first picture, and nowhere else, so its chunks cut where
 // the copied picture's do (slow-links.md §10). Its times start at its first picture (startAtZero).
 // On VAAPI a picture decoded on the GPU (DecodeArguments) is scaled there by vaapiScale, and one
-// decoded on the CPU is scaled on the CPU and uploaded; the other encoders take one decoded on the CPU.
-func (encoder Encoder) QualityArguments(kbps, height int, keyframesAt string, decoding Decoding) []string {
+// decoded on the CPU is scaled on the CPU and uploaded, on its card; the other encoders take one
+// decoded on the CPU.
+func (encoding Encoding) QualityArguments(kbps, height int, keyframesAt string, decoding Decoding) []string {
+	encoder := encoding.Encoder
 	rate := func(kbps int) string { return strconv.Itoa(kbps) + "k" }
 	scale := startAtZero + ",scale=-2:" + strconv.Itoa(height)
 	rates := []string{
@@ -124,7 +157,7 @@ func (encoder Encoder) QualityArguments(kbps, height int, keyframesAt string, de
 		if decoding == DecodedOnGPU {
 			filter = startAtZero + "," + vaapiScale(height)
 		}
-		return slices.Concat(vaapiDevice(), []string{codecFlag, "h264_vaapi", "-vf", filter}, rates)
+		return slices.Concat(vaapiDevice(encoding.Card), []string{codecFlag, "h264_vaapi", "-vf", filter}, rates)
 	}
 	codec, preset, pixelFormat, extra := "libx264", "veryfast", "yuv420p", []string{"-sc_threshold", "0"}
 	switch encoder {
@@ -153,24 +186,27 @@ const (
 )
 const trialTimeout = 30 * time.Second
 
-// Trial is one hardware encoder's trial on this machine: it worked, or Failure says why, in
-// FFmpeg's words (D225 §3).
+// Trial is one hardware encoder's trial on this machine, on a card for VAAPI: it worked, or Failure
+// says why, in FFmpeg's words (D225 §3).
 type Trial struct {
-	Encoder Encoder
+	Encoding
 	Failure string
 }
 
-// Choice is the encoder a node encodes chunks with, and the trials that chose it.
+// Choice is the encoding a node encodes chunks with, the card an admin named that chose it, and the
+// trials that chose it.
 type Choice struct {
-	Chosen Encoder
+	Chosen Encoding
+	// Named is the card an admin named (D599 §2), empty for Automatic.
+	Named  string
 	Trials []Trial
 }
 
-// Usable is every encoder the node can use: the hardware ones whose trial worked, and x264.
+// Usable is every encoder the node can use: the hardware ones whose trial worked, each once, and x264.
 func (choice Choice) Usable() []Encoder {
 	var usable []Encoder
 	for _, trial := range choice.Trials {
-		if trial.Failure == "" {
+		if trial.Failure == "" && !slices.Contains(usable, trial.Encoder) {
 			usable = append(usable, trial.Encoder)
 		}
 	}
@@ -184,33 +220,39 @@ type TrialRunner interface {
 	) error
 }
 
-// ChooseEncoder tries each hardware encoder, encoding a second of test picture on this machine,
-// confined as a run of chunks is, and chooses the first that works, or x264 when none does.
-func ChooseEncoder(ctx context.Context, runner TrialRunner) Choice {
-	choice := Choice{Chosen: EncoderX264}
-	for _, encoder := range hardwareEncoders() {
-		trial := Trial{Encoder: encoder}
-		if err := tryEncoder(ctx, runner, encoder); err != nil {
+// ChooseEncoder tries each hardware encoder, VAAPI on each of cards, the machine's render nodes,
+// encoding a second of test picture confined as a run of chunks is, and chooses the first that
+// works, or x264 when none does (D332 §1, D599 §1). With a card named, it chooses VAAPI on that card
+// when its trial works and x264 when it does not, never another (D599 §2); every trial still runs,
+// for the System page.
+func ChooseEncoder(ctx context.Context, runner TrialRunner, cards []string, named string) Choice {
+	choice := Choice{Chosen: Software(), Named: named}
+	for _, candidate := range candidates(cards, named) {
+		trial := Trial{Encoding: candidate}
+		if err := tryEncoder(ctx, runner, candidate); err != nil {
 			trial.Failure = err.Error()
-		} else if choice.Chosen == EncoderX264 {
-			choice.Chosen = encoder
+		} else if choice.Chosen.Encoder == EncoderX264 && (named == "" || candidate.Card == named) {
+			choice.Chosen = candidate
 		}
 		choice.Trials = append(choice.Trials, trial)
 	}
 	return choice
 }
 
-// tryEncoder encodes a second of generated test picture with encoder, to nothing.
-func tryEncoder(ctx context.Context, runner TrialRunner, encoder Encoder) error {
+// tryEncoder encodes a second of generated test picture with encoding, to nothing.
+func tryEncoder(ctx context.Context, runner TrialRunner, encoding Encoding) error {
 	ctx, cancel := context.WithTimeout(ctx, trialTimeout)
 	defer cancel()
 	arguments := append([]string{
 		"-v", "error", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25:duration=1",
-	}, encoder.QualityArguments(trialKbps, trialHeight, "0", DecodedOnCPU)...)
+	}, encoding.QualityArguments(trialKbps, trialHeight, "0", DecodedOnCPU)...)
 	arguments = append(arguments, "-f", "null", "-")
 	err := runner.RunStreaming(ctx, execx.FFmpeg, confine.Access{UsesGPU: true}, arguments, io.Discard)
 	if err != nil {
-		return fmt.Errorf("try %s: %w", encoder, err)
+		if encoding.Card != "" {
+			return fmt.Errorf("try %s on %s: %w", encoding.Encoder, encoding.Card, err)
+		}
+		return fmt.Errorf("try %s: %w", encoding.Encoder, err)
 	}
 	return nil
 }

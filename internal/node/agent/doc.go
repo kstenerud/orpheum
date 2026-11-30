@@ -85,6 +85,10 @@
 //     its disk, waiting on the file, and the open listed as stuck until it returns.
 //     TestAgent_AFileThatDoesNotOpenIsAnsweredStalledOnItsDiskAndListedAsStuck. The status
 //     lists the processes the runner left running too. TestStatus_ListsTheProcessesLeftRunning.
+//   - A hello's reply or a poll's answer naming a card for VAAPI other than the one the hello says the
+//     node chose its encoder by ends Run with CardNamedError, so the node starts again choosing by it
+//     (D599 §2). TestAgent_AHellosReplyNamingAnotherCardEndsTheStart,
+//     TestAgent_APollsAnswerNamingAnotherCardEndsTheStart.
 //   - Losing the core ends the session and the next tick starts another.
 //     TestAgent_SaysHelloAgainAfterLosingTheCore. Only the session's own requests, a status and
 //     the command poll, end it. A job's result is posted beside the node's other work,

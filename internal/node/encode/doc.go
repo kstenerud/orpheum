@@ -22,6 +22,15 @@
 //     TestChooseEncoder_EachTrialSaysWhyItFailedInFFmpegsWords and
 //     TestChooseEncoder_AnAMDCardEncodesThroughVAAPIAfterQuickSyncAndNVENC.
 //
+//   - VAAPI is tried on each of the node's render nodes in turn, and encodes on the first whose trial
+//     passes, one card at a time (D599 §1); a card an admin named is the only hardware the node
+//     encodes on, VAAPI on it when its trial passes and x264 when it fails, never another card, Quick
+//     Sync or NVENC; every trial still runs, for the System page (D599 §2). An encode on VAAPI opens
+//     its card. Enforced by TestChooseEncoder_TriesVAAPIOnEachCardAndTakesTheFirstThatWorks,
+//     TestChooseEncoder_ANamedCardIsUsedOrTheNodeEncodesInSoftware and
+//     TestQualityArguments_OnVAAPIOpenTheEncodingsCard. Quick Sync and NVENC open their library's
+//     first device.
+//
 //   - The node's encode speed is FFmpeg's own speed for the chosen encoder making the lowest quality,
 //     400 kb/s at 360 lines, from a generated 1080p picture, in percent of real time: the last it said,
 //     though the trial was cut short, and none when it said none (D457). Enforced by

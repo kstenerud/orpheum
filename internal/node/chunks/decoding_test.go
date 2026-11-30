@@ -60,7 +60,7 @@ func vaapiMakerLoggingTo(t *testing.T, runner Runner, logger *slog.Logger) *Make
 	directory := t.TempDir()
 	shelf := prepared.New(directory, prepared.Budget{MaxBytes: 1 << 30, DiskUsedLimitPercent: 100},
 		clocktest.NewFake(time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)), slog.New(slog.DiscardHandler))
-	return NewMaker(runner, shelf, directory, encode.EncoderVAAPI, logger)
+	return NewMaker(runner, shelf, directory, encode.Encoding{Encoder: encode.EncoderVAAPI}, logger)
 }
 
 // hevcQuality is a run of a quality of an HEVC film.
@@ -88,7 +88,7 @@ func TestMake_AQualityTheCardCannotDecodeIsMadeAgainDecodedOnTheCPU(t *testing.T
 		t.Fatalf("FFmpeg ran %q; want once decoding on the GPU, then once on the CPU", ffmpeg.runs)
 	}
 	onCPU := Arguments(execx.Film{Path: "/films/a.mkv"}, valueOfRawPath(ffmpeg.runs[1]), command,
-		encode.EncoderVAAPI, encode.DecodedOnCPU)
+		encode.Encoding{Encoder: encode.EncoderVAAPI}, encode.DecodedOnCPU)
 	if !slices.Equal(ffmpeg.runs[1], onCPU) {
 		t.Errorf("the run again was %q; want today's, decoded on the CPU, %q", ffmpeg.runs[1], onCPU)
 	}
@@ -193,8 +193,8 @@ func TestArguments_AQualityDecodedOnTheGPUDiffersOnlyInItsDecodeAndItsFilter(t *
 	t.Parallel()
 	film := execx.Film{Path: "/films/a.mkv"}
 	for _, command := range []nodeproto.MakeChunks{hevcQuality("a.mkv"), retimedQuality()} {
-		onGPU := Arguments(film, "/r", command, encode.EncoderVAAPI, encode.DecodedOnGPU)
-		onCPU := Arguments(film, "/r", command, encode.EncoderVAAPI, encode.DecodedOnCPU)
+		onGPU := Arguments(film, "/r", command, encode.Encoding{Encoder: encode.EncoderVAAPI}, encode.DecodedOnGPU)
+		onCPU := Arguments(film, "/r", command, encode.Encoding{Encoder: encode.EncoderVAAPI}, encode.DecodedOnCPU)
 		input := slices.Index(onGPU, "-protocol_whitelist")
 		decode := []string{"-hwaccel", "vaapi", "-hwaccel_device", "va", "-hwaccel_output_format", "vaapi"}
 		if input < len(decode) || !slices.Equal(onGPU[input-len(decode):input], decode) {
@@ -213,13 +213,15 @@ func TestArguments_AQualityDecodedOnTheGPUDiffersOnlyInItsDecodeAndItsFilter(t *
 		}
 	}
 	for _, encoder := range []encode.Encoder{encode.EncoderX264, encode.EncoderQuickSync, encode.EncoderNVENC} {
-		if !slices.Equal(Arguments(film, "/r", hevcQuality("a.mkv"), encoder, encode.DecodedOnGPU),
-			Arguments(film, "/r", hevcQuality("a.mkv"), encoder, encode.DecodedOnCPU)) {
+		encoding := encode.Encoding{Encoder: encoder}
+		if !slices.Equal(Arguments(film, "/r", hevcQuality("a.mkv"), encoding, encode.DecodedOnGPU),
+			Arguments(film, "/r", hevcQuality("a.mkv"), encoding, encode.DecodedOnCPU)) {
 			t.Errorf("%s's run changes with where it is said to decode; want it untouched", encoder)
 		}
 	}
 	picture := run(nodeproto.ChunkStream{Kind: nodeproto.StreamPicture})
-	if slices.Contains(Arguments(film, "/r", picture, encode.EncoderVAAPI, encode.DecodedOnGPU), "-hwaccel") {
+	vaapi := encode.Encoding{Encoder: encode.EncoderVAAPI}
+	if slices.Contains(Arguments(film, "/r", picture, vaapi, encode.DecodedOnGPU), "-hwaccel") {
 		t.Error("a copied picture's run decodes on the GPU; want it to decode nothing")
 	}
 }

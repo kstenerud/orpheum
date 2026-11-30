@@ -119,7 +119,8 @@ func recipeArguments(commands []nodeproto.MakeChunks) string {
 				if decoding == encode.DecodedOnGPU && encoder != encode.EncoderVAAPI {
 					continue
 				}
-				arguments := Arguments(film, "/prepared/7/chunks-x/k/raw-1", command, encoder, decoding)
+				encoding := encode.Encoding{Encoder: encoder}
+				arguments := Arguments(film, "/prepared/7/chunks-x/k/raw-1", command, encoding, decoding)
 				lines = append(lines, strings.Join(arguments, "\x00"))
 			}
 		}

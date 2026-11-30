@@ -47,9 +47,10 @@ const (
 
 // Config is what Trials need.
 type Config struct {
-	Runner  Runner
-	Encoder encode.Encoder
-	Key     Key
+	Runner Runner
+	// Encoding is the node's chosen encoder and, on VAAPI, its card (D599).
+	Encoding encode.Encoding
+	Key      Key
 	// ClipsDir keeps the clips, which can be made again: the node's cache.
 	ClipsDir string
 	// KeptDir keeps the results, which must outlive a restart: the node's persistent directory.
@@ -218,7 +219,7 @@ func (trials *Trials) try(ctx context.Context, kind Kind, quality quality, row n
 		return row, nil
 	}
 	decoding := encode.DecodedOnCPU
-	if trials.config.Encoder.DecodesOnGPU(kind.Codec) {
+	if trials.config.Encoding.DecodesOnGPU(kind.Codec) {
 		decoding = encode.DecodedOnGPU
 	}
 	speed, err := trials.measure(ctx, clip, quality, decoding)
@@ -247,7 +248,7 @@ func (trials *Trials) try(ctx context.Context, kind Kind, quality quality, row n
 // leaves a speed that is not the run's.
 func (trials *Trials) measure(ctx context.Context, clip string, quality quality, decoding encode.Decoding,
 ) (int, error) {
-	encoder := trials.config.Encoder
+	encoder := trials.config.Encoding
 	started := trials.config.Clock.Now()
 	_, err := trials.config.Runner.RunWatched(ctx, execx.WatchedRun{
 		Access: confine.Access{Read: []string{clip}, UsesGPU: encoder.UsesGPU()},

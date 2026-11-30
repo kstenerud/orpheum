@@ -32,7 +32,7 @@ func (machine *fakeSpeedRunner) RunWatched(_ context.Context, run execx.WatchedR
 func TestMeasureSpeed_IsFFmpegsLastSpeedEncodingTheLowestQuality(t *testing.T) {
 	t.Parallel()
 	slow := &fakeSpeedRunner{speeds: []float64{0, 0.9, 0.62}}
-	percent, err := encode.MeasureSpeed(t.Context(), slow, encode.EncoderX264)
+	percent, err := encode.MeasureSpeed(t.Context(), slow, encode.Software())
 	if err != nil || percent != 62 {
 		t.Errorf("a trial last saying 0.62x measured %d%%, %v; want 62%%", percent, err)
 	}
@@ -49,7 +49,7 @@ func TestMeasureSpeed_IsFFmpegsLastSpeedEncodingTheLowestQuality(t *testing.T) {
 		t.Errorf("x264's trial was granted the GPU: %+v", slow.run.Access)
 	}
 	nvidia := &fakeSpeedRunner{speeds: []float64{12}}
-	percent, err = encode.MeasureSpeed(t.Context(), nvidia, encode.EncoderNVENC)
+	percent, err = encode.MeasureSpeed(t.Context(), nvidia, encode.Encoding{Encoder: encode.EncoderNVENC})
 	if err != nil || percent != 1200 || !nvidia.run.Access.UsesGPU ||
 		after(nvidia.run.Arguments, "-c:v") != "h264_nvenc" {
 		t.Errorf("NVENC's trial measured %d%%, %v, with %+v; want 1200%%, on NVENC with the GPU granted",
@@ -62,15 +62,15 @@ func TestMeasureSpeed_IsFFmpegsLastSpeedEncodingTheLowestQuality(t *testing.T) {
 func TestMeasureSpeed_ATrialCutShortGivesTheSpeedItReachedAndOneThatSaidNoneFails(t *testing.T) {
 	t.Parallel()
 	cut := &fakeSpeedRunner{speeds: []float64{0.2}, err: context.DeadlineExceeded}
-	if percent, err := encode.MeasureSpeed(t.Context(), cut, encode.EncoderX264); err != nil || percent != 20 {
+	if percent, err := encode.MeasureSpeed(t.Context(), cut, encode.Software()); err != nil || percent != 20 {
 		t.Errorf("a trial cut short at 0.2x measured %d%%, %v; want 20%%", percent, err)
 	}
 	failed := &fakeSpeedRunner{err: errors.New("exit status 1")}
-	if percent, err := encode.MeasureSpeed(t.Context(), failed, encode.EncoderX264); err == nil || percent != 0 {
+	if percent, err := encode.MeasureSpeed(t.Context(), failed, encode.Software()); err == nil || percent != 0 {
 		t.Errorf("a trial that said no speed measured %d%%, %v; want an error", percent, err)
 	}
 	silent := &fakeSpeedRunner{}
-	if _, err := encode.MeasureSpeed(t.Context(), silent, encode.EncoderX264); err == nil {
+	if _, err := encode.MeasureSpeed(t.Context(), silent, encode.Software()); err == nil {
 		t.Error("a trial that ended saying no speed measured one; want an error")
 	}
 }

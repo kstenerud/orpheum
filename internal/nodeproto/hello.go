@@ -27,7 +27,7 @@ const QueryAfterCommandSeq = "afterCommandSeq"
 // records and results. It is raised with any change a node or core of another build would misread,
 // so the two refuse each other at hello instead (D233 §9). Core and node ship as one build today,
 // so the two match unless a node is updated apart from its core.
-const ProtocolVersion = 86
+const ProtocolVersion = 87
 
 // Hello is the first thing a node says, and it says it again after every reconnection.
 type Hello struct {
@@ -98,6 +98,14 @@ type Hardware struct {
 	Trials []EncoderTrial `json:"trials"`
 	// ChosenEncoder is the encoder its encodes use: one of the encoders below.
 	ChosenEncoder string `json:"chosenEncoder"`
+	// ChosenCard is the card a VAAPI encode opens, a render node's path: the first whose trial
+	// passed, or the one an admin named when its trial passed (D599 §1, §2); empty when the node
+	// does not encode with VAAPI.
+	ChosenCard string `json:"chosenCard,omitempty"`
+	// NamedCard is the card an admin named that this start of the node chose its encoder by
+	// (HelloReply.NamedCard), a render node's path; empty for Automatic. A named card whose trial
+	// failed leaves the node encoding in software (D599 §2).
+	NamedCard string `json:"namedCard,omitempty"`
 	// EncodeSpeedPercent is how fast the chosen encoder made the lowest quality at startup, in
 	// percent of real time (D457); zero when its trial measured none.
 	EncodeSpeedPercent int `json:"encodeSpeedPercent,omitempty"`
@@ -132,6 +140,9 @@ type GPU struct {
 // says why not, in FFmpeg's words.
 type EncoderTrial struct {
 	Encoder string `json:"encoder"`
+	// Card is the render node a VAAPI trial ran on, one trial for each (D599 §1); empty for the
+	// other encoders, and for VAAPI on FFmpeg's own first card where the node found none.
+	Card    string `json:"card,omitempty"`
 	Failure string `json:"failure,omitempty"`
 }
 
@@ -161,6 +172,9 @@ type HelloReply struct {
 	// and refuses one no configured root holds (D107). Nil, from a core that says none, leaves the
 	// node's last; empty watches nothing.
 	WatchFolders []string `json:"watchFolders"`
+	// NamedCard is the card an admin named for the node's VAAPI encodes, a render node's path, or
+	// empty for Automatic (D599 §2). A node that chose its encoder by another starts again with it.
+	NamedCard string `json:"namedCard"`
 }
 
 // LockedReport is what a locked node says, each tick, in place of a hello (D450 §1): a node whose

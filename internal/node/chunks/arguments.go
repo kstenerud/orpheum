@@ -385,7 +385,7 @@ func encodeStartDecodeTimes(held string) []string {
 // run's raw directory, where the segment muxer writes, the node's encoder, and where a quality's
 // picture is decoded (encode.Encoder.DecodesOnGPU; the CPU for every other run).
 func Arguments(
-	source execx.Film, rawPath string, command nodeproto.MakeChunks, encoder encode.Encoder, decoding encode.Decoding,
+	source execx.Film, rawPath string, command nodeproto.MakeChunks, encoder encode.Encoding, decoding encode.Decoding,
 ) []string {
 	arguments := []string{"-v", "error", "-nostats"}
 	if command.Stream.Kind == nodeproto.StreamSoundCopied {
@@ -451,7 +451,7 @@ func Arguments(
 // (encodeStartDecodeTimes): a run's last picture held to its end (pictureToItsRunsEnd), which a
 // trial, writing nothing, has none of.
 func qualityEncoding(
-	streamIndex, kbps, height int, keyframesAt string, encoder encode.Encoder, decoding encode.Decoding,
+	streamIndex, kbps, height int, keyframesAt string, encoder encode.Encoding, decoding encode.Decoding,
 ) []string {
 	return slices.Concat([]string{"-map", "0:" + strconv.Itoa(streamIndex)},
 		encoder.QualityArguments(kbps, height, keyframesAt, decoding),
@@ -463,7 +463,7 @@ func qualityEncoding(
 // height with keyframes at keyframesAt, decoded as decoding says, with the arguments a run of chunks
 // makes that quality with, and written to nothing.
 func TrialArguments(
-	input []string, kbps, height int, keyframesAt string, encoder encode.Encoder, decoding encode.Decoding,
+	input []string, kbps, height int, keyframesAt string, encoder encode.Encoding, decoding encode.Decoding,
 ) []string {
 	return slices.Concat([]string{"-v", "error", "-nostats"}, encoder.DecodeArguments(decoding), input,
 		qualityEncoding(0, kbps, height, keyframesAt, encoder, decoding), encodeStartDecodeTimes(""),

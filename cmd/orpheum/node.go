@@ -104,6 +104,8 @@ type nodeSeams struct {
 	// started beside its core says its first hello before the core's socket is up, and says it again a
 	// tick later, 1 s and not 10 in a test (the test audit, 2026-10-08).
 	statusEvery time.Duration
+	// gpus, when set, stands in for hardware.GPUs, so a test can see a machine with several cards.
+	gpus func() []nodeproto.GPU
 }
 
 // checkConfinement is what the machine can confine FFmpeg with (D112): each mechanism missing is
@@ -174,8 +176,46 @@ func shimPathFor(seams nodeSeams) (string, error) {
 	return shimPath, nil
 }
 
-// runNodeWith is runNode with a test's seams.
+// runNodeWith is runNode with a test's seams. The node chooses its encoder once a start, by the card
+// an admin named (D599 §2): when the core names another, the node starts again, in this process,
+// choosing by it, as a restart would, and the work it held is the core's to send again (D238 §3).
 func runNodeWith(ctx context.Context, config Config, log processLog, seams nodeSeams) error {
+	namedCard := ""
+	for {
+		err := runNodeStart(ctx, config, log, seams, namedCard)
+		var named agent.CardNamedError
+		if !errors.As(err, &named) {
+			return err
+		}
+		log.logger.InfoContext(ctx, "the core named another card for VAAPI; the node starts again to choose by it",
+			slogx.EventKey, "cardNamed", "namedCard", named.Card, "lastNamedCard", namedCard)
+		namedCard = named.Card
+	}
+}
+
+// closeRoots closes the node's media roots as a start ends.
+func closeRoots(ctx context.Context, roots []*confine.MediaRoot, logger *slog.Logger) {
+	for _, root := range roots {
+		if closeErr := root.Close(); closeErr != nil {
+			logger.WarnContext(ctx, "could not close a media root", "err", closeErr)
+		}
+	}
+}
+
+// foundGPUs are the machine's GPUs, or the test's.
+func (seams nodeSeams) foundGPUs() []nodeproto.GPU {
+	if seams.gpus != nil {
+		return seams.gpus()
+	}
+	return hardware.GPUs()
+}
+
+// runNodeStart is one start of the node, choosing its encoder by namedCard, until ctx ends or the
+// core names another card (agent.CardNamedError). Its work runs on a context of its own, which its end
+// ends.
+func runNodeStart(ctx context.Context, config Config, log processLog, seams nodeSeams, namedCard string) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 	logger := log.logger
 	ticker, setStatusEvery := statusTicker(seams)
 	defer ticker.Stop()
@@ -184,13 +224,7 @@ func runNodeWith(ctx context.Context, config Config, log processLog, seams nodeS
 		return nil
 	}
 	roots, disks, systemFolder := openNodeRoots(ctx, config, logger)
-	defer func() {
-		for _, root := range roots {
-			if closeErr := root.Close(); closeErr != nil {
-				logger.WarnContext(ctx, "could not close a media root", "err", closeErr)
-			}
-		}
-	}()
+	defer closeRoots(ctx, roots, logger)
 	shimPath, err := shimPathFor(seams)
 	if err != nil {
 		return err
@@ -199,7 +233,7 @@ func runNodeWith(ctx context.Context, config Config, log processLog, seams nodeS
 	if err != nil {
 		return err
 	}
-	detected := detectCapabilities(ctx, runner, confinement, logger)
+	detected := detectCapabilities(ctx, runner, confinement, seams.foundGPUs(), namedCard, logger)
 	hello, err := describeNode(ctx, config, runner, detected, isLocked)
 	if err != nil {
 		return err
@@ -367,13 +401,27 @@ func workPacing(config Config) (endedWorkKept, readStallWindow time.Duration) {
 		agent.ReadStallWindowFor(time.Duration(config.Node.ProbeTimeoutSeconds) * time.Second)
 }
 
-// chooseEncoder chooses, once, the encoder the node's encodes use: the first hardware one that
-// works here, confined, else x264 (cut-a §6).
-func chooseEncoder(ctx context.Context, runner *execx.Runner, logger *slog.Logger) encode.Choice {
-	encoderChoice := encode.ChooseEncoder(ctx, runner)
-	logger.InfoContext(ctx, "this node chose its encoder", "chosenEncoder", encoderChoice.Chosen, "usable",
-		encoderChoice.Usable())
+// chooseEncoder chooses, once a start, the encoder the node's encodes use: the first hardware one that
+// works here, confined, VAAPI on the first of its cards that does, else x264 (cut-a §6, D599 §1); with
+// a card named, VAAPI on it when it works, else x264 (D599 §2).
+func chooseEncoder(
+	ctx context.Context, runner *execx.Runner, gpus []nodeproto.GPU, namedCard string, logger *slog.Logger,
+) encode.Choice {
+	encoderChoice := encode.ChooseEncoder(ctx, runner, renderNodes(gpus), namedCard)
+	logger.InfoContext(ctx, "this node chose its encoder", "chosenEncoder", encoderChoice.Chosen.Encoder,
+		"chosenCard", encoderChoice.Chosen.Card, "namedCard", namedCard, "usable", encoderChoice.Usable())
 	return encoderChoice
+}
+
+// renderNodes are the cards VAAPI may open among gpus: each render node, in the order found.
+func renderNodes(gpus []nodeproto.GPU) []string {
+	var cards []string
+	for _, gpu := range gpus {
+		if strings.HasPrefix(filepath.Base(gpu.DevicePath), "renderD") {
+			cards = append(cards, gpu.DevicePath)
+		}
+	}
+	return cards
 }
 
 // preparedDirectory is the node's prepared directory: opened for the byte socket to read, the
@@ -408,7 +456,7 @@ func preparedBudget(config Config) prepared.Budget {
 // openPreparedDirectory makes the node's prepared directory, in its instance's cache directory
 // (D242 §3), if it is missing, and opens it.
 func openPreparedDirectory(
-	config Config, runner *execx.Runner, encoder encode.Encoder, hello nodeproto.Hello, logger *slog.Logger,
+	config Config, runner *execx.Runner, encoder encode.Encoding, hello nodeproto.Hello, logger *slog.Logger,
 ) (preparedDirectory, error) {
 	path := config.Instance.preparedDir()
 	if err := os.MkdirAll(path, 0o750); err != nil {
@@ -565,15 +613,17 @@ type nodeCapabilities struct {
 	readsFilmsThroughNode bool
 }
 
-// detectCapabilities finds what the node has, given its confinement: its encoder, its GPUs, and
-// whether its FFmpeg reads films through the node, when runner then streams them (streamFilmsIfAble).
+// detectCapabilities finds what the node has, given its confinement, its GPUs and the card an admin
+// named: its encoder, and whether its FFmpeg reads films through the node, when runner then streams
+// them (streamFilmsIfAble).
 func detectCapabilities(
-	ctx context.Context, runner *execx.Runner, confinement []confine.State, logger *slog.Logger,
+	ctx context.Context, runner *execx.Runner, confinement []confine.State, gpus []nodeproto.GPU, namedCard string,
+	logger *slog.Logger,
 ) nodeCapabilities {
-	encoderChoice := chooseEncoder(ctx, runner, logger)
+	encoderChoice := chooseEncoder(ctx, runner, gpus, namedCard, logger)
 	return nodeCapabilities{
 		confinement: confinement, encoderChoice: encoderChoice,
-		encodeSpeedPercent: measureEncodeSpeed(ctx, runner, encoderChoice.Chosen, logger), gpus: hardware.GPUs(),
+		encodeSpeedPercent: measureEncodeSpeed(ctx, runner, encoderChoice.Chosen, logger), gpus: gpus,
 		readsFilmsThroughNode: streamFilmsIfAble(ctx, runner, logger),
 	}
 }
@@ -582,15 +632,16 @@ func detectCapabilities(
 // real time, for the core to judge whether this node can encode for a player at all (D457); zero,
 // logged, when its trial measured none.
 func measureEncodeSpeed(
-	ctx context.Context, runner *execx.Runner, chosen encode.Encoder, logger *slog.Logger,
+	ctx context.Context, runner *execx.Runner, chosen encode.Encoding, logger *slog.Logger,
 ) int {
 	percent, err := encode.MeasureSpeed(ctx, runner, chosen)
 	if err != nil {
-		logger.WarnContext(ctx, "this node could not measure how fast it encodes", "chosenEncoder", chosen, "err", err)
+		logger.WarnContext(ctx, "this node could not measure how fast it encodes", "chosenEncoder", chosen.Encoder,
+			"err", err)
 		return 0
 	}
 	logger.InfoContext(ctx, "this node measured how fast it encodes the lowest quality",
-		"chosenEncoder", chosen, "realTimePercent", percent)
+		"chosenEncoder", chosen.Encoder, "chosenCard", chosen.Card, "realTimePercent", percent)
 	return percent
 }
 
@@ -690,15 +741,18 @@ func streamFilmsIfAble(ctx context.Context, runner *execx.Runner, logger *slog.L
 }
 
 // hardwareReport is the hello's account of hardware encoding: the devices, each trial and the
-// encoder chosen (D225 §3), and its speed on the lowest quality (D457); and whether FFmpeg reads
-// films through the node (D330).
+// encoder chosen (D225 §3), its card and the card named it was chosen by (D599), and its speed on
+// the lowest quality (D457); and whether FFmpeg reads films through the node (D330).
 func hardwareReport(detected nodeCapabilities) nodeproto.Hardware {
 	trials := make([]nodeproto.EncoderTrial, 0, len(detected.encoderChoice.Trials))
 	for _, trial := range detected.encoderChoice.Trials {
-		trials = append(trials, nodeproto.EncoderTrial{Encoder: string(trial.Encoder), Failure: trial.Failure})
+		trials = append(trials,
+			nodeproto.EncoderTrial{Encoder: string(trial.Encoder), Card: trial.Card, Failure: trial.Failure})
 	}
+	chosen := detected.encoderChoice.Chosen
 	return nodeproto.Hardware{
-		GPUs: detected.gpus, Trials: trials, ChosenEncoder: string(detected.encoderChoice.Chosen),
+		GPUs: detected.gpus, Trials: trials, ChosenEncoder: string(chosen.Encoder), ChosenCard: chosen.Card,
+		NamedCard:          detected.encoderChoice.Named,
 		EncodeSpeedPercent: detected.encodeSpeedPercent, ReadsFilmsThroughNode: detected.readsFilmsThroughNode,
 	}
 }

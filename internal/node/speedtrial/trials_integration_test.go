@@ -23,7 +23,7 @@ func TestRun_TheRealFFmpegMakesAClipAndMeasuresIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	trials := New(Config{
-		Runner: runner, Encoder: encode.EncoderX264, Key: testKey(), ClipsDir: t.TempDir(), KeptDir: t.TempDir(),
+		Runner: runner, Encoding: encode.Software(), Key: testKey(), ClipsDir: t.TempDir(), KeptDir: t.TempDir(),
 		Clock: clock.System{}, Logger: slog.New(slog.DiscardHandler),
 		Kinds: []Kind{{Codec: "mpeg4", BitDepth: 8, Height: 144, Encoder: "mpeg4", options: []string{
 			"-pix_fmt", "yuv420p", "-b:v", "500k",

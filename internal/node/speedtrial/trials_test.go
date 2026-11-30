@@ -97,7 +97,7 @@ func testKey() Key {
 	return Key{FFmpegVersion: "8.0", FFmpegSha256: "aa", Encoder: encode.EncoderX264, QualityRecipe: 3}
 }
 
-func newTrials(t *testing.T, fake *fakeFFmpeg, kept string, key Key, encoder encode.Encoder, log *bytes.Buffer,
+func newTrials(t *testing.T, fake *fakeFFmpeg, kept string, key Key, encoder encode.Encoding, log *bytes.Buffer,
 ) *Trials {
 	t.Helper()
 	logger := slog.New(slog.DiscardHandler)
@@ -105,7 +105,7 @@ func newTrials(t *testing.T, fake *fakeFFmpeg, kept string, key Key, encoder enc
 		logger = slog.New(slog.NewTextHandler(log, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	}
 	return New(Config{
-		Runner: fake, Encoder: encoder, Key: key, ClipsDir: t.TempDir(), KeptDir: kept,
+		Runner: fake, Encoding: encoder, Key: key, ClipsDir: t.TempDir(), KeptDir: kept,
 		Clock: fake.clock, Logger: logger,
 	})
 }
@@ -116,7 +116,7 @@ func TestRun_TriesEachKindOnceAtItsTopAndLowestQuality(t *testing.T) {
 	t.Parallel()
 	fake := newFake()
 	var log bytes.Buffer
-	trials := newTrials(t, fake, t.TempDir(), testKey(), encode.EncoderX264, &log)
+	trials := newTrials(t, fake, t.TempDir(), testKey(), encode.Software(), &log)
 	if got := trials.Results(); got != nil {
 		t.Fatalf("results before the trials ran are %v; want none", got)
 	}
@@ -159,7 +159,7 @@ func TestRun_AKindWithoutItsEncoderIsNotTried(t *testing.T) {
 	t.Parallel()
 	fake := newFake()
 	fake.encoders = strings.ReplaceAll(allEncoders, "libsvtav1", "libaom-av1")
-	trials := newTrials(t, fake, t.TempDir(), testKey(), encode.EncoderX264, nil)
+	trials := newTrials(t, fake, t.TempDir(), testKey(), encode.Software(), nil)
 	if err := trials.Run(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -187,7 +187,7 @@ func TestRun_ACardsDecodeFailureFallsToTheCPUAndIsReported(t *testing.T) {
 	fake.failsOnGPU = true
 	key := testKey()
 	key.Encoder = encode.EncoderVAAPI
-	trials := newTrials(t, fake, t.TempDir(), key, encode.EncoderVAAPI, nil)
+	trials := newTrials(t, fake, t.TempDir(), key, encode.Encoding{Encoder: encode.EncoderVAAPI}, nil)
 	if err := trials.Run(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -206,11 +206,11 @@ func TestRun_KeptResultsRunNothingUntilTheKeyChanges(t *testing.T) {
 	t.Parallel()
 	kept := t.TempDir()
 	first := newFake()
-	if err := newTrials(t, first, kept, testKey(), encode.EncoderX264, nil).Run(t.Context()); err != nil {
+	if err := newTrials(t, first, kept, testKey(), encode.Software(), nil).Run(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	again := newFake()
-	restarted := newTrials(t, again, kept, testKey(), encode.EncoderX264, nil)
+	restarted := newTrials(t, again, kept, testKey(), encode.Software(), nil)
 	if err := restarted.Run(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +221,7 @@ func TestRun_KeptResultsRunNothingUntilTheKeyChanges(t *testing.T) {
 	changed := testKey()
 	changed.FFmpegVersion = "8.1"
 	newer := newFake()
-	if err := newTrials(t, newer, kept, changed, encode.EncoderX264, nil).Run(t.Context()); err != nil {
+	if err := newTrials(t, newer, kept, changed, encode.Software(), nil).Run(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	if len(newer.trialRuns()) != 2*len(Kinds()) {
@@ -235,7 +235,7 @@ func TestRun_NoTrialGoesWhileARunOfChunksDoes(t *testing.T) {
 	t.Parallel()
 	fake := newFake()
 	fake.started = make(chan []string)
-	trials := newTrials(t, fake, t.TempDir(), testKey(), encode.EncoderX264, nil)
+	trials := newTrials(t, fake, t.TempDir(), testKey(), encode.Software(), nil)
 	trials.config.Kinds = trials.config.Kinds[:1]
 	ends := trials.ChunksRunStarts()
 	ctx, cancel := context.WithCancel(t.Context())
@@ -294,7 +294,7 @@ func TestStop_EndsTheTrialGoingAndWaitsForIt(t *testing.T) {
 	t.Parallel()
 	fake := newFake()
 	fake.started = make(chan []string)
-	trials := newTrials(t, fake, t.TempDir(), testKey(), encode.EncoderX264, nil)
+	trials := newTrials(t, fake, t.TempDir(), testKey(), encode.Software(), nil)
 	trials.config.Kinds = trials.config.Kinds[:1]
 	trials.Start(t.Context())
 	testutil.Receive(t, fake.started, "the trial to start")
