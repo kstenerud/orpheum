@@ -4666,6 +4666,14 @@ An item is ticked only by the person who did it, and only with what they saw.
      Report whether the log shows `playerLeft` with `reason=replaced` for the episode left.
   4. Cast a film again, let it play, and press Stop on the phone's remote. Report whether the log
      shows `playerLeft` with `reason=left` as the cast ends.
+  Walked by the lead on the Chromecast from the Pixel's Chrome on staging (2026-11-30), the
+  core's log read beside it; all four passed. Step 1: `playerLeft` with `reason=replaced` 0.26 s
+  after the press. Step 2: `reason=left` as the film ended, the phone back on the film's page.
+  Step 3: at Up next's offer, `reason=replaced` 0.5 s after the press, and 0.33 s after the
+  remote's own Next episode. Step 4: `reason=left` 0.37 s after Stop casting, the guest receiver
+  removed 0.6 s later. The node's half of step 1 was not shown: staging's films are made at some
+  46 times their speed, so the first film's run had finished before the press and none was there
+  to stop. A film whose run lasts minutes (a 4K one on the owner's node) shows it.
   (`web/apps/cast-receiver/src/device.ts`, `web/apps/cast-receiver/src/play-reports.ts`)
 
 - [ ] **VQ447** — Night mode narrows a film's loudness range, kept for the device it is chosen on
@@ -4712,6 +4720,17 @@ An item is ticked only by the person who did it, and only with what they saw.
   6. On the Pixel 3a and on a desktop browser, open Home. Report whether each card in Continue
      Watching has a "…" badge at its poster's top right corner, readable over the poster, and
      whether tapping or clicking it opens the menu with Hide.
+  Walked by the lead on the test Fire TV on staging (2026-11-30), its keys pressed through adb and
+  the page read over Silk's devtools. Steps 1–3 passed: Down from the banner put focus on the
+  first card's link, no "…" drawn, "Hold OK for more" on its poster in white on a black of 80%;
+  a brief OK played the film and opened no menu. Steps 4–5 passed with OK held for a second over
+  the devtools, which is not the remote: the menu opened within the second, focus on its one
+  entry, Home still the page at the hold and after the release, and the hint gone from then on, in
+  a new load of Home too. adb's long press is no hold (it played the film, as a brief press does),
+  so **the real remote's held OK is left for the owner**, with whether the hint reads over a real
+  poster; the hint was put back as unseen on the TV for it. Step 6 passed on the Pixel's Chrome
+  and a headless desktop browser: each Continue Watching card had the badge, 44 px square at the
+  poster's top right corner, and a tap or a click opened the menu with Hide, Home still the page.
   (`web/apps/web/src/card-hold.ts`, `web/apps/web/src/card-menu-hint.ts`,
   `web/apps/web/src/poster-card.tsx`, `web/apps/web/src/poster-card.css`)
 - [ ] **VQ449** — A Watch Together guest chooses the dynamic range and the dialogue boost of their
