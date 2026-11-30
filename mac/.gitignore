@@ -1,0 +1,3 @@
+# SwiftPM's build output, and Xcode's state should someone open the package in it
+/.build/
+/.swiftpm/
