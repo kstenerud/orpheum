@@ -35,10 +35,14 @@ function passRuns(
   isTimingPass: boolean,
   title: string,
 ): boolean {
-  const pass = testsOfThisPass(
-    listed === undefined ? undefined : JSON.stringify(listed),
-    isTimingPass,
+  return isRunBy(
+    testsOfThisPass(listed === undefined ? undefined : JSON.stringify(listed), isTimingPass),
+    title,
   );
+}
+
+/** Whether a pass's greps run the test title. */
+function isRunBy(pass: ReturnType<typeof testsOfThisPass>, title: string): boolean {
   const isGrepped = pass.grep === undefined || pass.grep.some((pattern) => pattern.test(title));
   return isGrepped && !(pass.grepInvert ?? []).some((pattern) => pattern.test(title));
 }
@@ -66,5 +70,23 @@ describe("the browser tier's two passes", () => {
     expect(passRuns(["play-timing.spec.ts"], false, timed)).toBe(false);
     expect(passRuns(["shell.spec.ts"], false, untimed)).toBe(true);
     expect(passRuns(["subtitles.spec.ts"], false, untimed)).toBe(false);
+  });
+});
+
+describe("the tests only the nightly run takes", () => {
+  const nightlyTimed = "chromium together.spec.ts the group plays on @one-browser @timing @nightly";
+  const nightlyUntimed = "chromium shell.spec.ts a long wait @nightly";
+  const everyRun = "chromium shell.spec.ts the logo is one link home";
+
+  it("are left out of both passes of any other run", () => {
+    expect(passRuns(undefined, false, nightlyUntimed)).toBe(false);
+    expect(passRuns(undefined, true, nightlyTimed)).toBe(false);
+    expect(passRuns(undefined, false, everyRun)).toBe(true);
+  });
+
+  it("run in their pass of the nightly run, the timed in the second", () => {
+    expect(isRunBy(testsOfThisPass(undefined, false, true), nightlyUntimed)).toBe(true);
+    expect(isRunBy(testsOfThisPass(undefined, true, true), nightlyTimed)).toBe(true);
+    expect(isRunBy(testsOfThisPass(undefined, false, true), nightlyTimed)).toBe(false);
   });
 });

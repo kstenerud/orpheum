@@ -40,16 +40,32 @@ export const timingTag = "@timing";
 const timingTagged = /(?:^|\s)@timing(?:\s|$)/u;
 
 /**
+ * The tag of a test only CI's nightly run takes (`make check-everything`, which sets
+ * ORPHEUM_E2E_NIGHTLY): one whose wait is the product's own and cannot be shortened, as autoplay's
+ * countdown is, so check-pr does not pay for it each batch (the owner, 2026-11-30).
+ */
+export const nightlyTag = "@nightly";
+
+/** The nightly tag as Playwright's grep sees it. */
+const nightlyTagged = /(?:^|\s)@nightly(?:\s|$)/u;
+
+/**
  * The tests of one pass of the browser tier, ORPHEUM_E2E_ONLY's narrowing kept: the first, every
- * test but those tagged timingTag; the second, only those.
+ * test but those tagged timingTag; the second, only those. Neither takes a test tagged nightlyTag
+ * unless the run is the nightly one.
  */
 export function testsOfThisPass(
   listed: string | undefined,
   isTimingPass: boolean,
+  isNightlyRun = false,
 ): { grep?: RegExp[]; grepInvert?: RegExp[] } {
   const only = onlyTheseTests(listed).grep;
+  const notTonight = isNightlyRun ? [] : [nightlyTagged];
   if (!isTimingPass) {
-    return { ...(only === undefined ? {} : { grep: only }), grepInvert: [timingTagged] };
+    return {
+      ...(only === undefined ? {} : { grep: only }),
+      grepInvert: [timingTagged, ...notTonight],
+    };
   }
   // Each listed pattern, anchored at its start as onlyTheseTests makes it, and the tag besides.
   return {
@@ -57,6 +73,7 @@ export function testsOfThisPass(
       (pattern) =>
         new RegExp(`^(?=.*${timingTagged.source})${pattern.source.slice(1)}`, pattern.flags),
     ),
+    ...(isNightlyRun ? {} : { grepInvert: notTonight }),
   };
 }
 

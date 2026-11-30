@@ -524,7 +524,7 @@ check-everything: browsers ## Everything, trusting no stamp, cache or map: CI's 
 	  $(UNCONTROLLED); $(HERMETIC) go test -race -count=1 -p "$$(( ($$(nproc) + 1) / 2 ))" -timeout 30m ./... || failed=1; \
 	  $(MAKE) --no-print-directory test-integration-run || failed=1; \
 	  npm --prefix web run --silent lint:full || failed=1; \
-	  $(MAKE) --no-print-directory test-browser BASE= || failed=1; \
+	  ORPHEUM_E2E_NIGHTLY=1 $(MAKE) --no-print-directory test-browser BASE= || failed=1; \
 	  $(MAKE) --no-print-directory test-acceptance-home BASE= || failed=1; \
 	  base="$$(git rev-list -1 --before='$(SINCE)' HEAD)"; \
 	  if [ -z "$$base" ] || [ "$$base" = "$$(git rev-parse HEAD)" ]; then \

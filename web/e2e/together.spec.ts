@@ -9,10 +9,10 @@
  */
 
 import { readFileSync } from "node:fs";
-import { expect, type BrowserContext, type Page } from "@playwright/test";
+import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 import { test } from "./browser-map.ts";
-import { oneBrowserTag, timingTag } from "./only-these-tests.ts";
+import { nightlyTag, oneBrowserTag, timingTag } from "./only-these-tests.ts";
 import { isPlaying, openSeries, signIn } from "./pages.ts";
 import { series, warmUpFilm } from "./server.ts";
 import {
@@ -252,6 +252,60 @@ async function lengthOf(page: Page): Promise<number> {
   }
 }
 
+/**
+ * Two members play the series' first episode to its end and on into the second together, the
+ * host's Up next pressed or left for autoplay's countdown to run out.
+ */
+async function playsOnIntoTheNext(
+  browser: Browser,
+  how: "pressed" | "counted down",
+): Promise<void> {
+  const hostContext = await browser.newContext();
+  const guestContext = await browser.newContext();
+  try {
+    const host = await hostContext.newPage();
+    const guest = await guestContext.newPage();
+    await signIn(host);
+    const link = await startSessionWithLink(host);
+    await guest.goto(link);
+    await join(guest, link);
+    // The series' page plays its next episode, the first (series.tsx's NextUpPlay).
+    await openSeries(host, series);
+    // Nothing of it watched, whatever the test before this one left on the worker's server: marked
+    // watched and then unwatched, the whole series.
+    await host.getByRole("button", { name: /^Mark all of .* as watched$/u }).click();
+    await host.getByRole("button", { name: /^Mark all of .* as unwatched$/u }).click();
+    await expect(host.getByRole("button", { name: /^Mark all of .* as watched$/u })).toBeVisible();
+    await host.getByRole("link", { name: /^Play /u }).click();
+    await expect.poll(() => isPlaying(guest), { timeout: 30_000 }).toBe(true);
+    expect(await lengthOf(guest), "the guest plays the first episode").toBe(10);
+    // The first ends, and the host's Up next puts the second on.
+    await expect
+      .poll(() => host.locator("video").evaluate((video: HTMLVideoElement) => video.ended), {
+        timeout: 30_000,
+      })
+      .toBe(true);
+    // Pressed, or left alone until autoplay's countdown runs out (upNextCountdownMs, 10 s).
+    if (how === "pressed") {
+      await host.getByRole("button", { name: /Up next: /u }).click();
+    }
+    await expect.poll(() => lengthOf(host), { timeout: 30_000 }).toBe(20);
+    // The guest follows into it, sent no stop as the host's player moved on (D246 §5), and plays
+    // it in step with the host.
+    await expect
+      .poll(() => lengthOf(guest), { timeout: 30_000, message: "the guest plays the second" })
+      .toBe(20);
+    await expect.poll(() => isPlaying(guest), { timeout: 30_000 }).toBe(true);
+    await expect
+      .poll(async () => Math.abs(await offsetMs(host, guest)), { timeout: 30_000 })
+      .toBeLessThanOrEqual(inStepWithinMs);
+    await endSession(host);
+  } finally {
+    await hostContext.close();
+    await guestContext.close();
+  }
+}
+
 test(
   "the group plays on from one episode into the next together, the host's Up next putting it on for everyone (D339)",
   // Timed: the guest plays the second within inStepWithinMs of the host. Its catch-up ends up to the
@@ -260,41 +314,15 @@ test(
   // apart (2026-11-29).
   { tag: [oneBrowserTag, timingTag] },
   async ({ browser }) => {
-    const hostContext = await browser.newContext();
-    const guestContext = await browser.newContext();
-    try {
-      const host = await hostContext.newPage();
-      const guest = await guestContext.newPage();
-      await signIn(host);
-      const link = await startSessionWithLink(host);
-      await guest.goto(link);
-      await join(guest, link);
-      // The series' page plays its next episode, the first (series.tsx's NextUpPlay).
-      await openSeries(host, series);
-      await host.getByRole("link", { name: /^Play /u }).click();
-      await expect.poll(() => isPlaying(guest), { timeout: 30_000 }).toBe(true);
-      expect(await lengthOf(guest), "the guest plays the first episode").toBe(10);
-      // The first ends, and the host's Up next puts the second on.
-      await expect
-        .poll(() => host.locator("video").evaluate((video: HTMLVideoElement) => video.ended), {
-          timeout: 30_000,
-        })
-        .toBe(true);
-      await host.getByRole("button", { name: /Up next: /u }).click();
-      await expect.poll(() => lengthOf(host), { timeout: 30_000 }).toBe(20);
-      // The guest follows into it, sent no stop as the host's player moved on (D246 §5), and plays
-      // it in step with the host.
-      await expect
-        .poll(() => lengthOf(guest), { timeout: 30_000, message: "the guest plays the second" })
-        .toBe(20);
-      await expect.poll(() => isPlaying(guest), { timeout: 30_000 }).toBe(true);
-      await expect
-        .poll(async () => Math.abs(await offsetMs(host, guest)), { timeout: 30_000 })
-        .toBeLessThanOrEqual(inStepWithinMs);
-      await endSession(host);
-    } finally {
-      await hostContext.close();
-      await guestContext.close();
-    }
+    await playsOnIntoTheNext(browser, "pressed");
+  },
+);
+
+test(
+  "the group plays on into the next episode together with no press, autoplay's countdown putting it on for everyone (D339)",
+  // Nightly: the countdown is the product's ten seconds, which no test can shorten.
+  { tag: [oneBrowserTag, timingTag, nightlyTag] },
+  async ({ browser }) => {
+    await playsOnIntoTheNext(browser, "counted down");
   },
 );

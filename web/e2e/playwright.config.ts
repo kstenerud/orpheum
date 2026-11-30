@@ -13,7 +13,12 @@ import { isCrossReleaseRun } from "./released-builds.ts";
 const isTimingPass = process.env["ORPHEUM_E2E_TIMING"] === "1";
 
 /** This pass's tests, ORPHEUM_E2E_ONLY's narrowing kept. */
-const pass = testsOfThisPass(process.env["ORPHEUM_E2E_ONLY"], isTimingPass);
+const pass = testsOfThisPass(
+  process.env["ORPHEUM_E2E_ONLY"],
+  isTimingPass,
+  // CI's nightly run (`make check-everything`) takes the tests tagged nightlyTag too.
+  process.env["ORPHEUM_E2E_NIGHTLY"] === "1",
+);
 
 /**
  * The first pass's workers, ORPHEUM_E2E_WORKERS to measure another number by. Three (2026-11-28, the
