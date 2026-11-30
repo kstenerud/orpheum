@@ -5536,6 +5536,9 @@ choose the best order)"*. The order, and why; none started.
    compression, night mode, kept per device). Designed and decided, size M, a build alone.
 4. **Choosing among several GPUs** (inventory A-13; D332 §4: VAAPI takes the first render node).
    Decided that it is wanted, with no design of the choice: proposed to the owner first, size S–M.
+   **Built** (D599, VQ450; 2026-11-30): automatic tries VAAPI on each card, an admin names one per
+   node on the System page, a named card that fails gives software. Quick Sync and NVENC still take
+   their library's first device: asked of the owner, not built.
 5. **A design for parental controls, profile switching and PINs.** A document, not a build:
    parental-controls.md (D84, D125) and b2.md's Phase H (D150 §4, question 9's answers) are its
    start, and what it adds is the owner's to decide. Written beside the builds above, since it
