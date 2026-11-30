@@ -15,6 +15,9 @@
   [the research's §4](../research/official-relay-2026-11-26.md#4-the-proposed-design), and this
   file is what is being built of it.
 
+A household's own relay, paired by its core and working with either discovery, is proposed in
+[household-relay.md](household-relay.md) (2026-11-30).
+
 ## What already carries it
 
 Neither the discovery's protocol nor the core's connection code changes for this step:

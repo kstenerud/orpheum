@@ -52,6 +52,12 @@ M6 as what follows. What `cut-a.md` built is still its contract.
 **Proposed: [profiles-pins-parental-controls.md](profiles-pins-parental-controls.md)**, the
 picker, PINs and kids profiles, for the owner to decide (2026-11-30).
 
+**Proposed: [household-discovery.md](household-discovery.md)**, a household's own discovery in
+place of the paid one, for the owner to decide (2026-11-30).
+
+**Proposed: [household-relay.md](household-relay.md)**, a household's own relay with either
+discovery, for the owner to decide (2026-11-30).
+
 **Cut A: [cut-a.md](cut-a.md).** Cut A — the owner at home and one person remote,
 watching together with subtitles ([D178](../../decisions/working-notes.md)) — is the first
 release, and `cut-a.md` is its build contract: the topology and byte path, the repository

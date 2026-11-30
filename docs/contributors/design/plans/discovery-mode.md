@@ -28,6 +28,10 @@
   a household's `configured` address with its TURN while it is a household's IPv4 route (protocol
   §2.4; N11).
 
+What a household needs beyond these steps to run its own discovery (the command, install,
+certificates, devices, failure) is proposed in [household-discovery.md](household-discovery.md)
+(2026-11-30).
+
 ## The shape
 
 - **Public packages under `discovery/`** at the module's root, not `internal/` (D275 §1), so the
