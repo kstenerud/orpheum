@@ -49,6 +49,22 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A106 — Told the owner a decided point waited on their word, twice in one night (2026-11-30)
+
+- **What happened:** the lead's list of what waited on the owner said of D590 §1, which of a
+  player's failures are a file's fault, "nothing is built until you say". The owner had agreed it
+  the day before ("1: agreed", D590's Status): it was decided and not built. The plan's item said
+  "D590 §1 settles which; it is not built", and the lead read "not built" as "not decided" without
+  opening the decision. The same night an agent was sent to write a browser test the plan called
+  "not started" that had been in the tree for ten days. Both are A104's failure, a day after its
+  practice was written.
+- **Caught by:** the lead, reading D590 to answer the owner's "Which do you recommend?"; and by the
+  agent, which found the test.
+- **Gate:** none checks a question against the decisions. For the plans, lead.md §9's step at a
+  batch's close already asks that touched items' statuses be brought up to date; these two were
+  stale from batches before it. The practice: an item is put to the owner as theirs only after
+  the decision it names has been opened and its Status read.
+
 ### A105 — Built a release check on a commit hash the owner's checkout never has (2026-11-29)
 
 - **What happened:** D586 §5's check refused to sign a release while the public loader was not
