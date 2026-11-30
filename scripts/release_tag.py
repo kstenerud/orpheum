@@ -13,8 +13,10 @@ happen gets a check, not a memory (principles §17; the owner, 2026-11-29), so t
   ran on and the releases it paired with, in the repository's git folder. The tree, not the commit:
   a commit's name differs between clones, a tree's does not (agent-failures A105).
 * **`--tag <version> --message-file <file>`** refuses unless the working tree is clean, the commit
-  is the one check-pr last passed (`refs/orpheum/checked`, scripts/branch_base.py), and the record
-  names this commit's tree. Then it makes the annotated tag, its message the file's with a last
+  is the one check-pr last passed (`refs/orpheum/checked`, scripts/branch_base.py), the record
+  names this commit's tree, and orpheum-connect's committed pin (its `ORPHEUM_PIN`) names this
+  commit's `discovery/` tree: the release's discovery is packaged from that pin, and v0.8.22's
+  packaging was refused on the owner's machine for a pin one commit old (2026-11-30). Then it makes the annotated tag, its message the file's with a last
   line saying which releases the cross-release test passed against.
 """
 
@@ -22,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -31,6 +34,9 @@ import branch_base
 
 RECORD = "cross-release-passed.json"
 VERSION = re.compile(r"^v\d+\.\d+\.\d+$")
+CONNECT_DIR_VARIABLE = "ORPHEUM_CONNECT_DIR"
+CONNECT_PIN = "ORPHEUM_PIN"
+PINNED = "discovery"
 
 
 class Refused(Exception):
@@ -87,6 +93,30 @@ def passed_releases(tree: str) -> list[str]:
     return releases
 
 
+def connect_dir() -> Path:
+    """orpheum-connect's checkout: beside this repository's, or where ORPHEUM_CONNECT_DIR says."""
+    named = os.environ.get(CONNECT_DIR_VARIABLE)
+    if named:
+        return Path(named)
+    git_dir = Path(_out("rev-parse", "--path-format=absolute", "--git-common-dir"))
+    return git_dir.parent.parent / "orpheum-connect"
+
+
+def require_connect_pins(tree: str) -> None:
+    """Refuses unless orpheum-connect's HEAD pins tree, this commit's discovery/: the committed pin,
+    since the owner takes commits out, not a working tree."""
+    connect = connect_dir()
+    pin = _git("-C", str(connect), "show", f"HEAD:{CONNECT_PIN}")
+    if pin.returncode != 0:
+        raise Refused(f"orpheum-connect's pin cannot be read at {connect} ({CONNECT_DIR_VARIABLE} "
+                      f"names another place): {pin.stderr.strip()}")
+    pinned = dict(line.split(" ", 1) for line in pin.stdout.splitlines() if " " in line).get(PINNED)
+    if pinned != tree:
+        raise Refused(f"orpheum-connect pins another {PINNED}/ tree ({(pinned or 'none')[:12]}, not "
+                      f"this commit's {tree[:12]}), so the release's discovery could not be packaged: "
+                      f"in {connect}, `make pin`, and commit it")
+
+
 def tag(version: str, message: str) -> str:
     """Makes the release's annotated tag on HEAD, or refuses, saying which step is missing."""
     if not VERSION.match(version):
@@ -103,6 +133,7 @@ def tag(version: str, message: str) -> str:
         raise Refused("check-pr has not passed at this commit, so the batch is not closed: run "
                       "`make check-pr`")
     releases = passed_releases(_out("rev-parse", "HEAD^{tree}"))
+    require_connect_pins(_out("rev-parse", f"HEAD:{PINNED}"))
     whole = f"{message.strip()}\n\nCross-release: passed against {' '.join(releases)}\n"
     done = _git("tag", "-a", version, "-F", "-", "--cleanup=verbatim", text_in=whole)
     if done.returncode != 0:

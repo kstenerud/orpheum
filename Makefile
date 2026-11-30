@@ -658,7 +658,7 @@ test-cross-release: browsers ## D586 §2: this source's client under each of CRO
 	@$(PYTHON) scripts/release_tag.py --passed '$(strip $(CROSS_RELEASES))'
 
 .PHONY: release-tag
-release-tag: ## A release's annotated tag, VERSION=v<x.y.z> MESSAGE=<file of the batch's summary>: refused until check-pr closed the batch here and test-cross-release passed on this tree (lead.md §9)
+release-tag: ## A release's annotated tag, VERSION=v<x.y.z> MESSAGE=<file of the batch's summary>: refused until check-pr closed the batch here, test-cross-release passed on this tree and orpheum-connect pins this commit's discovery/ (lead.md §9)
 	@test -n '$(VERSION)' -a -n '$(MESSAGE)' || { echo "release-tag: name both, VERSION=v0.8.20 MESSAGE=<file>" >&2; exit 2; }
 	@$(PYTHON) scripts/release_tag.py --tag '$(VERSION)' --message-file '$(MESSAGE)'
 

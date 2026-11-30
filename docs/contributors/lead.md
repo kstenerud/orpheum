@@ -208,8 +208,9 @@ nothing outside the sandbox need enforce it):
    (nodes then update with the core) and whether the discovery must be deployed first (D586 §4).
 5. **At the owner's go, an annotated tag** on that commit, its message the batch's summary, made by
    `make release-tag VERSION=v<x.y.z> MESSAGE=<file>` and no other way: it refuses unless check-pr
-   last passed at this commit and the cross-release test passed on its tree, so steps 1 and 2 are
-   checked, not remembered (principles §17; the owner, 2026-11-29), and the shell guard refuses a
+   last passed at this commit, the cross-release test passed on its tree and orpheum-connect's
+   committed pin names its `discovery/` tree (`make pin` there, and commit it, when it refuses: the
+   owner's `make release` packages the discovery from that pin), so steps 1 and 2 are checked, not remembered (principles §17; the owner, 2026-11-29), and the shell guard refuses a
    `git tag` that makes one. No other tag is ever made.
 6. **Tell the owner what is theirs**, and build nothing more: `yoloai apply --tags` and push, then
    `make release` in orpheum-ops, which waits for CI, packages and deploys the discovery when its
