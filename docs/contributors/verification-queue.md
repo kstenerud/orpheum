@@ -4694,3 +4694,23 @@ An item is ticked only by the person who did it, and only with what they saw.
   (`internal/node/encode/mix.go`, `internal/core/preferences/sound_range.go`,
   `internal/core/decide/decide.go`, `internal/core/chunks/streams.go`,
   `web/apps/web/src/sound-menu.tsx`, `web/apps/web/src/sound.tsx`, `web/apps/web/src/play.tsx`)
+
+- [ ] **VQ448** — A card's "…" opens by a long press of OK, and is a badge over the poster only
+  where a pointer or a finger is in use (D597). Only a real remote shows how long its OK is held and
+  whether Silk repeats it, and only real screens show the badge over real posters. On staging, with
+  at least two films partway watched, so Home shows Continue Watching:
+  1. On the test Fire TV, open Home in a new Silk tab and press Down from the banner once. Report
+     where focus is (expected: the first card's poster, with no "…" drawn over it and no stop
+     before it).
+  2. Report whether "Hold OK for more" shows on that card, and whether it reads on its poster.
+  3. Press OK briefly. Report whether the film plays and no menu opens.
+  4. Press Back to Home, then hold OK on a card for about a second and let go. Report whether the
+     menu with Hide opens, focus on Hide, and whether the film did not play, neither at the hold nor
+     at the release.
+  5. Press Back to close the menu, open Home in a new tab, and press Down to a card. Report whether
+     the hint no longer shows.
+  6. On the Pixel 3a and on a desktop browser, open Home. Report whether each card in Continue
+     Watching has a "…" badge at its poster's top right corner, readable over the poster, and
+     whether tapping or clicking it opens the menu with Hide.
+  (`web/apps/web/src/card-hold.ts`, `web/apps/web/src/card-menu-hint.ts`,
+  `web/apps/web/src/poster-card.tsx`, `web/apps/web/src/poster-card.css`)

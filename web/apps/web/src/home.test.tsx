@@ -123,7 +123,7 @@ describe("home (the owner, 2026-10-25)", () => {
     mounted = await mount(withServices(<Home />, services));
     const { container } = mounted;
     const nextUp = container.querySelector('[aria-labelledby="next-up-heading"]');
-    await click(nextUp?.querySelector(".continue-watching__more") ?? null);
+    await click(nextUp?.querySelector(".poster-card__more") ?? null);
     const hide = [...document.querySelectorAll('dialog .list-box [role="button"]')].find(
       (each) => each.textContent === "Hide",
     );

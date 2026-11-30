@@ -9,7 +9,6 @@ import type { Api, components, OrderingPlace } from "@orpheum/sdk";
 import { useEffect, useRef, useState, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { MoreActions } from "./more-actions.tsx";
 import { StatusTray } from "./status-cues.tsx";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import { PosterCard, PosterDetail } from "./poster-card.tsx";
@@ -207,8 +206,9 @@ export function ContinueWatchingView(props: {
 
 /**
  * One row: its file played at once when chosen, or, when it cannot be played now, its page, which
- * says why (D241 §3); and Hide in the card's own "…" (more-actions.tsx), over its top-right, Up from
- * the card, so Down leaves the row in one press (ui-audit-2026-11-04.md §3, Home).
+ * says why (D241 §3); and Hide in the card's own "…" (poster-card.tsx, D597): a badge over its
+ * poster where a pointer or a finger presses, a long press of OK where a remote does, and no stop of
+ * its own above the card, so Down leaves the row in one press (ui-audit-2026-11-04.md §3, Home).
  */
 function ContinueWatchingRowView(props: {
   readonly row: ContinueWatchingRow;
@@ -242,21 +242,18 @@ function ContinueWatchingRowView(props: {
           : { percent, label: t("continueWatching.watched", { percent }) }
       }
       cues={<StatusTray subject={row} />}
-      actions={
-        <MoreActions
-          label={t("continueWatching.more", { name: props.name })}
-          className="continue-watching__more"
-          actions={[
-            {
-              key: "hide",
-              label: t("continueWatching.hide"),
-              onChoose: () => {
-                props.onHide(row);
-              },
+      more={{
+        label: t("continueWatching.more", { name: props.name }),
+        actions: [
+          {
+            key: "hide",
+            label: t("continueWatching.hide"),
+            onChoose: () => {
+              props.onHide(row);
             },
-          ]}
-        />
-      }
+          },
+        ],
+      }}
     />
   );
 }

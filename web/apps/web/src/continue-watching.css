@@ -8,24 +8,6 @@
   margin-block-start: 0;
 }
 
-/* A card's "…", which holds its Hide: a quiet mark over the card's top-right, first in its column,
-   so Up from the card reaches it and Down from the card leaves the row at once. */
-.continue-watching__more {
-  order: -1;
-  justify-self: end;
-  width: auto;
-  min-height: auto;
-  padding: 0 var(--space-1);
-  border: 0;
-  background: none;
-  color: var(--color-muted);
-}
-
-.continue-watching__more:hover:not(:disabled) {
-  background: none;
-  color: var(--color-text);
-}
-
 .continue-watching__hidden {
   display: flex;
   flex-wrap: wrap;

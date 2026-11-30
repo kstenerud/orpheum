@@ -668,6 +668,13 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **Next Up is Home's second row, Continue Watching's card with its own heading and hidden
   message** (plans/b1.md §A): each card plays its episode from the start at once when chosen, and
   hides with undo as Continue Watching's do (D188). `src/home.test.tsx`.
+- **A card's "…" opens by OK held on the card (`cardHoldOpensAfterMs`), the Menu key or
+  Shift+F10, and a held OK never also opens the card; a short OK opens it at its release** (D597
+  §1, `src/card-hold.ts`). The "…" is a badge over the poster's top trailing corner where a mouse
+  or a finger presses, and undrawn, no stop, where a remote does, the link then saying it has a
+  menu; there a focused card shows "Hold OK for more" in its first three tabs, never once a hold
+  was used (D597 §2–4, `src/card-menu-hint.ts`). `src/poster-card-menu.test.tsx`,
+  `src/input-rows.browser.test.tsx`.
 - **A grid's tiles in view say so** (`PUT /tiles/interest`) once they settle, again while the tab is
   visible, and that none is shown when the grid goes, so the work their pictures need comes first
   (D362 §4, `src/tile-interest.ts`). `src/tile-interest.test.tsx`.

@@ -33780,7 +33780,7 @@ database checkpoints on its own connection and logs the same two lines.
 
 ## D597 — A card's "…" opens by a long press of select, and is drawn as a badge over the poster only where a pointer or a finger is in use
 
-**Date:** 2026-11-30. **Status:** decided; not built.
+**Date:** 2026-11-30. **Status:** decided; built.
 
 On a television the "…" of a card (Continue Watching's Hide) is a stop of its own above the
 poster: the first Down from Home's banner lands on it, and only the next on the poster (found on

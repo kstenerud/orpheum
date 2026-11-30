@@ -18,6 +18,12 @@ export function Link(props: {
    * of the same page, a season or a sort (D367 §9).
    */
   readonly isReplacing?: boolean;
+  /**
+   * What it says of a menu it opens beside its page where no button shows one: a card's "…" where a
+   * remote presses (poster-card.tsx, D597 §3).
+   */
+  readonly menu?:
+    { readonly "aria-haspopup": "dialog"; readonly "aria-keyshortcuts": string } | undefined;
   readonly children: ReactNode;
 }): JSX.Element {
   const { navigation } = useServices();
@@ -40,6 +46,7 @@ export function Link(props: {
       aria-label={props.label}
       title={props.label}
       aria-current={props.isCurrent === true ? "page" : undefined}
+      {...props.menu}
       onClick={follow}
     >
       {props.children}

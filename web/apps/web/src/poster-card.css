@@ -133,6 +133,64 @@
   align-items: flex-end;
 }
 
+/* A card's "…" (D597 §2): a badge over the poster's top trailing corner, drawn only where a pointer
+   or a finger presses (poster-card.tsx leaves it undrawn where a remote does). Its target is a control's
+   square; what is drawn is its dots on the art's shade, white on at least a 55% black over any art,
+   so 4.7:1 on a white poster. The cues' tray stands under it. */
+.more-actions__button.poster-card__more {
+  position: absolute;
+  inset-block-start: var(--poster-card-inset, 0px);
+  inset-inline-end: var(--poster-card-inset, 0px);
+  width: var(--size-control);
+  min-height: var(--size-control);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-on-video);
+}
+
+/* Where a remote presses it keeps its place, from which its menu opens, but is not drawn: hidden
+   so, it is no focus stop (focus-engine.ts) nor in the accessibility tree; the link names it. */
+.more-actions__button.poster-card__more--undrawn {
+  visibility: hidden;
+}
+
+.poster-card__more > svg {
+  box-sizing: content-box;
+  padding: var(--space-1);
+  border-radius: var(--radius-control);
+  background: var(--color-art-shade);
+}
+
+@media (hover: hover) {
+  .more-actions__button.poster-card__more:hover:not([aria-disabled="true"]) {
+    background: none;
+  }
+
+  .poster-card__more:hover > svg {
+    background: var(--color-video-scrim);
+  }
+}
+
+.poster-card__more:not(.poster-card__more--undrawn) ~ .poster-card__cues {
+  inset-block-start: calc(var(--size-control) + var(--poster-card-inset, 0px));
+}
+
+/* "Hold OK for more" (D597 §4): on a focused card where a remote presses, the first few times, at
+   the foot of its art over the watched bar, on the video card's shade so it reads on any art. */
+.poster-card__hint {
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: center;
+  margin-block-end: var(--space-4);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--color-video-card);
+  color: var(--color-on-video);
+  font-size: var(--font-size-small);
+  text-align: center;
+}
+
 /* What an icon means, for a screen reader only: the icon says it to the eye. */
 .poster-cue__name {
   position: absolute;

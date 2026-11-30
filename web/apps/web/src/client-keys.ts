@@ -60,6 +60,10 @@ const clientKeys = new Set([
   "orpheum.sound.filmVolume",
   // Which of Home's rows this device last showed, by kind alone (home-rows-shown.ts).
   "orpheum.home.rowsShown",
+  // How many tabs showed a card's "Hold OK for more", or that a long press was used, and that this
+  // tab's showing was counted (card-menu-hint.ts, D597 §4).
+  "orpheum.cardMenu.hint",
+  "orpheum.cardMenu.hintCounted",
   // That the note on the browser's local-network prompt was dismissed (local-network-note.tsx).
   "orpheum.localNetwork.noteDismissed",
   // That the note on what a page over plain http cannot do was dismissed (plain-http-note.tsx).

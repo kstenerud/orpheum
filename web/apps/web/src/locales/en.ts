@@ -465,6 +465,9 @@ const enOwn = {
         "{{mechanism}} is not working here, for a reason the machine could not name. The server's log has its exact answer.",
     },
   },
+  posterCard: {
+    holdForMore: "Hold OK for more",
+  },
   continueWatching: {
     heading: "Continue watching",
     episode: "{{seriesName}} · S{{seasonNumber}}E{{episodeNumber}} · {{episodeName}}",
