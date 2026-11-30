@@ -4637,7 +4637,11 @@ owner agreed the lead's proposals ("yes to both, go ahead"):
   (`web/e2e/together.spec.ts`) failed once in check-pr on 2026-11-30 and passed twice after with
   no change: its `host.locator("video")` found two videos, the player's and a hidden one with a
   blob source, as the first episode ended. Find what the hidden video is and whether the spec or
-  the page is wrong. **Open.**
+  the page is wrong. **Built:** the page was wrong, inferred from reading, not reproduced: the hidden
+  video is a warm-up's preload, and a press's warm-up (warm-on-press.ts) waits on its code's import,
+  which the Play page's own decision can beat; the late warm-up asked again and preloaded the
+  episode beside the one playing, to its end. A press's warm-up now stands aside where the Play
+  page asked after the press (`Watching.warmUp`'s `pressedMs`).
 - **Next batch:** the browser test "draws the controls under the picture on a phone held upright,
   never over it" (`web/apps/web/src/play-layout.browser.test.tsx`) failed once on CI in Firefox,
   2026-11-30, on a push that changed nothing of the Play page, and passed on the two runs after:

@@ -24,6 +24,7 @@ import { useRoute } from "./services.tsx";
 import {
   click,
   mount,
+  playbackCauses,
   servedBy,
   settleUntil,
   type Answers,
@@ -31,7 +32,7 @@ import {
   type Mounted,
 } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
-import { fakePlace, withServices } from "./test-services.tsx";
+import { fakePlace, testServices, withServices } from "./test-services.tsx";
 
 const series: SeriesDetail = {
   id: 6,
@@ -167,8 +168,12 @@ describe("a series' page, one page with a season picker (D367 §9)", () => {
 });
 
 describe("a series' next episode pressed", () => {
-  it("warms its next episode up as its Play is pressed, not once the Play page draws (the web client's architecture audit of 2026-11-10, Playback 1)", async () => {
-    const heard: Heard[] = [];
+  /** The series' page, its next episode file 7 (episode 41), drawn with its Play; what it heard. */
+  async function seriesWithItsNext(heard: Heard[]): Promise<{
+    readonly navigation: ReturnType<typeof createNavigation>;
+    readonly api: ReturnType<typeof servedBy>["api"];
+    readonly play: Element | null;
+  }> {
     const place = fakePlace("/series/6");
     const navigation = createNavigation(place, false);
     const withNext: SeriesDetail = {
@@ -189,12 +194,38 @@ describe("a series' next episode pressed", () => {
     shown = await mount(withServices(<Series id={6} />, { ...served, navigation }));
     const { container } = shown;
     await settleUntil(() => container.querySelector(".title__play") !== null);
+    return { navigation, api: served.api, play: container.querySelector(".title__play") };
+  }
+
+  it("warms its next episode up as its Play is pressed, not once the Play page draws (the web client's architecture audit of 2026-11-10, Playback 1)", async () => {
+    const heard: Heard[] = [];
+    const { navigation, play } = await seriesWithItsNext(heard);
     expect(heard.some((each) => each.methodAndPath === "POST /playback")).toBe(false);
-    await click(container.querySelector(".title__play"));
+    await click(play);
     expect(navigation.route()).toEqual({ screen: "play", fileId: 7, itemId: 41 });
     // No Play page is drawn here: the press itself asked how the episode plays.
     await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /playback"));
     expect(heard.filter((each) => each.methodAndPath === "POST /playback")).toHaveLength(1);
+  });
+
+  // The press's warm-up waits on its code's import, which the Play page's own can beat: a warm-up
+  // made after it asked again, and preloaded the episode in a hidden video beside the one playing,
+  // to its end (together.spec.ts in check-pr, 2026-11-30).
+  it("warms nothing where the Play page it opened asked how the episode plays first", async () => {
+    const heard: Heard[] = [];
+    const { api, play } = await seriesWithItsNext(heard);
+    const { watchingOf } = await import("./watching.ts");
+    act(() => {
+      play?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+      // The Play page asks at once, before the press's import has come.
+      void watchingOf(api).decide(7, testServices().playableFormats(), {
+        cause: "playPage",
+        itemId: 41,
+      });
+    });
+    await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /playback"));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(playbackCauses(heard)).toEqual(["playPage"]);
   });
 });
 

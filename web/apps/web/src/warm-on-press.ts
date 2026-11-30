@@ -29,9 +29,12 @@ export function useWarmsUpOnPress(
       return;
     }
     const { fileId, itemId } = played;
+    // The press's time, for the warm-up to stand aside where the Play page the press opened asked
+    // first, its code loaded before this one's (Watching.warmUp).
+    const pressedMs = performance.now();
     void import("./watching.ts").then(({ watchingOf }) => {
       const isOverWebrtc = (): boolean => pathMoves?.isOverWebrtc() === true;
-      watchingOf(api).warmUp(fileId, playableFormats(), { isOverWebrtc, itemId });
+      watchingOf(api).warmUp(fileId, playableFormats(), { isOverWebrtc, itemId, pressedMs });
     });
   };
 }

@@ -242,6 +242,8 @@ export class Watching {
   private readonly tokens = new Set<string>();
   // The film page's decision, until the Play page takes it, and when it was asked for.
   private warm: Warm | undefined;
+  // When the Play page last asked how the film watched plays (decide), on nowMs's clock.
+  private decidedMs: number | undefined;
   // The next episode's warm-up, asked as Up next shows, kept beside the film watched until it is.
   private readonly next: NextWarmUp<PlaybackDecision>;
 
@@ -274,9 +276,19 @@ export class Watching {
       readonly isOverWebrtc?: () => boolean;
       /** The title the file plays as, the one it was opened from (B0 question 20). */
       readonly itemId?: number | undefined;
+      /**
+       * When the press that asks it was made, on nowMs's clock, where it is a press's warm-up
+       * (warm-on-press.ts), which comes once the press's code has loaded.
+       */
+      readonly pressedMs?: number | undefined;
     } = {},
   ): void {
-    const { isOverWebrtc = () => false, itemId } = asked;
+    const { isOverWebrtc = () => false, itemId, pressedMs } = asked;
+    // A press's warm-up come after the Play page it opened asked its own: it would ask again, and
+    // preload in a hidden video beside the film playing to its end (together.spec.ts's flake).
+    if (this.isDecidedSince(fileId, pressedMs)) {
+      return;
+    }
     this.watch(fileId);
     // Warmed already: on this film's page, or as Up next showed it (warmUpNext).
     if (this.warm !== undefined) {
@@ -340,6 +352,7 @@ export class Watching {
     asked: StartAsked = { cause: "playPage" },
   ): Promise<PlaybackDecision> {
     this.watch(fileId);
+    this.decidedMs = this.nowMs();
     const warm = this.warm;
     this.warm = undefined;
     const { startsAtMs, itemId } = asked;
@@ -394,6 +407,16 @@ export class Watching {
     this.letGoOf(warm);
   }
 
+  /** Whether the Play page asked how fileId, the film watched, plays at or after sinceMs. */
+  private isDecidedSince(fileId: number, sinceMs: number | undefined): boolean {
+    return (
+      sinceMs !== undefined &&
+      this.fileId === fileId &&
+      this.decidedMs !== undefined &&
+      this.decidedMs >= sinceMs
+    );
+  }
+
   private async ask(
     fileId: number,
     asked: StartAsked & { readonly playableFormats: PlayableFormats },
@@ -434,6 +457,7 @@ export class Watching {
     this.tokens.clear();
     this.warm?.preload?.stop();
     this.warm = undefined;
+    this.decidedMs = undefined;
     this.fileId = fileId;
     const next = this.next.take(fileId);
     if (next === undefined) {
