@@ -4671,7 +4671,12 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   and, if it was missed, to delete the block rules and allow
   `C:\Program Files\Docker\Docker\resources\com.docker.backend.exe` (D594 §5).
 - **Evidence:** **[measured]** the Windows 11 VM trial, 2026-11-29: other devices reached the server
-  once the block rules were removed and the allow rule made. Not yet looked up online.
+  once the block rules were removed and the allow rule made. **[web]** others meet the same
+  (2026-11-30): a published port reachable on the PC alone until `com.docker.backend.exe` is
+  allowed on both profiles, in Docker's forum
+  (<https://forums.docker.com/t/cant-access-exposed-ports-from-other-pc-in-the-network/91150>)
+  and docker/for-win issue 4391 (<https://github.com/docker/for-win/issues/4391>). Some report it
+  with the firewall off too, which is another cause (WSL's port forwarding), not this one.
 
 
 ### Docker Desktop for Windows does not start before WSL is installed
@@ -4691,7 +4696,12 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   than ENOSYS, so the C library does not fall back to clone.
 - **What we do:** the install guide asks for a current Docker Desktop or OrbStack on a Mac (D594).
   No file loosens seccomp.
-- **Evidence:** **[measured]** the Intel Mac, 2026-11-29. Not yet looked up online.
+- **Evidence:** **[measured]** the Intel Mac, 2026-11-29. **[web]** (2026-11-30) glibc 2.34
+  makes threads with clone3 and falls back to clone only on ENOSYS; Docker before 20.10.10 answers
+  a system call its profile does not know with EPERM. Its fix is 20.10.10; the workaround others
+  use, `seccomp=unconfined`, we do not take
+  (<https://medium.com/nttlabs/ubuntu-21-10-and-fedora-35-do-not-work-on-docker-20-10-9-1cd439d9921>,
+  <https://github.com/elastic/apm-server/issues/6238>).
 
 
 ### Docker keeps a container's log without end, and Synology's Container Manager shows only its own driver's
