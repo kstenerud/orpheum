@@ -6,6 +6,8 @@
 - **Status:** PLANNED — designed 2026-09-19 ([D84](../../decisions/working-notes.md), [audit-2026-09-19.md](../research/audit-2026-09-19.md) §6).
 - **Depends on:** [rules-engine.md](rules-engine.md), library-model.md
 - **Blocks:** [library-model.md](library-model.md) — certifications are schema
+- **Proposed build:** [profiles-pins-parental-controls.md](profiles-pins-parental-controls.md)
+  (2026-11-30) designs the picker, PINs and kids profiles on this model, for the owner to decide.
 
 ## The demand
 
