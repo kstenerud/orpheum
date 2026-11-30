@@ -60,12 +60,14 @@ func (offered offer) isCopied(audioTrackIndex int) bool {
 // loud as the track's own sound where the top plays that copied and the film's loudness was measured,
 // whether its person levels or not, so a player stepping off the top hears no change of level and
 // takes nothing back out through Web Audio (D368 §1, D226 §4); else unlevelled while the loudness is
-// not measured or its person plays without levelling; else levelled.
+// not measured or its person plays without levelling; else levelled. It is made at the playback's
+// range (D336 §2, §5).
 func (offered offer) madeSound(sound Sound) Stream {
 	isAtOwnLevel := offered.isMeasured && offered.isCopied(sound.AudioTrackIndex)
 	return Stream{
 		Kind: nodeproto.StreamSound, AudioTrackIndex: sound.AudioTrackIndex, IsBoosted: sound.IsBoosted,
-		SoundKbps: offered.soundKbps, IsUnlevelled: offered.isUnlevelled && !isAtOwnLevel, IsAtOwnLevel: isAtOwnLevel,
+		SoundRange: offered.soundRange, SoundKbps: offered.soundKbps,
+		IsUnlevelled: offered.isUnlevelled && !isAtOwnLevel, IsAtOwnLevel: isAtOwnLevel,
 	}
 }
 

@@ -35,6 +35,7 @@ const preferences = {
   isDialogueBoostOn: false,
   isLevellingOn: true,
   isAutoplayOn: true,
+  soundRange: "full" as const,
   leftOutLibraryIds: [],
   leftOutOfHomeLibraryIds: [],
 };

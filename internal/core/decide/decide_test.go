@@ -370,3 +370,27 @@ func TestDecide_ASoundWhoseFirstPacketIsStretchedIsNotPlayedDirectly(t *testing.
 		t.Errorf("the other track chosen: %+v, want only audioTrack", chosen)
 	}
 }
+
+// A device playing at a narrowed range has its sound made by the server, compressed, whatever its
+// channels, as the boost's is; at the full range the film plays as it is; a film with no sound has
+// nothing to narrow (D336 §2, §5).
+func TestDecide_ANarrowedRangeIsMadeByTheServer(t *testing.T) {
+	t.Parallel()
+	picture := videoStream("h264", "High", "yuv420p", "")
+	stereo := probeOf("mp4", picture, audioStream("aac", "LC", 2))
+	if got := decide.Decide(decide.Input{Probe: stereo, PlayableFormats: browser}); got.Delivery != decide.Direct {
+		t.Errorf("stereo at the full range: %+v, want direct: it plays as it is", got)
+	}
+	for _, soundRange := range []nodeproto.SoundRange{nodeproto.SoundRangeLight, nodeproto.SoundRangeNight} {
+		got := decide.Decide(decide.Input{Probe: stereo, PlayableFormats: browser, SoundRange: soundRange})
+		want := []decide.Reason{decide.ReasonSoundRange}
+		if got.Profile != decide.Remux || !slices.Equal(got.NotDirectReasons, want) {
+			t.Errorf("stereo at range %q: %+v, want remux for soundRange", soundRange, got)
+		}
+	}
+	silent := probeOf("mp4", picture)
+	got := decide.Decide(decide.Input{Probe: silent, PlayableFormats: browser, SoundRange: nodeproto.SoundRangeNight})
+	if got.Delivery != decide.Direct {
+		t.Errorf("a silent film in night mode: %+v, want direct: there is no sound to narrow", got)
+	}
+}

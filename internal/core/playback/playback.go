@@ -180,6 +180,9 @@ type Started struct {
 	StartingAudio *AudioTrack
 	// Preferences are the person's choices for the file, which the player starts with.
 	Preferences preferences.Preferences
+	// SoundRange is the range the device asking plays sound at (D336 §2, §5), kept for its device:
+	// the full range, or narrowed, which the server makes. A change re-asks for the film.
+	SoundRange preferences.SoundRange
 	// ResumePositionMs is where the player starts: where the person left the file, or 0.
 	ResumePositionMs int64
 	// SoundOffsetMs is how far the device asking moves its sound from its picture, later when
@@ -287,7 +290,8 @@ func (service *Service) Start(ctx context.Context, holder Holder, request Reques
 		userID: userID, sessionKey: holder.SessionKey, fileID: file.ID, libraryIDs: place.LibraryIDs,
 		deviceID: request.DeviceID, decision: decision, dataCapKbps: started.DataCapKbps,
 		isOwnPictureUnplayable: isOwnPictureUnplayable,
-		ownSoundTracks:         ownSoundTracksOf(probe, request.PlayableFormats),
+		ownSoundTracks:         ownSoundTracksAt(probe, request.PlayableFormats, started.SoundRange),
+		soundRange:             nodeSoundRange(started.SoundRange),
 		// A person who plays without levelling hears the film's sound unlevelled, carrying no gain
 		// for the player to take back out through Web Audio, whose latency, half a second on an
 		// Android TV, plays the sound that much later (the owner's TCL TV, 2026-10-24).
@@ -348,6 +352,29 @@ func ownSoundTracksOf(probe nodeproto.Probe, formats decide.PlayableFormats) []i
 		}
 	}
 	return tracks
+}
+
+// ownSoundTracksAt are the file's audio tracks a device of formats playing sound at soundRange plays
+// copied on the top of the file's ladder (ownSoundTracksOf): none at a narrowed range, whose every
+// sound the server makes compressed (D336 §2, §5).
+func ownSoundTracksAt(probe nodeproto.Probe, formats decide.PlayableFormats, soundRange preferences.SoundRange) []int {
+	if soundRange != preferences.SoundRangeFull {
+		return nil
+	}
+	return ownSoundTracksOf(probe, formats)
+}
+
+// nodeSoundRange is a device's range as its node makes it: the full range its zero value, so a sound
+// at it is named and made as before the range was (D336 §2, §5).
+func nodeSoundRange(soundRange preferences.SoundRange) nodeproto.SoundRange {
+	switch soundRange {
+	case preferences.SoundRangeLight:
+		return nodeproto.SoundRangeLight
+	case preferences.SoundRangeNight:
+		return nodeproto.SoundRangeNight
+	case preferences.SoundRangeFull:
+	}
+	return nodeproto.SoundRangeFull
 }
 
 // issued is started with its tracks named and its media token issued, which an idle playback loses
@@ -543,6 +570,7 @@ func decisionFor(request Request, probe nodeproto.Probe, started Started) decide
 		Probe: probe, PlayableFormats: request.PlayableFormats,
 		PreferredDelivery: request.PreferredDelivery,
 		IsDialogueBoostOn: started.Preferences.IsDialogueBoostOn,
+		SoundRange:        nodeSoundRange(started.SoundRange),
 		IsRaiseTheServers: request.IsWebAudioLate && started.Preferences.IsLevellingOn &&
 			started.Levelling.IsMeasured && started.Levelling.GainDB > 0,
 	}

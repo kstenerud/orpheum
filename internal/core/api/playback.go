@@ -70,8 +70,8 @@ type StartPlaybackInput struct {
 		// (staging, 2026-10-14, where a phone's playback started over and nothing said why). One
 		// cause is more than a word for the log: upNext, the film after the one playing asked for
 		// ahead, takes nothing from the film playing (the owner, 2026-11-27).
-		Cause      string `doc:"Why the page asked for this playback, for the log; upNext, asked ahead for the film after the one playing, leaves that one's playback as it is" enum:"filmPage,upNext,playPage,warmUpStale,warmUpOffLadder,warmUpFailed,subtitleFetched,audioChosen,originalChosen,linkCarriesOriginal,boostChosen,raiseWanted,dataCapStarted,playbackGone,ownPictureGivenUp,ownSoundGivenUp,mediaBack,castOver" json:"cause,omitempty" required:"false"` //nolint:lll // one struct tag
-		PageStarts int    `doc:"How many playbacks the page has asked for since it loaded, this one included" json:"pageStarts,omitempty" minimum:"0" required:"false"`                                                                                                                                                                                                                                                                                                   //nolint:lll // one struct tag
+		Cause      string `doc:"Why the page asked for this playback, for the log; upNext, asked ahead for the film after the one playing, leaves that one's playback as it is" enum:"filmPage,upNext,playPage,warmUpStale,warmUpOffLadder,warmUpFailed,subtitleFetched,audioChosen,originalChosen,linkCarriesOriginal,boostChosen,soundRangeChosen,raiseWanted,dataCapStarted,playbackGone,ownPictureGivenUp,ownSoundGivenUp,mediaBack,castOver" json:"cause,omitempty" required:"false"` //nolint:lll // one struct tag
+		PageStarts int    `doc:"How many playbacks the page has asked for since it loaded, this one included" json:"pageStarts,omitempty" minimum:"0" required:"false"`                                                                                                                                                                                                                                                                                                                    //nolint:lll // one struct tag
 		// HasGivenUpOwnPicture is the page's word that its player gave the film's own picture up as
 		// unplayable on this device (D266), so the playback starts at its twin (D323 §2); the core
 		// keeps it before it decides, whether or not the player's report reached it first.
@@ -107,7 +107,7 @@ type StartPlaybackOutputBody struct {
 	// player cannot decode it (h264); absent for one played as it is.
 	Profile string `enum:"remux,h264" json:"profile,omitempty"`
 	// NotDirectReasons say why it is not played directly, to show on screen (D188).
-	NotDirectReasons []string `enum:"container,videoCodec,audioCodec,audioTiming,bandwidth,dialogueBoost,levellingRaise,audioTrack,userChoice" json:"notDirectReasons"` //nolint:lll // one struct tag
+	NotDirectReasons []string `enum:"container,videoCodec,audioCodec,audioTiming,bandwidth,dialogueBoost,soundRange,levellingRaise,audioTrack,userChoice" json:"notDirectReasons"` //nolint:lll // one struct tag
 	// Subtitles are the file's text subtitle tracks, each extracted or on its way; a track's
 	// URLs answer 425 until it is (D217 §6).
 	Subtitles []SubtitleTrackBody `json:"subtitles"`
@@ -516,6 +516,7 @@ func startedOutput(started playback.Started) *StartPlaybackOutput {
 		output.Body.StartingAudioStreamID = started.StartingAudio.StreamID
 	}
 	output.Body.Preferences = playbackPreferencesBody(started.Preferences)
+	output.Body.Preferences.SoundRange = string(started.SoundRange)
 	output.Body.ResumePositionMs = started.ResumePositionMs
 	output.Body.MediaToken = started.Token
 	output.Body.SoundOffsetMs = started.SoundOffsetMs

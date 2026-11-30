@@ -9,6 +9,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/preferences"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
@@ -30,6 +31,9 @@ type PlaybackPreferencesBody struct {
 	// IsAutoplayOn is whether the next episode plays by itself after a countdown as this one ends
 	// (plans/up-next.md).
 	IsAutoplayOn bool `json:"isAutoplayOn"`
+	// SoundRange is the range the device asking plays sound at, which the playback was made at
+	// (D336 §2, §5).
+	SoundRange string `doc:"The range the device plays sound at: full, or narrowed by light compression or night mode" enum:"full,light,night" json:"soundRange"` //nolint:lll // one struct tag
 }
 
 // MyPreferencesBody are a person's own choices, which hold in every file they play.
@@ -37,6 +41,8 @@ type MyPreferencesBody struct {
 	IsDialogueBoostOn bool `doc:"Whether they play with the dialogue boost (D83)" json:"isDialogueBoostOn"`
 	IsLevellingOn     bool `doc:"Whether they play with loudness levelled (D226 §5)" json:"isLevellingOn"`
 	IsAutoplayOn      bool `doc:"Whether the next episode plays by itself after a countdown" json:"isAutoplayOn"`
+	// SoundRange is the range the device asking plays sound at, kept for that device (D336 §2, §5).
+	SoundRange string `doc:"The range the device asking plays sound at: full, or narrowed by light compression or night mode" enum:"full,light,night" json:"soundRange"` //nolint:lll // one struct tag
 	// LeftOutLibraryIDs are the libraries the person leaves out of Films and Series (D349 §8).
 	LeftOutLibraryIDs []int64 `doc:"The libraries left out of Films and Series, which gather every other library of those kinds" json:"leftOutLibraryIds"` //nolint:lll // one struct tag
 	// LeftOutOfHomeLibraryIDs are the libraries the person leaves out of Home (D366 §5).
@@ -129,7 +135,7 @@ func (server *Server) getMyPreferences(ctx context.Context, input *Authorization
 	if err != nil {
 		return nil, err
 	}
-	body, err := server.myPreferencesBody(ctx, dependencies, principal.UserID)
+	body, err := server.myPreferencesBody(ctx, dependencies, principal.UserID, principal.DeviceID)
 	if err != nil {
 		return nil, err
 	}
@@ -137,9 +143,9 @@ func (server *Server) getMyPreferences(ctx context.Context, input *Authorization
 }
 
 // myPreferencesBody is a person's own choices, as GET /me/preferences answers them and GET /me
-// carries them (D480 §2).
+// carries them (D480 §2), with the sound range of the device asking, deviceID (D336 §5).
 func (server *Server) myPreferencesBody(
-	ctx context.Context, dependencies *Dependencies, userID int64,
+	ctx context.Context, dependencies *Dependencies, userID, deviceID int64,
 ) (MyPreferencesBody, error) {
 	switches, err := dependencies.Preferences.Switches(ctx, userID)
 	if err != nil {
@@ -153,9 +159,14 @@ func (server *Server) myPreferencesBody(
 	if err != nil {
 		return MyPreferencesBody{}, server.playbackError(ctx, "read the libraries a person left out of Home", err)
 	}
+	soundRange, err := dependencies.Preferences.SoundRange(ctx, userID, deviceID)
+	if err != nil {
+		return MyPreferencesBody{}, server.playbackError(ctx, "read the sound range of a person's device", err)
+	}
 	return MyPreferencesBody{
 		IsDialogueBoostOn: switches.IsDialogueBoostOn, IsLevellingOn: switches.IsLevellingOn,
-		IsAutoplayOn: switches.IsAutoplayOn, LeftOutLibraryIDs: leftOut, LeftOutOfHomeLibraryIDs: leftOutOfHome,
+		IsAutoplayOn: switches.IsAutoplayOn, SoundRange: string(soundRange), LeftOutLibraryIDs: leftOut,
+		LeftOutOfHomeLibraryIDs: leftOutOfHome,
 	}, nil
 }
 
@@ -183,6 +194,9 @@ type SetMyPreferencesInput struct {
 		IsLevellingOn *bool `json:"isLevellingOn,omitempty" required:"false"`
 		// IsAutoplayOn, when given, is whether the next episode plays by itself (plans/up-next.md).
 		IsAutoplayOn *bool `json:"isAutoplayOn,omitempty" required:"false"`
+		// SoundRange, when given, is the range the device asking plays sound at, for every film it
+		// plays (D336 §2, §5); a session with no device has none to keep it for.
+		SoundRange string `doc:"The range the device asking plays sound at: full, or narrowed by light compression or night mode" enum:"full,light,night" json:"soundRange,omitempty" required:"false"` //nolint:lll // one struct tag
 		// ShowsDebugTools, when given, is whether the person's pages show the tools marked as debug
 		// tools, which GET /me says (UserBody).
 		ShowsDebugTools *bool `json:"showsDebugTools,omitempty" required:"false"`
@@ -220,6 +234,9 @@ func (server *Server) setMyPreferences(ctx context.Context, input *SetMyPreferen
 			"userId", principal.UserID,
 			"deviceId", principal.DeviceID, "isLevellingOn", *isOn)
 	}
+	if err := server.setSoundRange(ctx, dependencies, principal, input.Body.SoundRange); err != nil {
+		return nil, err
+	}
 	if isOn := input.Body.IsAutoplayOn; isOn != nil {
 		if err := dependencies.Preferences.SetAutoplay(ctx, principal.UserID, *isOn); err != nil {
 			return nil, server.playbackError(ctx, "keep whether a person's next episode plays by itself", err)
@@ -241,6 +258,31 @@ func (server *Server) setMyPreferences(ctx context.Context, input *SetMyPreferen
 		}
 	}
 	return &struct{}{}, nil
+}
+
+// setSoundRange keeps the range the device of principal plays sound at (D336 §2, §5), when one is
+// given, refused to a session with no device to keep it for.
+func (server *Server) setSoundRange(
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal, soundRange string,
+) error {
+	if soundRange == "" {
+		return nil
+	}
+	err := dependencies.Preferences.SetSoundRange(ctx, principal.UserID, principal.DeviceID,
+		preferences.SoundRange(soundRange))
+	if errors.Is(err, preferences.ErrNoDevice) {
+		return invalidRequestAt(http.StatusBadRequest, "body.soundRange", "this session has no device to keep it for")
+	}
+	if err != nil {
+		return server.playbackError(ctx, "keep the sound range of a person's device", err)
+	}
+	// A change during a film makes its sound again (D336 §5), and the playback's own line said only
+	// how it started.
+	server.logger.InfoContext(ctx, "a device's sound range was chosen",
+		slogx.EventKey, "soundRangeChosen",
+		"userId", principal.UserID,
+		"deviceId", principal.DeviceID, "soundRange", soundRange)
+	return nil
 }
 
 func (server *Server) setFilePreferences(ctx context.Context, input *SetFilePreferencesInput) (*struct{}, error) {

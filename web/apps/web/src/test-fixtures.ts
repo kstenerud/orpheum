@@ -32,6 +32,7 @@ export function directDecision(changes: Partial<PlaybackDecision> = {}): Playbac
       isDialogueBoostOn: false,
       isLevellingOn: true,
       isAutoplayOn: true,
+      soundRange: "full",
     },
     resumePositionMs: 0,
     mediaToken: "t",

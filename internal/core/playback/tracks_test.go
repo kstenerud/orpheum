@@ -9,6 +9,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/chunks"
 	"github.com/kstenerud/orpheum/internal/core/chunks/qualities"
 	"github.com/kstenerud/orpheum/internal/core/decide"
+	"github.com/kstenerud/orpheum/internal/core/preferences"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 )
 
@@ -243,5 +244,27 @@ func TestTracks_AFilmOfPixelsNotSquareStatesEachPictureAtTheShapeItIsShown(t *te
 	}
 	if !reflect.DeepEqual(ladder.Pictures, want) {
 		t.Errorf("on the ladder: %+v; want %+v", ladder.Pictures, want)
+	}
+}
+
+// A device playing at a narrowed range plays no track's own sound copied, even one it plays as it is:
+// the server makes every sound it hears, compressed; its range is the node's, the full range its zero
+// value (D336 §2, §5).
+func TestOwnSoundTracksAt_ANarrowedRangePlaysNoTrackCopied(t *testing.T) {
+	t.Parallel()
+	formats := decide.PlayableFormats{AudioCodecs: []decide.Audio{decide.AACStereo, decide.EAC3}}
+	if got := ownSoundTracksAt(scopeFilm(), formats, preferences.SoundRangeFull); !reflect.DeepEqual(got, []int{0}) {
+		t.Errorf("at the full range: %v; want track 0 copied", got)
+	}
+	for soundRange, want := range map[preferences.SoundRange]nodeproto.SoundRange{
+		preferences.SoundRangeFull: nodeproto.SoundRangeFull, preferences.SoundRangeLight: nodeproto.SoundRangeLight,
+		preferences.SoundRangeNight: nodeproto.SoundRangeNight,
+	} {
+		if soundRange != preferences.SoundRangeFull && ownSoundTracksAt(scopeFilm(), formats, soundRange) != nil {
+			t.Errorf("at range %q: a track copied; want none", soundRange)
+		}
+		if got := nodeSoundRange(soundRange); got != want {
+			t.Errorf("range %q is the node's %q; want %q", soundRange, got, want)
+		}
 	}
 }

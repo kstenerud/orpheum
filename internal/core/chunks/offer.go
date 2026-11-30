@@ -62,6 +62,10 @@ type Playback struct {
 	// are (decide.PlaysAsItIs): the top of its ladder, the film's own picture copied, plays each of
 	// them copied (D368 §1).
 	OwnSoundTracks []int
+	// SoundRange is the range its device plays sound at (D336 §2, §5): every sound it is offered is
+	// made at it, a store of its own for each narrowed range. A device playing at a narrowed range
+	// plays no track's own sound copied: its playback names none in OwnSoundTracks.
+	SoundRange nodeproto.SoundRange
 	// OffersPlayingSoundAlone is whether its master playlist offers the sound it plays alone, its
 	// default (playingSoundOf), one in each audio group: an AirPlay receiver's, as Apple's player
 	// chooses a sound of its own over the default (D522 §1). False for the playback's own player,
@@ -119,6 +123,8 @@ type offer struct {
 	// copied are the tracks, by place, whose own sound the top, the film's own picture copied, plays
 	// copied (D368 §1); none where the top is not the picture copied.
 	copied []int
+	// soundRange is the range every sound the offer makes is made at (Playback.SoundRange).
+	soundRange nodeproto.SoundRange
 	// isTooSlowToEncode is whether the film's node encodes even the lowest quality slower than
 	// playback, so the offer holds no picture it encodes (D457).
 	isTooSlowToEncode bool
@@ -126,11 +132,12 @@ type offer struct {
 
 // has is whether the offer has the stream. A sound made is had levelled or not, whichever the film's
 // loudness now says, so a playback goes on with the sounds its playlist named; a sound copied only of
-// a track the top plays copied.
+// a track the top plays copied; a sound made at the playback's range alone.
 func (offered offer) has(stream Stream) bool {
 	switch stream.Kind {
 	case nodeproto.StreamSound:
-		return stream.SoundKbps == offered.soundKbps && hasSound(offered.sounds, stream)
+		return stream.SoundKbps == offered.soundKbps && stream.SoundRange == offered.soundRange &&
+			hasSound(offered.sounds, stream)
 	case nodeproto.StreamSoundCopied:
 		return offered.isCopied(stream.AudioTrackIndex)
 	case nodeproto.StreamPicture, nodeproto.StreamQuality:
@@ -167,6 +174,7 @@ func (service *Service) offerOf(ctx context.Context, film cutFilm, playback Play
 		sounds: SoundsOf(SoundTracksOf(film.probe)), soundKbps: int(soundKbps),
 		isUnlevelled: playback.IsSoundUnlevelled || len(levels) == 0,
 		isMeasured:   !playback.IsSoundUnmeasured && len(levels) > 0,
+		soundRange:   playback.SoundRange,
 	}
 	height := film.picture.Video.Height
 	if offered.isTooSlowToEncode, err = service.IsTooSlowToEncode(ctx, film.file.NodeID); err != nil {

@@ -85,6 +85,7 @@ describe("subtitles", () => {
             isDialogueBoostOn: false,
             isLevellingOn: true,
             isAutoplayOn: true,
+            soundRange: "full",
             subtitleChoice: { streamId: 7 },
           }}
           videoRef={createRef()}
@@ -124,6 +125,7 @@ describe("subtitles", () => {
             isDialogueBoostOn: false,
             isLevellingOn: true,
             isAutoplayOn: true,
+            soundRange: "full",
           }}
           videoRef={createRef()}
         />,
@@ -150,6 +152,7 @@ describe("subtitles", () => {
           isDialogueBoostOn: false,
           isLevellingOn: true,
           isAutoplayOn: true,
+          soundRange: "full",
           subtitleChoice: { streamId: 7 },
         },
         tracks,
@@ -162,6 +165,7 @@ describe("subtitles", () => {
           isDialogueBoostOn: false,
           isLevellingOn: true,
           isAutoplayOn: true,
+          soundRange: "full",
           subtitleChoice: { fetchedSubtitleId: 3 },
         },
         [...tracks, track({ streamId: 0, fetchedSubtitleId: 3 })],
@@ -174,6 +178,7 @@ describe("subtitles", () => {
           isDialogueBoostOn: false,
           isLevellingOn: true,
           isAutoplayOn: true,
+          soundRange: "full",
           subtitleChoice: { isOff: true },
         },
         tracks,
@@ -186,6 +191,7 @@ describe("subtitles", () => {
           isDialogueBoostOn: false,
           isLevellingOn: true,
           isAutoplayOn: true,
+          soundRange: "full",
           subtitleChoice: { streamId: 99 },
         },
         tracks,
@@ -193,7 +199,13 @@ describe("subtitles", () => {
     ).toBeUndefined();
     expect(
       startingTrackKey(
-        { subtitleOffsetMs: 0, isDialogueBoostOn: false, isLevellingOn: true, isAutoplayOn: true },
+        {
+          subtitleOffsetMs: 0,
+          isDialogueBoostOn: false,
+          isLevellingOn: true,
+          isAutoplayOn: true,
+          soundRange: "full",
+        },
         tracks,
       ),
     ).toBeUndefined();

@@ -59,7 +59,10 @@ const (
 	// itself: its sound through Web Audio, the one way it raises, plays later than D436's bound, so
 	// the server's mix carries the raise (D436, D336 §3).
 	ReasonLevellingRaise Reason = "levellingRaise"
-	ReasonUserChoice     Reason = "userChoice"
+	// ReasonSoundRange is a sound the person's device plays narrowed, at light compression or night
+	// mode: the server makes it, its loud passages compressed (D336 §2, §5).
+	ReasonSoundRange Reason = "soundRange"
+	ReasonUserChoice Reason = "userChoice"
 )
 
 // Input is everything the decision reads. It holds declared capabilities and the file's own
@@ -80,6 +83,9 @@ type Input struct {
 	// device asking cannot raise it itself: its sound through Web Audio, the one way its player
 	// raises, plays later than D436's bound. Its ladder's sound, made with the gain, carries the raise.
 	IsRaiseTheServers bool
+	// SoundRange is the range the person's device plays sound at (D336 §2, §5): any but the full
+	// range, the zero value, is made by the server, as the boost is.
+	SoundRange nodeproto.SoundRange
 	// AudioStreamIndex is the stream index of the audio track a person chose (D230), or nil for the
 	// one a player starts with, MainAudio.
 	AudioStreamIndex *int
@@ -90,7 +96,7 @@ type Decision struct {
 	Delivery Delivery
 	Profile  Profile // empty for Direct
 	// NotDirectReasons lists every axis that stopped direct play: container, video, audio, bandwidth,
-	// boost, a raise the device leaves to the server, the chosen audio track, then a person's choice.
+	// boost, a narrowed range, a raise the device leaves to the server, the chosen audio track, then a person's choice.
 	NotDirectReasons []Reason
 }
 
@@ -104,13 +110,9 @@ func Decide(input Input) Decision {
 	}
 	// Where the client is plays no part: a slow link shows itself by its stalls (D247 §11).
 	reasons, videoFits := axisReasons(input)
-	// The boost changes nothing on a source with no centre channel to raise.
 	audio, hasAudio := playedAudio(input)
-	if input.IsDialogueBoostOn && hasAudio && audio.Audio.ChannelCount > 2 {
-		reasons = append(reasons, ReasonDialogueBoost)
-	}
-	if input.IsRaiseTheServers && hasAudio {
-		reasons = append(reasons, ReasonLevellingRaise)
+	if hasAudio {
+		reasons = append(reasons, mixReasons(input, audio)...)
 	}
 	if main, hasMain := MainAudio(input.Probe); hasAudio && hasMain && audio.StreamIndex != main.StreamIndex {
 		reasons = append(reasons, ReasonAudioTrack)
@@ -126,6 +128,23 @@ func Decide(input Input) Decision {
 		profile = H264
 	}
 	return Decision{Delivery: HLS, Profile: profile, NotDirectReasons: reasons}
+}
+
+// mixReasons are the ways the person's choices change the sound of audio, the track that plays, which
+// only the server can make: the boost, which changes nothing on a source with no centre channel to
+// raise; a narrowed range (D336 §2, §5); and a raise the device leaves to the server (D436).
+func mixReasons(input Input, audio nodeproto.ProbeStream) []Reason {
+	var reasons []Reason
+	if input.IsDialogueBoostOn && audio.Audio.ChannelCount > 2 {
+		reasons = append(reasons, ReasonDialogueBoost)
+	}
+	if input.SoundRange != nodeproto.SoundRangeFull {
+		reasons = append(reasons, ReasonSoundRange)
+	}
+	if input.IsRaiseTheServers {
+		reasons = append(reasons, ReasonLevellingRaise)
+	}
+	return reasons
 }
 
 // axisReasons asks the playable formats' three axes of the original: its container, its picture and the

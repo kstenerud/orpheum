@@ -172,7 +172,7 @@ func (service *Service) makeChunks(ctx context.Context, film cutFilm, run stored
 			return command, err
 		}
 		command.Stream.Sound, command.Stream.IsBoosted = &track, stream.IsBoosted
-		command.Stream.SoundKbps = stream.SoundKbps
+		command.Stream.SoundKbps, command.Stream.SoundRange = stream.SoundKbps, stream.SoundRange
 		if args.FirstChunk > 0 {
 			command.LeadInMs, command.IsLedIn = film.grid.StartsMs[args.FirstChunk-1], true
 		}

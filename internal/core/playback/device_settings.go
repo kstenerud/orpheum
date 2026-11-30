@@ -43,7 +43,8 @@ func (service *Service) deviceSettings(ctx context.Context, userID, deviceID int
 
 // onDevice is what a start takes from the device it is for, read from the core's own record of it
 // (D493): its sound offset, the data cap of the kind of network the start says, which chooses the
-// delivery the request prefers, and whether it gave the film's own picture up (D266).
+// delivery the request prefers, whether it gave the film's own picture up (D266), and the range it
+// plays sound at (D336 §2, §5).
 func (service *Service) onDevice(
 	ctx context.Context, userID int64, request *Request, probe nodeproto.Probe, fileID int64,
 ) (Started, bool, error) {
@@ -51,9 +52,13 @@ func (service *Service) onDevice(
 	if err != nil {
 		return Started{}, false, err
 	}
+	soundRange, err := service.preferences.SoundRangeOf(ctx, service.database.Read(), userID, request.DeviceID)
+	if err != nil {
+		return Started{}, false, err
+	}
 	started := Started{
 		SoundOffsetMs: device.soundOffsetMs, DataCapKbps: device.dataCaps.Of(request.NetworkKind),
-		FileBitRateBps: probe.Format.BitRateBps,
+		FileBitRateBps: probe.Format.BitRateBps, SoundRange: soundRange,
 	}
 	request.PreferredDelivery = deliveryUnderCap(request.PreferredDelivery, started.DataCapKbps,
 		probe.Format.BitRateBps/1000)

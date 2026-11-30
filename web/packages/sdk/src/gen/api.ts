@@ -4539,6 +4539,11 @@ export interface components {
             leftOutLibraryIds: number[] | null;
             /** @description The libraries left out of Home, whose rows draw on every other library the person reaches */
             leftOutOfHomeLibraryIds: number[] | null;
+            /**
+             * @description The range the device asking plays sound at: full, or narrowed by light compression or night mode
+             * @enum {string}
+             */
+            soundRange: "full" | "light" | "night";
         };
         MyTogetherBody: {
             /** @description The name of your device your part in the session is on now, the host's or a guest's, where it is on one */
@@ -4906,6 +4911,11 @@ export interface components {
             isAutoplayOn: boolean;
             isDialogueBoostOn: boolean;
             isLevellingOn: boolean;
+            /**
+             * @description The range the device plays sound at: full, or narrowed by light compression or night mode
+             * @enum {string}
+             */
+            soundRange: "full" | "light" | "night";
             subtitleChoice?: components["schemas"]["SubtitleChoiceBody"];
             /**
              * Format: int64
@@ -5817,6 +5827,11 @@ export interface components {
             leftOutLibraryIds?: number[] | null;
             leftOutOfHomeLibraryIds?: number[] | null;
             showsDebugTools?: boolean;
+            /**
+             * @description The range the device asking plays sound at: full, or narrowed by light compression or night mode
+             * @enum {string}
+             */
+            soundRange?: "full" | "light" | "night";
         };
         SetSeriesFilesOrderingInputBody: {
             filesOrdering: string;
@@ -6000,7 +6015,7 @@ export interface components {
              * @description Why the page asked for this playback, for the log; upNext, asked ahead for the film after the one playing, leaves that one's playback as it is
              * @enum {string}
              */
-            cause?: "filmPage" | "upNext" | "playPage" | "warmUpStale" | "warmUpOffLadder" | "warmUpFailed" | "subtitleFetched" | "audioChosen" | "originalChosen" | "linkCarriesOriginal" | "boostChosen" | "raiseWanted" | "dataCapStarted" | "playbackGone" | "ownPictureGivenUp" | "ownSoundGivenUp" | "mediaBack" | "castOver";
+            cause?: "filmPage" | "upNext" | "playPage" | "warmUpStale" | "warmUpOffLadder" | "warmUpFailed" | "subtitleFetched" | "audioChosen" | "originalChosen" | "linkCarriesOriginal" | "boostChosen" | "soundRangeChosen" | "raiseWanted" | "dataCapStarted" | "playbackGone" | "ownPictureGivenUp" | "ownSoundGivenUp" | "mediaBack" | "castOver";
             /** Format: int64 */
             fileId: number;
             /** @description Whether the player gave the film's own picture up as unplayable here */
@@ -6047,7 +6062,7 @@ export interface components {
             isOriginalWaitingForTheLink?: boolean;
             levelling: components["schemas"]["LevellingBody"];
             mediaToken: string;
-            notDirectReasons: ("container" | "videoCodec" | "audioCodec" | "audioTiming" | "bandwidth" | "dialogueBoost" | "levellingRaise" | "audioTrack" | "userChoice")[] | null;
+            notDirectReasons: ("container" | "videoCodec" | "audioCodec" | "audioTiming" | "bandwidth" | "dialogueBoost" | "soundRange" | "levellingRaise" | "audioTrack" | "userChoice")[] | null;
             onLadder?: components["schemas"]["LadderBody"];
             plays?: components["schemas"]["PlaysBody"];
             preferences: components["schemas"]["PlaybackPreferencesBody"];

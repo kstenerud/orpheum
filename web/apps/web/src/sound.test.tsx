@@ -188,6 +188,7 @@ describe("the dialogue boost over the original (D336 §3)", () => {
         isDialogueBoostOn: true,
         isLevellingOn: true,
         isAutoplayOn: true,
+        soundRange: "full",
       },
       onLadder: {
         url: "/api/v1/bytes/media/chunks/u/master.m3u8",

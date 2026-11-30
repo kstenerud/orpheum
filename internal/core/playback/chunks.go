@@ -45,6 +45,7 @@ func chunksPlaybackOf(playback tokenPlayback) chunks.Playback {
 		IsSoundUnlevelled:        playback.isSoundUnlevelled,
 		IsSoundUnmeasured:        playback.isSoundUnmeasured,
 		OwnSoundTracks:           playback.ownSoundTracks,
+		SoundRange:               playback.soundRange,
 		// The sound its player plays now, which a track chosen as it plays changes in place: a stall's
 		// offer starts it (chunks' playingSoundOf).
 		PlayingSound: playback.interest.sound,

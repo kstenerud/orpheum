@@ -257,3 +257,43 @@ func TestStreamNamed_ReadsTheSoundsCopiedAndAtTheirOwnLevelBack(t *testing.T) {
 		}
 	}
 }
+
+// A playback at a narrowed range is offered every sound made at that range, each a store of its own,
+// and no other: not its full range's, nor its own track copied (D336 §2, §5).
+func TestMasterPlaylist_APlaybackAtANarrowedRangeIsOfferedItsSoundsMadeAtIt(t *testing.T) {
+	t.Parallel()
+	service, _ := chunksFixture(t, newFakeQueue(), fakeNode{})
+	night := playsOwnSound()
+	night.SoundRange, night.OwnSoundTracks = nodeproto.SoundRangeNight, nil
+	text, _, err := service.MasterPlaylist(t.Context(), night)
+	if err != nil || !strings.Contains(text, `URI="sound0-night-96k/stream.m3u8"`) ||
+		!strings.Contains(text, `URI="sound0-boost-night-96k/stream.m3u8"`) ||
+		strings.Contains(text, `URI="sound0-96k/`) || strings.Contains(text, "-own") {
+		t.Errorf("in night mode =\n%s\n%v; want its sounds made at night mode alone", text, err)
+	}
+	if _, err = service.StoreFileOf(t.Context(), night, "sound0-96k", "00009.m4s"); !errors.Is(err, ErrNoStream) {
+		t.Errorf("the full range's sound to a playback in night mode = %v; want ErrNoStream", err)
+	}
+	if _, err = service.StoreFileOf(t.Context(), night, "sound0-light-96k", "00009.m4s"); !errors.Is(err, ErrNoStream) {
+		t.Errorf("light compression's sound to a playback in night mode = %v; want ErrNoStream", err)
+	}
+	full := playsOwnSound()
+	full.OwnSoundTracks = nil
+	text, _, err = service.MasterPlaylist(t.Context(), full)
+	if err != nil || !strings.Contains(text, `URI="sound0-96k/stream.m3u8"`) || strings.Contains(text, "night") {
+		t.Errorf("at the full range =\n%s\n%v; want its sounds named as before", text, err)
+	}
+}
+
+// A run of a sound made at a narrowed range sends its node the range, which its compressor follows.
+func TestHandleMakeChunks_ASoundAtANarrowedRangeIsSentWithItsRange(t *testing.T) {
+	t.Parallel()
+	fixture := runsOnAFakeNode(t)
+	gridID := mustGrid(t, fixture.service).ID()
+	fixture.start(t, 8, testRun{"sound0-boost-light-96k", gridID, runArgs{FirstChunk: 2, LastChunk: 2}})
+	sent := testutil.Receive(t, fixture.node.sent, "the mix's command").MakeChunks
+	if sent == nil || sent.Stream.Kind != nodeproto.StreamSound || !sent.Stream.IsBoosted ||
+		sent.Stream.SoundRange != nodeproto.SoundRangeLight || sent.Stream.SoundKbps != 96 {
+		t.Errorf("the node was sent %+v; want the boosted mix at light compression", sent)
+	}
+}

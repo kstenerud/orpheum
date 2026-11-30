@@ -105,9 +105,10 @@ type Preferences struct {
 
 // The preference table's names for what is kept.
 const (
-	scopeFile = "file"
-	scopeItem = "item" // a film or a whole series (D428)
-	scopeUser = "user"
+	scopeFile   = "file"
+	scopeItem   = "item" // a film or a whole series (D428)
+	scopeUser   = "user"
+	scopeDevice = "device" // one of the person's devices (D103)
 	// A file's.
 	axisSubtitleOffsetMs = "subtitle_offset_ms"
 	axisSubtitleUsed     = "subtitle_used"

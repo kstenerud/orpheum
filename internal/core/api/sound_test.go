@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/library/librarytest"
 )
 
@@ -264,4 +265,69 @@ func TestDevices_ListEachDevicesSoundOffset(t *testing.T) {
 		}
 	}
 	t.Errorf("devices = %+v; want device %d at -200 ms", listed.Devices, id)
+}
+
+// rangeDecision is the part of a playback's answer that says its sound's range.
+type rangeDecision struct {
+	Delivery         string   `json:"delivery"`
+	NotDirectReasons []string `json:"notDirectReasons"`
+	Preferences      struct {
+		SoundRange string `json:"soundRange"`
+	} `json:"preferences"`
+}
+
+// A device plays at the full range until its person chooses another on it: night mode then makes the
+// film's sound on the server, compressed, so a film whose sound the browser plays as it is leaves its
+// own file for its ladder, and the playback says the range it was made at. The choice is the
+// device's: the person's other device plays the film as it is (D336 §2, §5; D103).
+func TestPlayback_NightModeIsTheDevicesAndMakesItsSoundOnTheServer(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	other := harness.signIn(t, "owner", "owner-password")
+	harness.shelveFilms(t)
+	harness.shelveSurroundFilm(t)
+	play := func(token string) rangeDecision {
+		t.Helper()
+		answer := harness.do(t, http.MethodPost, "/playback", token, surroundFormats())
+		var answered rangeDecision
+		if err := json.Unmarshal([]byte(answer.body), &answered); err != nil || answer.status != http.StatusOK {
+			t.Fatalf("POST /playback = %d %s", answer.status, answer.body)
+		}
+		return answered
+	}
+	rangeOf := func(token string) string {
+		t.Helper()
+		var mine api.MyPreferencesBody
+		answer := harness.do(t, http.MethodGet, "/me/preferences", token, nil)
+		if err := json.Unmarshal([]byte(answer.body), &mine); err != nil {
+			t.Fatalf("GET /me/preferences = %d %s", answer.status, answer.body)
+		}
+		return mine.SoundRange
+	}
+	expect := func(when, token string, want rangeDecision) {
+		t.Helper()
+		got := play(token)
+		if got.Delivery != want.Delivery || !slices.Equal(got.NotDirectReasons, want.NotDirectReasons) ||
+			got.Preferences.SoundRange != want.Preferences.SoundRange || rangeOf(token) != want.Preferences.SoundRange {
+			t.Errorf("%s: %+v, kept %q; want %+v", when, got, rangeOf(token), want)
+		}
+	}
+	atFull := rangeDecision{Delivery: "direct"}
+	atFull.Preferences.SoundRange = "full"
+	expect("before any choice", user, atFull)
+	put := func(soundRange string) int {
+		body := map[string]string{"soundRange": soundRange}
+		return harness.do(t, http.MethodPut, "/me/preferences", user, body).status
+	}
+	if status := put("night"); status != http.StatusNoContent {
+		t.Fatalf("PUT night mode: %d", status)
+	}
+	atNight := rangeDecision{Delivery: "hls", NotDirectReasons: []string{"soundRange"}}
+	atNight.Preferences.SoundRange = "night"
+	expect("in night mode", user, atNight)
+	expect("the person's other device", other, atFull)
+	if status := put("loud"); status != http.StatusUnprocessableEntity {
+		t.Errorf("PUT an unknown range: %d; want 422", status)
+	}
 }

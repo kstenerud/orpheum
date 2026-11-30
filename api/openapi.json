@@ -4717,12 +4717,22 @@
               "array",
               "null"
             ]
+          },
+          "soundRange": {
+            "description": "The range the device asking plays sound at: full, or narrowed by light compression or night mode",
+            "enum": [
+              "full",
+              "light",
+              "night"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "isDialogueBoostOn",
           "isLevellingOn",
           "isAutoplayOn",
+          "soundRange",
           "leftOutLibraryIds",
           "leftOutOfHomeLibraryIds"
         ],
@@ -5733,6 +5743,15 @@
           "isLevellingOn": {
             "type": "boolean"
           },
+          "soundRange": {
+            "description": "The range the device plays sound at: full, or narrowed by light compression or night mode",
+            "enum": [
+              "full",
+              "light",
+              "night"
+            ],
+            "type": "string"
+          },
           "subtitleChoice": {
             "$ref": "#/components/schemas/SubtitleChoiceBody"
           },
@@ -5746,7 +5765,8 @@
           "subtitleOffsetMs",
           "isDialogueBoostOn",
           "isLevellingOn",
-          "isAutoplayOn"
+          "isAutoplayOn",
+          "soundRange"
         ],
         "type": "object"
       },
@@ -8386,6 +8406,15 @@
           },
           "showsDebugTools": {
             "type": "boolean"
+          },
+          "soundRange": {
+            "description": "The range the device asking plays sound at: full, or narrowed by light compression or night mode",
+            "enum": [
+              "full",
+              "light",
+              "night"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -8931,6 +8960,7 @@
               "originalChosen",
               "linkCarriesOriginal",
               "boostChosen",
+              "soundRangeChosen",
               "raiseWanted",
               "dataCapStarted",
               "playbackGone",
@@ -9047,6 +9077,7 @@
                 "audioTiming",
                 "bandwidth",
                 "dialogueBoost",
+                "soundRange",
                 "levellingRaise",
                 "audioTrack",
                 "userChoice"

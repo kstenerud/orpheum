@@ -27,6 +27,9 @@ type Stream struct {
 	AudioTrackIndex int
 	// IsBoosted is whether a StreamSound is the track's mix with the dialogue boost (D217 §3).
 	IsBoosted bool
+	// SoundRange is the range a StreamSound is made at: the full range, the zero value, or narrowed,
+	// at light compression or night mode (D336 §2, §5). A store of its own.
+	SoundRange nodeproto.SoundRange
 	// SoundKbps is a StreamSound's AAC bit rate: chunkSoundKbps, part of its name so a change makes
 	// a store of its own.
 	SoundKbps int
@@ -45,8 +48,9 @@ const pictureStreamName = "picture"
 
 // Name is the stream's name in its playlist's path and its store's directory: "picture";
 // "q<kbps>k<height>p" for a quality, such as q1200k480p; "sound<track>-<kbps>k" for a track's
-// standard mix and "sound<track>-boost-<kbps>k" for its boosted one, such as sound0-boost-96k, each
-// ending "-raw" when unlevelled or "-ownlevel" when as loud as the track's own sound; and
+// standard mix and "sound<track>-boost-<kbps>k" for its boosted one, such as sound0-boost-96k, with
+// "-light" or "-night" before the rate when made at a narrowed range, such as sound0-boost-night-96k,
+// each ending "-raw" when unlevelled or "-ownlevel" when as loud as the track's own sound; and
 // "sound<track>-own" for the track copied as it is.
 func (stream Stream) Name() string {
 	switch stream.Kind {
@@ -56,6 +60,9 @@ func (stream Stream) Name() string {
 		name := "sound" + strconv.Itoa(stream.AudioTrackIndex)
 		if stream.IsBoosted {
 			name += "-boost"
+		}
+		if stream.SoundRange != nodeproto.SoundRangeFull {
+			name += "-" + string(stream.SoundRange)
 		}
 		name += "-" + strconv.Itoa(stream.SoundKbps) + "k"
 		switch {
@@ -75,7 +82,8 @@ func (stream Stream) Name() string {
 // streamNamePattern is the shape of every stream's name: the picture, a quality, a sound made, or a
 // sound copied.
 var streamNamePattern = regexp.MustCompile(`^(?:picture|q([1-9]\d{0,5})k([1-9]\d{0,4})p|` +
-	`sound(0|[1-9]\d{0,2})(?:(-own)|(-boost)?-([1-9]\d{1,2})k(-raw|-ownlevel)?))$`)
+	`sound(0|[1-9]\d{0,2})(?:(-own)|(-boost)?-([1-9]\d{1,2})k(-raw|-ownlevel)?|` +
+	`(-boost)?-(light|night)-([1-9]\d{1,2})k(-raw)?))$`)
 
 // StreamNamed is the stream a name names, or false for a name not of a stream's shape. Whether the
 // film has that stream, a quality in the setting or a track it has, is not its to say.
@@ -97,6 +105,8 @@ func StreamNamed(name string) (Stream, bool) {
 			return Stream{}, false
 		}
 		return Stream{Kind: nodeproto.StreamSoundCopied, AudioTrackIndex: track}, true
+	case match[3] != "" && match[9] != "":
+		return soundAtRangeNamed(match[3], match[8] != "", match[9], match[10], match[11] != "")
 	case match[3] != "":
 		track, trackErr := strconv.Atoi(match[3])
 		kbps, kbpsErr := strconv.Atoi(match[6])
@@ -109,6 +119,23 @@ func StreamNamed(name string) (Stream, bool) {
 		}, true
 	}
 	return Stream{Kind: nodeproto.StreamPicture}, true
+}
+
+// soundAtRangeNamed is the sound a name made at a narrowed range names: its track, its boost, its
+// range, its rate and whether it is unlevelled. A sound made at a narrowed range is never at its
+// track's own level, as no sound of its playback plays copied (offerOf).
+func soundAtRangeNamed(
+	trackName string, isBoosted bool, soundRange, kbpsName string, isUnlevelled bool,
+) (Stream, bool) {
+	track, trackErr := strconv.Atoi(trackName)
+	kbps, kbpsErr := strconv.Atoi(kbpsName)
+	if trackErr != nil || kbpsErr != nil {
+		return Stream{}, false
+	}
+	return Stream{
+		Kind: nodeproto.StreamSound, AudioTrackIndex: track, IsBoosted: isBoosted,
+		SoundRange: nodeproto.SoundRange(soundRange), SoundKbps: kbps, IsUnlevelled: isUnlevelled,
+	}, true
 }
 
 // gridIDHexLength is how many hex characters of the hash of a grid name it: 64 bits, which two of

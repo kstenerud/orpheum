@@ -32,6 +32,7 @@ function signedIn(isAutoplayOn: boolean): Me {
       isDialogueBoostOn: false,
       isLevellingOn: true,
       isAutoplayOn,
+      soundRange: "full",
       leftOutLibraryIds: [],
       leftOutOfHomeLibraryIds: [],
     },
