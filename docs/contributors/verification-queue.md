@@ -4667,3 +4667,30 @@ An item is ticked only by the person who did it, and only with what they saw.
   4. Cast a film again, let it play, and press Stop on the phone's remote. Report whether the log
      shows `playerLeft` with `reason=left` as the cast ends.
   (`web/apps/cast-receiver/src/device.ts`, `web/apps/cast-receiver/src/play-reports.ts`)
+
+- [ ] **VQ447** — Night mode narrows a film's loudness range, kept for the device it is chosen on
+  (D336 §2, §5). The compressor's settings are the builder's, not the owner's: report whether each
+  sounds right. On staging, signed in, with a film that has quiet dialogue and loud passages (a
+  battle, an explosion), at a computer in Chrome with headphones, and on the test Fire TV:
+  1. In Chrome, play the film to a quiet scene that turns loud within a minute or so, open Sound
+     (🎧). Report whether Dynamic range reads "Dynamic range: Full range", under Dialogue boost
+     where the boost is offered.
+  2. Press Dynamic range, then Night mode. Report whether the film starts again where it was within
+     a few seconds, and the menu then says "Dynamic range: Night mode".
+  3. Listen through the quiet scene into the loud one. Report whether the dialogue is about as loud
+     as before and the loud passage clearly quieter than at the full range, and whether anything
+     pumps (the background swelling and sinking around speech) or clips.
+  4. Choose Light compression and listen to the same stretch. Report whether it sits between the
+     two: the loud passage a little quieter than the full range, nothing pumping.
+  5. Turn the Dialogue boost on with Night mode (a 5.1 film offers it). Report whether both are
+     heard together, the dialogue raised and the loud passages held down.
+  6. Reload the page and play another film. Report whether it starts with the range last chosen
+     (the menu says so, and it plays from the server: the play line's reason is soundRange).
+  7. On the test Fire TV, signed in as the same person, play the same film. Report whether Dynamic
+     range there says "Full range" (the range is the device's, not the person's), then choose
+     Night mode and report what is heard, as in step 3, from the television's speakers.
+  8. Back in Chrome, choose Full range. Report whether the film plays its own sound again, as it
+     did before step 2 (a stereo film from its own file).
+  (`internal/node/encode/mix.go`, `internal/core/preferences/sound_range.go`,
+  `internal/core/decide/decide.go`, `internal/core/chunks/streams.go`,
+  `web/apps/web/src/sound-menu.tsx`, `web/apps/web/src/sound.tsx`, `web/apps/web/src/play.tsx`)

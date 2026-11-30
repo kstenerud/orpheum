@@ -119,7 +119,7 @@ account with a second factor cannot sign in by its password alone.
 | VAAPI and AMD encoding | transcoding.md | S–M | | **Built** (`internal/node/encode` encodes by `h264_vaapi`; an AMD RX 6600 XT passed in deploy/hwtest, D332) |
 | Caption style controls | D90, D137 | M | | **Not started** (no caption style setting in `web/apps/web/src` or `internal/core/preferences`) |
 | Language defaults per person; forced subtitles | D23, D24, D138 §7 | M | | **Partly**: the last language chosen follows a series (D230, `internal/core/preferences`) and a forced track is a kind of its own; no per-person default language found |
-| Night mode | audio-presentation.md | M | Dynamic range compression, beside the dialogue boost | **Not started** (no range compression in `internal/node` or the player) |
+| Night mode | audio-presentation.md | M | Dynamic range compression, beside the dialogue boost | **Built**, to walk (VQ447): the Sound menu's Dynamic range, kept per device, made by `acompressor` in `internal/node/encode/mix.go` (D336 §2, §5) |
 | HEVC played as it is where the browser can | the owner's note | S–M | Prepares stay H.264 for the beta | **Built** (`internal/core/decide` places `hevc-sdr` and `hevc-hdr10`; the client reports them, `web/packages/sdk/src/playable-formats.ts`) |
 
 **Accepted when (proposed):** the survey's results are recorded and name the next format to support.

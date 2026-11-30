@@ -21795,8 +21795,15 @@ ladder or a prepared copy with the boosted mix, and turned off on the ladder or 
 stays there on the standard mix (§3); the question is gone from the first playback, the player, the
 device pages and a Watch Together guest's join, with its `choosingSound` standing, and
 `device.audio_output` is read and written by nothing, kept unmigrated (§4). Night mode (§2, §5) is
-not built. On the ladder, whose sounds are the server's stereo mixes, a film's sound is made as
-before.
+built, its walk VQ447: the Sound menu's Dynamic range (Full range, Light compression, Night mode) is
+kept for the device (D103, the preference axis `sound_range`), and a narrowed range makes every
+sound of the playback on the server (reason `soundRange`, no track copied), its sounds named with
+the range (`sound0-night-96k`) and compressed by FFmpeg's `acompressor` after the mix
+(`internal/node/encode/mix.go`, node protocol 86); a range chosen mid-film keeps the choice and asks
+for the film again from where it stands (cause `soundRangeChosen`), on the ladder too, whose sounds
+are made at one range. The compressor's settings are the builder's, not the owner's: the records
+name none. On the ladder, whose sounds are the server's stereo mixes, a film's sound at the full
+range is made as before.
 
 ## D335 — What should have been fetched and was not is filled in by the sweeps; a refetch that replaces is the person's deliberate act
 
@@ -23842,8 +23849,8 @@ keeps the sound's place as the level moves between groups, where hls.js matches 
 channels. The start's log line (`internal/core/api/playback.go`) says `delivery=ladder`,
 `decidedDelivery`, `ladderQuality` and `ladderSound`. The tracks note
 (`web/apps/web/src/tracks-note.tsx`) names the top's own sound from the API's
-`pictures[].sounds`. Night mode is not built (D336); the dialogue boost is the made mix at every
-quality. A device that cannot play a track's codec and channels gets the light stereo track at the
+`pictures[].sounds`. Night mode (D336 §5) copies no own sound: every quality's is made at the
+device's range; the dialogue boost is the made mix at every quality. A device that cannot play a track's codec and channels gets the light stereo track at the
 top too, D336 §2's made sound.
 
 **Revised 2026-10-28** by the owner ("yes", agreeing the lead's fix for the batch): §3's switch
