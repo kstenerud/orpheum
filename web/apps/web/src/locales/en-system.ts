@@ -465,6 +465,18 @@ export const enSystem = {
     cannotOpen: "— Orpheum on this machine may not open it: {{why}}",
     trials:
       "What worked when Orpheum started on this machine (each tried in the sandbox a real encode runs in)",
+    card: {
+      label: "Card for VAAPI",
+      automatic: "Automatic: the first card that works",
+      notFound: "{{card}}, which this machine no longer has",
+      inUse: "VAAPI encodes on {{card}}.",
+      noneInUse: "VAAPI encodes on no card here.",
+      choosingAgain:
+        "Orpheum on this machine is starting again to try the card chosen. Reload the page in a minute to see what it found.",
+      namedFailed:
+        "The card chosen for VAAPI, {{card}}, did not work, so video is encoded on the processor, with x264. Its trial below says why; choose Automatic to use any card that works.",
+      trialOn: "on",
+    },
     trialWorked: "works",
     trialFailed: "did not work: {{why}}",
     encoder: {

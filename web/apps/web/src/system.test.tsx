@@ -225,6 +225,36 @@ it("the System page warns when a machine has a GPU but encodes on the processor"
   expect(mounted?.container.querySelectorAll('[role="alert"]').length).toBe(1);
 });
 
+it("the System page says the card named for VAAPI failed, and each card's trial (D599 §2)", async () => {
+  const text = await shown({
+    ...connected,
+    hardware: {
+      gpus: [
+        { devicePath: "/dev/dri/renderD128", driver: "amdgpu" },
+        { devicePath: "/dev/dri/renderD129", driver: "i915" },
+      ],
+      trials: [
+        { encoder: "h264_vaapi", card: "/dev/dri/renderD128" },
+        { encoder: "h264_vaapi", card: "/dev/dri/renderD129", failure: "No VA display found" },
+      ],
+      chosenEncoder: "x264",
+      cardChosenBy: "/dev/dri/renderD129",
+      namedCard: "/dev/dri/renderD129",
+      isTooSlowToConvert: false,
+    },
+  });
+  expect(text).toContain(
+    "The card chosen for VAAPI, /dev/dri/renderD129, did not work, so video is encoded on the processor",
+  );
+  expect(text).not.toContain("no hardware encoder works on it");
+  expect(text).toContain(
+    "VAAPI (AMD, or another card with a VA driver) on /dev/dri/renderD128: works",
+  );
+  expect(text).toContain(
+    "VAAPI (AMD, or another card with a VA driver) on /dev/dri/renderD129: did not work: No VA display found",
+  );
+});
+
 it("the System page says how fast a machine converts (D457)", async () => {
   const fast = await shown({
     ...connected,

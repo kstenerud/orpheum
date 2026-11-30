@@ -18,6 +18,7 @@ import { ConfirmButton } from "./confirm-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
 import { NodeConfinementView } from "./node-confinement.tsx";
+import { NodeCardChoice, namedCardThatFailed } from "./system-card.tsx";
 import { NodeStuckView } from "./node-stuck.tsx";
 import { NodeUnconfinedLeave } from "./node-unconfined.tsx";
 import { NowPlaying } from "./now-playing.tsx";
@@ -55,6 +56,7 @@ type Certificate = components["schemas"]["CertificateBody"];
 export type SystemNode = components["schemas"]["SystemNodeBody"];
 type Disk = components["schemas"]["DiskBody"];
 type Hardware = components["schemas"]["HardwareBody"];
+type Trial = components["schemas"]["EncoderTrialBody"];
 type Finding = components["schemas"]["FindingBody"];
 type Build = components["schemas"]["BuildBody"];
 type Host = components["schemas"]["HostBody"];
@@ -458,7 +460,9 @@ function NodeFacts(props: {
           <NodeSoftware node={node} />
           <NodeWorkView work={node.work} />
           <NodeConfinementView node={node} />
-          {node.hardware === undefined ? null : <HardwareEncoding hardware={node.hardware} />}
+          {node.hardware === undefined ? null : (
+            <HardwareEncoding nodeName={node.name} hardware={node.hardware} />
+          )}
           {node.preparedUsage === undefined ? null : (
             <p>
               {t("system.preparedUsage", {
@@ -515,14 +519,23 @@ function EncodeSpeed(props: { readonly hardware: Hardware }): JSX.Element | null
   );
 }
 
-/** Does it see the GPU, may it open it, what worked, and what it chose (D225 §3). */
-function HardwareEncoding(props: { readonly hardware: Hardware }): JSX.Element {
+/**
+ * Does it see the GPU, may it open it, what worked, what it chose (D225 §3), and the card an admin
+ * names for VAAPI (D599 §2).
+ */
+function HardwareEncoding(props: {
+  readonly nodeName: string;
+  readonly hardware: Hardware;
+}): JSX.Element {
   const { t } = useTranslation();
   const { hardware } = props;
   const gpus = hardware.gpus ?? [];
   const isOnGPU = hardware.chosenEncoder !== "x264";
+  const failedCard = namedCardThatFailed(hardware);
   let verdict = t("system.gpuUnused");
-  if (isOnGPU) {
+  if (failedCard !== undefined) {
+    verdict = t("system.card.namedFailed", { card: failedCard });
+  } else if (isOnGPU) {
     verdict = t("system.encodesWith", {
       encoder: t(`system.encoder.${camelKey(hardware.chosenEncoder)}`),
     });
@@ -534,6 +547,7 @@ function HardwareEncoding(props: { readonly hardware: Hardware }): JSX.Element {
       <h3>{t("system.hardware")}</h3>
       <p role={!isOnGPU && gpus.length > 0 ? "alert" : undefined}>{verdict}</p>
       <EncodeSpeed hardware={hardware} />
+      <NodeCardChoice nodeName={props.nodeName} hardware={hardware} />
       <h4>{t("system.gpuDevices")}</h4>
       {gpus.length === 0 ? (
         <p>{t("system.seesNothing")}</p>
@@ -550,17 +564,34 @@ function HardwareEncoding(props: { readonly hardware: Hardware }): JSX.Element {
           ))}
         </ul>
       )}
+      <EncoderTrials trials={hardware.trials ?? []} />
+    </section>
+  );
+}
+
+/** Each encoder a node tried as it started, on which card, and whether it worked (D225 §3, D599 §1). */
+function EncoderTrials(props: { readonly trials: readonly Trial[] }): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <>
       <h4>{t("system.trials")}</h4>
       <ul>
-        {(hardware.trials ?? []).map((trial) => (
-          <li key={trial.encoder}>
-            {t(`system.encoder.${camelKey(trial.encoder)}`)}:{" "}
+        {props.trials.map((trial) => (
+          <li key={`${trial.encoder} ${trial.card ?? ""}`}>
+            {t(`system.encoder.${camelKey(trial.encoder)}`)}
+            {trial.card === undefined ? null : (
+              <>
+                {" "}
+                {t("system.card.trialOn")} <code>{trial.card}</code>
+              </>
+            )}
+            :{" "}
             {trial.failure === undefined
               ? t("system.trialWorked")
               : t("system.trialFailed", { why: trial.failure })}
           </li>
         ))}
       </ul>
-    </section>
+    </>
   );
 }
