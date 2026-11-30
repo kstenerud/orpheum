@@ -260,6 +260,16 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   whose error is one line of at most 200 characters shows it whole, wrapped, and offers no "Show
   the whole error", whose dialog showed that same line.
 
+- **A Chromecast forgets its dynamic range between casts** (VQ451 step 8, the lead's walk,
+  2026-11-30). The range is kept on the receiving device (D598 §3, D336 §5), and a Chromecast's
+  device lives for one cast (D465 §1): Night mode chosen on its remote holds until that cast ends,
+  and the next starts at Full range. An Orpheum cast device and a Fire TV keep theirs. Proposed,
+  for the owner to choose: (a) the core keeps the range by the person and the Chromecast's name,
+  which the grant already carries, and gives it to the device it makes for the next cast (a
+  migration step; two Chromecasts of one name share it); or (b) each cast to a Chromecast starts
+  at Full range, said in D598 and VQ451. The lead recommends (a): Night mode is chosen for a room,
+  and the room's Chromecast is what a person thinks they set. **Proposed**.
+
 ## After the closed beta
 
 - **Before the open beta:** the discovery a household runs on its own VPS (D310 §7; possibly during

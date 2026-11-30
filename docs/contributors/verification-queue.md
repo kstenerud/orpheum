@@ -4779,8 +4779,18 @@ An item is ticked only by the person who did it, and only with what they saw.
   Walked by the lead in two headless browsers on staging (2026-11-30), one the receiving device:
   the remote's Sound menu offered Dynamic range, Night mode made the receiver ask for the film
   again and play on from where it was, the receiver kept the range as its own preference, and the
-  menu then said Night mode. The hearing, the Fire TV's own menu and the Chromecast (steps 4–8)
-  are left.
+  menu then said Night mode. Steps 1–5 walked by the lead on the real Fire TV on staging
+  (2026-11-30, the TV's Silk driven over its devtools, a headless desktop browser the remote): the
+  remote's Sound menu said Full range, Night mode had the TV playing on from where it was (13 s
+  before, 28 s fifteen seconds later, never paused), the menu then said Night mode; the cast
+  stopped, the TV's own Sound menu said Night mode while the desktop's own said Full range; set
+  back from the TV's menu, it said Full range. Steps 6–8 walked by the lead on the Chromecast
+  from the Pixel's Chrome (2026-11-30): the remote's Sound menu said Full range; Night mode had
+  the Chromecast asking for the film again and playing on (0:27 before, 0:29 six seconds later,
+  the remote's time reading 0:00 once between), the menu then Night mode. **Step 8 failed**: cast
+  again, the menu said Full range. The range is kept on the Chromecast's device, which the core
+  makes for each cast and removes at its end (D465 §1), so a Chromecast keeps it for one cast
+  alone; the fix is proposed in the plan's Next batch. The hearing is left.
   (`web/apps/web/src/cast-remote-choices.tsx`, `web/apps/web/src/cast-remote-keep.ts`,
   `web/apps/web/src/player-tracks.tsx`, `web/apps/cast-receiver/src/sound-panel.ts`,
   `web/apps/cast-receiver/src/device.ts`, `internal/core/api/devices.go`)
