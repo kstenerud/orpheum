@@ -33761,6 +33761,10 @@ hold the writer for seconds. What is not measured is that the checkpoints are wh
    is running to end, and the last connection's close copies the log whole into the database file
    and removes it, as SQLite always did.
 
+**Not built:** `open.go`'s twin in orpheum-connect keeps SQLite's own checkpoint (its databases are
+small and share their disk with no FFmpeg); whether it follows waits for what production's log line
+shows, and is put to the owner.
+
 **Proven by:**
 
 - 1: `TestOpen_LeavesSQLitesCheckpointOutOfEveryCommitWhereItsCheckpointerRuns`, `TestWrite_PastAThousandPagesLeavesTheCheckpointToTheCheckpointer`
