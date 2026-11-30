@@ -4729,5 +4729,8 @@ An item is ticked only by the person who did it, and only with what they saw.
      Night mode and the boost on.
   7. On the Fire TV, signed in as `admin`, join the same session as a guest and open the Sound
      menu. Report whether its range is the one the Fire TV's own films play at.
+  Walked by the lead in two headless browsers on staging (2026-11-30): a guest by link chose
+  Night mode, the page asked for the film again at that range, played on a second behind the
+  host and kept the choice in the browser. The hearing, the boost and steps 6–7 are left.
   (`web/apps/web/src/together-sound.ts`, `web/apps/web/src/together-guest-tracks.tsx`,
   `internal/core/api/together.go`)
