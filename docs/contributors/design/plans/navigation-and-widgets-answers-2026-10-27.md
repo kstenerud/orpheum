@@ -5630,3 +5630,19 @@ are **Open**.
 7. **Small**: `ORPHEUM_NAME` set the container's host name, yet the node was shown as `orpheum`;
    the setup link in the log names the VM's own address (the guide says so); the API says `film`
    where the table says `movie` (inside the server alone, and seen only by editing the database).
+
+### D598 §3, the sound's features on a cast: what each way needs (2026-11-30)
+
+D598 §2 is **Built** (VQ449). §3 was looked into as §2 was built, and is **Open**, about a day
+and a half in all, with no change of a protocol version:
+
+- **Orpheum's own cast devices**: the range in the receiver's sound panel and in the sound a
+  cast's remote chooses (the SDK's and the core's `PlaybackSound`, an optional field as D537's
+  offset was), offered on the remote, kept by the receiver as its own device's preference, the
+  film asked for again. About a day.
+- **A Chromecast**: its playback already reads its device's range; what is missing is the remote
+  keeping the range for that device (PUT `/me/devices/{id}`), the panel's message and the
+  receiver's asking again.
+- **A Chromecast taking a guest's part**: the guest's remote relays the choice and the receiver
+  keeps it; after the first of these.
+- **AirPlay**: nothing; it plays the sending page's stream.

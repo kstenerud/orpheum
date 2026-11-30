@@ -33831,8 +33831,13 @@ can"*.
 3. **A cast has them where it can**: the device a film is cast to plays at the range and the
    boost chosen for it, chosen from the remote that casts. Where a way of casting cannot (the
    device plays the film's own sound, which nothing is made for), the menu does not offer it.
+   AirPlay has them already: it plays the sending page's stream, made at that device's choice.
+4. **A guest's page asks for the group's film again where their choice needs another sound**: as
+   they keep a new range, or turn the boost on over the film's own file. The lead's reading until
+   the owner says, D471 having a guest ask for nothing again: this one cause is the guest's own
+   sound and changes nothing for the group.
 
-**Amends:** nothing; adds to D336 §2 and §5.
+**Amends:** D471, by §4 alone; adds to D336 §2 and §5.
 
 ## D599 — With several graphics cards, a node uses the first whose trial passes, or the one the admin names
 
