@@ -254,3 +254,39 @@ anyone signs in, is still to be tried, by an admin.
 (`sandbox-exec` is there, deprecated; the App Sandbox needs signing); the mount table and the
 processor reading by macOS's own calls; the HDR chain; the patched FFmpeg's macOS build; the
 daemon, its permissions and its signing, for which the owner is getting a developer account.
+
+## The trial's third run: the patched FFmpeg, a confinement, the HDR chain (the M4, 2026-11-30)
+
+**The patched FFmpeg builds on the Mac and its protocol passes there.** FFmpeg 8.1.3's own
+source with ffmpeg-fdproxy's two patches, configured with VideoToolbox and nothing found by
+itself, built with Xcode's tools alone (no nasm, so no x86 assembly was wanted; no pkg-config,
+so no outside library, libx264 among them). The fdproxy suite (`test/suite.py`) against it: 27
+of 27, the reads through the protocol byte-equal to the direct ones and every failure path
+ending as the specification says. The protocol's code needs nothing of Linux. A build for use
+still needs the libraries jellyfin's has, built for macOS: that is the work left there.
+
+**`sandbox-exec` confines FFmpeg with the chip still usable.** Under a profile that denies by
+default and allows reading, writing in one folder, and the Mach and IOKit lookups: the
+hardware decode, `scale_vt` and encode ran (`-allow_sw 0`); a film in a folder the profile bars
+could not be opened; a write outside the folder was refused; a connection to this machine's own
+port was refused. Apple marks `sandbox-exec` deprecated, and has for years while its own tools
+use the same profiles; which Mach and IOKit services VideoToolbox needs, so the allowance can
+be narrowed to them, was not worked out.
+
+**HDR to SDR on the chip works, from a source that says it is HDR.** jellyfin's
+`tonemap_videotoolbox` takes `tonemap`, `tonemap_mode`, `t`, `m`, `p`, `r`, `format`, `peak`
+and no size; it refuses a source whose transfer is not named ("unsupported transfer function
+characteristic: unknown"), which is what failed in the second run: the generated film was not
+tagged. From 2160p PQ to 1080p H.264, all on the chip:
+
+| chain | speed |
+| --- | --- |
+| `scale_vt` alone, asked for BT.709 | 7.8× |
+| `scale_vt`, then `tonemap_videotoolbox` | 6.8× |
+| `tonemap_videotoolbox`, then `scale_vt` | 4.2× |
+| in software: `scale`, `tonemapx`, the chip encoding | 8.8× |
+
+Scale first, then map. The three gave pictures of different brightness (mean luma 127, 168 and
+97 of 255) from a test pattern that means nothing as HDR: which is right is for a real HDR film
+and someone's eyes. With the source tagged, the encoder also held the rate asked (5.0 Mbit/s
+asked of `scale_vt` alone, 5.0 made), where the untagged one had come in at half.
