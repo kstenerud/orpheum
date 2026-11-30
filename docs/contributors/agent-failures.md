@@ -49,6 +49,17 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A107 — Told the owner a setting was stuck that had already mended itself (2026-11-30)
+
+- **What happened:** after production's core moved from ainas to nas.lan, the lead's steps for the
+  owner said the address at home still read ainas's and had to be set by hand. It had been read
+  before the lead's own `curl` of the server by its address at home, and that request, from a
+  device at home, made the core learn the new one. The steps were written from the earlier reading.
+- **Caught by:** the owner, who opened the System page and quoted it: "Learned from curl/8.14.1".
+- **Gate:** none can check a sentence against a server's state. The practice: a state a step tells
+  the owner to change is read again as the steps are written, after the lead's own last action on
+  the machine, not carried from a reading before it.
+
 ### A106 — Told the owner a decided point waited on their word, twice in one night (2026-11-30)
 
 - **What happened:** the lead's list of what waited on the owner said of D590 §1, which of a

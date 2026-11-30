@@ -31,7 +31,6 @@ is a design question, the owner's.
 | 2542, 2546, 2554, 2556, 2558 | production | VP9 in MP4: trickplay ended as stalled twice | 2026-11-28 | cause found and fixed (below); to confirm on production once a node with the fix runs there, and how their failed jobs are run again |
 | 2893 | production | a copied picture's runs failed twenty minutes in; playback stood three minutes, then played the encode | 2026-11-28 | cause found and fixed (idiosyncrasies.md, a keyframe shown after it is decoded); to confirm on production once a node with the fix runs there |
 | 15103 | production | RV40: trickplay failed, FFmpeg refusing every frame | 2026-11-28 | cause found and fixed (below); to confirm as above |
-| 18493 | production | never read: filed as errored, `permissionDenied`, at its one scan on ainas | 2026-11-30 | no fault of the file: ainas's copy was readable only by its owner; nas.lan's is readable by all. To confirm: the library's next scan on nas.lan reads it |
 
 ## Closed
 
@@ -44,3 +43,4 @@ is a design question, the owner's.
 Fixed and waiting on production: "fix(node): a video FFmpeg cannot picture by its keyframes is made
 decoding every frame, and a slow sheet is no stall" (D576). Nine more VP9 files were still queued
 when the five failed and should make their pictures with it.
+| 18493 (production) | never read: filed as errored, `permissionDenied`, at its one scan on ainas | no fault of the file: ainas's copy was readable only by its owner; nas.lan's is readable by all | production's move to nas.lan: the scan there read it, and the owner sees its film (2026-11-30) |
