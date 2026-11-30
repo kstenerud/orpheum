@@ -76,7 +76,8 @@ func playableFilmLogged(
 func TestPlayback_AFilmsSubtitleIsExtractedOnItsNodeAndServedByTheCore(t *testing.T) {
 	t.Parallel()
 	const reply = `{"format":{"format_name":"matroska","duration":"1.000"},"streams":[` +
-		`{"index":0,"codec_type":"subtitle","codec_name":"ass","tags":{"language":"eng"}}]}`
+		`{"index":0,"codec_type":"subtitle","codec_name":"ass","tags":{"language":"eng"}},` +
+		`{"index":1,"codec_type":"video","codec_name":"h264","profile":"High","pix_fmt":"yuv420p"}]}`
 	server, token, filmFileID := playableFilm(t, filmProbedAs(t, "nfo", reply))
 	decided := requestAPI(t, http.MethodPost, server.baseURL+"/playback", token, map[string]any{
 		"fileId": filmFileID, "playableFormats": map[string]any{

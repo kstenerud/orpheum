@@ -211,6 +211,9 @@ func wholeReadsAllowed() map[string]string {
 		"ListFailedFileFacts": "an admin's list of the files that failed, and its count in what needs them, " +
 			"read every live place for the few whose file keeps a failure as a fact; no failure column has an " +
 			"index (D583; code-debt.md)",
+		"ListFilesWithNoPicture": "an admin's list of the files that failed, and its count in what needs them, " +
+			"read every live place for the few a scan found no picture in; no filing reason has an index " +
+			"(media-kinds-and-sets.md section 11.2)",
 		"cache.ListTrickplayFailures": "an admin's list of the files that failed reads every row of scrub-bar " +
 			"pictures for the few that failed; the failure has no index (D583; code-debt.md)",
 		"ListUnknownFailuresOfStartsBefore": "every failure of unknown cause is what it reads, once a start, " +

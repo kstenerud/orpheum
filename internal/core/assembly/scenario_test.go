@@ -189,7 +189,10 @@ func (world *jobsWorld) addFilms(first, count int) {
 			Identity: nodeproto.Identity{
 				Scheme: "payload-v1", Anchor: "whole-file", PayloadHash: hex.EncodeToString(sum[:]),
 			},
-			Probe: nodeproto.Probe{Format: nodeproto.ProbeFormat{DurationMs: 5_000}},
+			Probe: nodeproto.Probe{
+				Format:  nodeproto.ProbeFormat{DurationMs: 5_000},
+				Streams: []nodeproto.ProbeStream{{StreamIndex: 0, Kind: "video", Codec: "h264"}},
+			},
 		}})
 	}
 	all := librarytest.Scan(nodeproto.ScanBegin{RootPath: "/media"}, records, true)

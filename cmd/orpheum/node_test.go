@@ -137,10 +137,11 @@ type filmFixture struct {
 }
 
 // filmOnNode makes a config whose node has one root, holding a film and a text file, and a
-// library over it; the fake FFmpeg probes the film as Matroska with no streams.
+// library over it; the fake FFmpeg probes the film as Matroska with one stream, its picture.
 func filmOnNode(t *testing.T, metadataSource string) filmFixture {
 	t.Helper()
-	return filmProbedAs(t, metadataSource, `{"format":{"format_name":"matroska","duration":"1.000"},"streams":[]}`)
+	return filmProbedAs(t, metadataSource, `{"format":{"format_name":"matroska","duration":"1.000"},"streams":[`+
+		`{"index":0,"codec_type":"video","codec_name":"h264","profile":"High","pix_fmt":"yuv420p"}]}`)
 }
 
 // filmProbedAs is filmOnNode with the fake FFmpeg answering every run with reply: the probe of

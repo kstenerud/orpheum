@@ -51,6 +51,7 @@ func TestAskForAPassOnNewFiles_AFilmFoundMidScanAsksForTheIdentificationPasses(t
 			Scheme: "payload-v1", Anchor: "whole-file", PayloadBytes: 1,
 			PayloadHash: "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
 		},
+		Probe: nodeproto.Probe{Streams: []nodeproto.ProbeStream{{StreamIndex: 0, Kind: "video", Codec: "h264"}}},
 	}}
 	stillScanning := librarytest.Scan(
 		nodeproto.ScanBegin{RootPath: "/media/films"}, []nodeproto.ScanRecord{film}, false)
