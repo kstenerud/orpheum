@@ -151,6 +151,11 @@
 
 /* Where a remote presses it keeps its place, from which its menu opens, but is not drawn: hidden
    so, it is no focus stop (focus-engine.ts) nor in the accessibility tree; the link names it. */
+/* The place of a card's "…", which no arrow stops on (D597 §2); it has no box of its own. */
+.poster-card__more-place {
+  display: contents;
+}
+
 .more-actions__button.poster-card__more--undrawn {
   visibility: hidden;
 }

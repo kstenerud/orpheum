@@ -20,6 +20,7 @@ import { PosterCard } from "./poster-card.tsx";
 import type { Services } from "./services.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
+import { isInArrowsOrder, tabOnlyAttribute } from "./focus-engine.ts";
 
 /** A Fire TV's Silk, whose remote's arrows move focus. */
 const fireTvSilk =
@@ -227,5 +228,25 @@ describe("Hold OK for more", () => {
     mounted = await aCard(testServices(undefined, "/"), []);
     focusLink(mounted.container);
     expect(isHintShown()).toBe(false);
+  });
+});
+
+describe("a place Tab alone reaches", () => {
+  it("keeps its own control out of the arrows' order, and not what that control opens", () => {
+    const place = document.createElement("span");
+    place.setAttribute(tabOnlyAttribute, "");
+    const opener = document.createElement("button");
+    const list = document.createElement("div");
+    const option = document.createElement("button");
+    list.append(option);
+    place.append(opener, list);
+    document.body.append(place);
+    try {
+      expect(isInArrowsOrder(opener)).toBe(false);
+      expect(opener.tabIndex).toBe(0);
+      expect(isInArrowsOrder(option)).toBe(true);
+    } finally {
+      place.remove();
+    }
   });
 });

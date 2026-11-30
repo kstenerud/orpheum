@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { linkOf, useCardHold } from "./card-hold.ts";
 import { isCardMenuHintDue, noteCardMenuHeld, noteCardMenuHintShown } from "./card-menu-hint.ts";
+import { tabOnlyAttribute } from "./focus-engine.ts";
 import { inputModeNow } from "./input-mode.ts";
 import { Link } from "./link.tsx";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
@@ -106,11 +107,13 @@ export function PosterCard(props: {
         {details}
       </Link>
       {props.more === undefined || props.more.actions.length === 0 ? null : (
-        <MoreActions
-          label={props.more.label}
-          className={menu.moreClass}
-          actions={props.more.actions}
-        />
+        <span className="poster-card__more-place" {...{ [tabOnlyAttribute]: "" }}>
+          <MoreActions
+            label={props.more.label}
+            className={menu.moreClass}
+            actions={props.more.actions}
+          />
+        </span>
       )}
       {props.cues}
     </li>
@@ -153,7 +156,7 @@ function useCardMenu(
   const isHinting = hasMore && isRemote;
   useCardHold(cardRef, hasMore, () => {
     noteCardMenuHeld(browserStorage());
-    cardRef.current?.querySelector<HTMLElement>(":scope > .poster-card__more")?.click();
+    cardRef.current?.querySelector<HTMLElement>(".poster-card__more")?.click();
   });
   useEffect(() => {
     const link = linkOf(cardRef.current);

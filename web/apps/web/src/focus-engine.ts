@@ -204,10 +204,22 @@ export const rowAttribute = "data-focus-row";
 export const entryAttribute = "data-focus-entry";
 
 /**
+ * The attribute on a place whose controls Tab, a pointer and a screen reader reach but no arrow
+ * stops on: a card's "…" drawn as a badge over its poster, which a held select or the Menu key
+ * opens (D597 §1–3).
+ */
+export const tabOnlyAttribute = "data-focus-tab-only";
+
+/**
  * Whether an arrow may move focus to element by the tab order: it is in it, or out of it only by a
- * roving tab stop. One out of it any other way, a pointer's alone (IconButton), is not.
+ * roving tab stop. One out of it any other way, a pointer's alone (IconButton), is not, nor is one
+ * in a place Tab alone reaches (tabOnlyAttribute).
  */
 export function isInArrowsOrder(element: HTMLElement): boolean {
+  // The place's own controls alone: a list it opens is inside it too, and is the arrows'.
+  if (element.parentElement?.hasAttribute(tabOnlyAttribute) === true) {
+    return false;
+  }
   return element.tabIndex >= 0 || element.hasAttribute(rovingAttribute);
 }
 

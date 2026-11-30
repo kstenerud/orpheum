@@ -673,7 +673,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   §1, `src/card-hold.ts`). The "…" is a badge over the poster's top trailing corner where a mouse
   or a finger presses, and undrawn, no stop, where a remote does, the link then saying it has a
   menu; there a focused card shows "Hold OK for more" in its first three tabs, never once a hold
-  was used (D597 §2–4, `src/card-menu-hint.ts`). `src/poster-card-menu.test.tsx`,
+  was used (D597 §2–4, `src/card-menu-hint.ts`). Drawn, the badge is Tab's and a pointer's, and no
+  arrow stops on it (`data-focus-tab-only`, `src/focus-engine.ts`). `src/poster-card-menu.test.tsx`,
+  `src/page-walk.browser.test.tsx`,
   `src/input-rows.browser.test.tsx`.
 - **A grid's tiles in view say so** (`PUT /tiles/interest`) once they settle, again while the tab is
   visible, and that none is shown when the grid goes, so the work their pictures need comes first
