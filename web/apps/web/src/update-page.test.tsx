@@ -149,10 +149,18 @@ describe("the steps of each way", () => {
     expect(container.textContent).not.toContain("press Pull, then Up.");
   });
 
-  it("gives Portainer, CasaOS, a household's own file and a Mac's the docker compose command", async () => {
+  it("gives Portainer, CasaOS, a household's own file and a Mac's the docker compose command, and Windows's as two lines", async () => {
     for (const installRoute of ["portainer", "casaos", "docker", "mac", "windows"] as const) {
       const container = await mountView({ ...newer, installRoute });
-      expect(codes(container)).toEqual(["docker compose pull && docker compose up -d"]);
+      // Windows PowerShell 5.1 does not read &&, so Windows's are two lines, one after the other (D594).
+      expect(codes(container)).toEqual([
+        installRoute === "windows"
+          ? "docker compose pull\ndocker compose up -d"
+          : "docker compose pull && docker compose up -d",
+      ]);
+      expect(container.textContent.includes("one after the other")).toBe(
+        installRoute === "windows",
+      );
       expect(container.textContent).not.toContain("Container Manager");
       mounted?.unmount();
       mounted = undefined;

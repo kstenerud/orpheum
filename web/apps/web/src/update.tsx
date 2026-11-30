@@ -20,6 +20,12 @@ export type Update = components["schemas"]["UpdateBody"];
 /** The command that pulls the release a compose-file server follows and starts it (D450 §2). */
 export const composeUpdateCommand = "docker compose pull && docker compose up -d";
 
+/**
+ * The same, as Windows's Terminal takes it: Windows PowerShell 5.1, the one Windows ships, does not
+ * read &&, so the two commands are two lines, run one after the other (D594).
+ */
+export const composeUpdateCommandWindows = "docker compose pull\ndocker compose up -d";
+
 export const securityUpdateSnoozeKey = "orpheum.securityUpdate.snoozed";
 
 /** How long a snooze hides the banner: a day (security-updates.md Part B). */

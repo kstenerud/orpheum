@@ -38,6 +38,8 @@ export const enUpdate = {
     composeSynologyStill:
       "On Synology, if this page still says the server runs {{version}} after that, Container Manager kept the old image: under Image, select orpheum, press Update, then Build the project again.",
     composeDocker: "With Docker, in the compose file's folder, run:",
+    composeDockerWindows:
+      "In Terminal, in the compose file's folder, run these two commands, one after the other:",
     composeMayBringFile:
       "The update may bring a new compose file. If it does, this page offers it after the update, filled in with your values, to paste over yours.",
     digest: "The new version's image is {{digest}}.",

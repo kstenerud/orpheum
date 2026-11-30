@@ -195,12 +195,14 @@ export async function setupNeeded(api: Api): Promise<{
   readonly isRequired: boolean;
   readonly addressAtHome: string;
   readonly isAddressAtHomeKnown: boolean;
+  readonly isSetupCodeInLogAlone: boolean;
 }> {
   const setup = dataOrThrow(await api.GET("/setup"));
   return {
     isRequired: setup.isRequired,
     addressAtHome: setup.addressAtHome ?? "",
     isAddressAtHomeKnown: setup.isAddressAtHomeKnown ?? false,
+    isSetupCodeInLogAlone: setup.isSetupCodeInLogAlone ?? false,
   };
 }
 

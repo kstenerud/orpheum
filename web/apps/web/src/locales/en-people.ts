@@ -10,6 +10,8 @@ export const enPeople = {
     heading: "Set up this server",
     explain:
       "This server has no admin yet. Open the link it printed, which fills the setup code in, or type the code here, and choose the first admin's name and password. The link and the code are in SETUP-CODE.txt in the server's data folder (appdata/orpheum), and in its container's log: on OpenMediaVault, Services > Compose > Containers, orpheum-core, Logs; elsewhere, docker logs orpheum-core.",
+    explainInLog:
+      "This server has no admin yet. Open the link it printed, which fills the setup code in, or type the code here, and choose the first admin's name and password. The link and the code are in its log: in the compose file's folder, run docker compose logs orpheum-core.",
     explainLinked:
       "This server has no admin yet. The setup code is filled in from the link you opened: choose the first admin's name and password.",
     code: "Setup code",
@@ -20,6 +22,8 @@ export const enPeople = {
     back: "Back",
     wrongCode:
       "That setup code is wrong. Open the link in SETUP-CODE.txt in the server's data folder, or in its container's log (docker logs orpheum-core), which fills the right code in.",
+    wrongCodeInLog:
+      "That setup code is wrong. Open the link in the server's log (in the compose file's folder, docker compose logs orpheum-core), which fills the right code in.",
     alreadySetUp: "This server already has an admin. Go back and sign in.",
   },
   people: {

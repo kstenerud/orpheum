@@ -35,6 +35,8 @@ import { StatusNote } from "./status-note.tsx";
 export function SetUp(props: {
   readonly onBack: () => void;
   readonly offeredAddressAtHome?: string;
+  /** Whether the code is in the core's log alone, with no file of it to open: Windows (D594). */
+  readonly isCodeInLogAlone?: boolean;
 }): JSX.Element {
   const { t } = useTranslation();
   const { api, session, navigation } = useServices();
@@ -45,8 +47,9 @@ export function SetUp(props: {
   const isAskingAddress =
     props.offeredAddressAtHome !== undefined && props.offeredAddressAtHome !== "";
   const [addressAtHome, setAddressAtHome] = useState(props.offeredAddressAtHome ?? "");
-  const { isBusy, problem, failure, runRequest } = useSetUpRequest();
-  const fields = useFormFields(failure, failedFields(failure, setUpWords(t)));
+  const isCodeInLog = props.isCodeInLogAlone === true;
+  const { isBusy, problem, failure, runRequest } = useSetUpRequest(isCodeInLog);
+  const fields = useFormFields(failure, failedFields(failure, setUpWords(t, isCodeInLog)));
   const field = (key: string, value: string, onChange: (value: string) => void): Field => ({
     ...fields.fieldOf(`body.${key}`),
     value,
@@ -69,9 +72,7 @@ export function SetUp(props: {
   };
   return (
     <CredentialsForm heading={t("setUp.heading")} onSubmit={submit}>
-      <p>
-        <output>{linkedCode === undefined ? t("setUp.explain") : t("setUp.explainLinked")}</output>
-      </p>
+      <SetUpExplanation isLinked={linkedCode !== undefined} isCodeInLog={isCodeInLog} />
       <CodeAndAdmin
         setupCode={field("setupCode", setupCode, setSetupCode)}
         name={field("name", name, setName)}
@@ -88,6 +89,23 @@ export function SetUp(props: {
         {t("setUp.back")}
       </button>
     </CredentialsForm>
+  );
+}
+
+/**
+ * What the setup page says first: where the code is, the core's log alone on Windows (D594), or that
+ * the link the server printed filled it in.
+ */
+function SetUpExplanation(props: {
+  readonly isLinked: boolean;
+  readonly isCodeInLog: boolean;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const explanation = props.isCodeInLog ? "setUp.explainInLog" : "setUp.explain";
+  return (
+    <p>
+      <output>{t(props.isLinked ? "setUp.explainLinked" : explanation)}</output>
+    </p>
   );
 }
 
@@ -143,7 +161,7 @@ function CodeAndAdmin(props: {
 }
 
 /** How a refused setup is told: its fields, and a wrong code (forbidden) about the code's. */
-function setUpWords(t: TFunction): FormWords {
+function setUpWords(t: TFunction, isCodeInLogAlone: boolean): FormWords {
   return {
     fields: {
       "body.setupCode": t("setUp.code"),
@@ -151,15 +169,18 @@ function setUpWords(t: TFunction): FormWords {
       "body.password": t("signIn.password"),
       "body.addressAtHome": t("setUp.addressAtHome"),
     },
-    overrides: { forbidden: t("setUp.wrongCode"), conflict: t("setUp.alreadySetUp") },
+    overrides: {
+      forbidden: t(isCodeInLogAlone ? "setUp.wrongCodeInLog" : "setUp.wrongCode"),
+      conflict: t("setUp.alreadySetUp"),
+    },
     codeFields: { forbidden: ["body.setupCode"] },
   };
 }
 
 /** The setup request, its refusals in words naming the field or saying what went wrong. */
-function useSetUpRequest(): ReturnType<typeof useRequest> {
+function useSetUpRequest(isCodeInLogAlone: boolean): ReturnType<typeof useRequest> {
   const { t } = useTranslation();
-  return useRequest((cause) => fieldProblemText(t, cause, setUpWords(t)));
+  return useRequest((cause) => fieldProblemText(t, cause, setUpWords(t, isCodeInLogAlone)));
 }
 
 /**

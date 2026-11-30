@@ -276,8 +276,16 @@ type SetupOutput struct {
 		// IsAddressAtHomeKnown is whether AddressAtHome is known (configured, learned or set), not a
 		// guess the admin confirms.
 		IsAddressAtHomeKnown bool `json:"isAddressAtHomeKnown,omitempty"`
+		// IsSetupCodeInLogAlone is whether the setup code is in the core's log alone, with no file of
+		// it a household can open: Windows's compose file, whose data is in a Docker volume (D594).
+		// Said only while setup is required.
+		IsSetupCodeInLogAlone bool `json:"isSetupCodeInLogAlone,omitempty"`
 	}
 }
+
+// installRouteWindows is the install route of Windows's compose file (D594), whose setup code is in
+// the core's log alone.
+const installRouteWindows = "windows"
 
 // getSetup says whether the server needs its first admin, asked before anyone signs in: the sign-in
 // page then opens on setting it up (agent-failures A31). It says nothing more, but, while setup is
@@ -296,6 +304,7 @@ func (server *Server) getSetup(ctx context.Context, _ *struct{}) (*SetupOutput, 
 	output.Body.IsRequired = count == 0
 	if output.Body.IsRequired {
 		output.Body.AddressAtHome, output.Body.IsAddressAtHomeKnown = server.setupAddressAtHome(ctx)
+		output.Body.IsSetupCodeInLogAlone = dependencies.Installation.Route == installRouteWindows
 	}
 	return output, nil
 }

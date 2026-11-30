@@ -8538,6 +8538,9 @@
           "isRequired": {
             "description": "No one can sign in until the first admin is made with the setup code",
             "type": "boolean"
+          },
+          "isSetupCodeInLogAlone": {
+            "type": "boolean"
           }
         },
         "required": [

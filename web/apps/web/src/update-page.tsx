@@ -15,7 +15,13 @@ import { Section } from "./section.tsx";
 import { useServerSettings, useSettingChanges, type Setting } from "./server-settings.tsx";
 import { useServices } from "./services.tsx";
 import { Switch } from "./switch.tsx";
-import { composeUpdateCommand, useReadUpdateAgain, useUpdate, type Update } from "./update.tsx";
+import {
+  composeUpdateCommand,
+  composeUpdateCommandWindows,
+  useReadUpdateAgain,
+  useUpdate,
+  type Update,
+} from "./update.tsx";
 import { useRequest } from "./use-request.ts";
 import { shownSaveTold, StatusNote } from "./status-note.tsx";
 
@@ -314,11 +320,12 @@ function ComposeSteps(props: {
   const { installRoute } = props;
   const omv = <li key="omv">{t("update.composeOMV")}</li>;
   const synology = <li key="synology">{t("update.composeSynology")}</li>;
+  const isWindows = installRoute === "windows";
   const docker = (
     <li key="docker">
-      {t("update.composeDocker")}
+      {t(isWindows ? "update.composeDockerWindows" : "update.composeDocker")}
       <pre>
-        <code>{composeUpdateCommand}</code>
+        <code>{isWindows ? composeUpdateCommandWindows : composeUpdateCommand}</code>
       </pre>
     </li>
   );

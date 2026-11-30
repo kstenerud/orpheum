@@ -510,6 +510,25 @@ func TestSetup_SaysWhetherTheFirstAdminIsStillNeeded(t *testing.T) {
 	}
 }
 
+// On Windows the server's data is in a Docker volume, with no file of the setup code a household can
+// open, so the setup page is told the code is in the core's log alone; any other route's is not
+// (D594).
+func TestSetup_SaysOnWindowsTheCodeIsInTheLogAlone(t *testing.T) {
+	t.Parallel()
+	for route, want := range map[string]bool{"windows": true, "mac": false, "omv": false, "": false} {
+		harness := newHarness(t)
+		dependencies, err := harness.server.ReadyDependencies()
+		if err != nil {
+			t.Fatal(err)
+		}
+		dependencies.Installation.Route = route
+		needed := harness.do(t, http.MethodGet, "/setup", "", nil)
+		if got := strings.Contains(needed.body, `"isSetupCodeInLogAlone":true`); got != want {
+			t.Errorf("%q: GET /setup = %s; want the code in the log alone %v", route, needed.body, want)
+		}
+	}
+}
+
 func TestSession_TheTokenWorksInTheHeaderOnlyUntilSignOut(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)

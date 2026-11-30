@@ -326,6 +326,29 @@ describe("a server that needs setting up", () => {
     mounted.unmount();
   });
 
+  it("on Windows says the code is in the core's log alone, before and after a wrong one (D594)", async () => {
+    const mounted = await mount(
+      withServices(
+        <SignIn />,
+        servedBy({
+          "GET /setup": [200, { isRequired: true, isSetupCodeInLogAlone: true }],
+          "POST /setup": refusal(403, "forbidden"),
+        }),
+      ),
+    );
+    const said = (): string => mounted.container.textContent;
+    expect(said()).toContain("docker compose logs orpheum-core");
+    expect(said()).not.toContain("SETUP-CODE.txt");
+    expect(said()).not.toContain("appdata");
+    await fillRequired(mounted.container);
+    await submit(mounted.container.querySelector("form"));
+    expect(mounted.container.querySelector('[role="alert"]')?.textContent).toContain(
+      "in the server's log (in the compose file's folder, docker compose logs orpheum-core)",
+    );
+    expect(said()).not.toContain("SETUP-CODE.txt");
+    mounted.unmount();
+  });
+
   it("opens on setting it up, with no sign-in tried first (A31)", async () => {
     const heard: Heard[] = [];
     const mounted = await mount(

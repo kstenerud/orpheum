@@ -5859,6 +5859,7 @@ export interface components {
             isAddressAtHomeKnown?: boolean;
             /** @description No one can sign in until the first admin is made with the setup code */
             isRequired: boolean;
+            isSetupCodeInLogAlone?: boolean;
         };
         ShellBody: {
             adminAccountAt?: string;

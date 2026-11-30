@@ -139,6 +139,7 @@ export function SignIn(): JSX.Element {
       key={String(isRequired)}
       showsSetUpFirst={isRequired}
       offeredAddressAtHome={offered}
+      isCodeInLogAlone={setup.state === "loaded" && setup.value.isSetupCodeInLogAlone}
     />
   );
 }
@@ -147,6 +148,7 @@ export function SignIn(): JSX.Element {
 function SignInScreen(props: {
   readonly showsSetUpFirst: boolean;
   readonly offeredAddressAtHome: string;
+  readonly isCodeInLogAlone: boolean;
 }): JSX.Element {
   const { t } = useTranslation();
   const { api, session } = useServices();
@@ -167,7 +169,11 @@ function SignInScreen(props: {
       setIsSettingUp(false);
     };
     return isSettingUp ? (
-      <SetUp onBack={back} offeredAddressAtHome={props.offeredAddressAtHome} />
+      <SetUp
+        onBack={back}
+        offeredAddressAtHome={props.offeredAddressAtHome}
+        isCodeInLogAlone={props.isCodeInLogAlone}
+      />
     ) : (
       <CodeSignIn onBack={back} />
     );
