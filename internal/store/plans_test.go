@@ -209,8 +209,9 @@ func wholeReadsAllowed() map[string]string {
 		"ListPlayerFailures": "an admin's list of the files that failed reads every player's failure kept as its " +
 			"file's fault, as many as the files and codes that failed (D590 section 1)",
 		"ListFailedFileFacts": "an admin's list of the files that failed, and its count in what needs them, " +
-			"read every live place for the few whose file keeps a failure as a fact; no failure column has an " +
-			"index (D583; code-debt.md)",
+			"read every row of the four tables keeping such facts for the few with a failure, never every " +
+			"live place (TestQueryPlans_ASmallTableDrivesItsJoin); no failure column has an index (D583; " +
+			"code-debt.md)",
 		"ListFilesWithNoPicture": "an admin's list of the files that failed, and its count in what needs them, " +
 			"read every live place for the few a scan found no picture in; no filing reason has an index " +
 			"(media-kinds-and-sets.md section 11.2)",
@@ -369,19 +370,28 @@ func wholeReadsAllowed() map[string]string {
 }
 
 // The queries that read a small table whole read that one, never the large table they join: the
-// refresh requests, not every item; the locators, not every grant ever issued (D303, DL2).
+// refresh requests, not every item; the locators, not every grant ever issued (D303, DL2); the
+// tables keeping a file's failures as facts, not every live place, which cost production's
+// GET /api/v1/me 3.5 s (measured 2026-11-30).
 func TestQueryPlans_ASmallTableDrivesItsJoin(t *testing.T) {
 	t.Parallel()
 	database := openMigrated(t)
-	drivenBy := map[string]string{"ListRefreshRequests": "refresh_request", "ListLiveLocators": "locator"}
+	drivenBy := map[string][]string{
+		"ListRefreshRequests": {"refresh_request"},
+		"ListLiveLocators":    {"locator"},
+		"ListFailedFileFacts": {"loudness", "subtitle_text", "video_timeline", "whole_file_hash"},
+	}
 	for _, query := range queriesIn(t, "queries") {
-		table, isChecked := drivenBy[query.name]
+		tables, isChecked := drivenBy[query.name]
 		if !isChecked {
 			continue
 		}
 		for _, read := range wholeReads(t, database.readers, query) {
-			if !strings.HasPrefix(read, "SCAN "+table) {
-				t.Errorf("%s reads %q whole; want only %s whole", query.name, read, table)
+			isOfOne := slices.ContainsFunc(tables, func(table string) bool {
+				return strings.HasPrefix(read, "SCAN "+table)
+			})
+			if !isOfOne {
+				t.Errorf("%s reads %q whole; want only %s whole", query.name, read, strings.Join(tables, ", "))
 			}
 		}
 	}
