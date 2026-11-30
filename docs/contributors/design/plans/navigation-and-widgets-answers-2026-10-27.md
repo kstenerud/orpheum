@@ -5591,8 +5591,9 @@ Found by the agents building the above, none of it built. **Open.**
 
 A tester installed v0.8.22 on an Apple Silicon Mac mini with an assistant running as an account
 without administrator rights (colima, not Docker Desktop), UPnP off on the router by choice, and
-sent eight frictions. Each was read against the code and the guide; none is built. **Open**: the
-owner chooses which are built.
+sent eight frictions. Each was read against the code and the guide. The owner (2026-11-30): 1
+and 3 are built, **Built**; 2 is reproduced first; 4 and 6 wait on the owner's design; 5 and 7
+are **Open**.
 
 1. **The port mapper asks PCP of a router it does not know.** Where the Mac's or Windows's file
    names the machine's address but no router is named on the System page, `mapIPv4`

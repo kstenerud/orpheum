@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/binary"
 	"encoding/xml"
+	"errors"
 	"io"
 	"log/slog"
 	"net"
@@ -340,6 +341,35 @@ func TestStep_AskedToForwardElsewhereMapsTheMachinesAddressAndPublishedPort(t *t
 	}
 	if report := service.Report(); len(report.Mappings) != 1 || report.Mappings[0].Internal != forwardTo {
 		t.Errorf("report = %+v; want one mapping to %s", report, forwardTo)
+	}
+}
+
+// Where the machine's address is given but no router is known (Docker's VM on a Mac or Windows with
+// none named on the System page), PCP and NAT-PMP have no router to ask and are not tried: the report
+// says the router is not known, once, and nothing of a PCP exchange with no address (a beta tester's
+// log, 2026-11-30: "pcp: reach the router at invalid AddrPort").
+func TestStep_WithNoRouterKnownAsksNeitherPCPNorNATPMP(t *testing.T) {
+	t.Parallel()
+	router := startRouter(t, speaksPCP)
+	clock := clocktest.NewFake(time.Date(2026, 11, 30, 18, 0, 0, 0, time.UTC))
+	isWanted := true
+	parts := router.parts(clock, &isWanted)
+	errNoRouter := errors.New("the router is not known")
+	parts.Gateway = func() (netip.Addr, error) { return netip.Addr{}, errNoRouter }
+	parts.ForwardTo = func() netip.AddrPort { return netip.MustParseAddrPort("192.168.1.20:8443") }
+	service, err := New(parts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.step(t.Context())
+	problems := service.Report().Problems
+	if !slices.ContainsFunc(problems, func(each string) bool { return strings.Contains(each, errNoRouter.Error()) }) {
+		t.Errorf("problems = %q; want the unknown router said", problems)
+	}
+	for _, each := range problems {
+		if strings.HasPrefix(each, MethodPCP+":") || strings.HasPrefix(each, MethodNATPMP+":") {
+			t.Errorf("problems = %q; want no PCP or NAT-PMP exchange with no router to ask", problems)
+		}
 	}
 }
 

@@ -324,7 +324,10 @@ than sharing the machine's network.
    [Docker Desktop](https://www.docker.com/products/docker-desktop/) or
    [OrbStack](https://orbstack.dev/), and start it once: its icon appears in the menu bar. An old
    Docker Desktop (2.x, from 2020) cannot start the server: its log ends at
-   `pthread_create failed: Operation not permitted`. Update it.
+   `pthread_create failed: Operation not permitted`. Update it. Both need an administrator to
+   install them. On an account without those rights, one beta tester ran the server with
+   [colima](https://github.com/abiosoft/colima) and the Docker command-line tools, all in the
+   account's own folder; we have not tested that ourselves.
 2. **Make the folders.** Open **Terminal** and make a folder for the compose file and one for the
    server's data, and download the file:
 
@@ -361,8 +364,16 @@ than sharing the machine's network.
 laptop on power. Docker Desktop (or OrbStack) must be running, and set to start at login, for the
 server to come back after a restart.
 
+**A Mac encodes in software, whatever its chip.** Docker's virtual machine cannot use the Mac's
+video hardware, so [hardware encoding](#hardware-encoding) is never offered there. A film the
+device can play as it is plays untouched; one that has to be converted, such as a 4K HEVC film
+for a browser that cannot play HEVC, is converted by the processor alone, at 720p at most as the
+server is first set, and a 4K film may not keep up.
+
 **From away from home**, your router forwards to the Mac: give the Mac a fixed address in your
-router first. The server asks the router itself once you name the router on the **System** page.
+router first. The server asks the router itself once you name the router on the **System** page;
+until you do, its log says the router is not known. A router with UPnP and NAT-PMP turned off
+answers no such request: make the forward by hand.
 A forward made by hand on the router points the outside HTTPS port at the Mac's
 port `8445`, never `8444` or `8440`: Docker hands the server every request from one address, so
 only the port tells it that a request came from outside.

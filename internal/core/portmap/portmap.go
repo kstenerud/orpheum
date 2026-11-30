@@ -295,21 +295,27 @@ func (service *Service) mapIPv4(
 	}
 	internal := netip.AddrPortFrom(local, port)
 	lifetime := service.wait(ctx, settings.PortMappingLeaseSeconds)
-	asked := service.gatewayAt(routerAddress)
-	external, granted, err := asked.mapPCP(ctx, service.nonce, internal, outside, lifetime)
-	method := MethodPCP
-	if errors.Is(err, errOldProtocol) {
-		method = MethodNATPMP
-		external, granted, err = asked.mapNATPMP(ctx, internal, outside, lifetime)
+	// PCP and NAT-PMP are asked of the router by its address: where none is known (Docker's VM on a
+	// Mac or Windows with no router named, which the report already says), there is none to ask.
+	if routerAddress.IsValid() {
+		asked := service.gatewayAt(routerAddress)
+		external, granted, err := asked.mapPCP(ctx, service.nonce, internal, outside, lifetime)
+		method := MethodPCP
+		if errors.Is(err, errOldProtocol) {
+			method = MethodNATPMP
+			external, granted, err = asked.mapNATPMP(ctx, internal, outside, lifetime)
+		}
+		if err == nil {
+			return service.heldFor(ctx, method, internal, external, granted, router{}), true
+		}
+		report.Problems = append(report.Problems, method+": "+err.Error())
 	}
-	if err == nil {
-		return service.heldFor(ctx, method, internal, external, granted, router{}), true
-	}
-	report.Problems = append(report.Problems, method+": "+err.Error())
 	found, err := findUPnP()
-	if err == nil {
-		external, granted, err = service.mapUPnP(ctx, found, internal, outside, lifetime)
+	if err != nil {
+		report.Problems = append(report.Problems, "upnp: "+err.Error())
+		return held{}, false
 	}
+	external, granted, err := service.mapUPnP(ctx, found, internal, outside, lifetime)
 	if err != nil {
 		report.Problems = append(report.Problems, "upnp: "+err.Error())
 		return held{}, false
