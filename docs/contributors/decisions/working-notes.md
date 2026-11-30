@@ -33885,3 +33885,36 @@ hardware support."* The route is the research's, which the owner agreed to:
 
 **Amends:** D235 §7, which deferred a Mac; D205, in that darwin/arm64 becomes a platform a
 release is made for.
+
+## D601 — The Mac install is one signed app: a Swift menu-bar program around the server, run by launchd
+
+**Date:** 2026-11-30. **Status:** decided; building. The plan is
+[mac-app.md](../design/plans/mac-app.md).
+
+D600 left the install's design until the trial. The research
+([mac-install-and-native-feel-2026-11-30.md](../design/research/mac-install-and-native-feel-2026-11-30.md)
+§4) proposed one, for the best experience a Mac gives rather than the least work; the owner:
+*"start on the best experience approach to the Mac app, including the swift part."*
+
+1. **One download: a disk image holding Orpheum.app**, signed with a Developer ID and notarized,
+   for Apple silicon. The server binary and the patched FFmpeg are inside it, signed with it. No
+   installer package, no App Store, no Intel build; a Homebrew cask of the same app may follow.
+2. **The one native piece is a menu-bar program in Swift**, in `mac/`: it registers the server
+   with launchd from inside the app (`SMAppService`), shows whether it runs, opens it in the
+   browser, restarts it, and keeps the Mac awake while something plays or scans. Everything else
+   stays in the web interface. Swift is a language of the project from here on, for this program
+   alone.
+3. **The server runs under launchd, not under the menu-bar program**: whether or not the icon
+   shows, and, where the trial allows, whether or not anyone is signed in (§5).
+4. **Upgrades install themselves** from a signed feed at a quiet moment, as the research's
+   liked ones do. The plan names Sparkle for it; adding it is asked of the owner when that step
+   is reached (rule 3), no other step needing it.
+5. **What the trial has not answered can still change §3**: VideoToolbox from a daemon with
+   nobody signed in, and a daemon's reach to external and network disks. Each is tested on the M4
+   before the step that depends on it, and the fallback, a per-user agent with automatic sign-in,
+   is said on the install guide's first page if it is taken.
+6. **No signing key enters the sandbox**: the Developer ID certificate and the update feed's key
+   join the release ceremony. Builds made in the sandbox's reach are signed ad hoc, for the trial
+   Mac alone.
+
+**Amends:** D600 §3, whose design this is.
