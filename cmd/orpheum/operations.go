@@ -198,7 +198,9 @@ func commandRestore(ctx context.Context, call invocation) int {
 	var backupPath string
 	var isConfirmed bool
 	config, configReport, err := call.loadConfigFromFlags("restore", kindCore, func(flags *flag.FlagSet) {
-		flags.StringVar(&backupPath, "from", "", "the backup to restore, a .tar.gz `orpheum backup` wrote (required)")
+		flags.StringVar(&backupPath, "from", "",
+			"the backup to restore, a .tar.gz `orpheum backup` wrote, or a folder of them, "+
+				"whose newest is taken (required)")
 		flags.BoolVar(&isConfirmed, "yes", false, "restore; without it, only say what would happen")
 	})
 	if err != nil {

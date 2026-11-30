@@ -43,6 +43,11 @@ file's own header; the template's comments never reach a household. */ -}}
 # another, data, as the server refuses a folder of Windows for its database. And each media folder is
 # mounted at /media/1 to /media/4, the paths the server shows, as a Windows path is none inside a
 # container.
+#
+# The data volume dies with `docker compose down -v`, Docker Desktop's Clean / Purge data, or
+# uninstalling Docker Desktop. So the server writes a copy of each backup to the backups folder beside
+# this file (ORPHEUM_BACKUPS), mounted at /backups: a copy holds the server's keys, so keep the folder
+# as private as the PC, and `restore --from /backups` brings everything back.
 {{- else if eq .Route "casaos"}}
 # Orpheum for CasaOS and ZimaOS's app store: CasaOS's folders and user (/DATA/AppData,
 # /DATA/Media, $PUID, $PGID, $TZ), and the store's x-casaos block at the end.
@@ -105,6 +110,8 @@ x-yours:
 {{- if eq .Route "windows"}}
 #   ORPHEUM_MEDIA_2, ORPHEUM_MEDIA_3, ORPHEUM_MEDIA_4  more media folders, as Windows names them,
 #                         shown as /media/2 to /media/4; one not set is none
+#   ORPHEUM_BACKUPS       the folder a copy of each backup is written to, ./backups beside this file
+#                         unless set
 {{- else}}
 #   ORPHEUM_MEDIA_2, ORPHEUM_MEDIA_3, ORPHEUM_MEDIA_4  more media folders, as this machine names them;
 #                         one not set is none
@@ -199,6 +206,12 @@ services:
       - --away-port
       - "{{.AwayPort}}"
 {{- end}}
+{{- if eq .Route "windows"}}
+      # A copy of each backup, with the server's keys, in a folder of Windows, which outlives the
+      # data volume.
+      - --backup-copies
+      - /backups
+{{- end}}
       # Each media folder by the path the node mounts it at, its own; one not set is no folder.
       - --media
       - {{.Media1}}
@@ -225,6 +238,9 @@ services:
     volumes:
       - {{.DataFolder}}:/var/lib/orpheum
       - {{.RunFolder}}:/run/orpheum
+{{- if eq .Route "windows"}}
+      - ${ORPHEUM_BACKUPS:-./backups}:/backups
+{{- end}}
     depends_on:
       orpheum-folders:
         condition: service_completed_successfully

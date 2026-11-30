@@ -31,6 +31,8 @@ install_directory = ""
 compose_version = 0
 image_tag = ""
 compose_media = []
+# Nor by Windows's compose file, so it keeps no copy of its backups outside the instance (D594).
+backup_copies = ""
 
 # No public name in the dev loop: it serves plain HTTP on loopback (D243 §6 is the deployment's).
 [https]

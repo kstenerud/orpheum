@@ -543,7 +543,7 @@ func TestWrite_ACopyCutShortLeavesNothingBehind(t *testing.T) {
 	t.Parallel()
 	instance := newServer(t)
 	stem := "backup-" + testTime.Format(timestampLayout)
-	_, err := write(t.Context(), cutShortCopier{instance.database}, instance.directories, stem, false)
+	_, err := write(t.Context(), cutShortCopier{instance.database}, instance.directories, stem, false, nil)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("a backup whose check was cancelled: %v, want context.Canceled", err)
 	}

@@ -221,10 +221,24 @@ func writeFileIn(directory, name string, contents []byte) (err error) {
 }
 
 // removeFileIn removes the plain name in directory; a file already gone is not an error.
-func removeFileIn(directory, name string) (err error) {
+func removeFileIn(directory, name string) error {
 	if nameErr := checkPlainFileName(name); nameErr != nil {
 		return nameErr
 	}
+	return removeIn(directory, name)
+}
+
+// removeTemporaryIn removes the temporary a write cut short left in directory, which
+// atomics.TemporaryTarget says temporary is; one already gone is not an error.
+func removeTemporaryIn(directory, temporary string) error {
+	if _, isTemporary := atomics.TemporaryTarget(temporary); !isTemporary || temporary != filepath.Base(temporary) {
+		return fmt.Errorf("file %q: want a write's temporary", temporary)
+	}
+	return removeIn(directory, temporary)
+}
+
+// removeIn removes name, already checked, in directory; a file already gone is not an error.
+func removeIn(directory, name string) (err error) {
 	root, err := openRoot(directory)
 	if err != nil {
 		return err

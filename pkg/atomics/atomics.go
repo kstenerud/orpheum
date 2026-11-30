@@ -38,10 +38,35 @@ func Replace(root *os.Root, name string, contents []byte, mode os.FileMode) erro
 	}, false)
 }
 
+// temporaryName is the temporary file a write of name goes through: hidden, beside it, and its own.
+func temporaryName(name string) string {
+	return "." + name + "." + rand.Text()
+}
+
+// temporaryEndLength is the length of a temporary file's random end: rand.Text's, 26 letters of
+// base32, which TestTemporaryTarget_NamesTheFileAWritesTemporaryWasFor holds it to.
+const temporaryEndLength = 26
+
+// TemporaryTarget says which name file, as its name says, is the temporary of a write of: one a crash
+// between its making and its rename leaves behind, for whoever owns the directory to remove; and
+// whether it is one at all.
+func TemporaryTarget(file string) (name string, isTemporary bool) {
+	end := len(file) - temporaryEndLength - 1
+	if end < 2 || file[0] != '.' || file[end] != '.' {
+		return "", false
+	}
+	for _, letter := range file[end+1:] {
+		if (letter < 'A' || letter > 'Z') && (letter < '2' || letter > '7') {
+			return "", false
+		}
+	}
+	return file[1:end], true
+}
+
 func writeThrough(
 	root *os.Root, name string, mode os.FileMode, write func(io.Writer) error, isDurable bool,
 ) (err error) {
-	temporary := "." + name + "." + rand.Text()
+	temporary := temporaryName(name)
 	handle, err := root.OpenFile(temporary, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
 	if err != nil {
 		return fmt.Errorf("create a temporary file for %s: %w", name, err)

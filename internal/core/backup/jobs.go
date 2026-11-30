@@ -171,8 +171,47 @@ func (service *Service) prune(ctx context.Context) error {
 		if removeErr := service.directories.RemoveBackupFile(name); removeErr != nil {
 			return removeErr
 		}
+		// Only the copy of a backup this server pruned goes: the folder's other files are the user's,
+		// and a copy of an earlier install's, which a restore after a fresh one needs, stays.
+		if service.copies != nil {
+			if removeErr := service.copies.Remove(name); removeErr != nil {
+				service.sayCopy(ctx, removeErr)
+			}
+		}
 	}
 	return nil
+}
+
+// CatchUpCopies asks, at the server's start, for a backup when the backup copies folder holds no copy
+// of the newest backup, so the first start after an update already has a copy, with the keys: an
+// older backup without them is not copied as it is (the owner, 2026-11-30). With no backup yet the
+// scheduled one is due at once; a folder it cannot list is logged, and nothing is asked for. First it
+// removes the hidden temporary a copy cut short by a crash left, which no later copy removes.
+func (service *Service) CatchUpCopies(ctx context.Context) error {
+	if service.copies == nil {
+		return nil
+	}
+	if err := service.copies.RemoveTemporaries(isMadeByTheServer); err != nil {
+		service.sayCopy(ctx, err)
+	}
+	files, err := service.directories.ListBackups()
+	if err != nil {
+		return err
+	}
+	backups := backupNames(files)
+	if len(backups) == 0 {
+		return nil
+	}
+	copied, err := service.copies.List()
+	if err != nil {
+		service.sayCopy(ctx, err)
+		return nil
+	}
+	if slices.Contains(copied, slices.Max(backups)) {
+		return nil
+	}
+	return service.enqueue(ctx, JobArgs{IsScheduled: true}, jobs.PriorityBackground,
+		"the backup copies folder has no copy of the newest backup")
 }
 
 // backupsPastThinning are the backups, of names, that keeps does not keep: past the newest hourly,
@@ -237,6 +276,25 @@ func backupNames(files []instancedir.BackupFile) []string {
 		}
 	}
 	return names
+}
+
+// madeByTheServer are the names, of names, of backups the server made, by its naming pattern with a
+// time it can read: in a restore's chosen folder and the backup copies folder, where a file of any
+// other name is not the server's (the copies folder is the user's).
+func madeByTheServer(names []string) []string {
+	var made []string
+	for _, name := range names {
+		if isMadeByTheServer(name) {
+			made = append(made, name)
+		}
+	}
+	return made
+}
+
+// isMadeByTheServer says whether name is a backup's the server made, as madeByTheServer says.
+func isMadeByTheServer(name string) bool {
+	_, isMade := madeAtOf(name)
+	return isMade && strings.HasPrefix(name, backupStemPrefix) && strings.HasSuffix(name, archiveSuffix)
 }
 
 // newestBackup is when the newest backup the server made was made, as its name says.

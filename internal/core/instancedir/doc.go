@@ -28,6 +28,9 @@
 //     persistent/ with a database, and keeps a file the archive does not hold (D242 §5). Enforced
 //     by TestBackupArchive_HoldsThePersistentFilesAndRestoresThem and
 //     TestListBackupArchive_RefusesAnythingButPlainFilesUnderPersistent.
+//   - A backup copies folder, outside the instance, is named by an absolute path and never made; a
+//     copy is written whole into it, and its listing names its plain, visible files alone (D594).
+//     Enforced by TestBackupCopies_WritesACopyWholeAndListsOnlyPlainFiles.
 //   - A persistent directory on a network filesystem is refused (D31). Enforced by
 //     TestRefuseNetworkFilesystemType_RefusesNetworkFilesystems.
 //

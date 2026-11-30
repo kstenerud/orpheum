@@ -47,6 +47,10 @@ image_tag = {{toml .ImageTag}}
 # The media folders the compose file names, which the Update page fills into a newer one (D462 §4);
 # none for the install script.
 compose_media = {{toml .ComposeMedia}}
+# The folder a copy of each backup is written to, with the server's keys: the Windows compose file's
+# backups folder beside it, as Docker's volume, which holds the instance, dies with
+# `docker compose down -v` (D594). Empty writes none.
+backup_copies = {{toml .BackupCopies}}
 
 [https]
 domain = {{toml .Values.Domain}}

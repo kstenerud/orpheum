@@ -16,6 +16,9 @@
 //   - A write destroys nothing a plain write would not: it renames only its own temporary over the
 //     name it writes, and removes only that temporary. Review; the lint rule that keeps renaming and
 //     removing to a few packages lets this one do both for that reason alone (.golangci.yml).
+//   - A temporary a crash left behind is known by its name, TemporaryTarget's, for the directory's
+//     owner to remove: a later write of the same name makes its own and never removes it.
+//     TestTemporaryTarget_NamesTheFileAWritesTemporaryWasFor.
 //   - It is public, for the public discovery packages as for the module, and imports nothing of
 //     the module's. TestArch_PublicPackagesImportNothingInternal; the depguard rule pkg-is-a-leaf.
 //

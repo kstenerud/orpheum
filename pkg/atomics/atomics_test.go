@@ -99,3 +99,30 @@ func TestWriteStream_AFailedWriteLeavesTheOldFileAndNoTemporary(t *testing.T) {
 		t.Errorf("after a failed write the directory holds %v; want no temporary left", names)
 	}
 }
+
+// A write's temporary, as a crash before its rename would leave it, names the file it was for; a name
+// it could not have made is no temporary.
+func TestTemporaryTarget_NamesTheFileAWritesTemporaryWasFor(t *testing.T) {
+	t.Parallel()
+	root, directory := openRoot(t)
+	var during []string
+	err := atomics.WriteStream(root, "backup.tar.gz", 0o600, func(output io.Writer) error {
+		during = entries(t, directory)
+		_, writeErr := output.Write([]byte("whole"))
+		return writeErr
+	})
+	if err != nil || len(during) != 1 {
+		t.Fatalf("the directory during the write holds %v (%v); want its temporary alone", during, err)
+	}
+	if name, isTemporary := atomics.TemporaryTarget(during[0]); !isTemporary || name != "backup.tar.gz" {
+		t.Errorf("TemporaryTarget(%q) = %q, %t; want backup.tar.gz, true", during[0], name, isTemporary)
+	}
+	for _, file := range []string{
+		"backup.tar.gz", ".backup.tar.gz", ".backup.tar.gz.notrandom", "..ABCDEFGHIJKLMNOPQRSTUVWXYZ", "",
+		".backup.tar.gz.ABCDEFGHIJKLMNOPQRSTUVWXY1",
+	} {
+		if name, isTemporary := atomics.TemporaryTarget(file); isTemporary {
+			t.Errorf("TemporaryTarget(%q) = %q, true; want no temporary", file, name)
+		}
+	}
+}

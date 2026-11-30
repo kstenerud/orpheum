@@ -106,6 +106,10 @@ type ServerConfig struct {
 	// ComposeMedia are the media folders the compose file names, which the Update page fills into a
 	// Synology's newer file (D462 §4); empty for any other install.
 	ComposeMedia []string `toml:"compose_media"`
+	// BackupCopies is the folder, as the core sees it, a copy of each backup it makes is written to,
+	// with the server's keys: a folder of Windows, where the instance is in a Docker volume that
+	// `docker compose down -v` deletes (D594); empty for none, as every other install.
+	BackupCopies string `toml:"backup_copies"`
 }
 
 // thisMachinePort is the port ThisMachineListen names, 0 for none; check refused one that names none.
@@ -399,6 +403,10 @@ func (server ServerConfig) check() error {
 		!route.IsCompose() {
 		problems = append(problems, fmt.Errorf("server.install_route %q: want %q, one of %v or empty",
 			server.InstallRoute, deployment.ByInstallScript, deployment.ComposeRoutes()))
+	}
+	if server.BackupCopies != "" && !filepath.IsAbs(server.BackupCopies) {
+		problems = append(problems, fmt.Errorf("server.backup_copies %q: want an absolute path, or empty",
+			server.BackupCopies))
 	}
 	if server.ComposeVersion < 0 {
 		problems = append(problems, fmt.Errorf("server.compose_version %d: want 0 or more", server.ComposeVersion))

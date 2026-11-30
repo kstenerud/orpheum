@@ -185,7 +185,7 @@ a computer that sleeps serves nothing.
 4. In a terminal in that folder, run `docker compose up -d`. Allow it through the firewall if
    Windows asks.
 5. Make yourself the [first admin](#the-first-admin) with the code the server prints:
-   `docker logs orpheum-core`.
+   `docker compose logs orpheum-core`.
 
 The full steps are in [On a Mac](#on-a-mac) and [On Windows](#on-windows).
 
@@ -373,18 +373,17 @@ To update, follow the server's **Update** page: in the same folder, run
 ### On Windows
 
 Docker runs in WSL 2's virtual machine on Windows. So the Windows file publishes the server's
-ports, keeps the server's data in a Docker volume, and shows your media folders as `/media/1` to
-`/media/4`.
+ports, keeps the server's data in a Docker volume, writes a copy of each backup to a `backups`
+folder beside the compose file, and shows your media folders as `/media/1` to `/media/4`. Every
+command below is for **Terminal** (PowerShell), run one line at a time.
 
 1. **Install WSL.** Open **Terminal** as administrator (right-click **Start**, **Terminal
-   (Admin)**) and run `wsl --install`. Restart Windows when it asks. Docker Desktop installed
-   without it says `Docker Desktop is unable to start`.
+   (Admin)**) and run `wsl --install`. Restart Windows when it asks.
 2. **Install Docker Desktop.** Install
    [Docker Desktop](https://www.docker.com/products/docker-desktop/) with its default settings
    (**Use WSL 2**), start it, and accept its terms. It is ready when its window says **Engine
    running**.
-3. **Make the folder.** In **Terminal** (not as administrator), make a folder for the compose file,
-   download the file, and open the `.env` file in Notepad:
+3. **Make the folder.** In **Terminal**, not as administrator:
 
    ```powershell
    mkdir $HOME\orpheum
@@ -393,8 +392,8 @@ ports, keeps the server's data in a Docker volume, and shows your media folders 
    notepad .env
    ```
 
-4. **Write the `.env` file** that Notepad offers to make (say **Yes**), with your own media folder
-   and time zone, and save it:
+4. **Write the `.env` file.** Say **Yes** when Notepad offers to make it, write your own media
+   folder and time zone, and save it:
 
    ```sh
    ORPHEUM_MEDIA=C:/Users/anna/Videos
@@ -402,45 +401,63 @@ ports, keeps the server's data in a Docker volume, and shows your media folders 
    TIME_ZONE_VALUE=Europe/Berlin
    ```
 
-   Write each folder with forward slashes, `/`, as above. `ORPHEUM_MEDIA_2` to `ORPHEUM_MEDIA_4`
-   are more media folders, and may be left out. In the server's pages the first folder is
-   `/media/1` and the second `/media/2`: a library's folder `C:/Users/anna/Videos/Films` is
-   `/media/1/Films` there. Check that Notepad did not save it as `.env.txt`: `dir` lists `.env`.
-5. **Start it**: `docker compose up -d`. The first time, it downloads the image, then waits a
+   Use forward slashes, `/`. `ORPHEUM_MEDIA_2` to `ORPHEUM_MEDIA_4` are more media folders and may
+   be left out. The server shows the first folder as `/media/1`, the second as `/media/2`:
+   `C:/Users/anna/Videos/Films` is `/media/1/Films`. Run `dir`: it must list `.env`, not
+   `.env.txt`.
+5. **Start it**: `docker compose up -d`. The first time it downloads the image, then waits a
    minute or two at `orpheum-core Waiting`. `docker compose ps` then lists `orpheum-core` and
    `orpheum-node` as `healthy`.
 6. **Allow it through the firewall.** The first start shows a **Windows Security Alert** for
-   **Docker Desktop Backend**. Tick both **Private** and **Public** networks, and press **Allow
-   access**: Windows often counts a home network as public. If the alert was closed or cancelled,
-   Windows blocks the server from every other device, though it opens on the PC itself. Then open
-   **Windows Defender Firewall with Advanced Security**, then **Inbound Rules**, and delete both
-   rules named **Docker Desktop Backend** that block. Make a **New Rule…** for a **Program**,
-   `C:\Program Files\Docker\Docker\resources\com.docker.backend.exe`, that allows the connection on
+   **Docker Desktop Backend**. Tick both **Private** and **Public**, and press **Allow access**:
+   Windows often counts a home network as public. If the alert was closed, open **Windows Defender
+   Firewall with Advanced Security**, then **Inbound Rules**, delete both blocking rules named
+   **Docker Desktop Backend**, and make a **New Rule…** for the **Program**
+   `C:\Program Files\Docker\Docker\resources\com.docker.backend.exe` that allows the connection on
    every profile.
-7. **Open it.** Find the PC's address at home with `ipconfig` (its **IPv4 Address**, such as
-   `192.168.1.30`), and open `http://192.168.1.30:8440` in a browser on the PC or on a phone at
-   home. Make the [first admin](#the-first-admin) with the code in `docker logs orpheum-core`. The
-   links the log prints name Docker's virtual machine, which no browser reaches: type the code on
-   the page instead.
+7. **Open it.** `ipconfig` shows the PC's **IPv4 Address**, such as `192.168.1.30`. Open
+   `http://192.168.1.30:8440` on the PC or a phone at home, and make the
+   [first admin](#the-first-admin) with the setup code that `docker compose logs orpheum-core`
+   shows. Type the code on the page: the links in the log name Docker's virtual machine, which no
+   browser reaches.
+8. **Keep it awake.** In **Settings → System → Power**, set the PC never to sleep when plugged in.
+   In Docker Desktop's **Settings → General**, turn on **Start Docker Desktop when you sign in**.
 
-**Keep it awake.** A PC that sleeps serves nothing. In **Settings → System → Power**, set it never
-to sleep when plugged in, and keep a laptop on power. In Docker Desktop's **Settings → General**,
-turn on **Start Docker Desktop when you sign in**, so the server comes back after a restart.
+To update, follow the server's **Update** page: in the same folder, run `docker compose pull`,
+then `docker compose up -d`.
 
-**The data is in a Docker volume**, `orpheum_data`, not in a folder of Windows: the server refuses
-a Windows folder for its database, as its locking is not reliable there. Nothing backs the volume
-up yet. `docker compose down -v`, or uninstalling Docker Desktop, deletes it, and with it the
-server's people, libraries and keys; `docker compose down` alone keeps it. Your media is never in
-it.
+**Where the data is.** The server's data is in a Docker volume, `orpheum_data`, not in a folder of
+Windows, as the server refuses a Windows folder for its database. A copy of each backup the server
+makes is in the `backups` folder beside `compose.yaml`, which nothing of Docker's deletes. The
+volume, and with it the server's people, libraries and settings, is deleted by
+`docker compose down -v`, by **Clean / Purge data** in Docker Desktop's **Troubleshoot** page, and
+by uninstalling Docker Desktop; `docker compose down` alone keeps it. Your media is never in it.
+
+**The `backups` folder holds the server's keys.** Each copy there holds everything, the keys that
+open the server's secrets and its certificate among them, so a restore from it brings everything
+back. Keep the folder as private as the PC itself: whoever has a copy has the server.
+
+**To put a backup back**, in the compose file's folder, on the same PC or a new one:
+
+1. **On a new PC or after the volume was deleted**, install as in steps 1 to 6, with the
+   `backups` folder beside `compose.yaml`, and let it start once. Skip this when the server is
+   there already.
+2. **Stop it**: `docker compose stop`.
+3. **Restore the newest backup in the folder.** Run the first line, which says which backup it
+   would put back and changes nothing; then the second, which restores it:
+
+   ```powershell
+   docker compose run --rm --no-deps orpheum-core restore --instance /var/lib/orpheum/core --from /backups
+   docker compose run --rm --no-deps orpheum-core restore --instance /var/lib/orpheum/core --from /backups --yes
+   ```
+
+4. **Start it**: `docker compose up -d`.
 
 **From away from home**, your router forwards to the PC: give the PC a fixed address in your router
 first. The server asks the router itself once you name the router on the **System** page. A
 forward made by hand on the router points the outside HTTPS port at the PC's
 port `8445`, never `8444` or `8440`: Docker hands the server every request from one address, so
 only the port tells it that a request came from outside.
-
-To update, follow the server's **Update** page: in the same folder, run
-`docker compose pull; docker compose up -d`.
 
 ### OpenMediaVault
 
@@ -897,7 +914,7 @@ Go back to the version before, which your data still works with:
    - On a Synology, in the project's **YAML Configurations**, write `vX.Y.Z` in place of each
      `${ORPHEUM_TAG:-latest}`: the `image:` lines and the line after `--image-tag`.
 2. **Start it again**: **Pull** and **Up** on OpenMediaVault, **Stop** then **Build** on a
-   Synology, `docker compose pull && docker compose up -d` elsewhere.
+   Synology, `docker compose pull`, then `docker compose up -d`, elsewhere.
 3. **If it does not start** and the core's log says its database needs a newer release, the update
    had already moved the database on. Before it did, the server kept a copy of it,
    `pre-migrate-v<n>.sqlite`, in `orpheum/core/backups/` in the app data folder
@@ -915,13 +932,13 @@ Go back to the version before, which your data still works with:
    `/volume1/docker/orpheum/data/run` for the second), and `sudo` goes before `docker`. The command
    says what it would do; run it again with `--yes` to restore. Then start the server as in step 2.
 
-   On Windows the data is in the `orpheum_data` volume, and the command, in the compose file's
-   folder, is:
+   On Windows the data is in Docker's volume, not in a folder, so the compose file runs the
+   restore, with the version step 1 pinned: in **Terminal**, in the compose file's folder, run the
+   first line, which says what it would do, then the second, which restores:
 
    ```powershell
-   docker run --rm --user 1000:100 -v orpheum_data:/var/lib/orpheum -v orpheum_run:/run/orpheum `
-     ghcr.io/kstenerud/orpheum:vX.Y.Z restore --instance /var/lib/orpheum/core `
-     --from /var/lib/orpheum/core/backups/pre-migrate-v<n>.sqlite
+   docker compose run --rm --no-deps orpheum-core restore --instance /var/lib/orpheum/core --from /var/lib/orpheum/core/backups/pre-migrate-v<n>.sqlite
+   docker compose run --rm --no-deps orpheum-core restore --instance /var/lib/orpheum/core --from /var/lib/orpheum/core/backups/pre-migrate-v<n>.sqlite --yes
    ```
 
 The Update page then says your compose file pins a version. Set it back to `latest` once a newer

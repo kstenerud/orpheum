@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -39,10 +41,15 @@ const inspectingName = "restore-inspecting.db"
 // ErrNoKeyToInclude is a backup asked to include secret.key on an instance that has none yet.
 var ErrNoKeyToInclude = errors.New("there is no secret.key to include; the server writes one at its first start")
 
-// Written is a backup made: where it is, and whether it holds the server's keys.
+// Written is a backup made: where it is, and whether it holds the server's keys; and, when a backup
+// copies folder is kept, its copy there, which holds the keys (the owner, 2026-11-30), or why none was
+// written. A copy that fails costs nothing else: the backup stands.
 type Written struct {
 	Path        string
 	IncludesKey bool
+	// CopyPath is the copy's path, empty when none was written; CopyErr why one asked for was not.
+	CopyPath string
+	CopyErr  error
 }
 
 // Write backs the persistent directory up into the backups directory: a tarball of its files, its
@@ -54,7 +61,12 @@ type Written struct {
 func Write(
 	ctx context.Context, database *store.Database, directories *instancedir.Directories, now time.Time, includeKey bool,
 ) (Written, error) {
-	return write(ctx, database, directories, "backup-"+now.UTC().Format(timestampLayout), includeKey)
+	return write(ctx, database, directories, backupStem(now), includeKey, nil)
+}
+
+// backupStem names the backup made at now, and its copy.
+func backupStem(now time.Time) string {
+	return backupStemPrefix + now.UTC().Format(timestampLayout)
 }
 
 // copier makes the snapshot of the database a backup holds: store.Database.BackupInto.
@@ -62,9 +74,12 @@ type copier interface {
 	BackupInto(ctx context.Context, path string) error
 }
 
-// write writes the backup stem.tar.gz, as Write says, its database's snapshot made by database.
+// write writes the backup stem.tar.gz, as Write says, its database's snapshot made by database; and,
+// when copies is not nil, its copy of the same name there, from the same snapshot, with the server's
+// keys (all but the installation id), whatever the backup holds (the owner, 2026-11-30).
 func write(
 	ctx context.Context, database copier, directories *instancedir.Directories, stem string, includeKey bool,
+	copies *instancedir.BackupCopies,
 ) (written Written, err error) {
 	leftOut := serverKeys()
 	if includeKey {
@@ -95,7 +110,14 @@ func write(
 		return Written{}, archiveErr
 	}
 	path, err := directories.BackupPath(name)
-	return Written{Path: path, IncludesKey: includeKey}, err
+	written = Written{Path: path, IncludesKey: includeKey}
+	if copies != nil {
+		written.CopyErr = directories.WriteBackupCopy(copies, name, snapshotName, neverBackedUp())
+		if written.CopyErr == nil {
+			written.CopyPath = filepath.Join(copies.Directory(), name)
+		}
+	}
+	return written, err
 }
 
 // serverKeys are the files a backup leaves out unless asked for them: the key that seals the secrets,
@@ -117,7 +139,10 @@ var ErrNewerBackup = errors.New("the backup was made by a newer release")
 
 // Plan is what a restore would do, said before it does anything (backup-restore.md, Restore).
 type Plan struct {
-	SourcePath  string
+	SourcePath string
+	// ChosenFrom is the folder a restore was asked for, whose newest backup SourcePath is; empty when
+	// it was asked for a file.
+	ChosenFrom  string
 	SourceState store.SchemaState
 	// RestoredFiles are the files the backup holds, by their names in the persistent directory.
 	RestoredFiles []string
@@ -134,6 +159,9 @@ type Plan struct {
 // Describe says, in sentences, what the plan will do.
 func (plan Plan) Describe() string {
 	var text strings.Builder
+	if plan.ChosenFrom != "" {
+		fmt.Fprintf(&text, "The newest backup in %s is %s.\n", plan.ChosenFrom, filepath.Base(plan.SourcePath))
+	}
 	fmt.Fprintf(&text, "Restore %s (schema %d) into %s: %s.\n", plan.SourcePath, plan.SourceState.Version,
 		plan.TargetDirectory, strings.Join(plan.RestoredFiles, ", "))
 	if plan.ReplacesExistingDatabase {
@@ -160,6 +188,10 @@ func (plan Plan) Describe() string {
 func MakePlan(
 	ctx context.Context, directories *instancedir.Directories, sourcePath string, now time.Time,
 ) (Plan, error) {
+	sourcePath, chosenFrom, err := newestIfFolder(sourcePath)
+	if err != nil {
+		return Plan{}, err
+	}
 	source, err := inspectSource(ctx, directories, sourcePath)
 	if err != nil {
 		return Plan{}, err
@@ -181,7 +213,7 @@ func MakePlan(
 		return Plan{}, err
 	}
 	plan := Plan{
-		SourcePath: sourcePath, SourceState: inspected.State, RestoredFiles: source.names,
+		SourcePath: sourcePath, ChosenFrom: chosenFrom, SourceState: inspected.State, RestoredFiles: source.names,
 		IsDatabaseOnly:  source.isDatabaseOnly,
 		TargetDirectory: directories.PersistentDirectory(), ReplacesExistingDatabase: databaseExists,
 		InstallsKey: slices.Contains(source.names, secrets.KeyFileName), BinarySchemaVersion: binaryVersion,
@@ -190,6 +222,24 @@ func MakePlan(
 		plan.SnapshotPath, err = directories.BackupPath(preRestoreStem(now) + archiveSuffix)
 	}
 	return plan, err
+}
+
+// ErrNoBackupInFolder is a restore asked for a folder that holds no backup the server made.
+var ErrNoBackupInFolder = errors.New("the folder holds no backup the server made (backup-<time>.tar.gz)")
+
+// newestIfFolder is the restore's source: sourcePath, a file, as it is; or, when it is a folder, its
+// newest backup by its name's time, with the folder it was chosen from.
+func newestIfFolder(sourcePath string) (chosen, chosenFrom string, err error) {
+	names, isFolder, err := instancedir.ListIfFolder(sourcePath)
+	if err != nil || !isFolder {
+		return sourcePath, "", err
+	}
+	backups := madeByTheServer(names)
+	if len(backups) == 0 {
+		return "", "", fmt.Errorf("%s: %w", sourcePath, ErrNoBackupInFolder)
+	}
+	slices.Sort(backups)
+	return filepath.Join(sourcePath, backups[len(backups)-1]), sourcePath, nil
 }
 
 // inspectedSource is what a restore's source holds: its files, by their names in the persistent
@@ -288,7 +338,7 @@ func keepWhatIsReplaced(
 	if keyErr != nil && !errors.Is(keyErr, instancedir.ErrNotFound) {
 		return keyErr
 	}
-	if _, err = write(ctx, database, directories, preRestoreStem(now), keyErr == nil); err != nil {
+	if _, err = write(ctx, database, directories, preRestoreStem(now), keyErr == nil, nil); err != nil {
 		return fmt.Errorf("keep what is being replaced: %w", err)
 	}
 	return nil
@@ -314,6 +364,16 @@ type Service struct {
 	commits         func() int64
 	commitsAtBackup int64
 	hasBackedUp     bool
+
+	// copies is the backup copies folder each backup is copied to, nil for none (KeepCopiesIn);
+	// hasPeople says whether the server has anyone yet, and logger hears of a copy that fails.
+	copies    *instancedir.BackupCopies
+	hasPeople func(ctx context.Context) (bool, error)
+	logger    *slog.Logger
+	// copyMutex guards copyCause: why the last copy failed, empty after one written, so each cause
+	// is logged once.
+	copyMutex sync.Mutex
+	copyCause string
 }
 
 // NewService returns the backup service of the server whose database and directories these are.
@@ -333,11 +393,81 @@ func (service *Service) Make(ctx context.Context, includeKey bool) (Written, err
 	if service.commits != nil {
 		commitsAtStart = service.commits() // what commits while it copies is a change since
 	}
-	written, err := Write(ctx, service.database, service.directories, service.clock.Now(), includeKey)
+	copies := service.copiesFor(ctx)
+	written, err := write(ctx, service.database, service.directories, backupStem(service.clock.Now()), includeKey,
+		copies)
 	if err == nil {
 		service.commitsAtBackup, service.hasBackedUp = commitsAtStart, true
+		if copies != nil {
+			service.sayCopy(ctx, written.CopyErr)
+		}
 	}
 	return written, err
+}
+
+// KeepCopiesIn has every backup the service makes copied to copies, with the server's keys (the owner,
+// 2026-11-30), once anyone uses the server, as hasPeople says: a copy of a server nobody has set up
+// keeps nothing, and would be the newest a restore from the folder takes after a fresh install. A
+// copy that fails is logged on logger, once for each cause. Set before the server answers requests.
+func (service *Service) KeepCopiesIn(
+	copies *instancedir.BackupCopies, hasPeople func(ctx context.Context) (bool, error), logger *slog.Logger,
+) {
+	service.copies, service.hasPeople, service.logger = copies, hasPeople, logger
+}
+
+// copiesFor is where the backup being made is copied to: the copies folder, or nil for none, or while
+// the server has no one. A count that fails copies: a copy too many loses nothing.
+func (service *Service) copiesFor(ctx context.Context) *instancedir.BackupCopies {
+	if service.copies == nil || service.hasPeople == nil {
+		return service.copies
+	}
+	if hasPeople, err := service.hasPeople(ctx); err == nil && !hasPeople {
+		return nil
+	}
+	return service.copies
+}
+
+// sayCopy logs a copy that failed, once for each cause, the innermost error's (the folder missing,
+// full or read-only), and that copies are written again after one did.
+func (service *Service) sayCopy(ctx context.Context, err error) {
+	if service.logger == nil {
+		return
+	}
+	service.copyMutex.Lock()
+	defer service.copyMutex.Unlock()
+	if err == nil {
+		if service.copyCause != "" {
+			service.logger.InfoContext(ctx, "backup copies are written again", "folder", service.copies.Directory())
+		}
+		service.copyCause = ""
+		return
+	}
+	cause := innermost(err).Error()
+	if cause == service.copyCause {
+		return
+	}
+	service.copyCause = cause
+	service.logger.WarnContext(ctx, "a backup's copy could not be written or removed; the backup itself stands, "+
+		"and this is said again only for another cause", "folder", service.copies.Directory(), "err", err)
+}
+
+// innermost is the error err wraps at its end, its first where it joins several.
+func innermost(err error) error {
+	for {
+		var next error
+		switch wrapping := err.(type) { //nolint:errorlint // walks the chain itself
+		case interface{ Unwrap() []error }:
+			if joined := wrapping.Unwrap(); len(joined) > 0 {
+				next = joined[0]
+			}
+		case interface{ Unwrap() error }:
+			next = wrapping.Unwrap()
+		}
+		if next == nil {
+			return err
+		}
+		err = next
+	}
 }
 
 // Directory is where the backups are.

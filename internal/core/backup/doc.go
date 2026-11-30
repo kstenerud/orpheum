@@ -44,6 +44,21 @@
 //     Enforced by TestWrite_RefusesADamagedCopyAndLeavesNothingBehind,
 //     TestWrite_ACopyCutShortLeavesNothingBehind and
 //     TestWrite_LeavesTheSnapshotOfAnotherBackupInTheSameSecondAlone.
+//   - With a backup copies folder (`start --backup-copies`, Windows's compose file, D594), each
+//     backup made once the server has anyone is also written there whole, and that copy holds the
+//     server's keys (the owner, 2026-11-30), while the instance's own scheduled backup still leaves
+//     them out (D289 §2). Enforced by TestMake_CopiesEachBackupWithTheKeysAndTheInstancesOwnStillWithout
+//     and TestMake_WritesNoCopyWhileTheServerHasNoOne.
+//   - A copy that fails costs nothing else: the backup stands, and the failure is logged once for
+//     each cause; no page shows it. Enforced by TestMake_ACopyThatFailsLeavesTheBackupStandingAndIsLoggedOnce.
+//   - At start, the hidden temporary a copy cut short by a crash left in the folder is removed, and
+//     no other file of it. Enforced by TestCatchUpCopies_RemovesWhatACopyCutShortLeftAndNoOtherFile.
+//   - Thinning removes the copy of each backup it prunes and no other file of the folder, which is the
+//     user's. Enforced by TestPrune_RemovesAPrunedBackupsCopyAndLeavesEveryOtherFile.
+//   - At start, a folder without a copy of the newest backup asks for a backup, copied with the keys.
+//     Enforced by TestCatchUpCopies_AsksForABackupWhenTheNewestHasNoCopy.
+//   - A restore from a folder takes its newest backup by its name's time, and its plan names the file.
+//     Enforced by TestMakePlan_FromAFolderTakesTheNewestBackupAndNamesIt.
 //
 // # Read before changing
 //

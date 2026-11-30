@@ -45,7 +45,24 @@ func (directories *Directories) RemoveBackupFile(name string) error {
 // and its WAL are not read; the snapshot snapshotName, a VACUUM INTO copy already in the backups
 // directory, goes in as persistent.db instead. The files leftOut names are left out. Only the
 // persistent directory's own files are kept: it holds no folders.
-func (directories *Directories) WriteBackupArchive(name, snapshotName string, leftOut []string) (err error) {
+func (directories *Directories) WriteBackupArchive(name, snapshotName string, leftOut []string) error {
+	return directories.writeBackupArchiveInto(directories.backupsDirectory, name, snapshotName, leftOut)
+}
+
+// WriteBackupCopy writes the archive name into the backup copies folder, as WriteBackupArchive writes
+// one into the backups directory: from the same snapshot, already in the backups directory, through
+// a temporary file beside name in that folder renamed over it, so nothing crosses a device and the
+// folder never holds part of a copy (D594).
+func (directories *Directories) WriteBackupCopy(
+	copies *BackupCopies, name, snapshotName string, leftOut []string,
+) error {
+	return directories.writeBackupArchiveInto(copies.directory, name, snapshotName, leftOut)
+}
+
+// writeBackupArchiveInto writes the archive name into target, as WriteBackupArchive says.
+func (directories *Directories) writeBackupArchiveInto(
+	target, name, snapshotName string, leftOut []string,
+) (err error) {
 	for _, plain := range []string{name, snapshotName} {
 		if nameErr := checkPlainFileName(plain); nameErr != nil {
 			return nameErr
@@ -67,7 +84,14 @@ func (directories *Directories) WriteBackupArchive(name, snapshotName string, le
 	if err != nil {
 		return err
 	}
-	err = atomics.WriteStream(backupsRoot, name, fileMode, func(output io.Writer) error {
+	targetRoot := backupsRoot
+	if target != directories.backupsDirectory {
+		if targetRoot, err = openRoot(target); err != nil {
+			return err
+		}
+		defer func() { err = errors.Join(err, errs.WrapIf("close "+target, targetRoot.Close())) }()
+	}
+	err = atomics.WriteStream(targetRoot, name, fileMode, func(output io.Writer) error {
 		return writeArchive(output, func(add func(archived string, source *os.Root, sourceName string) error) error {
 			if addErr := add(persistentDatabaseName, backupsRoot, snapshotName); addErr != nil {
 				return addErr
@@ -81,7 +105,7 @@ func (directories *Directories) WriteBackupArchive(name, snapshotName string, le
 		})
 	})
 	if err != nil {
-		return fmt.Errorf("write the backup %s: %w", name, err)
+		return fmt.Errorf("write the backup %s: %w", filepath.Join(target, name), err)
 	}
 	return nil
 }

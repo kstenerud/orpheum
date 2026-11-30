@@ -63,7 +63,10 @@ type Parts struct {
 	KeySalt []byte
 	// SetupCodes keep the setup code a server with no users is set up by (D242 §3).
 	SetupCodes auth.SetupCodes
-	Clock      clock.Clock
+	// BackupCopies is the folder outside the instance each backup is copied to, with the server's
+	// keys (the owner, 2026-11-30); nil for none, as every deployment but Windows's (D594).
+	BackupCopies *instancedir.BackupCopies
+	Clock        clock.Clock
 	// Random is every service's randomness: tokens, keys, nonces, and the job queue's jitter unless
 	// Jitter is given.
 	Random io.Reader
@@ -288,11 +291,18 @@ func buildAccounts(ctx context.Context, parts Parts) api.Dependencies {
 	authService.SealLinksWith(secretStore)
 	authService.OnSignInLimitFull(warnSignInLimitFull(ctx, parts.Logger))
 	authService.SetKeySalt(parts.KeySalt)
+	backups := backup.NewService(parts.Database, parts.Directories, parts.Clock)
+	if parts.BackupCopies != nil {
+		backups.KeepCopiesIn(parts.BackupCopies, func(ctx context.Context) (bool, error) {
+			count, err := authService.CountUsers(ctx)
+			return count > 0, err
+		}, parts.Logger)
+	}
 	return api.Dependencies{
 		Auth: authService, Settings: parts.Settings,
 		Secrets: secretStore, SetupCodes: parts.SetupCodes,
 		Preferences:   preferences.NewService(parts.Database, parts.Clock),
-		Backups:       backup.NewService(parts.Database, parts.Directories, parts.Clock),
+		Backups:       backups,
 		FilingReports: identify.NewFilingReports(parts.Database, parts.Directories, parts.Build.Version, parts.Clock),
 		Clock:         parts.Clock,
 	}
@@ -542,6 +552,10 @@ func (services *Services) wireJobsInto(ctx context.Context, parts Parts) error {
 	dependencies.Jobs, dependencies.Providers = services.Queue, services.providerServices.all()
 	dependencies.Backups.UseQueue(services.Queue, parts.Settings)
 	services.backups = dependencies.Backups
+	// The first start after an update copies the newest backup at once, keys and all (D594).
+	if err := dependencies.Backups.CatchUpCopies(ctx); err != nil {
+		parts.Logger.WarnContext(ctx, "could not ask for the backup copies folder's first copy", "err", err)
+	}
 	var err error
 	if services.Interest, err = services.newInterestRaiser(parts); err != nil {
 		return err

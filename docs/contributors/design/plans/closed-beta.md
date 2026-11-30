@@ -188,10 +188,14 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   `/media/4`; the guide's Mac and Windows parts, which D593 §6's hand-made forward is now part of.
   The Windows file as generated is walked on the VM (VQ444, 2026-11-29: installed by the guide,
   played, kept its data), and the release attaches `orpheum-mac.yaml` and `orpheum-windows.yaml`
-  (`.github/workflows/release-image.yml`). **To do**: the Update page's steps on Windows, seen on
-  the first release (VQ444 part 5), and its `&&`, which Windows PowerShell 5.1 does not read; the
-  setup page naming `appdata/orpheum` on Windows, which keeps its data in a volume; a backup of the
-  Windows data volume; freezing both files with the release that first names them supported.
+  (`.github/workflows/release-image.yml`). **Built since** (2026-11-30): the Update page shows
+  Windows `docker compose pull` and `docker compose up -d` as two lines, as PowerShell 5.1 does not
+  read `&&`; the setup page on Windows says the code is in the core's log; and the Windows file
+  mounts a `backups` folder beside it at `/backups`, where `start --backup-copies` writes a copy of
+  each backup, with the server's keys (the owner, 2026-11-30), which `restore --from /backups` takes
+  the newest of, so the volume's loss loses nothing (compose file version 4). **To do**: walking
+  them (VQ444 parts 5, 7 to 11); freezing both files with the release that first names them
+  supported.
 - **A file with no picture in a video library is a problem for the admin, not a film** (the owner,
   2026-11-29, media-kinds-and-sets.md §11.2): today it becomes a film, and fails where it must be
   converted. **To do**: the scanner flags it, the admin sees it, and it is not browsed.

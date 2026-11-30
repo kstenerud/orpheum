@@ -215,7 +215,7 @@ func WriteConfigs(dir string, values Values, installation Installation) error {
 	data := renderData{
 		Values: values, IsStaging: values.Deployment == Staging, InstallRoute: string(installation.Route),
 		ComposeVersion: installation.ComposeVersion, ImageTag: installation.ImageTag, ComposeMedia: []string{},
-		InstallDirectory: installation.Directory,
+		InstallDirectory: installation.Directory, BackupCopies: installation.BackupCopies,
 	}
 	if installation.Route.IsCompose() {
 		data.ComposeMedia = values.Media.Roots
@@ -282,6 +282,8 @@ type renderData struct {
 	// InstallDirectory is the folder on the machine the install script installed the deployment in,
 	// empty when not known or for a compose file's.
 	InstallDirectory string
+	// BackupCopies is the folder a copy of each backup is written to, empty for none (D594).
+	BackupCopies string
 }
 
 // ThisMachineListen is server.this_machine_listen: Values.ThisMachineListen, but for a compose file

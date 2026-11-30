@@ -26,7 +26,8 @@ const setupCodeFile = "SETUP-CODE.txt"
 
 // startUsage says how a compose file runs the core of a deployment it starts on its own (D447, D449).
 const startUsage = `usage: orpheum start [--media <folder>]... [--http-port <port>] [--this-machine-port <port>]
-                     [--away-port <port>] [--compose-version <n>] [--compose-file <route>] [--image-tag <tag>]
+                     [--away-port <port>] [--backup-copies <folder>] [--compose-version <n>]
+                     [--compose-file <route>] [--image-tag <tag>]
 
 Runs the core of a deployment whose directory is mounted at ` + deploymentMount + ` and its run/ at
 ` + deploymentRun + `, as one compose file starts it (deploy/omv/compose.yaml). At every start it writes the
@@ -43,6 +44,8 @@ is also in ` + setupCodeFile + ` in the directory.
                        (8441 unless named)
   --away-port          on a Mac or Windows, the HTTPS port for the internet alone, which the router forwards to: a
                        request on it is away whatever its address (none unless named; D593)
+  --backup-copies      a folder a copy of each backup is written to, with the server's keys: on Windows,
+                       where the data is in a Docker volume, one of Windows (none unless named; D594)
   --compose-version    the version of the compose file starting it, 1 unless named: the Update page says
                        when a newer one brings something (D461 §3)
   --compose-file       the route the compose file is published for: omv, synology, portainer, casaos, mac,
@@ -64,6 +67,8 @@ type startOptions struct {
 	// awayPort is the HTTPS port for the internet alone, 0 for none; a Mac's or Windows's alone takes
 	// one (D593 §4, D594).
 	awayPort int
+	// backupCopies is the folder a copy of each backup is written to, empty for none (D594).
+	backupCopies string
 	// composeVersion is the version the compose file says it is, 1 for one that says none (D461 §3).
 	composeVersion int
 	// composeFile is the route the compose file names (D462 §9), taken as docker when unknown.
@@ -121,6 +126,7 @@ func parseStart(arguments []string, stderr io.Writer) (startOptions, bool) {
 	flags.IntVar(&options.thisMachinePort, "this-machine-port", defaults.HTTP.ThisMachinePort,
 		"the port published on this machine's loopback alone")
 	flags.IntVar(&options.awayPort, "away-port", 0, "on a Mac or Windows, the HTTPS port for the internet alone")
+	flags.StringVar(&options.backupCopies, "backup-copies", "", "a folder a copy of each backup is written to")
 	flags.IntVar(&options.composeVersion, "compose-version", 1, "the version of the compose file starting it")
 	composeFile := flags.String("compose-file", string(deployment.ByDocker), "the route the compose file is for")
 	flags.StringVar(&options.imageTag, "image-tag", "latest", "the image tag the compose file runs")
@@ -148,6 +154,14 @@ func parseStart(arguments []string, stderr io.Writer) (startOptions, bool) {
 		options.media = []string{startMedia}
 	}
 	options.imageTag = strings.TrimSpace(options.imageTag)
+	if options.backupCopies = strings.TrimSpace(options.backupCopies); options.backupCopies != "" {
+		if !filepath.IsAbs(options.backupCopies) {
+			write(stderr, fmt.Sprintf("orpheum start: --backup-copies %q: want an absolute path\n",
+				options.backupCopies), exitUsageError)
+			return startOptions{}, false
+		}
+		options.backupCopies = filepath.Clean(options.backupCopies)
+	}
 	return options, true
 }
 
@@ -213,6 +227,7 @@ func startDeployment(dir, runDir, hostName string, options startOptions, binds f
 	written.Node.Name = hostName
 	installation := deployment.Installation{
 		Route: options.composeFile, ComposeVersion: options.composeVersion, ImageTag: options.imageTag,
+		BackupCopies: options.backupCopies,
 	}
 	if err := deployment.WriteConfigs(dir, written, installation); err != nil {
 		return nil, err

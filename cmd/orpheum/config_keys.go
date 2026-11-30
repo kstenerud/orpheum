@@ -77,6 +77,11 @@ func serverConfigKeys() []configKey {
 		{tableServer, "image_tag", `""`, "the image tag the compose file runs, a pinned one said (D462 §10.7)"},
 		{tableServer, "compose_media", "[]", "the compose file's media folders, filled into a newer one (D462 §4)"},
 		{
+			tableServer, "backup_copies", `""`,
+			"the folder a copy of each backup is written to, with the server's keys, which the Windows " +
+				"compose file names (D594); empty writes none",
+		},
+		{
 			tableServer, "home_networks", "[]",
 			"networks home besides the private ranges, a VPN's say. Home is always every private address " +
 				"(10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, fc00::/7), loopback and the /64 of the server's " +

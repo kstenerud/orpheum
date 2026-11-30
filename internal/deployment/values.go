@@ -130,6 +130,9 @@ type Installation struct {
 	ComposeVersion int
 	ImageTag       string
 	Directory      string
+	// BackupCopies is the folder, as the core sees it, a copy of each backup is written to: the
+	// Windows file's /backups (D594); empty for none.
+	BackupCopies string
 }
 
 // ComposeFileVersion is the version of the compose files this release sends households to paste
@@ -137,7 +140,7 @@ type Installation struct {
 // with any change to a published file but its comments, which ComposeFileChanges says, and each
 // version is frozen in cmd/orpheum/testdata/released/compose-v<n>/ (`make freeze-compose`), where
 // TestReleasedCompose_EveryReleasedFileStillStartsThisServer holds every later start to it (D462 §6).
-const ComposeFileVersion = 3
+const ComposeFileVersion = 4
 
 // ComposeFileChanges says what each compose file version after the first brings, by its version, for
 // the System page to tell a household whose file is older, in a sentence each.
@@ -147,6 +150,8 @@ func ComposeFileChanges() map[int]string {
 			"its health, not only that it is unhealthy.",
 		3: "Docker keeps at most 30 MB of the server's log and as much of the media node's, discarding " +
 			"the oldest: before, the log grew for as long as the container lived. Synology's file is as it was.",
+		4: "On Windows, a copy of each backup, with the server's keys, is kept in the backups folder beside " +
+			"the compose file, which deleting Docker's volume leaves. Every other file is as it was.",
 	}
 }
 

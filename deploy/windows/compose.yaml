@@ -13,6 +13,11 @@
 # mounted at /media/1 to /media/4, the paths the server shows, as a Windows path is none inside a
 # container.
 #
+# The data volume dies with `docker compose down -v`, Docker Desktop's Clean / Purge data, or
+# uninstalling Docker Desktop. So the server writes a copy of each backup to the backups folder beside
+# this file (ORPHEUM_BACKUPS), mounted at /backups: a copy holds the server's keys, so keep the folder
+# as private as the PC, and `restore --from /backups` brings everything back.
+#
 # Generated from internal/deployment/templates/household.yaml (make generate); edit that. The server
 # writes its deployment at every start from what this file tells it; every other setting, its
 # address at home, its HTTPS port and your router among them, is on its System page. Until the first
@@ -27,6 +32,8 @@
 # Optional:
 #   ORPHEUM_MEDIA_2, ORPHEUM_MEDIA_3, ORPHEUM_MEDIA_4  more media folders, as Windows names them,
 #                         shown as /media/2 to /media/4; one not set is none
+#   ORPHEUM_BACKUPS       the folder a copy of each backup is written to, ./backups beside this file
+#                         unless set
 #   APPUSER_PUID, APPUSER_PGID  who the server runs as and owns its data, 1000 and 100 if not set
 #   TIME_ZONE_VALUE       the time zone, Europe/Berlin
 #   ORPHEUM_TAG           the release to run: latest, the default, follows each release; a version
@@ -69,7 +76,7 @@ services:
       - start
       # Which file this is, so the Update page shows its own steps.
       - --compose-version
-      - "3"
+      - "4"
       - --compose-file
       - windows
       - --image-tag
@@ -82,6 +89,10 @@ services:
       # request from its VM's gateway, so this port is what says a request is away.
       - --away-port
       - "8445"
+      # A copy of each backup, with the server's keys, in a folder of Windows, which outlives the
+      # data volume.
+      - --backup-copies
+      - /backups
       # Each media folder by the path the node mounts it at, its own; one not set is no folder.
       - --media
       - /media/1
@@ -104,6 +115,7 @@ services:
     volumes:
       - data:/var/lib/orpheum
       - run:/run/orpheum
+      - ${ORPHEUM_BACKUPS:-./backups}:/backups
     depends_on:
       orpheum-folders:
         condition: service_completed_successfully

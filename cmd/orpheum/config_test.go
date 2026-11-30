@@ -191,6 +191,7 @@ install_directory = ""
 compose_version = 0
 image_tag = ""
 compose_media = []
+backup_copies = ""
 
 [https]
 domain = ""

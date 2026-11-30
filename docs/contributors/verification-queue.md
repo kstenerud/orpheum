@@ -4569,7 +4569,7 @@ An item is ticked only by the person who did it, and only with what they saw.
   film and is offered no admin's page, the core's log naming its request "direct from away"; (4)
   with no router named, whether the System page says to name one. (`cmd/orpheum/https.go`,
   `cmd/orpheum/config_discovery.go`, `internal/core/api/home_network.go`)
-- [x] **VQ444** — Windows's compose file, as built, installs by the guide and plays (D594).
+- [ ] **VQ444** — Windows's compose file, as built, installs by the guide and plays (D594).
   On the Windows 11 VM with Docker Desktop and WSL 2, follow docs/users/install.md's On Windows
   with `deploy/windows/compose.yaml` and a `.env` naming `ORPHEUM_MEDIA` alone, then with
   `ORPHEUM_MEDIA_2` too, and report: (1) whether `docker compose ps` lists `orpheum-core` and
@@ -4588,6 +4588,20 @@ An item is ticked only by the person who did it, and only with what they saw.
   library kept. Part 5 is unseen: a development build's Update page shows no steps, so the first
   release's walk owes it. The setup page still names the data folder `appdata/orpheum`, which
   Windows has none of.
+  **Parts 7 to 11, owed** (the backups folder and the two wordings, built 2026-11-30): with the file
+  as now generated, in Windows PowerShell 5.1 (**Terminal**, not PowerShell 7), and report:
+  (7) before the first admin, whether the setup page says the code is in the core's log,
+  `docker compose logs orpheum-core`, and names no `SETUP-CODE.txt` or `appdata`; (8) after making
+  the admin and waiting for the first scheduled backup (System, Backups), whether `dir backups` in
+  the compose file's folder lists a `backup-<time>.tar.gz` of the same name; (9) on a release's
+  image, whether the Update page shows `docker compose pull` and `docker compose up -d` as two
+  lines, with no `&&`, and whether running each in turn updates it; (10) after
+  `docker compose down -v` and the guide's "To put a backup back" steps 1 to 4, whether its step 3
+  first names the newest file of `backups`, and after `--yes` and the start, whether the admin signs
+  in with the old password, the library is there, and a secret set before (System, the TMDB key)
+  still opens, not asking to be entered again; (11) with the `backups` folder deleted while the
+  server runs, whether the next backup still shows as done on the Jobs page and the core's log has
+  one `backup's copy could not be written` warning.
   (`deploy/windows/compose.yaml`, `internal/deployment/templates/household.yaml`,
   `internal/deployment/household.go`)
 - [ ] **VQ445** — A file's error on Files that failed is summed up in one line in its row and shown

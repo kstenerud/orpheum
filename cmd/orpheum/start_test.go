@@ -504,3 +504,32 @@ func TestFirstStart_RefusesWithoutTheDeploymentsDirectory(t *testing.T) {
 		t.Errorf("the missing directory after a refused start: %v; want it still missing", statErr)
 	}
 }
+
+// --backup-copies names the folder the core copies each backup to, as its config's
+// server.backup_copies, which a start without it leaves empty; a relative one is refused, as the core
+// would read it against its own directory (D594).
+func TestStart_TheBackupCopiesFolderReachesTheCoresConfig(t *testing.T) {
+	t.Parallel()
+	for _, check := range []struct {
+		arguments []string
+		want      string
+	}{
+		{[]string{"--compose-file", "windows", "--backup-copies", "/backups"}, "/backups"},
+		{[]string{"--compose-file", "docker"}, ""},
+	} {
+		dir, runDir := t.TempDir(), filepath.Join(testutil.SocketDirectory(t), "run")
+		if err := makeMissingInstances(dir, runDir); err != nil {
+			t.Fatal(err)
+		}
+		if err := startIn(dir, runDir, "pc", startOptionsFrom(t, check.arguments...)); err != nil {
+			t.Fatal(err)
+		}
+		coreConfig, _ := writtenConfig(t, filepath.Join(dir, "core"), kindCore)
+		if got := coreConfig["server"]["backup_copies"]; got != check.want {
+			t.Errorf("%v: the core's server.backup_copies = %#v; want %q", check.arguments, got, check.want)
+		}
+	}
+	if _, isParsed := parseStart([]string{"--backup-copies", "backups"}, &strings.Builder{}); isParsed {
+		t.Error("a relative --backup-copies is taken; want it refused")
+	}
+}

@@ -347,12 +347,18 @@ func wireCore(
 	if err != nil {
 		return opened, api.Dependencies{}, err
 	}
+	var backupCopies *instancedir.BackupCopies
+	if config.Server.BackupCopies != "" {
+		if backupCopies, err = instancedir.OpenBackupCopies(config.Server.BackupCopies); err != nil {
+			return opened, api.Dependencies{}, err
+		}
+	}
 	core, err := assembly.Build(ctx, assembly.Parts{
 		StartID:  startID,
 		Database: opened.database, Cache: opened.cache, Directories: opened.directories, Settings: opened.settings,
 		SecretKey: secretKey, KeySalt: opened.keySalt,
-		SetupCodes: setupCodesOf(opened.directories, config, outside),
-		Clock:      config.servicesClock(), Random: rand.Reader, Logger: logger, Recent: outside.recent,
+		SetupCodes: setupCodesOf(opened.directories, config, outside), BackupCopies: backupCopies,
+		Clock: config.servicesClock(), Random: rand.Reader, Logger: logger, Recent: outside.recent,
 		Build:       thisBuild(),
 		TMDBBaseURL: outside.tmdbBaseURL, TMDBImagesBaseURL: outside.tmdbImagesBaseURL,
 		OpenSubtitlesBaseURL: outside.openSubtitlesBaseURL,
@@ -380,9 +386,21 @@ func wireCore(
 		// The Update page then hands over no file; everything else of it stands.
 		logger.WarnContext(ctx, "serve: the Update page has no compose file to hand over", "err", err)
 	}
+	if systemErr := addNetworkAndSystem(&dependencies, config, opened, logger); systemErr != nil {
+		return opened, api.Dependencies{}, systemErr
+	}
+	return opened, dependencies, nil
+}
+
+// addNetworkAndSystem gives dependencies what the config and the opened services alone make: the
+// network settings and the restart, where the config can change them, the reachability check, the
+// relay's credentials, and the System page's facts.
+func addNetworkAndSystem(
+	dependencies *api.Dependencies, config Config, opened openedServices, logger *slog.Logger,
+) error {
 	network, err := newNetworkSettings(config, opened.directories.PersistentDirectory(), portBinds)
 	if err != nil {
-		return opened, api.Dependencies{}, err
+		return err
 	}
 	if network != nil {
 		dependencies.Network, dependencies.Restart = network, restartBySignal
@@ -395,7 +413,7 @@ func wireCore(
 		CacheDatabase: opened.cache, PublicName: config.HTTPS.Domain,
 		Certificate: certificateExpiry(opened.certificates), MultipathTCPSetting: host.MultipathTCPSetting,
 	}
-	return opened, dependencies, nil
+	return nil
 }
 
 // readyToServe hands the API server its dependencies, which it answers with from now on, and keeps
