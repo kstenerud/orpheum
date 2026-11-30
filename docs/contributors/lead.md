@@ -213,7 +213,7 @@ nothing outside the sandbox need enforce it):
    owner's `make release` packages the discovery from that pin), so steps 1 and 2 are checked, not remembered (principles §17; the owner, 2026-11-29), and the shell guard refuses a
    `git tag` that makes one. No other tag is ever made.
 6. **Tell the owner what is theirs**, and build nothing more: `yoloai apply --tags` and push, then
-   `make release` in orpheum-ops, which waits for CI, packages and deploys the discovery when its
+   `make release` in orpheum-ops, which looks once whether CI passed (run again when it has; nothing cycles on GitHub's API, which answers an address 60 requests an hour, the lead's reads from the sandbox counted with the owner's), packages and deploys the discovery when its
    loader is not the tag's, and signs. Where no security key is seen it ends before the signing, so
    it may be run on a machine with Docker first and again on the one with the key. Then their own
    core, `make prod-deploy`; and which verification queue items wait on the release.
