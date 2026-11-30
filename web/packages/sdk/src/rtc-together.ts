@@ -12,20 +12,36 @@ const refusedUpgrade = 1011;
 
 /**
  * The request that asks to become a WebSocket. Declaring no body, it is whole at its head where its
- * empty end never leaves the browser, as Chrome before 92's (rtc-request.ts).
+ * empty end never leaves the browser, as Chrome before 92's (rtc-request.ts). It carries the
+ * browser's user agent, as a WebSocket's request over HTTP does: without it a device away from home
+ * connected with userAgent="", and a guest whose voice went unheard could not be told an iPhone from
+ * a laptop (production, 2026-11-30).
  */
-const upgradeHead = {
-  method: "GET",
-  path: `${apiPrefix}/socket`,
-  headers: { upgrade: ["websocket"], "content-length": ["0"] },
-};
+function upgradeHeadOf(userAgent: string): {
+  readonly method: string;
+  readonly path: string;
+  readonly headers: Record<string, string[]>;
+} {
+  return {
+    method: "GET",
+    path: `${apiPrefix}/socket`,
+    headers: {
+      upgrade: ["websocket"],
+      "content-length": ["0"],
+      ...(userAgent === "" ? {} : { "user-agent": [userAgent] }),
+    },
+  };
+}
 
 /**
  * The session WebSocket over a WebRTC data channel (D273 §8, plans/webrtc-transport.md W3): a request
  * asking to become a WebSocket, then each text message either way one message, and the core's binary
  * message its close (rtcapi.CloseMessage). openChannel opens the channel: RtcTransport.openChannel.
  */
-export function rtcTogetherSocket(openChannel: () => ChannelLike): OpenTogetherSocket {
+export function rtcTogetherSocket(
+  openChannel: () => ChannelLike,
+  userAgent: string = globalThis.navigator.userAgent,
+): OpenTogetherSocket {
   return (listeners) => {
     let channel: ChannelLike;
     try {
@@ -45,7 +61,7 @@ export function rtcTogetherSocket(openChannel: () => ChannelLike): OpenTogetherS
     };
     channel.listen({
       open: () => {
-        channel.send(JSON.stringify(upgradeHead));
+        channel.send(JSON.stringify(upgradeHeadOf(userAgent)));
         channel.send(new ArrayBuffer(0));
       },
       message: (data) => {

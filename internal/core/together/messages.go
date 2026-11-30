@@ -436,6 +436,11 @@ type VoiceStats struct {
 	ReceivedLevel float64 `json:"receivedLevel"`
 	SentLevel     float64 `json:"sentLevel"`
 	Playback      string  `json:"playback"`
+	// PlayedLevel is the loudest the receiver's Web Audio played of the voice since it last said, from
+	// 0 to 1, after its person's volume for it, and 0 while its element plays it: Chrome's received
+	// level reads 0 while Web Audio plays, so sound that arrived and went unheard said nothing of
+	// whether it was played (production, 2026-11-30). Absent from a client that does not say.
+	PlayedLevel float64 `json:"playedLevel,omitempty"`
 	// RingLevel is what the device's Talk button's ring read of its voice going out, from 0 to 1, as
 	// the call was measured: a ring that stayed still on an Android phone hosting said nothing of
 	// whether it read nothing or showed nothing (the owner's test, 2026-10-11).

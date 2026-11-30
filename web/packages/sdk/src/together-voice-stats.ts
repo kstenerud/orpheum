@@ -22,7 +22,11 @@ export type VoicePlayback =
  * "udp", "tcp" or "tls" (D262 §4). And how loud, on average from 0 to 1, what it received and what
  * its microphone sent were, and how the sound plays: a call that carries packets of silence, or
  * sound nobody plays, says so (the owner's test, 2026-10-08, where an iPhone and an Android phone
- * connected and neither heard the other).
+ * connected and neither heard the other). And playedLevel, the loudest its Web Audio played of the
+ * voice since it last said, after the person's volume for it: Chrome's received level reads 0 while
+ * the voice's element is muted, as it is while Web Audio plays it, so a call whose sound arrived and
+ * was not heard said nothing of whether anything was played (production, 2026-11-30). It is 0 while
+ * the element plays the voice.
  */
 export interface VoiceCallStats {
   readonly roundTripMs: number;
@@ -36,6 +40,7 @@ export interface VoiceCallStats {
   readonly receivedLevel: number;
   readonly sentLevel: number;
   readonly playback: VoicePlayback;
+  readonly playedLevel: number;
 }
 
 /** How often a voice call's statistics go to the core's log, and how soon after it connects first. */
@@ -58,11 +63,13 @@ function levelIn(report: Record<string, unknown> | undefined): number {
 /**
  * A call's statistics from its RTCPeerConnection's reports: its audio's received stream and the
  * remote side's report on what it sent, the microphone's source, and the local candidate of the
- * pair it chose; and how its sound plays, which the reports do not say.
+ * pair it chose; and how its sound plays and how loud Web Audio played it, which the reports do not
+ * say.
  */
 export function voiceCallStatsOf(
   reports: readonly Record<string, unknown>[],
   playback: VoicePlayback,
+  playedLevel: number,
 ): VoiceCallStats {
   const audio = (type: string): Record<string, unknown> | undefined =>
     reports.find((report) => report["type"] === type && report["kind"] === "audio");
@@ -92,6 +99,7 @@ export function voiceCallStatsOf(
     receivedLevel: levelIn(inbound),
     sentLevel: levelIn(audio("media-source")),
     playback,
+    playedLevel: Math.round(playedLevel * 1000) / 1000,
   };
 }
 

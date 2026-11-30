@@ -37,7 +37,10 @@ function open(channel: FakeChannel): {
   socket: ReturnType<ReturnType<typeof rtcTogetherSocket>>;
 } {
   const heard: Heard = { opened: 0, messages: [], closes: [] };
-  const socket = rtcTogetherSocket(() => channel)({
+  const socket = rtcTogetherSocket(
+    () => channel,
+    "a test's browser",
+  )({
     onOpen: () => {
       heard.opened += 1;
     },
@@ -81,7 +84,11 @@ describe("the session socket over a data channel", () => {
       path: "/api/v1/socket",
       // Declaring no body, it is whole at its head where its empty end never leaves the browser, as
       // Chrome before 92's (rtcapi's EndHeader).
-      headers: { upgrade: ["websocket"], "content-length": ["0"] },
+      headers: {
+        upgrade: ["websocket"],
+        "content-length": ["0"],
+        "user-agent": ["a test's browser"],
+      },
     });
     socket.send("too early");
     channel.listener?.message(JSON.stringify({ status: 101 }));

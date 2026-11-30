@@ -4,6 +4,8 @@ import { setPageAudio } from "./page-audio.ts";
 import { voiceCodecOrder, withOpusSettings } from "./together-voice-codec.ts";
 import {
   levelMicrophone,
+  levelOf as levelOfSamples,
+  loudestSinceTaken,
   meterMicrophone,
   mixToMono,
   type LevelledMicrophone,
@@ -149,6 +151,8 @@ export class TapWaiting {
 interface PlayedVoice {
   readonly setGain: (gain: number) => void;
   readonly playback: () => VoicePlayback;
+  /** The loudest Web Audio played of it since last asked, 0 while its element plays it. */
+  readonly playedLevel: () => number;
   readonly stop: () => void;
 }
 
@@ -192,6 +196,26 @@ export function routeOf(
 }
 
 /**
+ * The loudest context played of what leaves played since last taken, measured after its gain: what
+ * was played, not what came (VoiceCallStats.playedLevel). Nothing while context does not run.
+ */
+function meterPlayed(
+  played: AudioNode,
+  context: AudioContext,
+): ReturnType<typeof loudestSinceTaken> {
+  const analyser = context.createAnalyser();
+  played.connect(analyser);
+  const samples = new Float32Array(analyser.fftSize);
+  return loudestSinceTaken(() => {
+    if (playbackOf(context) !== "webAudio") {
+      return 0; // a context that does not run keeps its last samples
+    }
+    analyser.getFloatTimeDomainData(samples);
+    return levelOfSamples(samples);
+  });
+}
+
+/**
  * Plays stream through a gain node of context, one per remote voice (watch-together.md: per-source
  * gain), while the context runs, and through its audio element while it does not, switching as the
  * context's state changes. iOS suspends or interrupts the context as the microphone opens, and a
@@ -222,12 +246,14 @@ function playVoice(
   tryPlay();
   let gain = 1;
   let nodes: { readonly source: AudioNode; readonly gainNode: GainNode } | undefined;
+  let played: ReturnType<typeof loudestSinceTaken> | undefined;
   if (context !== undefined) {
     nodes = { source: context.createMediaStreamSource(stream), gainNode: context.createGain() };
     // One channel, which the destination plays in both ears: a voice sent as two, one of them
     // silent, reached one ear alone (the owner's test, 2026-10-08).
     mixToMono(nodes.gainNode);
     nodes.source.connect(nodes.gainNode).connect(context.destination);
+    played = meterPlayed(nodes.gainNode, context);
   }
   const route = (): void => {
     const routed = routeOf(playbackOf(context), gain);
@@ -248,7 +274,9 @@ function playVoice(
       waiting.isRefused(element) && playbackOf(context) !== "webAudio"
         ? "elementBlocked"
         : playbackOf(context),
+    playedLevel: () => played?.take() ?? 0,
     stop: () => {
+      played?.close();
       waiting.forget(element);
       context?.removeEventListener("statechange", route);
       nodes?.source.disconnect();
@@ -300,12 +328,13 @@ async function takeOwn(peer: RTCPeerConnection, made: RTCSessionDescriptionInit)
 async function measureCall(
   peer: RTCPeerConnection,
   playback: VoicePlayback,
+  playedLevel: number,
 ): Promise<VoiceCallStats> {
   const reports: Record<string, unknown>[] = [];
   (await peer.getStats()).forEach((report: Record<string, unknown>) => {
     reports.push({ ...report });
   });
-  return voiceCallStatsOf(reports, playback);
+  return voiceCallStatsOf(reports, playback, playedLevel);
 }
 
 /** Sends microphone on sender, raised to a speaking level where the browser's levelling is off; or nothing. */
@@ -425,7 +454,11 @@ class BrowserCall implements VoiceCall {
   };
 
   readonly measure = async (): Promise<VoiceCallStats> =>
-    await measureCall(this.#peer, this.#played?.playback() ?? playbackOf(this.#ways.context));
+    await measureCall(
+      this.#peer,
+      this.#played?.playback() ?? playbackOf(this.#ways.context),
+      this.#played?.playedLevel() ?? 0,
+    );
 
   readonly close = (): void => {
     if (this.#transceiver !== undefined) {

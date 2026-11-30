@@ -94,6 +94,33 @@ export function meterMicrophone(
   };
 }
 
+/** How often a played voice's level is looked at, in ms: a word is longer. */
+export const playedLevelLookEveryMs = 200;
+
+/**
+ * The loudest read gave since it was last taken, looked at every playedLevelLookEveryMs: a call says
+ * how it goes every ten seconds, and one look then would miss every word spoken between.
+ */
+export function loudestSinceTaken(read: () => number): {
+  readonly take: () => number;
+  readonly close: () => void;
+} {
+  let loudest = 0;
+  const looking = setInterval(() => {
+    loudest = Math.max(loudest, read());
+  }, playedLevelLookEveryMs);
+  return {
+    take: () => {
+      const taken = loudest;
+      loudest = 0;
+      return taken;
+    },
+    close: () => {
+      clearInterval(looking);
+    },
+  };
+}
+
 /** A microphone raised to a speaking level, and the track a call sends now. */
 export interface LevelledMicrophone {
   /** The levelled track while Web Audio runs, the microphone's own while it does not. */

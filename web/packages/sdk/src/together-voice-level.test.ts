@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   levelOf,
+  loudestSinceTaken,
   mixToMono,
   nextVoiceGain,
+  playedLevelLookEveryMs,
   voiceGainMost,
   voiceGainRise,
   voiceSpeechFloor,
@@ -56,5 +58,27 @@ describe("a voice's channels", () => {
       channelCountMode: "explicit",
       channelInterpretation: "speakers",
     });
+  });
+});
+
+describe("the loudest a voice played since it was last said", () => {
+  it("is the loudest look since it was taken, and starts again from nothing", () => {
+    vi.useFakeTimers();
+    try {
+      const looks = [0.02, 0.3, 0.05, 0.01];
+      const played = loudestSinceTaken(() => looks.shift() ?? 0);
+      vi.advanceTimersByTime(3 * playedLevelLookEveryMs);
+      // A word between two reports is heard of, though the last look before the report was quiet.
+      expect(played.take()).toBe(0.3);
+      vi.advanceTimersByTime(playedLevelLookEveryMs);
+      expect(played.take()).toBe(0.01);
+      expect(played.take()).toBe(0);
+      played.close();
+      looks.push(0.9);
+      vi.advanceTimersByTime(playedLevelLookEveryMs);
+      expect(played.take()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

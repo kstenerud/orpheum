@@ -29,6 +29,7 @@ describe("a voice call's statistics (D262 §1)", () => {
         { type: "local-candidate", id: "L1", candidateType: "relay", relayProtocol: "tcp" },
       ],
       "elementInterrupted",
+      0.0714,
     );
     expect(stats).toEqual({
       roundTripMs: 340,
@@ -42,11 +43,12 @@ describe("a voice call's statistics (D262 §1)", () => {
       receivedLevel: 0.126,
       sentLevel: 0.032,
       playback: "elementInterrupted",
+      playedLevel: 0.071,
     });
   });
 
   it("say a direct path, and nothing measured, before the call carries sound", () => {
-    expect(voiceCallStatsOf([], "webAudio")).toEqual({
+    expect(voiceCallStatsOf([], "webAudio", 0)).toEqual({
       roundTripMs: 0,
       jitterBufferMs: 0,
       jitterBufferTargetMs: 0,
@@ -58,6 +60,7 @@ describe("a voice call's statistics (D262 §1)", () => {
       receivedLevel: 0,
       sentLevel: 0,
       playback: "webAudio",
+      playedLevel: 0,
     });
   });
 });

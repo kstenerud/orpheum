@@ -95,6 +95,7 @@ const measuredCall: VoiceCallStats = {
   receivedLevel: 0.12,
   sentLevel: 0.08,
   playback: "webAudio",
+  playedLevel: 0.11,
 };
 
 /** A call as a test sees it: what it was made with and what was done to it. */
