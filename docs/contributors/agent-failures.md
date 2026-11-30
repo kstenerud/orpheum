@@ -49,6 +49,21 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A109 — Told the owner standalone mode was not built, when a core alone already works (2026-11-30)
+
+- **What happened:** asked what standalone mode is, the lead answered "a core with no discovery
+  server" and "It is not built and has no plan or decision yet". The owner: *"Doesn't standalone
+  mode already work? A user can install a core and connect over the LAN. What we don't have is a
+  standalone discovery service and standalone relay (which would also need to be able to connect
+  to the paid discovery service)"*. A core with no discovery serves its own sign-in at its own
+  address, as Cut A ran and staging's own address does. The lead took a survey agent's "coming /
+  unbuilt", drawn from one sentence of 2026-10-30 that lists the three modes as coming, and passed
+  it on without asking what the code does today.
+- **Caught by:** the owner.
+- **Gate:** none. An agent's "not built" about a thing the owner asked of is checked against the
+  running system before it is said: here, whether staging's core answers at its own address with
+  no discovery in the path, which the lead uses every day.
+
 ### A108 — Offered the owner three next-batch items that were already built or closed (2026-11-30)
 
 - **What happened:** asked what it could do while the owner was busy, the lead listed three items
