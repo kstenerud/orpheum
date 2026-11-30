@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/decide"
+	"github.com/kstenerud/orpheum/internal/nodeproto"
 )
 
 // A playback's film, as its chunks are asked for, carries when its person pressed play: what failed
@@ -37,5 +38,18 @@ func TestChunksPlaybackOf_ACappedDevicesLadderKeepsTheFilmsOwnPicture(t *testing
 	}}
 	if chunksPlaybackOf(reencoded).IsSourcePictureDecodable {
 		t.Error("a ladder re-encoding the picture offers the film's own; want it left out")
+	}
+}
+
+// A playback's film, as its chunks are asked for, carries the range its device plays sound at, so
+// every sound it is offered is made at that range (D336 §2, D598).
+func TestChunksPlaybackOf_CarriesItsDevicesSoundRange(t *testing.T) {
+	t.Parallel()
+	for _, soundRange := range []nodeproto.SoundRange{
+		nodeproto.SoundRangeFull, nodeproto.SoundRangeLight, nodeproto.SoundRangeNight,
+	} {
+		if got := chunksPlaybackOf(tokenPlayback{soundRange: soundRange}).SoundRange; got != soundRange {
+			t.Errorf("a playback at range %q asks for its chunks at %q; want its own", soundRange, got)
+		}
 	}
 }
