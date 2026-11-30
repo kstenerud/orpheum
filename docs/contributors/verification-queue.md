@@ -4614,10 +4614,9 @@ An item is ticked only by the person who did it, and only with what they saw.
   **Found and mended (D595 §7):** after part 11, a restart had Docker make the folder again as
   root's, and every copy failed with `permission denied` until the folder was deleted with the
   server down; with `orpheum-folders` giving the folder to the server's user, the next
-  `docker compose up -d` made it writable and a copy was written within seconds. Seen besides, not
-  mended: the System page's Backups text on Windows still says backups are without the keys, in
-  `/var/lib/orpheum/core/backups`, "copy them elsewhere", and says nothing of the `backups` folder
-  or of a copy that fails (put to the owner).
+  `docker compose up -d` made it writable and a copy was written within seconds. Seen besides: the
+  System page's Backups text on Windows said nothing of the `backups` folder or of a copy that
+  fails; built since on the owner's go (D595 §8), its tests the proof, not walked on the VM.
   (`deploy/windows/compose.yaml`, `internal/deployment/templates/household.yaml`,
   `internal/deployment/household.go`)
 - [ ] **VQ445** — A file's error on Files that failed is summed up in one line in its row and shown

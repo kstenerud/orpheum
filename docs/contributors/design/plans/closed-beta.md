@@ -200,8 +200,9 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   steps), which found a deleted folder made again as root's and unwritable, mended by
   `orpheum-folders` giving it to the server's user (D595 §7). **To do**: the Update page's two
   lines on a release's image (VQ444 parts 5 and 9); freezing both files with the release that first
-  names them supported. **Put to the owner**: the System page's Backups text on Windows, which
-  says nothing of the folder or of a copy that fails.
+  names them supported. **Built** on the owner's go (2026-11-30): the System page's Backups on
+  Windows name the folder, say its copies hold the keys, and say when the last copy failed (D595
+  §8).
 - **A file with no picture in a video library is a problem for the admin, not a film** (the owner,
   2026-11-29, media-kinds-and-sets.md §11.2): it became a film, and failed where it must be
   converted. **Built**: a file of a video's extension whose read finds no picture is filed skipped
