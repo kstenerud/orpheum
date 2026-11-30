@@ -6746,7 +6746,14 @@ export interface components {
             id: number;
         };
         ViewerPlaybackInputBody: {
+            /** @description Whether the viewer plays with the dialogue boost; off where left out (D598 §2) */
+            isDialogueBoostOn?: boolean;
             playableFormats: components["schemas"]["PlayableFormatsBody"];
+            /**
+             * @description The range the viewer plays sound at: full, or narrowed by light compression or night mode; full where left out (D598 §2)
+             * @enum {string}
+             */
+            soundRange?: "full" | "light" | "night";
         };
         WaitBody: {
             /** @description Whether it is being done now, rather than waiting its turn */

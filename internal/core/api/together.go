@@ -13,6 +13,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/playback"
+	"github.com/kstenerud/orpheum/internal/core/preferences"
 	"github.com/kstenerud/orpheum/internal/core/textindex"
 	"github.com/kstenerud/orpheum/internal/core/together"
 	"github.com/kstenerud/orpheum/internal/core/turn"
@@ -159,13 +160,26 @@ type TogetherMemberInput struct {
 
 // ViewerPlaybackInput starts a viewer's playback of what the session plays now: the membership
 // credential in the Authorization header, never in the URL (D154), and how this device plays, as
-// POST /playback is told; no viewer is asked how they hear it (D336 §4).
+// POST /playback is told; no viewer is asked how they hear it (D336 §4). The sound's features are
+// the viewer's own, sent with each ask, since no device the server knows keeps them for a guest by
+// link (D598 §2): the range their sound is made at and the dialogue boost.
 type ViewerPlaybackInput struct {
 	AuthorizationHeader
 	Body struct {
-		PlayableFormats PlayableFormatsBody `json:"playableFormats"`
+		PlayableFormats   PlayableFormatsBody `json:"playableFormats"`
+		SoundRange        string              `doc:"The range the viewer plays sound at: full, or narrowed by light compression or night mode; full where left out (D598 §2)" enum:"full,light,night" json:"soundRange,omitempty" required:"false"` //nolint:lll // one struct tag
+		IsDialogueBoostOn bool                `doc:"Whether the viewer plays with the dialogue boost; off where left out (D598 §2)" json:"isDialogueBoostOn,omitempty" required:"false"`                                                            //nolint:lll // one struct tag
 	}
 	ClientFacts
+}
+
+// viewersSound is the sound a viewer asks for (D598 §2): the full range where they say none.
+func (input *ViewerPlaybackInput) viewersSound() *playback.ViewersSound {
+	soundRange := preferences.SoundRangeFull
+	if input.Body.SoundRange != "" {
+		soundRange = preferences.SoundRange(input.Body.SoundRange)
+	}
+	return &playback.ViewersSound{SoundRange: soundRange, IsDialogueBoostOn: input.Body.IsDialogueBoostOn}
 }
 
 // ViewerPlaybackOutput is the decision, as POST /playback answers, and the viewer cookie, which
@@ -589,7 +603,7 @@ func (server *Server) playTogether(ctx context.Context, input *ViewerPlaybackInp
 	}
 	started, err := dependencies.Playback.Start(ctx, holder, playback.Request{
 		FileID: holder.OnlyFileID, PlayableFormats: playableFormatsOf(input.Body.PlayableFormats),
-		ClientAddress: input.clientAddress,
+		ClientAddress: input.clientAddress, ViewersSound: input.viewersSound(),
 	})
 	sessionID, memberID, _ := dependencies.Together.MemberOf(credential)
 	who := []any{

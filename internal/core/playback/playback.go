@@ -165,6 +165,9 @@ type Request struct {
 	// other films stay as they are and their runs go on (the owner, 2026-11-27). The player lets
 	// go of the film it played when it moves on.
 	IsAheadForUpNext bool
+	// ViewersSound is the sound a Watch Together viewer asks for with their playback (D598 §2); nil
+	// for a person's own, whose device and preferences keep theirs.
+	ViewersSound *ViewersSound
 }
 
 // Started is a playback: its media token and the decision.
@@ -271,7 +274,7 @@ func (service *Service) Start(ctx context.Context, holder Holder, request Reques
 	if started.Subtitles, err = service.subtitles.Want(ctx, holder.Reach, file.ID); err != nil {
 		return Started{}, err
 	}
-	used, err := service.startingChoices(ctx, userID, file.ID, probe, &started)
+	used, err := service.startingChoices(ctx, userID, file.ID, probe, request.ViewersSound, &started)
 	if err != nil {
 		return Started{}, err
 	}
@@ -546,10 +549,12 @@ func decisionFor(request Request, probe nodeproto.Probe, started Started) decide
 }
 
 // startingChoices works out what a playback of a file starts with, into started: the person's
-// preferences against the file's tracks, its audio tracks, and the audio track that plays. It
-// returns what the playback uses, which the file keeps once the person starts it (D230 §2).
+// preferences against the file's tracks (a Watch Together viewer's sound as viewersSound says), its
+// audio tracks, and the audio track that plays. It returns what the playback uses, which the file
+// keeps once the person starts it (D230 §2).
 func (service *Service) startingChoices(
-	ctx context.Context, userID, fileID int64, probe nodeproto.Probe, started *Started,
+	ctx context.Context, userID, fileID int64, probe nodeproto.Probe, viewersSound *ViewersSound,
+	started *Started,
 ) (usedTracks, error) {
 	queries := service.database.Read()
 	audio, err := audioTracksOf(ctx, queries, fileID)
@@ -561,6 +566,7 @@ func (service *Service) startingChoices(
 	if started.Preferences, err = service.preferences.ForFile(ctx, queries, userID, fileID, tracks); err != nil {
 		return usedTracks{}, err
 	}
+	viewersSound.applyTo(started) // a Watch Together viewer's sound is the one they ask for (D598 §2)
 	var mainAudio *preferences.TrackRef
 	if main, found := decide.MainAudio(probe); found {
 		for index := range audio {

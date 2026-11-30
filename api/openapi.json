@@ -11009,8 +11009,21 @@
       "ViewerPlaybackInputBody": {
         "additionalProperties": false,
         "properties": {
+          "isDialogueBoostOn": {
+            "description": "Whether the viewer plays with the dialogue boost; off where left out (D598 §2)",
+            "type": "boolean"
+          },
           "playableFormats": {
             "$ref": "#/components/schemas/PlayableFormatsBody"
+          },
+          "soundRange": {
+            "description": "The range the viewer plays sound at: full, or narrowed by light compression or night mode; full where left out (D598 §2)",
+            "enum": [
+              "full",
+              "light",
+              "night"
+            ],
+            "type": "string"
           }
         },
         "required": [

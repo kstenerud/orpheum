@@ -42,3 +42,23 @@ func nodeSoundRange(soundRange preferences.SoundRange) nodeproto.SoundRange {
 	}
 	return nodeproto.SoundRangeFull
 }
+
+// ViewersSound is the sound a Watch Together viewer asks for with each playback, which no device the
+// server knows keeps for a guest by link (D598 §2): the range it is made at and the dialogue boost,
+// each a person's own choice on their own film (D336 §2, §5; D83).
+type ViewersSound struct {
+	SoundRange        preferences.SoundRange
+	IsDialogueBoostOn bool
+}
+
+// applyTo makes started's sound the viewer's: its range, where it is one, and the boost. A nil
+// sound, a person's own playback, leaves theirs as their device and preferences keep it.
+func (sound *ViewersSound) applyTo(started *Started) {
+	if sound == nil {
+		return
+	}
+	if sound.SoundRange.IsKnown() {
+		started.SoundRange = sound.SoundRange
+	}
+	started.Preferences.IsDialogueBoostOn = sound.IsDialogueBoostOn
+}

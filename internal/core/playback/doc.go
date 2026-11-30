@@ -135,6 +135,11 @@
 //   - The dialogue boost is the person's, in every file, off until they turn it on (D83, D222).
 //     Enforced by TestFilePreferences_TheDialogueBoostIsThePersonsInEveryFile.
 //
+//   - A Watch Together viewer's sound range and dialogue boost are the ones their ask says
+//     (Request.ViewersSound), not a person's or a device's kept on the server: a guest by link has
+//     no device the server knows, so their browser keeps them (D598 §2). Enforced by
+//     TestTogetherPlayback_AGuestChoosesTheirSoundsRangeAndBoost.
+//
 //   - A playback starts where the person left the file, unless that is before inProgressAfterPercent
 //     or after finishedAfterPercent of a known length, or was watched before they last marked its
 //     title by hand (D370 §4); an unknown length is never read as finished. Enforced by
