@@ -584,7 +584,11 @@ function PlayTracksOfPage(props: FilmParts & { readonly children: ReactNode }): 
       raise: decideAgainFor(asked, "raiseWanted"),
     };
     return (
-      <OwnFileTracks {...film} askAgain={askAgain}>
+      <OwnFileTracks
+        {...film}
+        askAgain={askAgain}
+        onSoundRangeKept={decideAgainFor(asked, "soundRangeChosen")}
+      >
         <MenusOfPage asked={asked} isOnLadder={false} isOnTheOriginal={tries?.isOnTheOriginal}>
           {children}
         </MenusOfPage>
@@ -595,7 +599,12 @@ function PlayTracksOfPage(props: FilmParts & { readonly children: ReactNode }): 
   const asked = { ...ways, videoRef, decision };
   const waitsAtHeight = isOriginalWaiting ? heightOf(ladder) : undefined;
   return (
-    <LadderTracks {...film} ladder={ladder} askAgain={decideAgainFor(asked, "audioChosen")}>
+    <LadderTracks
+      {...film}
+      ladder={ladder}
+      askAgain={decideAgainFor(asked, "audioChosen")}
+      onSoundRangeKept={decideAgainFor(asked, "soundRangeChosen")}
+    >
       <MenusOfPage asked={asked} isOnLadder waitsAtHeight={waitsAtHeight}>
         {children}
       </MenusOfPage>

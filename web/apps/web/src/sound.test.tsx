@@ -492,3 +492,122 @@ describe("another audio track, chosen mid-film (D230 §5)", () => {
     expect(asks.map((each) => bodyField(each, "startsAtMs"))).toEqual([undefined, 166_502]);
   });
 });
+
+/** Chooses the range named text in the Sound menu's Dynamic range, as a person does. */
+async function rangeChosen(from: string, text: string): Promise<void> {
+  if (mounted === undefined) {
+    throw new Error("nothing mounted");
+  }
+  await opened(mounted, "Sound");
+  await openedSubmenu(mounted, `Dynamic range: ${from}`);
+  await choosing(mounted, text);
+}
+
+/** The film on its ladder, its sound made by the server in night mode (D336 §5). */
+function atNight(): PlaybackDecision {
+  const plain = directDecision();
+  const made = { codec: "aac", channelCount: 2, kbps: 128, isOriginal: false, ...unmeasuredSound };
+  return directDecision({
+    delivery: "hls",
+    url: "/api/v1/bytes/media/chunks/u/master.m3u8",
+    notDirectReasons: ["soundRange"],
+    mediaToken: "u",
+    preferences: { ...plain.preferences, soundRange: "night" },
+    onLadder: {
+      url: "/api/v1/bytes/media/chunks/u/master.m3u8",
+      startAtBps: 1_896_000,
+      qualityKbps: 1200,
+      height: 480,
+      isBelowTheLowest: false,
+      isStartHeldByNodeSpeed: false,
+      soundCarriedGainDb: 0,
+      isReady: false,
+      filmPictureKbps: 4000,
+      linkSharePercent: 70,
+      steadiness: 0,
+    },
+    tracks: {
+      ...plain.tracks,
+      pictures: [{ codec: "h264", width: 854, height: 480, kbps: 1200, isOriginal: false }],
+      sounds: [{ audioTrackIndex: 0, isBoosted: false, ...made }],
+    },
+  });
+}
+
+describe("the dynamic range, kept for the device (D336 §2, §5)", () => {
+  beforeEach(() => {
+    vi.stubGlobal("matchMedia", heldUpright);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("chosen over the original, is kept and asks again from where the video stands", async () => {
+    const heard: Heard[] = [];
+    const asked: { cause: string; at: unknown }[] = [];
+    mounted = await mount(
+      withServices(
+        <PlayView
+          fileId={2}
+          decision={direct()}
+          onDecideAgain={(cause, at) => asked.push({ cause, at })}
+        />,
+        servedBy(
+          {
+            "PUT /me/preferences": [204, undefined],
+            "GET /files/2/waits": [200, {}],
+            "GET /files/2/up-next": [200, {}],
+            "GET /files/2/trickplay": [404, {}],
+            "DELETE /playback/t": [204, null],
+          },
+          heard,
+        ),
+      ),
+    );
+    const video = mounted.container.querySelector("video");
+    if (video !== null) {
+      Object.defineProperty(video, "readyState", { value: 4, configurable: true });
+      Object.defineProperty(video, "currentTime", { value: 1234.5, configurable: true });
+      Object.defineProperty(video, "paused", { value: true, configurable: true });
+    }
+    await rangeChosen("Full range", "Night mode");
+    expect(heard).toContainEqual({
+      methodAndPath: "PUT /me/preferences",
+      body: { soundRange: "night" },
+    });
+    expect(asked).toEqual([
+      { cause: "soundRangeChosen", at: { positionMs: 1_234_500, isPaused: true } },
+    ]);
+  });
+
+  it("chosen on the ladder, asks again for the sound made at it, the range shown as the server made it", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy(
+      {
+        "POST /playback": [
+          [200, direct()],
+          [200, atNight()],
+          [200, direct()],
+        ],
+        "PUT /me/preferences": [204, undefined],
+        "GET /files/2/waits": [200, {}],
+        "GET /files/2/up-next": [200, {}],
+        "GET /files/2/trickplay": [404, {}],
+        "GET /files/2/availability": [200, {}],
+        "DELETE /playback/t": [204, null],
+        "POST /playback/u/report": [200, {}],
+        "DELETE /playback/u": [204, null],
+      },
+      heard,
+    );
+    services.session.signIn("token", { deviceId: 5 });
+    mounted = await mount(withServices(<Play fileId={2} />, services));
+    await rangeChosen("Full range", "Night mode");
+    await rangeChosen("Night mode", "Full range");
+    expect(playbackCauses(heard)).toEqual(["playPage", "soundRangeChosen", "soundRangeChosen"]);
+    expect(heard.filter((each) => each.methodAndPath === "PUT /me/preferences")).toEqual([
+      { methodAndPath: "PUT /me/preferences", body: { soundRange: "night" } },
+      { methodAndPath: "PUT /me/preferences", body: { soundRange: "full" } },
+    ]);
+  });
+});

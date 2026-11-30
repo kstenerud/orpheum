@@ -13,7 +13,8 @@ import { ListEntry, ListNote } from "./list-box.tsx";
 import { ChoicesSubmenu, KeptOpen, SoundMenuOf } from "./over-video-menu.tsx";
 import type { PlayerTracks } from "./player-tracks.tsx";
 import type { SuggestedSoundOffset } from "./problem-report.tsx";
-import { BoostBox } from "./sound.tsx";
+import { StatusNote } from "./status-note.tsx";
+import { BoostBox, soundRanges, type SoundRangeState } from "./sound.tsx";
 import { SoundOffsetControl, type FileOffsetOf } from "./sound-delay.tsx";
 
 /** What the Sound menu's timing starts from, where the page plays a film of its own (D537). */
@@ -29,7 +30,8 @@ export interface SoundMenuTiming {
 /**
  * Sound (🎧, D538 §8): everything about the film's sound in one menu, in this order: Sound track,
  * the audio track playing, a submenu of the film's tracks where it has more than one; Level
- * loudness, the gain it adds in brackets; Dialogue boost, where the sound offers it; and, under the
+ * loudness, the gain it adds in brackets; Dialogue boost, where the sound offers it; Dynamic range,
+ * a submenu of the device's ranges where the page makes its sound again at another (D336 §5); and, under the
  * Timing heading, This device, the device's timing, and This file, the person's own for the file,
  * with Make it everyone's or Tell the admin beneath it (file-sound-offset.tsx). The two timings are
  * shown apart, never as a total; the sound plays with both (D537 §1). The timing's steppers keep it
@@ -47,12 +49,13 @@ export function SoundMenu(props: {
 }): JSX.Element | null {
   const { t } = useTranslation();
   const { tracks, timing, videoRef } = props;
-  const { levelling, boost } = tracks;
+  const { levelling, boost, soundRange } = tracks;
   const trackChoices = useAudioChoices(tracks.audio);
   if (
     trackChoices.length < 2 &&
     levelling === undefined &&
     boost === undefined &&
+    soundRange === undefined &&
     timing === undefined
   ) {
     return null; // nothing to choose (the owner, 2026-11-23)
@@ -70,8 +73,36 @@ export function SoundMenu(props: {
           <BoostBox state={boost} />
         </ListEntry>
       )}
+      {soundRange === undefined ? null : <SoundRangeEntries state={soundRange} />}
       {timing === undefined ? null : <TimingEntries timing={timing} videoRef={videoRef} />}
     </SoundMenuOf>
+  );
+}
+
+/**
+ * The Sound menu's Dynamic range (D336 §2, §5): a submenu of the ranges, the device's own marked,
+ * and what failed in keeping the last one chosen.
+ */
+function SoundRangeEntries(props: { readonly state: SoundRangeState }): JSX.Element {
+  const { t } = useTranslation();
+  const { current, choose, problem } = props.state;
+  const choices = soundRanges.map((soundRange) => ({
+    key: soundRange,
+    label: t(`play.soundRange.${soundRange}`),
+    isCurrent: soundRange === current,
+    onChoose: () => {
+      choose(soundRange);
+    },
+  }));
+  return (
+    <>
+      <ChoicesSubmenu name={t("play.soundRange.menu")} choices={choices} />
+      {problem === undefined ? null : (
+        <ListNote>
+          <StatusNote told={{ kind: "problem", text: problem }} />
+        </ListNote>
+      )}
+    </>
   );
 }
 

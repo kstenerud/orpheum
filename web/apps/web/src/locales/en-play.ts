@@ -96,6 +96,12 @@ export const enPlay = {
       unknown: "the browser gave no reason",
     },
     boost: "Dialogue boost",
+    soundRange: {
+      menu: "Dynamic range",
+      full: "Full range",
+      light: "Light compression",
+      night: "Night mode",
+    },
     level: {
       switch: "Level loudness",
       added: "{{db}} dB",

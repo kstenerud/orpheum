@@ -37,7 +37,13 @@ import {
   useRaiseLeftToTheLadder,
   type SoundLevel,
 } from "./levelling.tsx";
-import { useOwnChoice, type OwnChoiceState, type OwnChoiceWays } from "./sound.tsx";
+import {
+  useOwnChoice,
+  useSoundRangeChoice,
+  type OwnChoiceState,
+  type OwnChoiceWays,
+  type SoundRangeState,
+} from "./sound.tsx";
 import { useSubtitleChoice, type SubtitleChoice } from "./subtitles.tsx";
 import { playsOwnFile, type PlaybackDecision } from "./watching.ts";
 
@@ -53,6 +59,11 @@ export interface PlayerTracks {
   readonly measuring: FileWait | undefined;
   /** The dialogue boost, undefined where the sound playing has no boost to offer. */
   readonly boost: OwnChoiceState | undefined;
+  /**
+   * The range this device plays sound at (D336 §2, §5), undefined where the page offers none: only
+   * the Play page's own film does, its sound made at the range its device keeps.
+   */
+  readonly soundRange?: SoundRangeState | undefined;
   /**
    * Where the page plays no film of its own, a Watch Together guest's, the device's sound offset its
    * timing starts from, which the Sound menu's This device sets; undefined where the page's ways give
@@ -91,6 +102,11 @@ export interface FilmTracks {
    * Audio is too late to (D436); undefined where the sound playing is the ladder's already.
    */
   readonly onRaiseLeftToTheLadder?: () => void;
+  /**
+   * Asks for the film again from where the video stands, once another sound range is kept for the
+   * device, its sound then made at it (D336 §5); undefined where the page offers no range.
+   */
+  readonly onSoundRangeKept?: (() => void) | undefined;
   readonly children: ReactNode;
 }
 
@@ -129,10 +145,21 @@ export function PlayerTracksProvider(props: FilmTracks): JSX.Element {
     isLevellingKept,
     askAgain: props.onRaiseLeftToTheLadder,
   });
+  const { onSoundRangeKept } = props;
+  const range = useSoundRangeChoice(decision.preferences.soundRange, () => onSoundRangeKept?.());
+  const soundRange = onSoundRangeKept === undefined ? undefined : range;
   const { isOffered } = props.boost;
   const tracks = useMemo(
-    () => ({ subtitles, audio, levelling, level, measuring, boost: isOffered ? boost : undefined }),
-    [subtitles, audio, levelling, level, measuring, boost, isOffered],
+    () => ({
+      subtitles,
+      audio,
+      levelling,
+      level,
+      measuring,
+      boost: isOffered ? boost : undefined,
+      soundRange,
+    }),
+    [subtitles, audio, levelling, level, measuring, boost, isOffered, soundRange],
   );
   return <PlayerTracksContext value={tracks}>{props.children}</PlayerTracksContext>;
 }
@@ -142,6 +169,8 @@ interface FilmOf {
   readonly fileId: number;
   readonly decision: PlaybackDecision;
   readonly videoRef: RefObject<HTMLVideoElement | null>;
+  /** Asks for the film again once another sound range is kept (FilmTracks). */
+  readonly onSoundRangeKept?: (() => void) | undefined;
   readonly children: ReactNode;
 }
 

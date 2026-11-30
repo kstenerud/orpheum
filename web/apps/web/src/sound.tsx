@@ -112,3 +112,54 @@ export function OwnChoiceBox(props: {
     </>
   );
 }
+
+/** The range a device plays sound at (D336 §2, §5): the film's own, or narrowed for a quiet room. */
+export type SoundRange = components["schemas"]["MyPreferencesBody"]["soundRange"];
+
+/** The ranges, in the order the Sound menu offers them, widest first. */
+export const soundRanges: readonly SoundRange[] = ["full", "light", "night"];
+
+/** Keeps the range this device plays sound at, for every film it plays (D336 §5, D103). */
+async function keepSoundRange(api: Api, soundRange: SoundRange): Promise<void> {
+  throwIfRefused(await api.PUT("/me/preferences", { body: { soundRange } }));
+}
+
+/** The device's range as it stands, the way to choose another, and what failed. */
+export interface SoundRangeState {
+  readonly current: SoundRange;
+  readonly choose: (soundRange: SoundRange) => void;
+  /** Why keeping the last choice failed, in the viewer's words; undefined while nothing has. */
+  readonly problem: string | undefined;
+}
+
+/**
+ * The device's sound range, starting as the playback was made: another chosen is kept for this
+ * device, not the person's others (the server keeps it at the device's scope, D103), and onKept
+ * follows once it is, for the film to be asked for again with its sound made at the new range, as
+ * the boost over the original is (D336 §3, §5).
+ */
+export function useSoundRangeChoice(
+  initial: SoundRange,
+  onKept: (soundRange: SoundRange) => void,
+): SoundRangeState {
+  const { t } = useTranslation();
+  const { api } = useServices();
+  const [current, setCurrent] = useState(initial);
+  const [problem, setProblem] = useState<string | undefined>(undefined);
+  const choose = (soundRange: SoundRange): void => {
+    if (soundRange === current) {
+      return;
+    }
+    setCurrent(soundRange);
+    keepSoundRange(api, soundRange).then(
+      () => {
+        setProblem(undefined);
+        onKept(soundRange);
+      },
+      (cause: unknown) => {
+        setProblem(problemText(t, cause));
+      },
+    );
+  };
+  return { current, choose, problem };
+}

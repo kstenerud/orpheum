@@ -28,6 +28,7 @@ export type DecideAgainCause = Extract<
   | "originalChosen"
   | "linkCarriesOriginal"
   | "boostChosen"
+  | "soundRangeChosen"
   | "raiseWanted"
   | "dataCapStarted"
 >;

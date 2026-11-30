@@ -8,9 +8,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { forgetFileSoundOffsetFailure } from "./file-sound-offset.tsx";
 import { PlayerMenus, PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
-import { PlayerTracksContext, type PlayerTracks } from "./player-tracks.tsx";
+import { PlayerTracksContext, PlayerTracksProvider, type PlayerTracks } from "./player-tracks.tsx";
+import type { SoundRange } from "./sound.tsx";
 import { forgetSoundOffsetSetInThisTab, soundOffsetKeptAfterMs } from "./sound-delay.tsx";
 import { buttonNamed, fire, mount, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
+import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 import { IsAdminContext } from "./warning-sign.tsx";
 
@@ -161,5 +163,77 @@ describe("the Sound menu's timing (D537, D538 §8)", () => {
     const on = await soundMenuOpen(waysOwning(undefined), true, { routes: {}, heard: [] });
     expect(choiceNamed(on, "Make it everyone's")).toBeUndefined();
     expect(choiceNamed(on, "Tell the admin")).toBeUndefined();
+  });
+});
+
+/**
+ * Draws the overlay's menus over a film's tracks held by the provider, the device's kept range
+ * soundRange, the Sound menu open; onSoundRangeKept undefined where the page offers no range.
+ */
+async function rangeMenuOpen(
+  soundRange: SoundRange,
+  onSoundRangeKept: (() => void) | undefined,
+  heard: Heard[],
+): Promise<Mounted> {
+  const decision = directDecision({ audioTracks: [tracks.audio.tracks[0]!] });
+  mounted = await mount(
+    withServices(
+      <PlayerTracksProvider
+        fileId={3}
+        decision={{ ...decision, preferences: { ...decision.preferences, soundRange } }}
+        videoRef={createRef()}
+        level={tracks.level}
+        onAudioChosen={() => undefined}
+        boost={{ isInitiallyOn: false, onSwitched: () => undefined, isOffered: false }}
+        onSoundRangeKept={onSoundRangeKept}
+      >
+        <PlayerMenusContext value={waysOwning(undefined)}>
+          <PlayerMenus videoRef={createRef()} shown={["audio"]} onOpenChange={() => undefined} />
+        </PlayerMenusContext>
+      </PlayerTracksProvider>,
+      servedBy({ "PUT /me/preferences": [204, undefined], "GET /files/3/waits": [200, {}] }, heard),
+    ),
+  );
+  const opener = mounted.container.querySelector('[aria-label="Sound"]');
+  await fire(opener, new MouseEvent("click", { bubbles: true }));
+  return mounted;
+}
+
+/** The open menu's submenu entry saying text, its › mark aside, else undefined. */
+function submenuNamed(on: Mounted, text: string): HTMLElement | undefined {
+  return [...on.container.querySelectorAll<HTMLElement>("dialog .list-box__submenu-entry")].find(
+    (each) => each.firstElementChild?.textContent === text,
+  );
+}
+
+describe("the Sound menu's dynamic range (D336 §2, §5)", () => {
+  it("keeps the range chosen for the device, then asks for the film again to make its sound at it", async () => {
+    const heard: Heard[] = [];
+    const kept = vi.fn();
+    const on = await rangeMenuOpen("full", kept, heard);
+    await fire(
+      submenuNamed(on, "Dynamic range: Full range"),
+      new MouseEvent("click", { bubbles: true }),
+    );
+    expect(choiceNamed(on, "Light compression")).toBeDefined();
+    await fire(choiceNamed(on, "Night mode"), new MouseEvent("click", { bubbles: true }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(heard).toContainEqual({
+      methodAndPath: "PUT /me/preferences",
+      body: { soundRange: "night" },
+    });
+    expect(kept).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts at the device's kept range", async () => {
+    const on = await rangeMenuOpen("light", vi.fn(), []);
+    expect(submenuNamed(on, "Dynamic range: Light compression")).toBeDefined();
+  });
+
+  it("is not offered where the page asks for no film again at another range", async () => {
+    const on = await rangeMenuOpen("full", undefined, []);
+    expect(on.container.textContent).not.toContain("Dynamic range");
   });
 });
