@@ -522,6 +522,8 @@ func fullScansAllowed() map[string]string {
 			"in full, a row each thing whose work failed so, gone once it succeeds (D511 section 6)",
 		"ListUnknownFailuresOfStartsBefore": "a start reads every failure an earlier start kept, once, to try " +
 			"each again (D511 section 4)",
+		"ListPlayerFailures": "an admin's list of the files that failed reads every player's failure kept as its " +
+			"file's fault, a row each file and code that failed so (D590 section 1)",
 		"ListFilteredItemIDs": "a list's genre, person, decade or unwatched filter reads the films and series " +
 			"once, as a short search reads every name (D48): a household's titles take milliseconds",
 	}
