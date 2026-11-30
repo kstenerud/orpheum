@@ -155,8 +155,10 @@ services:
     # run volume is made root's, so it is given to the user too.
     command: ["mkdir -p /appdata/node /appdata/empty && chown {{.Owner}} /appdata /appdata/node /run/orpheum"]
 {{- else if eq .Route "windows"}}
-    # The data and run volumes are made root's, so they are given to the user.
-    command: ["mkdir -p /appdata/node && chown {{.Owner}} /appdata /appdata/node /run/orpheum"]
+    # The data and run volumes are made root's, so they are given to the user. So is the backups
+    # folder: one Docker made while the server ran, its own deleted, is root's, and no copy could be
+    # written to it. A folder that cannot be given (a network share) is left as it is.
+    command: ["mkdir -p /appdata/node && { chown {{.Owner}} /backups || true; } && chown {{.Owner}} /appdata /appdata/node /run/orpheum"]
 {{- else}}
     # empty/ stands in for a media folder not set (ORPHEUM_MEDIA_2 to _4): a bind needs a source.
     command: ["mkdir -p /appdata/node /appdata/run /appdata/empty && chown {{.Owner}} /appdata /appdata/node /appdata/run"]
@@ -169,6 +171,9 @@ services:
       - {{.DataFolderNeeded}}:/appdata
 {{- if .InDockersVM}}
       - {{.RunFolder}}:/run/orpheum
+{{- end}}
+{{- if eq .Route "windows"}}
+      - ${ORPHEUM_BACKUPS:-./backups}:/backups
 {{- end}}
     restart: "no"
 

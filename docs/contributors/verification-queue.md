@@ -4602,6 +4602,22 @@ An item is ticked only by the person who did it, and only with what they saw.
   still opens, not asking to be entered again; (11) with the `backups` folder deleted while the
   server runs, whether the next backup still shows as done on the Jobs page and the core's log has
   one `backup's copy could not be written` warning.
+  **Parts 7, 8, 10 and 11 passed; 9 owes a release** (the lead, 2026-11-30, the same VM, Windows
+  PowerShell 5.1 over ssh, an image of main): (7) the setup page says the link and the code are in
+  the log and names `docker compose logs orpheum-core`, no file and no `appdata`; (8) the first
+  start on the new file wrote `backup-<time>.tar.gz` into `backups` at once, and a fresh server
+  with no admin wrote none; (10) twice over, after `docker compose down -v`: step 3 named the
+  folder's newest file, and after `--yes` and the start the admin signed in with the old password
+  and the library's posters were there (no TMDB key was set, so a sealed secret was not tried; the
+  plan said `secret.key` is installed); (11) with the folder deleted, "Back up now" made the backup
+  and the log had the one warning. Part 9: a development build's Update page shows no steps.
+  **Found and mended (D595 §7):** after part 11, a restart had Docker make the folder again as
+  root's, and every copy failed with `permission denied` until the folder was deleted with the
+  server down; with `orpheum-folders` giving the folder to the server's user, the next
+  `docker compose up -d` made it writable and a copy was written within seconds. Seen besides, not
+  mended: the System page's Backups text on Windows still says backups are without the keys, in
+  `/var/lib/orpheum/core/backups`, "copy them elsewhere", and says nothing of the `backups` folder
+  or of a copy that fails (put to the owner).
   (`deploy/windows/compose.yaml`, `internal/deployment/templates/household.yaml`,
   `internal/deployment/household.go`)
 - [ ] **VQ445** — A file's error on Files that failed is summed up in one line in its row and shown

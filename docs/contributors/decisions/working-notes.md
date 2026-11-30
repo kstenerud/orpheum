@@ -33640,7 +33640,7 @@ The release does not yet attach the Mac's and Windows's files, which the guide l
 
 ## D595 — On Windows each backup is also written, with the keys, to a folder beside the compose file
 
-**Date:** 2026-11-30. **Status:** built, §1–6; the file as built not yet walked on Windows (VQ444).
+**Date:** 2026-11-30. **Status:** built, §1–7; walked on the Windows VM (VQ444 parts 7, 8, 10, 11).
 **Amends**
 [D594](#d594--windows-is-installed-by-a-compose-file-of-its-own-dockers-vm-as-on-a-mac-the-data-in-a-volume-the-media-at-fixed-paths)
 §2, whose "Nothing backs it up yet" no longer holds, and
@@ -33679,6 +33679,14 @@ secrets or keep the server's identity, the owner said: "with keys".
    The guide's Windows restore is four short steps through the compose file
    (`docker compose run --rm --no-deps orpheum-core restore …`), so it cannot name the wrong
    volume.
+7. **`orpheum-folders` gives the folder to the server's user** at each `docker compose up -d`,
+   mounting it as the core does; a folder it cannot give (a network share) is left as it is and the
+   start goes on. Measured on the Windows VM, 2026-11-30: with the folder deleted while the server
+   ran, Docker's restart made it again as root's, mode 755, which the server, never root, could not
+   write; every copy then failed, across restarts, until the folder was deleted again with the server
+   down. A folder Docker makes at `up -d`, or one made by hand, is writable by anyone and is given
+   too, which changes nothing Windows sees. This amends §4's "the folder is the user's" by its owner
+   inside Docker's VM alone.
 
 Not built: a copy's failure shows in the log alone, not on the System page (put to the owner).
 
@@ -33690,3 +33698,4 @@ Not built: a copy's failure shows in the log alone, not on the System page (put 
 - 4: `TestPrune_RemovesAPrunedBackupsCopyAndLeavesEveryOtherFile`, `TestMake_WritesNoCopyWhileTheServerHasNoOne`, `TestMake_ACopyThatFailsLeavesTheBackupStandingAndIsLoggedOnce`
 - 5: `TestCatchUpCopies_RemovesWhatACopyCutShortLeftAndNoOtherFile`, `TestCatchUpCopies_AsksForABackupWhenTheNewestHasNoCopy`
 - 6: `TestMakePlan_FromAFolderTakesTheNewestBackupAndNamesIt`
+- 7: `TestWindowsCompose_TheBackupsFolderIsGivenToTheServersUser`

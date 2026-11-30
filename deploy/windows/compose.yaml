@@ -52,8 +52,10 @@ services:
     image: ghcr.io/kstenerud/orpheum:${ORPHEUM_TAG:-latest}
     user: "0:0"
     entrypoint: ["/bin/sh", "-c"]
-    # The data and run volumes are made root's, so they are given to the user.
-    command: ["mkdir -p /appdata/node && chown ${APPUSER_PUID:-1000}:${APPUSER_PGID:-100} /appdata /appdata/node /run/orpheum"]
+    # The data and run volumes are made root's, so they are given to the user. So is the backups
+    # folder: one Docker made while the server ran, its own deleted, is root's, and no copy could be
+    # written to it. A folder that cannot be given (a network share) is left as it is.
+    command: ["mkdir -p /appdata/node && { chown ${APPUSER_PUID:-1000}:${APPUSER_PGID:-100} /backups || true; } && chown ${APPUSER_PUID:-1000}:${APPUSER_PGID:-100} /appdata /appdata/node /run/orpheum"]
     network_mode: none
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE]
@@ -61,6 +63,7 @@ services:
     volumes:
       - data:/appdata
       - run:/run/orpheum
+      - ${ORPHEUM_BACKUPS:-./backups}:/backups
     restart: "no"
 
   # The server: the API, the web client, HTTPS at home by its LAN name, WebRTC. It writes the
