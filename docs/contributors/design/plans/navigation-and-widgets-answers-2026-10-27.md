@@ -5559,3 +5559,30 @@ builds, written beside the builds above as item 5 is, after it:
    is researched alone (design/research/household-relay-2026-11-13.md,
    official-relay-2026-11-26.md §4.4). The owner's requirement: it works with the household's own
    discovery, and can also connect to the paid discovery service.
+
+**Where the eight stand, 2026-11-30 (evening).** On main and on staging, `make check` passed,
+`make check-pr` owed at the batch's end: 1 **Built** (VQ446), 2 **Built** (D597, VQ448), 3
+**Built** (VQ447; its filter numbers, its words, the re-ask at a change and its joining the boost
+are the lead's, for the owner to confirm), 5 **Written**
+([profiles-pins-parental-controls.md](profiles-pins-parental-controls.md), eleven questions), 7
+and 8 **Written** ([household-discovery.md](household-discovery.md),
+[household-relay.md](household-relay.md)). 4 waits on the owner's word on the lead's
+recommendation; 6 is not started.
+
+### Next batch: what the builds of 2026-11-30 found
+
+Found by the agents building the above, none of it built. **Open.**
+
+- **A Watch Together guest by link never lets go of their playback**, on the web's guest page or
+  on a Chromecast taking their part (`together-viewer.tsx`, cast-receiver's `guest-part.ts`): the
+  core keeps its work until the idle drop. No decision says a guest leaves; it is the owner's.
+- **The receiver's guest part sends no stall reports**, though the note at the receiver's play
+  reports says a guest reports stalls alone (D243 §2).
+- **Other browser tests wait on `video.error?.code`** as the upright Play page's did, and can meet
+  Firefox's gap between the error and its event: up-next-place, segments, arrival,
+  play-next-full-screen, input-player.
+- **The end-to-end specs name the player by a bare `locator("video")`** (`together.spec.ts`,
+  `isPlaying` in `e2e/pages.ts`, `offsetMs` in `e2e/together-pages.ts`), so any hidden video
+  beside it fails them.
+- **A removed device leaves its `sound_range` preference behind**: no query deletes a device's
+  preferences with the device.
