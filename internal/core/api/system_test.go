@@ -605,3 +605,50 @@ func TestSchema_NamesEveryEncoderANodeMayReport(t *testing.T) {
 		}
 	}
 }
+
+// An admin names one of the cards a node found for its VAAPI encodes, or Automatic, and the System
+// page shows the card named beside the card the node chose by; a card the node did not find, a node
+// that is not there and a member who is not an admin are refused (D599 §2).
+func TestSystem_AnAdminNamesANodesCardAndThePageShowsIt(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.connectNode(t, "/media/films")
+	harness.nodes.hardware = nodeproto.Hardware{
+		GPUs: []nodeproto.GPU{{DevicePath: "/dev/dri/renderD128"}, {DevicePath: "/dev/dri/renderD129"}},
+		Trials: []nodeproto.EncoderTrial{
+			{Encoder: "h264_vaapi", Card: "/dev/dri/renderD128"}, {Encoder: "h264_vaapi", Card: "/dev/dri/renderD129"},
+		},
+		ChosenEncoder: "h264_vaapi", ChosenCard: "/dev/dri/renderD128",
+	}
+	second := map[string]any{"card": "/dev/dri/renderD129"}
+	named := harness.do(t, http.MethodPut, "/nodes/local/card", admin, second)
+	if named.status != http.StatusNoContent || harness.nodes.namedCard != "/dev/dri/renderD129" {
+		t.Fatalf("PUT /nodes/local/card = %d %s, named %q; want 204 and the second card", named.status,
+			named.body, harness.nodes.namedCard)
+	}
+	got := harness.do(t, http.MethodGet, "/system", admin, nil)
+	if !strings.Contains(got.body, `"chosenCard":"/dev/dri/renderD128"`) ||
+		!strings.Contains(got.body, `"namedCard":"/dev/dri/renderD129"`) ||
+		!strings.Contains(got.body, `{"encoder":"h264_vaapi","card":"/dev/dri/renderD129"}`) {
+		t.Errorf("GET /system = %d %s; want the card chosen, the card named and each trial's card",
+			got.status, got.body)
+	}
+	automatic := harness.do(t, http.MethodPut, "/nodes/local/card", admin, map[string]any{"card": ""})
+	if automatic.status != http.StatusNoContent || harness.nodes.namedCard != "" {
+		t.Errorf("naming Automatic = %d %s, named %q; want 204 and none", automatic.status, automatic.body,
+			harness.nodes.namedCard)
+	}
+	unknown := map[string]any{"card": "/dev/dri/card0"}
+	wantError(t, harness.do(t, http.MethodPut, "/nodes/local/card", admin, unknown),
+		http.StatusBadRequest, api.CodeInvalidRequest)
+	wantError(t, harness.do(t, http.MethodPut, "/nodes/attic/card", admin, second),
+		http.StatusNotFound, api.CodeNotFound)
+	if _, err := harness.authService.CreateUser(t.Context(),
+		auth.NewUser{Name: "partner", Password: "partner-password", Role: auth.RoleUser}); err != nil {
+		t.Fatal(err)
+	}
+	member := harness.signIn(t, "partner", "partner-password")
+	wantError(t, harness.do(t, http.MethodPut, "/nodes/local/card", member, second),
+		http.StatusForbidden, api.CodeForbidden)
+}

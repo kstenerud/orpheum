@@ -60,6 +60,16 @@ SELECT ffmpeg_sha256 FROM node WHERE id = sqlc.arg(id);
 UPDATE node SET ffmpeg_sha256 = sqlc.arg(ffmpeg_sha256)
 WHERE id = sqlc.arg(id) AND ffmpeg_sha256 IS NOT sqlc.arg(ffmpeg_sha256);
 
+-- name: GetNodeNamedCard :one
+-- The card an admin named for a node's VAAPI encodes, NULL for Automatic (D599 section 2).
+SELECT named_card FROM node WHERE id = sqlc.arg(id);
+
+-- name: SetNodeNamedCard :exec
+-- The card an admin names for a node's VAAPI encodes, NULL for Automatic (D599 section 2); only when
+-- it changes (D303, DL9).
+UPDATE node SET named_card = sqlc.narg(named_card)
+WHERE id = sqlc.arg(id) AND named_card IS NOT sqlc.narg(named_card);
+
 -- name: ListLiveFileIDsOfNode :many
 -- The files at a live place on a node: what its new FFmpeg forgets the failures FFmpeg made of
 -- (D535 section 9).

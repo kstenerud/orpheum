@@ -1589,6 +1589,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/nodes/{name}/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Name the card a node's VAAPI encodes use, or Automatic (D599) */
+        put: operations["setNamedCard"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/nodes/{name}/folders": {
         parameters: {
             query?: never;
@@ -3624,6 +3641,7 @@ export interface components {
             whole: string;
         };
         EncoderTrialBody: {
+            card?: string;
             /** @enum {string} */
             encoder: "h264_qsv" | "h264_nvenc" | "h264_vaapi";
             failure?: string;
@@ -4038,12 +4056,15 @@ export interface components {
             code: string;
         };
         HardwareBody: {
+            cardChosenBy?: string;
+            chosenCard?: string;
             /** @enum {string} */
             chosenEncoder: "h264_qsv" | "h264_nvenc" | "h264_vaapi" | "x264";
             /** Format: int64 */
             encodeSpeedPercent?: number;
             gpus: components["schemas"]["GPUBody"][] | null;
             isTooSlowToConvert: boolean;
+            namedCard?: string;
             trials: components["schemas"]["EncoderTrialBody"][] | null;
         };
         HealthOutputBody: {
@@ -4560,6 +4581,9 @@ export interface components {
         };
         MyTogetherOutputBody: {
             sessions: components["schemas"]["MyTogetherBody"][] | null;
+        };
+        NamedCardInputBody: {
+            card: string;
         };
         NeedsAttentionBody: {
             /** Format: int64 */
@@ -10398,6 +10422,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["NodesOutputBody"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setNamedCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The node's configured name */
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NamedCardInputBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

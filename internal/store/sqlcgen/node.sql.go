@@ -82,6 +82,18 @@ func (q *Queries) GetNodeFFmpegSha256(ctx context.Context, id int64) (*string, e
 	return ffmpeg_sha256, err
 }
 
+const getNodeNamedCard = `-- name: GetNodeNamedCard :one
+SELECT named_card FROM node WHERE id = ?1
+`
+
+// The card an admin named for a node's VAAPI encodes, NULL for Automatic (D599 section 2).
+func (q *Queries) GetNodeNamedCard(ctx context.Context, id int64) (*string, error) {
+	row := q.db.QueryRowContext(ctx, getNodeNamedCard, id)
+	var named_card *string
+	err := row.Scan(&named_card)
+	return named_card, err
+}
+
 const getUnconfinedLeave = `-- name: GetUnconfinedLeave :one
 SELECT node_unconfined_leave.accepted_at, user.name AS accepted_by
 FROM node_unconfined_leave
@@ -262,5 +274,22 @@ type SetNodeFFmpegSha256Params struct {
 // The FFmpeg build a node's hello says it runs (D535 section 9); only when it changes (D303, DL9).
 func (q *Queries) SetNodeFFmpegSha256(ctx context.Context, arg SetNodeFFmpegSha256Params) error {
 	_, err := q.db.ExecContext(ctx, setNodeFFmpegSha256, arg.FfmpegSha256, arg.ID)
+	return err
+}
+
+const setNodeNamedCard = `-- name: SetNodeNamedCard :exec
+UPDATE node SET named_card = ?1
+WHERE id = ?2 AND named_card IS NOT ?1
+`
+
+type SetNodeNamedCardParams struct {
+	NamedCard *string
+	ID        int64
+}
+
+// The card an admin names for a node's VAAPI encodes, NULL for Automatic (D599 section 2); only when
+// it changes (D303, DL9).
+func (q *Queries) SetNodeNamedCard(ctx context.Context, arg SetNodeNamedCardParams) error {
+	_, err := q.db.ExecContext(ctx, setNodeNamedCard, arg.NamedCard, arg.ID)
 	return err
 }

@@ -2005,6 +2005,9 @@
       },
       "EncoderTrialBody": {
         "properties": {
+          "card": {
+            "type": "string"
+          },
           "encoder": {
             "enum": [
               "h264_qsv",
@@ -3155,6 +3158,12 @@
       },
       "HardwareBody": {
         "properties": {
+          "cardChosenBy": {
+            "type": "string"
+          },
+          "chosenCard": {
+            "type": "string"
+          },
           "chosenEncoder": {
             "enum": [
               "h264_qsv",
@@ -3179,6 +3188,9 @@
           },
           "isTooSlowToConvert": {
             "type": "boolean"
+          },
+          "namedCard": {
+            "type": "string"
           },
           "trials": {
             "items": {
@@ -4785,6 +4797,18 @@
         },
         "required": [
           "sessions"
+        ],
+        "type": "object"
+      },
+      "NamedCardInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "card": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "card"
         ],
         "type": "object"
       },
@@ -17148,6 +17172,59 @@
         "summary": "The nodes, and the roots each connected one configured, for a new library",
         "tags": [
           "Libraries"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
+    "/nodes/{name}/card": {
+      "put": {
+        "operationId": "setNamedCard",
+        "parameters": [
+          {
+            "description": "The node's configured name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "The node's configured name",
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamedCardInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Name the card a node's VAAPI encodes use, or Automatic (D599)",
+        "tags": [
+          "Running it"
         ],
         "x-orpheum-capability": "admin"
       }

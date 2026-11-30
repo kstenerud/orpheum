@@ -241,7 +241,6 @@ func wholeReadsAllowed() map[string]string {
 			"every unavailableRootRescanSeconds (D328)",
 		"ListOfflinePlaces": few + "roots and disks in them; the System page lists those offline (D328)",
 		"ListWithheldRoots": few + "roots; the System page lists those whose scans wait for the admin",
-		"GetLiveNodeByName": few + "nodes",
 		"ListLiveNodes":     few + "nodes",
 		"ListRoles":         few + "roles and people; the admin lists them (D243 section 4)",
 		"ListRoleLibraries": few + "roles' libraries; the admin lists them (D243 section 4)",

@@ -76,6 +76,8 @@ type fakeNodes struct {
 	devices []corenodes.DeviceState
 	// readerLimitsSet are the reader limits set, by "node/device"; a cleared one is 0.
 	readerLimitsSet map[string]int
+	// namedCard is the card set for node 1's VAAPI encodes (D599 §2).
+	namedCard string
 	// lockedConfinement, when set, is node 1 started locked, lacking it (D450 §1).
 	lockedConfinement []nodeproto.Confinement
 	// leave is node 1's leave to run unconfined, nil for none; leaveGivenBy who gave it.
@@ -238,6 +240,23 @@ func (nodes *fakeNodes) SetReaderLimit(_ context.Context, nodeName, deviceKey st
 	if limit != nil {
 		nodes.readerLimitsSet[nodeName+"/"+deviceKey] = *limit
 	}
+	return nil
+}
+
+// NamedCard is the card set for node 1's VAAPI encodes.
+func (nodes *fakeNodes) NamedCard(context.Context, int64) (string, error) {
+	return nodes.namedCard, nil
+}
+
+// SetNamedCard names node local's card, one of the two it found.
+func (nodes *fakeNodes) SetNamedCard(_ context.Context, nodeName, card string) error {
+	if nodeName != "local" {
+		return corenodes.ErrNoNode
+	}
+	if card != "" && card != "/dev/dri/renderD128" && card != "/dev/dri/renderD129" {
+		return corenodes.ErrUnknownCard
+	}
+	nodes.namedCard = card
 	return nil
 }
 

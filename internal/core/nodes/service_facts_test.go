@@ -371,3 +371,32 @@ func TestHello_RefusesOneThatDoesNotSayWhereItsByteSocketIs(t *testing.T) {
 		}
 	}
 }
+
+// An admin names one of the render nodes a node's hello found, never another; the hello's reply
+// names it, and Automatic names none (D599 §2).
+func TestSetNamedCard_IsOneTheNodeFoundAndTheReplyNamesIt(t *testing.T) {
+	t.Parallel()
+	harness := newFixture(t, time.Millisecond)
+	found := nodeproto.Hello{Name: "local", Hardware: nodeproto.Hardware{GPUs: []nodeproto.GPU{
+		{DevicePath: "/dev/dri/renderD128"}, {DevicePath: "/dev/dri/renderD129"}, {DevicePath: "/dev/nvidia0"},
+	}}}
+	harness.hello(t, found)
+	if err := harness.service.SetNamedCard(t.Context(), "local", "/dev/nvidia0"); !errors.Is(err, ErrUnknownCard) {
+		t.Errorf("naming an NVIDIA device node: %v; want ErrUnknownCard, as VAAPI opens render nodes", err)
+	}
+	if err := harness.service.SetNamedCard(t.Context(), "attic", ""); !errors.Is(err, ErrNoNode) {
+		t.Errorf("naming a card on no node: %v; want ErrNoNode", err)
+	}
+	if err := harness.service.SetNamedCard(t.Context(), "local", "/dev/dri/renderD129"); err != nil {
+		t.Fatal(err)
+	}
+	if reply := harness.hello(t, found); reply.NamedCard != "/dev/dri/renderD129" {
+		t.Errorf("the hello's reply names %q; want the card the admin named", reply.NamedCard)
+	}
+	if err := harness.service.SetNamedCard(t.Context(), "local", ""); err != nil {
+		t.Fatal(err)
+	}
+	if reply := harness.hello(t, found); reply.NamedCard != "" {
+		t.Errorf("the hello's reply names %q; want none, Automatic", reply.NamedCard)
+	}
+}

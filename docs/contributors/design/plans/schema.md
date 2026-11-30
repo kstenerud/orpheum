@@ -113,7 +113,10 @@ CREATE TABLE node (                                        -- class I
   removed_at  INTEGER,
   -- Step 0098: the FFmpeg build its hello last said it runs, the SHA-256 of its binary; NULL until one
   -- says it. A hello naming another forgets the failures FFmpeg made of its files (D535 §9).
-  ffmpeg_sha256 TEXT
+  ffmpeg_sha256 TEXT,
+  -- Step 0104: the card an admin named for its VAAPI encodes, a render node's path; NULL for
+  -- Automatic, the first card whose trial passes (D599 §2).
+  named_card  TEXT
   -- Its last status is kept in memory alone (D303, step 0049): a report every few seconds wrote it
   -- here, and nothing read it back.
 );

@@ -32,7 +32,17 @@ type NodeReports interface {
 	// SetReaderLimit sets how many may read one of a node's devices at once, or, nil, gives it back
 	// to its kind's setting (D240 §5).
 	SetReaderLimit(ctx context.Context, nodeName, deviceKey string, limit *int) error
+	NamedCards
 	UnconfinedLeaves
+}
+
+// NamedCards are the cards admins name for nodes' VAAPI encodes: nodes.Service (D599 §2).
+type NamedCards interface {
+	// NamedCard is the card an admin named for a node's VAAPI encodes, empty for Automatic (D599 §2).
+	NamedCard(ctx context.Context, nodeID int64) (string, error)
+	// SetNamedCard names it; nodes.ErrNoNode for a name no live node has, nodes.ErrUnknownCard for a
+	// card its last hello did not find.
+	SetNamedCard(ctx context.Context, nodeName, card string) error
 }
 
 // UnconfinedLeaves are the locked nodes and an admin's leave for each to run unconfined: nodes.Service
@@ -320,6 +330,14 @@ type HardwareBody struct {
 	// play only as they are or with their own picture copied, and a device that needs one converted
 	// is refused (D457).
 	IsTooSlowToConvert bool `json:"isTooSlowToConvert"`
+	// ChosenCard is the card a VAAPI encoder encodes on, absent for another encoder (D599 §1).
+	ChosenCard string `json:"chosenCard,omitempty"`
+	// CardChosenBy is the card an admin had named when the node last chose, absent for Automatic: one
+	// whose trial failed leaves the node encoding in software (D599 §2).
+	CardChosenBy string `json:"cardChosenBy,omitempty"`
+	// NamedCard is the card an admin names now, absent for Automatic; until the node chooses by it,
+	// it differs from CardChosenBy (D599 §2).
+	NamedCard string `json:"namedCard,omitempty"`
 }
 
 // GPUBody is one GPU device a node found.
@@ -333,6 +351,8 @@ type GPUBody struct {
 // EncoderTrialBody is one hardware encoder's trial: it worked, or why not, in FFmpeg's words.
 type EncoderTrialBody struct {
 	Encoder string `enum:"h264_qsv,h264_nvenc,h264_vaapi" json:"encoder"`
+	// Card is the render node a VAAPI trial ran on, absent for FFmpeg's own first one (D599 §1).
+	Card    string `json:"card,omitempty"`
 	Failure string `json:"failure,omitempty"`
 }
 
@@ -380,6 +400,12 @@ func (server *Server) registerSystem() {
 		Summary:    "Give one of a node's devices back to its kind's reader limit (D240)",
 		Extensions: callableBy(capabilityAdmin),
 	}, server.clearReaderLimit)
+	huma.Register(server.humaAPI, huma.Operation{
+		OperationID: "setNamedCard", Method: http.MethodPut, Path: "/nodes/{name}/card",
+		Tags: []string{tagRunningIt}, DefaultStatus: http.StatusNoContent,
+		Summary:    "Name the card a node's VAAPI encodes use, or Automatic (D599)",
+		Extensions: callableBy(capabilityAdmin),
+	}, server.setNamedCard)
 	server.registerResourceUse()
 	server.registerUnconfined()
 }
@@ -394,6 +420,34 @@ type DeviceReaderLimitInput struct {
 		// ReaderLimit is how many may read it at once.
 		ReaderLimit int `json:"readerLimit" maximum:"64" minimum:"1"`
 	}
+}
+
+// NamedCardInput names the card a node's VAAPI encodes use (D599 §2).
+type NamedCardInput struct {
+	AuthorizationHeader
+	Name string `doc:"The node's configured name" minLength:"1" path:"name"`
+	Body struct {
+		// Card is one of the render nodes the node found, or empty for Automatic.
+		Card string `json:"card"`
+	}
+}
+
+func (server *Server) setNamedCard(ctx context.Context, input *NamedCardInput) (*struct{}, error) {
+	dependencies, _, err := server.requireAdmin(ctx, input.Authorization)
+	if err != nil {
+		return nil, err
+	}
+	err = dependencies.NodeReports.SetNamedCard(ctx, input.Name, input.Body.Card)
+	if errors.Is(err, nodes.ErrNoNode) {
+		return nil, newError(http.StatusNotFound, CodeNotFound, "no such node")
+	}
+	if errors.Is(err, nodes.ErrUnknownCard) {
+		return nil, invalidRequestAt(http.StatusBadRequest, "body.card", "the node did not find that card")
+	}
+	if err != nil {
+		return nil, server.logInternalError(ctx, "name a node's card", err)
+	}
+	return &struct{}{}, nil
 }
 
 // ClearReaderLimitInput gives one of a node's devices back to its kind's reader limit.
@@ -539,16 +593,33 @@ func (server *Server) systemNode(
 		return body, nil
 	}
 	fillNodeFacts(&body, facts, dependencies.System.Build)
-	if body.Hardware != nil && dependencies.Chunks != nil {
-		body.Hardware.IsTooSlowToConvert, err = dependencies.Chunks.IsTooSlowToEncode(ctx, facts.NodeID)
-		if err != nil {
-			return body, server.logInternalError(ctx, "judge a node's encode speed", err)
+	if body.Hardware != nil {
+		if err := server.fillHardwareChoices(ctx, dependencies, body.Hardware, facts.NodeID); err != nil {
+			return body, err
 		}
 	}
 	if body.Work != nil && dependencies.NodeWork != nil {
 		body.Work.BrokenInvariantCount = dependencies.NodeWork.BrokenInvariants(facts.NodeID)
 	}
 	return body, nil
+}
+
+// fillHardwareChoices adds to a node's hardware what the core keeps of it: the card an admin named
+// (D599 §2), and whether it encodes too slowly to convert.
+func (server *Server) fillHardwareChoices(
+	ctx context.Context, dependencies *Dependencies, hardware *HardwareBody, nodeID int64,
+) error {
+	var err error
+	if hardware.NamedCard, err = dependencies.NodeReports.NamedCard(ctx, nodeID); err != nil {
+		return server.logInternalError(ctx, "read a node's named card", err)
+	}
+	if dependencies.Chunks == nil {
+		return nil
+	}
+	if hardware.IsTooSlowToConvert, err = dependencies.Chunks.IsTooSlowToEncode(ctx, nodeID); err != nil {
+		return server.logInternalError(ctx, "judge a node's encode speed", err)
+	}
+	return nil
 }
 
 // serverFacts are the server's version, platform, disks and database sizes.
@@ -668,7 +739,10 @@ func confinementBodies(reported []nodeproto.Confinement) []ConfinementBody {
 }
 
 func hardwareBody(hardware nodeproto.Hardware) *HardwareBody {
-	body := &HardwareBody{GPUs: []GPUBody{}, Trials: []EncoderTrialBody{}, ChosenEncoder: hardware.ChosenEncoder}
+	body := &HardwareBody{
+		GPUs: []GPUBody{}, Trials: []EncoderTrialBody{}, ChosenEncoder: hardware.ChosenEncoder,
+		ChosenCard: hardware.ChosenCard, CardChosenBy: hardware.NamedCard,
+	}
 	if hardware.EncodeSpeedPercent > 0 {
 		body.EncodeSpeedPercent = new(hardware.EncodeSpeedPercent)
 	}
@@ -679,7 +753,8 @@ func hardwareBody(hardware nodeproto.Hardware) *HardwareBody {
 		})
 	}
 	for _, trial := range hardware.Trials {
-		body.Trials = append(body.Trials, EncoderTrialBody{Encoder: trial.Encoder, Failure: trial.Failure})
+		body.Trials = append(body.Trials,
+			EncoderTrialBody{Encoder: trial.Encoder, Card: trial.Card, Failure: trial.Failure})
 	}
 	return body
 }
