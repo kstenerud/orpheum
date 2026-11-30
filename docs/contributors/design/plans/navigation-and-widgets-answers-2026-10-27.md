@@ -5605,7 +5605,12 @@ are **Open**.
    the connection (`ice failed: the browser stopped answering`), the page came back after 115 s
    unrun and reconnected over the relay, and the person saw a connection failure. Whether the
    Play page then recovers or stays failed is not known from the report: to be reproduced on the
-   lead's Pixel before anything is proposed. The one item here that may hurt use.
+   lead's Pixel before anything is proposed. The one item here that may hurt use. **Not
+   reproduced** (2026-11-30, the Pixel through staging's public address, on Wi-Fi: it has no SIM):
+   a playing film kept playing through 150 s in the background, and a page idle on Home through
+   180 s of a dark screen was never suspended, the phone being on USB power with a debugger
+   attached. What the tester's page showed after it reconnected is what is missing: their
+   problem report ("Report a problem") from the phone, taken as it fails, would say.
 3. **The guide's Mac section** says nothing of: Docker without administrator rights (colima
    worked, publishing the ports as the file expects); that a Mac never encodes in hardware
    (Docker's VM has no VideoToolbox), so a 4K HEVC film that needs converting will not keep up;
