@@ -166,3 +166,27 @@ both).
 1. Is a Mac to be a supported server, or a place to try Orpheum out? Only the first is worth §6.
 2. If supported: is the trial of §6.3 on the M4 wanted now, or filed behind the beta's batches?
 3. Would an Apple developer account (signing and notarisation) be the owner's to open?
+
+## The trial's first run (the M4, 2026-11-30)
+
+Run over ssh as the non-admin user made for the sandbox, the owner signed in at the screen, with
+jellyfin-ffmpeg 8.1.3-1's macOS build (the pin of `scripts/fetch_ffmpeg.py`), on a generated
+picture of 60 s with a cut every 2.5 s. macOS 26.6.2.
+
+- **Keyframes: yes.** `h264_videotoolbox` and `hevc_videotoolbox`, given `-force_key_frames` at
+  every 4 s, made 15 keyframes of 15 asked, each on the first frame at or after its time, each a
+  true IDR slice (`trace_headers`), at 1080p and at 360p, from a 1080p H.264 and a 2160p 10-bit
+  HEVC source. This was the unknown that could have ended the route.
+- **The rate holds.** Asked 4000 kbps capped at 6000, the busiest second was 4157 kbps; asked 400
+  capped at 600, 470.
+- **No B-frames** came out, asked for or not, so the picture's order needs no care.
+- **It runs with no screen of its own**: an ssh session of a user who is not the one signed in
+  reached the encoder. A background service before anyone signs in is still untested.
+- **Speed is not yet measured**: each 60 s encode took 6–7 s, four at once 25 s, and libx264
+  `veryfast` 4 s, on a picture far easier than a film; whole seconds are too coarse. A film-like
+  source and the encoder's share of the time are the next run's.
+- The build has `scale_vt` and `tonemap_videotoolbox`. One case failed, hardware decode of the
+  2160p source into `scale_vt`, by the trial's own mistake (a software `format` after it).
+
+Still unknown: a launchd daemon with nobody signed in, and the permissions macOS asks a
+launchd-started server for (both need an admin on the Mac); the patched FFmpeg built for macOS.
