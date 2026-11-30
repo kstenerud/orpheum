@@ -133,13 +133,31 @@ function AskForBackup(props: {
   );
 }
 
-/** The backups directory, newest first, folded under their count, and where it is. */
+/**
+ * The backups directory, newest first, folded under their count, and where it is; and, when each
+ * backup is also copied with the keys to a folder outside the server (Windows, D595 §8), that folder
+ * and, first, why the last copy failed, while it did.
+ */
 function BackupList(props: { readonly backups: Backups }): JSX.Element {
   const { t } = useTranslation();
   const listed = props.backups.backups ?? [];
+  const copiesDirectory = props.backups.copiesDirectory ?? "";
+  const lastCopyFailure = props.backups.lastCopyFailure ?? "";
   return (
     <>
+      {copiesDirectory === "" || lastCopyFailure === "" ? null : (
+        <StatusNote
+          told={{
+            kind: "problem",
+            text: t("system.backups.copyFailed", { reason: lastCopyFailure }),
+            isFromBefore: true,
+          }}
+        />
+      )}
       <p>{t("system.backups.where", { directory: props.backups.directory })}</p>
+      {copiesDirectory === "" ? null : (
+        <p>{t("system.backups.copies", { folder: copiesDirectory })}</p>
+      )}
       {listed.length === 0 ? (
         <p>{t("system.backups.none")}</p>
       ) : (

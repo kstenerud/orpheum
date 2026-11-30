@@ -33640,7 +33640,7 @@ The release does not yet attach the Mac's and Windows's files, which the guide l
 
 ## D595 — On Windows each backup is also written, with the keys, to a folder beside the compose file
 
-**Date:** 2026-11-30. **Status:** built, §1–7; walked on the Windows VM (VQ444 parts 7, 8, 10, 11).
+**Date:** 2026-11-30. **Status:** built, §1–8; walked on the Windows VM (VQ444 parts 7, 8, 10, 11).
 **Amends**
 [D594](#d594--windows-is-installed-by-a-compose-file-of-its-own-dockers-vm-as-on-a-mac-the-data-in-a-volume-the-media-at-fixed-paths)
 §2, whose "Nothing backs it up yet" no longer holds, and
@@ -33687,8 +33687,13 @@ secrets or keep the server's identity, the owner said: "with keys".
    down. A folder Docker makes at `up -d`, or one made by hand, is writable by anyone and is given
    too, which changes nothing Windows sees. This amends §4's "the folder is the user's" by its owner
    inside Docker's VM alone.
-
-Not built: a copy's failure shows in the log alone, not on the System page (put to the owner).
+8. **The System page says so** (the owner, 2026-11-30). With a copies folder, `GET /backups` names
+   it (`copiesDirectory`) and, while the last copy into it failed, why (`lastCopyFailure`), kept in
+   the backup service's memory and cleared by the next copy written; with none, it carries neither.
+   The Backups section then says that a copy of each backup, with the server's keys, is also written
+   to the `backups` folder beside the compose file, and to keep that folder as private as the PC;
+   while the last copy failed, a warning ahead of it says so, with the reason, and that the backup
+   itself was made. Without a folder the section is as before.
 
 **Proven by:**
 
@@ -33699,3 +33704,4 @@ Not built: a copy's failure shows in the log alone, not on the System page (put 
 - 5: `TestCatchUpCopies_RemovesWhatACopyCutShortLeftAndNoOtherFile`, `TestCatchUpCopies_AsksForABackupWhenTheNewestHasNoCopy`
 - 6: `TestMakePlan_FromAFolderTakesTheNewestBackupAndNamesIt`
 - 7: `TestWindowsCompose_TheBackupsFolderIsGivenToTheServersUser`
+- 8: `TestCopyFailure_IsKeptUntilACopyIsWrittenAgain`, `TestBackups_SayTheCopiesFolderAndWhyTheLastCopyFailed`, `web/apps/web/src/system-backups.test.tsx`

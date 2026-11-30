@@ -177,6 +177,10 @@ export const enSystem = {
       create: "Create backup",
       where:
         "Backups are kept in {{directory}} on the server's machine. A backup on the same disk does not survive that disk: copy them elsewhere.",
+      copies:
+        "A copy of each backup, with the server's keys, is also written to the backups folder beside the compose file (inside the server it is {{folder}}). Keep that folder as private as the PC.",
+      copyFailed:
+        "The last copy could not be written to the backups folder: {{reason}}. The backup itself was made.",
       none: "There is no backup yet.",
       list: "The backups kept ({{count}})",
       backup: "{{name}}, {{size}}, made {{at}}",

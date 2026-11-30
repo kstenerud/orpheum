@@ -99,3 +99,57 @@ it("warns what a backup with the key holds, and says why one was refused", async
   ]);
   expect(container.querySelector('dialog [role="alert"]')?.textContent ?? "").not.toBe("");
 });
+
+it("says each backup is also copied, with the keys, to the folder beside the compose file, only when it is (D595 §8)", async () => {
+  const services = servedBy({
+    "GET /backups": [
+      200,
+      { directory: "/srv/orpheum/backups", copiesDirectory: "/backups", backups: [made] },
+    ],
+  });
+  mounted = await mount(withServices(<SystemBackups />, services));
+  const container = mounted.container;
+  expect(container.textContent).toContain(
+    "A copy of each backup, with the server's keys, is also written to the backups folder beside the compose file (inside the server it is /backups). Keep that folder as private as the PC.",
+  );
+  expect(container.querySelector(".status-line--problem")).toBeNull();
+});
+
+it("says nothing of a copies folder when there is none", async () => {
+  const services = servedBy({
+    "GET /backups": [200, { directory: "/srv/orpheum/backups", backups: [made] }],
+  });
+  mounted = await mount(withServices(<SystemBackups />, services));
+  expect(mounted.container.textContent).not.toContain("compose file");
+  expect(mounted.container.querySelector(".status-line--problem")).toBeNull();
+});
+
+it("warns first that the last copy could not be written, with why, and that the backup was made (D595 §8)", async () => {
+  const services = servedBy({
+    "GET /backups": [
+      200,
+      {
+        directory: "/srv/orpheum/backups",
+        copiesDirectory: "/backups",
+        lastCopyFailure: "open /backups: permission denied",
+        backups: [made],
+      },
+    ],
+  });
+  mounted = await mount(withServices(<SystemBackups />, services));
+  const container = mounted.container;
+  const warning = container.querySelector(".status-line--problem");
+  expect(warning?.textContent).toContain(
+    "The last copy could not be written to the backups folder: open /backups: permission denied. The backup itself was made.",
+  );
+  // A failure from before, a polite status, not an alert; and ahead of the section's other lines.
+  expect(warning?.getAttribute("role")).toBeNull();
+  const where = [...container.querySelectorAll("p")].find((each) =>
+    each.textContent.startsWith("Backups are kept in"),
+  );
+  expect(
+    warning !== null &&
+      where !== undefined &&
+      Boolean(warning.compareDocumentPosition(where) & Node.DOCUMENT_POSITION_FOLLOWING),
+  ).toBe(true);
+});
