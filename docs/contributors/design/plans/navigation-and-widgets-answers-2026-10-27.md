@@ -4633,6 +4633,11 @@ owner agreed the lead's proposals ("yes to both, go ahead"):
   `fuse.rclone` as network filesystems and every FUSE one as "may wait forever"). Recognise it as a
   pool and, where its branches can be read, follow them to their disks. **Built in the 11-20
   batch**, below.
+- **Next batch:** the end-to-end test "the group plays on from one episode into the next together"
+  (`web/e2e/together.spec.ts`) failed once in check-pr on 2026-11-30 and passed twice after with
+  no change: its `host.locator("video")` found two videos, the player's and a hidden one with a
+  blob source, as the first episode ended. Find what the hidden video is and whether the spec or
+  the page is wrong. **Open.**
 
 ## The 11-20 batch (the owner, 2026-11-19: "do the next batch")
 
