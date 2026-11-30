@@ -25,6 +25,21 @@ type SoundTrack struct {
 	CarriedGainDB float64 `json:"carriedGainDb,omitempty"`
 }
 
+// SoundRange is how far apart a made sound's quiet and loud passages are kept: its full range, as
+// mixed, or narrowed by light compression or by night mode, the loud passages compressed so quiet
+// dialogue stays heard without loud passages waking the house (audio-presentation.md §3, D336 §2,
+// §5). It is a device's preference (D103), so a playback asks for one and every sound it is offered
+// is made at it.
+type SoundRange string
+
+// The ranges a sound is made at. The full range is the zero value, so a command for it, and the name
+// of its store, are what they were before the range was made.
+const (
+	SoundRangeFull  SoundRange = ""
+	SoundRangeLight SoundRange = "light"
+	SoundRangeNight SoundRange = "night"
+)
+
 // RunState is how a run of work the node was given ended. Where one is while it waits or runs is
 // its progress (Progress).
 type RunState string

@@ -38,3 +38,38 @@ func MixFilter(track nodeproto.SoundTrack, isBoosted bool) string {
 		return StandardMix + gain
 	}
 }
+
+// The compressors that narrow a sound's range (nodeproto.SoundRange). Neither D336 nor
+// audio-presentation.md sets their numbers, so these are the lead's conservative choice, not the
+// owner's, until a listening test on a television sets them, as the boost's gain waits for one.
+// FFmpeg's acompressor is a plain feed-forward compressor: it looks at no sample ahead, so it delays
+// nothing and a run's chunks join as before, and its state settles in the chunk a run is led in from
+// (nodeproto.MakeChunks.LeadInMs), longer than its release. It acts after the levelling gain, so it
+// meets every film at about the same level and narrows each alike. Its threshold and makeup are
+// linear amplitudes:
+//
+//   - light compression: above -18 dBFS (0.125), 2:1, raised 3 dB (1.41) after; a passage at full
+//     scale comes out 6 dB under it, dialogue at -30 dBFS 3 dB louder.
+//   - night mode: above -24 dBFS (0.0625), 4:1, raised 6 dB (2) after; a passage at full scale comes
+//     out 12 dB under it, dialogue at -36 dBFS 6 dB louder.
+//
+// Each keeps a makeup that a full-scale passage stays under once compressed; the attack lets a
+// transient through for its first milliseconds.
+const (
+	lightCompression = "acompressor=threshold=0.125:ratio=2:attack=20:release=250:makeup=1.41"
+	nightCompression = "acompressor=threshold=0.0625:ratio=4:attack=10:release=250:makeup=2"
+)
+
+// RangeFilter is what follows a sound's mix (MixFilter) to make it at its range: nothing at its full
+// range, so its filters are what they were before the range was made; else its range's compressor,
+// a filter of its own after a comma (D336 §2, §5).
+func RangeFilter(soundRange nodeproto.SoundRange) string {
+	switch soundRange {
+	case nodeproto.SoundRangeLight:
+		return "," + lightCompression
+	case nodeproto.SoundRangeNight:
+		return "," + nightCompression
+	case nodeproto.SoundRangeFull:
+	}
+	return ""
+}

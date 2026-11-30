@@ -427,7 +427,7 @@ func Arguments(
 		arguments = append(arguments, "-map", "0:a:"+strconv.Itoa(sound.AudioTrackIndex),
 			"-filter:a", soundGapFill+","+soundToItsRunsEnd(command)+
 				",atrim=start="+seconds(soundTrimMs(command))+",asetpts=PTS-STARTPTS,"+
-				encode.MixFilter(*sound, command.Stream.IsBoosted),
+				encode.MixFilter(*sound, command.Stream.IsBoosted)+encode.RangeFilter(command.Stream.SoundRange),
 			"-c:a", "aac", "-b:a", strconv.Itoa(command.Stream.SoundKbps)+"k", "-ac", "2")
 	case nodeproto.StreamSoundCopied:
 		arguments = append(arguments, "-map", "0:a:"+strconv.Itoa(command.Stream.Sound.AudioTrackIndex), "-c:a", "copy")

@@ -581,3 +581,24 @@ func TestCheckSpan_ASoundOfAStretchedFirstPacketSaysWhereInTheFileItRead(t *test
 		t.Errorf("a raw file off its chunk fails with %v; want one saying the run read from 31902 ms", err)
 	}
 }
+
+// A sound made at a narrowed range is its mix, carrying its levelling gain, then its range's
+// compressor; at its full range its filters end at the mix, as before the range was made (D336 §2, §5).
+func TestArguments_ASoundAtANarrowedRangeIsCompressedAfterItsMix(t *testing.T) {
+	t.Parallel()
+	track := nodeproto.SoundTrack{AudioTrackIndex: 1, ChannelCount: 6, CarriedGainDB: -3.5}
+	for soundRange, want := range map[nodeproto.SoundRange]string{
+		nodeproto.SoundRangeFull:  encode.MixFilter(track, true),
+		nodeproto.SoundRangeLight: encode.MixFilter(track, true) + encode.RangeFilter(nodeproto.SoundRangeLight),
+		nodeproto.SoundRangeNight: encode.MixFilter(track, true) + encode.RangeFilter(nodeproto.SoundRangeNight),
+	} {
+		sound := run(nodeproto.ChunkStream{
+			Kind: nodeproto.StreamSound, IsBoosted: true, SoundKbps: 96, Sound: &track, SoundRange: soundRange,
+		})
+		arguments := Arguments(execx.Film{Path: "/a"}, "/r", sound, encode.EncoderX264, encode.DecodedOnCPU)
+		if filter := valueOf(arguments, "-filter:a"); !strings.HasSuffix(filter, ",asetpts=PTS-STARTPTS,"+want) {
+			t.Errorf("a sound at range %q is filtered by %q; want it to end with its mix and gain, then its "+
+				"range's compressor: %q", soundRange, filter, want)
+		}
+	}
+}

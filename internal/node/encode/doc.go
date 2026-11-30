@@ -46,11 +46,18 @@
 //     TestMixFilter_EachMixOfAMeasuredTrackCarriesItsLevellingGain. The boost's gain is provisional
 //     until the listening test sets it (cut-a §6).
 //
+//   - A sound at its full range is its mix and nothing after it; light compression and night mode
+//     each follow the mix, and its gain, with a compressor that looks at no sample ahead, so a
+//     run's chunks join as before (D336 §2, §5). Enforced by
+//     TestRangeFilter_TheFullRangeAddsNothingAndEachNarrowedRangeItsCompressor and
+//     TestArguments_ASoundAtANarrowedRangeIsCompressedAfterItsMix (internal/node/chunks). The
+//     compressors' numbers are provisional until a listening test sets them.
+//
 // # Read before changing
 //
 //   - cut-a §6 and D332: the encoders and their order.
 //   - D225 §3: the System page shows what the encoder trials found.
-//   - D217 §3 and D226 §4: the mixes, and the gain each carries.
+//   - D217 §3 and D226 §4: the mixes, and the gain each carries. D336 §2, §5: a sound's range.
 //   - D344: these were the whole-film prepare's, which is retired; chunks use them now.
 //
 // # Where to change

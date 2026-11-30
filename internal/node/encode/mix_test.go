@@ -50,3 +50,21 @@ func TestMixFilter_EachMixOfAMeasuredTrackCarriesItsLevellingGain(t *testing.T) 
 		t.Errorf("an unmeasured track's mix is %q; want no gain", got)
 	}
 }
+
+// A sound at its full range has nothing after its mix; light compression and night mode each follow
+// it with a compressor of their own, night mode's the stronger (D336 §2, §5).
+func TestRangeFilter_TheFullRangeAddsNothingAndEachNarrowedRangeItsCompressor(t *testing.T) {
+	t.Parallel()
+	if got := encode.RangeFilter(nodeproto.SoundRangeFull); got != "" {
+		t.Errorf("the full range's filter is %q; want none, the mix as it was", got)
+	}
+	light, night := encode.RangeFilter(nodeproto.SoundRangeLight), encode.RangeFilter(nodeproto.SoundRangeNight)
+	for name, got := range map[string]string{"light compression": light, "night mode": night} {
+		if !strings.HasPrefix(got, ",acompressor=") {
+			t.Errorf("%s's filter is %q; want a compressor after the mix", name, got)
+		}
+	}
+	if !strings.Contains(light, "ratio=2:") || !strings.Contains(night, "ratio=4:") {
+		t.Errorf("light compression is %q and night mode %q; want 2:1 and the stronger 4:1", light, night)
+	}
+}
