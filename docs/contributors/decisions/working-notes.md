@@ -33805,3 +33805,46 @@ navigation schemes"*.
 Before the build, the lead checks on the test Fire TV that its browser reports a held select in a
 way a page can time; if it does not, this comes back to the owner.
 
+
+## D598 — Night mode's choices stand, and a Watch Together guest and a cast choose the sound's features too
+
+**Date:** 2026-11-30. **Status:** decided; §1 built, §2–3 not built.
+
+Night mode was built on 2026-11-30 (D336 §2, §5; VQ447) with five choices the lead made and put
+to the owner: the two compressors' numbers, the menu's words, that a change mid-film asks for
+the film again, that the range joins the dialogue boost on one sound, and that a cast and a
+Watch Together guest are offered no range. The owner: *"Agreed to your recommendations, except
+we should allow guests to choose the audio features as well, and support when casting if we
+can"*.
+
+1. **The first four stand as built**: light compression and night mode at the numbers in
+   `internal/node/encode`, under "Dynamic range" in the Sound menu as Full range, Light
+   compression and Night mode; a change while a film plays asks for the film again at the place
+   it had reached; the range is applied after the mix and the boost, on the one sound.
+2. **A Watch Together guest chooses the sound's features as anyone does**: what the Sound menu
+   offers a signed-in person on their own film (the dialogue boost and the dynamic range, where
+   the sound is made for them) it offers a guest, signed in or by link. Where a guest by link's
+   choice is kept is the lead's reading until the owner says: in that browser, sent with each
+   ask for the group's film, a guest by link having no device the server knows.
+3. **A cast has them where it can**: the device a film is cast to plays at the range and the
+   boost chosen for it, chosen from the remote that casts. Where a way of casting cannot (the
+   device plays the film's own sound, which nothing is made for), the menu does not offer it.
+
+**Amends:** nothing; adds to D336 §2 and §5.
+
+## D599 — With several graphics cards, a node uses the first whose trial passes, or the one the admin names
+
+**Date:** 2026-11-30. **Status:** decided; not built.
+
+VAAPI takes the first render node (D332 §4), so a machine with two cards encodes on whichever
+the kernel listed first, which may be the one that cannot. The lead's recommendation of
+2026-11-30, which the owner agreed to (*"Agreed to your recommendations"*):
+
+1. **Automatic tries each card.** The node's trial of VAAPI runs on each render node in turn and
+   the node encodes on the first that passes.
+2. **An admin may name one.** Each node's page offers "Automatic" and each card the node found;
+   the choice is kept by the core, per node. A named card that fails its trial is not replaced by
+   another: the node encodes in software and its page says so.
+3. **One card at a time.** A node does not spread its encodes across cards.
+
+**Amends:** D332 §4.
