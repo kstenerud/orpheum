@@ -44,6 +44,8 @@ import {
   type OwnChoiceWays,
   type SoundRangeState,
 } from "./sound.tsx";
+import { useSoundPart } from "./sound-panel.ts";
+import { useIsGuest } from "./guest-page.ts";
 import { useSubtitleChoice, type SubtitleChoice } from "./subtitles.tsx";
 import { playsOwnFile, type PlaybackDecision } from "./watching.ts";
 
@@ -149,6 +151,18 @@ export function PlayerTracksProvider(props: FilmTracks): JSX.Element {
   const { onSoundRangeKept } = props;
   const range = useSoundRangeChoice(decision.preferences.soundRange, () => onSoundRangeKept?.());
   const soundRange = onSoundRangeKept === undefined ? undefined : range;
+  // A cast's remote shows and works the range where the page offers it (D598 §3), as it does the
+  // boost: kept for this device, the receiver's own, as a press here keeps it. A guest's is worked on
+  // their page alone, as their boost is.
+  const isGuest = useIsGuest();
+  useSoundPart(
+    soundRange === undefined || isGuest ? undefined : { kind: "soundRange", range: range.current },
+    (chosen) => {
+      if (chosen.kind === "soundRange") {
+        range.choose(chosen.range);
+      }
+    },
+  );
   const { isOffered } = props.boost;
   const tracks = useMemo(
     () => ({

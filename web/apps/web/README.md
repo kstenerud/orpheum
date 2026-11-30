@@ -395,7 +395,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   session's film in their part, just another follower, and the guest's own page leaves the film to it,
   holding the group's controls its rights give (D371 §4). The remote shows how the receiver plays
   the film: the file as it is or converted, its quality and its link (D371 §4); and its sound, the
-  dialogue boost where the film has a boosted mix, levelling and the audio track, each choice sent to
+  dialogue boost where the film has a boosted mix, levelling, the audio track, and the dynamic range
+  where the receiver's page offers it, kept as the receiver's own device's and its film asked for
+  again (D598 §3; `src/cast-remote-range.test.tsx`, `src/cast-receiver-range.test.tsx`), each choice sent to
   the receiver, whose own choice carries it out as its press would, drawn or not (`src/player-tracks.tsx`), kept for the person, the
   remote showing what the receiver says after (`src/sound-panel.ts`; a Fire TV's controls are hidden
   while controlled, so its sound could be changed only after taking control back, the owner, VQ116's

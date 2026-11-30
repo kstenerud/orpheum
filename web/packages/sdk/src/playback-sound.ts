@@ -35,8 +35,9 @@ export interface SoundChannel {
  * the audio track playing, among the file's own (D230 §5); how far the device moves its sound from
  * its picture, later when positive, undefined where its page offers no such move (the owner,
  * 2026-11-06: "Put a control in watch together and cast"); the levels of the sounds it mixes
- * (channels), none where its page does not say them; and the file's own offset for its person
- * (D537), undefined where its page offers none.
+ * (channels), none where its page does not say them; the file's own offset for its person
+ * (D537), undefined where its page offers none; and the range its device plays sound at (D336 §2,
+ * §5; D598 §3), undefined where its page offers none.
  */
 export interface PlaybackSound {
   readonly isBoostOn?: boolean | undefined;
@@ -46,6 +47,43 @@ export interface PlaybackSound {
   readonly soundOffsetMs?: number | undefined;
   readonly channels?: readonly SoundChannel[] | undefined;
   readonly fileSoundOffset?: FileSoundOffsetNow | undefined;
+  readonly soundRange?: PlayerSoundRange | undefined;
+}
+
+/**
+ * The range a device plays sound at (D336 §2, §5): the film's own, light compression or night
+ * mode, as the core's preferences name them.
+ */
+export type PlayerSoundRange = "full" | "light" | "night";
+
+/** A range as a roster or a choice says it, or undefined where it names none a device plays at. */
+export function playerSoundRangeIn(value: unknown): PlayerSoundRange | undefined {
+  return value === "full" || value === "light" || value === "night" ? value : undefined;
+}
+
+/** A choice of the device's range (D598 §3), or undefined where it names none. */
+export function soundRangeChoiceIn(value: unknown): SoundChoice | undefined {
+  const range = playerSoundRangeIn(value);
+  return range === undefined ? undefined : { kind: "soundRange", range };
+}
+
+/** A channel as a roster or a choice says it, or undefined where it names none a player mixes. */
+export function soundChannelIn(
+  fields: Readonly<Record<string, unknown>>,
+): SoundChannel | undefined {
+  const level = fields["level"];
+  // The server omits a zero level and false.
+  const shown = typeof level === "number" ? level : 0;
+  return fields["channel"] === "film" && shown >= 0 && shown <= 1
+    ? { channel: "film", level: shown, isMuted: fields["isMuted"] === true }
+    : undefined;
+}
+
+/** A choice of the audio track, or undefined where it names no stream. */
+export function audioTrackChoiceIn(streamId: unknown): SoundChoice | undefined {
+  return typeof streamId === "number" && streamId > 0
+    ? { kind: "audioTrack", streamId }
+    : undefined;
 }
 
 /**
@@ -65,6 +103,8 @@ export type SoundChoice =
   | { readonly kind: "soundOffset"; readonly ms: number }
   /** The person's own offset for the file (D537 §2), or with isEveryones every person's (§3). */
   | { readonly kind: "fileSoundOffset"; readonly ms: number; readonly isEveryones?: boolean }
+  /** The range the device plays sound at, kept as its own; its film is asked for again (D598 §3). */
+  | { readonly kind: "soundRange"; readonly range: PlayerSoundRange }
   | ({ readonly kind: "channel" } & SoundChannel);
 
 /**
@@ -91,5 +131,6 @@ export function wireSound(sound: PlaybackSound): PlaybackSound {
               : { ownMs: sound.fileSoundOffset.ownMs }),
           },
         }),
+    ...(sound.soundRange === undefined ? {} : { soundRange: sound.soundRange }),
   };
 }

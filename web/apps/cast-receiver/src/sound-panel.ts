@@ -183,6 +183,7 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
         this.chooseVolume(choice.level, choice.isMuted);
         return;
       case "fileSoundOffset":
+      case "soundRange":
         // Not said, so no remote offers it.
         return;
     }

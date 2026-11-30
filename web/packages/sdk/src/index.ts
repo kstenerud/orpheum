@@ -293,6 +293,7 @@ export type { PictureChoice, PlaybackPicture, SubtitleOption } from "./playback-
 export type {
   FileSoundOffsetNow,
   PlaybackSound,
+  PlayerSoundRange,
   SoundChannel,
   SoundChoice,
   SoundTrack,

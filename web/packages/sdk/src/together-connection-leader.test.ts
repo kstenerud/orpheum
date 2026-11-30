@@ -317,6 +317,53 @@ describe("a film's sound between a player and its remote", () => {
     expect(told.sound?.["fileSoundOffset"]).toEqual({ everyonesMs: 200 });
   });
 
+  it("reads a device's sound range (D598 §3) and hands on a remote's choice of it", () => {
+    const { connection, socket } = welcomed([
+      {
+        id: 7,
+        name: "Karl",
+        devices: [
+          {
+            id: 12,
+            role: "video",
+            isLeader: true,
+            playback: { delivery: "converted", sound: { ...sound, soundRange: "night" } },
+          },
+          {
+            id: 13,
+            role: "video",
+            playback: { delivery: "converted", sound: { ...sound, soundRange: "louder" } },
+          },
+        ],
+      },
+    ]);
+    const ranges = (connection.snapshot().roster[0]?.devices ?? []).map(
+      (device) => device.playback?.sound?.soundRange,
+    );
+    expect(ranges).toEqual(["night", undefined]);
+    const heard: SoundChoice[] = [];
+    connection.subscribeToSoundChoices((choice) => {
+      heard.push(choice);
+    });
+    for (const sent of [
+      { kind: "soundRange", range: "light" },
+      { kind: "soundRange", range: "louder" },
+      { kind: "soundRange" },
+    ]) {
+      socket
+        .listeners()
+        .onMessage(JSON.stringify({ v: 3, type: "sound", fromDeviceId: 3, sound: sent }));
+    }
+    expect(heard).toEqual([{ kind: "soundRange", range: "light" }]);
+    connection.setPlayback(() => ({
+      delivery: "converted",
+      sound: { ...sound, soundRange: "full" },
+    }));
+    connection.reportPlayback();
+    const told = socket.sent.at(-1)?.["playback"] as { sound?: Record<string, unknown> };
+    expect(told.sound?.["soundRange"]).toBe("full");
+  });
+
   it("says its playback alone, with no player, as asked (the owner, 2026-11-06)", () => {
     // A cast's receiver says it in the cast's session while it leads Watch Together: "It shouldn't
     // be watch together's business at all which TV has what offset or playback characteristics".

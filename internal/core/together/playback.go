@@ -43,6 +43,27 @@ type PlaybackSound struct {
 	Channels      []SoundChannel `json:"channels,omitempty"`
 	// FileSoundOffset is the file's own sound offset as it stands for the player's person (D537).
 	FileSoundOffset *FileSoundOffset `json:"fileSoundOffset,omitempty"`
+	// SoundRange is the range the player's device plays sound at (D336 §2, §5), which a cast's remote
+	// shows and changes (D598 §3): one of the preferences package's ranges, empty where its page offers
+	// none.
+	SoundRange string `json:"soundRange,omitempty"`
+}
+
+// The ranges a device plays sound at, by the names the preferences package keeps them by: the
+// film's own, light compression and night mode (D336 §2, §5).
+const (
+	soundRangeFull  = "full"
+	soundRangeLight = "light"
+	soundRangeNight = "night"
+)
+
+// isSoundRange is whether soundRange names one of the ranges a device plays sound at.
+func isSoundRange(soundRange string) bool {
+	switch soundRange {
+	case soundRangeFull, soundRangeLight, soundRangeNight:
+		return true
+	}
+	return false
 }
 
 // FileSoundOffset is a file's own sound offset as it stands for a player's person (D537): every
@@ -114,7 +135,7 @@ func (sound *PlaybackSound) isKnown() bool {
 	if sound.AudioStreamID < 0 || len(sound.AudioTracks) > soundTracksMost {
 		return false
 	}
-	if !sound.isTimingKnown() || len(sound.Channels) > soundChannelsMost {
+	if !sound.isTimingAndRangeKnown() || len(sound.Channels) > soundChannelsMost {
 		return false
 	}
 	for _, channel := range sound.Channels {
@@ -136,10 +157,13 @@ func (sound *PlaybackSound) isKnown() bool {
 	return true
 }
 
-// isTimingKnown is whether a player's sound timings, the device's and the file's, are within
-// their bounds.
-func (sound *PlaybackSound) isTimingKnown() bool {
+// isTimingAndRangeKnown is whether a player's sound timings, the device's and the file's, are
+// within their bounds, and its range, where it says one, is one a device plays at.
+func (sound *PlaybackSound) isTimingAndRangeKnown() bool {
 	if sound.SoundOffsetMs != nil && !isSoundOffset(*sound.SoundOffsetMs) {
+		return false
+	}
+	if sound.SoundRange != "" && !isSoundRange(sound.SoundRange) {
 		return false
 	}
 	return sound.FileSoundOffset.isKnown()
@@ -164,6 +188,9 @@ const (
 	// SoundFileOffset keeps Ms as the person's own offset for the file playing (D537 §2), or, with
 	// IsEveryones, makes it every person's, an admin's (D537 §3).
 	SoundFileOffset SoundChoiceKind = "fileSoundOffset"
+	// SoundRangeChoice keeps Range as the range the player's device plays sound at (D598 §3), its
+	// film asked for again with its sound made at it.
+	SoundRangeChoice SoundChoiceKind = "soundRange"
 )
 
 // SoundChoice is one choice of how a film sounds, made on a remote for the person's player.
@@ -177,6 +204,8 @@ type SoundChoice struct {
 	IsMuted  bool            `json:"isMuted,omitempty"`
 	// IsEveryones makes a file's offset every person's (SoundFileOffset).
 	IsEveryones bool `json:"isEveryones,omitempty"`
+	// Range is the range chosen (SoundRangeChoice).
+	Range string `json:"range,omitempty"`
 }
 
 // isKnown is whether a choice is one a remote may make: a known kind, a track by a stream, a
@@ -188,6 +217,8 @@ func (choice *SoundChoice) isKnown() bool {
 	switch choice.Kind {
 	case SoundBoost, SoundLevelling:
 		return !choice.IsEveryones
+	case SoundRangeChoice:
+		return isSoundRange(choice.Range) && !choice.IsEveryones
 	case SoundAudioTrack:
 		return choice.StreamID > 0
 	case SoundOffset:
@@ -255,7 +286,7 @@ func (current *session) relaySound(ctx context.Context, who *member, from *devic
 		append(current.deviceAttributes(who, from),
 			"kind", string(choice.Kind), "isOn", choice.IsOn, "streamId", choice.StreamID, "ms", choice.Ms,
 			"channel", choice.Channel, "level", choice.Level, "isMuted", choice.IsMuted,
-			"isEveryones", choice.IsEveryones)...)
+			"isEveryones", choice.IsEveryones, "range", choice.Range)...)
 	current.relayToOwnPlayers(who, from, Outbound{
 		V: ProtocolVersion, Type: MessageSound, FromDeviceID: from.id, Sound: choice,
 	})

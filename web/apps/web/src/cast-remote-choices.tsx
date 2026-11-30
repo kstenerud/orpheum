@@ -10,6 +10,7 @@ import type {
   PlaybackPicture,
   PlaybackReport,
   PlaybackSound,
+  PlayerSoundRange,
   SoundChannel,
 } from "@orpheum/sdk";
 import { useEffect, useRef, useState, type JSX } from "react";
@@ -31,7 +32,7 @@ import {
   SubtitlesMenuOf,
 } from "./over-video-menu.tsx";
 import type { ActionChoice } from "./route-chooser.tsx";
-import { SoundTimingHeading } from "./sound-menu.tsx";
+import { SoundRangeEntries, SoundTimingHeading } from "./sound-menu.tsx";
 import { useServices } from "./services.tsx";
 import { deviceTimingText, SoundOffsetInput } from "./sound-delay.tsx";
 import { useAsPressed } from "./as-pressed.ts";
@@ -248,7 +249,7 @@ function ReceiverSubtitles(props: {
 /**
  * 🎧 over the receiver's sound, as the player's Sound menu is (sound-menu.tsx): its sound track
  * where its file has more than one, Level loudness, the dialogue boost where its film has a boosted
- * mix, and, under Sound timing, That device's timing and the file's own (D537), each where it says
+ * mix, Dynamic range where the receiver says its device's (D598 §3), and, under Sound timing, That device's timing and the file's own (D537), each where it says
  * one, the file's opening Tell the admin's report by onTellTheAdmin.
  */
 function ReceiverSound(props: {
@@ -294,6 +295,7 @@ function ReceiverSound(props: {
           />
         </ListEntry>
       )}
+      <ReceiverSoundRange sound={sound} connection={connection} />
       <ReceiverSoundTiming
         sound={sound}
         connection={connection}
@@ -301,6 +303,25 @@ function ReceiverSound(props: {
       />
     </SoundMenuOf>
   );
+}
+
+/** 🎧's Dynamic range on the remote, where the receiver says its device's (D598 §3). */
+function ReceiverSoundRange(props: {
+  readonly sound: PlaybackSound;
+  readonly connection: CarriesSoundChoices;
+}): JSX.Element | null {
+  const { sound, connection } = props;
+  if (sound.soundRange === undefined) {
+    return null;
+  }
+  const state = {
+    current: sound.soundRange,
+    choose: (range: PlayerSoundRange) => {
+      connection.chooseSound({ kind: "soundRange", range });
+    },
+    problem: undefined,
+  };
+  return <SoundRangeEntries state={state} />;
 }
 
 /** 🎧's Sound timing on the remote: That device's timing and This file's, each where it says one. */

@@ -4,13 +4,13 @@
  * The Play page's sound controls as one panel a cast's remote reads and works (playback-sound.ts in
  * the SDK): the dialogue boost's switch, levelling's, the audio track's menu and the sound's timing
  * (the owner, 2026-11-06: "Put a control in ... cast"), the file's own timing (D537) and the film's level and mute on a cast's
- * receiver (D440 §2) each say here how they stand, which the receiver tells its session for the remote to show, and each carries out the
+ * receiver (D440 §2) and the device's dynamic range (D598 §3) each say here how they stand, which the receiver tells its session for the remote to show, and each carries out the
  * remote's choice of it as its own press, kept for the person as a press is. A Fire TV's own controls
  * are hidden while it is controlled, so its sound could only be changed after taking control back
  * (the owner, VQ116's run).
  */
 
-import type { PlaybackSound, SoundChoice, SoundTrack } from "@orpheum/sdk";
+import type { PlaybackSound, PlayerSoundRange, SoundChoice, SoundTrack } from "@orpheum/sdk";
 import { createContext, use, useEffect, type Context } from "react";
 import { useLatest } from "./latest.ts";
 
@@ -31,7 +31,9 @@ type SoundPart =
       readonly ownMs: number | undefined;
     }
   /** The film's channel: its level from 0 to 1, and whether it is muted (D440 §2). */
-  | { readonly kind: "channel"; readonly level: number; readonly isMuted: boolean };
+  | { readonly kind: "channel"; readonly level: number; readonly isMuted: boolean }
+  /** The range the device plays sound at (D336 §2, §5; D598 §3). */
+  | { readonly kind: "soundRange"; readonly range: PlayerSoundRange };
 
 /** The page's sound controls, as one panel. */
 export interface SoundPanel {
@@ -78,6 +80,7 @@ export function newSoundPanel(): SoundPanel & SoundPanelControls {
           ? { channels: [{ channel: "film", level: film.level, isMuted: film.isMuted }] }
           : {}),
         ...fileOffsetOf(parts.get("fileSoundOffset")),
+        ...rangeOf(parts.get("soundRange")),
       };
     },
     subscribe: (listener) => {
@@ -123,12 +126,12 @@ export function useSoundPart(
   const panel = use(SoundPanelContext);
   const chosenRef = useLatest(onChosen);
   const kind = part?.kind;
-  const { isOn, streamId, tracks, ms, level, isMuted, ownMs } = fieldsOf(part);
+  const { isOn, streamId, tracks, ms, level, isMuted, ownMs, range } = fieldsOf(part);
   useEffect(() => {
     if (kind !== undefined) {
-      panel?.show(partOf(kind, { isOn, streamId, tracks, ms, level, isMuted, ownMs }));
+      panel?.show(partOf(kind, { isOn, streamId, tracks, ms, level, isMuted, ownMs, range }));
     }
-  }, [panel, kind, isOn, streamId, tracks, ms, level, isMuted, ownMs]);
+  }, [panel, kind, isOn, streamId, tracks, ms, level, isMuted, ownMs, range]);
   useEffect(() => {
     if (panel === undefined || kind === undefined) {
       return undefined;
@@ -153,6 +156,7 @@ interface PartFields {
   readonly isMuted: boolean | undefined;
   /** A file's own offset; its every person's is ms. */
   readonly ownMs: number | undefined;
+  readonly range: PlayerSoundRange | undefined;
 }
 
 const noFields: PartFields = {
@@ -163,6 +167,7 @@ const noFields: PartFields = {
   level: undefined,
   isMuted: undefined,
   ownMs: undefined,
+  range: undefined,
 };
 
 /** A part's fields, each undefined where it is not of that part's kind. */
@@ -181,24 +186,40 @@ function fieldsOf(part: SoundPart | undefined): PartFields {
       return { ...noFields, ms: part.everyonesMs, ownMs: part.ownMs };
     case "channel":
       return { ...noFields, level: part.level, isMuted: part.isMuted };
+    case "soundRange":
+      return { ...noFields, range: part.range };
   }
 }
 
 /** A part from its fields (fieldsOf). */
 function partOf(kind: SoundPart["kind"], fields: PartFields): SoundPart {
-  const ms = fields.ms ?? 0;
   switch (kind) {
     case "audioTrack":
-      return { kind, streamId: fields.streamId, tracks: fields.tracks ?? [] };
-    case "soundOffset":
-      return { kind, ms };
-    case "fileSoundOffset":
-      return { kind, everyonesMs: ms, ownMs: fields.ownMs };
     case "channel":
-      return { kind, level: fields.level ?? 1, isMuted: fields.isMuted === true };
+    case "soundRange":
+      return chosenPartOf(kind, fields);
+    case "soundOffset":
+      return { kind, ms: fields.ms ?? 0 };
+    case "fileSoundOffset":
+      return { kind, everyonesMs: fields.ms ?? 0, ownMs: fields.ownMs };
     case "boost":
     case "levelling":
       return { kind, isOn: fields.isOn === true };
+  }
+}
+
+/** A part chosen among several from its fields: the audio track, the film's level, the range. */
+function chosenPartOf(
+  kind: "audioTrack" | "channel" | "soundRange",
+  fields: PartFields,
+): SoundPart {
+  switch (kind) {
+    case "audioTrack":
+      return { kind, streamId: fields.streamId, tracks: fields.tracks ?? [] };
+    case "channel":
+      return { kind, level: fields.level ?? 1, isMuted: fields.isMuted === true };
+    case "soundRange":
+      return { kind, range: fields.range ?? "full" };
   }
 }
 
@@ -207,6 +228,11 @@ function fileOffsetOf(part: SoundPart | undefined): Pick<PlaybackSound, "fileSou
   return part?.kind === "fileSoundOffset"
     ? { fileSoundOffset: { everyonesMs: part.everyonesMs, ownMs: part.ownMs } }
     : {};
+}
+
+/** The device's range as the panel reads it (D598 §3): none where nothing offers it. */
+function rangeOf(part: SoundPart | undefined): Pick<PlaybackSound, "soundRange"> {
+  return part?.kind === "soundRange" ? { soundRange: part.range } : {};
 }
 
 /** The audio track's part of the sound as the panel reads it: none where no menu is drawn. */

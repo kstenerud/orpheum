@@ -81,9 +81,10 @@ export function SoundMenu(props: {
 
 /**
  * The Sound menu's Dynamic range (D336 §2, §5): a submenu of the ranges, the device's own marked,
- * and what failed in keeping the last one chosen.
+ * and what failed in keeping the last one chosen; a cast's remote's too, over its receiver's range
+ * (D598 §3).
  */
-function SoundRangeEntries(props: { readonly state: SoundRangeState }): JSX.Element {
+export function SoundRangeEntries(props: { readonly state: SoundRangeState }): JSX.Element {
   const { t } = useTranslation();
   const { current, choose, problem } = props.state;
   const choices = soundRanges.map((soundRange) => ({

@@ -2,7 +2,15 @@
 
 import { apiPrefix } from "./client.ts";
 import type { PictureChoice, PlaybackPicture, SubtitleOption } from "./playback-picture.ts";
-import type { PlaybackSound, SoundChannel, SoundChoice, SoundTrack } from "./playback-sound.ts";
+import {
+  audioTrackChoiceIn,
+  playerSoundRangeIn,
+  soundChannelIn,
+  soundRangeChoiceIn,
+  type PlaybackSound,
+  type SoundChoice,
+  type SoundTrack,
+} from "./playback-sound.ts";
 import { castStateIn, type CastState } from "./cast-state.ts";
 import { fileSoundOffsetChoiceIn, fileSoundOffsetIn, msIn } from "./playback-timing.ts";
 
@@ -522,24 +530,8 @@ function playbackSoundIn(value: unknown): PlaybackSound | undefined {
     soundOffsetMs: typeof offset === "number" ? offset : undefined,
     ...(channels.length === 0 ? {} : { channels }),
     ...fileSoundOffsetIn(recordOf(fields["fileSoundOffset"])),
+    soundRange: playerSoundRangeIn(fields["soundRange"]),
   };
-}
-
-/** A channel as a roster or a choice says it, or undefined where it names none a player mixes. */
-function soundChannelIn(fields: Readonly<Record<string, unknown>>): SoundChannel | undefined {
-  const level = fields["level"];
-  // The server omits a zero level and false.
-  const shown = typeof level === "number" ? level : 0;
-  return fields["channel"] === "film" && shown >= 0 && shown <= 1
-    ? { channel: "film", level: shown, isMuted: fields["isMuted"] === true }
-    : undefined;
-}
-
-/** A choice of the audio track, or undefined where it names no stream. */
-function audioTrackChoiceIn(streamId: unknown): SoundChoice | undefined {
-  return typeof streamId === "number" && streamId > 0
-    ? { kind: "audioTrack", streamId }
-    : undefined;
 }
 
 /** A sound message's choice, or undefined where it is none a player carries out. */
@@ -559,6 +551,8 @@ function soundChoiceIn(value: unknown): SoundChoice | undefined {
       return { kind: "soundOffset", ms: msIn(fields["ms"]) };
     case "fileSoundOffset":
       return fileSoundOffsetChoiceIn(fields);
+    case "soundRange":
+      return soundRangeChoiceIn(fields["range"]);
     case "channel": {
       const channel = soundChannelIn(fields);
       return channel === undefined ? undefined : { kind: "channel", ...channel };

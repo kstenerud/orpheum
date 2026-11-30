@@ -90,6 +90,7 @@ function keptSound(api: Api, fileId: number, choice: SoundChoice): Promise<void>
     case "soundOffset":
     case "fileSoundOffset":
     case "channel":
+    case "soundRange":
       return undefined;
   }
 }
