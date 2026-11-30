@@ -5533,3 +5533,19 @@ choose the best order)"*. The order, and why; none started.
 6. **Uptime checks and the status page** (orpheum-connect: service.md M-S6, the spec's §7.1). Built
    in Connect beside the rest, after the off-site backup, with which it shares the owner's part: an
    account outside Cloudflare and Hetzner for each.
+
+Added by the owner the same day (*"Yes put them in the queue. Research and initial design"*), after
+correcting the lead (A109): standalone, a core alone on the LAN with its own sign-in, works today;
+what is missing is the discovery and the relay a household runs itself. Both are documents, not
+builds, written beside the builds above as item 5 is, after it:
+
+7. **A household's own discovery: research and an initial design.** Its start is
+   [discovery-mode.md](discovery-mode.md) (`orpheum discovery`, in progress: the packages are
+   built, the command and its web serving are not) and the research of 2026-11-13
+   (design/research/self-hosted-discovery-2026-11-13.md), which proposes and decides nothing. The
+   document says what runs today, checked by running it, and what is the owner's to decide.
+8. **A household's own relay: research and an initial design.** The relay runs today as the hosted
+   one (`orpheum relay --config <file>`, [hosted-relay.md](hosted-relay.md)); for one household it
+   is researched alone (design/research/household-relay-2026-11-13.md,
+   official-relay-2026-11-26.md §4.4). The owner's requirement: it works with the household's own
+   discovery, and can also connect to the paid discovery service.
