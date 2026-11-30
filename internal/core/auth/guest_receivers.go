@@ -191,20 +191,25 @@ func (service *Service) IssueMembershipGuestGrant(membership GrantMembership, re
 	return secret, nil
 }
 
-// MembershipGuestGrantOfferKeys are the keys a Google Cast device holding a waiting grant of
-// membership's proves its first offers under (proof.GuestGrantOfferKey), passed on by the discovery
-// under the locator of a device of that membership, which the guest's page handed the device with the
-// grant (D518 §1; GuestGrantOfferKeys for a person's). None once each is traded or expired.
-func (service *Service) MembershipGuestGrantOfferKeys(membership GrantMembership) [][]byte {
+// MembershipGuestGrantOfferKeys are the keys a Google Cast device holding a waiting grant of the
+// membership memberID of session sessionID proves its first offers under (proof.GuestGrantOfferKey),
+// passed on by the discovery under the locator of a device of that membership, which the guest's
+// page handed the device with the grant (D518 §1; GuestGrantOfferKeys for a person's). Whichever of
+// the membership's devices asked for a grant, its key is among them: the discovery's hash names the
+// membership, not the credential that asked. Asked by a whole GrantMembership with no Sender, it
+// found none once grants kept their Sender (D520 §1), and every guest's Cast device was refused
+// (production, 2026-11-30). None once each is traded or expired.
+func (service *Service) MembershipGuestGrantOfferKeys(sessionID, memberID int64) [][]byte {
 	keys := [][]byte{}
-	if membership == (GrantMembership{}) {
+	if sessionID == 0 || memberID == 0 {
 		return keys
 	}
 	now := service.clock.Now()
 	service.guestGrants.mutex.Lock()
 	defer service.guestGrants.mutex.Unlock()
 	for _, each := range service.guestGrants.byHash {
-		if now.Sub(each.madeAt) < guestGrantLife && each.membership == membership {
+		isOfMembership := each.membership.SessionID == sessionID && each.membership.MemberID == memberID
+		if now.Sub(each.madeAt) < guestGrantLife && isOfMembership {
 			keys = append(keys, each.offerKey)
 		}
 	}

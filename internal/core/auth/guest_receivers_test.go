@@ -4,6 +4,7 @@ package auth
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"errors"
 	"slices"
 	"testing"
@@ -364,11 +365,11 @@ func TestGuestGrant_AWatchTogetherGuestsIsBoundToTheirMembershipAndSignsNothingI
 	if err != nil {
 		t.Fatal(err)
 	}
-	keys := fixture.service.MembershipGuestGrantOfferKeys(pat)
+	keys := fixture.service.MembershipGuestGrantOfferKeys(pat.SessionID, pat.MemberID)
 	if len(keys) != 1 || !bytes.Equal(keys[0], proof.GuestGrantOfferKey(grant)) {
 		t.Errorf("the membership's waiting offer keys are %x; want its grant's", keys)
 	}
-	if keys := fixture.service.MembershipGuestGrantOfferKeys(other); len(keys) != 0 {
+	if keys := fixture.service.MembershipGuestGrantOfferKeys(other.SessionID, other.MemberID); len(keys) != 0 {
 		t.Errorf("another membership's offer keys are %x; want none", keys)
 	}
 	traded, err := fixture.service.TradeGuestGrant(ctx, grant)
@@ -382,8 +383,29 @@ func TestGuestGrant_AWatchTogetherGuestsIsBoundToTheirMembershipAndSignsNothingI
 	if _, err = fixture.service.TradeGuestGrant(ctx, grant); !errors.Is(err, ErrNoGuestGrant) {
 		t.Errorf("the guest's grant traded twice: %v, want ErrNoGuestGrant", err)
 	}
-	if keys := fixture.service.MembershipGuestGrantOfferKeys(pat); len(keys) != 0 {
+	if keys := fixture.service.MembershipGuestGrantOfferKeys(pat.SessionID, pat.MemberID); len(keys) != 0 {
 		t.Errorf("a traded grant's offer key is still passed on: %x", keys)
+	}
+}
+
+// A grant keeps which of the guest's devices asked for it (D520 §1), and its offer key is still found
+// by the session and the member alone, which is all the discovery's hash names: looked up by a
+// membership with no device, none was found, and every guest's Cast device was refused (production,
+// 2026-11-30).
+func TestGuestGrant_AGuestsOfferKeyIsFoundWhicheverOfTheirDevicesAsked(t *testing.T) {
+	t.Parallel()
+	fixture := newFixture(t)
+	asked := GrantMembership{SessionID: 3, MemberID: 5, Sender: sha256.Sum256([]byte("the phone's credential"))}
+	grant, err := fixture.service.IssueMembershipGuestGrant(asked, "Living Room TV")
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys := fixture.service.MembershipGuestGrantOfferKeys(asked.SessionID, asked.MemberID)
+	if len(keys) != 1 || !bytes.Equal(keys[0], proof.GuestGrantOfferKey(grant)) {
+		t.Errorf("the membership's waiting offer keys are %x; want the grant its device asked for", keys)
+	}
+	if keys = fixture.service.MembershipGuestGrantOfferKeys(asked.SessionID, 6); len(keys) != 0 {
+		t.Errorf("another member's offer keys are %x; want none", keys)
 	}
 }
 
@@ -414,7 +436,8 @@ func TestGuestGrant_AWatchTogetherGuestsExpiresAfterAMinuteAndTheyKeepFewWaiting
 	if _, err = fixture.service.TradeGuestGrant(ctx, first); !errors.Is(err, ErrNoGuestGrant) {
 		t.Errorf("the oldest of five waiting grants traded: %v, want it forgotten", err)
 	}
-	if keys := fixture.service.MembershipGuestGrantOfferKeys(pat); len(keys) != guestGrantsPerDevice {
+	keys := fixture.service.MembershipGuestGrantOfferKeys(pat.SessionID, pat.MemberID)
+	if len(keys) != guestGrantsPerDevice {
 		t.Errorf("the membership keeps %d grants waiting; want %d", len(keys), guestGrantsPerDevice)
 	}
 }

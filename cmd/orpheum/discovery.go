@@ -189,8 +189,7 @@ func furtherOfferKeysOf(
 		guests, err := accounts.GuestGrantOfferKeys(ctx, hash)
 		keys := append(accounts.HandOffOfferKeys(hash), guests...)
 		if sessionID, memberID, isMember := sessions.MemberOfLocator(hash); isMember {
-			keys = append(keys, accounts.MembershipGuestGrantOfferKeys(
-				auth.GrantMembership{SessionID: sessionID, MemberID: memberID})...)
+			keys = append(keys, accounts.MembershipGuestGrantOfferKeys(sessionID, memberID)...)
 		}
 		return keys, err
 	}
