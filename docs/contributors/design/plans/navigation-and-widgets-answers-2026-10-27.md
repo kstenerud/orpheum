@@ -5586,3 +5586,41 @@ Found by the agents building the above, none of it built. **Open.**
   beside it fails them.
 - **A removed device leaves its `sound_range` preference behind**: no query deletes a device's
   preferences with the device.
+
+### Next batch: a beta tester's install on a Mac, 2026-11-30
+
+A tester installed v0.8.22 on an Apple Silicon Mac mini with an assistant running as an account
+without administrator rights (colima, not Docker Desktop), UPnP off on the router by choice, and
+sent eight frictions. Each was read against the code and the guide; none is built. **Open**: the
+owner chooses which are built.
+
+1. **The port mapper asks PCP of a router it does not know.** Where the Mac's or Windows's file
+   names the machine's address but no router is named on the System page, `mapIPv4`
+   (`internal/core/portmap/portmap.go`) still dials PCP at an invalid address, and the log says
+   `pcp: reach the router at invalid AddrPort: dial udp: … missing port in address` beside the
+   line that already says to name the router. A bug of the log's words alone: nothing could have
+   been mapped. The lead proposes PCP and NAT-PMP are not tried while no router is known.
+2. **Away from home, the film did not start on a phone whose page had slept**: the core ended
+   the connection (`ice failed: the browser stopped answering`), the page came back after 115 s
+   unrun and reconnected over the relay, and the person saw a connection failure. Whether the
+   Play page then recovers or stays failed is not known from the report: to be reproduced on the
+   lead's Pixel before anything is proposed. The one item here that may hurt use.
+3. **The guide's Mac section** says nothing of: Docker without administrator rights (colima
+   worked, publishing the ports as the file expects); that a Mac never encodes in hardware
+   (Docker's VM has no VideoToolbox), so a 4K HEVC film that needs converting will not keep up;
+   that with UPnP off on the router only a forward made by hand works. Its line that the server
+   asks the router once it is named is the design for a Mac too (D588, D593: PCP is asked of the
+   router by its address, which the VM routes); the tester did not name one, so this install
+   does not say whether it works there.
+4. **No way to administer a server from a script**: with setup done, the assistant could not
+   sign in, and wrote the libraries into `persistent.db` by hand with the core stopped. The
+   schema's `api_key` kind of grant has no way to be made. Design, the owner's: an admin's API
+   key, or a local command.
+5. **Which name and password orpheum.cc's sign-in wants** (the server's own person, not the
+   orpheum.cc account) cost two refused tries. Connect's page; a line under the form.
+6. **The first scan's later work looks like a hang**: the node held a processor about 15 minutes
+   on scrub pictures, intro and credits detection and reading files through, with nothing on a
+   page saying so.
+7. **Small**: `ORPHEUM_NAME` set the container's host name, yet the node was shown as `orpheum`;
+   the setup link in the log names the VM's own address (the guide says so); the API says `film`
+   where the table says `movie` (inside the server alone, and seen only by editing the database).
