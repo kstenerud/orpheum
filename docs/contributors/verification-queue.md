@@ -4734,3 +4734,25 @@ An item is ticked only by the person who did it, and only with what they saw.
   host and kept the choice in the browser. The hearing, the boost and steps 6–7 are left.
   (`web/apps/web/src/together-sound.ts`, `web/apps/web/src/together-guest-tracks.tsx`,
   `internal/core/api/together.go`)
+- [ ] **VQ450** — A node with two graphics cards encodes with VAAPI on the card an admin names on
+  the System page, and falls back to the processor, said so, when that card fails (D599). Only a
+  machine with two real cards shows each card's trial and an encode on the second. On a machine
+  with two cards whose render nodes are passed to the node's container (`/dev/dri/renderD128` and
+  `/dev/dri/renderD129`, or as `ls /dev/dri` lists them):
+  1. Open the System page as the admin. Report what the node's part says under its trials (expected:
+     one VAAPI trial for each card, each saying whether it worked) and what **Card for VAAPI** shows
+     (expected: Automatic).
+  2. Open **Card for VAAPI**. Report which choices it lists (expected: Automatic and each render
+     node, and no `card0`).
+  3. Choose the second card. Report whether "Saved" shows, and, after reloading the page a minute
+     later, whether it says VAAPI encodes on the second card.
+  4. Play a film that needs preparing, from its start. Report whether it plays, and what
+     `cat /sys/class/drm/card1/device/gpu_busy_percent` (or `intel_gpu_top` for an Intel card) shows
+     for the second card while it prepares.
+  5. Stop the node's container, remove the second card's render node from its `devices`, start it
+     again, and reload the System page. Report what it says (expected: the card chosen did not work,
+     so video is encoded on the processor, and the choice reads as a card this machine no longer has).
+  6. Choose Automatic, reload a minute later, and report the card VAAPI encodes on. Put the second
+     card back in the compose file after.
+  (`internal/node/encode/encoder.go`, `cmd/orpheum/node.go`, `internal/core/api/system.go`,
+  `web/apps/web/src/system-card.tsx`)

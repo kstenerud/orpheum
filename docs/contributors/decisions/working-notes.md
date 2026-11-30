@@ -33841,7 +33841,7 @@ can"*.
 
 ## D599 — With several graphics cards, a node uses the first whose trial passes, or the one the admin names
 
-**Date:** 2026-11-30. **Status:** decided; not built.
+**Date:** 2026-11-30. **Status:** decided; built.
 
 VAAPI takes the first render node (D332 §4), so a machine with two cards encodes on whichever
 the kernel listed first, which may be the one that cannot. The lead's recommendation of

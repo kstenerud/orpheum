@@ -969,6 +969,11 @@ The node runs as `APPUSER_PUID`, so it needs that group to open the GPU. Adding 
 own, because a container gets only the groups it is given. Without a GPU, films that need preparing
 are encoded in software.
 
+With more than one card, the node encodes with VAAPI on the first one that works. To choose another,
+pick it under **Card for VAAPI** in the node's part of the **System** page; the node starts again to
+try it. If the card chosen does not work, video is encoded in software and the page says so: choose
+**Automatic** to go back to the first card that works.
+
 On a Synology:
 
 - Synology's table
