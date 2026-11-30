@@ -499,6 +499,10 @@ func rebuildStep(t *testing.T, database *Database, table string, version int) St
 func fullScansAllowed() map[string]string {
 	return map[string]string{
 		"ListLibraries": "a household has a handful of libraries",
+		"ListFailedFileFacts": "an admin's count of what needs them reads the four tables keeping a file's " +
+			"failures as facts, each row's header alone telling a NULL, for the few with one: 0.01 s on a " +
+			"library of 18,500 files, against 3.5 s driven from every live place (measured 2026-11-30); a " +
+			"partial index on each failure column would end the read (D583; code-debt.md)",
 		"ListLivePersonKeys": "a household has a handful of people, and a sign-in from away matches its name " +
 			"against every live person's key (D527 section 2.2)",
 		"ListProblemReportKnownNames": "an admin's download of a problem report looks for every title, root, " +
