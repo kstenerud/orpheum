@@ -255,8 +255,9 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   owner's word (2026-11-30): where Back returns to a page that no longer draws what had focus, focus
   goes to the page's usual landing place, as a fresh visit has it, once the page has drawn what it
   will and only while focus is on nothing (input-layer.tsx `startOnEntry`); Needs attention's
-  arrival is its first section's first line. **Put to the owner**: a row whose error is one line
-  still offers "Show the whole error", which shows that same line.
+  arrival is its first section's first line. **Built** on the owner's go (2026-11-30): a row
+  whose error is one line of at most 200 characters shows it whole, wrapped, and offers no "Show
+  the whole error", whose dialog showed that same line.
 
 ## After the closed beta
 

@@ -36,6 +36,12 @@
   font-size: var(--font-size-small);
 }
 
+/* A one-line error short enough to read in the row is shown whole, wrapped, with no dialog. */
+.failed-files__summary--whole {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /*
  * The whole error in its dialog, and the report where a browser would not copy it: a monospace
  * block that wraps, so nothing runs off at any width.

@@ -104,9 +104,22 @@ function summaryOf(error: string): string {
   return error.trimStart().split("\n", 1)[0] ?? "";
 }
 
+/** The longest one-line error a row shows whole, wrapped, in place of the dialog. */
+const wholeInRowMaxLength = 200;
+
+/**
+ * Whether a row shows the error whole: it is one line, and short enough to wrap in the row. Such a
+ * row offers no "Show the whole error", whose dialog would show that same line (the owner,
+ * 2026-11-30).
+ */
+function isWholeInRow(error: string): boolean {
+  const whole = error.trim();
+  return !whole.includes("\n") && whole.length <= wholeInRowMaxLength;
+}
+
 /**
  * One file that failed: which, where it is, what failed, when, how often and on which version, the
- * error's first line, "Show the whole error", which opens it whole in a dialog (FFmpeg's account of
+ * error's first line, "Show the whole error" where the row does not show it whole, which opens it in a dialog (FFmpeg's account of
  * a file runs to thousands of characters, which a remote walked past line by line; the owner,
  * 2026-11-30: "a short summary per line and a button to pop up the details"), and Copy for the
  * report, which copies the whole of it.
@@ -115,6 +128,7 @@ function FailedFileRow(props: { readonly file: FailedFile }): JSX.Element {
   const { t, i18n } = useTranslation();
   const [isErrorShown, setIsErrorShown] = useState(false);
   const { file } = props;
+  const isWhole = isWholeInRow(file.error);
   return (
     <li className="failed-files__file">
       <strong>
@@ -132,17 +146,27 @@ function FailedFileRow(props: { readonly file: FailedFile }): JSX.Element {
           ? t("failedFiles.noVersion")
           : t("failedFiles.version", { version: file.version })}
       </span>
-      <p className="failed-files__summary">{summaryOf(file.error)}</p>
+      <p
+        className={
+          isWhole ? "failed-files__summary failed-files__summary--whole" : "failed-files__summary"
+        }
+      >
+        {summaryOf(file.error)}
+      </p>
       <div className="failed-files__actions">
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          onClick={() => {
-            setIsErrorShown(true);
-          }}
-        >
-          {t("failedFiles.showError")}
-        </button>{" "}
+        {isWhole ? null : (
+          <>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => {
+                setIsErrorShown(true);
+              }}
+            >
+              {t("failedFiles.showError")}
+            </button>{" "}
+          </>
+        )}
         <ReportCopy file={file} />
       </div>
       {isErrorShown ? (

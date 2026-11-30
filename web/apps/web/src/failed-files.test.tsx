@@ -209,6 +209,20 @@ describe("a file's error, summed up in its row and whole in a dialog", () => {
     expect(openDialog()).toBeNull();
   });
 
+  it("shows a short one-line error whole in its row, with no button for a dialog of the same line", async () => {
+    mounted = await mountList([played, { ...played, fileId: 9, error: "x".repeat(201) }]);
+    const rows = [...mounted.container.querySelectorAll<HTMLElement>(".failed-files__file")];
+    const [short, long] = rows;
+    if (short === undefined || long === undefined) {
+      throw new Error("two rows expected");
+    }
+    expect(short.querySelector(".failed-files__summary--whole")?.textContent).toBe(played.error);
+    expect(buttonWithText(short, "Show the whole error")).toBeUndefined();
+    expect(buttonWithText(short, "Copy for the report")).toBeDefined();
+    expect(long.querySelector(".failed-files__summary--whole")).toBeNull();
+    expect(buttonWithText(long, "Show the whole error")).toBeDefined();
+  });
+
   it("opens the whole error in a labelled dialog, focus on the error, and gives focus back to its button as it closes", async () => {
     mounted = await mountList([playedLong]);
     const show = drawnButton(mounted.container, "Show the whole error");
