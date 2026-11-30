@@ -81,11 +81,27 @@ function grantsFullScreen(): () => Element | null {
   return () => fullScreen;
 }
 
-/** The Play page opened at a screen's size, once its film's load has failed and it rests. */
+/**
+ * The Play page opened at a screen's size, once its film's load has failed, the page has heard it,
+ * and it rests. The wait is for the video's error event, at which the page reads the failure, not
+ * for its error: Firefox sets the error a task before it fires the event (idiosyncrasies.md), and
+ * read between the two the page still waits to play, its play button named Pause.
+ */
 async function playPageAt(width: number, height: number): Promise<HTMLElement> {
   await page.viewport(width, height);
-  walking = await mountApp(walkServices(filmToPlay, "/play/1030"));
-  await expect.poll(() => document.querySelector("video")?.error?.code).toBeDefined();
+  let isFailureTold = false;
+  const hear = (event: Event): void => {
+    isFailureTold ||= event.target instanceof HTMLVideoElement;
+  };
+  // An element's error does not bubble: the document hears it as it is captured.
+  document.addEventListener("error", hear, true);
+  try {
+    walking = await mountApp(walkServices(filmToPlay, "/play/1030"));
+    await expect.poll(() => isFailureTold).toBe(true);
+  } finally {
+    document.removeEventListener("error", hear, true);
+  }
+  expect(document.querySelector("video")?.error?.code).toBeDefined();
   const stage = document.querySelector<HTMLElement>(".film-player__stage");
   if (stage === null) {
     throw new Error("no stage drawn");

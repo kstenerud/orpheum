@@ -4643,7 +4643,10 @@ owner agreed the lead's proposals ("yes to both, go ahead"):
   2026-11-30, on a push that changed nothing of the Play page, and passed on the two runs after:
   the controls under the picture were drawn, but held no button named Play at the moment the test
   looked, with no wait. Find what the controls show before Play (another name, or nothing yet) and
-  whether the test or the page is wrong. **Open.**
+  whether the test or the page is wrong. **Built:** the button was named Pause: the test waited for
+  the video's `error`, which Firefox sets a task before it fires the `error` event the page reads,
+  and between the two the page still waits to start, as it should (idiosyncrasies.md); the test now
+  waits for the event (9 of 25 Firefox runs showed Pause before, none of 25 after).
 
 ## The 11-20 batch (the owner, 2026-11-19: "do the next batch")
 

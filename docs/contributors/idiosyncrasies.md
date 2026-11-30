@@ -95,6 +95,7 @@ User-Agent (D263; the User-Agent is logged only).
 | After a quality is given up at 0:00, only the sound loads again: the picture's loader asks for nothing. | [hls.js leaves its picture loader idle after `recoverMediaError` when a chunk was loading](#hlsjs-leaves-its-picture-loader-idle-after-recovermediaerror-when-a-chunk-was-loading) |
 | As the quality stepped down, a Fire TV kept 2.5 s of sound against 38.6 s of picture and stalled on the new sound's chunks. | [On a level in another audio group, hls.js throws all the sound loaded away when the new sound differs in channels or codec](#on-a-level-in-another-audio-group-hlsjs-throws-all-the-sound-loaded-away-when-the-new-sound-differs-in-channels-or-codec) |
 | After a minute with Wi-Fi off, Firefox's page never made another WebRTC connection to the core; Chrome's did. | [Firefox's peer connection after a network loss: "disconnected" for half a minute, its states not moved together, and an old connection never comes back](#firefoxs-peer-connection-after-a-network-loss-disconnected-for-half-a-minute-its-states-not-moved-together-and-an-old-connection-never-comes-back) |
+| A test that waited for a failed video's `error` found the page not yet told: its play button still named Pause (Firefox only). | [Firefox sets a failed video's `error` a task before it fires the `error` event](#firefox-sets-a-failed-videos-error-a-task-before-it-fires-the-error-event) |
 | Firefox came back about 45 s after the Mac's Wi-Fi did; Chrome at once. | [Firefox on the desktop fires no `online` event when the network returns](#firefox-on-the-desktop-fires-no-online-event-when-the-network-returns) |
 | `RTCRtpReceiver.getCapabilities("audio")` lists no `audio/red`, so plain Opus is negotiated and voice has less loss protection. | [Firefox offers no RED (redundant audio) for Opus](#firefox-offers-no-red-redundant-audio-for-opus) |
 | Voice hung at "Asking for your microphone" because opening the microphone awaited the context's resume. | [Firefox keeps `AudioContext.resume()` pending until it lets the page play sound](#firefox-keeps-audiocontextresume-pending-until-it-lets-the-page-play-sound) |
@@ -597,6 +598,29 @@ User-Agent (D263; the User-Agent is logged only).
   for desktop Firefox unless 'work offline' is manually selected"; write-ups of `navigator.onLine`
   (MDN's page among the results) on the Firefox 59 change, and that macOS gives no event as Wi-Fi is
   turned off (searched 2026-10-31).
+
+### Firefox sets a failed video's `error` a task before it fires the `error` event
+
+- **Technology:** Firefox 155 (headless, Linux, the pinned Playwright's), `HTMLMediaElement.error` and
+  its `error` event, for a source that fails to load (a 404: `MEDIA_ERR_SRC_NOT_SUPPORTED`).
+- **Symptom:** a test that polled until the video's `error` was set, then read the Play page, found
+  the page not yet told of the failure: its play button still named Pause, as for a film waiting to
+  start, though the video was paused and had failed. A moment later it named Play. Chromium never
+  showed it.
+- **Cause:** Firefox sets `error` and fires the `error` event in different tasks, so a timer between
+  them sees the error with the event still to come. The HTML standard sets the attribute and fires the
+  event in one task; older drafts queued the event, which may be what Firefox keeps. Firefox's own
+  source not read.
+- **What we do:** the page reads a video's failure at its `error` event (`player-controls.tsx`'s
+  standing events, `film-waits.tsx`'s `isPausedAsAsked`), which is right in both orders. A test that
+  waits for a failed load waits for the event, not the attribute
+  (`web/apps/web/src/play-layout.browser.test.tsx`'s `playPageAt`).
+- **Evidence:** **[measured]** 25 runs of the upright Play page in each browser, 2026-11-30: in
+  Firefox, in 9 of 25 the poll that saw `error` ran before the video's `error` event and the button
+  read Pause; never in Chromium. CI's one Firefox failure of the upright test, 2026-11-30. **[web]** a
+  search for a Firefox report found none (2026-11-30); the standard's
+  [media element section](https://html.spec.whatwg.org/multipage/media.html) sets the attribute and
+  fires the event together.
 
 ### Firefox offers no RED (redundant audio) for Opus
 
