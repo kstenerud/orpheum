@@ -232,17 +232,26 @@ function GuestsCastChoices(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const { cast } = props;
+  const { navigation } = useServices();
   const isOnAirPlay = useIsOnAirPlay();
   const close = useCallback((): void => {
     cast.setIsChoosing(false);
   }, [cast]);
+  // The press closes the pop-up, whose entry held for Back is then stepped off: Chrome on Android
+  // cancels its picker at a step in the history, so the cast starts once the step is over (a Pixel,
+  // 2026-11-30: the picker cancelled 56 ms after it was asked for, at every press).
+  const castOnceClosed = (showsLog: boolean): void => {
+    navigation.whenNoneHeld(() => {
+      cast.start(showsLog);
+    });
+  };
   return (
     <Popover label={t("cast.heading")} openerRef={props.openerRef} isFromItsTop onClose={close}>
       <div className="cast-to">
         {cast.isOffered && !isOnAirPlay ? (
           <ChromecastEntry
             isStale={props.snapshot?.status !== "connected" || cast.isBusy}
-            onCast={cast.start}
+            onCast={castOnceClosed}
           />
         ) : null}
         {props.isAirPlayOffered ? <AirPlayEntry onPressed={close} /> : null}

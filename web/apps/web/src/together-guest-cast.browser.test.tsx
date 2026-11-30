@@ -20,7 +20,8 @@ import { startInput, type Input } from "./input-commands.ts";
 import { GuestsCastEntry, type GuestsCast } from "./together-guest-cast.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { focusedName, isRingShown, partWidths, tapOn } from "./test-parts.ts";
-import { withServices } from "./test-services.tsx";
+import { createNavigation } from "./navigation.ts";
+import { fakePlace, testServices, withServices } from "./test-services.tsx";
 
 const connected: TogetherSnapshot = {
   status: "connected",
@@ -41,6 +42,38 @@ const connected: TogetherSnapshot = {
 /** How many casts were started, and whether the next one fails. */
 const casts = { started: 0, shouldFail: false };
 
+/** The history's steps back and the casts started, in the order they came. */
+const happened: ("step" | "cast")[] = [];
+
+/** Services whose history says each step back it takes (happened). */
+function servicesTellingSteps(): ReturnType<typeof testServices> {
+  const place = fakePlace("/together");
+  const { history } = place;
+  const telling = {
+    ...place,
+    history: {
+      get state(): unknown {
+        return history.state;
+      },
+      back: (): void => {
+        happened.push("step");
+        history.back();
+      },
+      go: (delta: number): void => {
+        happened.push("step");
+        history.go(delta);
+      },
+      pushState: (data: unknown, unused: string, to: string): void => {
+        history.pushState(data, unused, to);
+      },
+      replaceState: (data: unknown, unused: string, to: string): void => {
+        history.replaceState(data, unused, to);
+      },
+    },
+  };
+  return { ...testServices(), navigation: createNavigation(telling) };
+}
+
 /** A guest's cast that starts by counting, failing where told, as useGuestsCast's would. */
 function GuestsCastHere(): JSX.Element {
   const [isChoosing, setIsChoosing] = useState(false);
@@ -54,6 +87,7 @@ function GuestsCastHere(): JSX.Element {
     problem,
     start: () => {
       casts.started += 1;
+      happened.push("cast");
       setProblem(casts.shouldFail ? "The Chromecast could not take the cast." : undefined);
     },
     stop: () => undefined,
@@ -74,8 +108,9 @@ beforeEach(async () => {
   input = startInput({ goBack: () => false, isNavigating: () => true });
   casts.started = 0;
   casts.shouldFail = false;
+  happened.length = 0;
   await page.viewport(1280, 800);
-  mounted = await mount(withServices(<GuestsCastHere />));
+  mounted = await mount(withServices(<GuestsCastHere />, servicesTellingSteps()));
 });
 
 afterEach(() => {
@@ -113,6 +148,15 @@ describe("a guest's Cast, by every way of pressing it", () => {
     expect(casts.started).toBe(1);
     expect(popUp()).toBeNull();
     expect(document.activeElement).toBe(button("Cast"));
+  });
+
+  // Chrome on Android cancels its Cast picker at a step in the history (idiosyncrasies.md).
+  it("starts the cast once the pop-up's entry held for Back is stepped off, never before", async () => {
+    await userEvent.click(button("Cast"));
+    await userEvent.click(button("Chromecast"));
+    await expect.poll(() => casts.started).toBe(1);
+    expect(popUp()).toBeNull();
+    expect(happened).toEqual(["step", "cast"]);
   });
 
   it("opens and casts at a tap", async () => {

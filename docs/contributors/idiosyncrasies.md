@@ -1580,6 +1580,25 @@ peer connection is not frozen on the desktop, which is why a desktop browser doe
   ([2533073002](https://codereview.chromium.org/2533073002)) notes the SDK tells a closed dialog
   from a failed session by the error Chrome gives it (read 2026-11-18).
 
+### Chrome on Android cancels its Cast picker at a step in the history
+
+- **Symptom:** a Watch Together guest pressed Chromecast on a Pixel and nothing opened: no picker,
+  no failure said, at every press (staging, 2026-11-30). A signed-in person's press, from a dialog
+  that stays open, opened the picker on the same phone.
+- **Cause:** the guest's Cast is a pop-up, which a press on a choice closes, and its entry held for
+  Back (`navigation.ts`'s holdBack) is then stepped off with `history.go(-1)`. That came 14 ms
+  after `requestSession`; Chrome on Android cancelled the picker it was opening, and the SDK
+  answered "cancel" 56 ms after it was asked, which the page takes for the person's closing of the
+  picker and says nothing of. The guest's device on production, not a phone, opened its picker.
+- **What we do:** the guest's Chromecast starts its cast once no held entry is left
+  (`GuestsCastChoices` in `web/apps/web/src/together-guest-cast.tsx`, by the navigation's
+  whenNoneHeld; `together-guest-cast.browser.test.tsx`). Anything else that opens the picker from
+  a pop-up or a dialog that closes at the press must wait the same way.
+- **Evidence:** the calls logged in the page on the Pixel, 2026-11-30: `requestSession` once, the
+  press's activation still held, no session live, then blur, `history.go(-1)`, popstate, "cancel".
+  With that one `history.go` held back the picker opened and the cast ran. No report of it was
+  searched for online.
+
 ### Chrome DevTools' network throttling does not slow a service worker's requests
 
 - **Symptom:** with "Slow 4G" or "3G" set in a tab's Network panel, a film on the client origin
