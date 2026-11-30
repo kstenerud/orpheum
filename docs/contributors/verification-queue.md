@@ -4628,4 +4628,11 @@ An item is ticked only by the person who did it, and only with what they saw.
      page's landing place, its first line, never nothing).
   (`web/apps/web/src/failed-files.tsx`, `web/apps/web/src/focus-navigation.ts`,
   `web/apps/web/src/input-layer.tsx`, `web/apps/web/src/needs-attention.tsx`)
+  Walked by the lead on the test Fire TV, staging, 2026-11-30: steps 1 to 5 passed with one-line
+  errors (one press a row, the focused button on the screen each time, the dialog whole on the
+  screen, Back to the button that opened it). Not yet seen there: an error of many lines scrolling
+  in the dialog (step 4; staging listed none), and step 7, which needs a file failed since the list
+  was last looked at. Step 6 is the owner's, at a computer. Seen besides: Down from the banner
+  reaches a row's "Copy for the report", the nearer button, not "Show the whole error"; and a row
+  whose error is one line still offers "Show the whole error", which shows that same line.
 
