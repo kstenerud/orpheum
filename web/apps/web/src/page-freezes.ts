@@ -20,8 +20,9 @@ import {
 
 /**
  * The least time between two reports of the page's freezes, in milliseconds: a weak device frozen
- * again and again would otherwise send a report each second, crowding out its failures (the page
- * sends failuresSentMost at most). Those within it are told together at its end.
+ * again and again would otherwise send a report each second (the page sends reportsSentMost's
+ * freezes at most, and counts those past it on its next line). Those within it are told together at
+ * its end.
  */
 export const pageFreezeReportEveryMs = 5000;
 
@@ -59,7 +60,9 @@ export function reportPageFreezes(doing: PageDoing, watch: PageFreezeWatch = {})
   const report =
     watch.report ??
     ((text: string) => {
-      reportFailure(text, "Orpheum:");
+      // Within the freezes' own bound: a page that froze often spent the failures' bound before the
+      // player's fatal failure came (the logging audit, 2026-12-01).
+      reportFailure(text, "Orpheum:", { bound: "freezes" });
     });
   let lastReportMs: number | undefined;
   let held: Freeze[] = [];

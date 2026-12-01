@@ -22,6 +22,13 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   each with its code, what failed and when, kept by `reportFailure` alone whether or not it could be
   sent on (signed out, or past the bound of those sent), each text one line within the core's bound:
   `recentFailures`. `src/recent-failures.test.ts`.
+- **A page load sends its lines to the core's log within bounds of their own** (`reportsSentMost`):
+  failures and notes, the page's freezes, and a player's fatal failures, so a page that froze often
+  cannot spend the bound a fatal failure needs; a line past its bound is dropped and counted, and the
+  count goes with the next line sent (`droppedBefore`). A refusal's line carries the refused
+  request's ID from its answer's `X-Request-ID` (`ApiProblem.requestId`, D347), over HTTP and WebRTC
+  alike, as the core's lines for that request carry it (the logging audit, 2026-12-01).
+  `src/problem.test.ts`.
 - **The only code that talks to the server.** `fetch`, `WebSocket`, `EventSource` and
   `XMLHttpRequest` are banned everywhere else by `no-restricted-globals` and
   `no-restricted-properties`; this package is the one exemption.

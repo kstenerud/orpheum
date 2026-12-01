@@ -4,7 +4,7 @@
 import "./i18n.ts";
 
 import type { PlaybackFailure } from "@orpheum/player";
-import { sendFailuresTo, type FailureFacts } from "@orpheum/sdk";
+import { reportFailure, reportsSentMost, sendFailuresTo, type FailureFacts } from "@orpheum/sdk";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -215,6 +215,31 @@ describe("a playback that fails (D241 §7)", () => {
       ),
     );
     sendFailuresTo(() => undefined);
+  });
+
+  // A page that froze often spent the failures' bound, and the player's fatal failure that came after
+  // reached no log (the logging audit, 2026-12-01).
+  it("tells the server the player failed after the page's failures have spent their bound", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const sent: string[] = [];
+    sendFailuresTo((text) => sent.push(text));
+    for (let count = 0; count < reportsSentMost.failures; count += 1) {
+      reportFailure(new Error("a failure"));
+    }
+    const services = servedBy({ "GET /files/2/availability": [200, {}] });
+    let fail: ((seen: string, code: PlaybackFailure, whatFailed?: string) => void) | undefined;
+    function Failing(): null {
+      [, fail] = usePlaybackFailure(2);
+      return null;
+    }
+    mounted = await mount(withServices(<Failing />, services));
+    await act(async () => {
+      fail?.("the film could not be loaded", "network");
+      await Promise.resolve();
+    });
+    expect(sent).toContainEqual(expect.stringMatching(/^Error: the player failed: /u));
+    sendFailuresTo(() => undefined);
+    vi.restoreAllMocks();
   });
 
   it("keeps the player's own words when the file can be read", async () => {

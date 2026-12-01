@@ -9,6 +9,7 @@ import {
   failureText,
   reportFailure,
   sendFailuresTo,
+  type FailureFacts,
 } from "./problem.ts";
 
 describe("reportFailure", () => {
@@ -111,5 +112,87 @@ describe("reportFailure", () => {
       ["x".repeat(500), "debug"],
       ["Error: a failure", "failure"],
     ]);
+  });
+
+  // A page's report of a refusal held nothing that joined it to the core's lines for the request it
+  // was (the logging audit, 2026-12-01).
+  it("keeps a refused request's ID and code from its answer, and sends them with the failure", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.resetModules();
+    const fresh = await import("./problem.ts");
+    const response = new Response(null, {
+      status: 404,
+      headers: { "X-Request-ID": "ABCDEFGHIJ234567" },
+    });
+    const refused = { error: { error: { code: "notFound", message: "no such film" } }, response };
+    let caught: unknown;
+    try {
+      fresh.dataOrThrow(refused as Parameters<typeof fresh.dataOrThrow>[0]);
+    } catch (cause) {
+      caught = cause;
+    }
+    expect(caught).toBeInstanceOf(fresh.ApiProblem);
+    expect(caught instanceof fresh.ApiProblem ? caught.requestId : undefined).toBe(
+      "ABCDEFGHIJ234567",
+    );
+    const answered = new Response(JSON.stringify({ error: { code: "conflict", message: "x" } }), {
+      status: 409,
+      headers: { "X-Request-ID": "KLMNOPQRST234567" },
+    });
+    expect((await fresh.problemFromAnswer(answered)).requestId).toBe("KLMNOPQRST234567");
+    const unnamed = new Response("{}", {
+      status: 502,
+      headers: { "X-Request-ID": "not one-word" },
+    });
+    expect((await fresh.problemFromAnswer(unnamed)).requestId).toBeUndefined();
+    const sent: (FailureFacts | undefined)[] = [];
+    fresh.sendFailuresTo((_text, _level, facts) => sent.push(facts));
+    fresh.reportFailure(caught);
+    expect(sent[0]).toMatchObject({ problemCode: "notFound", requestId: "ABCDEFGHIJ234567" });
+  });
+
+  it("sends what joins a line to the core's lines in the core's body, a code of another form left out", () => {
+    const facts = {
+      problemCode: "notFound",
+      requestId: "ABCDEFGHIJ234567",
+      playbackId: 41,
+      droppedBefore: 3,
+    };
+    expect(clientProblemOf({ text: "a failure", level: "failure", facts }, "/")).toEqual({
+      message: "a failure",
+      page: "/",
+      ...facts,
+    });
+    const otherForm = { problemCode: "not a word", droppedBefore: 2_000_000 };
+    expect(clientProblemOf({ text: "a failure", level: "failure", facts: otherForm }, "/")).toEqual(
+      { message: "a failure", page: "/", droppedBefore: 1_000_000 },
+    );
+  });
+
+  // A page that froze often spent the bound its failures share before the player's fatal failure came,
+  // and what it dropped said nothing of itself (the logging audit, 2026-12-01).
+  it("sends each bound's lines within its own, a fatal failure past the others', and counts what it drops on the next", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.resetModules();
+    const fresh = await import("./problem.ts");
+    const sent: [string, number | undefined][] = [];
+    fresh.sendFailuresTo((text, _level, facts) => sent.push([text, facts?.droppedBefore]));
+    const freezesPast = fresh.reportsSentMost.freezes + 4;
+    for (let count = 0; count < freezesPast; count += 1) {
+      fresh.reportFailure("the page froze", "Orpheum:", { bound: "freezes" });
+    }
+    for (let count = 0; count < fresh.reportsSentMost.failures; count += 1) {
+      fresh.reportFailure(new Error("a failure"));
+    }
+    fresh.reportFailure(new Error("one more"));
+    fresh.reportFailure(new Error("the player failed"), "Orpheum:", {
+      code: "decode",
+      bound: "fatal",
+    });
+    const freezes = sent.filter(([text]) => text === "the page froze");
+    expect(freezes).toHaveLength(fresh.reportsSentMost.freezes);
+    expect(sent.filter(([text]) => text === "Error: one more")).toEqual([]);
+    expect(sent.find(([text]) => text === "Error: a failure")).toEqual(["Error: a failure", 4]);
+    expect(sent.at(-1)).toEqual(["Error: the player failed", 1]);
   });
 });

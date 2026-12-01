@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { mainThreadSampleMs } from "@orpheum/sdk";
+import { mainThreadSampleMs, reportFailure, reportsSentMost, sendFailuresTo } from "@orpheum/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -108,6 +108,42 @@ describe("a page's freezes, told to the core's log on every screen (the Fire TV'
       "the page froze 2.0 s (long task) on screen=series-page filmPlaying=false hidden=false",
     );
     written.mockRestore();
+  });
+
+  // A page that froze often spent the bound its failures share before the player's fatal failure
+  // came (the logging audit, 2026-12-01).
+  it("sends its freezes within their own bound, leaving the failures' whole", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const sent: string[] = [];
+    sendFailuresTo((text) => sent.push(text));
+    let told: ((startMs: number, durationMs: number) => void) | undefined;
+    const stop = reportPageFreezes(
+      { screen: () => "home", isFilmPlaying: () => false },
+      {
+        nowMs: () => Date.now(),
+        isHidden: () => false,
+        longTasks: (task) => {
+          told = task;
+          return () => {
+            told = undefined;
+          };
+        },
+      },
+    );
+    for (let count = 0; count < reportsSentMost.freezes + 3; count += 1) {
+      told?.(0, 2000);
+      vi.advanceTimersByTime(pageFreezeReportEveryMs);
+    }
+    stop();
+    expect(sent).toHaveLength(reportsSentMost.freezes);
+    for (let count = 0; count < reportsSentMost.failures; count += 1) {
+      reportFailure(new Error("a failure"));
+    }
+    expect(sent.filter((text) => text === "Error: a failure")).toHaveLength(
+      reportsSentMost.failures,
+    );
+    sendFailuresTo(() => undefined);
+    vi.restoreAllMocks();
   });
 
   it("tells at most one report each pageFreezeReportEveryMs, those within it together at its end", () => {

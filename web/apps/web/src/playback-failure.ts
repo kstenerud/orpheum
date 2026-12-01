@@ -41,7 +41,9 @@ export function usePlaybackFailure(
           `the player failed: ${seen}${whatFailed === undefined ? "" : ` (${whatFailed})`}`,
         ),
         "Orpheum: the player failed",
-        { code, whatFailed, fileId },
+        // Within a bound nothing else spends: a page that froze often spent the failures' before
+        // this came (the logging audit, 2026-12-01).
+        { code, whatFailed, fileId, bound: "fatal" },
       );
       if (fileId === undefined) {
         return;

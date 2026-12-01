@@ -27,16 +27,19 @@ export interface UnknownProblemBody {
 /**
  * A request the server refused, with its code and detail kept, so what the person is shown is
  * chosen by the code, in their language, rather than the server's English note for developers
- * (cut-a §5.2).
+ * (cut-a §5.2). It keeps the refused request's ID where its answer named one (X-Request-ID, D347),
+ * so a report of it joins the core's lines for that request (the logging audit, 2026-12-01).
  */
 export class ApiProblem extends Error {
   readonly code: string;
+  readonly requestId: string | undefined;
   readonly #body: ProblemBody | UnknownProblemBody;
 
-  constructor(body: ProblemBody | UnknownProblemBody) {
+  constructor(body: ProblemBody | UnknownProblemBody, requestId?: string) {
     super(body.message);
     this.name = "ApiProblem";
     this.code = body.code;
+    this.requestId = requestId;
     this.#body = body;
   }
 
@@ -54,25 +57,44 @@ function hasCode<C extends ProblemCode>(
   return body.code === code;
 }
 
+/** An answer as the API client gives it: its data, or the error it refused with, and the answer. */
+interface Answered<T> {
+  data?: T;
+  error?: { error: ProblemBody };
+  response?: Response;
+}
+
 /** The answer's data, or the ApiProblem it refused with. */
-export function dataOrThrow<T>(result: { data?: T; error?: { error: ProblemBody } }): T {
+export function dataOrThrow<T>(result: Answered<T>): T {
   if (result.data === undefined) {
-    throw problemOf(result.error);
+    throw problemOf(result);
   }
   return result.data;
 }
 
 /** Nothing, or the ApiProblem an answer with no data refused with. */
-export function throwIfRefused(result: { error?: { error: ProblemBody } }): void {
+export function throwIfRefused(result: Answered<unknown>): void {
   if (result.error !== undefined) {
-    throw problemOf(result.error);
+    throw problemOf(result);
   }
 }
 
-function problemOf(errorBody: { error: ProblemBody } | undefined): Error {
-  return errorBody === undefined
+function problemOf({ error, response }: Answered<unknown>): Error {
+  return error === undefined
     ? new Error("the server did not answer")
-    : new ApiProblem(errorBody.error);
+    : new ApiProblem(error.error, requestIdOf(response));
+}
+
+/** The header naming the ID the core gave a request, on every answer of its (D347). */
+const requestIdHeader = "X-Request-ID";
+
+/** The form of a request's ID the core takes back in a page's report: one word, bounded. */
+const requestIdForm = /^[A-Za-z0-9]{1,40}$/u;
+
+/** The ID the core gave the request answer answered, or undefined where it named none of its form. */
+function requestIdOf(answer: Response | undefined): string | undefined {
+  const id = answer?.headers.get(requestIdHeader) ?? undefined;
+  return id !== undefined && requestIdForm.test(id) ? id : undefined;
 }
 
 /**
@@ -109,7 +131,10 @@ export async function serversProblemIn(answer: Response): Promise<UnknownProblem
 
 /** The ApiProblem in an error answer's body, or foreignAnswerProblem's when it is not the server's. */
 export async function problemFromAnswer(answer: Response): Promise<ApiProblem> {
-  return new ApiProblem((await serversProblemIn(answer)) ?? foreignAnswerProblem(answer.status));
+  return new ApiProblem(
+    (await serversProblemIn(answer)) ?? foreignAnswerProblem(answer.status),
+    requestIdOf(answer),
+  );
 }
 
 /** Whether a value is the server's error shape: a code and a message. */
@@ -133,18 +158,27 @@ export function isProblemBody(value: unknown): value is UnknownProblemBody {
  * 2026-11-01). facts go to the core's log beside the line: a player's failure's code, what failed and
  * its file, where the line alone said only the viewer's words (D590 §2), and what the cause says of
  * itself: its trace, in the client's own scripts, and the server's code where it is an ApiProblem
- * (D590 §3).
+ * (D590 §3). Its bound is which of the page's bounds it is sent within (ReportBound): a page's
+ * freeze within its own, a player's fatal failure within one nothing else spends.
  */
 export function reportFailure(
   cause: unknown,
   consoleLead = "Orpheum: a request failed",
-  facts?: FailureFacts,
+  reported?: ReportedFailure,
 ): void {
   // eslint-disable-next-line no-console -- this is the reporter the console is for (standards/typescript.md)
   console.error(consoleLead, cause);
   const text = failureText(cause);
+  const { bound = "failures", ...given } = reported ?? {};
+  const facts = Object.keys(given).length === 0 ? undefined : given;
   keepRecent(text, facts);
-  sendOn(text, "failure", withCause(facts, cause));
+  sendOn({ text, level: "failure", bound, facts: withCause(facts, cause) });
+}
+
+/** A failure's facts as reportFailure is given them, with the bound it is sent within. */
+export interface ReportedFailure extends FailureFacts {
+  /** Which of the page's bounds the failure is sent within: the failures' when omitted. */
+  readonly bound?: ReportBound | undefined;
 }
 
 /**
@@ -198,21 +232,29 @@ function withCause(facts: FailureFacts | undefined, cause: unknown): FailureFact
   }
   if (cause instanceof ApiProblem) {
     told = { ...told, problemCode: cause.code };
+    if (cause.requestId !== undefined) {
+      told = { ...told, requestId: cause.requestId };
+    }
   }
   return told;
 }
 
 /**
  * What the core's log takes of a failure beside its line: a player's code (its PlaybackFailure), what
- * failed where the player says, and the file that was playing (D590 §2); and what its cause says of
- * itself, reportFailure's to give: its stack trace and, for a refusal, the server's code (D590 §3).
+ * failed where the player says, the file that was playing (D590 §2) and the playback, where the code
+ * that failed holds it; and what its cause says of itself, reportFailure's to give: its stack trace
+ * and, for a refusal, the server's code (D590 §3) and the refused request's ID (the logging audit,
+ * 2026-12-01). droppedBefore is the sink's own: how many lines the page's bounds dropped before it.
  */
 export interface FailureFacts {
   readonly code?: string | undefined;
   readonly whatFailed?: string | undefined;
   readonly fileId?: number | undefined;
+  readonly playbackId?: number | undefined;
   readonly trace?: readonly TraceEntry[] | undefined;
   readonly problemCode?: string | undefined;
+  readonly requestId?: string | undefined;
+  readonly droppedBefore?: number | undefined;
 }
 
 /** The longest line the core's log takes from a page (POST /client-problems' message). */
@@ -227,57 +269,100 @@ const textMost = 500;
 export function noteForTheLog(text: string): void {
   // eslint-disable-next-line no-console -- the console is this note's first reader (standards/typescript.md)
   console.debug("Orpheum:", text);
-  sendOn(text.slice(0, textMost), "debug");
+  sendOn({ text: text.slice(0, textMost), level: "debug", bound: "failures" });
 }
 
 /** How a line sent to the core's log is logged there: a failure, or a note at the debug level. */
 export type SentLevel = "failure" | "debug";
 
-/** Sends text on as level, or holds it until there is somewhere to send it, within the bound. */
-function sendOn(text: string, level: SentLevel, facts?: FailureFacts): void {
+/**
+ * Sends text on as level within bound, or holds it until there is somewhere to send it; past the
+ * bound it is dropped and counted, and the count goes with the next line let through, so a page that
+ * went quiet at its bound says how much it left unsaid (the logging audit, 2026-12-01).
+ */
+function sendOn({ text, level, bound, facts }: HeldLine): void {
+  if (failureSink.sent[bound] >= reportsSentMost[bound]) {
+    failureSink.dropped += 1;
+    return;
+  }
+  failureSink.sent[bound] += 1;
+  let told = facts;
+  if (failureSink.dropped > 0) {
+    told = { ...told, droppedBefore: failureSink.dropped };
+    failureSink.dropped = 0;
+  }
   if (failureSink.send === undefined) {
-    if (failureSink.held.length < failureSink.most) {
-      failureSink.held.push({ text, level, facts });
-    }
-  } else if (failureSink.sent < failureSink.most) {
-    failureSink.sent += 1;
-    failureSink.send(text, level, facts);
+    failureSink.held.push({ text, level, facts: told, bound });
+  } else {
+    failureSink.send(text, level, told);
   }
 }
 
 /** Where a page's failures go beside the console: its line, its level and, for a failure, its facts. */
 export type FailureSend = (text: string, level: SentLevel, facts?: FailureFacts) => void;
 
-/** How many failures one page load sends on at most: a few say what went wrong, more only flood. */
-export const failuresSentMost = 20;
+/**
+ * The bounds a page load's lines are sent within, each its own, so one kind cannot spend another's:
+ * failures and notes; the page's freezes, which a weak device met often enough to spend the failures'
+ * bound before the player's fatal failure came (the logging audit, 2026-12-01); and a player's fatal
+ * failures, which nothing else spends.
+ */
+export type ReportBound = "failures" | "freezes" | "fatal";
+
+/** How many lines of each bound one page load sends on at most: a few say what went wrong, more only flood. */
+export const reportsSentMost: Readonly<Record<ReportBound, number>> = {
+  failures: 20,
+  freezes: 5,
+  fatal: 5,
+};
+
+/** How many failures and notes one page load sends on at most (reportsSentMost's failures). */
+export const failuresSentMost: number = reportsSentMost.failures;
+
+/** No line of any bound sent yet. */
+function noneSent(): Record<ReportBound, number> {
+  return { failures: 0, freezes: 0, fatal: 0 };
+}
+
+/** A line held until there is somewhere to send it, with the bound it counted against. */
+interface HeldLine extends SentLine {
+  readonly bound: ReportBound;
+}
 
 /**
- * Where failures go beside the console, how many this page load sent, and those met before there was
- * anywhere to send them: a sign-in's own connections are made before it, and one that took half a
- * minute said so nowhere (staging, 2026-10-23).
+ * Where failures go beside the console, how many of each bound this page load let through, how many
+ * it dropped since the last it let through, and those met before there was anywhere to send them: a
+ * sign-in's own connections are made before it, and one that took half a minute said so nowhere
+ * (staging, 2026-10-23).
  */
 const failureSink: {
   send?: FailureSend;
-  sent: number;
-  most: number;
-  held: SentLine[];
+  sent: Record<ReportBound, number>;
+  dropped: number;
+  held: HeldLine[];
 } = {
-  sent: 0,
-  most: failuresSentMost,
+  sent: noneSent(),
+  dropped: 0,
   held: [],
 };
 
 /**
  * Sends each failure reportFailure is given, and each note noteForTheLog is, on to send as well as
- * to the console, with its level, at most failuresSentMost of them for the page's life: on a phone no
- * one reads the console, and a playback that started over by itself left nothing to say why
- * (staging, 2026-10-14). send must not report its own failure, or one failure would send another.
+ * to the console, with its level, at most reportsSentMost of each bound for the page's life: on a
+ * phone no one reads the console, and a playback that started over by itself left nothing to say why
+ * (staging, 2026-10-14). Those held until now go first, and count against the page's bounds; a sink
+ * set in place of another starts its count afresh. send must not report its own failure, or one
+ * failure would send another.
  */
 export function sendFailuresTo(send: FailureSend): void {
+  const isFirst = failureSink.send === undefined;
   failureSink.send = send;
-  failureSink.sent = 0;
-  for (const { text, level, facts } of failureSink.held.splice(0)) {
-    failureSink.sent += 1;
+  failureSink.sent = noneSent();
+  if (!isFirst) {
+    failureSink.dropped = 0;
+  }
+  for (const { text, level, facts, bound } of failureSink.held.splice(0)) {
+    failureSink.sent[bound] += 1;
     send(text, level, facts);
   }
 }
@@ -320,9 +405,18 @@ export function clientProblemOf(line: SentLine, page: string): ClientProblem {
   return facts === undefined ? body : withFacts(body, facts);
 }
 
-/** body with facts, each text one line cut to the core's bound, the trace to its most entries. */
+/** The form of a refusal's code the core takes in a page's report: one word, bounded. */
+const problemCodeForm = /^[A-Za-z0-9_]{1,60}$/u;
+
+/** The most lines dropped a page's report says it dropped: the core's bound. */
+const droppedMost = 1_000_000;
+
+/**
+ * body with facts, each text one line cut to the core's bound, the trace to its most entries, and
+ * what joins the line to the core's own (withJoining).
+ */
 function withFacts(lineBody: ClientProblem, facts: FailureFacts): ClientProblem {
-  const body = { ...lineBody };
+  const body = withJoining(lineBody, facts);
   if (facts.code !== undefined) {
     body.code = facts.code;
   }
@@ -334,6 +428,28 @@ function withFacts(lineBody: ClientProblem, facts: FailureFacts): ClientProblem 
   }
   if (facts.trace !== undefined && facts.trace.length > 0) {
     body.trace = facts.trace.slice(0, traceEntriesMost);
+  }
+  return body;
+}
+
+/**
+ * body with what joins its line to the core's own lines (the logging audit, 2026-12-01): the
+ * refusal's code where it is of the form the core takes, the refused request's ID and the playback;
+ * and how many lines the page's bounds dropped before it, within the core's bound.
+ */
+function withJoining(lineBody: ClientProblem, facts: FailureFacts): ClientProblem {
+  const body = { ...lineBody };
+  if (facts.problemCode !== undefined && problemCodeForm.test(facts.problemCode)) {
+    body.problemCode = facts.problemCode;
+  }
+  if (facts.requestId !== undefined) {
+    body.requestId = facts.requestId;
+  }
+  if (facts.playbackId !== undefined) {
+    body.playbackId = facts.playbackId;
+  }
+  if (facts.droppedBefore !== undefined) {
+    body.droppedBefore = Math.min(facts.droppedBefore, droppedMost);
   }
   return body;
 }
