@@ -4832,3 +4832,9 @@ An item is ticked only by the person who did it, and only with what they saw.
      and report whether the Sound menu then says **Full range**.
   (`internal/core/preferences/sound_range.go`, `internal/core/api/devices.go`,
   `internal/core/api/guest_receivers.go`, `internal/core/live/guest.go`)
+  Steps 1 to 3 and 5 walked by the lead on the Chromecast on staging from the Pixel (2026-12-01):
+  the menu said Full range at the first cast; Night mode was chosen and the film played on from
+  its place; the cast was stopped and made again, and the menu said Night mode from the start;
+  Full range was chosen, and a third cast said Full range. Not walked: step 4, the second person
+  (held by `TestGuestReceiver_ACastDevicesRangeIsKeptForThePersonsNextCastToItsName`), and
+  nobody has listened to it.
