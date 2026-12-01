@@ -27,6 +27,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/prepared"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // film is a root with one file in it, and the file's payload hash.
@@ -400,5 +401,66 @@ func TestServeFile_AFileItsDiskFailsIs504NamingTheRoot(t *testing.T) {
 		failed.Header().Get(nodeproto.HeaderStalledRoot) != movie.root.Path() {
 		t.Errorf("GET of a file its disk failed = %d, root %q; want 504 naming %s", failed.Code,
 			failed.Header().Get(nodeproto.HeaderStalledRoot), movie.root.Path())
+	}
+}
+
+// A refused open is logged with its reason, its root and the payload hash it was asked by: at info
+// for a file that is not the one asked for, at warn for a disk that fails, and the file's path only at
+// debug. A player's "it just spun" left nothing in the node's log (the logging drill of 2026-12-01,
+// report 2).
+func TestServeFile_LogsARefusedOpenWithItsReasonAndNoPathAboveDebug(t *testing.T) {
+	t.Parallel()
+	movie := newFilm(t, "film.mkv")
+	logs := &testutil.Log{}
+	logger := slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	fake := clocktest.NewFake(time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC))
+	isFailing := false
+	handler := byteserver.New([]*confine.MediaRoot{movie.root}).LoggingTo(logger, fake).
+		OpeningWith(func(
+			roots map[string]*confine.MediaRoot, named nodeproto.BytesFile,
+		) (*os.File, fs.FileInfo, error) {
+			if isFailing {
+				return nil, nil, &fs.PathError{Op: "open", Path: movie.path, Err: syscall.EIO}
+			}
+			return namedfile.NewHashes().OpenNamed(roots, named)
+		}).Handler()
+	other := strings.Repeat("0", len(movie.payloadHash))
+	if got := movie.get(t, handler, other, nil); got.Code != http.StatusConflict {
+		t.Fatalf("GET naming another hash = %d, want 409", got.Code)
+	}
+	isFailing = true
+	if got := movie.get(t, handler, movie.payloadHash, nil); got.Code != http.StatusGatewayTimeout {
+		t.Fatalf("GET of a file its disk failed = %d, want 504", got.Code)
+	}
+	logged := logs.String()
+	var refusals []string
+	for _, line := range testutil.LinesWith(logged, "fileOpenRefused") {
+		if !strings.Contains(line, `"level":"DEBUG"`) {
+			refusals = append(refusals, line)
+		}
+	}
+	if len(refusals) != 2 {
+		t.Fatalf("%d refusals logged above debug, want 2:\n%s", len(refusals), logged)
+	}
+	for index, check := range []struct{ level, status, reason, payloadHash string }{
+		{`"level":"INFO"`, `"status":409`, `"reason":"changed"`, other},
+		{`"level":"WARN"`, `"status":504`, `"reason":"diskStalled"`, movie.payloadHash},
+	} {
+		line := refusals[index]
+		for _, want := range []string{
+			check.level, check.status, check.reason, `"payloadHash":"` + check.payloadHash + `"`, `"rootPath":`,
+		} {
+			if !strings.Contains(line, want) {
+				t.Errorf("the refusal's line has no %s: %s", want, line)
+			}
+		}
+	}
+	for line := range strings.Lines(logged) {
+		if strings.Contains(line, "film.mkv") && !strings.Contains(line, `"level":"DEBUG"`) {
+			t.Errorf("a line above debug names the file's path: %s", line)
+		}
+	}
+	if !strings.Contains(logged, `"path":"film.mkv"`) {
+		t.Errorf("no debug line names the file refused:\n%s", logged)
 	}
 }

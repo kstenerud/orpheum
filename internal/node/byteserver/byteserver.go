@@ -176,7 +176,7 @@ func (server *Server) serveResult(writer http.ResponseWriter, request *http.Requ
 func (server *Server) serveFile(writer http.ResponseWriter, request *http.Request) {
 	named := namedIn(request.URL.Query())
 	file, info, err := server.openNamed(request.Context(), named)
-	if refusedOpen(writer, named, err) {
+	if server.refusedOpen(request.Context(), writer, named, err) {
 		return
 	}
 	defer readonly.Close(file)
@@ -198,34 +198,60 @@ func namedIn(query url.Values) nodeproto.BytesFile {
 
 // refusedOpen answers the failure to open the file named, as every route that opens one answers it,
 // and says whether there was one: a disk not answering is 504 naming its root (D233 §10), a file that
-// is not the one named 409 (D100), a bad name 400, and a file that is not there 404.
-func refusedOpen(writer http.ResponseWriter, named nodeproto.BytesFile, err error) bool {
+// is not the one named 409 (D100), a bad name 400, and a file that is not there 404. Each refusal is
+// logged with its reason, its root and the payload hash, the file's identity the node knows, at warn
+// for a 500 or 504 and at info otherwise; the file's path, and the error, which names it, only at
+// debug (the logging drill of 2026-12-01, report 2).
+func (server *Server) refusedOpen(
+	ctx context.Context, writer http.ResponseWriter, named nodeproto.BytesFile, err error,
+) bool {
+	if err == nil {
+		return false
+	}
+	status, reason, message := http.StatusNotFound, "notThere", "no such file under the root"
 	switch {
 	case errors.Is(err, diskwatch.ErrStalled), diskwatch.IsDiskFailure(err):
 		writer.Header().Set(nodeproto.HeaderStalledRoot, named.RootPath)
-		http.Error(writer, "the disk this file is on is not answering", http.StatusGatewayTimeout)
-		return true
+		status, reason, message = http.StatusGatewayTimeout, "diskStalled", "the disk this file is on is not answering"
 	case errors.Is(err, namedfile.ErrNoRoot):
-		http.Error(writer, "the root is not one of this node's", http.StatusNotFound)
-		return true
+		reason, message = "noSuchRoot", "the root is not one of this node's"
 	case errors.Is(err, namedfile.ErrBadName):
-		http.Error(writer, "want rootPath, path (base64url) and payloadHash (hex)", http.StatusBadRequest)
-		return true
+		status, reason, message = http.StatusBadRequest, "badName",
+			"want rootPath, path (base64url) and payloadHash (hex)"
 	case errors.Is(err, namedfile.ErrChanged):
 		// D100: the core named a file by its payload hash, and this is no longer that file.
-		http.Error(writer, "the file at this path is not the one asked for", http.StatusConflict)
-		return true
+		status, reason, message = http.StatusConflict, "changed", "the file at this path is not the one asked for"
 	case errors.Is(err, namedfile.ErrUnhashable):
-		http.Error(writer, "the file cannot be read", http.StatusInternalServerError)
-		return true
+		status, reason, message = http.StatusInternalServerError, "unhashable", "the file cannot be read"
 	case errors.Is(err, namedfile.ErrNotRegular):
-		http.Error(writer, "not a regular file", http.StatusNotFound)
-		return true
-	case err != nil:
-		http.Error(writer, "no such file under the root", http.StatusNotFound)
-		return true
+		reason, message = "notRegular", "not a regular file"
 	}
-	return false
+	server.logRefusedOpen(ctx, named, status, reason, err)
+	http.Error(writer, message, status)
+	return true
+}
+
+// eventFileOpenRefused is slogx.EventKey's value for a file's open that the node refused.
+const eventFileOpenRefused = "fileOpenRefused"
+
+// logRefusedOpen logs a refused open of the file named (refusedOpen).
+func (server *Server) logRefusedOpen(
+	ctx context.Context, named nodeproto.BytesFile, status int, reason string, err error,
+) {
+	if server.logger == nil {
+		return
+	}
+	attributes := []any{
+		slogx.EventKey, eventFileOpenRefused, "status", status, "reason", reason, "rootPath", named.RootPath,
+		"payloadHash", named.PayloadHash,
+	}
+	if status >= http.StatusInternalServerError {
+		server.logger.WarnContext(ctx, "refused to open a file it was asked for", attributes...)
+	} else {
+		server.logger.InfoContext(ctx, "refused to open a file it was asked for", attributes...)
+	}
+	server.logger.DebugContext(ctx, "the file it refused to open", slogx.EventKey, eventFileOpenRefused,
+		"rootPath", named.RootPath, "path", string(named.Path), "payloadHash", named.PayloadHash, "err", err)
 }
 
 // openNamed opens the file named through the disk gate, when the server has one.

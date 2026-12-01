@@ -56,6 +56,9 @@
 //     never a part of one, the share left not stuck (D539 §7).
 //     TestServeFolders_CountsEachFoldersVideosAsAScanWouldReadThem,
 //     TestServeFolders_AFolderNotCountedWithinTheBudgetCarriesNoCount.
+//   - A refused open of a file is logged with its reason, its root and its payload hash, at warn for a
+//     500 or 504 and at info otherwise; its path, and the error naming it, only at debug (the logging
+//     drill of 2026-12-01). TestServeFile_LogsARefusedOpenWithItsReasonAndNoPathAboveDebug.
 //   - GET and HEAD only; Range and If-Range are honoured. Enforced by TestServeFile_OnlyReads and
 //     TestServeFile_HonoursRangeAndIfRange.
 //   - The recent log is every line the node process kept, whatever level it writes, each field's
