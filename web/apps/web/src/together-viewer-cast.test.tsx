@@ -6,10 +6,19 @@ import "./i18n.ts";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { CastDialog } from "./cast-dialog.tsx";
+import { openedMenu } from "./test-castee.tsx";
 import { DebugToolsContext } from "./debug-tools.tsx";
 import { LiveProvider } from "./live.tsx";
 import { createNavigation } from "./navigation.ts";
-import { buttonWithText, click, mount, servedBy, settleUntil, type Heard } from "./test-dom.tsx";
+import {
+  buttonWithText,
+  click,
+  mount,
+  servedBy,
+  settleUntil,
+  type Heard,
+  type Mounted,
+} from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
@@ -140,6 +149,129 @@ describe("a signed-in guest's Play page of the group's film while their device c
     const dialog = document.querySelector<HTMLDialogElement>("dialog[open]");
     // The film plays on the receiver, whose volume is the remote's: the page's own has no part.
     expect(dialog?.querySelector("input[type=range]")).toBeNull();
+    mounted.unmount();
+  });
+});
+
+/** The entries the open menu shows, as a person sees them. */
+function shown(page: Element): HTMLElement[] {
+  return [...page.querySelectorAll<HTMLElement>('dialog .list-box [role="button"]')].filter(
+    (each) => each.closest("[hidden]") === null,
+  );
+}
+
+describe("a signed-in guest's Chromecast's dynamic range, from their remote (D598 §3, D602 §1)", () => {
+  /**
+   * A signed-in guest's page casting the group's film to their Chromecast (the core's device 2, a
+   * guest receiver), the Chromecast in the session as Gran's device 20, saying the range sound
+   * says, or none: what the page asked, and the session's server.
+   */
+  async function castingToTheChromecast(
+    heard: Heard[],
+    soundRange: string | undefined,
+    keeping: readonly [number, unknown] = [204, null],
+  ): Promise<{
+    readonly mounted: Mounted;
+    readonly session: ReturnType<typeof liveAndSession>["session"];
+  }> {
+    const services = {
+      ...servedBy(
+        {
+          "POST /together/playback": [200, directDecision({ titleName: "Metropolis" })],
+          "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
+          "GET /me/together": [200, { sessions: [] }],
+          "PUT /me/devices/2": keeping,
+        },
+        heard,
+        "token",
+      ),
+      navigation: createNavigation(fakePlace("/play/5")),
+    };
+    const sockets = liveAndSession(2);
+    const mounted = await mount(
+      withServices(
+        <LiveProvider>
+          <GroupFilmPage {...viewer} />
+        </LiveProvider>,
+        { ...services, openTogetherSocket: sockets.openSocket },
+      ),
+    );
+    await click(buttonWithText(mounted.container, "Tap to continue"));
+    await sockets.live.accept();
+    await sockets.session.acceptEach();
+    const sound = {
+      isLevellingOn: false,
+      audioTracks: [],
+      ...(soundRange === undefined ? {} : { soundRange }),
+    };
+    const chromecast = { id: 20, role: "video", playback: { delivery: "converted", sound } };
+    await sockets.session.say({
+      ...welcome,
+      roster: [
+        welcome.roster[0],
+        { id: 2, name: "Gran", devices: [{ id: 8, role: "video" }, chromecast] },
+      ],
+    });
+    const playing = { state: "playing", positionMs: 70_000, rate: 1, fileId: 5 };
+    await sockets.session.say({ type: "group", seq: 2, group: playing });
+    await sockets.live.say({
+      type: "sending",
+      sending: {
+        castId: 9,
+        receiverDeviceId: 2,
+        receiverName: "Lounge TV",
+        fileId: 0,
+        isAccepted: true,
+        isGuestReceiver: true,
+      },
+    });
+    await settleUntil(() => mounted.container.textContent.includes("Playing on Lounge TV"));
+    return { mounted, session: sockets.session };
+  }
+
+  it("offers the Chromecast's range on the cast's controls, keeps the range chosen for it, then sends it", async () => {
+    const heard: Heard[] = [];
+    const { mounted, session } = await castingToTheChromecast(heard, "full");
+    const page = mounted.container;
+    await openedMenu(page, "Sound");
+    await click(shown(page).find((each) => each.textContent === "Dynamic range: Full range›"));
+    expect(shown(page).map((each) => each.textContent)).toEqual([
+      "‹Dynamic range",
+      "Full range",
+      "Light compression",
+      "Night mode",
+    ]);
+    await click(shown(page).find((each) => each.textContent === "Night mode"));
+    await settleUntil(() => session.heard.some((each) => each["type"] === "sound"));
+    expect(heard.filter((each) => each.methodAndPath === "PUT /me/devices/2")).toEqual([
+      { methodAndPath: "PUT /me/devices/2", body: { soundRange: "night" } },
+    ]);
+    expect(session.heard.filter((each) => each["type"] === "sound")).toEqual([
+      { v: 3, type: "sound", sound: { kind: "soundRange", range: "night" } },
+    ]);
+    mounted.unmount();
+  });
+
+  it("sends no range it could not keep", async () => {
+    const heard: Heard[] = [];
+    const refused = [503, { title: "unavailable" }] as const;
+    const { mounted, session } = await castingToTheChromecast(heard, "full", refused);
+    const page = mounted.container;
+    await openedMenu(page, "Sound");
+    await click(shown(page).find((each) => each.textContent === "Dynamic range: Full range›"));
+    await click(shown(page).find((each) => each.textContent === "Night mode"));
+    await settleUntil(() => heard.some((each) => each.methodAndPath === "PUT /me/devices/2"));
+    await new Promise((resolve) => setTimeout(resolve, 50)); // a sound message would go by now
+    expect(session.heard.some((each) => each["type"] === "sound")).toBe(false);
+    mounted.unmount();
+  });
+
+  it("offers no Sound while the Chromecast says no range", async () => {
+    const { mounted } = await castingToTheChromecast([], undefined);
+    const openers = [...mounted.container.querySelectorAll("[aria-haspopup]")];
+    expect(
+      openers.some((each) => each.getAttribute("aria-label")?.startsWith("Sound") === true),
+    ).toBe(false);
     mounted.unmount();
   });
 });

@@ -5649,3 +5649,14 @@ and a half in all, with no change of a protocol version:
 - **A Chromecast taking a guest's part**: the guest's remote relays the choice and the receiver
   keeps it; after the first of these.
 - **AirPlay**: nothing; it plays the sending page's stream.
+
+**Built** (2026-12-01): all of §3. The first two shipped with VQ451 and D602 §1 (VQ452). For a
+Chromecast taking a guest's part (VQ456), no protocol or schema changed: the guest's cast controls
+(together-on-the-remote.tsx's CastingStage) show the Sound menu's Dynamic range, its words and rows
+the cast remote's, where the Chromecast says a range. A guest by link's range is kept in their
+browser, in the sound value D598 §2 keeps, by the Chromecast's name (`castSoundRanges`), and handed
+with the grant in the launch message; a signed-in guest's is kept by `PUT /me/devices/{id}` as the
+cast remote keeps it, which D602 §1 keeps by the person and the Chromecast's name. The choice goes
+as a `sound` message, which the session relays to the guest's other devices; the Chromecast asks
+`POST /together/playback` for the group's film again at that range from where the group is, the
+group told nothing, and says the range its film was made at.

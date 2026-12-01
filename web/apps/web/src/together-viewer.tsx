@@ -380,7 +380,7 @@ function ViewingArea(props: {
   readonly kept: KeptVideo;
   readonly isVoiceWaiting: boolean;
   readonly credential: string;
-  readonly connection: (TogetherConnection & TellsCannotKeepUp) | undefined;
+  readonly connection: ReturnType<typeof useTogether>["connection"];
   readonly snapshot: TogetherSnapshot | undefined;
   /** A guest by link's cast to a Chromecast, which takes their part (D518), and their AirPlay. */
   readonly guestCast?: GuestsCast | undefined;

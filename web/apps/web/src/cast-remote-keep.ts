@@ -91,7 +91,11 @@ export function useKeptByTheSender(
 }
 
 /** Keeps the range the receiving device plays sound at, as its own (D598 §3). */
-async function keepRangeFor(api: Api, deviceId: number, range: PlayerSoundRange): Promise<void> {
+export async function keepRangeFor(
+  api: Api,
+  deviceId: number,
+  range: PlayerSoundRange,
+): Promise<void> {
   throwIfRefused(
     await api.PUT("/me/devices/{id}", {
       params: { path: { id: deviceId } },

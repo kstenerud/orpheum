@@ -3,14 +3,26 @@
 import "./together-on-the-remote.css";
 import "./cast-words.ts";
 
-import type { TogetherConnection, TogetherSnapshot } from "@orpheum/sdk";
-import type { JSX } from "react";
+import type {
+  CarriesSoundChoices,
+  PlayerSoundRange,
+  TogetherConnection,
+  TogetherSnapshot,
+} from "@orpheum/sdk";
+import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { tabStorage } from "./browser-storage.ts";
+import { keepRangeFor } from "./cast-remote-keep.ts";
+import { ownCasteeSoundRangeIn } from "./castee-target.ts";
 import { useLive } from "./live.tsx";
+import { SoundMenuOf } from "./over-video-menu.tsx";
+import { problemText } from "./problem.ts";
+import { useServices } from "./services.tsx";
 import { SessionRemote } from "./session-remote.tsx";
+import { SoundRangeEntries } from "./sound-menu.tsx";
 import { useMembership } from "./together-membership.ts";
+import { keepCastSoundRange } from "./together-sound.ts";
 import { TogetherNews } from "./together-news.tsx";
 import { TogetherButton, TogetherPanel } from "./together-over-the-film.tsx";
 import { SessionTalk, useSessionVoice, VoiceControls } from "./together-voice.tsx";
@@ -42,17 +54,30 @@ export function TogetherOnTheRemote(): JSX.Element {
   );
 }
 
+/** Keeps a range chosen for the device a guest casts to, before the device hears it (D598 §3). */
+type KeepsRange = (range: PlayerSoundRange) => Promise<void>;
+
+/** A range a device signed in as the person keeps itself, as its own press would (D469). */
+const keptByTheDevice: KeepsRange = () => Promise.resolve();
+
 /**
  * Whether this page casts the group's film (useIsCastingTheGroupsFilm), by the tray's cast or a guest
- * by link's (guestCast, D518), and, where it is known where to, the stage it shows (CastingStage).
+ * by link's (guestCast, D518), and, where it is known where to, the stage it shows (CastingStage),
+ * with where a range chosen for the device is kept (D598 §3): a guest by link's in their browser by
+ * the Chromecast's name; a signed-in guest's Chromecast's by them and its name, kept by its id as
+ * the cast's remote keeps it (D602 §1, cast-remote-keep.ts); a device signed in as the person keeps
+ * its own.
  */
 export function useCastingTheGroupsFilm(
   snapshot: TogetherSnapshot | undefined,
   guestCast: { readonly castingTo: string | undefined; readonly stop: () => void } | undefined,
 ): {
   readonly isCasting: boolean;
-  readonly stage: { readonly castingTo: string; readonly onStop?: () => void } | undefined;
+  readonly stage:
+    | { readonly castingTo: string; readonly keepRange: KeepsRange; readonly onStop?: () => void }
+    | undefined;
 } {
+  const { api } = useServices();
   const { sending } = useLive();
   const guests = guestCast?.castingTo === undefined ? undefined : guestCast;
   const isCasting = useIsCastingTheGroupsFilm(snapshot, guests !== undefined);
@@ -60,10 +85,29 @@ export function useCastingTheGroupsFilm(
   if (!isCasting || castingTo === undefined) {
     return { isCasting, stage: undefined };
   }
-  return {
-    isCasting,
-    stage: guests === undefined ? { castingTo } : { castingTo, onStop: guests.stop },
-  };
+  if (guests !== undefined) {
+    const keepRange: KeepsRange = (range) => {
+      keepCastSoundRange(castingTo, range);
+      return Promise.resolve();
+    };
+    return { isCasting, stage: { castingTo, keepRange, onStop: guests.stop } };
+  }
+  return { isCasting, stage: { castingTo, keepRange: trayKeepsRange(api, sending) } };
+}
+
+/**
+ * Where the tray's cast keeps a range chosen for its device: a guest receiver's by its id, as the
+ * cast's remote keeps it (D602 §1); a device signed in as the person keeps its own.
+ */
+function trayKeepsRange(
+  api: ReturnType<typeof useServices>["api"],
+  sending: ReturnType<typeof useLive>["sending"],
+): KeepsRange {
+  if (sending?.isGuestReceiver !== true) {
+    return keptByTheDevice;
+  }
+  const receiverDeviceId = sending.receiverDeviceId;
+  return (range) => keepRangeFor(api, receiverDeviceId, range);
 }
 
 /**
@@ -74,8 +118,9 @@ export function useCastingTheGroupsFilm(
  */
 export function CastingStage(props: {
   readonly snapshot: TogetherSnapshot | undefined;
-  readonly connection: TogetherConnection | undefined;
+  readonly connection: (TogetherConnection & CarriesSoundChoices) | undefined;
   readonly castingTo: string;
+  readonly keepRange: KeepsRange;
   readonly onStop?: (() => void) | undefined;
 }): JSX.Element {
   const { t } = useTranslation();
@@ -88,8 +133,47 @@ export function CastingStage(props: {
         </button>
       )}
       <SessionRemote snapshot={props.snapshot} connection={props.connection} durationMs={0} />
+      <CastingSound {...props} />
       <TogetherOnTheRemote />
     </section>
+  );
+}
+
+/**
+ * 🎧 Sound on a guest's cast's remote, its Dynamic range alone (D598 §3), the cast remote's words
+ * and rows (cast-remote-choices.tsx's ReceiverSoundRange): shown where the device taking the guest's
+ * part says the range it plays at. A range chosen is kept for the device (keepRange), then sent it
+ * through the session, which relays it to the guest's other devices: the device asks for the group's
+ * film again at it, from where the group is, the group told nothing. A keeping that fails sends
+ * nothing and says why under the ranges.
+ */
+function CastingSound(props: {
+  readonly snapshot: TogetherSnapshot | undefined;
+  readonly connection: (TogetherConnection & CarriesSoundChoices) | undefined;
+  readonly keepRange: KeepsRange;
+}): JSX.Element | null {
+  const { t } = useTranslation();
+  const [problem, setProblem] = useState<string | undefined>(undefined);
+  const { connection, keepRange } = props;
+  const current = ownCasteeSoundRangeIn(props.snapshot);
+  if (current === undefined || connection === undefined) {
+    return null;
+  }
+  const choose = (range: PlayerSoundRange): void => {
+    keepRange(range).then(
+      () => {
+        setProblem(undefined);
+        connection.chooseSound({ kind: "soundRange", range });
+      },
+      (cause: unknown) => {
+        setProblem(problemText(t, cause));
+      },
+    );
+  };
+  return (
+    <SoundMenuOf onOpenChange={noOverlay}>
+      <SoundRangeEntries state={{ current, choose, problem }} />
+    </SoundMenuOf>
   );
 }
 

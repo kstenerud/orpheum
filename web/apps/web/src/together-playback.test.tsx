@@ -21,7 +21,9 @@ import type { StringStorage } from "./browser-storage.ts";
 import { useGroupFilmDecision } from "./together-playback.ts";
 import {
   browserKeptSound,
+  castSoundRangeKept,
   guestSoundKey,
+  keepCastSoundRange,
   preferencesKeptSound,
   type GuestSoundKeeper,
 } from "./together-sound.ts";
@@ -119,6 +121,22 @@ describe("a Watch Together guest's sound (D598 §2)", () => {
       soundRange: "night",
       isDialogueBoostOn: true,
     });
+  });
+
+  it("keeps a guest by link's range for each Chromecast by its name, beside their own sound (D598 §3)", async () => {
+    const storage = storageOfItsOwn();
+    const keeper = browserKeptSound(() => storage);
+    await keeper.keep({ soundRange: "light" });
+    expect(castSoundRangeKept("Lounge TV", () => storage)).toBeUndefined();
+    keepCastSoundRange("Lounge TV", "night", () => storage);
+    keepCastSoundRange("Kitchen", "light", () => storage);
+    await keeper.keep({ isDialogueBoostOn: true }); // their own sound kept, the Chromecasts' stay
+    expect(castSoundRangeKept("Lounge TV", () => storage)).toBe("night");
+    expect(castSoundRangeKept("Kitchen", () => storage)).toBe("light");
+    expect(castSoundRangeKept("toString", () => storage)).toBeUndefined();
+    expect(await keeper.read()).toEqual({ soundRange: "light", isDialogueBoostOn: true });
+    storage.setItem(guestSoundKey, JSON.stringify({ castSoundRanges: { "Lounge TV": "loud" } }));
+    expect(castSoundRangeKept("Lounge TV", () => storage)).toBeUndefined();
   });
 
   it("sends a signed-in guest's own, their device's range and their boost, and keeps a change there", async () => {

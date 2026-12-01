@@ -8,7 +8,7 @@
  * and the Cast session and the cast end together, whichever ends first.
  */
 
-import { waitMs, type Api } from "@orpheum/sdk";
+import { waitMs, type Api, type PlayerSoundRange } from "@orpheum/sdk";
 import { useEffect } from "react";
 
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
@@ -206,7 +206,11 @@ interface Abandonable {
  */
 export async function openGuestReceiverBy(
   ways: GuestCastWays,
-  how: { readonly locator: string | undefined; readonly showsLog: boolean } & Abandonable,
+  how: {
+    readonly locator: string | undefined;
+    readonly showsLog: boolean;
+    readonly soundRangeFor?: GrantHandOver["soundRangeFor"];
+  } & Abandonable,
 ): Promise<GuestReceiver | undefined> {
   const reach = receiverReachOf(ways.discovery, how.locator);
   if (reach === undefined || !(await loadCastSender())) {
@@ -216,6 +220,7 @@ export async function openGuestReceiverBy(
     askGrant: ways.askGrant,
     reach,
     showsLog: how.showsLog,
+    soundRangeFor: how.soundRangeFor,
     onPicked: how.onPicked,
     abandon: how.abandon,
   });
@@ -328,6 +333,11 @@ interface GrantHandOver extends Abandonable {
   readonly askGrant: AskGuestCastGrant;
   readonly reach: ReceiverReach;
   readonly showsLog: boolean;
+  /**
+   * The dynamic range kept for the device of a name (D598 §3), handed with its grant where one is: a
+   * Watch Together guest by link's, kept in their browser; none, the film's own.
+   */
+  readonly soundRangeFor?: ((receiverName: string) => PlayerSoundRange | undefined) | undefined;
 }
 
 /**
@@ -351,7 +361,9 @@ async function handGrant(channel: CastChannel, ways: GrantHandOver): Promise<Gue
     }
     const grant = await ways.askGrant(channel.receiverName);
     const log = ways.showsLog ? { showsLog: true } : {};
-    await channel.send({ type: "guest", grant, reach: ways.reach, ...log });
+    const soundRange = ways.soundRangeFor?.(channel.receiverName);
+    const range = soundRange === undefined ? {} : { soundRange };
+    await channel.send({ type: "guest", grant, reach: ways.reach, ...log, ...range });
     return { channel, deviceId: await ready.deviceId };
   } catch (cause) {
     ready.stop();

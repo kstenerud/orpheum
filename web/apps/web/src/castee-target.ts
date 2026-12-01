@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { leaderOf, type PlaybackReport, type TogetherSnapshot } from "@orpheum/sdk";
+import {
+  leaderOf,
+  type PlaybackReport,
+  type PlayerSoundRange,
+  type TogetherSnapshot,
+} from "@orpheum/sdk";
 
 import { useReceiverFilmSound } from "./cast-remote-choices.tsx";
 import type { CasteeChoices, PlaybackTarget } from "./playback-target.ts";
@@ -77,6 +82,24 @@ export function casteePlaybackIn(
     leaderOf(snapshot) ??
     devices.find((each) => each.id !== snapshot.deviceId && each.playback !== undefined);
   return castee?.playback;
+}
+
+/**
+ * The dynamic range a Watch Together guest's castee plays the group's film at (D598 §3), as it says
+ * in the guest's session: a device of this remote's member, besides this one, saying a range;
+ * undefined where none does, its remote then offering none.
+ */
+export function ownCasteeSoundRangeIn(
+  snapshot: TogetherSnapshot | undefined,
+): PlayerSoundRange | undefined {
+  if (snapshot === undefined) {
+    return undefined;
+  }
+  const own = snapshot.roster.find((member) => member.id === snapshot.memberId);
+  const castee = own?.devices.find(
+    (each) => each.id !== snapshot.deviceId && each.playback?.sound?.soundRange !== undefined,
+  );
+  return castee?.playback?.sound?.soundRange;
 }
 
 /**

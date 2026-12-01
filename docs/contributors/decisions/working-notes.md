@@ -33812,8 +33812,11 @@ way a page can time; if it does not, this comes back to the owner.
 their browser, a signed-in guest's as their preferences, sent with each ask for the group's film;
 VQ449); §3 built for Orpheum's own cast devices and a Chromecast casting as its person (the
 range kept as the receiving device's own, by its sender for a Chromecast; the boost was already
-there; VQ451), not for a Chromecast taking a Watch Together guest's part, whose remote offers no
-range.
+there; VQ451), and for a Chromecast taking a Watch Together guest's part (2026-12-01: the
+guest's cast controls offer Dynamic range where the Chromecast says one; a guest by link's range
+kept in their browser by the Chromecast's name and handed with the grant, a signed-in guest's kept
+by them and the Chromecast's name as D602 §1; the choice relayed by the session, the Chromecast
+asking for the group's film again at it from where the group is; VQ456).
 
 Night mode was built on 2026-11-30 (D336 §2, §5; VQ447) with five choices the lead made and put
 to the owner: the two compressors' numbers, the menu's words, that a change mid-film asks for

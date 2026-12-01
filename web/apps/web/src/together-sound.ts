@@ -33,15 +33,20 @@ export interface GuestSoundKeeper {
 /** The storage key a guest by link's sound is kept under in their browser (client-keys.ts). */
 export const guestSoundKey = "orpheum.together.sound";
 
-/** The sound a kept value says, each part as the film is where the value says none this knows. */
-function soundOf(kept: string | null): GuestSound {
+/** A kept value as the object it holds, everything in it; empty where it holds none. */
+function keptObjectOf(kept: string | null): object {
   let parsed: unknown;
   try {
     parsed = JSON.parse(kept ?? "{}");
   } catch {
-    return asTheFilmIs;
+    return {};
   }
-  const keptAs = typeof parsed === "object" && parsed !== null ? parsed : {};
+  return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? parsed : {};
+}
+
+/** The sound a kept value says, each part as the film is where the value says none this knows. */
+function soundOf(kept: string | null): GuestSound {
+  const keptAs = keptObjectOf(kept);
   const soundRange: unknown = Reflect.get(keptAs, "soundRange");
   const isDialogueBoostOn: unknown = Reflect.get(keptAs, "isDialogueBoostOn");
   return {
@@ -59,10 +64,55 @@ export function browserKeptSound(storage: () => StringStorage = browserStorage):
   return {
     read: () => Promise.resolve(read()),
     keep: (change) => {
-      storage().setItem(guestSoundKey, JSON.stringify({ ...read(), ...change }));
+      // Kept beside what else the value holds: the ranges of the guest's Chromecasts.
+      const kept = keptObjectOf(storage().getItem(guestSoundKey));
+      storage().setItem(guestSoundKey, JSON.stringify({ ...kept, ...read(), ...change }));
       return Promise.resolve();
     },
   };
+}
+
+/** The field of the kept value holding a guest by link's Chromecasts' ranges, by their names. */
+const castSoundRangesField = "castSoundRanges";
+
+/** The ranges kept for a guest by link's Chromecasts, by name, from the kept value's object. */
+function castSoundRangesIn(keptAs: object): Readonly<Record<string, SoundRange>> {
+  const ranges: unknown = Reflect.get(keptAs, castSoundRangesField);
+  const kept: Record<string, SoundRange> = {};
+  if (typeof ranges !== "object" || ranges === null) {
+    return kept;
+  }
+  for (const [name, range] of Object.entries(ranges)) {
+    const known = soundRanges.find((each) => each === range);
+    if (known !== undefined) {
+      kept[name] = known;
+    }
+  }
+  return kept;
+}
+
+/**
+ * The dynamic range a guest by link chose for their Chromecast of name (D598 §3), kept in this
+ * browser beside their own sound, by the Chromecast's name, as a signed-in person's is kept by the
+ * Chromecast's name (D602 §1); undefined where none was chosen, the film's own then playing.
+ */
+export function castSoundRangeKept(
+  name: string,
+  storage: () => StringStorage = browserStorage,
+): SoundRange | undefined {
+  const ranges = castSoundRangesIn(keptObjectOf(storage().getItem(guestSoundKey)));
+  return Object.hasOwn(ranges, name) ? ranges[name] : undefined;
+}
+
+/** Keeps range as the one a guest by link chose for their Chromecast of name (castSoundRangeKept). */
+export function keepCastSoundRange(
+  name: string,
+  range: SoundRange,
+  storage: () => StringStorage = browserStorage,
+): void {
+  const kept = keptObjectOf(storage().getItem(guestSoundKey));
+  const ranges = { ...castSoundRangesIn(kept), [name]: range };
+  storage().setItem(guestSoundKey, JSON.stringify({ ...kept, [castSoundRangesField]: ranges }));
 }
 
 /**

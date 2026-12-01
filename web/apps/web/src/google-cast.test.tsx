@@ -581,4 +581,48 @@ describe("a Watch Together guest by link's Chromecast (D518)", () => {
     expect(handed).toContain("the-memberships-locator");
     expect(refused).toEqual([]);
   });
+
+  it("hands the Chromecast the range kept for a device of its name, and none where none is (D598 §3)", async () => {
+    givenHints(chromeHints);
+    const ways = guestCastOf(
+      {
+        castReceiverAppId: "ABCD1234",
+        askGuestCastGrant: () => Promise.resolve(grant),
+        throughDiscovery: {
+          clientApi: "https://discovery.example/api",
+          coreId: "core-1",
+          fingerprint: "fp-1",
+        },
+      },
+      globalThis.location.origin,
+    );
+    if (ways === undefined) {
+      throw new Error("no way to cast to a Chromecast");
+    }
+    for (const kept of ["night", undefined] as const) {
+      const device = givenCastSdk(vi.stubGlobal);
+      const named: string[] = [];
+      const opening = openGuestReceiverBy(ways, {
+        locator: "the-memberships-locator",
+        showsLog: false,
+        soundRangeFor: (name) => {
+          named.push(name);
+          return kept;
+        },
+      });
+      await vi.waitFor(() => {
+        expect(device.sent).toHaveLength(1);
+      });
+      device.say({ type: "ready", deviceId: 12 });
+      await opening;
+      expect(named).toEqual(["Living room TV"]);
+      const handed = device.sent[0]?.[1];
+      if (kept === undefined) {
+        expect(handed).not.toHaveProperty("soundRange");
+      } else {
+        expect(handed).toMatchObject({ type: "guest", grant, soundRange: kept });
+      }
+      vi.unstubAllGlobals();
+    }
+  });
 });
