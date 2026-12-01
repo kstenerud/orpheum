@@ -13,7 +13,7 @@
  * automatic here: the one automatic reload, into a newer client, is newer-client.ts's.
  */
 
-import { reportFailure } from "@orpheum/sdk";
+import { ApiProblem, reportFailure } from "@orpheum/sdk";
 import { Component, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -71,23 +71,58 @@ function loaderText(loader: ClientVersions["loader"]): string {
     : `yes, its interface ${String(loader.major)}.${String(loader.minor)} (this client's is ${String(loaderMajor)}.${String(loaderMinor)})`;
 }
 
-/** What happened when the client could not start, for its person to copy and send (K16). */
+/**
+ * A moment as ISO 8601 in the device's own zone, its offset written: "2026-12-01T21:04:05.120+01:00".
+ * The person's own clock and zone are what they remember a failure by, and the offset finds it in
+ * the core's log, written in UTC.
+ */
+export function isoWithOffset(at: Date): string {
+  const offsetMinutes = -at.getTimezoneOffset();
+  const local = new Date(at.getTime() + offsetMinutes * 60_000).toISOString().slice(0, -1);
+  const sign = offsetMinutes < 0 ? "-" : "+";
+  const hours = String(Math.floor(Math.abs(offsetMinutes) / 60)).padStart(2, "0");
+  const minutes = String(Math.abs(offsetMinutes) % 60).padStart(2, "0");
+  return `${local}${sign}${hours}:${minutes}`;
+}
+
+/**
+ * The id the core gave the request whose refusal is the problem or one of its causes, a few deep,
+ * which its log lines carry; undefined where no request failed or none was named.
+ */
+function failedRequestIdOf(problem: unknown, depth = 0): string | undefined {
+  if (problem instanceof ApiProblem && problem.requestId !== undefined) {
+    return problem.requestId;
+  }
+  return problem instanceof Error && depth < 4
+    ? failedRequestIdOf(problem.cause, depth + 1)
+    : undefined;
+}
+
+/**
+ * What happened when the client could not start, for its person to copy and send (K16): when, by
+ * the device's clock, and the failed request's id where one failed, so a report of it is found in
+ * the core's log (the owner, 2026-12-01).
+ */
 export function clientNotStartedText(
   what: {
     readonly problem: unknown;
     readonly failedWhile: FailedWhile;
     readonly versions: ClientVersions;
     readonly page: string;
+    readonly at: Date;
   },
   userAgent: string,
 ): string {
   const { versions } = what;
+  const requestId = failedRequestIdOf(what.problem);
   return [
     what.failedWhile === "drawing"
       ? "This page could not start: it failed as it was drawn."
       : "This page could not start: it failed before it was drawn.",
+    `When: ${isoWithOffset(what.at)}`,
     `Page: ${what.page}`,
     `What failed: ${problemText(what.problem)}`,
+    ...(requestId === undefined ? [] : [`Failed request's id: ${requestId}`]),
     `Page's build: ${versions.pageBuild ?? "not named"}`,
     `Client's script: ${versions.clientScript ?? "not named"}`,
     `Under the discovery's loader: ${loaderText(versions.loader)}`,
@@ -109,6 +144,7 @@ function textOn(page: Window, problem: unknown, failedWhile: FailedWhile): strin
       failedWhile,
       versions: clientVersionsOf(page),
       page: page.location.pathname,
+      at: new Date(),
     },
     page.navigator.userAgent,
   );

@@ -3,12 +3,14 @@
 
 import "./i18n.ts";
 
-import { sendFailuresTo } from "@orpheum/sdk";
+import { ApiProblem, sendFailuresTo } from "@orpheum/sdk";
 import { useSyncExternalStore, type JSX } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import {
   ClientBoundary,
+  clientNotStartedText,
+  isoWithOffset,
   sayClientNotStarted,
   startOrSay,
   StartRefusedPage,
@@ -223,4 +225,44 @@ it("says a refusal before the page ran in its words, linking only a web page to 
     mounted.unmount();
   }
   mounted = undefined;
+});
+
+// A vague report could not be found in the core's log: what happened named neither when nor which
+// request (the owner, 2026-12-01).
+it("says in what happened when the page failed, by its clock with its zone, and the failed request's id", () => {
+  const at = new Date("2026-12-01T20:04:05.120Z");
+  const versions = { pageBuild: "b1", clientScript: "s1", loader: undefined };
+  const refused = new ApiProblem({ code: "internal", message: "the server failed" }, "req7Kx2");
+  const lines = clientNotStartedText(
+    {
+      problem: new Error("the shell could not load", { cause: refused }),
+      failedWhile: "starting",
+      versions,
+      page: "/",
+      at,
+    },
+    "Firefox",
+  ).split("\n");
+  const when = lines.find((line) => line.startsWith("When: "))?.slice("When: ".length) ?? "";
+  expect(when).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}[+-]\d\d:\d\d$/u);
+  expect(new Date(when).getTime()).toBe(at.getTime());
+  expect(lines).toContain("Failed request's id: req7Kx2");
+  const unnamed = clientNotStartedText(
+    { problem: new TypeError("x"), failedWhile: "drawing", versions, page: "/", at },
+    "Firefox",
+  );
+  expect(unnamed).not.toContain("Failed request's id");
+});
+
+it("writes a moment in the device's zone with its offset, the same moment as it was", () => {
+  const at = new Date("2026-06-30T23:59:59.999Z");
+  const written = isoWithOffset(at);
+  expect(written).toMatch(/[+-]\d\d:\d\d$/u);
+  expect(new Date(written).getTime()).toBe(at.getTime());
+});
+
+it("says when in the copied text of a client that failed as it drew", async () => {
+  const container = await mountFailing(signedIn());
+  const text = container.querySelector(".what-happened pre")?.textContent ?? "";
+  expect(text).toMatch(/^When: \d{4}-\d\d-\d\dT[^\n]*[+-]\d\d:\d\d$/mu);
 });
