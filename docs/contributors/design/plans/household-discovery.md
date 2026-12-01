@@ -385,6 +385,9 @@ discovery going down.
 
 ## 9. Questions for the owner
 
+**Answered** (2026-12-01): the owner took every recommendation below, recorded as
+[D603](../../decisions/working-notes.md).
+
 I searched the decisions first; none of these is answered there.
 
 1. **Is a household's own discovery for the open beta, or later?** D310 §1 puts it with the open

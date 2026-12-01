@@ -350,6 +350,9 @@ Each phase is one batch.
 
 ## 9. Open questions for the owner
 
+**Parked** (the owner, 2026-12-01): the design may be more than its threat model needs; the owner
+reads it before any of it is built, and nothing here is asked again until then.
+
 Most important first. Nothing here is asked that a decision already answers.
 
 1. **Is a switch a trade of sessions?** D150 §4 says a PIN may never "obtain or issue a token";

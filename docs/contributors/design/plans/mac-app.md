@@ -83,9 +83,9 @@ its test first.
 
 ## Open, for the owner when reached
 
-- **The updater** (step 7): Sparkle, as the research's liked ones use, or another.
 - **Tests of the Swift code** run only on a Mac, which no gate has: a Mac runner in CI, or the
   M4 by hand until the beta. A missing capability must fail, not skip
   ([D190](../../decisions/working-notes.md)), so `make check` cannot quietly leave them out.
-- **The licence of `mac/`**: the lead's reading is the server's, AGPL-3.0-or-later, the app
-  being the server's own install and not a client.
+
+Answered ([D602](../../decisions/working-notes.md)): the updater is Sparkle, `mac/` is
+AGPL-3.0-or-later, and the menu looks for the server at `127.0.0.1:8441`.

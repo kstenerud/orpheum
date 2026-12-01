@@ -384,6 +384,9 @@ Each phase is one batch, and carries the tests its behaviour needs (Rule 4).
 
 ## 10. Questions for the owner
 
+**Answered** (2026-12-01): the owner took every recommendation below, recorded as
+[D604](../../decisions/working-notes.md).
+
 I searched the decisions first; none of these is answered there.
 
 1. **Who makes the own relay's credentials: the core, or the discovery?**

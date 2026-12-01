@@ -33918,3 +33918,70 @@ D600 left the install's design until the trial. The research
    Mac alone.
 
 **Amends:** D600 §3, whose design this is.
+
+## D602 — A Chromecast's sound range is kept by person and Chromecast, and three points of the Mac app
+
+**Date:** 2026-12-01. **Status:** decided; building.
+
+The lead's walk of VQ451 found that a Chromecast forgets its sound range between casts: the
+receiver is a fresh page each cast, so D598 §3's "kept by the device" kept nothing. The lead
+proposed two ways and three readings of [mac-app.md](../design/plans/mac-app.md)'s open points;
+the owner: *"Agreed on the recommendations you made."*
+
+1. **A cast's sound range is kept by the person casting and the Chromecast's name.** The next cast
+   by that person to a Chromecast of that name starts at the range the last one ended at. The
+   alternative, Full range at every cast, is dropped. This amends D598 §3's "kept by the device"
+   for a Chromecast alone; Orpheum's own devices keep theirs as before.
+2. **The Mac app's upgrades use Sparkle**, added as a dependency when mac-app.md's step 7 is
+   built (rule 3: the owner's decision, made here). The feed's signing key stays out of the sandbox
+   (D601).
+3. **`mac/` carries the server's licence, AGPL-3.0-or-later.**
+4. **The menu-bar program looks for the server at `127.0.0.1:8441`**, the port a browser on the
+   server's own machine uses, unless `ORPHEUM_MENU_ADDRESS` names another address.
+
+Where the Swift tests run stays open: no gate runs them, and revert-red says so for each `.swift`
+file.
+
+## D603 — A household's own discovery: the owner's six answers
+
+**Date:** 2026-12-01. **Status:** decided; building H1 and H2.
+
+[household-discovery.md](../design/plans/household-discovery.md) §9 put six questions, each with a
+recommendation; the owner: *"Agreed on all of the other recommendations, so go ahead with
+everything except profiles for now."*
+
+1. **H1 and H2 are built now**, since they reuse what is built; H3 to H5 wait until the beta's
+   first households have used it. This places D310 §1's "with the open beta" in batches.
+2. **The discovery gets its certificate by ACME TLS-ALPN-01 by default**; certificate files, and
+   none behind a proxy, are the other two settings.
+3. **A TV signs in on an own discovery by a device code passed through the signalling
+   connection** to its one core (H3).
+4. **Cast on an own discovery uses a receiver the household registers itself**, by the guide's
+   steps; the owner's receiver is not offered (D391 §8).
+5. **The core's direct names on an own discovery come later, in H5**; WebRTC carries everything
+   until then.
+6. **One VPS holds the discovery and the household's relay**: the relay's TLS goes on 5349 in its
+   first step, and shares 443 only if devices are shown to need it.
+
+## D604 — A household's own relay: the owner's seven answers
+
+**Date:** 2026-12-01. **Status:** decided; building from R1.
+
+[household-relay.md](../design/plans/household-relay.md) §10 put seven questions, each with a
+recommendation; the owner agreed to all of them in the words D603 quotes.
+
+1. **The core makes its own relay's credentials**, not the discovery (the plan's §5): one code
+   path serves both discoveries, and no discovery holds the relay's secret (D438 §3, D448 §10,
+   D558 §3).
+2. **The relay's first steps use `turn:` by IP** (R1 to R3); `turns:` on 5349 with ACME comes in
+   R4.
+3. **The quarter-hour client credentials in the heartbeat suffice on the paid service for now**:
+   what it could do with one is bounded to the household's own core and bandwidth for a quarter of
+   an hour. Sealed credentials stay R5's.
+4. **The core's page does not show the relay's traffic in the first steps**; the relay's own log
+   holds it (D558 §11).
+5. **One relay for one core in the guides, the code holding one secret a core**, so that friends
+   sharing a VPS is a later decision and not a rewrite (D438 §2).
+6. **No paid relay for a household on its own discovery** (the plan's §6.3).
+7. **The relayed rate on an own relay is the core's setting, unlimited by default** (D558 §2);
+   D438 §4's cap was the hosted relay's.

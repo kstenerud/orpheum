@@ -603,10 +603,13 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D595](working-notes.md#d595--on-windows-each-backup-is-also-written-with-the-keys-to-a-folder-beside-the-compose-file) On Windows each backup is also written, with the keys, to a folder beside the compose file
 - [D596](working-notes.md#d596--each-database-checkpoints-on-a-connection-of-its-own-and-no-write-runs-a-checkpoint) Each database checkpoints on a connection of its own, and no write runs a checkpoint
 - [D597](working-notes.md#d597--a-cards--opens-by-a-long-press-of-select-and-is-drawn-as-a-badge-over-the-poster-only-where-a-pointer-or-a-finger-is-in-use) A card's "…" opens by a long press of select, and is drawn as a badge over the poster only where a pointer or a finger is in use
-- [D598](working-notes.md#d598--night-modes-choices-stand-and-a-watch-together-guest-and-a-cast-choose-the-sounds-features-too) Night mode's choices stand, and a Watch Together guest and a cast choose the sound's features too
+- [D598](working-notes.md#d598--night-modes-choices-stand-and-a-watch-together-guest-and-a-cast-choose-the-sounds-features-too) Night mode's choices stand, and a Watch Together guest and a cast choose the sound's features too — *revisited by D602*
 - [D599](working-notes.md#d599--with-several-graphics-cards-a-node-uses-the-first-whose-trial-passes-or-the-one-the-admin-names) With several graphics cards, a node uses the first whose trial passes, or the one the admin names
 - [D600](working-notes.md#d600--a-mac-is-a-supported-server-installed-natively-encoding-through-videotoolbox) A Mac is a supported server, installed natively, encoding through VideoToolbox — *revisited by D601*
 - [D601](working-notes.md#d601--the-mac-install-is-one-signed-app-a-swift-menu-bar-program-around-the-server-run-by-launchd) The Mac install is one signed app: a Swift menu-bar program around the server, run by launchd
+- [D602](working-notes.md#d602--a-chromecasts-sound-range-is-kept-by-person-and-chromecast-and-three-points-of-the-mac-app) A Chromecast's sound range is kept by person and Chromecast, and three points of the Mac app
+- [D603](working-notes.md#d603--a-households-own-discovery-the-owners-six-answers) A household's own discovery: the owner's six answers
+- [D604](working-notes.md#d604--a-households-own-relay-the-owners-seven-answers) A household's own relay: the owner's seven answers
 
 ## Archived
 
