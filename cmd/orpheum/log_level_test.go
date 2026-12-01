@@ -12,6 +12,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/localtime"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // The log is written at the level logLevel names as soon as an admin sets it, with no restart, and
@@ -119,5 +120,31 @@ func TestNodeLogLevelSetter_TheNodesLogFollowsTheLevelItsCoreNames(t *testing.T)
 	}
 	if nodeLogLevelSetter(processLog{logger: logger}) != nil {
 		t.Error("a log with no level to set has a setter; want none, which keeps the node's level")
+	}
+}
+
+// A change of the log's level always shows, whichever way it goes, even from or to error: at warn,
+// with the level it leaves and the one it takes, on the core and on a node alike; it was logged at the
+// level it left, so a change from debug was a debug line (the logging audit of 2026-12-01, D6).
+func TestSetLogLevel_AChangeIsLoggedAtWarnWithBothLevels(t *testing.T) {
+	t.Parallel()
+	var written strings.Builder
+	level := &slog.LevelVar{}
+	level.Set(slog.LevelError)
+	logger := slog.New(slog.NewTextHandler(&written, &slog.HandlerOptions{Level: level}))
+	for _, name := range []string{"debug", "info", "error"} {
+		if err := setLogLevel(t.Context(), level, slog.LevelWarn, name, logger); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lines := testutil.LinesWith(written.String(), "logLevelChanged")
+	want := []string{"from=ERROR to=DEBUG", "from=DEBUG to=INFO", "from=INFO to=ERROR"}
+	if len(lines) != len(want) {
+		t.Fatalf("the log is\n%s\nwant a line for each of the %d changes", written.String(), len(want))
+	}
+	for index, each := range want {
+		if !strings.Contains(lines[index], "level=WARN") || !strings.Contains(lines[index], each) {
+			t.Errorf("change %d was logged as %q; want it at warn, %q", index, lines[index], each)
+		}
 	}
 }

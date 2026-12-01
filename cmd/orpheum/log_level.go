@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/kstenerud/orpheum/internal/core/settings"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // mountDiagnostics keeps the log's level as its setting says (keepLogLevelCurrent) and mounts the
@@ -49,8 +50,10 @@ func keepLogLevelCurrent(
 }
 
 // setLogLevel writes the log at the level named, a logLevel setting's value, whose "file" is
-// fileLevel, the config file's log.level; the change is logged at the level it leaves, which the log
-// still writes. A name that is no level leaves the level as it was.
+// fileLevel, the config file's log.level. The change is logged at warn while the log writes at the
+// more verbose of the two levels, so it always shows, with the level it leaves and the one it takes
+// (the logging audit of 2026-12-01, D6). A name that is no level leaves the level as it was. A node's
+// log takes the same line (nodeLogLevelSetter).
 func setLogLevel(
 	ctx context.Context, level *slog.LevelVar, fileLevel slog.Level, name string, logger *slog.Logger,
 ) error {
@@ -61,11 +64,16 @@ func setLogLevel(
 			return err
 		}
 	}
-	if chosen != level.Level() {
-		logger.Log(ctx, level.Level(), "the log's level changes", "from", level.Level().String(),
-			"to", chosen.String(), "setting", name)
+	was := level.Level()
+	if chosen == was {
+		return nil
+	}
+	if chosen < was {
 		level.Set(chosen)
 	}
+	logger.WarnContext(ctx, "the log's level changes",
+		slogx.EventKey, "logLevelChanged", "from", was.String(), "to", chosen.String(), "setting", name)
+	level.Set(chosen)
 	return nil
 }
 
