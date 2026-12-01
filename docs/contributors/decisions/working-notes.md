@@ -20425,7 +20425,8 @@ Later we can add another enum to it: only with passkey."*
    setting is `always` administers from any network; one whose setting is `never`, only from home.
    Nothing a page sends changes it.
 
-**Status:** Decided 2026-10-15; scheduled after D301 and the tiered gate.
+**Status:** Decided 2026-10-15; scheduled after D301 and the tiered gate. **Amended** by D606: the
+default is `always`.
 
 ## D303 — The data layer is rebuilt to written principles: short writes that re-check what they decided, a fresh baseline, committed statistics, hourly backups
 
@@ -34027,3 +34028,20 @@ recommendation; the owner: *"agreed with the recommendations"*.
 Also as proposed (the plan's §4): a passkey's name, site and synced flag; the last sign-ins and
 live sessions on the Overview; a switch that closes the web console without a deploy
 (`connectd operator web off`); no indexing; one rate-limit rule at Cloudflare.
+
+## D606 — An admin administers from away from home unless they turn it off
+
+**Date:** 2026-12-01. **Status:** decided; built. **Amends** D302 §1 (the default, `never`).
+
+The owner, 2026-12-01: *"People are complaining about the friction of having to remember to select
+'allow administration away from home'. I think we should just allow it."* Asked how far that goes,
+the owner chose: on for everyone, with the switch kept.
+
+1. **A new person's setting is `always`.** An admin administers from any network from their first
+   sign-in.
+2. **Every existing person at `never` is moved to `always`**, once, by migration step 0105. The
+   step cannot tell an admin who chose `never` from one who never looked, and the complaint is
+   about the second kind; one who wants it off turns it off again.
+3. **The setting stays**, on the account page, set from home alone as D302 §1 has it, so a
+   cautious admin can keep administering to the house's network. D302 §2 stands: the server
+   decides it at every request.

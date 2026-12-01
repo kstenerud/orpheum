@@ -124,7 +124,8 @@ const (
 )
 
 // AdministersFromAway reports whether the principal administers from any network, not only from
-// home: an admin who set it so (D302). From home, IsAdmin alone decides.
+// home: an admin whose setting is always, as it is until they turn it off (D302, D606). From home,
+// IsAdmin alone decides.
 func (principal Principal) AdministersFromAway() bool {
 	return principal.IsAdmin() && principal.AdminAway == AdminAwayAlways
 }

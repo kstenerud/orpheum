@@ -99,6 +99,7 @@ func TestBrowse_ListsDetailsSeriesAndSearch(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
+	harness.keepAdminsAtHome(t)
 	harness.shelve(t)
 	if _, err := harness.authService.CreateUser(t.Context(),
 		auth.NewUser{Name: "partner", Password: "partner-password", Role: auth.RoleUser}); err != nil {

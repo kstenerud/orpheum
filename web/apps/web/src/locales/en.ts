@@ -206,7 +206,7 @@ const enOwn = {
     yourLinkQr: "Your link, as a QR code",
     adminAway: "Administering from away from home",
     adminAwayText:
-      "Away from home you see this server as anyone else does. Allowed, anyone with your name and password can administer it from anywhere, so use a strong password.",
+      "Allowed, anyone with your name and password can administer this server from anywhere, so use a strong password. Turned off, away from home you see this server as anyone else does.",
     adminAwayAlways: "Let me administer from away from home",
     adminAwayAtHome: "This can be changed only at home, on the server's own network.",
     deviceName: "The device's name",

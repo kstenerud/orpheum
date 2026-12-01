@@ -250,8 +250,8 @@ func (q *Queries) GetWatchStats(ctx context.Context, userID int64) (GetWatchStat
 }
 
 const insertUser = `-- name: InsertUser :one
-INSERT INTO user (name, role_id, password_hash, admin_note, created_at)
-VALUES (?1, ?2, ?3, ?4, ?5)
+INSERT INTO user (name, role_id, password_hash, admin_note, created_at, admin_away)
+VALUES (?1, ?2, ?3, ?4, ?5, 'always')
 RETURNING id
 `
 

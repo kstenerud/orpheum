@@ -71,6 +71,7 @@ func TestAdmin_AdministersOnlyFromTheHousesNetworkDirectlyOrOverWebRTCFromIt(t *
 	harness.server.SetHome(home.Listed(machineNetworks(t)...))
 	rtc.SetHome(home.Listed(machineNetworks(t)...)) // as the binary names them to both (cmd/orpheum)
 	admin := harness.createAdminAndSignIn(t)
+	harness.keepAdminsAtHome(t)
 	//nolint:contextcheck // the harness's requests carry the test's context
 	link := rtcapitest.Connect(t, func(_ context.Context, offer rtcapi.Description) (rtcapi.Description, error) {
 		answered := harness.do(t, http.MethodPost, "/rtc/offer", admin, map[string]any{
@@ -171,14 +172,15 @@ func TestSession_ItsBeginningIsLoggedWithItsPathAndWhetherItAdministers(t *testi
 	t.Parallel()
 	harness := newHarness(t)
 	harness.createAdminAndSignIn(t)
+	harness.keepAdminsAtHome(t)
 	harness.logs.AwaitEvent(t, "sessionBegan", `"path":"direct from home","isAdmin":true`)
 	harness.server.SetHome(home.Listed(netip.MustParsePrefix("192.168.1.0/24")))
 	harness.signIn(t, "owner", "owner-password")
 	harness.logs.AwaitEvent(t, "sessionBegan", `"path":"direct from away","isAdmin":false`)
 }
 
-// An admin administers from away from home only when they set it so, from home, and a person who is
-// no admin sets nothing (D302): the server decides it from where the request came and the setting.
+// An admin administers from away from home unless they set it otherwise, from home (D606), and a
+// person who is no admin sets nothing (D302): the server decides it from where the request came and the setting.
 func TestAdmin_AdministersFromAwayOnlyByTheirOwnSettingSetFromHome(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -188,8 +190,16 @@ func TestAdmin_AdministersFromAwayOnlyByTheirOwnSettingSetFromHome(t *testing.T)
 	setAway := func(token, value string) response {
 		return harness.do(t, http.MethodPut, "/me/admin-away", token, map[string]any{"adminAway": value})
 	}
-	if me := harness.do(t, http.MethodGet, "/me", admin, nil); !strings.Contains(me.body, `"adminAway":"never"`) {
-		t.Errorf("an admin's /me = %s; want never, the default", me.body)
+	if me := harness.do(t, http.MethodGet, "/me", admin, nil); !strings.Contains(me.body, `"adminAway":"always"`) {
+		t.Errorf("an admin's /me = %s; want always, the default (D606)", me.body)
+	}
+	harness.server.SetHome(home.Listed(away...))
+	if users := harness.do(t, http.MethodGet, "/users?limit=500", admin, nil); users.status != http.StatusOK {
+		t.Errorf("a new admin, from away: GET /users = %d %s; want 200, the default (D606)", users.status, users.body)
+	}
+	harness.server.SetHome(home.Listed(atHome...))
+	if set := setAway(admin, "never"); set.status != http.StatusNoContent {
+		t.Fatalf("setting never from home = %d %s", set.status, set.body)
 	}
 	harness.server.SetHome(home.Listed(away...))
 	wantError(t, harness.do(t, http.MethodGet, "/users?limit=500", admin, nil), http.StatusForbidden, api.CodeForbidden)
@@ -234,4 +244,13 @@ func machineNetworks(t *testing.T) []netip.Prefix {
 		}
 	}
 	return networks
+}
+
+// keepAdminsAtHome sets the first person, the harness's admin, to administer from home alone: the
+// choice D302 keeps, which is no longer a new admin's (D606).
+func (harness testHarness) keepAdminsAtHome(t *testing.T) {
+	t.Helper()
+	if err := harness.authService.SetAdminAway(t.Context(), 1, auth.AdminAwayNever); err != nil {
+		t.Fatal(err)
+	}
 }

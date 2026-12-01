@@ -11,8 +11,8 @@ WHERE name = ?;
 SELECT count(*) FROM user WHERE removed_at IS NULL;
 
 -- name: InsertUser :one
-INSERT INTO user (name, role_id, password_hash, admin_note, created_at)
-VALUES (sqlc.arg(name), sqlc.arg(role_id), sqlc.arg(password_hash), sqlc.arg(admin_note), sqlc.arg(created_at))
+INSERT INTO user (name, role_id, password_hash, admin_note, created_at, admin_away)
+VALUES (sqlc.arg(name), sqlc.arg(role_id), sqlc.arg(password_hash), sqlc.arg(admin_note), sqlc.arg(created_at), 'always')
 RETURNING id;
 
 -- name: GetLiveUserByName :one

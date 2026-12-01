@@ -572,6 +572,7 @@ func TestLibraries_AnAdminCreatesOneOverTheNodesRoots(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
+	harness.keepAdminsAtHome(t)
 	wantError(t, harness.do(t, http.MethodPost, "/libraries", admin, newShows("/media/shows")),
 		http.StatusServiceUnavailable, api.CodeNodeSilent)
 	harness.connectNode(t, "/media/shows")

@@ -94,7 +94,8 @@
 //     the whole role, directly or over a WebRTC connection whose selected pair is direct and reaches
 //     the core from the house, which rtcapi alone judges (rtcapi.IsDirectlyFromHome, D439); from any
 //     other network, over WebRTC too, it carries a person's (D297 §6, D300 §3, revising D294 §1, §4),
-//     unless the admin set administering from away to always, from home (D302).
+//     unless the admin's setting for administering from away is always, as it is until they turn
+//     it off, from home (D302, D606).
 //     TestAdmin_AdministersFromAwayOnlyByTheirOwnSettingSetFromHome. Enforced by
 //     TestSignIn_AnAdminAdministersFromAnyOrigin and
 //     TestAdmin_AdministersOnlyFromTheHousesNetworkDirectlyOrOverWebRTCFromIt. A punched, hairpinned

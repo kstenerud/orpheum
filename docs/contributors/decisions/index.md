@@ -307,7 +307,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D299](working-notes.md#d299--a-core-that-leaves-its-discovery-keeps-its-peoples-realm-keys) A core that leaves its discovery keeps its people's realm keys
 - [D300](working-notes.md#d300--a-webrtc-connection-made-inside-the-house-counts-as-home-the-core-offers-webrtc-on-its-lan-address) A WebRTC connection made inside the house counts as home; the core offers WebRTC on its LAN address — *revisited by D439, D441*
 - [D301](working-notes.md#d301--an-unsettled-match-takes-the-oldest-candidate-the-most-voted-within-a-year-and-an-admin-corrects-it-from-the-titles-page) An unsettled match takes the oldest candidate, the most voted within a year, and an admin corrects it from the title's page — *revisited by D307, D365*
-- [D302](working-notes.md#d302--an-admin-may-administer-from-away-from-home-by-their-own-setting-off-by-default) An admin may administer from away from home, by their own setting, off by default
+- [D302](working-notes.md#d302--an-admin-may-administer-from-away-from-home-by-their-own-setting-off-by-default) An admin may administer from away from home, by their own setting, off by default — *revisited by D606*
 - [D303](working-notes.md#d303--the-data-layer-is-rebuilt-to-written-principles-short-writes-that-re-check-what-they-decided-a-fresh-baseline-committed-statistics-hourly-backups) The data layer is rebuilt to written principles: short writes that re-check what they decided, a fresh baseline, committed statistics, hourly backups — *revisited by D304, D305, D596*
 - [D304](working-notes.md#d304--a-library-is-filed-in-stages-by-weight-titles-show-from-the-listing-still-reading-and-fill-in-by-whole-units) A library is filed in stages by weight: titles show from the listing, still reading, and fill in by whole units
 - [D305](working-notes.md#d305--removing-a-person-deletes-what-was-theirs-backups-are-hourly-thinned-by-counts-the-config-holds) Removing a person deletes what was theirs; backups are hourly, thinned by counts the config holds
@@ -611,6 +611,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D603](working-notes.md#d603--a-households-own-discovery-the-owners-six-answers) A household's own discovery: the owner's six answers
 - [D604](working-notes.md#d604--a-households-own-relay-the-owners-seven-answers) A household's own relay: the owner's seven answers
 - [D605](working-notes.md#d605--the-operators-console-is-on-the-public-web-by-passkey-alone-with-the-ssh-panel-kept-as-the-way-back-in) The operator's console is on the public web, by passkey alone, with the SSH panel kept as the way back in
+- [D606](working-notes.md#d606--an-admin-administers-from-away-from-home-unless-they-turn-it-off) An admin administers from away from home unless they turn it off
 
 ## Archived
 
