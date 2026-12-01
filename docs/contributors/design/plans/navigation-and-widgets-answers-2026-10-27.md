@@ -5685,6 +5685,10 @@ group told nothing, and says the range its film was made at.
   either side of it. Not yet found: where the host's own distance from its group comes from
   after the episode changes (the group placed from the host's report, late under load, is the
   guess). The owner's to choose: the test's bound for this case, or the placing made tighter.
+  **Built** (the owner, 2026-12-01: tighten the product): the guess was wrong. The host stood
+  within 25 ms of its group; the guest was never nudged, counted as refilling for the whole
+  episode because a browser fires no `progress` once a short film has all loaded. The nudge now
+  reads what the player has loaded. One core: 4 failures in 24 before, none in 24 after.
 - **The Fire TV lags from time to time on production** (the owner, 2026-12-01). Read from
   production's log, 15:07–15:58 UTC that day, files 2910–2912 on the Fire TV Stick (Silk 138):
   it plays over the WebRTC channel, never the direct LAN name (Silk's local-network permission
