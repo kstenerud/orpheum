@@ -263,7 +263,8 @@ describe in a phrase, and give it that phrase as its name.
 - **One event is one line, with a stable `logEvent`** (`slogx.EventKey`): a camelCase name for
   what happened, kept when the wording changes, so a reader and a problem report (D524) join and
   count lines by it. One event said from two places shares its name; two events never share one.
-  **Review-only**: no gate yet finds a line without one.
+  **Enforced by:** `TestArch_EveryLogLineNamesItsEvent`, which fails a logger call with no event;
+  that a name is unique and well chosen is review-only.
 - **A thing's ids are their own keys, named `<thing>Id`** (`playbackId`, `fileId`, `nodeId`,
   `jobId`, `connectionId`, `userId`, `deviceId`), on every line of the thing's life, and the thing
   gets a line when it ends, so its start and its end join by id. **Review-only.**
