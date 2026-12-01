@@ -142,9 +142,8 @@ day's commits with every browser run in turn, each step to its end. Run it by ha
 
 check-pr is the last run of a block of work, which is expected to pass, since its pieces' tests
 have run already: **every tier runs to its end**, a failed one too, so one run shows every
-failure, and check-pr fails at the end; only a failed quick tier (the commits' checks, the
-integration tier, the full web lint) stops it before the slow tiers, a minute's finding not held
-behind half an hour (D424), and revert-red runs only once every other tier has passed, the
+failure, and check-pr fails at the end; only a failed quick tier (the commits' checks, the full
+web lint) stops it before the slow tiers, a minute's finding not held behind half an hour (D424), and revert-red runs only once every other tier has passed, the
 acceptance and browser tiers too: it takes an hour, and a red browser test waited the hour behind
 it (the owner, 2026-11-24). The piecework runs fail fast: `make check-pr-failed` stops
 at a failed tier, and each revert-red probe's browser run stops at its first failing test (the
@@ -154,14 +153,17 @@ owner, 2026-10-17: "fail fast on piecework… run to completion on the final tes
 After each commit, `make check-commit-red` runs revert-red on that commit's code against its
 parent, keeping no record: a minute's check, while the change is fresh, so check-pr at a batch's
 end confirms rather than discovers. It takes no browser run: it lists the files that owe one, which
-check-pr's last tier probes. The slow tiers never share the machine. A passing run is no shorter
-for it; the tiers' order is in the Makefile's `PR_FAST_STEPS`, `PR_MEDIUM_STEPS` and `PR_SLOW_STEPS`.
+check-pr's last tier probes. The slow tiers never share the machine, but for the integration tier,
+which runs beside the browser tier (D607): the browser tier left most of the machine idle, and six
+runs of the two whole tiers together took the browser tier's time and ten to twenty seconds. A
+passing run is otherwise no shorter for the tiers' order; the tiers' order is in the Makefile's `PR_FAST_STEPS`, `PR_MEDIUM_STEPS` and `PR_SLOW_STEPS`.
 The acceptance under `home` runs only in a batch that changed what it crosses: Watch Together, voice,
 the WebRTC transport and the path to the core, the player, playback's chunks and decisions
 (`scripts/browser_tier_needed.py --acceptance`). The owner's standing rule (2026-10-15): a batch that
 changes those areas is tested so, and one that does not is spared its minutes.
 
-`make check-pr` has a budget of **five minutes** (`CHECK_PR_BUDGET_S`, the owner's): its one line
+`make check-pr` has a budget of **seven minutes** (`CHECK_PR_BUDGET_S`, the owner's, D607; five
+until 2026-12-01, when its fixed tiers alone took four and a half): its one line
 on a pass says how long it took, and says so when it took longer. A step or test added to it
 states what it adds, and one that would take it past the budget goes to the milestone's runs
 instead (agent-failures A24: it doubled unnoticed). Most of its minutes are in steps that passed.

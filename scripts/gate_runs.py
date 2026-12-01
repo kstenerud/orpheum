@@ -32,7 +32,7 @@ from statistics import median
 
 # Each gate's budget in seconds: make check's is makefile.md §4's, spot's D279's, check-pr's the owner's
 # (the Makefile's CHECK_PR_BUDGET_S, which a test holds to this).
-BUDGET_S = {"check": 90, "spot": 30, "check-pr": 300}
+BUDGET_S = {"check": 90, "spot": 30, "check-pr": 420}
 # The newest runs kept.
 KEPT = 5000
 # The longest steps a run's line keeps.

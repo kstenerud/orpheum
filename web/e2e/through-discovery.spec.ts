@@ -191,14 +191,15 @@ async function nameTheCoreDirectly(
 }
 
 /**
- * Whether a routed request's handling failed because the page gave the request up, or closed: mid-test,
+ * Whether a routed request's handling failed because the page gave the request up, or closed, or the
+ * test ended with the request still on its way (a playback report, under a neighbour's load): mid-test,
  * as a player abandons a chunk, which discovery.spec.ts's stopRouting, unrouting at the test's end, does
  * not reach, nor a route on the context.
  */
 function isAbandoned(error: unknown): boolean {
   return (
     error instanceof Error &&
-    /has been disposed|has been closed|Route is already handled|Request context disposed/u.test(
+    /has been disposed|has been closed|Route is already handled|Request context disposed|Test ended/u.test(
       error.message,
     )
   );

@@ -34045,3 +34045,29 @@ the owner chose: on for everyone, with the switch kept.
 3. **The setting stays**, on the account page, set from home alone as D302 §1 has it, so a
    cautious admin can keep administering to the house's network. D302 §2 stands: the server
    decides it at every request.
+
+## D607 — check-pr's integration tier runs beside its browser tier, and its budget is seven minutes
+
+**Date:** 2026-12-01. **Status:** decided; built. **Amends** D424 §1 (the integration tier is no
+longer one of the quick tiers that stop check-pr) and the owner's five-minute budget
+(agent-failures A24).
+
+check-pr's three fixed tiers ran one after another: the integration tier about 75 s, the
+acceptance under `home` about 50 s, the browser tier about 141 s, so about 266 s of the 300 s
+budget before revert-red began. Over its 61 recorded runs the median was 369 s and 22 were over
+budget, on a median of 2.8 cores. Offered the tier moved, the budget raised, or both, the owner
+chose both.
+
+1. **The integration tier runs beside the browser tier**, in the one make, after the acceptance
+   under `home`, which still runs alone. A failed integration tier no longer stops check-pr before
+   the acceptance and browser tiers; like them it stops it before revert-red.
+2. **The budget is 420 s.**
+3. **Measured before it was made** (principles §24): the two whole tiers side by side, six times,
+   took 148 to 165 s. One run failed, on a browser test whose own request handler counted a
+   playback report still on its way at the test's end as an error; the handler now takes that for
+   the abandoned request it is, and the five other runs passed.
+
+**Proven by:**
+- 1: `test_a_failed_quick_tier_stops_check_pr_before_the_long_ones_and_a_long_one_does_not` in
+  scripts/tests/test_check_pr_wiring.py
+- 2: `test_check_prs_budget_is_the_makefiles` in scripts/tests/test_gate_runs.py
