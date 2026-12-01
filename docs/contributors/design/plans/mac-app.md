@@ -54,7 +54,19 @@ its test first.
 2. **The server as a launchd job of the person.** The plist, registered with `SMAppService`
    from the app; Restart; the state when the job is not registered. An ad hoc signed bundle on
    the M4. *Test first:* VideoToolbox from a job with nobody signed in (D601 §5): a job in the
-   person's own launchd domain, one encode, the person signed out.
+   person's own launchd domain, one encode, the person signed out. **Half run** (the M4,
+   2026-12-01): 30 s after the owner logged out, with no user at the console, a detached
+   process of another user encoded H.264, HEVC and 10-bit HEVC with VideoToolbox, decoded HEVC
+   with it into an encode, and encoded with software fallback forbidden: all five passed, the
+   files the same sizes as with the owner signed in. So VideoToolbox needs no session at the
+   screen. Not run: the same from a launchd job. launchd refused every job loaded into that
+   user's domain from an ssh session (`Bootstrap failed: 5`, a bare `sleep` too), the reason
+   unread without an admin. Two things it showed besides: the round set for two minutes later
+   ran only once the owner was back, its `sleep` stretched from 120 s to over four minutes,
+   so the Mac most likely slept at the login window (step 5 must hold it awake there too); and
+   the Mac's Tailscale, the App Store variant, is gone while nobody is signed in, "VPN on
+   demand" or not. Open before this step is built: whether a job registered as the person
+   runs at all with that person signed out, or the server must be a system daemon.
 3. **Folders and permissions.** What the job reads without a prompt nobody can answer: an
    external disk, a network share, a disk that mounts after the job starts; the app names the
    permission wanted and opens its pane. *Test first:* each of the three, on the M4.
