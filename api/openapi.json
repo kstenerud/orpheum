@@ -1031,6 +1031,13 @@
             "pattern": "^[A-Za-z0-9_]+$",
             "type": "string"
           },
+          "droppedBefore": {
+            "description": "How many of the page's lines its bounds dropped since the last it sent",
+            "format": "int64",
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "integer"
+          },
           "fileId": {
             "description": "The file that was playing",
             "format": "int64",
@@ -1055,6 +1062,24 @@
             "description": "The page's path when it failed, one line",
             "maxLength": 200,
             "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$",
+            "type": "string"
+          },
+          "playbackId": {
+            "description": "The playback that failed",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "problemCode": {
+            "description": "The server's code where the failure's cause was a refusal, or the client's own for an answer not in the server's shape",
+            "maxLength": 60,
+            "pattern": "^[A-Za-z0-9_]+$",
+            "type": "string"
+          },
+          "requestId": {
+            "description": "The failed request's ID, as its answer's X-Request-ID named it: the core's log carries it as requestId",
+            "maxLength": 40,
+            "pattern": "^[A-Za-z0-9]+$",
             "type": "string"
           },
           "trace": {

@@ -3300,6 +3300,11 @@ export interface components {
             code?: string;
             /**
              * Format: int64
+             * @description How many of the page's lines its bounds dropped since the last it sent
+             */
+            droppedBefore?: number;
+            /**
+             * Format: int64
              * @description The file that was playing
              */
             fileId?: number;
@@ -3312,6 +3317,15 @@ export interface components {
             message: string;
             /** @description The page's path when it failed, one line */
             page: string;
+            /**
+             * Format: int64
+             * @description The playback that failed
+             */
+            playbackId?: number;
+            /** @description The server's code where the failure's cause was a refusal, or the client's own for an answer not in the server's shape */
+            problemCode?: string;
+            /** @description The failed request's ID, as its answer's X-Request-ID named it: the core's log carries it as requestId */
+            requestId?: string;
             /** @description The failure's stack trace, the client's own scripts' entries, the innermost first */
             trace?: components["schemas"]["TraceEntryBody"][] | null;
             /** @description What failed where the player says, for the log alone, one line */

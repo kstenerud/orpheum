@@ -38,6 +38,17 @@ type ClientProblemInput struct {
 		// Trace is the failure's stack trace as entries the page parsed from its error's stack, its own
 		// scripts' alone; an entry not of a trace entry's form is dropped (D590 §3).
 		Trace []TraceEntryBody `doc:"The failure's stack trace, the client's own scripts' entries, the innermost first" json:"trace,omitempty" maxItems:"20" required:"false"` //nolint:lll // one struct tag
+		// ProblemCode, RequestID and PlaybackID join the page's line to the core's own: the refusal's
+		// code, the failed request's ID as its answer's X-Request-ID named it, which every line the
+		// core logged for that request carries as requestId (D347), and the playback that failed (the
+		// logging audit, 2026-12-01). Each is of a closed form, so none carries free text.
+		ProblemCode string `doc:"The server's code where the failure's cause was a refusal, or the client's own for an answer not in the server's shape" json:"problemCode,omitempty" maxLength:"60" pattern:"^[A-Za-z0-9_]+$" required:"false"` //nolint:lll // one struct tag
+		RequestID   string `doc:"The failed request's ID, as its answer's X-Request-ID named it: the core's log carries it as requestId" json:"requestId,omitempty" maxLength:"40" pattern:"^[A-Za-z0-9]+$" required:"false"`                    //nolint:lll // one struct tag
+		PlaybackID  int64  `doc:"The playback that failed" json:"playbackId,omitempty" minimum:"1" required:"false"`
+		// DroppedBefore is how many of the page's lines its bounds dropped since the last it sent, so
+		// a page that went quiet at its bound says how much it left unsaid (the logging audit,
+		// 2026-12-01).
+		DroppedBefore int64 `doc:"How many of the page's lines its bounds dropped since the last it sent" json:"droppedBefore,omitempty" maximum:"1000000" minimum:"0" required:"false"` //nolint:lll // one struct tag
 	}
 	ClientFacts
 }
@@ -96,6 +107,10 @@ func (server *Server) reportClientProblem(ctx context.Context, input *ClientProb
 	if trace := traceEntries(body.Trace); len(trace) > 0 {
 		attributes = append(attributes, logKeyTrace, strangerreport.TraceText(trace))
 	}
+	attributes = append(attributes, joiningAttributes(body.ProblemCode, body.RequestID, body.PlaybackID)...)
+	if body.DroppedBefore != 0 {
+		attributes = append(attributes, "droppedBefore", body.DroppedBefore)
+	}
 	if body.Level == clientNoteLevel {
 		server.logger.DebugContext(ctx, "a page noted", append(attributes, slogx.EventKey, "pageNoted")...)
 	} else {
@@ -106,6 +121,26 @@ func (server *Server) reportClientProblem(ctx context.Context, input *ClientProb
 		}
 	}
 	return &struct{}{}, nil
+}
+
+// logKeyFailedRequestID is the log's key for the ID of the request a page's failure answered: not
+// requestId, which the ID of the line's own request takes.
+const logKeyFailedRequestID = "failedRequestId"
+
+// joiningAttributes are the log's attributes of what joins a page's line to the core's own lines: the
+// refusal's code, the failed request's ID and the playback, each only where the page gave it.
+func joiningAttributes(problemCode, requestID string, playbackID int64) []any {
+	var attributes []any
+	if problemCode != "" {
+		attributes = append(attributes, "problemCode", problemCode)
+	}
+	if requestID != "" {
+		attributes = append(attributes, logKeyFailedRequestID, requestID)
+	}
+	if playbackID != 0 {
+		attributes = append(attributes, "playbackId", playbackID)
+	}
+	return attributes
 }
 
 // keepPlayerFailure has the list of files that failed keep a player's failure of fileID with code,

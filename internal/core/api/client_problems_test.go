@@ -4,6 +4,7 @@ package api_test
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
 	"strings"
 	"testing"
@@ -68,6 +69,42 @@ func TestClientProblems_APlayersFailureIsLoggedWithItsCodeWhatFailedAndItsFile(t
 	if answer := harness.do(t, http.MethodPost, "/client-problems", user, failure); answer.status !=
 		http.StatusUnprocessableEntity {
 		t.Errorf("what failed longer than 500 characters was taken: %d", answer.status)
+	}
+}
+
+// A page's failure is logged with what joins it to the core's own lines: the refusal's code, the
+// failed request's ID beside the line's own requestId, the playback, and how many lines the page's
+// bounds dropped before it; each is of a closed form, and one of another is refused (the logging
+// audit, 2026-12-01).
+func TestClientProblems_AFailureIsLoggedWithWhatJoinsItToTheCoresLines(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	failure := map[string]any{
+		"message": "notFound: no such film", "page": "/play/17", "problemCode": "notFound",
+		"requestId": "ABCDEFGHIJ234567", "playbackId": 41, "droppedBefore": 12,
+	}
+	if answer := harness.do(t, http.MethodPost, "/client-problems", user, failure); answer.status !=
+		http.StatusNoContent {
+		t.Fatalf("POST /client-problems = %d %s", answer.status, answer.body)
+	}
+	harness.logs.AwaitEvent(t, "pageFailed", `"problemCode":"notFound"`,
+		`"failedRequestId":"ABCDEFGHIJ234567"`, `"playbackId":41`, `"droppedBefore":12`)
+	refused := map[string]map[string]any{
+		"a code that is no word":        {"problemCode": "not found"},
+		"a code too long":               {"problemCode": strings.Repeat("x", 61)},
+		"a request ID that is no word":  {"requestId": "ABC-DEF"},
+		"a request ID too long":         {"requestId": strings.Repeat("A", 41)},
+		"a playback that is none":       {"playbackId": 0},
+		"a dropped count below nothing": {"droppedBefore": -1},
+	}
+	for name, field := range refused {
+		body := map[string]any{"message": "a failure", "page": "/"}
+		maps.Copy(body, field)
+		if answer := harness.do(t, http.MethodPost, "/client-problems", user, body); answer.status !=
+			http.StatusUnprocessableEntity {
+			t.Errorf("%s was taken: %d", name, answer.status)
+		}
 	}
 }
 
