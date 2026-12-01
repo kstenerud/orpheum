@@ -24,9 +24,10 @@ from pathlib import Path
 # The packages whose tests read every package's sources rather than import what they check
 # (go/parser over the module), so any Go file's revert can turn them red: internal/archtest, and
 # internal/store/storesources, which holds the store's two tests that read the whole module (moved
-# there in e3b120a0 so the store's own tests cache). Others that parse source (internal/core/api's
+# there in e3b120a0 so the store's own tests cache), and internal/core/problemreport, whose shape keys'
+# test reads every logger call (2026-12-01). Others that parse source (internal/core/api's
 # errors_test, internal/store's sqlcgen_test) read only their own directory's.
-GO_SOURCE_READERS = ("./internal/archtest", "./internal/store/storesources")
+GO_SOURCE_READERS = ("./internal/archtest", "./internal/core/problemreport", "./internal/store/storesources")
 # The Go tests that read every shipped source, whatever its language, as text: the guard that only
 # suggested.go names the owner's domains (D391 §7). A web or shell file's revert can turn them red,
 # and neither its own tests nor the Go readers above reach them: check-pr called en-lab.ts green on
