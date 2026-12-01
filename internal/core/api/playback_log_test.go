@@ -88,3 +88,41 @@ func TestPlaybackLog_APlaybackStoppedByTheAdminIsLoggedEndedOnce(t *testing.T) {
 		t.Errorf("the stopped playback was logged ended %d times; want once:\n%s", len(lines), harness.logs.String())
 	}
 }
+
+// A direct read the node refused, for its status or for its root's disk that does not answer, is
+// said at warn with the node's answer, the node, the file and the playback; a read that broke off on
+// the node's side as it was relayed is said at info with how much was sent and how long it took. A
+// player's "it just spun" left nothing in the log for either (the logging drill of 2026-12-01, report 2).
+func TestPlaybackLog_SaysADirectReadTheNodeRefusedOrThatBrokeOff(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	decided := harness.play(t, user, chrome(1))
+	playbackID := `"playbackId":` + loggedPlaybackID(t, harness.logs.String())
+	harness.nodeBytes.mutex.Lock()
+	harness.nodeBytes.status = http.StatusInternalServerError
+	harness.nodeBytes.mutex.Unlock()
+	if refused := harness.getBytePath(t, decided.URL, user, false, ""); refused.status == http.StatusOK {
+		t.Fatalf("a read the node refused with 500 = %d, want a refusal", refused.status)
+	}
+	harness.logs.AwaitEvent(t, "nodeReadRefused", `"level":"WARN"`, `"nodeStatus":500`, `"nodeId":1,`,
+		`"fileId":1,`, playbackID)
+	harness.nodeBytes.mutex.Lock()
+	harness.nodeBytes.status, harness.nodeBytes.stalledRoot = 0, "/media"
+	harness.nodeBytes.mutex.Unlock()
+	stalled := harness.getBytePath(t, decided.URL, user, false, "")
+	if stalled.status != http.StatusServiceUnavailable {
+		t.Fatalf("a read on a stalled root = %d, want 503", stalled.status)
+	}
+	harness.logs.AwaitEvent(t, "nodeReadRefused", `"level":"WARN"`, `"nodeStatus":"rootStalled"`, `"nodeId":1,`,
+		`"fileId":1,`, playbackID)
+	harness.nodeBytes.mutex.Lock()
+	harness.nodeBytes.stalledRoot, harness.nodeBytes.breaksAfter = "", 4
+	harness.nodeBytes.mutex.Unlock()
+	if broke := harness.getBytePath(t, decided.URL, user, false, ""); broke.body != "the " {
+		t.Errorf("a read that broke off sent %q, want the bytes before the break", broke.body)
+	}
+	harness.logs.AwaitEvent(t, "nodeReadBroke", `"level":"INFO"`, `"bytes":4,`, `"elapsedMs":`, `"nodeId":1,`,
+		`"fileId":1,`, playbackID)
+}

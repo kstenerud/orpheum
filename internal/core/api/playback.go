@@ -576,6 +576,9 @@ func (server *Server) relayDirect(
 				if status == http.StatusNotFound || status == http.StatusConflict {
 					return &notThereError{status: status}
 				}
+				server.logger.WarnContext(ctx, "a node refused a direct read", slogx.EventKey, eventNodeReadRefused,
+					"nodeStatus", status, "nodeId", source.NodeID, logKeyFileID, source.Playback.FileID,
+					logKeyPlaybackID, source.Playback.PlaybackID)
 				return fileNotThere()
 			})
 		notThere, isNotThere := errors.AsType[*notThereError](err)
@@ -644,6 +647,10 @@ func (server *Server) relay(
 	answer, err := dependencies.NodeBytes.Do(ctx, source.NodeID, request.method, source.Target, request.header)
 	if stalled, isStalled := errors.AsType[*nodes.StalledRootError](err); isStalled {
 		// Its root's disk does not answer: the root is unavailable now, and the player told so (D241 §7).
+		server.logger.WarnContext(ctx, "a read of a node's bytes was refused: its root's disk does not answer",
+			slogx.EventKey, eventNodeReadRefused, "nodeStatus", "rootStalled", "nodeId", source.NodeID,
+			logKeyFileID, source.Playback.FileID, logKeyPlaybackID, source.Playback.PlaybackID,
+			"rootPath", stalled.RootPath, "stalledSince", stalled.Since)
 		return nil, mediaUnreachable(&library.UnreadableError{Unreadable: library.Unreadable{
 			Reason: library.RootMissing, NodeID: stalled.NodeID, Path: stalled.RootPath, Since: stalled.Since,
 		}}, server.nodeNamer(ctx, dependencies))
@@ -667,9 +674,38 @@ func (server *Server) relay(
 		}
 		stream.SetHeader("Cache-Control", request.cacheControl)
 		stream.SetStatus(answer.StatusCode)
-		// A player that stops reading ends the copy; there is nothing to report to it.
-		_, _ = io.Copy(stream.BodyWriter(), answer.Body) //nolint:errcheck // see above
+		// A player that stops reading ends the copy, which is no failure; one that broke off on the node's
+		// side, the player left with less than it was promised, is logged (the logging drill of 2026-12-01).
+		toPlayer := &playerWriter{writer: stream.BodyWriter()}
+		copied, err := io.Copy(toPlayer, answer.Body)
+		if err != nil && !toPlayer.hasFailed && ctx.Err() == nil {
+			server.logger.InfoContext(ctx, "a relay of a node's bytes broke off", slogx.EventKey, eventNodeReadBroke,
+				"nodeId", source.NodeID, logKeyFileID, source.Playback.FileID, logKeyPlaybackID,
+				source.Playback.PlaybackID, "bytes", copied,
+				"elapsedMs", dependencies.Clock.Now().Sub(askedAt).Milliseconds(), "err", err)
+		}
 	}}, nil
+}
+
+// slogx.EventKey's values for a relay's read of a node's bytes that the node refused, and one that
+// broke off as it was copied.
+const (
+	eventNodeReadRefused = "nodeReadRefused"
+	eventNodeReadBroke   = "nodeReadBroke"
+)
+
+// playerWriter is what a relay writes to its player, noting whether a write failed: the player gone.
+type playerWriter struct {
+	writer    io.Writer
+	hasFailed bool
+}
+
+func (player *playerWriter) Write(data []byte) (int, error) {
+	written, err := player.writer.Write(data)
+	if err != nil {
+		player.hasFailed = true
+	}
+	return written, err //nolint:wrapcheck // io.Copy's writer, its error as it is
 }
 
 func playableFormatsOf(body PlayableFormatsBody) decide.PlayableFormats {

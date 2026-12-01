@@ -76,6 +76,11 @@
 //     which puts out a playback token and an AirPlay grant, bearer credentials (D194), wherever the
 //     route table carries one in a path. Enforced by
 //     TestLoggedPath_HidesTheSecretOfEveryRouteThatCarriesOne.
+//   - A read of a node's bytes the node refused, for its status or for its root's disk that does not
+//     answer, is said at warn with the node's answer, the node, the file and the playback; one that
+//     broke off on the node's side as it was relayed is said at info with the bytes sent and how long
+//     it took, and a player that stopped reading is no failure (the logging drill of 2026-12-01).
+//     Enforced by TestPlaybackLog_SaysADirectReadTheNodeRefusedOrThatBrokeOff.
 //   - A refused sign-in, and a presented session that is not accepted, are said at info with a
 //     closed outcome, never the name, password or token presented; a request presenting no session
 //     is not said. Enforced by

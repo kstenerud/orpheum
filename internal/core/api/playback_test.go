@@ -5,6 +5,7 @@ package api_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/api"
@@ -31,6 +33,9 @@ type fakeNodeBytes struct {
 	// stalledRoot, when set, is a root whose disk the node says does not answer (guarded by mutex).
 	stalledRoot string
 	status      int // guarded by mutex: answer this instead, when set
+	// breaksAfter, when set, is how many of a file's bytes the node sends before its read breaks off.
+	// Guarded by mutex.
+	breaksAfter int
 	// asksBeforeFound is, by target, how many more asks for it are answered 404 before it is found:
 	// a chunk its node makes while the core waits for it. Guarded by mutex.
 	asksBeforeFound map[string]int
@@ -72,7 +77,13 @@ func (fake *fakeNodeBytes) Do(
 		request.Header = header
 		http.ServeContent(recorder, request, "", time.Time{}, strings.NewReader(contents))
 	}
-	return recorder.Result(), nil
+	result := recorder.Result()
+	if fake.breaksAfter > 0 && result.StatusCode == http.StatusOK {
+		result.Header.Del("Content-Length")
+		result.Body = io.NopCloser(io.MultiReader(strings.NewReader(contents[:fake.breaksAfter]),
+			iotest.ErrReader(errors.New("the node's read broke off"))))
+	}
+	return result, nil
 }
 
 // shelveFilms adds a library with two films on node 1 under /media: an MP4 a browser plays as
