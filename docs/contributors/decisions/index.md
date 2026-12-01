@@ -429,7 +429,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D421](working-notes.md#d421--a-dialogs-safe-choice-comes-first-and-is-where-focus-arrives-where-every-choice-is-dangerous-none-is) A dialog's safe choice comes first and is where focus arrives; where every choice is dangerous, none is — *revisited by D538*
 - [D422](working-notes.md#d422--casts-sign-shows-over-the-playing-film-too-watch-together-stays-in-the-tray) Cast's sign shows over the playing film too; Watch Together stays in the tray — *revisited by D423, D440, D538*
 - [D423](working-notes.md#d423--watch-togethers-sign-shows-over-the-playing-film-and-opens-its-sessions-panel-there) Watch Together's sign shows over the playing film, and opens its session's panel there — *revisited by D433*
-- [D424](working-notes.md#d424--a-failed-quick-tier-stops-check-pr-before-its-long-ones) A failed quick tier stops check-pr before its long ones — *revisited by D607*
+- [D424](working-notes.md#d424--a-failed-quick-tier-stops-check-pr-before-its-long-ones) A failed quick tier stops check-pr before its long ones
 - [D425](working-notes.md#d425--d416s-rename-corrected-by-review-two-interests-one-release-of-aliases-the-loader-frozen-no-mixed-callers-declared-as-security) D416's rename, corrected by review: two interests, one release of aliases, the loader frozen, no `mixed`, callers declared as security — *revisited by D432*
 - [D426](working-notes.md#d426--the-schema-is-rebuilt-greenfield-in-d416s-batch-the-kind-on-item-file-split-from-place-groups-as-rows-work-and-sequence) The schema is rebuilt greenfield in D416's batch: the kind on `item`, `file` split from `place`, groups as rows, `work` and `sequence` — *revisited by D427, D430*
 - [D427](working-notes.md#d427--a-players-measured-link-stays-in-persistentdb-only-resource_use-moves-to-cachedb) A player's measured link stays in `persistent.db`; only `resource_use` moves to `cache.db`
@@ -612,7 +612,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D604](working-notes.md#d604--a-households-own-relay-the-owners-seven-answers) A household's own relay: the owner's seven answers
 - [D605](working-notes.md#d605--the-operators-console-is-on-the-public-web-by-passkey-alone-with-the-ssh-panel-kept-as-the-way-back-in) The operator's console is on the public web, by passkey alone, with the SSH panel kept as the way back in
 - [D606](working-notes.md#d606--an-admin-administers-from-away-from-home-unless-they-turn-it-off) An admin administers from away from home unless they turn it off
-- [D607](working-notes.md#d607--check-prs-integration-tier-runs-beside-its-browser-tier-and-its-budget-is-seven-minutes) check-pr's integration tier runs beside its browser tier, and its budget is seven minutes
+- [D607](working-notes.md#d607--check-prs-budget-is-seven-minutes-and-its-integration-tier-stays-beside-the-lint) check-pr's budget is seven minutes, and its integration tier stays beside the lint
 
 ## Archived
 

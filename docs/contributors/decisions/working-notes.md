@@ -34046,26 +34046,26 @@ the owner chose: on for everyone, with the switch kept.
    cautious admin can keep administering to the house's network. D302 §2 stands: the server
    decides it at every request.
 
-## D607 — check-pr's integration tier runs beside its browser tier, and its budget is seven minutes
+## D607 — check-pr's budget is seven minutes, and its integration tier stays beside the lint
 
-**Date:** 2026-12-01. **Status:** decided; built. **Amends** D424 §1 (the integration tier is no
-longer one of the quick tiers that stop check-pr) and the owner's five-minute budget
-(agent-failures A24).
+**Date:** 2026-12-01. **Status:** decided; built. **Amends** the owner's five-minute budget
+(agent-failures A24). D424 stands whole.
 
-check-pr's three fixed tiers ran one after another: the integration tier about 75 s, the
-acceptance under `home` about 50 s, the browser tier about 141 s, so about 266 s of the 300 s
-budget before revert-red began. Over its 61 recorded runs the median was 369 s and 22 were over
-budget, on a median of 2.8 cores. Offered the tier moved, the budget raised, or both, the owner
-chose both.
+Over its 61 recorded runs check-pr's median was 369 s and 22 were over its 300 s budget. The lead
+proposed moving the integration tier beside the browser tier, raising the budget, or both, and the
+owner chose both.
 
-1. **The integration tier runs beside the browser tier**, in the one make, after the acceptance
-   under `home`, which still runs alone. A failed integration tier no longer stops check-pr before
-   the acceptance and browser tiers; like them it stops it before revert-red.
+1. **The integration tier stays in the medium tier, beside the full web lint.** It was moved
+   beside the browser tier and measured in a whole run: the lead's proposal had counted its 75 s
+   as time of its own, when it ran inside the lint's 100 s. Moved, the lint still took 99 s and the
+   browser tier 154 s for 141 s, so the run was 13 s longer, and a failed integration tier no
+   longer stopped it early (D424 §1). The owner had it put back the same day.
 2. **The budget is 420 s.**
-3. **Measured before it was made** (principles §24): the two whole tiers side by side, six times,
-   took 148 to 165 s. One run failed, on a browser test whose own request handler counted a
-   playback report still on its way at the test's end as an error; the handler now takes that for
-   the abandoned request it is, and the five other runs passed.
+3. **Kept from the trial:** of six runs of the two whole tiers side by side, one failed on a
+   browser test whose own request handler counted a playback report still on its way at the test's
+   end as an error. The handler now takes that for the abandoned request it is.
+4. **Where the time is**, for the next look: the full web lint (99 s) and revert-red's code part
+   (223 s for the 2026-12-01 batch, 170 s of it one stylesheet's browser-mode run).
 
 **Proven by:**
 - 1: `test_a_failed_quick_tier_stops_check_pr_before_the_long_ones_and_a_long_one_does_not` in

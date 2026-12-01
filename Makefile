@@ -322,8 +322,8 @@ RESOLVE_BASE = $(PYTHON) scripts/branch_base.py $(if $(BASE),--base '$(BASE)')
 
 # check-pr's steps, in tiers by how long they take, the quickest first, and the slow tiers never
 # beside the rest (the owner, 2026-10-15: "fast ones first, then medium ones with enough
-# parallelization"), but for the integration tier, which runs beside the browser tier: over a minute
-# of the gate's five that the browser tier, on three of the machine's cores, had room for (D607). check-pr is the last run of a block of work, which is expected to pass, its
+# parallelization"). The integration tier stays beside the full web lint, which takes longer than
+# it: beside the browser tier it saved nothing and slowed that tier (D607 §1, tried 2026-12-01). check-pr is the last run of a block of work, which is expected to pass, its
 # pieces' tests having run already: every tier runs to its end, a failed one too, so one run shows
 # every failure (the owner, 2026-10-17: "fail fast on piecework… run to completion on the final
 # test run"), except that a failed fast or medium tier stops it before the slow tiers, minutes spent
@@ -335,8 +335,8 @@ RESOLVE_BASE = $(PYTHON) scripts/branch_base.py $(if $(BASE),--base '$(BASE)')
 # step runs through pr-step-<step>, which records whether it passed and on what commit
 # (scripts/check_pr_steps.py), so `make check-pr-failed` can re-run only what failed.
 PR_FAST_STEPS := check-test-weakening check-decision-status lint-commits check-source
-PR_MEDIUM_STEPS := web-lint-full
-PR_SLOW_STEPS := test-browser test-integration
+PR_MEDIUM_STEPS := test-integration web-lint-full
+PR_SLOW_STEPS := test-browser
 PR_STEPS := $(PR_FAST_STEPS) $(PR_MEDIUM_STEPS) $(PR_SLOW_STEPS)
 # A branch of documentation alone (scripts/documentation_only.py) cannot change what the code does,
 # so its branch gate is these alone: what reads the documents, and the second's checks of its
@@ -395,8 +395,7 @@ check-pr-verbose: ## Branch gates against BASE (default: where the last pass end
 	      $(PR_MEDIUM_STEPS:%=pr-step-%) || failed=1; \
 	    if [ "$$failed" -eq 0 ]; then \
 	    $(MAKE) --no-print-directory BASE="$$base" $(PR_SERIAL_STEP:%=pr-step-%) || failed=1; \
-	    $(MAKE) --no-print-directory -j$(CHECK_JOBS) -k --output-sync=target BASE="$$base" \
-	      $(PR_SLOW_STEPS:%=pr-step-%) || failed=1; \
+	    $(MAKE) --no-print-directory BASE="$$base" $(PR_SLOW_STEPS:%=pr-step-%) || failed=1; \
 	    else quick_failed=1; fi; \
 	    if [ "$$failed" -eq 0 ]; then \
 	    $(MAKE) --no-print-directory BASE="$$base" $(PR_CODE_RED_STEP:%=pr-step-%) || failed=1; \
@@ -405,9 +404,9 @@ check-pr-verbose: ## Branch gates against BASE (default: where the last pass end
 	    [ "$$failed" -eq 0 ]; } || { \
 	    $(PYTHON) scripts/check_pr_steps.py durations $(PR_STEPS) $(PR_CODE_RED_STEP) $(PR_SERIAL_STEP) $(PR_LAST_STEP); \
 	    if [ -n "$${quick_failed:-}" ]; then \
-	      echo "make check-pr: a quick tier failed, so the acceptance, browser and integration tiers and revert-red did not run (D424): fix it, then run the whole check-pr"; \
+	      echo "make check-pr: a quick tier failed, so the acceptance and browser tiers and revert-red did not run (D424): fix it, then run the whole check-pr"; \
 	    elif [ -n "$${tests_failed:-}" ]; then \
-	      echo "make check-pr: the acceptance, browser or integration tier failed, so revert-red did not run: fix it, then run the whole check-pr"; \
+	      echo "make check-pr: the acceptance or browser tier failed, so revert-red did not run: fix it, then run the whole check-pr"; \
 	    else echo "make check-pr: a tier failed, revert-red, every other tier having passed before it"; fi; exit 1; }; \
 	  $(PYTHON) scripts/check_pr_steps.py durations $(PR_STEPS) $(PR_CODE_RED_STEP) $(PR_SERIAL_STEP) $(PR_LAST_STEP); \
 	  $(PYTHON) scripts/tree_state.py --check "$$state"; \

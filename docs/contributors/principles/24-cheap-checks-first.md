@@ -26,8 +26,8 @@ So:
   is left expensive is tested at the grain that lets it be scheduled apart.
 - **Parallelize only what gains.** More at once is right only while it shortens the run and leaves
   the others their CPU and memory; a timing test failing under a neighbour's load is a cost, not a
-  saving. A pairing is measured before it is made, as the integration tier beside the browser tier
-  was (D607).
+  saving. A pairing is measured in the whole run before it is kept: the integration tier beside the
+  browser tier passed alone and saved nothing in check-pr (D607 §1).
 - **Piecework fails fast.** A check of one piece (a commit's revert-red, a re-run of what failed, a
   probe) stops at its first failure: one red settles it, and the rest is time spent on nothing.
 - **The final run finishes.** The run over a whole block of work (`make check-pr`) is expected to
