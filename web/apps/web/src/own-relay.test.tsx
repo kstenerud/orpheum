@@ -5,6 +5,7 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { Network } from "./network.tsx";
 import { OwnRelaySection } from "./own-relay.tsx";
 import {
   bodyField,
@@ -44,6 +45,16 @@ async function mountRelay(
   mounted = await mount(withServices(<OwnRelaySection />, servedBy(answers, heard)));
   return mounted;
 }
+
+/** GET /system/discovery on a server linked to no discovery. */
+const noDiscovery = {
+  issuer: "",
+  published: [],
+  probe: [],
+  claimExpiresAt: 0,
+  lastHeartbeatAt: 0,
+  portMapping: { isWanted: false, checkedAt: 0, mappings: [], problems: [] },
+};
 
 /** The input the label labelled label names. */
 function inputLabelled(shown: Mounted, label: string): HTMLInputElement | null {
@@ -200,6 +211,25 @@ describe("Your own relay", () => {
     await click(buttonWithText(question ?? shown.container, "Unpair"));
     await settleUntil(() => shown.container.textContent.includes("No relay is paired."));
     expect(heard.map((each) => each.methodAndPath)).toContain("DELETE /system/own-relay");
+  });
+
+  it("is on the Network page, below the discovery", async () => {
+    const heard: Heard[] = [];
+    mounted = await mount(
+      withServices(
+        <Network />,
+        servedBy(
+          {
+            "GET /system/own-relay": [200, none],
+            "GET /system/discovery": [200, noDiscovery],
+          },
+          heard,
+        ),
+      ),
+    );
+    const shown = mounted;
+    await settleUntil(() => shown.container.querySelector("h2#own-relay") !== null);
+    expect(heard.map((each) => each.methodAndPath)).toContain("GET /system/own-relay");
   });
 
   it("is no section on a server that keeps no own relay", async () => {
