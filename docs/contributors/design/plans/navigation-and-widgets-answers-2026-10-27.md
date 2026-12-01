@@ -5579,8 +5579,13 @@ Found by the agents building the above, none of it built. **Open.**
 - **A Watch Together guest by link never lets go of their playback**, on the web's guest page or
   on a Chromecast taking their part (`together-viewer.tsx`, cast-receiver's `guest-part.ts`): the
   core keeps its work until the idle drop. No decision says a guest leaves; it is the owner's.
-- **The receiver's guest part sends no stall reports**, though the note at the receiver's play
-  reports says a guest reports stalls alone (D243 §2).
+- **The receiver's guest part sends no stall reports.** Looked into (2026-12-01), not built: it
+  is a design choice. D243 §2 says only that an anonymous membership records nothing; a stall's
+  report is D247 §2's, whose answer offers a lower version the page then moves to. The
+  receiver's own playback reports no stalls either, and the one reporter lives in `apps/web`
+  (`useStallReports`), which the receiver cannot import. The owner's: whether a receiver
+  reports stalls, its own playback's and a guest part's, and acts on the answer; the build is
+  then moving the reporter into a shared package. **Open.**
 - **Other browser tests wait on `video.error?.code`** as the upright Play page's did, and can meet
   Firefox's gap between the error and its event: up-next-place, segments, arrival,
   play-next-full-screen, input-player.
