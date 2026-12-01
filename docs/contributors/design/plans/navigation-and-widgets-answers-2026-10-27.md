@@ -5698,3 +5698,18 @@ group told nothing, and says the range its film was made at.
   in each 240 reported); one stall, at a resume. The machine's load was 0.01. Not shown: that
   the long tasks are the lag the owner sees, nor what in the page they are (taking a chunk off
   the channel is the guess). Open: what the lag looks like, then a profile on the lead's Fire TV.
+  **Looked at** (2026-12-01; the owner: the picture stops for half a second, the sound plays
+  on). Reproduced once on the lead's Fire TV against staging, played as production plays (over
+  WebRTC, the source's picture copied): in ten minutes of file 12185 (HEVC, 6.7 Mbps on
+  average, 27.5 at its most) the screen showed no new frame for 1535 ms while the clock and
+  sound ran on, then the picture skipped ahead. Measured at it: the hardware decoder was given
+  nothing for 1.5 s (the device's log said so), a 16.9 MB chunk was arriving, the system had
+  called low memory 5 s before and the processor passed 95%; the stick has 922 MB of memory,
+  60–85 MB free. Ruled out by the same run: the page's long tasks (29 of 300 ms or more showed
+  no gap on screen), the appends, a gap in the chunks' times, the compositor, a short buffer.
+  One freeze does not prove the chain (large chunks and buffers, memory short, the decoder
+  starved); production's chunks are 2–5 MB, so its half second would be the milder form. Not
+  tried: a lower picture, boost and levelling off. Proposed, none built: the player reports a
+  picture that stood still while its clock ran, so production counts them; less held ahead
+  and behind on a device of 1 GB; smaller chunks over WebRTC; the top picture capped by
+  bitrate on such a stick.
