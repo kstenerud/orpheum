@@ -13,6 +13,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/problemreport"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // problemReportWords are the reporting person's words in the API's tests.
@@ -81,6 +82,20 @@ func TestProblemReports_APersonReportsAndTheAdminAloneListsAndDownloadsIt(t *tes
 	if shareable := downloadProblemReport(t, harness, admin, path, problemreport.FormShareable); strings.Contains(
 		shareable, "partner") || !strings.Contains(shareable, problemReportWords) {
 		t.Errorf("the shareable report names its person, or lost their words:\n%s", shareable)
+	}
+}
+
+// The line saying a report was made names the device it was made from, so the report joins that
+// device's other lines (the logging audit of 2026-12-01).
+func TestProblemReports_TheLogSaysWhichDeviceAReportWasMadeFrom(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	harness.createAdminAndSignIn(t)
+	makeProblemReport(t, harness, signInPartner(t, harness))
+	harness.logs.AwaitEvent(t, "problemReportMade", `"deviceId":`)
+	made := testutil.LinesWith(harness.logs.String(), "problemReportMade")
+	if len(made) != 1 || strings.Contains(made[0], `"deviceId":0`) {
+		t.Errorf("the report's line names no device; want its person's device:\n%s", strings.Join(made, "\n"))
 	}
 }
 

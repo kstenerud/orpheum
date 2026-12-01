@@ -103,6 +103,23 @@ func TestNodeConnection_TheLogSaysOnceThatANodeWentSilentAndOnceThatItAnswersAga
 	}
 }
 
+// The minute's record of self use judges every node, one that has sent no status too, so its
+// silence is said with nobody looking at a page (the logging audit of 2026-12-01, A5).
+func TestSelfUses_SaysTheSilenceOfANodeThatSentNoStatus(t *testing.T) {
+	t.Parallel()
+	harness := newFixture(t, time.Millisecond)
+	log := &testutil.Log{}
+	harness.service.logger = slog.New(slog.NewTextHandler(log, nil))
+	reply := harness.hello(t, nodeproto.Hello{Name: "local"})
+	harness.clock.Advance(silentAfter + time.Second)
+	harness.service.SelfUses(t.Context())
+	wentSilent := testutil.LinesWith(log.String(), "nodeWentSilent")
+	if want := "nodeId=" + strconv.FormatInt(reply.NodeID, 10); len(wentSilent) != 1 ||
+		!strings.Contains(wentSilent[0], want) {
+		t.Errorf("the minute's record said a silent node %d times; want once, with %s:\n%s", len(wentSilent), want, log)
+	}
+}
+
 func TestSend_ACommandToANodeNotConnectedParksItsJobAndSendsNothing(t *testing.T) {
 	t.Parallel()
 	harness := newFixture(t, time.Millisecond)

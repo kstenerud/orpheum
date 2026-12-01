@@ -18,7 +18,7 @@ import (
 // A Play page's playback was answered, its head reaching the page and its body never, and nothing in
 // the core's log said where its bytes stopped (the owner's Mac Chrome, staging, 2026-10-30): a channel
 // its client holds open long after the core handed its whole answer to SCTP is logged as it closes,
-// by its stream and label as the page names it, with what SCTP still held.
+// by its connection's id, its stream and label as the page names it, with what SCTP still held.
 func TestChannel_AChannelHeldOpenLongAfterItsAnswerIsLoggedByItsStream(t *testing.T) {
 	t.Parallel()
 	log := &testutil.Log{}
@@ -34,7 +34,7 @@ func TestChannel_AChannelHeldOpenLongAfterItsAnswerIsLoggedByItsStream(t *testin
 	}
 	fake.Advance(time.Minute)
 	held.Close()
-	log.AwaitEvent(t, "channelLingered",
+	log.AwaitEvent(t, "channelLingered", "connectionId=", "isSignedIn=false",
 		"stream="+strconv.Itoa(held.Stream()), "label=request", "path=/api/v1/playback", "isHandedOverWhole=true",
 		"bufferedAtFinish=", "bufferedAtClose=", "openAfterFinishMs=60000")
 }
