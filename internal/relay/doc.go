@@ -63,6 +63,9 @@
 //     TestPair_TheRightCodeGivesASecretTheRelayAdmitsCredentialsUnder.
 //   - A household relay serves TURN over TLS only with a certificate; without one its TLS listener
 //     pairs alone (D604 §2). Enforced by TestHousehold_ServesTURNOverTLSOnlyWithACertificate.
+//     One whose certificate files are named but not there yet starts, pairs, and serves TURN over
+//     TLS once they are (the household relay plan's R4: the discovery beside it makes them).
+//     Enforced by TestHousehold_StartsBeforeItsCertificateAndServesTURNOverTLSOnceItIsThere.
 //   - The state file holds the pairing key and each core's secret, so the relay refuses one others
 //     may read. Enforced by TestHousehold_RefusesAStateFileOpenToOthers.
 //   - The state file is written whole, through pkg/atomics (by discovery/single's WriteWhole): a

@@ -51,12 +51,24 @@ func (files *certificateFiles) get(*tls.ClientHelloInfo) (*tls.Certificate, erro
 	keyStamp, keyErr := stampOf(files.keyFile)
 	if certificateErr == nil && keyErr == nil &&
 		(certificateStamp != files.certificateStamp || keyStamp != files.keyStamp) {
-		if err := files.reloadLocked(); err != nil {
+		if err := files.reloadLocked(); err != nil && files.certificate != nil {
 			files.logger.WarnContext(files.ctx, "the relay's new certificate is unread; it keeps the one before",
 				slog.String(slogx.EventKey, "relayCertificateUnread"), slog.Any("err", err))
 		}
 	}
+	if files.certificate == nil {
+		return nil, errNoTURNCertificate
+	}
 	return files.certificate, nil
+}
+
+// awaitCertificateFiles is a household relay's certificate whose files are not there yet, as when
+// the relay starts beside a discovery that has not yet obtained the certificate the two share: it
+// serves no TURN over TLS until they are, and reads them at the first handshake after.
+func awaitCertificateFiles(
+	ctx context.Context, certificateFile, keyFile string, logger *slog.Logger,
+) *certificateFiles {
+	return &certificateFiles{ctx: ctx, certificateFile: certificateFile, keyFile: keyFile, logger: logger}
 }
 
 // reload reads both files.

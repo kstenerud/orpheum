@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -183,7 +184,13 @@ func prepareTLS(ctx context.Context, config Config, parts Parts, picker *secretP
 	var err error
 	if config.CertificateFile != "" || config.Mode == ModeHosted {
 		served.certificate, err = loadCertificateFiles(ctx, config.CertificateFile, config.KeyFile, parts.Logger)
-		if err != nil {
+		switch {
+		case err != nil && config.Mode == ModeHousehold && errors.Is(err, fs.ErrNotExist):
+			parts.Logger.WarnContext(ctx,
+				"the relay's certificate is not there yet; it pairs, and serves TURN over TLS once it is",
+				slog.String(slogx.EventKey, "relayCertificateAwaited"), slog.Any("err", err))
+			served.certificate = awaitCertificateFiles(ctx, config.CertificateFile, config.KeyFile, parts.Logger)
+		case err != nil:
 			return served, err
 		}
 	}

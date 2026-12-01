@@ -86,6 +86,51 @@ func TestHousehold_ServesTURNOverTLSOnlyWithACertificate(t *testing.T) {
 	}
 }
 
+// A household relay whose certificate files are not there yet, as beside a discovery that has not
+// yet obtained the certificate they share, starts and pairs, and serves TURN over TLS from the first
+// handshake after the files appear, with no restart.
+func TestHousehold_StartsBeforeItsCertificateAndServesTURNOverTLSOnceItIsThere(t *testing.T) {
+	t.Parallel()
+	text, stateDir := strings.Repeat("c", 43), t.TempDir()
+	stage := newStageWith(t, func(built *stage, config *Config, parts *Parts) {
+		config.Mode, config.StateDir, config.Secrets = ModeHousehold, stateDir, nil
+		parts.Random = rand.Reader
+		// Files in a folder of their own, not written yet: writeCertificate writes them below.
+		awaited := t.TempDir()
+		built.files = [2]string{filepath.Join(awaited, "cert.pem"), filepath.Join(awaited, "key.pem")}
+		config.CertificateFile, config.KeyFile = built.files[0], built.files[1]
+		store := stateStore{directory: config.StateDir}
+		if err := store.locked(func() error {
+			return store.write(householdRecord{Cores: []pairedCore{{Household: boundHousehold, Secret: text}}})
+		}); err != nil {
+			t.Fatal(err)
+		}
+		secret, err := relaycred.NewSecret([]byte(text))
+		if err != nil {
+			t.Fatal(err)
+		}
+		built.secrets = []relaycred.Secret{secret}
+	})
+	username, password := stage.credential(t, relaycred.RoleClient, boundHousehold, 1000, 0)
+	if _, err := stage.allocate(t, "udp", username, password); err != nil {
+		t.Fatalf("TURN before the certificate: %v", err)
+	}
+	if _, err := IssueCode(stateDir, stage.clock, rand.Reader); err != nil {
+		t.Fatalf("a pairing code before the certificate: %v", err)
+	}
+	if conn, err := (&tls.Dialer{Config: &tls.Config{
+		RootCAs: stage.certPool, ServerName: "relay.test", MinVersion: tls.VersionTLS12,
+	}}).DialContext(t.Context(), "tcp", stage.relay.TLSAddress().String()); err == nil {
+		_ = conn.Close() //nolint:errcheck // the handshake is what is read
+		t.Fatal("TURN over TLS was served with no certificate")
+	}
+
+	stage.writeCertificate(t, 1, time.Date(2026, 11, 27, 0, 0, 0, 0, time.UTC))
+	if _, err := stage.allocate(t, "tls", username, password); err != nil {
+		t.Fatalf("TURN over TLS once the certificate is there: %v", err)
+	}
+}
+
 // A household relay refuses a state file others may read, which holds its cores' secrets.
 func TestHousehold_RefusesAStateFileOpenToOthers(t *testing.T) {
 	t.Parallel()
