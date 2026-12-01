@@ -97,6 +97,18 @@ func TestDispatch_BuiltSubcommandsNeedTheirInstance(t *testing.T) {
 	}
 }
 
+// `orpheum discovery` runs a household's own discovery by its name, and `orpheum discovery key` asks
+// for its config as the discovery does (D603).
+func TestDispatch_DiscoveryRunsByItsName(t *testing.T) {
+	t.Parallel()
+	var stdout, stderr bytes.Buffer
+	status := dispatch(t.Context(), []string{"discovery", "key"}, noEnvironment, nil, &stdout, &stderr)
+	if status != exitUsageError || !strings.Contains(stderr.String(), "orpheum discovery key: --config is required") {
+		t.Errorf("orpheum discovery key: status %d, stderr %q; want the key's own usage error", status,
+			stderr.String())
+	}
+}
+
 func TestDispatch_Version(t *testing.T) {
 	t.Parallel()
 	var stdout, stderr bytes.Buffer
