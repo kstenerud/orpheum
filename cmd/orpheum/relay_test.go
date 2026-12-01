@@ -156,3 +156,123 @@ func TestRelay_AnnouncesOnlyToTheDiscoveriesItsConfigNames(t *testing.T) {
 		}
 	}
 }
+
+// householdStage writes a household relay's config into a directory, its state directory beside
+// it, with extra appended, and returns the config's path and the state directory.
+func householdStage(t *testing.T, extra string) (path, stateDir string) {
+	t.Helper()
+	dir := t.TempDir()
+	stateDir = filepath.Join(dir, "state")
+	config := "mode = \"household\"\nstate_dir = \"" + stateDir + "\"\npublic_address = \"127.0.0.1\"\n" +
+		"listen = \"127.0.0.1:0\"\nlisten_tls = \"127.0.0.1:0\"\n" +
+		"relay_port_min = 50000\nrelay_port_max = 50100\n" + extra
+	path = filepath.Join(dir, "relay.toml")
+	if err := os.WriteFile(path, []byte(config), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path, stateDir
+}
+
+// A household relay starts from a state directory alone: no secrets file and no certificate.
+func TestRelay_HouseholdStartsFromAStateDirectoryAlone(t *testing.T) {
+	t.Parallel()
+	path, stateDir := householdStage(t, "")
+	if status, stderr := runRelay(t, path); status != exitSuccess {
+		t.Fatalf("status %d, stderr %q; want the household relay started and stopped", status, stderr)
+	}
+	if _, err := os.Stat(filepath.Join(stateDir, "relay.json")); err != nil {
+		t.Fatalf("the household relay kept no state: %v", err)
+	}
+}
+
+// Each mode refuses what is the other's, a household relay half a certificate or no state
+// directory, and a mode that is neither.
+func TestRelay_EachModeRefusesWhatIsNotItsOwn(t *testing.T) {
+	t.Parallel()
+	household := func(t *testing.T, extra string) string {
+		t.Helper()
+		path, _ := householdStage(t, extra)
+		return path
+	}
+	noStateDir := func(t *testing.T, _ string) string {
+		t.Helper()
+		path, _ := householdStage(t, "")
+		text, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		text = []byte(strings.Replace(string(text), "state_dir", "# state_dir", 1))
+		if err = os.WriteFile(path, text, 0o600); err != nil { //nolint:gosec // the test's own file
+			t.Fatal(err)
+		}
+		return path
+	}
+	hosted := func(t *testing.T, extra string) string {
+		t.Helper()
+		return relayStage(t, relaySecretLine+"\n", 0o600, extra)
+	}
+	cases := []struct {
+		name, extra, want string
+		stage             func(*testing.T, string) string
+	}{
+		{"a household's secrets file", "secrets_file = \"/nowhere\"\n", "no secrets_file", household},
+		{
+			"a household's announcement", "[[announce]]\nurl = \"https://d.test\"\nsecret_line = 1\n",
+			"no secrets_file", household,
+		},
+		{"half a certificate", "certificate_file = \"/nowhere\"\n", "both or neither", household},
+		{"a household with no state directory", "", "needs state_dir", noStateDir},
+		{"a hosted relay's state directory", "state_dir = \"/nowhere\"\n", "household relay's", hosted},
+		{"a mode neither", "mode = \"shared\"\n", "neither", hosted},
+	}
+	for _, each := range cases {
+		t.Run(each.name, func(t *testing.T) {
+			t.Parallel()
+			status, stderr := runRelay(t, each.stage(t, each.extra))
+			if status == exitSuccess || !strings.Contains(stderr, each.want) {
+				t.Errorf("status %d, stderr %q; want a failure saying %q", status, stderr, each.want)
+			}
+		})
+	}
+}
+
+// runRelayCode runs `orpheum relay code --config path`.
+func runRelayCode(t *testing.T, path string) (status int, stdout, stderr string) {
+	t.Helper()
+	var out, errs bytes.Buffer
+	status = dispatch(t.Context(), []string{"relay", "code", "--config", path}, noEnvironment, nil, &out, &errs)
+	return status, out.String(), errs.String()
+}
+
+// `orpheum relay code` prints the code alone on the standard output, the one the relay's state
+// keeps open, and on the standard error the address to type it with and the key to check, never the
+// code; a hosted relay has no code.
+func TestRelayCode_PrintsTheOpenCodeAloneAndTheAddressAndKeyBeside(t *testing.T) {
+	t.Parallel()
+	path, stateDir := householdStage(t, "")
+	status, stdout, stderr := runRelayCode(t, path)
+	if status != exitSuccess {
+		t.Fatalf("status %d, stderr %q", status, stderr)
+	}
+	code := strings.TrimSuffix(stdout, "\n")
+	if len(code) != len("xxxx-xxxx-xxxx") || strings.Count(code, "-") != 2 {
+		t.Fatalf("stdout %q; want the code alone, written xxxx-xxxx-xxxx", stdout)
+	}
+	state, err := os.ReadFile(filepath.Join(stateDir, "relay.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(state), "\""+code+"\"") {
+		t.Error("the printed code is not the one the relay's state keeps open")
+	}
+	if !strings.Contains(stderr, "127.0.0.1:0") || !strings.Contains(stderr, "check it is ") {
+		t.Errorf("stderr %q; want the relay's address and its key's fingerprint", stderr)
+	}
+	if strings.Contains(stderr, code) {
+		t.Errorf("stderr %q repeats the code", stderr)
+	}
+	hosted := relayStage(t, relaySecretLine+"\n", 0o600, "")
+	if status, _, stderr = runRelayCode(t, hosted); status == exitSuccess || !strings.Contains(stderr, "household") {
+		t.Errorf("a hosted relay's code: status %d, stderr %q; want a refusal", status, stderr)
+	}
+}

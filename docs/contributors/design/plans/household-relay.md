@@ -341,10 +341,14 @@ later wants a "relay only" product, it is its own design (Q6).
 Each phase is one batch, and carries the tests its behaviour needs (Rule 4).
 
 1. **R1, the household mode and the pairing.**
-   - `mode = "household"`, `state_dir`, `orpheum relay code`.
+   - `mode = "household"`, `state_dir`, `orpheum relay code`. **Built** (`cmd/orpheum/relay.go`,
+     `internal/relay/state.go`).
    - The pairing over ALPN, with its tests (a wrong code, a replayed one, an expired one).
-   - The secret bound to the household's name.
-   - Certificate files optional.
+     **Built** (`internal/relay/relaypair`, `internal/relay/household.go`; the core's client is
+     `internal/core/ownrelay`, which R2 calls).
+   - The secret bound to the household's name. **Built** (`internal/relay/secrets.go`).
+   - Certificate files optional. **Built**: without them the TLS listener pairs alone, and TURN is
+     by `turn:` (D604 §2).
 2. **R2, the core's side.**
    - The Remote access section; the sealed secret.
    - The credentials made each heartbeat; the core's own ICE server.
