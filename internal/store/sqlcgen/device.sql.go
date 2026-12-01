@@ -289,10 +289,11 @@ func (q *Queries) RenameDevice(ctx context.Context, arg RenameDeviceParams) erro
 	return err
 }
 
-const revokeCredentialsOfDevice = `-- name: RevokeCredentialsOfDevice :exec
+const revokeCredentialsOfDevice = `-- name: RevokeCredentialsOfDevice :many
 UPDATE "grant" SET revoked_at = ?1
 WHERE device_id = ?2 AND revoked_at IS NULL
   AND (kind = 'session' OR (kind = 'issued_secret' AND scope = 'deviceSecret'))
+RETURNING kind
 `
 
 type RevokeCredentialsOfDeviceParams struct {
@@ -301,9 +302,28 @@ type RevokeCredentialsOfDeviceParams struct {
 }
 
 // A removed device's sessions and its device secret: it is neither signed in nor resumed again.
-func (q *Queries) RevokeCredentialsOfDevice(ctx context.Context, arg RevokeCredentialsOfDeviceParams) error {
-	_, err := q.db.ExecContext(ctx, revokeCredentialsOfDevice, arg.RevokedAt, arg.DeviceID)
-	return err
+// Each one ended says its kind, so the sessions ended can be counted.
+func (q *Queries) RevokeCredentialsOfDevice(ctx context.Context, arg RevokeCredentialsOfDeviceParams) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, revokeCredentialsOfDevice, arg.RevokedAt, arg.DeviceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var kind string
+		if err := rows.Scan(&kind); err != nil {
+			return nil, err
+		}
+		items = append(items, kind)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const revokeDeviceSecretsOfDevice = `-- name: RevokeDeviceSecretsOfDevice :exec

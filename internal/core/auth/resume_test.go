@@ -175,7 +175,7 @@ func TestAuthenticate_SaysASessionWasEndedRatherThanUnknown(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = fixture.service.RemoveDevice(ctx, id, listed.DeviceID); err != nil {
+	if _, err = fixture.service.RemoveDevice(ctx, id, listed.DeviceID); err != nil {
 		t.Fatal(err)
 	}
 	_, err = fixture.service.Authenticate(ctx, television)
@@ -221,7 +221,7 @@ func TestSignOutHere_RemovesTheDeviceSoTheNextSignInMakesANewOne(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = fixture.service.SignOutHere(ctx, principal, issued.Token); err != nil {
+	if _, err = fixture.service.SignOutHere(ctx, principal, issued.Token); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = fixture.service.Authenticate(ctx, issued.Token); err == nil {

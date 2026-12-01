@@ -44,7 +44,7 @@ func TestDevices_AreListedAndARemovedOneIsSignedOutAtItsNextRequest(t *testing.T
 	if devices[0].Name != "Living room TV" {
 		televisionID = devices[1].ID
 	}
-	err = fixture.service.RemoveDevice(ctx, other, televisionID)
+	_, err = fixture.service.RemoveDevice(ctx, other, televisionID)
 	if !errors.Is(err, ErrNoDevice) {
 		t.Errorf("removing someone else's device: %v, want ErrNoDevice", err)
 	}
@@ -52,7 +52,7 @@ func TestDevices_AreListedAndARemovedOneIsSignedOutAtItsNextRequest(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = fixture.service.RemoveDevice(ctx, id, televisionID)
+	_, err = fixture.service.RemoveDevice(ctx, id, televisionID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,9 +98,13 @@ func TestSignOutElsewhere_EndsEverySessionButTheAskingOneAndKeepsTheDevicesListe
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = fixture.service.SignOutElsewhere(ctx, id, here)
+	sessionsEnded, err := fixture.service.SignOutElsewhere(ctx, id, here)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if sessionsEnded != 2 {
+		t.Errorf("signing out everywhere else ended %d sessions, it says; want 2, the laptop's and this device's other",
+			sessionsEnded)
 	}
 	_, err = fixture.service.Authenticate(ctx, elsewhere)
 	if !errors.Is(err, ErrNotAuthenticated) {

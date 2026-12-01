@@ -419,9 +419,13 @@ func (server *Server) signOut(ctx context.Context, input *SignOutInput) (*SignOu
 		return nil, err
 	}
 	// Signed out on itself, the device leaves the person's devices (D320 §1).
-	if err = dependencies.Auth.SignOutHere(ctx, principal, bearerToken(input.Authorization)); err != nil {
+	sessionsEnded, err := dependencies.Auth.SignOutHere(ctx, principal, bearerToken(input.Authorization))
+	if err != nil {
 		return nil, server.authError(ctx, "sign out", err)
 	}
+	server.logger.InfoContext(ctx, "a person signed out",
+		slogx.EventKey, "signedOut",
+		"byUserId", principal.UserID, "deviceId", principal.DeviceID, "sessionsEnded", sessionsEnded)
 	return &SignOutOutput{SetCookie: clearedCookies(MediaCookieName, input.isOverTLS)}, nil
 }
 

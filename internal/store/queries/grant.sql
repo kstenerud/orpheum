@@ -46,9 +46,9 @@ LIMIT 1;
 SELECT kind, revoked_at, expires_at, last_used_at, issued_at FROM "grant" WHERE secret_sha256 = sqlc.arg(secret_sha256);
 
 
--- name: RevokeSessionsOfUserExceptSession :exec
+-- name: RevokeSessionsOfUserExceptSession :execrows
 -- Every live session of the person's but one, the one asking: signing out everywhere else, and a
--- changed password.
+-- changed password. It says how many it ended.
 UPDATE "grant" SET revoked_at = sqlc.arg(revoked_at)
 WHERE user_id = sqlc.arg(user_id) AND kind = 'session' AND revoked_at IS NULL
   AND secret_sha256 IS NOT sqlc.arg(keep_secret_sha256);

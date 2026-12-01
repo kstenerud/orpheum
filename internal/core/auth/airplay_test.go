@@ -128,7 +128,7 @@ func TestAirPlayGrant_EndsWhenItsSendersDeviceIsRevoked(t *testing.T) {
 	if _, err = setup.service.AirPlayGrantOf(ctx, grant, tv); err != nil {
 		t.Fatalf("before the device is revoked: %v", err)
 	}
-	if err = setup.service.RemoveDevice(ctx, sender.UserID, sender.DeviceID); err != nil {
+	if _, err = setup.service.RemoveDevice(ctx, sender.UserID, sender.DeviceID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = setup.service.AirPlayGrantOf(ctx, grant, tv); !errors.Is(err, ErrNoAirPlayGrant) {

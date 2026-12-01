@@ -346,7 +346,8 @@ func (service *Service) isEnteredForThemselves(byUserID int64, code string) erro
 // RemoveGuestReceiver removes a guest receiver's device as its cast ends (D465 §1), its session and
 // device secret ended with it, as removing any device does (RemoveDevice): it keeps nothing.
 func (service *Service) RemoveGuestReceiver(ctx context.Context, userID, deviceID int64) error {
-	return service.RemoveDevice(ctx, userID, deviceID)
+	_, err := service.RemoveDevice(ctx, userID, deviceID)
+	return err
 }
 
 // RemoveEveryGuestReceiver removes every guest receiver's device still kept but those isLive names,
@@ -362,7 +363,7 @@ func (service *Service) RemoveEveryGuestReceiver(ctx context.Context, isLive fun
 		if isLive(userID, each.ID) {
 			continue
 		}
-		err := service.RemoveDevice(ctx, userID, each.ID)
+		_, err := service.RemoveDevice(ctx, userID, each.ID)
 		if err != nil && !errors.Is(err, ErrNoDevice) {
 			return fmt.Errorf("remove guest receiver %d: %w", each.ID, err)
 		}

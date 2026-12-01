@@ -249,11 +249,7 @@ func (server *Server) removeMyDevice(ctx context.Context, input *DeviceInput) (*
 	if err != nil {
 		return nil, err
 	}
-	err = dependencies.Auth.RemoveDevice(ctx, principal.UserID, input.DeviceID)
-	if err == nil {
-		dependencies.Live.SignedOut(principal.UserID, input.DeviceID)
-	}
-	return server.deviceAnswer(ctx, "remove a device", err)
+	return server.removeDevice(ctx, dependencies, principal, principal.UserID, input.DeviceID, "remove a device")
 }
 
 func (server *Server) signOutElsewhere(ctx context.Context, input *struct{ AuthorizationHeader }) (*struct{}, error) {
@@ -261,7 +257,13 @@ func (server *Server) signOutElsewhere(ctx context.Context, input *struct{ Autho
 	if err != nil {
 		return nil, err
 	}
-	err = dependencies.Auth.SignOutElsewhere(ctx, principal.UserID, bearerToken(input.Authorization))
+	sessionsEnded, err := dependencies.Auth.SignOutElsewhere(ctx, principal.UserID, bearerToken(input.Authorization))
+	if err == nil {
+		// Whose sessions ended, and from where, so a "it signed me out" elsewhere can be found.
+		server.logger.InfoContext(ctx, "a person signed out everywhere else",
+			slogx.EventKey, "signedOutElsewhere",
+			"byUserId", principal.UserID, "deviceId", principal.DeviceID, "sessionsEnded", sessionsEnded)
+	}
 	return server.deviceAnswer(ctx, "sign out elsewhere", err)
 }
 
@@ -274,15 +276,27 @@ func (server *Server) listUserDevices(ctx context.Context, input *UserInput) (*D
 }
 
 func (server *Server) removeUserDevice(ctx context.Context, input *UserDeviceInput) (*struct{}, error) {
-	dependencies, _, err := server.requireAdmin(ctx, input.Authorization)
+	dependencies, principal, err := server.requireAdmin(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
 	}
-	err = dependencies.Auth.RemoveDevice(ctx, input.UserID, input.DeviceID)
-	if err == nil {
-		dependencies.Live.SignedOut(input.UserID, input.DeviceID)
+	return server.removeDevice(ctx, dependencies, principal, input.UserID, input.DeviceID, "remove a person's device")
+}
+
+// removeDevice removes a person's device, by them or an admin, and says so: whose, by whom and how
+// many sessions it ended, so a "it signed me out" on that device can be found; never a token.
+func (server *Server) removeDevice(
+	ctx context.Context, dependencies *Dependencies, remover auth.Principal, userID, deviceID int64, action string,
+) (*struct{}, error) {
+	sessionsEnded, err := dependencies.Auth.RemoveDevice(ctx, userID, deviceID)
+	if err != nil {
+		return server.deviceAnswer(ctx, action, err)
 	}
-	return server.deviceAnswer(ctx, "remove a person's device", err)
+	dependencies.Live.SignedOut(userID, deviceID)
+	server.logger.InfoContext(ctx, "a device was removed",
+		slogx.EventKey, "deviceRemoved",
+		"byUserId", remover.UserID, "userId", userID, "deviceId", deviceID, "sessionsEnded", sessionsEnded)
+	return server.deviceAnswer(ctx, action, nil)
 }
 
 // deviceAnswer is what a change to a device answers: nothing, or why not.

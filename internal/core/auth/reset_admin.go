@@ -80,7 +80,8 @@ func promote(ctx context.Context, queries *sqlcgen.Queries, userID, adminRoleID 
 	}); err != nil {
 		return fmt.Errorf("set person %d's password: %w", userID, err)
 	}
-	return queries.RevokeSessionsOfUserExceptSession(ctx, sqlcgen.RevokeSessionsOfUserExceptSessionParams{
+	_, err := queries.RevokeSessionsOfUserExceptSession(ctx, sqlcgen.RevokeSessionsOfUserExceptSessionParams{
 		RevokedAt: &now, UserID: &userID,
 	})
+	return err
 }

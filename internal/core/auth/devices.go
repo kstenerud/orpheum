@@ -80,51 +80,70 @@ func (service *Service) SetSoundOffset(ctx context.Context, userID, deviceID, of
 }
 
 // RemoveDevice revokes one of a person's devices (D218 §4): it leaves their list, and its
-// sessions end at their next request.
-func (service *Service) RemoveDevice(ctx context.Context, userID, deviceID int64) error {
+// sessions end at their next request. It says how many sessions it ended.
+func (service *Service) RemoveDevice(ctx context.Context, userID, deviceID int64) (int64, error) {
 	now := service.clock.Now().UnixMilli()
-	return service.onOwnDevice(ctx, userID, deviceID, func(queries *sqlcgen.Queries) error {
-		if err := queries.RevokeCredentialsOfDevice(ctx, sqlcgen.RevokeCredentialsOfDeviceParams{
+	var sessionsEnded int64
+	err := service.onOwnDevice(ctx, userID, deviceID, func(queries *sqlcgen.Queries) error {
+		ended, err := queries.RevokeCredentialsOfDevice(ctx, sqlcgen.RevokeCredentialsOfDeviceParams{
 			RevokedAt: &now, DeviceID: &deviceID,
-		}); err != nil {
+		})
+		if err != nil {
 			return fmt.Errorf("end the device's sessions: %w", err)
+		}
+		for _, kind := range ended {
+			if kind == grantKindSession {
+				sessionsEnded++
+			}
 		}
 		return queries.RemoveDevice(ctx, sqlcgen.RemoveDeviceParams{RemovedAt: &now, ID: deviceID})
 	})
+	if err != nil {
+		return 0, err
+	}
+	return sessionsEnded, nil
 }
 
 // SignOutHere signs out the asking session on its own device, and removes the device (D320 §1): every
 // session of it ends with its device secret, and it leaves the person's devices, so a sign-in there
 // after makes a new one. A session from before devices were made at sign-in, or whose device is gone
 // already, ends alone. Ended any other way, a session leaves its device listed (D320 §2).
-func (service *Service) SignOutHere(ctx context.Context, principal Principal, token string) error {
+//
+// It says how many sessions it ended: the asking one alone when it ends alone.
+func (service *Service) SignOutHere(ctx context.Context, principal Principal, token string) (int64, error) {
 	if principal.DeviceID == 0 {
-		return service.SignOut(ctx, token)
+		return 1, service.SignOut(ctx, token)
 	}
-	err := service.RemoveDevice(ctx, principal.UserID, principal.DeviceID)
+	sessionsEnded, err := service.RemoveDevice(ctx, principal.UserID, principal.DeviceID)
 	if errors.Is(err, ErrNoDevice) {
-		return service.SignOut(ctx, token)
+		return 1, service.SignOut(ctx, token)
 	}
 	if err != nil {
-		return fmt.Errorf("sign out on device %d: %w", principal.DeviceID, err)
+		return 0, fmt.Errorf("sign out on device %d: %w", principal.DeviceID, err)
 	}
-	return nil
+	return sessionsEnded, nil
 }
 
 // SignOutElsewhere ends every session of the person's but keepToken's, the one asking: the "sign out
 // everywhere" D218 §5 keeps separate from a password reset. The devices stay listed. It kept every
 // session of the asking device, so a session that had resumed this device stayed (the second
 // audit's K1).
-func (service *Service) SignOutElsewhere(ctx context.Context, userID int64, keepToken string) error {
+// It says how many sessions it ended.
+func (service *Service) SignOutElsewhere(ctx context.Context, userID int64, keepToken string) (int64, error) {
+	var sessionsEnded int64
 	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
-		return queries.RevokeSessionsOfUserExceptSession(ctx, sqlcgen.RevokeSessionsOfUserExceptSessionParams{
-			RevokedAt: new(service.clock.Now().UnixMilli()), UserID: &userID, KeepSecretSha256: tokenHash(keepToken),
-		})
+		var revokeErr error
+		sessionsEnded, revokeErr = queries.RevokeSessionsOfUserExceptSession(ctx,
+			sqlcgen.RevokeSessionsOfUserExceptSessionParams{
+				RevokedAt: new(service.clock.Now().UnixMilli()), UserID: &userID,
+				KeepSecretSha256: tokenHash(keepToken),
+			})
+		return revokeErr
 	})
 	if err != nil {
-		return fmt.Errorf("sign user %d out elsewhere: %w", userID, err)
+		return 0, fmt.Errorf("sign user %d out elsewhere: %w", userID, err)
 	}
-	return nil
+	return sessionsEnded, nil
 }
 
 // onOwnDevice runs change on a device of the person's, or answers ErrNoDevice.

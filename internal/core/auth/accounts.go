@@ -206,9 +206,10 @@ func (service *Service) Register(
 		}); updateErr != nil {
 			return updateErr
 		}
-		return queries.RevokeSessionsOfUserExceptSession(ctx, sqlcgen.RevokeSessionsOfUserExceptSessionParams{
+		_, revokeErr := queries.RevokeSessionsOfUserExceptSession(ctx, sqlcgen.RevokeSessionsOfUserExceptSessionParams{
 			RevokedAt: new(service.clock.Now().UnixMilli()), UserID: &userID,
 		})
+		return revokeErr
 	})
 	if err != nil {
 		return Issued{}, fmt.Errorf("set the password: %w", err)
@@ -271,9 +272,10 @@ func (service *Service) ChangePassword(
 		}); updateErr != nil {
 			return updateErr
 		}
-		return queries.RevokeSessionsOfUserExceptSession(ctx, sqlcgen.RevokeSessionsOfUserExceptSessionParams{
+		_, revokeErr := queries.RevokeSessionsOfUserExceptSession(ctx, sqlcgen.RevokeSessionsOfUserExceptSessionParams{
 			RevokedAt: new(service.clock.Now().UnixMilli()), UserID: &userID, KeepSecretSha256: tokenHash(keepToken),
 		})
+		return revokeErr
 	})
 	if err != nil {
 		return err

@@ -77,11 +77,13 @@ WHERE file_id IN (SELECT value FROM json_each(CAST(sqlc.arg(file_ids_json) AS TE
 -- A device revoked (D218 section 4): it leaves the list, and its sessions end.
 UPDATE device SET removed_at = sqlc.arg(removed_at) WHERE id = sqlc.arg(id);
 
--- name: RevokeCredentialsOfDevice :exec
+-- name: RevokeCredentialsOfDevice :many
 -- A removed device's sessions and its device secret: it is neither signed in nor resumed again.
+-- Each one ended says its kind, so the sessions ended can be counted.
 UPDATE "grant" SET revoked_at = sqlc.arg(revoked_at)
 WHERE device_id = sqlc.arg(device_id) AND revoked_at IS NULL
-  AND (kind = 'session' OR (kind = 'issued_secret' AND scope = 'deviceSecret'));
+  AND (kind = 'session' OR (kind = 'issued_secret' AND scope = 'deviceSecret'))
+RETURNING kind;
 
 -- name: RevokeDeviceSecretsOfDevice :exec
 -- The device secrets a device held before a sign-in issued it a new one (the third audit's A8).

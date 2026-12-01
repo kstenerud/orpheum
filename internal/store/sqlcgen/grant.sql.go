@@ -363,7 +363,7 @@ func (q *Queries) RevokeLiveGrantsOfUser(ctx context.Context, arg RevokeLiveGran
 	return err
 }
 
-const revokeSessionsOfUserExceptSession = `-- name: RevokeSessionsOfUserExceptSession :exec
+const revokeSessionsOfUserExceptSession = `-- name: RevokeSessionsOfUserExceptSession :execrows
 UPDATE "grant" SET revoked_at = ?1
 WHERE user_id = ?2 AND kind = 'session' AND revoked_at IS NULL
   AND secret_sha256 IS NOT ?3
@@ -376,10 +376,13 @@ type RevokeSessionsOfUserExceptSessionParams struct {
 }
 
 // Every live session of the person's but one, the one asking: signing out everywhere else, and a
-// changed password.
-func (q *Queries) RevokeSessionsOfUserExceptSession(ctx context.Context, arg RevokeSessionsOfUserExceptSessionParams) error {
-	_, err := q.db.ExecContext(ctx, revokeSessionsOfUserExceptSession, arg.RevokedAt, arg.UserID, arg.KeepSecretSha256)
-	return err
+// changed password. It says how many it ended.
+func (q *Queries) RevokeSessionsOfUserExceptSession(ctx context.Context, arg RevokeSessionsOfUserExceptSessionParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, revokeSessionsOfUserExceptSession, arg.RevokedAt, arg.UserID, arg.KeepSecretSha256)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const updateGrantLastUsed = `-- name: UpdateGrantLastUsed :exec
