@@ -49,6 +49,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/unexpected"
 	"github.com/kstenerud/orpheum/internal/core/waits"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/platform/waiting"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
@@ -494,8 +495,10 @@ func (server *Server) requireSignedInOrGuest(
 	if err != nil {
 		return nil, auth.Principal{}, err
 	}
-	principal, err := dependencies.Auth.Authenticate(ctx, bearerToken(authorization))
+	token := bearerToken(authorization)
+	principal, err := dependencies.Auth.Authenticate(ctx, token)
 	if err != nil {
+		server.noteSessionRefused(ctx, token, err)
 		return nil, auth.Principal{}, server.authError(ctx, "authenticate", err)
 	}
 	rtcapi.NoteClient(ctx,
@@ -523,9 +526,68 @@ func notSignedInError(err error) *Error {
 	return newDetailedError(http.StatusUnauthorized, message, SignedOutDetailBody{Reason: reason})
 }
 
+// The outcomes the refusal lines say, under outcome, a key a problem report keeps as it is: a
+// closed set the code chooses (the logging audit of 2026-12-01, A3).
+const (
+	outcomeSessionEnded   = ReasonSessionEnded
+	outcomeSessionExpired = ReasonSessionExpired
+	outcomeUnknownSession = "unknownSession"
+	outcomeBadCredentials = "badCredentials"
+	outcomeRateLimited    = "rateLimited"
+	outcomeBadInvitation  = "badInvitation"
+	outcomeWrongPassword  = "wrongPassword"
+	outcomeWrongSetupCode = "wrongSetupCode"
+)
+
+// noteSessionRefused says, at info, that a session token a request presented was not accepted, and
+// why, as a closed outcome: ended, lapsed, or not a session at all. A request that presents none, a
+// signed-out page's, is not said: it is no refusal, and would flood the log. The token is never said.
+func (server *Server) noteSessionRefused(ctx context.Context, token string, err error) {
+	if token == "" || !errors.Is(err, auth.ErrNotAuthenticated) {
+		return
+	}
+	outcome := outcomeUnknownSession
+	switch {
+	case errors.Is(err, auth.ErrSessionEnded):
+		outcome = outcomeSessionEnded
+	case errors.Is(err, auth.ErrSessionExpired):
+		outcome = outcomeSessionExpired
+	}
+	server.logger.InfoContext(ctx, "a session was not accepted",
+		slogx.EventKey, "sessionRefused", "outcome", outcome)
+}
+
+// signInRefusal is the outcome a refused sign-in, password change, setup or invitation is said with,
+// and whether err is one. A refusal names no one: the name and the password typed, the invitation
+// and the setup code are never said, and no user is known for a credential that matched none.
+func signInRefusal(err error) (string, bool) {
+	switch {
+	case errors.Is(err, auth.ErrBadCredentials):
+		return outcomeBadCredentials, true
+	case errors.Is(err, auth.ErrRateLimited):
+		return outcomeRateLimited, true
+	case errors.Is(err, auth.ErrBadInvitation):
+		return outcomeBadInvitation, true
+	case errors.Is(err, auth.ErrWrongPassword):
+		return outcomeWrongPassword, true
+	case errors.Is(err, auth.ErrWrongSetupCode):
+		return outcomeWrongSetupCode, true
+	}
+	return "", false
+}
+
+// noteSignInRefused says, at info, that err refused a sign-in or a like credential, and why.
+func (server *Server) noteSignInRefused(ctx context.Context, action string, err error) {
+	if outcome, isRefusal := signInRefusal(err); isRefusal {
+		server.logger.InfoContext(ctx, "a sign-in was refused", slogx.EventKey, "signInRefused",
+			"action", action, "outcome", outcome)
+	}
+}
+
 // authError maps the auth package's refusals to API errors. Every handler that calls auth answers
 // through it, so a refusal always leaves with one code and one message.
 func (server *Server) authError(ctx context.Context, action string, err error) error {
+	server.noteSignInRefused(ctx, action, err)
 	switch {
 	case errors.Is(err, auth.ErrNotAuthenticated):
 		return notSignedInError(err)

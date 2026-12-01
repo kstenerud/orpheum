@@ -76,6 +76,10 @@
 //     which puts out a playback token and an AirPlay grant, bearer credentials (D194), wherever the
 //     route table carries one in a path. Enforced by
 //     TestLoggedPath_HidesTheSecretOfEveryRouteThatCarriesOne.
+//   - A refused sign-in, and a presented session that is not accepted, are said at info with a
+//     closed outcome, never the name, password or token presented; a request presenting no session
+//     is not said. Enforced by
+//     TestRefusals_ARefusedSignInAndARefusedSessionAreSaidWithoutTheirSecrets.
 //   - An error's detail is typed by its code, and the document gives every code its form, so a
 //     client that narrows by code reads typed detail (cut-a §5.2). An error takes its code from its
 //     detail's type (newDetailedError). Enforced by

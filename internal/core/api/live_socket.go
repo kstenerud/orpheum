@@ -65,6 +65,7 @@ func (server *Server) serveLiveSocket(
 	}
 	principal, err := dependencies.Auth.Authenticate(ctx, hello.SessionToken)
 	if err != nil {
+		server.noteSessionRefused(ctx, hello.SessionToken, err)
 		code, why := websocket.StatusPolicyViolation, "sign in first"
 		if !errors.Is(err, auth.ErrNotAuthenticated) {
 			server.logger.ErrorContext(ctx, "live: a device's sign-in could not be checked", "err", err)
