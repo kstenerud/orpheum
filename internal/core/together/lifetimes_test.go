@@ -5,6 +5,7 @@ package together
 import (
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -83,6 +84,11 @@ func TestHub_ASessionIdleForItsIdleEndIsEnded(t *testing.T) {
 	stage.ready(t, stage.guestDevice, false)
 	if ended := stage.hub.EndStale(lifetimes); !slices.Equal(ended, []int64{stage.opened.SessionID}) {
 		t.Fatalf("after 6 hours with only the pages' own reports, EndStale ended %v; want the session", ended)
+	}
+	// Said with its event and how long it stood idle, in milliseconds (the logging drill of 2026-12-01).
+	if want := "logEvent=sessionEndedIdle"; !strings.Contains(stage.logs.String(), want) ||
+		!strings.Contains(stage.logs.String(), "idleForMs=21600000") {
+		t.Errorf("the idle end is not said with %s and idleForMs=21600000, 6 hours:\n%s", want, stage.logs.String())
 	}
 	if told := stage.hostBox.last(MessageEnded); told.Reason != "idle" {
 		t.Errorf("the host's device was told %+v; want ended, idle", told)

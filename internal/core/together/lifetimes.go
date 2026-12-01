@@ -2,7 +2,11 @@
 
 package together
 
-import "time"
+import (
+	"time"
+
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
+)
 
 // Watch Together is a short-term invitation (D346): a link not yet used admits someone for its
 // lifetime from when it was made, and a session that nothing plays in and no one does anything in
@@ -53,7 +57,8 @@ func (hub *Hub) EndStale(lifetimes Lifetimes) []int64 {
 			continue
 		}
 		if idle := now.Sub(each.lastActiveAt); idle >= lifetimes.Idle {
-			each.logger.Info("watch together: a session ended, idle", sessionIDAttribute, id, "idleFor", idle.String())
+			each.logger.Info("watch together: a session ended, idle", slogx.EventKey, "sessionEndedIdle",
+				sessionIDAttribute, id, "idleForMs", idle.Milliseconds())
 			hub.endSession(each, "idle")
 			ended = append(ended, id)
 		}

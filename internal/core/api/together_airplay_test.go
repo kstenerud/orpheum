@@ -86,6 +86,7 @@ func TestTogetherAirPlay_AGuestByLinkAirPlaysAsTheirMembershipWhileTheyAreIn(t *
 	if ejected.status != http.StatusOK && ejected.status != http.StatusNoContent {
 		t.Fatalf("the guest's removal = %d %s", ejected.status, ejected.body)
 	}
+	harness.logs.AwaitEvent(t, "memberEjected", fmt.Sprintf(`"memberId":%d`, membership.Body.MemberID))
 	if after := harness.getAsAirPlayReceiver(t, second); after.status != http.StatusNotFound {
 		t.Errorf("the removed guest's grant: %d, want 404", after.status)
 	}

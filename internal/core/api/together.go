@@ -17,6 +17,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/textindex"
 	"github.com/kstenerud/orpheum/internal/core/together"
 	"github.com/kstenerud/orpheum/internal/core/turn"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // tagTogether groups Watch Together's operations.
@@ -689,6 +690,7 @@ func (server *Server) ejectFromTogether(ctx context.Context, input *TogetherMemb
 		return nil, server.togetherError(ctx, "eject a member", err)
 	}
 	server.logger.InfoContext(ctx, "watch together: the host removed a member",
+		slogx.EventKey, "memberEjected",
 		"sessionId", input.SessionID, "memberId", input.MemberID, "hostUserId", principal.UserID)
 	return &struct{}{}, nil
 }
