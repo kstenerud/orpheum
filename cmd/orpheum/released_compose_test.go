@@ -35,27 +35,35 @@ var composeEnvironments = []map[string]string{
 // releasedVersions are the compose-file versions frozen in releasedComposeDir, oldest first.
 func releasedVersions(t *testing.T) []string {
 	t.Helper()
+	return releasedFolders(t, "compose-v")
+}
+
+// releasedFolders are releasedComposeDir's folders named prefix and a number, the lowest number first.
+func releasedFolders(t *testing.T, prefix string) []string {
+	t.Helper()
 	entries, err := os.ReadDir(releasedComposeDir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var versions []string
 	for _, entry := range entries {
-		if entry.IsDir() {
+		if entry.IsDir() && strings.HasPrefix(entry.Name(), prefix) {
 			versions = append(versions, entry.Name())
 		}
 	}
 	if len(versions) == 0 {
-		t.Fatalf("%s holds no release", releasedComposeDir)
+		t.Fatalf("%s holds no %s<n>", releasedComposeDir, prefix)
 	}
-	slices.SortFunc(versions, compareVersions)
+	slices.SortFunc(versions, func(first, second string) int {
+		return compareVersions(strings.TrimPrefix(first, prefix), strings.TrimPrefix(second, prefix))
+	})
 	return versions
 }
 
-// compareVersions orders two frozen folders, compose-v2 before compose-v10.
+// compareVersions orders two frozen folders by the numbers their names end in, 2 before 10.
 func compareVersions(first, second string) int {
-	number := func(folder string) int {
-		version, err := strconv.Atoi(strings.TrimPrefix(folder, "compose-v"))
+	number := func(name string) int {
+		version, err := strconv.Atoi(name)
 		if err != nil {
 			return -1 // not a version's folder: before every version
 		}
@@ -123,10 +131,11 @@ func composeResolved(t *testing.T, name string, environment map[string]string) s
 }
 
 // releasedService is what a test reads of one service of a compose file: its command, the mounts it
-// gives, each by its source and target, and its health check's test.
+// gives, each by its source and target, the ports it publishes, and its health check's test.
 type releasedService struct {
 	command     []string
 	mounts      []releasedMount
+	ports       []string
 	healthCheck string
 }
 
@@ -186,6 +195,8 @@ func (service *releasedService) readItem(key, trimmed string) {
 	switch {
 	case key == "command" && isItem:
 		service.command = append(service.command, item)
+	case key == "ports" && isItem:
+		service.ports = append(service.ports, item)
 	case key == "volumes":
 		service.readVolume(trimmed, item, isItem)
 	case key == "healthcheck" && strings.HasPrefix(trimmed, "test:"):

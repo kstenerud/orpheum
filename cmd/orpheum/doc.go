@@ -74,6 +74,13 @@
 //     in check-source and in the release workflow before anything is built, fails a published file
 //     that is not its version's frozen copy, comments aside, and a frozen version a tag published
 //     that has since changed.
+//   - The compose file a household runs its own discovery from, and its relay beside, keeps starting
+//     both in every later release (D455, D603, D604): each version of deploy/discovery/compose.yaml
+//     is frozen as testdata/released/discovery-v<n>/discovery.yaml by make freeze-compose, and each
+//     command line is taken, the config the file's comments spell out is read whole, and the state,
+//     the port and the relay's certificate are found where the file mounts or publishes them.
+//     Enforced by TestReleasedCompose_EveryReleasedDiscoveryFileStillStartsThisDiscoveryAndRelay;
+//     the same script fails a published file that is not its highest frozen version.
 //   - While no admin exists, the core started by start keeps the setup code in SETUP-CODE.txt in
 //     the deployment, mode 0600, naming the HTTP port start was given, the one the compose file
 //     publishes, and removes it with the first admin (D449 §3). Enforced by

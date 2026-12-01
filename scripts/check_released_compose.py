@@ -17,6 +17,13 @@ comment's wording needs no new version (D462 §10.8).
   the version it published must be frozen as it published it, so a frozen folder is never changed.
 * **`--freeze`**, run by `make freeze-compose`, writes the current version's folder, and refuses to
   overwrite one frozen with other contents: households may have that version, so change it by bumping.
+
+A household's own discovery runs from `deploy/discovery/compose.yaml` on its VPS (D603, D604), kept as
+the server's file is, and nothing tells it the file's version: each version of it is frozen as
+`discovery-v<n>/discovery.yaml` beside the others, the published file must be the highest one, and
+`TestReleasedCompose_EveryReleasedDiscoveryFileStillStartsThisDiscoveryAndRelay` holds the discovery
+and the relay to each. `--freeze` adds the next version when a release tag carries the highest, and
+writes over the highest while none does.
 """
 
 from __future__ import annotations
@@ -39,6 +46,11 @@ PUBLISHED = {
     "deploy/catalogue/casaos/docker-compose.yml": "casaos.yaml",
     "deploy/docker/compose.yaml": "docker.yaml",
 }
+
+# A household's own discovery, and its relay beside: one file, with versions of its own.
+DISCOVERY_PUBLISHED = Path("deploy/discovery/compose.yaml")
+DISCOVERY_FROZEN = "discovery.yaml"
+_DISCOVERY_FOLDER = re.compile(r"^discovery-v(\d+)$")
 
 _TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 _VERSION = re.compile(r"(?m)^const ComposeFileVersion = (\d+)$")
@@ -89,6 +101,38 @@ def check_tree(root: Path) -> list[str]:
     return problems
 
 
+def discovery_folder(number: int) -> Path:
+    return RELEASED / f"discovery-v{number}"
+
+
+def discovery_versions(names: list[str]) -> list[int]:
+    """The versions of the discovery's file among a released folder's names, lowest first."""
+    return sorted(int(match[1]) for match in map(_DISCOVERY_FOLDER.match, names) if match)
+
+
+def _frozen_discovery(root: Path) -> list[int]:
+    folder = root / RELEASED
+    return discovery_versions([entry.name for entry in folder.iterdir()]) if folder.is_dir() else []
+
+
+def check_discovery_tree(root: Path) -> list[str]:
+    """Problems with the discovery's published file against its highest frozen version."""
+    if not (root / DISCOVERY_PUBLISHED).is_file():
+        return [f"{DISCOVERY_PUBLISHED} is missing"]
+    numbers = _frozen_discovery(root)
+    if not numbers:
+        return [f"{discovery_folder(1)}/ is missing: run make freeze-compose"]
+    problems = [f"{discovery_folder(earlier)}/ is missing: every version households were given stays frozen"
+                for earlier in range(1, numbers[-1]) if earlier not in numbers]
+    target = root / discovery_folder(numbers[-1]) / DISCOVERY_FROZEN
+    published = (root / DISCOVERY_PUBLISHED).read_text()
+    if not target.is_file() or without_comments(target.read_text()) != without_comments(published):
+        problems.append(f"{DISCOVERY_PUBLISHED} is not {discovery_folder(numbers[-1]) / DISCOVERY_FROZEN}, its "
+                        "highest frozen version: run make freeze-compose, which freezes it as the next, and "
+                        "say in deploy/discovery/README.md what a household running the older file does")
+    return problems
+
+
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
 
@@ -96,8 +140,7 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
 def check_tags(root: Path) -> list[str]:
     """Problems with the frozen folder of each version a release tag this clone has published."""
     problems = []
-    for tag in sorted((t for t in _git(root, "tag", "--list", "v*").stdout.split() if version(t)),
-                      key=lambda t: version(t) or (0, 0, 0)):
+    for tag in _release_tags(root):
         source = _git(root, "show", f"{tag}:{VERSION_SOURCE}")
         carried = _git(root, "ls-tree", "-d", "--name-only", f"{tag}:{RELEASED}").stdout.split()
         if source.returncode != 0 or not any(name.startswith("compose-v") for name in carried):
@@ -118,6 +161,47 @@ def check_tags(root: Path) -> list[str]:
     return problems
 
 
+def _release_tags(root: Path) -> list[str]:
+    return sorted((t for t in _git(root, "tag", "--list", "v*").stdout.split() if version(t)),
+                  key=lambda t: version(t) or (0, 0, 0))
+
+
+def _discovery_in_tag(root: Path, tag: str) -> list[int]:
+    """The versions of the discovery's file a release tag carried frozen."""
+    return discovery_versions(_git(root, "ls-tree", "-d", "--name-only", f"{tag}:{RELEASED}/").stdout.split())
+
+
+def check_discovery_tags(root: Path) -> list[str]:
+    """Problems with the frozen discovery file of each version a release tag this clone has carried."""
+    problems = []
+    for tag in _release_tags(root):
+        carried = _discovery_in_tag(root, tag)
+        shown = _git(root, "show", f"{tag}:{DISCOVERY_PUBLISHED}")
+        if not carried or shown.returncode != 0:
+            continue  # before the discovery's file was frozen
+        target = root / discovery_folder(carried[-1]) / DISCOVERY_FROZEN
+        if not target.is_file() or without_comments(target.read_text()) != without_comments(shown.stdout):
+            problems.append(f"{discovery_folder(carried[-1]) / DISCOVERY_FROZEN} is not {DISCOVERY_PUBLISHED} as "
+                            f"{tag} published it: a frozen version is never changed; run make freeze-compose, "
+                            "which freezes a changed file as the next")
+    return problems
+
+
+def freeze_discovery(root: Path) -> None:
+    """Freeze the discovery's published file: over its highest version while no release tag carries
+    that one, as the next version once one does."""
+    published = (root / DISCOVERY_PUBLISHED).read_text()
+    numbers = _frozen_discovery(root)
+    number = numbers[-1] if numbers else 1
+    target = root / discovery_folder(number) / DISCOVERY_FROZEN
+    if target.is_file() and without_comments(target.read_text()) == without_comments(published):
+        return
+    if numbers and any(number in _discovery_in_tag(root, tag) for tag in _release_tags(root)):
+        target = root / discovery_folder(number + 1) / DISCOVERY_FROZEN
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(published)
+
+
 def freeze(root: Path) -> list[str]:
     """Write the current version's frozen folder, refusing to change one already frozen."""
     number = compose_version((root / VERSION_SOURCE).read_text())
@@ -130,6 +214,7 @@ def freeze(root: Path) -> list[str]:
     folder.mkdir(parents=True, exist_ok=True)
     for published, frozen in PUBLISHED.items():
         (folder / frozen).write_text((root / published).read_text())
+    freeze_discovery(root)
     return []
 
 
@@ -145,9 +230,9 @@ def main(argv: list[str] | None = None) -> int:
     if arguments.freeze:
         problems = freeze(arguments.root)
     else:
-        problems = check_tree(arguments.root)
+        problems = check_tree(arguments.root) + check_discovery_tree(arguments.root)
         if arguments.tag is None:
-            problems += check_tags(arguments.root)
+            problems += check_tags(arguments.root) + check_discovery_tags(arguments.root)
     for problem in problems:
         print(problem, file=sys.stderr)
     if problems:

@@ -16,6 +16,8 @@ from gitrepo import GIT_ENV, Repo  # noqa: E402
 
 FILE = "# the header\nservices:\n  orpheum-core:\n    command: [start]\n"
 FROZEN = "cmd/orpheum/testdata/released/compose-v1/"
+DISCOVERY = "# a VPS's file\nservices:\n  orpheum-discovery:\n    command: [discovery]\n"
+DISCOVERY_FROZEN = "cmd/orpheum/testdata/released/discovery-v1/discovery.yaml"
 VALUES = "package deployment\n\nconst ComposeFileVersion = {}\n"
 
 
@@ -25,6 +27,8 @@ def tree(number: int = 1, frozen: str = FILE, published: str = FILE) -> dict[str
     for path, name in crc.PUBLISHED.items():
         files[path] = published
         files[FROZEN + name] = frozen
+    files[str(crc.DISCOVERY_PUBLISHED)] = DISCOVERY
+    files[DISCOVERY_FROZEN] = DISCOVERY
     return files
 
 
@@ -96,6 +100,57 @@ class TheTags(unittest.TestCase):
         repo.commit("v0.3.2")
         tag(repo, "v0.3.2")
         repo.commit("v1", tree())
+        self.assertEqual(problems(repo.root), (0, ""))
+
+
+class TheDiscoverysFile(unittest.TestCase):
+    CHANGED = DISCOVERY + "    restart: always\n"
+    NEXT = "cmd/orpheum/testdata/released/discovery-v2/discovery.yaml"
+
+    def test_it_must_be_frozen_and_be_its_highest_frozen_version(self):
+        files = tree()
+        del files[DISCOVERY_FROZEN]
+        code, said = problems(Repo(files).root)
+        self.assertEqual(code, 1)
+        self.assertIn("discovery-v1/ is missing: run make freeze-compose", said)
+        repo = Repo({**tree(), str(crc.DISCOVERY_PUBLISHED): self.CHANGED})
+        code, said = problems(repo.root)
+        self.assertEqual(code, 1)
+        self.assertIn("deploy/discovery/compose.yaml is not", said)
+        self.assertIn("discovery-v1/discovery.yaml, its highest frozen version", said)
+        commented = {**tree(), str(crc.DISCOVERY_PUBLISHED): DISCOVERY + "# said another way\n"}
+        self.assertEqual(problems(Repo(commented).root), (0, ""))
+
+    def test_freeze_writes_over_a_version_no_release_carried_and_adds_the_next_once_one_did(self):
+        repo = Repo({**tree(), str(crc.DISCOVERY_PUBLISHED): self.CHANGED})
+        self.assertEqual(problems(repo.root, "--freeze"), (0, ""))
+        self.assertEqual((repo.root / DISCOVERY_FROZEN).read_text(), self.CHANGED)
+        self.assertFalse((repo.root / self.NEXT).exists())
+        repo.commit("v0.9.0")
+        tag(repo, "v0.9.0")
+        later = self.CHANGED + "    read_only: true\n"
+        repo.commit("change the VPS's file", {str(crc.DISCOVERY_PUBLISHED): later})
+        self.assertEqual(problems(repo.root, "--freeze"), (0, ""))
+        self.assertEqual((repo.root / DISCOVERY_FROZEN).read_text(), self.CHANGED)
+        self.assertEqual((repo.root / self.NEXT).read_text(), later)
+        self.assertEqual(problems(repo.root), (0, ""))
+
+    def test_a_version_a_tag_carried_is_never_changed(self):
+        repo = Repo(tree())
+        repo.commit("v0.9.0")
+        tag(repo, "v0.9.0")
+        repo.commit("edit both", {DISCOVERY_FROZEN: self.CHANGED, str(crc.DISCOVERY_PUBLISHED): self.CHANGED})
+        code, said = problems(repo.root)
+        self.assertEqual(code, 1)
+        self.assertIn("discovery-v1/discovery.yaml is not deploy/discovery/compose.yaml as v0.9.0 published it", said)
+
+    def test_a_tag_before_the_file_was_frozen_is_not_checked(self):
+        files = tree()
+        del files[DISCOVERY_FROZEN]
+        repo = Repo({**files, str(crc.DISCOVERY_PUBLISHED): "old\n"})
+        repo.commit("v0.8.22")
+        tag(repo, "v0.8.22")
+        repo.commit("freeze it", tree())
         self.assertEqual(problems(repo.root), (0, ""))
 
 

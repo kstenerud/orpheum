@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# A household's own discovery on a VPS with Docker (D603), and beside it, if the household wants
+# one, its own relay (D604): put this file in a folder of its own, beside discovery.toml and a .env
+# file setting the variables below, and run `docker compose up -d` there. deploy/discovery/README.md
+# says how, step by step, and how to back it up and update it.
+#
+# The discovery and the relay are the same image as the server; keep them at the server's release
+# or newer.
+#
+# discovery.toml, beside this file, holds at least these lines, with the VPS's name and your e-mail:
+#   issuer = "discovery.example.org"
+#   state_dir = "/var/lib/orpheum-discovery"
+#   listen = ":8443"
+#   acme_email = "you@example.org"
+# It listens on 8443 in the container, which this file publishes as the VPS's port 443, so it needs
+# no privilege to take a low port. Its certificate comes from Let's Encrypt by TLS-ALPN-01 on that
+# port 443, so nothing else on the VPS may take it.
+#
+# The relay runs only with the "relay" profile: COMPOSE_PROFILES=relay in .env. relay.toml, beside
+# this file, then holds these lines, with the VPS's public IPv4 address:
+#   mode = "household"
+#   state_dir = "/var/lib/orpheum-relay"
+#   public_address = "203.0.113.9"
+#   listen_tls = ":5349"
+#   certificate_file = "/var/lib/orpheum-discovery/tls-certificate.pem"
+#   key_file = "/var/lib/orpheum-discovery/tls-key.pem"
+# It serves TURN on UDP and TCP 3478, TURN over TLS and its pairing on TCP 5349, and relays on UDP
+# 49152 to 65535, on the VPS's own network: too many ports to publish one by one. Its certificate is
+# the discovery's, read from the discovery's state folder, which it reads and never writes; it reads
+# the certificate again when the discovery renews it.
+#
+# Needed:
+#   DISCOVERY_STATE       the VPS's folder that keeps the discovery's keys, its core's record and its
+#                         certificate: back it up (README.md, "Back up"); owned by 1000:100
+# Needed with the relay:
+#   COMPOSE_PROFILES      relay
+#   RELAY_STATE           the VPS's folder that keeps the relay's pairing key and its core's secret:
+#                         back it up; owned by 1000:100
+# Optional:
+#   ORPHEUM_TAG           the release to run: latest, the default, or a version such as v0.9.0
+
+services:
+  orpheum-discovery:
+    container_name: orpheum-discovery
+    image: ghcr.io/kstenerud/orpheum:${ORPHEUM_TAG:-latest}
+    user: "1000:100"
+    command: ["discovery", "--config", "/etc/orpheum-discovery/discovery.toml"]
+    ports:
+      - "443:8443/tcp"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    volumes:
+      - ./discovery.toml:/etc/orpheum-discovery/discovery.toml:ro
+      - ${DISCOVERY_STATE:?set DISCOVERY_STATE to the folder that keeps the discovery's state}:/var/lib/orpheum-discovery
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  orpheum-relay:
+    container_name: orpheum-relay
+    profiles: [relay]
+    image: ghcr.io/kstenerud/orpheum:${ORPHEUM_TAG:-latest}
+    user: "1000:100"
+    command: ["relay", "--config", "/etc/orpheum-relay/relay.toml"]
+    network_mode: host
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    volumes:
+      - ./relay.toml:/etc/orpheum-relay/relay.toml:ro
+      # A default, not a ${…:?}: compose reads every service's variables, so a discovery alone,
+      # with no relay, must not be refused for this one.
+      - ${RELAY_STATE:-./relay-state}:/var/lib/orpheum-relay
+      - ${DISCOVERY_STATE:?set DISCOVERY_STATE to the folder that keeps the discovery's state}:/var/lib/orpheum-discovery:ro
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -168,7 +168,7 @@ check-scripts-run:
 check-source: ## SPDX headers match their directory; files stay under 800 lines; the published compose files are their version's frozen copy (D462 §6)
 	@$(PYTHON) scripts/check_source.py && $(PYTHON) scripts/check_released_compose.py
 
-freeze-compose: ## Freeze the published compose files as cmd/orpheum/testdata/released/compose-v<n>, deployment.ComposeFileVersion's (D462 §6)
+freeze-compose: ## Freeze the published compose files as cmd/orpheum/testdata/released/compose-v<n>, deployment.ComposeFileVersion's (D462 §6), and the discovery's as discovery-v<n>
 	@$(PYTHON) scripts/check_released_compose.py --freeze
 
 check-deps: ## Every dependency is on the owner's allowlist with a reason

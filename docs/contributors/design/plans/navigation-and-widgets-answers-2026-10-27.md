@@ -5667,6 +5667,12 @@ group told nothing, and says the range its film was made at.
   freeze** (the owner, 2026-12-01: at its first release). `scripts/check_released_compose.py`'s
   published files are all started by `orpheum start`, and this one runs `orpheum discovery` and,
   by its `relay` profile, `orpheum relay`: the freeze's test needs a start of its own for it.
+  **Built** (2026-12-01): frozen as `cmd/orpheum/testdata/released/discovery-v1/discovery.yaml`,
+  with versions of its own, since nothing tells a discovery its file's version: the published
+  file must be the highest frozen one, and `make freeze-compose` adds the next once a release
+  tag carries the highest. `TestReleasedCompose_EveryReleasedDiscoveryFileStillStartsThisDiscoveryAndRelay`
+  holds the discovery and the relay to each: the command lines, the config the file's comments
+  spell out, and the state, port and certificate where the file mounts or publishes them.
 - **The lint tools' updates for the ten moderate `minimatch` advisories** (the owner agreed to the
   two plain ones, 2026-12-01): eslint 10.16.0 and typescript-eslint 8.74.0. Held until they are
   two weeks old (2026-12-11): they were four and about seven days old when looked at, too large
