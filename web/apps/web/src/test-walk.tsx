@@ -190,6 +190,12 @@ export function walkServices(
 /** The app mounted, and taking it down. */
 export interface Walking {
   readonly services: Services;
+  /**
+   * Whether the page's video, as drawn now, has fired its error event since the mount. The page
+   * reads a failed load at that event, and Firefox sets the video's error a task before it fires it
+   * (idiosyncrasies.md), so a test waiting for a failed load waits for this, not for the error.
+   */
+  readonly isVideoFailureHeard: () => boolean;
   readonly unmount: () => void;
 }
 
@@ -204,6 +210,15 @@ export async function mountApp(services: Services): Promise<Walking> {
   resetLazyScreensOnMount();
   closeTrayDialog();
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", false);
+  const failedVideos = new WeakSet<HTMLVideoElement>();
+  const hear = (event: Event): void => {
+    if (event.target instanceof HTMLVideoElement) {
+      failedVideos.add(event.target);
+    }
+  };
+  // An element's error does not bubble: the document hears it as it is captured, from before the
+  // page draws its video.
+  document.addEventListener("error", hear, true);
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
@@ -217,7 +232,12 @@ export async function mountApp(services: Services): Promise<Walking> {
   });
   return {
     services,
+    isVideoFailureHeard: () => {
+      const video = document.querySelector("video");
+      return video !== null && failedVideos.has(video);
+    },
     unmount: () => {
+      document.removeEventListener("error", hear, true);
       root.unmount();
       container.remove();
     },

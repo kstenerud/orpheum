@@ -66,13 +66,14 @@ function shown(): string | null | undefined {
 }
 
 /** The page's video once its load has failed, as with no media served, standing at atS of 600 s. */
-async function theVideoAt(atS: number): Promise<HTMLVideoElement> {
+async function theVideoAt(walking: Walking, atS: number): Promise<HTMLVideoElement> {
   await expect.poll(() => isDrawn("video")).toBe(true);
   const video = document.querySelector("video");
   if (video === null) {
     throw new Error("the player draws no video");
   }
-  await expect.poll(() => video.error?.code).toBeDefined();
+  await expect.poll(() => walking.isVideoFailureHeard()).toBe(true);
+  expect(video.error?.code).toBeDefined();
   let positionS = atS;
   Object.defineProperty(video, "duration", { configurable: true, get: () => 600 });
   Object.defineProperty(video, "currentTime", {
@@ -125,7 +126,7 @@ describe("Up next over a television's film", () => {
     const heard: string[] = [];
     const services = walkServices(filmToPlay, "/play/1030", heard);
     walking = await mountApp(services);
-    const video = await theVideoAt(590); // ten seconds from the end, within Up next's lead
+    const video = await theVideoAt(walking, 590); // ten seconds from the end, within Up next's lead
     // What plays next is asked for once the film has played (up-next.tsx).
     await expect
       .poll(() => {
@@ -172,7 +173,7 @@ describe("Up next over a television's film", () => {
     const heard: string[] = [];
     const services = walkServices(filmToPlay, "/play/1030", heard);
     walking = await mountApp(services);
-    const video = await theVideoAt(590);
+    const video = await theVideoAt(walking, 590);
     await expect
       .poll(() => {
         video.dispatchEvent(new Event("playing"));

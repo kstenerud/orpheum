@@ -5588,7 +5588,9 @@ Found by the agents building the above, none of it built. **Open.**
   then moving the reporter into a shared package. **Open.**
 - **Other browser tests wait on `video.error?.code`** as the upright Play page's did, and can meet
   Firefox's gap between the error and its event: up-next-place, segments, arrival,
-  play-next-full-screen, input-player.
+  play-next-full-screen, input-player. **Built** (2026-12-01): `mountApp` (`test-walk.tsx`) now
+  hears the error event of the page's video from the mount, the upright Play page's mechanism moved
+  there, and every one of these waits for `isVideoFailureHeard`, then checks the error is set.
 - **The end-to-end specs name the player by a bare `locator("video")`** (`together.spec.ts`,
   `isPlaying` in `e2e/pages.ts`, `offsetMs` in `e2e/together-pages.ts`), so any hidden video
   beside it fails them.

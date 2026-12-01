@@ -89,18 +89,9 @@ function grantsFullScreen(): () => Element | null {
  */
 async function playPageAt(width: number, height: number): Promise<HTMLElement> {
   await page.viewport(width, height);
-  let isFailureTold = false;
-  const hear = (event: Event): void => {
-    isFailureTold ||= event.target instanceof HTMLVideoElement;
-  };
-  // An element's error does not bubble: the document hears it as it is captured.
-  document.addEventListener("error", hear, true);
-  try {
-    walking = await mountApp(walkServices(filmToPlay, "/play/1030"));
-    await expect.poll(() => isFailureTold).toBe(true);
-  } finally {
-    document.removeEventListener("error", hear, true);
-  }
+  const mounted = await mountApp(walkServices(filmToPlay, "/play/1030"));
+  walking = mounted;
+  await expect.poll(() => mounted.isVideoFailureHeard()).toBe(true);
   expect(document.querySelector("video")?.error?.code).toBeDefined();
   const stage = document.querySelector<HTMLElement>(".film-player__stage");
   if (stage === null) {

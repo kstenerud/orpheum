@@ -90,9 +90,10 @@ async function theVideo(): Promise<HTMLVideoElement> {
  * says so under it and changes nothing more, so a walk from it meets the page as it stays. A walk
  * begun before, on a loaded machine, met a page the failure's words then moved (2026-10-25).
  */
-async function theFailedVideo(): Promise<HTMLVideoElement> {
+async function theFailedVideo(walking: Walking): Promise<HTMLVideoElement> {
   const video = await theVideo();
-  await expect.poll(() => video.error?.code).toBeDefined();
+  await expect.poll(() => walking.isVideoFailureHeard()).toBe(true);
+  expect(video.error?.code).toBeDefined();
   return video;
 }
 
@@ -148,7 +149,7 @@ describe.each(wholeWindowScreens)(
       vi.spyOn(Element.prototype, "requestFullscreen").mockRejectedValue(new Error("refused"));
       await page.viewport(width, height);
       walking = await mountApp(walkServices(filmToPlay, "/play/1030"));
-      await theFailedVideo();
+      await theFailedVideo(walking);
       putFullScreen();
       await expectsTheWholeWindow(width, height);
       expect(shown()).toBe("hidden");
@@ -161,7 +162,7 @@ describe.each(wholeWindowScreens)(
       await page.viewport(width, height);
       const services = walkServices(filmToPlay, "/play/1030");
       walking = await mountApp(services);
-      const video = await theFailedVideo();
+      const video = await theFailedVideo(walking);
       putFullScreen();
       Object.defineProperty(video, "paused", { configurable: true, get: () => false });
       const pause = vi
@@ -199,7 +200,7 @@ describe.each(screens)("the player by a remote's keys, on $name", ({ width, heig
   it("reaches every control over the film by arrows, once Up from the video shows them", async () => {
     await page.viewport(width, height);
     walking = await mountApp(walkServices(filmToPlay, "/play/1030"));
-    const video = await theFailedVideo();
+    const video = await theFailedVideo(walking);
     video.focus();
     expect(document.activeElement).toBe(video);
     await press("{ArrowUp}");
@@ -230,7 +231,7 @@ describe.each(screens)("the player by a remote's keys, on $name", ({ width, heig
     const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
     await page.viewport(width, height);
     walking = await mountApp(walkServices(filmToPlay, "/play/1030"));
-    const video = await theFailedVideo();
+    const video = await theFailedVideo(walking);
     video.focus();
     expect(document.activeElement).toBe(video);
     // The walk serves no media, so the browser's own position comes and goes as the load fails: the
@@ -261,7 +262,7 @@ describe.each(screens)("the player by a remote's keys, on $name", ({ width, heig
     vi.spyOn(Element.prototype, "requestFullscreen").mockRejectedValue(new Error("refused"));
     await page.viewport(width, height);
     walking = await mountApp(walkServices(filmToPlay, "/play/1030"));
-    await theFailedVideo();
+    await theFailedVideo(walking);
     putFullScreen();
     await expectsTheWholeWindow(width, height);
   });
@@ -342,7 +343,7 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
     vi.spyOn(Element.prototype, "requestFullscreen").mockRejectedValue(new Error("refused"));
     await page.viewport(960, 480);
     walking = await mountApp(walkServices(filmToPlay, "/play/1030"));
-    const video = await theFailedVideo();
+    const video = await theFailedVideo(walking);
     if (isShown) {
       await press("{ArrowUp}");
       await expect.poll(shown).toBe("full");
@@ -606,7 +607,7 @@ describe("a television's player overlay, by a remote's keys, in a Fire TV's Silk
     await page.viewport(960, 480);
     const services = walkServices(filmToPlay, "/play/1030");
     walking = await mountApp(services);
-    await theFailedVideo();
+    await theFailedVideo(walking);
     await expect.poll(() => fullScreen).not.toBeNull();
     await press("{ArrowUp}");
     await expect.poll(shown).toBe("full");
@@ -680,7 +681,7 @@ describe("Space on an ordinary Play page, in a computer's browser", () => {
     vi.spyOn(Element.prototype, "requestFullscreen").mockRejectedValue(new TypeError("refused"));
     await page.viewport(1280, 800);
     walking = await mountApp(walkServices(filmToPlay, "/play/1030"));
-    const video = await theFailedVideo();
+    const video = await theFailedVideo(walking);
     expect(video.controls).toBe(false);
     video.focus();
     const playsBefore = play.mock.calls.length;
@@ -751,7 +752,7 @@ describe("the media keys' next and previous on a Play page, in a computer's brow
       heard,
     );
     walking = await mountApp(services);
-    const video = await theFailedVideo();
+    const video = await theFailedVideo(walking);
     expect(registered.has("nexttrack")).toBe(false);
     // What plays next is asked for once the film has played (up-next.tsx). Its listener comes in an
     // effect after the video is drawn, which a loaded machine can put after a single "playing" (make

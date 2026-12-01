@@ -52,13 +52,14 @@ function shown(): string | null | undefined {
  * The page's video once its load has failed, as with no media served, standing at atS of 600 s with
  * a frame there.
  */
-async function theVideoAt(atS: number): Promise<HTMLVideoElement> {
+async function theVideoAt(walking: Walking, atS: number): Promise<HTMLVideoElement> {
   await expect.poll(() => isDrawn("video")).toBe(true);
   const video = document.querySelector("video");
   if (video === null) {
     throw new Error("the player draws no video");
   }
-  await expect.poll(() => video.error?.code).toBeDefined();
+  await expect.poll(() => walking.isVideoFailureHeard()).toBe(true);
+  expect(video.error?.code).toBeDefined();
   let positionS = atS;
   Object.defineProperty(video, "duration", { configurable: true, get: () => 600 });
   Object.defineProperty(video, "currentTime", {
@@ -91,7 +92,7 @@ describe("the skip over a television's film", () => {
     await page.viewport(960, 480);
     const services = walkServices(filmWithAnIntro, "/play/1030", []);
     walking = await mountApp(services);
-    const video = await theVideoAt(70);
+    const video = await theVideoAt(walking, 70);
     await expect
       .poll(() => {
         video.dispatchEvent(new Event("timeupdate"));

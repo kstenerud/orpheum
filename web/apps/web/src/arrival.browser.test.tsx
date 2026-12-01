@@ -452,7 +452,8 @@ describe("focus a script gives before any key or controller has pressed", () => 
     if (poster !== null) {
       await userEvent.click(poster);
     }
-    await expect.poll(() => document.querySelector("video")?.error?.code).toBeDefined();
+    await expect.poll(() => walking?.isVideoFailureHeard()).toBe(true);
+    expect(document.querySelector("video")?.error?.code).toBeDefined();
     const picture = document.querySelector(".film-player__stage video");
     await expect.poll(() => document.activeElement === picture, { message: focused() }).toBe(true);
     expect(drawsRing(picture)).toBe(false);
@@ -468,7 +469,8 @@ describe("focus a script gives before any key or controller has pressed", () => 
     poster?.focus({ focusVisible: true });
     expect(drawsRing(poster)).toBe(true);
     await userEvent.keyboard("{Enter}");
-    await expect.poll(() => document.querySelector("video")?.error?.code).toBeDefined();
+    await expect.poll(() => walking?.isVideoFailureHeard()).toBe(true);
+    expect(document.querySelector("video")?.error?.code).toBeDefined();
     const picture = document.querySelector(".film-player__stage video");
     await expect.poll(() => document.activeElement === picture, { message: focused() }).toBe(true);
     expect(drawsRing(picture)).toBe(false);

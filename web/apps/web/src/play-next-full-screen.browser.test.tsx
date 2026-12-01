@@ -75,7 +75,8 @@ describe("the Play page in full screen, as Next or Previous plays another file",
     const services = walkServices(filmToPlay, "/play/1030");
     walking = await mountApp(services);
     // Once its load has failed, as it does with no media served, the player changes nothing more.
-    await expect.poll(() => document.querySelector("video")?.error?.code).toBeDefined();
+    await expect.poll(() => walking?.isVideoFailureHeard()).toBe(true);
+    expect(document.querySelector("video")?.error?.code).toBeDefined();
     const stage = document.querySelector(".film-player__stage");
     const fullScreen = (): HTMLButtonElement | null =>
       document.querySelector<HTMLButtonElement>(`.player-overlay ${FULL_SCREEN}`);
@@ -133,7 +134,8 @@ describe("the Play page in full screen, as Next or Previous plays another file",
     await page.viewport(1280, 800);
     const services = walkServices(filmToPlay, "/play/1030");
     walking = await mountApp(services);
-    await expect.poll(() => document.querySelector("video")?.error?.code).toBeDefined();
+    await expect.poll(() => walking?.isVideoFailureHeard()).toBe(true);
+    expect(document.querySelector("video")?.error?.code).toBeDefined();
     const stage = document.querySelector(".film-player__stage");
     toggleFullScreen(stage, document);
     const banner = document.querySelector(".app-shell__banner");
@@ -148,7 +150,8 @@ describe("the Play page in full screen, as Next or Previous plays another file",
     });
     services.navigation.replace({ screen: "play", fileId: 1040 });
     await expect.poll(() => stage?.isConnected).toBe(false);
-    await expect.poll(() => document.querySelector("video")?.error?.code).toBeDefined();
+    await expect.poll(() => walking?.isVideoFailureHeard()).toBe(true);
+    expect(document.querySelector("video")?.error?.code).toBeDefined();
     await expect.poll(() => document.querySelectorAll(".film-player__stage").length).toBe(1);
     expect(bannerShown.length).toBeGreaterThan(0);
     expect(bannerShown).not.toContain(true);

@@ -614,8 +614,8 @@ User-Agent (D263; the User-Agent is logged only).
   source not read.
 - **What we do:** the page reads a video's failure at its `error` event (`player-controls.tsx`'s
   standing events, `film-waits.tsx`'s `isPausedAsAsked`), which is right in both orders. A test that
-  waits for a failed load waits for the event, not the attribute
-  (`web/apps/web/src/play-layout.browser.test.tsx`'s `playPageAt`).
+  waits for a failed load waits for the event, not the attribute (`web/apps/web/src/test-walk.tsx`:
+  the walk's `isVideoFailureHeard`).
 - **Evidence:** **[measured]** 25 runs of the upright Play page in each browser, 2026-11-30: in
   Firefox, in 9 of 25 the poll that saw `error` ran before the video's `error` event and the button
   read Pause; never in Chromium. CI's one Firefox failure of the upright test, 2026-11-30. **[web]** a
