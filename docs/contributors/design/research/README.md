@@ -124,6 +124,8 @@ All of it was gathered **2026-09-17** unless a document says otherwise.
 | [airplay-2026-11-18-research.md](airplay-2026-11-18-research.md) | (2026-11-18) AirPlay from a web page from first principles: what WebKit tells a page (read from its source), why the receiver chose its own sound, how video.js, Shaka, Jellyfin and others hand over, which signals a page can trust, four experiment pages for the owner's iPhone and Mac ([airplay-experiments/](airplay-experiments/)), and three candidate designs. A proposal. |
 | [mac-hardware-encoding-2026-11-30.md](mac-hardware-encoding-2026-11-30.md) | (2026-11-30) Hardware encoding on a Mac: no container or virtual machine there reaches the encoder (Apple's `container` included), every other media server does it natively through VideoToolbox, and what a native node or server would take of this code. Proposes a native whole-server install after a trial on the M4. |
 | [mac-install-and-native-feel-2026-11-30.md](mac-install-and-native-feel-2026-11-30.md) | (2026-11-30) How other servers package, run and update on a Mac and what their users say; whether an Intel Mac is worth supporting; whether plugins or extensions give a native feel; a proposed plan for the Mac install (D600) |
+| [logging-audit-2026-12-01.md](logging-audit-2026-12-01.md) | (2026-12-01) An audit of the logging code: lines missing, lines too many, lines at the wrong level or without the ids that join them, and what the problem report lost; the code cites its items |
+| [logging-drill-2026-12-01.md](logging-drill-2026-12-01.md) | (2026-12-01) Fourteen vague reports a tester might send, and what that day's logs could answer for each |
 
 ## Method and its limits
 

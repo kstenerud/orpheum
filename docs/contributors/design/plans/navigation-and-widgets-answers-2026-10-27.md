@@ -5719,3 +5719,53 @@ group told nothing, and says the range its film was made at.
   picture that stood still while its clock ran, so production counts them; less held ahead
   and behind on a device of 1 GB; smaller chunks over WebRTC; the top picture capped by
   bitrate on such a stick.
+
+## Logging a vague report can be answered from (the owner, 2026-12-01)
+
+The owner, on the Fire TV's freezes: "let's get better logging to find out exactly what's
+happening before we start changing things", then, of the audit's findings: fix logging "to follow
+best practices and give us the best chance of figuring out what happened from vague reports by
+users"; v0.8.23 waits for it. The findings are
+[the audit](../research/logging-audit-2026-12-01.md) and
+[the drill](../research/logging-drill-2026-12-01.md); the rules a line now keeps are go.md's
+Logging section. **Built** (2026-12-01, on main; walked on staging on the lead's Pixel and Fire
+TV, where every line carried its event and each playback's lines its number):
+
+- **Every line names its event** (`logEvent`), held by `TestArch_EveryLogLineNamesItsEvent`.
+- **A playback is one story**: its number on its start, reports, sound, chunks queued and its
+  end; the start answer gives the page the number, which a problem report and a player's
+  failure send back; an end line says why it ended (left, idled out and how long since its last
+  report, stopped, the core stopping).
+- **A scan is one story** by its `scanId`, with how many files it left to read; the node's
+  runs of chunks name their film and stream.
+- **Less said twice**: a port mapping's lasting failure once an hour, a link's notes sorted
+  (the first chunk a long task excused at info, the rest at debug and counted on the end line).
+- **The recent log outlasts a restart** ([D609](../../decisions/working-notes.md)), so "it was
+  down this morning" has lines from before.
+- **A copied "what happened"** says when, and which request failed.
+- **Orpheum Connect** (its own repository): a request ID on every answer and line, one line per
+  request answered, each refusal a person or server meets by an event and a closed outcome,
+  mail by its kind and account with none of the provider's words, a reference on the failure
+  page.
+
+**Decided by the lead, for the owner to overrule:** the key table and the keys refused (go.md);
+a film that cannot be converted for want of a picture stays at info; a node's silence is
+noticed up to a minute late; a sign-in refusal's line carries no user id; an HTTPS handshake
+error is a warning; the copied text's two new lines are plain English, in no locale file;
+Connect's `slogx` is a look-alike of this one, not its twin.
+
+**Open, the owner's** (none started):
+
+- Root paths off the info lines, which needs root ids in the node protocol (the audit's C8).
+- A cast receiver's failures on Watch Together, against D590 §3.
+- The discovery's and relay's logs, the device table, the device's clock and its skew, and the
+  house's zone in a problem report.
+- The node's lines from before its restart in the in-app report; the node cannot name the file
+  on an open it refused.
+- A job's id on "queued a run of chunks"; Watch Together's `signedInBy`; a scan's library and
+  its counts of new, changed and removed.
+- A page's freeze and a casting problem report carry no playback number; "could not reach its
+  server" lacks the line saying when.
+- Connect: the reference on its pages for a refused request (wording), the operator console's
+  refusals, the passkey routes, one line per sweep.
+
