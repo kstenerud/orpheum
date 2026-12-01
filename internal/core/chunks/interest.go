@@ -85,7 +85,8 @@ func (service *Service) StopUnwanted(ctx context.Context, fileID int64) error {
 			continue
 		}
 		service.logger.InfoContext(ctx, "stopped a run of chunks no player wants",
-			append(stopped.attributes(cancelled), slogx.EventKey, "unwantedChunkRunStopped")...)
+			append([]any{slogx.EventKey, "unwantedChunkRunStopped"}, stopped.attributes(cancelled)...)...)
+		service.logStoppedWhere(ctx, "unwantedChunkRunStopped", stopped)
 		for _, jump := range stopped.jumps {
 			service.logger.DebugContext(ctx, "stopped a run of chunks for a player that jumped away from it",
 				append([]any{
@@ -110,10 +111,17 @@ func (service *Service) cancelRun(ctx context.Context, stopped stoppedRun) (int,
 	return cancelled, nil
 }
 
-// attributes are what a log says of a run cancelled with its jobs.
+// logStoppedWhere says at debug, under event, the store's directory of a run cancelled with its jobs,
+// which may hold a path: its line at info names the store by its row (the logging drill of 2026-12-01).
+func (service *Service) logStoppedWhere(ctx context.Context, event string, stopped stoppedRun) {
+	service.logger.DebugContext(ctx, "where a stopped run of chunks was made", slogx.EventKey, event,
+		"chunkStoreId", stopped.storeID, "firstChunk", stopped.First, "storeDir", stopped.dir)
+}
+
+// attributes are what a log says at info of a run cancelled with its jobs.
 func (stopped stoppedRun) attributes(cancelled int) []any {
 	attributes := []any{
-		"storeDir", stopped.dir, "firstChunk", stopped.First, "lastChunk", stopped.Last,
+		"chunkStoreId", stopped.storeID, "firstChunk", stopped.First, "lastChunk", stopped.Last,
 		"madeThrough", stopped.MadeThrough, "cancelledJobs", cancelled,
 	}
 	if stopped.interests != nil {

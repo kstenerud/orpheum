@@ -542,3 +542,56 @@ func TestTakeProgress_AnotherRunsStopFailingRefusesNothing(t *testing.T) {
 		t.Errorf("the wanted run's progress, as another run's stop failed = %v; want nil", err)
 	}
 }
+
+// A run cancelled with its jobs, cut ahead of a player that asked just behind it or stopped as no
+// player wants it after a seek, is said at info by its store's row, never its store's directory, which
+// may hold a path, but at debug (the logging drill of 2026-12-01).
+func TestStopUnwanted_ARunStoppedIsLoggedByItsStoreNotItsDirectoryAboveDebug(t *testing.T) {
+	t.Parallel()
+	type stopping func(t *testing.T, service *Service, wanted *wanting, picture Stream, dir string)
+	for event, stops := range map[string]stopping{
+		"unwantedChunkRunStopped": func(t *testing.T, service *Service, wanted *wanting, picture Stream, dir string) {
+			t.Helper()
+			wanted.say(playingAt(picture, 1))
+			askedFor(t, service, picture, 1)
+			service.runs.begin(dir, 1, 30, 21, 1, service.clock.Now())
+			service.runs.madeThrough(dir, 1, 2)
+			wanted.say(playingAt(picture, 24))
+			file := StoreFile{fileID: 1, kind: OnKeyframes, stream: picture, storeDir: dir, runFrom: 24, chunk: 24}
+			if err := service.Want(t.Context(), file.AsSought()); err != nil {
+				t.Fatal(err)
+			}
+		},
+		"chunkRunCutAhead": func(t *testing.T, service *Service, wanted *wanting, picture Stream, _ string) {
+			t.Helper()
+			wanted.say(playingAt(picture, 10))
+			askedFor(t, service, picture, 10)
+			wanted.say(playingAt(picture, 9))
+			askedFor(t, service, picture, 9)
+		},
+	} {
+		service, _ := chunksFixture(t, newFakeQueue(), fakeNode{})
+		var logs bytes.Buffer
+		service.logger = slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+		picture := Stream{Kind: nodeproto.StreamPicture}
+		stops(t, service, wantedBy(service), picture, testStoreDir(t, service, picture, mustGrid(t, service).ID()))
+		said, debugged := 0, 0
+		for _, line := range testutil.LinesWith(logs.String(), event) {
+			if strings.Contains(line, `"level":"DEBUG"`) {
+				debugged++
+				if !strings.Contains(line, `"storeDir":`) {
+					t.Errorf("%s: the stop's debug line has no store directory: %s", event, line)
+				}
+				continue
+			}
+			said++
+			if strings.Contains(line, `"storeDir"`) || !strings.Contains(line, `"chunkStoreId":`) {
+				t.Errorf("%s: the stop logged %s; want its store's row, never its directory", event, line)
+			}
+		}
+		if said != 1 || debugged != 1 {
+			t.Errorf("%s: %d stops logged above debug and %d at debug, want 1 each:\n%s", event, said, debugged,
+				logs.String())
+		}
+	}
+}

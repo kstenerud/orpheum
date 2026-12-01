@@ -387,6 +387,11 @@
 //     (nodeproto.ProbeVideo.DisplayWidth, DisplayWidthAt; D579).
 //     TestVariantOf_AFilmOfPixelsNotSquareIsOfferedAtTheShapeItIsShown.
 //
+//   - A run cancelled with its jobs, cut ahead of an ask or stopped as no player wants it, is said at
+//     info by its store's row, and its store's directory, which may hold a path, at debug alone (the
+//     logging drill of 2026-12-01).
+//     TestStopUnwanted_ARunStoppedIsLoggedByItsStoreNotItsDirectoryAboveDebug.
+//
 // # Read before changing
 //
 //   - D247 §6 and §10: the qualities, and chunks cut at the source's keyframes, made on request.

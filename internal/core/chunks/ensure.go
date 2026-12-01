@@ -253,7 +253,8 @@ func (service *Service) startInPlaceOf(ctx context.Context, dir string, first in
 		return err
 	}
 	service.logger.InfoContext(ctx, "cancelled a queued run of chunks to start it where the player is",
-		ahead.attributes(cancelled)...)
+		append([]any{slogx.EventKey, "chunkRunCutAhead"}, ahead.attributes(cancelled)...)...)
+	service.logStoppedWhere(ctx, "chunkRunCutAhead", ahead)
 	return nil
 }
 
