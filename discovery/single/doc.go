@@ -52,6 +52,11 @@
 //     for after the code expired gives a new one. Enforced by
 //     TestClaim_TakesOnlyThePendingCoresOwnCodeInItsTime.
 //
+//   - A pending core is claimed by its key, as on the paid service, only by the one key made last,
+//     within its hour and once; ten wrong keys spend it, and only the key's verifier is kept (the
+//     household discovery plan's §5). Enforced by TestClaimByKey_TakesOnlyTheLiveKeyOnceInItsHour,
+//     TestClaimByKey_TenWrongTriesSpendTheKey and TestMakeKey_KeepsOnlyTheKeysVerifier.
+//
 //   - Every call but a challenge, an enrolment and a session carries a session's token. Enforced by
 //     TestHandler_RefusesASignedCallWithoutASessionsToken.
 //

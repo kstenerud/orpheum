@@ -39,6 +39,9 @@ type Record struct {
 	// SaltKey is the secret the salt answered for a realm no core's heartbeat gave one for is derived
 	// under, made at the first ask and kept, so the answer is the same across restarts (D527 §2.2).
 	SaltKey []byte `json:"saltKey,omitempty"`
+	// Key is the live key the core is claimed by, which `orpheum discovery key` made; none while none
+	// lives.
+	Key *EnrolKey `json:"key,omitempty"`
 }
 
 // Store keeps the record. Update changes it under a lock, read and written whole; the server and

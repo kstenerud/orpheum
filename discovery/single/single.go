@@ -202,9 +202,10 @@ func (discovery *Discovery) serve(writer http.ResponseWriter, request *http.Requ
 	}
 }
 
-// serveSignedIn answers the calls a session's token is needed for. A pending core asks how it stands
-// and may leave; its addresses and its certificate's record wait until it is claimed, so a stranger
-// holding a pending core's place publishes nothing and gets no certificate (the security audit's A3).
+// serveSignedIn answers the calls a session's token is needed for. A pending core asks how it stands,
+// may leave, and is claimed by its key; its addresses and its certificate's record wait until it is
+// claimed, so a stranger holding a pending core's place publishes nothing and gets no certificate (the
+// security audit's A3).
 func (discovery *Discovery) serveSignedIn(writer http.ResponseWriter, request *http.Request, held Core) {
 	call := request.Method + " " + request.URL.Path
 	switch call {
@@ -213,6 +214,9 @@ func (discovery *Discovery) serveSignedIn(writer http.ResponseWriter, request *h
 		return
 	case http.MethodDelete + " " + discoveryproto.PathCore:
 		discovery.leave(writer, request)
+		return
+	case http.MethodPost + " " + discoveryproto.PathClaim:
+		discovery.claimByKey(writer, request)
 		return
 	}
 	if held.State != discoveryproto.StateClaimed {
