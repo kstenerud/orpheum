@@ -292,6 +292,7 @@ User-Agent (D263; the User-Agent is logged only).
 | On Windows the server opened on the PC itself and on no other device, though its ports were published. | [Windows Firewall's unanswered prompt for Docker Desktop Backend leaves block rules](#windows-firewalls-unanswered-prompt-for-docker-desktop-backend-leaves-block-rules) |
 | Docker Desktop on Windows said "Docker Desktop is unable to start". | [Docker Desktop for Windows does not start before WSL is installed](#docker-desktop-for-windows-does-not-start-before-wsl-is-installed) |
 | On an Intel Mac's old Docker Desktop the core aborted at start: "runtime/cgo: pthread_create failed: Operation not permitted". | [An old Docker's seccomp profile refuses clone3](#an-old-dockers-seccomp-profile-refuses-clone3) |
+| Under load, a Go test that stopped a server and started it on the same instance got "the instance is in use by a running server". | [A flock lock outlives its close while a child process the same program is starting has not yet exec'd](#a-flock-lock-outlives-its-close-while-a-child-process-the-same-program-is-starting-has-not-yet-execd) |
 
 ---
 
@@ -4385,6 +4386,29 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
 ---
 
 ## Linux kernel and OS (other)
+
+
+### A flock lock outlives its close while a child process the same program is starting has not yet exec'd
+
+- **Symptom:** a server stopped in the test binary, its lock file closed, and started again at once
+  on the same instance found the lock held: "the instance is in use by a running server", under
+  load, in `cmd/orpheum`'s tests (`TestServe_DiscardsACacheFromAnotherVersionAndBuildsItAgain` in a
+  `make check`, `TestPlayback_WhatAWholeFilmPrepareLeftOnTheNodesDiskIsEvictedAtItsHello` in a
+  `-count=5` run, 2026-12-01), whose nodes start the fake FFmpeg in the same process.
+- **Cause:** a `flock` lock belongs to the open file description, not the descriptor. A child forked
+  while the descriptor is open shares the description until its exec closes it (Go opens every file
+  close-on-exec), so closing the parent's descriptor in that window leaves the lock held. Holding
+  `syscall.ForkLock` around the close narrows the window but does not shut it (measured: one of five
+  300-cycle runs still failed); the vfork'd parent resumes before the child's exec has closed its
+  close-on-exec descriptors (kernel source, unverified here).
+- **What we do:** `Lock.Release` in `internal/core/instancedir/lock_unix.go` unlocks with `LOCK_UN`
+  before closing, which drops the lock from the shared description whoever else holds it.
+  `TestLockInstance_IsFreeOnceReleasedWhileTheProcessStartsChildren`.
+- **Evidence:** [measured] a scratch program that closed and retook a flock lock 10 s while eight
+  goroutines ran `/bin/true` failed 58% of retakes; that test fails 30 runs of 30 without the
+  unlock and passes 30 of 30 with it. **[web]** flock(2): "Locks created by flock() are associated
+  with an open file description … the lock is released either by an explicit LOCK_UN operation on
+  any of these duplicate file descriptors, or when all such file descriptors have been closed."
 
 
 ### A process in uninterruptible disk wait ignores even SIGKILL

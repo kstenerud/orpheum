@@ -8,8 +8,11 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
+
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 func prepareTemporaryDirectories(t *testing.T) *Directories {
@@ -165,6 +168,42 @@ func TestLockInstance_RefusesASecondHolder(t *testing.T) {
 	}
 	if err = restore.Release(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// A child process started while the lock is held shares its open file until the child's exec: the
+// fake FFmpeg a node in the same process starts, as cmd/orpheum's tests do beside a server they stop
+// and start again.
+func TestLockInstance_IsFreeOnceReleasedWhileTheProcessStartsChildren(t *testing.T) {
+	t.Parallel()
+	directories := prepareTemporaryDirectories(t)
+	done := make(chan struct{})
+	var starting sync.WaitGroup
+	for range 4 {
+		starting.Go(func() {
+			for {
+				select {
+				case <-done:
+					return
+				default:
+				}
+				if output, err := testutil.RunShell(t, "", nil, nil); err != nil {
+					t.Errorf("a child: %v %s", err, output)
+					return
+				}
+			}
+		})
+	}
+	defer starting.Wait()
+	defer close(done)
+	for attempt := range 300 {
+		lock, err := directories.LockInstance()
+		if err != nil {
+			t.Fatalf("attempt %d: a lock right after the last was released: %v", attempt, err)
+		}
+		if err = lock.Release(); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 

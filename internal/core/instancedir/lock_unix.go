@@ -53,9 +53,14 @@ func (directories *Directories) LockInstance() (*Lock, error) {
 	return &Lock{file: file}, nil
 }
 
-// Release gives the lock up.
+// Release gives the lock up. The lock belongs to the open file, which a child process this one is
+// starting shares from its fork until its exec closes the descriptor (close-on-exec): a node in this
+// process starting FFmpeg, say. Closed alone, the lock would outlive the close in that child for a
+// moment, and a start right after a stop would find the instance in use; unlocked first, it is gone
+// from the open file whoever else holds it.
 func (lock *Lock) Release() error {
-	if err := lock.file.Close(); err != nil {
+	unlockErr := syscall.Flock(int(lock.file.Fd()), syscall.LOCK_UN)
+	if err := errors.Join(errs.WrapIf("unlock", unlockErr), lock.file.Close()); err != nil {
 		return fmt.Errorf("release the instance lock: %w", err)
 	}
 	return nil
