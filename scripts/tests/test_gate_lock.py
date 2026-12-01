@@ -222,6 +222,27 @@ class TheLockGoesWithTheRun(unittest.TestCase):
         until(lambda: not alive(grandchild))
         self.assertIsNone(gate_lock.holder(root))
 
+    def test_a_wrapper_asked_to_end_as_its_command_starts_ends_the_command_too(self):
+        # The command was running before the wrapper had it to end: on a loaded machine the asking came
+        # in between, the wrapper exited, and the command ran on with the lock (2026-12-01, one run in
+        # twelve under 72 busy loops). The asking here comes inside the start itself.
+        handlers = {s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
+        self.addCleanup(lambda: [signal.signal(s, h) for s, h in handlers.items()])
+        started: list[subprocess.Popen[bytes]] = []
+        real = subprocess.Popen
+
+        def asked_as_it_starts(*args, **kwargs):
+            started.append(real(*args, **kwargs))
+            self.addCleanup(started[0].kill)
+            os.kill(os.getpid(), signal.SIGTERM)
+            return started[0]
+
+        with mock.patch.object(gate_lock.subprocess, "Popen", asked_as_it_starts), \
+                self.assertRaises(SystemExit) as exited:
+            gate_lock._start_own_group(["sleep", "60"], dict(os.environ))
+        self.assertEqual(exited.exception.code, 128 + signal.SIGTERM)
+        self.assertEqual(started[0].poll(), -signal.SIGTERM, "the command was ended as the wrapper was asked")
+
     def test_a_wrapper_killed_outright_leaves_the_lock_with_its_command(self):
         root = repository(self)
         run, grandchild = self.started_run(root)

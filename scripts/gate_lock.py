@@ -594,12 +594,16 @@ def holding(root: Path | None = None, kind: str = GATE) -> Iterator[dict[str, st
 
 def _start_own_group(command: list[str], env: dict[str, str], pass_fds: tuple[int, ...] = ()) -> subprocess.Popen[bytes]:
     """Starts command in a process group of its own, which this process ends whole when asked to end
-    (TERM, INT, HUP), exiting as the signal would."""
+    (TERM, INT, HUP), exiting as the signal would. Asked while the command starts, it ends it once it
+    has it: exiting there left the command running with the lock (a loaded machine, 2026-12-01)."""
     group: list[subprocess.Popen[bytes]] = []
+    asked_while_starting: list[int] = []
 
     def forward(signum, _frame):
-        if group:
-            end_group(group[0].pid, first=signum, child=group[0])
+        if not group:
+            asked_while_starting.append(signum)
+            return
+        end_group(group[0].pid, first=signum, child=group[0])
         sys.exit(128 + signum)
 
     # Before the command starts, so no signal finds it running and the wrapper without its handler.
@@ -607,6 +611,8 @@ def _start_own_group(command: list[str], env: dict[str, str], pass_fds: tuple[in
         signal.signal(signum, forward)
     child = subprocess.Popen(command, env=env, pass_fds=pass_fds, start_new_session=True)
     group.append(child)
+    if asked_while_starting:
+        forward(asked_while_starting[0], None)
     return child
 
 
