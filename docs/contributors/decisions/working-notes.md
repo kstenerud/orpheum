@@ -34071,3 +34071,23 @@ owner chose both.
 - 1: `test_a_failed_quick_tier_stops_check_pr_before_the_long_ones_and_a_long_one_does_not` in
   scripts/tests/test_check_pr_wiring.py
 - 2: `test_check_prs_budget_is_the_makefiles` in scripts/tests/test_gate_runs.py
+
+## D608 — A household's own discovery signs with a key of its own, on its VPS
+
+**Date:** 2026-12-01. **Status:** decided; built. **Amends** D394 §2.
+
+D394 §2 had the home core sign a self-hoster's discovery and send the signed files to a VPS that
+"holds no key". The own discovery built under D603 does otherwise, and no decision said so (found
+while checking D603 against D394; the owner, 2026-12-01: record it).
+
+1. **The discovery makes its key set at its first start, on the VPS.** The everyday key is a file
+   in its state directory, readable by its owner alone (D194); the recovery key is printed once
+   and kept nowhere on the machine (D395). Each start signs the address document anew.
+2. **Why it differs** (the lead's reading of the build; its plan gives no reason): an own
+   discovery then needs nothing at home to be reachable to start or to sign again, and one
+   program on one machine is an install a self-hoster can follow.
+3. **What stands of D394 §2:** no ceremony and no YubiKey; the keys are made by software; and the
+   threat is the one the owner accepted there, that whoever takes the VPS can redirect the
+   household's players. Holding the everyday key on the VPS adds nothing to that: D394 §2's VPS
+   could already serve what it chose to browsers and TVs, which do not check the chain. The
+   recovery key, off the VPS, is what takes a taken discovery back.

@@ -490,7 +490,7 @@ it("says a key the discovery refused was not accepted, and keeps the form", asyn
   await enter(container.querySelector('form input[type="password"]'), "owner-password");
   await click(buttonWithText(container, "Claim"));
   expect(container.querySelector('[role="alert"]')?.textContent).toBe(
-    "The discovery didn't accept that key. Check it, or make a new one on your account.",
+    "The discovery didn't accept that key. Check it, or get a new one from the discovery.",
   );
   expect(container.querySelector("form input")).not.toBeNull();
 });
@@ -670,6 +670,31 @@ it("links to the discovery's page once clients can find the server there, and no
     withServices(<SystemDiscovery />, servedBy({ "GET /system/discovery": [200, atTheLoader] })),
   );
   expect(linkTo(mounted.container)).toBeUndefined();
+});
+
+// The owner, 2026-12-01: a household's own discovery has no account to sign in to, and prints its key.
+it("asks for the account's key where the discovery has accounts, and for the discovery's own where it has none", async () => {
+  const atTheAccount = { ...pendingAtTheService, accountOrigin: "https://account.example" };
+  mounted = await mount(
+    withServices(<SystemDiscovery />, servedBy({ "GET /system/discovery": [200, atTheAccount] })),
+  );
+  expect(mounted.container.querySelector("details form label")?.textContent).toContain(
+    "Your account's key",
+  );
+  expect(mounted.container.textContent).toContain("choose Make a key under Your server");
+  mounted.unmount();
+  mounted = await mount(
+    withServices(
+      <SystemDiscovery />,
+      servedBy({ "GET /system/discovery": [200, pendingAtTheService] }),
+    ),
+  );
+  expect(mounted.container.querySelector("details form label")?.textContent).toContain(
+    "The discovery's key",
+  );
+  const form = mounted.container.querySelector("details form")?.textContent;
+  expect(form).toContain("Get a key from the discovery, as its guide says");
+  expect(form).not.toContain("account");
 });
 
 // The owner, 2026-11-20: an admin come back for a new key had no way to the account but its address.

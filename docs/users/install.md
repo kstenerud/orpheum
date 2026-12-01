@@ -1125,7 +1125,8 @@ With the server installed and you its admin, on a computer at home:
 
 **Link another way**, on the Network page, is the older way, for a discovery that has no
 **Link** page: connect there with your password, make a key on your account's page, and type it
-under **Your account's key**.
+under **Your account's key** (a discovery of your own asks for **The discovery's key**, which
+its guide says how to print).
 
 #### Installing again, on the same account
 

@@ -242,7 +242,7 @@ export const enSystem = {
         "The server couldn't start the link. Press Connect again; if this comes back, the server's log says why.",
       linkAnotherWay: "Link another way",
       anotherWay:
-        "Connect here with your password, then make a key on your account at the discovery and type it below.",
+        "Type the discovery's name and your password here. Then enter the key the discovery gives you: your account there makes one, or on a discovery of your own, the command orpheum discovery key prints one.",
       connectHere: "Connect here",
       wrongPasswordToConnect: "That isn't your password. The server is not connected.",
       notAnIssuer:
@@ -279,15 +279,18 @@ export const enSystem = {
       claim:
         "To claim this server, sign in at the discovery and enter the code {{code}}. It works until {{until}}.",
       key: "Your account's key",
+      keyOfItsOwn: "The discovery's key",
       accountLink: "Go to your Orpheum account",
       fromAnywhere: "Open this server from anywhere, at {{origin}}",
       keyHint:
         "Sign in to your account at the discovery, choose Make a key under Your server, and type the key here, with your own password on this server: it lets you sign in by your household from anywhere. The key works for an hour.",
+      keyHintOfItsOwn:
+        "Get a key from the discovery, as its guide says, and type it here with your own password on this server: it lets you sign in by your household from anywhere. The key works for an hour.",
       yourPassword: "Your password",
       claimByKey: "Claim",
       wrongPassword: "That isn't your password. Nothing was claimed, and the key still works.",
       wrongKey:
-        "The discovery didn't accept that key. Check it, or make a new one on your account.",
+        "The discovery didn't accept that key. Check it, or get a new one from the discovery.",
       notPending: "This server isn't waiting to be claimed.",
       account: "Enrolled with the account {{account}}.",
       removed:

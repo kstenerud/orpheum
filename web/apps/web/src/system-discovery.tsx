@@ -145,7 +145,7 @@ function AnotherWay(props: {
               })}
             </p>
           )}
-          <KeyForm claiming={props.claiming} />
+          <KeyForm claiming={props.claiming} hasAccounts={(standing.accountOrigin ?? "") !== ""} />
         </>
       )}
     </details>
@@ -461,21 +461,28 @@ interface Claiming {
 
 /**
  * The key the household's account made, which claims the server for it (the protocol's §2.2): typed
- * as the account page shows it, spaces and dashes and all, for the discovery reads it loosely.
+ * as the account page shows it, spaces and dashes and all, for the discovery reads it loosely. A
+ * discovery with no accounts (a household's own, D603) prints its key itself, so the form names no
+ * account there (the owner, 2026-12-01).
  */
-function KeyForm(props: { readonly claiming: Claiming }): JSX.Element {
+function KeyForm(props: {
+  readonly claiming: Claiming;
+  readonly hasAccounts: boolean;
+}): JSX.Element {
   const { t } = useTranslation();
   const { isBusy, problem, onClaim } = props.claiming;
   return (
     <NameAndPasswordForm
-      nameLabel={t("system.discovery.key")}
+      nameLabel={t(props.hasAccounts ? "system.discovery.key" : "system.discovery.keyOfItsOwn")}
       nameToStart=""
       submitLabel={t("system.discovery.claimByKey")}
       isBusy={isBusy}
       onSend={onClaim}
     >
       {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
-      <p>{t("system.discovery.keyHint")}</p>
+      <p>
+        {t(props.hasAccounts ? "system.discovery.keyHint" : "system.discovery.keyHintOfItsOwn")}
+      </p>
     </NameAndPasswordForm>
   );
 }

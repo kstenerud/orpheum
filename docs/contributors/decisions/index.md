@@ -399,7 +399,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D391](working-notes.md#d391--a-discovery-is-a-key-its-names-are-locations-greenfield-names-signed-address-documents-and-release-records-an-own-discovery-depending-on-nothing-of-the-owners) A discovery is a key, its names are locations: greenfield names, signed address documents and release records, an own discovery depending on nothing of the owner's — *revisited by D393, D394*
 - [D392](working-notes.md#d392--a-full-rescan-re-examines-every-file-and-corrects-only-what-the-differences-touch) A full rescan re-examines every file and corrects only what the differences touch
 - [D393](working-notes.md#d393--the-root-key-design-corrected-by-its-audit-two-tiers-of-single-keys-a-separate-publisher-root-user-verified-signatures-versioned-formats) The root key design corrected by its audit: two tiers of single keys, a separate publisher root, user-verified signatures, versioned formats — *revisited by D394, D395*
-- [D394](working-notes.md#d394--keys-fit-the-threat-the-paid-services-by-ceremony-a-self-hosters-and-stagings-by-software-keys-suspend-and-resume-a-guided-tool-runs-the-ceremony) Keys fit the threat: the paid service's by ceremony, a self-hoster's and staging's by software; keys suspend and resume; a guided tool runs the ceremony — *revisited by D395*
+- [D394](working-notes.md#d394--keys-fit-the-threat-the-paid-services-by-ceremony-a-self-hosters-and-stagings-by-software-keys-suspend-and-resume-a-guided-tool-runs-the-ceremony) Keys fit the threat: the paid service's by ceremony, a self-hoster's and staging's by software; keys suspend and resume; a guided tool runs the ceremony — *revisited by D395, D608*
 - [D395](working-notes.md#d395--an-everyday-key-may-only-suspend-adding-removing-and-every-other-change-to-the-key-set-take-a-recovery-key-no-key-whose-second-factor-a-core-cannot-check) An everyday key may only suspend: adding, removing and every other change to the key set take a recovery key; no key whose second factor a core cannot check
 - [D396](working-notes.md#d396--reserved-the-cores-lan-origin-at-home) Reserved: The core's LAN origin at home
 - [D397](working-notes.md#d397--webrtc-to-chromium-is-paced-by-the-core-its-channels-hold-the-clients-whole-credit-in-flight-and-every-offer-carries-a-video-m-line-that-only-receives) WebRTC to Chromium is paced by the core, its channels hold the client's whole credit in flight, and every offer carries a video m-line that only receives
@@ -613,6 +613,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D605](working-notes.md#d605--the-operators-console-is-on-the-public-web-by-passkey-alone-with-the-ssh-panel-kept-as-the-way-back-in) The operator's console is on the public web, by passkey alone, with the SSH panel kept as the way back in
 - [D606](working-notes.md#d606--an-admin-administers-from-away-from-home-unless-they-turn-it-off) An admin administers from away from home unless they turn it off
 - [D607](working-notes.md#d607--check-prs-budget-is-seven-minutes-and-its-integration-tier-stays-beside-the-lint) check-pr's budget is seven minutes, and its integration tier stays beside the lint
+- [D608](working-notes.md#d608--a-households-own-discovery-signs-with-a-key-of-its-own-on-its-vps) A household's own discovery signs with a key of its own, on its VPS
 
 ## Archived
 
