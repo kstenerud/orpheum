@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"slices"
 	"time"
+
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // A person is in one session at most, as host or as guest (D372 §8). Starting a session ends the
@@ -140,7 +142,7 @@ func refusalFor(other place) *InAnotherSessionError {
 // the host ended it; from one they joined, they leave, each of their devices told so.
 func (hub *Hub) leavePlace(held place) {
 	now := hub.clock.Now()
-	hub.logger.Info("watch together: a person left a session for another",
+	hub.logger.Info("watch together: a person left a session for another", slogx.EventKey, "togetherPersonSwitched",
 		sessionIDAttribute, held.in.id, "memberId", held.as.id, "wasHost", held.as.isHost)
 	if held.as.isHost {
 		hub.endSession(held.in, "hostEnded")

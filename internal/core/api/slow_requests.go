@@ -9,6 +9,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/rtcapi"
 	"github.com/kstenerud/orpheum/internal/platform/querytally"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // slowRequestAfter is how long an API request may take before its log says so: a page waits on
@@ -40,13 +41,14 @@ func (server *Server) loggingSlow(next http.Handler) http.Handler {
 			request.WithContext(ctx))
 		took := dependencies.Clock.Now().Sub(started)
 		if size > largeResponseAfter {
-			server.logger.WarnContext(ctx, "a response was large", "method", request.Method,
+			server.logger.WarnContext(ctx, "a response was large", slogx.EventKey, "responseLarge", "method",
+				request.Method,
 				"path", rtcapi.LoggedPath(request.URL.Path), "bytes", size, "over", pathOf(ctx))
 		}
 		if took < slowRequestAfter {
 			return
 		}
-		server.logger.InfoContext(ctx, "a request was slow", "method", request.Method,
+		server.logger.InfoContext(ctx, "a request was slow", slogx.EventKey, "requestSlow", "method", request.Method,
 			"path", rtcapi.LoggedPath(request.URL.Path), "tookMs", took.Milliseconds(), "over", pathOf(ctx),
 			"statements", tally.String(), "writes", tally.Writes())
 	})

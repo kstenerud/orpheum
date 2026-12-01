@@ -222,7 +222,8 @@ func (server *Server) moveCast(ctx context.Context, input *MoveCastOnInput, way 
 		// ended as it moved
 		return nil, server.castRefused(ctx, principal, request, live.ErrNoCast, "castId", input.CastID)
 	}
-	server.logger.InfoContext(ctx, "cast: a cast moved along its sequence", "castId", moved.ID,
+	server.logger.InfoContext(ctx, "cast: a cast moved along its sequence",
+		slogx.EventKey, "castSequenceMoved", "castId", moved.ID,
 		logKeyUserID, moved.UserID, "by", principal.DeviceID, logKeyFileID, film.FileID, "way", request)
 	return &StartCastOutput{Body: body}, nil
 }
@@ -298,7 +299,8 @@ func (server *Server) startCast(ctx context.Context, input *StartCastInput) (*St
 		//nolint:errcheck // gone is ended
 		_ = dependencies.Together.EndCast(each.ID, principal.UserID, together.CastStopped)
 	}
-	server.logger.InfoContext(ctx, "cast: a device cast to another", "castId", cast.ID, logKeyUserID, cast.UserID,
+	server.logger.InfoContext(ctx, "cast: a device cast to another",
+		slogx.EventKey, "castStarted", "castId", cast.ID, logKeyUserID, cast.UserID,
 		"from", cast.SenderDeviceID, "to", cast.ReceiverDeviceID, logKeyFileID, film.FileID, "left", len(left))
 	handed, _ := dependencies.Together.CastHandedOf(cast.ID, principal.UserID) //nolint:errcheck // as it began
 	return &StartCastOutput{Body: castBodyOf(cast, handed, principal.DeviceID, opened.SenderCredential)}, nil
@@ -404,7 +406,8 @@ func (server *Server) playInCast(ctx context.Context, input *PlayInCastInput) (*
 		// ended as it played
 		return nil, server.castRefused(ctx, principal, "play", live.ErrNoCast, "castId", input.CastID)
 	}
-	server.logger.InfoContext(ctx, "cast: a cast plays another film", "castId", played.ID,
+	server.logger.InfoContext(ctx, "cast: a cast plays another film",
+		slogx.EventKey, "castFilmChanged", "castId", played.ID,
 		logKeyUserID, played.UserID, "by", principal.DeviceID, logKeyFileID, film.FileID)
 	return &StartCastOutput{Body: body}, nil
 }
@@ -450,7 +453,8 @@ func (server *Server) acceptCast(ctx context.Context, input *AcceptCastInput) (*
 	if err != nil {
 		return nil, server.castRefused(ctx, principal, "accept", live.ErrNoCast, "castId", input.CastID)
 	}
-	server.logger.InfoContext(ctx, "cast: a receiver took it", "castId", accepted.ID, logKeyUserID,
+	server.logger.InfoContext(ctx, "cast: a receiver took it",
+		slogx.EventKey, "castTaken", "castId", accepted.ID, logKeyUserID,
 		accepted.UserID, "by", principal.DeviceID)
 	return &StartCastOutput{Body: body}, nil
 }
@@ -536,7 +540,8 @@ func (server *Server) endCast(ctx context.Context, input *EndCastInput) (*EndCas
 	if err != nil && !errors.Is(err, together.ErrNoSession) {
 		return nil, server.logInternalError(ctx, "end a cast", err)
 	}
-	server.logger.InfoContext(ctx, "cast: a cast ended", "castId", cast.ID, logKeyUserID, cast.UserID,
+	server.logger.InfoContext(ctx, "cast: a cast ended",
+		slogx.EventKey, "castEnded", "castId", cast.ID, logKeyUserID, cast.UserID,
 		"by", principal.DeviceID, "reason", input.Body.Reason)
 	return output, nil
 }

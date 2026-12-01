@@ -17,6 +17,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/preferences"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 const tagUsers = "Users"
@@ -277,7 +278,8 @@ func (server *Server) cancelRegistrationLinks(
 	if err = dependencies.Auth.CancelRegistrationLinks(ctx, input.UserID); err != nil {
 		return nil, server.authError(ctx, "cancel a person's registration links", err)
 	}
-	server.logger.InfoContext(ctx, "an admin cancelled a person's registration links", "userId", input.UserID)
+	server.logger.InfoContext(ctx, "an admin cancelled a person's registration links",
+		slogx.EventKey, "registrationLinksCancelled", "userId", input.UserID)
 	return &struct{}{}, nil
 }
 
@@ -377,7 +379,8 @@ func (server *Server) revokeOwnLink(ctx context.Context, input *UserInput) (*str
 	if err = dependencies.Auth.RevokeOwnLink(ctx, input.UserID); err != nil {
 		return nil, server.authError(ctx, "revoke a person's own link", err)
 	}
-	server.logger.InfoContext(ctx, "an admin revoked a person's own link", "userId", input.UserID)
+	server.logger.InfoContext(ctx, "an admin revoked a person's own link",
+		slogx.EventKey, "ownLinkRevoked", "userId", input.UserID)
 	return &struct{}{}, nil
 }
 

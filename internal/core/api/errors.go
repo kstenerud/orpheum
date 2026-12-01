@@ -9,6 +9,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/kstenerud/orpheum/internal/core/rtcapi"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // Code is the one error enumeration the server and the SDK share (cut-a §5.2).
@@ -145,9 +146,10 @@ func (server *Server) logErrorAnswer(ctx huma.Context, status string, body any) 
 		// as answered (the AirPlay lab's second run, 2026-11-13: an AVPlayer cancelling a held chunk was
 		// logged as answered 425, and one cancelling a node's read as answered 500).
 		server.logger.DebugContext(ctx.Context(), "a request's client went away before its answer",
+			slogx.EventKey, "requestClientGoneBeforeAnswer",
 			"operation", operationID, "method", ctx.Method(), "path", path)
 	} else {
-		server.logger.DebugContext(ctx.Context(), "answered with an error",
+		server.logger.DebugContext(ctx.Context(), "answered with an error", slogx.EventKey, "requestErrorAnswered",
 			"operation", operationID, "method", ctx.Method(), "path", path,
 			"status", status,
 			"code", failure.ErrorBody.Error.Code, "message", failure.ErrorBody.Error.Message)

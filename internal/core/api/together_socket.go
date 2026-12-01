@@ -163,6 +163,7 @@ func (server *Server) attachDevice(
 		hello.Credential, hello.Role, hello.CanSetRate, signedIn, tuning, send)
 	if err != nil {
 		server.logger.InfoContext(ctx, "watch together: a device's hello named no session or member",
+			slogx.EventKey, "togetherHelloUnmatched",
 			"role", string(hello.Role), "err", err)
 		if castEnded, isCastEnded := errors.AsType[*together.CastEndedError](err); isCastEnded {
 			// Told why, as its devices attached were: a remote opened as the cast ended says the

@@ -68,7 +68,8 @@ func (server *Server) serveLiveSocket(
 		server.noteSessionRefused(ctx, hello.SessionToken, err)
 		code, why := websocket.StatusPolicyViolation, "sign in first"
 		if !errors.Is(err, auth.ErrNotAuthenticated) {
-			server.logger.ErrorContext(ctx, "live: a device's sign-in could not be checked", "err", err)
+			server.logger.ErrorContext(ctx, "live: a device's sign-in could not be checked",
+				slogx.EventKey, "liveSignInCheckFailed", "err", err)
 			code, why = websocket.StatusInternalError, "try again"
 		}
 		_ = connection.closeWith(code, why) //nolint:errcheck // closing
@@ -99,7 +100,8 @@ func (server *Server) serveLiveSocket(
 	device := []any{
 		logKeyUserID, principal.UserID, logKeyDeviceID, principal.DeviceID, "client", clientScriptOf(hello.Client),
 	}
-	server.logger.DebugContext(ctx, "live: a device connected", append(device, slogx.UserAgent(request))...)
+	server.logger.DebugContext(ctx, "live: a device connected",
+		append([]any{slogx.EventKey, "liveDeviceConnected"}, append(device, slogx.UserAgent(request))...)...)
 	written := make(chan struct{})
 	go func() {
 		defer close(written)
@@ -112,7 +114,8 @@ func (server *Server) serveLiveSocket(
 	}
 	ended := readLive(ctx, connection, send, showFront, heardUnknown, time.Duration(server.togetherSilence.Load()))
 	dependencies.Live.Disconnect(registered) // nothing is sent to it after this
-	server.logger.DebugContext(ctx, "live: a device disconnected", append(device, "why", ended.Error())...)
+	server.logger.DebugContext(ctx, "live: a device disconnected",
+		append([]any{slogx.EventKey, "liveDeviceDisconnected"}, append(device, "why", ended.Error())...)...)
 	close(outbox)
 	<-written
 }

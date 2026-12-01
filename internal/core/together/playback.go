@@ -5,6 +5,8 @@ package together
 import (
 	"context"
 	"time"
+
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // Playback is how a device's player plays the film, as it says in its state: the delivery, "direct"
@@ -283,10 +285,10 @@ func (current *session) relaySound(ctx context.Context, who *member, from *devic
 		return
 	}
 	current.logger.InfoContext(ctx, "watch together: a remote chose its film's sound",
-		append(current.deviceAttributes(who, from),
+		append([]any{slogx.EventKey, "togetherSoundChosen"}, append(current.deviceAttributes(who, from),
 			"kind", string(choice.Kind), "isOn", choice.IsOn, "streamId", choice.StreamID, "ms", choice.Ms,
 			"channel", choice.Channel, "level", choice.Level, "isMuted", choice.IsMuted,
-			"isEveryones", choice.IsEveryones, "range", choice.Range)...)
+			"isEveryones", choice.IsEveryones, "range", choice.Range)...)...)
 	current.relayToOwnPlayers(who, from, Outbound{
 		V: ProtocolVersion, Type: MessageSound, FromDeviceID: from.id, Sound: choice,
 	})

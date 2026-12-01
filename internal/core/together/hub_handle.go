@@ -5,6 +5,8 @@ package together
 import (
 	"context"
 	"time"
+
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // Handle takes one message from an attached device. A change of what plays is checked against
@@ -76,7 +78,8 @@ func (hub *Hub) handleHeld(ctx context.Context, attachment Attachment, message I
 		// A type this server does not know, from a page of another build: refused, so the sender is
 		// not left waiting on an answer that never comes, and logged, so a report says why.
 		handled.logger.DebugContext(ctx, "watch together: a message of an unknown type is refused",
-			append(handled.deviceAttributes(sender, from), "type", string(message.Type))...)
+			append([]any{slogx.EventKey, "togetherMessageUnknown"},
+				append(handled.deviceAttributes(sender, from), "type", string(message.Type))...)...)
 		from.send(Outbound{V: ProtocolVersion, Type: MessageRejected, Code: codeInvalid})
 	}
 	return nil
@@ -113,8 +116,8 @@ func (current *session) takeState(ctx context.Context, now time.Time, who *membe
 	}
 	if couldKeepUp && from.cannotKeepUp != nil {
 		current.logger.InfoContext(ctx, "watch together: a device cannot keep up even at its lowest quality",
-			append(current.deviceAttributes(who, from),
-				"linkKbps", from.cannotKeepUp.LinkKbps, "lowestKbps", from.cannotKeepUp.LowestKbps)...)
+			append([]any{slogx.EventKey, "togetherDeviceCannotKeepUp"}, append(current.deviceAttributes(who, from),
+				"linkKbps", from.cannotKeepUp.LinkKbps, "lowestKbps", from.cannotKeepUp.LowestKbps)...)...)
 	}
 	current.sendRosterIfChanged()
 }

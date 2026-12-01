@@ -15,6 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // itemKindSeries is a series' kind, among the item kinds the API says (D416 §5).
@@ -227,7 +228,8 @@ func (server *Server) titleBody(
 	if detail.Unreadable != nil && detail.Unreadable.Reason == library.StillReading {
 		// Its page open, its files are read before what else waits, so Play works soon (D304 §4).
 		if readErr := dependencies.Playback.ReadWhenViewed(ctx, detail.ID); readErr != nil {
-			server.logger.WarnContext(ctx, "could not ask for a title's read", "titleId", detail.ID, "err", readErr)
+			server.logger.WarnContext(ctx, "could not ask for a title's read",
+				slogx.EventKey, "titleReadAskFailed", "titleId", detail.ID, "err", readErr)
 		}
 	}
 	return body, nil

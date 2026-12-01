@@ -691,10 +691,11 @@ func (server *Server) logInternalError(ctx context.Context, action string, err e
 	if ctx.Err() != nil {
 		// The client went away, as a player does from a segment it no longer wants: no one reads
 		// the answer, and nothing failed but the asking.
-		server.logger.DebugContext(ctx, "a request's client went away", "action", action, "err", err)
+		server.logger.DebugContext(ctx, "a request's client went away",
+			slogx.EventKey, "requestClientGone", "action", action, "err", err)
 		return clientGone()
 	}
-	server.logger.ErrorContext(ctx, "request failed", "action", action, "err", err)
+	server.logger.ErrorContext(ctx, "request failed", slogx.EventKey, "requestFailed", "action", action, "err", err)
 	return newError(http.StatusInternalServerError, CodeInternal, "internal error")
 }
 

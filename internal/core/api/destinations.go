@@ -8,6 +8,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/providers"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // DestinationBody is a destination that is down, and what waits on it says: "waiting for TMDB —
@@ -46,7 +47,8 @@ func (server *Server) nodeNamer(ctx context.Context, dependencies *Dependencies)
 			names[node.ID] = node.Name
 		}
 	} else {
-		server.logger.WarnContext(ctx, "could not list the nodes to name them; naming them by id", "err", err)
+		server.logger.WarnContext(ctx, "could not list the nodes to name them; naming them by id",
+			slogx.EventKey, "destinationNodesListFailed", "err", err)
 	}
 	return func(nodeID int64) string {
 		if name, found := names[nodeID]; found {

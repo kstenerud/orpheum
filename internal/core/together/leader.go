@@ -561,5 +561,6 @@ func (current *session) takeVisibility(who *member, from *device, isHidden bool)
 	}
 	from.isPageHidden = isHidden
 	current.logger.Info("watch together: a device's page was hidden or shown",
-		append(current.deviceAttributes(who, from), "isPageHidden", isHidden)...)
+		append([]any{slogx.EventKey, "togetherPageVisibilityChanged"},
+			append(current.deviceAttributes(who, from), "isPageHidden", isHidden)...)...)
 }

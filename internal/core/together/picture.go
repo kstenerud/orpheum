@@ -2,7 +2,11 @@
 
 package together
 
-import "context"
+import (
+	"context"
+
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
+)
 
 // PlaybackPicture is what a player shows over and of its film that its person may choose, as its
 // page offers: the subtitle track showing, by the key its page names it by ("" for none), among the
@@ -107,7 +111,9 @@ func (current *session) relayPicture(ctx context.Context, who *member, from *dev
 		return
 	}
 	current.logger.InfoContext(ctx, "watch together: a remote chose its film's picture",
-		append(current.deviceAttributes(who, from), "kind", string(choice.Kind), "key", choice.Key, "ms", choice.Ms)...)
+		append([]any{slogx.EventKey, "togetherPictureChosen"},
+			append(current.deviceAttributes(who, from), "kind", string(choice.Kind), "key", choice.Key, "ms",
+				choice.Ms)...)...)
 	current.relayToOwnPlayers(who, from, Outbound{
 		V: ProtocolVersion, Type: MessagePicture, FromDeviceID: from.id, Picture: choice,
 	})

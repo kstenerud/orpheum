@@ -2,7 +2,11 @@
 
 package together
 
-import "context"
+import (
+	"context"
+
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
+)
 
 // status is where the device stands with its group (DeviceStatus), isPlaying whether the session
 // plays a film and isLeader whether the device leads it: what its page waits on first, then its
@@ -41,7 +45,8 @@ func (current *session) takeCastState(ctx context.Context, who *member, from *de
 	}
 	from.cast.state, from.saysCastState = state, true
 	current.logger.InfoContext(ctx, "cast: its castee said what state the cast is in",
-		append(current.deviceAttributes(who, from), "castId", from.cast.id, "castState", string(state))...)
+		append([]any{slogx.EventKey, "castStateReported"},
+			append(current.deviceAttributes(who, from), "castId", from.cast.id, "castState", string(state))...)...)
 	current.sendRoster()
 }
 
@@ -66,6 +71,7 @@ func (current *session) takeStanding(ctx context.Context, who *member, from *dev
 	}
 	from.standing = standing
 	current.logger.InfoContext(ctx, "watch together: a device's page said what it waits on",
-		append(current.deviceAttributes(who, from), "standing", string(standing))...)
+		append([]any{slogx.EventKey, "togetherPageWaiting"},
+			append(current.deviceAttributes(who, from), "standing", string(standing))...)...)
 	current.sendRoster()
 }

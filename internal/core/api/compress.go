@@ -12,6 +12,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/kstenerud/orpheum/internal/platform/httpgzip"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // compressedOperations are the operations whose answers are sent gzipped to a client that accepts
@@ -90,7 +91,8 @@ func (server *Server) compressing(next http.Handler) http.Handler {
 		held := &heldAnswer{ResponseWriter: writer, status: http.StatusOK}
 		next.ServeHTTP(held, request)
 		if err := held.send(); err != nil {
-			server.logger.DebugContext(request.Context(), "a compressed answer's client went away", "err", err)
+			server.logger.DebugContext(request.Context(), "a compressed answer's client went away",
+				slogx.EventKey, "compressedClientGone", "err", err)
 		}
 	})
 }

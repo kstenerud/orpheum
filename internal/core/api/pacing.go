@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/kstenerud/orpheum/internal/platform/pacing"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // CeilingHeader is the header in which every answer for a chunk of a playback's film tells its
@@ -42,7 +43,8 @@ func (server *Server) pacedMedia(next http.Handler) http.Handler {
 				err = pacing.Unpace(request.Context())
 			}
 			if err != nil {
-				server.logger.DebugContext(request.Context(), "could not pace a film's download", "err", err)
+				server.logger.DebugContext(request.Context(), "could not pace a film's download",
+					slogx.EventKey, "downloadPaceFailed", "err", err)
 			}
 		}
 		next.ServeHTTP(server.countedMedia(writer, request), request)

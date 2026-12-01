@@ -341,7 +341,7 @@ func (server *Server) openTogether(ctx context.Context, input *AuthorizationHead
 	if err != nil {
 		return nil, server.togetherError(ctx, "start a session", err)
 	}
-	server.logger.InfoContext(ctx, "watch together: a host opened a session",
+	server.logger.InfoContext(ctx, "watch together: a host opened a session", slogx.EventKey, "togetherSessionOpened",
 		"sessionId", opened.SessionID, "hostUserId", principal.UserID)
 	// A host who casts has one session, not two: their receiver takes their part in this one, leading
 	// it with the film it plays from where it stands (D364 §11, D371 §4, D372 §8).
@@ -433,7 +433,7 @@ func (server *Server) addTogetherLink(ctx context.Context, input *TogetherLinkIn
 	if err != nil {
 		return nil, server.togetherError(ctx, "make a link", err)
 	}
-	server.logger.InfoContext(ctx, "watch together: the host made a link",
+	server.logger.InfoContext(ctx, "watch together: the host made a link", slogx.EventKey, "togetherLinkMade",
 		"sessionId", input.SessionID, "linkId", made.LinkID, "hostNote", input.Body.HostNote,
 		"mayPlayPause", rights.CanPlayPause, "maySeek", rights.CanSeek, "mayNext", rights.CanNext)
 	output := &TogetherLinkOutput{}
@@ -452,6 +452,7 @@ func (server *Server) addTogetherLinkFor(ctx context.Context, input *TogetherMem
 		return nil, server.togetherError(ctx, "make a new link for a guest", err)
 	}
 	server.logger.InfoContext(ctx, "watch together: the host made a new link for a guest's place",
+		slogx.EventKey, "togetherGuestLinkRemade",
 		"sessionId", input.SessionID, "memberId", input.MemberID, "linkId", made.LinkID)
 	output := &TogetherLinkOutput{}
 	output.Body.LinkID, output.Body.Secret = made.LinkID, made.Secret
@@ -467,7 +468,7 @@ func (server *Server) removeTogetherLink(ctx context.Context, input *RemoveToget
 	if err = dependencies.Together.RemoveLink(input.SessionID, principal.UserID, input.LinkID); err != nil {
 		return nil, server.togetherError(ctx, "withdraw a link", err)
 	}
-	server.logger.InfoContext(ctx, "watch together: the host withdrew a link",
+	server.logger.InfoContext(ctx, "watch together: the host withdrew a link", slogx.EventKey, "togetherLinkWithdrawn",
 		"sessionId", input.SessionID, "linkId", input.LinkID)
 	return &struct{}{}, nil
 }
@@ -505,6 +506,7 @@ func signedInBy(
 func (server *Server) castsTakePart(ctx context.Context, dependencies *Dependencies, userID, sessionID int64) {
 	for _, each := range dependencies.Live.PartChanged(userID) {
 		server.logger.InfoContext(ctx, "cast: a receiver takes its person's part in the session they are in",
+			slogx.EventKey, "castReceiverJoinedSession",
 			"castId", each.ID, "sessionId", sessionID, logKeyUserID, each.UserID)
 	}
 }
@@ -559,10 +561,11 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 		HeldCredential: input.Body.HeldCredential, ShouldLeave: input.Body.ShouldLeaveOther,
 	})
 	if err != nil {
-		server.logger.InfoContext(ctx, "watch together: a join was refused", "name", name, "err", err)
+		server.logger.InfoContext(ctx, "watch together: a join was refused",
+			slogx.EventKey, "togetherJoinRefused", "name", name, "err", err)
 		return nil, server.togetherError(ctx, "join a session", err)
 	}
-	server.logger.InfoContext(ctx, "watch together: someone joined by a link",
+	server.logger.InfoContext(ctx, "watch together: someone joined by a link", slogx.EventKey, "togetherJoined",
 		"sessionId", joined.SessionID, "memberId", joined.MemberID, "name", name, "isSignedIn", person != nil)
 	if person != nil { // a guest's cast goes into the session they join (D555 §7)
 		server.castsFollowIn(ctx, dependencies, bearerToken(input.Authorization), joined)
@@ -584,7 +587,8 @@ func (server *Server) checkTogetherLink(ctx context.Context, input *CheckTogethe
 		return nil, err
 	}
 	if !dependencies.Together.LinkAdmits(input.Body.Secret) {
-		server.logger.InfoContext(ctx, "watch together: a link opened would admit no one")
+		server.logger.InfoContext(ctx, "watch together: a link opened would admit no one",
+			slogx.EventKey, "togetherLinkAdmitsNone")
 		return nil, server.togetherError(ctx, "check a link", together.ErrNoSession)
 	}
 	return &struct{}{}, nil
@@ -673,10 +677,12 @@ func (server *Server) leaveTogether(ctx context.Context, input *LeaveTogetherInp
 	credential := bearerToken(input.Authorization)
 	sessionID, memberID, _ := dependencies.Together.MemberOf(credential)
 	if err = dependencies.Together.Leave(credential); err != nil {
-		server.logger.InfoContext(ctx, "watch together: a leave was refused", "err", err)
+		server.logger.InfoContext(ctx, "watch together: a leave was refused",
+			slogx.EventKey, "togetherLeaveRefused", "err", err)
 		return nil, server.togetherError(ctx, "leave a session", err)
 	}
 	server.logger.InfoContext(ctx, "watch together: a member left at their own asking",
+		slogx.EventKey, "togetherMemberLeft",
 		"sessionId", sessionID, "memberId", memberID)
 	return &struct{}{}, nil
 }
@@ -703,7 +709,8 @@ func (server *Server) endTogether(ctx context.Context, input *TogetherInput) (*s
 	if err = dependencies.Together.End(input.SessionID, principal.UserID); err != nil {
 		return nil, server.togetherError(ctx, "end a session", err)
 	}
-	server.logger.InfoContext(ctx, "watch together: the host ended the session", "sessionId", input.SessionID)
+	server.logger.InfoContext(ctx, "watch together: the host ended the session",
+		slogx.EventKey, "togetherSessionEnded", "sessionId", input.SessionID)
 	return &struct{}{}, nil
 }
 
@@ -720,6 +727,7 @@ func (server *Server) hostTogetherHere(ctx context.Context, input *TogetherInput
 	}
 	server.endCastsOfSeatMoved(ctx, dependencies, ended)
 	server.logger.InfoContext(ctx, "watch together: the host moved the session to another device",
+		slogx.EventKey, "togetherSessionMoved",
 		"sessionId", input.SessionID, "hostUserId", principal.UserID, "deviceId", principal.DeviceID)
 	output := &OpenTogetherOutput{}
 	output.Body.SessionID, output.Body.MembershipCredential = input.SessionID, credential
@@ -740,6 +748,7 @@ func (server *Server) takeTogetherPartHere(ctx context.Context, input *TogetherI
 	}
 	server.endCastsOfSeatMoved(ctx, dependencies, ended)
 	server.logger.InfoContext(ctx, "watch together: a guest moved their part to another device",
+		slogx.EventKey, "togetherGuestMoved",
 		"sessionId", input.SessionID, "memberId", joined.MemberID, "deviceId", principal.DeviceID)
 	output := &JoinTogetherOutput{}
 	output.Body.SessionID, output.Body.MemberID = joined.SessionID, joined.MemberID
@@ -753,6 +762,7 @@ func (server *Server) endCastsOfSeatMoved(ctx context.Context, dependencies *Dep
 	for _, each := range ended {
 		_, _ = dependencies.Live.EndHubEnded(each.UserID, each.CastID) //nolint:errcheck // ended either way
 		server.logger.InfoContext(ctx, "cast: a cast ended, its caster's seat moved to another device",
+			slogx.EventKey, "castEndedSeatMoved",
 			"castId", each.CastID, "userId", each.UserID, "reason", together.CastMovedAway)
 	}
 }

@@ -150,6 +150,7 @@ func TestHub_AMessageOfAnUnknownTypeIsRefusedAndLogged(t *testing.T) {
 	}
 	refusal := `level=DEBUG msg="watch together: a message of an unknown type is refused"`
 	if logged := stage.logs.String(); !strings.Contains(logged, refusal) ||
+		!strings.Contains(logged, "logEvent=togetherMessageUnknown") ||
 		!strings.Contains(logged, "type=fromTheFuture") {
 		t.Errorf("the log does not say an unknown type was refused:\n%s", stage.logs)
 	}

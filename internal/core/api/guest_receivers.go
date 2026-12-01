@@ -164,6 +164,7 @@ func (server *Server) issueTogetherGuestGrant(
 		return nil, server.authError(ctx, "issue a Watch Together guest's cast grant", err)
 	}
 	server.logger.InfoContext(ctx, "cast: a Watch Together guest asked for a cast grant",
+		slogx.EventKey, "guestCastGrantAsked",
 		"sessionId", viewer.SessionID, "memberId", viewer.MemberID)
 	output := &GuestGrantOutput{}
 	output.Body.Grant = grant
@@ -182,6 +183,7 @@ func (server *Server) takeGuestsPart(
 		traded.Membership.SessionID, traded.Membership.MemberID, traded.Membership.Sender)
 	if err != nil {
 		server.logger.InfoContext(ctx, "cast: a Watch Together guest's grant was traded after their membership ended",
+			slogx.EventKey, "guestCastGrantTradedLate",
 			"sessionId", traded.Membership.SessionID, "memberId", traded.Membership.MemberID, "why", err.Error())
 		return nil, newError(http.StatusNotFound, CodeNotFound, auth.ErrNoGuestGrant.Error())
 	}

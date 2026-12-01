@@ -44,6 +44,9 @@ func TestLoggingSlow_NamesEveryAPIRequestThatTookOverASecond(t *testing.T) {
 	if strings.Count(logged, "a request was slow") != 1 {
 		t.Errorf("logged more than the one slow request a page waits on:\n%s", logged)
 	}
+	if !strings.Contains(logged, testutil.EventInJSON("requestSlow")) {
+		t.Errorf("the slow request is not logged by its event, requestSlow:\n%s", logged)
+	}
 }
 
 // The server's own handler times its requests: a slow one through it is logged.

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/platform/randbytes"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // A cast is a session of one (D88, D337; plans/cast-to-device.md §3, A): the person who casts is its
@@ -427,6 +428,7 @@ func (hub *Hub) moveIntoPart(cast *casting) bool {
 		cast.handed.follow(into, now)
 	}
 	hub.logger.Info("watch together: a cast took its caster's part in the session they are in",
+		slogx.EventKey, "togetherCastJoined",
 		"castId", cast.id, sessionIDAttribute, into.id, "isHost", caster.isHost)
 	return true
 }
@@ -543,7 +545,7 @@ func (hub *Hub) moveCastAlone(cast *casting) {
 	own.credentials = append(own.credentials, taken...)
 	cast.held = ""
 	hub.movedToTell = append(hub.movedToTell, EndedCast{CastID: cast.id, UserID: cast.userID})
-	hub.logger.Info("watch together: a cast left its caster's part, to play alone",
+	hub.logger.Info("watch together: a cast left its caster's part, to play alone", slogx.EventKey, "togetherCastLeft",
 		"castId", cast.id, sessionIDAttribute, where.id)
 }
 

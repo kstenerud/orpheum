@@ -696,7 +696,8 @@ func (server *Server) logLinkNotes(ctx context.Context, reporter reporter, notes
 	}
 	if len(notes.Held) > 0 {
 		server.logger.DebugContext(ctx, "a player's notes of chunks a long task excused", append(
-			reporter.logAttributes(), "positionMs", positionMs, "linkNotes", notes.Held)...)
+			reporter.logAttributes(), slogx.EventKey, "linkNotesExcused", "positionMs", positionMs,
+			"linkNotes", notes.Held)...)
 	}
 }
 

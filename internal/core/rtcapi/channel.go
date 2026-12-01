@@ -19,6 +19,7 @@ import (
 
 	"github.com/pion/webrtc/v4"
 
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -130,7 +131,8 @@ func serveChannel(
 			return
 		case <-late.C:
 			logger.WarnContext(ctx, "a request over WebRTC did not arrive in time",
-				append(served.held.fields(), "deadline", served.deadline)...)
+				append([]any{slogx.EventKey, "rtcRequestLate"}, append(served.held.fields(), "deadline",
+					served.deadline)...)...)
 			_ = channel.Close() //nolint:errcheck // nothing more to say on it
 			return
 		}
@@ -141,7 +143,8 @@ func serveChannel(
 		overWebRTC = withHeld(overWebRTC, served.held)
 		request, err := reader.request(overWebRTC, remote())
 		if err != nil {
-			logger.WarnContext(ctx, "a request over WebRTC was not one", append(served.held.fields(), "err", err)...)
+			logger.WarnContext(ctx, "a request over WebRTC was not one",
+				append([]any{slogx.EventKey, "rtcRequestMalformed"}, append(served.held.fields(), "err", err)...)...)
 			_ = channel.Close() //nolint:errcheck // nothing more to say on it
 			return
 		}
@@ -161,7 +164,8 @@ func serveChannel(
 		}
 		if err := writer.finish(); err != nil && ctx.Err() == nil {
 			logger.WarnContext(ctx, "a response over WebRTC was cut short",
-				append(served.held.fields(), "path", LoggedPath(request.URL.Path), "err", err)...)
+				append([]any{slogx.EventKey, "rtcResponseCut"},
+					append(served.held.fields(), "path", LoggedPath(request.URL.Path), "err", err)...)...)
 		}
 	}()
 }
@@ -365,8 +369,10 @@ func serveGuarded(
 			return
 		}
 		if recovered != http.ErrAbortHandler { //nolint:errorlint,err113 // net/http's own sentinel, compared as it does
-			logger.ErrorContext(ctx, "a request over WebRTC panicked", append(held.fields(), "path",
-				LoggedPath(request.URL.Path), "panic", fmt.Sprint(recovered), "stack", string(debug.Stack()))...)
+			logger.ErrorContext(ctx, "a request over WebRTC panicked",
+				append([]any{slogx.EventKey, "rtcRequestPanicked"}, append(held.fields(), "path",
+					LoggedPath(request.URL.Path), "panic", fmt.Sprint(recovered), "stack",
+					string(debug.Stack()))...)...)
 		}
 		isWhole = !writer.isHeadSent
 		if isWhole {

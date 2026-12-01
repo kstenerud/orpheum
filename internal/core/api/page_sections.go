@@ -7,6 +7,7 @@ import (
 	"errors"
 
 	"github.com/kstenerud/orpheum/internal/core/auth"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // An admin's page is built of sections that each read their own endpoint. Its first read carries
@@ -151,7 +152,8 @@ func withSections[T any](
 	sections, err := read()
 	if err != nil {
 		server.logger.WarnContext(ctx,
-			"a page's sections were left out of its first read; each reads its own", "err", err)
+			"a page's sections were left out of its first read; each reads its own",
+			slogx.EventKey, "pageSectionsOmitted", "err", err)
 		return nil
 	}
 	return sections

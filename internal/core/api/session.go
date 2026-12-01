@@ -353,10 +353,11 @@ func (server *Server) setup(ctx context.Context, input *SetupInput) (*UserOutput
 	if err != nil {
 		return nil, server.authError(ctx, "complete setup", err)
 	}
-	server.logger.InfoContext(ctx, "first admin created", "userId", id)
+	server.logger.InfoContext(ctx, "first admin created", slogx.EventKey, "firstAdminCreated", "userId", id)
 	if keeper := server.keeper(); keeper != nil && addressAtHome.IsValid() {
 		if err := keeper.Set(ctx, addressAtHome, id); err != nil {
-			server.logger.ErrorContext(ctx, "the address at home given at setup was not kept", "err", err)
+			server.logger.ErrorContext(ctx, "the address at home given at setup was not kept",
+				slogx.EventKey, "setupHomeAddressNotKept", "err", err)
 		}
 	}
 	return &UserOutput{Body: UserBody{
@@ -480,7 +481,8 @@ func (server *Server) shellBody(
 	shell, err := server.readShell(ctx, dependencies, principal)
 	if err != nil {
 		server.logger.WarnContext(ctx,
-			"what the shell reads was left out of who is signed in; it reads each part itself", "err", err)
+			"what the shell reads was left out of who is signed in; it reads each part itself",
+			slogx.EventKey, "shellReadsOmitted", "err", err)
 		return nil
 	}
 	return shell

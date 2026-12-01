@@ -15,6 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/core/providers"
 	"github.com/kstenerud/orpheum/internal/core/settings"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // AttentionPagesBody is what needs an admin by the page it belongs to and is fixed on, the table of
@@ -170,6 +171,7 @@ func (server *Server) attentionPages(
 	}
 	if err != nil {
 		server.logger.WarnContext(ctx, "what needs an admin by page was left out; the counts still answer",
+			slogx.EventKey, "needsAttentionByPageOmitted",
 			"err", err)
 		return nil
 	}

@@ -53,4 +53,7 @@ func TestChannel_ALoggedPathHoldsNoToken(t *testing.T) {
 	if !strings.Contains(line, "path=/api/v1/bytes/media/direct/(token)") {
 		t.Errorf("the logged line does not name the path with its token put out: %s", line)
 	}
+	if !strings.Contains(line, "logEvent=rtcRequestPanicked") {
+		t.Errorf("the logged line does not carry its event, rtcRequestPanicked: %s", line)
+	}
 }

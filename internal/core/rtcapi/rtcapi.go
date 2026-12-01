@@ -526,7 +526,8 @@ func (server *Server) open(
 		if inFlight.Add(1) > int32(server.bounds.channels) { //nolint:gosec // a small constant
 			inFlight.Add(-1)
 			server.logger.Warn("rtcapi: refused a request past a connection's limit",
-				append(held.fields(), "limit", server.bounds.channels)...)
+				append([]any{slogx.EventKey, "rtcRequestOverLimit"}, append(held.fields(), "limit",
+					server.bounds.channels)...)...)
 			_ = channel.Close() //nolint:errcheck // refused
 			return
 		}
@@ -631,8 +632,9 @@ func (server *Server) holdWithinItsSourcesShare(connection *webrtc.PeerConnectio
 	server.mutex.Unlock()
 	if len(ofSource) > limit {
 		server.logger.Warn("rtcapi: turned a connection away past its network's share, telling its client why",
-			append(own.fields(), "limit", limit, "network", source.String(),
-				"reason", RefusedNetworkFull, "networkHolds", namesOf(ofSource))...)
+			append([]any{slogx.EventKey, "rtcConnectionOverShare"},
+				append(own.fields(), "limit", limit, "network", source.String(),
+					"reason", RefusedNetworkFull, "networkHolds", namesOf(ofSource))...)...)
 		verdict.decide(Verdict{Refused: RefusedNetworkFull})
 		server.forget(connection)
 		time.AfterFunc(turnedAwayClosesWithin, func() {

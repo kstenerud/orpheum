@@ -591,6 +591,7 @@ func (server *Server) relayDirect(
 		}
 		dependencies.Playback.NotThere(ctx, source, notThere.Error())
 		server.logger.InfoContext(ctx, "a direct read found its file not at a place; it tries the next it may",
+			slogx.EventKey, "directReadPlaceMissed",
 			logKeyPlaybackID, source.Playback.PlaybackID, logKeyFileID, source.Playback.FileID, "nodeId", source.NodeID,
 			"path", string(source.PlacePath), "nodeStatus", notThere.status)
 	}
