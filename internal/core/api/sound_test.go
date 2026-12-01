@@ -13,6 +13,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/library/librarytest"
 	"github.com/kstenerud/orpheum/internal/core/live"
+	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
 
 // shelveSurroundFilm adds file 4 to shelveFilms' library: an MP4 whose sound is 5.1 AAC, which a
@@ -373,6 +374,43 @@ func TestDevices_ADevicesRangeIsKeptForItByAnotherOfItsPersonsDevices(t *testing
 	}
 	if status := put(harness.thisDeviceID(t, receiver), "loud"); status != http.StatusUnprocessableEntity {
 		t.Errorf("PUT an unknown range: %d; want 422", status)
+	}
+}
+
+// A removed device's range goes with it, kept at its scope alone (D103), and another device's
+// stays; it was left behind before.
+func TestDevices_ARemovedDevicesRangeGoesWithIt(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	other := harness.signIn(t, "owner", "owner-password")
+	userDevice, otherDevice := harness.thisDeviceID(t, user), harness.thisDeviceID(t, other)
+	for _, deviceID := range []int64{userDevice, otherDevice} {
+		path := "/me/devices/" + strconv.FormatInt(deviceID, 10)
+		put := harness.do(t, http.MethodPut, path, user, map[string]string{"soundRange": "night"})
+		if status := put.status; status != http.StatusNoContent {
+			t.Fatalf("PUT device %d's range: %d", deviceID, status)
+		}
+	}
+	removed := harness.do(t, http.MethodDelete, "/me/devices/"+strconv.FormatInt(otherDevice, 10), user, nil)
+	if removed.status != http.StatusNoContent {
+		t.Fatalf("DELETE the other device = %d %s", removed.status, removed.body)
+	}
+	keptAt := func(deviceID int64) int {
+		t.Helper()
+		listed, err := harness.database.Read().ListPreferencesAtScope(t.Context(), sqlcgen.ListPreferencesAtScopeParams{
+			UserID: 1, Scope: "device", ScopeID: deviceID,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(listed)
+	}
+	if kept := keptAt(otherDevice); kept != 0 {
+		t.Errorf("the removed device keeps %d choices; want none, its range gone with it", kept)
+	}
+	if kept := keptAt(userDevice); kept != 1 {
+		t.Errorf("the device kept has %d choices; want its range", kept)
 	}
 }
 

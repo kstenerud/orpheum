@@ -66,3 +66,7 @@ WHERE user_id = sqlc.arg(user_id) AND scope = sqlc.arg(scope) AND scope_id = sql
 
 -- name: DeleteFilePreferencesOfFile :exec
 DELETE FROM preference WHERE scope = 'file' AND scope_id = sqlc.arg(file_id);
+
+-- name: DeletePreferencesOfDevice :exec
+-- A removed device's choices go with it: its sound's range (D336 section 2), kept at its scope (D103).
+DELETE FROM preference WHERE scope = 'device' AND scope_id = sqlc.arg(device_id);

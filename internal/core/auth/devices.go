@@ -79,8 +79,19 @@ func (service *Service) SetSoundOffset(ctx context.Context, userID, deviceID, of
 	})
 }
 
+// ForgetDevice deletes what was a removed device's alone from tables another package writes, through
+// queries, the transaction that removes it: preferences.ForgetPreferencesOfDevice, say.
+type ForgetDevice func(ctx context.Context, queries *sqlcgen.Queries, deviceID int64) error
+
+// ForgetWithEachDevice has forgets run in the transaction that removes any device (RemoveDevice),
+// however it is removed; set before the core serves.
+func (service *Service) ForgetWithEachDevice(forgets ...ForgetDevice) {
+	service.deviceForgets = forgets
+}
+
 // RemoveDevice revokes one of a person's devices (D218 §4): it leaves their list, and its
-// sessions end at their next request. It says how many sessions it ended.
+// sessions end at their next request; what each of ForgetWithEachDevice's forgets keeps of it goes
+// with it. It says how many sessions it ended.
 func (service *Service) RemoveDevice(ctx context.Context, userID, deviceID int64) (int64, error) {
 	now := service.clock.Now().UnixMilli()
 	var sessionsEnded int64
@@ -94,6 +105,11 @@ func (service *Service) RemoveDevice(ctx context.Context, userID, deviceID int64
 		for _, kind := range ended {
 			if kind == grantKindSession {
 				sessionsEnded++
+			}
+		}
+		for _, forget := range service.deviceForgets {
+			if forgetErr := forget(ctx, queries, deviceID); forgetErr != nil {
+				return forgetErr
 			}
 		}
 		return queries.RemoveDevice(ctx, sqlcgen.RemoveDeviceParams{RemovedAt: &now, ID: deviceID})

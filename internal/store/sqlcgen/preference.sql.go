@@ -43,6 +43,16 @@ func (q *Queries) DeletePreference(ctx context.Context, arg DeletePreferencePara
 	return err
 }
 
+const deletePreferencesOfDevice = `-- name: DeletePreferencesOfDevice :exec
+DELETE FROM preference WHERE scope = 'device' AND scope_id = ?1
+`
+
+// A removed device's choices go with it: its sound's range (D336 section 2), kept at its scope (D103).
+func (q *Queries) DeletePreferencesOfDevice(ctx context.Context, deviceID int64) error {
+	_, err := q.db.ExecContext(ctx, deletePreferencesOfDevice, deviceID)
+	return err
+}
+
 const deletePreferencesOfPurgedFiles = `-- name: DeletePreferencesOfPurgedFiles :exec
 DELETE FROM preference
 WHERE scope = 'file' AND scope_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))

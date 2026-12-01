@@ -5588,7 +5588,9 @@ Found by the agents building the above, none of it built. **Open.**
   `isPlaying` in `e2e/pages.ts`, `offsetMs` in `e2e/together-pages.ts`), so any hidden video
   beside it fails them.
 - **A removed device leaves its `sound_range` preference behind**: no query deletes a device's
-  preferences with the device.
+  preferences with the device. **Built** (2026-12-01): removing a device, however it is removed,
+  deletes the choices kept at its scope in the same transaction (`preferences.ForgetPreferencesOfDevice`,
+  run by `auth.RemoveDevice`); a query, not a cascade, as the scope's id names no one table.
 
 ### Next batch: a beta tester's install on a Mac, 2026-11-30
 

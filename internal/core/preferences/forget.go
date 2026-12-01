@@ -18,6 +18,16 @@ func ForgetPreferencesOf(ctx context.Context, queries *sqlcgen.Queries, userID i
 	return nil
 }
 
+// ForgetPreferencesOfDevice deletes the choices kept at a removed device's scope (D103): its sound's
+// range (D336 §2). It writes through queries, the transaction that removes the device
+// (auth.RemoveDevice).
+func ForgetPreferencesOfDevice(ctx context.Context, queries *sqlcgen.Queries, deviceID int64) error {
+	if err := queries.DeletePreferencesOfDevice(ctx, deviceID); err != nil {
+		return fmt.Errorf("delete device %d's preferences: %w", deviceID, err)
+	}
+	return nil
+}
+
 // ForgetPreferencesOfPurgedFiles deletes what each person chose in removed files about to be
 // deleted (D306 §8): their subtitle and audio choices and offsets were about those files alone.
 // It is given the files' ids as a JSON array, and writes through queries, the transaction that

@@ -174,9 +174,11 @@
 //
 //   - A person's devices are listed, and only they, or an admin, change one, by its name, its
 //     sound offset or its data caps, one for each kind of network (D493); a removed device's
-//     sessions end, and signing out elsewhere ends every session but the asking one and keeps the
-//     devices listed (D218 §4, §5). Enforced by
+//     sessions end, and what another package keeps at its scope goes with it, its sound's range
+//     (D336 §2) among them, and signing out elsewhere ends every session but the asking one and
+//     keeps the devices listed (D218 §4, §5). Enforced by
 //     TestDevices_AreListedAndARemovedOneIsSignedOutAtItsNextRequest,
+//     TestDevices_ARemovedDevicesRangeGoesWithIt (internal/core/api),
 //     TestSetSoundOffset_IsKeptOnTheDeviceAndOnlyItsOwnerSetsIt,
 //     TestSetDataCaps_AreKeptOnTheDeviceAndOnlyItsOwnerSetsThem and
 //     TestSignOutElsewhere_EndsEverySessionButTheAskingOneAndKeepsTheDevicesListed.

@@ -292,6 +292,8 @@ func buildAccounts(ctx context.Context, parts Parts) api.Dependencies {
 	authService.SealLinksWith(secretStore)
 	authService.OnSignInLimitFull(warnSignInLimitFull(ctx, parts.Logger))
 	authService.SetKeySalt(parts.KeySalt)
+	// A removed device's choices go with it, however it is removed.
+	authService.ForgetWithEachDevice(preferences.ForgetPreferencesOfDevice)
 	backups := backup.NewService(parts.Database, parts.Directories, parts.Clock)
 	if parts.BackupCopies != nil {
 		backups.KeepCopiesIn(parts.BackupCopies, func(ctx context.Context) (bool, error) {

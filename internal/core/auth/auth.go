@@ -195,6 +195,9 @@ type Service struct {
 	serviceDeviceCodes ServiceDeviceCodes
 	// onActivated is told of each device a code activates (OnDeviceActivated); nil tells no one.
 	onActivated func(context.Context, Activation)
+	// deviceForgets delete what another package keeps of a device as it is removed
+	// (ForgetWithEachDevice); none deletes nothing.
+	deviceForgets []ForgetDevice
 }
 
 // OnSignInLimitFull has onFull told when the failed-sign-in limit holds all the keys it may and
