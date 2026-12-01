@@ -4944,3 +4944,22 @@ An item is ticked only by the person who did it, and only with what they saw.
   (`web/apps/cast-receiver/src/guest-part.ts`, `web/apps/cast-receiver/src/guest.ts`,
   `web/apps/web/src/together-on-the-remote.tsx`, `web/apps/web/src/together-sound.ts`,
   `web/apps/web/src/google-cast.ts`)
+- [ ] **VQ457** — The hosted discovery marks a server whose check-in names its household's own
+  relay, and a phone away from home plays through that relay (D604, the relay plan's R3; built in
+  orpheum-connect). Only a real relay on a VPS and a real phone show it. Needs VQ454's relay
+  paired to the server, and the server on the paid discovery:
+  1. On the server's **Remote access** page, under **Your own relay**, check that it says it is
+     paired and that its test passes. Wait 5 minutes.
+  2. In the operator's console, open **Servers**. Report whether your server's **State** reads
+     `claimed, own relay`, and whether any other server says "own relay".
+  3. Open your account's page there. Report whether **Its server** says
+     **Own relay:** its last check-in named its household's own relay.
+  4. On a phone on mobile data, not the home's Wi-Fi, open the household's link and play a film.
+     Report whether it plays, and what the player's path says.
+  5. On the relay's VPS, read the relay's log. Report whether it shows an allocation for the
+     household at the time of step 4.
+  6. Under **Your own relay** on the server, press **Remove**, and wait 5 minutes. Report whether
+     **Servers** no longer says "own relay" and the account's page says
+     **No own relay in its last check-in.**
+  7. Repeat step 4. Report whether it still plays.
+  (orpheum-connect: `internal/cores/turn.go`, `internal/cores/held.go`, `internal/panel/`)

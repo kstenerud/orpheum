@@ -359,7 +359,10 @@ Each phase is one batch, and carries the tests its behaviour needs (Rule 4).
      and each minute (`TestService_RunTestsAtOnceAfterAPairingAndEachMinute`).
    - A VQ walk through `single` with a real phone away from home. **Written, not walked**: VQ454.
 3. **R3, the paid service's checks.** The bound on `turn`, and the own-relay mark (orpheum-connect).
-   A VQ walk through the paid discovery.
+   **Built** (orpheum-connect's `internal/cores/turn.go`: at most 4 servers of 1 to 4 `turn:` or
+   `turns:` URLs, 256 bytes each, a server breaking it dropped and the heartbeat kept; the mark is
+   `core.has_own_relay`, shown on the operator's Servers and account pages). A VQ walk through the
+   paid discovery. **Written, not walked**: VQ457.
 4. **R4, the install and `turns:`.**
    - A compose file running the relay beside the discovery: TLS on 5349, ACME for `turns:`.
    - The firewall list; the guide.
