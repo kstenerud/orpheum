@@ -239,6 +239,7 @@ export {
   throwIfRefused,
 } from "./problem.ts";
 export type {
+  ClientBuild,
   ClientProblem,
   FailureFacts,
   FailureSend,

@@ -392,17 +392,45 @@ export function oneLine(text: string): string {
 }
 
 /**
+ * The client a page's failure came from: the build its page names and the built script it runs, so
+ * a failure that is one client's can be told from another's (the logging drill, 2026-12-01).
+ */
+export interface ClientBuild {
+  readonly pageBuild?: string | undefined;
+  readonly clientScript?: string | undefined;
+}
+
+/** The forms of a page's build and its client's script the core takes: one word each, bounded. */
+const pageBuildForm = /^[A-Za-z0-9._+-]{1,60}$/u;
+const clientScriptForm = /^[A-Za-z0-9._-]{1,64}$/u;
+
+/**
  * The body POST /client-problems takes of a line the page sent on at page: its level where it is a
  * note, a player's failure's facts and its cause's trace, each text one line cut to the core's bound,
- * so a long detail costs its tail and not the whole report.
+ * so a long detail costs its tail and not the whole report; and, for a failure, the client it came
+ * from, each of the form the core takes.
  */
-export function clientProblemOf(line: SentLine, page: string): ClientProblem {
+export function clientProblemOf(line: SentLine, page: string, client?: ClientBuild): ClientProblem {
   const { text, level, facts } = line;
-  const body: ClientProblem = { message: oneLine(text), page: oneLine(page.slice(0, pageMost)) };
+  let body: ClientProblem = { message: oneLine(text), page: oneLine(page.slice(0, pageMost)) };
   if (level === "debug") {
     body.level = level;
+  } else if (client !== undefined) {
+    body = withClient(body, client);
   }
   return facts === undefined ? body : withFacts(body, facts);
+}
+
+/** lineBody with the client's build and script, each where it is of the form the core takes. */
+function withClient(lineBody: ClientProblem, client: ClientBuild): ClientProblem {
+  const body = { ...lineBody };
+  if (client.pageBuild !== undefined && pageBuildForm.test(client.pageBuild)) {
+    body.pageBuild = client.pageBuild;
+  }
+  if (client.clientScript !== undefined && clientScriptForm.test(client.clientScript)) {
+    body.clientScript = client.clientScript;
+  }
+  return body;
 }
 
 /** The form of a refusal's code the core takes in a page's report: one word, bounded. */

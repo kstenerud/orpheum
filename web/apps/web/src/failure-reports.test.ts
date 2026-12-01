@@ -42,6 +42,44 @@ describe("the page's failures", () => {
     ]);
   });
 
+  // A failure that is one client's was told from another's by nothing (the logging drill, 2026-12-01).
+  it("reach the core's log with the client the page runs, its build and its script", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    // This file runs with no DOM: the page's head is one that names its build and its script.
+    const named: Record<string, string> = {
+      'meta[name="orpheum-build"]': "v0.8.18",
+      'script[type="module"][src^="/assets/index-"][src$="?client"]':
+        "/assets/index-B4x_9kQ2.js?client",
+    };
+    vi.stubGlobal("document", {
+      querySelector: (selector: string) => {
+        const value = named[selector];
+        return value === undefined ? null : { getAttribute: () => value };
+      },
+    });
+    try {
+      const heard: Heard[] = [];
+      const { api, session } = servedBy({ "POST /client-problems": [204, undefined] }, heard);
+      session.signIn("token", { deviceId: 5 });
+      sendFailuresToCore(api, session, () => "/");
+      reportFailure(new TypeError("Failed to fetch"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(heard).toEqual([
+        {
+          methodAndPath: "POST /client-problems",
+          body: {
+            message: "TypeError: Failed to fetch",
+            page: "/",
+            pageBuild: "v0.8.18",
+            clientScript: "index-B4x_9kQ2.js",
+          },
+        },
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   // A stranger's report holds a code off the server's list, one line of at most 120 characters, the
   // page, and nothing of a player's facts (D590 §3).
   it("go signed out in a stranger's reduced form", async () => {

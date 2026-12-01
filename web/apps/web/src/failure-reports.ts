@@ -11,10 +11,12 @@ import {
   sendFailuresTo,
   strangerProblemOf,
   type Api,
+  type ClientBuild,
   type ClientProblem,
   type UncaughtTarget,
 } from "@orpheum/sdk";
 
+import { builtScriptOf } from "./app-update.ts";
 import { buildOfPage } from "./page-build.ts";
 import type { Session } from "./session.ts";
 
@@ -44,7 +46,7 @@ export function sendFailuresToCore(api: Api, session: Session, page: () => strin
   });
   sendFailuresTo((text, level, facts) => {
     if (session.token() !== undefined) {
-      send(clientProblemOf({ text, level, facts }, page()));
+      send(clientProblemOf({ text, level, facts }, page(), clientBuild()));
     } else if (level === "failure") {
       const body = strangerProblemOf({ text, level, facts }, page(), pageBuild());
       api.POST("/client-problems/stranger", { body }).catch(() => undefined);
@@ -83,6 +85,13 @@ export function sendFailuresToConnect(
     });
     send(request).catch(() => undefined);
   });
+}
+
+/** The client the page runs, its build and script, or nothing where there is no document. */
+function clientBuild(): ClientBuild {
+  return typeof document === "undefined"
+    ? {}
+    : { pageBuild: buildOfPage(document), clientScript: builtScriptOf(document) };
 }
 
 /** The page's build, its meta's, or nothing where there is no document. */

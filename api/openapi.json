@@ -1025,6 +1025,12 @@
       "ClientProblemInputBody": {
         "additionalProperties": false,
         "properties": {
+          "clientScript": {
+            "description": "The built client's script the page runs: index-\u003chash\u003e.js",
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9._-]+$",
+            "type": "string"
+          },
           "code": {
             "description": "A player's failure's code, as the player names it: network, decode, cannotMake...",
             "maxLength": 40,
@@ -1062,6 +1068,12 @@
             "description": "The page's path when it failed, one line",
             "maxLength": 200,
             "pattern": "^[^\\p{Cc}\\p{Zl}\\p{Zp}]*$",
+            "type": "string"
+          },
+          "pageBuild": {
+            "description": "The build the page names, as its orpheum-build meta says it",
+            "maxLength": 60,
+            "pattern": "^[A-Za-z0-9._+-]+$",
             "type": "string"
           },
           "playbackId": {

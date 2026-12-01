@@ -49,6 +49,11 @@ type ClientProblemInput struct {
 		// a page that went quiet at its bound says how much it left unsaid (the logging audit,
 		// 2026-12-01).
 		DroppedBefore int64 `doc:"How many of the page's lines its bounds dropped since the last it sent" json:"droppedBefore,omitempty" maximum:"1000000" minimum:"0" required:"false"` //nolint:lll // one struct tag
+		// PageBuild and ClientScript are the client the failure came from: the build its page names
+		// and the built script it runs, so a failure that is one client's can be told from another's
+		// (the logging drill, 2026-12-01). Each is of a closed form, so neither carries free text.
+		PageBuild    string `doc:"The build the page names, as its orpheum-build meta says it" json:"pageBuild,omitempty" maxLength:"60" pattern:"^[A-Za-z0-9._+-]+$" required:"false"` //nolint:lll // one struct tag
+		ClientScript string `doc:"The built client's script the page runs: index-<hash>.js" json:"clientScript,omitempty" maxLength:"64" pattern:"^[A-Za-z0-9._-]+$" required:"false"`  //nolint:lll // one struct tag
 	}
 	ClientFacts
 }
@@ -110,6 +115,12 @@ func (server *Server) reportClientProblem(ctx context.Context, input *ClientProb
 	attributes = append(attributes, joiningAttributes(body.ProblemCode, body.RequestID, body.PlaybackID)...)
 	if body.DroppedBefore != 0 {
 		attributes = append(attributes, "droppedBefore", body.DroppedBefore)
+	}
+	if body.PageBuild != "" {
+		attributes = append(attributes, "pageBuild", body.PageBuild)
+	}
+	if body.ClientScript != "" {
+		attributes = append(attributes, "clientScript", body.ClientScript)
 	}
 	if body.Level == clientNoteLevel {
 		server.logger.DebugContext(ctx, "a page noted", append(attributes, slogx.EventKey, "pageNoted")...)

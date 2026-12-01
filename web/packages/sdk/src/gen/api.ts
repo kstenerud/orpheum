@@ -3296,6 +3296,8 @@ export interface components {
             webrtcPairs?: components["schemas"]["CandidatePairBody"][] | null;
         };
         ClientProblemInputBody: {
+            /** @description The built client's script the page runs: index-<hash>.js */
+            clientScript?: string;
             /** @description A player's failure's code, as the player names it: network, decode, cannotMake... */
             code?: string;
             /**
@@ -3317,6 +3319,8 @@ export interface components {
             message: string;
             /** @description The page's path when it failed, one line */
             page: string;
+            /** @description The build the page names, as its orpheum-build meta says it */
+            pageBuild?: string;
             /**
              * Format: int64
              * @description The playback that failed

@@ -83,13 +83,15 @@ func TestClientProblems_AFailureIsLoggedWithWhatJoinsItToTheCoresLines(t *testin
 	failure := map[string]any{
 		"message": "notFound: no such film", "page": "/play/17", "problemCode": "notFound",
 		"requestId": "ABCDEFGHIJ234567", "playbackId": 41, "droppedBefore": 12,
+		"pageBuild": "v0.8.18", "clientScript": "index-B4x_9kQ2.js",
 	}
 	if answer := harness.do(t, http.MethodPost, "/client-problems", user, failure); answer.status !=
 		http.StatusNoContent {
 		t.Fatalf("POST /client-problems = %d %s", answer.status, answer.body)
 	}
 	harness.logs.AwaitEvent(t, "pageFailed", `"problemCode":"notFound"`,
-		`"failedRequestId":"ABCDEFGHIJ234567"`, `"playbackId":41`, `"droppedBefore":12`)
+		`"failedRequestId":"ABCDEFGHIJ234567"`, `"playbackId":41`, `"droppedBefore":12`,
+		`"pageBuild":"v0.8.18"`, `"clientScript":"index-B4x_9kQ2.js"`)
 	refused := map[string]map[string]any{
 		"a code that is no word":        {"problemCode": "not found"},
 		"a code too long":               {"problemCode": strings.Repeat("x", 61)},
@@ -97,6 +99,10 @@ func TestClientProblems_AFailureIsLoggedWithWhatJoinsItToTheCoresLines(t *testin
 		"a request ID too long":         {"requestId": strings.Repeat("A", 41)},
 		"a playback that is none":       {"playbackId": 0},
 		"a dropped count below nothing": {"droppedBefore": -1},
+		"a build that is no word":       {"pageBuild": "v0.8 18"},
+		"a build too long":              {"pageBuild": strings.Repeat("v", 61)},
+		"a script that is a path":       {"clientScript": "/assets/index-x.js"},
+		"a script too long":             {"clientScript": strings.Repeat("x", 65)},
 	}
 	for name, field := range refused {
 		body := map[string]any{"message": "a failure", "page": "/"}

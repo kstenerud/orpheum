@@ -169,6 +169,26 @@ describe("reportFailure", () => {
     );
   });
 
+  // A failure that is one client's was told from another's by nothing (the logging drill, 2026-12-01).
+  it("sends a failure with the client it came from, a build or script of another form left out, a note without", () => {
+    const client = { pageBuild: "v0.8.18", clientScript: "index-B4x_9kQ2.js" };
+    expect(clientProblemOf({ text: "a failure", level: "failure" }, "/", client)).toEqual({
+      message: "a failure",
+      page: "/",
+      ...client,
+    });
+    const otherForm = { pageBuild: "v0.8 18", clientScript: "/assets/index-x.js" };
+    expect(clientProblemOf({ text: "a failure", level: "failure" }, "/", otherForm)).toEqual({
+      message: "a failure",
+      page: "/",
+    });
+    expect(clientProblemOf({ text: "a note", level: "debug" }, "/", client)).toEqual({
+      message: "a note",
+      page: "/",
+      level: "debug",
+    });
+  });
+
   // A page that froze often spent the bound its failures share before the player's fatal failure came,
   // and what it dropped said nothing of itself (the logging audit, 2026-12-01).
   it("sends each bound's lines within its own, a fatal failure past the others', and counts what it drops on the next", async () => {
