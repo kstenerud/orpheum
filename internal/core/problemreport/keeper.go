@@ -94,9 +94,10 @@ func NewKeeper(parts Parts) *Keeper {
 
 // Request is what the person's device sends for a report.
 type Request struct {
-	// UserID is the person making it; DeviceName the device they make it from, empty for none.
-	UserID     int64
-	DeviceName string
+	// UserID is the person making it; DeviceID and DeviceName the device they make it from, 0 and
+	// empty for none.
+	UserID, DeviceID int64
+	DeviceName       string
 	// Words are their own; Page the path of the page they made it from.
 	Words, Page string
 	// Device are the device's facts, in its order.
@@ -189,7 +190,11 @@ func (keeper *Keeper) Make(ctx context.Context, request Request) (int64, error) 
 	if err != nil {
 		return 0, fmt.Errorf("keep the problem report: %w", err)
 	}
-	keeper.parts.Logger.InfoContext(ctx, "made a problem report", "reportId", reportID, "userId", request.UserID)
+	attributes := []any{"reportId", reportID, "userId", request.UserID, "deviceId", request.DeviceID}
+	if request.Playback != nil {
+		attributes = append(attributes, "playbackId", request.Playback.PlaybackID)
+	}
+	keeper.parts.Logger.InfoContext(ctx, "made a problem report", attributes...)
 	return reportID, nil
 }
 

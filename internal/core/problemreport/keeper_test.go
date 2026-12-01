@@ -5,6 +5,7 @@ package problemreport_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -57,6 +58,8 @@ type keeperFixture struct {
 	clock    *clocktest.Fake
 	nodes    *fakeNodes
 	userID   int64
+	// logs is what the keeper said.
+	logs *strings.Builder
 }
 
 func newKeeperFixture(t *testing.T) *keeperFixture {
@@ -75,12 +78,13 @@ func newKeeperFixture(t *testing.T) *keeperFixture {
 	fake := &fakeNodes{
 		lines: map[int64][]slogx.Line{}, failures: map[int64]error{}, connections: map[int64]nodes.Connection{},
 	}
+	logs := &strings.Builder{}
 	keeper := problemreport.NewKeeper(problemreport.Parts{
 		Database: database, Clock: clock, Version: "v0.9.0", Recent: recent, NodeLogs: fake, Connections: fake,
-		House: func() string { return "hillhouse" }, Logger: slog.New(slog.DiscardHandler),
+		House: func() string { return "hillhouse" }, Logger: slog.New(slog.NewJSONHandler(logs, nil)),
 	})
 	return &keeperFixture{
-		keeper: keeper, database: database, clock: clock, nodes: fake,
+		keeper: keeper, database: database, clock: clock, nodes: fake, logs: logs,
 		userID: storetest.InsertUser(t, database, "danielle", "user"),
 	}
 }
@@ -106,7 +110,7 @@ func (fixture *keeperFixture) addNode(t *testing.T, name string) int64 {
 func (fixture *keeperFixture) report(t *testing.T, words string) int64 {
 	t.Helper()
 	reportID, err := fixture.keeper.Make(t.Context(), problemreport.Request{
-		UserID: fixture.userID, DeviceName: "lounge telly", Words: words, Page: "/watch/12",
+		UserID: fixture.userID, DeviceID: 41, DeviceName: "lounge telly", Words: words, Page: "/watch/12",
 		Device: []problemreport.Fact{{Name: "Browser", Value: "Firefox 158"}},
 		Playback: &problemreport.PlaybackRequest{
 			PlaybackID: 3, ItemID: 12, Position: 90 * time.Second, Quality: "1080p", State: "stalled",
@@ -243,5 +247,19 @@ func TestDelete_TakesOneReportAtOnce(t *testing.T) {
 	}
 	if listed, err := fixture.keeper.List(t.Context()); err != nil || len(listed) != 1 || listed[0].ID != kept {
 		t.Errorf("List after Delete = %+v, %v; want the kept report alone", listed, err)
+	}
+}
+
+// "made a problem report" says the device it was made from and the playback open on it, so a
+// tester's own device and playback can be found in the log's lines (the logging drill of
+// 2026-12-01).
+func TestMake_SaysTheDeviceAndThePlaybackItWasMadeFrom(t *testing.T) {
+	t.Parallel()
+	fixture := newKeeperFixture(t)
+	reportID := fixture.report(t, "it froze")
+	want := fmt.Sprintf(`"msg":"made a problem report","reportId":%d,"userId":%d,"deviceId":41,"playbackId":3`,
+		reportID, fixture.userID)
+	if logged := fixture.logs.String(); !strings.Contains(logged, want) {
+		t.Errorf("the log does not say %s:\n%s", want, logged)
 	}
 }

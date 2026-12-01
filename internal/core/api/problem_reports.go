@@ -165,10 +165,10 @@ func (server *Server) makeProblemReport(
 		return nil, server.logInternalError(ctx, "make a problem report", errNoProblemReports)
 	}
 	request := problemreport.Request{
-		UserID: principal.UserID, DeviceName: server.problemReportDevice(ctx, dependencies, principal.UserID,
-			principal.DeviceID), Words: input.Body.Words, Page: input.Body.Page,
-		Device:   make([]problemreport.Fact, 0, len(input.Body.Device)+1),
-		Playback: problemReportPlayback(input.Body.Playback),
+		UserID: principal.UserID, DeviceID: principal.DeviceID, Words: input.Body.Words, Page: input.Body.Page,
+		DeviceName: server.problemReportDevice(ctx, dependencies, principal.UserID, principal.DeviceID),
+		Device:     make([]problemreport.Fact, 0, len(input.Body.Device)+1),
+		Playback:   problemReportPlayback(input.Body.Playback),
 	}
 	if suggested := input.Body.SoundOffset; suggested != nil {
 		if reachErr := dependencies.Browser.ReachFile(ctx, principal.Reach, suggested.FileID); reachErr != nil {
