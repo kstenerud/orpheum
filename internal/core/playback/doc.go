@@ -60,9 +60,12 @@
 //   - What a playback needs of the server's upload is the average rates of the picture and sound
 //     its player asked for within askedWithin, or, for one that asks for no chunks, what it was
 //     sent; every byte of a film the server sends is counted to its playback, and the need, the
-//     bytes sent and the films' share of serverUploadMbps are logged while anyone plays (D286 §5).
-//     Enforced by TestUpload_IsEachPlaybacksRatesOrWhatItWasSent,
-//     TestWatchUpload_LogsTheNeedBesideTheFilmsShareWhileAnyonePlays and
+//     bytes sent and the films' share of serverUploadMbps are logged while anyone plays (D286 §5),
+//     at info only when the line is news: the first, another count of playbacks or share, the need
+//     crossing the share or moved by uploadNewsShare. Enforced by
+//     TestUpload_IsEachPlaybacksRatesOrWhatItWasSent,
+//     TestWatchUpload_LogsTheNeedBesideTheFilmsShareWhileAnyonePlays,
+//     TestWatchUpload_LogsAtInfoOnlyWhatIsNews and
 //     TestUpload_APlaybacksNeedAndTheBytesSentItAreCounted (internal/core/api).
 //
 //   - While the need is over the films' share of serverUploadMbps, the playback needing most is

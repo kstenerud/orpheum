@@ -4,7 +4,9 @@ package playback
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -93,6 +95,56 @@ func TestWatchUpload_LogsTheNeedBesideTheFilmsShareWhileAnyonePlays(t *testing.T
 	if count := len(testutil.LinesWith(logs.String(), "uploadMeasured")); count != 1 {
 		t.Errorf("the upload was logged %d times; want once, while someone played", count)
 	}
+}
+
+// A tick's line is at info when it says something new, the first, another count of playbacks, the
+// need crossing the films' share or moved by a quarter of what the last line at info said, and at
+// debug while a film plays steadily: the same line every ten seconds at info was noise.
+func TestWatchUpload_LogsAtInfoOnlyWhatIsNews(t *testing.T) {
+	t.Parallel()
+	clock := clocktest.NewFake(time.Date(2026, 10, 12, 13, 0, 0, 0, time.UTC))
+	playing := &tokenPlayback{picturesNeed: streamNeed{kbps: 4000, at: clock.Now()}}
+	other := &tokenPlayback{picturesNeed: streamNeed{kbps: 1, at: clock.Now()}}
+	service := uploadService(clock, 10, map[string]*tokenPlayback{"chunks": playing}) // a share of 8500
+	logs := &testutil.Log{}
+	logger := slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	ctx, cancel := context.WithCancel(t.Context())
+	tick := make(chan time.Time)
+	done := make(chan struct{})
+	go func() {
+		service.WatchUpload(ctx, tick, logger)
+		close(done)
+	}()
+	for _, step := range []struct {
+		needKbps  int64
+		isPlaying bool
+		level     string
+		why       string
+	}{
+		{needKbps: 4000, level: "INFO", why: "the first line"},
+		{needKbps: 4100, level: "DEBUG", why: "a steady film's wobble"},
+		{needKbps: 4900, level: "DEBUG", why: "under a quarter from the last at info"},
+		{needKbps: 5000, level: "INFO", why: "a quarter from the last at info"},
+		{needKbps: 5001, isPlaying: true, level: "INFO", why: "another playback"},
+		{needKbps: 5002, isPlaying: true, level: "DEBUG", why: "the same again"},
+		{needKbps: 8600, isPlaying: true, level: "INFO", why: "over the share"},
+		{needKbps: 8000, isPlaying: true, level: "INFO", why: "back under it"},
+	} {
+		service.tokens.mutex.Lock()
+		playing.picturesNeed = streamNeed{kbps: step.needKbps, at: clock.Now()}
+		if step.isPlaying { // the other needs 1 kbit/s of the step's need
+			service.tokens.playbackByToken["other"] = other
+			playing.picturesNeed.kbps--
+		}
+		service.tokens.mutex.Unlock()
+		tick <- clock.Now()
+		logged := logs.AwaitEvent(t, "uploadMeasured", fmt.Sprintf(`"needKbps":%d,`, step.needKbps))
+		if !strings.Contains(logged, `"level":"`+step.level+`"`) {
+			t.Errorf("at %d kbit/s (%s) the line is %s; want it at %s", step.needKbps, step.why, logged, step.level)
+		}
+	}
+	cancel()
+	testutil.Receive(t, done, "the watch to stop")
 }
 
 // A start in a Watch Together group of three takes at most a third of what the playbacks of other

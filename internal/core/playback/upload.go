@@ -92,9 +92,11 @@ func kbpsOver(bytes int64, span time.Duration) int64 {
 // WatchUpload logs, at each tick while anyone plays, what the server's players need of its upload
 // beside what it sent them and the share of serverUploadMbps its films may use: whether the setting
 // is right, and how near the server is to lowering its players' qualities (D286 §5), shows in the log
-// before anything acts on it.
+// before anything acts on it. A tick's line is at info when it says something new (uploadLine.isNews),
+// else at debug: a film playing steadily said the same at info every ten seconds.
 func (service *Service) WatchUpload(ctx context.Context, tick <-chan time.Time, logger *slog.Logger) {
 	last := service.clock.Now()
+	var logged uploadLine
 	for {
 		select {
 		case <-ctx.Done():
@@ -112,10 +114,47 @@ func (service *Service) WatchUpload(ctx context.Context, tick <-chan time.Time, 
 			logger.WarnContext(ctx, "could not read the server's upload", "err", err)
 		}
 		shareKbps := service.uploadTuningOf(ctx, logger).shareKbps(uploadMbps)
-		logger.InfoContext(ctx, "the server's upload", slogx.EventKey, "uploadMeasured", "playbacks", upload.Playbacks,
+		line := uploadLine{
+			playbacks: upload.Playbacks, needKbps: upload.NeedKbps, uploadMbps: uploadMbps, shareKbps: shareKbps,
+			isOverShare: shareKbps > 0 && upload.NeedKbps > shareKbps, isLogged: true,
+		}
+		level := slog.LevelDebug
+		if logged.isNews(line) {
+			level, logged = slog.LevelInfo, line
+		}
+		logger.Log(ctx, level, "the server's upload", slogx.EventKey, "uploadMeasured", "playbacks", upload.Playbacks,
 			"needKbps", upload.NeedKbps, "sentKbps", upload.SentKbps, "uploadMbps", uploadMbps,
-			"filmsShareKbps", shareKbps, "isOverShare", shareKbps > 0 && upload.NeedKbps > shareKbps)
+			"filmsShareKbps", shareKbps, "isOverShare", line.isOverShare)
 	}
+}
+
+// uploadNewsShare is how far the players' need must move from what the last line at info said, as a
+// share of it, for the next line to be at info: a quarter, about a quality's step on a ladder whose
+// qualities are each about half the one above, so a player lowered or raised shows while the wobble
+// of a steady film's chunks does not. A justified constant: it chooses only a line's level.
+const uploadNewsShare = 0.25
+
+// uploadLine is what a tick's upload line says that decides whether it is news; isLogged is false
+// before any line at info.
+type uploadLine struct {
+	playbacks                       int
+	needKbps, uploadMbps, shareKbps int64
+	isOverShare, isLogged           bool
+}
+
+// isNews is whether next says something the last line at info did not: the first line, another
+// count of playbacks, another setting or share, the need crossing the share, or the need moved by
+// uploadNewsShare of the last. What was sent is no news alone: it comes in bursts, a chunk at a time.
+func (last uploadLine) isNews(next uploadLine) bool {
+	if !last.isLogged || last.playbacks != next.playbacks || last.uploadMbps != next.uploadMbps ||
+		last.shareKbps != next.shareKbps || last.isOverShare != next.isOverShare {
+		return true
+	}
+	moved := next.needKbps - last.needKbps
+	if moved < 0 {
+		moved = -moved
+	}
+	return moved > 0 && float64(moved) >= uploadNewsShare*float64(last.needKbps)
 }
 
 // uploadMbps is serverUploadMbps, zero while it is unanswered.
