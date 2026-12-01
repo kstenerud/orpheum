@@ -5,14 +5,15 @@ import "./i18n.ts";
 
 import { createRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { subtitleTrackLabel } from "@orpheum/sdk";
-import { afterEach, describe, expect, it } from "vitest";
+import { ApiProblem, sendFailuresTo, subtitleTrackLabel, type FailureFacts } from "@orpheum/sdk";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   keepOffset,
   keepSubtitleChoice,
   startingTrackKey,
   formatOffsetSeconds,
+  reportSubtitleFailure,
   Subtitles,
   type SubtitleTrack,
 } from "./subtitles.tsx";
@@ -209,6 +210,26 @@ describe("subtitles", () => {
         tracks,
       ),
     ).toBeUndefined();
+  });
+
+  // A "subtitles didn't show" said nothing of which file or track, or why (the logging drill,
+  // 2026-12-01).
+  it("tells the core's log a track that failed, with its file, its key and the refusal's code", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const sent: (FailureFacts | undefined)[] = [];
+    sendFailuresTo((_text, _level, facts) => sent.push(facts));
+    try {
+      reportSubtitleFailure(new ApiProblem({ code: "prepareFailed", message: "no" }), 17, "s5");
+      expect(sent[0]).toMatchObject({
+        fileId: 17,
+        whatFailed: "subtitle track s5",
+        problemCode: "prepareFailed",
+      });
+      expect(sent[0]?.code).toBeUndefined();
+    } finally {
+      sendFailuresTo(() => undefined);
+      vi.restoreAllMocks();
+    }
   });
 
   it("keeps a choice of a track, or of off", async () => {

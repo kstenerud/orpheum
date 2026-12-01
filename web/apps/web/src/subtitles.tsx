@@ -6,13 +6,14 @@ import "./play-words.ts";
 import type { TFunction } from "i18next";
 import { drawSubtitles, type CaptionSource, type SubtitleLayer } from "@orpheum/player";
 import {
+  reportFailure,
   subtitleTrackKey,
   subtitleTrackLabel,
   textWhenReady,
   type Api,
   type components,
 } from "@orpheum/sdk";
-import { useEffect, useMemo, useRef, useState, type JSX, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Stepper } from "./stepper.tsx";
@@ -141,10 +142,15 @@ export function useSubtitleChoice(props: SubtitleChoiceWays): SubtitleChoice {
   const track = props.tracks.find((candidate) => subtitleTrackKey(candidate) === chosenTrackKey);
   const labelOf = useTrackLabel();
   const drawn = track === undefined ? undefined : drawnTrackOf(track, labelOf(track));
-  const layerRef = useSubtitleLayer(drawn, props.videoRef, {
-    offsetRef,
-    onFailed: setFailure,
-  });
+  const { fileId } = props;
+  const onFailed = useCallback(
+    (cause: unknown): void => {
+      reportSubtitleFailure(cause, fileId, chosenTrackKey);
+      setFailure(problemText(t, cause));
+    },
+    [fileId, chosenTrackKey, t],
+  );
+  const layerRef = useSubtitleLayer(drawn, props.videoRef, { offsetRef, onFailed });
   const shiftOffset = (stepMs: number): void => {
     const newOffsetMs = offsetMs + stepMs;
     setOffsetMs(newOffsetMs);
@@ -220,6 +226,22 @@ export function useSubtitlesWorkedByARemote(choice: SubtitleChoice): void {
 /** What draws a track: its ASS, and its WebVTT named as the menu names it, for fullscreen (D254). */
 function drawnTrackOf(track: SubtitleTrack, label: string): DrawnTrack {
   return { assUrl: track.assUrl, vttUrl: track.vttUrl, language: track.language, label };
+}
+
+/**
+ * Tells the core's log a subtitle track failed to load or draw: the file, the track's key, and, for
+ * a refusal, its code and request (reportFailure's). A "subtitles didn't show" said nothing of which
+ * (the logging drill, 2026-12-01). It names no player's code, so the file is not listed as failing.
+ */
+export function reportSubtitleFailure(
+  cause: unknown,
+  fileId: number,
+  key: TrackKey | undefined,
+): void {
+  reportFailure(cause, "Orpheum: a subtitle could not be shown", {
+    fileId,
+    whatFailed: `subtitle track ${key ?? "none"}`,
+  });
 }
 
 /** A track as useSubtitleLayer draws it. */
@@ -343,9 +365,8 @@ export function OffsetControl(props: {
 function useSubtitleLayer(
   drawn: DrawnTrack | undefined,
   videoRef: RefObject<HTMLVideoElement | null>,
-  options: { offsetRef: RefObject<number>; onFailed: (why: string) => void },
+  options: { offsetRef: RefObject<number>; onFailed: (cause: unknown) => void },
 ): RefObject<SubtitleLayer | undefined> {
-  const { t } = useTranslation();
   const { fetchMedia } = useServices();
   const layerRef = useRef<SubtitleLayer | undefined>(undefined);
   const { offsetRef, onFailed } = options;
@@ -361,12 +382,16 @@ function useSubtitleLayer(
     textWhenReady(assUrl, { fetch: fetchMedia, signal: aborter.signal }).then(
       (ass) => {
         if (!aborter.signal.aborted) {
-          layerRef.current = drawSubtitles(video, { assText: ass, captions }, offsetRef.current);
+          try {
+            layerRef.current = drawSubtitles(video, { assText: ass, captions }, offsetRef.current);
+          } catch (cause: unknown) {
+            onFailed(cause);
+          }
         }
       },
       (cause: unknown) => {
         if (!aborter.signal.aborted) {
-          onFailed(problemText(t, cause));
+          onFailed(cause);
         }
       },
     );
@@ -375,6 +400,6 @@ function useSubtitleLayer(
       layerRef.current?.destroy();
       layerRef.current = undefined;
     };
-  }, [assUrl, vttUrl, language, label, videoRef, offsetRef, onFailed, t, fetchMedia]);
+  }, [assUrl, vttUrl, language, label, videoRef, offsetRef, onFailed, fetchMedia]);
   return layerRef;
 }
