@@ -272,6 +272,32 @@ func TestRender_AFieldsStringIsNamedUnlessItsKeyIsShape(t *testing.T) {
 	}
 }
 
+// The fixed words that say what happened, an error's code, a playback's delivery and why, are kept in
+// the shareable form: hidden, a vague report could not be told apart from another (the owner,
+// 2026-12-01).
+func TestRender_TheWordsThatSayWhatHappenedAreKept(t *testing.T) {
+	t.Parallel()
+	report := fixture()
+	report.Components = []problemreport.Component{{Name: "core", Version: "v0.9.0", Lines: []slogx.Line{
+		line(0, "a playback started", str("code", "mediaUnreachable"), str("operation", "startPlayback"),
+			str("delivery", "ladder"), str("decidedDelivery", "hls"), str("profile", "remux"),
+			str("notDirectReasons", "[audioCodec]"), str("networkKind", "wifi"), str("castState", "running"),
+			str("mediaSessionAction", "pause"), str("skippedBy", "hole"), str("soughtBy", "seekBack-media"),
+			str("aimedBy", "lastLoad"), str("fromWhy", "measured"), str("mediaSourceState", "stopped")),
+	}}}
+	whole := shareable(t, report).Whole
+	for _, kept := range []string{
+		"code=mediaUnreachable", "operation=startPlayback", "delivery=ladder", "decidedDelivery=hls",
+		"profile=remux", "notDirectReasons=[audioCodec]", "networkKind=wifi", "castState=running",
+		"mediaSessionAction=pause", "skippedBy=hole", "soughtBy=seekBack-media", "aimedBy=lastLoad",
+		"fromWhy=measured", "mediaSourceState=stopped",
+	} {
+		if !strings.Contains(whole, kept) {
+			t.Errorf("the shareable form does not keep %s:\n%s", kept, whole)
+		}
+	}
+}
+
 const canary = "CANARY-7f3a9c-secret-value"
 
 func TestRender_NoSecretReachesEitherForm(t *testing.T) {

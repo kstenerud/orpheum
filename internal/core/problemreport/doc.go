@@ -58,7 +58,9 @@
 //     for them, and the report says which it did (D349 §10). Enforced by
 //     TestRender_AnOtherLibrarysNamesStayTagsUnlessTheDownloadAsks.
 //   - A field's string is named unless its key is shape; numbers, durations and booleans are kept.
-//     Enforced by TestRender_AFieldsStringIsNamedUnlessItsKeyIsShape.
+//     Enforced by TestRender_AFieldsStringIsNamedUnlessItsKeyIsShape and
+//     TestRender_TheWordsThatSayWhatHappenedAreKept; that every logger call gives a shape key a value
+//     the code chose, by TestShapeKeys_EveryLoggerCallGivesThemAValueTheCodeChose.
 //   - No secret reaches either form: a secrets.Value is already "[redacted]", and a URL's user,
 //     query and fragment are dropped in both (D194 §5). Enforced by
 //     TestRender_NoSecretReachesEitherForm.

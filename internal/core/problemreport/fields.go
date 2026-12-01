@@ -15,21 +15,39 @@ import (
 
 // shapeKey says whether a log key's string values are only shape: an enum the code chose, never a
 // title, a path, a name, an address, a URL or free text. Their values are kept as logged. The list
-// is short on purpose (default deny, D524 "How"): a key not on it has its value named.
-// Surveyed from the logger calls under internal/ and cmd/ on 2026-11-19.
+// is short on purpose (default deny, D524 "How"): a key not on it has its value named. Surveyed from
+// the logger calls under internal/ and cmd/ on 2026-11-19 and again on 2026-12-01, when the words
+// that say what happened (an error's code, a playback's delivery and why) joined it. A logger call
+// giving one of these keys a value that is not a constant is one the test
+// TestShapeKeys_EveryLoggerCallGivesThemAValueTheCodeChose lists as reviewed, with why its value
+// comes from a closed set; any other fails it.
 func shapeKey(key string) bool {
 	switch key {
 	case slogx.EventKey, // a constant camelCase event
-		slogx.RequestIDKey, // a random request ID
-		"kind",             // a job's, a note's, an attempt's kind
-		"jobKind",          // a job's kind
-		"action",           // a together or cast event's action
-		"state",            // a listing's, a group's or a progress' state
-		"outcome",          // a request's or an answer's outcome
-		"mechanism",        // how a connection was made
-		"method",           // an HTTP or RPC method
-		"chosenEncoder",    // the encoder FFmpeg was given
-		"commandType":      // a node command's type
+		slogx.RequestIDKey,   // a random request ID
+		"kind",               // a job's, a note's, an attempt's kind
+		"jobKind",            // a job's kind
+		"action",             // a together or cast event's action
+		"state",              // a listing's, a group's or a progress' state
+		"outcome",            // a request's or an answer's outcome
+		"mechanism",          // how a connection was made
+		"method",             // an HTTP or RPC method
+		"chosenEncoder",      // the encoder FFmpeg was given
+		"commandType",        // a node command's type
+		"code",               // an API error's code, or a page's failure's, one word the API checks
+		"operation",          // an API operation's ID
+		"delivery",           // how a playback is delivered: direct, hls, ladder
+		"decidedDelivery",    // the decision's delivery: direct, hls
+		"profile",            // a converted film's profile: remux, h264
+		"notDirectReasons",   // why a file is not played directly: decide's reasons
+		"networkKind",        // a device's network as its browser says: wifi, mobile, unknown
+		"mediaSessionAction", // a media-session action the API checks: play, pause
+		"skippedBy",          // what hls.js moved a video over, the API checks: hole, nudge
+		"soughtBy",           // what asked a seek, as command-source, the API checks
+		"aimedBy",            // what a catch-up seek's aim rested on, a known note word
+		"fromWhy",            // what had moved a sound before, a known note word
+		"mediaSourceState",   // a player's MediaSource state, a known note word
+		"castState":          // a cast's state as its castee says it, a known one
 		return true
 	}
 	return false
