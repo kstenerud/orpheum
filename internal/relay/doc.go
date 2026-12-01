@@ -6,6 +6,11 @@
 // (discovery/relaycred), relays only between a household's two ends, at the household's rate, and
 // records what each allocation carried, never what it was.
 //
+// In household mode (D604; docs/contributors/design/plans/household-relay.md §5) it is a
+// household's own relay instead: it has no secrets file and announces to no one, keeps its
+// pairing key, its one open pairing code and each paired core's secret in its state directory, and
+// pairs a core over its TLS listener by the ALPN protocol relaypair.Protocol, beside TURN over TLS.
+//
 // # Invariants
 //
 //   - A household's client and core reach each other both ways, over UDP, TCP and TLS. Enforced by
@@ -45,6 +50,21 @@
 //     TestAnnounce_TestsItselfAndPostsASignedAnnouncementEachMinute and
 //     TestAnnounce_AFailingSelfTestAnnouncesNothing; that a secret no `[[announce]]` names is
 //     announced to no one, by cmd/orpheum's TestRelay_AnnouncesOnlyToTheDiscoveriesItsConfigNames.
+//   - Each mode takes only its own config: the hosted relay its secrets and no state directory, the
+//     household relay a state directory and no secrets or announcement, and a certificate whole or
+//     not at all. Enforced by TestConfig_EachModeRefusesWhatIsNotItsOwn and cmd/orpheum's
+//     TestRelay_EachModeRefusesWhatIsNotItsOwn.
+//   - A household relay admits a paired core's secret only for that core's household (D604 §5),
+//     and pairs by the code alone: a wrong, used, replaced or hour-old code is refused, the code is
+//     spent once it pairs, and the secret it gives is admitted at once. Enforced by
+//     TestHousehold_AdmitsAPairedCoresSecretForItsHouseholdAlone and internal/core/ownrelay's
+//     TestPair_RefusesAWrongCode, TestPair_RefusesACodeUsedOnce, TestPair_RefusesACodeAnHourOld,
+//     TestPair_RefusesACodeANewOneReplaced and
+//     TestPair_TheRightCodeGivesASecretTheRelayAdmitsCredentialsUnder.
+//   - A household relay serves TURN over TLS only with a certificate; without one its TLS listener
+//     pairs alone (D604 §2). Enforced by TestHousehold_ServesTURNOverTLSOnlyWithACertificate.
+//   - The state file holds the pairing key and each core's secret, so the relay refuses one others
+//     may read. Enforced by TestHousehold_RefusesAStateFileOpenToOthers.
 //   - The relay imports nothing from internal/core: what it shares with the core's voice relay is in
 //     internal/platform/turnserver and pkg/tokenbucket. Review-only.
 //
@@ -54,6 +74,7 @@
 //     records (§11, §14).
 //   - docs/contributors/design/plans/hosted-relay.md §1–2: the wire contract and the relay; §6
 //     and D567: the announcement.
+//   - D604 and docs/contributors/design/plans/household-relay.md §5: the household relay.
 //
 // # Where to change
 //
@@ -62,4 +83,6 @@
 //   - ledger.go: the live allocations, where a datagram may go, the rate, the limits and the records.
 //   - certificate.go: the TLS certificate, read again when its files change.
 //   - announce.go: the self-test and the announcement to each discovery.
+//   - state.go: a household relay's state, under its lock, and the pairing code it issues.
+//   - household.go: a household relay's TLS listener and its pairing.
 package relay

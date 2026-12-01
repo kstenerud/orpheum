@@ -7,6 +7,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -20,8 +21,25 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/turnserver"
 )
 
+// Mode is whose relay this is: the hosted service's (D558), or one household's own (D604).
+type Mode string
+
+const (
+	// ModeHosted is the hosted relay, its secrets from a file shared with the discoveries it
+	// announces to. It is the zero Mode.
+	ModeHosted Mode = ""
+	// ModeHousehold is a household's own relay: no secrets file and no announcements, a secret for
+	// each core paired to it by a printed code, kept in its state directory (the plan's §5).
+	ModeHousehold Mode = "household"
+)
+
 // Config is where the relay listens, what it tells its clients and whose credentials it admits.
 type Config struct {
+	// Mode is whose relay this is.
+	Mode Mode
+	// StateDir is a household relay's state directory: its pairing key, its open code and its
+	// cores' secrets. A hosted relay has none.
+	StateDir string
 	// Name is the relay's DNS name, which the discovery names it by and its certificate is for.
 	Name string
 	// PublicAddress is the IPv4 address the relay's clients reach it at, and the one address a
@@ -35,9 +53,11 @@ type Config struct {
 	// included. They are bound on Listen's host.
 	RelayPortMin, RelayPortMax uint16
 	// CertificateFile and KeyFile are the TLS certificate chain and its key, in PEM, read again
-	// when either changes.
+	// when either changes. A household relay may have neither: its TLS listener then serves the
+	// pairing alone, and its clients reach it by `turn:` (D604 §2).
 	CertificateFile, KeyFile string
-	// Secrets are those a credential may be made under: one or several, each at least 32 bytes.
+	// Secrets are those a hosted relay's credentials may be made under: one or several, each at
+	// least 32 bytes. A household relay's come from its state directory.
 	Secrets []relaycred.Secret
 	// Announce are the discoveries the relay announces itself to each minute an allocation on
 	// PublicAddress works (D567 §1). A secret no entry names is announced to no one.
@@ -50,6 +70,8 @@ type Parts struct {
 	Logger *slog.Logger
 	// HTTP posts the announcements, with a timeout; needed when Config.Announce names any.
 	HTTP *http.Client
+	// Random makes a household relay's pairing key and its cores' secrets; needed in ModeHousehold.
+	Random io.Reader
 	// afterDrop, when set, is told of each datagram the relay drops, with why: tests wait on it.
 	afterDrop func(reason string)
 }
@@ -82,7 +104,8 @@ func Start(ctx context.Context, config Config, parts Parts) (*Relay, error) {
 	if bound == nil || bound.IsUnspecified() {
 		host, bound = "0.0.0.0", net.IPv4(127, 0, 0, 1)
 	}
-	certificate, err := loadCertificateFiles(ctx, config.CertificateFile, config.KeyFile, parts.Logger)
+	picker := newSecretPicker(config.Secrets)
+	served, err := prepareTLS(ctx, config, parts, picker)
 	if err != nil {
 		return nil, err
 	}
@@ -92,7 +115,6 @@ func Start(ctx context.Context, config Config, parts Parts) (*Relay, error) {
 	}
 	packets, streams, secured := listened.packets, listened.streams, listened.secured
 	ledger := newLedger(ctx, config.PublicAddress, bound, parts, portOf(secured.Addr()))
-	picker := newSecretPicker(config.Secrets)
 	relayed := func() pionturn.RelayAddressGenerator {
 		return &closedRelays{ledger: ledger, RelayAddressGeneratorPortRange: &pionturn.RelayAddressGeneratorPortRange{
 			RelayAddress: config.PublicAddress, Address: host,
@@ -103,9 +125,7 @@ func Start(ctx context.Context, config Config, parts Parts) (*Relay, error) {
 	// pion refuses one with no error code, which Firefox takes as the relay having failed, and
 	// a browser asks one for each of the core's candidates.
 	permit := func(net.Addr, net.IP) bool { return true }
-	tlsStreams := tls.NewListener(secured, &tls.Config{
-		MinVersion: tls.VersionTLS12, GetCertificate: certificate.get,
-	})
+	tlsStreams := served.listener(ctx, secured)
 	server, err := pionturn.NewServer(pionturn.ServerConfig{
 		Realm:         relaycred.Realm,
 		AuthHandler:   ledger.authHandler(picker),
@@ -145,8 +165,69 @@ func Start(ctx context.Context, config Config, parts Parts) (*Relay, error) {
 	go relay.announce(daysCtx, config, parts)
 	parts.Logger.InfoContext(ctx, "the relay is serving", slog.String(slogx.EventKey, "relayStarted"),
 		slog.String("name", config.Name), slog.String("listen", relay.address.String()),
-		slog.String("listenTls", relay.tlsAddress.String()), slog.Int("secrets", len(config.Secrets)))
+		slog.String("listenTls", relay.tlsAddress.String()), slog.String("mode", config.modeName()),
+		slog.Int("secrets", len(picker.held())))
 	return relay, nil
+}
+
+// tlsServing is what the relay's TLS listener serves: TURN under its certificate, which a
+// household relay may lack, and a household relay's pairing.
+type tlsServing struct {
+	certificate *certificateFiles
+	desk        *pairingDesk
+}
+
+// prepareTLS reads the certificate, and a household relay's state.
+func prepareTLS(ctx context.Context, config Config, parts Parts, picker *secretPicker) (tlsServing, error) {
+	var served tlsServing
+	var err error
+	if config.CertificateFile != "" || config.Mode == ModeHosted {
+		served.certificate, err = loadCertificateFiles(ctx, config.CertificateFile, config.KeyFile, parts.Logger)
+		if err != nil {
+			return served, err
+		}
+	}
+	if config.Mode == ModeHousehold {
+		if served.desk, err = openHousehold(config, parts, picker); err != nil {
+			return served, err
+		}
+	}
+	return served, nil
+}
+
+// listener serves secured: TURN over TLS alone for the hosted relay, and the pairing beside it for
+// a household's.
+func (served tlsServing) listener(ctx context.Context, secured net.Listener) net.Listener {
+	if served.desk != nil {
+		return newPairingListener(ctx, secured, served.desk, served.certificate)
+	}
+	return tls.NewListener(secured, &tls.Config{MinVersion: tls.VersionTLS12, GetCertificate: served.certificate.get})
+}
+
+// openHousehold reads a household relay's state, its pairing key made at its first start, binds
+// each paired core's secret to its household, and is the desk that pairs more.
+func openHousehold(config Config, parts Parts, picker *secretPicker) (*pairingDesk, error) {
+	store := stateStore{directory: config.StateDir}
+	record, err := store.loadState(parts.Random)
+	if err != nil {
+		return nil, err
+	}
+	for _, core := range record.Cores {
+		secret, secretErr := relaycred.NewSecret([]byte(core.Secret))
+		if secretErr != nil {
+			return nil, fmt.Errorf("the relay's state: a core's secret: %w", secretErr)
+		}
+		picker.bind(core.Household, secret)
+	}
+	return newPairingDesk(store, record, parts, picker)
+}
+
+// modeName is the mode as the relay's start logs it.
+func (config Config) modeName() string {
+	if config.Mode == ModeHousehold {
+		return string(ModeHousehold)
+	}
+	return "hosted"
 }
 
 // checkStart refuses a configuration that is not whole, and one that announces with no HTTP client.
@@ -156,6 +237,9 @@ func checkStart(config Config, parts Parts) error {
 	}
 	if len(config.Announce) > 0 && parts.HTTP == nil {
 		return errors.New("the relay announces with no HTTP client")
+	}
+	if config.Mode == ModeHousehold && parts.Random == nil {
+		return errors.New("a household relay has no randomness to make its secrets with")
 	}
 	return nil
 }
@@ -196,11 +280,12 @@ func listen(ctx context.Context, config Config) (listeners, error) {
 
 // check is why config cannot start a relay, or nil.
 func (config Config) check() error {
+	if err := config.checkMode(); err != nil {
+		return err
+	}
 	switch {
 	case config.PublicAddress.To4() == nil:
 		return errors.New("the relay's public address must be an IPv4 address")
-	case len(config.Secrets) == 0:
-		return errors.New("the relay admits no credential: it has no secret")
 	case config.Name == "" && len(config.Announce) > 0:
 		return errors.New("the relay announces with no name: name it as the discovery names it")
 	case config.RelayPortMin == 0 || config.RelayPortMax < config.RelayPortMin:
@@ -215,6 +300,33 @@ func (config Config) check() error {
 	_, secured, securedErr := net.SplitHostPort(config.ListenTLS)
 	if plainErr == nil && securedErr == nil && plain == secured && plain != "0" {
 		return fmt.Errorf("TURN and TURN over TLS both on port %s; each needs its own", plain)
+	}
+	return nil
+}
+
+// checkMode is why config's mode cannot start with the rest of config, or nil.
+func (config Config) checkMode() error {
+	switch config.Mode {
+	case ModeHosted:
+		switch {
+		case len(config.Secrets) == 0:
+			return errors.New("the relay admits no credential: it has no secret")
+		case config.StateDir != "":
+			return errors.New("a hosted relay keeps no state directory; only a household relay does")
+		}
+	case ModeHousehold:
+		switch {
+		case config.StateDir == "":
+			return errors.New("a household relay needs a state directory for its pairings")
+		case len(config.Secrets) > 0:
+			return errors.New("a household relay's secrets are its pairings', not a secrets file's")
+		case len(config.Announce) > 0:
+			return errors.New("a household relay announces itself to no discovery")
+		case (config.CertificateFile == "") != (config.KeyFile == ""):
+			return errors.New("a household relay's certificate and key come both or neither")
+		}
+	default:
+		return fmt.Errorf("the relay's mode %q is neither hosted nor household", config.Mode)
 	}
 	return nil
 }

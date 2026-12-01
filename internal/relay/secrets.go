@@ -23,15 +23,49 @@ type pickKey struct{ source, username string }
 // library asks its AuthHandler for one key and checks the request's integrity with it, but a relay holds several
 // secrets (the plan's §1), so the picker reads each request as it arrives, before pion does, tries
 // each secret's key against its MESSAGE-INTEGRITY, and keeps the one that holds for the
-// AuthHandler, which pion calls in the same read loop.
+// AuthHandler, which pion calls in the same read loop. A household relay's secret is bound to the
+// household of the core it was made for (the household relay's plan, §5), and holds only for that
+// household's credentials; a hosted relay's secrets are bound to none.
 type secretPicker struct {
-	secrets []relaycred.Secret
 	mutex   sync.Mutex
+	secrets []pickable
 	picked  map[pickKey][]byte
 }
 
+// pickable is a secret, and the one household it holds for, or "" for any.
+type pickable struct {
+	secret    relaycred.Secret
+	household string
+}
+
 func newSecretPicker(secrets []relaycred.Secret) *secretPicker {
-	return &secretPicker{secrets: secrets, picked: map[pickKey][]byte{}}
+	picker := &secretPicker{picked: map[pickKey][]byte{}}
+	for _, secret := range secrets {
+		picker.secrets = append(picker.secrets, pickable{secret: secret})
+	}
+	return picker
+}
+
+// bind holds secret for household's credentials alone, in place of any secret bound to it before:
+// a core paired again makes its credentials under its new secret, and its old one holds no more.
+func (picker *secretPicker) bind(household string, secret relaycred.Secret) {
+	picker.mutex.Lock()
+	defer picker.mutex.Unlock()
+	kept := make([]pickable, 0, len(picker.secrets)+1)
+	for _, held := range picker.secrets {
+		if held.household != household {
+			kept = append(kept, held)
+		}
+	}
+	kept = append(kept, pickable{secret: secret, household: household})
+	picker.secrets = kept
+}
+
+// held is the secrets as they are now.
+func (picker *secretPicker) held() []pickable {
+	picker.mutex.Lock()
+	defer picker.mutex.Unlock()
+	return picker.secrets
 }
 
 // inspect keeps the key a STUN request from source holds its integrity under, if any secret's does.
@@ -47,9 +81,16 @@ func (picker *secretPicker) inspect(frame []byte, source net.Addr) {
 	if username.GetFrom(message) != nil {
 		return
 	}
-	for _, secret := range picker.secrets {
-		named := username.String()
-		key := pionturn.GenerateAuthKey(named, relaycred.Realm, relaycred.Password(secret, named))
+	named := username.String()
+	household := ""
+	if credential, err := relaycred.Parse(named); err == nil {
+		household = credential.Household
+	}
+	for _, held := range picker.held() {
+		if held.household != "" && held.household != household {
+			continue
+		}
+		key := pionturn.GenerateAuthKey(named, relaycred.Realm, relaycred.Password(held.secret, named))
 		// Check compares with hmac.Equal, in constant time.
 		if stun.MessageIntegrity(key).Check(message) == nil {
 			picker.keep(pickKey{source: source.String(), username: named}, key)

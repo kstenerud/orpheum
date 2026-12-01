@@ -97,6 +97,7 @@ is the evidence. The first column names each package by its path; the check read
 | `internal/core/together` | LIVE (Watch Together's sessions, in memory; built 2026-10-05) | — (the WebSocket and endpoints are internal/core/api's) |
 | `internal/core/reachability` | OPS (the System page's check of the public path, from outside in; built 2026-10-05) | ⚑ R1: asks the server's own public name and relay through the outbound client |
 | `internal/core/turn` | LIVE (the TURN relay carrying voice, and its credentials; built 2026-10-05) | — (pion/turn does the protocol; the ICE endpoint is internal/core/api's) |
+| `internal/core/ownrelay` | R1 (the core's side of a household's own relay: the pairing by its printed code, D604; the Remote access section is still to build) | — (speaks internal/relay/relaypair's wire; opens no file) |
 | `internal/core/unexpected` | OPS (the failures of unknown cause, kept whole, held unavailable until the next start and tried once more at it; counted per kind per hour for the alert; D509, D511) | — |
 | `internal/core/failedfiles` | OPS (the admin's list of the files that failed, gathered from the failures of unknown cause and the failures kept as facts of a file; keeps nothing, D583) | — |
 | `internal/core/webclient` | R9 (delivers the client) | — |
@@ -126,7 +127,8 @@ is the evidence. The first column names each package by its path; the check read
 | `internal/node/systemvideo` | R3 | — (makes the server's own videos into the node's system folder, D435 §4) |
 | `internal/node/watch` | R2 (change detection, D27) | — (notices what changed under each root for the core to scan, D272 §9) |
 | `internal/nodeproto` | R8 | — |
-| `internal/relay` | R1 (the hosted TURN relay, `orpheum relay`: closed to a household's own core and clients, at its rate, its records, D558) | — (shares the listeners and the bucket with the core's voice relay through internal/platform, never importing internal/core) |
+| `internal/relay` | R1 (the hosted TURN relay, `orpheum relay`, or in household mode a household's own, paired by a printed code (D604): closed to a household's own core and clients, at its rate, its records, D558) | — (shares the listeners and the bucket with the core's voice relay through internal/platform, never importing internal/core) |
+| `internal/relay/relaypair` | R1 support (the household relay's pairing wire: the code, the household's name, the proofs over the TLS exporter, the bounded messages, D604) | — (imported by the relay and by internal/core/ownrelay alike) |
 | `discovery/discoveryproto` | R1 (the wire between a core and its discovery, D273) | — (public: the closed service imports it, D275 §1) |
 | `discovery/compat` | R1 (the one question that never changes, "are we compatible?", at `/.well-known/orpheum/compat`: the question, the verdict and the frozen answer the core and every discovery give, D586 §3, §6, §7) | — (public: the closed service answers it in the same shape, D275 §1) |
 | `discovery/link` | R1 (a core's link as a client reads it, `<coreId>.<secret>.<fingerprint>`, and its locate hash, the protocol's §3.1) | — (public: the closed service and the client read links one way, D275 §1) |

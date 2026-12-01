@@ -45,6 +45,8 @@ const (
 	RefusedVersion = "version"
 	// RefusedHousehold is a household that is not relaycred's form.
 	RefusedHousehold = "household"
+	// RefusedRelay is a relay that could not pair for a fault of its own, such as its state unwritten.
+	RefusedRelay = "relay"
 )
 
 // exporterLabel is the label the connection's keying material is exported under (RFC 5705).
