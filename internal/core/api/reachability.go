@@ -4,11 +4,14 @@ package api
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
+	"slices"
 
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/kstenerud/orpheum/internal/core/reachability"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // ReachabilityResult is one hop's check: reached, not checked, or where it failed, with the failing
@@ -59,6 +62,7 @@ func (server *Server) checkReachability(ctx context.Context, input *Authorizatio
 		return nil, err
 	}
 	report := dependencies.Reachability.Check(ctx)
+	server.logReachability(ctx, report)
 	output := &ReachabilityOutput{}
 	output.Body.CheckedAt, output.Body.Name = report.CheckedAt.UnixMilli(), report.Name
 	output.Body.Addresses = append([]string{}, report.Addresses...)
@@ -66,6 +70,35 @@ func (server *Server) checkReachability(ctx context.Context, input *Authorizatio
 	output.Body.RelayUDP = ReachabilityResult(report.RelayUDP)
 	output.Body.RelayTCP = ReachabilityResult(report.RelayTCP)
 	return output, nil
+}
+
+// eventReachabilityChecked is slogx.EventKey's value for a check of the server's path from outside in.
+const eventReachabilityChecked = "reachabilityChecked"
+
+// logReachability says a check's outcome: at info when a hop's outcome changed since the last check,
+// whether the server is reached from outside and by which way, and at debug when it repeats. A "works
+// at home, not when out" report found no check's result in the log (the logging drill of 2026-12-01,
+// report 7).
+func (server *Server) logReachability(ctx context.Context, report reachability.Report) {
+	reachedBy := []string{}
+	for way, result := range map[string]reachability.Result{
+		"https": report.HTTPS, "relayUdp": report.RelayUDP, "relayTcp": report.RelayTCP,
+	} {
+		if result.Outcome == reachability.Reached {
+			reachedBy = append(reachedBy, way)
+		}
+	}
+	slices.Sort(reachedBy)
+	level := slog.LevelDebug
+	if report.IsChanged {
+		level = slog.LevelInfo
+	}
+	server.logger.Log(ctx, level, "checked the server's path from outside in", slogx.EventKey,
+		eventReachabilityChecked, "isReachable", len(reachedBy) > 0, "reachedBy", reachedBy,
+		"https", report.HTTPS.Outcome, "httpsDetail", report.HTTPS.Detail,
+		"relayUdp", report.RelayUDP.Outcome, "relayUdpDetail", report.RelayUDP.Detail,
+		"relayTcp", report.RelayTCP.Outcome, "relayTcpDetail", report.RelayTCP.Detail,
+		"addresses", report.Addresses, "isChanged", report.IsChanged)
 }
 
 // echoReachability answers 204 for a nonce this server's check made, and as for nothing otherwise:

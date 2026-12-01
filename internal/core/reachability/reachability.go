@@ -78,6 +78,14 @@ type Report struct {
 	HTTPS     Result
 	RelayUDP  Result
 	RelayTCP  Result
+	// IsChanged is whether a hop's outcome is not the one the checker's last check found, or this is
+	// its first: a log says a change at info and a repeat at debug (the logging drill of 2026-12-01).
+	IsChanged bool
+}
+
+// outcomes are a check's outcomes, hop by hop, by which a check is told changed from the last.
+type outcomes struct {
+	https, relayUDP, relayTCP Outcome
 }
 
 // Resolver finds a name's addresses: net.DefaultResolver, or a test's.
@@ -105,6 +113,8 @@ type Checker struct {
 	parts  Parts
 	mutex  sync.Mutex
 	nonces map[string]liveNonce // guarded by mutex: each live nonce
+	// last are the last check's outcomes; nil before the first. Guarded by mutex.
+	last *outcomes
 }
 
 // liveNonce is a nonce the echo recognises: until when, and whether the discovery's outside probe
@@ -135,6 +145,11 @@ func (checker *Checker) Check(ctx context.Context) Report {
 		report.RelayUDP = checker.checkRelay(ctx, "udp")
 		report.RelayTCP = checker.checkRelay(ctx, "tcp")
 	}
+	found := outcomes{https: report.HTTPS.Outcome, relayUDP: report.RelayUDP.Outcome, relayTCP: report.RelayTCP.Outcome}
+	checker.mutex.Lock()
+	defer checker.mutex.Unlock()
+	report.IsChanged = checker.last == nil || *checker.last != found
+	checker.last = &found
 	return report
 }
 

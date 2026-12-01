@@ -281,3 +281,23 @@ func TestCheck_TheRelaysPortAnswersOverUDPAndTCP(t *testing.T) {
 			report.RelayTCP)
 	}
 }
+
+// A check says whether a hop's outcome changed since the checker's last, its first check included, so
+// a log says a change once and a repeat quietly (the logging drill of 2026-12-01, report 7).
+func TestCheck_SaysWhetherAnOutcomeChangedSinceTheLast(t *testing.T) {
+	t.Parallel()
+	reaching := newStage(t, echo, true)
+	if first := reaching.checker.Check(t.Context()); !first.IsChanged {
+		t.Errorf("the first check = %+v; want changed", first)
+	}
+	if again := reaching.checker.Check(t.Context()); again.IsChanged {
+		t.Errorf("the same outcome again = %+v; want unchanged", again)
+	}
+	reaching.server.Close()
+	if lost := reaching.checker.Check(t.Context()); !lost.IsChanged || lost.HTTPS.Outcome != NotAnswering {
+		t.Errorf("reached, then nothing answering = %+v; want changed", lost)
+	}
+	if still := reaching.checker.Check(t.Context()); still.IsChanged {
+		t.Errorf("nothing answering again = %+v; want unchanged", still)
+	}
+}

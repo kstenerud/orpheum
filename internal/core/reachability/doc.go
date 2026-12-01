@@ -26,6 +26,8 @@
 //   - The echo tells a probe's nonce from a check's own: only the probe's comes from outside, so only
 //     it says the door the internet reaches the server at (D593 §5). Enforced by
 //     TestRecognisesProbe_OnlyTheDiscoverysProbesNonceWhileLive.
+//   - A check says whether a hop's outcome changed since the last check, its first included.
+//     Enforced by TestCheck_SaysWhetherAnOutcomeChangedSinceTheLast.
 //
 // # Read before changing
 //

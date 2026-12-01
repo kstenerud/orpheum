@@ -81,6 +81,9 @@
 //     broke off on the node's side as it was relayed is said at info with the bytes sent and how long
 //     it took, and a player that stopped reading is no failure (the logging drill of 2026-12-01).
 //     Enforced by TestPlaybackLog_SaysADirectReadTheNodeRefusedOrThatBrokeOff.
+//   - A reachability check is logged at info when a hop's outcome changed since the last, with whether
+//     the server is reached from outside and by which way, and at debug when it repeats (the logging
+//     drill of 2026-12-01). Enforced by TestReachability_LogsAChangedOutcomeAtInfoAndARepeatAtDebug.
 //   - A refused sign-in, and a presented session that is not accepted, are said at info with a
 //     closed outcome, never the name, password or token presented; a request presenting no session
 //     is not said. Enforced by
