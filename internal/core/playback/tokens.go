@@ -193,8 +193,19 @@ func newTokens() *tokens {
 	return &tokens{playbackByToken: map[string]*tokenPlayback{}}
 }
 
-// issue makes a token for one playback, forgetting those idle for longer than idle first, and
-// returns the files that then have no playback left: what is kept in memory of their chunks can go.
+// nextPlaybackID takes the number of a playback about to start, so the chunks queued for it before
+// its token is issued are logged by the number its other lines carry (the Pixel walk of
+// 2026-12-01: its first runs said playbackId=0). A start that then fails leaves its number unused.
+func (all *tokens) nextPlaybackID() int64 {
+	all.mutex.Lock()
+	defer all.mutex.Unlock()
+	all.lastPlaybackID++
+	return all.lastPlaybackID
+}
+
+// issue makes a token for one playback, under the number it was given or else the next,
+// forgetting those idle for longer than idle first, and returns the files that then have no
+// playback left: what is kept in memory of their chunks can go.
 func (all *tokens) issue(
 	random io.Reader, playback tokenPlayback, now time.Time, idle time.Duration,
 ) (token string, unplayed []int64, err error) {
@@ -211,8 +222,10 @@ func (all *tokens) issue(
 		}
 	}
 	playback.lastUsedAt, playback.startedAt = now, now
-	all.lastPlaybackID++
-	playback.playbackID = all.lastPlaybackID
+	if playback.playbackID == 0 {
+		all.lastPlaybackID++
+		playback.playbackID = all.lastPlaybackID
+	}
 	all.playbackByToken[token] = &playback
 	for _, known := range all.playbackByToken {
 		unplayed = slices.DeleteFunc(unplayed, func(fileID int64) bool { return fileID == known.fileID })

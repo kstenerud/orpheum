@@ -126,3 +126,21 @@ func TestPlaybackLog_SaysADirectReadTheNodeRefusedOrThatBrokeOff(t *testing.T) {
 	harness.logs.AwaitEvent(t, "nodeReadBroke", `"level":"INFO"`, `"bytes":4,`, `"elapsedMs":`, `"nodeId":1,`,
 		`"fileId":1,`, playbackID)
 }
+
+// The chunks queued as a playback starts are logged by the number its other lines carry: the start
+// queues them before its token is issued, and they said playbackId 0 (the Pixel walk of 2026-12-01).
+func TestPlaybackLog_TheChunksQueuedAsAPlaybackStartsCarryItsNumber(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	harness.keepFilmOnesTimeline(t)
+	harness.measureFilmOnesLoudness(t)
+	harness.play(t, user, chrome(1))
+	harness.logs.AwaitEvent(t, "chunkRunQueued", `"fileId":1,`)
+	logged := harness.logs.String()
+	number := `"playbackId":` + loggedPlaybackID(t, logged) + `,`
+	if queued := testutil.LineWith(t, logged, "chunkRunQueued"); !strings.Contains(queued, number) {
+		t.Errorf("the run queued as the playback started does not carry %s:\n%s", number, queued)
+	}
+}
