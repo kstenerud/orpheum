@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -60,6 +61,30 @@ var errSilent = errors.New("the device stayed silent")
 // and a roster each tick at most, so a device this far behind is not reading at all.
 const outboxSize = 64
 
+// outboxSender is how the hub sends to one device: into its outbox, or, when the outbox is full,
+// closing it once, said with whose device it was so a member's "it dropped me" can be found (the
+// logging drill of 2026-12-01).
+func (server *Server) outboxSender(
+	ctx context.Context, outbox chan<- together.Outbound, whose *atomic.Pointer[[]any], cancel context.CancelFunc,
+) func(together.Outbound) {
+	var closing sync.Once
+	return func(message together.Outbound) {
+		select {
+		case outbox <- message:
+		default:
+			closing.Do(func() { // too far behind: it reads nothing
+				attributes := []any{slogx.EventKey, "deviceFellBehind"}
+				if device := whose.Load(); device != nil {
+					attributes = append(attributes, *device...)
+				}
+				server.logger.WarnContext(ctx, "watch together: a device fell too far behind; closing it",
+					attributes...)
+				cancel()
+			})
+		}
+	}
+}
+
 // serveTogetherSocket is the session WebSocket (cut-a §5.1): the device says hello with its
 // membership's credential, and a signed-in person's session token when it has one (D243 §2), never
 // in the URL (D154); then its messages go to the hub and the hub's to it, until either end closes.
@@ -90,17 +115,8 @@ func (server *Server) serveTogetherSocket(writer http.ResponseWriter, request *h
 		return
 	}
 	outbox := make(chan together.Outbound, outboxSize)
-	var closing sync.Once
-	send := func(message together.Outbound) {
-		select {
-		case outbox <- message:
-		default:
-			closing.Do(func() {
-				server.logger.WarnContext(ctx, "watch together: a device fell too far behind; closing it")
-				cancel()
-			}) // too far behind: it reads nothing
-		}
-	}
+	var whose atomic.Pointer[[]any] // the device's ids once attached; the hub may send before
+	send := server.outboxSender(ctx, outbox, &whose, cancel)
 	attachment, isAttached := server.attachDevice(ctx, connection, dependencies, hello, signedIn, send)
 	if !isAttached {
 		return
@@ -109,6 +125,7 @@ func (server *Server) serveTogetherSocket(writer http.ResponseWriter, request *h
 		"sessionId", attachment.SessionID, "memberId", attachment.MemberID, "deviceId", attachment.DeviceID,
 		"role", string(hello.Role), "client", clientScriptOf(hello.Client),
 	}
+	whose.Store(&device)
 	server.logger.InfoContext(ctx, "watch together: a device connected",
 		append(device, slogx.EventKey, "deviceConnected", slogx.UserAgent(request))...)
 	written := make(chan struct{})
