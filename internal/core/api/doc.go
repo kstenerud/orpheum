@@ -72,6 +72,10 @@
 //   - Every error the API answers with, huma's own included, is logged at debug with its operation,
 //     method, path, status, code and message, never the submitted value, since a client shows only
 //     words chosen by the code. Enforced by TestErrorAnswers_AreLoggedWithTheirOperationAndCode.
+//   - A request's path reaches a log line only through rtcapi.LoggedPath, over HTTP as over WebRTC,
+//     which puts out a playback token and an AirPlay grant, bearer credentials (D194), wherever the
+//     route table carries one in a path. Enforced by
+//     TestLoggedPath_HidesTheSecretOfEveryRouteThatCarriesOne.
 //   - An error's detail is typed by its code, and the document gives every code its form, so a
 //     client that narrows by code reads typed detail (cut-a §5.2). An error takes its code from its
 //     detail's type (newDetailedError). Enforced by

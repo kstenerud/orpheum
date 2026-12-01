@@ -468,14 +468,3 @@ func (answer *airPlayAnswer) began() {
 		answer.startedAt = answer.now()
 	}
 }
-
-// withoutAirPlayGrant is path as a log line may say it: under an AirPlay grant, the grant, a
-// bearer credential (D194), is put out, and the file asked for is kept.
-func withoutAirPlayGrant(path string) string {
-	rest, isUnderGrant := strings.CutPrefix(path, airPlayGrantsPath)
-	if !isUnderGrant {
-		return path
-	}
-	_, file, _ := strings.Cut(rest, "/")
-	return airPlayGrantsPath + "(grant)/" + file
-}

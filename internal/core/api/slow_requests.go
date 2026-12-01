@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/core/rtcapi"
 	"github.com/kstenerud/orpheum/internal/platform/querytally"
 )
 
@@ -40,13 +41,13 @@ func (server *Server) loggingSlow(next http.Handler) http.Handler {
 		took := dependencies.Clock.Now().Sub(started)
 		if size > largeResponseAfter {
 			server.logger.WarnContext(ctx, "a response was large", "method", request.Method,
-				"path", request.URL.Path, "bytes", size, "over", pathOf(ctx))
+				"path", rtcapi.LoggedPath(request.URL.Path), "bytes", size, "over", pathOf(ctx))
 		}
 		if took < slowRequestAfter {
 			return
 		}
 		server.logger.InfoContext(ctx, "a request was slow", "method", request.Method,
-			"path", request.URL.Path, "tookMs", took.Milliseconds(), "over", pathOf(ctx),
+			"path", rtcapi.LoggedPath(request.URL.Path), "tookMs", took.Milliseconds(), "over", pathOf(ctx),
 			"statements", tally.String(), "writes", tally.Writes())
 	})
 }

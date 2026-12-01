@@ -7,6 +7,8 @@ import (
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/kstenerud/orpheum/internal/core/rtcapi"
 )
 
 // Code is the one error enumeration the server and the SDK share (cut-a §5.2).
@@ -137,7 +139,7 @@ func (server *Server) logErrorAnswer(ctx huma.Context, status string, body any) 
 	if operation := ctx.Operation(); operation != nil {
 		operationID = operation.OperationID
 	}
-	path := withoutAirPlayGrant(ctx.URL().Path)
+	path := rtcapi.LoggedPath(ctx.URL().Path)
 	if clientWentAway := ctx.Context().Err() != nil; clientWentAway {
 		// Its client went away before the answer: nothing reaches it, so no status or fault is logged
 		// as answered (the AirPlay lab's second run, 2026-11-13: an AVPlayer cancelling a held chunk was

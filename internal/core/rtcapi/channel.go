@@ -144,7 +144,7 @@ func serveChannel(
 			_ = channel.Close() //nolint:errcheck // nothing more to say on it
 			return
 		}
-		watch.asked(request.URL.Path)
+		watch.asked(LoggedPath(request.URL.Path))
 		if reader.isUpgrade {
 			request = request.WithContext(context.WithValue(overWebRTC, messageConnKey{}, conn))
 		}
@@ -159,7 +159,8 @@ func serveChannel(
 			return
 		}
 		if err := writer.finish(); err != nil && ctx.Err() == nil {
-			logger.WarnContext(ctx, "a response over WebRTC was cut short", "path", request.URL.Path, "err", err)
+			logger.WarnContext(ctx, "a response over WebRTC was cut short", "path", LoggedPath(request.URL.Path),
+				"err", err)
 		}
 	}()
 }
@@ -362,7 +363,7 @@ func serveGuarded(
 			return
 		}
 		if recovered != http.ErrAbortHandler { //nolint:errorlint,err113 // net/http's own sentinel, compared as it does
-			logger.ErrorContext(ctx, "a request over WebRTC panicked", "path", request.URL.Path,
+			logger.ErrorContext(ctx, "a request over WebRTC panicked", "path", LoggedPath(request.URL.Path),
 				"panic", fmt.Sprint(recovered), "stack", string(debug.Stack()))
 		}
 		isWhole = !writer.isHeadSent

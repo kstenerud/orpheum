@@ -154,6 +154,10 @@
 //   - A connection grants nothing: each request carries its own sign-in, and the offer endpoint
 //     answers only a signed-in client (internal/core/api's
 //     TestRTCOffer_ASignedInClientReachesTheAPIOverDataChannels).
+//   - A request's path is logged only as LoggedPath says it: a playback token or an AirPlay grant in
+//     it, a bearer credential (D194), put out, on every line, the panic's and the lingering channel's
+//     among them. TestLoggedPath_PutsOutTheCredentialAndKeepsTheFile,
+//     TestChannel_ALoggedPathHoldsNoToken.
 //
 // # Read before changing
 //
