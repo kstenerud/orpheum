@@ -195,11 +195,14 @@ func TestEndGoneCasts_EndsACastToAGuestByCodeIdleForGuestIdleAfter(t *testing.T)
 	tick := make(chan time.Time)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	go endGoneCasts(ctx, registry, ender, noRemovals(), tick, slog.New(slog.DiscardHandler))
+	logs := &testutil.Log{}
+	go endGoneCasts(ctx, registry, ender, noRemovals(), tick, slog.New(slog.NewJSONHandler(logs, nil)))
 	tick <- time.Time{}
 	if ended := testutil.Receive(t, ender.ended, "the idle cast's end"); ended != together.CastIdle+" 9" {
 		t.Errorf("the session was ended as %q; want cast 9 as %s", ended, together.CastIdle)
 	}
+	// How long it was idle is said in ms, as a number a reader can compare (the owner, 2026-12-01).
+	logs.AwaitLine(t, `"castId":9`, `"idleForMs":`+strconv.FormatInt(live.GuestIdleAfter.Milliseconds(), 10))
 	tick <- time.Time{} // the first tick's work is done once the second is taken
 	select {
 	case ended := <-ender.ended:

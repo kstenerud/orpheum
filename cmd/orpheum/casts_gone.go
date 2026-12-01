@@ -110,6 +110,6 @@ func endIdleGuestCasts(ctx context.Context, casts goneReceivers, hub castEnder, 
 		}
 		_ = hub.EndCast(each.ID, each.UserID, together.CastIdle) //nolint:errcheck // each is ended
 		logger.InfoContext(ctx, "cast: a cast to a guest receiver ended, idle", "castId", each.ID,
-			"userId", each.UserID, "to", each.ReceiverDeviceID, "idleFor", idle.String())
+			"userId", each.UserID, "to", each.ReceiverDeviceID, "idleForMs", idle.Milliseconds())
 	}
 }
