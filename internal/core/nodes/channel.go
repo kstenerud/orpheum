@@ -10,6 +10,7 @@ import (
 	"strconv"
 
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -37,6 +38,7 @@ func (service *Service) serveCommands(writer http.ResponseWriter, request *http.
 		limits, err := service.readerLimits(ctx, nodeID, service.devicesOf(nodeID))
 		if err != nil {
 			service.logger.WarnContext(ctx, "could not read the devices' reader limits; the node keeps its last",
+				slogx.EventKey, "readerLimitsUnreadable",
 				"nodeId", nodeID, "err", err)
 		}
 		writeJSON(writer, nodeproto.Commands{
@@ -270,6 +272,7 @@ func (service *Service) watchFoldersNow(ctx context.Context, nodeID int64) []str
 	folders, err := service.changes.WatchedFolders(ctx, nodeID)
 	if err != nil {
 		service.logger.WarnContext(ctx, "could not say which library folders a node watches; it keeps its last",
+			slogx.EventKey, "watchedFoldersUnsaid",
 			"nodeId", nodeID, "err", err)
 		return nil
 	}
@@ -286,6 +289,7 @@ func (service *Service) storeTiersNow(ctx context.Context, nodeID int64) map[str
 	tiers, err := service.storeTiers(ctx)
 	if err != nil {
 		service.logger.WarnContext(ctx, "could not say how strongly the chunk stores are kept; the node keeps its last",
+			slogx.EventKey, "storeTiersUnsaid",
 			"nodeId", nodeID, "err", err)
 		return nil
 	}

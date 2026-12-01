@@ -12,6 +12,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // SlowestReadBytesPerSecond is the slowest the node reads a whole file, as its last hello said;
@@ -233,12 +234,14 @@ func (service *Service) markRootsNotAnswering(
 	}
 	roots, err := service.coveredRoots(ctx, nodeID, newly)
 	if err != nil {
-		service.logger.WarnContext(ctx, "could not read the libraries' roots", "nodeId", nodeID, "err", err)
+		service.logger.WarnContext(ctx, "could not read the libraries' roots",
+			slogx.EventKey, "rootsUnreadable", "nodeId", nodeID, "err", err)
 		return
 	}
 	for _, root := range roots {
 		if _, _, err := service.scans.MarkStalled(ctx, nodeID, root, root); err != nil {
 			service.logger.WarnContext(ctx, "could not make a root whose disk is not answering unavailable",
+				slogx.EventKey, "stalledRootUnavailableFailed",
 				"nodeId", nodeID, "rootPath", root, "err", err)
 		}
 	}
@@ -269,11 +272,13 @@ func (service *Service) bringBackRootsAnswering(
 func (service *Service) bringBackFoldersOf(ctx context.Context, nodeID int64, disk nodeproto.Disk) {
 	if _, err := service.scans.BringBackRoot(ctx, nodeID, disk.Path, disk.Device, disk.IsMountPoint); err != nil {
 		service.logger.WarnContext(ctx, "could not bring back a root whose disk answers again",
+			slogx.EventKey, "rootBackFailed",
 			"nodeId", nodeID, "rootPath", disk.Path, "err", err)
 	}
 	folders, err := service.coveredRoots(ctx, nodeID, []string{disk.Path})
 	if err != nil {
-		service.logger.WarnContext(ctx, "could not read the libraries' roots", "nodeId", nodeID, "err", err)
+		service.logger.WarnContext(ctx, "could not read the libraries' roots",
+			slogx.EventKey, "rootsUnreadable", "nodeId", nodeID, "err", err)
 		return
 	}
 	for _, folder := range folders {
@@ -282,6 +287,7 @@ func (service *Service) bringBackFoldersOf(ctx context.Context, nodeID int64, di
 		}
 		if err := service.scans.RequestOnReturn(ctx, nodeID, folder); err != nil {
 			service.logger.WarnContext(ctx, "could not ask for the scan of a library folder whose disk answers again",
+				slogx.EventKey, "rootBackScanAskFailed",
 				"nodeId", nodeID, "rootPath", folder, "err", err)
 		}
 	}

@@ -15,6 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 )
 
@@ -234,7 +235,8 @@ func (service *Service) forgetNodeLocked(nodeID int64) {
 }
 
 func (service *Service) fail(ctx context.Context, writer http.ResponseWriter, action string, err error) {
-	service.logger.ErrorContext(ctx, "the node channel failed", "action", action, "err", err)
+	service.logger.ErrorContext(ctx, "the node channel failed",
+		slogx.EventKey, "nodeChannelFailed", "action", action, "err", err)
 	http.Error(writer, action+" failed", http.StatusInternalServerError)
 }
 

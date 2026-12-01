@@ -23,6 +23,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/confine"
 	"github.com/kstenerud/orpheum/internal/node/fdproxy"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // Tool names one of the bundled FFmpeg binaries.
@@ -171,7 +172,8 @@ func (runner *Runner) tellPipeSizeRefused(ctx context.Context, refused error) {
 	}
 	runner.pipeSizeTold.Do(func() {
 		runner.logger.WarnContext(ctx, "a streamed film's pipe could not take its size, so streamed runs "+
-			"read slower: raise fs.pipe-user-pages-soft (docs/operators)", "err", refused)
+			"read slower: raise fs.pipe-user-pages-soft (docs/operators)",
+			slogx.EventKey, "pipeSizeNotRaised", "err", refused)
 	})
 }
 

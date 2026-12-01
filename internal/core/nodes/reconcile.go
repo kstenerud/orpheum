@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // Reconcile reconciles the jobs given to a node with what its status says it holds (D234 §6), judging no
@@ -123,7 +124,8 @@ func (all *Exchanges) brokeAnInvariant(ctx context.Context, nodeID int64, what s
 	all.mutex.Lock()
 	all.brokenInvariants[nodeID]++
 	all.mutex.Unlock()
-	all.logger.WarnContext(ctx, "a broken invariant", "invariant", what, "nodeId", nodeID, "jobId", jobID,
+	all.logger.WarnContext(ctx, "a broken invariant",
+		slogx.EventKey, "brokenInvariant", "invariant", what, "nodeId", nodeID, "jobId", jobID,
 		"attemptToken", token)
 }
 

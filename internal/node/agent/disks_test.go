@@ -56,8 +56,8 @@ func TestAgent_ARootsDiskSaysItsFactsAndWhenItStopsAndStartsAnswering(t *testing
 	if len(back) != 1 || back[0].Failure != "" || back[0].Device != device || back[0].IsMountPoint {
 		t.Errorf("back: %+v; want it measured on device %d, not a mount point", back, device)
 	}
-	if stopped, again := strings.Count(logged.String(), "a disk stopped answering"),
-		strings.Count(logged.String(), "a disk answers again"); stopped != 1 || again != 1 {
+	if stopped, again := strings.Count(logged.String(), "logEvent=diskNotAnswering"),
+		strings.Count(logged.String(), "logEvent=diskAnswersAgain"); stopped != 1 || again != 1 {
 		t.Errorf("the log = %q; want it stopping said once and answering again once", logged.String())
 	}
 }

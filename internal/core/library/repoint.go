@@ -13,6 +13,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/pathtree"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
@@ -187,7 +188,8 @@ func (admin *Admin) Repoint(ctx context.Context, move FolderMove, byUserID int64
 	if err != nil {
 		return Repointed{}, err
 	}
-	admin.log().InfoContext(ctx, "repointed a folder", "byUserId", byUserID,
+	admin.log().InfoContext(ctx, "repointed a folder",
+		slogx.EventKey, "libraryFolderRepointed", "byUserId", byUserID,
 		"nodeName", move.NodeName, "path", plan.from, "newNodeName", move.NewNodeName, "newPath", plan.to,
 		"livePlaceCount", plan.preview.LivePlaceCount, "removedPlaceCount", plan.preview.RemovedPlaceCount,
 		"rootCount", len(plan.movedRoot))

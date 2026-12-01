@@ -82,6 +82,7 @@ func (service *Service) signal(ctx context.Context) {
 				lost.since, lost.dials, failures = time.Time{}, 0, 0
 			} else {
 				service.parts.Logger.WarnContext(ctx, "discovery: the signalling connection ended; dialling again",
+					slogx.EventKey, "signallingEnded",
 					"err", err)
 				wait, isClaimed = service.retryWait(ctx, failures), true
 				failures++
@@ -224,7 +225,8 @@ func (service *Service) holdSignalling(ctx context.Context, baseURL string, lost
 // core has just asked.
 func (service *Service) opened(ctx context.Context, lost *lostSignalling) {
 	if lost.since.IsZero() {
-		service.parts.Logger.InfoContext(ctx, "discovery: the signalling connection is open")
+		service.parts.Logger.InfoContext(ctx, "discovery: the signalling connection is open",
+			slogx.EventKey, "signallingOpen")
 		return
 	}
 	service.parts.Logger.InfoContext(ctx, "discovery: the signalling connection is open again",
@@ -253,6 +255,7 @@ func (service *Service) answerSignal(
 	}
 	if err := wsjson.Write(ctx, connection, reply(ctx, offer)); err != nil && ctx.Err() == nil {
 		service.parts.Logger.WarnContext(ctx, "discovery: an answer could not be sent; closing the signalling",
+			slogx.EventKey, "signallingAnswerUnsent",
 			"offerId", offer.OfferID, "err", err)
 		_ = connection.CloseNow() //nolint:errcheck // closing what may be closed
 	}
@@ -282,7 +285,8 @@ func (service *Service) watchHealth(ctx context.Context, connection *websocket.C
 	for service.waitToPing(ctx, healthCheckEvery) {
 		if err := service.healthy(ctx); err != nil {
 			service.parts.Logger.WarnContext(ctx, "discovery: the core is not healthy; closing the signalling "+
-				"connection, so the discovery's ping goes unanswered", "err", err)
+				"connection, so the discovery's ping goes unanswered",
+				slogx.EventKey, "signallingClosedUnhealthy", "err", err)
 			_ = connection.CloseNow() //nolint:errcheck // the reader ends with it
 			return
 		}
@@ -330,6 +334,7 @@ func (service *Service) keepAlive(ctx context.Context, connection *websocket.Con
 		missed++
 		if missed >= pingsMissedAt {
 			service.parts.Logger.WarnContext(ctx, "discovery: the signalling connection answered no ping; closing it",
+				slogx.EventKey, "signallingPingMissed",
 				"missed", missed, "pongWaitMs", pongWait.Milliseconds())
 			_ = connection.CloseNow() //nolint:errcheck // dead, and the reader ends with it
 			return
@@ -457,6 +462,7 @@ func (service *Service) answerOffer(
 ) discoveryproto.SignalMessage {
 	if why := service.whyUnproven(ctx, offer); why != "" {
 		service.parts.Logger.WarnContext(ctx, "discovery: an offer's proof does not hold; refused",
+			slogx.EventKey, "offerProofRefused",
 			"offerId", offer.OfferID, "why", why)
 		return discoveryproto.SignalMessage{
 			Type: discoveryproto.SignalRefusal, OfferID: offer.OfferID, Reason: "the offer's proof does not hold",
@@ -474,7 +480,8 @@ func (service *Service) answerOffer(
 		case errors.Is(err, rtcapi.ErrOfferRefused):
 			reason = "the core refused the offer"
 		}
-		service.parts.Logger.WarnContext(ctx, "discovery: an offer was refused", "offerId", offer.OfferID, "err", err)
+		service.parts.Logger.WarnContext(ctx, "discovery: an offer was refused",
+			slogx.EventKey, "offerRefused", "offerId", offer.OfferID, "err", err)
 		return discoveryproto.SignalMessage{Type: discoveryproto.SignalRefusal, OfferID: offer.OfferID, Reason: reason}
 	}
 	signed := proof.Answer{

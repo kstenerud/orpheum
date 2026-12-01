@@ -15,6 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/namedfile"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/readonly"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // evict keeps the prepared directory within its budget after a run has added to it (D217 §5).
@@ -23,7 +24,8 @@ func (agent *Agent) evict(ctx context.Context) {
 		return
 	}
 	if _, err := agent.workers.PreparedShelf.Evict(ctx); err != nil {
-		agent.logger.WarnContext(ctx, "could not keep the prepared directory within its budget", "err", err)
+		agent.logger.WarnContext(ctx, "could not keep the prepared directory within its budget",
+			slogx.EventKey, "preparedBudgetKeepFailed", "err", err)
 	}
 }
 
@@ -54,7 +56,8 @@ func (agent *Agent) openNamed(ctx context.Context, named nodeproto.BytesFile) (*
 		return openedFile{file: file, facts: facts}, openErr
 	}, func(late openedFile) { readonly.Close(late.file) })
 	if stalled, isStalled := errors.AsType[*diskwatch.StalledError](err); isStalled {
-		agent.logger.WarnContext(ctx, "a file to read did not open: its disk is not answering", "path", path,
+		agent.logger.WarnContext(ctx, "a file to read did not open: its disk is not answering",
+			slogx.EventKey, "readOpenDiskNotAnswering", "path", path,
 			"waitingOn", stalled.Path, "isBehindAnother", stalled.IsBehindAnother)
 		return nil, nil, &execx.StalledError{
 			Tool: stuckReadTool, Cause: execx.StallNeverMoved, Condition: execx.ConditionWaitingOnDisk,
@@ -62,7 +65,8 @@ func (agent *Agent) openNamed(ctx context.Context, named nodeproto.BytesFile) (*
 		}
 	}
 	if diskwatch.IsDiskFailure(err) {
-		agent.logger.WarnContext(ctx, "a file to read did not open: its disk failed the read", "path", path, "err", err)
+		agent.logger.WarnContext(ctx, "a file to read did not open: its disk failed the read",
+			slogx.EventKey, "readOpenDiskFailed", "path", path, "err", err)
 		return nil, nil, &execx.StalledError{
 			Tool: stuckReadTool, Cause: execx.StallDiskFailed, Condition: execx.ConditionWaitingOnDisk,
 			WaitingOnPath: path, StderrTail: err.Error(),

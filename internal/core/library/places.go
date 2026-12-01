@@ -146,6 +146,7 @@ func (scans *Scans) BringBackRoot(
 		return false, err
 	}
 	scans.logger.InfoContext(ctx, "a root's disk answers again; it is available before its scan reads it",
+		slogx.EventKey, "rootDiskAnswersAgain",
 		"nodeId", nodeID, "rootPath", rootPath)
 	return true, scans.Request(ctx, nodeID, rootPath, jobs.PriorityBackground)
 }

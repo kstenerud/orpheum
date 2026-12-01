@@ -16,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/prepared"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/outbound"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -36,7 +37,9 @@ func (agent *Agent) postChanges(ctx context.Context, nodeID int64) {
 			}
 			if err != nil && ctx.Err() == nil {
 				agent.logger.WarnContext(ctx, "the core did not take a change the watcher saw; the root's periodic "+
-					"scan finds it", "rootPath", change.RootPath, "path", change.Path, "err", err)
+					"scan finds it",
+					slogx.EventKey, "watchedChangeNotTaken", "rootPath", change.RootPath, "path", change.Path,
+					"err", err)
 			}
 		}
 	}
@@ -172,7 +175,8 @@ func (agent *Agent) selfUse(ctx context.Context) *nodeproto.SelfUse {
 	if err != nil {
 		agent.selfUseFailing.Do(func() {
 			agent.logger.WarnContext(ctx, "cannot read what the node uses of its machine; its status says "+
-				"nothing of it", "err", err)
+				"nothing of it",
+				slogx.EventKey, "machineUseUnreadable", "err", err)
 		})
 		return nil
 	}

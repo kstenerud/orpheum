@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
@@ -79,7 +80,8 @@ func (service *Service) namedCardNow(ctx context.Context, nodeID int64) string {
 	if err == nil {
 		return named
 	}
-	service.logger.WarnContext(ctx, "could not read the node's named card; the node keeps its own", "nodeId", nodeID,
+	service.logger.WarnContext(ctx, "could not read the node's named card; the node keeps its own",
+		slogx.EventKey, "nodeCardUnreadable", "nodeId", nodeID,
 		"err", err)
 	service.mutex.Lock()
 	defer service.mutex.Unlock()

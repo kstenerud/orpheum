@@ -13,6 +13,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/node/disc"
 	"github.com/kstenerud/orpheum/internal/node/fdproxy"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // ErrDiscNeedsStreaming is a disc image for a node whose FFmpeg reads its film by path: its main
@@ -60,7 +61,8 @@ func (titles *discTitles) titleOf(
 			break
 		}
 		logger.WarnContext(ctx, "a DVD's sound does not carry on where its clock starts again, so it may "+
-			"click there (D405 §4)", "path", path, "at", time.Duration(found.AtMs)*time.Millisecond,
+			"click there (D405 §4)",
+			slogx.EventKey, "dvdSoundClockRestarts", "path", path, "at", time.Duration(found.AtMs)*time.Millisecond,
 			"cutShort", found.IsCutShort, "gapMs", float64(found.GapTicks)/90) //nolint:mnd // 90 kHz ticks
 	}
 	titles.mutex.Lock()

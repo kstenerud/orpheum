@@ -12,6 +12,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/settings"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // How a run of chunks is watched to stay faster than playback, or the players waiting on it never
@@ -217,7 +218,8 @@ func (service *Service) keepRunsFast(ctx context.Context, nodeID int64) error {
 		// (the owner's friend, 2026-10-12).
 		service.runs.drop(victim.dir, victim.first, nodeID, now)
 		service.logger.WarnContext(ctx, "cancelled a run of chunks no one played from: its node could not "+
-			"keep every run faster than playback", "nodeId", nodeID, "storeDir", victim.dir,
+			"keep every run faster than playback",
+			slogx.EventKey, "chunkRunCancelledTooSlow", "nodeId", nodeID, "storeDir", victim.dir,
 			"firstChunk", victim.first, "lastChunk", victim.last, "slowestPercent", slowestPercent,
 			"runSpeeds", speeds)
 		return service.cancelSlowed(ctx, victim.jobID)
@@ -225,13 +227,15 @@ func (service *Service) keepRunsFast(ctx context.Context, nodeID int64) error {
 	if service.isMovedOff(victim) {
 		service.runs.drop(victim.dir, victim.first, nodeID, now)
 		service.logger.WarnContext(ctx, "moved a run's players down a quality: its node could not "+
-			"keep every run faster than playback", "nodeId", nodeID, "storeDir", victim.dir,
+			"keep every run faster than playback",
+			slogx.EventKey, "chunkRunPlayersMovedDown", "nodeId", nodeID, "storeDir", victim.dir,
 			"firstChunk", victim.first, "lastChunk", victim.last, "slowestPercent", slowestPercent,
 			"runSpeeds", speeds)
 		return service.cancelSlowed(ctx, victim.jobID)
 	}
 	service.runs.evict(victim.dir, victim.first, nodeID, now)
 	service.logger.WarnContext(ctx, "evicted a run of chunks: its node could not keep every run faster than playback",
+		slogx.EventKey, "chunkRunEvictedTooSlow",
 		"nodeId", nodeID, "storeDir", victim.dir, "firstChunk", victim.first, "lastChunk", victim.last,
 		"wasInUse", victim.isInUse, "slowestPercent", slowestPercent, "runSpeeds", speeds)
 	return service.cancelSlowed(ctx, victim.jobID)
@@ -277,7 +281,8 @@ func (service *Service) holdBackFor(
 	paused := service.holdBack.HoldBackFor(ctx, nodeID, until)
 	if paused > 0 {
 		service.logger.WarnContext(ctx, "paused a node's other work: the film it encodes for a player fell "+
-			"behind playback", "nodeId", nodeID, "pausedCount", paused, "heldBackUntil", until)
+			"behind playback",
+			slogx.EventKey, "nodeOtherWorkPaused", "nodeId", nodeID, "pausedCount", paused, "heldBackUntil", until)
 	}
 	return paused > 0
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/pathtree"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
@@ -90,7 +91,8 @@ func (schedule *ScanSchedule) QueueDue(ctx context.Context) (int, error) {
 		asked++
 	}
 	if asked > 0 {
-		schedule.logger.InfoContext(ctx, "asked for the scans libraries are due", "count", asked)
+		schedule.logger.InfoContext(ctx, "asked for the scans libraries are due",
+			slogx.EventKey, "dueScansAsked", "count", asked)
 	}
 	return asked, nil
 }
@@ -195,7 +197,8 @@ func (schedule *ScanSchedule) TakeChange(ctx context.Context, nodeID int64, root
 			continue
 		}
 		asked[row.RootPath] = true
-		schedule.logger.InfoContext(ctx, "a node's watcher saw a change; scanning the folder", "nodeId", nodeID,
+		schedule.logger.InfoContext(ctx, "a node's watcher saw a change; scanning the folder",
+			slogx.EventKey, "watcherChangeScanned", "nodeId", nodeID,
 			"rootPath", row.RootPath, "path", scope, "changedUnder", root, "changedFolder", folder)
 		if err := schedule.scans.RequestUnder(ctx, nodeID, row.RootPath, scope, jobs.PriorityBackground); err != nil {
 			return err

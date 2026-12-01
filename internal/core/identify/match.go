@@ -18,6 +18,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/bounded"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
@@ -641,6 +642,7 @@ func (matcher *Matcher) Handle(ctx context.Context, job jobs.Job) error {
 	args, err := decodeFetchArgs(cmp.Or(job.ArgsJSON, "{}"))
 	if err != nil {
 		matcher.logger.WarnContext(ctx, "a fetch's arguments could not be read; it is tried again",
+			slogx.EventKey, "fetchArgumentsUnreadable",
 			"jobId", job.ID, "itemId", job.ItemID, "err", err)
 		return fmt.Errorf("fetch_metadata job %d: %w", job.ID, err)
 	}
@@ -669,7 +671,8 @@ func (matcher *Matcher) Handle(ctx context.Context, job jobs.Job) error {
 	if err := matcher.settle(ctx, job.ItemID, request.RequestedAt); err != nil {
 		return err
 	}
-	matcher.logger.InfoContext(ctx, "matched an item", "itemId", job.ItemID, "outcome", string(outcome))
+	matcher.logger.InfoContext(ctx, "matched an item",
+		slogx.EventKey, "itemMatched", "itemId", job.ItemID, "outcome", string(outcome))
 	return nil
 }
 
@@ -720,7 +723,8 @@ func (matcher *Matcher) RecordFailure(ctx context.Context, job jobs.Job, failure
 	if err != nil {
 		return fmt.Errorf("record item %d's failure: %w", job.ItemID, err)
 	}
-	matcher.logger.WarnContext(ctx, "an item could not be fetched; it waits for a person", "itemId", job.ItemID,
+	matcher.logger.WarnContext(ctx, "an item could not be fetched; it waits for a person",
+		slogx.EventKey, "itemFetchWaitsForPerson", "itemId", job.ItemID,
 		"failure", failure)
 	if rematch, isWaiting, rematchErr := matcher.pendingRematch(ctx, job.ItemID); rematchErr != nil {
 		return rematchErr

@@ -432,6 +432,7 @@ func (service *Service) release(ctx context.Context) {
 	for _, each := range releasing {
 		if err := service.remove(ctx, each); err != nil {
 			service.parts.Logger.WarnContext(ctx, "port mapping: could not remove a mapping; it lapses by itself",
+				slogx.EventKey, "portMappingRemoveFailed",
 				"method", each.Method, "internal", each.Internal.String(), "err", err)
 		}
 	}

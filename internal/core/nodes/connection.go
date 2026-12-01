@@ -148,7 +148,8 @@ func (service *Service) tuning(ctx context.Context) nodeproto.Tuning {
 	// A level that cannot be read is said as none, which leaves each node's as it was.
 	logLevel, err := service.settings.String(ctx, settings.LogLevel)
 	if err != nil {
-		service.logger.ErrorContext(ctx, "the nodes' log level is not sent", "err", err)
+		service.logger.ErrorContext(ctx, "the nodes' log level is not sent",
+			slogx.EventKey, "nodeLogLevelUnsent", "err", err)
 	}
 	return nodeproto.Tuning{
 		StatusEverySeconds:   StatusEveryFor(service.silentAfter(ctx)),
@@ -171,6 +172,7 @@ func (service *Service) silentAfter(ctx context.Context) time.Duration {
 	if err != nil {
 		silentAfter = settings.StartingDuration(settings.NodeSilentAfterSeconds)
 		service.logger.WarnContext(ctx, "could not read nodeSilentAfterSeconds; taking its starting value",
+			slogx.EventKey, "nodeSilentAfterUnreadable",
 			"startingValue", silentAfter.String(), "err", err)
 	}
 	return silentAfter

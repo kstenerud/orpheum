@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // ErrCannotBeMade is a chunk whose runs FFmpeg failed on the source, at the same chunk, as often as
@@ -100,6 +102,7 @@ func (service *Service) recordFailure(ctx context.Context, dir string, chunk int
 		service.logger.WarnContext(ctx, "runs of chunks failed at the same chunk again; it is not made again "+
 			"until the film is played anew, and a picture or sound copied is offered no more meanwhile, its "+
 			"playbacks started anew playing the picture or sound the server makes (D500 §2)",
+			slogx.EventKey, "chunkFailedAgainNotRetried",
 			"storeDir", dir, "chunk", chunk, "failures", count, "why", why)
 	}
 }

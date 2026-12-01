@@ -15,6 +15,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/backoff"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // answerRetry paces the tries of a result the core did not take: the first wait, and the longest one
@@ -166,7 +167,8 @@ func (agent *Agent) postUntilAcknowledged(ctx context.Context, nodeID int64, job
 	token := result.AttemptToken
 	encoded, err := agent.encodeToPost(result)
 	if err != nil {
-		agent.logger.ErrorContext(ctx, "could not encode a job's answer", "jobKind", jobKind, "jobId", result.JobID,
+		agent.logger.ErrorContext(ctx, "could not encode a job's answer",
+			slogx.EventKey, "answerEncodeFailed", "jobKind", jobKind, "jobId", result.JobID,
 			"err", err)
 		return
 	}
@@ -186,13 +188,15 @@ func (agent *Agent) postUntilAcknowledged(ctx context.Context, nodeID int64, job
 			// so it ends here, as one acknowledged (D544).
 			agent.ended.acknowledge(token, agent.clock.Now(), agent.workers.EndedWorkKept)
 			agent.logger.WarnContext(ctx, "the core refused a job's answer for what it is and failed its attempt; "+
-				"it is not sent again", "jobKind", jobKind, "jobId", result.JobID, "err", err)
+				"it is not sent again",
+				slogx.EventKey, "answerRefused", "jobKind", jobKind, "jobId", result.JobID, "err", err)
 			return
 		}
 		if ctx.Err() != nil {
 			return
 		}
-		agent.logger.InfoContext(ctx, "the core has not taken a job's answer; trying again", "jobKind", jobKind,
+		agent.logger.InfoContext(ctx, "the core has not taken a job's answer; trying again",
+			slogx.EventKey, "answerRetried", "jobKind", jobKind,
 			"jobId", result.JobID, "wait", wait.String(), "err", err)
 		if !sleepUntilHelloOrDone(ctx, wait, nextHello) {
 			return

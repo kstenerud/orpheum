@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/settings"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // chunkTiming is how far chunks are made ahead of a player and in one run, and over how long a run's
@@ -41,6 +42,7 @@ func (service *Service) refreshChunkTiming(ctx context.Context) chunkTiming {
 		value, err := service.settings.Duration(ctx, key)
 		if err != nil {
 			service.logger.WarnContext(ctx, "chunks: could not read a setting; going on at its starting value",
+				slogx.EventKey, "chunkSettingUnreadable",
 				"key", string(key), "err", err)
 			return 0, false
 		}

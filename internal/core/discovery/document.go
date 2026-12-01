@@ -15,6 +15,7 @@ import (
 
 	"github.com/kstenerud/orpheum/discovery/addressdoc"
 	"github.com/kstenerud/orpheum/discovery/trust"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -310,6 +311,7 @@ func (service *Service) checkDocument(ctx context.Context) {
 		problems = append(problems, fmt.Sprintf("two different root statements of version %v are signed: refused; "+
 			"the discovery's owner must resolve it", followed.Conflicts))
 		service.parts.Logger.ErrorContext(ctx, "discovery: two root statements of one version are signed",
+			slogx.EventKey, "discoveryRootStatementsConflict",
 			"versions", followed.Conflicts)
 	}
 	if followed.Accepted > 0 {
@@ -365,6 +367,7 @@ func (service *Service) newestDocument(ctx context.Context, opened held, places 
 			problems = append(problems, fmt.Sprintf("%s serves another address document of sequence %d: refused",
 				place, document.Sequence))
 			service.parts.Logger.ErrorContext(ctx, "discovery: two address documents of one sequence are signed",
+				slogx.EventKey, "discoveryAddressDocumentsConflict",
 				"place", place, "sequence", document.Sequence)
 		case opened.floor.isBelowOrAt(document.RootVersion, document.Sequence):
 		case newest == nil || document.IsNewerThan(newest.document):
@@ -391,8 +394,10 @@ func (service *Service) adoptHeld(ctx context.Context, opened held, now time.Tim
 		return
 	}
 	service.parts.Logger.InfoContext(ctx, "discovery: a newer root or address document is held",
+		slogx.EventKey, "discoveryDocumentNewer",
 		"rootVersion", opened.chain.Version(), "sequence", opened.document.Sequence, "coreApi", opened.document.CoreAPI)
 	if err := service.keepTrust(); err != nil {
-		service.parts.Logger.WarnContext(ctx, "discovery: could not keep the discovery's trust state", "err", err)
+		service.parts.Logger.WarnContext(ctx, "discovery: could not keep the discovery's trust state",
+			slogx.EventKey, "discoveryTrustStateKeepFailed", "err", err)
 	}
 }

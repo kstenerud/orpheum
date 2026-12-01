@@ -160,7 +160,8 @@ func (service *Service) learnHouseNetwork(
 		return
 	}
 	if keepErr := service.keepHouseNetworks(); keepErr != nil {
-		service.parts.Logger.WarnContext(ctx, "discovery: could not keep the house's networks", "err", keepErr)
+		service.parts.Logger.WarnContext(ctx, "discovery: could not keep the house's networks",
+			slogx.EventKey, "houseNetworksKeepFailed", "err", keepErr)
 	}
 	if isNew {
 		service.nudge()

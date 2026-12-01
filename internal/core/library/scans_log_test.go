@@ -33,5 +33,6 @@ func TestScans_AScansStartAndEndShareItsIDAndItsFolderIsDebugs(t *testing.T) {
 		t.Errorf("the scan's start at info is %s; want its folder and what it reads again at debug alone", started)
 	}
 	logged.AwaitEvent(t, "scanListingScope", "level=DEBUG", "scanId=1 ", "scopePath=")
+	logged.AwaitEvent(t, "nodeListedRoot", "listedCount=1 ", "toExamineCount=1 ")
 	logged.AwaitEvent(t, "nodeScanFinished", "scanId=1 ", "listedCount=1 ", "toExamineCount=1 ", "examinedCount=1 ")
 }

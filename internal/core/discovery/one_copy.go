@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // ErrAnotherCopy is the discovery refusing this core because another instance of it, a copy, is
@@ -42,7 +44,8 @@ func (service *Service) AskAgain(ctx context.Context) Status {
 	service.status.StoodAsideAt = time.Time{}
 	service.mutex.Unlock()
 	if wasAside {
-		service.parts.Logger.InfoContext(ctx, "discovery: an admin asked to ask the discovery again")
+		service.parts.Logger.InfoContext(ctx, "discovery: an admin asked to ask the discovery again",
+			slogx.EventKey, "discoveryAskedAgainByAdmin")
 		service.nudge()
 	}
 	return service.Status()
@@ -63,7 +66,8 @@ func (service *Service) standAside(ctx context.Context) time.Duration {
 		return standingAsideWait
 	}
 	service.parts.Logger.WarnContext(ctx, "discovery: another copy of this server serves at the discovery; "+
-		"this one stops asking until an admin asks again or it restarts, and serves only at home")
+		"this one stops asking until an admin asks again or it restarts, and serves only at home",
+		slogx.EventKey, "discoveryAnotherCopyServes")
 	return standingAsideWait
 }
 
@@ -81,7 +85,8 @@ func (service *Service) waitForTheHolder(ctx context.Context, retryAfter time.Du
 	service.mutex.Unlock()
 	if isNew {
 		service.parts.Logger.WarnContext(ctx, "discovery: the discovery waits for the copy that last served; "+
-			"asking again later", "waitMs", wait.Milliseconds())
+			"asking again later",
+			slogx.EventKey, "discoveryWaitsForLastCopy", "waitMs", wait.Milliseconds())
 	}
 	return wait
 }

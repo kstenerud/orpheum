@@ -135,6 +135,7 @@ func (shelf *Shelf) dropUnrecordedStore(ctx context.Context, storeDir string) er
 	}
 	if err := shelf.removeRun(storeDir); err != nil {
 		shelf.logger.WarnContext(ctx, "could not drop a store of chunks whose chunks are not recorded",
+			slogx.EventKey, "unrecordedStoreDropFailed",
 			"storeDir", storeDir, "err", err)
 		return err
 	}
@@ -223,13 +224,15 @@ func (shelf *Shelf) drop(
 	defer shelf.sizes.forget(storeDir) // walked again when next found
 	for _, each := range []string{recordName(name), name} {
 		if err := os.Remove(filepath.Join(storePath, each)); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			shelf.logger.WarnContext(ctx, "could not drop a chunk that did not match its record", "storeDir", storeDir,
+			shelf.logger.WarnContext(ctx, "could not drop a chunk that did not match its record",
+				slogx.EventKey, "mismatchedChunkDropFailed", "storeDir", storeDir,
 				"name", each, "err", err)
 			return fileCheck{}
 		}
 	}
 	fileID, stream := storeNamed(storeDir)
 	shelf.logger.WarnContext(ctx, "dropped a chunk that did not match its record; it is made again when asked for",
+		slogx.EventKey, "mismatchedChunkDropped",
 		"fileId", fileID, "stream", stream, "chunk", chunkNamed(name), "storeDir", storeDir, "why", why)
 	return fileCheck{dropped: why}
 }

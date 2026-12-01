@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
 
@@ -41,6 +42,7 @@ func (pass *Pass) adopt(ctx context.Context, libraryID int64) error {
 			return adoptErr
 		}
 		pass.logger.InfoContext(ctx, "a library's pass files titles another library filed, which files them no more",
+			slogx.EventKey, "libraryTitlesAdopted",
 			"libraryId", libraryID, "titleIds", titleIDs, "seriesIds", followed)
 		return nil
 	})

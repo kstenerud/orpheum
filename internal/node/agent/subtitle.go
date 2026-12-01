@@ -83,11 +83,13 @@ func (agent *Agent) answeringWork(ctx context.Context, nodeID int64, job answeri
 		}
 		result = job.named(result)
 		if jobCtx.Err() != nil && ctx.Err() == nil {
-			agent.logger.InfoContext(ctx, "a job was cancelled", "jobKind", job.jobKind, "jobId", job.jobID)
+			agent.logger.InfoContext(ctx, "a job was cancelled",
+				slogx.EventKey, "jobCancelled", "jobKind", job.jobKind, "jobId", job.jobID)
 			return
 		}
 		if refusalOrFailure != "" {
-			agent.logger.WarnContext(ctx, "a job was refused or failed", "jobKind", job.jobKind, "jobId", job.jobID,
+			agent.logger.WarnContext(ctx, "a job was refused or failed",
+				slogx.EventKey, "jobRefusedOrFailed", "jobKind", job.jobKind, "jobId", job.jobID,
 				"refusalOrFailure", refusalOrFailure)
 		}
 		agent.postResult(ctx, nodeID, job.jobKind, result)
@@ -132,7 +134,8 @@ func (agent *Agent) answerUnlessStalled(
 		}()
 		detail := fmt.Sprintf("%s of %s did not move for %s: its disk is not answering", job.jobKind, job.reading,
 			stood.Round(time.Second))
-		agent.logger.WarnContext(ctx, "a job's reading stalled and is left to end", "jobKind", job.jobKind,
+		agent.logger.WarnContext(ctx, "a job's reading stalled and is left to end",
+			slogx.EventKey, "jobReadingStalled", "jobKind", job.jobKind,
 			"jobId", job.jobID, "reading", job.reading, "withoutMovingFor", stood)
 		return job.stalledAnswer(nodeproto.Stall{
 			Cause: nodeproto.StallStoodStill, Condition: nodeproto.ConditionWaitingOnDisk, IsLeftRunning: true,

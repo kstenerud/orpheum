@@ -15,6 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
@@ -386,11 +387,13 @@ func (service *Service) takeProgress(ctx context.Context, attempt nodes.Attempt,
 	// here: returned, it was this run's progress refused, which stops the run on its node and fails its
 	// job (the queue audit, 2026-11-23).
 	if err := service.StopUnwanted(ctx, fileOfStore(command.StoreDir)); err != nil {
-		service.logger.WarnContext(ctx, "could not stop a run of chunks no player wants", "storeDir", command.StoreDir,
+		service.logger.WarnContext(ctx, "could not stop a run of chunks no player wants",
+			slogx.EventKey, "chunkRunStopFailed", "storeDir", command.StoreDir,
 			"jobId", attempt.JobID, "err", err)
 	}
 	if err := service.keepRunsFast(ctx, attempt.NodeID); err != nil {
 		service.logger.WarnContext(ctx, "could not keep a node's runs of chunks faster than playback",
+			slogx.EventKey, "chunkRunsSpeedKeepFailed",
 			"nodeId", attempt.NodeID, "jobId", attempt.JobID, "err", err)
 	}
 	return nil
@@ -406,12 +409,14 @@ func (service *Service) knowStoreOf(ctx context.Context, dir string) {
 	}
 	named, isStore := storeOf(dir)
 	if !isStore {
-		service.logger.WarnContext(ctx, "a run's progress names no store of chunks", "storeDir", dir)
+		service.logger.WarnContext(ctx, "a run's progress names no store of chunks",
+			slogx.EventKey, "chunkProgressNoStore", "storeDir", dir)
 		return
 	}
 	storeID, err := service.storeIDOf(ctx, named.fileID, named.stream, named.key)
 	if err != nil {
-		service.logger.WarnContext(ctx, "could not record the store of a run's progress", "storeDir", dir, "err", err)
+		service.logger.WarnContext(ctx, "could not record the store of a run's progress",
+			slogx.EventKey, "chunkProgressStoreUnrecorded", "storeDir", dir, "err", err)
 		return
 	}
 	service.runs.knowStoreID(dir, storeID)
@@ -495,7 +500,9 @@ func (service *Service) readElsewhere(
 		return refused
 	}
 	service.logger.InfoContext(ctx, "a run of chunks found its film not at a place; it reads another place "+
-		"of it on the node", "nodeId", nodeID, "storeDir", command.StoreDir, "from", string(place),
+		"of it on the node",
+		slogx.EventKey, "chunkRunReadsAnotherPlace", "nodeId", nodeID, "storeDir", command.StoreDir,
+		"from", string(place),
 		"to", string(next.ReportedPathRaw))
 	return jobs.Bump(refused)
 }

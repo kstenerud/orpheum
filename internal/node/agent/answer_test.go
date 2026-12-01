@@ -72,7 +72,7 @@ func TestAgent_AResultTheCoreRejectsIsNotSentAgain(t *testing.T) {
 	core.mutex.Unlock()
 	core.refuseFirstPosts(artworkResult, 100)
 	core.commands <- artworkCommand(1, 5, "abc")
-	logged.AwaitLine(t, "not sent again", "jobId=5")
+	logged.AwaitEvent(t, "answerRefused", "jobId=5")
 	if listed := node.ended.awaitingAcknowledgement(); len(listed) != 0 {
 		t.Errorf("the node still holds %+v as awaiting the core; want the rejected attempt ended", listed)
 	}

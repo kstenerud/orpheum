@@ -15,6 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
@@ -326,6 +327,7 @@ func (batch *ingestBatch) beginScan(ctx context.Context, begin *nodeproto.ScanBe
 	if !isAtRoot {
 		batch.ingester.logger.WarnContext(ctx,
 			"a node scanned a root no library's folder is at; what it saw is not stored",
+			slogx.EventKey, "scanOfUnknownRoot",
 			"nodeId", batch.nodeID, "rootPath", begin.RootPath)
 		batch.ingester.scans[batch.key] = &scanState{root: begin.RootPath}
 		return nil

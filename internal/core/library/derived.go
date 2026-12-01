@@ -553,7 +553,8 @@ func (ingester *Ingester) finishCorrections(ctx context.Context, key scanKey, co
 		for _, pending := range correction.toDropAfter {
 			isDropped, err := pending.drop(ctx, pending.of)
 			if err != nil {
-				ingester.logger.ErrorContext(ctx, "could not throw out what a changed probe touched", "fileId",
+				ingester.logger.ErrorContext(ctx, "could not throw out what a changed probe touched",
+					slogx.EventKey, "probeCorrectionDropFailed", "fileId",
 					correction.fileID, "derived", pending.name, "err", err)
 				continue
 			}

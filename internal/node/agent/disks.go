@@ -13,6 +13,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/diskwatch"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/diskspace"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // disks are the filesystems the node's roots and prepared directory are on, each measured now
@@ -89,9 +90,11 @@ func (answering *diskAnswering) note(ctx context.Context, agent *Agent, disk nod
 	was := answering.notAnswering[disk.Path]
 	switch {
 	case disk.IsNotAnswering && !was:
-		agent.logger.WarnContext(ctx, "a disk stopped answering", "path", disk.Path, "failure", disk.Failure)
+		agent.logger.WarnContext(ctx, "a disk stopped answering",
+			slogx.EventKey, "diskNotAnswering", "path", disk.Path, "failure", disk.Failure)
 	case !disk.IsNotAnswering && was:
-		agent.logger.InfoContext(ctx, "a disk answers again", "path", disk.Path)
+		agent.logger.InfoContext(ctx, "a disk answers again",
+			slogx.EventKey, "diskAnswersAgain", "path", disk.Path)
 	}
 	answering.notAnswering[disk.Path] = disk.IsNotAnswering
 }

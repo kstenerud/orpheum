@@ -11,6 +11,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
@@ -46,6 +47,7 @@ func (batch *ingestBatch) completeScan(ctx context.Context, scan *scanState, com
 	}
 	if complete.IsStoppedByErrors || scan.isEverythingUnread {
 		batch.ingester.logger.WarnContext(ctx, "a scan could not read its whole root; nothing was removed",
+			slogx.EventKey, "scanRootUnreadNothingRemoved",
 			"nodeId", batch.nodeID, "rootPath", scan.root, "errorCount", complete.ErrorCount)
 		return batch.recordNotComplete(ctx, scan, outcomeUnreadable, "", true)
 	}
@@ -54,7 +56,8 @@ func (batch *ingestBatch) completeScan(ctx context.Context, scan *scanState, com
 		return err
 	}
 	if judged.withheldReason != "" {
-		batch.ingester.logger.WarnContext(ctx, "a scan's removals wait for the admin", "nodeId", batch.nodeID,
+		batch.ingester.logger.WarnContext(ctx, "a scan's removals wait for the admin",
+			slogx.EventKey, "scanRemovalsWithheld", "nodeId", batch.nodeID,
 			"rootPath", scan.root, "wouldRemove", len(judged.unseenFileIDs), "rootFileCount", judged.liveFileCount,
 			"reason", judged.withheldReason)
 		// A scan that read the root and only holds back removals leaves it playable; one that saw
@@ -205,6 +208,7 @@ func (batch *ingestBatch) missingMounts(ctx context.Context, scan *scanState) (m
 		scan.unreadPaths = append(scan.unreadPaths, mount.MountPath)
 		batch.ingester.logger.WarnContext(ctx,
 			"a disk mounted inside a root is not there; nothing under it was removed",
+			slogx.EventKey, "mountedDiskMissing",
 			"nodeId", batch.nodeID, "rootPath", scan.root, "mountPath", mount.MountPath)
 	}
 	return missing, nil

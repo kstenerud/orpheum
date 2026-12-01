@@ -34,6 +34,7 @@ func WaitForLeave(
 			return true
 		case err != nil && ctx.Err() == nil:
 			logger.WarnContext(ctx, "could not tell the core this node is locked; trying again at the next tick",
+				slogx.EventKey, "nodeLockedUnsaid",
 				"err", err)
 		}
 		select {

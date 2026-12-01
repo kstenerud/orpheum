@@ -306,7 +306,8 @@ func (agent *Agent) setStatusEvery(ctx context.Context, seconds int) {
 	if seconds <= 0 || agent.statusEvery.Swap(int64(seconds)) == int64(seconds) {
 		return
 	}
-	agent.logger.InfoContext(ctx, "posting the status at the core's cadence", "everySeconds", seconds)
+	agent.logger.InfoContext(ctx, "posting the status at the core's cadence",
+		slogx.EventKey, "statusCadenceSet", "everySeconds", seconds)
 	if agent.workers.SetStatusEvery != nil {
 		agent.workers.SetStatusEvery(time.Duration(seconds) * time.Second)
 	}
@@ -426,7 +427,8 @@ func (agent *Agent) helloNow(ctx context.Context) nodeproto.Hello {
 		devices, err := agent.workers.FindDevices()
 		if err != nil {
 			// The core counts every root as one reader's device until the next hello says more.
-			agent.logger.WarnContext(ctx, "could not find the devices the roots are on", "err", err)
+			agent.logger.WarnContext(ctx, "could not find the devices the roots are on",
+				slogx.EventKey, "rootDevicesUnfound", "err", err)
 		}
 		hello.Devices = devices
 		agent.mutex.Lock()
@@ -444,7 +446,8 @@ func (agent *Agent) evictUnfinished(ctx context.Context) {
 	}
 	evicted, err := agent.workers.PreparedShelf.EvictUnfinished()
 	if err != nil {
-		agent.logger.WarnContext(ctx, "could not evict the makings that never finished", "err", err)
+		agent.logger.WarnContext(ctx, "could not evict the makings that never finished",
+			slogx.EventKey, "unfinishedMakingsEvictFailed", "err", err)
 	}
 	if len(evicted) > 0 {
 		agent.logger.InfoContext(ctx, "evicted the makings that never finished",
@@ -541,7 +544,8 @@ func (agent *Agent) takeOrder(ctx, nodeCtx context.Context, command nodeproto.Co
 			// The core may queue a job's work after its cancel, when it bumps the job while recording
 			// it assigned: the work, once it comes, is not run (staging, 2026-10-16).
 			agent.ended.cancelledUnheld(command.AttemptToken, agent.clock.Now(), agent.workers.EndedWorkKept)
-			agent.logger.InfoContext(ctx, "a cancel came for an attempt this node does not hold", "jobId",
+			agent.logger.InfoContext(ctx, "a cancel came for an attempt this node does not hold",
+				slogx.EventKey, "cancelForUnheldAttempt", "jobId",
 				command.JobID, "attemptToken", command.AttemptToken)
 		}
 		return true
@@ -568,6 +572,7 @@ func (agent *Agent) holdCommand(ctx, nodeCtx context.Context, nodeID int64, comm
 	work.takesRoomOf = command.TakesRoomOf
 	work.crashed = func(why string) {
 		agent.logger.ErrorContext(ctx, "the node's own code failed running a job; the job ends and the node goes on",
+			slogx.EventKey, "jobCodeFailed",
 			"jobId", held.jobID, "attemptToken", held.token, "why", why)
 		agent.postResult(nodeCtx, nodeID, "a job that crashed", held.named(nodeproto.Result{Crashed: why}))
 	}
@@ -576,17 +581,20 @@ func (agent *Agent) holdCommand(ctx, nodeCtx context.Context, nodeID int64, comm
 	}
 	if agent.ended.wasCancelled(held.token) {
 		agent.logger.InfoContext(ctx, "the work of an attempt cancelled before it came is not run",
+			slogx.EventKey, "cancelledAttemptNotRun",
 			"jobId", held.jobID, "attemptToken", held.token)
 		return
 	}
 	if agent.ended.hasEnded(held.token) {
 		agent.logger.InfoContext(ctx, "the core sent again an attempt that ended here; it is not run again",
+			slogx.EventKey, "endedAttemptResent",
 			"jobId", held.jobID, "attemptToken", held.token)
 		return
 	}
 	isHeld, isWaiting := agent.work.hold(nodeCtx, work)
 	if !isHeld {
-		agent.logger.InfoContext(ctx, "the core sent again an attempt this node holds", "jobId", held.jobID,
+		agent.logger.InfoContext(ctx, "the core sent again an attempt this node holds",
+			slogx.EventKey, "heldAttemptResent", "jobId", held.jobID,
 			"attemptToken", held.token)
 		return
 	}
@@ -647,7 +655,8 @@ func (agent *Agent) fileWorkFor(
 // missing, from a core of another build: the job it is for is refused, so the core sees the node needs updating rather
 // than waiting on silence (D233 §9). A command for no job is logged.
 func (agent *Agent) refuseUnknown(ctx context.Context, nodeID int64, command nodeproto.Command) {
-	agent.logger.WarnContext(ctx, "refused a command this node does not know", "commandType", command.Type,
+	agent.logger.WarnContext(ctx, "refused a command this node does not know",
+		slogx.EventKey, "unknownCommandRefused", "commandType", command.Type,
 		"jobId", command.JobID)
 	if command.JobID == 0 {
 		return

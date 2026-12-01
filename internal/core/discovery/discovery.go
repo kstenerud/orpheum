@@ -320,6 +320,7 @@ func New(parts Parts) (*Service, error) {
 	if err != nil || opened.chain.ID() != state.Identity || state.Identity == "" {
 		// A state that does not hold is never used: the admin enrols the core again (§3.3; D391 §1).
 		parts.Logger.Error("discovery: the trust state does not hold; the core is enrolled with no discovery",
+			slogx.EventKey, "discoveryTrustStateBroken",
 			"err", err)
 		publisherErr := service.loadPublisher()
 		return service, publisherErr
@@ -452,7 +453,8 @@ func (service *Service) enrol(ctx context.Context, opened held) (Status, error) 
 		service.mutex.Unlock()
 		return Status{}, keepErr
 	}
-	service.parts.Logger.InfoContext(ctx, "discovery: enrolled; waiting to be claimed", "issuer", issuer,
+	service.parts.Logger.InfoContext(ctx, "discovery: enrolled; waiting to be claimed",
+		slogx.EventKey, "discoveryEnrolled", "issuer", issuer,
 		"identity", opened.chain.ID(), "coreApi", baseURL, "coreId", enrolled.CoreID,
 		"rootVersion", opened.chain.Version())
 	service.nudge()
@@ -479,7 +481,8 @@ func (service *Service) Leave(ctx context.Context) error {
 		base: status.BaseURL, method: http.MethodDelete, path: discoveryproto.PathCore,
 	})
 	if err != nil {
-		service.parts.Logger.WarnContext(ctx, "discovery: the discovery did not take the core's leaving", "err", err)
+		service.parts.Logger.WarnContext(ctx, "discovery: the discovery did not take the core's leaving",
+			slogx.EventKey, "discoveryLeaveNotTaken", "err", err)
 	}
 	for _, name := range []string{StateFileName, DiscoveryTrustFile} {
 		err := service.parts.Files.RemovePersistentFile(name)
@@ -492,7 +495,8 @@ func (service *Service) Leave(ctx context.Context) error {
 	service.learnt, service.sentHouseNetworks, service.keptWitnessings = nil, nil, nil
 	service.held, service.documentCheckedAt = held{}, time.Time{}
 	service.mutex.Unlock()
-	service.parts.Logger.InfoContext(ctx, "discovery: left", "issuer", status.Issuer)
+	service.parts.Logger.InfoContext(ctx, "discovery: left",
+		slogx.EventKey, "discoveryLeft", "issuer", status.Issuer)
 	return nil
 }
 
@@ -576,6 +580,7 @@ func (service *Service) wait(ctx context.Context, key settings.Key) time.Duratio
 // before the next step: the new code shows on the System page (the protocol's §2.2, C12).
 func (service *Service) enrolAgain(ctx context.Context, issuer string) time.Duration {
 	service.parts.Logger.WarnContext(ctx, "discovery: the discovery no longer holds the core; enrolling again",
+		slogx.EventKey, "discoveryEnrollingAgain",
 		"issuer", issuer)
 	service.mutex.Lock()
 	opened := service.held
@@ -626,7 +631,8 @@ func (service *Service) askStatus(ctx context.Context, status Status) time.Durat
 // core newly claimed told to its OnClaimed.
 func (service *Service) changed(ctx context.Context, was Status, answered discoveryproto.StatusResponse) {
 	if answered.State != was.State {
-		service.parts.Logger.InfoContext(ctx, "discovery: the core's state changed", "from", string(was.State),
+		service.parts.Logger.InfoContext(ctx, "discovery: the core's state changed",
+			slogx.EventKey, "discoveryStateChanged", "from", string(was.State),
 			"to", string(answered.State))
 	}
 	if answered.Realm != was.Realm && service.parts.OnRealm != nil {
@@ -634,7 +640,8 @@ func (service *Service) changed(ctx context.Context, was Status, answered discov
 	}
 	if answered.Zone != was.Zone {
 		if err := service.keep(); err != nil {
-			service.parts.Logger.WarnContext(ctx, "discovery: could not keep the core's zone", "err", err)
+			service.parts.Logger.WarnContext(ctx, "discovery: could not keep the core's zone",
+				slogx.EventKey, "discoveryZoneKeepFailed", "err", err)
 		}
 	}
 	isClaimed := func(state discoveryproto.State) bool { return Status{State: state}.IsPublished() }
@@ -761,7 +768,8 @@ func (service *Service) failed(ctx context.Context, what string, err error) time
 	service.isUnreachable = isUnreached(err)
 	service.mutex.Unlock()
 	if isNew {
-		service.parts.Logger.WarnContext(ctx, "discovery: a call failed; trying again", "what", what, "err", err)
+		service.parts.Logger.WarnContext(ctx, "discovery: a call failed; trying again",
+			slogx.EventKey, "discoveryCallFailed", "what", what, "err", err)
 	}
 	return service.retryWait(ctx, failures)
 }
@@ -775,7 +783,8 @@ func (service *Service) retryWait(ctx context.Context, earlier int64) time.Durat
 	most := max(service.wait(ctx, settings.DiscoveryRetryMostSeconds), first)
 	wait, err := backoff.Jittered(service.parts.Random, backoff.Doubled(first, most, earlier), most, retryJitter)
 	if err != nil {
-		service.parts.Logger.WarnContext(ctx, "discovery: could not jitter a retry's wait", "err", err)
+		service.parts.Logger.WarnContext(ctx, "discovery: could not jitter a retry's wait",
+			slogx.EventKey, "discoveryRetryJitterFailed", "err", err)
 	}
 	return wait
 }

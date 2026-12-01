@@ -10,6 +10,7 @@ import (
 	"slices"
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
 
@@ -209,7 +210,8 @@ func (rescans *Rescans) forgetGivenUp(ctx context.Context, libraryID int64, item
 	if err != nil {
 		return err
 	}
-	matcher.logger.InfoContext(ctx, "a rescan forgot the attempts given up on in its scope", "libraryId", libraryID,
+	matcher.logger.InfoContext(ctx, "a rescan forgot the attempts given up on in its scope",
+		slogx.EventKey, "rescanGivenUpForgotten", "libraryId", libraryID,
 		"itemCount", len(items), "fileCount", len(files), "failures", forgotten, "unknownFailures", unknown,
 		"discarded", discarded)
 	return nil

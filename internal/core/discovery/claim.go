@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 var (
@@ -38,7 +39,8 @@ func (service *Service) Claim(ctx context.Context, key string) (Status, error) {
 	if err != nil {
 		return service.Status(), err
 	}
-	service.parts.Logger.InfoContext(ctx, "discovery: the core was claimed for an account by its key")
+	service.parts.Logger.InfoContext(ctx, "discovery: the core was claimed for an account by its key",
+		slogx.EventKey, "discoveryClaimed")
 	service.askStatus(ctx, status)
 	service.nudge()
 	return service.Status(), nil

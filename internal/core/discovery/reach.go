@@ -12,6 +12,7 @@ import (
 
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // reachProbeEvery is how often the step loop, waiting out a backoff after the discovery could not
@@ -84,7 +85,8 @@ func (service *Service) reachesAgain(ctx context.Context) bool {
 	service.mutex.Lock()
 	service.isUnreachable = false
 	service.mutex.Unlock()
-	service.parts.Logger.InfoContext(ctx, "discovery: the discovery answers again; asking at once")
+	service.parts.Logger.InfoContext(ctx, "discovery: the discovery answers again; asking at once",
+		slogx.EventKey, "discoveryAnswersAgain")
 	select {
 	case service.reachedAgain <- struct{}{}:
 	default:

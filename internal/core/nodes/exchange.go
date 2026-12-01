@@ -17,6 +17,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/randbytes"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 )
 
@@ -262,7 +263,8 @@ func (all *Exchanges) Deliver(ctx context.Context, nodeID int64, result nodeprot
 		return err
 	}
 	if !isHeld {
-		all.logger.InfoContext(ctx, "a node's result came for no attempt given to it", "nodeId", nodeID,
+		all.logger.InfoContext(ctx, "a node's result came for no attempt given to it",
+			slogx.EventKey, "resultForNoAttempt", "nodeId", nodeID,
 			"jobId", result.JobID, "attemptToken", result.AttemptToken)
 		return nil
 	}
@@ -279,7 +281,8 @@ func (all *Exchanges) Reject(ctx context.Context, nodeID int64, result nodeproto
 	if err != nil {
 		return err
 	}
-	all.logger.WarnContext(ctx, "a node's result was refused for what it is; its attempt fails", "nodeId", nodeID,
+	all.logger.WarnContext(ctx, "a node's result was refused for what it is; its attempt fails",
+		slogx.EventKey, "resultRefused", "nodeId", nodeID,
 		"jobId", result.JobID, "attemptToken", result.AttemptToken, "err", why)
 	if !isHeld {
 		return nil
@@ -309,7 +312,8 @@ func (all *Exchanges) Interrupt(ctx context.Context, nodeID int64, startID strin
 		return held.NodeID == nodeID && held.NodeStartID != startID
 	}, func(attempt Attempt) error {
 		all.sender.Withdraw(attempt.NodeID, attempt.Token)
-		all.logger.InfoContext(ctx, "a job's node started again, losing its work", "nodeId", nodeID,
+		all.logger.InfoContext(ctx, "a job's node started again, losing its work",
+			slogx.EventKey, "jobNodeRestarted", "nodeId", nodeID,
 			"jobId", attempt.JobID, "attemptToken", attempt.Token)
 		return fmt.Errorf("node %d, during %s job %d: %w", nodeID, attempt.Kind, attempt.JobID, ErrNodeRestarted)
 	}, false)

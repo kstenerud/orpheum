@@ -121,7 +121,8 @@ func (admin *Admin) AddRoot(ctx context.Context, libraryID int64, nodeName, path
 	if err != nil {
 		return fmt.Errorf("add %s on node %q to library %d: %w", path, nodeName, libraryID, err)
 	}
-	admin.log().InfoContext(ctx, "a folder was added to a library", "libraryId", libraryID, "nodeName", nodeName,
+	admin.log().InfoContext(ctx, "a folder was added to a library",
+		slogx.EventKey, "libraryFolderAdded", "libraryId", libraryID, "nodeName", nodeName,
 		"path", path, "replacedPaths", replaced)
 	admin.watchedFoldersChanged()
 	if len(forgotten) > 0 {

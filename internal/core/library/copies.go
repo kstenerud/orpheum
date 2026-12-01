@@ -238,7 +238,8 @@ func (copies *Copies) take(ctx context.Context, fileID int64, answer nodeproto.W
 	}
 	if answer.Failure != "" {
 		copies.parts.Logger.WarnContext(ctx, "a file could not be read whole; whether a copy of it is the same "+
-			"file is not known, and they stay two", "fileId", fileID, "failure", answer.Failure)
+			"file is not known, and they stay two",
+			slogx.EventKey, "copyUnreadWhole", "fileId", fileID, "failure", answer.Failure)
 		return nil
 	}
 	return copies.settle(ctx, fileID, sha256, candidates)

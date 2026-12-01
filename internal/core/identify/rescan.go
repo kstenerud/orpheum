@@ -277,7 +277,8 @@ func (rescans *Rescans) start(
 	}
 	if isStarted {
 		count.running++
-		rescans.matcher.logger.InfoContext(ctx, "a rescan was asked for", "libraryId", libraryID,
+		rescans.matcher.logger.InfoContext(ctx, "a rescan was asked for",
+			slogx.EventKey, "rescanAsked", "libraryId", libraryID,
 			"itemId", ptr.ValueOrZero(itemID), "isDiscarding", isDiscarding)
 	}
 	return isStarted, nil
@@ -420,6 +421,7 @@ func (rescans *Rescans) list(ctx context.Context, rescan cachegen.ListRescansRow
 		return fmt.Errorf("list rescan %d's films and series: %w", rescan.ID, err)
 	}
 	rescans.matcher.logger.InfoContext(ctx, "a rescan's scan is over; its films and series are matched again",
+		slogx.EventKey, "rescanScanOver",
 		"libraryId", rescan.LibraryID, "itemId", ptr.ValueOrZero(rescan.ItemID), "itemCount", listed,
 		"isFull", rescan.IsFull != 0)
 	if err := rescans.discardFetched(ctx, rescan, itemIDs); err != nil {
@@ -568,6 +570,7 @@ func (matcher *Matcher) handleRematch(ctx context.Context, itemID int64, row cac
 	said := filesQuery{name: row.Name, year: int(row.Year)}
 	if err := strictjson.Unmarshal([]byte(row.IdsJSON), &said.ids); err != nil {
 		matcher.logger.WarnContext(ctx, "a rematch's ids could not be read; it is tried again",
+			slogx.EventKey, "rematchIdsUnreadable",
 			"itemId", itemID, "err", err)
 		return fmt.Errorf("item %d's rematch: %w", itemID, err)
 	}
@@ -604,6 +607,7 @@ func (matcher *Matcher) logRematch(ctx context.Context, itemID int64, result rem
 	case rematchUnsettled:
 		if result.before != "" {
 			matcher.logger.InfoContext(ctx, "a rescan left an item unmatched: its search settled on none",
+				slogx.EventKey, "rescanLeftUnmatched",
 				"itemId", itemID, "before", result.before, "beforeName", result.beforeName,
 				"settledBy", result.settledBy)
 		}

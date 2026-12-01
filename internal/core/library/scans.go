@@ -432,7 +432,8 @@ func (scans *Scans) Resume(ctx context.Context) error {
 			}
 			continue
 		}
-		scans.logger.InfoContext(ctx, "a scan the core stopped during starts again", "nodeId", row.NodeID,
+		scans.logger.InfoContext(ctx, "a scan the core stopped during starts again",
+			slogx.EventKey, "scanRestarted", "nodeId", row.NodeID,
 			"rootPath", row.RootPath)
 		if err := scans.end(ctx, row); err != nil {
 			return err

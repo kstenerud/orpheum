@@ -17,6 +17,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/textindex"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
@@ -125,7 +126,8 @@ func (pass *Pass) IdentifyAll(ctx context.Context) (int, error) {
 			if ctx.Err() != nil {
 				return passed, fmt.Errorf("identify library %d: %w", libraryID, ctx.Err())
 			}
-			pass.logger.ErrorContext(ctx, "a library's pass failed", "libraryId", libraryID, "err", err)
+			pass.logger.ErrorContext(ctx, "a library's pass failed",
+				slogx.EventKey, "libraryPassFailed", "libraryId", libraryID, "err", err)
 			continue
 		}
 		passed++
@@ -149,6 +151,7 @@ func (pass *Pass) IdentifyLibrary(ctx context.Context, libraryID int64) (Report,
 	}
 	if report.UnusedTitleCount > 0 {
 		pass.logger.WarnContext(ctx, "the pass made titles it gave no file, and merged them: a fault in filing",
+			slogx.EventKey, "passUnusedTitlesMerged",
 			"libraryId", libraryID, "titles", report.UnusedTitleCount)
 	}
 	// The locale may have changed after this pass read it: any name it keyed in the old one is

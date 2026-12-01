@@ -105,7 +105,8 @@ func (shelf *Shelf) Usage(ctx context.Context) (Usage, bool) {
 	}
 	usage, err := shelf.Evict(ctx)
 	if err != nil {
-		shelf.logger.WarnContext(ctx, "could not measure the prepared directory's disk again", "err", err)
+		shelf.logger.WarnContext(ctx, "could not measure the prepared directory's disk again",
+			slogx.EventKey, "preparedDiskUnmeasured", "err", err)
 		return last, true
 	}
 	return usage, true
@@ -283,10 +284,12 @@ func (shelf *Shelf) logEviction(ctx context.Context, each run, before Usage, was
 		"diskFreeMiB", before.DiskAvailableBytes >> 20, "diskMinFreeMiB", before.DiskMinFreeBytes >> 20,
 	}
 	if wasPastKeptTime {
-		shelf.logger.InfoContext(ctx, "evicted a prepared run past its kept time", attributes...)
+		shelf.logger.InfoContext(ctx, "evicted a prepared run past its kept time",
+			append(attributes, slogx.EventKey, "preparedRunEvicted")...)
 		return
 	}
-	shelf.logger.WarnContext(ctx, "evicted a prepared run still within its kept time", attributes...)
+	shelf.logger.WarnContext(ctx, "evicted a prepared run still within its kept time",
+		append(attributes, slogx.EventKey, "preparedRunEvictedWithinKeptTime")...)
 }
 
 // measure is what the directory holds, total, against its budget, and its filesystem now.

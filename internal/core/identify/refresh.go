@@ -17,6 +17,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/bounded"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
@@ -291,6 +292,7 @@ type goneResponsePart struct {
 // marks its library as owing a pass, so images asked for again are owed.
 func (matcher *Matcher) keepGoneCopy(ctx context.Context, libraryID *int64, gone goneResponsePart) error {
 	matcher.logger.InfoContext(ctx, "a refresh found an item gone from its provider; our copy is kept",
+		slogx.EventKey, "itemGoneFromProvider",
 		"itemId", gone.itemID, "provider", gone.provider)
 	if err := matcher.noteRefreshAttempt(ctx, gone); err != nil {
 		return err

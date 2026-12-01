@@ -13,6 +13,7 @@ import (
 
 	"github.com/kstenerud/orpheum/discovery/release"
 	"github.com/kstenerud/orpheum/discovery/trust"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // releaseCheckEvery is how often the core reads the release record about its version: at its start,
@@ -127,6 +128,7 @@ func (service *Service) loadPublisher() error {
 		loaded, loadErr := trust.Load(trust.ChainPublisher, chain.ID(), state.Statements)
 		if loadErr != nil {
 			service.parts.Logger.Error("discovery: trust-publisher does not hold; starting from this build's root",
+				slogx.EventKey, "publisherTrustStateBroken",
 				"err", loadErr)
 		} else {
 			held.chain, held.floor = loaded, state.Floor
@@ -277,6 +279,7 @@ func (service *Service) changedDigestProblem(
 		return ""
 	}
 	service.parts.Logger.ErrorContext(ctx, "discovery: a release record changes a released version's digest",
+		slogx.EventKey, "releaseDigestChanged",
 		"place", place, "version", changed)
 	return fmt.Sprintf("%s names another image for %s than was signed before: refused", place, changed)
 }
@@ -291,6 +294,7 @@ func (service *Service) olderRecordProblems(
 		return nil
 	}
 	service.parts.Logger.WarnContext(ctx, "discovery: the release record served is under an older key list",
+		slogx.EventKey, "releaseRecordOlderKeys",
 		"place", place, "recordRootVersion", recordVersion, "heldRootVersion", held.chain.Version())
 	return []string{fmt.Sprintf("the newest release record served is signed under key list %d, "+
 		"older than the %d held: it is passed over and no release is offered until the publisher signs it again",
@@ -352,7 +356,8 @@ func (service *Service) adoptRecord(ctx context.Context, held publisherHeld, now
 		Identity: held.chain.ID(), Statements: held.chain.Statements(), Record: held.signed, Floor: held.floor,
 		Digests: held.digests,
 	}); err != nil {
-		service.parts.Logger.WarnContext(ctx, "discovery: could not keep the publisher's trust state", "err", err)
+		service.parts.Logger.WarnContext(ctx, "discovery: could not keep the publisher's trust state",
+			slogx.EventKey, "publisherTrustStateKeepFailed", "err", err)
 	}
 	service.toldRelease(ctx, was, known)
 }
@@ -394,13 +399,16 @@ func (service *Service) toldRelease(ctx context.Context, was, known Release) {
 	switch {
 	case known.Security != nil && (was.Security == nil || *was.Security != *known.Security):
 		service.parts.Logger.WarnContext(ctx, "discovery: a security update is available; the admins are shown it",
+			slogx.EventKey, "securityUpdateAvailable",
 			"version", service.parts.Version, "fixedIn", known.Security.FixedIn, "latest", known.Latest,
 			"heldBack", known.HeldBack != nil, "summary", known.Security.Summary)
 	case known.Latest != was.Latest && known.Latest != "":
 		service.parts.Logger.InfoContext(ctx, "discovery: a newer release is available",
+			slogx.EventKey, "newerReleaseAvailable",
 			"version", service.parts.Version, "latest", known.Latest)
 	case known.HeldBack != nil && (was.HeldBack == nil || was.HeldBack.Version != known.HeldBack.Version):
 		service.parts.Logger.InfoContext(ctx, "discovery: a newer release waits until the discovery is updated",
+			slogx.EventKey, "newerReleaseHeldBack",
 			"version", service.parts.Version, "heldBack", known.HeldBack.Version,
 			"needs", strings.Join(known.HeldBack.Needs.Pairs(), " "))
 	}

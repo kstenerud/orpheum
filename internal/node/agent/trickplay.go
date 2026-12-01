@@ -13,6 +13,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/execx"
 	"github.com/kstenerud/orpheum/internal/node/trickplay"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // Trickplayer makes a video's trickplay sheets, giving each as it is finished: trickplay.Maker.
@@ -113,7 +114,8 @@ func (agent *Agent) postSheet(ctx context.Context, nodeID int64, sheet nodeproto
 		if isAnsweredWith(err, nodeproto.StatusResultRejected) {
 			return fmt.Errorf("the core refused sheet %d: %w", sheet.Index, err)
 		}
-		agent.logger.InfoContext(ctx, "the core has not taken a trickplay sheet; trying again", "jobId", sheet.JobID,
+		agent.logger.InfoContext(ctx, "the core has not taken a trickplay sheet; trying again",
+			slogx.EventKey, "trickplaySheetRetried", "jobId", sheet.JobID,
 			"sheet", sheet.Index, "wait", wait.String(), "err", err)
 		if !sleepUntilHelloOrDone(ctx, wait, nextHello) {
 			return fmt.Errorf("post sheet %d: %w", sheet.Index, context.Cause(ctx))

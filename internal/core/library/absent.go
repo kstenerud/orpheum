@@ -6,6 +6,8 @@ import (
 	"context"
 	"log/slog"
 	"sync"
+
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // Absences are the places at which a read found its file not there: its node answered that no file
@@ -52,12 +54,14 @@ func (absences *Absences) Note(ctx context.Context, nodeID int64, reportedPath [
 		return
 	}
 	absences.logger.WarnContext(ctx, "a read found its file not at this place; reads of it go to another "+
-		"place until a scan sees it here", "nodeId", nodeID, "path", string(reportedPath), "why", why)
+		"place until a scan sees it here",
+		slogx.EventKey, "fileNotAtPlace", "nodeId", nodeID, "path", string(reportedPath), "why", why)
 	if absences.scanFolderOf == nil {
 		return
 	}
 	if err := absences.scanFolderOf(ctx, nodeID, reportedPath); err != nil {
 		absences.logger.WarnContext(ctx, "could not ask for a scan of a place a read found its file not at",
+			slogx.EventKey, "placeScanAskFailed",
 			"nodeId", nodeID, "path", string(reportedPath), "err", err)
 	}
 }

@@ -11,6 +11,7 @@ import (
 
 	"github.com/kstenerud/orpheum/discovery/compat"
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -31,7 +32,8 @@ func (service *Service) askDiscoveryCompat(ctx context.Context, issuer string) {
 	body, isFound, err := service.fetch(ctx, strings.TrimSuffix(issuer, "/")+compat.Path+"?"+question.Encode())
 	if err != nil {
 		service.parts.Logger.WarnContext(ctx, "discovery: could not ask the discovery what it speaks; "+
-			"what it last said is kept", "err", err)
+			"what it last said is kept",
+			slogx.EventKey, "discoveryCompatUnasked", "err", err)
 		return
 	}
 	var answer compat.AnswerV1

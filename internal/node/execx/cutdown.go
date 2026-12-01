@@ -13,6 +13,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/node/container"
 	"github.com/kstenerud/orpheum/internal/node/fdproxy"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // Stretch is the stretch of its film a run of chunks reads, from FFmpeg's seek to where it stops
@@ -146,6 +147,7 @@ func (indexes *cutDownIndexes) entryOf(key discKey) *cutDownIndex {
 func (runner *Runner) tellNotCutDown(ctx context.Context, path string, refusal error) {
 	if runner.logger != nil {
 		runner.logger.InfoContext(ctx, "a film's long index is read whole, so each run of it opens slowly (D512)",
+			slogx.EventKey, "longIndexReadWhole",
 			"path", path, "why", refusal.Error())
 	}
 }

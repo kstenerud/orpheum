@@ -138,6 +138,7 @@ func (service *Service) isRefused(
 ) bool {
 	if !service.speaksThisProtocol(nodeID, hello.ProtocolVersion) {
 		service.logger.WarnContext(ctx, "refused a node that speaks another version of the node protocol",
+			slogx.EventKey, "nodeProtocolRefused",
 			"nodeName", hello.Name, "nodeId", nodeID, "nodeProtocol", hello.ProtocolVersion,
 			"coreProtocol", nodeproto.ProtocolVersion, "build", hello.Build.String())
 		http.Error(writer, fmt.Sprintf("this core speaks node protocol %d, and this node %d: update it",

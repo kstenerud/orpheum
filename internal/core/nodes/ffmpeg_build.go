@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
 
@@ -83,6 +84,7 @@ func (service *Service) takeFFmpegBuild(ctx context.Context, nodeID int64, sha25
 		return nil
 	}
 	service.logger.InfoContext(ctx, "a node runs another FFmpeg; the failures FFmpeg made of its files are forgotten",
+		slogx.EventKey, "nodeFfmpegChanged",
 		"nodeId", nodeID, "ffmpegSha256", sha256, "fileCount", len(files), "failures", forgotten)
 	if service.ffmpegFailuresForgotten != nil {
 		service.ffmpegFailuresForgotten()

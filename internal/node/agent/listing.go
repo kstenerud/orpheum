@@ -84,17 +84,20 @@ func (agent *Agent) runList(ctx context.Context, command nodeproto.List, between
 	root, done, err := agent.mediaRootOf(command.RootPath)
 	if err != nil && !errors.Is(err, errNotGiven) && !errors.Is(err, confine.ErrNotARealFolder) {
 		agent.logger.WarnContext(ctx, "a library folder could not be opened; it is listed as unreadable",
+			slogx.EventKey, "folderListedUnreadable",
 			"rootPath", command.RootPath, "err", err)
 		return nodeproto.Listing{Records: scan.FolderNotOpened(command.RootPath, os.Geteuid(), os.Getegid(), err)}
 	}
 	if err != nil {
-		agent.logger.WarnContext(ctx, "refused a listing", "rootPath", command.RootPath, "err", err)
+		agent.logger.WarnContext(ctx, "refused a listing",
+			slogx.EventKey, "listingRefused", "rootPath", command.RootPath, "err", err)
 		return nodeproto.Listing{Refusal: err.Error()}
 	}
 	defer done()
 	records, err := agent.workers.Scanner.List(ctx, root, command, between)
 	if err != nil && ctx.Err() == nil {
-		agent.logger.WarnContext(ctx, "a listing ended early", "rootPath", root.Path(), "err", err)
+		agent.logger.WarnContext(ctx, "a listing ended early",
+			slogx.EventKey, "listingEndedEarly", "rootPath", root.Path(), "err", err)
 	}
 	return nodeproto.Listing{Records: records}
 }
@@ -113,14 +116,16 @@ func (agent *Agent) examineWork(
 		makeAnswer: func(jobCtx context.Context) (nodeproto.Result, string) {
 			root, done, err := agent.mediaRootOf(command.RootPath)
 			if err != nil {
-				agent.logger.WarnContext(ctx, "refused an examining", "rootPath", command.RootPath, "err", err)
+				agent.logger.WarnContext(ctx, "refused an examining",
+					slogx.EventKey, "examiningRefused", "rootPath", command.RootPath, "err", err)
 				return nodeproto.Result{Examined: &nodeproto.Examined{Refusal: err.Error()}}, err.Error()
 			}
 			defer done()
 			between := func() error { return agent.work.waitWhilePaused(jobCtx, held.token) }
 			records, err := agent.workers.Scanner.Examine(jobCtx, root, command.Files, between)
 			if err != nil && jobCtx.Err() == nil {
-				agent.logger.WarnContext(ctx, "an examining ended early", "rootPath", root.Path(), "err", err)
+				agent.logger.WarnContext(ctx, "an examining ended early",
+					slogx.EventKey, "examiningEndedEarly", "rootPath", root.Path(), "err", err)
 			}
 			if err == nil {
 				records = append(records, agent.checkChunksOf(jobCtx, command.Files)...)

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
@@ -205,6 +206,7 @@ func (retire *retiring) leftUncovered(ctx context.Context, nodeID int64, rootPat
 	retire.uncoveredCount += len(uncovered)
 	if len(uncovered) > 0 {
 		retire.logger.InfoContext(ctx, "a library's folder was retired; what no library covers any more is kept",
+			slogx.EventKey, "libraryFolderRetired",
 			"nodeId", nodeID, "rootPath", rootPath, "uncoveredFileCount", len(uncovered))
 	}
 	folders, err := retire.queries.ListLiveRootPathsOnNode(ctx, nodeID)

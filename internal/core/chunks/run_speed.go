@@ -11,6 +11,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/chunks/qualities"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
 )
 
@@ -69,7 +70,8 @@ func (service *Service) keepRunSpeed(
 	}
 	film, _, err := service.cut(ctx, fileOfStore(command.StoreDir), OnTime) // a cut on time reads no timeline
 	if err != nil {
-		service.logger.WarnContext(ctx, "could not keep a run's speed", "nodeId", nodeID,
+		service.logger.WarnContext(ctx, "could not keep a run's speed",
+			slogx.EventKey, "runSpeedKeepFailed", "nodeId", nodeID,
 			"storeDir", command.StoreDir, "err", err)
 		return
 	}
@@ -95,7 +97,8 @@ func (service *Service) keepRunSpeed(
 		})
 	})
 	if err != nil {
-		service.logger.WarnContext(ctx, "could not keep a run's speed", "nodeId", nodeID,
+		service.logger.WarnContext(ctx, "could not keep a run's speed",
+			slogx.EventKey, "runSpeedKeepFailed", "nodeId", nodeID,
 			"storeDir", command.StoreDir, "err", err)
 	}
 }
@@ -114,7 +117,8 @@ func (service *Service) runSpeedsOf(ctx context.Context, nodeID int64, kind film
 		Height: int64(kind.height),
 	})
 	if err != nil {
-		service.logger.WarnContext(ctx, "could not read a node's runs' speeds", "nodeId", nodeID, "err", err)
+		service.logger.WarnContext(ctx, "could not read a node's runs' speeds",
+			slogx.EventKey, "runSpeedsUnreadable", "nodeId", nodeID, "err", err)
 		return nil
 	}
 	byQuality := map[qualities.Quality][]int{}
@@ -184,7 +188,8 @@ func (service *Service) holdBackToMeasure(ctx context.Context, job jobs.Job, fil
 	}
 	if service.isTrickplayOpen(ctx, film.file.ID) {
 		service.logger.InfoContext(ctx, "held nothing back to measure a played run: its film's scrub-bar "+
-			"pictures are still to be made", "nodeId", nodeID, "jobId", job.ID, "stream", run.stream.Name())
+			"pictures are still to be made",
+			slogx.EventKey, "playedRunHoldSkipped", "nodeId", nodeID, "jobId", job.ID, "stream", run.stream.Name())
 		return
 	}
 	wait := measuringHoldMost
@@ -195,7 +200,8 @@ func (service *Service) holdBackToMeasure(ctx context.Context, job jobs.Job, fil
 	until := service.clock.Now().Add(wait)
 	service.measuring.measure(nodeID, runAt{storeDir: run.dir(), firstChunk: run.FirstChunk})
 	stopped := service.holdBack.HoldBackToMeasure(ctx, nodeID, until)
-	service.logger.InfoContext(ctx, "held a node's other work back to measure a played run alone", "nodeId", nodeID,
+	service.logger.InfoContext(ctx, "held a node's other work back to measure a played run alone",
+		slogx.EventKey, "playedRunHoldStarted", "nodeId", nodeID,
 		"jobId", job.ID, "stream", run.stream.Name(), "stoppedCount", stopped, "heldBackUntil", until)
 }
 
@@ -204,7 +210,8 @@ func (service *Service) holdBackToMeasure(ctx context.Context, job jobs.Job, fil
 func (service *Service) isTrickplayOpen(ctx context.Context, fileID int64) bool {
 	open, err := service.cache.Jobs().OpenJobsOfFile(ctx, jobs.KindTrickplay, fileID)
 	if err != nil {
-		service.logger.WarnContext(ctx, "could not read whether a film's scrub-bar pictures are made", "fileId", fileID,
+		service.logger.WarnContext(ctx, "could not read whether a film's scrub-bar pictures are made",
+			slogx.EventKey, "trickplayMadeUnreadable", "fileId", fileID,
 			"err", err)
 		return true
 	}
@@ -269,6 +276,7 @@ func (service *Service) endMeasuring(ctx context.Context, nodeID int64, command 
 	}
 	service.holdBack.EndHoldToMeasure(ctx, nodeID)
 	service.logger.InfoContext(ctx, "ended the hold to measure a played run: its speed window is made or it ended",
+		slogx.EventKey, "playedRunHoldEnded",
 		"nodeId", nodeID, "storeDir", command.StoreDir)
 }
 

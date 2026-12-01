@@ -16,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/pathtree"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // wholeRoot is a notice's folder for the whole root.
@@ -150,6 +151,7 @@ func (watcher *Watcher) setState(ctx context.Context, state nodeproto.RootWatch)
 		return
 	}
 	watcher.logger.WarnContext(ctx, "not watching a library folder for changes; its periodic scan finds them",
+		slogx.EventKey, "folderNotWatched",
 		"rootPath", state.RootPath, "cause", string(state.Cause), "reason", state.Reason)
 }
 
@@ -248,7 +250,8 @@ func (watcher *Watcher) noticeDue(ctx context.Context, pending map[string]*pendi
 		case watcher.changes <- nodeproto.Changed{RootPath: root, Path: held.folder}:
 		default:
 			watcher.logger.WarnContext(ctx, "dropped a change the core has not taken; the root's periodic scan "+
-				"finds it", "rootPath", root, "path", held.folder)
+				"finds it",
+				slogx.EventKey, "watchedChangeDropped", "rootPath", root, "path", held.folder)
 		}
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
@@ -334,7 +335,8 @@ func (all *Exchanges) Load(ctx context.Context) error {
 		var work nodeproto.Work
 		if err := strictjson.Unmarshal([]byte(row.WorkJSON), &work); err != nil {
 			all.logger.WarnContext(ctx, "forgot an attempt given to a node whose work this core cannot read; "+
-				"its job fails when its time runs out", "jobKind", row.JobKind, "jobId", row.JobID,
+				"its job fails when its time runs out",
+				slogx.EventKey, "attemptUnreadableForgotten", "jobKind", row.JobKind, "jobId", row.JobID,
 				"nodeId", row.NodeID, "attemptToken", row.AttemptToken, "err", err)
 			unreadable = append(unreadable, row.AttemptToken)
 			continue
@@ -351,7 +353,8 @@ func (all *Exchanges) Load(ctx context.Context) error {
 	for _, token := range unreadable {
 		if err := all.forgetAttempt(ctx, token); err != nil {
 			all.logger.WarnContext(ctx, "could not forget an attempt whose work this core cannot read; the next "+
-				"start reads it again", "attemptToken", token, "err", err)
+				"start reads it again",
+				slogx.EventKey, "attemptUnreadableForgetFailed", "attemptToken", token, "err", err)
 		}
 	}
 	return nil
@@ -435,7 +438,8 @@ func (all *Exchanges) takeProgress(ctx context.Context, nodeID int64, progress n
 	if refused := assignee.Progress(ctx, attempt, progress); refused != nil {
 		all.stop(ctx, attempt)
 		if err := all.resolve(ctx, attempt, assignee, func(jobs.Job) error { return refused }); err != nil {
-			all.logger.WarnContext(ctx, "could not end a job its progress ended", "jobId", attempt.JobID, "err", err)
+			all.logger.WarnContext(ctx, "could not end a job its progress ended",
+				slogx.EventKey, "jobEndOnProgressFailed", "jobId", attempt.JobID, "err", err)
 		}
 	}
 	return true
@@ -480,7 +484,8 @@ func (all *Exchanges) unanswered(
 			return assignee.Unanswered(ctx, job, attempt, why)
 		})
 		if resolveErr != nil {
-			all.logger.WarnContext(ctx, "could not end a job its node did not answer", "jobId", attempt.JobID,
+			all.logger.WarnContext(ctx, "could not end a job its node did not answer",
+				slogx.EventKey, "jobEndUnansweredFailed", "jobId", attempt.JobID,
 				"err", resolveErr)
 		}
 	}
@@ -531,10 +536,12 @@ func (all *Exchanges) forgetUnresolvable(ctx context.Context) {
 	all.mutex.Unlock()
 	for _, attempt := range picked {
 		all.logger.WarnContext(ctx, "forgot an attempt given to a node whose kind of job this core does not resolve",
+			slogx.EventKey, "attemptUnresolvedForgotten",
 			"jobKind", attempt.Kind, "jobId", attempt.JobID, "nodeId", attempt.NodeID, "attemptToken", attempt.Token)
 		all.stop(ctx, attempt)
 		if err := all.forgetAttempt(ctx, attempt.Token); err != nil {
-			all.logger.WarnContext(ctx, "could not forget an attempt no kind resolves", "jobId", attempt.JobID,
+			all.logger.WarnContext(ctx, "could not forget an attempt no kind resolves",
+				slogx.EventKey, "attemptUnresolvedForgetFailed", "jobId", attempt.JobID,
 				"err", err)
 		}
 	}
@@ -566,7 +573,8 @@ func (all *Exchanges) Overdue(ctx context.Context, jobID int64) {
 			assignee.Overdue(ctx, attempt)
 		}
 		if err := all.forgetAttempt(ctx, attempt.Token); err != nil {
-			all.logger.WarnContext(ctx, "could not forget an overdue job's work", "jobId", jobID, "err", err)
+			all.logger.WarnContext(ctx, "could not forget an overdue job's work",
+				slogx.EventKey, "overdueWorkForgetFailed", "jobId", jobID, "err", err)
 		}
 	}
 }
@@ -582,7 +590,8 @@ func (all *Exchanges) Cancelled(ctx context.Context, jobID int64) {
 			err = assignee.Cancelled(ctx, attempt)
 		}
 		if err = errors.Join(err, all.forgetAttempt(ctx, attempt.Token)); err != nil {
-			all.logger.WarnContext(ctx, "could not end a cancelled job's work", "jobId", jobID, "err", err)
+			all.logger.WarnContext(ctx, "could not end a cancelled job's work",
+				slogx.EventKey, "cancelledWorkEndFailed", "jobId", jobID, "err", err)
 		}
 	}
 }

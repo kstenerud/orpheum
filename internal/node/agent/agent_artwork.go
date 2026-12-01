@@ -12,6 +12,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/artwork"
 	"github.com/kstenerud/orpheum/internal/node/confine"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // artworkWork re-encodes an artwork job's images, each in turn, and posts one answer for all — each
@@ -30,12 +31,14 @@ func (agent *Agent) artworkWork(
 			}
 		}
 		if jobCtx.Err() != nil && ctx.Err() == nil {
-			agent.logger.InfoContext(ctx, "an artwork re-encode was cancelled", "jobId", held.jobID)
+			agent.logger.InfoContext(ctx, "an artwork re-encode was cancelled",
+				slogx.EventKey, "artworkCancelled", "jobId", held.jobID)
 			return
 		}
 		for _, result := range results {
 			if result.Refusal != "" {
-				agent.logger.WarnContext(ctx, "refused an image", "jobId", held.jobID, "key", result.Key,
+				agent.logger.WarnContext(ctx, "refused an image",
+					slogx.EventKey, "imageRefused", "jobId", held.jobID, "key", result.Key,
 					"refusal", result.Refusal)
 			}
 		}
@@ -80,7 +83,8 @@ func (agent *Agent) takeStill(ctx context.Context, jobID int64, image nodeproto.
 	path := image.Video.RootPath + "/" + string(image.Video.Path)
 	film, closeFilm, err := agent.openFilm(ctx, *image.Video)
 	if err != nil {
-		agent.logger.WarnContext(ctx, "could not open a video to take a still from", "jobId", jobID, "path", path,
+		agent.logger.WarnContext(ctx, "could not open a video to take a still from",
+			slogx.EventKey, "stillVideoUnopened", "jobId", jobID, "path", path,
 			"err", err)
 		return nil, err
 	}
@@ -94,11 +98,14 @@ func (agent *Agent) takeStill(ctx context.Context, jobID int64, image nodeproto.
 	}
 	switch {
 	case errors.Is(err, artwork.ErrNoFrame):
-		agent.logger.InfoContext(ctx, "a video has no frame to take a still from", said...)
+		agent.logger.InfoContext(ctx, "a video has no frame to take a still from",
+			append(said, slogx.EventKey, "stillNoFrame")...)
 	case err != nil:
-		agent.logger.WarnContext(ctx, "could not take a still from a video", append(said, "err", err)...)
+		agent.logger.WarnContext(ctx, "could not take a still from a video",
+			append(said, "err", err, slogx.EventKey, "stillFailed")...)
 	default:
-		agent.logger.InfoContext(ctx, "took a still from a video", append(said, "stillBytes", len(still))...)
+		agent.logger.InfoContext(ctx, "took a still from a video",
+			append(said, "stillBytes", len(still), slogx.EventKey, "stillTaken")...)
 	}
 	return still, err
 }

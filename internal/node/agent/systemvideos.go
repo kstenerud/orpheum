@@ -6,6 +6,7 @@ import (
 	"context"
 
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // SystemVideoMaker makes the server's own videos into the node's system folder: systemvideo.Maker.
@@ -27,11 +28,13 @@ func (agent *Agent) systemVideosWork(
 			made = agent.workers.SystemVideoMaker.Make(jobCtx, command)
 		}
 		if jobCtx.Err() != nil && ctx.Err() == nil {
-			agent.logger.InfoContext(ctx, "making the system videos was cancelled", "jobId", held.jobID)
+			agent.logger.InfoContext(ctx, "making the system videos was cancelled",
+				slogx.EventKey, "systemVideosCancelled", "jobId", held.jobID)
 			return
 		}
 		if made.Failure != "" {
-			agent.logger.WarnContext(ctx, "could not make the system videos", "jobId", held.jobID,
+			agent.logger.WarnContext(ctx, "could not make the system videos",
+				slogx.EventKey, "systemVideosFailed", "jobId", held.jobID,
 				"failure", made.Failure)
 		}
 		agent.postResult(ctx, nodeID, "the system videos", held.named(nodeproto.Result{SystemVideos: &made}))

@@ -10,6 +10,7 @@ import (
 	"net/url"
 
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // ErrNoLinkPage is a discovery whose answer to a link token named no account page to send the
@@ -40,6 +41,7 @@ func (service *Service) LinkToken(
 	if err != nil || page.Scheme != "https" || page.Host == "" {
 		return discoveryproto.LinkTokenResponse{}, fmt.Errorf("%w: %q", ErrNoLinkPage, token.LinkURL)
 	}
-	service.parts.Logger.InfoContext(ctx, "discovery: a link token was made for the admin's browser")
+	service.parts.Logger.InfoContext(ctx, "discovery: a link token was made for the admin's browser",
+		slogx.EventKey, "discoveryLinkTokenMade")
 	return token, nil
 }

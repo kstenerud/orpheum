@@ -48,7 +48,8 @@ func (scans *Scans) takeListing(ctx context.Context, scanID int64, records []nod
 	if err != nil {
 		return err
 	}
-	scans.logger.InfoContext(ctx, "a node listed a root", "nodeId", scan.NodeID, "rootPath", scan.RootPath,
+	scans.logger.InfoContext(ctx, "a node listed a root",
+		slogx.EventKey, "nodeListedRoot", "nodeId", scan.NodeID, "rootPath", scan.RootPath,
 		"listedCount", taken.ListedCount, "toExamineCount", len(taken.ToExamine), "batchCount", len(batchIDs))
 	if len(batchIDs) == 0 {
 		return scans.complete(ctx, scan)
@@ -149,7 +150,8 @@ func (scans *Scans) RecordScanFailure(ctx context.Context, job jobs.Job, failure
 	if err != nil {
 		return fmt.Errorf("read scan %d: %w", job.ScanID, err)
 	}
-	scans.logger.WarnContext(ctx, "a scan was given up: its root could not be listed", "nodeId", scan.NodeID,
+	scans.logger.WarnContext(ctx, "a scan was given up: its root could not be listed",
+		slogx.EventKey, "scanGivenUpUnlisted", "nodeId", scan.NodeID,
 		"rootPath", scan.RootPath, "failure", failure)
 	return scans.endThenAgain(ctx, scan)
 }
@@ -191,7 +193,9 @@ func (scans *Scans) complete(ctx context.Context, scan cachegen.Scan) error {
 	}})
 	if errors.Is(err, errScopeNeedsTheRoot) {
 		scans.logger.InfoContext(ctx, "a scan of a folder found what only a scan of its whole root may judge; "+
-			"the root is scanned", "nodeId", scan.NodeID, "rootPath", scan.RootPath, "scopePath", scan.ScopePath,
+			"the root is scanned",
+			slogx.EventKey, "scopedScanNeedsRoot", "nodeId", scan.NodeID, "rootPath", scan.RootPath,
+			"scopePath", scan.ScopePath,
 			"why", err.Error())
 		if endErr := scans.end(ctx, scan); endErr != nil {
 			return endErr

@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"slices"
 	"sync"
+
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // owedPasses are the libraries a match or a refresh left owing a pass, each marked once however
@@ -57,7 +59,8 @@ func (pass *Pass) IdentifyOwed(ctx context.Context) (int, error) {
 				pass.oweAgain(libraryIDs[index:])
 				return passed, fmt.Errorf("identify library %d: %w", libraryID, ctx.Err())
 			}
-			pass.logger.ErrorContext(ctx, "a library's owed pass failed", "libraryId", libraryID, "err", err)
+			pass.logger.ErrorContext(ctx, "a library's owed pass failed",
+				slogx.EventKey, "owedPassFailed", "libraryId", libraryID, "err", err)
 			continue
 		}
 		passed++
