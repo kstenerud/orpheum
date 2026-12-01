@@ -11,6 +11,7 @@ import type { StringStorage } from "./browser-storage.ts";
 import { handOffFragment } from "./discovery-start.ts";
 import {
   forgetRefusedKey,
+  keepCore,
   leaveWhenSignedOut,
   markControlled,
   redeem,
@@ -25,6 +26,7 @@ import {
   startAtLoaderOrigin,
   type AtLoaderOrigin,
 } from "./loader-at-loader-origin.tsx";
+import { coreIdAt } from "./loader-one-origin.ts";
 import { households, keyRefusedAddress, rememberHousehold } from "./loader-households.ts";
 import { loaderOf, loaderRefusal } from "./loader-interface.ts";
 import { buttonWithText, click, mount, type Mounted } from "./test-dom.tsx";
@@ -95,6 +97,20 @@ describe("the loader at its own origin (D308)", () => {
     const hash = `#k7xq2.a-secret.${fingerprint}`;
     expect(startAtLoaderOrigin(loaderAt({ hash }, memoryStorage(), went))).toBeUndefined();
     expect(went).toEqual([`https://k7xq2.client.example/register${hash}`]);
+  });
+
+  it("goes nowhere it already is, where one origin is the loader's and its core's (D603)", () => {
+    const storage = memoryStorage();
+    rememberHousehold(storage, household);
+    const one = "https://discovery.example";
+    const went: string[] = [];
+    const at = loaderAt({}, storage, went);
+    const shown = startAtLoaderOrigin({
+      ...at,
+      config: { ...config, hasRealms: false, clientOrigins: one, loaderOrigin: one },
+    });
+    expect(went).toEqual([]);
+    expect(shown).toBeDefined();
   });
 
   it("goes to the one household it knows, and lists them when it knows more or is asked", async () => {
@@ -334,6 +350,17 @@ describe("the loader at a core's client origin (D308)", () => {
     // Another core's link opens nothing here: its client would run on this core's origin.
     expect(startAtClient(clientAt(`#m3dz9.a-secret.${fingerprint}`, memoryStorage(), []))).toEqual({
       kind: "none",
+    });
+  });
+
+  it("keeps the core it reached by its id, so one origin, whose name holds none, finds it again (D603)", () => {
+    const storage = memoryStorage();
+    const one = "https://discovery.example";
+    keepCore(storage, { coreId: "k7xq2", fingerprint, realm: undefined });
+    expect(coreIdAt({ origin: one, hash: "", storage }, one)).toBe("k7xq2");
+    expect(startAtClient({ ...clientAt("", storage, []), coreId: "k7xq2" })).toEqual({
+      kind: "remembered",
+      core: { coreId: "k7xq2", fingerprint, realm: undefined },
     });
   });
 

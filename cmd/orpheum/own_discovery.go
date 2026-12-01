@@ -14,7 +14,6 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"net/url"
 	"path/filepath"
 	"strings"
 	"time"
@@ -77,9 +76,9 @@ var (
 	errCertificateFiles = errors.New(`certificate "files" needs certificate_file and key_file`)
 	errNoneNotLoopback  = errors.New(`certificate "none" serves plain HTTP, so listen must be on the ` +
 		`loopback, behind the proxy that holds the certificate: "127.0.0.1:8080", say`)
-	errSTUNNotBuilt    = errors.New("stun = true is not built yet: leave it false")
-	errNotOneCorePlace = errors.New("client_origin must hold " + addressdoc.CorePlace +
-		" once, where each core's id goes, as the loader needs: https://" + addressdoc.CorePlace + ".example.org")
+	errSTUNNotBuilt   = errors.New("stun = true is not built yet: leave it false")
+	errCorePlaceTwice = errors.New("client_origin is one origin, the issuer by default, or a pattern " +
+		"holding " + addressdoc.CorePlace + " once, where each core's id goes")
 )
 
 // commandDiscovery is `orpheum discovery --config <file>`: a household's own discovery
@@ -212,16 +211,14 @@ func loadDiscoveryConfig(path string) (discoveryConfig, error) {
 	if file.STUN {
 		return discoveryConfig{}, errSTUNNotBuilt
 	}
+	// One origin, the issuer's, by default: the one core's client runs where its loader does, so the
+	// household needs one name and one certificate, which TLS-ALPN-01 issues (D603).
 	clientOrigins := file.ClientOrigin
 	if clientOrigins == "" {
-		parsed, parseErr := url.Parse(issuer)
-		if parseErr != nil {
-			return discoveryConfig{}, fmt.Errorf("issuer: %w", parseErr)
-		}
-		clientOrigins = parsed.Scheme + "://" + addressdoc.CorePlace + "." + parsed.Host
+		clientOrigins = issuer
 	}
-	if strings.Count(clientOrigins, addressdoc.CorePlace) != 1 {
-		return discoveryConfig{}, errNotOneCorePlace
+	if strings.Count(clientOrigins, addressdoc.CorePlace) > 1 {
+		return discoveryConfig{}, errCorePlaceTwice
 	}
 	loaderOrigin := file.LoaderOrigin
 	if loaderOrigin == "" {

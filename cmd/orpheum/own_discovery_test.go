@@ -59,8 +59,9 @@ func TestOwnDiscoveryConfig_RefusesWhatCannotServeAndSaysWhy(t *testing.T) {
 			text: head + "certificate = \"none\"\nlisten = \":8080\"\n", want: errNoneNotLoopback,
 		},
 		"stun, not built": {text: head + behindAProxy + "stun = true\n", want: errSTUNNotBuilt},
-		"one client origin": {
-			text: head + behindAProxy + "client_origin = \"https://example.org\"\n", want: errNotOneCorePlace,
+		"the core's place twice": {
+			text: head + behindAProxy + "client_origin = \"https://{core}.{core}.example.org\"\n",
+			want: errCorePlaceTwice,
 		},
 	} {
 		if _, err := loadDiscoveryConfig(writeDiscoveryConfig(t, test.text)); !errors.Is(err, test.want) {
@@ -74,17 +75,25 @@ func TestOwnDiscoveryConfig_RefusesWhatCannotServeAndSaysWhy(t *testing.T) {
 	}
 }
 
+// A household's own discovery serves at one origin by default, the issuer's, its one core's client
+// and its loader alike, so it needs one name and one certificate (D603); a pattern stays possible.
 func TestOwnDiscoveryConfig_ServesBehindAProxyWithItsOriginsUnderTheIssuer(t *testing.T) {
 	t.Parallel()
-	config, err := loadDiscoveryConfig(writeDiscoveryConfig(t, "issuer = \"discovery.example.org\"\n"+
-		"state_dir = \"/var/lib/orpheum-discovery\"\ncertificate = \"none\"\nlisten = \"127.0.0.1:8080\"\n"))
+	const head = "issuer = \"discovery.example.org\"\n" +
+		"state_dir = \"/var/lib/orpheum-discovery\"\ncertificate = \"none\"\nlisten = \"127.0.0.1:8080\"\n"
+	config, err := loadDiscoveryConfig(writeDiscoveryConfig(t, head))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if config.issuer != "https://discovery.example.org" || config.loaderOrigin != config.issuer ||
-		config.clientOrigins != "https://{core}.discovery.example.org" {
-		t.Errorf("the origins are %q, %q, %q; want the issuer's, the loader at it and each core's under it",
+		config.clientOrigins != config.issuer {
+		t.Errorf("the origins are %q, %q, %q; want the issuer's, the loader and the client at it",
 			config.issuer, config.loaderOrigin, config.clientOrigins)
+	}
+	patterned, err := loadDiscoveryConfig(writeDiscoveryConfig(t,
+		head+"client_origin = \"https://{core}.discovery.example.org\"\n"))
+	if err != nil || patterned.clientOrigins != "https://{core}.discovery.example.org" {
+		t.Errorf("a pattern: %q, %v; want it kept", patterned.clientOrigins, err)
 	}
 }
 

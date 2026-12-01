@@ -352,9 +352,10 @@ Each phase is one batch, and carries the tests its behaviour needs (Rule 4).
    - `orpheum discovery key`, and the claim by key in `single`. **Built** (`discovery/single/key.go`).
    - A VQ walk with a real core enrolling from its Remote access page. **Written** as VQ453, not
      walked.
-   - Open for the owner: `client_origin` defaults to `https://{core}.<issuer's host>`, not the
-     issuer, since the loader needs a `{core}` place; that needs wildcard DNS and a wildcard
-     certificate, which TLS-ALPN-01 cannot issue (H2).
+   - One origin: `client_origin` defaults to the issuer, and the loader takes one origin with no
+     `{core}` place as its one core's client origin, bound to the core its link names (D603;
+     `web/apps/web/src/loader-config.ts`). A pattern holding `{core}` still works, as the paid
+     service's does. **Built.**
 2. **H2, its own certificate and the install.**
    - ACME TLS-ALPN-01 on `listen`.
    - The VPS compose file, and the bare-Linux guide (the binary under systemd).

@@ -72,9 +72,13 @@ async function handOffCode(path: Reached, signIn: SignInWith): Promise<string> {
   return data.code;
 }
 
-/** Where the browser goes to reach core: its client origin. */
+/**
+ * Where the browser goes to reach core: its client origin; none when that is this origin, as at a
+ * household's own discovery serving both at one (D603), where going there would come back here.
+ */
 function clientAddressOf(config: LoaderConfig, coreId: string): string | undefined {
-  return clientOriginOf(coreId, config.clientOrigins);
+  const origin = clientOriginOf(coreId, config.clientOrigins);
+  return origin === config.loaderOrigin ? undefined : origin;
 }
 
 /**

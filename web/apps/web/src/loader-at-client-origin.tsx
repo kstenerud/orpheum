@@ -34,6 +34,7 @@ import { ClientFailedPage, clientFailedText } from "./loader-client-failed.tsx";
 import { PathRefusedNote } from "./loader-path-refused.tsx";
 import { isFilmPlayingOn } from "./page-freezes.ts";
 import type { LoaderConfig } from "./loader-config.ts";
+import { keptCoreKey } from "./loader-one-origin.ts";
 import { loaderMajor, loaderMinor, type OrpheumLoader } from "./loader-interface.ts";
 import {
   goneAddress,
@@ -46,9 +47,6 @@ import { corePrefix, createSession, type Session } from "./session.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { forgetMembership, membershipText, readMembership } from "./together-storage.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
-
-/** Where this origin keeps the core it is bound to: its fingerprint and realm, once reached. */
-const keptCoreKey = "orpheum.loader.core";
 
 /** What the page at a client origin starts from. */
 export interface AtClientOrigin {
@@ -65,6 +63,17 @@ export interface AtClientOrigin {
   readonly tellWorker: (message: ClientFilesMessage) => Promise<void>;
   /** Shows page in place of the client, once the loader's page is down and the client did not load. */
   readonly showFailure: (page: JSX.Element) => void;
+}
+
+/**
+ * Keeps core as the one this origin reached, for the next page here: with its id, which one
+ * origin's name does not hold, so the next page there finds its core by this (coreIdAt, D603).
+ */
+export function keepCore(storage: StringStorage | undefined, core: KeptCore): void {
+  storageThatNeverThrows(storage).setItem(
+    keptCoreKey,
+    JSON.stringify({ coreId: core.coreId, fingerprint: core.fingerprint, realm: core.realm ?? "" }),
+  );
 }
 
 /** The core this origin reached before, when it did. */
@@ -504,10 +513,7 @@ export function AtClientOriginPage({ at }: { readonly at: AtClientOrigin }): JSX
       const kept = keepPath(reaching, session);
       try {
         await takeHandOff?.(kept.fetch, session);
-        storageThatNeverThrows(at.storage).setItem(
-          keptCoreKey,
-          JSON.stringify({ fingerprint: core.fingerprint, realm: core.realm ?? "" }),
-        );
+        keepCore(at.storage, core);
         await kept.carried;
         markControlled(tabStorage());
         const run = await checkedClient({

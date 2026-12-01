@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import { clientOriginOf, coreIdOfOrigin, loaderConfigOf } from "./loader-config.ts";
+import { bindOneOrigin, coreIdAt, keptCoreKey } from "./loader-one-origin.ts";
 
 /** A page whose head holds meta elements of these names and contents. */
 function pageWith(metas: Record<string, string>): Document {
@@ -36,9 +37,26 @@ describe("what a discovery's page tells its loader (D308)", () => {
       Reflect.deleteProperty(metas, missing);
       expect(loaderConfigOf(pageWith(metas))).toBeUndefined();
     }
+    // A pattern with the core's place twice is none.
+    expect(
+      loaderConfigOf(
+        pageWith({ ...discoveryPage, "orpheum-client-origins": "https://{core}.{core}.example" }),
+      ),
+    ).toBeUndefined();
+    // One origin is a household's own discovery's, of one core (D603)...
     expect(
       loaderConfigOf(
         pageWith({ ...discoveryPage, "orpheum-client-origins": "https://client.example" }),
+      )?.clientOrigins,
+    ).toBe("https://client.example");
+    // ...never one with realms, many households', whose cores each need an origin of their own.
+    expect(
+      loaderConfigOf(
+        pageWith({
+          ...discoveryPage,
+          "orpheum-client-origins": "https://client.example",
+          "orpheum-discovery-realms": "true",
+        }),
       ),
     ).toBeUndefined();
     // A discovery with accounts names where they are kept, which the sign-in links to.
@@ -68,5 +86,49 @@ describe("what a discovery's page tells its loader (D308)", () => {
     for (const coreId of ["evil.example/", "a.b", "", "K7XQ2"]) {
       expect(clientOriginOf(coreId, pattern)).toBeUndefined();
     }
+  });
+});
+
+describe("a household's own discovery's one client origin (D603)", () => {
+  const one = "https://discovery.example";
+  const fingerprint = "Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw";
+  const kept = (coreId: string): string => JSON.stringify({ coreId, fingerprint, realm: "" });
+
+  it("is the client origin of the core its link names, else of the core kept there, else of none", () => {
+    localStorage.clear();
+    const at = { origin: one, hash: "", storage: localStorage };
+    expect(coreIdAt(at, one)).toBeUndefined();
+    expect(coreIdAt({ ...at, hash: `#k7xq2.a-secret.${fingerprint}` }, one)).toBe("k7xq2");
+    localStorage.setItem(keptCoreKey, kept("m4pz9"));
+    expect(coreIdAt(at, one)).toBe("m4pz9");
+    expect(coreIdAt({ ...at, hash: `#k7xq2.a-secret.${fingerprint}` }, one)).toBe("k7xq2");
+    // Another origin is no core's, and a kept id that is none is not taken.
+    expect(coreIdAt({ ...at, origin: "https://other.example" }, one)).toBeUndefined();
+    localStorage.setItem(keptCoreKey, kept("evil.example/"));
+    expect(coreIdAt(at, one)).toBeUndefined();
+    // A pattern's origin is still read from its name alone, whatever is kept or linked.
+    localStorage.setItem(keptCoreKey, kept("m4pz9"));
+    const pattern = "https://{core}.client.example";
+    expect(coreIdAt({ ...at, origin: "https://k7xq2.client.example" }, pattern)).toBe("k7xq2");
+    expect(coreIdAt(at, pattern)).toBeUndefined();
+    expect(clientOriginOf("k7xq2", one)).toBe(one);
+  });
+
+  it("forgets the core it held before, and its credentials, once a link binds it to another", () => {
+    localStorage.clear();
+    localStorage.setItem(keptCoreKey, kept("m4pz9"));
+    localStorage.setItem("orpheum.core.m4pz9.token", "the other's");
+    localStorage.setItem("orpheum.core.k7xq2.token", "this one's");
+    localStorage.setItem("orpheum.loader.households", "[]");
+    bindOneOrigin(localStorage, one, "m4pz9");
+    expect(localStorage.getItem("orpheum.core.m4pz9.token")).toBe("the other's");
+    // A pattern's origins are bound by their names: nothing is forgotten there.
+    bindOneOrigin(localStorage, "https://{core}.client.example", "k7xq2");
+    expect(localStorage.getItem(keptCoreKey)).not.toBeNull();
+    bindOneOrigin(localStorage, one, "k7xq2");
+    expect(localStorage.getItem(keptCoreKey)).toBeNull();
+    expect(localStorage.getItem("orpheum.core.m4pz9.token")).toBeNull();
+    expect(localStorage.getItem("orpheum.core.k7xq2.token")).toBe("this one's");
+    expect(localStorage.getItem("orpheum.loader.households")).toBe("[]");
   });
 });

@@ -13,7 +13,8 @@ import type { ClientFilesMessage } from "./client-files.ts";
 import { i18n } from "./i18n.ts";
 import { guardFormsOk } from "./form-ok.ts";
 import { sendFailuresToConnect } from "./failure-reports.ts";
-import { coreIdOfOrigin, loaderConfigOf, type LoaderConfig } from "./loader-config.ts";
+import { loaderConfigOf, type LoaderConfig } from "./loader-config.ts";
+import { boundCoreIdAt } from "./loader-one-origin.ts";
 import { removeUnownedKeys } from "./browser-storage.ts";
 import { clearCookies } from "./loader-sweep.ts";
 import type * as AtClientOriginRole from "./loader-at-client-origin.tsx";
@@ -122,7 +123,8 @@ async function loaderPage(): Promise<JSX.Element | undefined> {
   }
   clearOtherCoresCookies();
   sendLoaderFailures(config);
-  const coreId = coreIdOfOrigin(window.location.origin, config.clientOrigins);
+  const { origin, hash } = window.location;
+  const coreId = boundCoreIdAt({ origin, hash, storage: localStore }, config.clientOrigins);
   if (coreId === undefined) {
     removeUnownedKeys(localStore, (key) => ownedAtLoaderOrigin.has(key));
     unregisterTheWholeClientsWorker();

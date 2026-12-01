@@ -540,7 +540,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **At a discovery the page is its loader, which runs the core's own client** (D308): `app.` keeps
   no core's session, hands a link on to its core's client origin, and hands a realm sign-in on by a
   single-use code; a client origin is bound to the core its name names and opens nothing for
-  another; the core's client runs only once its manifest holds under the key the link, the hand-off
+  another; one origin, which names no core, is a household's own discovery's alone, never one with
+  realms, and is bound to the core its link names, else the one kept there, forgetting what it held
+  for another once a link binds it anew (D603; `loader-one-origin.ts`; `loader-config.test.ts`,
+  `loader-main-one-origin.test.tsx`), and the loader there goes nowhere it already is; the core's client runs only once its manifest holds under the key the link, the hand-off
   or this origin named, its version is not one the discovery refuses and its page is the one it
   signed; and the loader clears every cookie it can see. A person signed out at a client origin
   lands on the discovery's sign-in wherever it has realms, however the core was reached, through a
