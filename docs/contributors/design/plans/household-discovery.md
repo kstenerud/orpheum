@@ -348,7 +348,7 @@ Each phase is one batch, and carries the tests its behaviour needs (Rule 4).
    - The key set, kept in `state_dir`; the recovery key printed once. **Built**, printed at the
      first start of `orpheum discovery` rather than by a `recovery` subcommand.
    - Certificate files, or none behind a proxy. **Built**; files are read at start, so a renewed
-     certificate needs a restart, and `"acme"` is refused as not yet built.
+     certificate needs a restart; `"acme"` is H2's.
    - `orpheum discovery key`, and the claim by key in `single`. **Built** (`discovery/single/key.go`).
    - A VQ walk with a real core enrolling from its Remote access page. **Written** as VQ453, not
      walked.
@@ -357,9 +357,15 @@ Each phase is one batch, and carries the tests its behaviour needs (Rule 4).
      `web/apps/web/src/loader-config.ts`). A pattern holding `{core}` still works, as the paid
      service's does. **Built.**
 2. **H2, its own certificate and the install.**
-   - ACME TLS-ALPN-01 on `listen`.
-   - The VPS compose file, and the bare-Linux guide (the binary under systemd).
-   - The guide's backup of `state_dir`, and its update step.
+   - ACME TLS-ALPN-01 on `listen`. **Built** (`cmd/orpheum/own_discovery_tls.go`, by
+     `internal/core/certificate`'s `TLSALPN`): the account key and certificate kept in `state_dir`
+     at 0600, and renewed while running, with no restart. A real CA's check is VQ455. `"files"` is
+     still read at start alone.
+   - The VPS compose file, and the bare-Linux guide (the binary under systemd). **Built**
+     (`deploy/discovery/`). The compose file is not yet frozen by the release gate (D461), whose
+     list of published files is the owner's to extend.
+   - The guide's backup of `state_dir`, and its update step. **Built** (`deploy/discovery/README.md`),
+     with the rule that the discovery is kept at the core's release or newer.
 3. **H3, devices without a link, and abuse.**
    - Device codes through the signalling connection.
    - W4b.4's rate limits.
