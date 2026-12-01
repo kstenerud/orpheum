@@ -4963,3 +4963,28 @@ An item is ticked only by the person who did it, and only with what they saw.
      **No own relay in its last check-in.**
   7. Repeat step 4. Report whether it still plays.
   (orpheum-connect: `internal/cores/turn.go`, `internal/cores/held.go`, `internal/panel/`)
+- [ ] **VQ458** — A household's own relay runs beside its own discovery from
+  `deploy/discovery/compose.yaml`, takes the discovery's certificate, and a phone on a network that
+  lets only TLS out plays through it by `turns:` (the household relay plan's R4). Only a real VPS
+  with a Let's Encrypt certificate, and a real restricted network, show it. On the VPS of VQ455
+  running the discovery with Docker as `deploy/discovery/README.md` says (here
+  `discovery.example.org` at `203.0.113.9`; put the VPS's own everywhere they show):
+  1. Open UDP and TCP 3478, TCP 5349 and UDP 49152 to 65535 in the VPS's firewall. Follow
+     `deploy/discovery/README.md`, "Your own relay", steps 1 to 4. Report whether
+     `docker compose logs orpheum-relay` shows the relay started and no error.
+  2. Run `openssl s_client -connect discovery.example.org:5349 -servername discovery.example.org
+     </dev/null` on another machine. Report the `issuer=` line (expected: Let's Encrypt's) and the
+     `Verify return code` line (expected: `0 (ok)`).
+  3. Follow the guide's steps 5 and 6. Report the section's state line on the server's Network page
+     (expected: **Paired with the relay at 203.0.113.9:5349**, the fingerprint step 5 printed, and
+     within a minute, on reloading, **Its last test passed at** a time).
+  4. On the server, run `docker compose logs orpheum | grep ownRelaySecured` (or the server's log
+     however it runs). Report whether a line names `discovery.example.org:5349`.
+  5. On a laptop on a network that lets only TCP 443 and 5349 out (or with its firewall blocking
+     outgoing UDP and TCP 3478), open the web client from away from home, sign in and play a film
+     for a minute. Report whether it played. In Chrome, `chrome://webrtc-internals` then shows the
+     selected candidate pair: report whether its local candidate is a `relay` one over `tls`.
+  6. Run `docker compose restart orpheum-relay` and wait two minutes. Report whether the section's
+     last test passed again.
+  (`deploy/discovery/compose.yaml`, `deploy/discovery/README.md`, `internal/relay/certificate.go`,
+  `internal/core/ownrelay/secured.go`, `internal/core/turn/own_relay.go`)

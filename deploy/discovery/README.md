@@ -86,6 +86,61 @@ it runs. Give it an e-mail address in `acme_email`, for Let's Encrypt's notices.
 6. Link the server as in step 7 above, with `sudo -u orpheum-discovery orpheum discovery key
    --config /etc/orpheum-discovery/discovery.toml`.
 
+## Your own relay
+
+The same VPS can run the household's own relay beside the discovery (D604). Devices away from home
+that cannot reach the server directly, behind a strict network, then reach it through the relay, at
+the rate the server's Settings give. It is the same `orpheum` program: `orpheum relay --config
+<file>`. It serves TURN by the VPS's IP address, and TURN over TLS (`turns:`) under the discovery's
+certificate, at the discovery's name, for a network that lets only TLS out.
+
+Open these ports to everyone in the VPS's firewall, beside the discovery's TCP 443:
+
+| Port | For |
+| --- | --- |
+| UDP 3478 and TCP 3478 | TURN |
+| TCP 5349 | TURN over TLS, and the pairing with the server |
+| UDP 49152 to 65535 | the relayed traffic |
+
+With Docker, after the discovery's steps above:
+
+1. Make a folder `relay-state` beside `state`, owned by the same user: `mkdir -p
+   /srv/orpheum-discovery/relay-state && chown 1000:100 /srv/orpheum-discovery/relay-state`.
+2. Write `/srv/orpheum-discovery/relay.toml`, with the VPS's public IPv4 address:
+
+   ```toml
+   mode = "household"
+   state_dir = "/var/lib/orpheum-relay"
+   public_address = "203.0.113.9"
+   listen_tls = ":5349"
+   certificate_file = "/var/lib/orpheum-discovery/tls-certificate.pem"
+   key_file = "/var/lib/orpheum-discovery/tls-key.pem"
+   ```
+
+3. Add these two lines to `/srv/orpheum-discovery/.env`:
+
+   ```sh
+   COMPOSE_PROFILES=relay
+   RELAY_STATE=/srv/orpheum-discovery/relay-state
+   ```
+
+4. Run `docker compose up -d`, then `docker compose logs orpheum-relay`: it starts on the VPS's own
+   network, and reads the discovery's certificate from the discovery's state folder, which it never
+   writes. Until the discovery has its certificate it pairs and serves TURN, and it serves TURN over
+   TLS as soon as the certificate is there.
+5. Run `docker compose exec orpheum-relay orpheum relay code --config
+   /etc/orpheum-relay/relay.toml`. It prints a code, good once within an hour, and the relay's key's
+   fingerprint.
+6. On the server's Network page, in **Your own relay**, type `203.0.113.9:5349` in **Relay's
+   address** and the code in **Pairing code**, and press **Pair**. Check that the fingerprint the
+   section shows is the one step 5 printed.
+
+Within a minute the section says its last test passed, and devices away from home are given the
+relay. The server learns the relay's name from its certificate, so nothing else is typed.
+
+Under systemd, the relay is the same: the `relay.toml` above with the folders of that install, run
+as the discovery's user, so it reads the certificate in `/var/lib/orpheum-discovery`.
+
 ## Back up
 
 Everything the discovery keeps is in its state folder (`/srv/orpheum-discovery/state` with Docker,
@@ -93,6 +148,10 @@ Everything the discovery keeps is in its state folder (`/srv/orpheum-discovery/s
 it publishes, and its certificate and Let's Encrypt account. Copy the whole folder off the VPS after
 the first start and after linking the server, keeping its files readable by you alone:
 `tar -czf discovery-state.tar.gz -C <the state folder> .`, then copy the archive away.
+
+The relay keeps its pairing key and the server's secret in its own state folder
+(`/srv/orpheum-discovery/relay-state`): back it up the same way after pairing. Without it, the
+relay is paired again with a new code.
 
 Restored on a new VPS under the same name, the discovery is the one the server and every link
 already know. Without it, the server must be linked again, and the links people have stop working.
@@ -102,7 +161,8 @@ already know. Without it, the server must be linked again, and the links people 
 Keep the discovery at the server's release or newer: a server newer than its discovery may ask it
 for what it does not know yet.
 
-- **With Docker:** in `/srv/orpheum-discovery`, run `docker compose pull && docker compose up -d`.
+- **With Docker:** in `/srv/orpheum-discovery`, run `docker compose pull && docker compose up -d`;
+  this updates the relay too.
 - **Under systemd:** take the new program as in step 1, copy it over `/usr/local/bin/orpheum`, and
   `systemctl restart orpheum-discovery`.
 

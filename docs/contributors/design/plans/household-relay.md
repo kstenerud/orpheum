@@ -365,7 +365,14 @@ Each phase is one batch, and carries the tests its behaviour needs (Rule 4).
    paid discovery. **Written, not walked**: VQ457.
 4. **R4, the install and `turns:`.**
    - A compose file running the relay beside the discovery: TLS on 5349, ACME for `turns:`.
-   - The firewall list; the guide.
+     **Built**: the service `orpheum-relay` in `deploy/discovery/compose.yaml`, under the profile
+     `relay`, on the host's network, reading the discovery's ACME certificate read-only (TLS-ALPN-01
+     is validated on 443 alone, which the discovery holds); a relay whose certificate is not there
+     yet pairs and serves TURN over TLS once it is (`internal/relay/certificate.go`). The core hands
+     out `turns:` at the name the relay's certificate proves, learnt at each passing test
+     (`internal/core/ownrelay/secured.go`, `internal/core/turn/own_relay.go`).
+   - The firewall list; the guide. **Built**: `deploy/discovery/README.md`, "Your own relay".
+   - A VQ walk on a real VPS. **Written, not walked**: VQ458.
 5. **R5, by the owner's answers to Q3 and Q5**: sealed credentials, or more than one core.
 
 ## 8. What the research says that no longer holds
