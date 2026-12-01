@@ -1082,6 +1082,10 @@ and reach the server over WebRTC, with no port to open.
 An account needs an invitation. During the closed beta, the project's owner sends them, to about
 ten people; the beta opens to the public later.
 
+To reach your server from away without that service, you can run a discovery of your own, and a
+relay of your own, on a small VPS. [`deploy/discovery/`](../../deploy/discovery/README.md) is the
+guide, under *A household's own discovery* and *Your own relay*.
+
 Your router's address, on the **System** page under **The house's network**, lets the server ask the
 router to forward its HTTPS port, which helps where the router allows it. Where a device and the
 server cannot reach each other directly, the service's relay carries the film between them, still
