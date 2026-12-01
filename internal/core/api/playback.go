@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -476,8 +477,22 @@ func deliveryOf(started playback.Started) string {
 
 // logPlaybackRefused says a playback was refused, with why.
 func (server *Server) logPlaybackRefused(ctx context.Context, who []any, err error) {
-	server.logger.InfoContext(ctx, "a playback was refused",
+	server.logger.Log(ctx, playbackRefusedLevel(err), "a playback was refused",
 		append(who, slogx.EventKey, "playbackRefused", "err", err)...)
+}
+
+// playbackRefusedLevel is the level a refused start is logged at: warn when the refusal says the
+// install cannot do its work, its media unreachable, its node silent, its disk full, its machine too
+// slow to convert or FFmpeg failing the same way each time, which an admin must see; info for an
+// ordinary refusal, a file that is not there or that cannot be converted anywhere (it has no
+// picture, or nothing to cut it by), as for the file, not the install.
+func playbackRefusedLevel(err error) slog.Level {
+	var unreadable *library.UnreadableError
+	if errors.As(err, &unreadable) || errors.Is(err, nodes.ErrNodeSilent) || errors.Is(err, chunks.ErrDiskFull) ||
+		errors.Is(err, playback.ErrTooSlowToConvert) || errors.Is(err, chunks.ErrCannotBeMade) {
+		return slog.LevelWarn
+	}
+	return slog.LevelInfo
 }
 
 // startedOutput is a playback started, as the API says it.

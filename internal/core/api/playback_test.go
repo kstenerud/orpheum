@@ -467,7 +467,8 @@ func TestPlayback_LogsEachStartAndRefusalButNeverTheToken(t *testing.T) {
 		t.Errorf("the log holds the playback's token %q, or none was found in %q", token, decided.URL)
 	}
 	wantError(t, harness.do(t, http.MethodPost, "/playback", user, chrome(999)), http.StatusNotFound, api.CodeNotFound)
-	harness.logs.AwaitEvent(t, "playbackRefused", `"fileId":999`)
+	// a file that is not there is an ordinary refusal, not the install's fault
+	harness.logs.AwaitEvent(t, "playbackRefused", `"fileId":999`, `"level":"INFO"`)
 }
 
 // A page that opens again a playback the server lost, as it restarted, says so, and the start is

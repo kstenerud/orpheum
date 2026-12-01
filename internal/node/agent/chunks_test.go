@@ -271,6 +271,39 @@ func TestAgent_ARunOfChunksIsLoggedWithTheFilmItMadeAndHowFast(t *testing.T) {
 	logs.AwaitEvent(t, "chunkRunFinished", `"jobId":5,`, `"decodedOn":"gpu"`)
 }
 
+// A run refused because its file changed or left its path since the scan is logged at info: any
+// library a person tidies does it, and the core takes it in its stride (D100, D363 §8). A run that
+// failed stays at warn (TestAgent_ARunOfChunksIsLoggedWithTheFilmItMadeAndHowFast).
+func TestAgent_ARunRefusedForAFileThatMovedOnIsLoggedAtInfo(t *testing.T) {
+	t.Parallel()
+	core, socket := startFakeCore(t)
+	clock := clocktest.NewFake(time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC))
+	logs := &testutil.Log{}
+	root, _ := startAgentWithWorkers(t, socket, Workers{
+		ChunkMaker: pacedChunkMaker{clock: clock, chunkTakes: 600 * time.Millisecond},
+	}, func(node *Agent) {
+		node.clock = clock
+		node.logger = slog.New(slog.NewJSONHandler(logs, nil))
+	})
+	if err := os.WriteFile(filepath.Join(root.Path(), "film.mkv"), []byte("a film"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	video := nodeproto.BytesFile{
+		RootPath: root.Path(), Path: []byte("film.mkv"), PayloadHash: strings.Repeat("0", 64),
+	}
+	gone := video
+	gone.Path = []byte("renamed-away.mkv")
+	for job, each := range map[int64]nodeproto.BytesFile{1: video, 2: gone} {
+		core.sendMakeChunks(job, nodeproto.MakeChunks{
+			Video: each, StoreDir: "1/chunks-picture/0123456789abcdef", FirstChunk: 0,
+			BoundsMs: []int64{0, 2000}, Stream: nodeproto.ChunkStream{Kind: nodeproto.StreamPicture},
+		})
+		receiveChunksReport(t, core)
+		checkLogLine(t, logs.AwaitEvent(t, "chunkRunFailed", fmt.Sprintf(`"jobId":%d,`, job)),
+			`"level":"INFO"`, `"state":"refused"`)
+	}
+}
+
 // A run of a quality tells the core with its report how fast it made its speed window's film, how
 // much that was, where its picture was decoded and whether another run went beside it during the
 // window; a run of another stream carries none of it (start-quality-by-node-speed.md §3, D572).

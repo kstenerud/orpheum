@@ -48,6 +48,8 @@ func TestStartPlayback_AFilmOnAMachineTooSlowToConvertItIsRefusedAndStartsOnlyIt
 	harness.nodes.hardware = nodeproto.Hardware{ChosenEncoder: "x264", EncodeSpeedPercent: 40}
 	wantError(t, harness.do(t, http.MethodPost, "/playback", admin, chrome(2)), http.StatusUnprocessableEntity,
 		api.CodeTooSlowToConvert)
+	// the machine, not the file, is why: an admin must see it (2026-12-01)
+	harness.logs.AwaitEvent(t, "playbackRefused", `"fileId":2`, `"level":"WARN"`)
 	for _, job := range harness.listedJobs(t, admin) {
 		if job.Kind != "readThrough" {
 			t.Errorf("a play on a machine too slow to convert queued %+v; want only its keyframes' read", job)

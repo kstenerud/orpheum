@@ -5,6 +5,7 @@ package agent
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"math"
 	"time"
 
@@ -64,13 +65,25 @@ func (agent *Agent) chunksWork(
 			agent.logger.InfoContext(ctx, "a run of chunks finished",
 				append(run, slogx.EventKey, "chunkRunFinished")...)
 		default:
-			agent.logger.WarnContext(ctx, "a run of chunks did not finish",
+			agent.logger.Log(ctx, unfinishedRunLevel(report), "a run of chunks did not finish",
 				append(run, slogx.EventKey, "chunkRunFailed",
 					"state", report.State, "why", report.Failure+report.Refusal+stallDetail(report.Stall))...)
 		}
 		agent.postResult(ctx, nodeID, "a run of chunks", held.named(nodeproto.Result{MakeChunks: &report}))
 		agent.evict(ctx)
 	}}
+}
+
+// unfinishedRunLevel is the level a run of chunks that did not finish is logged at: info for a run
+// refused because its file changed or left its path since the scan, which happens to any library a
+// person tidies and which the core takes in its stride (D100, D363 §8); warn for every other end,
+// FFmpeg failing, a stall, a refusal for any other reason, which may mean the install is broken.
+func unfinishedRunLevel(report nodeproto.MakeChunksReport) slog.Level {
+	if report.State == nodeproto.RunRefused &&
+		(report.RefusalCode == nodeproto.RefusedChanged || report.RefusalCode == nodeproto.RefusedGone) {
+		return slog.LevelInfo
+	}
+	return slog.LevelWarn
 }
 
 // chunksRunTimes are when a run of chunks started, when its film was opened and when it made its
