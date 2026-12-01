@@ -4870,6 +4870,34 @@ An item is ticked only by the person who did it, and only with what they saw.
      an account at the discovery fits a discovery with no accounts.
   (`cmd/orpheum/own_discovery.go`, `cmd/orpheum/own_discovery_keys.go`,
   `discovery/single/key.go`)
+- [ ] **VQ454** — A phone away from home plays a film through the household's own relay, paired
+  from the core's Remote access page by the code `orpheum relay code` printed (the household relay
+  plan's R2). Only a real relay on a public address, and a phone on mobile data, show devices are
+  given it and reach the server through it. On a machine with a public IP address (here
+  `203.0.113.9`; put the machine's own everywhere it shows), with ports 443 and 3478 (TCP and UDP)
+  and UDP 49152 to 65535 open to the internet:
+  1. Write `/srv/orpheum-relay/relay.toml` holding these lines:
+     `mode = "household"`, `state_dir = "/srv/orpheum-relay/state"`,
+     `public_address = "203.0.113.9"`.
+  2. Run `orpheum relay --config /srv/orpheum-relay/relay.toml`. Report whether it keeps running
+     with no error.
+  3. In another shell, run `orpheum relay code --config /srv/orpheum-relay/relay.toml`. Report
+     whether it prints a code and a key's fingerprint.
+  4. On the core, open the Remote access page as the admin. Report whether it has a section
+     **Your own relay** saying **No relay is paired.**
+  5. Type `203.0.113.9` in **Relay's address** and the code step 3 printed in **Pairing code**, and
+     press **Pair**. Report the section's state line (expected: **Paired with the relay at
+     203.0.113.9:443 since** a time, the fingerprint step 3 printed, and within a minute, on
+     reloading the page, **Its last test passed at** a time).
+  6. On the phone, with Wi-Fi off and on mobile data, open the web client, sign in, and play a film
+     for a minute. Report whether it played.
+  7. Stop the relay with Ctrl-C and wait two minutes, then reload the page. Report the state line
+     (expected: **Its last test failed at** a time, said as needing fixing). Start the relay again.
+  8. Press **Unpair**, then **Unpair** in the question. Report whether the section says **No relay is
+     paired.**
+  (`internal/core/ownrelay/service.go`, `internal/core/api/own_relay.go`,
+  `web/apps/web/src/own-relay.tsx`)
+
 - [ ] **VQ455** — A household's own discovery obtains its certificate from Let's Encrypt by
   TLS-ALPN-01 on its own port 443, the default `certificate = "acme"` (D603). Only a real CA,
   reaching the machine at its public name, checks the challenge. On a VPS whose name points at it

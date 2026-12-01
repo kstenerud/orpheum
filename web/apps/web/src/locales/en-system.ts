@@ -362,6 +362,37 @@ export const enSystem = {
       leaveConsequence: "Clients outside the house will no longer find this server through it.",
       leaveConfirm: "Leave",
     },
+    ownRelay: {
+      heading: "Your own relay",
+      what: "A relay you run on a machine with a public address, such as a rented server. Devices away from home that can't reach this server directly reach it through your relay, at the rate set in Settings. Run orpheum relay there, then orpheum relay code, and enter its address and the code here.",
+      none: "No relay is paired.",
+      paired: "Paired with the relay at {{address}} since {{at}}.",
+      fingerprint:
+        "Its key's fingerprint is {{fingerprint}}; it matches the one orpheum relay code printed.",
+      untested: "Not tested yet. Devices are given it once a test passes, within a minute.",
+      passed: "Its last test passed at {{at}}: devices away from home are given it.",
+      failed:
+        "Its last test failed at {{at}}: devices are not given it until a test passes. Check that orpheum relay is running there and that its port 3478 is open to the internet. It's tested again each minute.",
+      address: "Relay's address",
+      addressHint:
+        "Its public IP address, such as 203.0.113.9. Add :port if it pairs on a port other than 443.",
+      code: "Pairing code",
+      codeHint: "What orpheum relay code printed. It works once, within an hour.",
+      pair: "Pair",
+      pairAgain: "Pair again",
+      pairedNow: "Paired. It's tested now, and given to devices once the test passes.",
+      refusedAddress:
+        "No relay that printed this code answers at that address. Check the address: an IP address, the relay's own, running the same version of Orpheum as this server.",
+      refusedCode:
+        "The relay refused that code: it's mistyped, used already, or more than an hour old. Run orpheum relay code on the relay again for a new one.",
+      unreached:
+        "Nothing answered at that address. Check that orpheum relay is running there and that its pairing port is open.",
+      unpair: "Unpair",
+      unpairQuestion: "Unpair your own relay?",
+      unpairConsequence:
+        "Devices away from home are no longer given it. To use it again, pair it with a new code.",
+      unpairConfirm: "Unpair",
+    },
     network: {
       heading: "The house's network",
       what: "The ports devices at home reach the server on, and the router asked to forward the HTTPS port. The server takes a change when it starts again.",
