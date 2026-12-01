@@ -374,6 +374,8 @@ Each phase is one batch, and carries the tests its behaviour needs (Rule 4).
    - The firewall list; the guide. **Built**: `deploy/discovery/README.md`, "Your own relay".
    - A VQ walk on a real VPS. **Written, not walked**: VQ458.
 5. **R5, by the owner's answers to Q3 and Q5**: sealed credentials, or more than one core.
+   **Not built, by the answers**: the quarter-hour credentials suffice for now (D604 §3), and one
+   relay serves one core (D604 §5).
 
 ## 8. What the research says that no longer holds
 
