@@ -18,6 +18,7 @@ import { test } from "./browser-map.ts";
 import { oneBrowserTag, timingTag } from "./only-these-tests.ts";
 import {
   isPlaying,
+  playerVideo,
   openFilm,
   playFromTheStart,
   shownOverTheFilm,
@@ -29,7 +30,7 @@ import { secondFilm, warmUpFilm } from "./server.ts";
 
 /** Whether the page's video is paused. */
 async function isPaused(page: Page): Promise<boolean> {
-  return await page.locator("video").evaluate((video: HTMLVideoElement) => video.paused);
+  return await playerVideo(page).evaluate((video: HTMLVideoElement) => video.paused);
 }
 
 /**
@@ -226,7 +227,7 @@ test(
         });
         await expect.poll(() => new URL(receiver.url()).pathname, { timeout: 10_000 }).toBe("/");
         // The film swaps back to the video here, paused, the person alone (D555 §5).
-        await expect(sender.locator("video")).toHaveCount(1, { timeout: 30_000 });
+        await expect(playerVideo(sender)).toHaveCount(1, { timeout: 30_000 });
         await expect.poll(async () => await isPaused(sender), { timeout: 10_000 }).toBe(true);
         expect(sender.url()).toBe(playAddress);
         // Its cast over, the receiver is a target again (D386 §1), listed beside the sender.
@@ -254,7 +255,7 @@ test(
       });
       // The sender's page swaps the film back to the video here, paused, the person alone, with no
       // note of the end and nothing to press (D555 §5, amending D552 §4).
-      await expect(sender.locator("video")).toHaveCount(1, { timeout: 30_000 });
+      await expect(playerVideo(sender)).toHaveCount(1, { timeout: 30_000 });
       await expect.poll(async () => await isPaused(sender), { timeout: 10_000 }).toBe(true);
       await expect(sender.getByText(/took control/u)).toHaveCount(0);
       await expect(sender.getByRole("button", { name: "Play here", exact: true })).toHaveCount(0);

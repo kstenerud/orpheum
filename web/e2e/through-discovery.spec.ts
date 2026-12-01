@@ -24,7 +24,7 @@ import {
   startDiscovery,
   type Discovery,
 } from "./discovery-pages.ts";
-import { isPlaying, playFromTheStart, serverUrl, signIn } from "./pages.ts";
+import { isPlaying, playerVideo, playFromTheStart, serverUrl, signIn } from "./pages.ts";
 import { secondFilm, warmUpFilm } from "./server.ts";
 import {
   endSession,
@@ -129,8 +129,7 @@ function withDirectPath(body: unknown): Record<string, unknown> {
 
 /** Whether the page plays the second film, twice the warm-up's ten seconds. */
 async function isPlayingSecondFilm(page: Page): Promise<boolean> {
-  return await page
-    .locator("video")
+  return await playerVideo(page)
     .evaluate(
       (video: HTMLVideoElement) => video.duration > 15 && video.currentTime > 0 && !video.paused,
     )

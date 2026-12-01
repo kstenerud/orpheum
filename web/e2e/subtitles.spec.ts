@@ -3,18 +3,23 @@
 import { expect, type Page } from "@playwright/test";
 
 import { test } from "./browser-map.ts";
-import { isPlaying, openFilm, playFromTheStart, signIn, subtitlesChoices } from "./pages.ts";
+import {
+  isPlaying,
+  openFilm,
+  playerVideo,
+  playFromTheStart,
+  signIn,
+  subtitlesChoices,
+} from "./pages.ts";
 import { longTrackName, timingFilm } from "./server.ts";
 
 /** The video's subtitle text tracks: how each is shown, and how many captions it has loaded. */
 async function subtitleTracks(page: Page): Promise<{ mode: string; cues: number }[]> {
-  return await page
-    .locator("video")
-    .evaluate((video: HTMLVideoElement) =>
-      [...video.textTracks]
-        .filter((track) => track.kind === "subtitles")
-        .map((track) => ({ mode: track.mode, cues: track.cues?.length ?? 0 })),
-    );
+  return await playerVideo(page).evaluate((video: HTMLVideoElement) =>
+    [...video.textTracks]
+      .filter((track) => track.kind === "subtitles")
+      .map((track) => ({ mode: track.mode, cues: track.cues?.length ?? 0 })),
+  );
 }
 
 test("a chosen subtitle track is also the browser's own captions, shown only in the video's own fullscreen (D254)", async ({
@@ -32,7 +37,7 @@ test("a chosen subtitle track is also the browser's own captions, shown only in 
     .poll(() => subtitleTracks(page), { timeout: 30_000 })
     .toEqual([{ mode: "hidden", cues: 1 }]);
   // In the video's own fullscreen, which the drawn layer cannot reach, the browser shows them.
-  await page.locator("video").evaluate((video: HTMLVideoElement) => video.requestFullscreen());
+  await playerVideo(page).evaluate((video: HTMLVideoElement) => video.requestFullscreen());
   await expect.poll(() => subtitleTracks(page)).toEqual([{ mode: "showing", cues: 1 }]);
   await page.evaluate(() => document.exitFullscreen());
   await expect.poll(() => subtitleTracks(page)).toEqual([{ mode: "hidden", cues: 1 }]);

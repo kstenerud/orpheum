@@ -8,7 +8,7 @@
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 import { test } from "./browser-map.ts";
-import { openFilm, playFromTheStart, serverUrl, signInTheTopBar } from "./pages.ts";
+import { openFilm, playerVideo, playFromTheStart, serverUrl, signInTheTopBar } from "./pages.ts";
 
 /** D243 §9: voice one-way under 300 ms, and audible loss under 2%. */
 const voiceOneWayAtMostMs = 300;
@@ -21,14 +21,11 @@ export const inStepWithinMs = 200;
 async function positionOf(
   page: Page,
 ): Promise<{ atMs: number; positionMs: number; isPlaying: boolean }> {
-  return await page
-    .locator("video")
-    .first()
-    .evaluate((video: HTMLVideoElement) => ({
-      atMs: Date.now(),
-      positionMs: video.currentTime * 1000,
-      isPlaying: !video.paused && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA,
-    }));
+  return await playerVideo(page).evaluate((video: HTMLVideoElement) => ({
+    atMs: Date.now(),
+    positionMs: video.currentTime * 1000,
+    isPlaying: !video.paused && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA,
+  }));
 }
 
 /**
@@ -106,7 +103,7 @@ export async function join(guest: Page, link: string): Promise<void> {
 export async function hostPlays(host: Page, film: string): Promise<void> {
   await openFilm(host, film);
   await playFromTheStart(host).click();
-  await expect(host.locator("video")).toHaveCount(1, { timeout: 30_000 });
+  await expect(playerVideo(host)).toHaveCount(1, { timeout: 30_000 });
   await expect(signInTheTopBar(host, togetherSign)).toBeVisible({ timeout: 30_000 });
 }
 

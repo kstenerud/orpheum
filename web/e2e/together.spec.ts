@@ -13,7 +13,7 @@ import { expect, type Browser, type BrowserContext, type Page } from "@playwrigh
 
 import { test } from "./browser-map.ts";
 import { nightlyTag, oneBrowserTag, timingTag } from "./only-these-tests.ts";
-import { isPlaying, openSeries, signIn } from "./pages.ts";
+import { isPlaying, openSeries, playerVideo, signIn } from "./pages.ts";
 import { series, warmUpFilm } from "./server.ts";
 import {
   endSession,
@@ -95,7 +95,7 @@ test(
 
     // A browser that would play the film only muted, as an iPhone does long after the Join tap, gets
     // the sound-on Pill over the picture, in this device's words, and its press turns the sound on.
-    const video = guest.locator("video");
+    const video = playerVideo(guest);
     await video.evaluate((element: HTMLVideoElement) => {
       // eslint-disable-next-line no-param-reassign -- muting the guest's video is what is simulated
       element.muted = true;
@@ -197,7 +197,7 @@ test(
 
 /** Where the page's film stands, in seconds. */
 async function playedTo(page: Page): Promise<number> {
-  return await page.locator("video").evaluate((video: HTMLVideoElement) => video.currentTime);
+  return await playerVideo(page).evaluate((video: HTMLVideoElement) => video.currentTime);
 }
 
 test(
@@ -242,11 +242,13 @@ test(
 /** How long the page's film is, in whole seconds: what tells the series' two episodes apart. */
 async function lengthOf(page: Page): Promise<number> {
   try {
-    return await page
-      .locator("video")
-      .evaluate((video: HTMLVideoElement) => Math.round(video.duration), undefined, {
+    return await playerVideo(page).evaluate(
+      (video: HTMLVideoElement) => Math.round(video.duration),
+      undefined,
+      {
         timeout: 1000,
-      });
+      },
+    );
   } catch {
     return Number.NaN; // no video on the page, or two as one player hands over to the next
   }
@@ -281,7 +283,7 @@ async function playsOnIntoTheNext(
     expect(await lengthOf(guest), "the guest plays the first episode").toBe(10);
     // The first ends, and the host's Up next puts the second on.
     await expect
-      .poll(() => host.locator("video").evaluate((video: HTMLVideoElement) => video.ended), {
+      .poll(() => playerVideo(host).evaluate((video: HTMLVideoElement) => video.ended), {
         timeout: 30_000,
       })
       .toBe(true);

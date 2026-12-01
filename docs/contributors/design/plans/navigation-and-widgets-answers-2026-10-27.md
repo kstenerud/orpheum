@@ -5593,7 +5593,11 @@ Found by the agents building the above, none of it built. **Open.**
   there, and every one of these waits for `isVideoFailureHeard`, then checks the error is set.
 - **The end-to-end specs name the player by a bare `locator("video")`** (`together.spec.ts`,
   `isPlaying` in `e2e/pages.ts`, `offsetMs` in `e2e/together-pages.ts`), so any hidden video
-  beside it fails them.
+  beside it fails them. **Built** (2026-12-01): `playerVideo` (`e2e/pages.ts`) names it by the
+  class the player gives the video it plays in, its own or a session's kept one
+  (`film-player__video`), and every spec reading the playing video, or counting one, uses it. The
+  three that expect no video at all (`toHaveCount(0)`, in `cast.spec.ts` and `together.spec.ts`)
+  still count every video: narrowed to the player's, they would claim less.
 - **A removed device leaves its `sound_range` preference behind**: no query deletes a device's
   preferences with the device. **Built** (2026-12-01): removing a device, however it is removed,
   deletes the choices kept at its scope in the same transaction (`preferences.ForgetPreferencesOfDevice`,

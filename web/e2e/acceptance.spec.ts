@@ -19,7 +19,7 @@ import {
   type NetworkProfile,
 } from "./acceptance-server.ts";
 import { firefoxUserPrefs } from "./browsers.ts";
-import { signIn } from "./pages.ts";
+import { playerVideo, signIn } from "./pages.ts";
 import {
   endSession,
   expectVoiceMeasureWithinBounds,
@@ -163,12 +163,9 @@ async function talkAlone(
   await join(guest, link);
   await hostPlays(host, acceptanceFilm(profile.name));
   await talkBothWays(host, guest, voiceConnectsWithinMs);
-  await host
-    .locator("video")
-    .first()
-    .evaluate((video: HTMLVideoElement) => {
-      video.pause();
-    });
+  await playerVideo(host).evaluate((video: HTMLVideoElement) => {
+    video.pause();
+  });
   await host.waitForTimeout(downloadsSettleMs);
   const before = await Promise.all([voiceReports(host), voiceReports(guest)]);
   await host.waitForTimeout(voiceAloneMinutes * 60_000);

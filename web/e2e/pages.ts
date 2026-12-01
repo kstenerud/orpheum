@@ -86,14 +86,24 @@ export async function openFilmOnItsLadder(page: Page, name: string): Promise<voi
   }
 }
 
+/**
+ * The video the page's player plays its film in, by the class the player gives it, its own or a
+ * Watch Together session's kept one (film-player.tsx): never another video on the page, hidden or not.
+ */
+export function playerVideo(page: Page): Locator {
+  return page.locator("video.film-player__video");
+}
+
 /** Whether the page's video has started: its picture has moved past the start and is not paused. */
 export async function isPlaying(page: Page): Promise<boolean> {
   try {
-    return await page
-      .locator("video")
-      .evaluate((video: HTMLVideoElement) => video.currentTime > 0 && !video.paused, undefined, {
+    return await playerVideo(page).evaluate(
+      (video: HTMLVideoElement) => video.currentTime > 0 && !video.paused,
+      undefined,
+      {
         timeout: 1000,
-      });
+      },
+    );
   } catch {
     return false; // no video on the page yet
   }

@@ -4,7 +4,14 @@ import { expect } from "@playwright/test";
 
 import { test } from "./browser-map.ts";
 import { oneBrowserTag } from "./only-these-tests.ts";
-import { isPlaying, playFromTheStart, serverUrl, signInTheTopBar, signIn } from "./pages.ts";
+import {
+  isPlaying,
+  playerVideo,
+  playFromTheStart,
+  serverUrl,
+  signInTheTopBar,
+  signIn,
+} from "./pages.ts";
 import { warmUpFilm } from "./server.ts";
 import { endSession, join } from "./together-pages.ts";
 
@@ -104,7 +111,7 @@ test(
     await expect(card).toBeVisible({ timeout: 60_000 });
     await card.click();
     await playFromTheStart(host).click();
-    await expect(host.locator("video")).toHaveCount(1, { timeout: 30_000 });
+    await expect(playerVideo(host)).toHaveCount(1, { timeout: 30_000 });
     await expect(signInTheTopBar(host, "Watch Together is on: its controls")).toBeVisible({
       timeout: 30_000,
     });
