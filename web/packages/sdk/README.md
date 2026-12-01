@@ -147,8 +147,9 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   `playedAcrossHoleS`, which hls.js steps over as the video plays and a paused one never does (the
   owner's cast to Firefox, 2026-10-28, whose group waited for good on a hole of 60 ms); a player
   holding its group up says why, as it begins to while the group plays and once for each wait it
-  holds (`HoldingNotes`). `src/together-refill.test.ts`. It corrects nothing while it is still
-  loading; a catch-up seek aims ahead by how long its last seek took to load, up to
+  holds (`HoldingNotes`). `src/together-refill.test.ts`. Ready again is read from what it has
+  loaded as it is asked, not at its player's next event, which a short film all loaded never fires
+  (`src/together-follow.test.ts`). It corrects nothing while it is still loading; a catch-up seek aims ahead by how long its last seek took to load, up to
   `aimAheadAtMostMs`, and once its link's speed is measured, further, by how long the link takes to
   load `refillAheadMs`, up to `waitAheadAtMostMs`, where a viewer waits paused for the group to
   arrive (D250 §4); the link's speed is measured by its last `chunksMeasuredAtMost` chunks of

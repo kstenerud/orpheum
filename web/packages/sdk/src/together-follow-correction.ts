@@ -263,8 +263,11 @@ export class DriftCorrector {
     this.#learnReturnCost(behindMs, where.tuning);
     // A player stalled and refilling is not nudged: its position does not move, and a faster rate
     // only needs a faster link once it plays (the owner's airplane test, 2026-10-06, where a frozen
-    // iPhone was nudged to 2x second after second).
-    const isNudged = correction.kind === "nudge" && !this.#refill.isRefilling;
+    // iPhone was nudged to 2x second after second). Refilled is read from what it has loaded now,
+    // not from its last event: a browser fires no progress once a short film has all loaded, and
+    // a guest that began the next episode 240 ms behind its group was never nudged through it
+    // (the play-on test on one core, 2026-12-01).
+    const isNudged = correction.kind === "nudge" && !this.#refill.isShort(media);
     this.setRate(isNudged ? correction.rate : where.group.rate, where, behindMs);
     if (isNudged) {
       this.#move({ kind: "nudged", untilMs: where.nowMs + nudgeForMs });
@@ -303,7 +306,7 @@ export class DriftCorrector {
       this.#move({ kind: "learned" });
     }
     this.setRate(where.group.rate, where, behindMs);
-    if (correction.kind === "skip" && !this.#refill.isRefilling) {
+    if (correction.kind === "skip" && !this.#refill.isShort(this.#media)) {
       this.#seek(correction.toMs, "skip");
       this.#move({ kind: "skipped", behindMs: where.expectedMs - correction.toMs });
     } else if (correction.kind === "seek") {

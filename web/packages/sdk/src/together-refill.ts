@@ -47,11 +47,6 @@ export class Refill {
     return this.#startedBy;
   }
 
-  /** Whether it is refilling. */
-  get isRefilling(): boolean {
-    return this.#isRefilling;
-  }
-
   /** It seeks itself, why as its note says: a catch-up's seek refills as a stall does. */
   readonly sought = (why: string): void => {
     this.#isNextSeekCatchUp = why === "catchUp";

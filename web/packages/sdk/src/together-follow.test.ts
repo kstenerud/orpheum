@@ -214,6 +214,24 @@ describe("a player following its group", () => {
     expect(media.playbackRate).toBeCloseTo(1.1);
   });
 
+  it("nudges a player once it has refilled, though no event of its player says so (the play-on test, 2026-12-01)", () => {
+    const media = new FakeMedia();
+    const { connection, setGroup, notes } = fakeConnection(paused);
+    followGroup(media, connection, { fileId: 5, leads: noRight, monotonicMs });
+    media.fire("seeked");
+    monotonicNowMs = 1000;
+    setGroup({ ...paused, state: "playing" }, 1000);
+    media.loaded = [[60, 60.5]]; // the next episode begins with half a second loaded
+    media.fire("waiting");
+    // The rest of the film loads, and a browser playing a short film says nothing more of it: no
+    // progress, no canplay. Its next check finds it a second behind.
+    media.loaded = [[60, 75]];
+    monotonicNowMs = 1000 + checkDriftEveryMs;
+    vi.advanceTimersByTime(checkDriftEveryMs);
+    expect(media.playbackRate).toBeCloseTo(1.1);
+    expect(notes.filter((note) => note.kind === "nudged")).toHaveLength(1);
+  });
+
   it("reads no drift for the tuning's settling time after it starts playing or changes its rate, as Safari's position stands still then (D250 §7)", () => {
     const media = new FakeMedia();
     const { connection, setGroup, notes } = fakeConnection(paused);
