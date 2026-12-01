@@ -37,6 +37,8 @@ type reviewedShape struct {
 var reviewedShapeValues = map[string]reviewedShape{
 	slogx.EventKey: {why: "the relay's announcement's state, its constants (2026-11-19 survey)", sites: []string{
 		"internal/relay/announce.go: state",
+		// A stopped run's place: its two callers each pass a constant (2026-12-01).
+		"internal/core/chunks/interest.go: event",
 	}},
 	slogx.RequestIDKey: {why: "a request's random ID (2026-11-19 survey)", sites: []string{
 		"internal/platform/slogx/request.go: id",
@@ -87,6 +89,8 @@ var reviewedShapeValues = map[string]reviewedShape{
 		"internal/core/playback/ended.go: playback.outcome",
 		// A refused session's or sign-in's outcome: the outcome constants beside it (2026-12-01).
 		"internal/core/api/server.go: outcome",
+		// A realm sign-in's outcome: the realmOutcome constants beside it (2026-12-01).
+		"internal/core/discovery/realm.go: outcome",
 	}},
 	"state": {why: "a listing's, a group's, a run's or a progress' state (2026-11-19 survey)", sites: []string{
 		"internal/core/library/libraryfolders.go: listing.State",
