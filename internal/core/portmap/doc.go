@@ -31,7 +31,7 @@
 //     alike (D593 §3). TestStep_ForwardsTheOutsidePortToAnInsidePortOfItsOwn.
 //   - A mapping is logged at info only when it is new or changed, a renewal that changes nothing at
 //     debug; each way's failure is a lasting failure (slogx.Failing), said as it begins, at most
-//     once a minute with its count while it lasts, and as it ends.
+//     once an hour with its count while it lasts, the retries between unsaid, and as it ends.
 //     TestStep_SaysAMappingAtInfoOnlyWhenItChanges, TestStep_SaysAWaysLastingFailureAndItsEnd.
 //
 // # Limits

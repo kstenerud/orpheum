@@ -220,12 +220,17 @@ func (service *Service) step(ctx context.Context) {
 	service.mutex.Unlock()
 }
 
+// wayFailingSaidEvery is how often a way's lasting failure is said again: the loop retries each
+// portMappingRetrySeconds, 5 minutes by default, longer apart than slogx.FailingSaidEvery, so once a
+// minute said every retry, 105 lines a day on staging (the logging drill of 2026-12-01).
+const wayFailingSaidEvery = time.Hour
+
 // logStep says what a step did: a mapping at info only when it is new or changed from before, the
 // mappings held before it, a renewal that changed nothing at debug; and each way's failure as a
-// lasting failure (slogx.Failing), said as it begins, once a minute at most while it lasts, and as it
-// ends, a way named in none of the step's problems, whether it worked or was not needed. Every renewal
-// and every retry said its line at info before, the same line each time (the logging audit of
-// 2026-12-01, B3).
+// lasting failure (slogx.Failing), said as it begins, once an hour at most while it lasts
+// (wayFailingSaidEvery), and as it ends, a way named in none of the step's problems, whether it
+// worked or was not needed. Every renewal and every retry said its line at info before, the same
+// line each time (the logging audit of 2026-12-01, B3).
 func (service *Service) logStep(ctx context.Context, before, kept []held, problems []string) {
 	logger, now := service.parts.Logger, service.parts.Clock.Now()
 	for _, each := range kept {
@@ -244,7 +249,7 @@ func (service *Service) logStep(ctx context.Context, before, kept []held, proble
 		failed[way] = true
 		failing := service.failing[way]
 		if failing == nil {
-			failing = &slogx.Failing{}
+			failing = &slogx.Failing{SaidEvery: wayFailingSaidEvery}
 			service.failing[way] = failing
 		}
 		if isSaid, attributes := failing.Fail(now); isSaid {

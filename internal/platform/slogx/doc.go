@@ -26,9 +26,10 @@
 //     TestNew_ALineLoggedWithARequestsContextCarriesItsID.
 //   - A logger built at a *slog.LevelVar logs at the level it holds now, which the core's logLevel
 //     setting changes while it runs (D347). Enforced by TestNew_ALevelVarChangesTheLevelWhileItRuns.
-//   - A loop's lasting failure is said as it begins, then once each FailingSaidEvery with how often
-//     it failed, then as it ends; each loop logs it with its own constant message. Enforced by
-//     TestFailing_SaysAFailureOnceAMinuteAndItsEnd.
+//   - A loop's lasting failure is said as it begins, then once each FailingSaidEvery, or the
+//     SaidEvery a slower loop gives it, with how often it failed, then as it ends; each loop logs it
+//     with its own constant message. Enforced by TestFailing_SaysAFailureOnceAMinuteAndItsEnd and
+//     TestFailing_SaysAFailureAgainAtItsOwnInterval.
 //   - A logger built with a Recent keeps every line in it, at any level, the written level unchanged:
 //     each line 30 minutes and those at info and above 24 hours, each kind within its count, the
 //     oldest going first; a line keeps its logger's fields, its groups' dotted keys and its request's

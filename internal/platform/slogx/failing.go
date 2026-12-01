@@ -14,10 +14,15 @@ import (
 const FailingSaidEvery = time.Minute
 
 // Failing is a loop's lasting failure, as its log says it: the first failure at once, then once each
-// FailingSaidEvery with how often it failed since it began, then its end. The loop logs with its
-// own constant message; Failing says when, and with what attributes. Safe for concurrent use.
+// FailingSaidEvery, or its own SaidEvery, with how often it failed since it began, then its end. The
+// loop logs with its own constant message; Failing says when, and with what attributes. Safe for
+// concurrent use.
 type Failing struct {
-	mutex sync.Mutex
+	// SaidEvery is how often the failure is said again, FailingSaidEvery when zero: a loop that
+	// retries less often than that would say every retry, the same line each time (portmap's, each
+	// 5 minutes; the logging drill of 2026-12-01). Set before the first failure.
+	SaidEvery time.Duration
+	mutex     sync.Mutex
 	// since is when the failure began, zero while none is going on; saidAt is when it was last
 	// said; failures is how many times it failed since it began.
 	since, saidAt time.Time
@@ -34,7 +39,11 @@ func (failing *Failing) Fail(now time.Time) (isSaid bool, attributes []any) {
 		failing.since, failing.saidAt = now, now
 		return true, nil
 	}
-	if now.Sub(failing.saidAt) < FailingSaidEvery {
+	saidEvery := failing.SaidEvery
+	if saidEvery <= 0 {
+		saidEvery = FailingSaidEvery
+	}
+	if now.Sub(failing.saidAt) < saidEvery {
 		return false, nil
 	}
 	failing.saidAt = now

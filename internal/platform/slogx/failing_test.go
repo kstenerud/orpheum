@@ -38,3 +38,23 @@ func TestFailing_SaysAFailureOnceAMinuteAndItsEnd(t *testing.T) {
 		t.Error("a new failure after the end was not said at once")
 	}
 }
+
+// A failure given its own SaidEvery, as a loop retrying each 5 minutes is, is said again only at
+// that interval: once a minute said each of its retries (the logging drill of 2026-12-01).
+func TestFailing_SaysAFailureAgainAtItsOwnInterval(t *testing.T) {
+	t.Parallel()
+	failing := slogx.Failing{SaidEvery: time.Hour}
+	start := time.Date(2026, 12, 1, 20, 0, 0, 0, time.UTC)
+	said := 0
+	var lastAttributes []any
+	for retry := range 25 {
+		if isSaid, attributes := failing.Fail(start.Add(time.Duration(retry) * 5 * time.Minute)); isSaid {
+			said++
+			lastAttributes = attributes
+		}
+	}
+	if said != 3 || len(lastAttributes) != 4 || lastAttributes[3] != 25 {
+		t.Errorf("25 failures 5 minutes apart were said %d times, the last with %v; want 3, at 0, 60 and "+
+			"120 minutes, the last counting 25", said, lastAttributes)
+	}
+}

@@ -48,8 +48,9 @@ func TestStep_SaysAMappingAtInfoOnlyWhenItChanges(t *testing.T) {
 	}
 }
 
-// A way that keeps failing is said as a lasting failure: as it begins, again with how often it failed,
-// and as it ends, with how long it lasted (slogx.Failing; the logging audit of 2026-12-01, B3).
+// A way that keeps failing is said as a lasting failure: as it begins, again an hour on with how often
+// it failed, the retries between unsaid, and as it ends, with how long it lasted (slogx.Failing; the
+// logging audit of 2026-12-01, B3; once a minute said each 5-minute retry, the drill of the same day).
 func TestStep_SaysAWaysLastingFailureAndItsEnd(t *testing.T) {
 	t.Parallel()
 	log := &testutil.Log{}
@@ -66,9 +67,14 @@ func TestStep_SaysAWaysLastingFailureAndItsEnd(t *testing.T) {
 	log.AwaitEvent(t, "portMappingWayFailed", "way=IPv4", "router is not known")
 	clock.Advance(5 * time.Minute)
 	service.step(t.Context())
-	log.AwaitEvent(t, "portMappingWayFailed", "way=IPv4", "failureCount=2", "failingSince=")
+	if failed := testutil.LinesWith(log.String(), "portMappingWayFailed"); len(failed) != 1 {
+		t.Errorf("the way's retry 5 minutes on was said; want only its first failure:\n%s", log)
+	}
+	clock.Advance(55 * time.Minute)
+	service.step(t.Context())
+	log.AwaitEvent(t, "portMappingWayFailed", "way=IPv4", "failureCount=3", "failingSince=")
 	gatewayErr = nil
 	clock.Advance(5 * time.Minute)
 	service.step(t.Context())
-	log.AwaitEvent(t, "portMappingWayRecovered", "way=IPv4", "failedForMs=600000", "failureCount=2")
+	log.AwaitEvent(t, "portMappingWayRecovered", "way=IPv4", "failedForMs=3900000", "failureCount=3")
 }
