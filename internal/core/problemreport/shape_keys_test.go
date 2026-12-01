@@ -85,6 +85,8 @@ var reviewedShapeValues = map[string]reviewedShape{
 		"internal/core/identify/match.go: string(outcome)",
 		"internal/core/identify/rescan.go: string(result.outcome)",
 		"internal/core/playback/ended.go: playback.outcome",
+		// A refused session's or sign-in's outcome: the outcome constants beside it (2026-12-01).
+		"internal/core/api/server.go: outcome",
 	}},
 	"state": {why: "a listing's, a group's, a run's or a progress' state (2026-11-19 survey)", sites: []string{
 		"internal/core/library/libraryfolders.go: listing.State",
