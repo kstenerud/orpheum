@@ -32,6 +32,10 @@
 //     TestService_RunTestsAtOnceAfterAPairingAndEachMinute.
 //   - An unpaired relay is handed out no more, and a restarted core finds none. Enforced by
 //     TestService_UnpairForgetsTheRelay.
+//   - A relay whose TLS listener serves a certificate the system's roots prove for a name is handed
+//     out by `turns:` at that name too, learnt at each passing test, since the pairing names the
+//     relay by IP alone; one proven for no name, by `turn:` alone. Enforced by
+//     TestService_HandsOutTURNOverTLSAtTheNameTheRelaysCertificateProves.
 //   - Opens no file; imports nothing from internal/node. Enforced by the forbidigo rule tagged
 //     [core-fs] and the depguard rule core-boundary.
 //
@@ -46,4 +50,5 @@
 //   - pair.go: the pairing's client.
 //   - service.go: the paired relay, its credentials (made by internal/core/turn's OwnRelayServer,
 //     where the secret is revealed) and its test (internal/platform/turnserver's Allocate).
+//   - secured.go: the name the relay's certificate proves, for `turns:`.
 package ownrelay

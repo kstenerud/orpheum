@@ -4,6 +4,7 @@ package ownrelay
 
 import (
 	"context"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -118,6 +119,9 @@ type Parts struct {
 	TURNPort uint16
 	// Pair pairs with a relay: Pair, but in tests.
 	Pair func(ctx context.Context, address, typedCode, coreID string) (Paired, error)
+	// Roots are the CAs a relay's TURN over TLS certificate is proven to: nil, the system's, but in
+	// tests.
+	Roots *x509.CertPool
 }
 
 // record is the state file's shape.
@@ -143,6 +147,9 @@ type Service struct {
 	secret   secrets.Value
 	test     Test
 	testedAt time.Time
+	// secured is where the relay serves TURN over TLS by the name its certificate proves,
+	// host:port, as its last passing test found it; "" when it serves none (provenName).
+	secured string
 }
 
 // New reads the paired relay, if any. A relay whose secret cannot be opened is not paired: the
@@ -208,6 +215,7 @@ func (service *Service) PairWith(ctx context.Context, address, typedCode string,
 	}
 	service.mutex.Lock()
 	service.paired, service.secret, service.test, service.testedAt = &kept, paired.Secret, TestNotYet, time.Time{}
+	service.secured = ""
 	service.mutex.Unlock()
 	service.parts.Logger.InfoContext(ctx, "own relay: paired",
 		slog.String(slogx.EventKey, "ownRelayPaired"), slog.String("relay", kept.Address),
@@ -228,6 +236,7 @@ func (service *Service) Unpair(ctx context.Context) error {
 	service.mutex.Lock()
 	was := service.paired
 	service.paired, service.secret, service.test, service.testedAt = nil, secrets.Value{}, TestNotYet, time.Time{}
+	service.secured = ""
 	service.mutex.Unlock()
 	if was != nil {
 		service.parts.Logger.InfoContext(ctx, "own relay: unpaired",
@@ -274,12 +283,12 @@ func (service *Service) ForCore(ctx context.Context) []turn.ICEServer {
 
 func (service *Service) servers(ctx context.Context, role relaycred.Role, lifetime time.Duration) []turn.ICEServer {
 	service.mutex.Lock()
-	paired, secret, test := service.paired, service.secret, service.test
+	paired, secret, test, secured := service.paired, service.secret, service.test, service.secured
 	service.mutex.Unlock()
 	if paired == nil || test != TestPassed {
 		return nil
 	}
-	server, err := service.serverFor(ctx, paired, secret, role, lifetime)
+	server, err := service.serverFor(ctx, paired, secret, secured, role, lifetime)
 	if err != nil {
 		service.parts.Logger.WarnContext(ctx, "own relay: its credentials were not made",
 			slog.String(slogx.EventKey, "ownRelayCredentialsUnmade"), slog.Any("err", err))
@@ -289,7 +298,8 @@ func (service *Service) servers(ctx context.Context, role relaycred.Role, lifeti
 }
 
 func (service *Service) serverFor(
-	ctx context.Context, paired *record, secret secrets.Value, role relaycred.Role, lifetime time.Duration,
+	ctx context.Context, paired *record, secret secrets.Value, secured string, role relaycred.Role,
+	lifetime time.Duration,
 ) (turn.ICEServer, error) {
 	kbps, err := service.parts.Rates.Int(ctx, settings.OwnRelayKbps)
 	if err != nil {
@@ -299,7 +309,8 @@ func (service *Service) serverFor(
 	if err != nil {
 		return turn.ICEServer{}, fmt.Errorf("the relay's address: %w", err)
 	}
-	return turn.OwnRelayServer(secret, netip.AddrPortFrom(dialled.Addr(), service.parts.TURNPort), relaycred.Credential{
+	address := netip.AddrPortFrom(dialled.Addr(), service.parts.TURNPort)
+	return turn.OwnRelayServer(secret, address, secured, relaycred.Credential{
 		ExpiresAt: service.parts.Clock.Now().Add(lifetime).Truncate(time.Second), Role: role,
 		Household: paired.Household, Kbps: int(kbps),
 	})
@@ -335,18 +346,25 @@ func (service *Service) Test(ctx context.Context) {
 	if ctx.Err() != nil {
 		return
 	}
-	outcome := TestPassed
+	outcome, secured := TestPassed, ""
 	if err != nil {
 		outcome = TestFailed
+	} else {
+		secured = service.securedAt(ctx, paired)
 	}
 	service.mutex.Lock()
 	if service.paired != paired {
 		service.mutex.Unlock()
 		return
 	}
-	was := service.test
-	service.test, service.testedAt = outcome, service.parts.Clock.Now()
+	was, wasSecured := service.test, service.secured
+	service.test, service.testedAt, service.secured = outcome, service.parts.Clock.Now(), secured
 	service.mutex.Unlock()
+	if outcome == TestPassed && secured != wasSecured {
+		service.parts.Logger.InfoContext(ctx, "own relay: TURN over TLS, by the name its certificate proves",
+			slog.String(slogx.EventKey, "ownRelaySecured"), slog.String("relay", paired.Address),
+			slog.String("turns", secured))
+	}
 	switch {
 	case outcome == TestFailed && was != TestFailed:
 		service.parts.Logger.WarnContext(ctx, "own relay: its test failed; it is left out until it passes",
@@ -358,8 +376,27 @@ func (service *Service) Test(ctx context.Context) {
 	}
 }
 
+// securedAt is where the paired relay serves TURN over TLS by the name its certificate proves, on
+// its pairing listener's port, which is its TLS listener; "" when it serves none.
+func (service *Service) securedAt(ctx context.Context, paired *record) string {
+	dialled, err := netip.ParseAddrPort(paired.Address)
+	if err != nil {
+		return ""
+	}
+	probing, cancel := context.WithTimeout(ctx, service.testWithin)
+	defer cancel()
+	secured, err := provenName(probing, dialled, service.parts.Roots, service.parts.Clock.Now())
+	if err != nil {
+		service.parts.Logger.DebugContext(ctx, "own relay: no TURN over TLS",
+			slog.String(slogx.EventKey, "ownRelayNotSecured"), slog.String("relay", paired.Address),
+			slog.Any("err", err))
+		return ""
+	}
+	return secured
+}
+
 func (service *Service) allocate(ctx context.Context, paired *record, secret secrets.Value) error {
-	server, err := service.serverFor(ctx, paired, secret, relaycred.RoleCore, coreLifetime)
+	server, err := service.serverFor(ctx, paired, secret, "", relaycred.RoleCore, coreLifetime)
 	if err != nil {
 		return err
 	}

@@ -23,6 +23,8 @@
 //     credential in relaycred's form whose password is derived from the secret the relay made at
 //     pairing; this is where that secret is revealed, so the [reveal] rule stays as narrow as it
 //     was. Enforced by TestOwnRelayServer_NamesTheRelayByIPWithACredentialUnderThePairedSecret.
+//     When its TLS listener proves a name, it is named by `turns:` there too, after the `turn:`
+//     URLs. Enforced by TestOwnRelayServer_AddsTURNOverTLSAtTheNameItsCertificateProves.
 //   - The relay admits the credentials it issued, while their membership lasts and until they
 //     expire, and nothing else. Enforced by TestRelay_AdmitsAMembershipsCredentialsUntilItEndsOrTheyExpire.
 //     The credentials a core sends its discovery name no membership and last until they expire
