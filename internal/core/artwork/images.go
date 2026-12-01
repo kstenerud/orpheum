@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"github.com/kstenerud/orpheum/internal/core/library"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
@@ -109,7 +110,8 @@ func (service *Service) Take(ctx context.Context, found Found) {
 		owed, err = service.owed(ctx, named)
 	}
 	if err != nil {
-		service.parts.Logger.ErrorContext(ctx, "could not take the images a pass found", "err", err)
+		service.parts.Logger.ErrorContext(ctx, "could not take the images a pass found",
+			slogx.EventKey, "passImagesTakeFailed", "err", err)
 		return
 	}
 	service.queueOwed(ctx, owed)

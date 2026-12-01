@@ -197,6 +197,7 @@ func (scans *Scans) request(ctx context.Context, ask scanAsk) error {
 	}
 	if root, scope := scanRootOf(ask.root, ask.scope, folders); root != ask.root {
 		scans.logger.DebugContext(ctx, "a folder inside another library folder is scanned within it",
+			slogx.EventKey, "nestedFolderScannedWithin",
 			"nodeId", ask.nodeID, "folder", ask.root, "askedScopePath", ask.scope, "rootPath", root, "scopePath", scope)
 		ask.readAgain = ask.readAgain.rebasedOn(ask.root, folders)
 		ask.discard = ask.discard.rebasedOn(ask.root, folders)
@@ -317,7 +318,8 @@ func joinedReadAgain(stored *string, asked ReadAgain) (*string, error) {
 // would hand it out twice. Its batches, not yet queued, take the scan's priority when they are.
 func (scans *Scans) raiseJoined(ctx context.Context, scan cachegen.Scan, ask scanAsk) error {
 	isWithNode := scan.ListingSentAt != nil
-	scans.logger.DebugContext(ctx, "a scan asked for joins the one in progress of its root", "nodeId", scan.NodeID,
+	scans.logger.DebugContext(ctx, "a scan asked for joins the one in progress of its root",
+		slogx.EventKey, "scanJoinedInProgress", "nodeId", scan.NodeID,
 		"rootPath", scan.RootPath, "askedScopePath", ask.scope, "scopePath", scan.ScopePath,
 		"askedPriority", ask.priority, "priority", scan.Priority, "isNodesHello", ask.isNodesHello,
 		"isListingWithNode", isWithNode, "readAgain", ptr.ValueOrZero(scan.ReadAgainJSON))

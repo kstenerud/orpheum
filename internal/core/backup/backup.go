@@ -18,6 +18,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 )
 
@@ -436,7 +437,8 @@ func (service *Service) sayCopy(ctx context.Context, err error) {
 	defer service.copyMutex.Unlock()
 	if err == nil {
 		if service.copyCause != "" && service.logger != nil {
-			service.logger.InfoContext(ctx, "backup copies are written again", "folder", service.copies.Directory())
+			service.logger.InfoContext(ctx, "backup copies are written again",
+				slogx.EventKey, "backupWritesRecovered", "folder", service.copies.Directory())
 		}
 		service.copyCause, service.copyFailure = "", ""
 		return

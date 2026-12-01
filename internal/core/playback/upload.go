@@ -111,7 +111,8 @@ func (service *Service) WatchUpload(ctx context.Context, tick <-chan time.Time, 
 		}
 		uploadMbps, err := service.uploadMbps(ctx)
 		if err != nil {
-			logger.WarnContext(ctx, "could not read the server's upload", "err", err)
+			logger.WarnContext(ctx, "could not read the server's upload", slogx.EventKey, "uploadReadFailed", "err",
+				err)
 		}
 		shareKbps := service.uploadTuningOf(ctx, logger).shareKbps(uploadMbps)
 		line := uploadLine{
@@ -221,7 +222,8 @@ func (service *Service) KeepUnderShare(ctx context.Context, tick <-chan time.Tim
 		service.refreshTiming(ctx, logger)
 		uploadMbps, err := service.uploadMbps(ctx)
 		if err != nil {
-			logger.WarnContext(ctx, "could not read the server's upload", "err", err)
+			logger.WarnContext(ctx, "could not read the server's upload", slogx.EventKey, "uploadReadFailed", "err",
+				err)
 			continue
 		}
 		tuning := service.uploadTuningOf(ctx, logger)
@@ -233,6 +235,7 @@ func (service *Service) KeepUnderShare(ctx context.Context, tick <-chan time.Tim
 		}
 		if isOverAtLowest && !wasOverAtLowest {
 			logger.WarnContext(ctx, "the server's upload cannot carry its players at their lowest qualities",
+				slogx.EventKey, "uploadTooSmallForPlayers",
 				"shareKbps", shareKbps)
 		}
 		wasOverAtLowest = isOverAtLowest
@@ -240,6 +243,7 @@ func (service *Service) KeepUnderShare(ctx context.Context, tick <-chan time.Tim
 			if sessionID, memberID, isSent := service.sendAway(); isSent {
 				resort.sentAwayAt = service.clock.Now()
 				logger.WarnContext(ctx, "sent away the newest member: the server's upload cannot carry everyone",
+					slogx.EventKey, "newestMemberSentAway",
 					"sessionId", sessionID, "memberId", memberID, "shareKbps", shareKbps)
 			}
 		}
@@ -261,6 +265,7 @@ func (service *Service) crowdedShare(
 	service.crowdedShareKbps.Store(crowded.shareKbps)
 	if isChanged {
 		logger.InfoContext(ctx, "the films' share of the server's upload changed with the house's other traffic",
+			slogx.EventKey, "filmUploadShareChanged",
 			"shareKbps", share, "settingShareKbps", settingShareKbps, "isCrowded", isCrowded)
 	}
 	return share

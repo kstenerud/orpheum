@@ -107,7 +107,8 @@ func (recorder *Recorder) Run(ctx context.Context, tick <-chan time.Time) {
 			continue
 		}
 		if isEnded, lasted := recorder.failing.Succeed(tickedAt); isEnded {
-			recorder.logger.InfoContext(ctx, "what the core and nodes use is recorded again", lasted...)
+			recorder.logger.InfoContext(ctx, "what the core and nodes use is recorded again",
+				append([]any{slogx.EventKey, "resourceUseRecordRecovered"}, lasted...)...)
 		}
 	}
 }

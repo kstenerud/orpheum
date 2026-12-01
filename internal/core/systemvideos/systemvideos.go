@@ -17,6 +17,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
@@ -202,13 +203,16 @@ func (videos *Service) place(ctx context.Context, system systemLibrary, folder n
 	logger := videos.logger()
 	switch {
 	case system.id == 0:
-		logger.InfoContext(ctx, "made the system library", "nodeName", folder.NodeName, "folder", folder.Path)
+		logger.InfoContext(ctx, "made the system library",
+			slogx.EventKey, "systemLibraryMade", "nodeName", folder.NodeName, "folder", folder.Path)
 		return videos.create(ctx, folder)
 	case system.nodeID == 0:
-		logger.InfoContext(ctx, "gave the system library a folder", "nodeName", folder.NodeName, "folder", folder.Path)
+		logger.InfoContext(ctx, "gave the system library a folder",
+			slogx.EventKey, "systemLibraryFolderGiven", "nodeName", folder.NodeName, "folder", folder.Path)
 		return videos.parts.Admin.AddRoot(ctx, system.id, folder.NodeName, folder.Path)
 	}
 	logger.InfoContext(ctx, "moved the system library to another node's system folder",
+		slogx.EventKey, "systemLibraryMoved",
 		"nodeName", system.nodeName, "folder", system.folder,
 		"newNodeName", folder.NodeName, "newFolder", folder.Path)
 	_, err := videos.parts.Admin.Repoint(ctx, library.FolderMove{
@@ -300,7 +304,8 @@ func (videos *Service) Assignee(runner nodes.Resolver) nodes.Assignee {
 				return jobs.MarkPermanent(fmt.Errorf("node %d could not make the system videos: %s",
 					attempt.NodeID, made.Failure))
 			}
-			videos.logger().InfoContext(ctx, "made the system videos", "nodeId", attempt.NodeID,
+			videos.logger().InfoContext(ctx, "made the system videos",
+				slogx.EventKey, "systemVideosMade", "nodeId", attempt.NodeID,
 				"folder", made.Folder, "fileNames", made.FileNames)
 			return videos.parts.Scans.Request(ctx, attempt.NodeID, made.Folder, jobs.PriorityPersonsRequest)
 		},

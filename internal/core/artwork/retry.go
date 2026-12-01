@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/settings"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
 
@@ -51,7 +52,8 @@ func (service *Service) fetch(ctx context.Context, fetcher Fetcher, ref string) 
 // The recheck is derived from this row by the refresh sweep (DueRechecks), not queued here. An
 // older image stays shown.
 func (service *Service) recordMissing(ctx context.Context, want wantedImage, missErr error) error {
-	service.parts.Logger.WarnContext(ctx, "an image is missing at its source", "itemId", want.itemID,
+	service.parts.Logger.WarnContext(ctx, "an image is missing at its source",
+		slogx.EventKey, "imageSourceMissing", "itemId", want.itemID,
 		"source", want.source, "sourceRef", want.ref.SourceRef)
 	return service.record(ctx, want, nil, &refusal{why: missErr.Error(), isMissingAtSource: true})
 }

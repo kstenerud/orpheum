@@ -194,7 +194,8 @@ func (keeper *Keeper) Make(ctx context.Context, request Request) (int64, error) 
 	if request.Playback != nil {
 		attributes = append(attributes, "playbackId", request.Playback.PlaybackID)
 	}
-	keeper.parts.Logger.InfoContext(ctx, "made a problem report", attributes...)
+	keeper.parts.Logger.InfoContext(ctx, "made a problem report",
+		append([]any{slogx.EventKey, "problemReportMade"}, attributes...)...)
 	return reportID, nil
 }
 
@@ -438,7 +439,8 @@ func (keeper *Keeper) Expire(ctx context.Context) error {
 func (keeper *Keeper) Expiring(ctx context.Context, tick <-chan time.Time) {
 	for {
 		if err := keeper.Expire(ctx); err != nil && ctx.Err() == nil {
-			keeper.parts.Logger.WarnContext(ctx, "could not delete problem reports past their keeping", "err", err)
+			keeper.parts.Logger.WarnContext(ctx, "could not delete problem reports past their keeping",
+				slogx.EventKey, "problemReportsDeleteFailed", "err", err)
 		}
 		select {
 		case <-ctx.Done():

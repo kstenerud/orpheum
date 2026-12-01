@@ -297,7 +297,8 @@ func (all *Exchanges) Reject(ctx context.Context, nodeID int64, result nodeproto
 // Deliver does a result. Progress is best effort: one for no attempt given to the node is dropped.
 func (all *Exchanges) DeliverProgress(ctx context.Context, nodeID int64, progress nodeproto.Progress) {
 	if !all.takeProgress(ctx, nodeID, progress) {
-		all.logger.DebugContext(ctx, "a node's progress came for no attempt given to it", "nodeId", nodeID,
+		all.logger.DebugContext(ctx, "a node's progress came for no attempt given to it",
+			slogx.EventKey, "nodeProgressUnmatched", "nodeId", nodeID,
 			"jobId", progress.JobID, "attemptToken", progress.AttemptToken)
 	}
 }

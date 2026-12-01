@@ -16,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/providers"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -205,6 +206,7 @@ func (service *Service) sizesToMake(
 	download, err := service.fetch(ctx, fetcher, want.ref.SourceRef)
 	if errors.Is(err, ErrNoImage) || (err == nil && download.sourceSha256Hex() != args.SourceSha256) {
 		service.parts.Logger.WarnContext(ctx, "an image's source is gone or changed; its sizes are not made",
+			slogx.EventKey, "imageSourceChanged",
 			"sourceSha256", args.SourceSha256, "source", want.source, "sourceRef", want.ref.SourceRef)
 		return gathered{}, service.noteCannotMake(ctx, args.SourceSha256, args.SizeNames)
 	}
@@ -276,6 +278,7 @@ func (service *Service) takeCut(
 	}
 	if image.AbsolutePath != nil && made.SourceSha256 != args.SourceSha256 {
 		service.parts.Logger.WarnContext(ctx, "an image beside the media changed; its sizes are not made",
+			slogx.EventKey, "imageBesideMediaChanged",
 			"sourceSha256", args.SourceSha256)
 		return service.noteCannotMake(ctx, args.SourceSha256, args.SizeNames)
 	}

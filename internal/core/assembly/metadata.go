@@ -136,12 +136,14 @@ func keepSortAndSearchKeysCurrent(
 		return err
 	}
 	if rewrittenCount > 0 {
-		logger.InfoContext(ctx, "keyed and folded names again for sorting and search", "rewrittenCount", rewrittenCount)
+		logger.InfoContext(ctx, "keyed and folded names again for sorting and search",
+			slogx.EventKey, "sortKeysRebuilt", "rewrittenCount", rewrittenCount)
 	}
 	settingsService.OnChange(settings.SortLocale, func(ctx context.Context) error {
 		rewrittenCount, err := pass.RefreshSortAndSearchKeys(ctx)
 		if err == nil {
 			logger.InfoContext(ctx, "the sort locale changed; keyed and folded names again for sorting and search",
+				slogx.EventKey, "sortLocaleChanged",
 				"rewrittenCount", rewrittenCount)
 		}
 		return err
@@ -157,7 +159,8 @@ func queueOwedFetches(ctx context.Context, queue *jobs.Queue, report identify.Re
 	for _, itemID := range report.AwaitingMatch {
 		wasQueued, err := queue.Enqueue(ctx, identify.FirstMatchJob(itemID))
 		if err != nil {
-			logger.ErrorContext(ctx, "could not queue a match", "itemId", itemID, "err", err)
+			logger.ErrorContext(ctx, "could not queue a match", slogx.EventKey, "matchQueueFailed", "itemId", itemID,
+				"err", err)
 			return
 		}
 		if wasQueued {
@@ -170,7 +173,8 @@ func queueOwedFetches(ctx context.Context, queue *jobs.Queue, report identify.Re
 			Reason: "a season listing a new episode needs",
 		})
 		if err != nil {
-			logger.ErrorContext(ctx, "could not queue a season listing", "seriesId", seriesID, "err", err)
+			logger.ErrorContext(ctx, "could not queue a season listing",
+				slogx.EventKey, "seasonListingQueueFailed", "seriesId", seriesID, "err", err)
 			return
 		}
 		if wasQueued {

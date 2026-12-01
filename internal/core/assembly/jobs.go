@@ -16,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/core/subtitles"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 )
 
@@ -303,6 +304,7 @@ func checkInvariants(checker invariantChecker, logger *slog.Logger) func(ctx con
 		for _, violation := range violations {
 			logger.ErrorContext(ctx,
 				"the database breaks one of its invariants: a fault wrote what no healthy server holds",
+				slogx.EventKey, "databaseInvariantBroken",
 				"invariant", violation.Invariant, "rows", violation.Rows)
 		}
 		return 0, nil

@@ -14,6 +14,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/platform/turnserver"
 )
 
@@ -187,6 +188,7 @@ func authHandler(ctx context.Context, parts Parts, granted *grantedAllocations) 
 		secret, err := parts.Secrets.Open(ctx, secrets.TURNSecret)
 		if err != nil {
 			parts.Logger.WarnContext(ctx, "the TURN secret could not be read; voice relays refuse everyone",
+				slog.String(slogx.EventKey, "turnSecretUnreadable"),
 				slog.Any("err", err))
 			return nil, false
 		}

@@ -21,6 +21,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
@@ -140,12 +141,13 @@ func (service *Service) queueOwed(ctx context.Context, items []ItemImages) {
 			}
 		}
 		if err != nil {
-			service.parts.Logger.ErrorContext(ctx, "could not queue artwork", "itemId", item.ItemID, "err", err)
+			service.parts.Logger.ErrorContext(ctx, "could not queue artwork",
+				slogx.EventKey, "artworkQueueFailed", "itemId", item.ItemID, "err", err)
 			return
 		}
 	}
 	if queued > 0 {
-		service.parts.Logger.InfoContext(ctx, "queued artwork", "queuedJobs", queued)
+		service.parts.Logger.InfoContext(ctx, "queued artwork", slogx.EventKey, "artworkQueued", "queuedJobs", queued)
 	}
 }
 
@@ -263,7 +265,8 @@ func isWebP(image []byte) bool {
 // recordRefusal records an image that could not be stored, with why and when, so it is not
 // fetched again until a person's refresh asks (D231 §4); an older image of the kind stays shown.
 func (service *Service) recordRefusal(ctx context.Context, want wantedImage, why string) error {
-	service.parts.Logger.WarnContext(ctx, "an image was not stored", "itemId", want.itemID,
+	service.parts.Logger.WarnContext(ctx, "an image was not stored",
+		slogx.EventKey, "imageStoreFailed", "itemId", want.itemID,
 		"source", want.source, "sourceRef", want.ref.SourceRef, "reason", why)
 	return service.record(ctx, want, nil, &refusal{why: why})
 }

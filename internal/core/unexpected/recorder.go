@@ -264,10 +264,12 @@ func (recorder *Recorder) RetryEarlierStarts(ctx context.Context) {
 		}
 		if err := retry(ctx, earlier[kind]); err != nil {
 			recorder.logger.ErrorContext(ctx, "could not try again the unknown failures an earlier start left",
+				slogx.EventKey, "unknownFailuresRetryFailed",
 				"kind", kind, "failures", len(earlier[kind]), "err", err)
 			continue
 		}
-		recorder.logger.InfoContext(ctx, "tried again the unknown failures an earlier start left", "kind", kind,
+		recorder.logger.InfoContext(ctx, "tried again the unknown failures an earlier start left",
+			slogx.EventKey, "unknownFailuresRetried", "kind", kind,
 			"failures", len(earlier[kind]))
 	}
 }

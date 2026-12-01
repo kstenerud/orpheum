@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/settings"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // uploadTuning is how the server keeps its films within its upload, read from its settings at each
@@ -72,7 +73,8 @@ func (service *Service) uploadTuningOf(ctx context.Context, logger *slog.Logger)
 		if value, err := service.settings.Int(ctx, key); err == nil {
 			*into = value
 		} else {
-			logger.WarnContext(ctx, "could not read a setting; going on at its starting value", "key", string(key),
+			logger.WarnContext(ctx, "could not read a setting; going on at its starting value",
+				slogx.EventKey, "settingReadFellBack", "key", string(key),
 				"err", err)
 		}
 	}
@@ -80,7 +82,8 @@ func (service *Service) uploadTuningOf(ctx context.Context, logger *slog.Logger)
 		if value, err := service.settings.Duration(ctx, key); err == nil {
 			*into = value
 		} else {
-			logger.WarnContext(ctx, "could not read a setting; going on at its starting value", "key", string(key),
+			logger.WarnContext(ctx, "could not read a setting; going on at its starting value",
+				slogx.EventKey, "settingReadFellBack", "key", string(key),
 				"err", err)
 		}
 	}

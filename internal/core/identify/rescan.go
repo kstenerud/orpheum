@@ -612,7 +612,8 @@ func (matcher *Matcher) logRematch(ctx context.Context, itemID int64, result rem
 				"settledBy", result.settledBy)
 		}
 	case rematchUnchanged, rematchLeftAlone, rematchFailed:
-		matcher.logger.DebugContext(ctx, "a rescan matched an item again", "itemId", itemID,
+		matcher.logger.DebugContext(ctx, "a rescan matched an item again",
+			slogx.EventKey, "rescanMatchedAgain", "itemId", itemID,
 			"outcome", string(result.outcome), "after", result.after, "leftAloneBecause", result.leftAloneBecause)
 	}
 }

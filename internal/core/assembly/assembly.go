@@ -336,11 +336,13 @@ func castMoved(
 			_ = hub.EndCast(moved.CastID, moved.UserID, together.CastSessionEnded)
 			_, _ = casts.EndHubEnded(moved.UserID, moved.CastID) //nolint:errcheck // ended either way
 			logger.InfoContext(ctx, "cast: a cast ended, its film not its caster's without the session",
+				slogx.EventKey, "castEndedFilmNotCasters",
 				"castId", moved.CastID, "userId", moved.UserID, "reason", together.CastSessionEnded)
 			return
 		}
 		casts.HandAgain(moved.UserID, moved.CastID)
 		logger.InfoContext(ctx, "cast: a cast left its caster's part, to play on alone",
+			slogx.EventKey, "castLeftSessionAlone",
 			"castId", moved.CastID, "userId", moved.UserID)
 	}
 }
@@ -369,7 +371,8 @@ func castMovedAlong(ctx context.Context, dependencies *api.Dependencies, logger 
 			}
 		}
 		dependencies.Live.HandAgain(moved.UserID, moved.CastID)
-		logger.InfoContext(ctx, "cast: a cast moved along with its session's film", "castId", moved.CastID,
+		logger.InfoContext(ctx, "cast: a cast moved along with its session's film",
+			slogx.EventKey, "castFollowedSessionFilm", "castId", moved.CastID,
 			"userId", moved.UserID, "fileId", handed.Film.FileID)
 	}
 }
@@ -486,7 +489,8 @@ func (services *Services) openJobs(ctx context.Context, parts Parts) error {
 		return err
 	}
 	if requeued > 0 {
-		parts.Logger.InfoContext(ctx, "returned jobs a stop left running to the queue", "requeuedCount", requeued)
+		parts.Logger.InfoContext(ctx, "returned jobs a stop left running to the queue",
+			slogx.EventKey, "stoppedJobsReturned", "requeuedCount", requeued)
 	}
 	if err := keepSortAndSearchKeysCurrent(ctx, services.pass, parts.Settings, parts.Logger); err != nil {
 		return err
@@ -556,7 +560,8 @@ func (services *Services) wireJobsInto(ctx context.Context, parts Parts) error {
 	services.backups = dependencies.Backups
 	// The first start after an update copies the newest backup at once, keys and all (D595).
 	if err := dependencies.Backups.CatchUpCopies(ctx); err != nil {
-		parts.Logger.WarnContext(ctx, "could not ask for the backup copies folder's first copy", "err", err)
+		parts.Logger.WarnContext(ctx, "could not ask for the backup copies folder's first copy",
+			slogx.EventKey, "backupFirstCopyAskFailed", "err", err)
 	}
 	var err error
 	if services.Interest, err = services.newInterestRaiser(parts); err != nil {

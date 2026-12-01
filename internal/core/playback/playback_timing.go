@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/settings"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // playbackTiming is how long the service holds what its players tell it: a playing player's
@@ -53,7 +54,8 @@ func (service *Service) refreshTiming(ctx context.Context, logger *slog.Logger) 
 		key, into := read.key, read.into
 		value, err := service.settings.Duration(ctx, key)
 		if err != nil {
-			logger.WarnContext(ctx, "could not read a setting; going on at its starting value", "key", string(key),
+			logger.WarnContext(ctx, "could not read a setting; going on at its starting value",
+				slogx.EventKey, "settingReadFellBack", "key", string(key),
 				"err", err)
 			continue
 		}

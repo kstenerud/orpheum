@@ -129,6 +129,7 @@ func newIngester(services *Services, parts Parts) *library.Ingester {
 		report, err := pass.IdentifyLibrary(ctx, libraryID)
 		if err != nil {
 			logger.ErrorContext(ctx, "identification failed; the scan is stored and the next one tries again",
+				slogx.EventKey, "identificationFailed",
 				"libraryId", libraryID, "err", err)
 			return
 		}

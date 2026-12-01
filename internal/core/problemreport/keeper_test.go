@@ -257,7 +257,8 @@ func TestMake_SaysTheDeviceAndThePlaybackItWasMadeFrom(t *testing.T) {
 	t.Parallel()
 	fixture := newKeeperFixture(t)
 	reportID := fixture.report(t, "it froze")
-	want := fmt.Sprintf(`"msg":"made a problem report","reportId":%d,"userId":%d,"deviceId":41,"playbackId":3`,
+	want := fmt.Sprintf(`"msg":"made a problem report","logEvent":"problemReportMade","reportId":%d,"userId":%d,`+
+		`"deviceId":41,"playbackId":3`,
 		reportID, fixture.userID)
 	if logged := fixture.logs.String(); !strings.Contains(logged, want) {
 		t.Errorf("the log does not say %s:\n%s", want, logged)

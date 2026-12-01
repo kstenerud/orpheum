@@ -42,4 +42,7 @@ func TestRun_SaysALastingRaiseFailureOnceAMinute(t *testing.T) {
 		t.Errorf("30 failed raises 5 s apart, a watched one, then a raise logged:\n%s\nwant the raise's failure "+
 			"at 0, 60 and 120 s, the last counting 25, then its end; and the watched one's failure once", text)
 	}
+	if strings.Count(text, "logEvent=interestRaiseFailing") != 3 {
+		t.Errorf("the raise's failures are not logged by their event, interestRaiseFailing, 3 times:\n%s", text)
+	}
 }

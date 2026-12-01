@@ -13,6 +13,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/unexpected"
 	"github.com/kstenerud/orpheum/internal/platform/jobqueue"
 	"github.com/kstenerud/orpheum/internal/platform/outbound"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // IsPassingFailure is whether a job's failure is of a cause known to pass (D511 §1): a provider or
@@ -127,7 +128,8 @@ func (told unknownFailures) Failed(ctx context.Context, job jobqueue.Job[Target]
 		Kind: string(job.Kind), Subject: Subject(job.Target), Error: failure,
 	})
 	if err != nil {
-		told.logger.ErrorContext(ctx, "could not keep a job's failure of unknown cause", "kind", job.Kind,
+		told.logger.ErrorContext(ctx, "could not keep a job's failure of unknown cause",
+			slogx.EventKey, "unknownFailureKeepFailed", "kind", job.Kind,
 			"target", job.Target, "err", err)
 	}
 }
@@ -135,7 +137,8 @@ func (told unknownFailures) Failed(ctx context.Context, job jobqueue.Job[Target]
 // Done takes off the failure kept for a job that succeeded.
 func (told unknownFailures) Done(ctx context.Context, job jobqueue.Job[Target]) {
 	if err := told.recorder.Resolved(ctx, string(job.Kind), Subject(job.Target)); err != nil {
-		told.logger.ErrorContext(ctx, "could not take off a job's failure of unknown cause", "kind", job.Kind,
+		told.logger.ErrorContext(ctx, "could not take off a job's failure of unknown cause",
+			slogx.EventKey, "unknownFailureClearFailed", "kind", job.Kind,
 			"target", job.Target, "err", err)
 	}
 }

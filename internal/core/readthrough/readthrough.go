@@ -22,6 +22,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
@@ -554,6 +555,7 @@ func (service *Service) timeRead(ctx context.Context, job jobs.Job, attempt node
 	if command.IsFromIndexOnly() {
 		if service.logger != nil {
 			service.logger.InfoContext(ctx, "a file's keyframes were read from its index",
+				slogx.EventKey, "keyframesReadFromIndex",
 				"fileId", job.FileID, "nodeId", attempt.NodeID, "tookMs", took.Milliseconds())
 		}
 		return

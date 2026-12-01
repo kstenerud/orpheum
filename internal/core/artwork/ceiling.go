@@ -14,6 +14,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/diskspace"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
 )
 
@@ -66,7 +67,8 @@ func (service *Service) LoadHoldings(ctx context.Context) error {
 		return err
 	}
 	if _, err := service.SweepLost(ctx); err != nil {
-		service.parts.Logger.ErrorContext(ctx, "look for the images the art directory lost", "err", err)
+		service.parts.Logger.ErrorContext(ctx, "look for the images the art directory lost",
+			slogx.EventKey, "artworkLostImagesSought", "err", err)
 	}
 	return nil
 }
@@ -368,7 +370,8 @@ func (service *Service) recordPressure(ctx context.Context, pressure Pressure) {
 			"to show; artwork is fetched again as it is needed", "requiredBytes", pressure.RequiredBytes,
 			"ceilingBytes", pressure.CeilingBytes, "recommendedGiB", pressure.RecommendedBytes/diskspace.BytesPerGiB)
 	case !pressure.IsHighWater && wasHighWater:
-		service.parts.Logger.InfoContext(ctx, "the artwork cache fits under its ceiling again")
+		service.parts.Logger.InfoContext(ctx, "the artwork cache fits under its ceiling again",
+			slogx.EventKey, "artworkUnderCeiling")
 	}
 }
 

@@ -94,6 +94,7 @@ func (service *Service) readStored(ctx context.Context) {
 	defer service.stored.mutex.Unlock()
 	if err := service.readStoredLocked(context.WithoutCancel(ctx)); err != nil {
 		service.logger.WarnContext(ctx, "could not read the settings again after a write; the next read tries",
+			slogx.EventKey, "settingsReloadFailed",
 			"err", err)
 	}
 }
@@ -147,6 +148,7 @@ func (service *Service) runReactions(ctx context.Context, keys []Key) {
 	for index, react := range reactions {
 		if err := react(ctx); err != nil {
 			service.logger.ErrorContext(ctx, "a setting changed, and what follows from it could not follow",
+				slogx.EventKey, "settingConsequenceFailed",
 				"key", string(reactionKeys[index]), "err", err)
 		}
 	}
@@ -172,6 +174,7 @@ func (service *Service) heal(ctx context.Context, definition Definition) error {
 		return fmt.Errorf("write the starting value of %s: %w", definition.Key, err)
 	}
 	service.logger.WarnContext(ctx, "a setting had no row, so its starting value was written",
+		slogx.EventKey, "settingDefaultWritten",
 		"key", definition.Key, "value", string(definition.StartJSON))
 	return nil
 }

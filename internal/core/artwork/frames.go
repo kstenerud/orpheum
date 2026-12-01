@@ -14,6 +14,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
@@ -51,12 +52,14 @@ func pictureKindsOf(titleKind string) []string {
 func (service *Service) planFrameStills(ctx context.Context, libraryID int64, found Found, named []ItemImages) {
 	queued, err := service.queueFrameStills(ctx, libraryID, found, named)
 	if err != nil {
-		service.parts.Logger.ErrorContext(ctx, "could not plan the frame stills of a library", "libraryId", libraryID,
+		service.parts.Logger.ErrorContext(ctx, "could not plan the frame stills of a library",
+			slogx.EventKey, "frameStillsPlanFailed", "libraryId", libraryID,
 			"err", err)
 		return
 	}
 	if queued > 0 {
-		service.parts.Logger.InfoContext(ctx, "queued frame stills", "libraryId", libraryID, "queuedJobs", queued)
+		service.parts.Logger.InfoContext(ctx, "queued frame stills",
+			slogx.EventKey, "frameStillsQueued", "libraryId", libraryID, "queuedJobs", queued)
 	}
 }
 
@@ -252,7 +255,8 @@ func (service *Service) isStillNeedless(ctx context.Context, want wantedImage) (
 // recordNoFrame records a video with no frame to take a still of, as a still missing at its source,
 // so it is never asked again until the video changes (D362 §5).
 func (service *Service) recordNoFrame(ctx context.Context, want wantedImage, why string) error {
-	service.parts.Logger.InfoContext(ctx, "a video has no frame for a still", "itemId", want.itemID,
+	service.parts.Logger.InfoContext(ctx, "a video has no frame for a still",
+		slogx.EventKey, "frameStillMissing", "itemId", want.itemID,
 		"jobId", want.job.ID, "sourceRef", want.ref.SourceRef, "reason", why)
 	return service.record(ctx, want, nil, &refusal{why: why, isMissingAtSource: true})
 }
@@ -266,7 +270,8 @@ func (service *Service) keepStill(
 		return service.recordNoFrame(ctx, want, made.Refusal)
 	}
 	if made.Refusal == "" {
-		service.parts.Logger.InfoContext(ctx, "a frame still was taken", "itemId", want.itemID, "jobId", want.job.ID,
+		service.parts.Logger.InfoContext(ctx, "a frame still was taken",
+			slogx.EventKey, "frameStillTaken", "itemId", want.itemID, "jobId", want.job.ID,
 			"sourceRef", want.ref.SourceRef, "atMs", image.FrameAtMs, "sourceSha256", made.SourceSha256)
 	}
 	return service.keep(ctx, want, made.SourceSha256, made)

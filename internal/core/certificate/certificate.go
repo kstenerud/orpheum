@@ -27,6 +27,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/providers/cloudflare"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // LetsEncrypt is Let's Encrypt's ACME directory, where the certificate comes from.
@@ -166,11 +167,13 @@ func New(parts Parts) (*Service, error) {
 	}
 	pair, err := tls.X509KeyPair(certificatePEM, keyPEM)
 	if err != nil {
-		parts.Logger.Warn("the kept certificate cannot be read; a new one is obtained", "err", err)
+		parts.Logger.Warn("the kept certificate cannot be read; a new one is obtained",
+			slogx.EventKey, "certificateUnreadable", "err", err)
 		return service, nil
 	}
 	if !names(pair.Leaf, parts.Domain) {
 		parts.Logger.Warn("the kept certificate is for another name; a new one is obtained",
+			slogx.EventKey, "certificateNameChanged",
 			"domain", parts.Domain, "names", pair.Leaf.DNSNames)
 		return service, nil
 	}
@@ -368,7 +371,8 @@ func (service *Service) setRecord(
 	}
 	withdraw = func() {
 		if removeErr := remove(context.WithoutCancel(ctx)); removeErr != nil {
-			service.parts.Logger.WarnContext(ctx, "could not remove a challenge's TXT record", "err", removeErr)
+			service.parts.Logger.WarnContext(ctx, "could not remove a challenge's TXT record",
+				slogx.EventKey, "challengeRecordRemoveFailed", "err", removeErr)
 		}
 	}
 	if waitErr := service.waitForPropagation(ctx); waitErr != nil {
@@ -486,7 +490,8 @@ func (service *Service) keep(chain [][]byte, key *ecdsa.PrivateKey) error {
 		return fmt.Errorf("keep the certificate: %w", err)
 	}
 	service.current.Store(&pair)
-	service.parts.Logger.Info("obtained the server's certificate", "domain", service.parts.Domain,
+	service.parts.Logger.Info("obtained the server's certificate",
+		slogx.EventKey, "certificateObtained", "domain", service.parts.Domain,
 		"expiresAt", pair.Leaf.NotAfter)
 	return nil
 }

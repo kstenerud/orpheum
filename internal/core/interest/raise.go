@@ -203,6 +203,7 @@ func (raiser *Raiser) askForPictures(ctx context.Context, playing []int64) {
 	if err := raiser.parts.Pictures.QueueForPlay(ctx, toAsk); err != nil {
 		if ctx.Err() == nil {
 			raiser.parts.Logger.WarnContext(ctx, "could not queue the scrub-bar pictures of the files played",
+				slogx.EventKey, "scrubPicturesQueueFailed",
 				"fileIds", toAsk, "err", err)
 		}
 		return
@@ -226,7 +227,8 @@ func (raiser *Raiser) askForReads(ctx context.Context, look Look, titleIDs []int
 			continue
 		}
 		if err := raiser.parts.Reads.ReadWhenViewed(ctx, titleID); err != nil && ctx.Err() == nil {
-			raiser.parts.Logger.WarnContext(ctx, "could not ask for the read of a title looked at", "titleId", titleID,
+			raiser.parts.Logger.WarnContext(ctx, "could not ask for the read of a title looked at",
+				slogx.EventKey, "lookedTitleReadAskFailed", "titleId", titleID,
 				"err", err)
 		}
 	}
@@ -412,36 +414,56 @@ func (raiser *Raiser) withMembersAhead(
 // sayRaise logs a tick's failure to raise, while it lasts once a minute with how often it failed
 // (slogx.Failing), and the tick that raises again after one.
 func (raiser *Raiser) sayRaise(ctx context.Context, err error) {
-	if ctx.Err() != nil {
-		return
-	}
-	now, logger := raiser.parts.Clock.Now(), raiser.parts.Logger
-	if err == nil {
-		if isEnded, lasted := raiser.raiseFailing.Succeed(now); isEnded {
-			logger.InfoContext(ctx, "the work of interest is raised again", lasted...)
-		}
-		return
-	}
-	if isSaid, lasting := raiser.raiseFailing.Fail(now); isSaid {
-		logger.WarnContext(ctx, "could not raise the work of interest; trying again",
-			append([]any{"err", err}, lasting...)...)
+	switch said, attributes := raiser.failingSays(ctx, &raiser.raiseFailing, err); said {
+	case failingEnded:
+		raiser.parts.Logger.InfoContext(ctx, "the work of interest is raised again",
+			append([]any{slogx.EventKey, "interestRaiseRecovered"}, attributes...)...)
+	case failingLasts:
+		raiser.parts.Logger.WarnContext(ctx, "could not raise the work of interest; trying again",
+			append([]any{slogx.EventKey, "interestRaiseFailing", "err", err}, attributes...)...)
+	case failingQuiet:
 	}
 }
 
 // sayWatched is sayRaise for the watched files' raise.
 func (raiser *Raiser) sayWatched(ctx context.Context, err error) {
+	switch said, attributes := raiser.failingSays(ctx, &raiser.watchedFailing, err); said {
+	case failingEnded:
+		raiser.parts.Logger.InfoContext(ctx, "the watched files' work is raised again",
+			append([]any{slogx.EventKey, "watchedWorkRaiseRecovered"}, attributes...)...)
+	case failingLasts:
+		raiser.parts.Logger.WarnContext(ctx, "could not raise the watched files' work; trying again",
+			append([]any{slogx.EventKey, "watchedWorkRaiseFailing", "err", err}, attributes...)...)
+	case failingQuiet:
+	}
+}
+
+// failingSaid is what failingSays found to say of a raise: nothing, its failure ended, or its
+// failure lasts.
+type failingSaid int
+
+const (
+	failingQuiet failingSaid = iota
+	failingEnded
+	failingLasts
+)
+
+// failingSays records a raise's outcome in failing and says what its caller logs, with the
+// attributes to log it with; nothing once ctx is done. The caller logs, so each line keeps its
+// own constant event.
+func (raiser *Raiser) failingSays(ctx context.Context, failing *slogx.Failing, err error) (failingSaid, []any) {
 	if ctx.Err() != nil {
-		return
+		return failingQuiet, nil
 	}
-	now, logger := raiser.parts.Clock.Now(), raiser.parts.Logger
+	now := raiser.parts.Clock.Now()
 	if err == nil {
-		if isEnded, lasted := raiser.watchedFailing.Succeed(now); isEnded {
-			logger.InfoContext(ctx, "the watched files' work is raised again", lasted...)
+		if isEnded, lasted := failing.Succeed(now); isEnded {
+			return failingEnded, lasted
 		}
-		return
+		return failingQuiet, nil
 	}
-	if isSaid, lasting := raiser.watchedFailing.Fail(now); isSaid {
-		logger.WarnContext(ctx, "could not raise the watched files' work; trying again",
-			append([]any{"err", err}, lasting...)...)
+	if isSaid, lasting := failing.Fail(now); isSaid {
+		return failingLasts, lasting
 	}
+	return failingQuiet, nil
 }

@@ -268,7 +268,8 @@ func (keeper *AddressAtHome) Learn(ctx context.Context, address netip.Addr, devi
 		return
 	}
 	if err := keeper.write(ctx, address, truncated(device), nil); err != nil {
-		keeper.parts.Logger.ErrorContext(ctx, "the address at home was not learned", "address", address, "err", err)
+		keeper.parts.Logger.ErrorContext(ctx, "the address at home was not learned",
+			slogx.EventKey, "homeAddressLearnFailed", "address", address, "err", err)
 	}
 }
 
@@ -329,7 +330,8 @@ func (keeper *AddressAtHome) LearnName(ctx context.Context, name, device string)
 	defer cancel()
 	answers, err := keeper.parts.Resolve(lookup, name)
 	if err != nil {
-		keeper.parts.Logger.InfoContext(ctx, "the server's name gave no address at home", "name", name, "err", err)
+		keeper.parts.Logger.InfoContext(ctx, "the server's name gave no address at home",
+			slogx.EventKey, "homeNameNoAddress", "name", name, "err", err)
 		return
 	}
 	for _, answer := range answers {
@@ -338,7 +340,8 @@ func (keeper *AddressAtHome) LearnName(ctx context.Context, name, device string)
 			return
 		}
 	}
-	keeper.parts.Logger.InfoContext(ctx, "the server's name gave no private IPv4 address", "name", name,
+	keeper.parts.Logger.InfoContext(ctx, "the server's name gave no private IPv4 address",
+		slogx.EventKey, "homeNameNoPrivateAddress", "name", name,
 		"answers", answers)
 }
 
