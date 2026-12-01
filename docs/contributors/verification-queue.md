@@ -4870,3 +4870,22 @@ An item is ticked only by the person who did it, and only with what they saw.
      an account at the discovery fits a discovery with no accounts.
   (`cmd/orpheum/own_discovery.go`, `cmd/orpheum/own_discovery_keys.go`,
   `discovery/single/key.go`)
+- [ ] **VQ455** — A household's own discovery obtains its certificate from Let's Encrypt by
+  TLS-ALPN-01 on its own port 443, the default `certificate = "acme"` (D603). Only a real CA,
+  reaching the machine at its public name, checks the challenge. On a VPS whose name points at it
+  (here `discovery.example.org`; put the machine's own name everywhere it shows), with TCP 443 open
+  to everyone and nothing else listening on it:
+  1. Write `/srv/orpheum-discovery/discovery.toml` holding these lines, with your own e-mail:
+     `issuer = "discovery.example.org"`, `state_dir = "/srv/orpheum-discovery/state"`,
+     `acme_email = "you@example.org"`.
+  2. Run `orpheum discovery --config /srv/orpheum-discovery/discovery.toml` as a user allowed to
+     take port 443 (root, or with `setcap cap_net_bind_service=+ep` on the binary). Report whether
+     it keeps running and logs no "the certificate was not obtained" line within a minute.
+  3. On another machine, run `curl -sv https://discovery.example.org/ -o /dev/null`. Report the
+     `issuer:` line it prints (expected: Let's Encrypt's), and whether it ends with no certificate
+     error.
+  4. Run `ls -l /srv/orpheum-discovery/state`. Report the lines for `tls-certificate.pem`,
+     `tls-key.pem` and `acme-account-key.pem` (expected: each `-rw-------`).
+  5. Stop it with Ctrl-C and start it again as in step 2. Report whether step 3 still works and the
+     log shows no new certificate obtained (it keeps the one it has).
+  (`cmd/orpheum/own_discovery_tls.go`, `internal/core/certificate/certificate.go`)

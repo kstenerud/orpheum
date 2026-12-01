@@ -51,7 +51,7 @@ func TestOwnDiscoveryConfig_RefusesWhatCannotServeAndSaysWhy(t *testing.T) {
 		want error
 	}{
 		"no state_dir":      {text: "issuer = \"discovery.example.org\"\n", want: errDiscoveryRequired},
-		"acme, the default": {text: head, want: errACMENotBuilt},
+		"acme, the default": {text: head, want: nil},
 		"files without the key": {
 			text: head + "certificate = \"files\"\ncertificate_file = \"c.pem\"\n", want: errCertificateFiles,
 		},

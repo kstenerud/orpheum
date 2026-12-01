@@ -5,7 +5,6 @@ package main
 import (
 	"context"
 	"crypto/rand"
-	"crypto/tls"
 	"errors"
 	"flag"
 	"fmt"
@@ -22,8 +21,10 @@ import (
 
 	"github.com/kstenerud/orpheum/discovery/addressdoc"
 	"github.com/kstenerud/orpheum/discovery/single"
+	"github.com/kstenerud/orpheum/internal/core/certificate"
 	"github.com/kstenerud/orpheum/internal/platform/build"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/outbound"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
@@ -61,6 +62,7 @@ type discoveryFile struct {
 type discoveryConfig struct {
 	issuer, stateDir, listen              string
 	certificate, certificateFile, keyFile string
+	acmeEmail, acmeDirectory              string
 	clientOrigins, loaderOrigin           string
 	logFormat                             slogx.Format
 	logLevel                              slog.Level
@@ -71,10 +73,8 @@ const discoveryRecordFile = "single.json"
 
 var (
 	errDiscoveryRequired = errors.New("issuer and state_dir are required")
-	errACMENotBuilt      = errors.New(`certificate "acme" is not built yet: set certificate = "files" with ` +
-		`certificate_file and key_file, or certificate = "none" behind a proxy`)
-	errCertificateFiles = errors.New(`certificate "files" needs certificate_file and key_file`)
-	errNoneNotLoopback  = errors.New(`certificate "none" serves plain HTTP, so listen must be on the ` +
+	errCertificateFiles  = errors.New(`certificate "files" needs certificate_file and key_file`)
+	errNoneNotLoopback   = errors.New(`certificate "none" serves plain HTTP, so listen must be on the ` +
 		`loopback, behind the proxy that holds the certificate: "127.0.0.1:8080", say`)
 	errSTUNNotBuilt   = errors.New("stun = true is not built yet: leave it false")
 	errCorePlaceTwice = errors.New("client_origin is one origin, the issuer by default, or a pattern " +
@@ -110,26 +110,18 @@ func commandDiscovery(ctx context.Context, call invocation) int {
 	if err != nil {
 		return call.fail(err)
 	}
+	client, err := outbound.NewClient(discoveryACMETimeout, build.This().String())
+	if err != nil {
+		return call.fail(err)
+	}
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", config.listen)
 	if err != nil {
 		return call.fail(fmt.Errorf("listen on %s: %w", config.listen, err))
 	}
-	server := &http.Server{
-		Handler: handler, ReadHeaderTimeout: 10 * time.Second,
-		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12},
-	}
-	go func() {
-		<-ctx.Done()
-		_ = server.Close() //nolint:errcheck // stopping
-	}()
 	logger.InfoContext(ctx, "discovery: serving", "issuer", config.issuer, "identity", keys.identity,
 		"listen", listener.Addr().String(), "certificate", config.certificate)
-	if config.certificate == certificateFiles {
-		err = server.ServeTLS(listener, config.certificateFile, config.keyFile)
-	} else {
-		err = server.Serve(listener)
-	}
-	if !errors.Is(err, http.ErrServerClosed) {
+	serving := discoveryServing{clock: clock.System{}, http: client, logger: logger}
+	if err = serveOwnDiscovery(ctx, *config, listener, handler, serving); err != nil {
 		return call.fail(err)
 	}
 	return exitSuccess
@@ -188,7 +180,8 @@ func discoveryConfigFromFlags(name string, call invocation) (*discoveryConfig, i
 // setting not built yet.
 func loadDiscoveryConfig(path string) (discoveryConfig, error) {
 	file := discoveryFile{
-		Listen: ":443", Certificate: certificateACME, LogFormat: string(slogx.FormatJSON), LogLevel: "info",
+		Listen: ":443", Certificate: certificateACME, ACMEDirectory: certificate.LetsEncrypt,
+		LogFormat: string(slogx.FormatJSON), LogLevel: "info",
 	}
 	metadata, err := toml.DecodeFile(path, &file)
 	if err != nil {
@@ -234,17 +227,19 @@ func loadDiscoveryConfig(path string) (discoveryConfig, error) {
 	}
 	return discoveryConfig{
 		issuer: issuer, stateDir: file.StateDir, listen: file.Listen, certificate: file.Certificate,
-		certificateFile: file.CertificateFile, keyFile: file.KeyFile, clientOrigins: clientOrigins,
+		certificateFile: file.CertificateFile, keyFile: file.KeyFile, acmeEmail: file.ACMEEmail,
+		acmeDirectory: file.ACMEDirectory, clientOrigins: clientOrigins,
 		loaderOrigin: loaderOrigin, logFormat: format, logLevel: level,
 	}, nil
 }
 
-// checkCertificate refuses a certificate setting that cannot serve: "acme", until it is built; "files"
-// without its two files; "none" listening beyond the loopback.
+// checkCertificate refuses a certificate setting that cannot serve: "files" without its two files;
+// "none" listening beyond the loopback. "acme" needs nothing more: its directory is Let's Encrypt's
+// unless acme_directory names another.
 func checkCertificate(file discoveryFile) error {
 	switch file.Certificate {
 	case certificateACME:
-		return errACMENotBuilt
+		return nil
 	case certificateFiles:
 		if file.CertificateFile == "" || file.KeyFile == "" {
 			return errCertificateFiles

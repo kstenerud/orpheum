@@ -3,12 +3,16 @@
 package certificatetest
 
 import (
+	"bytes"
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/asn1"
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
@@ -16,6 +20,7 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -36,6 +41,12 @@ const (
 // challengeToken is the one challenge's token.
 const challengeToken = "the-token"
 
+// The challenges it offers: dns-01 unless told otherwise.
+const (
+	challengeDNS     = "dns-01"
+	challengeTLSALPN = "tls-alpn-01"
+)
+
 // TXTRecords is the DNS a challenge is checked against: the TXT record of a name, empty for none;
 // cloudflaretest.Fake, or a test's own.
 type TXTRecords interface {
@@ -44,16 +55,20 @@ type TXTRecords interface {
 
 // CA is an ACME CA for tests (RFC 8555), as small as golang.org/x/crypto/acme's client needs: one
 // account, an order of one name at a time with a dns-01 challenge it checks against the fake DNS,
-// and certificates signed by its own root, valid for validFor from now.
+// or a tls-alpn-01 challenge it checks by a handshake (ProveByTLSALPN), and certificates signed by
+// its own root, valid for validFor from now.
 type CA struct {
 	server   *httptest.Server
 	dns      TXTRecords
 	validFor time.Duration
-	now      time.Time
 	rootKey  *ecdsa.PrivateKey
 	root     *x509.Certificate
 
 	mutex sync.Mutex
+	now   time.Time
+	// alpnAddress is where a tls-alpn-01 challenge is checked, as the name's port 443; empty for
+	// dns-01.
+	alpnAddress string
 	// thumbprint is the account key's, from its registration, which the challenge's record names.
 	thumbprint string
 	domain     string
@@ -187,7 +202,7 @@ func (authority *CA) serve(writer http.ResponseWriter, request *http.Request) {
 	case "/authz/1":
 		writeJSON(writer, http.StatusOK, authority.authorization())
 	case "/challenge/1":
-		authority.check(writer)
+		authority.check(request.Context(), writer)
 	case "/finalize/1":
 		authority.issue(writer, payload)
 	case "/certificate/1":
@@ -238,8 +253,10 @@ func (authority *CA) authorization() authorizationBody {
 	// §7.1.3), as Let's Encrypt's does.
 	return authorizationBody{
 		Status: status, Identifier: identifierBody{Type: "dns", Value: authority.provenName()},
-		Challenges: []challengeBody{{Type: "dns-01", URL: authority.url("/challenge/1"), Token: challengeToken}},
-		Wildcard:   authority.provenName() != authority.domain,
+		Challenges: []challengeBody{
+			{Type: authority.challengeType(), URL: authority.url("/challenge/1"), Token: challengeToken},
+		},
+		Wildcard: authority.provenName() != authority.domain,
 	}
 }
 
@@ -249,19 +266,86 @@ func (authority *CA) provenName() string {
 	return strings.TrimPrefix(authority.domain, "*.")
 }
 
+// ProveByTLSALPN has the CA offer tls-alpn-01 rather than dns-01, and check it by a handshake to
+// address, as a real CA makes to the name's port 443 (RFC 8737 §3).
+func (authority *CA) ProveByTLSALPN(address string) {
+	authority.mutex.Lock()
+	defer authority.mutex.Unlock()
+	authority.alpnAddress = address
+}
+
+// SetNow moves the moment the certificates it issues are valid from, as a test's clock moves.
+func (authority *CA) SetNow(now time.Time) {
+	authority.mutex.Lock()
+	defer authority.mutex.Unlock()
+	authority.now = now
+}
+
+// challengeType is the one challenge it offers.
+func (authority *CA) challengeType() string {
+	if authority.alpnAddress != "" {
+		return challengeTLSALPN
+	}
+	return challengeDNS
+}
+
 // check answers the challenge: valid when the fake DNS holds the record its token and the
-// account's key make, as RFC 8555 §8.4 says; else it refuses.
-func (authority *CA) check(writer http.ResponseWriter) {
+// account's key make, as RFC 8555 §8.4 says, or when the handshake shows the certificate they
+// make, as RFC 8737 §3 says; else it refuses.
+func (authority *CA) check(ctx context.Context, writer http.ResponseWriter) {
 	digest := sha256.Sum256([]byte(challengeToken + "." + authority.thumbprint))
-	if authority.dns.TXT("_acme-challenge."+authority.provenName()) != base64.RawURLEncoding.EncodeToString(digest[:]) {
+	var proven bool
+	if authority.alpnAddress != "" {
+		proven = authority.handshakeShows(ctx, digest[:])
+	} else {
+		proven = authority.dns.TXT("_acme-challenge."+authority.provenName()) ==
+			base64.RawURLEncoding.EncodeToString(digest[:])
+	}
+	if !proven {
 		writer.Header().Set("Content-Type", "application/problem+json")
 		writeJSON(writer, http.StatusForbidden, problemBody{
-			Type: "urn:ietf:params:acme:error:unauthorized", Detail: "the TXT record does not match",
+			Type: "urn:ietf:params:acme:error:unauthorized", Detail: "the challenge's answer does not match",
 		})
 		return
 	}
 	authority.status = statusReady
-	writeJSON(writer, http.StatusOK, challengeBody{Type: "dns-01", Status: statusValid})
+	writeJSON(writer, http.StatusOK, challengeBody{Type: authority.challengeType(), Status: statusValid})
+}
+
+// handshakeShows is whether a handshake to alpnAddress for the proven name, by the protocol
+// acme-tls/1, is answered with a certificate for that name alone whose critical acmeIdentifier
+// extension holds digest.
+func (authority *CA) handshakeShows(ctx context.Context, digest []byte) bool {
+	dialer := &tls.Dialer{Config: &tls.Config{
+		ServerName: authority.provenName(), NextProtos: []string{acme.ALPNProto}, MinVersion: tls.VersionTLS12,
+		// The challenge's certificate is self-signed; it is checked by its extension below.
+		InsecureSkipVerify: true, //nolint:gosec // RFC 8737 §3: no chain to verify
+	}}
+	connection, err := dialer.DialContext(ctx, "tcp", authority.alpnAddress)
+	if err != nil {
+		return false
+	}
+	defer func() { _ = connection.Close() }() //nolint:errcheck // a test's fake, done reading
+	tlsConnection, isTLS := connection.(*tls.Conn)
+	if !isTLS {
+		return false
+	}
+	state := tlsConnection.ConnectionState()
+	if state.NegotiatedProtocol != acme.ALPNProto || len(state.PeerCertificates) != 1 {
+		return false
+	}
+	leaf := state.PeerCertificates[0]
+	want, err := asn1.Marshal(digest)
+	if err != nil || !slices.Equal(leaf.DNSNames, []string{authority.provenName()}) {
+		return false
+	}
+	for _, extension := range leaf.Extensions {
+		// id-pe-acmeIdentifier, the extension the digest is carried in (RFC 8737 §3).
+		if extension.Id.Equal(asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 7, 1, 31}) {
+			return extension.Critical && bytes.Equal(extension.Value, want)
+		}
+	}
+	return false
 }
 
 // issue signs the order's certificate request.

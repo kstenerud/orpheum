@@ -5,7 +5,9 @@
 // or the wildcard of the names the core's discovery gives it, the record set through the discovery
 // (D273); the certificate kept in the instance's persistent directory, since a CA
 // limits how often it issues one for a name; and the current one handed to the HTTPS listener,
-// a renewed one served as soon as it is kept.
+// a renewed one served as soon as it is kept. A household's own discovery proves its name by
+// TLS-ALPN-01 instead (Parts.TLSALPN, D603): the listener serves the challenge's certificate, and
+// cmd/orpheum keeps the files in its state_dir.
 //
 // # Invariants
 //
@@ -16,6 +18,12 @@
 //     kept under its own prefix, apart from the others.
 //     TestObtain_AWildcardIsProvenByTheNameUnderItAndKeptApart; through a discovery,
 //     internal/core/discovery's TestSetTXT_ACertificateForTheCoresNamesIsObtainedThroughTheDiscovery.
+//   - By TLS-ALPN-01, the name is proven with no DNS by the listener the certificates are handed
+//     to, and the challenge's certificate is served only to a handshake by acme-tls/1, for the name
+//     being proven, while it is answered (RFC 8737).
+//     TestObtain_ProvesTheNameByTLSALPNOnTheListenerItServes,
+//     TestGetCertificate_ServesTheChallengesCertificateForItsNameAloneWhileAnswered; renewed while
+//     running, cmd/orpheum's TestServeOwnDiscovery_ObtainsItsCertificateByTLSALPNAndRenewsItWhileRunning.
 //   - A renewal is asked for when there is none, or when it expires within a month, a third of
 //     Let's Encrypt's ninety days. TestQueueRenewal_AsksWhenThereIsNoneOrItExpiresWithinAMonth.
 //   - A token not set or refused fails the renewal for the admin to fix, and asks the CA nothing.

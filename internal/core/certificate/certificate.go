@@ -59,6 +59,16 @@ const wildcardPrefix = "*."
 // ErrNoCertificate is a server with no certificate yet.
 var ErrNoCertificate = errors.New("the server has no certificate for its name yet")
 
+// errNoChallenge is a handshake asking for a TLS-ALPN-01 challenge's certificate when none is
+// being answered for the name it names.
+var errNoChallenge = errors.New("no ACME challenge is being answered for this name")
+
+// The challenges a name is proven by: a TXT record, or a certificate the listener serves (RFC 8737).
+const (
+	challengeDNS     = "dns-01"
+	challengeTLSALPN = "tls-alpn-01"
+)
+
 // DNS sets a DNS-01 challenge's TXT record, and returns what removes it again: Cloudflare, through
 // CloudflareDNS (D243 §6), or the discovery the core is enrolled with (D273).
 type DNS interface {
@@ -112,11 +122,15 @@ type Parts struct {
 	// DirectoryURL is the ACME directory: LetsEncrypt, or a test's fake.
 	DirectoryURL string
 	// HTTP is the client every ACME request goes through, from internal/platform/outbound.
-	HTTP  *http.Client
-	DNS   DNS
-	Files Files
-	Queue Queue
-	Clock clock.Clock
+	HTTP *http.Client
+	DNS  DNS
+	// TLSALPN proves the name by TLS-ALPN-01 rather than DNS-01: the listener this service hands
+	// its certificates to, reached at the name on port 443, serves the challenge's own certificate
+	// (RFC 8737), and DNS is nil. A household's own discovery proves its name so (D603).
+	TLSALPN bool
+	Files   Files
+	Queue   Queue
+	Clock   clock.Clock
 	// PropagationWait is how long the TXT record is given to reach the name's servers before the
 	// CA is asked to look: certificateDnsWaitSeconds, Cloudflare's own servers answering within
 	// seconds; nil waits none, as a test's.
@@ -133,6 +147,8 @@ type Service struct {
 	parts Parts
 	// current is the certificate served now, nil before the first is obtained.
 	current atomic.Pointer[tls.Certificate]
+	// challenge is the TLS-ALPN-01 challenge's certificate while one is answered, nil otherwise.
+	challenge atomic.Pointer[tls.Certificate]
 }
 
 // New returns the service, with the certificate kept from before when there is one and it names
@@ -174,8 +190,17 @@ func names(leaf *x509.Certificate, domain string) bool {
 	return leaf.VerifyHostname(domain) == nil
 }
 
-// GetCertificate is the certificate the HTTPS listener serves: tls.Config's GetCertificate.
-func (service *Service) GetCertificate(*tls.ClientHelloInfo) (*tls.Certificate, error) {
+// GetCertificate is the certificate the HTTPS listener serves: tls.Config's GetCertificate. A CA's
+// handshake for a TLS-ALPN-01 challenge, by its protocol acme-tls/1, is given the challenge's
+// certificate instead, and only for the name being proven (RFC 8737 §3).
+func (service *Service) GetCertificate(hello *tls.ClientHelloInfo) (*tls.Certificate, error) {
+	if hello != nil && slices.Contains(hello.SupportedProtos, acme.ALPNProto) {
+		challenge := service.challenge.Load()
+		if challenge == nil || challenge.Leaf == nil || !slices.Contains(challenge.Leaf.DNSNames, hello.ServerName) {
+			return nil, errNoChallenge
+		}
+		return challenge, nil
+	}
 	current := service.current.Load()
 	if current == nil {
 		return nil, ErrNoCertificate
@@ -289,7 +314,7 @@ func (service *Service) reportAccount(ctx context.Context, client *acme.Client) 
 	return reporter.ReportACMEAccount(ctx, string(client.KID))
 }
 
-// authorize answers one authorization's DNS-01 challenge.
+// authorize answers one authorization's challenge: DNS-01, or TLS-ALPN-01 when Parts.TLSALPN says.
 func (service *Service) authorize(ctx context.Context, client *acme.Client, authorizationURL string) error {
 	authorization, err := client.GetAuthorization(ctx, authorizationURL)
 	if err != nil {
@@ -298,34 +323,24 @@ func (service *Service) authorize(ctx context.Context, client *acme.Client, auth
 	if authorization.Status == acme.StatusValid {
 		return nil
 	}
+	kind, answer := challengeDNS, service.setRecord
+	if service.parts.TLSALPN {
+		kind, answer = challengeTLSALPN, service.serveChallenge
+	}
 	var challenge *acme.Challenge
 	for _, each := range authorization.Challenges {
-		if each.Type == "dns-01" {
+		if each.Type == kind {
 			challenge = each
 		}
 	}
 	if challenge == nil {
-		return fmt.Errorf("the CA offers no dns-01 challenge for %s", authorization.Identifier.Value)
+		return fmt.Errorf("the CA offers no %s challenge for %s", kind, authorization.Identifier.Value)
 	}
-	value, err := client.DNS01ChallengeRecord(challenge.Token)
-	if err != nil {
-		return fmt.Errorf("make the challenge's record: %w", err)
-	}
-	// A wildcard's authorization names the name under it, as RFC 8555 §7.1.3 says; a CA that names
-	// the wildcard itself is read the same way.
-	name := "_acme-challenge." + strings.TrimPrefix(authorization.Identifier.Value, wildcardPrefix)
-	remove, err := service.parts.DNS.SetTXT(ctx, name, value)
+	withdraw, err := answer(ctx, client, authorization.Identifier.Value, challenge.Token)
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if removeErr := remove(context.WithoutCancel(ctx)); removeErr != nil {
-			service.parts.Logger.WarnContext(ctx, "could not remove a challenge's TXT record", "err", removeErr)
-		}
-	}()
-	if waitErr := service.waitForPropagation(ctx); waitErr != nil {
-		return waitErr
-	}
+	defer withdraw()
 	if _, err = client.Accept(ctx, challenge); err != nil {
 		return fmt.Errorf("answer the challenge: %w", err)
 	}
@@ -333,6 +348,50 @@ func (service *Service) authorize(ctx context.Context, client *acme.Client, auth
 		return fmt.Errorf("wait for the challenge to be checked: %w", err)
 	}
 	return nil
+}
+
+// setRecord sets a DNS-01 challenge's TXT record and gives it time to reach the name's servers, and
+// returns what removes it again.
+func (service *Service) setRecord(
+	ctx context.Context, client *acme.Client, identifier, token string,
+) (withdraw func(), err error) {
+	value, err := client.DNS01ChallengeRecord(token)
+	if err != nil {
+		return nil, fmt.Errorf("make the challenge's record: %w", err)
+	}
+	// A wildcard's authorization names the name under it, as RFC 8555 §7.1.3 says; a CA that names
+	// the wildcard itself is read the same way.
+	name := "_acme-challenge." + strings.TrimPrefix(identifier, wildcardPrefix)
+	remove, err := service.parts.DNS.SetTXT(ctx, name, value)
+	if err != nil {
+		return nil, err
+	}
+	withdraw = func() {
+		if removeErr := remove(context.WithoutCancel(ctx)); removeErr != nil {
+			service.parts.Logger.WarnContext(ctx, "could not remove a challenge's TXT record", "err", removeErr)
+		}
+	}
+	if waitErr := service.waitForPropagation(ctx); waitErr != nil {
+		withdraw()
+		return nil, waitErr
+	}
+	return withdraw, nil
+}
+
+// serveChallenge has GetCertificate serve a TLS-ALPN-01 challenge's certificate for the name to the
+// CA's handshake, and returns what stops it.
+func (service *Service) serveChallenge(
+	_ context.Context, client *acme.Client, identifier, token string,
+) (withdraw func(), err error) {
+	challenge, err := client.TLSALPN01ChallengeCert(token, identifier)
+	if err != nil {
+		return nil, fmt.Errorf("make the challenge's certificate: %w", err)
+	}
+	if challenge.Leaf, err = x509.ParseCertificate(challenge.Certificate[0]); err != nil {
+		return nil, fmt.Errorf("read the challenge's certificate: %w", err)
+	}
+	service.challenge.Store(&challenge)
+	return func() { service.challenge.Store(nil) }, nil
 }
 
 // waitForPropagation waits PropagationWait, or until ctx ends.
