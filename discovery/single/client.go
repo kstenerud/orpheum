@@ -247,7 +247,7 @@ func (discovery *Discovery) deadEnd(writer http.ResponseWriter, request *http.Re
 		return
 	}
 	discovery.parts.Logger.InfoContext(request.Context(), "discovery: a client found no way to the core",
-		deadEndReasonAttrs(asked, request.RemoteAddr)...)
+		append([]any{eventKey, "discoveryClientNoWay"}, deadEndReasonAttrs(asked, request.RemoteAddr)...)...)
 	now := discovery.parts.Now()
 	discovery.mutex.Lock()
 	discovery.pruneDeadEnds(now)

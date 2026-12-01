@@ -23,6 +23,10 @@ import (
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
+// eventKey is the log's key for a line's event: the module's slogx.EventKey, which this public
+// package cannot import.
+const eventKey = "logEvent"
+
 // The lifetimes of what it issues: a nonce, a session's token, a claim code (the spec's §3.2, §3.3).
 const (
 	nonceLasts   = 5 * time.Minute
@@ -317,7 +321,8 @@ func (discovery *Discovery) enrol(writer http.ResponseWriter, request *http.Requ
 	if isReplaced {
 		discovery.forgetSessions("another core took the place of the one whose code expired")
 	}
-	discovery.parts.Logger.InfoContext(request.Context(), "discovery: a core enrolled",
+	discovery.parts.Logger.InfoContext(request.Context(), "discovery: a core enrolled", eventKey,
+		"discoveryCoreEnrolled",
 		"coreId", enrolled.ID, "state", enrolled.State)
 	answer(writer, discoveryproto.EnrolResponse{
 		CoreID: enrolled.ID, ClaimCode: enrolled.ClaimCode, ClaimExpiresAt: enrolled.ClaimExpiresAt,
@@ -380,7 +385,8 @@ func (discovery *Discovery) keepLocateHashes(writer http.ResponseWriter, request
 	}
 	discovery.locateHashes = kept
 	discovery.mutex.Unlock()
-	discovery.parts.Logger.InfoContext(request.Context(), "discovery: the core sent its links", "count", len(kept))
+	discovery.parts.Logger.InfoContext(request.Context(), "discovery: the core sent its links",
+		eventKey, "discoveryLinksSent", "count", len(kept))
 	writer.WriteHeader(http.StatusNoContent)
 }
 
@@ -397,7 +403,8 @@ func (discovery *Discovery) keepLocators(writer http.ResponseWriter, request *ht
 	discovery.mutex.Lock()
 	discovery.locators = kept
 	discovery.mutex.Unlock()
-	discovery.parts.Logger.InfoContext(request.Context(), "discovery: the core sent its locators", "count", len(kept))
+	discovery.parts.Logger.InfoContext(request.Context(), "discovery: the core sent its locators",
+		eventKey, "discoveryLocatorsSent", "count", len(kept))
 	writer.WriteHeader(http.StatusNoContent)
 }
 
@@ -420,6 +427,7 @@ func (discovery *Discovery) addresses(writer http.ResponseWriter, request *http.
 		return
 	}
 	discovery.parts.Logger.InfoContext(request.Context(), "discovery: the core sent its addresses",
+		eventKey, "discoveryAddressesSent",
 		"candidates", len(heartbeat.Candidates), "orpheumVersion", heartbeat.OrpheumVersion)
 	answer(writer, discoveryproto.AddressesResponse{
 		Published: []string{}, Probe: []discoveryproto.ProbeResult{}, DeadEndsLastWeek: discovery.deadEndsLastWeek(),
@@ -473,7 +481,7 @@ func (discovery *Discovery) leave(writer http.ResponseWriter, request *http.Requ
 		return
 	}
 	discovery.forgetSessions("the core left")
-	discovery.parts.Logger.InfoContext(request.Context(), "discovery: the core left")
+	discovery.parts.Logger.InfoContext(request.Context(), "discovery: the core left", eventKey, "discoveryCoreLeft")
 	writer.WriteHeader(http.StatusNoContent)
 }
 
@@ -535,7 +543,8 @@ func (discovery *Discovery) secret() (string, error) {
 
 // fail answers a failure of its own, logging why.
 func (discovery *Discovery) fail(writer http.ResponseWriter, request *http.Request, err error) {
-	discovery.parts.Logger.ErrorContext(request.Context(), "discovery: a call failed", "err", err)
+	discovery.parts.Logger.ErrorContext(request.Context(), "discovery: a call failed",
+		eventKey, "discoveryAnswerFailed", "err", err)
 	http.Error(writer, "the discovery failed: "+err.Error(), http.StatusInternalServerError)
 }
 

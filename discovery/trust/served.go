@@ -13,6 +13,10 @@ import (
 	"strings"
 )
 
+// eventKey is the log's key for a line's event: the module's slogx.EventKey, which this public
+// package cannot import.
+const eventKey = "logEvent"
+
 // servedFor is how long a cache may keep a signed file: an hour, as an address document or a release
 // record changes rarely and a core reads either again within its own look (a root statement of a
 // numbered version never changes, but "latest" does).
@@ -47,7 +51,8 @@ func serveFile(writer http.ResponseWriter, request *http.Request, directory, nam
 	}
 	contents, err := os.ReadFile(file) //nolint:gosec // within the operator's directory, as said
 	if err != nil {
-		logger.ErrorContext(request.Context(), "discovery: a signed file could not be read", "name", name, "err", err)
+		logger.ErrorContext(request.Context(), "discovery: a signed file could not be read",
+			eventKey, "signedFileUnreadable", "name", name, "err", err)
 		http.Error(writer, "the file could not be read", http.StatusInternalServerError)
 		return
 	}

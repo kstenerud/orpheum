@@ -73,7 +73,8 @@ func (signal *Signal) Accept(writer http.ResponseWriter, request *http.Request, 
 	if previous != nil {
 		_ = previous.Close(websocket.StatusGoingAway, "the core connected again") //nolint:errcheck // it is replaced
 	}
-	signal.logger.InfoContext(request.Context(), "discovery: the core's signalling connected")
+	signal.logger.InfoContext(request.Context(), "discovery: the core's signalling connected",
+		eventKey, "discoverySignallingConnected")
 	signal.read(request.Context(), connection)
 	signal.mutex.Lock()
 	if signal.current == connection {

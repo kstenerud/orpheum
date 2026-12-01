@@ -109,7 +109,8 @@ func (discovery *Discovery) claimByKey(writer http.ResponseWriter, request *http
 	case err != nil:
 		discovery.fail(writer, request, err)
 	default:
-		discovery.parts.Logger.InfoContext(request.Context(), "discovery: the core was claimed by its key")
+		discovery.parts.Logger.InfoContext(request.Context(), "discovery: the core was claimed by its key",
+			eventKey, "discoveryCoreClaimedByKey")
 		answer(writer, discoveryproto.ClaimResponse{})
 	}
 }

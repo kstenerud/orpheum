@@ -65,6 +65,7 @@ func (discovery *Discovery) session(writer http.ResponseWriter, request *http.Re
 	if wait := discovery.holderAway(*held, opening.InstallationID); wait > 0 {
 		discovery.parts.Logger.InfoContext(ctx,
 			"discovery: asked a copy of the core to wait while the installation that last held it is away",
+			eventKey, "discoveryCopyAskedToWait",
 			"coreId", held.ID, "wait", wait)
 		refuseFor(writer, discoveryproto.RefusalHolderAway,
 			"the copy of this server that last held it is away: this one waits for it to come back first",
@@ -75,10 +76,12 @@ func (discovery *Discovery) session(writer http.ResponseWriter, request *http.Re
 	if !discovery.admit(ctx, opening.InstanceID, isHolder) {
 		address := addressOf(request.RemoteAddr)
 		discovery.parts.Logger.WarnContext(ctx,
-			"discovery: refused a second instance of the core while the first answers", "coreId", held.ID,
+			"discovery: refused a second instance of the core while the first answers",
+			eventKey, "discoverySecondCoreRefused", "coreId", held.ID,
 			"from", address)
 		if told := discovery.signal.CopyRefused(ctx, address, discovery.parts.Now()); told != nil {
 			discovery.parts.Logger.WarnContext(ctx, "discovery: the serving core was not told of the copy",
+				eventKey, "discoveryCopyNotTold",
 				"err", told)
 		}
 		refuse(writer, http.StatusConflict, discoveryproto.RefusalAnotherInstance,
@@ -147,7 +150,8 @@ func (discovery *Discovery) admit(ctx context.Context, instanceID string, isHold
 		}
 		discovery.signal.DropSilent(live)
 		discovery.parts.Logger.InfoContext(ctx,
-			"discovery: a new instance of the core took the place of the one before", "lastHolder", isHolder)
+			"discovery: a new instance of the core took the place of the one before",
+			eventKey, "discoveryCoreReplaced", "lastHolder", isHolder)
 	}
 	discovery.mutex.Lock()
 	defer discovery.mutex.Unlock()

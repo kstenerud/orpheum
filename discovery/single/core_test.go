@@ -178,7 +178,7 @@ func TestCore_ACoreEnrolsIsClaimedAndSendsItsAddresses(t *testing.T) {
 		testutil.Receive(t, done, "the core's discovery loop to end")
 	})
 	logs.AwaitLine(t, "the core sent its addresses", "candidates=1", "orpheumVersion=v0.2.0")
-	logs.AwaitLine(t, "the core's signalling connected")
+	logs.AwaitLine(t, "the core's signalling connected", "logEvent=discoverySignallingConnected")
 	offer := "a browser's offer\r\na=fingerprint:sha-256 AB:CD"
 	// The client proves its offer under its session's key; the core checks it before answering.
 	answer, err := held.Offer(t.Context(), discoveryproto.ClientOffer{
