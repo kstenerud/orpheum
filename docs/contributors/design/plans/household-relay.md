@@ -185,7 +185,7 @@ discovery hands it to each device it finds the core for (§1). No device needs c
 ### 3.6 Updates
 
 **The relay is the same `orpheum` image as the core.** The pairing's wire must carry a version, so
-a core newer than its relay can say so on its Remote access page.
+a core newer than its relay can say so on its Network page.
 
 ### 3.7 What breaks when it is down
 
@@ -260,7 +260,7 @@ the core. One design then serves both discoveries with no change to how either h
 
 1. **Pair.**
    1. On the VPS, `orpheum relay code` prints the code, the address and the fingerprint.
-   2. On the core's Remote access page, the admin types the address and the code.
+   2. On the core's Network page, the admin types the address and the code.
    3. The core dials the relay's TLS listener, with ALPN `orpheum-relay-pair/1`.
    4. Each side proves the code by an HMAC over the TLS exporter, as the household relay research's
       §4 proposed.

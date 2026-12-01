@@ -4838,7 +4838,7 @@ An item is ticked only by the person who did it, and only with what they saw.
   Full range was chosen, and a third cast said Full range. Not walked: step 4, the second person
   (held by `TestGuestReceiver_ACastDevicesRangeIsKeptForThePersonsNextCastToItsName`), and
   nobody has listened to it.
-- [ ] **VQ453** — A real core enrols from its Remote access page against a household's own
+- [ ] **VQ453** — A real core enrols from its Network page against a household's own
   discovery, run by the release binary, and is claimed by the key `orpheum discovery key` prints
   (D603). Only a core on a real network, reaching the discovery by its public name and
   certificate, does the whole enrolment. On a machine the core can reach at a name with a real
@@ -4856,8 +4856,8 @@ An item is ticked only by the person who did it, and only with what they saw.
      `chain.json`, `everyday-key` readable by its owner alone, `published`, and no recovery key).
   4. In another shell, run `orpheum discovery key --config /srv/orpheum-discovery/discovery.toml`.
      Report what it prints (expected: a key of sixteen letters and digits on one line, and a line
-     saying to type it on the core's Remote access page, naming the issuer).
-  5. On the core, open the Remote access page as the admin, choose **Link another way**, type
+     saying to type it on the core's Network page, naming the issuer).
+  5. On the core, open the Network page as the admin, choose **Link another way**, type
      `discovery.example.org` as the discovery's name and your password, and press **Connect
      here**. Report whether the page shows an identity to compare, and whether it is the one step 2
      printed.
@@ -4871,7 +4871,7 @@ An item is ticked only by the person who did it, and only with what they saw.
   (`cmd/orpheum/own_discovery.go`, `cmd/orpheum/own_discovery_keys.go`,
   `discovery/single/key.go`)
 - [ ] **VQ454** — A phone away from home plays a film through the household's own relay, paired
-  from the core's Remote access page by the code `orpheum relay code` printed (the household relay
+  from the core's Network page by the code `orpheum relay code` printed (the household relay
   plan's R2). Only a real relay on a public address, and a phone on mobile data, show devices are
   given it and reach the server through it. On a machine with a public IP address (here
   `203.0.113.9`; put the machine's own everywhere it shows), with ports 443 and 3478 (TCP and UDP)
@@ -4883,7 +4883,7 @@ An item is ticked only by the person who did it, and only with what they saw.
      with no error.
   3. In another shell, run `orpheum relay code --config /srv/orpheum-relay/relay.toml`. Report
      whether it prints a code and a key's fingerprint.
-  4. On the core, open the Remote access page as the admin. Report whether it has a section
+  4. On the core, open the Network page as the admin. Report whether it has a section
      **Your own relay** saying **No relay is paired.**
   5. Type `203.0.113.9` in **Relay's address** and the code step 3 printed in **Pairing code**, and
      press **Pair**. Report the section's state line (expected: **Paired with the relay at
@@ -4948,7 +4948,7 @@ An item is ticked only by the person who did it, and only with what they saw.
   relay, and a phone away from home plays through that relay (D604, the relay plan's R3; built in
   orpheum-connect). Only a real relay on a VPS and a real phone show it. Needs VQ454's relay
   paired to the server, and the server on the paid discovery:
-  1. On the server's **Remote access** page, under **Your own relay**, check that it says it is
+  1. On the server's **Network** page, under **Your own relay**, check that it says it is
      paired and that its test passes. Wait 5 minutes.
   2. In the operator's console, open **Servers**. Report whether your server's **State** reads
      `claimed, own relay`, and whether any other server says "own relay".

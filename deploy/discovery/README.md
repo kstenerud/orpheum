@@ -3,7 +3,7 @@
 A household's own discovery lets the people of one household find their server from outside the
 house, with no account anywhere else (D603). It runs on a small VPS with a public name, and is the
 same `orpheum` program as the server: `orpheum discovery --config <file>`. It serves the web client
-at its own name, the issuer, and the server is linked to it from its Remote access page.
+at its own name, the issuer, and the server is linked to it from its Network page.
 
 Two ways to run it, below: with Docker, by `compose.yaml` here, or the program alone under systemd.
 Either way it needs:
@@ -35,9 +35,9 @@ it runs. Give it an e-mail address in `acme_email`, for Let's Encrypt's notices.
 5. Write `/srv/orpheum-discovery/.env` holding `DISCOVERY_STATE=/srv/orpheum-discovery/state`.
 6. In `/srv/orpheum-discovery`, run `docker compose up -d`, then `docker compose logs`. The first
    start prints a recovery key, once: keep it somewhere safe, off the VPS. It prints the
-   discovery's identity too, which the server's Remote access page asks you to compare.
+   discovery's identity too, which the server's Network page asks you to compare.
 7. Link the server: run `docker compose exec orpheum-discovery orpheum discovery key --config
-   /etc/orpheum-discovery/discovery.toml`, and on the server's Remote access page choose **Link
+   /etc/orpheum-discovery/discovery.toml`, and on the server's Network page choose **Link
    another way**, type `discovery.example.org`, compare the identity and enter the key it printed.
 
 ## The program alone, under systemd

@@ -70,7 +70,7 @@ What this shows:
 
   The end-to-end browser test `web/e2e/through-discovery.spec.ts` drives a core through it (W4b.6).
 - **The core's side is built for any discovery.**
-  - The Remote access page takes an issuer (`web/apps/web/src/system-discovery-connect.tsx`).
+  - The Network page takes an issuer (`web/apps/web/src/system-discovery-connect.tsx`).
   - `orpheum pair --discovery <issuer>` takes one on the command line
     ([D334](../../decisions/working-notes.md)).
   - A discovery that is not the suggested one is enrolled only by the identity its admin confirms
@@ -143,7 +143,7 @@ address that the core and every device reach. A household behind CGNAT or DS-Lit
 address at home; the owner's own house is one (`deploy/vps/README.md`).
 
 **OMV, Synology and Windows are where the core runs, and need nothing new.** The core points at the
-discovery from its Remote access page.
+discovery from its Network page.
 
 The research's price for the VPS is Hetzner's CX23: €5.99 a month, with at least 20 TB of traffic
 in the EU. That figure is from [relay costs](../research/relay-costs-2026-11-06.md), which sources
@@ -348,7 +348,7 @@ Each phase is one batch, and carries the tests its behaviour needs (Rule 4).
    - Certificate files, or none behind a proxy. **Built**; files are read at start, so a renewed
      certificate needs a restart; `"acme"` is H2's.
    - `orpheum discovery key`, and the claim by key in `single`. **Built** (`discovery/single/key.go`).
-   - A VQ walk with a real core enrolling from its Remote access page. **Written** as VQ453, not
+   - A VQ walk with a real core enrolling from its Network page. **Written** as VQ453, not
      walked.
    - One origin: `client_origin` defaults to the issuer, and the loader takes one origin with no
      `{core}` place as its one core's client origin, bound to the core its link names (D603;
