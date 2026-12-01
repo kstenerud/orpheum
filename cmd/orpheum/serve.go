@@ -111,7 +111,7 @@ func serveRun(
 	var serving sync.WaitGroup
 	serving.Go(func() {
 		if serveErr := httpServer.Serve(listener); !errors.Is(serveErr, http.ErrServerClosed) {
-			logger.ErrorContext(ctx, "the HTTP server stopped", "err", serveErr)
+			logger.ErrorContext(ctx, "the HTTP server stopped", slogx.EventKey, "httpServerStopped", "err", serveErr)
 		}
 	})
 	// The front doors, HTTP and once started HTTPS, close first when ctx ends, on every path: a
@@ -130,7 +130,7 @@ func serveRun(
 	degraded := func(what string, cause error) error {
 		return errors.Join(stayDegraded(ctx, server, what, cause, logger), stopFrontDoors())
 	}
-	logger.InfoContext(ctx, "listening", "address", listener.Addr().String())
+	logger.InfoContext(ctx, "listening", slogx.EventKey, "serverListening", "address", listener.Addr().String())
 
 	opened, err := openAndWire(ctx, config, configReport, server, outside, logger)
 	if err != nil {
@@ -160,7 +160,7 @@ func serveRun(
 	logger.InfoContext(ctx, "ready",
 		append([]any{slogx.EventKey, eventReady}, processStarted(config, outside.logLevel)...)...)
 	<-ctx.Done()
-	logger.InfoContext(ctx, "stopping", "why", whyStopped(ctx))
+	logger.InfoContext(ctx, "stopping", slogx.EventKey, "serverStopping", "why", whyStopped(ctx))
 	return stopServing(ctx, stopFrontDoors, opened.core.API.Playback)
 }
 
@@ -408,7 +408,8 @@ func wireCore(
 	zone := outside.machineZone.Name()
 	if dependencies.Installation.ComposeFile, err = composeFileOf(config.Server, runsAs, zone); err != nil {
 		// The Update page then hands over no file; everything else of it stands.
-		logger.WarnContext(ctx, "serve: the Update page has no compose file to hand over", "err", err)
+		logger.WarnContext(ctx, "serve: the Update page has no compose file to hand over",
+			slogx.EventKey, "updateComposeFileMissing", "err", err)
 	}
 	if systemErr := addNetworkAndSystem(&dependencies, config, opened, logger); systemErr != nil {
 		return opened, api.Dependencies{}, systemErr
@@ -520,7 +521,8 @@ func openCache(
 	if !errors.Is(err, store.ErrCacheOutdated) {
 		return cache, err
 	}
-	logger.InfoContext(ctx, "discarding cache.db: it was built by another version", "reason", err.Error())
+	logger.InfoContext(ctx, "discarding cache.db: it was built by another version",
+		slogx.EventKey, "cacheDatabaseDiscarded", "reason", err.Error())
 	if err := directories.DiscardCacheDatabase(); err != nil {
 		return nil, err
 	}
@@ -533,7 +535,7 @@ func reportMigration(setStatus func(api.Status, string, ...string), logger *slog
 	return func(step, total int) {
 		detail := fmt.Sprintf("step %d of %d", step, total)
 		setStatus(api.StatusMigrating, detail)
-		logger.Info("migrating", "step", step, "stepCount", total)
+		logger.Info("migrating", slogx.EventKey, "databaseMigrating", "step", step, "stepCount", total)
 	}
 }
 
@@ -544,7 +546,8 @@ func seededSettings(
 ) (*settings.Service, error) {
 	settingsService := settings.NewService(database, clock.System{}, logger)
 	settingsService.UseMachineZone(machineZone)
-	logger.InfoContext(ctx, "the machine's time zone, the server's until one is chosen", "timeZone", machineZone.Name())
+	logger.InfoContext(ctx, "the machine's time zone, the server's until one is chosen",
+		slogx.EventKey, "timeZoneFromMachine", "timeZone", machineZone.Name())
 	seedReport, err := settingsService.Seed(ctx)
 	if err != nil {
 		return nil, err
@@ -571,10 +574,12 @@ func logUnusedSettings(ctx context.Context, unused []settings.UnusedSetting, log
 	for _, setting := range unused {
 		if setting.Retired != nil {
 			logger.InfoContext(ctx, "a setting row a release retired; left alone, and doctor lists it",
+				slogx.EventKey, "settingRowRetired",
 				"key", setting.String(), "retiredIn", setting.Retired.Release, "reason", setting.Retired.Reason)
 			continue
 		}
 		logger.WarnContext(ctx, "a setting row no release reads; left alone, and doctor lists it",
+			slogx.EventKey, "settingRowUnknown",
 			"key", setting.String())
 	}
 }
@@ -629,7 +634,8 @@ func loadOrCreateSecretKey(directories *instancedir.Directories, logger *slog.Lo
 	if err != nil {
 		return secrets.Key{}, err
 	}
-	logger.Info("wrote a new secret.key; back it up with `orpheum backup --include-key` to move machines")
+	logger.Info("wrote a new secret.key; back it up with `orpheum backup --include-key` to move machines",
+		slogx.EventKey, "secretKeyWritten")
 	return key, nil
 }
 
@@ -654,15 +660,17 @@ func mountDebug(
 		mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
 		mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
 		mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
-		logger.InfoContext(ctx, "pprof is on", "path", "/debug/pprof/")
+		logger.InfoContext(ctx, "pprof is on", slogx.EventKey, "pprofOn", "path", "/debug/pprof/")
 	}
 	if (shouldServePprof || shouldServeMetrics) && !isLoopbackListen {
 		logger.WarnContext(ctx, "debug endpoints are served only on a loopback listen address; they are off",
+			slogx.EventKey, "debugEndpointsOff",
 			"listen", config.Server.Listen)
 	}
 	if shouldServeMetrics && isLoopbackListen {
 		logger.WarnContext(ctx,
-			"shouldServeDebugMetrics is set, but /metrics is not built yet; nothing is served there")
+			"shouldServeDebugMetrics is set, but /metrics is not built yet; nothing is served there",
+			slogx.EventKey, "debugMetricsUnbuilt")
 	}
 	return nil
 }

@@ -502,7 +502,8 @@ func TestServe_ComesUpReadyAndStopsCleanly(t *testing.T) {
 	if err := server.stop(); err != nil {
 		t.Errorf("serve returned %v after a clean stop, want nil", err)
 	}
-	if !strings.Contains(captured.String(), `"msg":"stopping","why":"the test stopped it"`) {
+	stopping := `"msg":"stopping","logEvent":"serverStopping","why":"the test stopped it"`
+	if !strings.Contains(captured.String(), stopping) {
 		t.Errorf("the stopping line does not say why it stopped:\n%s", captured)
 	}
 }

@@ -128,7 +128,8 @@ func relayForFound(issuer *turn.Issuer, logger *slog.Logger) func(ctx context.Co
 	return func(ctx context.Context) []discoveryproto.ICEServer {
 		servers, err := issuer.ICEServersForFound(ctx, clock.System{}.Now())
 		if err != nil {
-			logger.WarnContext(ctx, "the relay's credentials were not made for the discovery", "err", err)
+			logger.WarnContext(ctx, "the relay's credentials were not made for the discovery",
+				slogx.EventKey, "discoveryRelayCredentialsFailed", "err", err)
 			return nil
 		}
 		return foundServers(servers)
@@ -206,10 +207,12 @@ func openReachedFromOutside(
 	var discovered *discovery.Service
 	onClaimed := func(ctx context.Context) {
 		if useErr := served.useDiscoveryName(discovered.Status().CertificateName()); useErr != nil {
-			logger.ErrorContext(ctx, "the certificate of the discovery's names could not be read", "err", useErr)
+			logger.ErrorContext(ctx, "the certificate of the discovery's names could not be read",
+				slogx.EventKey, "discoveryCertificateReadFailed", "err", useErr)
 		}
 		if _, queueErr := served.QueueRenewal(ctx); queueErr != nil {
-			logger.ErrorContext(ctx, "the certificate of the discovery's names could not be asked for", "err", queueErr)
+			logger.ErrorContext(ctx, "the certificate of the discovery's names could not be asked for",
+				slogx.EventKey, "discoveryCertificateAskFailed", "err", queueErr)
 		}
 	}
 	opened.reachability = newReachability(config, opened)
@@ -313,7 +316,8 @@ func portMappingParts(
 			}
 			isOn, err := opened.settings.Bool(ctx, settings.ShouldMapPorts)
 			if err != nil {
-				logger.WarnContext(ctx, "port mapping: could not read shouldMapPorts; not mapping", "err", err)
+				logger.WarnContext(ctx, "port mapping: could not read shouldMapPorts; not mapping",
+					slogx.EventKey, "portMappingSettingReadFailed", "err", err)
 			}
 			return isOn
 		},

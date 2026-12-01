@@ -19,6 +19,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/confine"
 	"github.com/kstenerud/orpheum/internal/platform/build"
 	"github.com/kstenerud/orpheum/internal/platform/localtime"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // version is the build this binary is, in a word: its release tag, or "dev" and its commit, as
@@ -215,7 +216,8 @@ func runCore(ctx context.Context, call invocation, shown setupCodeShown) int {
 	logger := opened.logger
 	defer opened.closeLog() //nolint:errcheck // nothing is logged after it
 	for _, note := range configReport.Notes() {
-		logger.WarnContext(ctx, "the config file needs attention; doctor lists it too", "note", note)
+		logger.WarnContext(ctx, "the config file needs attention; doctor lists it too",
+			slogx.EventKey, "configNeedsAttention", "note", note)
 	}
 	listener, err := listenForClients(ctx, config.Server, logger)
 	if err != nil {

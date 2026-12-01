@@ -17,6 +17,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/identity"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // commandResetAdmin is the operator's way back in from the server's own machine (D294): everyone
@@ -60,7 +61,8 @@ func commandResetAdmin(ctx context.Context, call invocation) int {
 	if err = errors.Join(err, database.Close()); err != nil {
 		return call.fail(err)
 	}
-	logger.WarnContext(ctx, "the operator reset who administers", "admin", name, "demoted", reset.Demoted,
+	logger.WarnContext(ctx, "the operator reset who administers",
+		slogx.EventKey, "adminResetByOperator", "admin", name, "demoted", reset.Demoted,
 		"isCreated", reset.IsCreated)
 	return write(call.stdout, resetSummary(name, reset), exitSuccess)
 }

@@ -110,7 +110,7 @@ func TestLogFinishSetup_SaysEachLinkAsALineOfItsOwn(t *testing.T) {
 		t.Fatalf("logged %d lines for %d links:\n%s", len(lines), len(links), logged.String())
 	}
 	for index, line := range lines {
-		want := `level=INFO msg="` + finishSetupMessage + `" link="` + links[index] + `"`
+		want := `level=INFO msg="` + finishSetupMessage + `" logEvent=setupLinkShown link="` + links[index] + `"`
 		if !strings.Contains(line, want) {
 			t.Errorf("line %d does not say its link plainly at info: %s", index, line)
 		}

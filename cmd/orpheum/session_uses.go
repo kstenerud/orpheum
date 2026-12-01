@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/settings"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // sessionUseFlusher writes the sessions' remembered uses (auth.Service.FlushSessionUses).
@@ -23,6 +24,7 @@ func writeSessionUses(ctx context.Context, uses sessionUseFlusher, config settin
 	flush := func(ctx context.Context) {
 		if err := uses.FlushSessionUses(ctx); err != nil {
 			logger.ErrorContext(ctx, "could not write when sessions were last used; the next flush tries again",
+				slogx.EventKey, "sessionUsesWriteFailed",
 				"err", err)
 		}
 	}

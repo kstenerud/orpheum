@@ -118,7 +118,8 @@ func commandDiscovery(ctx context.Context, call invocation) int {
 	if err != nil {
 		return call.fail(fmt.Errorf("listen on %s: %w", config.listen, err))
 	}
-	logger.InfoContext(ctx, "discovery: serving", "issuer", config.issuer, "identity", keys.identity,
+	logger.InfoContext(ctx, "discovery: serving",
+		slogx.EventKey, "ownDiscoveryServing", "issuer", config.issuer, "identity", keys.identity,
 		"listen", listener.Addr().String(), "certificate", config.certificate)
 	serving := discoveryServing{clock: clock.System{}, http: client, logger: logger}
 	if err = serveOwnDiscovery(ctx, *config, listener, handler, serving); err != nil {

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"sync"
 
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/platform/unixsocket"
 )
 
@@ -30,7 +31,7 @@ func runNodeChannel(
 	var running sync.WaitGroup
 	running.Go(func() {
 		if serveErr := server.Serve(listener); !errors.Is(serveErr, http.ErrServerClosed) {
-			logger.ErrorContext(ctx, "the node channel stopped", "err", serveErr)
+			logger.ErrorContext(ctx, "the node channel stopped", slogx.EventKey, "nodeChannelStopped", "err", serveErr)
 		}
 	})
 	return func() error {

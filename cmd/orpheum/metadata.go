@@ -63,7 +63,8 @@ func startBackgroundLoops(ctx context.Context, opened openedServices, logger *sl
 			ticker := time.NewTicker(time.Second)
 			defer ticker.Stop()
 			if err := running.Runner.Run(loopsContext, ticker.C); err != nil {
-				logger.ErrorContext(ctx, "a job queue stopped", "kind", string(running.Kind), "err", err)
+				logger.ErrorContext(ctx, "a job queue stopped",
+					slogx.EventKey, "jobQueueStopped", "kind", string(running.Kind), "err", err)
 			}
 		})
 	}
@@ -192,7 +193,8 @@ func demoteUnwanted(
 			continue
 		}
 		if isEnded, lasted := failing.Succeed(tickedAt); isEnded {
-			logger.InfoContext(ctx, "the jobs no one waits for are demoted again", lasted...)
+			logger.InfoContext(ctx, "the jobs no one waits for are demoted again",
+				append([]any{slogx.EventKey, "waitlessJobsDemoteRecovered"}, lasted...)...)
 		}
 		for _, job := range demoted {
 			if job.IsAssigned {
@@ -201,6 +203,7 @@ func demoteUnwanted(
 		}
 		if len(demoted) > 0 {
 			logger.InfoContext(ctx, "jobs no one waits for any more fell to the shown-interest priority",
+				slogx.EventKey, "waitlessJobsDemoted",
 				"jobCount", len(demoted))
 		}
 	}
@@ -221,11 +224,13 @@ func pruneFinished(ctx context.Context, queue *jobs.Queue, tick <-chan time.Time
 		}
 		pruned, err := queue.PruneFinished(ctx)
 		if err != nil {
-			logger.WarnContext(ctx, "could not forget the jobs that ended; trying again", "err", err)
+			logger.WarnContext(ctx, "could not forget the jobs that ended; trying again",
+				slogx.EventKey, "endedJobsForgetFailed", "err", err)
 			continue
 		}
 		if pruned > 0 {
-			logger.InfoContext(ctx, "forgot the jobs that ended long ago", "jobCount", pruned)
+			logger.InfoContext(ctx, "forgot the jobs that ended long ago",
+				slogx.EventKey, "endedJobsForgotten", "jobCount", pruned)
 		}
 	}
 }

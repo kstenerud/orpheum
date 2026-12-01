@@ -105,7 +105,8 @@ func TestOpenAndMigrateOrStartOver_LogsASlowWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := logged.String()
-	isLogged := strings.Contains(text, `msg="a database write was slow" file=persistent.db`) &&
+	slow := `msg="a database write was slow" logEvent=databaseWriteSlow file=persistent.db`
+	isLogged := strings.Contains(text, slow) &&
 		strings.Contains(text, "TestOpenAndMigrateOrStartOver_LogsASlowWrite") && strings.Contains(text, "heldMs=2000")
 	if !isLogged {
 		t.Errorf("no slow write logged with its file, its caller and how long it held the writer:\n%s", text)
@@ -176,7 +177,9 @@ func TestOpenAndMigrateOrStartOver_LogsASlowCheckpoint(t *testing.T) {
 	for {
 		select {
 		case line := <-logged.lines:
-			if strings.Contains(line, `msg="a database checkpoint was slow" file=persistent.db mode=PASSIVE`) {
+			slow := `msg="a database checkpoint was slow" logEvent=databaseCheckpointSlow file=persistent.db ` +
+				`mode=PASSIVE`
+			if strings.Contains(line, slow) {
 				return
 			}
 		case <-t.Context().Done():
@@ -197,9 +200,10 @@ func TestLoggingSlowCheckpoints_SaysTheModeTheTimeAndTheLogsPages(t *testing.T) 
 	logSlowCheckpoint(store.SlowCheckpoint{File: "cache.db", Mode: "TRUNCATE", Err: errors.New("disk I/O error")})
 	text := logged.String()
 	wants := []string{
-		`level=INFO msg="a database checkpoint was slow" file=cache.db mode=PASSIVE tookMs=3200 walPages=1400 ` +
-			`uncopiedPages=200`,
-		`level=WARN msg="a database checkpoint failed" file=cache.db mode=TRUNCATE reason="disk I/O error"`,
+		`level=INFO msg="a database checkpoint was slow" logEvent=databaseCheckpointSlow file=cache.db mode=PASSIVE ` +
+			`tookMs=3200 walPages=1400 uncopiedPages=200`,
+		`level=WARN msg="a database checkpoint failed" logEvent=databaseCheckpointFailed file=cache.db mode=TRUNCATE ` +
+			`reason="disk I/O error"`,
 	}
 	for _, want := range wants {
 		if !strings.Contains(text, want) {

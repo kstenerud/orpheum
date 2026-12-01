@@ -75,10 +75,11 @@ func commandNode(ctx context.Context, call invocation) int {
 	logger := opened.logger
 	defer opened.closeLog() //nolint:errcheck // nothing is logged after it
 	for _, note := range configReport.Notes() {
-		logger.WarnContext(ctx, "the config file needs attention; doctor lists it too", "note", note)
+		logger.WarnContext(ctx, "the config file needs attention; doctor lists it too",
+			slogx.EventKey, "configNeedsAttention", "note", note)
 	}
 	if err = runNode(ctx, config, opened); err != nil {
-		logger.ErrorContext(ctx, "the node stopped", "err", err)
+		logger.ErrorContext(ctx, "the node stopped", slogx.EventKey, "nodeStopped", "err", err)
 		return exitFailure
 	}
 	return exitSuccess
@@ -135,11 +136,13 @@ func checkConfinement(
 		}
 		if state.IsMissingFromKernel() {
 			logger.InfoContext(ctx, "FFmpeg runs without a confinement mechanism this machine's kernel lacks",
+				slogx.EventKey, "ffmpegConfinementMissingInKernel",
 				"mechanism", state.Mechanism, "reason", state.Reason, "remedy", state.Remedy)
 			continue
 		}
 		isFailed = true
-		logger.WarnContext(ctx, "FFmpeg runs without a confinement mechanism", "mechanism", state.Mechanism,
+		logger.WarnContext(ctx, "FFmpeg runs without a confinement mechanism",
+			slogx.EventKey, "ffmpegConfinementMissing", "mechanism", state.Mechanism,
 			"reason", state.Reason, "remedy", state.Remedy)
 	}
 	switch config.Node.ConfinementPolicy {
@@ -195,7 +198,8 @@ func runNodeWith(ctx context.Context, config Config, log processLog, seams nodeS
 		var named agent.CardNamedError
 		if !errors.As(err, &named) {
 			if err == nil && ctx.Err() != nil {
-				log.logger.InfoContext(ctx, "the node is stopping", "why", whyStopped(ctx))
+				log.logger.InfoContext(ctx, "the node is stopping", slogx.EventKey, "nodeStopping", "why",
+					whyStopped(ctx))
 			}
 			return err
 		}
@@ -209,7 +213,8 @@ func runNodeWith(ctx context.Context, config Config, log processLog, seams nodeS
 func closeRoots(ctx context.Context, roots []*confine.MediaRoot, logger *slog.Logger) {
 	for _, root := range roots {
 		if closeErr := root.Close(); closeErr != nil {
-			logger.WarnContext(ctx, "could not close a media root", "err", closeErr)
+			logger.WarnContext(ctx, "could not close a media root", slogx.EventKey, "mediaRootCloseFailed", "err",
+				closeErr)
 		}
 	}
 }
@@ -252,7 +257,8 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 	} else {
 		defer directory.shut()
 		if _, evictErr := directory.shelf.Evict(ctx); evictErr != nil {
-			logger.WarnContext(ctx, "could not bring the prepared directory within its budget", "err", evictErr)
+			logger.WarnContext(ctx, "could not bring the prepared directory within its budget",
+				slogx.EventKey, "preparedBudgetEvictFailed", "err", evictErr)
 		}
 	}
 	heldResults, hashes := agent.NewHeldResults(), namedfile.NewHashes()
@@ -339,6 +345,7 @@ func onNetworkFilesystem(
 	devices, err := findDevices()
 	if err != nil {
 		logger.WarnContext(ctx, "could not find what the roots are on; each folder is watched as if local",
+			slogx.EventKey, "rootMountsUnknown",
 			"err", err)
 	}
 	kinds := map[string]nodeproto.DeviceKind{}
@@ -495,7 +502,7 @@ func serveBytes(
 	var serving sync.WaitGroup
 	serving.Go(func() {
 		if serveErr := httpServer.Serve(listener); !errors.Is(serveErr, http.ErrServerClosed) {
-			logger.ErrorContext(ctx, "the byte socket stopped", "err", serveErr)
+			logger.ErrorContext(ctx, "the byte socket stopped", slogx.EventKey, "byteSocketStopped", "err", serveErr)
 		}
 	})
 	return func() {
@@ -541,7 +548,8 @@ func makeSystemFolder(ctx context.Context, config Config, logger *slog.Logger) s
 		path, err = filepath.Abs(path)
 	}
 	if err != nil {
-		logger.ErrorContext(ctx, "this node cannot make the server's own videos", "err", err)
+		logger.ErrorContext(ctx, "this node cannot make the server's own videos",
+			slogx.EventKey, "systemVideosUnmakeable", "err", err)
 		return ""
 	}
 	return path
@@ -572,7 +580,8 @@ func openRootsThrough(
 			return confine.OpenMediaRoot(path)
 		}, func(late *confine.MediaRoot) { _ = late.Close() }) //nolint:errcheck // a root never served
 		if err != nil {
-			logger.ErrorContext(ctx, "a media root cannot be opened; the node serves the others", "rootPath", path,
+			logger.ErrorContext(ctx, "a media root cannot be opened; the node serves the others",
+				slogx.EventKey, "mediaRootOpenFailed", "rootPath", path,
 				"err", err)
 			continue
 		}
@@ -617,11 +626,13 @@ func measureEncodeSpeed(
 ) int {
 	percent, err := encode.MeasureSpeed(ctx, runner, chosen)
 	if err != nil {
-		logger.WarnContext(ctx, "this node could not measure how fast it encodes", "chosenEncoder", chosen.Encoder,
+		logger.WarnContext(ctx, "this node could not measure how fast it encodes",
+			slogx.EventKey, "encodeSpeedMeasureFailed", "chosenEncoder", chosen.Encoder,
 			"err", err)
 		return 0
 	}
 	logger.InfoContext(ctx, "this node measured how fast it encodes the lowest quality",
+		slogx.EventKey, "encodeSpeedMeasured",
 		"chosenEncoder", chosen.Encoder, "chosenCard", chosen.Card, "realTimePercent", percent)
 	return percent
 }
@@ -712,11 +723,14 @@ func streamFilmsIfAble(ctx context.Context, runner *execx.Runner, logger *slog.L
 	switch {
 	case err != nil:
 		logger.WarnContext(ctx, "could not ask FFmpeg for its protocols; each run reads its film by its path",
+			slogx.EventKey, "ffmpegProtocolsUnknown",
 			"err", err)
 	case hasIt:
-		logger.InfoContext(ctx, "FFmpeg reads each film through the node (fdproxy)")
+		logger.InfoContext(ctx, "FFmpeg reads each film through the node (fdproxy)", slogx.EventKey,
+			"ffmpegFdproxyUsed")
 	default:
-		logger.InfoContext(ctx, "FFmpeg has no fdproxy protocol; each run reads its film by its path")
+		logger.InfoContext(ctx, "FFmpeg has no fdproxy protocol; each run reads its film by its path",
+			slogx.EventKey, "ffmpegFdproxyMissing")
 	}
 	return hasIt
 }

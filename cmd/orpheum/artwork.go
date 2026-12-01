@@ -9,6 +9,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/artwork"
 	"github.com/kstenerud/orpheum/internal/core/settings"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // maintainArtworkCache holds the artwork cache to its ceiling until ctx ends (D212 §6): a sweep
@@ -18,12 +19,13 @@ import (
 func maintainArtworkCache(ctx context.Context, service *artwork.Service, config settingReader, logger *slog.Logger) {
 	sweep := func() {
 		if _, err := service.Sweep(ctx); err != nil && ctx.Err() == nil {
-			logger.ErrorContext(ctx, "the artwork cache sweep failed", "err", err)
+			logger.ErrorContext(ctx, "the artwork cache sweep failed", slogx.EventKey, "artworkSweepFailed", "err", err)
 		}
 	}
 	flush := func(ctx context.Context) {
 		if err := service.Flush(ctx); err != nil {
-			logger.ErrorContext(ctx, "could not write when artwork was served", "err", err)
+			logger.ErrorContext(ctx, "could not write when artwork was served",
+				slogx.EventKey, "artworkServedWriteFailed", "err", err)
 		}
 	}
 	sweep()

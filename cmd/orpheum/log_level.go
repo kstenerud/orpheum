@@ -44,7 +44,7 @@ func keepLogLevelCurrent(
 		return setLogLevel(ctx, level, fileLevel, value, logger)
 	}
 	if err := apply(ctx); err != nil {
-		logger.ErrorContext(ctx, "the log's level stays as it was", "err", err)
+		logger.ErrorContext(ctx, "the log's level stays as it was", slogx.EventKey, "logLevelKept", "err", err)
 	}
 	settingsService.OnChange(settings.LogLevel, apply)
 }
@@ -85,7 +85,8 @@ func nodeLogLevelSetter(log processLog) func(ctx context.Context, name string) {
 	}
 	return func(ctx context.Context, name string) {
 		if err := setLogLevel(ctx, log.level, log.fileLevel, name, log.logger); err != nil {
-			log.logger.ErrorContext(ctx, "the node's log level stays as it was", "err", err)
+			log.logger.ErrorContext(ctx, "the node's log level stays as it was", slogx.EventKey, "nodeLogLevelKept",
+				"err", err)
 		}
 	}
 }

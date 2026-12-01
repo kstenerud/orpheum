@@ -12,6 +12,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/execx"
 	"github.com/kstenerud/orpheum/internal/node/hardware"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // foundGPUs are the machine's GPUs, or the test's.
@@ -29,7 +30,8 @@ func chooseEncoder(
 	ctx context.Context, runner *execx.Runner, gpus []nodeproto.GPU, namedCard string, logger *slog.Logger,
 ) encode.Choice {
 	encoderChoice := encode.ChooseEncoder(ctx, runner, renderNodes(gpus), namedCard)
-	logger.InfoContext(ctx, "this node chose its encoder", "chosenEncoder", encoderChoice.Chosen.Encoder,
+	logger.InfoContext(ctx, "this node chose its encoder",
+		slogx.EventKey, "nodeEncoderChosen", "chosenEncoder", encoderChoice.Chosen.Encoder,
 		"chosenCard", encoderChoice.Chosen.Card, "namedCard", namedCard, "usable", encoderChoice.Usable())
 	return encoderChoice
 }

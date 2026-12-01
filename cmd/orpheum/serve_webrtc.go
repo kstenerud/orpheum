@@ -47,7 +47,8 @@ func keepWebRTCShareCurrent(
 		return nil
 	}
 	if err := apply(ctx); err != nil {
-		logger.ErrorContext(ctx, "the WebRTC connections a network may hold stay as they were", "err", err)
+		logger.ErrorContext(ctx, "the WebRTC connections a network may hold stay as they were",
+			slogx.EventKey, "webrtcNetworkShareKept", "err", err)
 	}
 	settingsService.OnChange(settings.WebRTCConnectionsPerNetwork, apply)
 }
@@ -59,7 +60,7 @@ func listenForWebRTCAtHome(ctx context.Context, rtc *rtcapi.Server, config Confi
 		return
 	}
 	if err := rtc.ListenLAN(config.WebRTC.UDPPort, nil); err != nil {
-		logger.ErrorContext(ctx, "WebRTC is not taken at home", "err", err)
+		logger.ErrorContext(ctx, "WebRTC is not taken at home", slogx.EventKey, "webrtcAtHomeOff", "err", err)
 		return
 	}
 	logger.InfoContext(ctx, "taking WebRTC at home", slogx.EventKey, "webRTCAtHomeTaken",

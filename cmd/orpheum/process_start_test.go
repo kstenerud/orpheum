@@ -48,7 +48,8 @@ func TestRunNode_SaysWhatRunsAsItStartsAndWhyItStops(t *testing.T) {
 			t.Errorf("the node's start line does not say %s of what runs: %s", field, started)
 		}
 	}
-	if !strings.Contains(captured.String(), `"msg":"the node is stopping","why":"terminated signal received"`) {
+	stopping := `"msg":"the node is stopping","logEvent":"nodeStopping","why":"terminated signal received"`
+	if !strings.Contains(captured.String(), stopping) {
 		t.Errorf("the node's stopping line does not say why it stopped:\n%s", captured)
 	}
 }

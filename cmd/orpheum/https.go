@@ -20,6 +20,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/pacing"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // propagationWaitOf is how long a DNS-01 challenge's record is given to reach the name's servers:
@@ -81,7 +82,8 @@ func renewWhenTokenSet(secretStore *secrets.Store, certificates *certificate.Ser
 		}
 		if _, err := certificates.QueueRenewal(ctx); err != nil {
 			logger.ErrorContext(ctx,
-				"the DNS provider's token was set, but the certificate's renewal could not be queued", "err", err)
+				"the DNS provider's token was set, but the certificate's renewal could not be queued",
+				slogx.EventKey, "certificateRenewalQueueFailed", "err", err)
 		}
 	})
 }
@@ -152,7 +154,8 @@ func listenAndServeHTTPS(
 	door := &lateDoor{}
 	served.whenServable(func() {
 		if err := door.open(listen); err != nil {
-			logger.ErrorContext(ctx, "HTTPS could not start for the discovery's names", "err", err)
+			logger.ErrorContext(ctx, "HTTPS could not start for the discovery's names",
+				slogx.EventKey, "httpsStartFailed", "err", err)
 		}
 	})
 	return door.shut, nil
@@ -211,10 +214,11 @@ func serveHTTPS(
 	go func() {
 		defer close(done)
 		if serveErr := server.ServeTLS(listener, "", ""); !errors.Is(serveErr, http.ErrServerClosed) {
-			logger.ErrorContext(ctx, "the HTTPS server stopped", "err", serveErr)
+			logger.ErrorContext(ctx, "the HTTPS server stopped", slogx.EventKey, "httpsServerStopped", "err", serveErr)
 		}
 	}()
-	logger.InfoContext(ctx, "serving HTTPS", "domain", config.HTTPS.Domain, "address", listener.Addr().String())
+	logger.InfoContext(ctx, "serving HTTPS",
+		slogx.EventKey, "httpsServing", "domain", config.HTTPS.Domain, "address", listener.Addr().String())
 	return func() error {
 		shutdownContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), config.shutdownGrace())
 		defer cancel()

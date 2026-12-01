@@ -22,6 +22,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/certificate"
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // discoveryCertificateLook is how often a household's own discovery looks whether its certificate
@@ -104,6 +105,7 @@ func keepCertificateRenewed(ctx context.Context, service *certificate.Service, s
 			if err := service.Obtain(ctx); err != nil {
 				serving.logger.WarnContext(ctx,
 					"discovery: the certificate was not obtained; tried again within the hour",
+					slogx.EventKey, "ownDiscoveryCertificateFailed",
 					"err", err)
 			}
 		}

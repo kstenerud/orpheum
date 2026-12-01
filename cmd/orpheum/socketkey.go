@@ -11,6 +11,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/rtcapi"
 	"github.com/kstenerud/orpheum/internal/platform/randbytes"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/platform/unixsocket"
 )
 
@@ -32,7 +33,8 @@ func keepSocketKey(
 		return nil, err
 	}
 	return unixsocket.RequireKey(key, handler, func(request *http.Request) {
-		logger.WarnContext(ctx, "refused a request without the socket's key", "socket", socketPath,
+		logger.WarnContext(ctx, "refused a request without the socket's key",
+			slogx.EventKey, "socketKeyRefused", "socket", socketPath,
 			"method", request.Method, "path", rtcapi.LoggedPath(request.URL.Path))
 	}), nil
 }

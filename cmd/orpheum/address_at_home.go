@@ -13,6 +13,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/home"
 	"github.com/kstenerud/orpheum/internal/deployment"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // Ports a Host that names none means: plain HTTP's and HTTPS's.
@@ -48,7 +49,8 @@ func keepAddressAtHome(
 	if rtc := server.RTC(); rtc != nil {
 		keeper.OnChange(func(address netip.Addr) {
 			if err := rtc.SetLANAddresses(addressesOf(address)); err != nil {
-				logger.ErrorContext(ctx, "WebRTC at home goes on offering the old address at home", "err", err)
+				logger.ErrorContext(ctx, "WebRTC at home goes on offering the old address at home",
+					slogx.EventKey, "homeAddressOldKept", "err", err)
 			}
 		})
 	}

@@ -11,6 +11,7 @@ import (
 	"strconv"
 
 	"github.com/kstenerud/orpheum/internal/core/home"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // setupLinkRoute is the page the first admin is made on: the web app's root, which is the sign-in
@@ -94,7 +95,7 @@ const finishSetupMessage = "to finish setting up, open this link in a browser at
 // long warning, which read as an error (the owner's install, 2026-11-20).
 func logFinishSetup(ctx context.Context, logger *slog.Logger, links []string) {
 	for _, link := range links {
-		logger.InfoContext(ctx, finishSetupMessage, "link", link)
+		logger.InfoContext(ctx, finishSetupMessage, slogx.EventKey, "setupLinkShown", "link", link)
 	}
 }
 

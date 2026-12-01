@@ -106,7 +106,8 @@ func commandRelay(ctx context.Context, call invocation) int {
 	}
 	<-ctx.Done()
 	if err = running.Close(); err != nil {
-		logger.ErrorContext(context.WithoutCancel(ctx), "the relay did not close cleanly", "err", err)
+		logger.ErrorContext(context.WithoutCancel(ctx), "the relay did not close cleanly",
+			slogx.EventKey, "relayCloseFailed", "err", err)
 		return exitFailure
 	}
 	return exitSuccess

@@ -542,7 +542,8 @@ func loggingSlowWrites(ctx context.Context, logger *slog.Logger) func(store.Slow
 		if write.Behind != "" {
 			attributes = append(attributes, "behind", write.Behind)
 		}
-		logger.InfoContext(ctx, "a database write was slow", attributes...)
+		logger.InfoContext(ctx, "a database write was slow",
+			append([]any{slogx.EventKey, "databaseWriteSlow"}, attributes...)...)
 	}
 }
 
@@ -553,11 +554,13 @@ func loggingSlowWrites(ctx context.Context, logger *slog.Logger) func(store.Slow
 func loggingSlowCheckpoints(ctx context.Context, logger *slog.Logger) func(store.SlowCheckpoint) {
 	return func(checkpoint store.SlowCheckpoint) {
 		if checkpoint.Err != nil {
-			logger.WarnContext(ctx, "a database checkpoint failed", "file", checkpoint.File, "mode", checkpoint.Mode,
+			logger.WarnContext(ctx, "a database checkpoint failed",
+				slogx.EventKey, "databaseCheckpointFailed", "file", checkpoint.File, "mode", checkpoint.Mode,
 				"reason", checkpoint.Err.Error())
 			return
 		}
-		logger.InfoContext(ctx, "a database checkpoint was slow", "file", checkpoint.File, "mode", checkpoint.Mode,
+		logger.InfoContext(ctx, "a database checkpoint was slow",
+			slogx.EventKey, "databaseCheckpointSlow", "file", checkpoint.File, "mode", checkpoint.Mode,
 			"tookMs", checkpoint.Took.Milliseconds(), "walPages", checkpoint.WALPages,
 			"uncopiedPages", checkpoint.UncopiedPages)
 	}
@@ -574,7 +577,8 @@ func loggingReaderWrites(ctx context.Context, logger *slog.Logger, now clock.Clo
 	return func(file, caller string) {
 		why, isAllowed := store.ReaderWriteAllowed(caller)
 		if !isAllowed {
-			logger.WarnContext(ctx, "a request that only reads wrote to the database", "file", file, "caller", caller)
+			logger.WarnContext(ctx, "a request that only reads wrote to the database",
+				slogx.EventKey, "readRequestWroteDatabase", "file", file, "caller", caller)
 			return
 		}
 		at := now.Now()
@@ -588,6 +592,7 @@ func loggingReaderWrites(ctx context.Context, logger *slog.Logger, now clock.Clo
 		mutex.Unlock()
 		if isDue {
 			logger.DebugContext(ctx, "a request that only reads wrote to the database, as it may",
+				slogx.EventKey, "databaseReadWroteAllowed",
 				"file", file, "caller", caller, "why", why, "writes", count)
 		}
 	}

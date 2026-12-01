@@ -9,6 +9,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/live"
 	"github.com/kstenerud/orpheum/internal/core/together"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // castsGoneEvery is how often the casts whose castee is silent, or never answered, are looked for: a
@@ -54,7 +55,8 @@ func endGoneCasts(
 	logger *slog.Logger,
 ) {
 	if err := guests.RemoveEveryGuestReceiver(ctx, casts.IsGuest); err != nil {
-		logger.ErrorContext(ctx, "cast: the guest receivers a stopped core left were not removed", "err", err)
+		logger.ErrorContext(ctx, "cast: the guest receivers a stopped core left were not removed",
+			slogx.EventKey, "guestReceiversLeftNotRemoved", "err", err)
 	}
 	for {
 		select {
@@ -66,16 +68,19 @@ func endGoneCasts(
 		tellHubEnded(ctx, casts, hub.EndUnansweredCasts(), together.CastUnanswered, logger)
 		for _, ended := range hub.EndGuestCasts(together.CastUnansweredAfter, live.GuestIdleAfter) {
 			logger.InfoContext(ctx, "cast: a guest's cast by link ended, never answered or idle",
+				slogx.EventKey, "guestLinkCastEnded",
 				"castId", ended.CastID)
 		}
 		endIdleGuestCasts(ctx, casts, hub, logger)
 		for _, guest := range casts.EndGuests() {
 			if err := guests.RemoveGuestReceiver(ctx, guest.UserID, guest.DeviceID); err != nil {
-				logger.ErrorContext(ctx, "cast: a guest receiver was not removed", "userId", guest.UserID,
+				logger.ErrorContext(ctx, "cast: a guest receiver was not removed",
+					slogx.EventKey, "guestReceiverRemoveFailed", "userId", guest.UserID,
 					"deviceId", guest.DeviceID, "err", err)
 				continue
 			}
-			logger.InfoContext(ctx, "cast: a guest receiver was removed, its cast over", "userId", guest.UserID,
+			logger.InfoContext(ctx, "cast: a guest receiver was removed, its cast over",
+				slogx.EventKey, "guestReceiverRemoved", "userId", guest.UserID,
 				"deviceId", guest.DeviceID)
 		}
 	}
@@ -91,8 +96,8 @@ func tellHubEnded(
 		if err != nil {
 			continue // ended meanwhile
 		}
-		logger.InfoContext(ctx, "cast: the hub ended a cast", "why", why, "castId", gone.ID,
-			"userId", gone.UserID, "to", gone.ReceiverDeviceID)
+		logger.InfoContext(ctx, "cast: the hub ended a cast", slogx.EventKey, "hubCastEnded", "why", why,
+			"castId", gone.ID, "userId", gone.UserID, "to", gone.ReceiverDeviceID)
 	}
 }
 
@@ -109,7 +114,8 @@ func endIdleGuestCasts(ctx context.Context, casts goneReceivers, hub castEnder, 
 			continue // ended meanwhile
 		}
 		_ = hub.EndCast(each.ID, each.UserID, together.CastIdle) //nolint:errcheck // each is ended
-		logger.InfoContext(ctx, "cast: a cast to a guest receiver ended, idle", "castId", each.ID,
+		logger.InfoContext(ctx, "cast: a cast to a guest receiver ended, idle",
+			slogx.EventKey, "guestCastIdleEnded", "castId", each.ID,
 			"userId", each.UserID, "to", each.ReceiverDeviceID, "idleForMs", idle.Milliseconds())
 	}
 }
