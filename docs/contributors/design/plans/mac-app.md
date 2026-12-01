@@ -46,7 +46,11 @@ its test first.
 
 1. **The menu-bar program, by hand.** A SwiftPM package in `mac/` that builds with the command
    line tools alone: the icon, the server's state from its health answer, Open, Quit. Run
-   beside a server started by hand. *Test first:* none.
+   beside a server started by hand. *Test first:* none. **Built** (2026-12-01): `swift build`
+   and its 22 tests pass on the M4, and the program starts and stays up; it also shows the
+   server's version, and looks for the server at `127.0.0.1:8441` unless
+   `ORPHEUM_MENU_ADDRESS` names another address. Left: the menu looked at by a person signed
+   in at the Mac, and the owner's word on the port.
 2. **The server as a launchd job of the person.** The plist, registered with `SMAppService`
    from the app; Restart; the state when the job is not registered. An ad hoc signed bundle on
    the M4. *Test first:* VideoToolbox from a job with nobody signed in (D601 §5): a job in the
