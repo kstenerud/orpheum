@@ -101,6 +101,9 @@
 //   - A report holds the core's recent log at every level and each connected node's; a node that
 //     gave none is named absent with why and when it was last heard. Enforced by
 //     TestMake_KeepsTheCoresAndEachNodesLogAndNamesANodeThatGaveNoneAbsent.
+//   - A report holds too the newest EarlierLinesMost lines of the core's recent log files from before
+//     it last started, under a name of their own before the core's, made safe as its own lines are
+//     (D524 §3). Enforced by TestMake_TakesTheCoresLinesFromBeforeItLastStarted.
 //   - The shareable download hides every name the database holds that says whose the report is,
 //     in the person's words too. Enforced by
 //     TestDownload_TheShareableFormHidesTheNamesTheDatabaseHolds.

@@ -41,6 +41,16 @@
 //     message and fields in order, a JSON line's values of their kinds and a text line's as strings,
 //     bounded as a logged line is, from the newest line's time; a line of neither format is counted
 //     unread, not guessed at (D524 §5). Enforced by TestRecent_KeepsWhatALoggerWroteAsItKeptIt.
+//   - A Recent made with RecentFiles also writes every line it keeps to them, as JSON whatever the
+//     log's format, in files of mode 0600 in a folder of 0700, appending to the one last written so a
+//     restart keeps the lines before it; a line that would grow a file past its most bytes goes to the
+//     other, written anew, so the two are bounded. Earlier are the lines in them from before the
+//     process's first. Enforced by TestRecentFiles_HoldEveryLineInJSONInFilesThatAreTheProcesssAlone,
+//     TestRecentFiles_GoToTheOtherFileAtTheirMostBytes and
+//     TestRecentFiles_AppendAcrossARestartAndGiveTheLinesFromBeforeIt.
+//   - A recent log file that cannot be written never fails the line's logging: the failure is said
+//     on the written log as it begins, once each FailingSaidEvery and as it ends, and the next line
+//     tries the file again. Enforced by TestRecentFiles_AFailingWriteDoesNotFailTheLog.
 //
 // # Read before changing
 //
@@ -57,5 +67,6 @@
 //     Format; exhaustive fails the build until it has one. failing.go: Failing, when a loop's
 //     lasting failure is said. request.go: a request's ID, on every line it causes.
 //     recent.go: the recent log (Recent); line.go: its Line; written.go: a log file read back into
-//     one, for `orpheum bugreport` (D524 §5).
+//     one, for `orpheum bugreport` (D524 §5); files.go: the recent log's files, which outlast the
+//     process (RecentFiles).
 package slogx

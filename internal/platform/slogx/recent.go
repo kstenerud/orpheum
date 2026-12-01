@@ -28,10 +28,13 @@ func ProcessRecentLimits() RecentLimits {
 }
 
 // Recent is a process's recent log, kept in memory whatever level the log is written at, for a
-// problem report to read (D524 §3). It is lost when the process ends. Safe for concurrent use.
+// problem report to read (D524 §3). It is lost when the process ends, unless it is also written to
+// files (NewRecentInFiles). Safe for concurrent use.
 type Recent struct {
 	limits RecentLimits
-	mutex  sync.Mutex
+	// files, when not nil, are where every line kept is also written, to outlast the process.
+	files *RecentFiles
+	mutex sync.Mutex
 	// fine and kept are in the order logged: lines below info, and at info or above.
 	fine, kept []Line
 }
@@ -39,6 +42,21 @@ type Recent struct {
 // NewRecent is an empty recent log keeping what limits allow.
 func NewRecent(limits RecentLimits) *Recent {
 	return &Recent{limits: limits}
+}
+
+// NewRecentInFiles is an empty recent log keeping what limits allow, every line it keeps also
+// written to files, which outlast the process.
+func NewRecentInFiles(limits RecentLimits, files *RecentFiles) *Recent {
+	return &Recent{limits: limits, files: files}
+}
+
+// Earlier are the last most lines of its files from before this process logged, the oldest first,
+// with how many did not read as a line; none for a recent log with no files.
+func (recent *Recent) Earlier(most int) (lines []Line, unread int, err error) {
+	if recent.files == nil {
+		return nil, 0, nil
+	}
+	return recent.files.Earlier(most)
 }
 
 // Lines are the lines kept as of now, the oldest first; a line older than its kind is kept is
@@ -95,11 +113,13 @@ func dropFirst(lines []Line, count int) []Line {
 	return rest
 }
 
-// recentHandler keeps every record in recent, at whatever level, and hands those its written
-// handler is enabled for on to it.
+// recentHandler keeps every record in recent, at whatever level, writes it to recent's files through
+// filed when it has them, and hands those its written handler is enabled for on to it.
 type recentHandler struct {
 	written slog.Handler
-	recent  *Recent
+	// filed writes every record, as JSON, to recent's files; nil for none.
+	filed  slog.Handler
+	recent *Recent
 	// fields are the logger's own attributes (With), already prefixed by their groups; prefix is
 	// the groups opened since (WithGroup), each followed by a dot.
 	fields []Field
@@ -122,10 +142,42 @@ func (handler recentHandler) Handle(ctx context.Context, record slog.Record) err
 		fields = append(fields, Field{Key: RequestIDKey, Value: slog.StringValue(id)})
 	}
 	handler.recent.add(Line{Time: record.Time, Level: record.Level, Message: record.Message, Fields: fields})
+	if handler.filed != nil {
+		handler.recent.files.begin(record.Time)
+		handler.sayFiled(ctx, record.Time, handler.filed.Handle(ctx, record))
+	}
 	if !handler.written.Enabled(ctx, record.Level) {
 		return nil
 	}
 	return handler.written.Handle(ctx, record)
+}
+
+// sayFiled says on the written log, and keeps, a lasting failure to write the files as it begins,
+// once each FailingSaidEvery with how often it failed, and as it ends; that line is not written to
+// the files, which are what failed. A failure never fails the line's own logging.
+func (handler recentHandler) sayFiled(ctx context.Context, loggedAt time.Time, err error) {
+	var record slog.Record
+	if err != nil {
+		isSaid, attributes := handler.recent.files.failing.Fail(loggedAt)
+		if !isSaid {
+			return
+		}
+		record = slog.NewRecord(loggedAt, slog.LevelWarn,
+			"the recent log's files cannot be written; the log goes on without them, and tries again", 0)
+		record.Add(append([]any{EventKey, "recentLogFilesFailing", "err", err.Error()}, attributes...)...)
+	} else {
+		isEnded, attributes := handler.recent.files.failing.Succeed(loggedAt)
+		if !isEnded {
+			return
+		}
+		record = slog.NewRecord(loggedAt, slog.LevelInfo, "the recent log's files are written again", 0)
+		record.Add(append([]any{EventKey, "recentLogFilesWritten"}, attributes...)...)
+	}
+	unfiled := recentHandler{
+		written: handler.written, recent: handler.recent, fields: handler.fields,
+		prefix: handler.prefix,
+	}
+	_ = unfiled.Handle(ctx, record) //nolint:errcheck // the destination's own failure is its line's to say
 }
 
 // WithAttrs keeps attrs as fields of every line, and gives them to the written handler.
@@ -134,9 +186,13 @@ func (handler recentHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
 	for _, attr := range attrs {
 		fields = appendField(fields, handler.prefix, attr)
 	}
-	return recentHandler{
+	made := recentHandler{
 		written: handler.written.WithAttrs(attrs), recent: handler.recent, fields: fields, prefix: handler.prefix,
 	}
+	if handler.filed != nil {
+		made.filed = handler.filed.WithAttrs(attrs)
+	}
+	return made
 }
 
 // WithGroup prefixes the keys logged after it with name.
@@ -144,10 +200,14 @@ func (handler recentHandler) WithGroup(name string) slog.Handler {
 	if name == "" {
 		return handler
 	}
-	return recentHandler{
+	made := recentHandler{
 		written: handler.written.WithGroup(name), recent: handler.recent, fields: handler.fields,
 		prefix: handler.prefix + name + ".",
 	}
+	if handler.filed != nil {
+		made.filed = handler.filed.WithGroup(name)
+	}
+	return made
 }
 
 // appendField adds attr to fields as slog's own handlers would write it: resolved, a group's

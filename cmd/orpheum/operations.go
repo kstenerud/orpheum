@@ -76,7 +76,7 @@ func (call invocation) printConfigNotes(report ConfigReport) {
 // standard error or appending to the file log.destination names (D242 §3). The returned close
 // closes that file.
 func (call invocation) logger(config Config) (logger *slog.Logger, closeLog func() error, err error) {
-	opened, err := call.leveledLogger(config)
+	opened, err := call.openLog(config, "")
 	return opened.logger, opened.closeLog, err
 }
 
@@ -93,8 +93,17 @@ type processLog struct {
 	recent *slogx.Recent
 }
 
-// leveledLogger is logger, with the level it writes at.
+// leveledLogger is a service's logger, the core's or a node's: logger, with the level it writes at,
+// whose recent log is also written to the instance's recent log files, whatever log.destination
+// says, so a report made after a restart, or by `orpheum bugreport` when the core does not start,
+// has the lines from before it (D524 §3). An instance with no directory writes none.
 func (call invocation) leveledLogger(config Config) (processLog, error) {
+	return call.openLog(config, config.Instance.recentLogFolder())
+}
+
+// openLog is the process's log, its recent log also written to the files in recentFolder, or to
+// none when it is empty.
+func (call invocation) openLog(config Config, recentFolder string) (processLog, error) {
 	fileLevel, err := parseLevel(config.Log.Level)
 	if err != nil {
 		return processLog{}, err
@@ -114,6 +123,12 @@ func (call invocation) leveledLogger(config Config) (processLog, error) {
 		output, closeLog = file, file.Close
 	}
 	recent := slogx.NewRecent(slogx.ProcessRecentLimits())
+	if recentFolder != "" {
+		files := slogx.NewRecentFiles(recentFolder, slogx.RecentFileMostBytes)
+		recent = slogx.NewRecentInFiles(slogx.ProcessRecentLimits(), files)
+		closeOutput := closeLog
+		closeLog = func() error { return errors.Join(files.Close(), closeOutput()) }
+	}
 	logger, err := slogx.NewKeeping(output, format, level, recent)
 	if err != nil {
 		return processLog{}, errors.Join(err, closeLog())

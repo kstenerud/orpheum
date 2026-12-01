@@ -180,3 +180,35 @@ func TestBugreport_HoldsTheCoresRecentLogFromItsLogFile(t *testing.T) {
 		t.Errorf("the unsafe report does not hold the core's line as logged:\n%s", unsafe.stdout)
 	}
 }
+
+// A core that writes its log to standard error gives the report its recent log from the recent log
+// files it writes in its instance whatever log.destination says, a debug line among them, a name in
+// them hidden in the safe report (D524 §3, §5).
+func TestBugreport_ReadsTheRecentLogFilesOfACoreLoggingToStandardError(t *testing.T) {
+	t.Parallel()
+	config, configPath := bugreportInstance(t, "")
+	opened, err := invocation{stderr: &strings.Builder{}}.leveledLogger(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	record := slog.NewRecord(time.Date(2026, 11, 20, 9, 0, 0, 0, time.UTC), slog.LevelDebug,
+		"the library could not be scanned", 0)
+	record.AddAttrs(slog.String("err", "grandmas shelf: permission denied"))
+	if err = opened.logger.Handler().Handle(t.Context(), record); err != nil {
+		t.Fatal(err)
+	}
+	if err = opened.closeLog(); err != nil {
+		t.Fatal(err)
+	}
+
+	safe := runCommand(t, "bugreport", "safe", "--instance", configPath)
+	if safe.status != exitSuccess {
+		t.Fatalf("bugreport safe = %d:\n%s", safe.status, safe.stderr)
+	}
+	if strings.Contains(safe.stdout, "### core: absent") ||
+		!strings.Contains(safe.stdout, "the library could not be scanned") ||
+		strings.Contains(safe.stdout, "grandmas shelf") {
+		t.Errorf("the safe report does not hold the core's line from its recent log files, its library's name "+
+			"hidden:\n%s", safe.stdout)
+	}
+}

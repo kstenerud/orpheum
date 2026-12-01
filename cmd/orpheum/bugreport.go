@@ -184,15 +184,13 @@ func nodesAbsent(why string) problemreport.Component {
 }
 
 // coreLogComponent is the core's recent log, read from the file the config has it write its log to,
-// as of its newest line; a core writing to standard error is named absent, with why. A note on the
-// lines that did not read is said beside it.
+// as of its newest line; a core writing to standard error is read from its instance's recent log
+// files, which it writes whatever log.destination says, and named absent, with why, when there are
+// none. A note on the lines that did not read is said beside it.
 func coreLogComponent(config Config, version string) (core problemreport.Component, unread string) {
 	core = problemreport.Component{Name: coreComponent, Version: version}
 	if config.Log.Destination == logToStderr {
-		core.Absent = "made from the command line, and the core writes its log to standard error " +
-			"(log.destination), which only its service's journal keeps (`docker logs`, `journalctl`); a core " +
-			"that is not running keeps no recent log in memory (D524 §3)"
-		return core, ""
+		return recentFilesComponent(core, config.Instance.recentLogFolder())
 	}
 	format, err := slogx.ParseFormat(config.Log.Format)
 	if err != nil {
@@ -220,6 +218,28 @@ func coreLogComponent(config Config, version string) (core problemreport.Compone
 		unread = fmt.Sprintf("read from log.destination; %d lines did not read as its %s lines", unreadLines, format)
 	}
 	return core, unread
+}
+
+// recentFilesComponent is core with the recent log read from the recent log files in folder, as of
+// their newest line, or named absent when there are none, with why.
+func recentFilesComponent(core problemreport.Component, folder string) (problemreport.Component, string) {
+	if folder == "" || len(slogx.RecentFilePaths(folder)) == 0 {
+		core.Absent = "made from the command line, and the core writes its log to standard error " +
+			"(log.destination), which only its service's journal keeps (`docker logs`, `journalctl`); its " +
+			"recent log files, in the instance's " + recentLogFolderName + " folder, are not there: it has written " +
+			"none yet"
+		return core, ""
+	}
+	recent := slogx.NewRecent(slogx.ProcessRecentLimits())
+	newest, unreadLines, err := recent.KeepRecentFiles(folder)
+	core.Lines = recent.Lines(newest)
+	switch {
+	case err != nil:
+		return core, "read from the recent log files until " + err.Error()
+	case unreadLines > 0:
+		return core, fmt.Sprintf("read from the recent log files; %d lines did not read as JSON lines", unreadLines)
+	}
+	return core, ""
 }
 
 // logTail is the last coreLogTailBytes bytes of file, from the first whole line in them.

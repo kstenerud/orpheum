@@ -276,9 +276,12 @@ Make it from a terminal instead:
 `docker exec orpheum-core orpheum bugreport safe --instance /var/lib/orpheum/core --words "what went wrong"`
 prints a report to share, each title, path and name in it replaced by a tag. Read it before you post
 it. `unsafe` in place of `safe` prints everything, with what each tag stands for: keep that one to
-yourself. Either says what doctor finds, whether the database opens, and the core's recent log when
-it writes one to a file; a core that logs to the container's log has none to give, so add the end of
-`docker logs orpheum-core` yourself, read first. A report made this way asks no node for its log.
+yourself. Either says what doctor finds, whether the database opens, and the core's recent log. The
+core keeps a copy of its recent log in the `log` folder of its data folder (`orpheum/core/log` in
+your app data folder, at most about 20 MB), whatever it logs to, so the report has the lines from
+before it stopped; a core from a release before this one has kept none yet, and the report says so.
+Then add the end of `docker logs orpheum-core` yourself, read first. A report made this way asks no
+node for its log.
 
 ### The core's log says `disk I/O error (5386)`
 

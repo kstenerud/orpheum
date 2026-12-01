@@ -34,7 +34,15 @@ const (
 	PerPersonPerHour = 10
 	// A report's own salt is saltBytes long.
 	saltBytes = 16
+	// EarlierLinesMost is the most lines a report takes from the core's recent log files from before
+	// it last started, the newest of them: the lines before a crash or a restart, which its memory no
+	// longer holds (D524 §3).
+	EarlierLinesMost = 5000
 )
+
+// earlierCoreName is the name a report gives the core's lines from before it last started, listed
+// before the core's own: a component of its own, so a reader sees where the restart falls.
+const earlierCoreName = "core, before it last started"
 
 // ErrTooMany is a report its person may not make yet: they made PerPersonPerHour in the last hour.
 var ErrTooMany = errors.New("problem report: too many in an hour")
@@ -187,27 +195,56 @@ func (keeper *Keeper) Make(ctx context.Context, request Request) (int64, error) 
 
 // components are the core's recent log as of now and each live node's, asked at once.
 func (keeper *Keeper) components(ctx context.Context, now time.Time) []gatheredComponent {
+	var cores []gatheredComponent
 	core := gatheredComponent{Name: "core", Version: keeper.parts.Version}
 	if keeper.parts.Recent == nil {
 		core.Absent = "this core keeps no recent log"
 	} else {
+		if earlier, has := keeper.earlierComponent(ctx); has {
+			cores = append(cores, earlier)
+		}
 		var log nodeproto.RecentLog
 		log.Add(keeper.parts.Recent.Lines(now)...)
 		core.Lines = log.Lines
 	}
+	cores = append(cores, core)
 	liveNodes, err := keeper.parts.Database.Read().ListLiveNodes(ctx)
 	if err != nil {
-		return []gatheredComponent{core, {Name: "every node", Node: true, Absent: "the nodes could not be listed: " +
-			err.Error()}}
+		return append(cores, gatheredComponent{
+			Name: "every node", Node: true,
+			Absent: "the nodes could not be listed: " + err.Error(),
+		})
 	}
-	components := make([]gatheredComponent, 1+len(liveNodes))
-	components[0] = core
+	components := make([]gatheredComponent, len(cores)+len(liveNodes))
+	copy(components, cores)
 	var asked sync.WaitGroup
 	for index, node := range liveNodes {
-		asked.Go(func() { components[1+index] = keeper.nodeComponent(ctx, now, node.ID, node.Name) })
+		asked.Go(func() { components[len(cores)+index] = keeper.nodeComponent(ctx, now, node.ID, node.Name) })
 	}
 	asked.Wait()
 	return components
+}
+
+// earlierComponent is the core's lines from before it last started, the newest EarlierLinesMost of
+// them in its recent log files, or why they cannot be read; none when the files hold none.
+func (keeper *Keeper) earlierComponent(ctx context.Context) (gatheredComponent, bool) {
+	earlier := gatheredComponent{Name: earlierCoreName}
+	lines, unread, err := keeper.parts.Recent.Earlier(EarlierLinesMost)
+	if unread > 0 || err != nil {
+		keeper.parts.Logger.WarnContext(ctx, "the recent log's files did not all read for a problem report",
+			slogx.EventKey, "problemReportEarlierUnread", "unreadLines", unread, "err", err)
+	}
+	if len(lines) == 0 {
+		if err != nil {
+			earlier.Absent = "the core's recent log files cannot be read: " + err.Error()
+			return earlier, true
+		}
+		return earlier, false
+	}
+	var log nodeproto.RecentLog
+	log.Add(lines...)
+	earlier.Lines = log.Lines
+	return earlier, true
 }
 
 // nodeComponent is one node's recent log, or why it gave none.

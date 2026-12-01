@@ -118,12 +118,17 @@
 //     fail against a planted leak.
 //   - bugreport has no default form: safe hides every name the database holds and the instance's
 //     paths, unsafe names them with the table of their tags, and a database that does not open, a
-//     core that logs to standard error and every node are named, with why, rather than refused; it
+//     core whose log cannot be read and every node are named, with why, rather than refused; it
 //     opens the database without migrating it (D524 §5). Enforced by
 //     TestBugreport_SafeHidesTheNamesTheDatabaseHoldsAndUnsafeNamesThemWithTheirTags,
 //     TestBugreport_RefusesAMissingOrWrongFormWord,
 //     TestBugreport_ADatabaseThatDoesNotOpenStillGivesAReportSayingWhy and
 //     TestBugreport_HoldsTheCoresRecentLogFromItsLogFile.
+//   - The core and each node write their recent log, every level, as JSON, to the recent log files in
+//     their instance directory's log folder too, whatever log.destination says, which is written as
+//     before; bugreport reads a core that logs to standard error from them, and names its log absent
+//     only when there are none (D524 §3, §5). Enforced by
+//     TestBugreport_ReadsTheRecentLogFilesOfACoreLoggingToStandardError.
 //   - The discovery's heartbeat sends the machine's public addresses and, of its private ones, the
 //     address at home alone, never a container bridge's gateway (D452 §3). Enforced by
 //     TestPublicOrAtHome_SendsNoPrivateAddressButTheAddressAtHome.

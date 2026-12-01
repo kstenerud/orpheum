@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net/http"
 )
 
@@ -60,8 +61,17 @@ func NewKeeping(output io.Writer, format Format, level slog.Leveler, recent *Rec
 	if recent == nil {
 		return slog.New(written), nil
 	}
-	return slog.New(recentHandler{written: written, recent: recent}), nil
+	handler := recentHandler{written: written, recent: recent}
+	if recent.files != nil {
+		// Every level the recent log keeps, in JSON whatever format the log is written in, so its
+		// reader reads it alike (D524 §3).
+		handler.filed = requestHandler{slog.NewJSONHandler(recent.files, &slog.HandlerOptions{Level: everyLevel})}
+	}
+	return slog.New(handler), nil
 }
+
+// everyLevel is below every level a line is logged at.
+const everyLevel = slog.Level(math.MinInt)
 
 // UserAgent is the browser's own words for itself, as a log attribute and nothing else: behaviour
 // never branches on it (D2, D103), but a log that names the browser tells an iPhone's player from a

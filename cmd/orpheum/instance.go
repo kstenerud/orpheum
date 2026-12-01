@@ -74,6 +74,20 @@ func (instance Instance) setupCodeCommand() string {
 	return "`orpheum setup-code --instance " + instance.directory + "`"
 }
 
+// recentLogFolderName is the folder in an instance directory its service writes its recent log
+// files to, whatever log.destination says (D524 §3): the lines from before a restart, for a problem
+// report and for `orpheum bugreport`.
+const recentLogFolderName = "log"
+
+// recentLogFolder is where the instance's service writes its recent log files; empty for an instance
+// with no directory, which writes none.
+func (instance Instance) recentLogFolder() string {
+	if instance.directory == "" {
+		return ""
+	}
+	return filepath.Join(instance.directory, recentLogFolderName)
+}
+
 // fullConfigPath is where the instance's full config is.
 func (instance Instance) fullConfigPath() string {
 	return filepath.Join(instance.PersistentDir, fullConfigFileName)
