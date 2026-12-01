@@ -18,6 +18,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/certificate/certificatetest"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 	"github.com/kstenerud/orpheum/internal/platform/outbound"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // The default certificate setting is ACME at Let's Encrypt, which a config need not name.
@@ -86,7 +87,7 @@ func TestServeOwnDiscovery_ObtainsItsCertificateByTLSALPNAndRenewsItWhileRunning
 	}()
 	t.Cleanup(func() {
 		stop()
-		if serveErr := <-served; serveErr != nil {
+		if serveErr := testutil.Receive(t, served, "serveOwnDiscovery to return once stopped"); serveErr != nil {
 			t.Errorf("serveOwnDiscovery = %v; want nil once stopped", serveErr)
 		}
 	})
