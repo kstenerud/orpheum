@@ -347,6 +347,7 @@ function pageComposition(
     isAutoPlay: props.isStartPaused !== true,
     isFailureHidden: props.isReconnecting === true,
     askAbout: props.fileId,
+    playbackId: props.decision.playbackId,
     onMediaBack: props.onMediaBack,
     under: PlayUnderOfPage,
     around: PlayTracksOfPage,
@@ -649,6 +650,7 @@ function menusWaysOf(
 ): PlayerMenusWays {
   return {
     fileId: asked.fileId,
+    playbackId: asked.decision.playbackId,
     ...soundOffsetsOf(asked.decision),
     fileBitRateKbps: asked.decision.fileBitRateKbps,
     onSubtitleFetched: decideAgainFor(asked, "subtitleFetched"),

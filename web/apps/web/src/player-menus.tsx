@@ -52,6 +52,8 @@ import { useVolumeRow, VolumeRow } from "./volume-row.tsx";
  */
 export interface PlayerMenusWays {
   readonly fileId: number;
+  /** The playback, by the number the core's log lines name it by, which a problem report carries. */
+  readonly playbackId?: number | undefined;
   readonly soundOffsetMs: number;
   /** The file's own sound offset as the playback started (D537 §4); undefined where not given. */
   readonly fileSoundOffset?: FileSoundOffset | undefined;
@@ -176,7 +178,7 @@ function useReportOpeners(
     return { reportProblem: { open: undefined, reported, suggested }, tellTheAdmin: undefined };
   }
   const opened = (soundOffset: SuggestedSoundOffset | undefined): void => {
-    setReported(playbackNow(ways.fileId, videoRef.current, ways.playback));
+    setReported(playbackNow(ways, videoRef.current, ways.playback));
     setSuggested(soundOffset);
     setOpen("report");
   };

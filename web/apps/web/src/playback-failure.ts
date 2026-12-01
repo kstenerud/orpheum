@@ -13,17 +13,18 @@ import { useServices } from "./services.tsx";
  * What the viewer is told when playback fails: what the player saw, at once, and, when the server
  * says the file cannot be read now, why instead: its machine away, or its folder or disk missing
  * (D241 §7). A file that can be read leaves the player's words. The server is told what the player saw,
- * and, for its log alone, the failure's code, what failed where the player says (whatFailed) and the
- * file (D590 §2).
+ * and, for its log alone, the failure's code, what failed where the player says (whatFailed), the
+ * file (D590 §2) and the playback, by the number its log lines name it by.
  * While the file cannot be read, the server is asked again, each ask held until it can
  * (useMediaBack), and once it can, onMediaBack is told where the video stood, to open the film
  * again from there (the owner, 2026-10-21: a player an outage stopped stayed stopped once the
  * films' NAS was back).
  */
 export function usePlaybackFailure(
-  fileId: number | undefined,
+  about: FailedPlayback,
   back?: MediaBack,
 ): [string | undefined, (seen: string, code: PlaybackFailure, whatFailed?: string) => void] {
+  const { askAbout: fileId, playbackId } = about;
   const { api } = useServices();
   const { t } = useTranslation();
   const [failure, setFailure] = useState<string | undefined>(undefined);
@@ -43,7 +44,7 @@ export function usePlaybackFailure(
         "Orpheum: the player failed",
         // Within a bound nothing else spends: a page that froze often spent the failures' before
         // this came (the logging audit, 2026-12-01).
-        { code, whatFailed, fileId, bound: "fatal" },
+        { code, whatFailed, fileId, playbackId, bound: "fatal" },
       );
       if (fileId === undefined) {
         return;
@@ -58,10 +59,21 @@ export function usePlaybackFailure(
         () => undefined, // the player's own words stand
       );
     },
-    [api, fileId, t],
+    [api, fileId, playbackId, t],
   );
   useMediaBack(fileId, isUnreachable, back);
   return [failure, fail];
+}
+
+/**
+ * What a player's failure is about: the file it is explained by asking the server of (undefined asks
+ * nothing, for a Watch Together guest, who may not ask of the host's files), and the playback, by the
+ * number the core's log lines name it by, so a report of it finds it in the log; undefined where the
+ * page holds none.
+ */
+export interface FailedPlayback {
+  readonly askAbout: number | undefined;
+  readonly playbackId?: number | undefined;
 }
 
 /** What a player tells once its film can be read again, and the video it reads where it stood from. */

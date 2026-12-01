@@ -163,7 +163,8 @@ describe("a playback that fails (D241 §7)", () => {
   });
 
   // The log had the viewer's words alone, in their language, the failure's code lost (D590 §2).
-  it("tells the server the failure's code, what the browser said and the file, apart from its words", async () => {
+  // and the playback, by the number the core's log lines name it by (the owner, 2026-12-01)
+  it("tells the server the failure's code, what the browser said, the file and the playback, apart from its words", async () => {
     const sent: (FailureFacts | undefined)[] = [];
     sendFailuresTo((_text, _level, facts) => sent.push(facts));
     const services = servedBy({
@@ -187,7 +188,12 @@ describe("a playback that fails (D241 §7)", () => {
       });
     }
     await fire(video, new Event("error"));
-    expect(sent).toContainEqual({ code: "decode", whatFailed: "PIPELINE_ERROR_DECODE", fileId: 2 });
+    expect(sent).toContainEqual({
+      code: "decode",
+      whatFailed: "PIPELINE_ERROR_DECODE",
+      fileId: 2,
+      playbackId: 7,
+    });
     sendFailuresTo(() => undefined);
   });
 
@@ -197,7 +203,7 @@ describe("a playback that fails (D241 §7)", () => {
     const services = servedBy({ "GET /files/2/availability": [200, {}] });
     let fail: ((seen: string, code: PlaybackFailure, whatFailed?: string) => void) | undefined;
     function Failing(): null {
-      [, fail] = usePlaybackFailure(2);
+      [, fail] = usePlaybackFailure({ askAbout: 2 });
       return null;
     }
     mounted = await mount(withServices(<Failing />, services));
@@ -229,7 +235,7 @@ describe("a playback that fails (D241 §7)", () => {
     const services = servedBy({ "GET /files/2/availability": [200, {}] });
     let fail: ((seen: string, code: PlaybackFailure, whatFailed?: string) => void) | undefined;
     function Failing(): null {
-      [, fail] = usePlaybackFailure(2);
+      [, fail] = usePlaybackFailure({ askAbout: 2 });
       return null;
     }
     mounted = await mount(withServices(<Failing />, services));

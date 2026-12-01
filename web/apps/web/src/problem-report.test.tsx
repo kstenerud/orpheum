@@ -171,18 +171,24 @@ describe("what a report says of the device and the player", () => {
     );
   });
 
-  it("says where the film stands, how it plays and whether it is paused", () => {
+  // which playback, by the number the core's log lines name it by (the owner, 2026-12-01)
+  it("says which playback, where the film stands, how it plays and whether it is paused", () => {
     const video = document.createElement("video");
     video.currentTime = 90.5;
     expect(
-      playbackNow(3, video, { delivery: "converted", qualityKbps: 4000, linkKbps: 12_000 }),
+      playbackNow({ fileId: 3, playbackId: 41 }, video, {
+        delivery: "converted",
+        qualityKbps: 4000,
+        linkKbps: 12_000,
+      }),
     ).toEqual({
       fileId: 3,
+      playbackId: 41,
       positionMs: 90_500,
       quality: "converted, 4000 kb/s over 12000 kb/s",
       state: "paused",
     });
-    expect(playbackNow(3, null, undefined)).toEqual({
+    expect(playbackNow({ fileId: 3 }, null, undefined)).toEqual({
       fileId: 3,
       positionMs: 0,
       quality: "",

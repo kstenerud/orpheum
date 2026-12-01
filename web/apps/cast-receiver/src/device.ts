@@ -470,11 +470,13 @@ export class CastDevice {
       const { sound } = panels;
       this.playback = startsFilm(video, new URL(played, globalThis.location.origin).href, {
         onFailed: (failure, whatFailed) => {
-          // Its fatal failure goes to the core's log with its code, what failed and its file (D590 §4).
+          // Its fatal failure goes to the core's log with its code, what failed and its file (D590 §4),
+          // and its playback by the number the core's log lines name it by (the owner, 2026-12-01).
           reportFailure(new Error(`the player failed: ${failure}`), "Orpheum: the player failed", {
             code: failure,
             whatFailed,
             fileId,
+            playbackId: decision.playbackId,
           });
           note(`failed: ${failure}${whatFailed === undefined ? "" : ` (${whatFailed})`}`);
         },

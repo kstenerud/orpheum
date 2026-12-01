@@ -219,17 +219,19 @@ export function suggestionText(t: TFunction, soundOffsetMs: number): string {
 }
 
 /**
- * The player's state for a report from ⁝ (D524 §2): its file, where the film stands, how it plays
- * (its own file as it is, or converted, at what rate over what link), and whether it plays, is
- * paused or waits for data.
+ * The player's state for a report from ⁝ (D524 §2): its file and its playback (by the number the
+ * core's log lines name it by, when the page holds it), where the film stands, how it plays (its own
+ * file as it is, or converted, at what rate over what link), and whether it plays, is paused or
+ * waits for data.
  */
 export function playbackNow(
-  fileId: number,
+  of: { readonly fileId: number; readonly playbackId?: number | undefined },
   video: HTMLVideoElement | null,
   playing: PlaybackReport | undefined,
 ): ReportedPlayback {
   return {
-    fileId,
+    fileId: of.fileId,
+    ...(of.playbackId === undefined ? {} : { playbackId: of.playbackId }),
     positionMs: video === null ? 0 : Math.max(0, Math.round(video.currentTime * 1000)),
     quality: qualityOf(playing),
     state: stateOf(video),

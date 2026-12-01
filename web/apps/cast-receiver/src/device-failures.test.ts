@@ -50,6 +50,7 @@ function castOfFile7(startsFilm: (onFailed: PlaybackFailed) => ChunkedPlayback):
             url: "/media/7-1",
             notDirectReasons: [],
             mediaToken: "7-1",
+            playbackId: 12,
             resumePositionMs: 0,
           }),
         );
@@ -101,7 +102,7 @@ function castOfFile7(startsFilm: (onFailed: PlaybackFailed) => ChunkedPlayback):
 
 // A Chromecast has no console anyone reads: its failures go to the core's log (D590 §4).
 describe("a Chromecast's failures", () => {
-  it("reports its player's fatal failure with its code, what failed and its file, and notes what failed", async () => {
+  it("reports its player's fatal failure with its code, what failed, its file and its playback, and notes what failed", async () => {
     let failed: PlaybackFailed | undefined;
     const cast = castOfFile7((onFailed) => {
       failed = onFailed;
@@ -118,6 +119,7 @@ describe("a Chromecast's failures", () => {
       code: "decode",
       whatFailed: "the video decoder",
       fileId: 7,
+      playbackId: 12,
     });
     expect(cast.notes).toContain("failed: decode (the video decoder)");
     cast.stop();

@@ -49,7 +49,7 @@ import { useChunkedPlayback } from "./ladder-playback.ts";
 import { rateText } from "./rate-text.ts";
 import { stopSeekAheadOf } from "./seek-ahead.ts";
 import type { ReopenAt } from "./reopen.ts";
-import { usePlaybackFailure } from "./playback-failure.ts";
+import { usePlaybackFailure, type FailedPlayback } from "./playback-failure.ts";
 import { useServices } from "./services.tsx";
 import { noteIfStartRefused } from "./start-refused.ts";
 import { useTellsTooSlowAtLowest } from "./too-slow-at-lowest.ts";
@@ -129,17 +129,15 @@ export type FilmPiece = ComponentType<FilmParts>;
 export type FilmSurround = ComponentType<FilmParts & { readonly children: ReactNode }>;
 
 /**
- * How a page composes the player: whether the video shows its own controls and plays at once, which
- * file a failure is explained by asking the server of (undefined asks nothing, for a Watch Together
- * guest, who may not ask of the host's files), and what it draws over the video, inside its stage,
+ * How a page composes the player: whether the video shows its own controls and plays at once, what
+ * its failure is about (FailedPlayback), and what it draws over the video, inside its stage,
  * and under it. Each piece is a component of the page's own, stable across renders, which reads
  * what else it needs from the page's context. A page that keeps one video for every film gives it;
  * else each film makes its own.
  */
-export interface FilmComposition {
+export interface FilmComposition extends FailedPlayback {
   readonly hasControls: boolean;
   readonly isAutoPlay: boolean;
-  readonly askAbout: number | undefined;
   /** Told, with where the video stood, that its film can be read again after it could not. */
   readonly onMediaBack?: ((at: ReopenAt) => void) | undefined;
   readonly over?: FilmPiece;
@@ -510,7 +508,7 @@ function DirectFilm(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [failure, setFailure] = usePlaybackFailure(props.composition.askAbout, {
+  const [failure, setFailure] = usePlaybackFailure(props.composition, {
     onMediaBack: props.composition.onMediaBack,
     videoRef,
   });
@@ -548,7 +546,7 @@ function useLadderFailure(
   readonly onFailed: (seen: PlaybackFailure, whatFailed?: string) => void;
 } {
   const { t } = useTranslation();
-  const [failure, setFailure] = usePlaybackFailure(composition.askAbout, {
+  const [failure, setFailure] = usePlaybackFailure(composition, {
     onMediaBack: composition.onMediaBack,
     videoRef,
   });
