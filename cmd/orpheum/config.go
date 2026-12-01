@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/BurntSushi/toml"
@@ -564,17 +565,37 @@ func loggingSlowCheckpoints(ctx context.Context, logger *slog.Logger) func(store
 
 // loggingReaderWrites logs each database write a request that only reads made: reading never
 // writes (D303, DL10), and the log names what did. A write the store allows a reading request, as a
-// play's GET queuing the chunks it plays, is logged at debug, with why; any other is a warning.
-func loggingReaderWrites(ctx context.Context, logger *slog.Logger) func(file, caller string) {
+// play's GET queuing the chunks it plays, is logged at debug, with why, once an hour at most for each
+// caller, with how many it made since it was last said: each play said a line (the logging audit of
+// 2026-12-01, B7). Any other is a warning, each time.
+func loggingReaderWrites(ctx context.Context, logger *slog.Logger, now clock.Clock) func(file, caller string) {
+	var mutex sync.Mutex
+	saidAt, unsaid := map[string]time.Time{}, map[string]int{}
 	return func(file, caller string) {
-		if why, isAllowed := store.ReaderWriteAllowed(caller); isAllowed {
-			logger.DebugContext(ctx, "a request that only reads wrote to the database, as it may",
-				"file", file, "caller", caller, "why", why)
+		why, isAllowed := store.ReaderWriteAllowed(caller)
+		if !isAllowed {
+			logger.WarnContext(ctx, "a request that only reads wrote to the database", "file", file, "caller", caller)
 			return
 		}
-		logger.WarnContext(ctx, "a request that only reads wrote to the database", "file", file, "caller", caller)
+		at := now.Now()
+		mutex.Lock()
+		unsaid[caller]++
+		count, last, isSaid := unsaid[caller], saidAt[caller], !saidAt[caller].IsZero()
+		isDue := !isSaid || at.Sub(last) >= readerWritesSaidEvery
+		if isDue {
+			saidAt[caller], unsaid[caller] = at, 0
+		}
+		mutex.Unlock()
+		if isDue {
+			logger.DebugContext(ctx, "a request that only reads wrote to the database, as it may",
+				"file", file, "caller", caller, "why", why, "writes", count)
+		}
 	}
 }
+
+// readerWritesSaidEvery is how often, at most, the allowed writes of a reading request through one
+// caller are said (loggingReaderWrites).
+const readerWritesSaidEvery = time.Hour
 
 // migrateOptions are the runner's choices from the file, its snapshots in the backup directory.
 func (config *Config) migrateOptions(

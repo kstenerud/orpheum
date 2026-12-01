@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/BurntSushi/toml"
 
@@ -19,6 +20,8 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/certificate"
 	"github.com/kstenerud/orpheum/internal/core/home"
 	"github.com/kstenerud/orpheum/internal/core/rtcapi"
+	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 )
 
 func writeConfig(t *testing.T, text string) string {
@@ -529,7 +532,7 @@ func TestLoggingReaderWrites_WarnsOnlyOfAWriteNoReadingRequestMayMake(t *testing
 	t.Parallel()
 	var logged bytes.Buffer
 	logWrite := loggingReaderWrites(t.Context(), slog.New(slog.NewTextHandler(&logged,
-		&slog.HandlerOptions{Level: slog.LevelDebug})))
+		&slog.HandlerOptions{Level: slog.LevelDebug})), clock.System{})
 	logWrite("cache.db", "github.com/kstenerud/orpheum/internal/core/chunks.(*Service).storeIDOf")
 	if text := logged.String(); !strings.Contains(text, "level=DEBUG") || strings.Contains(text, "level=WARN") ||
 		!strings.Contains(text, "chunk store") {
@@ -549,5 +552,27 @@ func TestLoadConfig_TheNodeKeepsFiveGiBFreeWhenTheFileNamesNoFloor(t *testing.T)
 	config, _, err := loadConfig(writeConfig(t, unnamed), kindNode)
 	if err != nil || config.Node.PreparedDiskMinFreeMiB != 5120 {
 		t.Errorf("with no floor named: %d MiB, %v; want 5120 (5 GiB)", config.Node.PreparedDiskMinFreeMiB, err)
+	}
+}
+
+// The writes a reading request may make are said once an hour at most for each caller, with how many
+// it made since: a play's GET queuing its chunks said a line on every play, 40 a day on the production
+// machine (the logging audit of 2026-12-01, B7).
+func TestLoggingReaderWrites_SaysAnAllowedWriteOnceAnHourWithItsCount(t *testing.T) {
+	t.Parallel()
+	var logged bytes.Buffer
+	now := clocktest.NewFake(time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC))
+	logWrite := loggingReaderWrites(t.Context(), slog.New(slog.NewTextHandler(&logged,
+		&slog.HandlerOptions{Level: slog.LevelDebug})), now)
+	const caller = "github.com/kstenerud/orpheum/internal/core/chunks.(*Service).storeIDOf"
+	for range 3 {
+		logWrite("cache.db", caller)
+		now.Advance(20 * time.Minute)
+	}
+	logWrite("cache.db", caller)
+	lines := strings.Split(strings.TrimSpace(logged.String()), "\n")
+	if len(lines) != 2 || !strings.Contains(lines[0], "writes=1") || !strings.Contains(lines[1], "writes=3") {
+		t.Errorf("four writes over an hour logged\n%s\nwant the first at once, then the three since an hour on",
+			logged.String())
 	}
 }
