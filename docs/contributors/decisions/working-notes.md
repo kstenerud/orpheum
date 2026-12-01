@@ -34091,3 +34091,31 @@ while checking D603 against D394; the owner, 2026-12-01: record it).
    household's players. Holding the everyday key on the VPS adds nothing to that: D394 §2's VPS
    could already serve what it chose to browsers and TVs, which do not check the chain. The
    recovery key, off the VPS, is what takes a taken discovery back.
+
+## D609 — The core and the node always keep their recent log in two capped files, which a problem report reads from before a restart
+
+**Date:** 2026-12-01. **Status:** proposed by the lead under the owner's order to do logging right
+(2026-12-01); built; the owner amends. **Amends** D524 §3.
+
+D524 §3 keeps a process's recent log in memory, which a problem report reads. A logging audit
+(2026-12-01) found what that loses on a Docker install, where the log goes to standard error: after
+a crash or a restart the report has nothing from before it, the lines that matter most; and when the
+core does not start, `orpheum bugreport` named its log absent and the guide had the person paste
+`docker logs` by hand, unscrubbed.
+
+1. **Each process also writes every line, debug included, to files in its instance directory**,
+   `log/recent.1.log` and `log/recent.2.log`, in JSON whatever `log.format` is, readable by its
+   owner alone. Each holds at most 10 MB: when the one being written is full, the other is started
+   anew. A start appends and never truncates.
+2. **`log.destination` is unchanged**, standard error and a file alike; no config key and no
+   compose file changes, so `docker logs` and the released compose files stand as they are.
+3. **A report made in the app carries the core's lines from before it last started**, at most
+   5,000, as their own component, scrubbed as the others are. `orpheum bugreport` reads the files
+   when the core logs to standard error.
+4. **A failing write never fails the log**: it is said on the destination and tried again.
+5. **Why two files and no rename:** renaming a file is refused in the logger's package by the
+   lint, and two files written in turn need none. **Why not `log.destination` in the compose
+   files**, the audit's proposal: a file destination has no rotation, the destination is one place
+   so `docker logs` would go quiet, and released compose files are frozen (D455).
+6. **Left:** a node's lines from before its restart are in its files and not yet in a report made
+   in the app (the node's recent-log answer would carry them).

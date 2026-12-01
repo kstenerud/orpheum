@@ -529,7 +529,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D521](working-notes.md#d521--stop-airplay-opens-airplays-picker-for-the-person-to-choose-this-device-and-airplay-plays-the-sound-the-page-plays) Stop AirPlay opens AirPlay's picker for the person to choose this device, and AirPlay plays the sound the page plays — *revisited by D522*
 - [D522](working-notes.md#d522--an-airplay-grants-master-offers-only-the-sound-the-page-plays-and-a-guests-sync-gives-airplay-room) An AirPlay grant's master offers only the sound the page plays, and a guest's sync gives AirPlay room
 - [D523](working-notes.md#d523--airplay-is-webkits-own-handover-followed-by-its-flag-alone-with-airplay-controls-in-place-of-stop-and-one-cast-at-a-time) AirPlay is WebKit's own handover, followed by its flag alone, with AirPlay controls in place of Stop and one cast at a time
-- [D524](working-notes.md#d524--a-problem-report-is-made-from-inside-the-app-kept-for-the-households-admin-alone-from-logs-every-process-keeps-in-memory-and-downloaded-shareable-or-full) A problem report is made from inside the app, kept for the household's admin alone, from logs every process keeps in memory, and downloaded shareable or full
+- [D524](working-notes.md#d524--a-problem-report-is-made-from-inside-the-app-kept-for-the-households-admin-alone-from-logs-every-process-keeps-in-memory-and-downloaded-shareable-or-full) A problem report is made from inside the app, kept for the household's admin alone, from logs every process keeps in memory, and downloaded shareable or full — *revisited by D609*
 - [D525](working-notes.md#d525--the-loglevel-setting-moves-the-nodes-too-and-connectds-level-is-an-operators-control-while-it-runs) The logLevel setting moves the nodes too, and connectd's level is an operator's control while it runs — *revisited by D529*
 - [D526](working-notes.md#d526--what-a-household-signs-in-by-is-called-its-household-not-its-realm) What a household signs in by is called its household, not its realm
 - [D527](working-notes.md#d527--setting-up-a-server-made-from-the-home-network-then-linked-to-a-discovery-by-one-button) Setting up: a server made from the home network, then linked to a discovery by one button — *revisited by D528*
@@ -614,6 +614,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D606](working-notes.md#d606--an-admin-administers-from-away-from-home-unless-they-turn-it-off) An admin administers from away from home unless they turn it off
 - [D607](working-notes.md#d607--check-prs-budget-is-seven-minutes-and-its-integration-tier-stays-beside-the-lint) check-pr's budget is seven minutes, and its integration tier stays beside the lint
 - [D608](working-notes.md#d608--a-households-own-discovery-signs-with-a-key-of-its-own-on-its-vps) A household's own discovery signs with a key of its own, on its VPS
+- [D609](working-notes.md#d609--the-core-and-the-node-always-keep-their-recent-log-in-two-capped-files-which-a-problem-report-reads-from-before-a-restart) The core and the node always keep their recent log in two capped files, which a problem report reads from before a restart
 
 ## Archived
 
