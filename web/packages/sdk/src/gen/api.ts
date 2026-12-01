@@ -6224,6 +6224,8 @@ export interface components {
             mediaToken: string;
             notDirectReasons: ("container" | "videoCodec" | "audioCodec" | "audioTiming" | "bandwidth" | "dialogueBoost" | "soundRange" | "levellingRaise" | "audioTrack" | "userChoice")[] | null;
             onLadder?: components["schemas"]["LadderBody"];
+            /** Format: int64 */
+            playbackId: number;
             plays?: components["schemas"]["PlaysBody"];
             preferences: components["schemas"]["PlaybackPreferencesBody"];
             /** @enum {string} */

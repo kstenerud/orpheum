@@ -153,6 +153,7 @@ type decision struct {
 	} `json:"preferences"`
 	ResumePositionMs int64                   `json:"resumePositionMs"`
 	MediaToken       string                  `json:"mediaToken"`
+	PlaybackID       int64                   `json:"playbackId"`
 	Levelling        api.LevellingBody       `json:"levelling"`
 	FileSoundOffset  api.FileSoundOffsetBody `json:"fileSoundOffset"`
 	TitleName        string                  `json:"titleName"`
@@ -480,6 +481,20 @@ func TestPlayback_LogsEachStartAndRefusalButNeverTheToken(t *testing.T) {
 	wantError(t, harness.do(t, http.MethodPost, "/playback", user, chrome(999)), http.StatusNotFound, api.CodeNotFound)
 	// a file that is not there is an ordinary refusal, not the install's fault
 	harness.logs.AwaitEvent(t, "playbackRefused", `"fileId":999`, `"level":"INFO"`)
+}
+
+// The start answer names the playback by the number its log lines carry, so a report the page
+// makes of it finds it in the log (the owner, 2026-12-01).
+func TestPlayback_TheStartAnswerNamesThePlaybackAsItsLogLinesDo(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	decided := harness.play(t, user, chrome(2))
+	if decided.PlaybackID <= 0 {
+		t.Fatalf("the start answer's playbackId is %d, want the playback's number", decided.PlaybackID)
+	}
+	harness.logs.AwaitEvent(t, "playbackStarted", `"fileId":2`, fmt.Sprintf(`"playbackId":%d,`, decided.PlaybackID))
 }
 
 // A page that opens again a playback the server lost, as it restarted, says so, and the start is

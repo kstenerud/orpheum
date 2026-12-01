@@ -9406,6 +9406,10 @@
           "onLadder": {
             "$ref": "#/components/schemas/LadderBody"
           },
+          "playbackId": {
+            "format": "int64",
+            "type": "integer"
+          },
           "plays": {
             "$ref": "#/components/schemas/PlaysBody"
           },
@@ -9471,6 +9475,7 @@
           "preferences",
           "resumePositionMs",
           "mediaToken",
+          "playbackId",
           "soundOffsetMs",
           "fileSoundOffset",
           "levelling",

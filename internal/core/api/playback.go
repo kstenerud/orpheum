@@ -122,6 +122,9 @@ type StartPlaybackOutputBody struct {
 	ResumePositionMs int64 `json:"resumePositionMs"`
 	// MediaToken names this playback in its reports; it grants nothing alone (D217 §2).
 	MediaToken string `json:"mediaToken"`
+	// PlaybackID is the number the core's log lines name this playback by, which a page's reports
+	// carry so a report finds its playback in the log; unlike the token it grants nothing.
+	PlaybackID int64 `json:"playbackId"`
 	// SoundOffsetMs is how far the device asking moves its sound from its picture, later when
 	// positive and earlier when negative: its person sets it there (changeMyDevice); 0 for none.
 	SoundOffsetMs int64 `json:"soundOffsetMs" maximum:"2000" minimum:"-2000"`
@@ -532,6 +535,7 @@ func startedOutput(started playback.Started) *StartPlaybackOutput {
 	output.Body.Preferences.SoundRange = string(started.SoundRange)
 	output.Body.ResumePositionMs = started.ResumePositionMs
 	output.Body.MediaToken = started.Token
+	output.Body.PlaybackID = started.PlaybackID
 	output.Body.SoundOffsetMs = started.SoundOffsetMs
 	fileOffset := started.Preferences.SoundOffset
 	output.Body.FileSoundOffset = FileSoundOffsetBody{
