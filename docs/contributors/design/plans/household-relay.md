@@ -350,10 +350,14 @@ Each phase is one batch, and carries the tests its behaviour needs (Rule 4).
    - Certificate files optional. **Built**: without them the TLS listener pairs alone, and TURN is
      by `turn:` (D604 §2).
 2. **R2, the core's side.**
-   - The Remote access section; the sealed secret.
-   - The credentials made each heartbeat; the core's own ICE server.
-   - The self-test, and leaving a failing relay out of `turn`.
-   - A VQ walk through `single` with a real phone away from home.
+   - The Remote access section; the sealed secret. **Built**: `GET`, `POST` and `DELETE
+     /system/own-relay` (`internal/core/api/own_relay.go`), the section **Your own relay**
+     (`web/apps/web/src/own-relay.tsx`), the secret sealed by `internal/core/ownrelay`.
+   - The credentials made each heartbeat; the core's own ICE server. **Built**
+     (`internal/core/ownrelay`, `cmd/orpheum/serve.go`).
+   - The self-test, and leaving a failing relay out of `turn`. **Built**: at once after a pairing
+     and each minute (`TestService_RunTestsAtOnceAfterAPairingAndEachMinute`).
+   - A VQ walk through `single` with a real phone away from home. **Written, not walked**: VQ454.
 3. **R3, the paid service's checks.** The bound on `turn`, and the own-relay mark (orpheum-connect).
    A VQ walk through the paid discovery.
 4. **R4, the install and `turns:`.**
