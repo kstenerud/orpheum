@@ -5675,3 +5675,13 @@ group told nothing, and says the range its film was made at.
 - **The operator console's sign-in title stays "Sign in · Orpheum account"**: the page names
   nothing but the service by design (orpheum-connect's operator-web plan §4.5, held by a test of the panel's there). The lead had listed it
   as a thing to change without reading that; nothing was changed.
+- **The end-to-end test "the group plays on from one episode into the next together"
+  (`web/e2e/together.spec.ts`) failed on CI on 2026-12-01**, host and guest 293 ms apart against
+  its 200 ms. Reproduced on one core (3 runs in 18; none in 6 on two cores). Both players'
+  states recorded through the wait: the guest sat a steady 216–229 ms behind the host in one run
+  and 241–256 ms in the other for the whole 20 s episode, both playing at rate 1, neither
+  seeking, nothing corrected. So the page takes that for in step: each player is left alone
+  within 150 ms of where it takes the group to be (`leaveDriftUpToMs`), and the two can stand
+  either side of it. Not yet found: where the host's own distance from its group comes from
+  after the episode changes (the group placed from the host's report, late under load, is the
+  guess). The owner's to choose: the test's bound for this case, or the placing made tighter.
