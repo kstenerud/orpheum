@@ -4,12 +4,15 @@ package playback
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/rand"
 	"log/slog"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
@@ -100,5 +103,50 @@ func TestLogEnded_CountsTheChunksLongTasksExcused(t *testing.T) {
 		if !strings.Contains(logs.String(), want) {
 			t.Errorf("the playback's end logged %s; want it to hold %s", logs.String(), want)
 		}
+	}
+}
+
+// A playback that idled out says how long before then its last report arrived, read off the sanctioned
+// clock's times: a player whose reports stopped while its requests went on (a freeze) then reads
+// apart from one whose reports went on until the requests did (a walk-away). One with no report says
+// none (the owner, 2026-12-01).
+func TestTokens_AnIdlePlaybackSaysHowLongBeforeItIdledOutItsLastReportArrived(t *testing.T) {
+	t.Parallel()
+	all, now, idle := newTokens(), time.Date(2026, 12, 1, 20, 0, 0, 0, time.UTC), time.Minute
+	var said []ended
+	all.onEnded = func(playback ended) { said = append(said, playback) }
+	holder := Holder{UserID: 1, SessionKey: "s", Reach: auth.EveryLibrary()}
+	reported, _, err := all.issue(rand.Reader, tokenPlayback{fileID: 1, userID: 1, sessionKey: "s"}, now, idle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err = all.issue(rand.Reader, tokenPlayback{fileID: 2}, now, idle); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, isFound := all.takeReport(reported, holder, 1, now.Add(10*time.Second), idle); !isFound {
+		t.Fatal("the report was not taken")
+	}
+	if _, found := all.use(reported, holder, now.Add(40*time.Second), idle); !found {
+		t.Fatal("the playback was not used")
+	}
+	if _, _, err = all.issue(rand.Reader, tokenPlayback{fileID: 3}, now.Add(time.Hour), idle); err != nil {
+		t.Fatal(err)
+	}
+	if len(said) != 2 {
+		t.Fatalf("%d playbacks ended; want 2: %+v", len(said), said)
+	}
+	slices.SortFunc(said, func(first, second ended) int { return cmp.Compare(first.fileID, second.fileID) })
+	if got := said[0]; !got.hasReported || got.lastReportAgoMs != 90_000 {
+		t.Errorf("the reported playback ended %+v; want its last report 90 s before it idled out", got)
+	}
+	if got := said[1]; got.hasReported {
+		t.Errorf("a playback with no report ended %+v; want no last report", got)
+	}
+	var logs bytes.Buffer
+	logEnded(slog.New(slog.NewJSONHandler(&logs, nil)), said[0])
+	logEnded(slog.New(slog.NewJSONHandler(&logs, nil)), said[1])
+	if lines := testutil.LinesWith(logs.String(), "playbackEnded"); len(lines) != 2 ||
+		!strings.Contains(lines[0], `"lastReportAgoMs":90000`) || strings.Contains(lines[1], "lastReportAgoMs") {
+		t.Errorf("the idle playbacks logged %s; want only the reported one's lastReportAgoMs, 90000", logs.String())
 	}
 }

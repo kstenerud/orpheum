@@ -71,6 +71,9 @@ type tokenPlayback struct {
 	// its next report, which ends it (D243 §9).
 	stopMessage *string
 	lastUsedAt  time.Time
+	// lastReportAt is when its player's last report arrived, zero before one did: an idle playback
+	// ends saying how long before it idled out, so a player frozen reads apart from one walked away.
+	lastReportAt time.Time
 	// lastReportSeq is the number of the last play report taken for this playback: the player
 	// numbers its reports from 1, and one sent again is taken once.
 	lastReportSeq int64
@@ -166,10 +169,11 @@ type tokens struct {
 }
 
 // forget forgets a token's playback, known, and keeps it to be told of as it ends (unlock): every
-// path that forgets a token does so here, so each playback ends once. The mutex is held.
-func (all *tokens) forget(token string, known *tokenPlayback) {
+// path that forgets a token does so here, so each playback ends once. It is told when the playback
+// idled out, idledOutAt, zero for one that did not. The mutex is held.
+func (all *tokens) forget(token string, known *tokenPlayback, idledOutAt time.Time) {
 	delete(all.playbackByToken, token)
-	all.forgotten = append(all.forgotten, endedOf(known))
+	all.forgotten = append(all.forgotten, endedOf(known, idledOutAt))
 }
 
 // unlock lets the mutex go, and then tells onEnded of the playbacks forgotten under it.
@@ -202,7 +206,7 @@ func (all *tokens) issue(
 	defer all.unlock()
 	for key, known := range all.playbackByToken {
 		if now.Sub(known.lastUsedAt) > idle {
-			all.forget(key, known)
+			all.forget(key, known, known.lastUsedAt.Add(idle))
 			unplayed = append(unplayed, known.fileID)
 		}
 	}
@@ -226,7 +230,7 @@ func (all *tokens) use(token string, holder Holder, now time.Time, idle time.Dur
 		return tokenPlayback{}, false
 	}
 	if now.Sub(known.lastUsedAt) > idle {
-		all.forget(token, known)
+		all.forget(token, known, known.lastUsedAt.Add(idle))
 		return tokenPlayback{}, false
 	}
 	// A playback the admin stopped serves nothing more; its next report is told why.
@@ -283,7 +287,7 @@ func (all *tokens) takeReport(
 	if !isFound || now.Sub(known.lastUsedAt) > idle || !known.isHeldBy(holder) {
 		return tokenPlayback{}, false, false
 	}
-	known.lastUsedAt = now
+	known.lastUsedAt, known.lastReportAt = now, now
 	if seq <= known.lastReportSeq {
 		return *known, false, true
 	}
@@ -357,7 +361,7 @@ func (all *tokens) end(token string) {
 	all.mutex.Lock()
 	defer all.unlock()
 	if known, found := all.playbackByToken[token]; found {
-		all.forget(token, known)
+		all.forget(token, known, time.Time{})
 	}
 }
 
