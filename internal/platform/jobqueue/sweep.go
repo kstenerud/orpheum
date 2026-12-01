@@ -10,6 +10,8 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // Sweep derives work from a program's durable state and queues it (D231 §3): the queue is a cache
@@ -79,10 +81,12 @@ func (queue *Queue[T]) RunSweeps(ctx context.Context, names ...string) int {
 		queue.sweeps.lastRunBy[sweep.Name] = queue.clock.Now()
 		queue.sweeps.mutex.Unlock()
 		if err != nil && ctx.Err() == nil {
-			queue.logger.ErrorContext(ctx, "a sweep could not derive its work", "sweep", sweep.Name, "err", err)
+			queue.logger.ErrorContext(ctx, "a sweep could not derive its work",
+				slogx.EventKey, "sweepDeriveFailed", "sweep", sweep.Name, "err", err)
 		}
 		if count > 0 {
-			queue.logger.InfoContext(ctx, "a sweep queued work", "sweep", sweep.Name, "queuedCount", count)
+			queue.logger.InfoContext(ctx, "a sweep queued work",
+				slogx.EventKey, "sweepQueued", "sweep", sweep.Name, "queuedCount", count)
 		}
 		added += count
 	}

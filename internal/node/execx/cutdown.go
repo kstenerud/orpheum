@@ -84,6 +84,7 @@ func (runner *Runner) cutDown(
 			// The run reads the film as it is, and finds the disk as it is.
 			if runner.logger != nil {
 				runner.logger.DebugContext(ctx, "a film's index could not be read to cut it down (D512)",
+					slogx.EventKey, "cutDownIndexUnreadable",
 					"path", path, "why", readErr.Error())
 			}
 			return source, false

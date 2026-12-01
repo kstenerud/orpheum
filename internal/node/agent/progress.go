@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // sayProgress tells the core where an attempt is, once: progress is best effort, and the newest
@@ -20,7 +21,8 @@ func (agent *Agent) sayProgress(ctx context.Context, nodeID int64, progress node
 		err = agent.exchange(ctx, http.MethodPost, nodeproto.PathProgress, nodeID, bytes.NewReader(encoded), &accepted)
 	}
 	if err != nil && ctx.Err() == nil {
-		agent.logger.DebugContext(ctx, "could not tell the core where a job is", "jobId", progress.JobID,
+		agent.logger.DebugContext(ctx, "could not tell the core where a job is",
+			slogx.EventKey, "jobProgressSendFailed", "jobId", progress.JobID,
 			"state", progress.State, "err", err)
 	}
 }

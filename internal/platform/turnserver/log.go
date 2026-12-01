@@ -8,6 +8,8 @@ import (
 	"log/slog"
 
 	"github.com/pion/logging"
+
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // slogFactory gives pion's TURN server loggers that write its warnings and errors to the process's
@@ -54,7 +56,8 @@ func (slogLogger) Infof(string, ...any) {}
 
 // Warn logs a warning.
 func (each slogLogger) Warn(message string) {
-	each.logger.WarnContext(each.ctx, "the TURN relay warned", slog.String("detail", message))
+	each.logger.WarnContext(each.ctx, "the TURN relay warned",
+		slog.String(slogx.EventKey, "turnRelayWarned"), slog.String("detail", message))
 }
 
 // Warnf logs a warning.
@@ -62,7 +65,8 @@ func (each slogLogger) Warnf(format string, args ...any) { each.Warn(fmt.Sprintf
 
 // Error logs a failure.
 func (each slogLogger) Error(message string) {
-	each.logger.ErrorContext(each.ctx, "the TURN relay failed", slog.String("detail", message))
+	each.logger.ErrorContext(each.ctx, "the TURN relay failed",
+		slog.String(slogx.EventKey, "turnRelayFailed"), slog.String("detail", message))
 }
 
 // Errorf logs a failure.

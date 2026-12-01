@@ -14,6 +14,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/confine"
 	"github.com/kstenerud/orpheum/internal/node/diskwatch"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/platform/videofile"
 )
 
@@ -28,6 +29,7 @@ func (server *Server) serveFolders(writer http.ResponseWriter, request *http.Req
 	if !isPlace {
 		if server.logger != nil {
 			server.logger.WarnContext(request.Context(), "refused to list the folders of a path no root holds",
+				slogx.EventKey, "foldersListRefused",
 				"path", path)
 		}
 		http.Error(writer, "the folder is not one of this node's roots or inside one", http.StatusNotFound)
@@ -74,7 +76,8 @@ func (server *Server) listFolders(
 		answer.Failure = err.Error()
 	}
 	if server.logger != nil {
-		server.logger.DebugContext(ctx, "listed the folders in a folder", "path", path, "state", answer.State,
+		server.logger.DebugContext(ctx, "listed the folders in a folder",
+			slogx.EventKey, "nodeFoldersListed", "path", path, "state", answer.State,
 			"folderCount", len(answer.Folders), "countedCount", len(answer.VideoCounts),
 			"tookMs", server.clock.Now().Sub(startedAt).Milliseconds(),
 			"failure", answer.Failure)

@@ -78,13 +78,15 @@ func (runner *Runner[T]) sayRun(ctx context.Context, err error) {
 	now, logger := runner.queue.clock.Now(), runner.queue.logger
 	if err == nil {
 		if isEnded, lasted := runner.failing.Succeed(now); isEnded {
-			logger.InfoContext(ctx, "the job queue runs again", append([]any{"kind", runner.kind}, lasted...)...)
+			logger.InfoContext(ctx, "the job queue runs again",
+				append([]any{slogx.EventKey, "jobQueueRecovered"}, append([]any{"kind", runner.kind}, lasted...)...)...)
 		}
 		return
 	}
 	if isSaid, lasting := runner.failing.Fail(now); isSaid {
 		logger.ErrorContext(ctx, "the job queue could not run",
-			append([]any{"kind", runner.kind, "err", err}, lasting...)...)
+			append([]any{slogx.EventKey, "jobQueueFailing"}, append([]any{"kind", runner.kind, "err", err},
+				lasting...)...)...)
 	}
 }
 
@@ -297,7 +299,8 @@ func (runner *Runner[T]) runClaimed(ctx context.Context, job Job[T], claimed cla
 		if lastFailure := claimed.row.LastFailure; lastFailure != "" {
 			refusal += "; the last ended: " + lastFailure
 		}
-		runner.queue.logger.WarnContext(ctx, "a job reached its attempt limit when claimed", "kind", job.Kind,
+		runner.queue.logger.WarnContext(ctx, "a job reached its attempt limit when claimed",
+			slogx.EventKey, "jobAttemptsExhausted", "kind", job.Kind,
 			"target", job.Target, "attemptLimit", attemptLimit)
 		runner.endProbes(ctx, job.ID, claimed.probesOf, nil)
 		isFailed, err := runner.fail(ctx, job, refusal, job.AttemptNumber-1)
@@ -367,6 +370,7 @@ func (runner *Runner[T]) takeAsTheJobsFailure(
 	ctx context.Context, job Job[T], parking Parking, answer error, why string, policy policyRead,
 ) error {
 	runner.queue.logger.WarnContext(ctx, "a job's failure parks its destination no more; it is taken as the job's",
+		slogx.EventKey, "jobFailureUnparked",
 		"destination", parking.Destination, "kind", job.Kind, "target", job.Target, "why", why, "err", answer)
 	runner.queue.Unpark(ctx, parking.Destination)
 	return runner.retryOrFail(ctx, job, parking.Destination, errors.Unwrap(answer), policy)
@@ -408,7 +412,8 @@ func (runner *Runner[T]) handle(
 	defer runner.queue.untrackCancel(job.ID)
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			runner.queue.logger.ErrorContext(ctx, "a job's handler panicked", "kind", job.Kind, "target", job.Target,
+			runner.queue.logger.ErrorContext(ctx, "a job's handler panicked",
+				slogx.EventKey, "jobPanicked", "kind", job.Kind, "target", job.Target,
 				"panicValue", fmt.Sprint(recovered), "stack", string(debug.Stack()))
 			answer = &toolError{err: &PanicError{Value: recovered}, isPanic: true}
 		}
@@ -514,7 +519,8 @@ func (runner *Runner[T]) retryOrFail(
 ) error {
 	attemptLimit := policy.attemptLimit
 	if job.AttemptNumber >= attemptLimit && runner.queue.isPassingFailure(answer) {
-		runner.queue.logger.WarnContext(ctx, "a job keeps failing for a cause that passes", "kind", job.Kind,
+		runner.queue.logger.WarnContext(ctx, "a job keeps failing for a cause that passes",
+			slogx.EventKey, "jobFailingPassingCause", "kind", job.Kind,
 			"target", job.Target, "attemptCount", job.AttemptNumber, "err", answer)
 		at := runner.queue.clock.Now().Add(runner.queue.jittered(ctx, runner.queue.longestRetryDelay(ctx)))
 		last := Outcome{At: at, AttemptCount: attemptLimit - 1, Destination: destination}
@@ -522,7 +528,8 @@ func (runner *Runner[T]) retryOrFail(
 		return err
 	}
 	if job.AttemptNumber >= attemptLimit {
-		runner.queue.logger.WarnContext(ctx, "a job failed", "kind", job.Kind, "target", job.Target,
+		runner.queue.logger.WarnContext(ctx, "a job failed",
+			slogx.EventKey, "jobFailed", "kind", job.Kind, "target", job.Target,
 			"attemptCount", job.AttemptNumber, "err", answer)
 		return runner.failUnknown(ctx, job, answer.Error())
 	}
@@ -646,7 +653,8 @@ func (runner *Runner[T]) recordItemsFailure(ctx context.Context, job Job[T], why
 		return
 	}
 	if err := runner.recordFailure(ctx, job, why); err != nil {
-		runner.queue.logger.ErrorContext(ctx, "could not record a job's failure as its item's", "kind", job.Kind,
+		runner.queue.logger.ErrorContext(ctx, "could not record a job's failure as its item's",
+			slogx.EventKey, "jobItemFailureRecordFailed", "kind", job.Kind,
 			"target", job.Target, "err", err)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/platform/backoff"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // FallbackLongestRetryDelay is the longest any retry waits when the policy cannot say. The policy's
@@ -28,7 +29,8 @@ func (queue *Queue[T]) longestRetryDelay(ctx context.Context) time.Duration {
 	}
 	longest, err := queue.policy.LongestRetryDelay(ctx)
 	if err != nil || longest <= 0 {
-		queue.logger.WarnContext(ctx, "could not read the longest retry delay; going on at a day", "err", err)
+		queue.logger.WarnContext(ctx, "could not read the longest retry delay; going on at a day",
+			slogx.EventKey, "retryDelayReadFailed", "err", err)
 		return FallbackLongestRetryDelay
 	}
 	return longest
@@ -44,7 +46,8 @@ func (queue *Queue[T]) doubledDelay(ctx context.Context, first time.Duration, do
 func (queue *Queue[T]) jittered(ctx context.Context, wait time.Duration) time.Duration {
 	moved, err := backoff.Jittered(queue.random, wait, queue.longestRetryDelay(ctx), jitterFraction)
 	if err != nil {
-		queue.logger.WarnContext(ctx, "could not jitter a retry's wait", "err", err)
+		queue.logger.WarnContext(ctx, "could not jitter a retry's wait", slogx.EventKey, "retryJitterFailed", "err",
+			err)
 	}
 	return moved
 }

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/platform/backoff"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // Destination names what a job needs that can be down: a host, a machine, a disk (D231 §5). The
@@ -158,6 +159,7 @@ func (queue *Queue[T]) park(ctx context.Context, parking Parking, lookedAt time.
 	if !isParked && queue.takeSignalFor(parking, lookedAt) {
 		queue.destinations.mutex.Unlock()
 		queue.logger.DebugContext(ctx, "a destination's signal came before its parking; its work goes on",
+			slogx.EventKey, "destinationSignalBeforeParking",
 			"destination", parking.Destination, "reason", parking.Reason)
 		queue.Wake()
 		return
@@ -179,10 +181,12 @@ func (queue *Queue[T]) park(ctx context.Context, parking Parking, lookedAt time.
 		queue.destinations.parkedBy[parking.Destination] = parked
 		parked.isBackPressure = parking.IsBackPressure
 		if parking.IsBackPressure {
-			queue.logger.DebugContext(ctx, "a destination has no room; its work waits", "destination",
+			queue.logger.DebugContext(ctx, "a destination has no room; its work waits",
+				slogx.EventKey, "destinationFull", "destination",
 				parking.Destination, "reason", parking.Reason)
 		} else {
-			queue.logger.WarnContext(ctx, "a destination is down; its work waits", "destination", parking.Destination,
+			queue.logger.WarnContext(ctx, "a destination is down; its work waits",
+				slogx.EventKey, "destinationDown", "destination", parking.Destination,
 				"reason", parking.Reason)
 		}
 	} else {
@@ -208,7 +212,8 @@ func (queue *Queue[T]) probeDelay(ctx context.Context, step int64) time.Duration
 		readFirst, firstErr := queue.probes.FirstProbeDelay(ctx)
 		readLongest, longestErr := queue.probes.LongestProbeDelay(ctx)
 		if err := errors.Join(firstErr, longestErr); err != nil {
-			queue.logger.WarnContext(ctx, "could not read the probe back-off; keeping 30 s to an hour", "err", err)
+			queue.logger.WarnContext(ctx, "could not read the probe back-off; keeping 30 s to an hour",
+				slogx.EventKey, "probeBackoffReadFailed", "err", err)
 		} else {
 			first, longest = readFirst, max(readLongest, readFirst)
 		}
@@ -243,10 +248,12 @@ func (queue *Queue[T]) Unpark(ctx context.Context, destination Destination) {
 	if wasParked {
 		queue.Wake()
 		if parked.isBackPressure {
-			queue.logger.DebugContext(ctx, "a destination has room; its work resumes", "destination", destination)
+			queue.logger.DebugContext(ctx, "a destination has room; its work resumes",
+				slogx.EventKey, "destinationRoomAgain", "destination", destination)
 			return
 		}
-		queue.logger.InfoContext(ctx, "a destination is back; its work resumes", "destination", destination)
+		queue.logger.InfoContext(ctx, "a destination is back; its work resumes",
+			slogx.EventKey, "destinationBack", "destination", destination)
 		queue.RequestSweeps()
 	}
 }

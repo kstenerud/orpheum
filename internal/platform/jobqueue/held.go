@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"sync"
 	"time"
+
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // held are the running jobs a runner here holds: claimed, taken back from a machine, or with an
@@ -188,7 +190,8 @@ func (queue *Queue[T]) GiveBackUnheld(ctx context.Context) (int, error) {
 		}
 		if isGivenBack {
 			givenBack++
-			queue.logger.WarnContext(ctx, "a running job no runner held is given back to the queue", "jobId", id)
+			queue.logger.WarnContext(ctx, "a running job no runner held is given back to the queue",
+				slogx.EventKey, "unheldJobReturned", "jobId", id)
 		}
 	}
 	if givenBack > 0 {
