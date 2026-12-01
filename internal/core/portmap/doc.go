@@ -29,6 +29,10 @@
 //   - The outside port asked for is Port, the one the discovery publishes, whatever ForwardTo's
 //     port, so an away port inside is forwarded from the HTTPS port outside by PCP, NAT-PMP and UPnP
 //     alike (D593 §3). TestStep_ForwardsTheOutsidePortToAnInsidePortOfItsOwn.
+//   - A mapping is logged at info only when it is new or changed, a renewal that changes nothing at
+//     debug; each way's failure is a lasting failure (slogx.Failing), said as it begins, at most
+//     once a minute with its count while it lasts, and as it ends.
+//     TestStep_SaysAMappingAtInfoOnlyWhenItChanges, TestStep_SaysAWaysLastingFailureAndItsEnd.
 //
 // # Limits
 //

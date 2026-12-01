@@ -12,12 +12,14 @@ import (
 	"net/http"
 	"net/netip"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // The ways a router is asked, in the order they are tried for IPv4, and the one for IPv6.
@@ -115,11 +117,14 @@ type Service struct {
 	// shape is the gateway, the internal IPv4 address and the IPv6 addresses the mappings were made
 	// for: a change asks again at once.
 	shape string
+	// failing is each way's lasting failure, by the way a problem names ("pcp", "upnp", "IPv4"), as
+	// the log says it (logStep); only step, which one loop runs, touches it.
+	failing map[string]*slogx.Failing
 }
 
 // New returns the service.
 func New(parts Parts) (*Service, error) {
-	service := &Service{parts: parts}
+	service := &Service{parts: parts, failing: map[string]*slogx.Failing{}}
 	if _, err := rand.Read(service.nonce[:]); err != nil {
 		return nil, fmt.Errorf("make the PCP nonce: %w", err)
 	}
@@ -196,6 +201,7 @@ func (service *Service) step(ctx context.Context) {
 		slices.ContainsFunc(service.held, func(each held) bool { return !now.Before(each.renewAt) }) ||
 		(len(service.held) == 0 && now.Sub(service.report.CheckedAt) >= retryAfter)
 	isNewShape := shape != service.shape
+	before := slices.Clone(service.held)
 	service.mutex.Unlock()
 	if !isDue {
 		return
@@ -208,9 +214,59 @@ func (service *Service) step(ctx context.Context) {
 		report.Problems = append(report.Problems, "IPv4: "+err.Error())
 	}
 	kept := service.refresh(ctx, routerAddress, local, ipv6, &report)
+	service.logStep(ctx, before, kept, report.Problems)
 	service.mutex.Lock()
 	service.held, service.report, service.shape = kept, report, shape
 	service.mutex.Unlock()
+}
+
+// logStep says what a step did: a mapping at info only when it is new or changed from before, the
+// mappings held before it, a renewal that changed nothing at debug; and each way's failure as a
+// lasting failure (slogx.Failing), said as it begins, once a minute at most while it lasts, and as it
+// ends, a way named in none of the step's problems, whether it worked or was not needed. Every renewal
+// and every retry said its line at info before, the same line each time (the logging audit of
+// 2026-12-01, B3).
+func (service *Service) logStep(ctx context.Context, before, kept []held, problems []string) {
+	logger, now := service.parts.Logger, service.parts.Clock.Now()
+	for _, each := range kept {
+		fields := []any{"method", each.Method, "internal", each.Internal.String(), "external", each.External.String()}
+		if slices.ContainsFunc(before, func(was held) bool { return was.isSameOpening(each.Mapping) }) {
+			logger.DebugContext(ctx, "port mapping: the router renewed the core's port",
+				append(fields, slogx.EventKey, "portMappingRenewed")...)
+			continue
+		}
+		logger.InfoContext(ctx, "port mapping: the router opened the core's port",
+			append(fields, slogx.EventKey, "portMappingOpened")...)
+	}
+	failed := map[string]bool{}
+	for _, problem := range problems {
+		way, _, _ := strings.Cut(problem, ": ")
+		failed[way] = true
+		failing := service.failing[way]
+		if failing == nil {
+			failing = &slogx.Failing{}
+			service.failing[way] = failing
+		}
+		if isSaid, attributes := failing.Fail(now); isSaid {
+			logger.InfoContext(ctx, "port mapping: a way failed", append(attributes,
+				"way", way, "problem", problem, slogx.EventKey, "portMappingWayFailed")...)
+		}
+	}
+	for way, failing := range service.failing {
+		if failed[way] {
+			continue
+		}
+		if isEnded, attributes := failing.Succeed(now); isEnded {
+			logger.InfoContext(ctx, "port mapping: a way that failed no longer does",
+				append(attributes, "way", way, slogx.EventKey, "portMappingWayRecovered")...)
+		}
+	}
+}
+
+// isSameOpening is whether mapping is other's opening: by the same method, from the same address and
+// port to the same.
+func (mapping Mapping) isSameOpening(other Mapping) bool {
+	return mapping.Method == other.Method && mapping.Internal == other.Internal && mapping.External == other.External
 }
 
 // localAddress is the machine's IPv4 address toward gateway: what the router forwards to.
@@ -233,7 +289,7 @@ func (service *Service) localAddress(
 }
 
 // refresh makes or renews each mapping: IPv4 by the first way the router takes, each IPv6 address
-// by UPnP; what failed is said in report.
+// by UPnP; what failed is said in report, and in the log by logStep.
 func (service *Service) refresh(
 	ctx context.Context, routerAddress, local netip.Addr, ipv6 []netip.Addr, report *Report,
 ) []held {
@@ -259,13 +315,6 @@ func (service *Service) refresh(
 		if opened, ok := service.mapIPv6(ctx, address, findUPnP, report); ok {
 			kept = append(kept, opened)
 		}
-	}
-	for _, each := range kept {
-		service.parts.Logger.InfoContext(ctx, "port mapping: the router opened the core's port", "method",
-			each.Method, "internal", each.Internal.String(), "external", each.External.String())
-	}
-	for _, problem := range report.Problems {
-		service.parts.Logger.InfoContext(ctx, "port mapping: a way failed", "problem", problem)
 	}
 	report.Mappings = make([]Mapping, 0, len(kept))
 	for _, each := range kept {
