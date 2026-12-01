@@ -5685,3 +5685,12 @@ group told nothing, and says the range its film was made at.
   either side of it. Not yet found: where the host's own distance from its group comes from
   after the episode changes (the group placed from the host's report, late under load, is the
   guess). The owner's to choose: the test's bound for this case, or the placing made tighter.
+- **The Fire TV lags from time to time on production** (the owner, 2026-12-01). Read from
+  production's log, 15:07–15:58 UTC that day, files 2910–2912 on the Fire TV Stick (Silk 138):
+  it plays over the WebRTC channel, never the direct LAN name (Silk's local-network permission
+  stays still to ask, idiosyncrasies.md), at the full picture, each chunk 2–5 MB taking 0.8–2.8 s
+  to load; the page reported 514 long tasks in those 50 minutes (median 88 ms, a tenth over
+  186 ms, the longest 689 ms), nearly one per chunk as it arrives; frames dropped were few (2–13
+  in each 240 reported); one stall, at a resume. The machine's load was 0.01. Not shown: that
+  the long tasks are the lag the owner sees, nor what in the page they are (taking a chunk off
+  the channel is the guess). Open: what the lag looks like, then a profile on the lead's Fire TV.
