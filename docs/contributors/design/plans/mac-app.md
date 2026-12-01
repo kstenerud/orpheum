@@ -83,6 +83,19 @@ its test first.
 
 ## Open, for the owner when reached
 
+- **Proposed, awaiting the owner: the server is a launchd daemon run as the person, not an agent
+  of the person** (amending D601's "as the installing person" in how, not in who). An agent
+  registered with `SMAppService.agent` lives in the person's signed-in session and ends when
+  they log out, so a Mac at its login window, or restarted and not yet signed in to, would
+  serve nothing. `SMAppService.daemon` registers a job launchd starts at boot, with `UserName`
+  naming the person so it still owns its files as them; it costs one approval by an admin, in
+  System Settings' Login Items, at install. Measured so far: VideoToolbox works with nobody at
+  the console (step 2). Not yet known, and tested on the M4 before this is built: which folders
+  such a daemon reads without a prompt (step 3), and that the Mac stays awake for it at the
+  login window (step 5). The alternative keeps the agent and says in the guide that Orpheum
+  runs only while its person is signed in, with automatic login suggested for a Mac kept as a
+  server.
+
 - **Tests of the Swift code** run only on a Mac, which no gate has: a Mac runner in CI, or the
   M4 by hand until the beta. A missing capability must fail, not skip
   ([D190](../../decisions/working-notes.md)), so `make check` cannot quietly leave them out.
