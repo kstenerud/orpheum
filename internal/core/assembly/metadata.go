@@ -101,7 +101,8 @@ func newHostProviders(
 		case secrets.OpenSubtitlesUsername, secrets.OpenSubtitlesPassword:
 			hosts.openSubtitles.CredentialsChanged(ctx)
 		case secrets.TURNSecret, secrets.DNSProviderToken, secrets.OwnRelaySecret:
-			// no outside host we call uses them yet
+			// No outside host whose failures are counted here uses them: the own relay's secret is
+			// opened by ownrelay itself.
 		}
 	})
 	return hosts
