@@ -150,7 +150,8 @@
 //   - An offer whose connection proves itself from home (rtcapi.ProvenAtHome) teaches the network the
 //     discovery saw it come from, a public IPv6 /64, as a house network, by the device that witnessed
 //     it and when; one from no such network teaches nothing; the log says whether the device's own
-//     IPv6 address in its offer agrees, and nothing acts on it (D356 §1, §2, Q5).
+//     IPv6 address in its offer agrees, and nothing acts on it (D356 §1, §2, Q5); at info only when
+//     the network is new, its kept record is due or another device witnessed it, at debug otherwise.
 //     TestHouseNetworks_ADirectConnectionFromTheHouseTeachesItsOffersNetwork,
 //     TestHouseNetworks_AnOfferFromNoIPv6NetworkTeachesNothing.
 //   - The heartbeat carries the house networks, the learnt ones the most recently witnessed first, then

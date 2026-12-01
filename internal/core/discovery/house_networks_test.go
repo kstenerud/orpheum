@@ -60,7 +60,7 @@ func TestHouseNetworks_ADirectConnectionFromTheHouseTeachesItsOffersNetwork(t *t
 	log := &testutil.Log{}
 	answerer := &answering{proven: &aDeviceAtHome}
 	built := newWorld(t)
-	built.service.parts.Logger = slog.New(slog.NewTextHandler(log, nil))
+	built.service.parts.Logger = slog.New(slog.NewTextHandler(log, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	built.service.parts.Answerer, built.service.parts.OfferKey = answerer, offerKeys
 	if _, err := built.service.Connect(t.Context(), built.issuer, built.fake.chain.ID()); err != nil {
 		t.Fatal(err)
@@ -82,7 +82,7 @@ func TestHouseNetworks_ADirectConnectionFromTheHouseTeachesItsOffersNetwork(t *t
 	if reply.Type != discoveryproto.SignalAnswer {
 		t.Fatalf("the offer was answered %+v", reply)
 	}
-	log.AwaitEvent(t, "houseNetworkWitnessed", "network=2a0f:5000:1:2::/64",
+	log.AwaitEvent(t, "houseNetworkWitnessed", "level=INFO", "network=2a0f:5000:1:2::/64",
 		"isNew=true", "device=192.168.1.30", "path=directIpv4", "offerAgrees=yes")
 	networks := built.service.Status().HouseNetworks
 	if len(networks) != 1 || networks[0].Network.String() != "2a0f:5000:1:2::/64" ||
@@ -92,7 +92,9 @@ func TestHouseNetworks_ADirectConnectionFromTheHouseTeachesItsOffersNetwork(t *t
 	}
 	// An offer whose own address is in another network is learnt all the same, and the log says so.
 	built.service.learnHouseNetwork(t.Context(), offerFrom("2a0f:5000:1:2::/64", "2a0f:3000:5:6::1"), aDeviceAtHome)
-	log.AwaitEvent(t, "houseNetworkWitnessed", "network=2a0f:5000:1:2::/64", "isNew=false",
+	// The same device witnessing a network already kept, its record not due, says it at debug alone
+	// (the logging audit of 2026-12-01, B4).
+	log.AwaitEvent(t, "houseNetworkWitnessed", "level=DEBUG", "network=2a0f:5000:1:2::/64", "isNew=false",
 		"offerAgrees=no", "offerNetworks=[2a0f:3000:5:6::/64]")
 	built.service.learnHouseNetwork(t.Context(), offerFrom("2a0f:5000:1:2::/64", ""), aDeviceAtHome)
 	log.AwaitEvent(t, "houseNetworkWitnessed", "network=2a0f:5000:1:2::/64", "isNew=false", "offerAgrees=unknown")

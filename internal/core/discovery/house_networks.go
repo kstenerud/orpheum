@@ -4,6 +4,7 @@ package discovery
 
 import (
 	"context"
+	"log/slog"
 	"net/netip"
 	"slices"
 	"time"
@@ -118,7 +119,9 @@ func heartbeatHouseNetworks(networks []HouseNetwork) []discoveryproto.HouseNetwo
 // recently witnessed past discoveryproto.MaxHouseNetworks, is kept in discovery.json, and sends a
 // heartbeat at once. An offer that came over IPv4, or with anything but a house network, teaches nothing. The log
 // says whether the device's own IPv6 addresses in its offer agree with the network, without acting on
-// it (the owner, 2026-10-27, D356 Q5).
+// it (the owner, 2026-10-27, D356 Q5): at info when the network is new, its kept record is due, or
+// another device witnessed it, and at debug otherwise, since every connection from home said it at
+// info (the logging audit of 2026-12-01, B4).
 func (service *Service) learnHouseNetwork(
 	ctx context.Context, offer discoveryproto.SignalMessage, proven rtcapi.ProvenAtHome,
 ) {
@@ -137,6 +140,7 @@ func (service *Service) learnHouseNetwork(
 			HouseNetwork{Network: network, Source: discoveryproto.HouseNetworkLearnt})
 		index = len(service.learnt) - 1
 	}
+	isOtherDevice := service.learnt[index].Device != proven.Device
 	service.learnt[index].Device, service.learnt[index].WitnessedAt = proven.Device, now
 	sortMostRecentFirst(service.learnt)
 	service.learnt = service.learnt[:min(len(service.learnt), discoveryproto.MaxHouseNetworks)]
@@ -144,7 +148,11 @@ func (service *Service) learnHouseNetwork(
 	isDue := isNew || !isKept || now.Sub(keptAt) >= houseNetworkKeepEvery
 	service.mutex.Unlock()
 	agrees, offered := offerAgreesWith(offer.SDP, network)
-	service.parts.Logger.InfoContext(ctx, "discovery: a device proven at home witnessed the house's network (D356)",
+	level := slog.LevelDebug
+	if isDue || isOtherDevice {
+		level = slog.LevelInfo
+	}
+	service.parts.Logger.Log(ctx, level, "discovery: a device proven at home witnessed the house's network (D356)",
 		slogx.EventKey, "houseNetworkWitnessed",
 		"network", network.String(), "isNew", isNew, "device", proven.Device.String(), "path", string(proven.Path),
 		"offerAgrees", agrees, "offerNetworks", offered)
