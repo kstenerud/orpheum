@@ -203,10 +203,10 @@ func serveHTTPS(
 	ctx context.Context, config Config, listener net.Listener, certificates certificateSource,
 	handler http.Handler, logger *slog.Logger,
 ) func() error {
-	server := &http.Server{
+	server := withFrontDoorErrorLog(&http.Server{
 		Handler: handler, ReadHeaderTimeout: config.readHeaderTimeout(), ConnContext: pacing.ConnContext,
 		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12, GetCertificate: certificates.GetCertificate},
-	}
+	}, logger)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)

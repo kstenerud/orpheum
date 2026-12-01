@@ -148,6 +148,18 @@
 //     standard error or a file, never the file's path; each one's stopping line says why, the
 //     signal or the error (processStarted, whyStopped). Enforced by
 //     TestServe_ComesUpReadyAndStopsCleanly and TestRunNode_SaysWhatRunsAsItStartsAndWhyItStops.
+//   - The core and the node each keep beside their recent log files a record of their run, its
+//     version, start and an alive time refreshed each minute, marked stopped on a clean stop, and a
+//     file of mode 0600 the runtime writes a crash's stacks to. A start says at warn a last run that
+//     did not stop cleanly, with its version, start and last alive time; at error a crash it left,
+//     its head alone, once; at info a version that changed since (the logging drill of 2026-12-01).
+//     Enforced by TestBeginRun_SaysALastRunThatDidNotStopCleanlyAndAChangedVersion,
+//     TestBeginRun_SaysTheLastRunsCrashOnce, TestKeepAlive_SaysTheRunIsAliveEachMinute,
+//     TestServe_SaysHowTheLastRunEndedAndMarksItsOwnStopped and
+//     TestRunNode_SaysHowTheLastRunEndedAndMarksItsOwnStopped.
+//   - What the core's HTTP and HTTPS servers could not serve (a failed handshake, an accept that
+//     failed, a handler's panic) is said on the process's log at warn. Enforced by
+//     TestServe_SaysWhatTheHTTPServerCouldNotServeAtWarn and TestServeHTTPS_SaysAFailedHandshakeAtWarn.
 //
 // # Read before changing
 //
@@ -181,5 +193,5 @@
 //     internal/core/assembly's.
 //   - metadata.go: the runners, sweeps and loops the core runs on their tickers. artwork.go: the
 //     artwork cache's upkeep. nodes.go: the node channel's listener. node.go: orpheum node, the media
-//     node itself.
+//     node itself. last_run.go: the run's record and crash file, and the front doors' error log.
 package main

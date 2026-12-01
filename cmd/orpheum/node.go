@@ -187,6 +187,8 @@ func shimPathFor(seams nodeSeams) (string, error) {
 func runNodeWith(ctx context.Context, config Config, log processLog, seams nodeSeams) error {
 	log.logger.InfoContext(ctx, "the node is starting",
 		append([]any{slogx.EventKey, eventNodeStarting}, processStarted(config, log.level)...)...)
+	stopped := keepRunRecord(ctx, config.Instance, kindNode, log.logger)
+	defer stopped()
 	namedCard := ""
 	for {
 		err := runNodeStart(ctx, config, log, seams, namedCard)

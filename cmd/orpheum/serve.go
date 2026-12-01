@@ -84,6 +84,16 @@ const (
 func serve(
 	ctx context.Context, config Config, configReport ConfigReport, listener net.Listener, outside wiring,
 	logger *slog.Logger,
+) error {
+	stopped := keepRunRecord(ctx, config.Instance, kindCore, logger)
+	defer stopped()
+	return serveRun(ctx, config, configReport, listener, outside, logger)
+}
+
+// serveRun is serve's run, between saying how the last run ended and marking this one stopped.
+func serveRun(
+	ctx context.Context, config Config, configReport ConfigReport, listener net.Listener, outside wiring,
+	logger *slog.Logger,
 ) (err error) {
 	server, homeRule := newAPIServer(config, logger)
 	clientFiles, hasClient := webClientFiles()
@@ -93,10 +103,10 @@ func serve(
 	// Requests over WebRTC data channels reach the same handler as those over TCP (D273 §8).
 	rtc := webRTCOf(ctx, server, config, homeRule, logger)
 	defer func() { err = errors.Join(err, rtc.Close()) }()
-	httpServer := &http.Server{
+	httpServer := withFrontDoorErrorLog(&http.Server{
 		Handler:           server.LANHandler(lanHostNames(config)),
 		ReadHeaderTimeout: config.readHeaderTimeout(), ConnContext: pacing.ConnContext,
-	}
+	}, logger)
 	var serving sync.WaitGroup
 	serving.Go(func() {
 		if serveErr := httpServer.Serve(listener); !errors.Is(serveErr, http.ErrServerClosed) {
