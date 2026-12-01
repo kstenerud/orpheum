@@ -14,10 +14,9 @@ import (
 	"net/url"
 	"time"
 
-	pionturn "github.com/pion/turn/v4"
-
 	"github.com/kstenerud/orpheum/discovery/relaycred"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/internal/platform/turnserver"
 )
 
 // announceEvery is how often the relay tests itself and announces to each discovery it serves: a
@@ -127,31 +126,9 @@ func (announcer *announcer) selfTest(ctx context.Context, secret relaycred.Secre
 	if err != nil {
 		return fmt.Errorf("the self-test's credential: %w", err)
 	}
-	packets, err := (&net.ListenConfig{}).ListenPacket(ctx, "udp4", ":0")
-	if err != nil {
-		return fmt.Errorf("the self-test's socket: %w", err)
-	}
-	defer func() { _ = packets.Close() }() //nolint:errcheck // the test's result is already known
-	server := announcer.target.String()
-	turnClient, err := pionturn.NewClient(&pionturn.ClientConfig{
-		STUNServerAddr: server, TURNServerAddr: server, Conn: packets,
+	return turnserver.Allocate(ctx, announcer.target.String(), turnserver.Credential{
 		Username: username, Password: password, Realm: relaycred.Realm,
 	})
-	if err != nil {
-		return fmt.Errorf("the self-test's client: %w", err)
-	}
-	defer turnClient.Close()
-	if err = turnClient.Listen(); err != nil {
-		return fmt.Errorf("the self-test's client: %w", err)
-	}
-	relayed, err := turnClient.Allocate()
-	if err != nil {
-		return fmt.Errorf("an allocation on %s: %w", server, err)
-	}
-	if err = relayed.Close(); err != nil {
-		return fmt.Errorf("end the self-test's allocation: %w", err)
-	}
-	return nil
 }
 
 // errRefused is a discovery's answer that is not a success.

@@ -9,6 +9,9 @@
 //   - A listen on port 0 serves UDP and TCP on one port, choosing again while TCP finds the port
 //     UDP took already taken; a port named is taken or refused as it is. Enforced by
 //     TestListenOnOnePort_ChoosesAgainWhenTCPsPortIsTaken.
+//   - Allocate makes an allocation under a credential the server admits and fails under any other,
+//     so a self-test passes only on a relay that serves. Enforced by
+//     TestAllocate_SucceedsUnderTheAdmittedCredentialOnly.
 //   - pion's warnings and errors reach the log; its trace, debug and info do not. Review-only.
 //   - This package imports nothing from the module. Enforced by the depguard rule
 //     platform-is-a-leaf.
@@ -21,4 +24,6 @@
 //
 //   - listen.go: the listeners on one port.
 //   - log.go: pion's logs, into the process's.
+//   - allocate.go: one allocation on a TURN server, a relay's self-test (internal/relay) and a
+//     core's test of its own relay (internal/core/ownrelay).
 package turnserver
