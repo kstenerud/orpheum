@@ -5660,3 +5660,18 @@ cast remote keeps it, which D602 §1 keeps by the person and the Chromecast's na
 as a `sound` message, which the session relays to the guest's other devices; the Chromecast asks
 `POST /together/playback` for the group's film again at that range from where the group is, the
 group told nothing, and says the range its film was made at.
+
+### Next batch: what the owner settled on 2026-12-01
+
+- **Before the next release is tagged: `deploy/discovery/compose.yaml` joins the released-compose
+  freeze** (the owner, 2026-12-01: at its first release). `scripts/check_released_compose.py`'s
+  published files are all started by `orpheum start`, and this one runs `orpheum discovery` and,
+  by its `relay` profile, `orpheum relay`: the freeze's test needs a start of its own for it.
+- **The lint tools' updates for the ten moderate `minimatch` advisories** (the owner agreed to the
+  two plain ones, 2026-12-01): eslint 10.16.0 and typescript-eslint 8.74.0. Held until they are
+  two weeks old (2026-12-11): they were four and about seven days old when looked at, too large
+  to read as cross-spawn's was, and the advisory is a slow glob in a tool that reads only this
+  repository's own patterns. `eslint-plugin-jsx-a11y-x`'s fix is a major version, a batch of its own.
+- **The operator console's sign-in title stays "Sign in · Orpheum account"**: the page names
+  nothing but the service by design (orpheum-connect's operator-web plan §4.5, held by a test of the panel's there). The lead had listed it
+  as a thing to change without reading that; nothing was changed.
