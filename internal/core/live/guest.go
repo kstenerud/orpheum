@@ -107,6 +107,20 @@ func (registry *Registry) GuestCastableBy(userID, deviceID, senderDeviceID int64
 	return each.name, each.senderDeviceID == senderDeviceID && !each.hasReceived
 }
 
+// GrantedGuestName is the name of userID's device deviceID where it is a guest receiver a traded
+// grant made (ExpectGuest), a Google Cast device named as its sender's Cast menu showed it, and
+// EndGuests has not ended it; false for any other device, a guest receiver a device code made among
+// them (ExpectGuestByCode).
+func (registry *Registry) GrantedGuestName(userID, deviceID int64) (string, bool) {
+	registry.mutex.Lock()
+	defer registry.mutex.Unlock()
+	owner := registry.people[userID]
+	if owner == nil || owner.guests[deviceID] == nil || owner.guests[deviceID].isByCode {
+		return "", false
+	}
+	return owner.guests[deviceID].name, true
+}
+
 // IsGuest is whether userID's device deviceID is a guest receiver ExpectGuest made and EndGuests has
 // not ended.
 func (registry *Registry) IsGuest(userID, deviceID int64) bool {

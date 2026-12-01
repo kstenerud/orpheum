@@ -93,3 +93,85 @@ func (service *Service) SetSoundRange(ctx context.Context, userID, deviceID int6
 	}
 	return nil
 }
+
+// A Google Cast device's range is kept by its person and its name (D602 §1): its receiver is a
+// device the core makes for one cast and removes as the cast ends (D465 §1), so a range kept as that
+// device's alone was gone at the next cast. Two Cast devices of one name share their range.
+
+// axisCastSoundRanges is a person's axis at the user scope: the range each Google Cast device they
+// cast to was last left at, by the device's name as their sender's Cast menu showed it.
+const axisCastSoundRanges = "cast_sound_ranges"
+
+// SetCastSoundRange keeps the range a person's guest receiver deviceID, the Google Cast device named
+// name, makes its sound at (SetSoundRange), and keeps it for their next cast to a Cast device of that
+// name (StartCastAtItsSoundRange).
+func (service *Service) SetCastSoundRange(
+	ctx context.Context, userID, deviceID int64, name string, soundRange SoundRange,
+) error {
+	if deviceID == 0 {
+		return ErrNoDevice
+	}
+	if !soundRange.IsKnown() {
+		return fmt.Errorf("%w: %q", ErrNoSoundRange, soundRange)
+	}
+	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+		onDevice := place{userID: userID, scope: scopeDevice, scopeID: deviceID, axis: axisSoundRange}
+		if err := service.set(ctx, queries, replacing, onDevice, soundRange); err != nil {
+			return err
+		}
+		byName, err := castSoundRanges(ctx, queries, userID)
+		if err != nil {
+			return err
+		}
+		byName[name] = soundRange
+		return service.set(ctx, queries, replacing,
+			place{userID: userID, scope: scopeUser, axis: axisCastSoundRanges}, byName)
+	})
+	if err != nil {
+		return fmt.Errorf("keep the sound range of user %d's Cast device %d: %w", userID, deviceID, err)
+	}
+	return nil
+}
+
+// StartCastAtItsSoundRange gives a person's guest receiver deviceID, the Google Cast device named
+// name, as its grant is traded, the range their last cast to a Cast device of that name was left at;
+// it keeps nothing where none was, so the device plays at the full range.
+func (service *Service) StartCastAtItsSoundRange(ctx context.Context, userID, deviceID int64, name string) error {
+	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+		byName, err := castSoundRanges(ctx, queries, userID)
+		if err != nil {
+			return err
+		}
+		soundRange, isKept := byName[name]
+		if !isKept || !soundRange.IsKnown() {
+			return nil
+		}
+		onDevice := place{userID: userID, scope: scopeDevice, scopeID: deviceID, axis: axisSoundRange}
+		return service.set(ctx, queries, replacing, onDevice, soundRange)
+	})
+	if err != nil {
+		return fmt.Errorf("give user %d's Cast device %d its kept sound range: %w", userID, deviceID, err)
+	}
+	return nil
+}
+
+// castSoundRanges are the ranges a person's casts to Google Cast devices were left at, by the
+// device's name: none until they choose one on a cast, and none where what is kept cannot be read.
+func castSoundRanges(ctx context.Context, queries *sqlcgen.Queries, userID int64) (map[string]SoundRange, error) {
+	personal, err := queries.ListPreferencesAtScope(ctx, sqlcgen.ListPreferencesAtScopeParams{
+		UserID: userID, Scope: scopeUser, ScopeID: 0,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read user %d's preferences: %w", userID, err)
+	}
+	for _, preference := range personal {
+		if preference.Axis != axisCastSoundRanges {
+			continue
+		}
+		byName := map[string]SoundRange{}
+		if strictjson.Unmarshal([]byte(preference.ValueJSON), &byName) == nil {
+			return byName, nil
+		}
+	}
+	return map[string]SoundRange{}, nil
+}

@@ -33842,6 +33842,10 @@ can"*.
 
 **Amends:** D471, by §4 alone; adds to D336 §2 and §5.
 
+**Amended by D602 §1** (2026-12-01, built that day; VQ452): a Chromecast's range, kept as its
+receiving device's own by §3, lasted one cast, the device being made for each (D465 §1); it is
+kept by the person casting and the Chromecast's name too.
+
 ## D599 — With several graphics cards, a node uses the first whose trial passes, or the one the admin names
 
 **Date:** 2026-11-30. **Status:** decided; built.
@@ -33921,7 +33925,9 @@ D600 left the install's design until the trial. The research
 
 ## D602 — A Chromecast's sound range is kept by person and Chromecast, and three points of the Mac app
 
-**Date:** 2026-12-01. **Status:** decided; building.
+**Date:** 2026-12-01. **Status:** decided; §1 built (the range kept as the person's, by the
+Chromecast's name as their sender's Cast menu shows it, given to the device the core makes for
+their next cast to it; VQ452); §2–4 building.
 
 The lead's walk of VQ451 found that a Chromecast forgets its sound range between casts: the
 receiver is a fresh page each cast, so D598 §3's "kept by the device" kept nothing. The lead

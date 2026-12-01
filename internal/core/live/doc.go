@@ -85,6 +85,9 @@
 //   - A guest receiver a device code made (D469 §2, §3) waits GuestByCodeWaitsAfter for its cast,
 //     and its cast alone is among GuestCastsEndingIdle, ended once nothing has played in it for
 //     GuestIdleAfter. Enforced by TestRegistry_AGuestReceiverByCodeWaitsLongerAndItsCastEndsIdle.
+//   - GrantedGuestName names a guest receiver a traded grant made, a Google Cast device, by its name
+//     as its sender's Cast menu showed it, and no other device, so its sound range is kept by that
+//     name (D602 §1). Enforced by TestRegistry_GrantedGuestNameNamesAGuestReceiverAGrantMadeAlone.
 //   - Starts no goroutine, and a Sender never blocks (the api's outbox). Review-only.
 //   - Imports nothing from internal/node, never os/exec, and no database/sql. Enforced by the
 //     depguard rules core-boundary and sql-only-in-store.

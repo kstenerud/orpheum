@@ -334,6 +334,11 @@
 //     a guest receiver the answering device alone casts to; GET /me and its session's body say it is
 //     one and nothing of the person.
 //     TestGuestReceiver_ByCodeIsCastToByTheDeviceThatAnsweredTheCodeAlone.
+//   - A Google Cast device's sound range, chosen from its sender's remote, is kept by its person and
+//     its name, and the guest receiver their next grant to a Cast device of that name makes starts at
+//     it: each cast's receiver is a device made for that cast alone (D602 §1; D465 §1). Two Cast
+//     devices of one name share it.
+//     TestGuestReceiver_ACastDevicesRangeIsKeptForThePersonsNextCastToItsName.
 //   - A page with no grant reports a failure as a stranger (D590 §3), and every answer is the same
 //     empty one, whether its report was kept, dropped or refused: only a code off a closed list, a
 //     message of one line of at most 120 characters, one of the client's routes, a release's version

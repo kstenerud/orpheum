@@ -111,6 +111,14 @@ func (server *Server) tradeGuestGrant(
 	if traded.IsForMembership() {
 		return server.takeGuestsPart(ctx, dependencies, traded)
 	}
+	// Its range is the one the person's last cast to a Cast device of its name was left at (D602 §1);
+	// one not read leaves the cast at the full range rather than refused, its device made already.
+	err = dependencies.Preferences.StartCastAtItsSoundRange(ctx, traded.UserID, traded.DeviceID, traded.Name)
+	if err != nil {
+		server.logger.WarnContext(ctx, "cast: a guest receiver's kept sound range was not given it",
+			slogx.EventKey, "guestReceiverRangeUnread", logKeyUserID, traded.UserID, logKeyDeviceID, traded.DeviceID,
+			"err", err)
+	}
 	dependencies.Live.ExpectGuest(traded.UserID, traded.DeviceID, traded.SenderDeviceID, traded.Name)
 	server.logger.InfoContext(ctx, "cast: a guest receiver signed in", slogx.EventKey, "guestReceiverSignedIn",
 		logKeyUserID, traded.UserID, logKeyDeviceID, traded.DeviceID, "sender", traded.SenderDeviceID)

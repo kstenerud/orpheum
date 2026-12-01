@@ -63,6 +63,11 @@
 //     two choices, each none until made, and one leaves nothing out of the other's place (D349 §8,
 //     D366 §5). Enforced by TestBrowse_ALibraryLeftOutOfFilmsAndSeries and
 //     TestHome_ALibraryLeftOutOfHomeAddsNothingToItsRows (internal/core/api).
+//   - A device's sound range is its own, the full range until chosen on it (D336 §2, §5); a Google
+//     Cast device's is kept by its person and its name too, and their next cast's receiver, a new
+//     device, starts at it: another person's, or a Cast device of another name, starts at the full
+//     range (D602 §1). Enforced by TestSoundRange_IsKeptForTheDeviceItWasChosenOn and
+//     TestCastSoundRange_IsKeptByThePersonAndTheCastDevicesName.
 //   - A list's sort is kept nowhere here: it lives in the list's address alone (D470 §1), and a
 //     library's sort stored before X5 was withdrawn is read by nothing, so a row left is harmless.
 //     Enforced by TestPreferences_AWithdrawnLibrarySortStoredIsHarmless.
@@ -75,6 +80,7 @@
 //   - D83, D222, D226 §5: the boost and levelling are a person's.
 //   - plans/up-next.md: autoplay, the next episode played by itself after a countdown.
 //   - D537: a file's sound offset, every person's and a person's own.
+//   - D336 §2, §5, D598 §3, D602 §1: a device's sound range, and a Google Cast device's by its name.
 //
 // # Where to change
 //

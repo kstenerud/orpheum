@@ -268,7 +268,9 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   which the grant already carries, and gives it to the device it makes for the next cast (a
   migration step; two Chromecasts of one name share it); or (b) each cast to a Chromecast starts
   at Full range, said in D598 and VQ451. The lead recommends (a): Night mode is chosen for a room,
-  and the room's Chromecast is what a person thinks they set. **Proposed**.
+  and the room's Chromecast is what a person thinks they set. **Proposed**. The owner chose (a)
+  (D602 §1). **Built** (VQ452), with no migration step: the ranges are one preference of the
+  person's, by the Chromecast's name.
 
 ## After the closed beta
 

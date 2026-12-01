@@ -4813,3 +4813,22 @@ An item is ticked only by the person who did it, and only with what they saw.
   (`web/apps/web/src/cast-remote-choices.tsx`, `web/apps/web/src/cast-remote-keep.ts`,
   `web/apps/web/src/player-tracks.tsx`, `web/apps/cast-receiver/src/sound-panel.ts`,
   `web/apps/cast-receiver/src/device.ts`, `internal/core/api/devices.go`)
+  Step 8's failure is fixed by D602 §1: a Chromecast's range is kept by the person casting and the
+  Chromecast's name, and walked again as VQ452.
+- [ ] **VQ452** — A Chromecast keeps the dynamic range a person left it at for their next cast to
+  it, and another person casting to it gets their own (D602 §1). Only the Chromecast shows its
+  receiver made anew for each cast. On staging, with a film whose sound is 5.1 surround:
+  1. On the desktop in Chrome, signed in as `admin`, open the 5.1 film, press **Cast** and choose the
+     Chromecast. Open the **Sound** menu and report what **Dynamic range** says.
+  2. Choose **Dynamic range**, then **Night mode**. Report whether the TV plays on from where it was
+     within a few seconds.
+  3. Stop the cast. Press **Cast** again and choose the same Chromecast. Open the **Sound** menu and
+     report whether it says **Dynamic range: Night mode** from the start, and whether loud scenes
+     are quieter.
+  4. Stop the cast. Sign in as a second person on another browser (or a private window), open the
+     same film, cast it to the same Chromecast, and report what the **Sound** menu's **Dynamic
+     range** says (expected: that person's own, **Full range** if they never chose one on it).
+  5. Stop that cast. As `admin` again, cast to the Chromecast, choose **Full range** to put it back,
+     and report whether the Sound menu then says **Full range**.
+  (`internal/core/preferences/sound_range.go`, `internal/core/api/devices.go`,
+  `internal/core/api/guest_receivers.go`, `internal/core/live/guest.go`)

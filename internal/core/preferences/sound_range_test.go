@@ -59,3 +59,60 @@ func TestSetSoundRange_RefusesAnUnknownRangeAndASessionWithNoDevice(t *testing.T
 		t.Errorf("after the refusals: %q, %v; want the full range", got, err)
 	}
 }
+
+// A Google Cast device's range is kept by the person casting and the device's name: their next
+// cast's receiver, a new device, starts at it; another person's cast to a device of that name, and
+// their own to a device of another name, start at the full range (D602 §1).
+func TestCastSoundRange_IsKeptByThePersonAndTheCastDevicesName(t *testing.T) {
+	t.Parallel()
+	database := storetest.OpenMigrated(t)
+	service := NewService(database, clocktest.NewFake(time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)))
+	alice := storetest.InsertUser(t, database, "alice", "admin")
+	bob := storetest.InsertUser(t, database, "bob", "user")
+	rangeOf := func(userID, deviceID int64) SoundRange {
+		t.Helper()
+		soundRange, err := service.SoundRangeOf(t.Context(), database.Read(), userID, deviceID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return soundRange
+	}
+	start := func(userID, deviceID int64, name string) SoundRange {
+		t.Helper()
+		if err := service.StartCastAtItsSoundRange(t.Context(), userID, deviceID, name); err != nil {
+			t.Fatal(err)
+		}
+		return rangeOf(userID, deviceID)
+	}
+	choose := func(userID, deviceID int64, name string, soundRange SoundRange) {
+		t.Helper()
+		if err := service.SetCastSoundRange(t.Context(), userID, deviceID, name, soundRange); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := start(alice, 11, "Living room TV"); got != SoundRangeFull {
+		t.Errorf("a first cast starts at %q; want the full range", got)
+	}
+	choose(alice, 11, "Living room TV", SoundRangeNight)
+	if got := rangeOf(alice, 11); got != SoundRangeNight {
+		t.Errorf("the cast's own device plays at %q; want night", got)
+	}
+	if got := start(alice, 12, "Living room TV"); got != SoundRangeNight {
+		t.Errorf("the next cast to the same name starts at %q; want night", got)
+	}
+	if got := start(alice, 13, "Kitchen TV"); got != SoundRangeFull {
+		t.Errorf("a cast to another name starts at %q; want the full range", got)
+	}
+	if got := start(bob, 14, "Living room TV"); got != SoundRangeFull {
+		t.Errorf("another person's cast to the same name starts at %q; want their own, the full range", got)
+	}
+	choose(alice, 12, "Living room TV", SoundRangeLight)
+	choose(alice, 13, "Kitchen TV", SoundRangeNight)
+	if got := start(alice, 15, "Living room TV"); got != SoundRangeLight {
+		t.Errorf("after another name's choice, the same name starts at %q; want light, as it was left", got)
+	}
+	err := service.SetCastSoundRange(t.Context(), alice, 16, "Kitchen TV", "loud")
+	if !errors.Is(err, ErrNoSoundRange) {
+		t.Errorf("an unknown range: %v; want ErrNoSoundRange", err)
+	}
+}

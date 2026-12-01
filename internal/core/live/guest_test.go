@@ -168,3 +168,24 @@ func TestRegistry_AGuestReceiverByCodeWaitsLongerAndItsCastEndsIdle(t *testing.T
 		t.Errorf("the casts ending idle are %+v; want the cast to the guest by code alone", idle)
 	}
 }
+
+// A guest receiver a traded grant made is named as its sender's Cast menu showed it, so its range is
+// kept by that name (D602 §1); a guest receiver a device code made, and a device of the person's,
+// are not, nor one EndGuests has ended.
+func TestRegistry_GrantedGuestNameNamesAGuestReceiverAGrantMadeAlone(t *testing.T) {
+	t.Parallel()
+	registry, _ := guestOfThePhone()
+	registry.ExpectGuestByCode(owner, laptop, phone, "Laptop")
+	if name, isGranted := registry.GrantedGuestName(owner, television); name != "TV" || !isGranted {
+		t.Errorf("GrantedGuestName(the guest a grant made) = %q, %v; want TV", name, isGranted)
+	}
+	if _, isGranted := registry.GrantedGuestName(owner, laptop); isGranted {
+		t.Error("GrantedGuestName names the guest a device code made")
+	}
+	if _, isGranted := registry.GrantedGuestName(owner, phone); isGranted {
+		t.Error("GrantedGuestName names a device of the person's")
+	}
+	if _, isGranted := registry.GrantedGuestName(partner, television); isGranted {
+		t.Error("GrantedGuestName names another person's device")
+	}
+}

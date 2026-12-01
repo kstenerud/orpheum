@@ -4,6 +4,7 @@ package api_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/library/librarytest"
+	"github.com/kstenerud/orpheum/internal/core/live"
 )
 
 // shelveSurroundFilm adds file 4 to shelveFilms' library: an MP4 whose sound is 5.1 AAC, which a
@@ -371,5 +373,69 @@ func TestDevices_ADevicesRangeIsKeptForItByAnotherOfItsPersonsDevices(t *testing
 	}
 	if status := put(harness.thisDeviceID(t, receiver), "loud"); status != http.StatusUnprocessableEntity {
 		t.Errorf("PUT an unknown range: %d; want 422", status)
+	}
+}
+
+// A Google Cast device's range, chosen from its sender's remote, is kept by its person and its name:
+// their next cast to a Cast device of that name starts at it, though each cast's receiver is a
+// device made for that cast alone, and a cast to a Cast device of another name starts at the full
+// range (D602 §1; VQ452).
+func TestGuestReceiver_ACastDevicesRangeIsKeptForThePersonsNextCastToItsName(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	phone := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	harness.shelveSurroundFilm(t)
+	phoneSocket := harness.dialLive(t, phone)
+	phoneSocket.awaitDevices(harness.thisDevice(t, phone))
+	traded := func(name string) api.TradeGuestGrantOutput {
+		t.Helper()
+		answer := harness.do(t, http.MethodPost, "/me/casts/guest-grants", phone,
+			map[string]any{"receiverName": name})
+		var granted api.GuestGrantOutput
+		err := json.Unmarshal([]byte(answer.body), &granted.Body)
+		if err != nil || answer.status != http.StatusCreated {
+			t.Fatalf("POST /me/casts/guest-grants = %d %s", answer.status, answer.body)
+		}
+		return tradedGuest(t, harness.tradeGuestGrant(t, granted.Body.Grant))
+	}
+	// castRange casts the 5.1 film to a Cast device named name and is the range its receiver plays it
+	// at.
+	castRange := func(name string) string {
+		t.Helper()
+		guest := traded(name).Body
+		guestSocket := harness.dialLive(t, guest.Token)
+		guestSocket.awaitConnected()
+		started := startedCast(t, harness.do(t, http.MethodPost, "/me/casts", phone,
+			map[string]any{"toDeviceId": guest.DeviceID, "fileId": 4, "positionMs": 0}))
+		guestSocket.await(live.MessageReceive, func(each live.Outbound) bool {
+			return each.Receive.CastID == started.CastID
+		})
+		answer := harness.do(t, http.MethodPost, "/playback", guest.Token, surroundFormats())
+		var answered rangeDecision
+		if err := json.Unmarshal([]byte(answer.body), &answered); err != nil || answer.status != http.StatusOK {
+			t.Fatalf("the receiver's POST /playback = %d %s", answer.status, answer.body)
+		}
+		ended := harness.do(t, http.MethodPost, fmt.Sprintf("/me/casts/%d/end", started.CastID), phone,
+			map[string]any{"reason": "stopped"})
+		if ended.status != http.StatusOK && ended.status != http.StatusNoContent {
+			t.Fatalf("the cast's end = %d %s", ended.status, ended.body)
+		}
+		return answered.Preferences.SoundRange
+	}
+	if got := castRange("Living room TV"); got != "full" {
+		t.Errorf("the first cast plays at %q; want the full range", got)
+	}
+	chosenOn := traded("Living room TV").Body
+	path := "/me/devices/" + strconv.FormatInt(chosenOn.DeviceID, 10)
+	if put := harness.do(t, http.MethodPut, path, phone, map[string]string{"soundRange": "night"}); put.status !=
+		http.StatusNoContent {
+		t.Fatalf("PUT the Cast device's range = %d %s", put.status, put.body)
+	}
+	if got := castRange("Living room TV"); got != "night" {
+		t.Errorf("the next cast to the same name plays at %q; want night, as the last was left", got)
+	}
+	if got := castRange("Kitchen TV"); got != "full" {
+		t.Errorf("a cast to another name plays at %q; want the full range", got)
 	}
 }

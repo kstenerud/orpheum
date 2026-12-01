@@ -219,14 +219,22 @@ func (server *Server) changeMyDevice(ctx context.Context, input *ChangeDeviceInp
 }
 
 // setDeviceSoundRange keeps the range one of principal's devices plays sound at (D598 §3): a device
-// of theirs alone, as each other change here is.
+// of theirs alone, as each other change here is; a Google Cast device's by its name too (D602 §1).
 func (server *Server) setDeviceSoundRange(
 	ctx context.Context, dependencies *Dependencies, principal auth.Principal, deviceID int64, soundRange string,
 ) error {
 	if _, err := dependencies.Auth.DeviceOf(ctx, principal.UserID, deviceID); err != nil {
 		return fmt.Errorf("find the device: %w", err)
 	}
-	err := dependencies.Preferences.SetSoundRange(ctx, principal.UserID, deviceID, preferences.SoundRange(soundRange))
+	var err error
+	chosen := preferences.SoundRange(soundRange)
+	// A Google Cast device's receiver is a device for one cast, so its range is kept by its person and
+	// its name too, for their next cast to it (D602 §1).
+	if name, isCast := dependencies.Live.GrantedGuestName(principal.UserID, deviceID); isCast {
+		err = dependencies.Preferences.SetCastSoundRange(ctx, principal.UserID, deviceID, name, chosen)
+	} else {
+		err = dependencies.Preferences.SetSoundRange(ctx, principal.UserID, deviceID, chosen)
+	}
 	if err != nil {
 		return fmt.Errorf("keep the device's sound range: %w", err)
 	}
