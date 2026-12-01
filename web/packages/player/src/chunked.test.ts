@@ -24,6 +24,7 @@ import {
   isAtLowestRung,
   keptBehindS,
   paceHeader,
+  playChunked,
   playerFoundUnplayableEvent,
   sendUnplayable,
   settledAtBps,
@@ -39,6 +40,7 @@ import { chunkLoadPolicy, unansweredAskAgainCount } from "./chunk-load-policy.ts
 import { FirstPieces } from "./first-piece.ts";
 import { loadsAheadBelowTopS } from "./forward-buffer.ts";
 import { markSeeks, soughtHeader, type LoadingHls } from "./hls.ts";
+import { chunksAtFreezeOf } from "./picture-freeze.ts";
 import { linkSpreadOf, takeLinkNotes } from "./link-estimate.ts";
 import { LinkWaits } from "./link-wait.ts";
 import { StartReadAhead } from "./start-read-ahead.ts";
@@ -570,6 +572,47 @@ describe("a chunked playback's word that the browser is offline (D266)", () => {
 });
 
 // The start's read-ahead is in the loader every chunk of a playback is loaded by (D502 §2).
+describe("a chunked playback's picture chunks, as a freeze of its picture reads them", () => {
+  it("are those hls.js loaded as it played the video", () => {
+    vi.spyOn(Hls, "isSupported").mockReturnValue(true);
+    // hls.js loads and attaches nothing here: the test tells it what it loaded and played.
+    vi.spyOn(Hls.prototype, "loadSource").mockImplementation(() => undefined);
+    const attached = vi.spyOn(Hls.prototype, "attachMedia").mockImplementation(() => undefined);
+    const video = Object.assign(new EventTarget(), {
+      currentTime: 0,
+      paused: true,
+      readyState: 0,
+      canPlayType: () => "",
+    }) as unknown as HTMLVideoElement;
+    const playback = playChunked(video, "/api/v1/chunks/token/master.m3u8", {
+      onFailed: () => undefined,
+      startAtBps: 1_992_000,
+      startPositionS: 0,
+      monotonicMs: () => 0,
+      fetch: () => new Promise<Response>(() => undefined),
+    });
+    const frag = {
+      type: "main",
+      level: 1,
+      duration: 6,
+      stats: { loaded: 4_200_000, total: 4_200_000, loading: { start: 50_000, end: 52_100 } },
+    };
+    // The hls.js the playback made, as it attached it to the video.
+    const played = attached.mock.contexts[0] as Hls | undefined;
+    played?.trigger(Hls.Events.FRAG_LOADED, { frag } as never);
+    const read = chunksAtFreezeOf(video, 60, 54_500);
+    playback.destroy();
+    vi.restoreAllMocks();
+    expect(read).toMatchObject({
+      lastChunkLevel: 1,
+      lastChunkBytes: 4_200_000,
+      lastChunkMs: 6000,
+      lastChunkLoadMs: 2100,
+      lastChunkAgoMs: 2400,
+    });
+  });
+});
+
 describe("a playback's chunk loader", () => {
   it("asks for the start's second picture chunk as it asks for the first", () => {
     const urls: string[] = [];

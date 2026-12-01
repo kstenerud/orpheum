@@ -78,6 +78,114 @@ async function settle(): Promise<void> {
   }
 }
 
+/** Frames the page's videos present, as a test presents them (requestVideoFrameCallback). */
+interface PresentedFrames {
+  /** Presents a frame at atMs to every callback waiting for one. */
+  readonly present: (atMs: number, positionS: number) => void;
+  /** How many callbacks have asked for a frame so far. */
+  readonly asked: () => number;
+  /** Takes the videos' frame callbacks away again. */
+  readonly restore: () => void;
+}
+
+/** Gives the page's videos a requestVideoFrameCallback whose frames the test presents. */
+function presentFrames(): PresentedFrames {
+  let waiting: { readonly handle: number; readonly callback: VideoFrameRequestCallback }[] = [];
+  let asked = 0;
+  let presented = 0;
+  const prototype = HTMLVideoElement.prototype;
+  const own = {
+    request: Object.getOwnPropertyDescriptor(prototype, "requestVideoFrameCallback"),
+    cancel: Object.getOwnPropertyDescriptor(prototype, "cancelVideoFrameCallback"),
+  };
+  Object.defineProperty(prototype, "requestVideoFrameCallback", {
+    configurable: true,
+    value: (callback: VideoFrameRequestCallback): number => {
+      asked += 1;
+      waiting.push({ handle: asked, callback });
+      return asked;
+    },
+  });
+  Object.defineProperty(prototype, "cancelVideoFrameCallback", {
+    configurable: true,
+    value: (handle: number): void => {
+      waiting = waiting.filter((each) => each.handle !== handle);
+    },
+  });
+  const putBack = (name: string, descriptor: PropertyDescriptor | undefined): void => {
+    if (descriptor === undefined) {
+      Reflect.deleteProperty(prototype, name);
+    } else {
+      Object.defineProperty(prototype, name, descriptor);
+    }
+  };
+  return {
+    present: (atMs, positionS) => {
+      presented += 1;
+      const told = waiting;
+      waiting = [];
+      for (const { callback } of told) {
+        callback(atMs, {
+          presentationTime: atMs,
+          expectedDisplayTime: atMs,
+          mediaTime: positionS,
+          presentedFrames: presented,
+          width: 1920,
+          height: 1080,
+        });
+      }
+    },
+    asked: () => asked,
+    restore: () => {
+      putBack("requestVideoFrameCallback", own.request);
+      putBack("cancelVideoFrameCallback", own.cancel);
+    },
+  };
+}
+
+/** Mounts the play page of the playback mediaToken names, its requests heard. */
+async function mountPlaying(mediaToken: string, heard: Heard[]): Promise<Mounted> {
+  const playView = createElement(PlayView, {
+    fileId: 2,
+    decision: directDecision({ mediaToken }),
+    onDecideAgain: () => undefined,
+  });
+  return await mount(
+    withServices(
+      playView,
+      servedBy(
+        {
+          [`POST /playback/${mediaToken}/report`]: [204, undefined],
+          "GET /files/2/waits": [200, {}],
+          "GET /files/2/up-next": [200, {}],
+          "GET /files/2/trickplay": [404, {}],
+          [`PUT /playback/${mediaToken}/wants`]: [204, null],
+          [`DELETE /playback/${mediaToken}`]: [204, null],
+        },
+        heard,
+      ),
+    ),
+  );
+}
+
+/** Makes the page's video read as playing on, its position where position says. */
+function playingOn(video: HTMLVideoElement, position: { readonly s: number }): void {
+  Object.defineProperty(video, "readyState", { configurable: true, value: 4 });
+  Object.defineProperty(video, "paused", { configurable: true, value: false });
+  Object.defineProperty(video, "currentTime", {
+    configurable: true,
+    get: () => position.s,
+    set: () => undefined,
+  });
+}
+
+/** The bodies of the reports the page sent on the playback mediaToken names. */
+function reportsSent(heard: readonly Heard[], mediaToken: string): unknown[] {
+  return heard
+    .filter((request) => request.methodAndPath === `POST /playback/${mediaToken}/report`)
+    .map((request) => request.body);
+}
+
 afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
@@ -501,6 +609,70 @@ describe("play state", () => {
     expect(sent?.body).toMatchObject({
       startup: { preloadSteps: "level 4; error bufferAppendNoProgress; level 0" },
     });
+  });
+
+  it("tells, with its start, the device's memory and processors and that its picture is watched for freezes", async () => {
+    const frames = presentFrames();
+    Object.defineProperty(navigator, "deviceMemory", { configurable: true, value: 1 });
+    Object.defineProperty(navigator, "hardwareConcurrency", { configurable: true, value: 4 });
+    try {
+      const heard: Heard[] = [];
+      const askedMs = performance.now() - 1000;
+      noteDecisionTimes("device", { askedMs, decidedMs: askedMs + 10 });
+      mounted = await mountPlaying("device", heard);
+      const video = videoOf(mounted);
+      Object.defineProperty(video, "readyState", { value: 4 });
+      await act(async () => {
+        video.dispatchEvent(new Event("playing"));
+        await settle();
+      });
+      expect(reportsSent(heard, "device")).toContainEqual(
+        expect.objectContaining({
+          startup: expect.objectContaining({
+            deviceMemoryGb: 1,
+            hardwareConcurrency: 4,
+            isPictureWatched: true,
+          }) as unknown,
+        }),
+      );
+    } finally {
+      Reflect.deleteProperty(navigator, "deviceMemory");
+      Reflect.deleteProperty(navigator, "hardwareConcurrency");
+      frames.restore();
+    }
+  });
+
+  it("sends a freeze of the playing picture with its next report, and watches for none once torn down", async () => {
+    const frames = presentFrames();
+    try {
+      const heard: Heard[] = [];
+      mounted = await mountPlaying("frozen", heard);
+      const video = videoOf(mounted);
+      const position = { s: 60 };
+      playingOn(video, position);
+      await act(async () => {
+        frames.present(60_000, 60);
+        // The next frame 400 ms on, one frame later, the clock 0.39 s on.
+        position.s = 60.39;
+        frames.present(60_400, 60.39);
+        video.dispatchEvent(new Event("playing"));
+        await settle();
+      });
+      expect(reportsSent(heard, "frozen")).toContainEqual(
+        expect.objectContaining({
+          pictureFreezes: [
+            expect.objectContaining({ positionMs: 60_000, stoodStillMs: 400, clockRanMs: 390 }),
+          ],
+        }),
+      );
+      mounted.unmount();
+      mounted = undefined;
+      const askedBefore = frames.asked();
+      frames.present(61_000, 61);
+      expect(frames.asked()).toBe(askedBefore);
+    } finally {
+      frames.restore();
+    }
   });
 });
 
