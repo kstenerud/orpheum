@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -501,8 +500,7 @@ func (server *Server) requireSignedInOrGuest(
 		server.noteSessionRefused(ctx, token, err)
 		return nil, auth.Principal{}, server.authError(ctx, "authenticate", err)
 	}
-	rtcapi.NoteClient(ctx,
-		"user "+strconv.FormatInt(principal.UserID, 10)+" device "+strconv.FormatInt(principal.DeviceID, 10))
+	rtcapi.NoteClient(ctx, principal.UserID, principal.DeviceID)
 	return dependencies, principal, nil
 }
 

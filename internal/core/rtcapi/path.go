@@ -96,9 +96,10 @@ func isSameAddress(one, other string) bool {
 // for none, it says what kinds of candidates the client offered, and of a relayed connection why it
 // did not go without the relay and how each pair without one stood: a train's Wi-Fi that no punch got
 // through, and a device that took the relay though a direct pair worked, read alike before
-// (production, 2026-11-26; D558 §13).
+// (production, 2026-11-26; D558 §13). Each line carries held's fields, none for a nil held; a
+// connection that failed says so on its own line (logFailed).
 func (server *Server) recordPath(
-	path Path, pair *webrtc.ICECandidatePair, took time.Duration, report webrtc.StatsReport,
+	held *heldConnection, path Path, pair *webrtc.ICECandidatePair, took time.Duration, report webrtc.StatsReport,
 ) {
 	now := server.clock.Now()
 	server.mutex.Lock()
@@ -107,10 +108,14 @@ func (server *Server) recordPath(
 		server.localPath.saw(path, server.isHomeIP(net.ParseIP(remote.Address)), remote.Address, now)
 	}
 	server.mutex.Unlock()
-	attributes := []any{
+	if path == PathFailed && pair == nil {
+		server.logFailed(held, failedICE, took, report)
+		return
+	}
+	attributes := append(held.fields(),
 		pathField, string(path), "remote", endOf(pair, false), "remoteType", typeOf(pair, false),
 		"local", endOf(pair, true), "localType", typeOf(pair, true), "connectMs", took.Milliseconds(),
-	}
+	)
 	if report != nil {
 		found := triedOf(report)
 		attributes = append(attributes, "offered", found.offered)
@@ -124,6 +129,30 @@ func (server *Server) recordPath(
 		return
 	}
 	server.logger.Info("webrtc: a client's connection", append(attributes, slogx.EventKey, "clientConnected")...)
+}
+
+// Why a connection that never connected failed, as its failure line's cause says.
+const (
+	failedICE    = "ice failed"
+	failedInTime = "it did not connect in time"
+)
+
+// logFailed says that a connection which never connected failed, at warn, with its own event: a client
+// that could not reach the core away from home was counted at info with the connections that did,
+// under their message, before (the logging audit of 2026-12-01, A9). It says why, how long after its
+// offer, held's fields, and from report, its stats, nil for none: what kinds of candidates the client
+// offered, why no pair went without a relay (its pairs' worst state, as a relayed connection's line
+// says it), and each candidate and pair the connection tried.
+func (server *Server) logFailed(held *heldConnection, cause string, took time.Duration, report webrtc.StatsReport) {
+	attributes := append(held.fields(), "cause", cause, "afterMs", took.Milliseconds())
+	if report != nil {
+		found := triedOf(report)
+		local, remote, pairs := candidatesOf(report)
+		attributes = append(attributes, "offered", found.offered, "directWhy", string(found.why),
+			"local", joined(local), "remote", joined(remote), "pairs", joined(pairs))
+	}
+	server.logger.Warn("webrtc: a client's connection failed",
+		append(attributes, slogx.EventKey, "clientConnectionFailed")...)
 }
 
 // endOf is one end of pair as "address:port", the core's when isLocal; "" for none.

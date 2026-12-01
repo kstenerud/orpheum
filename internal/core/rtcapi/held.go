@@ -21,7 +21,7 @@ type heldConnection struct {
 	number   int64
 	openedAt time.Time
 	requests atomic.Int64
-	client   atomic.Pointer[string]
+	client   atomic.Pointer[signedIn]
 	// streamClosedAt is when the last channel of each SCTP stream closed, for a channel that reuses
 	// the stream to say how soon (answerWatch).
 	streamsMutex   sync.Mutex
@@ -37,10 +37,32 @@ func newHeldConnection(number int64, at time.Time) *heldConnection {
 	return &heldConnection{number: number, openedAt: at}
 }
 
-// name is how the log names the connection: its number, and whose it is where known.
+// signedIn is whose a connection is: the user and the device of its first signed-in request.
+type signedIn struct {
+	userID, deviceID int64
+}
+
+// fields are the connection's fields on each line of it: its number as connectionId, whether a
+// request of it was signed in, and then whose it is, as userId and deviceId, so its lines are found
+// by one key and joined to the person and device without reading a name that changes partway
+// through its life (the logging audit of 2026-12-01, C3). A nil held has none.
+func (held *heldConnection) fields() []any {
+	if held == nil {
+		return nil
+	}
+	whose := held.client.Load()
+	if whose == nil {
+		return []any{"connectionId", held.number, "isSignedIn", false}
+	}
+	return []any{
+		"connectionId", held.number, "isSignedIn", true, "userId", whose.userID, "deviceId", whose.deviceID,
+	}
+}
+
+// name is how a list of connections in the log names one: its number, and whose it is where known.
 func (held *heldConnection) name() string {
-	if client := held.client.Load(); client != nil {
-		return fmt.Sprintf("c%d (%s)", held.number, *client)
+	if whose := held.client.Load(); whose != nil {
+		return fmt.Sprintf("c%d (user %d device %d)", held.number, whose.userID, whose.deviceID)
 	}
 	return fmt.Sprintf("c%d (no sign-in yet)", held.number)
 }
@@ -76,14 +98,14 @@ func withHeld(ctx context.Context, held *heldConnection) context.Context {
 }
 
 // NoteClient names whose connection a request over WebRTC came on, the first time a request of it
-// is signed in, as "user 1 device 18": the core's handler calls it as it authenticates. A request
+// is signed in, by its user and device: the core's handler calls it as it authenticates. A request
 // over plain HTTP, or on a connection already named, changes nothing.
-func NoteClient(ctx context.Context, who string) {
+func NoteClient(ctx context.Context, userID, deviceID int64) {
 	held, isHeld := ctx.Value(heldKey{}).(*heldConnection)
 	if !isHeld || held == nil {
 		return
 	}
-	held.client.CompareAndSwap(nil, &who)
+	held.client.CompareAndSwap(nil, &signedIn{userID: userID, deviceID: deviceID})
 }
 
 // namesOf is the log's line of connections: each name, sorted by number.

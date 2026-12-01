@@ -61,7 +61,7 @@ func TestRecordPath_SaysWhyAConnectionIsRelayed(t *testing.T) {
 			t.Parallel()
 			log := &testutil.Log{}
 			server := watchedServer(t, log, clocktest.NewFake(time.Unix(1_800_000_000, 0)))
-			server.recordPath(PathRelayed, relayed, time.Second, relayedReport(state))
+			server.recordPath(nil, PathRelayed, relayed, time.Second, relayedReport(state))
 			wantPairs := `directPairs=""`
 			if state != "" {
 				wantPairs = `directPairs="host 192.168.1.199:5000 -> srflx 198.51.100.4:5000 ` +
@@ -96,10 +96,30 @@ func TestRecordPath_SaysWhatTheClientOfferedOfAnyConnection(t *testing.T) {
 	t.Parallel()
 	log := &testutil.Log{}
 	server := watchedServer(t, log, clocktest.NewFake(time.Unix(1_800_000_000, 0)))
-	server.recordPath(PathPunchedIPv4, pairOf(webrtc.ICECandidateTypeSrflx, "203.0.113.9:40001",
+	server.recordPath(nil, PathPunchedIPv4, pairOf(webrtc.ICECandidateTypeSrflx, "203.0.113.9:40001",
 		webrtc.ICECandidateTypeSrflx, "198.51.100.4:5000"), time.Second, relayedReport(""))
 	line := log.AwaitEvent(t, "clientConnected", "path=punchedIpv4", `offered="relay 1; srflx 1"`)
 	if strings.Contains(line, "relayedWhy") {
 		t.Error("a connection without a relay names a reason for one")
+	}
+}
+
+// A connection that failed before it connected says so at warn on its own line, not among those that
+// connected: its number, why no pair went without a relay, what the client offered, and each candidate
+// and pair it tried; and it is counted as failed (the logging audit of 2026-12-01, A9).
+func TestRecordPath_AFailedConnectionWarnsOnItsOwnLineWhyItWasNotDirect(t *testing.T) {
+	t.Parallel()
+	log := &testutil.Log{}
+	server := watchedServer(t, log, clocktest.NewFake(time.Unix(1_800_000_000, 0)))
+	report := relayedReport(webrtc.StatsICECandidatePairStateFailed)
+	server.recordPath(newHeldConnection(4, time.Unix(0, 0)), PathFailed, nil, 3*time.Second, report)
+	log.AwaitEvent(t, "clientConnectionFailed", "level=WARN", "connectionId=4", "isSignedIn=false",
+		`cause="ice failed"`, "afterMs=3000", "directWhy=directFailed", `offered="relay 1; srflx 1"`,
+		`remote="relay 203.0.113.1:5000; srflx 198.51.100.4:5000"`, "failed sent 4 received 0")
+	if connected := testutil.LinesWith(log.String(), "clientConnected"); len(connected) != 0 {
+		t.Errorf("a failed connection is logged among those that connected: %s", connected)
+	}
+	if got := server.PathCounts()[PathFailed]; got != 1 {
+		t.Errorf("counted %d failed connections; want 1", got)
 	}
 }

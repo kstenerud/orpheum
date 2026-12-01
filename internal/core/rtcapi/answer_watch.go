@@ -118,11 +118,11 @@ func (watch *answerWatch) closed() {
 
 // logged is the warning's fields. The caller holds the mutex.
 func (watch *answerWatch) logged(now time.Time, isHandedOver bool) []any {
-	fields := []any{
-		"connection", watch.connectionName(), "stream", streamOf(watch.channel), "label", watch.channel.Label(),
+	fields := append(watch.served.held.fields(),
+		"stream", streamOf(watch.channel), "label", watch.channel.Label(),
 		pathField, watch.path, "isHandedOverWhole", isHandedOver, "sentBytes", watch.sentBytes,
 		"bufferedAtClose", watch.channel.BufferedAmount(),
-	}
+	)
 	if isHandedOver {
 		fields = append(fields, "bufferedAtFinish", watch.bufferedAtFinish,
 			"openAfterFinishMs", now.Sub(watch.finishedAt).Milliseconds())
@@ -133,14 +133,6 @@ func (watch *answerWatch) logged(now time.Time, isHandedOver bool) []any {
 		fields = append(fields, "streamClosedBeforeMs", watch.streamClosedBefore.Milliseconds())
 	}
 	return fields
-}
-
-// connectionName is how the log names the channel's connection, or "" without a record of it.
-func (watch *answerWatch) connectionName() string {
-	if watch.served.held == nil {
-		return ""
-	}
-	return watch.served.held.name()
 }
 
 // streamOf is a channel's SCTP stream id, or -1 before it has one.

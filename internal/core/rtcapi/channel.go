@@ -129,7 +129,8 @@ func serveChannel(
 		case <-ctx.Done():
 			return
 		case <-late.C:
-			logger.WarnContext(ctx, "a request over WebRTC did not arrive in time", "deadline", served.deadline)
+			logger.WarnContext(ctx, "a request over WebRTC did not arrive in time",
+				append(served.held.fields(), "deadline", served.deadline)...)
 			_ = channel.Close() //nolint:errcheck // nothing more to say on it
 			return
 		}
@@ -140,7 +141,7 @@ func serveChannel(
 		overWebRTC = withHeld(overWebRTC, served.held)
 		request, err := reader.request(overWebRTC, remote())
 		if err != nil {
-			logger.WarnContext(ctx, "a request over WebRTC was not one", "err", err)
+			logger.WarnContext(ctx, "a request over WebRTC was not one", append(served.held.fields(), "err", err)...)
 			_ = channel.Close() //nolint:errcheck // nothing more to say on it
 			return
 		}
@@ -150,7 +151,7 @@ func serveChannel(
 		}
 		writer := newChannelWriter(ctx, channel, credit, watch)
 		writer.endsInText = reader.endsInText
-		if !serveGuarded(ctx, handler, writer, request, logger) {
+		if !serveGuarded(ctx, handler, writer, request, logger, served.held) {
 			_ = channel.Close() //nolint:errcheck // the response is cut short, and the client knows it so
 			return
 		}
@@ -159,8 +160,8 @@ func serveChannel(
 			return
 		}
 		if err := writer.finish(); err != nil && ctx.Err() == nil {
-			logger.WarnContext(ctx, "a response over WebRTC was cut short", "path", LoggedPath(request.URL.Path),
-				"err", err)
+			logger.WarnContext(ctx, "a response over WebRTC was cut short",
+				append(served.held.fields(), "path", LoggedPath(request.URL.Path), "err", err)...)
 		}
 	}()
 }
@@ -356,6 +357,7 @@ func (reader *requestReader) request(ctx context.Context, remoteAddress string) 
 // 2026-10-18, a page's GET /titles closed as it moved to another path).
 func serveGuarded(
 	ctx context.Context, handler http.Handler, writer *channelWriter, request *http.Request, logger *slog.Logger,
+	held *heldConnection,
 ) (isWhole bool) {
 	defer func() {
 		recovered := recover()
@@ -363,8 +365,8 @@ func serveGuarded(
 			return
 		}
 		if recovered != http.ErrAbortHandler { //nolint:errorlint,err113 // net/http's own sentinel, compared as it does
-			logger.ErrorContext(ctx, "a request over WebRTC panicked", "path", LoggedPath(request.URL.Path),
-				"panic", fmt.Sprint(recovered), "stack", string(debug.Stack()))
+			logger.ErrorContext(ctx, "a request over WebRTC panicked", append(held.fields(), "path",
+				LoggedPath(request.URL.Path), "panic", fmt.Sprint(recovered), "stack", string(debug.Stack()))...)
 		}
 		isWhole = !writer.isHeadSent
 		if isWhole {

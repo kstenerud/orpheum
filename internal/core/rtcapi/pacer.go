@@ -274,6 +274,6 @@ func (server *Server) paceTo(connection *webrtc.PeerConnection, pair *webrtc.ICE
 func (server *Server) noteConnected(connection *webrtc.PeerConnection, pair *webrtc.ICECandidatePair,
 	held *heldConnection, took time.Duration, report webrtc.StatsReport,
 ) {
-	held.end.connected(server.recordSelectedPath(pair, took, report), server.clock.Now())
+	held.end.connected(server.recordSelectedPath(held, pair, took, report), server.clock.Now())
 	server.paceTo(connection, pair, held)
 }

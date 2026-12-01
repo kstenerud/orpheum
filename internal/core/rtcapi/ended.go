@@ -76,7 +76,8 @@ func sctpFigures(stats webrtc.SCTPTransportStats) []any {
 	}
 }
 
-// logEnded logs a connection's end line, once, if it connected, with why it ended: read while its
+// logEnded logs a connection's end line, once, if it connected, with why it ended and how many
+// requests it carried, the one line of its end (the logging audit of 2026-12-01, B5): read while its
 // SCTP association is still there, before the core closes the connection or as SCTP tells it
 // closed, since pion drops the association, and every figure with it, when the connection is closed.
 func (server *Server) logEnded(connection *webrtc.PeerConnection, held *heldConnection, cause string) {
@@ -87,10 +88,8 @@ func (server *Server) logEnded(connection *webrtc.PeerConnection, held *heldConn
 	if !isToSay {
 		return
 	}
-	fields := []any{
-		"connection", held.name(), pathField, string(path), "cause", cause,
-		"durationMs", server.clock.Now().Sub(connectedAt).Milliseconds(),
-	}
+	fields := append(held.fields(), pathField, string(path), "cause", cause,
+		"durationMs", server.clock.Now().Sub(connectedAt).Milliseconds(), "requests", held.requests.Load())
 	if sctp := connection.SCTP(); sctp != nil {
 		fields = append(fields, sctpFigures(sctp.Stats())...)
 	}

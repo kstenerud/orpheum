@@ -488,9 +488,7 @@ func (server *Server) open(
 	verdict := &verdictTeller{}
 	unconnected := time.AfterFunc(server.bounds.connectWithin, func() {
 		if !isConnected.Load() {
-			local, remote, pairs := candidatesOf(connection.GetStats())
-			server.logger.Info("rtcapi: closed a connection that did not connect in time",
-				"local", joined(local), "remote", joined(remote), "pairs", joined(pairs))
+			server.logFailed(held, failedInTime, server.clock.Now().Sub(openedAt), connection.GetStats())
 			server.forget(connection)
 			_ = connection.Close() //nolint:errcheck // never connected
 		}
@@ -506,7 +504,7 @@ func (server *Server) open(
 			server.holdWithinItsSourcesShare(connection, verdict)
 		}
 		if state == webrtc.PeerConnectionStateFailed && !isConnected.Load() {
-			server.recordPath(PathFailed, nil, server.clock.Now().Sub(openedAt), connection.GetStats())
+			server.recordPath(held, PathFailed, nil, server.clock.Now().Sub(openedAt), connection.GetStats())
 		}
 		if state == webrtc.PeerConnectionStateFailed || state == webrtc.PeerConnectionStateClosed {
 			server.logEnded(connection, held, endOfState(state))
@@ -527,7 +525,8 @@ func (server *Server) open(
 		}
 		if inFlight.Add(1) > int32(server.bounds.channels) { //nolint:gosec // a small constant
 			inFlight.Add(-1)
-			server.logger.Warn("rtcapi: refused a request past a connection's limit", "limit", server.bounds.channels)
+			server.logger.Warn("rtcapi: refused a request past a connection's limit",
+				append(held.fields(), "limit", server.bounds.channels)...)
 			_ = channel.Close() //nolint:errcheck // refused
 			return
 		}
@@ -551,15 +550,15 @@ func (server *Server) keepOwnIPv6Networks(own *heldNetworks, report webrtc.Stats
 }
 
 // recordSelectedPath records, and returns, the path a connection that just connected took, by its
-// selected pair, took after its offer.
+// selected pair, took after its offer; its lines carry held's fields.
 func (server *Server) recordSelectedPath(
-	pair *webrtc.ICECandidatePair, took time.Duration, report webrtc.StatsReport,
+	held *heldConnection, pair *webrtc.ICECandidatePair, took time.Duration, report webrtc.StatsReport,
 ) Path {
 	path := PathFailed
 	if pair != nil {
 		path = pathOf(pair.Local, pair.Remote)
 	}
-	server.recordPath(path, pair, took, report)
+	server.recordPath(held, path, pair, took, report)
 	return path
 }
 
@@ -630,14 +629,10 @@ func (server *Server) holdWithinItsSourcesShare(connection *webrtc.PeerConnectio
 	own := server.held[connection]
 	limit := server.bounds.perSource
 	server.mutex.Unlock()
-	name := "?"
-	if own != nil {
-		name = own.name()
-	}
 	if len(ofSource) > limit {
 		server.logger.Warn("rtcapi: turned a connection away past its network's share, telling its client why",
-			"limit", limit, "connection", name, "network", source.String(),
-			"reason", RefusedNetworkFull, "networkHolds", namesOf(ofSource))
+			append(own.fields(), "limit", limit, "network", source.String(),
+				"reason", RefusedNetworkFull, "networkHolds", namesOf(ofSource))...)
 		verdict.decide(Verdict{Refused: RefusedNetworkFull})
 		server.forget(connection)
 		time.AfterFunc(turnedAwayClosesWithin, func() {
@@ -648,9 +643,8 @@ func (server *Server) holdWithinItsSourcesShare(connection *webrtc.PeerConnectio
 	}
 	verdict.decide(Verdict{IsHeld: true})
 	server.logger.Info("rtcapi: a connection is held",
-		slogx.EventKey, "connectionHeld",
-		"connection", name, "network", source.String(),
-		"networkHeld", len(ofSource), "networkHolds", namesOf(ofSource))
+		append(own.fields(), slogx.EventKey, "connectionHeld", "network", source.String(),
+			"networkHeld", len(ofSource), "networkHolds", namesOf(ofSource))...)
 }
 
 // sourceOf is the network a client's address is counted under: an IPv4 address, or an IPv6 /56.
@@ -666,13 +660,11 @@ func sourceOf(address string) netip.Prefix {
 	return netip.PrefixFrom(host, sourceIPv6Prefix).Masked()
 }
 
-// forget drops a connection from those held, and logs the end of one that had connected: whose it
-// was, how long it lived and how many requests it carried.
+// forget drops a connection from those held. Its end is said once, by its end line (logEnded).
 func (server *Server) forget(connection *webrtc.PeerConnection) {
 	server.mutex.Lock()
 	defer server.mutex.Unlock()
 	record, wasHeld := server.held[connection]
-	_, hadConnected := server.sources[connection]
 	delete(server.connections, connection)
 	delete(server.sources, connection)
 	delete(server.held, connection)
@@ -680,11 +672,6 @@ func (server *Server) forget(connection *webrtc.PeerConnection) {
 		if to := record.pacedTo.Load(); to != nil {
 			server.pacer.forget(*to)
 		}
-	}
-	if wasHeld && hadConnected {
-		server.logger.Info("rtcapi: a connection ended", "connection", record.name(),
-			"livedMs", server.clock.Now().Sub(record.openedAt).Milliseconds(),
-			"requests", record.requests.Load())
 	}
 }
 
