@@ -243,7 +243,8 @@ func TestAgent_ARunOfChunksIsLoggedWithTheFilmItMadeAndHowFast(t *testing.T) {
 	core.sendMakeChunks(1, run("1/chunks-picture/0123456789abcdef"))
 	receiveChunksReport(t, core)
 	checkLogLine(t, logs.AwaitEvent(t, "chunkRunFinished"), `"level":"INFO"`, `"jobId":1,`,
-		`"storeDir":"1/chunks-picture/0123456789abcdef"`, `"firstChunk":4,`, `"lastChunk":6,`, `"chunksMade":3,`,
+		`"fileId":1,`, `"stream":"picture",`, `"storeDir":"1/chunks-picture/0123456789abcdef"`,
+		`"firstChunk":4,`, `"lastChunk":6,`, `"chunksMade":3,`,
 		`"filmMadeMs":6000,`, `"wallTimeMs":1800,`, `"speed":3.3,`, `"filmOpenedAfterMs":0,`,
 		`"firstChunkAfterMs":600`)
 	if line := logs.AwaitEvent(t, "chunkRunFinished"); strings.Contains(line, "decodedOn") {
@@ -252,7 +253,8 @@ func TestAgent_ARunOfChunksIsLoggedWithTheFilmItMadeAndHowFast(t *testing.T) {
 	core.sendMakeChunks(2, run("1/chunks-failing/0123456789abcdef"))
 	receiveChunksReport(t, core)
 	checkLogLine(t, logs.AwaitEvent(t, "chunkRunFailed"), `"level":"WARN"`,
-		`"jobId":2,`, `"lastChunk":4,`, `"why":"ffmpeg: Invalid data`, `"chunksMade":1,`, `"filmMadeMs":2000,`,
+		`"jobId":2,`, `"fileId":1,`, `"stream":"failing",`, `"lastChunk":4,`,
+		`"why":"ffmpeg: Invalid data`, `"chunksMade":1,`, `"filmMadeMs":2000,`,
 		`"wallTimeMs":600,`, `"speed":3.3,`, `"firstChunkAfterMs":600`)
 	core.sendMakeChunks(3, run("1/chunks-waiting/0123456789abcdef"))
 	for {

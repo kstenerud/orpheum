@@ -7,6 +7,8 @@ import (
 	"errors"
 	"log/slog"
 	"math"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/node/encode"
@@ -51,10 +53,9 @@ func (agent *Agent) chunksWork(
 		going.ends()
 		made := agent.madeIn(command, report, times)
 		withSpeedFigures(&report, command, times)
-		run := append([]any{
-			"jobId", jobID, "storeDir", command.StoreDir, "firstChunk", command.FirstChunk,
-			"lastChunk", report.LastChunk,
-		}, chunksRunFigures(made, times)...)
+		run := append(append([]any{"jobId", jobID}, storeNames(command.StoreDir)...),
+			"storeDir", command.StoreDir, "firstChunk", command.FirstChunk, "lastChunk", report.LastChunk)
+		run = append(run, chunksRunFigures(made, times)...)
 		run = append(run, speedWindowFigures(command, times)...)
 		switch {
 		case jobCtx.Err() != nil && ctx.Err() == nil:
@@ -72,6 +73,22 @@ func (agent *Agent) chunksWork(
 		agent.postResult(ctx, nodeID, "a run of chunks", held.named(nodeproto.Result{MakeChunks: &report}))
 		agent.evict(ctx)
 	}}
+}
+
+// storeNames is what a run's store directory, <file_id>/chunks-<stream>/<grid_id> (nodeproto's
+// PathBytesChunks), names that the core's "queued a run of chunks" line names too: the film's fileId
+// and the stream's name, which with the run's firstChunk join the node's lines of the run to the
+// core's (the logging drill of 2026-12-01). The core's chunkStoreId is not on the wire. A directory
+// of another shape names nothing.
+func storeNames(storeDir string) []any {
+	file, rest, isCut := strings.Cut(storeDir, "/")
+	rest, isChunks := strings.CutPrefix(rest, "chunks-")
+	stream, _, hasGrid := strings.Cut(rest, "/")
+	fileID, err := strconv.ParseInt(file, 10, 64)
+	if !isCut || !isChunks || !hasGrid || err != nil || stream == "" {
+		return nil
+	}
+	return []any{"fileId", fileID, "stream", stream}
 }
 
 // unfinishedRunLevel is the level a run of chunks that did not finish is logged at: info for a run
