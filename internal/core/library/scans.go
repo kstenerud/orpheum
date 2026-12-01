@@ -520,12 +520,17 @@ func (scans *Scans) HandleScan(ctx context.Context, job jobs.Job) error {
 		return fmt.Errorf("hand scan %d's listing to its node: %w", job.ScanID, err)
 	}
 	// With how long it waited in the core's queue: where the minute a root took to come back went was
-	// not in the log (staging, 2026-10-21).
+	// not in the log (staging, 2026-10-21). Its scanId is the finished line's. The folder a scan of
+	// one covers, and the files it reads again, name a person's files, so they are the debug line's
+	// (the logging drill of 2026-12-01).
 	scans.logger.InfoContext(ctx, "a scan's listing goes to its node",
 		slogx.EventKey, "scanListingSent",
-		"nodeId", scan.NodeID, "rootPath",
-		scan.RootPath, "scopePath", scan.ScopePath, "jobId", job.ID, "attempt", job.AttemptNumber,
-		"waitedMs", scans.clock.Now().UnixMilli()-scan.StartedAt, "readAgain", ptr.ValueOrZero(scan.ReadAgainJSON))
+		"scanId", scan.ID, "nodeId", scan.NodeID, "rootPath", scan.RootPath,
+		"isScoped", scan.ScopePath != wholeRoot && scan.ScopePath != "", "jobId", job.ID, "attempt", job.AttemptNumber,
+		"waitedMs", scans.clock.Now().UnixMilli()-scan.StartedAt)
+	scans.logger.DebugContext(ctx, "what a scan's listing covers",
+		slogx.EventKey, "scanListingScope", "scanId", scan.ID, "scopePath", scan.ScopePath,
+		"readAgain", ptr.ValueOrZero(scan.ReadAgainJSON))
 	return scans.assigner.Assign(ctx, scan.NodeID, job, nodeproto.Command{Work: nodeproto.Work{
 		Type: nodeproto.CommandList, List: &nodeproto.List{
 			RootPath: scan.RootPath, Path: scan.ScopePath, ErrorLimit: int(errorLimit),

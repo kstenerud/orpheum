@@ -208,10 +208,12 @@ func (scans *Scans) complete(ctx context.Context, scan cachegen.Scan) error {
 	if counted, readErr := scans.cache.Read().GetScan(ctx, scan.ID); readErr == nil {
 		scan = counted
 	}
+	// Its scanId joins it to the scan's start (scanListingSent); toExamineCount is the files its
+	// listing left the core to read: new, changed or asked read again (the logging drill of 2026-12-01).
 	scans.logger.InfoContext(ctx, "a node finished a scan",
 		slogx.EventKey, "nodeScanFinished",
-		"nodeId", scan.NodeID, "rootPath", scan.RootPath,
-		"listedCount", scan.ListedCount, "examinedCount", scan.ExaminedCount, "errorCount", complete.ErrorCount,
+		"scanId", scan.ID, "nodeId", scan.NodeID, "rootPath", scan.RootPath, "listedCount", scan.ListedCount,
+		"toExamineCount", scan.ToExamineCount, "examinedCount", scan.ExaminedCount, "errorCount", complete.ErrorCount,
 		"isStoppedByErrors", complete.IsStoppedByErrors)
 	return scans.endThenAgain(ctx, scan)
 }
