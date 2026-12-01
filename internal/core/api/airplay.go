@@ -182,7 +182,7 @@ func (server *Server) makeAirPlayGrant(
 		return nil, server.logInternalError(ctx, "make an AirPlay grant", err)
 	}
 	server.logger.InfoContext(ctx, "airplay: a signed-in viewer made an AirPlay grant",
-		slogx.EventKey, "airPlayGranted", "fileId", chunked.FileID,
+		slogx.EventKey, "airPlayGranted", logKeyFileID, chunked.FileID,
 		"audioTrackAsked", trackAsked(input.soundAsked()))
 	return airPlayGrantOutput(dependencies, grant), nil
 }
@@ -237,7 +237,7 @@ func (server *Server) makeTogetherAirPlayGrant(
 	}
 	server.logger.InfoContext(ctx, "airplay: a Watch Together guest made an AirPlay grant",
 		slogx.EventKey, "togetherAirPlayGranted", "sessionId", sessionID, "memberId", memberID,
-		"fileId", chunked.FileID, "audioTrackAsked", trackAsked(input.soundAsked()))
+		logKeyFileID, chunked.FileID, "audioTrackAsked", trackAsked(input.soundAsked()))
 	return airPlayGrantOutput(dependencies, grant), nil
 }
 

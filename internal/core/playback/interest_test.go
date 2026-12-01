@@ -306,7 +306,7 @@ func TestSayInterest_ReplacesWhatThePlayerWantedAndLeavingSaysWhy(t *testing.T) 
 	if got := service.InterestsIn(1); !slices.Equal(got, want) {
 		t.Errorf("the interests = %+v; want %+v", got, want)
 	}
-	if err := service.Leave(t.Context(), "mac", holder, Left); err != nil {
+	if _, err := service.Leave(t.Context(), "mac", holder, Left); err != nil {
 		t.Fatal(err)
 	}
 	want = []chunks.Interest{
@@ -319,7 +319,7 @@ func TestSayInterest_ReplacesWhatThePlayerWantedAndLeavingSaysWhy(t *testing.T) 
 	if len(fake.released) != 0 {
 		t.Errorf("leaving its page let go of film %v's work; want it kept until another film is chosen", fake.released)
 	}
-	if err := service.Leave(t.Context(), "mac", holder, Replaced); err != nil {
+	if _, err := service.Leave(t.Context(), "mac", holder, Replaced); err != nil {
 		t.Fatal(err)
 	}
 	if got := service.InterestsIn(1); len(got) != 0 || !slices.Equal(fake.released, []int64{1}) {

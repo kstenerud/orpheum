@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -297,7 +299,7 @@ func (server *Server) startPlayback(ctx context.Context, input *StartPlaybackInp
 	}
 	started, err := dependencies.Playback.Start(ctx, holder, request)
 	who := []any{
-		logKeyUserID, principal.UserID, logKeyDeviceID, principal.DeviceID, "fileId", input.Body.FileID,
+		logKeyUserID, principal.UserID, logKeyDeviceID, principal.DeviceID, logKeyFileID, input.Body.FileID,
 		logKeyUserAgent, input.userAgent, "over", input.over, "host", input.host, "clientAddress", input.clientAddress,
 		"cause", input.Body.Cause, "pageStarts", input.Body.PageStarts, "isWebAudioLate", input.Body.IsWebAudioLate,
 		"networkKind", input.Body.NetworkKind,
@@ -447,6 +449,7 @@ func (server *Server) logPlaybackStarted(ctx context.Context, who []any, started
 		reasons = append(reasons, string(each))
 	}
 	server.logger.InfoContext(ctx, "a playback started", append(append(who, slogx.EventKey, "playbackStarted",
+		logKeyPlaybackID, started.PlaybackID,
 		"delivery", deliveryOf(started), "decidedDelivery", string(started.Decision.Delivery),
 		"profile", string(started.Decision.Profile), "notDirectReasons", reasons),
 		append(ladderStart(started),
@@ -571,7 +574,8 @@ func (server *Server) relayDirect(
 		}
 		dependencies.Playback.NotThere(ctx, source, notThere.Error())
 		server.logger.InfoContext(ctx, "a direct read found its file not at a place; it tries the next it may",
-			"nodeId", source.NodeID, "path", string(source.PlacePath), "nodeStatus", notThere.status)
+			logKeyPlaybackID, source.Playback.PlaybackID, logKeyFileID, source.Playback.FileID, "nodeId", source.NodeID,
+			"path", string(source.PlacePath), "nodeStatus", notThere.status)
 	}
 }
 
@@ -708,10 +712,19 @@ type relayRequest struct {
 // nodeReadError is a read from a node's byte socket that failed. One whose client went away first,
 // as a player abandons a segment when it seeks, failed only in the asking: it is no silent node,
 // which a 503 and the log said it was (the owner's log, 2026-10-05). A node that did not answer is
-// logged with why, which the 503's log line does not say.
-func (server *Server) nodeReadError(ctx context.Context, err error) error {
+// logged with why, which the 503's log line does not say, and with the node, the playback and its
+// file, where the read started, and how long it was waited for (the logging audit of 2026-12-01, A8).
+func (server *Server) nodeReadError(ctx context.Context, request relayRequest, elapsed time.Duration, err error) error {
 	if ctx.Err() == nil && errors.Is(err, nodes.ErrNodeSilent) {
-		server.logger.WarnContext(ctx, "a node did not answer a read of its bytes", "err", err)
+		source := request.source
+		attributes := []any{
+			slogx.EventKey, "nodeReadUnanswered", "nodeId", source.NodeID, logKeyFileID, source.Playback.FileID,
+			logKeyPlaybackID, source.Playback.PlaybackID, "elapsedMs", elapsed.Milliseconds(), "err", err,
+		}
+		if offset, isRanged := rangeOffset(request.header.Get("Range")); isRanged {
+			attributes = append(attributes, "offset", offset)
+		}
+		server.logger.WarnContext(ctx, "a node did not answer a read of its bytes", attributes...)
 		failure := newError(http.StatusServiceUnavailable, CodeNodeSilent,
 			"the node that holds this file is not answering")
 		failure.ErrorBody.Error.FailedHop = HopNode
@@ -720,12 +733,25 @@ func (server *Server) nodeReadError(ctx context.Context, err error) error {
 	return server.logInternalError(ctx, "read from the node", err)
 }
 
+// rangeOffset is the byte a read's Range header starts at, "bytes=N-" or "bytes=N-M", and whether it
+// names one: a suffix range, from the end, or several, name none.
+func rangeOffset(header string) (int64, bool) {
+	first, isBytes := strings.CutPrefix(header, "bytes=")
+	if !isBytes || strings.Contains(first, ",") {
+		return 0, false
+	}
+	start, _, _ := strings.Cut(first, "-")
+	offset, err := strconv.ParseInt(start, 10, 64)
+	return offset, err == nil && offset >= 0
+}
+
 // relay streams what a node's byte socket answers, or the refusal when it answers anything but
 // the bytes or a range of them.
 func (server *Server) relay(
 	ctx context.Context, dependencies *Dependencies, request relayRequest, refuse func(status int) error,
 ) (*huma.StreamResponse, error) {
 	source := request.source
+	askedAt := dependencies.Clock.Now()
 	//nolint:bodyclose // closed by the stream below, or on refusal
 	answer, err := dependencies.NodeBytes.Do(ctx, source.NodeID, request.method, source.Target, request.header)
 	if stalled, isStalled := errors.AsType[*nodes.StalledRootError](err); isStalled {
@@ -735,7 +761,7 @@ func (server *Server) relay(
 		}}, server.nodeNamer(ctx, dependencies))
 	}
 	if err != nil {
-		return nil, server.nodeReadError(ctx, err)
+		return nil, server.nodeReadError(ctx, request, dependencies.Clock.Now().Sub(askedAt), err)
 	}
 	switch answer.StatusCode {
 	case http.StatusOK, http.StatusPartialContent, http.StatusRequestedRangeNotSatisfiable:

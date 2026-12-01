@@ -39,10 +39,14 @@ func (server *Server) leavePlayback(ctx context.Context, input *LeaveInput) (*st
 		return nil, err
 	}
 	gone := playback.Disposition(input.Reason)
-	if err := reporter.dependencies.Playback.Leave(ctx, input.Token, reporter.holder, gone); err != nil {
+	left, err := reporter.dependencies.Playback.Leave(ctx, input.Token, reporter.holder, gone)
+	if err != nil {
 		return nil, server.playbackError(ctx, "let go of a playback's work", err)
 	}
-	server.logger.InfoContext(ctx, "a player left its playback", slogx.EventKey, "playerLeft", "reason", input.Reason,
-		"userId", reporter.holder.UserID, "deviceId", reporter.deviceID, "viewerOfFileId", reporter.holder.OnlyFileID)
+	// The playback goes on until it idles out, its page's player taking it over or its last report
+	// still to come: its "a playback ended" line says it ended, left or replaced.
+	reporter.playback = left
+	server.logger.InfoContext(ctx, "a player left its playback",
+		append(reporter.logAttributes(), slogx.EventKey, "playerLeft", "reason", input.Reason)...)
 	return &struct{}{}, nil
 }

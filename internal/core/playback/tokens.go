@@ -156,6 +156,30 @@ type tokens struct {
 	playbackByToken map[string]*tokenPlayback // guarded by mutex
 	// lastPlaybackID numbers the playbacks issued since the start; guarded by mutex.
 	lastPlaybackID int64
+	// onEnded is told of each playback forgotten, once the mutex is let go (unlock); nil tells no
+	// one. forgotten are those forgotten under the mutex now; guarded by mutex.
+	onEnded   func(ended)
+	forgotten []ended
+}
+
+// forget forgets a token's playback, known, and keeps it to be told of as it ends (unlock): every
+// path that forgets a token does so here, so each playback ends once. The mutex is held.
+func (all *tokens) forget(token string, known *tokenPlayback) {
+	delete(all.playbackByToken, token)
+	all.forgotten = append(all.forgotten, endedOf(known))
+}
+
+// unlock lets the mutex go, and then tells onEnded of the playbacks forgotten under it.
+func (all *tokens) unlock() {
+	forgotten := all.forgotten
+	all.forgotten = nil
+	all.mutex.Unlock()
+	if all.onEnded == nil {
+		return
+	}
+	for _, playback := range forgotten {
+		all.onEnded(playback)
+	}
 }
 
 func newTokens() *tokens {
@@ -172,10 +196,10 @@ func (all *tokens) issue(
 		return "", nil, fmt.Errorf("make a media token: %w", err)
 	}
 	all.mutex.Lock()
-	defer all.mutex.Unlock()
+	defer all.unlock()
 	for key, known := range all.playbackByToken {
 		if now.Sub(known.lastUsedAt) > idle {
-			delete(all.playbackByToken, key)
+			all.forget(key, known)
 			unplayed = append(unplayed, known.fileID)
 		}
 	}
@@ -193,13 +217,13 @@ func (all *tokens) issue(
 // than idle; using it keeps it alive.
 func (all *tokens) use(token string, holder Holder, now time.Time, idle time.Duration) (tokenPlayback, bool) {
 	all.mutex.Lock()
-	defer all.mutex.Unlock()
+	defer all.unlock()
 	known, found := all.playbackByToken[token]
 	if !found {
 		return tokenPlayback{}, false
 	}
 	if now.Sub(known.lastUsedAt) > idle {
-		delete(all.playbackByToken, token)
+		all.forget(token, known)
 		return tokenPlayback{}, false
 	}
 	// A playback the admin stopped serves nothing more; its next report is told why.
@@ -328,8 +352,32 @@ func (all *tokens) stop(playbackID int64, message string) bool {
 // end forgets a token, whose playback was stopped and whose player was told.
 func (all *tokens) end(token string) {
 	all.mutex.Lock()
+	defer all.unlock()
+	if known, found := all.playbackByToken[token]; found {
+		all.forget(token, known)
+	}
+}
+
+// identityOf is the playback a token refers to, as its log lines name it; zero for none.
+func (all *tokens) identityOf(token string) Identity {
+	all.mutex.Lock()
 	defer all.mutex.Unlock()
-	delete(all.playbackByToken, token)
+	if known, found := all.playbackByToken[token]; found {
+		return known.identity()
+	}
+	return Identity{}
+}
+
+// Identity is a playback as its log lines name it: playbackId, the number the admin's now playing
+// knows it by and never its token, and the file it plays, fileId.
+type Identity struct {
+	PlaybackID int64
+	FileID     int64
+}
+
+// identity is the playback as its log lines name it.
+func (playback *tokenPlayback) identity() Identity {
+	return Identity{PlaybackID: playback.playbackID, FileID: playback.fileID}
 }
 
 // offerOf is the lower quality a token's first stall started, and whether there is one.

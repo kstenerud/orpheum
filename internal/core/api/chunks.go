@@ -224,7 +224,10 @@ var errNotMadeYet = errors.New("the node has not made it yet")
 func (server *Server) relayChunkFile(
 	ctx context.Context, dependencies *Dependencies, file chunks.StoreFile, holdAtLeast time.Duration,
 ) (*huma.StreamResponse, error) {
-	source := playback.Source{NodeID: file.NodeID, Target: file.Target, ContentType: file.ContentType}
+	source := playback.Source{
+		NodeID: file.NodeID, Target: file.Target, ContentType: file.ContentType,
+		Playback: playback.Identity{PlaybackID: file.PlaybackID(), FileID: file.FileID()},
+	}
 	request := relayRequest{http.MethodGet, source, http.Header{}, cacheForADay}
 	hold, err := dependencies.Settings.Int(ctx, settings.ChunkHoldMs)
 	if err != nil {
@@ -322,30 +325,41 @@ func chunkWaitOutcomeOf(err error) string {
 	return chunkWaitFailed
 }
 
-// logChunkWait logs, at debug, a file a player waited for, and nothing for one not waited for (a
-// nil wait): its store, the chunk it needs made, how the wait ended and how long it held the
-// request, and the run that covered the chunk when it was asked for, so a chunk asked for far past
-// what its run had made shows: hls.js counts a hold as transfer time and switches down, and a viewer on
-// a slow link found playback unwatchable and the log could not say why (playback-in-practice.md §3,
-// 2026-10-06).
+// chunkWaitLongMs is how long a player's wait for a chunk not made yet holds its request before it
+// is logged at info, not debug: a wait of two seconds or more is one a person sees, a stall or a
+// slow start, and the debug line that said it was off in production (the logging audit of
+// 2026-12-01, A2).
+const chunkWaitLongMs = 2000
+
+// logChunkWait logs a file a player waited for, and nothing for one not waited for (a nil wait): its
+// film, the playback that asked, the chunk it needs made, how the wait ended and how long it held
+// the request, and the run that covered the chunk when it was asked for, so a chunk asked for far
+// past what its run had made shows: hls.js counts a hold as transfer time and switches down, and a
+// viewer on a slow link found playback unwatchable and the log could not say why
+// (playback-in-practice.md §3, 2026-10-06). A wait under chunkWaitLongMs is said at debug, a longer
+// one at info; its store's directory, which may hold a path, only at debug.
 func (server *Server) logChunkWait(
 	ctx context.Context, dependencies *Dependencies, file chunks.StoreFile, wait *chunkWait, outcome string,
 ) {
 	if wait == nil {
 		return
 	}
+	heldMs := dependencies.Clock.Now().Sub(wait.askedAt).Milliseconds()
 	attributes := []any{
-		"storeDir", file.StoreDir(), "wantedChunk", file.WantedChunk(), "isInit", file.IsInit(),
-		"isSought", file.IsSought(),
-		"outcome", outcome, "heldMs", dependencies.Clock.Now().Sub(wait.askedAt).Milliseconds(),
-		"isCovered", wait.isCovered,
+		slogx.EventKey, "chunkWaited", logKeyFileID, file.FileID(), logKeyPlaybackID, file.PlaybackID(),
+		"wantedChunk", file.WantedChunk(), "isInit", file.IsInit(), "isSought", file.IsSought(),
+		"outcome", outcome, "heldMs", heldMs, "isCovered", wait.isCovered,
 	}
 	if wait.isCovered {
 		attributes = append(attributes, "runFirstChunk", wait.run.First, "runLastChunk", wait.run.Last,
 			"runMadeThrough", wait.run.MadeThrough)
 	}
+	if heldMs >= chunkWaitLongMs {
+		server.logger.InfoContext(ctx, "waited for a chunk not made yet", attributes...)
+		return
+	}
 	server.logger.DebugContext(ctx, "waited for a chunk not made yet",
-		append(attributes, slogx.EventKey, "chunkWaited")...)
+		append(attributes, "storeDir", file.StoreDir())...)
 }
 
 // chunksError maps the chunks' refusals to API errors, and the rest as playbackError does.

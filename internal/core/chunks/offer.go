@@ -25,6 +25,9 @@ var ErrNoStream = errors.New("no such stream of chunks")
 // Playback is a playback whose film is played as chunks, as the playback service knows it.
 type Playback struct {
 	FileID int64
+	// PlaybackID is the number the playback's log lines name it by, never its token: the runs it
+	// starts are logged with it.
+	PlaybackID int64
 	// IsSourcePictureDecodable is whether the player decodes the film's own picture: false when the
 	// playback's decision re-encoded it (profile h264), so the picture copied is not offered.
 	IsSourcePictureDecodable bool

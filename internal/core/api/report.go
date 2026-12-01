@@ -474,6 +474,7 @@ func (server *Server) reportPlayback(ctx context.Context, input *ReportInput) (*
 	if err != nil {
 		return nil, server.playbackError(ctx, "keep a play report", err)
 	}
+	reporter.playback = answer.Playback
 	if !answer.IsRepeat {
 		server.logEvents(ctx, reporter, input.Body.Events)
 		server.logPathMoves(ctx, reporter, input.Body.PathMoves)
@@ -553,13 +554,12 @@ func (server *Server) logStartup(ctx context.Context, reporter reporter, startup
 			append(startup.attributes(), startup.deviceAttributes()...)...)...)
 	if sound := startup.Sound; sound != nil {
 		server.logger.InfoContext(ctx, "a playback's sound",
-			slogx.EventKey, "playbackSound",
-			"userId", reporter.holder.UserID,
-			"deviceId", reporter.deviceID, "isThroughWebAudio", sound.IsThroughWebAudio,
-			"baseLatencyMs", msOrNone(sound.BaseLatencyMs), "outputLatencyMs", msOrNone(sound.OutputLatencyMs),
-			"earlierMs", sound.EarlierMs, "delayMs", sound.DelayMs, "latencyCountedMs", sound.LatencyCountedMs,
-			"codecs", sound.Codecs,
-			"mapping", sound.Mapping)
+			append(reporter.logAttributes(), slogx.EventKey, "playbackSound",
+				"isThroughWebAudio", sound.IsThroughWebAudio,
+				"baseLatencyMs", msOrNone(sound.BaseLatencyMs), "outputLatencyMs", msOrNone(sound.OutputLatencyMs),
+				"earlierMs", sound.EarlierMs, "delayMs", sound.DelayMs, "latencyCountedMs", sound.LatencyCountedMs,
+				"codecs", sound.Codecs,
+				"mapping", sound.Mapping)...)
 	}
 }
 
@@ -590,13 +590,11 @@ func msOrNone(ms *int64) any {
 func (server *Server) logUnplayables(ctx context.Context, reporter reporter, unplayables []UnplayableBody) {
 	for _, unplayable := range unplayables {
 		server.logger.InfoContext(ctx, "a player found a quality its device cannot play",
-			slogx.EventKey, "qualityUnplayable",
-			"userId", reporter.holder.UserID, "deviceId", reporter.deviceID,
-			"viewerOfFileId", reporter.holder.OnlyFileID,
-			"qualityKbps", unplayable.QualityKbps, "positionMs", unplayable.PositionMs,
-			"readyState", unplayable.ReadyState, "isPaused", unplayable.IsPaused,
-			"videoBuffered", unplayable.VideoBuffered, "audioBuffered", unplayable.AudioBuffered,
-			"lastError", unplayable.LastError, "isFilmsOwnPicture", unplayable.IsFilmsOwnPicture)
+			append(reporter.logAttributes(), slogx.EventKey, "qualityUnplayable",
+				"qualityKbps", unplayable.QualityKbps, "positionMs", unplayable.PositionMs,
+				"readyState", unplayable.ReadyState, "isPaused", unplayable.IsPaused,
+				"videoBuffered", unplayable.VideoBuffered, "audioBuffered", unplayable.AudioBuffered,
+				"lastError", unplayable.LastError, "isFilmsOwnPicture", unplayable.IsFilmsOwnPicture)...)
 	}
 }
 
@@ -731,18 +729,23 @@ func stallDiagnosis(stalls []StallBody) []any {
 	}
 }
 
-// reporter is who reports on a playback, and from which device: 0 for none.
+// reporter is who reports on a playback, and from which device: 0 for none; and the playback, once
+// the request found it.
 type reporter struct {
 	dependencies *Dependencies
 	holder       playback.Holder
 	deviceID     int64
+	playback     playback.Identity
 }
 
 // logAttributes are who reported, for the log: the holder's user, 0 for a viewer, their device, and
-// the file they may play; never the session's key.
+// the file they may play; never the session's key; and the playback reported on, by its number and
+// its file, which every line about a playback carries so the playback can be put back together from
+// the log (the logging audit of 2026-12-01, C1).
 func (reporter reporter) logAttributes() []any {
 	return []any{
 		"userId", reporter.holder.UserID, "deviceId", reporter.deviceID, "viewerOfFileId", reporter.holder.OnlyFileID,
+		logKeyPlaybackID, reporter.playback.PlaybackID, logKeyFileID, reporter.playback.FileID,
 	}
 }
 

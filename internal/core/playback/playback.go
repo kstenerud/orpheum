@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"sync/atomic"
 	"time"
 
@@ -73,6 +74,8 @@ type Parts struct {
 	// Absences are the places a read found a file not at, which a play reads from last (D363 §8); nil
 	// knows of none.
 	Absences *library.Absences
+	// Logger says each playback ended (logEnded); nil says nothing.
+	Logger *slog.Logger
 }
 
 // RootProbes asks a root's node whether it can be read now, and brings it back when it can:
@@ -132,6 +135,9 @@ func NewService(parts Parts) *Service {
 		chunks: parts.Chunks, offers: parts.Offers, reads: parts.Reads, roots: parts.Roots, absences: parts.Absences,
 		speeds: newLinkSpeeds(parts.Database),
 	}
+	if parts.Logger != nil {
+		service.tokens.onEnded = endedLogger(parts.Logger)
+	}
 	// The runs that go on are those its playbacks' players want (D309).
 	if parts.Chunks != nil {
 		parts.Chunks.InterestsBy(service.InterestsIn)
@@ -172,8 +178,10 @@ type Request struct {
 
 // Started is a playback: its media token and the decision.
 type Started struct {
-	Token    string
-	Decision decide.Decision
+	Token string
+	// PlaybackID is the number its log lines name it by, never its token (Identity).
+	PlaybackID int64
+	Decision   decide.Decision
 	// Subtitles are the file's text subtitle tracks, each extracted or on its way (D217 §6).
 	Subtitles []subtitles.Track
 	// AudioTracks are the file's own audio tracks, by their place among them.
@@ -357,6 +365,7 @@ func (service *Service) issued(
 	if started.Token, err = service.issueToken(playback, idle); err != nil {
 		return Started{}, err
 	}
+	started.PlaybackID = service.tokens.identityOf(started.Token).PlaybackID
 	return started, nil
 }
 
@@ -594,6 +603,8 @@ type Source struct {
 	Target      string
 	ContentType string
 	PlacePath   []byte
+	// Playback is the playback whose bytes they are, as its log lines name it.
+	Playback Identity
 }
 
 // DirectSource is where the bytes of the file a media token refers to are.
@@ -625,7 +636,7 @@ func (service *Service) DirectSource(ctx context.Context, token string, holder H
 	}
 	return Source{
 		NodeID: place.NodeID, Target: bytesFile.Target(), ContentType: contentType(probe.Format),
-		PlacePath: place.ReportedPathRaw,
+		PlacePath: place.ReportedPathRaw, Playback: playback.identity(),
 	}, nil
 }
 

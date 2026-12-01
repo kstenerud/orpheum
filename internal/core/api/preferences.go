@@ -453,6 +453,6 @@ func (server *Server) setFileSoundOffset(ctx context.Context, input *SetFileSoun
 	}
 	server.logger.InfoContext(ctx, "a file's sound offset was set for every person",
 		slogx.EventKey, "fileSoundOffsetSet",
-		"userId", principal.UserID, "fileId", input.FileID, "soundOffsetMs", offsetMs)
+		"userId", principal.UserID, logKeyFileID, input.FileID, "soundOffsetMs", offsetMs)
 	return &struct{}{}, nil
 }

@@ -20,6 +20,8 @@ type StoreFile struct {
 	Target      string
 	ContentType string
 	fileID      int64
+	// playbackID is the playback that asked for it, as its log lines name it (Playback.PlaybackID).
+	playbackID int64
 	// kind is what its film is cut at, as its playback's is.
 	kind     GridKind
 	stream   Stream
@@ -71,7 +73,8 @@ func (service *Service) StoreFileOf(
 	return StoreFile{
 		NodeID: film.file.NodeID, Target: nodeproto.PathBytesChunks + dir + "/" + name,
 		ContentType: contentType(name),
-		fileID:      playback.FileID, kind: film.kind, stream: stream, storeDir: dir, isInit: isInit, chunk: chunk,
+		fileID:      playback.FileID, playbackID: playback.PlaybackID, kind: film.kind, stream: stream,
+		storeDir: dir, isInit: isInit, chunk: chunk,
 		runFrom: runFrom, averageKbps: film.averageKbpsOf(stream), startMs: film.grid.StartsMs[chunk],
 	}, nil
 }
@@ -134,7 +137,7 @@ func (service *Service) Want(ctx context.Context, file StoreFile) error {
 	if err := service.StopUnwanted(ctx, file.fileID); err != nil {
 		return err
 	}
-	return service.askedFor(ctx, file.fileID, file.kind, file.stream, runFrom)
+	return service.askedFor(ctx, file.playbackID, file.fileID, file.kind, file.stream, runFrom)
 }
 
 // WantAlongside makes sure sound is made from where picture is, a file of a picture asked for where
@@ -151,7 +154,7 @@ func (service *Service) WantAlongside(ctx context.Context, picture, sound StoreF
 	if !picture.isSought || picture.isInit || sound.fileID != picture.fileID || sound.kind != picture.kind {
 		return nil
 	}
-	return service.askedFor(ctx, sound.fileID, sound.kind, sound.stream, picture.runFrom)
+	return service.askedFor(ctx, picture.playbackID, sound.fileID, sound.kind, sound.stream, picture.runFrom)
 }
 
 // AsSought is the file asked for by a player loading where a seek took it, its person's or its
@@ -182,6 +185,9 @@ func (file StoreFile) StoreDir() string { return file.storeDir }
 // FileID is the film's file its store is of.
 func (file StoreFile) FileID() int64 { return file.fileID }
 
+// PlaybackID is the playback that asked for it, as its log lines name it; zero for none known.
+func (file StoreFile) PlaybackID() int64 { return file.playbackID }
+
 // WantedChunk is the chunk a run must make for the file: the chunk itself, or, for the init, the
 // chunk the playback is at.
 func (file StoreFile) WantedChunk() int { return file.runFrom }
@@ -207,7 +213,7 @@ func (service *Service) Served(ctx context.Context, file StoreFile) error {
 		service.runs.served(file.storeDir, file.chunk)
 	}
 	if !file.isInit && service.runs.isCovered(file.storeDir, file.chunk+1) {
-		err := service.askedFor(ctx, file.fileID, file.kind, file.stream, file.chunk)
+		err := service.askedFor(ctx, file.playbackID, file.fileID, file.kind, file.stream, file.chunk)
 		if errors.Is(err, ErrCannotBeMade) {
 			return nil
 		}

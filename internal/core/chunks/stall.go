@@ -189,7 +189,9 @@ func (service *Service) startAt(
 	chunk := service.runs.notGivenUpFrom(film.storeDir(picture), chosen.chunk)
 	// A stall asks for its quality again, a new try, though a run of it was evicted (D250 §6).
 	service.runs.unevict(film.storeDir(picture))
-	if err := service.Ensure(ctx, playback.FileID, film.kind, picture, chunk); err != nil {
+	if err := service.ensure(ctx, ensuring{
+		playbackID: playback.PlaybackID, fileID: playback.FileID, kind: film.kind, stream: picture, wanted: chunk,
+	}); err != nil {
 		return Offer{}, err
 	}
 	soundKbps := film.soundKbpsWith(offered, playback, picture)
@@ -217,7 +219,9 @@ func (service *Service) startAt(
 		sound := offered.playingSoundOf(playback, picture)
 		offer.SoundStreamName = sound.Name()
 		service.runs.unevict(film.storeDir(sound))
-		if err := service.Ensure(ctx, playback.FileID, film.kind, sound, chunk); err != nil {
+		if err := service.ensure(ctx, ensuring{
+			playbackID: playback.PlaybackID, fileID: playback.FileID, kind: film.kind, stream: sound, wanted: chunk,
+		}); err != nil {
 			return Offer{}, err
 		}
 		levels, err := service.loudness.Levels(ctx, film.file.PayloadHash)

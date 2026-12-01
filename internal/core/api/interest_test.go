@@ -102,7 +102,7 @@ func TestInterest_APlayersWordOfAStepDownStartsThatQualitysRun(t *testing.T) {
 		http.StatusNoContent {
 		t.Fatalf("the player's word of its step down: %d %s; want 204", answer.status, answer.body)
 	}
-	harness.logs.AwaitEvent(t, "chunkRunQueued", `"storeDir":"1/chunks-q400k360p/`, `"firstChunk":1,`)
+	harness.logs.AwaitEvent(t, "chunkRunQueued", `"fileId":1,`, `"stream":"q400k360p"`, `"firstChunk":1,`)
 }
 
 // A player paused where a seek took it wants the chunk it asks for there, though the chunk starts

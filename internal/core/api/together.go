@@ -607,7 +607,7 @@ func (server *Server) playTogether(ctx context.Context, input *ViewerPlaybackInp
 	})
 	sessionID, memberID, _ := dependencies.Together.MemberOf(credential)
 	who := []any{
-		"sessionId", sessionID, "memberId", memberID, "fileId", holder.OnlyFileID, "userAgent", input.userAgent,
+		"sessionId", sessionID, "memberId", memberID, logKeyFileID, holder.OnlyFileID, "userAgent", input.userAgent,
 	}
 	if unreadable, isUnreadable := errors.AsType[*library.UnreadableError](err); isUnreadable {
 		server.logPlaybackRefused(ctx, who, err)

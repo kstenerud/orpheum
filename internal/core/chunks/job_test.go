@@ -466,7 +466,7 @@ func TestTakeProgress_ARunCancelledIsNotTakenAsRunningAgainByItsProgress(t *test
 		t.Fatal("the cancelled run's progress took it as running again")
 	}
 	// Its chunks after the one made start a run of their own.
-	if err := service.askedFor(t.Context(), 1, OnKeyframes, quality, 4); err != nil {
+	if err := service.askedFor(t.Context(), 0, 1, OnKeyframes, quality, 4); err != nil {
 		t.Fatal(err)
 	}
 	if runs := fixture.queue.runs(t, service); len(runs) != 1 || runs[0].firstChunk != 4 {
@@ -631,7 +631,7 @@ func TestTakeProgress_AProgressInFlightAcrossACancelLeavesNoRunOnItsWay(t *testi
 	if service.runs.hasRun(dir) {
 		t.Error("the cancelled run's in-flight progress took it as on its way again; nothing will ever forget it")
 	}
-	if err := service.askedFor(t.Context(), 1, OnKeyframes, quality, 4); err != nil {
+	if err := service.askedFor(t.Context(), 0, 1, OnKeyframes, quality, 4); err != nil {
 		t.Fatal(err)
 	}
 	if runs := fixture.queue.runs(t, service); len(runs) != 1 || runs[0].firstChunk != 4 {
@@ -660,7 +660,7 @@ func TestEnsure_AnAskForARunWaitingOutItsRetryReachesTheQueue(t *testing.T) {
 	if err := testutil.Receive(t, answer, "the job's answer"); err == nil {
 		t.Fatal("a first stall answered nil; want it tried again")
 	}
-	if err := service.askedFor(t.Context(), 1, OnKeyframes, quality, 3); err != nil {
+	if err := service.askedFor(t.Context(), 0, 1, OnKeyframes, quality, 3); err != nil {
 		t.Fatal(err)
 	}
 	if service.runs.isCovered(dir, 3) && len(fixture.queue.runs(t, service)) == 0 {
@@ -689,7 +689,7 @@ func TestEnsure_AnAskForARunWhoseJobRanOutOfTimeReachesTheQueue(t *testing.T) {
 		t.Fatalf("the node was sent %+v, want told to stop the overdue run", stop)
 	}
 	service.exchanges.Overdue(t.Context(), 7)
-	if err := service.askedFor(t.Context(), 1, OnKeyframes, quality, 3); err != nil {
+	if err := service.askedFor(t.Context(), 0, 1, OnKeyframes, quality, 3); err != nil {
 		t.Fatal(err)
 	}
 	if service.runs.isCovered(dir, 3) && len(fixture.queue.runs(t, service)) == 0 {

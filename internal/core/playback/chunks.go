@@ -36,7 +36,8 @@ func (service *Service) Keep(token string, holder Holder, kept chunks.Kept) {
 // chunksPlaybackOf is a playback as the chunks it is offered see it.
 func chunksPlaybackOf(playback tokenPlayback) chunks.Playback {
 	chunked := chunks.Playback{
-		FileID: playback.fileID, PositionMs: playback.positionMs, StartedAt: playback.startedAt,
+		FileID: playback.fileID, PlaybackID: playback.playbackID, PositionMs: playback.positionMs,
+		StartedAt: playback.startedAt,
 		// A playback whose picture its decision re-encodes is one whose player cannot decode it, as
 		// is one whose player gave the film's own picture up on an earlier playback (D266).
 		IsSourcePictureDecodable: playback.decision.Profile != decide.H264 && !playback.isOwnPictureUnplayable,

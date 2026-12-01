@@ -237,7 +237,7 @@ func TestAskedFor_APausedPlayerStartsNoRunPastWhatItKeepsAhead(t *testing.T) {
 	paused := playingAt(picture, 3)
 	paused.IsStopped = true
 	wanted.say(paused)
-	if err := service.askedFor(t.Context(), 1, OnKeyframes, picture, 6); err != nil {
+	if err := service.askedFor(t.Context(), 0, 1, OnKeyframes, picture, 6); err != nil {
 		t.Fatal(err)
 	}
 	if runs := queue.runs(t, service); len(runs) != 0 {

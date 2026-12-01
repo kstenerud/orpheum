@@ -128,8 +128,10 @@ func TestEnsure_ARunTheQueueDidNotTakeIsAskedForAgainAtTheNextAsk(t *testing.T) 
 	}
 }
 
-// A run queued is logged with its store, its chunks and their film times, and the chunk asked for
-// that queued it; a run the queue folded into another is not, since nothing was queued.
+// A run queued is logged with its film, its node, its store and the playback that asked for it, its
+// chunks and their film times, and the chunk asked for that queued it, and never its store's
+// directory, which may hold a path, but at debug (the logging audit of 2026-12-01, C4); a run the
+// queue folded into another is not, since nothing was queued.
 func TestEnsure_ARunQueuedIsLoggedWithItsChunksAndTheChunkThatAskedForIt(t *testing.T) {
 	t.Parallel()
 	queue := newFakeQueue()
@@ -143,17 +145,23 @@ func TestEnsure_ARunQueuedIsLoggedWithItsChunksAndTheChunkThatAskedForIt(t *test
 		t.Errorf("a run folded into another logged:\n%s", logs.String())
 	}
 	queue.isTaken = nil
-	ensured(t, service, picture, 3)
+	asked := ensuring{playbackID: 7, fileID: 1, kind: OnKeyframes, stream: picture, wanted: 3}
+	if err := service.ensure(t.Context(), asked); err != nil {
+		t.Fatal(err)
+	}
 	// Chunk 3 starts at 30 s; the run ends with chunk 32, which ends at 330 s.
 	line := logs.String()
 	for _, part := range []string{
-		`"level":"INFO"`, testutil.EventInJSON("chunkRunQueued"),
-		`"storeDir":"` + testStoreDir(t, service, picture, mustGrid(t, service).ID()) + `"`, `"wantedChunk":3,`,
+		`"level":"INFO"`, testutil.EventInJSON("chunkRunQueued"), `"fileId":1,`, `"nodeId":`, `"chunkStoreId":`,
+		`"stream":"` + picture.Name() + `"`, `"playbackId":7,`, `"wantedChunk":3,`,
 		`"firstChunk":3,`, `"lastChunk":32,`, `"firstChunkStartMs":30000,`, `"lastChunkEndMs":330000`,
 	} {
 		if !strings.Contains(line, part) {
 			t.Errorf("the run queued logged %q; want it to hold %s", line, part)
 		}
+	}
+	if strings.Contains(line, `"storeDir"`) {
+		t.Errorf("the run queued logged its store's directory at info: %q", line)
 	}
 }
 
@@ -438,7 +446,7 @@ func TestEnsure_AnAskThatPlansNothingLeavesTheQueuedRunAhead(t *testing.T) {
 	}
 	// An ask for chunk 5, 50 s behind the only interest (a request ahead of its playback's report):
 	// within the lookahead of the queued run, too far behind the player for a run from 5 to be wanted.
-	if err := service.askedFor(t.Context(), 1, OnKeyframes, picture, 5); err != nil {
+	if err := service.askedFor(t.Context(), 0, 1, OnKeyframes, picture, 5); err != nil {
 		t.Fatal(err)
 	}
 	if runs := openRuns(t, cache); len(runs) != 1 {
@@ -473,7 +481,7 @@ func TestEnsure_ARunWhoseQueuedJobAnAdminCancelsIsAskedForAgain(t *testing.T) {
 	if err := service.StopUnwanted(t.Context(), 1); err != nil {
 		t.Fatal(err)
 	}
-	if err := service.askedFor(t.Context(), 1, OnKeyframes, picture, 10); err != nil {
+	if err := service.askedFor(t.Context(), 0, 1, OnKeyframes, picture, 10); err != nil {
 		t.Fatal(err)
 	}
 	if runs := openRuns(t, cache); len(runs) != 1 {

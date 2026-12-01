@@ -247,19 +247,27 @@ func TestChunks_AChunkTheNodeHasNotMadeIsAskedForAndRelayedOnceItIs(t *testing.T
 			chunk.body)
 	}
 	harness.checkOneRunQueued(t, grid.ID())
-	// The wait is logged: the chunk, its hold of three quarter-second waits, and the run queued for it,
-	// which had made none of its chunks when asked.
+	// The wait is logged: the film and the playback, the chunk, its hold of three quarter-second waits,
+	// and the run queued for it, which had made none of its chunks when asked; a short wait at debug,
+	// with its store's directory.
 	const waited = "chunkWaited"
 	storeDir := `"storeDir":"1/chunks-q700k432p/` + harness.filmOnesStoreKey(t, "q700k432p", grid.ID()) + `"`
-	harness.logs.AwaitEvent(t, waited, storeDir, `"wantedChunk":1,`, `"outcome":"served"`, `"heldMs":750,`,
+	playbackID := `"playbackId":` + loggedPlaybackID(t, harness.logs.String()) + `,`
+	harness.logs.AwaitEvent(t, waited, `"level":"DEBUG"`, storeDir, `"fileId":1,`, playbackID,
+		`"wantedChunk":1,`, `"outcome":"served"`, `"heldMs":750,`,
 		`"isCovered":true`, `"runFirstChunk":1,`, `"runLastChunk":2,`, `"runMadeThrough":0`)
-	// One no run makes in the time a player waits is too early: the player asks again.
+	// One no run makes in the time a player waits is too early: the player asks again. A wait of two
+	// seconds or more is logged at info, and its store's directory, which may hold a path, is not
+	// (the logging audit of 2026-12-01, A2).
 	if late := harness.getBytePath(t, base+"q700k432p/00002.m4s", user, true, ""); late.status !=
 		http.StatusTooEarly || late.header.Get("Retry-After") != "1" {
 		t.Errorf("a chunk not made in time: %d %v, want 425 with Retry-After 1", late.status, late.header)
 	}
-	harness.logs.AwaitEvent(t, waited, storeDir, `"wantedChunk":2,`, `"outcome":"askAgain"`, `"heldMs":20000,`,
-		`"runFirstChunk":1,`)
+	long := harness.logs.AwaitEvent(t, waited, `"level":"INFO"`, `"fileId":1,`, playbackID, `"wantedChunk":2,`,
+		`"outcome":"askAgain"`, `"heldMs":20000,`, `"runFirstChunk":1,`)
+	if strings.Contains(long, "storeDir") {
+		t.Errorf("a long wait was logged at info with its store's directory: %s", long)
+	}
 	// A chunk the node has at once was not waited for, and says nothing.
 	if again := harness.getBytePath(t, base+"q700k432p/00001.m4s", user, true, ""); again.status != http.StatusOK {
 		t.Errorf("a chunk made, asked for again: %d, want it", again.status)
@@ -326,7 +334,7 @@ func TestChunks_AJumpsPictureStartsItsSoundThereToo(t *testing.T) {
 	if status := harness.getSought(t, base+"q700k432p/00001.m4s", user); status != http.StatusTooEarly {
 		t.Errorf("the jump's picture, not made yet: %d, want 425", status)
 	}
-	harness.logs.AwaitEvent(t, "chunkRunQueued", `"storeDir":"1/chunks-sound0-96k/`,
+	harness.logs.AwaitEvent(t, "chunkRunQueued", `"fileId":1,`, `"stream":"sound0-96k"`,
 		`"wantedChunk":1,`)
 }
 

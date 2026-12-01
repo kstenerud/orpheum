@@ -79,6 +79,8 @@ type Answer struct {
 	// IsRepeat is whether the report was one taken already, sent again: it changed nothing, and
 	// what it says was logged the first time.
 	IsRepeat bool
+	// Playback is the playback reported on, as its log lines name it.
+	Playback Identity
 }
 
 // Chunks starts a playback on its film's ladder (D260), offers a stalled playback not on one a lower
@@ -165,7 +167,7 @@ func (service *Service) Report(
 		}
 		service.tokens.keepPosition(token, report.PositionMs, playback.hasPlayed)
 	}
-	answer := Answer{StopMessage: playback.stopMessage, IsRepeat: !isNew}
+	answer := Answer{StopMessage: playback.stopMessage, IsRepeat: !isNew, Playback: playback.identity()}
 	if playback.stopMessage != nil {
 		service.tokens.end(token)
 		return answer, nil

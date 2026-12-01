@@ -13,16 +13,17 @@ import (
 // its timeline's read-through fall to background at the next demotion, where they would have kept
 // play priority for playPriorityKeptSeconds; a player still watching the film asks again and
 // keeps them. The token stays until it idles out: the player's page takes over the film page's token, and
-// a player's last report may arrive after its leave. A token not the holder's, or gone, is
-// ErrNoToken.
-func (service *Service) Leave(ctx context.Context, token string, holder Holder, gone Disposition) error {
+// a player's last report may arrive after its leave; its playback then ends as left or replaced
+// (logEnded). It returns the playback left, as its log lines name it. A token not the holder's, or
+// gone, is ErrNoToken.
+func (service *Service) Leave(ctx context.Context, token string, holder Holder, gone Disposition) (Identity, error) {
 	idle, err := service.tokenIdleExpiry(ctx)
 	if err != nil {
-		return err
+		return Identity{}, err
 	}
 	playback, found := service.tokens.use(token, holder, service.clock.Now(), idle)
 	if !found {
-		return ErrNoToken
+		return Identity{}, ErrNoToken
 	}
 	if gone != Left {
 		gone = Replaced
@@ -33,10 +34,10 @@ func (service *Service) Leave(ctx context.Context, token string, holder Holder, 
 	// film is chosen (the owner, 2026-10-07: "Until the user signals intent to watch a different video,
 	// we should keep data").
 	if gone != Replaced {
-		return released
+		return playback.identity(), released
 	}
 	if service.chunks != nil {
 		released = errors.Join(released, service.chunks.ReleaseWanted(ctx, playback.fileID))
 	}
-	return released
+	return playback.identity(), released
 }

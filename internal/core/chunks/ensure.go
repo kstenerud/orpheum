@@ -45,8 +45,13 @@ func (service *Service) Ensure(ctx context.Context, fileID int64, kind GridKind,
 // askedFor is Ensure for a player's own ask, which plans no run its interest would not want: a
 // paused player filling its buffer started a run past what it keeps ahead at each ask, stopped
 // within a second as it was (staging, 2026-10-18).
-func (service *Service) askedFor(ctx context.Context, fileID int64, kind GridKind, stream Stream, wanted int) error {
-	return service.ensure(ctx, ensuring{fileID: fileID, kind: kind, stream: stream, wanted: wanted, isAsked: true})
+// The playback that asked, playbackID, is said in the run's line; zero for none known.
+func (service *Service) askedFor(
+	ctx context.Context, playbackID, fileID int64, kind GridKind, stream Stream, wanted int,
+) error {
+	return service.ensure(ctx, ensuring{
+		playbackID: playbackID, fileID: fileID, kind: kind, stream: stream, wanted: wanted, isAsked: true,
+	})
 }
 
 // ensuring is what Ensure makes sure of: a film's stream's chunk wanted, cut at kind, and whether a
@@ -57,6 +62,8 @@ type ensuring struct {
 	stream  Stream
 	wanted  int
 	isAsked bool
+	// playbackID is the playback it is ensured for, as its log lines name it; zero for none known.
+	playbackID int64
 }
 
 // ensure is Ensure, and askedFor when the ensuring says a player asked.
@@ -112,11 +119,16 @@ func (service *Service) ensure(ctx context.Context, asked ensuring) error {
 	if isQueued {
 		// Which chunk started a run, and the film it spans, say whether a seek far ahead started one
 		// or waited on another (playback-in-practice.md §3).
+		// Its film, node and store, and the playback that asked, tie it to the playback's other
+		// lines (the logging audit of 2026-12-01, C4); its store's directory is the debug line's.
 		service.logger.InfoContext(ctx, "queued a run of chunks",
 			slogx.EventKey, "chunkRunQueued",
-			"storeDir", dir, "wantedChunk", wanted,
+			"fileId", fileID, "nodeId", film.file.NodeID, "chunkStoreId", storeID, "stream", stream.Name(),
+			"playbackId", asked.playbackID, "wantedChunk", wanted,
 			"firstChunk", first, "lastChunk", last, "firstChunkStartMs", film.grid.StartsMs[first],
 			"lastChunkEndMs", film.grid.endMs(last))
+		service.logger.DebugContext(ctx, "where a run of chunks is made",
+			slogx.EventKey, "chunkRunStore", "chunkStoreId", storeID, "storeDir", dir)
 	}
 	return nil
 }
@@ -275,7 +287,8 @@ func (service *Service) Foresee(ctx context.Context, playback Playback, streamNa
 		err = fmt.Errorf("%w: %q is not a picture", ErrNoStream, streamName)
 	}
 	if err == nil {
-		err = service.askedFor(ctx, playback.FileID, playback.gridKind(), stream, film.grid.chunkAt(positionMs))
+		err = service.askedFor(
+			ctx, playback.PlaybackID, playback.FileID, playback.gridKind(), stream, film.grid.chunkAt(positionMs))
 	}
 	for _, foreseeable := range []error{ErrNoStream, ErrNoGrid, ErrNoRoomToMake, ErrDiskFull, ErrCannotBeMade} {
 		if errors.Is(err, foreseeable) {

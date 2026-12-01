@@ -223,7 +223,7 @@ func (server *Server) moveCast(ctx context.Context, input *MoveCastOnInput, way 
 		return nil, server.castRefused(ctx, principal, request, live.ErrNoCast, "castId", input.CastID)
 	}
 	server.logger.InfoContext(ctx, "cast: a cast moved along its sequence", "castId", moved.ID,
-		logKeyUserID, moved.UserID, "by", principal.DeviceID, "fileId", film.FileID, "way", request)
+		logKeyUserID, moved.UserID, "by", principal.DeviceID, logKeyFileID, film.FileID, "way", request)
 	return &StartCastOutput{Body: body}, nil
 }
 
@@ -299,7 +299,7 @@ func (server *Server) startCast(ctx context.Context, input *StartCastInput) (*St
 		_ = dependencies.Together.EndCast(each.ID, principal.UserID, together.CastStopped)
 	}
 	server.logger.InfoContext(ctx, "cast: a device cast to another", "castId", cast.ID, logKeyUserID, cast.UserID,
-		"from", cast.SenderDeviceID, "to", cast.ReceiverDeviceID, "fileId", film.FileID, "left", len(left))
+		"from", cast.SenderDeviceID, "to", cast.ReceiverDeviceID, logKeyFileID, film.FileID, "left", len(left))
 	handed, _ := dependencies.Together.CastHandedOf(cast.ID, principal.UserID) //nolint:errcheck // as it began
 	return &StartCastOutput{Body: castBodyOf(cast, handed, principal.DeviceID, opened.SenderCredential)}, nil
 }
@@ -405,7 +405,7 @@ func (server *Server) playInCast(ctx context.Context, input *PlayInCastInput) (*
 		return nil, server.castRefused(ctx, principal, "play", live.ErrNoCast, "castId", input.CastID)
 	}
 	server.logger.InfoContext(ctx, "cast: a cast plays another film", "castId", played.ID,
-		logKeyUserID, played.UserID, "by", principal.DeviceID, "fileId", film.FileID)
+		logKeyUserID, played.UserID, "by", principal.DeviceID, logKeyFileID, film.FileID)
 	return &StartCastOutput{Body: body}, nil
 }
 

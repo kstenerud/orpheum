@@ -30,6 +30,10 @@ import (
 const (
 	logKeyUserID   = "userId"
 	logKeyDeviceID = "deviceId"
+	// The film a line is about, and the playback of it, by the number now playing knows it by, never
+	// its token: every line about a playback carries both (the logging audit of 2026-12-01, C1).
+	logKeyFileID     = "fileId"
+	logKeyPlaybackID = "playbackId"
 	// The browser's own words for itself (ClientFacts).
 	logKeyUserAgent = "userAgent"
 )
