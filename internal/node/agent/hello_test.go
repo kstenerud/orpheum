@@ -6,6 +6,8 @@ import (
 	"bytes"
 	"context"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -13,6 +15,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/node/prepared"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
@@ -165,4 +168,28 @@ func TestAgent_TheHelloListsTheDevicesFoundAsItIsSaid(t *testing.T) {
 	if len(hello.Devices) != 1 || hello.Devices[0].Key != "zfs:tank" {
 		t.Errorf("the hello listed devices %+v, want the one found", hello.Devices)
 	}
+}
+
+// A core the node cannot reach is said as a lasting failure: at once, then with how often it failed,
+// and the hello that ends it says how long it lasted, so a log read for a report shows the node's gap
+// in one place; each tick's failed hello said a line of its own (the logging audit of 2026-12-01, B6).
+func TestAgent_SaysALostCoreAsALastingFailureAndHowLongItLasted(t *testing.T) {
+	t.Parallel()
+	_, socket := startFakeCore(t)
+	// The node dials a link to the core's socket that is not there until the core is to be reached.
+	link := filepath.Join(testutil.SocketDirectory(t), "l.sock")
+	log := &testutil.Log{}
+	clock := clocktest.NewFake(time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC))
+	_, tick := startAgentWithWorkers(t, link, Workers{Scanner: fakeScanner{}, Artworker: fakeArtworker{}},
+		func(node *Agent) { node.logger, node.clock = slog.New(slog.NewTextHandler(log, nil)), clock })
+	log.AwaitEvent(t, "coreLost", "level=WARN")
+	clock.Advance(61 * time.Second)
+	tick <- clock.Now()
+	log.AwaitEvent(t, "coreLost", "failureCount=2", "failingSince=2026-12-01T09:00:00")
+	if err := os.Symlink(socket, link); err != nil {
+		t.Fatal(err)
+	}
+	clock.Advance(9 * time.Second)
+	tick <- clock.Now()
+	log.AwaitEvent(t, "helloSaid", "failedForMs=70000", "failureCount=2")
 }

@@ -226,6 +226,9 @@ type Agent struct {
 	logLevel atomic.Pointer[string]
 	// selfUseFailing says once that the node cannot read what it uses, which does not change.
 	selfUseFailing sync.Once
+	// coreFailing is the lasting failure to keep a session with the core, which Run alone touches:
+	// said as it begins, then once a minute, and its length at the next hello.
+	coreFailing slogx.Failing
 
 	mutex sync.Mutex
 	// devices are what the roots are on, as the last hello found them. Guarded by mutex.
@@ -331,7 +334,9 @@ func cardNamedOtherThan(named, chosenBy string) error {
 
 // Run keeps a session with the core until ctx ends or the core names another card (CardNamedError),
 // which it returns. Each tick sends a status record, and after a failed session the next tick
-// starts another.
+// starts another. A core gone for a while is said as a lasting failure (slogx.Failing): as it begins,
+// at most once a minute while it lasts, and, at the hello that ends it, how long it lasted; every
+// tick's failed hello said a line before (the logging audit of 2026-12-01, B6).
 func (agent *Agent) Run(ctx context.Context, tick <-chan time.Time) error {
 	for {
 		err := agent.session(ctx, tick)
@@ -341,7 +346,10 @@ func (agent *Agent) Run(ctx context.Context, tick <-chan time.Time) error {
 		if named := (CardNamedError{}); errors.As(err, &named) {
 			return named
 		}
-		agent.logger.WarnContext(ctx, "lost the core; saying hello again at the next tick", "err", err)
+		if isSaid, attributes := agent.coreFailing.Fail(agent.clock.Now()); isSaid {
+			agent.logger.WarnContext(ctx, "lost the core; saying hello again at the next tick",
+				append(attributes, "err", err, slogx.EventKey, "coreLost")...)
+		}
 		select {
 		case <-ctx.Done():
 			return nil
@@ -361,7 +369,9 @@ func (agent *Agent) session(ctx context.Context, tick <-chan time.Time) error {
 	if err != nil {
 		return err
 	}
-	agent.logger.InfoContext(ctx, "said hello to the core", slogx.EventKey, "helloSaid", "nodeId", reply.NodeID)
+	_, failed := agent.coreFailing.Succeed(agent.clock.Now())
+	agent.logger.InfoContext(ctx, "said hello to the core",
+		append(failed, slogx.EventKey, "helloSaid", "nodeId", reply.NodeID)...)
 	chosenBy := hello.Hardware.NamedCard
 	if named := cardNamedOtherThan(reply.NamedCard, chosenBy); named != nil {
 		return named

@@ -43,6 +43,9 @@
 //     TestAgent_AReprioritizeCommandGivesTheAttemptItsNewPriority.
 //   - Each hello lists the devices the roots are on as found then (D240 §5).
 //     TestAgent_TheHelloListsTheDevicesFoundAsItIsSaid.
+//   - A core the node cannot reach is a lasting failure (slogx.Failing): said at warn as it begins,
+//     at most once a minute with its count while it lasts, and its length on the hello that ends it.
+//     TestAgent_SaysALostCoreAsALastingFailureAndHowLongItLasted.
 //   - A season's repeats are found from the opening and closing of each video checked to be the one
 //     the core named (D100), each said in its video's own time with how many others share it of how
 //     many compared; a video changed or gone is refused and compared with none (D101).
