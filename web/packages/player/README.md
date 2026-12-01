@@ -337,6 +337,18 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   VQ121). How a freeze is found is the SDK's `watchFreezes`, the one way for the whole page: the
   web app reports every page's freezes through it too (its `page-freezes.ts`). `main-thread.test.ts`,
   `chunked.test.ts`.
+- **A playing video's picture that stands still for `pictureFreezeAtLeastMs` (250 ms) or more while
+  its clock runs is reported** with the next play report (`pictureFreezes`, the longest
+  `pictureFreezesSentAtMost` (5), the rest counted), with what the player read as the next frame
+  came: the frames' gap and media jump, what the video and, played in chunks, its picture's and
+  sound's buffers held around it, the chunk on its way and the last loaded and appended, the playing
+  quality's rate and codec, the longest long task across it, how late the main thread heard of the
+  frame, and the script heap. Found only by `requestVideoFrameCallback`, across two frames presented
+  one after the other, the video not paused, seeking, ended or waiting, at readyState 3 or more, its
+  page shown, its position moved on; a browser without the callback is watched for none, which the
+  start's report says (`isPictureWatched`), with the device's memory and processors. It reads only.
+  A Fire TV's picture stopped for half a second now and then, the sound playing on, and no report
+  said so (the owner, 2026-12-01). `picture-freeze.test.ts`, `report.test.ts`.
 - **A video asked to play that stands still for a second in a hole of at most `widestHoleS` (1 s)
   in what it has loaded is stepped over it**, in both hls.js players, as its own move
   (`playerMovedItselfEvent`, "hole"), and noted with its linkNotes (`stepOverHoles`,
@@ -392,7 +404,7 @@ the film's own picture under it;
   choosing their quality: `src/abr.ts`, `src/abr-choice.ts`, `src/step-up.ts`; its estimate of the
   link: `src/link-estimate.ts`; its steadiness: `src/steadiness.ts`; its place inside hls.js:
   `src/abr-controller.ts`; what it reads of its video's position, how long it played and where it
-  stood still: `src/abr-video.ts`; the chunk on its way it judges: `src/abr-on-its-way.ts`; how long its next chunk is expected to take: `src/next-chunk.ts`; how far ahead it loads: `src/forward-buffer.ts`; the room its picture's buffer has for the next chunk, and the step-down of one that does not fit: `src/picture-room.ts`; noting its page's main thread's stalls: `src/main-thread.ts`; loading on after a load that failed: `src/load-again.ts`; where a playback resumes after its decoding is rebuilt: `src/resume-position.ts`. The
+  stood still: `src/abr-video.ts`; the chunk on its way it judges: `src/abr-on-its-way.ts`; how long its next chunk is expected to take: `src/next-chunk.ts`; how far ahead it loads: `src/forward-buffer.ts`; the room its picture's buffer has for the next chunk, and the step-down of one that does not fit: `src/picture-room.ts`; noting its page's main thread's stalls: `src/main-thread.ts`; a playing picture's freezes and what is read at them: `src/picture-freeze.ts`; loading on after a load that failed: `src/load-again.ts`; where a playback resumes after its decoding is rebuilt: `src/resume-position.ts`. The
   frames a video showed and dropped: `src/frames.ts`. HLS playback:
   `src/hls.ts`. The play events a player reports: `src/report.ts`. The subtitle layer drawn
   over the video: `src/subtitles.ts`. Keeping the screen awake: `src/wake.ts`. AirPlay: `src/airplay.ts`, and

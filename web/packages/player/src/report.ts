@@ -52,6 +52,15 @@ export type PlayStandstill = Readonly<Schemas["StandstillBody"]>;
 /** How long one of the person's seeks took to play again. */
 export type PlaySeek = Readonly<Schemas["SeekBody"]>;
 
+/** Where the player's picture stood still while its clock ran, and what it read there. */
+export type PlayPictureFreeze = Readonly<Schemas["PictureFreezeBody"]>;
+
+/**
+ * How many picture freezes a report carries at most, the longest, as the server takes them
+ * (internal/core/api's ReportInput.PictureFreezes); the rest are counted in pictureFreezesOmitted.
+ */
+export const pictureFreezesSentAtMost = 5;
+
 /** How often a playing player reports where it is (play-state.md: about every ten seconds). */
 export const reportEveryMs = 10_000;
 
@@ -102,6 +111,8 @@ export class PlayReporter {
   private seeks: PlaySeek[] = [];
   private standstills: PlayStandstill[] = [];
   private pathMoves: PlayPathMove[] = [];
+  private pictureFreezes: PlayPictureFreeze[] = [];
+  private pictureFreezesOmitted = 0;
   private readLinkKbps: () => number | undefined = () => undefined;
   private readSteadiness: () => number | undefined = () => undefined;
   private readLinkSpread: () => number | undefined = () => undefined;
@@ -294,6 +305,25 @@ export class PlayReporter {
   }
 
   /**
+   * The player's picture stood still while its clock ran, sent with the next report: the longest
+   * pictureFreezesSentAtMost since the last are kept, and the rest counted.
+   */
+  recordPictureFreeze(freeze: PlayPictureFreeze): void {
+    this.pictureFreezes.push(freeze);
+    if (this.pictureFreezes.length <= pictureFreezesSentAtMost) {
+      return;
+    }
+    let shortest = 0;
+    this.pictureFreezes.forEach((each, index) => {
+      if (each.stoodStillMs < (this.pictureFreezes[shortest]?.stoodStillMs ?? 0)) {
+        shortest = index;
+      }
+    });
+    this.pictureFreezes.splice(shortest, 1);
+    this.pictureFreezesOmitted += 1;
+  }
+
+  /**
    * Reports where the playback is, with any changes not yet sent. isLeaving says the page is going
    * (hidden, or pagehide), so the report is sent to survive it. Asked while a report is in flight,
    * it is made when that one settles; after a report that failed, the first goes again as it was.
@@ -335,6 +365,10 @@ export class PlayReporter {
       ...(this.seeks.length === 0 ? {} : { seeks: this.seeks }),
       ...(this.standstills.length === 0 ? {} : { standstills: this.standstills }),
       ...(this.pathMoves.length === 0 ? {} : { pathMoves: this.pathMoves.slice(-pathMovesMost) }),
+      ...(this.pictureFreezes.length === 0 ? {} : { pictureFreezes: this.pictureFreezes }),
+      ...(this.pictureFreezesOmitted === 0
+        ? {}
+        : { pictureFreezesOmitted: this.pictureFreezesOmitted }),
     };
     this.events = [];
     this.spans = [];
@@ -344,6 +378,8 @@ export class PlayReporter {
     this.seeks = [];
     this.standstills = [];
     this.pathMoves = [];
+    this.pictureFreezes = [];
+    this.pictureFreezesOmitted = 0;
     return report;
   }
 

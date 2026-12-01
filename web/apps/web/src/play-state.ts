@@ -12,6 +12,7 @@ import {
   steadinessOf,
   takeLinkNotes,
   unplayableOf,
+  watchPictureFreezes,
   watchStalls,
   watchStandingStill,
   type PlayReport,
@@ -252,7 +253,13 @@ function watchForReport(
   const stopWatchingStill = watchStandingStill(video, (still) => {
     reporter.recordStandstill(still);
   });
+  const stopWatchingPicture = watchPictureFreezes(video, {
+    onFreeze: (freeze) => {
+      reporter.recordPictureFreeze(freeze);
+    },
+  });
   return () => {
+    stopWatchingPicture();
     stopWatchingStill();
     stopWatchingStalls();
     stopTellingUnplayable();

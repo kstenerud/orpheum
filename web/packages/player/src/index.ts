@@ -65,7 +65,26 @@ export type { ChunkedPlayback, PlayedLevel, UnplayableQuality } from "./chunked.
 export type { LinkWait, LinkWaitWatch } from "./link-wait.ts";
 export { meterBufferGrowth } from "./link.ts";
 export type { LinkMeter, MeteredMedia } from "./link.ts";
-export { PlayReporter, ReportRefused, reportEveryMs, seekTo } from "./report.ts";
+export {
+  PlayReporter,
+  ReportRefused,
+  pictureFreezesSentAtMost,
+  reportEveryMs,
+  seekTo,
+} from "./report.ts";
+export {
+  canWatchPictureFreezes,
+  chunksAtFreezeOf,
+  pictureFreezeAtLeastMs,
+  startupDeviceOf,
+  watchPictureFreezes,
+} from "./picture-freeze.ts";
+export type {
+  ChunksAtFreeze,
+  FreezeWatchOptions,
+  FreezeWatchedVideo,
+  PresentedFrame,
+} from "./picture-freeze.ts";
 export {
   eventContextOf,
   mediaSessionActionLastsMs,
@@ -78,6 +97,7 @@ export type {
   PlayEventContext,
   PlayEventKind,
   PlayReport,
+  PlayPictureFreeze,
   PlaySpan,
   PlayStandstill,
   SendOptions,

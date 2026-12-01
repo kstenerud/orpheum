@@ -6,7 +6,14 @@ import Hls from "hls.js";
 
 import { linkNoteMost, linkNoter, linkNotesKept, takeLinkNotes } from "./link-estimate.ts";
 import { diagnose, samplesNoter, type DiagnosedHls } from "./diagnosis.ts";
-import { bufferedTextMost, PlayReporter, ReportRefused, type PlayReport } from "./report.ts";
+import {
+  bufferedTextMost,
+  pictureFreezesSentAtMost,
+  PlayReporter,
+  ReportRefused,
+  type PlayPictureFreeze,
+  type PlayReport,
+} from "./report.ts";
 import { settled } from "./test-timing.ts";
 
 /** A counter of report numbers, as one playback's reporters share. */
@@ -381,6 +388,31 @@ describe("reporting play state", () => {
     reporter.flush(0);
     await settled();
     expect(sent[1]).not.toHaveProperty("standstills");
+  });
+
+  it("sends with its next report the longest picture freezes, counting the rest", async () => {
+    const { reporter, sent } = fakeReporter();
+    const freeze = (stoodStillMs: number): PlayPictureFreeze => ({
+      positionMs: 60_000,
+      stoodStillMs,
+      clockRanMs: stoodStillMs,
+      mediaJumpMs: stoodStillMs,
+    });
+    for (const stoodStillMs of [300, 1500, 260, 900, 400, 700, 280]) {
+      reporter.recordPictureFreeze(freeze(stoodStillMs));
+    }
+    expect(sent).toEqual([]);
+    reporter.flush(61_000);
+    await settled();
+    expect(sent[0]?.pictureFreezes?.map((each) => each.stoodStillMs)).toEqual([
+      300, 1500, 900, 400, 700,
+    ]);
+    expect(sent[0]?.pictureFreezes).toHaveLength(pictureFreezesSentAtMost);
+    expect(sent[0]?.pictureFreezesOmitted).toBe(2);
+    reporter.flush(62_000);
+    await settled();
+    expect(sent[1]).not.toHaveProperty("pictureFreezes");
+    expect(sent[1]).not.toHaveProperty("pictureFreezesOmitted");
   });
 
   it("sends nothing more once a report is refused for good", async () => {

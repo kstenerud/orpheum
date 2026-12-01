@@ -404,3 +404,95 @@ func TestReport_APausesContextAndThePagesPathMovesAreLogged(t *testing.T) {
 		}
 	}
 }
+
+// A report carrying where the player's picture stood still while its clock ran is logged in one line,
+// each freeze with what its player read there, and how many it left out; the report sent again logs
+// nothing more. A Fire TV's picture stopped for half a second now and then, the sound playing on, and
+// the log said nothing of it (the owner, 2026-12-01).
+func TestReport_APlayersPictureFreezesAreLoggedOnceWithWhatItRead(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	playing := harness.play(t, user, chrome(1))
+	body := reportBody(1, 61_000, 0)
+	body["pictureFreezes"] = []map[string]any{{
+		"positionMs": 60_200, "stoodStillMs": 1535, "clockRanMs": 1520, "mediaJumpMs": 1542,
+		"decodedFrames": 1440, "droppedFrames": 9, "aheadMs": 12_400, "behindMs": 30_000,
+		"videoAheadMs": 12_400, "audioAheadMs": 20_100, "playingLevel": 4, "playingLevelKbps": 27_500,
+		"videoCodec": "hvc1.1.6.L120.90", "loadingLevel": 4, "loadingForMs": 900, "loadingBytes": 16_900_000,
+		"lastChunkLevel": 4, "lastChunkBytes": 4_200_000, "lastChunkMs": 6000, "lastChunkLoadMs": 2100,
+		"lastChunkKbps": 5600, "lastChunkAgoMs": 2400, "lastAppendMs": 48, "lastAppendAgoMs": 2300,
+		"longestTaskMs": 88, "frameCallbackLateMs": 12, "jsHeapUsedMb": 41, "jsHeapLimitMb": 1024,
+	}}
+	body["pictureFreezesOmitted"] = 2
+	for range 2 {
+		if answer := harness.report(t, user, playing, body); answer.status != http.StatusOK {
+			t.Fatalf("the report: %d %s", answer.status, answer.body)
+		}
+	}
+	logged := harness.logs.String()
+	if got := strings.Count(logged, testutil.EventInJSON("pictureStoodStill")); got != 1 {
+		t.Errorf("the log has %d picture freeze lines, want 1:\n%s", got, logged)
+	}
+	for _, want := range []string{
+		`"positionMs":60200`, `"stoodStillMs":1535`, `"clockRanMs":1520`, `"mediaJumpMs":1542`,
+		`"droppedFrames":9`, `"videoAheadMs":12400`, `"audioAheadMs":20100`, `"playingLevelKbps":27500`,
+		`"videoCodec":"hvc1.1.6.L120.90"`, `"loadingBytes":16900000`, `"lastChunkKbps":5600`,
+		`"lastAppendMs":48`, `"longestTaskMs":88`, `"frameCallbackLateMs":12`, `"jsHeapUsedMb":41`,
+		`"pictureFreezesOmitted":2`,
+	} {
+		if !strings.Contains(logged, want) {
+			t.Errorf("the log has no %s:\n%s", want, logged)
+		}
+	}
+}
+
+// A report of more picture freezes than a report carries is refused, as every bound of a report is:
+// the player keeps the longest and counts the rest.
+func TestReport_MorePictureFreezesThanAReportCarriesAreRefused(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	playing := harness.play(t, user, chrome(1))
+	body := reportBody(1, 61_000, 0)
+	freezes := make([]map[string]any, 0, 6)
+	for range 6 {
+		freezes = append(freezes, map[string]any{
+			"positionMs": 60_200, "stoodStillMs": 300, "clockRanMs": 300, "mediaJumpMs": 300,
+		})
+	}
+	body["pictureFreezes"] = freezes
+	if answer := harness.report(t, user, playing, body); answer.status != http.StatusUnprocessableEntity {
+		t.Errorf("a report of 6 freezes: %d %s, want %d", answer.status, answer.body, http.StatusUnprocessableEntity)
+	}
+}
+
+// The start of a playback is logged with the device's memory and processors, where its player said
+// them, and whether it watches its picture for freezes: a Fire TV Stick of 922 MB froze its picture
+// with its memory short (the owner, 2026-12-01).
+func TestReport_APlaybacksStartIsLoggedWithItsDevicesMemoryAndProcessors(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	playing := harness.play(t, user, chrome(1))
+	body := reportBody(1, 4_000, 0)
+	body["startup"] = map[string]any{
+		"decidedAfterMs": 180, "firstDataAfterMs": 2400, "playingAfterMs": 3100,
+		"deviceMemoryGb": 0.5, "hardwareConcurrency": 4, "isPictureWatched": true,
+	}
+	if answer := harness.report(t, user, playing, body); answer.status != http.StatusOK {
+		t.Fatalf("the report: %d %s", answer.status, answer.body)
+	}
+	logged := harness.logs.String()
+	for _, want := range []string{
+		testutil.EventInJSON("playbackPlaying"), `"deviceMemoryGb":0.5`, `"hardwareConcurrency":4`,
+		`"isPictureWatched":true`,
+	} {
+		if !strings.Contains(logged, want) {
+			t.Errorf("the log has no %s:\n%s", want, logged)
+		}
+	}
+}

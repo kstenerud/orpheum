@@ -5706,6 +5706,167 @@
         ],
         "type": "object"
       },
+      "PictureFreezeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "aheadMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "audioAheadMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "audioBehindMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "behindMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "clockRanMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "decodedFrames": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "droppedFrames": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "frameCallbackLateMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "jsHeapLimitMb": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "jsHeapUsedMb": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lastAppendAgoMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lastAppendMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lastChunkAgoMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lastChunkBytes": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lastChunkKbps": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lastChunkLevel": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lastChunkLoadMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lastChunkMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "loadingBytes": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "loadingForMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "loadingLevel": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "longestTaskMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "mediaJumpMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "playingLevel": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "playingLevelKbps": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "positionMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "stoodStillMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "videoAheadMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "videoBehindMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "videoCodec": {
+            "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "required": [
+          "positionMs",
+          "stoodStillMs",
+          "clockRanMs",
+          "mediaJumpMs"
+        ],
+        "type": "object"
+      },
       "PictureTrackBody": {
         "properties": {
           "codec": {
@@ -7210,6 +7371,21 @@
               "array",
               "null"
             ]
+          },
+          "pictureFreezes": {
+            "items": {
+              "$ref": "#/components/schemas/PictureFreezeBody"
+            },
+            "maxItems": 5,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "pictureFreezesOmitted": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
           },
           "positionMs": {
             "format": "int64",
@@ -9294,10 +9470,23 @@
             "minimum": 0,
             "type": "integer"
           },
+          "deviceMemoryGb": {
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          },
           "firstDataAfterMs": {
             "format": "int64",
             "minimum": 0,
             "type": "integer"
+          },
+          "hardwareConcurrency": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "isPictureWatched": {
+            "type": "boolean"
           },
           "loadedAheadMs": {
             "format": "int64",

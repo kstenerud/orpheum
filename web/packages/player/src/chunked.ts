@@ -22,6 +22,7 @@ import { chunkLoadPolicy } from "./chunk-load-policy.ts";
 import { orpheumAbr, type OrpheumAbr } from "./abr-controller.ts";
 import type { ChoiceWhy, ChoosingOptions } from "./abr-options.ts";
 import { diagnose, diagnosisOf, samplesNoter, stepAndLinkNoter } from "./diagnosis.ts";
+import { followChunksForFreezes } from "./picture-freeze.ts";
 import { loadOnAfterFailures } from "./load-again.ts";
 import { fetchLoader, type RequestSetup } from "./fetch-loader.ts";
 import type { StartingPlaylists } from "./loaded-playlists.ts";
@@ -426,6 +427,7 @@ function followAheadGroupSoundAndStalls(
     room: bufferRoomOf(hls, by.room, by.abr.chosenLevel),
     outages: by.outages,
   });
+  followChunksForFreezes(hls, video);
   const stops = [
     ahead.stop,
     tellOfferedRungs(hls, video),

@@ -66,8 +66,78 @@ type ReportInput struct {
 		// that connection last delivered bytes (bandwidth-sampling-2026-10-29.md P6; the owner,
 		// 2026-10-29: the logs are to show whether stalls are per-connection).
 		LinkNotes []string `json:"linkNotes,omitempty" maxItems:"20" required:"false"`
+		// PictureFreezes are where the player's picture stood still while its clock ran since its last
+		// report, the longest pictureFreezesSentAtMost of them, each with what it read as it found it
+		// (PictureFreezeBody); PictureFreezesOmitted counts the shorter ones it left out. A Fire TV's
+		// picture stopped for half a second now and then, the sound playing on, and no report said
+		// so (the owner, 2026-12-01).
+		PictureFreezes        []PictureFreezeBody `json:"pictureFreezes,omitempty"        maxItems:"5" required:"false"`
+		PictureFreezesOmitted int64               `json:"pictureFreezesOmitted,omitempty" minimum:"0" required:"false"`
 	}
 	ClientFacts
+}
+
+// PictureFreezeBody is one place a player's picture stood still while its clock ran: no new frame
+// shown for StoodStillMs, the video playing, not seeking, not waiting for data, its page shown, and
+// its position moved on by ClockRanMs meanwhile; and what the player read as the next frame came,
+// which tells the causes apart: what it held, what it was loading, its main thread and its memory. A
+// Fire TV's picture stopped for 1.5 s with a 16.9 MB chunk arriving, its memory short and its
+// decoder given nothing, in one reproduction; one does not prove the chain (the owner, 2026-12-01).
+// Each field the player could not read is absent.
+type PictureFreezeBody struct {
+	// PositionMs is where the picture stood; StoodStillMs, how long no new frame was shown, from the
+	// frame before to the next, as the browser presented them; ClockRanMs, how far the position moved
+	// meanwhile; MediaJumpMs, how far the next frame's own time was past the frame before's, which
+	// says how many frames the picture skipped to catch up.
+	PositionMs   int64 `json:"positionMs"   minimum:"0"`
+	StoodStillMs int64 `json:"stoodStillMs" minimum:"0"`
+	ClockRanMs   int64 `json:"clockRanMs"   minimum:"0"`
+	MediaJumpMs  int64 `json:"mediaJumpMs"  minimum:"0"`
+	// DecodedFrames and DroppedFrames are the browser's counts since the video's source began, as a
+	// standstill's are, so a freeze can be matched with the frames dropped near it.
+	DecodedFrames *int64 `json:"decodedFrames,omitempty" minimum:"0" required:"false"`
+	DroppedFrames *int64 `json:"droppedFrames,omitempty" minimum:"0" required:"false"`
+	// AheadMs and BehindMs are what the video held ahead of the position and behind it; VideoAheadMs
+	// to AudioBehindMs, a chunked playback's picture's and sound's buffers each, as their last append
+	// left them.
+	AheadMs       *int64 `json:"aheadMs,omitempty"       minimum:"0" required:"false"`
+	BehindMs      *int64 `json:"behindMs,omitempty"      minimum:"0" required:"false"`
+	VideoAheadMs  *int64 `json:"videoAheadMs,omitempty"  minimum:"0" required:"false"`
+	VideoBehindMs *int64 `json:"videoBehindMs,omitempty" minimum:"0" required:"false"`
+	AudioAheadMs  *int64 `json:"audioAheadMs,omitempty"  minimum:"0" required:"false"`
+	AudioBehindMs *int64 `json:"audioBehindMs,omitempty" minimum:"0" required:"false"`
+	// PlayingLevel is the quality of the chunk playing, PlayingLevelKbps its rate in the master
+	// playlist and VideoCodec its codec there.
+	PlayingLevel     *int64 `json:"playingLevel,omitempty"     minimum:"0" required:"false"`
+	PlayingLevelKbps *int64 `json:"playingLevelKbps,omitempty" minimum:"0" required:"false"`
+	VideoCodec       string `json:"videoCodec,omitempty"       maxLength:"100" required:"false"`
+	// LoadingLevel, LoadingForMs and LoadingBytes are the picture's chunk on its way as the next frame
+	// came, its quality, how long since it was asked for and its bytes come so far; absent for none.
+	LoadingLevel *int64 `json:"loadingLevel,omitempty" minimum:"0" required:"false"`
+	LoadingForMs *int64 `json:"loadingForMs,omitempty" minimum:"0" required:"false"`
+	LoadingBytes *int64 `json:"loadingBytes,omitempty" minimum:"0" required:"false"`
+	// LastChunkLevel to LastChunkAgoMs are the picture's chunk loaded last: its quality, bytes, the
+	// film it holds, how long it took to load, its bytes over its film (its rate) and how long before
+	// the next frame its load ended.
+	LastChunkLevel  *int64 `json:"lastChunkLevel,omitempty"  minimum:"0" required:"false"`
+	LastChunkBytes  *int64 `json:"lastChunkBytes,omitempty"  minimum:"0" required:"false"`
+	LastChunkMs     *int64 `json:"lastChunkMs,omitempty"     minimum:"0" required:"false"`
+	LastChunkLoadMs *int64 `json:"lastChunkLoadMs,omitempty" minimum:"0" required:"false"`
+	LastChunkKbps   *int64 `json:"lastChunkKbps,omitempty"   minimum:"0" required:"false"`
+	LastChunkAgoMs  *int64 `json:"lastChunkAgoMs,omitempty"  minimum:"0" required:"false"`
+	// LastAppendMs is how long the picture's buffer took to take its last append, and LastAppendAgoMs
+	// how long before the next frame that append ended.
+	LastAppendMs    *int64 `json:"lastAppendMs,omitempty"    minimum:"0" required:"false"`
+	LastAppendAgoMs *int64 `json:"lastAppendAgoMs,omitempty" minimum:"0" required:"false"`
+	// LongestTaskMs is the longest of the page's long tasks that overlapped the freeze, where the
+	// browser reports them; FrameCallbackLateMs, how long after the next frame was shown the page's
+	// main thread was free to hear of it.
+	LongestTaskMs       *int64 `json:"longestTaskMs,omitempty"       minimum:"0" required:"false"`
+	FrameCallbackLateMs *int64 `json:"frameCallbackLateMs,omitempty" minimum:"0" required:"false"`
+	// JsHeapUsedMb and JsHeapLimitMb are the page's script heap and its limit (performance.memory),
+	// where the browser says them.
+	JsHeapUsedMb  *int64 `json:"jsHeapUsedMb,omitempty"  minimum:"0" required:"false"`
+	JsHeapLimitMb *int64 `json:"jsHeapLimitMb,omitempty" minimum:"0" required:"false"`
 }
 
 // SeekBody is how long one of the person's seeks took to play again, as the player measured it:
@@ -190,6 +260,14 @@ type StartupBody struct {
 	// TV Bro played every film's sound half a second late, YouTube's in time, and nothing in the log
 	// said why (2026-10-24).
 	Sound *StartupSoundBody `json:"sound,omitempty" required:"false"`
+	// DeviceMemoryGb and HardwareConcurrency are the device's memory, in the browser's buckets, and its
+	// processors, where the browser says them (navigator.deviceMemory, hardwareConcurrency); a Fire TV
+	// Stick of 922 MB froze its picture with its memory short (the owner, 2026-12-01).
+	DeviceMemoryGb      *float64 `json:"deviceMemoryGb,omitempty"      minimum:"0" required:"false"`
+	HardwareConcurrency *int64   `json:"hardwareConcurrency,omitempty" minimum:"0" required:"false"`
+	// IsPictureWatched is whether the player watches its picture for freezes (pictureFreezes): false
+	// where the browser has no requestVideoFrameCallback, whose reports then say none.
+	IsPictureWatched bool `json:"isPictureWatched,omitempty" required:"false"`
 	StartGateBody
 }
 
@@ -408,6 +486,7 @@ func (server *Server) reportPlayback(ctx context.Context, input *ReportInput) (*
 	server.logDroppedFrames(ctx, reporter, input.Body.TotalFrames, input.Body.DroppedFrames, input.Body.PositionMs)
 	if !answer.IsRepeat {
 		server.logLinkNotes(ctx, reporter, input.Body.LinkNotes, input.Body.PositionMs)
+		server.logPictureFreezes(ctx, reporter, input.Body.PictureFreezes, input.Body.PictureFreezesOmitted)
 	}
 	output := &ReportOutput{}
 	if answer.StopMessage != nil {
@@ -471,7 +550,7 @@ func (server *Server) logStartup(ctx context.Context, reporter reporter, startup
 		append(append(reporter.logAttributes(), slogx.EventKey, "playbackPlaying",
 			"decidedAfterMs", startup.DecidedAfterMs, "firstDataAfterMs", startup.FirstDataAfterMs,
 			"playingAfterMs", startup.PlayingAfterMs, "linkKbps", linkKbps, "preloadSteps", startup.PreloadSteps),
-			startup.attributes()...)...)
+			append(startup.attributes(), startup.deviceAttributes()...)...)...)
 	if sound := startup.Sound; sound != nil {
 		server.logger.InfoContext(ctx, "a playback's sound",
 			slogx.EventKey, "playbackSound",
@@ -482,6 +561,19 @@ func (server *Server) logStartup(ctx context.Context, reporter reporter, startup
 			"codecs", sound.Codecs,
 			"mapping", sound.Mapping)
 	}
+}
+
+// deviceAttributes are, for the log, whether the player watches its picture for freezes, and the
+// device's memory and processors, each its player said.
+func (startup StartupBody) deviceAttributes() []any {
+	attributes := []any{"isPictureWatched", startup.IsPictureWatched}
+	if startup.DeviceMemoryGb != nil {
+		attributes = append(attributes, "deviceMemoryGb", *startup.DeviceMemoryGb)
+	}
+	if startup.HardwareConcurrency != nil {
+		attributes = append(attributes, "hardwareConcurrency", *startup.HardwareConcurrency)
+	}
+	return attributes
 }
 
 // msOrNone is a reported latency for the log: its milliseconds, or "none" where the browser said none.
@@ -597,6 +689,21 @@ func (server *Server) logLinkNotes(ctx context.Context, reporter reporter, notes
 	}
 	server.logger.InfoContext(ctx, "a player's notes on its link", append(reporter.logAttributes(),
 		"positionMs", positionMs, "linkNotes", kept)...)
+}
+
+// logPictureFreezes says, in one line, where a player's picture stood still while its clock ran since
+// its last report, each with what its player read there (PictureFreezeBody), and how many shorter ones
+// it left out: a Fire TV's picture stopped for half a second now and then, the sound playing on, and
+// the log said nothing of it (the owner, 2026-12-01).
+func (server *Server) logPictureFreezes(
+	ctx context.Context, reporter reporter, freezes []PictureFreezeBody, omitted int64,
+) {
+	if len(freezes) == 0 {
+		return
+	}
+	server.logger.InfoContext(ctx, "a player's picture stood still while its clock ran",
+		append(reporter.logAttributes(), slogx.EventKey, "pictureStoodStill",
+			"pictureFreezes", freezes, "pictureFreezesOmitted", omitted)...)
 }
 
 // stallDiagnosis is each stall's video as its player saw it, for the log: its readyState, whether

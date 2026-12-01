@@ -8,6 +8,7 @@ import {
   type PlayEventContext,
   type PlayReporter,
   type SkippedBy,
+  startupDeviceOf,
 } from "@orpheum/player";
 import { playerMovedItselfEvent, startGateOf, type components } from "@orpheum/sdk";
 
@@ -72,6 +73,7 @@ function startupListeners(
         ...preload,
         sound: soundOf(video),
         ...startGateFieldsOf(video),
+        ...startupDeviceOf(globalThis.navigator, video),
       });
     },
   };

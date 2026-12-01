@@ -4950,6 +4950,67 @@ export interface components {
             /** @description Their picture as their source names it, a TMDB profile path or an NFO's thumb; not fetched by the server yet. GET /items?person= lists the items crediting them, each with their credit */
             pictureRef?: string;
         };
+        PictureFreezeBody: {
+            /** Format: int64 */
+            aheadMs?: number;
+            /** Format: int64 */
+            audioAheadMs?: number;
+            /** Format: int64 */
+            audioBehindMs?: number;
+            /** Format: int64 */
+            behindMs?: number;
+            /** Format: int64 */
+            clockRanMs: number;
+            /** Format: int64 */
+            decodedFrames?: number;
+            /** Format: int64 */
+            droppedFrames?: number;
+            /** Format: int64 */
+            frameCallbackLateMs?: number;
+            /** Format: int64 */
+            jsHeapLimitMb?: number;
+            /** Format: int64 */
+            jsHeapUsedMb?: number;
+            /** Format: int64 */
+            lastAppendAgoMs?: number;
+            /** Format: int64 */
+            lastAppendMs?: number;
+            /** Format: int64 */
+            lastChunkAgoMs?: number;
+            /** Format: int64 */
+            lastChunkBytes?: number;
+            /** Format: int64 */
+            lastChunkKbps?: number;
+            /** Format: int64 */
+            lastChunkLevel?: number;
+            /** Format: int64 */
+            lastChunkLoadMs?: number;
+            /** Format: int64 */
+            lastChunkMs?: number;
+            /** Format: int64 */
+            loadingBytes?: number;
+            /** Format: int64 */
+            loadingForMs?: number;
+            /** Format: int64 */
+            loadingLevel?: number;
+            /** Format: int64 */
+            longestTaskMs?: number;
+            /** Format: int64 */
+            mediaJumpMs: number;
+            /** Format: int64 */
+            playingLevel?: number;
+            /** Format: int64 */
+            playingLevelKbps?: number;
+            /** Format: int64 */
+            positionMs: number;
+            /** Format: int64 */
+            stoodStillMs: number;
+            /** Format: int64 */
+            videoAheadMs?: number;
+            /** Format: int64 */
+            videoBehindMs?: number;
+            videoCodec?: string;
+        };
         PictureTrackBody: {
             /** @description ffprobe's name for it: hevc, h264, av1 ... */
             codec: string;
@@ -5444,6 +5505,9 @@ export interface components {
             /** Format: double */
             linkSpread?: number;
             pathMoves?: components["schemas"]["PathMoveBody"][] | null;
+            pictureFreezes?: components["schemas"]["PictureFreezeBody"][] | null;
+            /** Format: int64 */
+            pictureFreezesOmitted?: number;
             /** Format: int64 */
             positionMs: number;
             /** Format: int64 */
@@ -6162,8 +6226,13 @@ export interface components {
         StartupBody: {
             /** Format: int64 */
             decidedAfterMs: number;
+            /** Format: double */
+            deviceMemoryGb?: number;
             /** Format: int64 */
             firstDataAfterMs: number;
+            /** Format: int64 */
+            hardwareConcurrency?: number;
+            isPictureWatched?: boolean;
             /** Format: int64 */
             loadedAheadMs?: number;
             /** @enum {string} */
