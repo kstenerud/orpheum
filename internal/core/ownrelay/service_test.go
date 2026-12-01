@@ -28,14 +28,14 @@ type memory struct {
 	mutex    sync.Mutex
 	files    map[string][]byte
 	secrets  map[secrets.Name]secrets.Value
-	setBy    map[secrets.Name]int64
+	setters  map[secrets.Name]int64
 	kbps     int64
 	sealFail bool
 }
 
 func newMemory() *memory {
 	return &memory{
-		files: map[string][]byte{}, secrets: map[secrets.Name]secrets.Value{}, setBy: map[secrets.Name]int64{},
+		files: map[string][]byte{}, secrets: map[secrets.Name]secrets.Value{}, setters: map[secrets.Name]int64{},
 		kbps: relaycred.MaxKbps,
 	}
 }
@@ -82,7 +82,7 @@ func (kept *memory) Set(_ context.Context, name secrets.Name, value secrets.Valu
 	}
 	kept.secrets[name] = value
 	if setByUserID != nil {
-		kept.setBy[name] = *setByUserID
+		kept.setters[name] = *setByUserID
 	}
 	return nil
 }
@@ -133,7 +133,8 @@ func TestService_SealsTheSecretAndHandsTheRelayOutOnceItsTestPasses(t *testing.T
 	service := serviceFor(t, started, kept)
 	pairService(t, service, started)
 
-	if _, err := kept.Open(t.Context(), secrets.OwnRelaySecret); err != nil || kept.setBy[secrets.OwnRelaySecret] != 7 {
+	if _, err := kept.Open(t.Context(), secrets.OwnRelaySecret); err != nil ||
+		kept.setters[secrets.OwnRelaySecret] != 7 {
 		t.Fatalf("the secret is not sealed by the admin who paired: %v", err)
 	}
 	secret := keptSecret(t, started.stateDir, relaypair.Household(coreID))
