@@ -56,6 +56,11 @@
 //     hangs or exits is its service manager's (D234 §4).
 //     TestNodeConnection_IsConnectedWhileItPollsOrWasHeardLatelyAndSilentOtherwise.
 //
+//   - The log says once, at warn, that a node went silent, and once that it answers again, each with
+//     how long it was not heard. Silence is judged when the core asks, the resource use's minute
+//     among them, so no timer of its own runs.
+//     TestNodeConnection_TheLogSaysOnceThatANodeWentSilentAndOnceThatItAnswersAgain.
+//
 //   - A node's word on how a job ended, bounded, is one Result posted to one path, whichever the
 //     work: it goes to the result sink (Exchanges) and nowhere else, and one from a node that has
 //     not said hello is refused. An artwork result is the artwork store's one way in (D212 §8).

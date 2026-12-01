@@ -7,11 +7,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"maps"
 	"net/http"
 	"runtime"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -69,6 +71,35 @@ func TestNodeConnection_IsConnectedWhileItPollsOrWasHeardLatelyAndSilentOtherwis
 	harness.clock.Advance(silentAfter)
 	if harness.service.IsConnected(ctx, reply.NodeID) {
 		t.Error("the node is still connected nodeSilentAfterSeconds after its poll ended")
+	}
+}
+
+// A node judged silent is said once, at warn, with how long it has not been heard; once heard
+// again, the log says so, with how long it was silent (the logging audit of 2026-12-01, A5).
+func TestNodeConnection_TheLogSaysOnceThatANodeWentSilentAndOnceThatItAnswersAgain(t *testing.T) {
+	t.Parallel()
+	harness := newFixture(t, time.Millisecond)
+	log := &testutil.Log{}
+	harness.service.logger = slog.New(slog.NewTextHandler(log, nil))
+	ctx := t.Context()
+	reply := harness.hello(t, nodeproto.Hello{Name: "local"})
+	harness.clock.Advance(silentAfter + time.Second)
+	harness.service.IsConnected(ctx, reply.NodeID)
+	harness.service.IsConnected(ctx, reply.NodeID)
+	wentSilent := testutil.LinesWith(log.String(), "nodeWentSilent")
+	want := "nodeId=" + strconv.FormatInt(reply.NodeID, 10)
+	if len(wentSilent) != 1 || !strings.Contains(wentSilent[0], "level=WARN") ||
+		!strings.Contains(wentSilent[0], want) || !strings.Contains(wentSilent[0], "silentForMs=31000") {
+		t.Errorf("a node judged silent twice was said %d times; want once, at warn, with %s and silentForMs=31000:\n%s",
+			len(wentSilent), want, log)
+	}
+	harness.clock.Advance(4 * time.Second)
+	harness.postStatus(t, reply.NodeID, nodeproto.Status{})
+	harness.service.IsConnected(ctx, reply.NodeID)
+	answers := testutil.LinesWith(log.String(), "nodeAnswersAgain")
+	if len(answers) != 1 || !strings.Contains(answers[0], want) || !strings.Contains(answers[0], "silentForMs=35000") {
+		t.Errorf("a node heard again was said %d times; want once, with %s and silentForMs=35000:\n%s",
+			len(answers), want, log)
 	}
 }
 

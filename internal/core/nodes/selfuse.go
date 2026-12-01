@@ -29,7 +29,8 @@ func (service *Service) SelfUses(ctx context.Context) []NodeSelfUse {
 	defer service.mutex.Unlock()
 	var uses []NodeSelfUse
 	for id, node := range service.nodesHeardSinceStart {
-		if node.status == nil || node.status.SelfUse == nil || !service.isConnectedLocked(node, silentAfter) {
+		// Judged first, so the minute's record judges every node, and a silence is said (isConnectedLocked).
+		if !service.isConnectedLocked(node, silentAfter) || node.status == nil || node.status.SelfUse == nil {
 			continue
 		}
 		uses = append(uses, NodeSelfUse{

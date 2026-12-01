@@ -266,10 +266,11 @@ func (service *Service) connect(nodeID int64, hello nodeproto.Hello) {
 	defer service.mutex.Unlock()
 	existing, found := service.nodesHeardSinceStart[nodeID]
 	if !found {
-		existing = &connectedNode{name: hello.Name, nextCommandSeq: 1, wake: make(chan struct{})}
+		existing = &connectedNode{id: nodeID, name: hello.Name, nextCommandSeq: 1, wake: make(chan struct{})}
 		service.nodesHeardSinceStart[nodeID] = existing
 	}
 	existing.lastHeard = service.clock.Now()
+	service.answersAgainLocked(existing)
 	existing.hello = hello
 }
 

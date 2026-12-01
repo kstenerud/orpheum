@@ -8,10 +8,12 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // connectedNode is what the core holds for one connected node.
 type connectedNode struct {
+	id   int64
 	name string
 	// hello is its last hello: its roots (D107), confinement (D112) and hardware (D225).
 	hello nodeproto.Hello
@@ -38,6 +40,9 @@ type connectedNode struct {
 	// openPollCount is how many long-polls for its commands are open: while one is, it is
 	// connected however long ago it last spoke.
 	openPollCount int
+	// silentSince is when it was last heard before it was judged silent, zero while it is not: the
+	// log says once that it went silent, and once that it answers again (isConnectedLocked).
+	silentSince time.Time
 }
 
 // Connection is whether a node is connected, as the core sees it (D231 §11).
@@ -106,9 +111,34 @@ func (service *Service) ConnectedNodeID(ctx context.Context) (int64, bool) {
 	return latestNodeID, latestNodeID != 0
 }
 
-// isConnectedLocked is whether node is connected; the caller holds the mutex.
+// isConnectedLocked is whether node is connected, and the log says when that changed since it was
+// last judged: a warning as it is first judged silent, with how long it has not been heard, and a
+// line as it answers again (answersAgainLocked). It is judged whenever the core asks, the resource
+// use's minute among them (SelfUses), so a silence is said within a minute of nodeSilentAfterSeconds.
+// The caller holds the mutex.
 func (service *Service) isConnectedLocked(node *connectedNode, silentAfter time.Duration) bool {
-	return node.openPollCount > 0 || service.clock.Now().Sub(node.lastHeard) < silentAfter
+	now := service.clock.Now()
+	isConnected := node.openPollCount > 0 || now.Sub(node.lastHeard) < silentAfter
+	switch {
+	case isConnected:
+		service.answersAgainLocked(node)
+	case node.silentSince.IsZero():
+		node.silentSince = node.lastHeard
+		service.logger.Warn("a node went silent", slogx.EventKey, "nodeWentSilent", "nodeId", node.id,
+			"nodeName", node.name, "silentForMs", now.Sub(node.lastHeard).Milliseconds())
+	}
+	return isConnected
+}
+
+// answersAgainLocked says, once, that a node judged silent is heard again, and how long it was not
+// heard. The caller holds the mutex.
+func (service *Service) answersAgainLocked(node *connectedNode) {
+	if node.silentSince.IsZero() {
+		return
+	}
+	service.logger.Info("a node answers again", slogx.EventKey, "nodeAnswersAgain", "nodeId", node.id,
+		"nodeName", node.name, "silentForMs", node.lastHeard.Sub(node.silentSince).Milliseconds())
+	node.silentSince = time.Time{}
 }
 
 // tuning is how the core's settings say its nodes behave now (nodeproto.Tuning).
@@ -164,6 +194,7 @@ func (service *Service) noteHeard(nodeID int64) {
 	defer service.mutex.Unlock()
 	if node, found := service.nodesHeardSinceStart[nodeID]; found {
 		node.lastHeard = service.clock.Now()
+		service.answersAgainLocked(node)
 	}
 }
 
@@ -175,5 +206,6 @@ func (service *Service) notePoll(nodeID int64, change int) {
 	if node, found := service.nodesHeardSinceStart[nodeID]; found {
 		node.openPollCount += change
 		node.lastHeard = service.clock.Now()
+		service.answersAgainLocked(node)
 	}
 }
