@@ -14,6 +14,7 @@ import (
 
 	"github.com/kstenerud/orpheum/discovery/relaycred"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
+	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
 // boundHousehold is the household the paired core in these tests goes by.
@@ -98,6 +99,44 @@ func TestHousehold_RefusesAStateFileOpenToOthers(t *testing.T) {
 	}
 	if _, err := IssueCode(directory, wall, rand.Reader); !errors.Is(err, ErrStateOpen) {
 		t.Fatalf("a state file open to others: %v; want ErrStateOpen", err)
+	}
+}
+
+// A household relay writes its state whole: the new record takes the name, and the old file is never
+// written over, so a crash mid-write leaves the old record or the new one and never a part. A link
+// to the old file keeps the old record whole; a write in place would have truncated it.
+func TestHousehold_WritesItsStateWholeNeverOverTheOldFile(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	wall := clocktest.NewFake(time.Date(2026, 12, 1, 20, 0, 0, 0, time.UTC))
+	first, err := IssueCode(directory, wall, rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := filepath.Join(t.TempDir(), "before.json")
+	if err = os.Link(filepath.Join(directory, stateFile), before); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = IssueCode(directory, wall, rand.Reader); err != nil {
+		t.Fatal(err)
+	}
+	contents, err := os.ReadFile(before)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var old householdRecord
+	if err = strictjson.Unmarshal(contents, &old); err != nil {
+		t.Fatalf("the old state file was written over: %v", err)
+	}
+	if old.Code != first.Code {
+		t.Error("the old state file was written over in place; want a new file to take its name")
+	}
+	info, err := os.Stat(filepath.Join(directory, stateFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Errorf("the state file's mode is %v; want 0600", info.Mode().Perm())
 	}
 }
 

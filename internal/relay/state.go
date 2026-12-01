@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/discovery/proof"
+	"github.com/kstenerud/orpheum/discovery/single"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/relay/relaypair"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
@@ -95,23 +96,15 @@ func (store stateStore) read() (householdRecord, error) {
 	return record, nil
 }
 
-// write writes record over the file, mode 0600, and syncs it; the caller holds the lock. It writes
-// in place: the relay may not rename (forbidigo [delete]), so a crash mid-write can leave the file
-// unread, and the relay then refuses to start until it is paired afresh.
-func (store stateStore) write(record householdRecord) (err error) {
+// write writes record whole and durably, mode 0600, through the module's one whole-file writer
+// (pkg/atomics, by discovery/single's WriteWhole, which opens the directory's root): a crash
+// mid-write leaves the old record or the new one, never part of either. The caller holds the lock.
+func (store stateStore) write(record householdRecord) error {
 	contents, err := json.MarshalIndent(record, "", "  ")
 	if err != nil {
 		return fmt.Errorf("write the relay's state: %w", err)
 	}
-	file, err := os.OpenFile(store.path(), os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
-	if err != nil {
-		return fmt.Errorf("write the relay's state: %w", err)
-	}
-	defer func() { err = errors.Join(err, file.Close()) }()
-	if _, err = file.Write(contents); err != nil {
-		return fmt.Errorf("write the relay's state: %w", err)
-	}
-	if err = file.Sync(); err != nil {
+	if err = single.WriteWhole(store.path(), contents); err != nil {
 		return fmt.Errorf("write the relay's state: %w", err)
 	}
 	return nil
