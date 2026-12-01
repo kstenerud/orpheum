@@ -51,7 +51,7 @@ func TestRunNode_TheNodeScansItsRootAndTheCoreHearsEveryRecord(t *testing.T) {
 		// What the root is on: some device, of a kind, mounted at or above it (D240 §5).
 		`"devices":[{"key":`,
 		testutil.EventInJSON("nodeScanFinished"),
-		`"listedCount":2,"examinedCount":1,"errorCount":0`,
+		`"listedCount":2,"toExamineCount":1,"examinedCount":1,"errorCount":0`,
 		// The node watches its watched library's folder for changes, the folder and the one in it, as
 		// the core names it (D272 §9, D359's amendment of 2026-10-27).
 		testutil.EventInJSON("folderWatchStarted"),
