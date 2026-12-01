@@ -722,19 +722,21 @@ func contentType(format nodeproto.ProbeFormat) string {
 }
 
 // Subtitle is the text, in format, of a subtitle track of the file a media token refers to
-// (cut-a §5). A track of any other file is subtitles.ErrNoSubtitle.
+// (cut-a §5), and the playback as its log lines name it. A track of any other file is
+// subtitles.ErrNoSubtitle.
 func (service *Service) Subtitle(
 	ctx context.Context, token string, track preferences.TrackRef, format subtitles.Format, holder Holder,
-) (subtitles.Text, error) {
+) (subtitles.Text, Identity, error) {
 	idle, err := service.tokenIdleExpiry(ctx)
 	if err != nil {
-		return subtitles.Text{}, err
+		return subtitles.Text{}, Identity{}, err
 	}
 	playback, found := service.tokens.use(token, holder, service.clock.Now(), idle)
 	if !found {
-		return subtitles.Text{}, ErrNoToken
+		return subtitles.Text{}, Identity{}, ErrNoToken
 	}
-	return service.subtitles.TextOf(ctx, track, playback.fileID, format)
+	text, err := service.subtitles.TextOf(ctx, track, playback.fileID, format)
+	return text, playback.identity(), err
 }
 
 // FetchSubtitle fetches the subtitle a person chose for a file and, once its node converted it,

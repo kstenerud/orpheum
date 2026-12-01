@@ -263,6 +263,10 @@ func TestSubtitles_AFailedExtractionSaysSoAndIsTriedAgainWhenNextPlayed(t *testi
 		!strings.Contains(failed.body, "ffmpeg: bad") {
 		t.Errorf("a failed track: %d %s, want prepare_failed with why", failed.status, failed.body)
 	}
+	// Said at info, so a "subtitles didn't show" finds which file, which track and why (the logging
+	// drill of 2026-12-01).
+	harness.logs.AwaitEvent(t, "subtitleUnextracted", fmt.Sprintf(`"fileId":%d`, subtitleFileID),
+		fmt.Sprintf(`"track":"%d"`, subtitleStreamID), `"playbackId":`, `"failure":"ffmpeg: bad"`)
 	again := harness.play(t, user, chrome(2))
 	if early := harness.getBytePath(t, again.Subtitles[0].ASSURL, user, true, ""); early.status != http.StatusTooEarly {
 		t.Errorf("played again after a failure: %d, want 425 while it is tried again", early.status)

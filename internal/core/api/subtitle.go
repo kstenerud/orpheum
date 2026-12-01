@@ -15,6 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/playback"
 	"github.com/kstenerud/orpheum/internal/core/preferences"
 	"github.com/kstenerud/orpheum/internal/core/subtitles"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // SubtitleTrackBody is one text subtitle track, in the two forms it is served in (cut-a §6).
@@ -115,8 +116,7 @@ func (server *Server) getSubtitle(ctx context.Context, input *SubtitleInput) (*h
 	if err != nil {
 		return nil, err
 	}
-	subtitleText, err := dependencies.Playback.Subtitle(
-		ctx, input.Token, track, format, holder)
+	subtitleText, played, err := dependencies.Playback.Subtitle(ctx, input.Token, track, format, holder)
 	if err != nil {
 		return nil, server.playbackError(ctx, "find a subtitle", err)
 	}
@@ -124,6 +124,10 @@ func (server *Server) getSubtitle(ctx context.Context, input *SubtitleInput) (*h
 	case jobs.ReadinessPreparing:
 		return nil, tooEarly()
 	case jobs.ReadinessFailed:
+		// Said where the page's "subtitles didn't show" can find it: which file, which track, why.
+		server.logger.InfoContext(ctx, "a subtitle could not be extracted",
+			slogx.EventKey, "subtitleUnextracted", "fileId", played.FileID, "track", match[1]+match[2],
+			"playbackId", played.PlaybackID, "failure", subtitleText.Failure)
 		return nil, newError(http.StatusBadGateway, CodePrepareFailed,
 			"this subtitle could not be extracted: "+subtitleText.Failure)
 	case jobs.ReadinessComplete:
