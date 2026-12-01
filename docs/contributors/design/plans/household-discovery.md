@@ -318,7 +318,7 @@ The three settings of `certificate`:
    - gets its certificate.
 2. **Enrol.**
    1. On the VPS, `orpheum discovery key` prints a key.
-   2. At home, the admin opens Remote access and types the issuer.
+   2. At home, the admin opens Network and types the issuer.
    3. The admin confirms the fingerprint the page shows against the one printed. The core already
       asks this (§1).
    4. The admin enters the key.

@@ -1054,7 +1054,7 @@ Once the first admin is made, Orpheum takes you through two pages. You can skip 
    signing in on a TV by a short code, and the household's other people joining by a link), that
    the server works fully at home without one, and that it takes an account at orpheum.cc, by
    invitation during the beta. **Keep using Orpheum locally** ends the first-time pages. **Connect
-   to a discovery service for outside access** opens **Remote access**, where you connect it
+   to a discovery service for outside access** opens **Network**, where you connect it
    ([Connect it to your account](#connect-it-to-your-account)); the menu reaches the same page
    later, under **Manage**.
 
@@ -1075,7 +1075,7 @@ its address at home, as above.
 ## From away from home (optional)
 
 At home, devices reach the server directly. To reach it from away, you pair the server with your
-Orpheum account at orpheum.cc, from the server's **Remote access** page (in the menu, under
+Orpheum account at orpheum.cc, from the server's **Network** page (in the menu, under
 **Manage**), as an admin at home. Devices away from home then sign in at orpheum.cc with your household's name,
 and reach the server over WebRTC, with no port to open.
 
@@ -1109,17 +1109,17 @@ another link for the same invitation.
 With the server installed and you its admin, on a computer at home:
 
 1. **Connect.** In Orpheum, at `http://<the machine's address>:8440`, open the menu, then under
-   **Manage**, **Remote access**, and press **Connect**. If it asks for **Your password**, the one
+   **Manage**, **Network**, and press **Connect**. If it asks for **Your password**, the one
    you sign in to Orpheum with, type it and press **Connect** again.
 2. **Link it.** Your browser goes to `account.orpheum.cc`, at **Link your server**. Sign in to your
    account there if it asks. The page names your server and its fingerprint, which the server's
-   Remote access page shows too. If your account has no household name yet, choose it here (see
+   Network page shows too. If your account has no household name yet, choose it here (see
    [Your account](#your-account-at-orpheumcc), step 3). Press **Link**.
 3. **Done.** The page says **Your server is linked** and stays there. **Go to orpheum.cc** opens
    the page your household signs in at from anywhere
    ([Watching](#watching)).
 
-**Link another way**, on the Remote access page, is the older way, for a discovery that has no
+**Link another way**, on the Network page, is the older way, for a discovery that has no
 **Link** page: connect there with your password, make a key on your account's page, and type it
 under **Your account's key**.
 

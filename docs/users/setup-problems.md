@@ -73,7 +73,7 @@ The sign-in worked; the phone and the server found no way to each other. Common 
   data or on Wi-Fi, with any VPN off; `test-ipv6.com` on the phone shows whether it has IPv6.
 - **The server has no IPv6 route out**: the two entries above.
 
-Each such failure is counted on the server's **Remote access** page, in the menu under **Manage**
+Each such failure is counted on the server's **Network** page, in the menu under **Manage**
 ("Times in the last week a device found no way to reach this server").
 
 ## Signing in by household says "The household, name or password is wrong" just after the household was given or changed

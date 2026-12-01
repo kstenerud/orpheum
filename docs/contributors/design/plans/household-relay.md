@@ -240,7 +240,7 @@ the core. One design then serves both discoveries with no change to how either h
 
 **The core** gains:
 
-- a **"Your own relay"** section on Remote access: the relay's address and the code;
+- a **"Your own relay"** section on Network: the relay's address and the code;
 - the relay's secret, sealed as the core's other secrets are
   ([D194](../../decisions/working-notes.md));
 - one setting, the relayed rate.
@@ -350,7 +350,7 @@ Each phase is one batch, and carries the tests its behaviour needs (Rule 4).
    - Certificate files optional. **Built**: without them the TLS listener pairs alone, and TURN is
      by `turn:` (D604 §2).
 2. **R2, the core's side.**
-   - The Remote access section; the sealed secret. **Built**: `GET`, `POST` and `DELETE
+   - The Network section; the sealed secret. **Built**: `GET`, `POST` and `DELETE
      /system/own-relay` (`internal/core/api/own_relay.go`), the section **Your own relay**
      (`web/apps/web/src/own-relay.tsx`), the secret sealed by `internal/core/ownrelay`.
    - The credentials made each heartbeat; the core's own ICE server. **Built**

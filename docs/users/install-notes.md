@@ -45,7 +45,7 @@ wrong, and what fixed it.
    picture; whether the sound and subtitles were as expected.
 6. **The account**: opening the invitation, making the account, the confirmation mail and how long
    it took to arrive (and whether it went to spam).
-7. **Linking the server** to the account, from the server's Remote access page.
+7. **Linking the server** to the account, from the server's Network page.
 8. **The first film away from home**: a phone on mobile data, not the home's Wi-Fi; how long to
    connect; whether it played.
 9. **Later, an update**: how they learned of it, what they did, whether everything came back.
