@@ -101,7 +101,7 @@ func TestKeepAlive_SaysTheRunIsAliveEachMinute(t *testing.T) {
 		t.Fatal("the alive timer was not armed again")
 	}
 	cancel()
-	<-done
+	testutil.Receive(t, done, "the alive timer to stop")
 	record := readRunRecord(t, folder, "node")
 	if want := lastRunStart.Add(2 * aliveEvery).UnixMilli(); record.AliveAt != want || record.IsStopped {
 		t.Errorf("the record after two minutes = %+v; want alive at %d, not stopped", record, want)
