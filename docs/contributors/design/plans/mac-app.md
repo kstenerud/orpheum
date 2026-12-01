@@ -115,3 +115,33 @@ its test first.
 
 Answered ([D602](../../decisions/working-notes.md)): the updater is Sparkle, `mac/` is
 AGPL-3.0-or-later, and the menu looks for the server at `127.0.0.1:8441`.
+
+## What others' repositories show (read 2026-12-01)
+
+Read from shallow clones of Jellyfin's Mac wrapper, Syncthing's Mac app, Ollama, Stremio's
+service, Sonarr, Tailscale's daemon installer and `kardianos/service`. Plex and Emby are closed.
+
+- **None runs its server as a launchd job of its own.** Jellyfin, Syncthing, Ollama and Stremio
+  start the server as a child of the menu-bar app and end it when the app quits; start at login
+  starts the app. Nothing of theirs serves with nobody signed in. The only ones that do are
+  root daemons installed by an admin (Tailscale's `tailscaled`; `kardianos/service`'s default).
+  So this plan's job has no precedent among them, and the M4's runs (step 2) are its evidence.
+- **Ollama registers with `SMAppService.agent`**, a plist inside the bundle naming its program
+  with `BundleProgram`, session type `Aqua`; it leaves a person's refusal alone and removes its
+  older login item. Its job starts the app, not a server. No repository uses the Background
+  session type or `SMAppService.daemon`.
+- **None holds a power assertion.**
+- **Signing:** each nested binary signed on its own with the hardened runtime, then the app,
+  notarized, stapled, then the disk image signed, notarized and stapled (Ollama's script;
+  Syncthing's CI with a keychain made for the run). The Go ones carry no entitlements; all run
+  with the App Sandbox off.
+- **Updates:** Syncthing uses Sparkle, its feed unsigned; Ollama has its own, and swaps the
+  bundle under the running server, which its code marks as not yet right. Sparkle's own
+  documentation: no admin is needed where the person can write the app. Nobody shows the swap
+  of an app whose launchd job runs.
+
+What it leaves for this plan to settle, none decided: the job's keys (`KeepAlive` and how
+Restart is done under launchd); who holds the power assertion when the app is not running (the
+job must, if it serves with nobody signed in; step 5 names the app); what the app says when
+something else holds the port; that Quit leaving the server running differs from all four, so
+the menu must say so.
