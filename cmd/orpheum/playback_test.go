@@ -42,6 +42,32 @@ func TestPlayback_AFilePlaysFromTheNodesSocketThroughTheCore(t *testing.T) {
 	}
 }
 
+// A playback live as the core stops cleanly ends then, its ended line saying the core stopped: a
+// restart cut it off, which the log could not tell from a player gone without a word (the owner,
+// 2026-12-01).
+func TestPlayback_APlaybackLiveAsTheCoreStopsIsLoggedEndedByTheStop(t *testing.T) {
+	t.Parallel()
+	captured := newCapturedLog("ready", filmIdentified)
+	server, token, filmFileID := playableFilmLogged(t, filmOnNode(t, "nfo"), captured)
+	decided := requestAPI(t, http.MethodPost, server.baseURL+"/playback", token, map[string]any{
+		"fileId": filmFileID, "playableFormats": map[string]any{
+			"videoCodecs": []string{"h264-sdr"}, "audioCodecs": []string{"aac-stereo"}, "subtitleFormats": []string{},
+			"containers": []string{"mkv"},
+		},
+	})
+	if decided.status != http.StatusOK {
+		t.Fatalf("POST /playback = %d %s", decided.status, decided.body)
+	}
+	if err := server.stop(); err != nil {
+		t.Fatal(err)
+	}
+	fileID := `"fileId":` + strconv.FormatInt(filmFileID, 10) + `,`
+	if ended := testutil.LinesWith(captured.String(), "playbackEnded"); len(ended) != 1 ||
+		!strings.Contains(ended[0], `"outcome":"coreStopped"`) || !strings.Contains(ended[0], fileID) {
+		t.Errorf("the playback live at the stop ended %q; want once, as coreStopped", ended)
+	}
+}
+
 // playableFilm serves the shelved film's core with its node, signs in as the owner, and returns
 // the server, the session token and the film's file id.
 func playableFilm(t *testing.T, shelved filmFixture) (server runningServer, token string, filmFileID int64) {

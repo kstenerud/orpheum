@@ -27,6 +27,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/ownrelay"
+	"github.com/kstenerud/orpheum/internal/core/playback"
 	"github.com/kstenerud/orpheum/internal/core/portmap"
 	"github.com/kstenerud/orpheum/internal/core/reachability"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
@@ -160,7 +161,15 @@ func serveRun(
 		append([]any{slogx.EventKey, eventReady}, processStarted(config, outside.logLevel)...)...)
 	<-ctx.Done()
 	logger.InfoContext(ctx, "stopping", "why", whyStopped(ctx))
-	return stopFrontDoors()
+	return stopServing(ctx, stopFrontDoors, opened.core.API.Playback)
+}
+
+// stopServing closes the front doors, and then ends each playback live, its ended line saying the
+// core stopped, once no request can start another.
+func stopServing(ctx context.Context, stopFrontDoors func() error, playbacks *playback.Service) error {
+	err := stopFrontDoors()
+	playbacks.EndAtStop(context.WithoutCancel(ctx))
+	return err
 }
 
 // onlyOnce is stop, run by the first call alone; a later call does nothing and returns nil, so a

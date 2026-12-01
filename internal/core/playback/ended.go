@@ -23,6 +23,9 @@ const (
 	EndedIdle = "idle"
 	// EndedStoppedByAdmin is a playback the admin stopped (D243 §9).
 	EndedStoppedByAdmin = "stoppedByAdmin"
+	// EndedCoreStopped is a playback live as the core stopped cleanly (EndAtStop): a restart ends
+	// every playback, and its player asks for a new one.
+	EndedCoreStopped = "coreStopped"
 )
 
 // ended is a playback whose token was forgotten, as its line says it.
@@ -45,8 +48,8 @@ type ended struct {
 	longTasks longTaskTally
 }
 
-// endedOf is the playback known, forgotten now, which idled out at idledOutAt, zero for one that did
-// not.
+// endedOf is the playback known, forgotten now, which idled out at idledOutAt; one forgotten with a
+// zero idledOutAt, and no word of how it ended, was forgotten as the core stopped.
 func endedOf(known *tokenPlayback, idledOutAt time.Time) ended {
 	outcome := EndedIdle
 	switch {
@@ -56,6 +59,8 @@ func endedOf(known *tokenPlayback, idledOutAt time.Time) ended {
 		outcome = EndedLeft
 	case known.interest.disposition == Replaced:
 		outcome = EndedReplaced
+	case idledOutAt.IsZero():
+		outcome = EndedCoreStopped
 	}
 	hasReported := outcome == EndedIdle && !known.lastReportAt.IsZero() && !idledOutAt.IsZero()
 	return ended{
