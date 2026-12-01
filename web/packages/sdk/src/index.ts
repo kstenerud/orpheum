@@ -298,6 +298,7 @@ export type {
   SoundChoice,
   SoundTrack,
 } from "./playback-sound.ts";
+export { playerSoundRangeIn } from "./playback-sound.ts";
 export type {
   CarriesPictureChoices,
   CarriesSoundChoices,

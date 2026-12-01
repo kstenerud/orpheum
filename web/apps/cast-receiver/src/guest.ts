@@ -4,10 +4,12 @@ import {
   createApi,
   dataOrThrow,
   failureText,
+  playerSoundRangeIn,
   reportFailure,
   targetOfGuestGrant,
   type Api,
   type HeldSession,
+  type PlayerSoundRange,
 } from "@orpheum/sdk";
 
 import { CastDevice } from "./device.ts";
@@ -30,12 +32,15 @@ export const castNamespace = "urn:x-cast:org.orpheum.cast";
 /**
  * What a sender casting under a grant hands the receiver: the grant, its core's reach, and whether
  * the receiver shows its log on screen (showsLog: the sender's person shows debug tools and ticked
- * Show cast log). A sender that says nothing of the log, an older one, has it hidden.
+ * Show cast log). A sender that says nothing of the log, an older one, has it hidden. A Watch
+ * Together guest by link's sender hands the dynamic range their browser keeps for a Chromecast of
+ * this name too (D598 §3); none said, the film's own.
  */
 export interface GuestRequest {
   readonly grant: string;
   readonly reach: CoreReach;
   readonly showsLog: boolean;
+  readonly soundRange?: PlayerSoundRange | undefined;
 }
 
 /** A sender's message as a cast under a grant, or undefined for anything else. */
@@ -47,8 +52,9 @@ export function guestRequestOf(message: unknown): GuestRequest | undefined {
   const grant: unknown = Reflect.get(message, "grant");
   const reach = coreReachOf(Reflect.get(message, "reach"));
   const showsLog = Reflect.get(message, "showsLog") === true;
+  const soundRange = playerSoundRangeIn(Reflect.get(message, "soundRange"));
   return type === "guest" && typeof grant === "string" && grant !== "" && reach !== undefined
-    ? { grant, reach, showsLog }
+    ? { grant, reach, showsLog, ...(soundRange === undefined ? {} : { soundRange }) }
     : undefined;
 }
 
@@ -116,7 +122,8 @@ export async function castAsGuest(
     if (session.membershipCredential !== undefined) {
       // Its later offers are proven by the membership's credential, under its own locator.
       traded = { core, token: session.membershipCredential, locator: session.locator };
-      return takeGuestsPart({ api, credential: session.membershipCredential, reached }, steps);
+      const credential = session.membershipCredential;
+      return takeGuestsPart({ api, credential, reached, soundRange: request.soundRange }, steps);
     }
     const { token, deviceId } = session;
     if (token === undefined || deviceId === undefined) {
@@ -196,10 +203,13 @@ function takePersonsDevice(
  * ends before, and goes home as its part ends after (D518 §2). Returns the letting go of it.
  */
 function takeGuestsPart(
-  way: TradedWay & { readonly credential: string },
+  way: TradedWay & {
+    readonly credential: string;
+    readonly soundRange: PlayerSoundRange | undefined;
+  },
   steps: GuestSteps,
 ): () => void {
-  const { api, credential, reached } = way;
+  const { api, credential, reached, soundRange } = way;
   const { note } = steps;
   note("traded the grant: taking a Watch Together guest's part");
   let isAnswered = false;
@@ -218,6 +228,7 @@ function takeGuestsPart(
     reached,
     video: steps.video,
     note,
+    soundRange,
     onWelcomed: (deviceId) => {
       if (!isAnswered) {
         isAnswered = true;

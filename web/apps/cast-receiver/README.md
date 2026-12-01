@@ -80,7 +80,8 @@ answered is gone (D555 §12).
   own) and no file offset (D537), which asks for the film again. It says its device's dynamic range,
   the core's for it, and a range chosen, which the sender keeps for the device (PUT
   /me/devices/{id}) before the choice comes, asks for the film again where it plays (D598 §3;
-  `src/device-range.test.ts`); taking a guest's part it says none. `src/sound-panel.test.ts`,
+  `src/device-range.test.ts`); taking a guest's part it says the range alone (below).
+  `src/sound-panel.test.ts`,
   the web app's `src/cast-remote-keep.test.tsx`,
   `src/picture-panel.test.ts`, `src/device-follow.test.ts`; only a device shows the whole: VQ407.
 - **Says the Cast device's own volume as its film's channel, and sets it as its remote chooses**
@@ -104,7 +105,13 @@ answered is gone (D555 §12).
   guest's membership is refused. It takes no cast, shows no up next and has no Stop; told the guest
   was removed or the session ended, it goes home (CAF's stop). `src/guest-part.test.ts`,
   `src/guest.test.ts`; on a device:
-  VQ360.
+  VQ360. Its dynamic range is the guest's (D598 §3): the launch carries the range the guest's
+  browser keeps for a Chromecast of its name (`soundRange`, none for the film's own), which it asks
+  `POST /together/playback` for; a range the guest's remote chooses, relayed by the session as a
+  `sound` message, asks for the group's film again at it from where the group is, the group told
+  nothing. It says the range its film was made at, and nothing else of its sound, so the remote offers
+  Dynamic range alone. It keeps nothing. `src/guest-part.test.ts`, `src/guest.test.ts`; on a device:
+  VQ456.
 - **Shows its log on screen only once a sender asks** (the owner, 2026-11-12): it keeps noting
   lines from its start (its video's events, the page's refusals, its memory each minute), the screen
   hidden, until a launch under a grant carries `showsLog: true` (its sender's person shows debug

@@ -4917,3 +4917,30 @@ An item is ticked only by the person who did it, and only with what they saw.
   5. Stop it with Ctrl-C and start it again as in step 2. Report whether step 3 still works and the
      log shows no new certificate obtained (it keeps the one it has).
   (`cmd/orpheum/own_discovery_tls.go`, `internal/core/certificate/certificate.go`)
+- [ ] **VQ456** — A Chromecast taking a Watch Together guest's part plays at the dynamic range the
+  guest chooses on their phone, kept for their next cast to it, the group's sound unchanged (D598
+  §3). Only a Chromecast plays the film again at the range. On staging, with a film whose sound is
+  5.1 surround, from the Pixel:
+  1. On a desktop browser signed in as `admin`, open Watch Together and copy a guest link. Put the
+     5.1 film on.
+  2. On the Pixel, in a private Chrome window signed in to nothing, open the link and join. Press
+     **Cast**, then **Chromecast**, and pick the Chromecast. Report whether the page says
+     **Playing on** and the Chromecast's name, and whether the TV plays the film where the group is.
+  3. Under the cast's controls, open the **Sound** menu. Report whether it has **Dynamic range:
+     Full range** and nothing else.
+  4. Choose **Dynamic range**, then **Night mode**. Report whether the TV plays on from where the
+     group is within a few seconds, and whether loud scenes are quieter.
+  5. Report whether the desktop's film did not jump or pause, and its sound did not change.
+  6. Press **Stop casting**, then cast to the same Chromecast again as in step 2. Open the
+     **Sound** menu and report whether it says **Dynamic range: Night mode** from the start.
+  7. On the desktop, put another film on, then the 5.1 film again. Report whether the Pixel's
+     **Sound** menu still says **Night mode**.
+  8. On the Pixel, choose **Full range** to put it back, and stop casting.
+  9. In another Chrome window on the Pixel, signed in as a second person (not `admin`), join the
+     same session from the desktop's Watch Together invite, then press **Cast** in the status bar
+     and pick the same Chromecast. Repeat steps 3 and 4 and report the same.
+  10. Stop that cast and cast again to the same Chromecast. Report whether the **Sound** menu says
+      **Dynamic range: Night mode** from the start; then choose **Full range** to put it back.
+  (`web/apps/cast-receiver/src/guest-part.ts`, `web/apps/cast-receiver/src/guest.ts`,
+  `web/apps/web/src/together-on-the-remote.tsx`, `web/apps/web/src/together-sound.ts`,
+  `web/apps/web/src/google-cast.ts`)

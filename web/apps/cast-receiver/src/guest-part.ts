@@ -10,6 +10,10 @@ import {
   requestTogetherPlayback,
   tellsNoFilmHere,
   type Api,
+  type PlaybackDecision,
+  type PlaybackSound,
+  type PlayerSoundRange,
+  type SoundChoice,
   type TellsCastState,
   type TogetherConnection,
   type TogetherEndReason,
@@ -27,6 +31,12 @@ import type { Reached } from "./reach.ts";
  * which leads nothing. It has no person's session, so it takes no cast, shows no up next and has no
  * Stop of its own; told the guest was removed or the session ended (D518 §2), it lets go of the
  * session and its owner sends it home, as at D389's end.
+ *
+ * Its dynamic range is the guest's choice for it (D598 §3): the range their browser keeps for a
+ * Chromecast of its name, handed with the grant, is asked for with each film; a range chosen on
+ * their remote, which the session relays from their page, asks for the group's film again at it,
+ * from where the group is, as a guest's own page does (D598 §4), changing nothing for the group. It
+ * says the range its film was made at, so the remote shows it, and keeps nothing itself.
  */
 
 /** What a Chromecast taking a guest's part needs. */
@@ -37,6 +47,10 @@ export interface GuestPartOptions {
   readonly reached: Reached;
   readonly video: HTMLVideoElement;
   readonly note: (line: string) => void;
+  /** The range the guest keeps for this Chromecast, handed with the grant; the film's own where none. */
+  readonly soundRange?: PlayerSoundRange | undefined;
+  /** Starts a film on the video: the player's, a test's stand-in where given. */
+  readonly startsFilm?: typeof playChunked | undefined;
   /** Called once, as the session first welcomes it: the device it is there. */
   readonly onWelcomed: (deviceId: number) => void;
   /** Called once, as its part ends: the guest removed, the session over, or the credential refused. */
@@ -46,10 +60,20 @@ export interface GuestPartOptions {
 /** None of a person's own presses: the Chromecast has none, and only follows the group. */
 const leadsNothing = { canPlayPause: false, canSeek: false, canNext: false } as const;
 
-/** What the core decided the group's film plays as, for this device: its address on the ladder or not. */
-interface Decision {
-  readonly url: string;
-  readonly onLadder?: { readonly url: string; readonly startAtBps: number };
+/**
+ * What the core decided the group's film plays as, for this device: its address on the ladder or
+ * not, how it is delivered, and the range its sound was made at.
+ */
+type Decision = Pick<PlaybackDecision, "url" | "onLadder" | "delivery" | "preferences">;
+
+/**
+ * The sound a guest's Chromecast says (D598 §3): the range its film was made at, alone, where the
+ * core said one; no track, no levelling, nothing else its remote could choose.
+ */
+function rangeAlone(soundRange: PlayerSoundRange | undefined): PlaybackSound | undefined {
+  return soundRange === undefined
+    ? undefined
+    : { isLevellingOn: false, audioTracks: [], soundRange };
 }
 
 /** Where the group is in its film now, as its session last told it, in milliseconds. */
@@ -64,11 +88,18 @@ export class GuestPart {
   private together: (TogetherConnection & TellsCastState) | undefined;
   private playback: ChunkedPlayback | undefined;
   private stopFollowing: (() => void) | undefined;
+  private stopHearingSound: (() => void) | undefined;
   /** The group's film it plays, 0 for none. */
   private playingFileId = 0;
+  /** The range the film playing was made at, as the core said it. */
+  private playingRange: PlayerSoundRange | undefined;
+  /** The range it asks for, the guest's for it; the film's own where none was chosen. */
+  private soundRange: PlayerSoundRange | undefined;
   private isWelcomed = false;
 
-  constructor(private readonly options: GuestPartOptions) {}
+  constructor(private readonly options: GuestPartOptions) {
+    this.soundRange = options.soundRange;
+  }
 
   /** Takes the guest's part in their session; returns the letting go of it. */
   start(): () => void {
@@ -81,6 +112,9 @@ export class GuestPart {
       stateEveryMs: castReportEveryMs, // its silence ends the cast (D555 §3)
     });
     this.together = together;
+    this.stopHearingSound = together.subscribeToSoundChoices((choice) => {
+      this.chosen(together, choice);
+    });
     const unsubscribe = together.subscribe(() => {
       this.heard(together);
     });
@@ -121,6 +155,23 @@ export class GuestPart {
     }
   }
 
+  /**
+   * Carries out a sound choice the guest's remote made (D598 §3): a range other than the film's asks
+   * for the group's film again at it; it says nothing else, so no remote sends anything else.
+   */
+  private chosen(together: TogetherConnection, choice: SoundChoice): void {
+    if (choice.kind !== "soundRange" || together !== this.together) {
+      return;
+    }
+    this.soundRange = choice.range;
+    const fileId = this.playingFileId;
+    if (fileId === 0 || choice.range === this.playingRange) {
+      return;
+    }
+    this.options.note(`asking for the group's film again at the range ${choice.range}`);
+    void this.play(together, fileId);
+  }
+
   /** Plays the group's film fileId, or nothing for 0, followed from where the group is. */
   private async play(together: TogetherConnection, fileId: number): Promise<void> {
     const { api, credential, note } = this.options;
@@ -131,7 +182,14 @@ export class GuestPart {
       return;
     }
     try {
-      const decision = await requestTogetherPlayback(api, credential, receiverFormats());
+      const { soundRange } = this;
+      const decision = await requestTogetherPlayback(
+        api,
+        credential,
+        soundRange === undefined
+          ? receiverFormats()
+          : { playableFormats: receiverFormats(), soundRange },
+      );
       if (this.playingFileId === fileId && this.together === together) {
         this.startFilm(together, fileId, decision);
       }
@@ -145,8 +203,11 @@ export class GuestPart {
     const { credential, reached, video, note } = this.options;
     const positionMs = groupPositionMs(together);
     const played = decision.onLadder?.url ?? decision.url;
+    const startsFilm = this.options.startsFilm ?? playChunked;
+    const soundRange = decision.preferences.soundRange;
+    this.playingRange = soundRange;
     note(`playing the group's file ${String(fileId)} from ${(positionMs / 1000).toFixed(1)} s`);
-    this.playback = playChunked(video, new URL(played, globalThis.location.origin).href, {
+    this.playback = startsFilm(video, new URL(played, globalThis.location.origin).href, {
       onFailed: (failure) => {
         note(`failed: ${failure}`);
       },
@@ -160,6 +221,10 @@ export class GuestPart {
       fileId,
       leads: leadsNothing,
       monotonicMs: () => performance.now(),
+      // Said for its remote's Dynamic range (D598 §3): the roster carries a report with a delivery.
+      delivery:
+        decision.onLadder === undefined && decision.delivery === "direct" ? "direct" : "converted",
+      readSound: () => rangeAlone(soundRange),
     });
   }
 
@@ -169,12 +234,15 @@ export class GuestPart {
     this.playback?.destroy();
     this.playback = undefined;
     this.playingFileId = 0;
+    this.playingRange = undefined;
   }
 
   /** Lets go of the session, then closes it: its close tells heard nothing once let go. */
   private leave(): void {
     const together = this.together;
     this.together = undefined;
+    this.stopHearingSound?.();
+    this.stopHearingSound = undefined;
     together?.close();
     this.stopFilm();
   }

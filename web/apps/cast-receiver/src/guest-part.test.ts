@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 // @vitest-environment happy-dom
 
+import type { ChunkedPlayback } from "@orpheum/player";
 import {
   apiPrefix,
   castReportEveryMs,
   createApi,
   type OpenTogetherSocket,
+  type PlayerSoundRange,
   type TogetherEndReason,
 } from "@orpheum/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -34,8 +36,14 @@ function groupAt(fileId: number, seq: number): string {
   return JSON.stringify({ v: 3, type: "group", seq, group });
 }
 
-/** A Chromecast in a guest's part: what it asked, noted and was told, and its session's socket. */
-function guestsPart(): {
+/**
+ * A Chromecast in a guest's part: what it asked, noted and was told, and its session's socket. Its
+ * core starts no film, unless it plays: then each ask is answered a film made at the range asked
+ * for, or at full where none, and the player's start is a stand-in that counts what it started.
+ */
+function guestsPart(
+  given: { readonly soundRange?: PlayerSoundRange; readonly isPlaying?: boolean } = {},
+): {
   readonly part: GuestPart;
   readonly asked: string[];
   readonly notes: string[];
@@ -44,8 +52,10 @@ function guestsPart(): {
   readonly sent: string[];
   readonly socket: () => Parameters<OpenTogetherSocket>[0] | undefined;
   readonly isClosed: () => boolean;
+  readonly started: string[];
 } {
   const asked: string[] = [];
+  const started: string[] = [];
   const notes: string[] = [];
   const welcomed: number[] = [];
   const ended: TogetherEndReason[] = [];
@@ -58,9 +68,20 @@ function guestsPart(): {
     fetch: async (request) => {
       const apiPath = new URL(request.url).pathname.slice(apiPrefix.length);
       const signedIn = request.headers.get("Authorization") ?? "signed out";
-      asked.push(`${request.method} ${apiPath} ${signedIn} ${await request.text()}`);
-      // No film starts: what is tested is the part, not the player.
-      return new Response("{}", { status: 503 });
+      const body = await request.text();
+      asked.push(`${request.method} ${apiPath} ${signedIn} ${body}`);
+      if (given.isPlaying !== true) {
+        // No film starts: what is tested is the part, not the player.
+        return new Response("{}", { status: 503 });
+      }
+      const range: unknown = (JSON.parse(body) as Record<string, unknown>)["soundRange"];
+      const soundRange = typeof range === "string" ? range : "full";
+      const decision = {
+        url: `/film-at-${soundRange}`,
+        delivery: "direct",
+        preferences: { soundRange },
+      };
+      return Response.json(decision);
     },
   });
   const part = new GuestPart({
@@ -81,6 +102,11 @@ function guestsPart(): {
     },
     video: document.createElement("video"),
     note: (line) => notes.push(line),
+    soundRange: given.soundRange,
+    startsFilm: (_video, url) => {
+      started.push(url);
+      return { destroy: () => undefined } as unknown as ChunkedPlayback;
+    },
     onWelcomed: (deviceId) => welcomed.push(deviceId),
     onEnded: (reason) => ended.push(reason),
   });
@@ -93,6 +119,7 @@ function guestsPart(): {
     sent,
     socket: () => sockets[0],
     isClosed: () => isClosed,
+    started,
   };
 }
 
@@ -142,6 +169,68 @@ describe("a Chromecast taking a Watch Together guest's part (D518 §1)", () => {
     await Promise.resolve();
     expect(guest.asked).toEqual([]);
     expect(guest.ended).toEqual([]);
+  });
+});
+
+describe("a guest's Chromecast plays at the dynamic range chosen from the guest's remote (D598 §3)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** A guest's Chromecast welcomed, the group on film 7, and the film started. */
+  async function playing(
+    given: { readonly soundRange?: PlayerSoundRange } = {},
+  ): Promise<ReturnType<typeof guestsPart>> {
+    const guest = guestsPart({ ...given, isPlaying: true });
+    guest.part.start();
+    guest.socket()?.onOpen();
+    guest.socket()?.onMessage(JSON.stringify(welcome));
+    guest.socket()?.onMessage(groupAt(7, 2));
+    await expect.poll(() => guest.started).toHaveLength(1);
+    return guest;
+  }
+
+  /** The remote's choice of range, as the session relays it from the guest's page (device 8). */
+  function rangeChosen(range: PlayerSoundRange): string {
+    const sound = { kind: "soundRange", range };
+    return JSON.stringify({ v: 3, type: "sound", fromDeviceId: 8, sound });
+  }
+
+  it("asks for the group's film at the range handed with the grant, and says it on its report", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const guest = await playing({ soundRange: "night" });
+    const asked = JSON.stringify({ playableFormats: receiverFormats(), soundRange: "night" });
+    expect(guest.asked).toEqual([`POST /together/playback Bearer the-guests-membership ${asked}`]);
+    expect(guest.started).toEqual(["http://localhost:3000/film-at-night"]);
+    vi.advanceTimersByTime(castReportEveryMs);
+    await expect
+      .poll(() => guest.sent.join("\n"))
+      .toContain('"sound":{"isLevellingOn":false,"audioTracks":[],"soundRange":"night"}');
+  });
+
+  it("asks for the group's film again at a range chosen on the remote, and not for the range it plays at", async () => {
+    const guest = await playing();
+    guest.socket()?.onMessage(rangeChosen("full")); // the range it plays at already
+    guest.socket()?.onMessage(
+      JSON.stringify({
+        v: 3,
+        type: "sound",
+        fromDeviceId: 8,
+        sound: { kind: "boost", isOn: true },
+      }),
+    );
+    await Promise.resolve();
+    expect(guest.asked).toHaveLength(1);
+    guest.socket()?.onMessage(rangeChosen("light"));
+    await expect.poll(() => guest.started).toHaveLength(2);
+    expect(guest.started.at(-1)).toContain("/film-at-light");
+    expect(guest.asked.at(-1)).toContain('"soundRange":"light"');
+    // The group was told nothing: no command left the Chromecast for it.
+    expect(guest.sent.some((text) => text.includes('"type":"command"'))).toBe(false);
+    // The next film the group puts on is asked for at the range chosen.
+    guest.socket()?.onMessage(groupAt(8, 3));
+    await expect.poll(() => guest.started).toHaveLength(3);
+    expect(guest.asked.at(-1)).toContain('"soundRange":"light"');
   });
 });
 
