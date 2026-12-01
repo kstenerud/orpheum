@@ -116,6 +116,7 @@ export const enSettingLabels = {
     screenRefreshLongestWaitSeconds: "Longest wait between screen refreshes (seconds)",
     secretLastCharsShown: "Last characters shown of a key",
     webrtcConnectionsPerNetwork: "Most Watch Together connections from one network",
+    ownRelayKbps: "Your own relay's rate for each device (kbit/s)",
     serverUploadMbps: "The server's upload speed (Mbps)",
     sessionIdleExpiryHours: "A sign-in lapses unused after (hours)",
     sessionLastUsedWriteIntervalSeconds: "Note a sign-in's last use every (seconds)",

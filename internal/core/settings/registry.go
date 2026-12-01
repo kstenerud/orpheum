@@ -107,6 +107,7 @@ const (
 	ChunkSoundKbps                                 Key = "chunkSoundKbps"
 	ServerUploadMbps                               Key = "serverUploadMbps"
 	WebRTCConnectionsPerNetwork                    Key = "webrtcConnectionsPerNetwork"
+	OwnRelayKbps                                   Key = "ownRelayKbps"
 	TogetherCatchUpBufferPercent                   Key = "togetherCatchUpBufferPercent"
 	TogetherSettleAfterChangeMs                    Key = "togetherSettleAfterChangeMs"
 	ShouldTogetherNudgeKeepPitch                   Key = "shouldTogetherNudgeKeepPitch"
@@ -243,6 +244,11 @@ func buildRegistry() []Definition {
 			Description: "whether a node is asked to scan each of its roots a library covers each time it says hello",
 			StartSource: "best guess (M2): a node that says hello may have been away while its files changed",
 		},
+		sourced(integerSetting(OwnRelayKbps, "1000000", 1, 1000000,
+			"the rate, in kbit/s, a household's own relay carries each of the household's devices at; "+
+				"the most, a million, is unlimited"),
+			"D604 §7: unlimited unless the owner sets a rate; a million is relaycred's most, which no "+
+				"device reaches"),
 		sourced(integerSetting(WebRTCConnectionsPerNetwork, "64", 4, 4096,
 			"WebRTC connections one network may hold at once (an IPv4 address, or an IPv6 /56); "+
 				"past it a device is turned away"),

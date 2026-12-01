@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package ownrelay is the core's side of a household's own relay (the household relay's plan, §5;
-// D604): for now, Pair, which pairs the core to the relay by the code `orpheum relay code` printed
-// and returns the secret the relay made for the core's household, and the relay's key to pin. The
-// Remote access section that calls it, the sealed secret and the credentials made each heartbeat
-// are the plan's R2, still to build.
+// D604): Pair, which pairs the core to the relay by the code `orpheum relay code` printed and
+// returns the secret the relay made for the core's household and the relay's key to pin; and the
+// Service, which seals that secret, keeps the paired relay, makes its credentials (the clients' for
+// the heartbeat's `turn`, the core's for its own gathering) and tests the relay each minute.
 //
 // # Invariants
 //
@@ -16,6 +16,17 @@
 //     TestPair_TheRightCodeGivesASecretTheRelayAdmitsCredentialsUnder.
 //   - The secret is a secrets.Value the moment it is read: nothing prints or logs it (D194).
 //     Enforced by the type; review-only that it is never revealed here.
+//   - The secret is sealed in the secrets store (own_relay_secret) and never written to the state
+//     file, which keeps the address, the household and the relay's key. Enforced by
+//     TestService_SealsTheSecretAndHandsTheRelayOutOnceItsTestPasses.
+//   - The relay is handed out, to the clients and to the core's own gathering, only after a test
+//     passed: an untested or failing relay is left out and taken back at the first pass. Enforced by
+//     TestService_SealsTheSecretAndHandsTheRelayOutOnceItsTestPasses and
+//     TestService_LeavesAFailingRelayOutAndTakesItBackAtThePass.
+//   - A restarted core finds its relay paired again only with its secret. Enforced by
+//     TestNew_FindsThePairedRelayAgainOnlyWithItsSecret.
+//   - A pairing refused for any reason keeps nothing. Enforced by
+//     TestService_PairWithRefusesAndKeepsNothing.
 //   - Opens no file; imports nothing from internal/node. Enforced by the forbidigo rule tagged
 //     [core-fs] and the depguard rule core-boundary.
 //
@@ -28,4 +39,6 @@
 // # Where to change
 //
 //   - pair.go: the pairing's client.
+//   - service.go: the paired relay, its credentials (made by internal/core/turn's OwnRelayServer,
+//     where the secret is revealed) and its test (internal/platform/turnserver's Allocate).
 package ownrelay

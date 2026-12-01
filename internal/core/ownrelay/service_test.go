@@ -1,0 +1,271 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package ownrelay
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"io/fs"
+	"log/slog"
+	"net"
+	"net/netip"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/kstenerud/orpheum/discovery/relaycred"
+	"github.com/kstenerud/orpheum/internal/core/secrets"
+	"github.com/kstenerud/orpheum/internal/core/settings"
+	"github.com/kstenerud/orpheum/internal/core/turn"
+	"github.com/kstenerud/orpheum/internal/relay"
+	"github.com/kstenerud/orpheum/internal/relay/relaypair"
+)
+
+// memory is the persistent files, the sealed secrets and the relayed rate, in memory.
+type memory struct {
+	mutex    sync.Mutex
+	files    map[string][]byte
+	secrets  map[secrets.Name]secrets.Value
+	setBy    map[secrets.Name]int64
+	kbps     int64
+	sealFail bool
+}
+
+func newMemory() *memory {
+	return &memory{
+		files: map[string][]byte{}, secrets: map[secrets.Name]secrets.Value{}, setBy: map[secrets.Name]int64{},
+		kbps: relaycred.MaxKbps,
+	}
+}
+
+func (kept *memory) ReadPersistentFile(name string) ([]byte, error) {
+	kept.mutex.Lock()
+	defer kept.mutex.Unlock()
+	contents, isKept := kept.files[name]
+	if !isKept {
+		return nil, fs.ErrNotExist
+	}
+	return contents, nil
+}
+
+func (kept *memory) WritePersistentFile(name string, contents []byte) error {
+	kept.mutex.Lock()
+	defer kept.mutex.Unlock()
+	kept.files[name] = contents
+	return nil
+}
+
+func (kept *memory) Open(_ context.Context, name secrets.Name) (secrets.Value, error) {
+	kept.mutex.Lock()
+	defer kept.mutex.Unlock()
+	value, isKept := kept.secrets[name]
+	if !isKept {
+		return secrets.Value{}, secrets.ErrNotSet
+	}
+	return value, nil
+}
+
+func (kept *memory) Set(_ context.Context, name secrets.Name, value secrets.Value, setByUserID *int64) error {
+	kept.mutex.Lock()
+	defer kept.mutex.Unlock()
+	if kept.sealFail {
+		return errors.New("the store refuses")
+	}
+	kept.secrets[name] = value
+	if setByUserID != nil {
+		kept.setBy[name] = *setByUserID
+	}
+	return nil
+}
+
+func (kept *memory) Int(_ context.Context, key settings.Key) (int64, error) {
+	if key != settings.OwnRelayKbps {
+		return 0, errors.New("not the relayed rate")
+	}
+	kept.mutex.Lock()
+	defer kept.mutex.Unlock()
+	return kept.kbps, nil
+}
+
+// serviceFor is the core's own relay service for the household relay started, its TURN at the
+// port the relay listens on.
+func serviceFor(t *testing.T, started household, kept *memory) *Service {
+	t.Helper()
+	service, err := New(t.Context(), Parts{
+		Files: kept, Secrets: kept, Rates: kept, Clock: started.clock, Logger: slog.New(slog.DiscardHandler),
+		CoreID: coreID, TURNPort: turnPortOf(t, started.relay),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return service
+}
+
+func turnPortOf(t *testing.T, served *relay.Relay) uint16 {
+	t.Helper()
+	return netip.MustParseAddrPort(served.Address().String()).Port()
+}
+
+func pairService(t *testing.T, service *Service, started household) {
+	t.Helper()
+	if err := service.PairWith(t.Context(), started.relay.TLSAddress().String(), started.code(t).Code, 7); err != nil {
+		t.Fatalf("pair: %v", err)
+	}
+}
+
+// Pairing seals the relay's secret, keeps no secret in the state file, and hands the relay out only
+// once a test has passed: the clients' credentials for a quarter of an hour and the core's for an
+// hour, each at the relayed rate, each admitted by the relay.
+func TestService_SealsTheSecretAndHandsTheRelayOutOnceItsTestPasses(t *testing.T) {
+	t.Parallel()
+	started := startHousehold(t)
+	kept := newMemory()
+	kept.kbps = 4000
+	service := serviceFor(t, started, kept)
+	pairService(t, service, started)
+
+	if _, err := kept.Open(t.Context(), secrets.OwnRelaySecret); err != nil || kept.setBy[secrets.OwnRelaySecret] != 7 {
+		t.Fatalf("the secret is not sealed by the admin who paired: %v", err)
+	}
+	secret := keptSecret(t, started.stateDir, relaypair.Household(coreID))
+	if state := string(kept.files[StateFileName]); state == "" || strings.Contains(state, secret) {
+		t.Fatalf("the state file is missing or keeps the secret: %q", state)
+	}
+	if servers := service.ForClients(t.Context()); len(servers) != 0 {
+		t.Fatalf("an untested relay was handed out: %v", servers)
+	}
+	if standing := service.Standing(); !standing.IsPaired || standing.Test != TestNotYet {
+		t.Fatalf("the standing after pairing = %+v", standing)
+	}
+
+	service.Test(t.Context())
+	if standing := service.Standing(); standing.Test != TestPassed || standing.TestedAt.IsZero() {
+		t.Fatalf("the standing after a passing test = %+v", standing)
+	}
+	checkHandedOut(t, started, relaycred.RoleClient, clientLifetime, service.ForClients(t.Context()))
+	checkHandedOut(t, started, relaycred.RoleCore, coreLifetime, service.ForCore(t.Context()))
+}
+
+// checkHandedOut checks servers are the relay, with a credential for role lasting lifetime at
+// 4000 kbit/s, which the relay admits.
+func checkHandedOut(
+	t *testing.T, started household, role relaycred.Role, lifetime time.Duration, servers []turn.ICEServer,
+) {
+	t.Helper()
+	if len(servers) != 1 {
+		t.Fatalf("%s: %d servers; want the relay", role, len(servers))
+	}
+	server := servers[0]
+	credential, err := relaycred.Parse(server.Credentials.Username)
+	if err != nil || credential.Role != role || credential.Kbps != 4000 ||
+		!credential.ExpiresAt.Equal(started.clock.Now().Add(lifetime)) {
+		t.Errorf("%s: the credential %+v, %v; want the role, 4000 kbit/s, and %v", role, credential, err, lifetime)
+	}
+	if err = allocate(t, started.relay.Address().String(), server.Credentials.Username,
+		server.Credentials.Password); err != nil {
+		t.Errorf("%s: the relay refused the credential: %v", role, err)
+	}
+}
+
+// A relay whose test fails is left out of the clients' servers and the core's, and taken back at the
+// first test that passes.
+func TestService_LeavesAFailingRelayOutAndTakesItBackAtThePass(t *testing.T) {
+	t.Parallel()
+	started := startHousehold(t)
+	kept := newMemory()
+	service := serviceFor(t, started, kept)
+	pairService(t, service, started)
+	service.Test(t.Context())
+	if len(service.ForClients(t.Context())) != 1 {
+		t.Fatal("a passing relay was not handed out")
+	}
+
+	service.testWithin = time.Second
+	turnAddress := started.relay.Address().String()
+	if err := started.relay.Close(); err != nil {
+		t.Fatal(err)
+	}
+	service.Test(t.Context())
+	if standing := service.Standing(); standing.Test != TestFailed {
+		t.Fatalf("a closed relay's test: %+v; want failed", standing)
+	}
+	if clients, core := service.ForClients(t.Context()), service.ForCore(t.Context()); len(clients)+len(core) != 0 {
+		t.Fatalf("a failing relay was handed out: %v, %v", clients, core)
+	}
+
+	again, err := relay.Start(t.Context(), relay.Config{
+		Mode: relay.ModeHousehold, StateDir: started.stateDir, PublicAddress: net.IPv4(127, 0, 0, 1),
+		Listen: turnAddress, ListenTLS: "127.0.0.1:0", RelayPortMin: 40000, RelayPortMax: 49999,
+	}, relay.Parts{Clock: started.clock, Logger: slog.New(slog.DiscardHandler), Random: rand.Reader})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = again.Close() }) //nolint:errcheck // the test's end
+	service.Test(t.Context())
+	if standing := service.Standing(); standing.Test != TestPassed {
+		t.Fatalf("the relay back: %+v; want passed", standing)
+	}
+	if len(service.ForClients(t.Context())) != 1 || len(service.ForCore(t.Context())) != 1 {
+		t.Fatal("a relay that passed again was not taken back")
+	}
+}
+
+// A restarted core finds its relay paired, by the state file and the sealed secret; one whose secret
+// cannot be opened is not paired, and waits to be paired again.
+func TestNew_FindsThePairedRelayAgainOnlyWithItsSecret(t *testing.T) {
+	t.Parallel()
+	started := startHousehold(t)
+	kept := newMemory()
+	pairService(t, serviceFor(t, started, kept), started)
+
+	restarted := serviceFor(t, started, kept).Standing()
+	if !restarted.IsPaired || restarted.Address != started.relay.TLSAddress().String() || restarted.Fingerprint == "" {
+		t.Fatalf("after a restart: %+v; want the relay paired", restarted)
+	}
+	delete(kept.secrets, secrets.OwnRelaySecret)
+	if standing := serviceFor(t, started, kept).Standing(); standing.IsPaired {
+		t.Fatalf("with no secret: %+v; want unpaired", standing)
+	}
+}
+
+// An address that is not an IP is refused before anything is dialled, and a refused code or a secret
+// that cannot be sealed leaves the core unpaired.
+func TestService_PairWithRefusesAndKeepsNothing(t *testing.T) {
+	t.Parallel()
+	started := startHousehold(t)
+	kept := newMemory()
+	service := serviceFor(t, started, kept)
+	issued := started.code(t)
+	if err := service.PairWith(t.Context(), "relay.example:5349", issued.Code, 7); !errors.Is(err, ErrAddress) {
+		t.Errorf("a name for an address: %v; want ErrAddress", err)
+	}
+	if err := service.PairWith(t.Context(), "127.0.0.1:1", "not a code", 7); !errors.Is(err, ErrCodeForm) {
+		t.Errorf("a code of another form: %v; want ErrCodeForm", err)
+	}
+	pairing := started.relay.TLSAddress().String()
+	if err := service.PairWith(t.Context(), pairing, otherCode(issued.Code), 7); !errors.Is(err, ErrCodeRefused) {
+		t.Errorf("a wrong code: %v; want ErrCodeRefused", err)
+	}
+	kept.sealFail = true
+	if err := service.PairWith(t.Context(), pairing, issued.Code, 7); err == nil {
+		t.Error("a secret the store refused paired")
+	}
+	if standing := service.Standing(); standing.IsPaired || len(kept.files) != 0 || len(kept.secrets) != 0 {
+		t.Errorf("after refusals: %+v, %d files, %d secrets; want nothing kept", standing, len(kept.files),
+			len(kept.secrets))
+	}
+}
+
+// An IP with no port is the relay's TLS listener at its default port.
+func TestPairingAddress_TakesTheDefaultPortForAnIPAlone(t *testing.T) {
+	t.Parallel()
+	for typed, want := range map[string]string{
+		"203.0.113.9": "203.0.113.9:443", "203.0.113.9:5349": "203.0.113.9:5349", "2001:db8::1": "[2001:db8::1]:443",
+	} {
+		if got, err := pairingAddress(typed); err != nil || got.String() != want {
+			t.Errorf("%q: %v, %v; want %s", typed, got, err, want)
+		}
+	}
+}

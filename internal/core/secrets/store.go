@@ -36,6 +36,8 @@ const (
 	OpenSubtitlesPassword Name = "opensubtitles_password"
 	DNSProviderToken      Name = "dns_provider_token"
 	TURNSecret            Name = "turn_secret"
+	// OwnRelaySecret is the secret a household's own relay made for this core at pairing (D604).
+	OwnRelaySecret Name = "own_relay_secret"
 )
 
 // Definition says what a secret is and whether it shows its last characters: the last
@@ -63,6 +65,12 @@ func Registry() []Definition {
 		{
 			Name: TURNSecret, ShowsLastChars: false, IsMadeByServer: true,
 			Description: "the TURN shared secret the server's own voice relay uses",
+		},
+		// The own relay's secret comes from the relay at pairing (internal/core/ownrelay), never from
+		// a person; pairing again replaces it.
+		{
+			Name: OwnRelaySecret, ShowsLastChars: false, IsMadeByServer: true,
+			Description: "the secret the household's own relay made for this server when they were paired",
 		},
 		{
 			Name: OpenSubtitlesUsername, ShowsLastChars: false,

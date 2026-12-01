@@ -128,6 +128,7 @@ var sectionByKey = map[Key]Section{
 	PlayLadderWaitMs:                               SectionSlowLinks,
 	ServerUploadMbps:                               SectionUpload,
 	WebRTCConnectionsPerNetwork:                    SectionRemoteAccess,
+	OwnRelayKbps:                                   SectionRemoteAccess,
 	UploadCrowdedFloorPercent:                      SectionUpload,
 	UploadCrowdedKeepsPercent:                      SectionUpload,
 	UploadCrowdedLowerEverySeconds:                 SectionUpload,

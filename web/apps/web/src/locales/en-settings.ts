@@ -376,6 +376,8 @@ export const enSettingsCatalogue = {
       "The longest a screen that follows the server's background work waits between asks, while nothing changes.",
     secretLastCharsShown:
       "How many of an API key's last characters are shown, to tell which key is set. Passwords show none.",
+    ownRelayKbps:
+      "How fast your own relay carries each device that cannot reach the server directly, in kbit/s. The most, 1000000, is no limit.",
     webrtcConnectionsPerNetwork:
       "How many connections the devices behind one internet address may hold at once. Past it, a device is turned away and told so. A home's devices, and other homes sharing their provider's address, count together.",
     serverUploadMbps:

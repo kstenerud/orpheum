@@ -100,7 +100,8 @@ func newHostProviders(
 			hosts.tmdbAPI.CredentialsChanged(ctx)
 		case secrets.OpenSubtitlesUsername, secrets.OpenSubtitlesPassword:
 			hosts.openSubtitles.CredentialsChanged(ctx)
-		case secrets.TURNSecret, secrets.DNSProviderToken: // no outside host we call uses them yet
+		case secrets.TURNSecret, secrets.DNSProviderToken, secrets.OwnRelaySecret:
+			// no outside host we call uses them yet
 		}
 	})
 	return hosts
