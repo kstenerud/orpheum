@@ -344,10 +344,17 @@ Each phase is one batch, and carries the tests its behaviour needs (Rule 4).
 
 1. **H1, the command.**
    - `orpheum discovery --config` in release builds: `single`, and the loader from the binary.
-   - The key set, kept in `state_dir`; the recovery key printed once.
-   - Certificate files, or none behind a proxy.
-   - `orpheum discovery key`, and the claim by key in `single`.
-   - A VQ walk with a real core enrolling from its Remote access page.
+     **Built** (`cmd/orpheum/own_discovery.go`).
+   - The key set, kept in `state_dir`; the recovery key printed once. **Built**, printed at the
+     first start of `orpheum discovery` rather than by a `recovery` subcommand.
+   - Certificate files, or none behind a proxy. **Built**; files are read at start, so a renewed
+     certificate needs a restart, and `"acme"` is refused as not yet built.
+   - `orpheum discovery key`, and the claim by key in `single`. **Built** (`discovery/single/key.go`).
+   - A VQ walk with a real core enrolling from its Remote access page. **Written** as VQ453, not
+     walked.
+   - Open for the owner: `client_origin` defaults to `https://{core}.<issuer's host>`, not the
+     issuer, since the loader needs a `{core}` place; that needs wildcard DNS and a wildcard
+     certificate, which TLS-ALPN-01 cannot issue (H2).
 2. **H2, its own certificate and the install.**
    - ACME TLS-ALPN-01 on `listen`.
    - The VPS compose file, and the bare-Linux guide (the binary under systemd).

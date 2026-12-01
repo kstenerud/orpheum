@@ -4838,3 +4838,35 @@ An item is ticked only by the person who did it, and only with what they saw.
   Full range was chosen, and a third cast said Full range. Not walked: step 4, the second person
   (held by `TestGuestReceiver_ACastDevicesRangeIsKeptForThePersonsNextCastToItsName`), and
   nobody has listened to it.
+- [ ] **VQ453** — A real core enrols from its Remote access page against a household's own
+  discovery, run by the release binary, and is claimed by the key `orpheum discovery key` prints
+  (D603). Only a core on a real network, reaching the discovery by its public name and
+  certificate, does the whole enrolment. On a machine the core can reach at a name with a real
+  certificate (here `discovery.example.org`; put the machine's own name everywhere it shows):
+  1. Write `/srv/orpheum-discovery/discovery.toml` holding these lines, with the certificate's
+     paths:
+     `issuer = "discovery.example.org"`, `state_dir = "/srv/orpheum-discovery/state"`,
+     `certificate = "files"`, `certificate_file = "/etc/ssl/discovery.pem"`,
+     `key_file = "/etc/ssl/discovery.key"`.
+  2. Run `orpheum discovery --config /srv/orpheum-discovery/discovery.toml`. Report whether it
+     prints a recovery key, the discovery's identity and two keys' fingerprints, then keeps running.
+     Copy the identity; keep the recovery key somewhere safe.
+  3. Stop it with Ctrl-C and run the same command again. Report whether it prints nothing this
+     time and keeps running, and what `ls -l /srv/orpheum-discovery/state` lists (expected:
+     `chain.json`, `everyday-key` readable by its owner alone, `published`, and no recovery key).
+  4. In another shell, run `orpheum discovery key --config /srv/orpheum-discovery/discovery.toml`.
+     Report what it prints (expected: a key of sixteen letters and digits on one line, and a line
+     saying to type it on the core's Remote access page, naming the issuer).
+  5. On the core, open the Remote access page as the admin, choose **Link another way**, type
+     `discovery.example.org` as the discovery's name and your password, and press **Connect
+     here**. Report whether the page shows an identity to compare, and whether it is the one step 2
+     printed.
+  6. Press **They are the same: connect**. Report what the page then says (expected: waiting to be
+     claimed, and a place for the key).
+  7. Type a key one letter off the one step 4 printed, with your password, and press **Claim**.
+     Report what the page says (expected: the discovery didn't accept that key).
+  8. Type the key step 4 printed, with your password, and press **Claim**. Report what the page
+     says (expected: Claimed: clients can find this server), and whether the page's wording about
+     an account at the discovery fits a discovery with no accounts.
+  (`cmd/orpheum/own_discovery.go`, `cmd/orpheum/own_discovery_keys.go`,
+  `discovery/single/key.go`)
