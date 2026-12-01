@@ -138,6 +138,11 @@
 //     named, saying so when none is, never the VM's gateway, and forwards to the address at home
 //     (D593 §4, D594 §1). Enforced by
 //     TestPortMappingParts_OnAMacAskTheNamedRouterForTheAddressAtHome.
+//   - The core's ready line and the node's start line say what runs: the build's version and
+//     commit, Go's version, the OS and architecture, the level the log writes at and whether to
+//     standard error or a file, never the file's path; each one's stopping line says why, the
+//     signal or the error (processStarted, whyStopped). Enforced by
+//     TestServe_ComesUpReadyAndStopsCleanly and TestRunNode_SaysWhatRunsAsItStartsAndWhyItStops.
 //
 // # Read before changing
 //

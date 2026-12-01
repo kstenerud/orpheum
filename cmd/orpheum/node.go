@@ -58,6 +58,10 @@ const coreSocketName = "core.sock"
 // core reads media bytes (cut-a §4, D193 §1); the node's hello says where it is (D242 §7).
 const nodeSocketName = "node.sock"
 
+// eventNodeStarting is slogx.EventKey's value for the node's start line, which says what runs
+// (processStarted).
+const eventNodeStarting = "nodeStarting"
+
 // commandNode runs a media node: the child `run` starts, or a node on its own.
 func commandNode(ctx context.Context, call invocation) int {
 	config, configReport, err := call.loadConfigFromFlags("node", kindNode, nil)
@@ -178,13 +182,19 @@ func shimPathFor(seams nodeSeams) (string, error) {
 
 // runNodeWith is runNode with a test's seams. The node chooses its encoder once a start, by the card
 // an admin named (D599 §2): when the core names another, the node starts again, in this process,
-// choosing by it, as a restart would, and the work it held is the core's to send again (D238 §3).
+// choosing by it, as a restart would, and the work it held is the core's to send again (D238 §3). It
+// says what runs as it starts, and why it stops as it ends.
 func runNodeWith(ctx context.Context, config Config, log processLog, seams nodeSeams) error {
+	log.logger.InfoContext(ctx, "the node is starting",
+		append([]any{slogx.EventKey, eventNodeStarting}, processStarted(config, log.level)...)...)
 	namedCard := ""
 	for {
 		err := runNodeStart(ctx, config, log, seams, namedCard)
 		var named agent.CardNamedError
 		if !errors.As(err, &named) {
+			if err == nil && ctx.Err() != nil {
+				log.logger.InfoContext(ctx, "the node is stopping", "why", whyStopped(ctx))
+			}
 			return err
 		}
 		log.logger.InfoContext(ctx, "the core named another card for VAAPI; the node starts again to choose by it",

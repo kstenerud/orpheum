@@ -19,6 +19,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -200,6 +201,10 @@ destination = "stderr"
 	return config, dir
 }
 
+// errStoppedByTheTest is why a test's server stops, as a signal is a release's: its stopping line
+// says it.
+var errStoppedByTheTest = errors.New("the test stopped it")
+
 // runningServer is a server started by serve on a loopback listener.
 type runningServer struct {
 	baseURL string
@@ -269,7 +274,8 @@ func serveWithOn(
 	if interfaces == nil {
 		interfaces = func() []home.Interface { return nil }
 	}
-	ctx, cancel := context.WithCancel(t.Context())
+	ctx, cancelWithCause := context.WithCancelCause(t.Context())
+	cancel := func() { cancelWithCause(errStoppedByTheTest) }
 	done := make(chan error, 1)
 	go func() {
 		outside := wiring{
@@ -484,8 +490,20 @@ func TestServe_ComesUpReadyAndStopsCleanly(t *testing.T) {
 		}
 	}
 	checkSetupCodeCommandNamed(t, captured.String(), path)
+	ready := testutil.LineWith(t, captured.String(), eventReady)
+	for _, field := range []string{
+		`"version":"`, `"commit":`, `"goVersion":"go`, `"os":"` + runtime.GOOS + `"`,
+		`"arch":"` + runtime.GOARCH + `"`, `"logLevel":"`, `"logDestination":"stderr"`,
+	} {
+		if !strings.Contains(ready, field) {
+			t.Errorf("the ready line does not say %s of what runs (the logging audit, A4): %s", field, ready)
+		}
+	}
 	if err := server.stop(); err != nil {
 		t.Errorf("serve returned %v after a clean stop, want nil", err)
+	}
+	if !strings.Contains(captured.String(), `"msg":"stopping","why":"the test stopped it"`) {
+		t.Errorf("the stopping line does not say why it stopped:\n%s", captured)
 	}
 }
 

@@ -146,9 +146,10 @@ func serve(
 		return degraded("the node channel could not start", err)
 	}
 	defer func() { err = errors.Join(err, stopNodes()) }()
-	logger.InfoContext(ctx, "ready", slogx.EventKey, eventReady)
+	logger.InfoContext(ctx, "ready",
+		append([]any{slogx.EventKey, eventReady}, processStarted(config, outside.logLevel)...)...)
 	<-ctx.Done()
-	logger.InfoContext(ctx, "stopping")
+	logger.InfoContext(ctx, "stopping", "why", whyStopped(ctx))
 	return stopFrontDoors()
 }
 
