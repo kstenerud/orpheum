@@ -65,8 +65,19 @@ its test first.
    ran only once the owner was back, its `sleep` stretched from 120 s to over four minutes,
    so the Mac most likely slept at the login window (step 5 must hold it awake there too); and
    the Mac's Tailscale, the App Store variant, is gone while nobody is signed in, "VPN on
-   demand" or not. Open before this step is built: whether a job registered as the person
-   runs at all with that person signed out, or the server must be a system daemon.
+   demand" or not. **Run from launchd** (the M4 at its login window, nobody signed in,
+   2026-12-01): launchd's own log gave the refusal's reason, `134: Service cannot load in
+   requested session`: a plist with no `LimitLoadToSessionType` asks for the session at the
+   screen (Aqua), and a signed-out person's domain has only the Background one. With
+   `LimitLoadToSessionType` `Background` the job loaded, as the non-admin person and with no
+   admin, and its five VideoToolbox runs passed three times over 50 minutes, the files the
+   same sizes again. The Mac does sleep at the login window, on power: a heartbeat every 10 s
+   stopped for 935 s within the first 25 minutes; under `caffeinate -i -s` it missed none in
+   25 minutes, and the Mac slept again 75 s after the job ended. So a job of the person can
+   serve with nobody signed in, held awake by an assertion of its own. Still open before this
+   step is built: whether `SMAppService` registers an agent into that session type, and
+   whether such a job starts after a restart before anyone has signed in (a person's domain
+   exists then only if something made it; ssh did here). Both need the Mac in hand.
 3. **Folders and permissions.** What the job reads without a prompt nobody can answer: an
    external disk, a network share, a disk that mounts after the job starts; the app names the
    permission wanted and opens its pane. *Test first:* each of the three, on the M4.
@@ -90,7 +101,9 @@ its test first.
   serve nothing. `SMAppService.daemon` registers a job launchd starts at boot, with `UserName`
   naming the person so it still owns its files as them; it costs one approval by an admin, in
   System Settings' Login Items, at install. Measured so far: VideoToolbox works with nobody at
-  the console (step 2). Not yet known, and tested on the M4 before this is built: which folders
+  the console, and a job of the person in the Background session runs there too once the
+  domain exists (step 2), so the daemon is needed only if nothing makes that domain after a
+  restart. Not yet known, and tested on the M4 before this is built: which folders
   such a daemon reads without a prompt (step 3), and that the Mac stays awake for it at the
   login window (step 5). The alternative keeps the agent and says in the guide that Orpheum
   runs only while its person is signed in, with automatic login suggested for a Mac kept as a
