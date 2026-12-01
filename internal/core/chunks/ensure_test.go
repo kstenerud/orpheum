@@ -466,6 +466,8 @@ func TestEnsure_ARunWhoseQueuedJobAnAdminCancelsIsAskedForAgain(t *testing.T) {
 	queue, cache := jobsQueue(t)
 	service, _ := chunksFixture(t, queue, fakeNode{})
 	queue.OnCancel(service.exchanges.Cancelled) // as assembly wires it
+	var logs bytes.Buffer
+	service.logger = slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	wanted := wantedBy(service)
 	picture := Stream{Kind: nodeproto.StreamPicture}
 	wanted.say(playingAt(picture, 10))
@@ -487,5 +489,16 @@ func TestEnsure_ARunWhoseQueuedJobAnAdminCancelsIsAskedForAgain(t *testing.T) {
 	if runs := openRuns(t, cache); len(runs) != 1 {
 		t.Errorf("after the run's job was cancelled, the player's ask for chunk 10 left the runs open = %+v; "+
 			"want one queued again", runs)
+	}
+	// Its line at info names the store by its row; the store's directory is said at debug, as its
+	// neighbours say it (the owner, 2026-12-01).
+	again := testutil.LineWith(t, logs.String(), "chunkRunQueuedAgain")
+	if !strings.Contains(again, `"level":"INFO"`) || !strings.Contains(again, `"chunkStoreId":`) ||
+		strings.Contains(again, "storeDir") {
+		t.Errorf("the run queued again was logged %s; want at info by its chunkStoreId, without its storeDir", again)
+	}
+	where := testutil.LinesWith(logs.String(), "chunkRunStore")
+	if len(where) < 2 || !strings.Contains(where[1], `"level":"DEBUG"`) || !strings.Contains(where[1], "storeDir") {
+		t.Errorf("the store of the run queued again was not said at debug after its first run's: %q", where)
 	}
 }

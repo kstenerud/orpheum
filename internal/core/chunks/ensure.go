@@ -187,8 +187,10 @@ func (service *Service) requeue(ctx context.Context, film cutFilm, stream Stream
 	if isQueued {
 		service.logger.InfoContext(ctx, "queued a run of chunks again: its job was gone",
 			slogx.EventKey, "chunkRunQueuedAgain",
-			"storeDir", dir, "firstChunk", waiting.First, "lastChunk", waiting.Last,
+			"chunkStoreId", storeID, "firstChunk", waiting.First, "lastChunk", waiting.Last,
 			"madeThrough", waiting.MadeThrough)
+		service.logger.DebugContext(ctx, "where a run of chunks is made",
+			slogx.EventKey, "chunkRunStore", "chunkStoreId", storeID, "storeDir", dir)
 	}
 	return nil
 }
