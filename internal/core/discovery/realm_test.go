@@ -5,7 +5,9 @@ package discovery
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
@@ -63,5 +65,43 @@ func TestSignal_ARealmSignInIsAnsweredByTheCoresTagUnderThePersonsKey(t *testing
 	reply = testutil.Receive(t, built.fake.replies, "the core's refusal")
 	if reply.Type != discoveryproto.SignalRefusal || reply.Tag != "" {
 		t.Errorf("a guess was answered %+v; want it refused, with no tag", reply)
+	}
+}
+
+// Each realm sign-in is said with its offer and outcome, the ask missing its person or proof too,
+// which was refused silently, so a "it would not sign me in from outside" can be found (the logging
+// drill of 2026-12-01); never the person's proof.
+func TestAnswerRealm_EachAnswerIsSaidWithItsOfferAndOutcome(t *testing.T) {
+	t.Parallel()
+	built := newWorld(t)
+	logs := &strings.Builder{}
+	built.service.parts.Logger = slog.New(slog.NewJSONHandler(logs, nil))
+	ctx := t.Context()
+	built.service.answerRealm(ctx, discoveryproto.SignalMessage{OfferID: "1", Person: "karl", Ask: "his proof"})
+	built.service.parts.RealmSignIn = func(_ context.Context, _, ask string) ([]byte, error) {
+		if ask == "his proof" {
+			return []byte("karl's realm key, 32 bytes long!"), nil
+		}
+		return nil, errors.New("the ask does not hold")
+	}
+	built.service.answerRealm(ctx, discoveryproto.SignalMessage{OfferID: "2", Person: "karl"})
+	built.service.answerRealm(ctx, discoveryproto.SignalMessage{OfferID: "3", Person: "karl", Ask: "a guess"})
+	built.service.answerRealm(ctx, discoveryproto.SignalMessage{OfferID: "4", Person: "karl", Ask: "his proof"})
+	logged := logs.String()
+	for _, want := range []string{
+		`"msg":"discovery: a realm sign-in was refused","logEvent":"realmSignInRefused",` +
+			`"offerId":"1","outcome":"unserved"`,
+		`"msg":"discovery: a realm sign-in was refused","logEvent":"realmSignInRefused",` +
+			`"offerId":"2","outcome":"incomplete"`,
+		`"msg":"discovery: a realm sign-in was refused","logEvent":"realmSignInRefused",` +
+			`"offerId":"3","outcome":"refused"`,
+		`"msg":"discovery: a realm sign-in was taken","logEvent":"realmSignInTaken","offerId":"4","outcome":"taken"`,
+	} {
+		if !strings.Contains(logged, want) {
+			t.Errorf("the log does not say %s:\n%s", want, logged)
+		}
+	}
+	if strings.Contains(logged, "his proof") || strings.Contains(logged, "a guess") {
+		t.Errorf("the log says a person's proof:\n%s", logged)
 	}
 }
