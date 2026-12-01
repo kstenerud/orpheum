@@ -87,3 +87,18 @@ func TestLogEnded_SaysHowAPlaybackEndedHowLongItRanAndWhere(t *testing.T) {
 		t.Errorf("a playback that never played was logged with a position: %s", logs.String())
 	}
 }
+
+// A playback whose notes told of chunks its page's long tasks excused ends saying how many and the
+// longest task, the notes after the first not having been listed at info (the owner, 2026-12-01).
+func TestLogEnded_CountsTheChunksLongTasksExcused(t *testing.T) {
+	t.Parallel()
+	var logs bytes.Buffer
+	logEnded(slog.New(slog.NewJSONHandler(&logs, nil)), ended{
+		playbackID: 12, outcome: EndedLeft, longTasks: longTaskTally{excused: 301, longestTaskMs: 2040},
+	})
+	for _, want := range []string{`"excusedLongTasks":301`, `"longestLongTaskMs":2040`} {
+		if !strings.Contains(logs.String(), want) {
+			t.Errorf("the playback's end logged %s; want it to hold %s", logs.String(), want)
+		}
+	}
+}

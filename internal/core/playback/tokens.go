@@ -140,6 +140,9 @@ type tokenPlayback struct {
 	// interest is what its player wants of its film's chunks now, which decides the runs that go on
 	// (D309): said by its player, read off its requests, renewed by its reports.
 	interest playerInterest
+	// longTasks is what its player's notes on its link said of the chunks its page's long tasks
+	// excused, which its ended line counts (sortLinkNotes).
+	longTasks longTaskTally
 }
 
 // usedTracks are the subtitle and audio tracks a playback started with; audio is nil for a file

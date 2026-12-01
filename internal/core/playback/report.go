@@ -56,6 +56,9 @@ type Report struct {
 	// IsOwnPictureUnplayable is whether the player gave up the film's own picture as one its device
 	// cannot play (D266), which its later playbacks of the film are then not offered.
 	IsOwnPictureUnplayable bool
+	// LinkNotes are a chunked player's notes on its link since its last report, which the answer
+	// sorts for the log (Answer.LinkNotes).
+	LinkNotes []string
 }
 
 // Stall is one stall of a player: a wait for data, while it played, where it was.
@@ -81,6 +84,8 @@ type Answer struct {
 	IsRepeat bool
 	// Playback is the playback reported on, as its log lines name it.
 	Playback Identity
+	// LinkNotes are the report's notes on its link, sorted for the log; none for a report sent again.
+	LinkNotes LinkNotes
 }
 
 // Chunks starts a playback on its film's ladder (D260), offers a stalled playback not on one a lower
@@ -168,6 +173,9 @@ func (service *Service) Report(
 		service.tokens.keepPosition(token, report.PositionMs, playback.hasPlayed)
 	}
 	answer := Answer{StopMessage: playback.stopMessage, IsRepeat: !isNew, Playback: playback.identity()}
+	if isNew {
+		answer.LinkNotes = service.tokens.sortLinkNotes(token, report.LinkNotes)
+	}
 	if playback.stopMessage != nil {
 		service.tokens.end(token)
 		return answer, nil

@@ -34,6 +34,9 @@ type ended struct {
 	// a position before then is no one's (hasPlayedBy).
 	positionMs int64
 	hasPlayed  bool
+	// longTasks is what its player's notes said of the chunks its page's long tasks excused, whose
+	// notes after the first were not listed at info (sortLinkNotes).
+	longTasks longTaskTally
 }
 
 // endedOf is the playback known, forgotten now.
@@ -50,7 +53,7 @@ func endedOf(known *tokenPlayback) ended {
 	return ended{
 		playbackID: known.playbackID, fileID: known.fileID, userID: known.userID, deviceID: known.deviceID,
 		outcome: outcome, durationMs: known.lastUsedAt.Sub(known.startedAt).Milliseconds(),
-		positionMs: known.positionMs, hasPlayed: known.hasPlayed,
+		positionMs: known.positionMs, hasPlayed: known.hasPlayed, longTasks: known.longTasks,
 	}
 }
 
@@ -61,8 +64,10 @@ func endedLogger(logger *slog.Logger) func(ended) {
 
 // logEnded says a playback ended, once, whichever path forgot it, so a playback can be put back
 // together from the log, from its start ("a playback started") to its end, by its playbackId (the
-// logging audit of 2026-12-01, A1). Its position is said only once a report said it played. It is no
-// request's line: the request that found it idle is another's.
+// logging audit of 2026-12-01, A1). Its position is said only once a report said it played, and the
+// chunks its page's long tasks excused, how many and the longest task, only where its notes told of
+// any: their notes after the first are not listed at info (the owner, 2026-12-01). It is no request's
+// line: the request that found it idle is another's.
 func logEnded(logger *slog.Logger, playback ended) {
 	attributes := []any{
 		slogx.EventKey, "playbackEnded", "playbackId", playback.playbackID, "fileId", playback.fileID,
@@ -71,6 +76,10 @@ func logEnded(logger *slog.Logger, playback ended) {
 	}
 	if playback.hasPlayed {
 		attributes = append(attributes, "positionMs", playback.positionMs)
+	}
+	if playback.longTasks.excused > 0 {
+		attributes = append(attributes, "excusedLongTasks", playback.longTasks.excused,
+			"longestLongTaskMs", playback.longTasks.longestTaskMs)
 	}
 	logger.Info("a playback ended", attributes...)
 }

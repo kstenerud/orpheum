@@ -4,6 +4,7 @@ package api_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -244,6 +245,39 @@ func TestReport_TheLinksNotesAreLoggedWithWhatCarriedEachStuckChunk(t *testing.T
 	if strings.Count(logged, want) != 1 {
 		t.Errorf("the log has %d of %s, want it once:\n%s", strings.Count(logged, want), want, logged)
 	}
+}
+
+// A chunk its page's long task excused is listed at info once a playback; those after it are not,
+// and the playback's ended line counts them all with the longest task: one Fire TV playback logged
+// 302 notes, most of them those (the owner, 2026-12-01).
+func TestReport_OnlyThePlaybacksFirstChunkALongTaskExcusedIsListedAndItsEndCountsThem(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	playing := harness.play(t, admin, chrome(1))
+	excused := func(taskMs string) string {
+		return "excused a chunk of 4 on its way (131072 B in 2000 ms), the page busy: a long task of " + taskMs + " ms"
+	}
+	for seq, notes := range [][]string{{excused("812"), excused("90")}, {excused("2040"), "gave up a chunk of 3"}} {
+		body := reportBody(int64(seq+1), 4_000, 0)
+		body["linkNotes"] = notes
+		if answer := harness.report(t, admin, playing, body); answer.status != http.StatusOK {
+			t.Fatalf("the report: %d %s", answer.status, answer.body)
+		}
+	}
+	listed := testutil.LinesWith(harness.logs.String(), "linkNotes")
+	if len(listed) != 2 || !strings.Contains(listed[0], `"linkNotes":["`+excused("812")+`"]`) ||
+		!strings.Contains(listed[1], `"linkNotes":["gave up a chunk of 3"]`) {
+		t.Errorf("the notes listed at info: %q; want the first excused chunk, then the given-up one", listed)
+	}
+	shown := harness.onlyPlaying(t, admin)
+	if stopped := harness.do(t, http.MethodPost, fmt.Sprintf("/now-playing/%d/stop", shown.ID), admin,
+		map[string]any{"message": "Going down."}); stopped.status != http.StatusNoContent {
+		t.Fatalf("the stop = %d %s", stopped.status, stopped.body)
+	}
+	harness.report(t, admin, playing, reportBody(3, 5_000, 0))
+	harness.logs.AwaitEvent(t, "playbackEnded", `"excusedLongTasks":3`, `"longestLongTaskMs":2040`)
 }
 
 // A report carrying where the player, asked to play, kept its position is logged with what its video

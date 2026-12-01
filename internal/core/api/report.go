@@ -452,6 +452,7 @@ func (server *Server) reportPlayback(ctx context.Context, input *ReportInput) (*
 		PositionReadMonoMs: input.Body.PositionReadMonoMs, LinkKbps: input.Body.LinkKbps,
 		LinkLogSpread: input.Body.LinkSpread,
 		Steadiness:    input.Body.Steadiness, ClientAddress: input.clientAddress,
+		LinkNotes: linkNotesKept(input.Body.LinkNotes),
 	}
 	for _, stall := range input.Body.Stalls {
 		report.Stalls = append(report.Stalls, playback.Stall{PositionMs: stall.PositionMs})
@@ -486,7 +487,7 @@ func (server *Server) reportPlayback(ctx context.Context, input *ReportInput) (*
 	server.logStandstills(ctx, reporter, input.Body.Standstills, input.Body.LinkKbps)
 	server.logDroppedFrames(ctx, reporter, input.Body.TotalFrames, input.Body.DroppedFrames, input.Body.PositionMs)
 	if !answer.IsRepeat {
-		server.logLinkNotes(ctx, reporter, input.Body.LinkNotes, input.Body.PositionMs)
+		server.logLinkNotes(ctx, reporter, answer.LinkNotes, input.Body.PositionMs)
 		server.logPictureFreezes(ctx, reporter, input.Body.PictureFreezes, input.Body.PictureFreezesOmitted)
 	}
 	output := &ReportOutput{}
@@ -671,13 +672,8 @@ func (server *Server) logDroppedFrames(
 // own bound (linkNoteMost in link-estimate.ts), so a report written past it logs no more.
 const linkNoteMostRunes = 200
 
-// logLinkNotes says a chunked player's notes on its link since its last report, where it sent any:
-// its samples, each with the time expected and its bound's, and its chunks given up or stuck with
-// what carried them (bandwidth-sampling-2026-10-29.md P6).
-func (server *Server) logLinkNotes(ctx context.Context, reporter reporter, notes []string, positionMs int64) {
-	if len(notes) == 0 {
-		return
-	}
+// linkNotesKept are a report's notes on its link, each cut to what the log keeps of it.
+func linkNotesKept(notes []string) []string {
 	kept := make([]string, 0, len(notes))
 	for _, note := range notes {
 		if runes := []rune(note); len(runes) > linkNoteMostRunes {
@@ -685,8 +681,23 @@ func (server *Server) logLinkNotes(ctx context.Context, reporter reporter, notes
 		}
 		kept = append(kept, note)
 	}
-	server.logger.InfoContext(ctx, "a player's notes on its link", append(reporter.logAttributes(),
-		"positionMs", positionMs, "linkNotes", kept)...)
+	return kept
+}
+
+// logLinkNotes says a chunked player's notes on its link since its last report, where it sent any:
+// its samples, each with the time expected and its bound's, and its chunks given up or stuck with
+// what carried them (bandwidth-sampling-2026-10-29.md P6). A chunk its page's long task excused is
+// said at info once a playback, those after it at debug, and its ended line counts them: one Fire TV
+// playback logged 302 notes, most of them those (playback.LinkNotes; the owner, 2026-12-01).
+func (server *Server) logLinkNotes(ctx context.Context, reporter reporter, notes playback.LinkNotes, positionMs int64) {
+	if len(notes.Listed) > 0 {
+		server.logger.InfoContext(ctx, "a player's notes on its link", append(reporter.logAttributes(),
+			slogx.EventKey, "linkNotes", "positionMs", positionMs, "linkNotes", notes.Listed)...)
+	}
+	if len(notes.Held) > 0 {
+		server.logger.DebugContext(ctx, "a player's notes of chunks a long task excused", append(
+			reporter.logAttributes(), "positionMs", positionMs, "linkNotes", notes.Held)...)
+	}
 }
 
 // logPictureFreezes says, in one line, where a player's picture stood still while its clock ran since
