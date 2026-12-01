@@ -33991,3 +33991,36 @@ recommendation; the owner agreed to all of them in the words D603 quotes.
 6. **No paid relay for a household on its own discovery** (the plan's §6.3).
 7. **The relayed rate on an own relay is the core's setting, unlimited by default** (D558 §2);
    D438 §4's cap was the hosted relay's.
+
+## D605 — The operator's console is on the public web, by passkey alone, with the SSH panel kept as the way back in
+
+**Date:** 2026-12-01. **Status:** decided; building from W1. **Amends** D312 §4 ("reached over the
+WireGuard network only") and D315 §4 (the loopback and an SSH forward as the one way in).
+
+The owner, 2026-12-01: *"Using ssh tunnels to get to my connectd panel is too much friction, and
+there are standard ways to get good security on systems with much higher threat models than mine.
+I'd like it to be web-facing, with passkey support (able to register multiple passkeys). The local
+panel via make connect-panel would remain usable as a 'I've been locked out' fallback."* The
+proposal is orpheum-connect's `docs/plans/operator-web.md`, whose §7 put six questions, each with a
+recommendation; the owner: *"agreed with the recommendations"*.
+
+1. **The names are `operator.orpheum-app.com` and, on staging, `operator.orpheum.dev`**, through
+   Cloudflare's Tunnel as the account pages are, on a registrable domain other than the customers'
+   (`orpheum.cc`). The passkeys' site is the whole name. The console answers at two sites, each
+   with its own listener, cookie and passkeys: the web's, and `http://localhost:8444` by
+   `make connect-panel`, whose passkeys are today's. A passkey of one site signs in at no other.
+2. **The web console takes any passkey that checks its person, synced or bound to its device**,
+   and shows which. NIST SP 800-63B-4 permits an exportable key at AAL2 and forbids a syncable
+   authenticator only at AAL3 (its §2.2.2, §2.3.2, read 2026-12-01).
+3. **No Cloudflare Access in front**: the passkey is the guard.
+4. **A web sign-in is not mailed; it is shown on the Overview.** Every change of who can sign in
+   is mailed to the operators' notices address: an operator enrolled or removed, a passkey added or
+   removed, the web console switched on or off.
+5. **The web console does everything but remove the last web passkey of the last operator**, which
+   the fallback and the command line do.
+6. **Sessions stay an hour unused and twelve in all**, inside the same text's hour and twenty-four
+   (§2.2).
+
+Also as proposed (the plan's §4): a passkey's name, site and synced flag; the last sign-ins and
+live sessions on the Overview; a switch that closes the web console without a deploy
+(`connectd operator web off`); no indexing; one rate-limit rule at Cloudflare.
