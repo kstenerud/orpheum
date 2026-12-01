@@ -107,6 +107,6 @@ const ifNoLinkOpensMessage = "if no link opens (Docker in a VM, as on a Mac), op
 // words instead (D588 §4); nothing when the links name the address at home known.
 func logIfNoLinkOpens(ctx context.Context, logger *slog.Logger, reach setupReach, code string) {
 	if address := reach.ifNoLinkOpens(code); address != "" {
-		logger.InfoContext(ctx, ifNoLinkOpensMessage, "open", address)
+		logger.InfoContext(ctx, ifNoLinkOpensMessage, slogx.EventKey, "setupAddressShown", "open", address)
 	}
 }

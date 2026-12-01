@@ -367,7 +367,8 @@ func (service *Service) recordPressure(ctx context.Context, pressure Pressure) {
 	switch {
 	case pressure.IsHighWater && !wasHighWater:
 		service.parts.Logger.WarnContext(ctx, "the artwork cache ceiling is smaller than what the libraries need "+
-			"to show; artwork is fetched again as it is needed", "requiredBytes", pressure.RequiredBytes,
+			"to show; artwork is fetched again as it is needed", slogx.EventKey, "artworkCeilingTooSmall",
+			"requiredBytes", pressure.RequiredBytes,
 			"ceilingBytes", pressure.CeilingBytes, "recommendedGiB", pressure.RecommendedBytes/diskspace.BytesPerGiB)
 	case !pressure.IsHighWater && wasHighWater:
 		service.parts.Logger.InfoContext(ctx, "the artwork cache fits under its ceiling again",

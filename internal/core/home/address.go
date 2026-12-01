@@ -258,13 +258,15 @@ func (keeper *AddressAtHome) Learn(ctx context.Context, address netip.Addr, devi
 	}
 	if keeper.parts.MachineIsAVM && keeper.isTheVMs(address) {
 		keeper.parts.Logger.InfoContext(ctx, "a request at home named an address of Docker's VM, which no device "+
-			"in the house reaches; it is not learned", "address", address, "device", truncated(device))
+			"in the house reaches; it is not learned", slogx.EventKey, "homeAddressOfVMIgnored",
+			"address", address, "device", truncated(device))
 		return
 	}
 	if keeper.parts.LearnsOnlyHeld && !keeper.holds(address) {
 		keeper.namedUnheld.Store(true)
 		keeper.parts.Logger.InfoContext(ctx, "a request at home named an address this machine does not hold; "+
-			"it is not learned", "address", address, "device", truncated(device))
+			"it is not learned", slogx.EventKey, "homeAddressUnheldIgnored", "address", address,
+			"device", truncated(device))
 		return
 	}
 	if err := keeper.write(ctx, address, truncated(device), nil); err != nil {

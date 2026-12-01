@@ -18,6 +18,9 @@
 //     sloglint (no-global: all) and the forbidigo rule tagged [ambient].
 //   - Every log call has a constant message and camelCase keys. Enforced by sloglint
 //     (static-msg, key-naming-case: camel).
+//   - Every line the shipped code logs names its event with EventKey, so a reader and a problem
+//     report find it by a name that outlives its words (D524). Enforced by
+//     TestArch_EveryLogLineNamesItsEvent.
 //   - This package imports nothing from the module above it: of the module, only pkg/strictjson,
 //     the one way to read JSON (D456), which written.go reads a log file's lines with. Enforced by
 //     the depguard rule platform-is-a-leaf.

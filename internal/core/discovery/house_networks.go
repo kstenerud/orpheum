@@ -128,7 +128,8 @@ func (service *Service) learnHouseNetwork(
 	network, err := netip.ParsePrefix(offer.ClientNetwork)
 	if err != nil || !discoveryproto.IsHouseNetwork(network) {
 		service.parts.Logger.DebugContext(ctx, "discovery: a device proven at home asked from no IPv6 network; "+
-			"nothing learnt", "offerId", offer.OfferID, "device", proven.Device.String(), "path", string(proven.Path))
+			"nothing learnt", slogx.EventKey, "houseNetworkNotIPv6", "offerId", offer.OfferID,
+			"device", proven.Device.String(), "path", string(proven.Path))
 		return
 	}
 	now := service.parts.Clock.Now()

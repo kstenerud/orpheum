@@ -102,7 +102,8 @@ func (recorder *Recorder) Run(ctx context.Context, tick <-chan time.Time) {
 		if err := recorder.Record(ctx); err != nil {
 			if isSaid, lasting := recorder.failing.Fail(tickedAt); isSaid {
 				recorder.logger.WarnContext(ctx, "could not record what the core and nodes use; trying again "+
-					"at the next minute", append([]any{"err", err}, lasting...)...)
+					"at the next minute",
+					append([]any{slogx.EventKey, "resourceUseRecordFailed", "err", err}, lasting...)...)
 			}
 			continue
 		}
@@ -152,7 +153,7 @@ func (recorder *Recorder) rows(ctx context.Context, now int64) []cachegen.Insert
 	} else {
 		recorder.ownFailing.Do(func() {
 			recorder.logger.WarnContext(ctx, "cannot read what the core uses of its machine; only the nodes' "+
-				"use is recorded", "err", ownErr)
+				"use is recorded", slogx.EventKey, "ownResourceUseUnread", "err", ownErr)
 		})
 	}
 	for _, node := range uses {

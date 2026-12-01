@@ -453,7 +453,8 @@ func (service *Service) sayCopy(ctx context.Context, err error) {
 		return
 	}
 	service.logger.WarnContext(ctx, "a backup's copy could not be written or removed; the backup itself stands, "+
-		"and this is said again only for another cause", "folder", service.copies.Directory(), "err", err)
+		"and this is said again only for another cause", slogx.EventKey, "backupCopyFailed",
+		"folder", service.copies.Directory(), "err", err)
 }
 
 // innermost is the error err wraps at its end, its first where it joins several.

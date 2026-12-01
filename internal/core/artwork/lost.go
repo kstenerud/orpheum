@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
@@ -100,7 +101,8 @@ func (service *Service) retireLost(ctx context.Context, sourceSha256Hexes ...str
 	}
 	if len(itemIDs) > 0 {
 		service.parts.Logger.WarnContext(ctx, "images recorded as stored have no image in the art directory; "+
-			"each is made again", "count", len(sourceSha256Hexes), "items", len(itemIDs))
+			"each is made again", slogx.EventKey, "artworkImagesLost", "count", len(sourceSha256Hexes),
+			"items", len(itemIDs))
 	}
 	for _, sourceSha256Hex := range sourceSha256Hexes {
 		if forgetErr := service.forgetImage(sourceSha256Hex); forgetErr != nil {

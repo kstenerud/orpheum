@@ -660,7 +660,8 @@ func TestServe_ShowsTheSetupCodeInTheDataFolderUntilTheFirstAdmin(t *testing.T) 
 	checkSetupLinkSaidAlone(t, captured.String(), link)
 	checkSetupCodeCommandNamed(t, captured.String(), path)
 	// Made from the interfaces alone, the link is followed by the address in words (D588 §4).
-	if inWords := `"msg":"` + ifNoLinkOpensMessage + `","open":"http://<this machine's address>:28440/#code=` +
+	if inWords := `"msg":"` + ifNoLinkOpensMessage + `","logEvent":"setupAddressShown",` +
+		`"open":"http://<this machine's address>:28440/#code=` +
 		code + `"`; !strings.Contains(
 		captured.String(), inWords) {
 		t.Errorf("the log does not say %q beside the interfaces' link:\n%s", inWords, captured)

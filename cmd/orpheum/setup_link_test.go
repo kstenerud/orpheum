@@ -175,7 +175,7 @@ func TestLogIfNoLinkOpens_SaysTheAddressInWordsBesideTheInterfacesLinks(t *testi
 	logger := slog.New(slog.NewTextHandler(&logged, nil))
 	logIfNoLinkOpens(t.Context(), logger, setupReach{port: 8440, interfaces: houseInterfaces}, "7kqm-2xhp-9rtw")
 	want := `level=INFO msg="` + ifNoLinkOpensMessage +
-		`" open="http://<this machine's address>:8440/#code=7kqm-2xhp-9rtw"`
+		`" logEvent=setupAddressShown open="http://<this machine's address>:8440/#code=7kqm-2xhp-9rtw"`
 	if !strings.Contains(logged.String(), want) {
 		t.Errorf("beside the interfaces' links the log says:\n%s\nwant %s", logged.String(), want)
 	}

@@ -481,7 +481,8 @@ func openAndMigrateOrStartOver(
 		return nil, errors.Join(err, moveErr)
 	}
 	logger.WarnContext(ctx, "the database could not be brought forward; it is set aside and the server starts "+
-		"with an empty one, as database.when_unmigratable says (D249 §4)", "setAsideAt", aside, "reason", err.Error())
+		"with an empty one, as database.when_unmigratable says (D249 §4)", slogx.EventKey, "databaseSetAside",
+		"setAsideAt", aside, "reason", err.Error())
 	return openAndMigrate(ctx, config, directories, beforeStep)
 }
 
@@ -605,6 +606,7 @@ func ensureSetupCode(
 	if links := codes.reach.links(code); len(links) > 0 {
 		logger.WarnContext(ctx, "no one can sign in yet: open one of these links in a browser at home to make the "+
 			"first admin; it fills the one-time setup code in (printAgain prints both again)",
+			slogx.EventKey, "setupLinksShown",
 			"open", strings.Join(links, " "), "setupCode", code, "printAgain", codes.command)
 		logFinishSetup(ctx, logger, links)
 		logIfNoLinkOpens(ctx, logger, codes.reach, code)
@@ -612,6 +614,7 @@ func ensureSetupCode(
 	}
 	logger.WarnContext(ctx, "no one can sign in yet: open Orpheum in a browser at home, at open, and make the "+
 		"first admin there with this one-time setup code; printAgain prints it again",
+		slogx.EventKey, "setupCodeShown",
 		"open", codes.addressInWords(), "setupCode", code, "printAgain", codes.command)
 	return nil
 }
