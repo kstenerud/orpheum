@@ -115,6 +115,7 @@ func plannedSubcommands() []subcommand {
 			implementation: commandPair,
 		},
 		{name: "relay", summary: "run the hosted TURN relay from its config file (D558)", implementation: commandRelay},
+		{name: "discovery", summary: "run a household's own discovery, or its key", implementation: commandDiscovery},
 		{name: "openapi", summary: "print the API's OpenAPI document", implementation: commandOpenAPI},
 		{
 			name: "compose-files", summary: "write each route's published compose file under the repository " +

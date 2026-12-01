@@ -54,6 +54,22 @@ func TestDispatch_PlannedSubcommandsAreNotImplementedYet(t *testing.T) {
 	}
 }
 
+// ownFailures is what each subcommand that needs no instance, or names it its own way, says when
+// run without its setting.
+var ownFailures = map[string]string{
+	"default-config":   "usage: orpheum default-config [--node] [--run-dir <dir>] <instance directory>",
+	"write-deployment": "usage: orpheum write-deployment --image <image>",
+	"compose-files":    composeFilesUsage,
+	// The hosted relay has no instance: its config file is its whole setting (D558).
+	"relay": "--config is required",
+	// Nor has a household's own discovery: its config file names its state directory (D603).
+	"discovery": "--config is required",
+	// bugreport's form word comes first, and its usage names the instance it needs too.
+	"bugreport": "Usage: orpheum bugreport safe|unsafe --instance <directory>",
+	// start's instance is its deployment's, at a fixed path the compose file mounts.
+	"start": "the deployment's directory is not there",
+}
+
 // Every subcommand that runs on an instance needs its directory, and has no default for it (D242
 // §2); default-config needs the directory to make one in, write-deployment the image its
 // deployment runs, and start its deployment's directory, which the compose file mounts.
@@ -65,27 +81,9 @@ func TestDispatch_BuiltSubcommandsNeedTheirInstance(t *testing.T) {
 			planned.name == "install-script" {
 			continue
 		}
-		want := "--instance is required"
-		if planned.name == "default-config" {
-			want = "usage: orpheum default-config [--node] [--run-dir <dir>] <instance directory>"
-		}
-		if planned.name == "write-deployment" {
-			want = "usage: orpheum write-deployment --image <image>"
-		}
-		if planned.name == "compose-files" {
-			want = composeFilesUsage
-		}
-		// The hosted relay has no instance: its config file is its whole setting (D558).
-		if planned.name == "relay" {
-			want = "--config is required"
-		}
-		// bugreport's form word comes first, and its usage names the instance it needs too.
-		if planned.name == "bugreport" {
-			want = "Usage: orpheum bugreport safe|unsafe --instance <directory>"
-		}
-		// start's instance is its deployment's, at a fixed path the compose file mounts.
-		if planned.name == "start" {
-			want = "the deployment's directory is not there"
+		want, isOwn := ownFailures[planned.name]
+		if !isOwn {
+			want = "--instance is required"
 		}
 		t.Run(planned.name, func(t *testing.T) {
 			t.Parallel()

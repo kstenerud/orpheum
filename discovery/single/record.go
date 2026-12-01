@@ -104,15 +104,15 @@ func (store FileStore) write(record Record) error {
 	if err != nil {
 		return fmt.Errorf("write the discovery's record: %w", err)
 	}
-	if err = writeWhole(store.Path, contents); err != nil {
+	if err = WriteWhole(store.Path, contents); err != nil {
 		return fmt.Errorf("write the discovery's record: %w", err)
 	}
 	return nil
 }
 
-// writeWhole writes contents to path whole and durably, mode 0600, through the module's atomics
-// (pkg/atomics).
-func writeWhole(path string, contents []byte) (err error) {
+// WriteWhole writes contents to path whole and durably, mode 0600, through the module's atomics
+// (pkg/atomics): the record, and the other files a discovery keeps beside it in its state directory.
+func WriteWhole(path string, contents []byte) (err error) {
 	root, err := os.OpenRoot(filepath.Dir(path))
 	if err != nil {
 		return fmt.Errorf("open the record's directory: %w", err)

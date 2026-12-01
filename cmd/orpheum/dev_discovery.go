@@ -5,7 +5,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -17,7 +16,6 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -28,20 +26,16 @@ import (
 	"github.com/kstenerud/orpheum/discovery/proof"
 	"github.com/kstenerud/orpheum/discovery/single"
 	"github.com/kstenerud/orpheum/discovery/trust"
-	"github.com/kstenerud/orpheum/internal/core/api"
-	"github.com/kstenerud/orpheum/internal/core/webclient"
 	"github.com/kstenerud/orpheum/internal/platform/build"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
-// devDiscoveryPaths are where the development discovery serves its parts, on one origin: the core
-// API, the client API, and its own two calls a test makes in the operator's place.
+// devDiscoveryPaths are the development discovery's own two calls a test makes in the operator's
+// place, beside the core API and the client API every discovery this binary runs serves.
 const (
-	devCoreAPI   = "/core/v1"
-	devClientAPI = "/client/v1"
-	devClaim     = "/dev/claim"
-	devCore      = "/dev/core"
+	devClaim = "/dev/claim"
+	devCore  = "/dev/core"
 )
 
 // commandDevDiscovery is `orpheum dev discovery --listen <host:port> --state <dir>`: Orpheum's
@@ -138,19 +132,6 @@ func publishDev(directory string, document addressdoc.Document) (string, error) 
 // devKeyLabel labels the development discovery's one key in its root statement.
 const devKeyLabel = "development"
 
-// signedBy is the payload made signed by signer in namespace.
-func signedBy(signer ssh.Signer, namespace string, made func() ([]byte, error)) (trust.Signed, error) {
-	payload, err := made()
-	if err != nil {
-		return trust.Signed{}, err
-	}
-	signature, err := trust.Sign(signer, namespace, payload)
-	if err != nil {
-		return trust.Signed{}, err
-	}
-	return trust.Signed{Payload: string(payload), Signature: signature}, nil
-}
-
 // devDiscoveryHandler is the development discovery at base, which the core calls: single's two
 // APIs, the claim and the core's id and fingerprint a test asks for, and the loader (D308), its page
 // naming its configuration, at every name the listener is reached by. Its loader is at localhost and
@@ -164,7 +145,7 @@ func devDiscoveryHandler(site devDiscoverySite, logger *slog.Logger) (http.Handl
 	now := clock.System{}.Now()
 	identity, err := publishDev(site.published, addressdoc.Document{
 		RootVersion: 1, Sequence: 1, Issued: now, Expires: now.Add(365 * 24 * time.Hour), Name: "Development",
-		Issuer: base, Locations: []string{base}, CoreAPI: base + devCoreAPI, ClientAPI: base + devClientAPI,
+		Issuer: base, Locations: []string{base}, CoreAPI: base + discoveryCoreAPI, ClientAPI: base + discoveryClientAPI,
 		LoaderOrigin: loaderOrigin, ClientOrigins: clientOrigins,
 	})
 	if err != nil {
@@ -180,15 +161,12 @@ func devDiscoveryHandler(site devDiscoverySite, logger *slog.Logger) (http.Handl
 	}
 	// The client API at the page's own name, whichever it is, so no page's call is cross-origin.
 	page, err := pageNaming(site.clientFiles, loaderMetas{
-		clientAPI: devClientAPI, clientOrigins: clientOrigins, loaderOrigin: loaderOrigin, hasRealms: realm != "",
+		clientAPI: discoveryClientAPI, clientOrigins: clientOrigins, loaderOrigin: loaderOrigin, hasRealms: realm != "",
 	})
 	if err != nil {
 		return nil, err
 	}
-	mux := http.NewServeMux()
-	mux.Handle(trust.WellKnownPrefix, discovery.WellKnownHandler())
-	mux.Handle(devCoreAPI+"/", http.StripPrefix(devCoreAPI, discovery.Handler()))
-	mux.Handle(devClientAPI+"/", http.StripPrefix(devClientAPI, discovery.ClientHandler()))
+	mux := discoveryMux(discovery, page)
 	mux.HandleFunc("POST "+devClaim, func(writer http.ResponseWriter, request *http.Request) {
 		var asked struct {
 			Code string `json:"code"`
@@ -215,43 +193,5 @@ func devDiscoveryHandler(site devDiscoverySite, logger *slog.Logger) (http.Handl
 			"state": string(record.Core.State), "isOnline": discovery.IsCoreOnline(),
 		})
 	})
-	mux.Handle("/", page)
 	return mux, nil
-}
-
-// loaderMetas are what a discovery's page tells its loader (D308): its client API, the pattern of
-// its client origins, the loader's own origin, and whether it has realms.
-type loaderMetas struct {
-	clientAPI, clientOrigins, loaderOrigin string
-	hasRealms                              bool
-}
-
-// pageNaming serves the client's files, its page naming what the loader reads in its meta elements
-// (webrtc-transport.md W4c; D308), as a discovery serves it.
-func pageNaming(files fs.FS, metas loaderMetas) (http.Handler, error) {
-	index, err := fs.ReadFile(files, "index.html")
-	if err != nil {
-		return nil, fmt.Errorf("read the client's index.html: %w", err)
-	}
-	meta := `<head><meta name="orpheum-discovery-client-api" content="` + metas.clientAPI + `">` +
-		`<meta name="orpheum-client-origins" content="` + metas.clientOrigins + `">` +
-		`<meta name="orpheum-loader-origin" content="` + metas.loaderOrigin + `">`
-	if metas.hasRealms {
-		// The page offers a realm sign-in only where the discovery has realms (D297 §1).
-		meta += `<meta name="orpheum-discovery-realms" content="true">`
-	}
-	index = bytes.Replace(index, []byte("<head>"), []byte(meta), 1)
-	served := webclient.Handler(files, api.Prefix)
-	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		name := strings.TrimPrefix(path.Clean(request.URL.Path), "/")
-		info, statErr := fs.Stat(files, name)
-		isScreen := name == "" || name == "index.html" || statErr != nil && path.Ext(name) == ""
-		if !isScreen || statErr == nil && info.IsDir() && name != "" {
-			served.ServeHTTP(writer, request)
-			return
-		}
-		writer.Header().Set("Cache-Control", "no-cache")
-		writer.Header().Set("Content-Type", "text/html; charset=utf-8")
-		http.ServeContent(writer, request, "index.html", time.Time{}, bytes.NewReader(index))
-	}), nil
 }
