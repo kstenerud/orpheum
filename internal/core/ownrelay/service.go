@@ -53,6 +53,10 @@ const (
 // `orpheum relay code` prints it so.
 var ErrAddress = errors.New("the relay's address is not an IP address, with or without a port")
 
+// ErrNotPaired is a relay that did not pair: one not reached, or one that refused or failed the
+// pairing, as ErrCodeRefused, ErrVersion, ErrNotTheRelay or another error beside it says.
+var ErrNotPaired = errors.New("the relay did not pair")
+
 // ErrCodeForm is a code that is not a pairing code's form, refused before the relay is dialled.
 var ErrCodeForm = errors.New("not a pairing code")
 
@@ -87,6 +91,7 @@ type Standing struct {
 type Files interface {
 	ReadPersistentFile(name string) ([]byte, error)
 	WritePersistentFile(name string, contents []byte) error
+	RemovePersistentFile(name string) error
 }
 
 // Secrets seals the relay's secret: internal/core/secrets.
@@ -185,7 +190,7 @@ func (service *Service) PairWith(ctx context.Context, address, typedCode string,
 	}
 	paired, err := service.parts.Pair(ctx, dialled.String(), typedCode, service.parts.CoreID)
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %w", ErrNotPaired, err)
 	}
 	if err = service.parts.Secrets.Set(ctx, secrets.OwnRelaySecret, paired.Secret, &setByUserID); err != nil {
 		return fmt.Errorf("seal the own relay's secret: %w", err)
@@ -210,6 +215,23 @@ func (service *Service) PairWith(ctx context.Context, address, typedCode string,
 	select {
 	case service.tests <- struct{}{}:
 	default:
+	}
+	return nil
+}
+
+// Unpair forgets the paired relay: it is handed out no more, and tested no more. Its sealed secret
+// stays until a pairing replaces it, opened by nothing, since no state file names the relay.
+func (service *Service) Unpair(ctx context.Context) error {
+	if err := service.parts.Files.RemovePersistentFile(StateFileName); err != nil {
+		return fmt.Errorf("remove the own relay's state: %w", err)
+	}
+	service.mutex.Lock()
+	was := service.paired
+	service.paired, service.secret, service.test, service.testedAt = nil, secrets.Value{}, TestNotYet, time.Time{}
+	service.mutex.Unlock()
+	if was != nil {
+		service.parts.Logger.InfoContext(ctx, "own relay: unpaired",
+			slog.String(slogx.EventKey, "ownRelayUnpaired"), slog.String("relay", was.Address))
 	}
 	return nil
 }

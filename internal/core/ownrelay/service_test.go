@@ -57,6 +57,13 @@ func (kept *memory) WritePersistentFile(name string, contents []byte) error {
 	return nil
 }
 
+func (kept *memory) RemovePersistentFile(name string) error {
+	kept.mutex.Lock()
+	defer kept.mutex.Unlock()
+	delete(kept.files, name)
+	return nil
+}
+
 func (kept *memory) Open(_ context.Context, name secrets.Name) (secrets.Value, error) {
 	kept.mutex.Lock()
 	defer kept.mutex.Unlock()

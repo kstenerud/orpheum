@@ -2348,6 +2348,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/system/own-relay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The household's own relay: paired or not, and its last test */
+        get: operations["getOwnRelay"];
+        put?: never;
+        /** Pair the core with the household's own relay by its address and the code it printed */
+        post: operations["pairOwnRelay"];
+        /** Forget the household's own relay: devices are given it no more */
+        delete: operations["unpairOwnRelay"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/system/reachability": {
         parameters: {
             query?: never;
@@ -4848,6 +4867,30 @@ export interface components {
             link?: string;
             secret?: string;
         };
+        OwnRelayBody: {
+            /** @description The relay's pairing address, IP and port, as the core dialled it */
+            address?: string;
+            /** @description The relay's key's fingerprint, as orpheum relay code printed it */
+            fingerprint?: string;
+            /** @description Whether devices are given it now: paired, and its last test passed (a failing relay is left out) */
+            isHandedOut: boolean;
+            isPaired: boolean;
+            /**
+             * Format: int64
+             * @description When it was paired, Unix milliseconds; 0 when it is not
+             */
+            pairedAt: number;
+            /**
+             * @description How its last test went; untested until the first ends
+             * @enum {string}
+             */
+            test: "untested" | "passed" | "failed";
+            /**
+             * Format: int64
+             * @description When the last test ended, Unix milliseconds; 0 before the first
+             */
+            testedAt: number;
+        };
         PageInterestInputBody: {
             /**
              * Format: int64
@@ -4888,6 +4931,12 @@ export interface components {
             checkCode?: string;
             /** @enum {string} */
             state: "waiting" | "checking" | "activated" | "ended";
+        };
+        PairOwnRelayInputBody: {
+            /** @description The relay's public IP, with its pairing port if not 443 */
+            address: string;
+            /** @description The code orpheum relay code printed, an hour good and once only */
+            code: string;
         };
         PathMoveBody: {
             /** Format: int64 */
@@ -12197,6 +12246,95 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["NetworkStateBody"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getOwnRelay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnRelayBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    pairOwnRelay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PairOwnRelayInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnRelayBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    unpairOwnRelay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

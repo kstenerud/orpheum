@@ -65,6 +65,8 @@ const canary = "CANARY-api-4e1f-0123456789WXYZ"
 
 type testHarness struct {
 	server *api.Server
+	// ownRelayCode is the code the own relay's fake pairing takes; any other is refused.
+	ownRelayCode string
 	// relay hands the members their ICE servers; a test names STUN servers by setting its STUN.
 	relay        *turn.Issuer
 	tmdbProvider *identifytest.Provider
@@ -238,6 +240,8 @@ func newHarness(t *testing.T) testHarness {
 	}
 	dependencies.Discovery, dependencies.PortMapping = discoveryService, portMapping
 	dependencies.Relay = &turn.Issuer{Address: "203.0.113.7:3478", Secrets: dependencies.Secrets}
+	ownRelay, ownRelayCode := harnessOwnRelay(t, directories, dependencies.Secrets, seeded, now)
+	dependencies.OwnRelay = ownRelay
 	dependencies.Reachability = reachability.New(reachability.Parts{Clock: now, Random: rand.Reader})
 	dependencies.System = api.System{
 		Build: harnessServerBuild, StartedAt: now.Now(),
@@ -255,7 +259,7 @@ func newHarness(t *testing.T) testHarness {
 	t.Cleanup(served.Close)
 	return testHarness{
 		server: server, relay: dependencies.Relay, httpServer: served, logs: logs, authService: dependencies.Auth,
-		setupCodes:   codes,
+		setupCodes: codes, ownRelayCode: ownRelayCode,
 		databasePath: database.Path(),
 		database:     database, looks: dependencies.Interest, live: dependencies.Live,
 		tmdbProvider: provider, cache: cache, nodes: nodes, exchanges: exchanges, directories: directories, clock: now,

@@ -5493,6 +5493,52 @@
         ],
         "type": "object"
       },
+      "OwnRelayBody": {
+        "properties": {
+          "address": {
+            "description": "The relay's pairing address, IP and port, as the core dialled it",
+            "type": "string"
+          },
+          "fingerprint": {
+            "description": "The relay's key's fingerprint, as orpheum relay code printed it",
+            "type": "string"
+          },
+          "isHandedOut": {
+            "description": "Whether devices are given it now: paired, and its last test passed (a failing relay is left out)",
+            "type": "boolean"
+          },
+          "isPaired": {
+            "type": "boolean"
+          },
+          "pairedAt": {
+            "description": "When it was paired, Unix milliseconds; 0 when it is not",
+            "format": "int64",
+            "type": "integer"
+          },
+          "test": {
+            "description": "How its last test went; untested until the first ends",
+            "enum": [
+              "untested",
+              "passed",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "testedAt": {
+            "description": "When the last test ended, Unix milliseconds; 0 before the first",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "isPaired",
+          "pairedAt",
+          "test",
+          "testedAt",
+          "isHandedOut"
+        ],
+        "type": "object"
+      },
       "PageInterestInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -5511,6 +5557,28 @@
         },
         "required": [
           "item"
+        ],
+        "type": "object"
+      },
+      "PairOwnRelayInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "The relay's public IP, with its pairing port if not 443",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "code": {
+            "description": "The code orpheum relay code printed, an hour good and once only",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "code"
         ],
         "type": "object"
       },
@@ -19781,6 +19849,116 @@
           }
         ],
         "summary": "Keep the house's network settings for the server's next start, once each is good and each port changed binds (D462 §2, §10.11)",
+        "tags": [
+          "Running it"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
+    "/system/own-relay": {
+      "delete": {
+        "operationId": "unpairOwnRelay",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Forget the household's own relay: devices are given it no more",
+        "tags": [
+          "Running it"
+        ],
+        "x-orpheum-capability": "admin"
+      },
+      "get": {
+        "operationId": "getOwnRelay",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnRelayBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The household's own relay: paired or not, and its last test",
+        "tags": [
+          "Running it"
+        ],
+        "x-orpheum-capability": "admin"
+      },
+      "post": {
+        "operationId": "pairOwnRelay",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairOwnRelayInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnRelayBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Pair the core with the household's own relay by its address and the code it printed",
         "tags": [
           "Running it"
         ],

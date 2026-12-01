@@ -30,6 +30,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/live"
+	"github.com/kstenerud/orpheum/internal/core/ownrelay"
 	"github.com/kstenerud/orpheum/internal/core/playback"
 	"github.com/kstenerud/orpheum/internal/core/portmap"
 	"github.com/kstenerud/orpheum/internal/core/preferences"
@@ -132,6 +133,9 @@ type Dependencies struct {
 	PortMapping *portmap.Service
 	// Relay hands Watch Together's members their voice relay credentials; nil serves none (D243 §8).
 	Relay *turn.Issuer
+	// OwnRelay is the household's own relay, which the Remote access page pairs (the household relay
+	// plan's §5); nil keeps none.
+	OwnRelay *ownrelay.Service
 	// Backups makes and lists the backups of the server's persistent directory (D242 §5).
 	Backups *backup.Service
 	// ResourceUse is what the core and each node used of their machines, recorded each minute.

@@ -4,7 +4,8 @@
 // D604): Pair, which pairs the core to the relay by the code `orpheum relay code` printed and
 // returns the secret the relay made for the core's household and the relay's key to pin; and the
 // Service, which seals that secret, keeps the paired relay, makes its credentials (the clients' for
-// the heartbeat's `turn`, the core's for its own gathering) and tests the relay each minute.
+// the heartbeat's `turn`, the core's for its own gathering), tests the relay each minute, and
+// forgets it when the admin unpairs it.
 //
 // # Invariants
 //
@@ -27,6 +28,10 @@
 //     TestNew_FindsThePairedRelayAgainOnlyWithItsSecret.
 //   - A pairing refused for any reason keeps nothing. Enforced by
 //     TestService_PairWithRefusesAndKeepsNothing.
+//   - Run tests the relay at once after a pairing and each minute after. Enforced by
+//     TestService_RunTestsAtOnceAfterAPairingAndEachMinute.
+//   - An unpaired relay is handed out no more, and a restarted core finds none. Enforced by
+//     TestService_UnpairForgetsTheRelay.
 //   - Opens no file; imports nothing from internal/node. Enforced by the forbidigo rule tagged
 //     [core-fs] and the depguard rule core-boundary.
 //

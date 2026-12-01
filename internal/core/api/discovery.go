@@ -249,6 +249,7 @@ func (server *Server) registerDiscovery() {
 		Summary:    "Have a server refused as a copy ask its discovery again, the other copy stopped (D437 §3)",
 		Extensions: callableBy(capabilityAdmin),
 	}, server.askDiscoveryAgain)
+	server.registerOwnRelay()
 	server.registerUpdate()
 }
 
