@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"net"
 	"net/netip"
@@ -15,6 +14,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/discovery/relaycred"
+	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/core/turn"
@@ -151,7 +151,7 @@ func New(ctx context.Context, parts Parts) (*Service, error) {
 	}
 	service := &Service{parts: parts, tests: make(chan struct{}, 1), testWithin: testWithin, test: TestNotYet}
 	contents, err := parts.Files.ReadPersistentFile(StateFileName)
-	if errors.Is(err, fs.ErrNotExist) {
+	if errors.Is(err, instancedir.ErrNotFound) {
 		return service, nil
 	}
 	if err != nil {

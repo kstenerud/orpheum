@@ -6,7 +6,6 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
-	"io/fs"
 	"log/slog"
 	"net"
 	"net/netip"
@@ -16,6 +15,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/discovery/relaycred"
+	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/core/turn"
@@ -45,7 +45,7 @@ func (kept *memory) ReadPersistentFile(name string) ([]byte, error) {
 	defer kept.mutex.Unlock()
 	contents, isKept := kept.files[name]
 	if !isKept {
-		return nil, fs.ErrNotExist
+		return nil, instancedir.ErrNotFound
 	}
 	return contents, nil
 }

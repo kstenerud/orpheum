@@ -26,6 +26,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/identity"
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
+	"github.com/kstenerud/orpheum/internal/core/ownrelay"
 	"github.com/kstenerud/orpheum/internal/core/portmap"
 	"github.com/kstenerud/orpheum/internal/core/reachability"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
@@ -240,6 +241,8 @@ type openedServices struct {
 	// certificates obtains and renews the HTTPS certificates: the server's public name's (D243 §6)
 	// and its discovery's (D273).
 	certificates *servedCertificates
+	// ownRelay is the household's own relay, which an admin pairs on the Network page (D604).
+	ownRelay *ownrelay.Service
 	// discovery keeps the core enrolled with its discovery, when an admin connected one (D273).
 	discovery *discovery.Service
 	// portMapping keeps the core's HTTPS port open at the home router while the discovery publishes

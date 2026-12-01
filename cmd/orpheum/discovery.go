@@ -61,6 +61,7 @@ func discoveryParts(
 	config Config, opened openedServices, answerer discovery.Answerer, onClaimed func(context.Context),
 	mapped *portmap.Service, logger *slog.Logger,
 ) discovery.Parts {
+	voiceRelay := relayForFound(newICEIssuer(config, opened, logger), logger)
 	return discovery.Parts{
 		Files: opened.directories, Settings: opened.settings, HTTP: opened.outboundClient,
 		Clock:  clock.System{},
@@ -74,7 +75,8 @@ func discoveryParts(
 		// A person's realm key is made for the realm the discovery finds the core by, and checks the
 		// realm sign-ins it passes on (D297 §3).
 		RealmSignIn: opened.auth.TakeRealmSignIn, OnRealm: opened.auth.SetRealm,
-		TURN: relayForFound(newICEIssuer(config, opened, logger), logger), ProbeNonce: opened.reachability.ProbeNonce,
+		TURN:                    withOwnRelay(opened.ownRelay, voiceRelay),
+		ProbeNonce:              opened.reachability.ProbeNonce,
 		KeySalt:                 opened.keySalt,
 		HasCertificate:          opened.certificates.hasDiscoveryCertificate,
 		ConfiguredHouseNetworks: config.Discovery.houseNetworks(),
@@ -129,13 +131,7 @@ func relayForFound(issuer *turn.Issuer, logger *slog.Logger) func(ctx context.Co
 			logger.WarnContext(ctx, "the relay's credentials were not made for the discovery", "err", err)
 			return nil
 		}
-		found := make([]discoveryproto.ICEServer, 0, len(servers))
-		for _, server := range servers {
-			found = append(found, discoveryproto.ICEServer{
-				URLs: server.URLs, Username: server.Credentials.Username, Credential: server.Credentials.Password,
-			})
-		}
-		return found
+		return foundServers(servers)
 	}
 }
 
@@ -217,6 +213,9 @@ func openReachedFromOutside(
 		}
 	}
 	opened.reachability = newReachability(config, opened)
+	if opened.ownRelay, err = openOwnRelay(ctx, opened, logger); err != nil {
+		return opened, err
+	}
 	mapped, err := newPortMapping(config, opened, func() discovery.Status { return discovered.Status() }, logger)
 	if err != nil {
 		return opened, err
@@ -232,7 +231,8 @@ func openReachedFromOutside(
 	opened.auth.ClaimDeviceCodesFrom(discovered)
 	opened.auth.OnDeviceActivated(logActivation(logger))
 	rtc.UseICEServers(func() []webrtc.ICEServer {
-		return iceServersFor(config.WebRTC.STUNServers, discovered.Status().ICEServers)
+		return append(iceServersFor(config.WebRTC.STUNServers, discovered.Status().ICEServers),
+			ownRelayForCore(context.WithoutCancel(ctx), opened.ownRelay)...)
 	})
 	// An offer through a relay while the core holds no fresh relay credential has the core ask its
 	// discovery for one at once (hosted-relay.md, finding 3).
