@@ -19,6 +19,10 @@
 //     tagged [reveal], and never returns the shared secret: a credential carries only a password
 //     derived from it (D194). Enforced by TestIssue_GivesADerivedPasswordNeverTheSecret; that no
 //     log line carries it is review-only.
+//   - A household's own relay (D604) is named by `turn:` and its IP over UDP and TCP (§2), with a
+//     credential in relaycred's form whose password is derived from the secret the relay made at
+//     pairing; this is where that secret is revealed, so the [reveal] rule stays as narrow as it
+//     was. Enforced by TestOwnRelayServer_NamesTheRelayByIPWithACredentialUnderThePairedSecret.
 //   - The relay admits the credentials it issued, while their membership lasts and until they
 //     expire, and nothing else. Enforced by TestRelay_AdmitsAMembershipsCredentialsUntilItEndsOrTheyExpire.
 //     The credentials a core sends its discovery name no membership and last until they expire
@@ -52,6 +56,8 @@
 //     after the STUN servers, which it hands even with no relay (D406;
 //     TestICEServersFor_HandTheSTUNServersWithOrWithoutARelay).
 //   - relay.go: the relay's listener and what it admits.
+//   - own_relay.go: a household's own relay's ICE server and credentials (internal/core/ownrelay
+//     calls it).
 //   - internal/platform/turnserver: the listeners on one port and pion's logs, which the hosted
 //     relay shares.
 package turn
