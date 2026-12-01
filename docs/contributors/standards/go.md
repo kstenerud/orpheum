@@ -260,6 +260,29 @@ describe in a phrase, and give it that phrase as its name.
   `context: scope`, `no-mixed-args`).
 - **Library code never prints.** **Enforced by:** `[print]` (`fmt.Print*`, `print`, `println`).
 - **A secret logs as `[redacted]`** because `secrets.Value` implements `slog.LogValuer` (§16).
+- **One event is one line, with a stable `logEvent`** (`slogx.EventKey`): a camelCase name for
+  what happened, kept when the wording changes, so a reader and a problem report (D524) join and
+  count lines by it. One event said from two places shares its name; two events never share one.
+  **Review-only**: no gate yet finds a line without one.
+- **A thing's ids are their own keys, named `<thing>Id`** (`playbackId`, `fileId`, `nodeId`,
+  `jobId`, `connectionId`, `userId`, `deviceId`), on every line of the thing's life, and the thing
+  gets a line when it ends, so its start and its end join by id. **Review-only.**
+- **A path that carries a credential logs only through `rtcapi.LoggedPath`.** **Review-only.**
+- **A failure that repeats is said through `slogx.Failing`**: once when it starts, again at its
+  interval with its count, and once when it ends. A success that repeats is INFO only when what it
+  says changes. **Enforced by:** `slogx`'s tests, for `Failing` itself; its use is review-only.
+- **A duration is a number of milliseconds under a key ending `Ms`** (`tookMs`, `waitedMs`), not
+  a formatted string. **Review-only.**
+- **WARN is for what the install cannot do; a person's or a file's refusal is INFO.**
+  **Review-only.**
+- **A word from a closed set goes under a key the shareable report keeps** (problemreport's shape
+  keys: `outcome`, `state`, `kind`, `jobKind`, …), with a value the code chose; **free text goes
+  under a key the report scrubs** (`err`, `why`, `reason`, `failure`, …). **Enforced by:**
+  `TestShapeKeys_EveryLoggerCallGivesThemAValueTheCodeChose`.
+- **Paths and names are never at INFO**, so the log never says what the household keeps; the one
+  exception is a root's path at a node's hello. Anything finer is DEBUG. **Review-only.**
+- **The core and the node keep their recent log in two capped files** that a problem report reads
+  from, so a line said before a restart still reaches it (D609).
 
 ## 11. Time
 
