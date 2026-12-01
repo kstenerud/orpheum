@@ -149,11 +149,11 @@ The research's price for the VPS is Hetzner's CX23: €5.99 a month, with at lea
 in the EU. That figure is from [relay costs](../research/relay-costs-2026-11-06.md), which sources
 it to Hetzner's pages, 2026-11-06.
 
-**Missing:**
+**Built in H1 and H2:** the command, `deploy/discovery/compose.yaml` for the VPS, and the guide
+`deploy/discovery/README.md` (Docker, or the program under systemd).
 
-- the command in a release build;
-- a compose file for the VPS (D461's freezing applies from its first release);
-- a guide for bare Linux: Docker, or the binary under systemd.
+**Missing:** the compose file's frozen copy (D461's freezing applies from its first release, when
+`scripts/check_released_compose.py` takes the file into its list).
 
 A home server with a real public IPv4 address could host the discovery too. The 2026-11-13 research
 left that shape out of the first release, and so does this plan.
@@ -227,10 +227,8 @@ pull. Compat (D586) says when a core's client and the discovery's loader no long
 version, and `single` answers it. Whether the discovery trusts Orpheum's release records is its
 operator's choice (D391 §8).
 
-**Missing:**
-
-- a stated rule that the household keeps the discovery's image at the core's version or newer;
-- the guide's update step.
+**Built in H2:** the guide (`deploy/discovery/README.md`) states that the household keeps the
+discovery at the core's release or newer, and has the update step.
 
 ### 3.7 What breaks when it is down
 
