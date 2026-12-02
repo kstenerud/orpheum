@@ -50,7 +50,7 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   the browser's or hls.js's text; the app puts each in the viewer's words. Beside it goes what
   failed, for the core's log alone, never the viewer (`PlaybackFailed`): hls.js's error type,
   details, whether fatal, its message, the answer's status and what carried the load
-  (`failureText`, `src/diagnosis.ts`), where the page's words alone said "the browser gave no reason"
+  (`hlsFailureText`, `src/diagnosis.ts`), where the page's words alone said "the browser gave no reason"
   (staging, 2026-10-29). `failure.test.ts`, `load-again.test.ts`, and the app's `play.test.tsx` for
   the words and `play-failure.test.tsx` for the report.
 - **A player playing a file as it is measures its link from how fast its buffer grows**, times

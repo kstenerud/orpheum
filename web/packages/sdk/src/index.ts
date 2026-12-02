@@ -53,13 +53,7 @@ export type {
 } from "./device-report.ts";
 export { megabitsPerSecond, timeLoad } from "./throughput.ts";
 export type { LoadTiming } from "./throughput.ts";
-export {
-  failureText,
-  openLoopback,
-  receivedLevelOf,
-  testLoopback,
-  toneTrack,
-} from "./rtc-loopback.ts";
+export { openLoopback, receivedLevelOf, testLoopback, toneTrack } from "./rtc-loopback.ts";
 export type { Loopback, LoopbackResult } from "./rtc-loopback.ts";
 export { browserFetch, textWhenReady, whenReady } from "./ready.ts";
 export { waitMs } from "./wait-ms.ts";
@@ -228,6 +222,7 @@ export {
   ApiProblem,
   clientProblemOf,
   dataOrThrow,
+  failureText,
   noteForTheLog,
   problemFromAnswer,
   recentFailures,

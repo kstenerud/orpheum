@@ -37,7 +37,7 @@ export type PlaybackFailure =
 
 /**
  * Told when a playback cannot go on: why, as a code for the viewer's words, and, where the player
- * knows it, what failed, in a line for the core's log alone, never for the viewer (failureText).
+ * knows it, what failed, in a line for the core's log alone, never for the viewer (hlsFailureText).
  */
 export type PlaybackFailed = (failure: PlaybackFailure, whatFailed?: string) => void;
 

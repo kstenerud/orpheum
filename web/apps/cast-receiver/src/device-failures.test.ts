@@ -2,7 +2,7 @@
 // @vitest-environment happy-dom
 
 import type { ChunkedPlayback, PlaybackFailed } from "@orpheum/player";
-import { createApi, sendFailuresTo, type OpenTogetherSocket } from "@orpheum/sdk";
+import { ApiProblem, createApi, sendFailuresTo, type OpenTogetherSocket } from "@orpheum/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CastDevice } from "./device.ts";
@@ -137,5 +137,23 @@ describe("a Chromecast's failures", () => {
     expect(reported[0]?.text).toContain("no player on this engine");
     expect(cast.notes.some((line) => line.startsWith("could not start file 7: "))).toBe(true);
     cast.stop();
+  });
+
+  it("notes a file it could not start with the server's code, and a thrown non-error as its value", async () => {
+    const cast = castOfFile7(() => {
+      throw new ApiProblem({ code: "notFound", message: "no such film" });
+    });
+    await vi.waitFor(() => {
+      expect(cast.notes).toContain("could not start file 7: notFound: no such film");
+    });
+    cast.stop();
+    const odd = castOfFile7(() => {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- what a page may be thrown at
+      throw "odd";
+    });
+    await vi.waitFor(() => {
+      expect(odd.notes).toContain("could not start file 7: odd");
+    });
+    odd.stop();
   });
 });

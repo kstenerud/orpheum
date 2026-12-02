@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { failureText } from "./problem.ts";
 import { waitMs } from "./wait-ms.ts";
 
 /**
@@ -56,11 +57,6 @@ export function receivedLevelOf(
     }
   }
   return highest;
-}
-
-/** A failure's name and message, for a report; a thrown non-error is "failed". */
-export function failureText(cause: unknown): string {
-  return cause instanceof Error ? `${cause.name}: ${cause.message}` : "failed";
 }
 
 /** Waits for promise, or fails with a TimeoutError after timeoutMs. */

@@ -202,7 +202,7 @@ function errorText(data: ErrorSaid): string {
  * (carrierOf, the SDK's mediaCarrierOf), "unknown" where nothing says. A load that failed while the
  * owner's Chrome was offline was reported only as "the browser gave no reason" (staging, 2026-10-29).
  */
-export function failureText(
+export function hlsFailureText(
   data: ErrorSaid & Pick<ErrorData, "type" | "response" | "frag" | "url">,
   carrierOf: ((url: string) => string) | undefined,
 ): string {

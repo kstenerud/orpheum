@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import { failureText, receivedLevelOf } from "./rtc-loopback.ts";
+import { failureText } from "./problem.ts";
+import { receivedLevelOf } from "./rtc-loopback.ts";
 
 describe("a loopback's received level", () => {
   it("is the received audio's, never the sent or the video's, the highest where several say", () => {
@@ -28,6 +29,6 @@ describe("a loopback's received level", () => {
 
   it("tells a failure by its name and message", () => {
     expect(failureText(new DOMException("no", "NotAllowedError"))).toBe("NotAllowedError: no");
-    expect(failureText("odd")).toBe("failed");
+    expect(failureText("odd")).toBe("odd");
   });
 });

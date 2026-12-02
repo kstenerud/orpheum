@@ -19,7 +19,7 @@
 import Hls, { type ErrorData } from "hls.js";
 
 import { isRecovered, loadAgainFrom, recoverFrom } from "./abr-controller.ts";
-import { failureText } from "./diagnosis.ts";
+import { hlsFailureText } from "./diagnosis.ts";
 import { resumePositionOf, type ResumingHls } from "./resume-position.ts";
 
 /**
@@ -56,7 +56,7 @@ export interface GivingUpQuality {
  * One already recovered by another means (isRecovered) is left to it. A second fatal decoding error
  * within decodingRecoveryWindowMs of the last recovery gives the quality loading up (quality, D266),
  * where it can be, the lower quality then having a recovery of its own; otherwise it is not recovered
- * again, and fails as today. Each attempt and its outcome is noted, with what failed and what carried it (failureText, by
+ * again, and fails as today. Each attempt and its outcome is noted, with what failed and what carried it (hlsFailureText, by
  * carrierOf where given), for the core's log. Returns the stopping.
  */
 export function recoverFromDecodingErrors(
@@ -87,14 +87,14 @@ export function recoverFromDecodingErrors(
         by.note(
           `a decoding error ${String(sinceMs)} ms after the last recovered gives` +
             ` its quality up as unplayable here, loading again below it from` +
-            ` ${positionS.toFixed(1)} s: ${failureText(data, by.carrierOf)}`,
+            ` ${positionS.toFixed(1)} s: ${hlsFailureText(data, by.carrierOf)}`,
         );
         quality.giveUpLoading(positionS);
         return;
       }
       by.note(
         `a decoding error ${String(now - recoveredAtMs)} ms after the last recovered is not` +
-          ` recovered again: ${failureText(data, by.carrierOf)}`,
+          ` recovered again: ${hlsFailureText(data, by.carrierOf)}`,
       );
       return; // fails as today: left unrecovered for failOnFatal
     }
@@ -103,7 +103,7 @@ export function recoverFromDecodingErrors(
     const positionS = resumePositionOf(hls);
     by.note(
       `a decoding error is recovered, loading again from ${positionS.toFixed(1)} s: ` +
-        failureText(data, by.carrierOf),
+        hlsFailureText(data, by.carrierOf),
     );
     loadAgainFrom(hls, positionS);
   };

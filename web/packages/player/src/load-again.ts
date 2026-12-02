@@ -9,7 +9,7 @@ import Hls, { type ErrorData } from "hls.js";
 
 import { recoverFrom } from "./abr-controller.ts";
 import type { AskingAgain } from "./abr-on-its-way.ts";
-import { failureText } from "./diagnosis.ts";
+import { hlsFailureText } from "./diagnosis.ts";
 import { isLoadStopped } from "./failure.ts";
 import { resumePositionOf, type ResumingHls } from "./resume-position.ts";
 
@@ -25,7 +25,7 @@ export type LoadingOnHls = Pick<Hls, "on" | "off" | "startLoad" | "loadSource" |
  * bitrate controller's for asking again, counted in a row with its chunks stuck on their way, each
  * twice as long (Choosing.askingAgain); and at once when page, the window, says the browser is back
  * online. What is loaded plays on meanwhile, the page showing only its wait. Each is noted: what
- * failed and what carried it (failureText, by carrierOf), the time in a row and the wait, and each
+ * failed and what carried it (hlsFailureText, by carrierOf), the time in a row and the wait, and each
  * ask with why then. Taken as the end of the playback, a load that failed while the owner's Chrome
  * was offline stopped its loading for good: it played its minute out and stood still, though the
  * link came back (staging, 2026-10-29; VQ125). Returns the stopping.
@@ -55,7 +55,7 @@ export function loadOnAfterFailures(
     }
     const { waitMs, inARow } = asking;
     by.note(
-      `loading stopped: ${failureText(data, by.carrierOf)}; asking again in ${String(waitMs)} ms,` +
+      `loading stopped: ${hlsFailureText(data, by.carrierOf)}; asking again in ${String(waitMs)} ms,` +
         ` time ${String(inARow)} in a row`,
     );
     waiting = setTimeout(() => {
