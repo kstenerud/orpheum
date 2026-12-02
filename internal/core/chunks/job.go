@@ -327,10 +327,13 @@ func (service *Service) Assignee(runner nodes.Resolver) nodes.Assignee {
 		// A run whose job the queue ended without its node's word, its time run out or its
 		// assignment not written, waits in the queue again: left standing as on its node, an ask
 		// for its chunks never asked for it again (the queue audit, 2026-11-23). Told twice, it is
-		// the same.
-		Overdue: func(_ context.Context, attempt nodes.Attempt) {
+		// the same. Its hold to measure ends and its speed window is forgotten, as at every other end:
+		// kept, each overdue run's window stayed in memory until the core stopped.
+		Overdue: func(ctx context.Context, attempt nodes.Attempt) {
 			if command := attempt.Work.MakeChunks; command != nil {
 				service.runs.requeued(command.StoreDir, command.FirstChunk)
+				service.endMeasuring(ctx, attempt.NodeID, *command)
+				service.measuring.takeWindow(attempt.Token)
 			}
 		},
 	}

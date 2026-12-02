@@ -425,6 +425,30 @@ func TestTakeProgress_AHoldToMeasureEndsAsTheRunsWindowIsMade(t *testing.T) {
 	}
 }
 
+// A run whose job ran out of time ends its hold to measure and lets go of the speed window its
+// progress carried, as a run that ends any other way does: kept, each overdue run's window stayed in
+// memory until the core stopped.
+func TestOverdue_ARunThatRanOutOfTimeEndsItsHoldAndForgetsItsWindow(t *testing.T) {
+	t.Parallel()
+	service, hold, command := givenToMeasure(t)
+	chunk := 0
+	service.exchanges.DeliverProgress(t.Context(), 1, nodeproto.Progress{
+		JobID: command.JobID, AttemptToken: command.AttemptToken, State: nodeproto.ProgressRunning,
+		ChunksMadeThrough: &chunk,
+		SpeedWindow:       &nodeproto.SpeedWindow{SpeedPercent: 300, FilmMadeMs: 1_000, DecodedOn: "cpu"},
+	})
+	if hold.ended != 0 {
+		t.Fatalf("short of its window the run's hold was ended %d times; want it standing", hold.ended)
+	}
+	service.exchanges.Overdue(t.Context(), command.JobID)
+	if hold.ended != 1 {
+		t.Errorf("the overdue run's hold was ended %d times; want once", hold.ended)
+	}
+	if _, isNoted := service.measuring.takeWindow(command.AttemptToken); isNoted {
+		t.Error("the overdue run's speed window is still kept; want it let go")
+	}
+}
+
 // keptRunsAt1080 are node 1's kept runs of h264 at 1080p.
 func keptRunsAt1080(t *testing.T, service *Service) int {
 	t.Helper()
