@@ -219,6 +219,8 @@ export class CastDevice {
   /** The film's sound and subtitles as its remote works them, and the stopping of its working. */
   private panels: { readonly picture: ReceiverPicturePanel; readonly stop: () => void } | undefined;
   private playingFileId = 0;
+  /** Counts the films taken off: a load still asking as another starts, of any file, starts nothing. */
+  private filmsStopped = 0;
   /** The film the cast last handed, 0 for none: the one the receiver puts on its session. */
   private handedFileId = 0;
   /** The credential of the session the cast is played in, empty for none. */
@@ -450,13 +452,15 @@ export class CastDevice {
     const startsFilm = this.options.startsFilm ?? playChunked;
     this.stopFilm("replaced");
     this.playingFileId = fileId;
+    const loading = this.filmsStopped;
     try {
       const decision =
         again === undefined
           ? await this.decisionFor(fileId, itemId)
           : await this.ask(fileId, itemId, again);
-      if (this.playingFileId !== fileId) {
-        // Another film, or none, was put on while it was asked for: its playback is let go of.
+      if (this.filmsStopped !== loading) {
+        // Another film, none, or this one again was put on while it was asked for: its playback is
+        // let go of.
         leavePlayback(this.options.api, decision.mediaToken, leftForNext(this.playingFileId));
         return undefined;
       }
@@ -657,6 +661,7 @@ export class CastDevice {
     this.playback?.destroy();
     this.playback = undefined;
     this.playingFileId = 0;
+    this.filmsStopped += 1;
     this.upNext.plays(0);
   }
 
