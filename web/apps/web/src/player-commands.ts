@@ -453,27 +453,35 @@ function usePlayersKeys(stageNow: () => PlayerStage | undefined): void {
  * Keeps focus on video, so Space is the player's: a press on the browser's own controls leaves focus
  * on that button, inside the video, where Chrome presses it at Space before any page hears the key
  * (the owner, 2026-10-27: the full-screen button left full screen). Focus goes back to the video
- * itself after each, and after full screen changes.
+ * itself after each, and after full screen changes; not once the player is gone.
  */
 function useFocusStaysOnTheVideo(video: HTMLVideoElement | null): void {
   useEffect(() => {
     if (video === null) {
       return undefined;
     }
-    const takeFocusBack = (): void => {
-      setTimeout(() => {
-        video.focus({ preventScroll: true });
+    const waiting = new Set<ReturnType<typeof setTimeout>>();
+    const soon = (then: () => void): void => {
+      const timer = setTimeout(() => {
+        waiting.delete(timer);
+        then();
       }, 0);
+      waiting.add(timer);
+    };
+    const takeFocusBack = (): void => {
+      soon(() => {
+        video.focus({ preventScroll: true });
+      });
     };
     // Leaving full screen, the bar under the film may move focus to its play first (D407 §7):
     // the video takes it back only where nothing else has.
     const onFullscreenChange = (): void => {
       if (document.activeElement === video) {
-        setTimeout(() => {
+        soon(() => {
           if (document.activeElement === video || document.activeElement === document.body) {
             video.focus({ preventScroll: true });
           }
-        }, 0);
+        });
       }
     };
     video.addEventListener("click", takeFocusBack);
@@ -481,6 +489,9 @@ function useFocusStaysOnTheVideo(video: HTMLVideoElement | null): void {
     return () => {
       video.removeEventListener("click", takeFocusBack);
       document.removeEventListener("fullscreenchange", onFullscreenChange);
+      for (const timer of waiting) {
+        clearTimeout(timer);
+      }
     };
   }, [video]);
 }

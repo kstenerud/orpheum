@@ -462,3 +462,25 @@ describe("the browser's media controls in the player (D268 §4)", () => {
     expect(handlers.get("pause")).toBeNull();
   });
 });
+
+describe("focus going back to the video after a press on its own controls", () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it("goes back after a click, and not once the player is gone (the web audit, 2026-12-02)", async () => {
+    const video = videoAt(30);
+    const focus = vi.spyOn(video, "focus");
+    const mounted = await mount(withServices(<PlayerOf video={video} />));
+    vi.useFakeTimers();
+    video.click();
+    vi.advanceTimersByTime(0);
+    expect(focus).toHaveBeenCalledOnce();
+    video.click();
+    mounted.unmount();
+    vi.advanceTimersByTime(0);
+    expect(focus).toHaveBeenCalledOnce();
+  });
+});
