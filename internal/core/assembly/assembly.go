@@ -370,7 +370,9 @@ func castersFilm(
 // everyone (D471 §2, D555 §1), as the cast's own next is (POST /me/casts/{id}/next): the hub put it on
 // by its ids, which its caster's rights name here for the remote, as the cast's own film is named;
 // one they cannot name now plays by its ids. Its sender's pages are told it as it is handed, so the
-// remote's address, name and length follow the television's. It reads the store by ctx, the core's.
+// remote's address, name and length follow the television's. One played unnamed, its name unread, is
+// warned of; it is said to have moved along only once it was put. It reads the store by ctx, the
+// core's.
 func castMovedAlong(ctx context.Context, dependencies *api.Dependencies, logger *slog.Logger) func(together.EndedCast) {
 	return func(moved together.EndedCast) {
 		hub := dependencies.Together
@@ -378,21 +380,42 @@ func castMovedAlong(ctx context.Context, dependencies *api.Dependencies, logger 
 		if err != nil {
 			return // ended as it moved
 		}
-		if reach, err := dependencies.Auth.ReachOfUser(ctx, moved.UserID); err == nil {
-			opened := library.Opened{FileID: handed.Film.FileID, TitleID: handed.Film.ItemID}
-			if work, err := dependencies.Browser.WorkOfFile(ctx, reach, opened); err == nil {
-				film := together.CastFilm{
-					FileID: opened.FileID, ItemID: work.TitleID, ItemName: work.Name, DurationMs: work.DurationMs,
-				}
-				//nolint:errcheck // a cast ended meanwhile is handed nothing
-				_ = hub.CastPuts(moved.CastID, moved.UserID, film, handed.PositionMs, handed.IsPaused)
-			}
+		isPut := false
+		film, err := castFilmNamed(ctx, dependencies, moved.UserID, handed.Film)
+		if err != nil {
+			logger.WarnContext(ctx, "cast: a cast moved along with its session plays its film unnamed, its name unread",
+				slogx.EventKey, "castFilmUnread", "castId", moved.CastID, "userId", moved.UserID,
+				"fileId", handed.Film.FileID, "err", err)
+		} else {
+			// A cast ended meanwhile is handed nothing, and moved nowhere.
+			isPut = hub.CastPuts(moved.CastID, moved.UserID, film, handed.PositionMs, handed.IsPaused) == nil
 		}
 		dependencies.Live.HandAgain(moved.UserID, moved.CastID)
-		logger.InfoContext(ctx, "cast: a cast moved along with its session's film",
-			slogx.EventKey, "castFollowedSessionFilm", "castId", moved.CastID,
-			"userId", moved.UserID, "fileId", handed.Film.FileID)
+		if isPut {
+			logger.InfoContext(ctx, "cast: a cast moved along with its session's film",
+				slogx.EventKey, "castFollowedSessionFilm", "castId", moved.CastID,
+				"userId", moved.UserID, "fileId", handed.Film.FileID)
+		}
 	}
+}
+
+// castFilmNamed is the film a cast plays, played, as userID's rights name it now; an error where it
+// cannot be read.
+func castFilmNamed(
+	ctx context.Context, dependencies *api.Dependencies, userID int64, played together.CastFilm,
+) (together.CastFilm, error) {
+	reach, err := dependencies.Auth.ReachOfUser(ctx, userID)
+	if err != nil {
+		return together.CastFilm{}, fmt.Errorf("read user %d's reach: %w", userID, err)
+	}
+	opened := library.Opened{FileID: played.FileID, TitleID: played.ItemID}
+	work, err := dependencies.Browser.WorkOfFile(ctx, reach, opened)
+	if err != nil {
+		return together.CastFilm{}, err
+	}
+	return together.CastFilm{
+		FileID: opened.FileID, ItemID: work.TitleID, ItemName: work.Name, DurationMs: work.DurationMs,
+	}, nil
 }
 
 // handedBy is what each cast hands its receiver, as the live registry reads it: the hub's, nothing

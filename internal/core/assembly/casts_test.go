@@ -59,6 +59,24 @@ func TestCastMoved_ACastWhoseFilmIsNotItsCastersEndsWithTheSession(t *testing.T)
 	}
 }
 
+// A cast moved along with its session whose film's name cannot be read is warned of, and is never
+// said to have followed the session's film, so the log tells why the remote shows the old one.
+func TestCastMovedAlong_AFilmWhoseNameCannotBeReadIsWarnedOfNotSaidToFollow(t *testing.T) {
+	t.Parallel()
+	stage := newCastStage(t)
+	stage.dependencies.Together = stage.hub
+	stage.dependencies.Live = live.NewRegistry(stage.hub.CastCredential, stage.clock)
+	var logged bytes.Buffer
+	stopped, stop := context.WithCancel(t.Context())
+	stop()
+	castMovedAlong(stopped, stage.dependencies, slog.New(slog.NewJSONHandler(&logged, nil)))(
+		together.EndedCast{CastID: stage.castID, UserID: stage.userID})
+	if len(testutil.LinesWith(logged.String(), "castFilmUnread")) != 1 ||
+		len(testutil.LinesWith(logged.String(), "castFollowedSessionFilm")) != 0 {
+		t.Errorf("logged %s; want one warning that the film's name was unread, and no move along", logged.String())
+	}
+}
+
 // castStage is a cast of one person's, alone, playing a film: its hub, and the store behind
 // mayPlayBy, whose file the person does not reach.
 type castStage struct {
