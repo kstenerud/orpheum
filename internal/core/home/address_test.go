@@ -8,8 +8,10 @@ import (
 	"log/slog"
 	"net/netip"
 	"slices"
+	"strconv"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/home"
 	"github.com/kstenerud/orpheum/internal/core/settings"
@@ -17,6 +19,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // keeper is a core's address at home over database, as one starting with parts would read it.
@@ -172,6 +175,54 @@ func TestHomeAddress_ANameIsLookedUpForItsPrivateIPv4Answer(t *testing.T) {
 	running.LearnName(t.Context(), "another.local", "device")
 	if lookups.Load() != 2 {
 		t.Errorf("%d lookups; want none once an address is known", lookups.Load())
+	}
+}
+
+// A request's Host is the device's to write: names invented one per request are looked up, and kept,
+// only to a bound, so no device at home grows them, or the lookups, without end.
+func TestHomeAddress_LooksUpABoundedNumberOfNames(t *testing.T) {
+	t.Parallel()
+	var lookups atomic.Int32
+	resolve := func(context.Context, string) ([]netip.Addr, error) {
+		lookups.Add(1)
+		return nil, errors.New("no such name")
+	}
+	running := keeperOver(t, storetest.OpenMigrated(t), home.AddressParts{Resolve: resolve})
+	for index := range 1000 {
+		running.LearnName(t.Context(), "invented-"+strconv.Itoa(index)+".local", "device")
+	}
+	if got := lookups.Load(); got == 0 || got > 64 {
+		t.Errorf("1000 invented names were looked up %d times; want a few dozen at most", got)
+	}
+}
+
+// A lookup started in the background is the keeper's: Wait returns only once it has ended, so none
+// outlives the database its answer is kept in (go.md §9).
+func TestHomeAddress_WaitWaitsForALookupInTheBackground(t *testing.T) {
+	t.Parallel()
+	started, release := make(chan struct{}), make(chan struct{})
+	resolve := func(context.Context, string) ([]netip.Addr, error) {
+		close(started)
+		<-release
+		return []netip.Addr{netip.MustParseAddr("192.168.1.20")}, nil
+	}
+	running := keeperOver(t, storetest.OpenMigrated(t), home.AddressParts{Resolve: resolve})
+	running.LearnNameInBackground(t.Context(), "nas.local", "device")
+	testutil.Receive(t, started, "the lookup to start")
+	waited := make(chan struct{})
+	go func() {
+		running.Wait()
+		close(waited)
+	}()
+	select {
+	case <-waited:
+		t.Fatal("Wait returned while the lookup ran")
+	case <-time.After(20 * time.Millisecond):
+	}
+	close(release)
+	testutil.Receive(t, waited, "Wait to return once the lookup ended")
+	if got := running.Address(); got != netip.MustParseAddr("192.168.1.20") {
+		t.Errorf("the address at home is %v; want the lookup's answer", got)
 	}
 }
 

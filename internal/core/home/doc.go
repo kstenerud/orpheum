@@ -58,6 +58,9 @@
 //     TestHomeAddress_ACoreThatCannotCheckAnAddressKeepsOneSet.
 //   - A name is resolved, once, only while no address is known.
 //     TestHomeAddress_ANameIsLookedUpForItsPrivateIPv4Answer.
+//   - No more than maxLookedNames names are kept or looked up, however many a request's Host invents;
+//     a lookup started in the background is the keeper's, and Wait waits for it (go.md §9).
+//     TestHomeAddress_LooksUpABoundedNumberOfNames, TestHomeAddress_WaitWaitsForALookupInTheBackground.
 //   - An admin's set is kept naming them; their removal forgets the name, not the address.
 //     TestHomeAddress_AnAdminsSetIsKeptWithTheirName.
 //   - The setup page's guess is a private IPv4 address of no container's interface, which the setup

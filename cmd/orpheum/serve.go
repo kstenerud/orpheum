@@ -281,6 +281,7 @@ func (opened openedServices) with(core *assembly.Services) openedServices {
 }
 
 func (opened openedServices) release() error {
+	opened.addressAtHome.Wait() // a lookup's answer is kept in the database
 	return errors.Join(opened.cache.Close(), opened.database.Close(), opened.lock.Release())
 }
 

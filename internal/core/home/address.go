@@ -39,6 +39,11 @@ const EventAddressLearned = "homeAddressLearned"
 // resolveWithin is how long a name's lookup may take (D452 §4).
 const resolveWithin = 2 * time.Second
 
+// maxLookedNames is how many names LearnName looks up in all: a request's Host is the device's to
+// write, so without a bound any device at home could grow the names kept, and the lookups made, by
+// inventing one per request. A house names its server by a few.
+const maxLookedNames = 32
+
 // ErrNotAtHome is a set refused because the address is no private IPv4 address.
 var ErrNotAtHome = errors.New("the address at home is a private IPv4 address, \"192.168.1.20\"")
 
@@ -112,9 +117,12 @@ type AddressAtHome struct {
 	namedUnheld atomic.Bool
 
 	mutex sync.Mutex
-	// Guarded by mutex: the reactions to a change, and the names already looked up.
+	// Guarded by mutex: the reactions to a change, and the names already looked up, at most
+	// maxLookedNames.
 	reactions []func(netip.Addr)
 	looked    map[string]bool
+	// lookups are the lookups LearnNameInBackground started, which Wait waits for.
+	lookups sync.WaitGroup
 }
 
 // NewAddressAtHome is the address at home as the settings keep it, the seed kept first when they
@@ -314,18 +322,38 @@ func (keeper *AddressAtHome) IsLearning() bool {
 	return !known.Address.IsValid() || known.Origin == OriginGuessed
 }
 
+// LearnNameInBackground is LearnName run on its own goroutine, for a request that does not wait on a
+// lookup; the keeper owns it, and Wait waits for it.
+func (keeper *AddressAtHome) LearnNameInBackground(ctx context.Context, name, device string) {
+	if keeper == nil {
+		return
+	}
+	keeper.lookups.Go(func() { keeper.LearnName(ctx, name, device) })
+}
+
+// Wait waits for the lookups LearnNameInBackground started: called once no request reaches the
+// keeper, before the database a lookup's answer is kept in closes. A nil keeper has none.
+func (keeper *AddressAtHome) Wait() {
+	if keeper != nil {
+		keeper.lookups.Wait()
+	}
+}
+
 // LearnName looks name up, which a request from home named the server by, while no address at home is
-// known but a guess, and learns its first private IPv4 answer (D452 §4). Each name is looked up once.
+// known but a guess, and learns its first private IPv4 answer (D452 §4). Each name is looked up once,
+// and no more than maxLookedNames names in all.
 func (keeper *AddressAtHome) LearnName(ctx context.Context, name, device string) {
 	if keeper == nil || keeper.parts.Resolve == nil || keeper.parts.MachineIsAVM || !keeper.IsLearning() {
 		return
 	}
 	name = strings.TrimSuffix(strings.ToLower(name), ".")
 	keeper.mutex.Lock()
-	isLooked := keeper.looked[name]
-	keeper.looked[name] = true
+	isLooked, isFull := keeper.looked[name], len(keeper.looked) >= maxLookedNames
+	if !isLooked && !isFull {
+		keeper.looked[name] = true
+	}
 	keeper.mutex.Unlock()
-	if isLooked || name == "" || name == "localhost" {
+	if isLooked || isFull || name == "" || name == "localhost" {
 		return
 	}
 	lookup, cancel := context.WithTimeout(ctx, resolveWithin)

@@ -78,7 +78,7 @@ func (server *Server) learnAddressAtHome(request *http.Request, isHome bool) net
 		return netip.Addr{}
 	}
 	if named.keeper.IsLearning() {
-		go named.keeper.LearnName(context.WithoutCancel(request.Context()), host, device)
+		named.keeper.LearnNameInBackground(context.WithoutCancel(request.Context()), host, device)
 	}
 	return netip.Addr{}
 }
