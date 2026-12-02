@@ -3,9 +3,11 @@
 package live
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 	"sync"
@@ -57,6 +59,11 @@ func newClock() *clocktest.Fake {
 	return clocktest.NewFake(time.Date(2026, 10, 27, 20, 0, 0, 0, time.UTC))
 }
 
+// quietLogger is a logger that keeps nothing, for a test that reads no log.
+func quietLogger() *slog.Logger {
+	return slog.New(slog.DiscardHandler)
+}
+
 // Minted mints a credential for a receiver loaded again: "again-1", then "again-2", and on.
 func minted() Credential {
 	count := 0
@@ -97,7 +104,7 @@ const (
 // front, or the one in front as the tab holding the cast goes, is handed a cast none holds (D338 §2).
 func TestRegistry_TheTabInFrontReceives(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	phoneBox, older, newer := &inbox{}, &inbox{}, &inbox{}
 	registry.Connect(owner, phone, inFront, phoneBox.send)
 	olderTab := registry.Connect(owner, television, behind, older.send)
@@ -145,7 +152,7 @@ func TestRegistry_TheTabInFrontReceives(t *testing.T) {
 // its connections is open (D337 §2).
 func TestRegistry_ListsAPersonsConnectedDevicesToThemAlone(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	phoneBox, tvBox, otherTab, partnerBox := &inbox{}, &inbox{}, &inbox{}, &inbox{}
 	registry.Connect(owner, phone, inFront, phoneBox.send)
 	tvConnection := registry.Connect(owner, television, inFront, tvBox.send)
@@ -178,7 +185,7 @@ func TestRegistry_ListsAPersonsConnectedDevicesToThemAlone(t *testing.T) {
 // A cast goes only to another of the asker's own devices connected now (D337 §1, §2).
 func TestRegistry_ACastGoesOnlyToAnotherConnectedDeviceOfTheSamePerson(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	tvBox := &inbox{}
 	registry.Connect(owner, phone, inFront, (&inbox{}).send)
 	registry.Connect(owner, television, inFront, tvBox.send)
@@ -231,7 +238,7 @@ func TestRegistry_ACastGoesOnlyToAnotherConnectedDeviceOfTheSamePerson(t *testin
 // is being cast to, no other device may cast to it until the current casting ends").
 func TestRegistry_ADeviceReceivingACastIsNoOnesTargetUntilItEnds(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	tvBox, laptopBox := &inbox{}, &inbox{}
 	registry.Connect(owner, phone, inFront, (&inbox{}).send)
 	registry.Connect(owner, television, inFront, tvBox.send)
@@ -268,7 +275,7 @@ func TestRegistry_ADeviceReceivingACastIsNoOnesTargetUntilItEnds(t *testing.T) {
 // the other). A cast elsewhere goes on, and the receiver still casts to a third device.
 func TestRegistry_ACastBackToADeviceCastingHereIsRefused(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	phoneBox := &inbox{}
 	registry.Connect(owner, phone, inFront, phoneBox.send)
 	registry.Connect(owner, television, inFront, (&inbox{}).send)
@@ -298,7 +305,7 @@ func TestRegistry_ACastBackToADeviceCastingHereIsRefused(t *testing.T) {
 // session to be ended (D337 §6: each sender controls one receiver).
 func TestRegistry_ASenderCastingElsewhereLeavesTheReceiverItControlled(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	phoneBox := &inbox{}
 	registry.Connect(owner, phone, inFront, phoneBox.send)
 	registry.Connect(owner, television, inFront, (&inbox{}).send)
@@ -333,7 +340,7 @@ func castToTheTV(t *testing.T, registry *Registry, castID, sender int64) Cast {
 // started (D555 §2); a second tab behind it is not (§4).
 func TestRegistry_AReceiverLoadedAgainIsHandedItsCastAgain(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	facts := handsFrom(registry)
 	started, since := int64(1_000), int64(42_000)
 	facts[5] = Handed{FileID: 3, PositionMs: &started}
@@ -360,12 +367,37 @@ func TestRegistry_AReceiverLoadedAgainIsHandedItsCastAgain(t *testing.T) {
 	}
 }
 
+// A receiver loaded again whose cast's credential cannot be made is handed nothing, and that is
+// warned of, naming the cast: the receiver is not left without its cast unseen in the log.
+func TestRegistry_AReceiverNotHandedItsCastForWantOfACredentialIsWarnedOf(t *testing.T) {
+	t.Parallel()
+	var logged bytes.Buffer
+	registry := NewRegistry(func(_, _ int64) (string, error) { return "", errors.New("the cast is gone") },
+		newClock(), slog.New(slog.NewJSONHandler(&logged, nil)))
+	again := &inbox{}
+	registry.Connect(owner, phone, inFront, (&inbox{}).send)
+	held := registry.Connect(owner, television, inFront, (&inbox{}).send)
+	cast := Cast{ID: 5, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television}
+	if _, _, err := registry.Cast(cast, "a"); err != nil {
+		t.Fatal(err)
+	}
+	registry.Disconnect(held)
+	registry.Connect(owner, television, inFront, again.send)
+	if _, isTold := again.last(MessageReceive); isTold {
+		t.Error("the page loaded again was handed the cast with no credential")
+	}
+	if !strings.Contains(logged.String(), `"logEvent":"castHandOffFailed"`) ||
+		!strings.Contains(logged.String(), `"castId":5`) {
+		t.Errorf("logged %s; want a warning that cast 5 was not handed off", logged.String())
+	}
+}
+
 // A cast plays another film, the next episode, at the asking of its sender or its receiver and no
 // other device: its receiver is handed it again with the film, from where the person left it, in the
 // same cast (D364 §3; plans/up-next.md).
 func TestRegistry_ACastMovesOnToTheNextFilmAndItsReceiverIsHandedIt(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	receiver := &inbox{}
 	registry.Connect(owner, phone, inFront, (&inbox{}).send)
 	registry.Connect(owner, laptop, inFront, (&inbox{}).send)
@@ -407,7 +439,7 @@ func TestRegistry_ACastMovesOnToTheNextFilmAndItsReceiverIsHandedIt(t *testing.T
 // (D218 §4).
 func TestRegistry_ARemovedDeviceIsToldItsSignInEnded(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	phoneBox, firstTab, secondTab, partnerBox := &inbox{}, &inbox{}, &inbox{}, &inbox{}
 	registry.Connect(owner, phone, inFront, phoneBox.send)
 	registry.Connect(owner, television, inFront, firstTab.send)
@@ -431,7 +463,7 @@ func TestRegistry_ARemovedDeviceIsToldItsSignInEnded(t *testing.T) {
 // no one else's is: their part is theirs alone (the owner's staging walk, 2026-11-25).
 func TestRegistry_APersonsConnectionsAreToldTheirTogetherPartChanged(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	phoneBox, firstTab, secondTab, partnerBox := &inbox{}, &inbox{}, &inbox{}, &inbox{}
 	registry.Connect(owner, phone, inFront, phoneBox.send)
 	registry.Connect(owner, television, inFront, firstTab.send)
@@ -473,7 +505,7 @@ func castWithNothingOn(t *testing.T, registry *Registry) (sender, receiver *inbo
 // says Use, which the sender is told; and its end tells the sender it sends none (§1, §2, §6).
 func TestRegistry_ACastIsASessionTheSenderIsToldOf(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	sender, _ := castWithNothingOn(t, registry)
 	if told, _ := sender.last(MessageSending); told.Sending == nil || *told.Sending != (Sending{
 		CastID: 5, ReceiverDeviceID: television, ReceiverName: "TV",
@@ -509,7 +541,7 @@ func TestRegistry_ACastIsASessionTheSenderIsToldOf(t *testing.T) {
 // same cast, and the sender's pages are told what it plays (D364 §3, §5).
 func TestRegistry_EachFilmPlayedInACastIsHandedToItsReceiver(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	sender, receiver := castWithNothingOn(t, registry)
 	facts := handsFrom(registry)
 	from := int64(5_000)
@@ -535,7 +567,7 @@ func TestRegistry_EachFilmPlayedInACastIsHandedToItsReceiver(t *testing.T) {
 // (D364 §11, D555 §2); a cast alone is handed no part.
 func TestRegistry_AReceiverIsHandedTheSessionItsPersonHosts(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	sessions := map[int64]int64{owner: 1}
 	registry.TakesPartBy(func(_, userID int64) (int64, bool) { return sessions[userID], true })
 	receiver, partnerReceiver := &inbox{}, &inbox{}
@@ -566,7 +598,7 @@ func TestRegistry_AReceiverIsHandedTheSessionItsPersonHosts(t *testing.T) {
 // another follower (D371 §4, D555 §2).
 func TestRegistry_AGuestsReceiverIsHandedTheirPartToFollow(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	registry.TakesPartBy(func(int64, int64) (int64, bool) { return 1, false })
 	receiver := &inbox{}
 	registry.Connect(owner, phone, inFront, (&inbox{}).send)
@@ -587,7 +619,7 @@ func TestRegistry_AGuestsReceiverIsHandedTheirPartToFollow(t *testing.T) {
 // person's casts are left alone.
 func TestRegistry_StartingWatchTogetherWhileCastingHandsTheReceiverItsPart(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	sessions := map[int64]int64{}
 	registry.TakesPartBy(func(_, userID int64) (int64, bool) { return sessions[userID], true })
 	receiver, partnerReceiver := &inbox{}, &inbox{}
@@ -632,7 +664,7 @@ func TestRegistry_StartingWatchTogetherWhileCastingHandsTheReceiverItsPart(t *te
 // one it played alone (D555 §7; the walk on staging, 2026-11-25: the remote kept the old film).
 func TestRegistry_ACastHandedAgainTellsItsSenderTheFilmItNowPlays(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	sessions := map[int64]int64{}
 	registry.TakesPartBy(func(_, userID int64) (int64, bool) { return sessions[userID], false })
 	facts := handsFrom(registry)
@@ -652,7 +684,7 @@ func TestRegistry_ACastHandedAgainTellsItsSenderTheFilmItNowPlays(t *testing.T) 
 // A cast the hub ended silent ends by its id alone, its sender told it sends nothing (D555 §3).
 func TestRegistry_EndSilentEndsTheCastByItsIDItsSenderTold(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	sender := &inbox{}
 	registry.Connect(owner, phone, inFront, sender.send)
 	registry.Connect(owner, television, inFront, (&inbox{}).send)
@@ -679,7 +711,7 @@ func TestRegistry_EndSilentEndsTheCastByItsIDItsSenderTold(t *testing.T) {
 func TestRegistry_AReceiverComingBackKeepsItsCast(t *testing.T) {
 	t.Parallel()
 	fake := newClock()
-	registry := NewRegistry(minted(), fake)
+	registry := NewRegistry(minted(), fake, quietLogger())
 	sender := &inbox{}
 	registry.Connect(owner, phone, inFront, sender.send)
 	tvPage := registry.Connect(owner, television, inFront, (&inbox{}).send)
@@ -699,7 +731,7 @@ func TestRegistry_AReceiverComingBackKeepsItsCast(t *testing.T) {
 // titleName too, which a client of the last release reads (D425 §3, goes next batch).
 func TestRegistry_TheItemsNameIsSentByItsOldNameTooForOneRelease(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	sender, receiver := castWithNothingOn(t, registry)
 	handsFrom(registry)[5] = Handed{FileID: 2, ItemName: "Cat"}
 	if _, err := registry.Play(owner, phone, 5); err != nil {

@@ -30,9 +30,11 @@
 //     front last; a device with none in front is refused, and the person's connections are told which
 //     devices have one (D338 §2). A connection in front once none holds the cast, loaded again or come
 //     to the front, is handed it again, with a credential of its own (§4: a reload comes back
-//     receiving), from where the hub says the cast stands then. Enforced by
+//     receiving), from where the hub says the cast stands then; one for which no credential can be
+//     made is handed nothing, and that is warned of. Enforced by
 //     TestRegistry_TheTabInFrontReceives,
-//     TestRegistry_AReceiverLoadedAgainIsHandedItsCastAgain and, through the socket,
+//     TestRegistry_AReceiverLoadedAgainIsHandedItsCastAgain,
+//     TestRegistry_AReceiverNotHandedItsCastForWantOfACredentialIsWarnedOf and, through the socket,
 //     TestCast_GoesOnlyToADeviceWithATabInFront in internal/core/api.
 //   - A cast is a session with the receiver (D364): it plays another film, or nothing between videos,
 //     only at its sender's or its receiver's asking, in the same cast, its receiver handed it again;

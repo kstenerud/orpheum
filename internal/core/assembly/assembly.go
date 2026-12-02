@@ -594,7 +594,7 @@ func (services *Services) wireJobsInto(ctx context.Context, parts Parts) error {
 	dependencies.Together.SnapSeeksBy(dependencies.Chunks.KeyframeAtOrBefore)
 	dependencies.Together.MovesAlongBy(neighbourFor(dependencies))
 	// Which of each person's devices are open now, and the casts between them (D337).
-	dependencies.Live = live.NewRegistry(dependencies.Together.CastCredential, parts.Clock)
+	dependencies.Live = live.NewRegistry(dependencies.Together.CastCredential, parts.Clock, parts.Logger)
 	// A cast's receiver plays the Watch Together session its person hosts, if any (D364 §11).
 	dependencies.Live.TakesPartBy(dependencies.Together.CastPart)
 	// What a cast plays, from where, and whether its receiver took it, are the hub's alone (D555 §2).

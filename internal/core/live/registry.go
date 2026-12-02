@@ -5,11 +5,13 @@ package live
 import (
 	"cmp"
 	"errors"
+	"log/slog"
 	"slices"
 	"sync"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 var (
@@ -90,6 +92,7 @@ type Connection struct {
 type Registry struct {
 	credential Credential
 	clock      clock.Clock
+	logger     *slog.Logger
 	// togetherPart, when set, mints the credential of the person's part in a Watch Together session
 	// for each hand-off (TakesPartBy).
 	togetherPart TogetherPart
@@ -128,10 +131,10 @@ type heldCast struct {
 	heldBy int64
 }
 
-// NewRegistry is an empty registry, minting a receiver's credentials again by credential, and keeping
-// time by clockSource.
-func NewRegistry(credential Credential, clockSource clock.Clock) *Registry {
-	return &Registry{credential: credential, clock: clockSource, people: map[int64]*person{}}
+// NewRegistry is an empty registry, minting a receiver's credentials again by credential, keeping
+// time by clockSource, and saying by logger what it could not do.
+func NewRegistry(credential Credential, clockSource clock.Clock, logger *slog.Logger) *Registry {
+	return &Registry{credential: credential, clock: clockSource, logger: logger, people: map[int64]*person{}}
 }
 
 // newPerson is a person with no connections, casts or guests.
@@ -509,15 +512,18 @@ func (registry *Registry) handOffWaiting(owner *person, deviceID int64) {
 	}
 }
 
-// handOff hands held to the connection to, by a credential minted for it: a receiver loaded again.
-// A credential that cannot be made leaves it for the next connection.
-func (registry *Registry) handOff(held *heldCast, to *connection) {
+// handOff hands held to the connection receiver, by a credential minted for it: a receiver loaded again.
+// A credential that cannot be made leaves it for the next connection, said in a warning.
+func (registry *Registry) handOff(held *heldCast, receiver *connection) {
 	credential, err := registry.credential(held.ID, held.UserID)
 	if err != nil {
+		registry.logger.Warn("live: a cast's receiver was not handed it, no credential made for it",
+			slogx.EventKey, "castHandOffFailed", "castId", held.ID, "userId", held.UserID,
+			"deviceId", held.ReceiverDeviceID, "err", err)
 		return
 	}
-	held.heldBy = to.id
-	to.send(Outbound{Type: MessageReceive, Receive: registry.receiveOf(held, credential)})
+	held.heldBy = receiver.id
+	receiver.send(Outbound{Type: MessageReceive, Receive: registry.receiveOf(held, credential)})
 }
 
 // receiveOf is the receive message of held, by credential, with a credential for the Watch Together

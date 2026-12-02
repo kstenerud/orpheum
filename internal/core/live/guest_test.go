@@ -12,7 +12,7 @@ import (
 // guestOfThePhone is a registry with the owner's phone and laptop connected, and a guest receiver of
 // the phone's, the television, connected too; and the phone's inbox.
 func guestOfThePhone() (*Registry, *inbox) {
-	registry := NewRegistry(minted(), newClock())
+	registry := NewRegistry(minted(), newClock(), quietLogger())
 	phoneBox := &inbox{}
 	registry.Connect(owner, phone, inFront, phoneBox.send)
 	registry.Connect(owner, laptop, inFront, (&inbox{}).send)
@@ -93,7 +93,7 @@ func TestRegistry_AGuestReceiverTakesOneCastFromItsSenderAlone(t *testing.T) {
 func TestRegistry_AGuestReceiverEndsWithItsCastOrUnusedAfterUnansweredAfter(t *testing.T) {
 	t.Parallel()
 	fake := newClock()
-	registry := NewRegistry(minted(), fake)
+	registry := NewRegistry(minted(), fake, quietLogger())
 	registry.Connect(owner, phone, inFront, (&inbox{}).send)
 	registry.ExpectGuest(owner, television, phone, "TV")
 	guestBox := &inbox{}
@@ -138,7 +138,7 @@ func TestRegistry_AGuestReceiverEndsWithItsCastOrUnusedAfterUnansweredAfter(t *t
 func TestRegistry_AGuestReceiverByCodeWaitsLongerAndItsCastEndsIdle(t *testing.T) {
 	t.Parallel()
 	fake := newClock()
-	registry := NewRegistry(minted(), fake)
+	registry := NewRegistry(minted(), fake, quietLogger())
 	registry.Connect(owner, phone, inFront, (&inbox{}).send)
 	registry.ExpectGuestByCode(owner, television, phone, "TV")
 	registry.ExpectGuestByCode(owner, laptop, phone, "Laptop")

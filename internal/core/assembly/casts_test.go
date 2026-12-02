@@ -30,7 +30,7 @@ func TestCastMoved_ACastWhoseCastersRightsCannotBeReadPlaysOnAlone(t *testing.T)
 	var logged bytes.Buffer
 	stopped, stop := context.WithCancel(t.Context())
 	stop()
-	moved := castMoved(stopped, live.NewRegistry(stage.hub.CastCredential, stage.clock), stage.hub,
+	moved := castMoved(stopped, stage.registry, stage.hub,
 		mayPlayBy(stage.dependencies), slog.New(slog.NewJSONHandler(&logged, nil)))
 	moved(together.EndedCast{CastID: stage.castID, UserID: stage.userID})
 	if plays := stage.hub.CastPlays(stage.castID, stage.userID); plays.FileID != stage.fileID {
@@ -48,7 +48,7 @@ func TestCastMoved_ACastWhoseFilmIsNotItsCastersEndsWithTheSession(t *testing.T)
 	t.Parallel()
 	stage := newCastStage(t)
 	var logged bytes.Buffer
-	moved := castMoved(t.Context(), live.NewRegistry(stage.hub.CastCredential, stage.clock), stage.hub,
+	moved := castMoved(t.Context(), stage.registry, stage.hub,
 		mayPlayBy(stage.dependencies), slog.New(slog.NewJSONHandler(&logged, nil)))
 	moved(together.EndedCast{CastID: stage.castID, UserID: stage.userID})
 	if plays := stage.hub.CastPlays(stage.castID, stage.userID); plays.FileID != 0 {
@@ -65,7 +65,7 @@ func TestCastMovedAlong_AFilmWhoseNameCannotBeReadIsWarnedOfNotSaidToFollow(t *t
 	t.Parallel()
 	stage := newCastStage(t)
 	stage.dependencies.Together = stage.hub
-	stage.dependencies.Live = live.NewRegistry(stage.hub.CastCredential, stage.clock)
+	stage.dependencies.Live = stage.registry
 	var logged bytes.Buffer
 	stopped, stop := context.WithCancel(t.Context())
 	stop()
@@ -77,12 +77,12 @@ func TestCastMovedAlong_AFilmWhoseNameCannotBeReadIsWarnedOfNotSaidToFollow(t *t
 	}
 }
 
-// castStage is a cast of one person's, alone, playing a film: its hub, and the store behind
-// mayPlayBy, whose file the person does not reach.
+// castStage is a cast of one person's, alone, playing a film: its hub, a live registry over it, and
+// the store behind mayPlayBy, whose file the person does not reach.
 type castStage struct {
 	hub                    *together.Hub
 	dependencies           *api.Dependencies
-	clock                  *clocktest.Fake
+	registry               *live.Registry
 	castID, userID, fileID int64
 }
 
@@ -100,8 +100,9 @@ func newCastStage(t *testing.T) castStage {
 			Auth:    auth.NewService(database, fakeClock, rand.Reader, seeded),
 			Browser: library.NewBrowser(database, seeded),
 		},
-		clock: fakeClock, userID: 1, fileID: 1,
+		userID: 1, fileID: 1,
 	}
+	stage.registry = live.NewRegistry(stage.hub.CastCredential, fakeClock, slog.New(slog.DiscardHandler))
 	opened, err := stage.hub.OpenCast(together.Person{UserID: stage.userID, Name: "owner"}, "")
 	if err != nil {
 		t.Fatal(err)
