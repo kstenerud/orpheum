@@ -17,6 +17,7 @@ import { camelKey } from "./catalogue-key.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
+import { hardwareEncodingGuideOnGitHub } from "./agent-help.ts";
 import { NodeConfinementView } from "./node-confinement.tsx";
 import { NodeCardChoice, namedCardThatFailed } from "./system-card.tsx";
 import { NodeStuckView } from "./node-stuck.tsx";
@@ -550,7 +551,12 @@ function HardwareEncoding(props: {
       <NodeCardChoice nodeName={props.nodeName} hardware={hardware} />
       <h4>{t("system.gpuDevices")}</h4>
       {gpus.length === 0 ? (
-        <p>{t("system.seesNothing")}</p>
+        <p>
+          {t("system.seesNothing")} {t("system.seesNothingWhy")}{" "}
+          <a href={hardwareEncodingGuideOnGitHub} rel="noreferrer noopener" target="_blank">
+            {t("system.seesNothingGuide")}
+          </a>
+        </p>
       ) : (
         <ul>
           {gpus.map((gpu) => (

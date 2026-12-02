@@ -494,6 +494,8 @@ export const enSystem = {
       "That is too slow to convert a film while it plays, so films on this machine play only on devices that play them as they are. Devices that need a film converted are told this server can't convert it fast enough.",
     gpuDevices: "What it sees",
     seesNothing: "No GPU device.",
+    seesNothingWhy: "If this machine has a GPU, it has not been handed to Orpheum.",
+    seesNothingGuide: "How to hand it over",
     driver: "(driver {{driver}})",
     canOpen: "— Orpheum on this machine may open it.",
     cannotOpen: "— Orpheum on this machine may not open it: {{why}}",

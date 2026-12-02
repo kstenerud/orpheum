@@ -270,6 +270,22 @@ it("the System page says how fast a machine converts (D457)", async () => {
   expect(fast).not.toContain("too slow to convert");
 });
 
+it("the System page says what to do where a machine sees no GPU: a beta tester's page said only that none was found (the owner, 2026-12-02)", async () => {
+  const page = await shown({
+    ...connected,
+    hardware: { gpus: [], trials: [], chosenEncoder: "x264", isTooSlowToConvert: false },
+  });
+  expect(page).toContain(
+    "No GPU device. If this machine has a GPU, it has not been handed to Orpheum.",
+  );
+  const guide = [...(mounted?.container.querySelectorAll("a") ?? [])].find(
+    (link) => link.textContent === "How to hand it over",
+  );
+  expect(guide?.getAttribute("href")).toBe(
+    "https://github.com/kstenerud/orpheum/blob/main/docs/users/install.md#hardware-encoding",
+  );
+});
+
 it("the System page warns when a machine is too slow to convert a film as it plays (D457)", async () => {
   const slow = await shown({
     ...connected,

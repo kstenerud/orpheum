@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { failureText } from "./problem.ts";
-import { receivedLevelOf } from "./rtc-loopback.ts";
+import { receivedLevelOf, testLoopback } from "./rtc-loopback.ts";
 
 describe("a loopback's received level", () => {
   it("is the received audio's, never the sent or the video's, the highest where several say", () => {
@@ -30,5 +30,24 @@ describe("a loopback's received level", () => {
   it("tells a failure by its name and message", () => {
     expect(failureText(new DOMException("no", "NotAllowedError"))).toBe("NotAllowedError: no");
     expect(failureText("odd")).toBe("odd");
+  });
+});
+
+describe("a loopback that could not be made", () => {
+  it("reports what was thrown, a thrown non-error as its value", async () => {
+    vi.stubGlobal("RTCPeerConnection", function refused(): never {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- a browser's own code may throw a non-error, which is the case tested
+      throw "odd";
+    });
+    try {
+      const played: (MediaStream | undefined)[] = [];
+      const result = await testLoopback({} as MediaStreamTrack, (received) =>
+        played.push(received),
+      );
+      expect(result.failure).toBe("odd");
+      expect(result.connectMs).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
