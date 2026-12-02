@@ -94,6 +94,9 @@ its test first.
 
 ## Open, for the owner when reached
 
+Both are put for approval, each with a recommendation, in
+[proposals-2026-12-02.md](proposals-2026-12-02.md) parts A and B.
+
 - **Proposed, awaiting the owner: the server is a launchd daemon run as the person, not an agent
   of the person** (amending D601's "as the installing person" in how, not in who). An agent
   registered with `SMAppService.agent` lives in the person's signed-in session and ends when
