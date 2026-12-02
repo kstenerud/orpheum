@@ -5,6 +5,7 @@ package api_test
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 	"testing"
@@ -479,6 +480,28 @@ func TestReport_APlayersPictureFreezesAreLoggedOnceWithWhatItRead(t *testing.T) 
 		if !strings.Contains(logged, want) {
 			t.Errorf("the log has no %s:\n%s", want, logged)
 		}
+	}
+}
+
+// A text log, which production writes, says each freeze's optional readings as their values: it wrote
+// each as its pointer's address, so the first freezes logged on production said nothing of what the
+// player read (2026-12-02).
+func TestPictureFreezeBody_ATextLogWritesItsReadingsNotTheirAddresses(t *testing.T) {
+	t.Parallel()
+	ahead, dropped := int64(12_400), int64(9)
+	var written strings.Builder
+	logger := slog.New(slog.NewTextHandler(&written, nil))
+	logger.Info("a player's picture stood still", "pictureFreezes", []api.PictureFreezeBody{{
+		PositionMs: 60_200, StoodStillMs: 257, AheadMs: &ahead, DroppedFrames: &dropped,
+	}})
+	logged := written.String()
+	for _, want := range []string{`\"positionMs\":60200`, `\"aheadMs\":12400`, `\"droppedFrames\":9`} {
+		if !strings.Contains(logged, want) {
+			t.Errorf("the text log has no %s:\n%s", want, logged)
+		}
+	}
+	if strings.Contains(logged, "0x") || strings.Contains(logged, "loadingLevel") {
+		t.Errorf("the text log writes an address or an absent reading:\n%s", logged)
 	}
 }
 

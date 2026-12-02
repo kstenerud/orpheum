@@ -4,6 +4,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -138,6 +139,18 @@ type PictureFreezeBody struct {
 	// where the browser says them.
 	JsHeapUsedMb  *int64 `json:"jsHeapUsedMb,omitempty"  minimum:"0" required:"false"`
 	JsHeapLimitMb *int64 `json:"jsHeapLimitMb,omitempty" minimum:"0" required:"false"`
+}
+
+// String is the freeze as its JSON, which is how a text log writes it: a text log formats a list's
+// members with %+v, and wrote each optional reading as its pointer's address, so production's first
+// freezes said nothing of what the player read (2026-12-02).
+func (freeze PictureFreezeBody) String() string {
+	type plain PictureFreezeBody
+	written, err := json.Marshal(plain(freeze))
+	if err != nil {
+		return "unwritable: " + err.Error()
+	}
+	return string(written)
 }
 
 // SeekBody is how long one of the person's seeks took to play again, as the player measured it:
