@@ -325,7 +325,6 @@ export function useCastSession(castId: number): {
     sessionToken: token,
     role: "panel",
   });
-  const positionMs = usePositionNow(snapshot);
   const told = snapshot?.status === "ended" ? snapshot.endReason : undefined;
   const isMoved = told === "castMoved";
   useEffect(() => {
@@ -339,31 +338,40 @@ export function useCastSession(castId: number): {
     connection,
     snapshot,
     casts,
-    over: endOf({
-      endReason,
-      isGone,
-      stood:
-        positionMs === undefined
-          ? undefined
-          : { positionMs, isPaused: snapshot?.group?.state === "paused" },
-    }),
+    over: endOf({ endReason, isGone, stood: () => standsNow(snapshot) }),
   };
 }
 
 /**
  * How a cast ended, from its session's end or its absence, and where it stood (stood, as its session
- * says it now); undefined while it lasts.
+ * says it now, read only once it has ended); undefined while it lasts.
  */
 function endOf(cast: {
   readonly endReason: string | undefined;
   readonly isGone: boolean;
-  readonly stood: ReopenAt | undefined;
+  readonly stood: () => ReopenAt | undefined;
 }): CastEnd | undefined {
   const { endReason, isGone, stood } = cast;
   if (endReason === undefined && !isGone) {
     return undefined;
   }
-  return { reason: endReason ?? "gone", stood };
+  return { reason: endReason ?? "gone", stood: stood() };
+}
+
+/**
+ * Where the session's film stands now, moved on by the clock as usePositionNow moves it, read as the
+ * cast ends: the page's own ticker is useWhereItStood's, so the session ticks the page once a second,
+ * not twice (the web audit, 2026-12-02).
+ */
+function standsNow(snapshot: TogetherSnapshot | undefined): ReopenAt | undefined {
+  if (snapshot?.group === undefined || snapshot.group.state === "idle") {
+    return undefined;
+  }
+  const atMs = Math.max(monotonicMs(), snapshot.groupReceivedAtMs);
+  const positionMs = expectedGroupPositionMs(snapshot, atMs);
+  return positionMs === undefined
+    ? undefined
+    : { positionMs, isPaused: snapshot.group.state === "paused" };
 }
 
 /** Whether the remote's own connection to the server is lost: any of its sessions reconnecting (D553 §4). */
