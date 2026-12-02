@@ -145,3 +145,28 @@ func holdsEvery(line string, parts []string) bool {
 func EventInJSON(event string) string {
 	return `"` + slogx.EventKey + `":"` + event + `"`
 }
+
+// RequirePathOnlyAtDebug fails the test unless event is logged above DEBUG, each such line naming
+// its thing by id (a part of the line, `"fileId":1` or `fileId=1`) and none holding path, and at
+// DEBUG with path: a path or a name says what the household keeps, so it is DEBUG's alone (go.md
+// §10). It reads both of slogx's formats.
+func RequirePathOnlyAtDebug(tb testing.TB, logged, event, path, id string) {
+	tb.Helper()
+	var above, debug int
+	for _, line := range LinesWith(logged, event) {
+		if strings.Contains(line, `"level":"DEBUG"`) || strings.Contains(line, "level=DEBUG") {
+			if strings.Contains(line, path) {
+				debug++
+			}
+			continue
+		}
+		above++
+		if strings.Contains(line, path) || !strings.Contains(line, id) {
+			tb.Errorf("%s above debug is %s; want it by %s, with no path", event, line, id)
+		}
+	}
+	if above == 0 || debug == 0 {
+		tb.Errorf("%s logged %d times above debug, and %d at debug with its path; want both:\n%s", event, above,
+			debug, logged)
+	}
+}

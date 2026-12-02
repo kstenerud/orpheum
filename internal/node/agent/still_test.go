@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"testing"
@@ -80,4 +81,37 @@ func TestAgent_TakesAStillFromTheVideoTheCoreNamedAndReEncodesIt(t *testing.T) {
 	if !none.HasNoFrame || none.Refusal == "" || len(none.Images) != 0 {
 		t.Errorf("a video with no frame: %+v; want it said, with no image", none)
 	}
+}
+
+// A still's lines name it by its job above DEBUG, and the video's path at DEBUG alone, taken or not
+// opened: a path says what the household keeps (go.md §10).
+func TestAgent_AStillIsLoggedByItsJobAndItsVideosPathOnlyAtDebug(t *testing.T) {
+	t.Parallel()
+	core, socket := startFakeCore(t)
+	taker := fakeStillTaker{asked: make(chan stillAsked, 1)}
+	logs := &testutil.Log{}
+	root, _ := startAgentWithWorkers(t, socket, Workers{
+		Scanner: fakeScanner{}, Artworker: fakeArtworker{}, StillTaker: taker,
+	}, func(agent *Agent) {
+		agent.logger = slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	})
+	if err := os.WriteFile(filepath.Join(root.Path(), "film.mkv"), []byte("a video"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for job, name := range map[int64]string{1: "film.mkv", 2: "gone.mkv"} {
+		core.commands <- nodeproto.Command{
+			CommandSeq: job, JobID: job,
+			Work: nodeproto.Work{Type: nodeproto.CommandEncodeArtwork, EncodeArtwork: oneImage(&nodeproto.Artwork{
+				Key: "0", Shape: nodeproto.ShapeLandscape, SizeNames: []nodeproto.ArtSizeName{nodeproto.LandscapeS},
+				Video: &nodeproto.BytesFile{
+					RootPath: root.Path(), Path: []byte(name), PayloadHash: nodetest.PayloadHashHex(t, "a video"),
+				},
+				FrameStreamIndex: 1, FrameAtMs: 90_000,
+			})},
+		}
+		onlyImage(t, testutil.Receive(t, core.artwork, "the artwork answer"))
+	}
+	logged := logs.String()
+	testutil.RequirePathOnlyAtDebug(t, logged, "stillTaken", "film.mkv", `"jobId":1`)
+	testutil.RequirePathOnlyAtDebug(t, logged, "stillVideoUnopened", "gone.mkv", `"jobId":2`)
 }

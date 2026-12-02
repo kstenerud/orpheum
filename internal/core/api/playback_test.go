@@ -23,6 +23,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // fakeNodeBytes answers for the node's byte socket from files held by target.
@@ -286,6 +287,10 @@ func TestPlayback_ADirectReadOfAFileGoneFromItsPlaceReadsItsCopy(t *testing.T) {
 	}
 	if read := harness.getBytePath(t, decided.URL, user, false, ""); read.status != http.StatusNotFound {
 		t.Errorf("a read of the film gone from both places = %d %q; want 404", read.status, read.body)
+	}
+	logged := harness.logs.String()
+	for _, event := range []string{"directReadPlaceMissed", "fileNotAtPlace"} {
+		testutil.RequirePathOnlyAtDebug(t, logged, event, "Film (2001).mp4", `"fileId":1`)
 	}
 }
 

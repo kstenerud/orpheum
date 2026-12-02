@@ -644,7 +644,7 @@ func (service *Service) DirectSource(ctx context.Context, token string, holder H
 // the one named, for why: the next DirectSource of the file is another place its holder reaches,
 // until a scan sees the file there again (D363 §8).
 func (service *Service) NotThere(ctx context.Context, source Source, why string) {
-	service.absences.Note(ctx, source.NodeID, source.PlacePath, why)
+	service.absences.Note(ctx, source.Playback.FileID, source.NodeID, source.PlacePath, why)
 }
 
 // Unreadable is why a file cannot be read now, or nil when it can (D241 §7); library.ErrNoFile for

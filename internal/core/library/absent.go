@@ -40,9 +40,10 @@ func NewAbsences(logger *slog.Logger) *Absences {
 	return &Absences{logger: logger, places: map[absentPlace]struct{}{}}
 }
 
-// Note records that a read of the file at a place found it not there, for why, the node's word, and
-// asks for a scan of its folder. A nil Absences notes nothing.
-func (absences *Absences) Note(ctx context.Context, nodeID int64, reportedPath []byte, why string) {
+// Note records that a read of file fileID at a place found it not there, for why, the node's word, and
+// asks for a scan of its folder. It logs the file by its id, and the place only at DEBUG (go.md §10).
+// A nil Absences notes nothing.
+func (absences *Absences) Note(ctx context.Context, fileID, nodeID int64, reportedPath []byte, why string) {
 	if absences == nil {
 		return
 	}
@@ -55,14 +56,17 @@ func (absences *Absences) Note(ctx context.Context, nodeID int64, reportedPath [
 	}
 	absences.logger.WarnContext(ctx, "a read found its file not at this place; reads of it go to another "+
 		"place until a scan sees it here",
-		slogx.EventKey, "fileNotAtPlace", "nodeId", nodeID, "path", string(reportedPath), "why", why)
+		slogx.EventKey, "fileNotAtPlace", "fileId", fileID, "nodeId", nodeID, "why", why)
+	absences.logger.DebugContext(ctx, "the place a read found its file not at",
+		slogx.EventKey, "fileNotAtPlace", "fileId", fileID, "nodeId", nodeID, "path", string(reportedPath))
 	if absences.scanFolderOf == nil {
 		return
 	}
 	if err := absences.scanFolderOf(ctx, nodeID, reportedPath); err != nil {
 		absences.logger.WarnContext(ctx, "could not ask for a scan of a place a read found its file not at",
-			slogx.EventKey, "placeScanAskFailed",
-			"nodeId", nodeID, "path", string(reportedPath), "err", err)
+			slogx.EventKey, "placeScanAskFailed", "fileId", fileID, "nodeId", nodeID, "err", err)
+		absences.logger.DebugContext(ctx, "the place whose scan could not be asked for",
+			slogx.EventKey, "placeScanAskFailed", "fileId", fileID, "nodeId", nodeID, "path", string(reportedPath))
 	}
 }
 

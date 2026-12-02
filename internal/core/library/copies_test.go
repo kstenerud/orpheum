@@ -229,6 +229,12 @@ func TestCopies_AFileWithTheSamePayloadAndOtherBytesStaysAFileOfItsOwn(t *testin
 	if len(testutil.LinesWith(bench.logs.String(), "copiesKeptApart")) == 0 {
 		t.Errorf("the log does not say the two differ:\n%s", bench.logs.String())
 	}
+	for _, line := range testutil.LinesWith(bench.logs.String(), "copiesKeptApart") {
+		// The bench logs at INFO: the two places are named at DEBUG alone (go.md §10).
+		if strings.Contains(strings.ToLower(line), "path=") || !strings.Contains(line, "fileId="+itoa(bench.second)) {
+			t.Errorf("the two differing at info is %s; want them by id, with no path", line)
+		}
+	}
 	if owed := bench.sweep(); len(owed) != 0 {
 		t.Errorf("the next sweep queued %v; want nothing, the pair settled as two", owed)
 	}

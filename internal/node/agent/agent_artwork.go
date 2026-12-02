@@ -83,9 +83,11 @@ func (agent *Agent) takeStill(ctx context.Context, jobID int64, image nodeproto.
 	path := image.Video.RootPath + "/" + string(image.Video.Path)
 	film, closeFilm, err := agent.openFilm(ctx, *image.Video)
 	if err != nil {
+		// An open's error names the file, so it is DEBUG's with the path, as byteserver's refusals are.
 		agent.logger.WarnContext(ctx, "could not open a video to take a still from",
-			slogx.EventKey, "stillVideoUnopened", "jobId", jobID, "path", path,
-			"err", err)
+			slogx.EventKey, "stillVideoUnopened", "jobId", jobID)
+		agent.logger.DebugContext(ctx, "the video a still could not be taken from",
+			slogx.EventKey, "stillVideoUnopened", "jobId", jobID, "path", path, "err", err)
 		return nil, err
 	}
 	defer closeFilm()
@@ -93,20 +95,25 @@ func (agent *Agent) takeStill(ctx context.Context, jobID int64, image nodeproto.
 	still, err := agent.workers.StillTaker.Still(ctx, film, image.FrameStreamIndex,
 		time.Duration(image.FrameAtMs)*time.Millisecond)
 	said := []any{
-		"jobId", jobID, "path", path, "atMs", image.FrameAtMs,
+		"jobId", jobID, "atMs", image.FrameAtMs,
 		"tookMs", agent.clock.Now().Sub(started).Milliseconds(),
 	}
+	event := "stillTaken"
 	switch {
 	case errors.Is(err, artwork.ErrNoFrame):
+		event = "stillNoFrame"
 		agent.logger.InfoContext(ctx, "a video has no frame to take a still from",
-			append(said, slogx.EventKey, "stillNoFrame")...)
+			append(said, slogx.EventKey, event)...)
 	case err != nil:
+		event = "stillFailed"
 		agent.logger.WarnContext(ctx, "could not take a still from a video",
-			append(said, "err", err, slogx.EventKey, "stillFailed")...)
+			append(said, "err", err, slogx.EventKey, event)...)
 	default:
 		agent.logger.InfoContext(ctx, "took a still from a video",
-			append(said, "stillBytes", len(still), slogx.EventKey, "stillTaken")...)
+			append(said, "stillBytes", len(still), slogx.EventKey, event)...)
 	}
+	agent.logger.DebugContext(ctx, "the video a still was asked of", slogx.EventKey, event,
+		"jobId", jobID, "path", path)
 	return still, err
 }
 

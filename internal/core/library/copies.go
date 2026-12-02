@@ -276,7 +276,9 @@ func (copies *Copies) settle(
 			copies.parts.Logger.InfoContext(ctx, "a file found at a second place has the payload of one found "+
 				"before, and other bytes: they stay two files", slogx.EventKey, "copiesKeptApart",
 				"fileId", candidate.ID,
-				"firstFileId", candidate.FirstID, "nodeId", candidate.NodeID, "firstNodeId", candidate.FirstNodeID,
+				"firstFileId", candidate.FirstID, "nodeId", candidate.NodeID, "firstNodeId", candidate.FirstNodeID)
+			copies.parts.Logger.DebugContext(ctx, "the places of two files with one payload and other bytes",
+				slogx.EventKey, "copiesKeptApart", "fileId", candidate.ID, "firstFileId", candidate.FirstID,
 				"path", PathText(candidate.ReportedPathRaw), "firstPath", PathText(candidate.FirstReportedPathRaw))
 			continue
 		}

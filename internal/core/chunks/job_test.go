@@ -204,7 +204,9 @@ func TestHandleMakeChunks_ARunRefusedForItsFilmGoneFromItsPlaceReadsTheCopyBesid
 	t.Parallel()
 	fixture := runsOnAFakeNode(t)
 	service := fixture.service
-	service.absences = library.NewAbsences(slog.New(slog.DiscardHandler))
+	logs := &testutil.Log{}
+	service.logger = slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	service.absences = library.NewAbsences(service.logger)
 	backup := librarytest.LibraryOn(t, service.database, 1,
 		librarytest.Library{Name: "Backup", Kind: "movie", MetadataSource: "nfo", Root: "/m2"})
 	librarytest.File(t, service.database, librarytest.FileSpec{
@@ -230,6 +232,9 @@ func TestHandleMakeChunks_ARunRefusedForItsFilmGoneFromItsPlaceReadsTheCopyBesid
 		if _, isParked := jobqueue.ParkingOf(err); err == nil || isParked || jobs.IsMarkedPermanent(err) {
 			t.Errorf("a run refused at %s for its film gone ended %v; want it tried again", want, err)
 		}
+	}
+	for _, event := range []string{"chunkRunReadsAnotherPlace", "fileNotAtPlace"} {
+		testutil.RequirePathOnlyAtDebug(t, logs.String(), event, "f1.mkv", `"fileId":1`)
 	}
 }
 

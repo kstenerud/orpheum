@@ -152,7 +152,7 @@ func TestPlaceToRead_AfterAReadFindsTheFileNotAtAPlaceItReadsAnotherUntilAScanSe
 		return string(located.ReportedPathRaw)
 	}
 	first := root + "/Metropolis.mkv"
-	absences.Note(t.Context(), world.nodeID, []byte(first), "no such file under the root")
+	absences.Note(t.Context(), 0, world.nodeID, []byte(first), "no such file under the root")
 	if got := placeOf(auth.EveryLibrary()); got != backupPlace {
 		t.Errorf("with the file not found at its first place, the place read is %s; want the copy", got)
 	}
@@ -170,7 +170,8 @@ func TestPlaceToRead_AfterAReadFindsTheFileNotAtAPlaceItReadsAnotherUntilAScanSe
 func TestAbsences_APlaceNotedAsksForAScanOfItsFolder(t *testing.T) {
 	t.Parallel()
 	bench := newScanBench(t)
-	bench.ingester.Absences().Note(t.Context(), bench.nodeID, []byte(root+"/Metropolis/Metropolis.mkv"), "no such file")
+	bench.ingester.Absences().Note(t.Context(), 0, bench.nodeID, []byte(root+"/Metropolis/Metropolis.mkv"),
+		"no such file")
 	scans, err := bench.cache.Read().ListScans(t.Context())
 	if err != nil {
 		t.Fatal(err)

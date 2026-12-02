@@ -492,9 +492,10 @@ func (service *Service) readElsewhere(
 ) error {
 	read := command.Video
 	place := []byte(strings.TrimSuffix(read.RootPath, "/") + "/" + string(read.Path))
-	service.absences.Note(ctx, nodeID, place, refused.Error())
+	fileID := fileOfStore(command.StoreDir)
+	service.absences.Note(ctx, fileID, nodeID, place, refused.Error())
 	queries := service.database.Read()
-	file, err := library.PlayableFile(ctx, queries, fileOfStore(command.StoreDir))
+	file, err := library.PlayableFile(ctx, queries, fileID)
 	if err != nil {
 		return errors.Join(refused, err)
 	}
@@ -504,8 +505,9 @@ func (service *Service) readElsewhere(
 	}
 	service.logger.InfoContext(ctx, "a run of chunks found its film not at a place; it reads another place "+
 		"of it on the node",
-		slogx.EventKey, "chunkRunReadsAnotherPlace", "nodeId", nodeID, "storeDir", command.StoreDir,
-		"from", string(place),
-		"to", string(next.ReportedPathRaw))
+		slogx.EventKey, "chunkRunReadsAnotherPlace", "fileId", fileID, "nodeId", nodeID, "storeDir", command.StoreDir)
+	service.logger.DebugContext(ctx, "the places a run of chunks leaves and reads instead",
+		slogx.EventKey, "chunkRunReadsAnotherPlace", "fileId", fileID, "nodeId", nodeID,
+		"from", string(place), "to", string(next.ReportedPathRaw))
 	return jobs.Bump(refused)
 }
