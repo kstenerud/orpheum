@@ -53,7 +53,9 @@ class ReleaseTag(unittest.TestCase):
         self.assertEqual(self.repo.git("rev-parse", "v1.2.3^{commit}"), self.head)
         self.assertEqual(self.repo.git("cat-file", "-t", "v1.2.3"), "tag", "the tag is annotated")
         message = self.repo.git("tag", "--list", "--format=%(contents)", "v1.2.3")
-        self.assertEqual(message, "The batch.\n\nCross-release: passed against v1.2.2 v1.2.1")
+        beside = self.connect.git("rev-parse", "HEAD^{tree}")
+        self.assertEqual(message, "The batch.\n\nCross-release: passed against v1.2.2 v1.2.1\n"
+                                  f"Connect: tree {beside}")
 
     def test_a_commit_check_pr_did_not_pass_is_refused(self):
         self.pass_cross_release()

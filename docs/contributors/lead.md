@@ -212,7 +212,9 @@ nothing outside the sandbox need enforce it):
    committed pin names its `discovery/` tree (`make pin` there, and commit it, when it refuses: the
    owner's `make release` packages the discovery from that pin), so steps 1 and 2 are checked, not remembered (principles §17; the owner, 2026-11-29), and the shell guard refuses a
    `git tag` that makes one. No other tag is ever made.
-6. **Tell the owner what is theirs**, and build nothing more: `yoloai apply --tags` and push, then
+6. **Tell the owner what is theirs**, and build nothing more: `yoloai apply --tags` and push, of
+   orpheum-connect as of this repository (the tag's last line names orpheum-connect's commit by
+   its tree, and `make release` refuses first, naming the step, until its origin holds it), then
    `make release` in orpheum-ops, which looks once whether CI passed (run again when it has; nothing cycles on GitHub's API, which answers an address 60 requests an hour, the lead's reads from the sandbox counted with the owner's), packages and deploys the discovery when its
    loader is not the tag's, and signs. Where no security key is seen it ends before the signing, so
    it may be run on a machine with Docker first and again on the one with the key. Then their own
