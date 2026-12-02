@@ -106,6 +106,46 @@ describe("the shell, laid out by a real browser", () => {
     });
   });
 
+  // The web audit, 2026-12-02: each write restyles the whole page, slowest on a Fire TV.
+  it("writes the banner's height to the page only as it changes, not as the banner only widens", async () => {
+    await page.viewport(1280, 800);
+    const shell = (
+      <AppShell
+        isAdmin={false}
+        canHostWatchTogether={false}
+        currentScreen="films"
+        onSignOut={() => undefined}
+        signedInAs={{ name: "owner", deviceName: undefined }}
+      >
+        <p>screen</p>
+      </AppShell>
+    );
+    const root = document.documentElement.style;
+    root.removeProperty("--banner-height");
+    const writes = vi.spyOn(root, "setProperty");
+    const heightWrites = (): number =>
+      writes.mock.calls.filter(([name]) => name === "--banner-height").length;
+    const frames = async (): Promise<void> => {
+      for (let each = 0; each < 3; each += 1) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+    };
+    try {
+      await drawn(shell, async ({ container }) => {
+        await expect.poll(() => root.getPropertyValue("--banner-height")).not.toBe("");
+        await frames();
+        const banner = container.querySelector("header");
+        const [before, height] = [heightWrites(), boxOf(banner).height];
+        await page.viewport(1200, 800);
+        await frames();
+        expect(boxOf(banner).height).toBe(height);
+        expect(heightWrites()).toBe(before);
+      });
+    } finally {
+      writes.mockRestore();
+    }
+  });
+
   it("draws the logo as one link home, exactly the logo's size", async () => {
     const shell = (
       <AppShell

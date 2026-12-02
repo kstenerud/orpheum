@@ -102,11 +102,23 @@ function useBannerHeight(): RefObject<HTMLElement | null> {
       return undefined;
     }
     const root = document.documentElement;
-    const keep = (): void => {
-      root.style.setProperty("--banner-height", `${String(banner.offsetHeight)}px`);
+    let keptPx = -1;
+    // Written only as the height changes: each write restyles the whole page, slow on a Fire TV.
+    const keep = (heightPx: number): void => {
+      const roundedPx = Math.round(heightPx);
+      if (roundedPx !== keptPx) {
+        keptPx = roundedPx;
+        root.style.setProperty("--banner-height", `${String(roundedPx)}px`);
+      }
     };
-    keep();
-    const watching = new ResizeObserver(keep);
+    keep(banner.offsetHeight);
+    // The observer's own measure, which forces no layout as offsetHeight would.
+    const watching = new ResizeObserver((entries) => {
+      const box = entries.at(-1)?.borderBoxSize.at(0);
+      if (box !== undefined) {
+        keep(box.blockSize);
+      }
+    });
     watching.observe(banner);
     return () => {
       watching.disconnect();
