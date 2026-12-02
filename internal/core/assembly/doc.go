@@ -37,6 +37,10 @@
 //     TestBuild_TriesOnceMoreTheFetchesAnEarlierStartGaveUpForAnUnknownCause.
 //   - The problem reports the API makes hold the files that failed: Build gives the keeper the API's
 //     list of them (D583 §5). TestProblemReports_AReportMadeByTheAssembledServerHoldsTheFilesThatFailed.
+//   - A cast leaving its caster's Watch Together part ends for its film only where its caster is
+//     found not to reach it, never for a read of their rights that failed, which plays it on alone
+//     with a warning (D555 §7). TestCastMoved_ACastWhoseCastersRightsCannotBeReadPlaysOnAlone and
+//     TestCastMoved_ACastWhoseFilmIsNotItsCastersEndsWithTheSession.
 //
 // # Read before changing
 //

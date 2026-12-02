@@ -325,15 +325,16 @@ func warnSignInLimitFull(ctx context.Context, logger *slog.Logger) func() {
 // session of one, to its receiver again from where it stands, where its caster may play its film by
 // their own rights (D555 §7); one whose film their rights reach only through the session, a guest's
 // in their host's library, ends with it, as sessionEnded, its receiver going home. Nothing playing is
-// kept: there is no film to weigh.
+// kept: there is no film to weigh. One whose caster's rights cannot be read now (the store busy, the
+// core stopping) plays on alone too, said in a warning: a cast is ended only for a film found not
+// theirs, never for a read that failed.
 // It reads the store by ctx, the core's.
 func castMoved(
-	ctx context.Context, casts *live.Registry, hub *together.Hub,
-	mayPlay func(ctx context.Context, userID, fileID int64) bool, logger *slog.Logger,
+	ctx context.Context, casts *live.Registry, hub *together.Hub, mayPlay mayPlayFunc, logger *slog.Logger,
 ) func(together.EndedCast) {
 	return func(moved together.EndedCast) {
 		if film := hub.CastPlays(moved.CastID, moved.UserID); film.FileID != 0 &&
-			!mayPlay(ctx, moved.UserID, film.FileID) {
+			!castersFilm(ctx, mayPlay, moved, film.FileID, logger) {
 			//nolint:errcheck // ended either way
 			_ = hub.EndCast(moved.CastID, moved.UserID, together.CastSessionEnded)
 			_, _ = casts.EndHubEnded(moved.UserID, moved.CastID) //nolint:errcheck // ended either way
@@ -347,6 +348,21 @@ func castMoved(
 			slogx.EventKey, "castLeftSessionAlone",
 			"castId", moved.CastID, "userId", moved.UserID)
 	}
+}
+
+// castersFilm is whether the film fileID is the moved cast's caster's by their own rights, for
+// castMoved: true, with a warning, where their rights cannot be read now, so the cast plays on.
+func castersFilm(
+	ctx context.Context, mayPlay mayPlayFunc, moved together.EndedCast, fileID int64, logger *slog.Logger,
+) bool {
+	isTheirs, err := mayPlay(ctx, moved.UserID, fileID)
+	if err != nil {
+		logger.WarnContext(ctx, "cast: a cast plays on alone, its caster's rights to its film unread",
+			slogx.EventKey, "castRightsUnread",
+			"castId", moved.CastID, "userId", moved.UserID, "fileId", fileID, "err", err)
+		return true
+	}
+	return isTheirs
 }
 
 // castMovedAlong hands each cast that another member's next or previous moved along with its Watch
@@ -399,15 +415,31 @@ func handedBy(hub *together.Hub) live.HandedOf {
 // (D243 §4), read from dependencies when asked: the hub is made before the library, so the discovery
 // may find its links (discovery-core.md K7).
 func newTogether(dependencies *api.Dependencies, parts Parts) *together.Hub {
-	return together.NewHub(parts.Clock, parts.Random, mayPlayBy(dependencies), parts.Logger)
+	mayPlay := mayPlayBy(dependencies)
+	// A host is refused a film whose rights cannot be read now, as one not theirs.
+	return together.NewHub(parts.Clock, parts.Random, func(ctx context.Context, userID, fileID int64) bool {
+		isTheirs, err := mayPlay(ctx, userID, fileID)
+		return err == nil && isTheirs
+	}, parts.Logger)
 }
 
+// mayPlayFunc is whether a person may play a file by their own rights, or an error where that cannot
+// be read now, which says nothing either way.
+type mayPlayFunc func(ctx context.Context, userID, fileID int64) (bool, error)
+
 // mayPlayBy is whether a person may play a file by their own rights, read from dependencies when
-// asked.
-func mayPlayBy(dependencies *api.Dependencies) func(ctx context.Context, userID, fileID int64) bool {
-	return func(ctx context.Context, userID, fileID int64) bool {
+// asked: false for a file they do not reach, an error for a read that failed.
+func mayPlayBy(dependencies *api.Dependencies) mayPlayFunc {
+	return func(ctx context.Context, userID, fileID int64) (bool, error) {
 		reach, err := dependencies.Auth.ReachOfUser(ctx, userID)
-		return err == nil && dependencies.Browser.ReachFile(ctx, reach, fileID) == nil
+		if err != nil {
+			return false, fmt.Errorf("read user %d's reach: %w", userID, err)
+		}
+		err = dependencies.Browser.ReachFile(ctx, reach, fileID)
+		if errors.Is(err, library.ErrNoFile) {
+			return false, nil
+		}
+		return err == nil, err
 	}
 }
 
