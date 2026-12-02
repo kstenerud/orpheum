@@ -87,6 +87,25 @@ func TestIdempotencyKey_ARepeatIsGivenTheFirstAnswerAndDoesNothingAgain(t *testi
 	}
 }
 
+// A POST with an Idempotency-Key whose body is past the bound is refused as too large, never handed
+// on cut short to its handler, as one with no key is (the debt audit of 2026-12-02, row 6).
+func TestIdempotencyKey_ABodyPastTheBoundIsRefusedAsTooLarge(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	click := http.Header{api.IdempotencyKeyHeader: []string{"click-1"}}
+	large := map[string]any{"includesKey": false, "padding": strings.Repeat("x", 1<<20)}
+	if got := harness.doWithHeader(t, http.MethodPost, "/backups", admin, click, large); got.status !=
+		http.StatusRequestEntityTooLarge || !strings.Contains(got.body, `"location":"body"`) {
+		t.Errorf("a keyed POST past the bound answered %d %s; want 413 naming the body", got.status, got.body)
+	}
+	unkeyed := harness.do(t, http.MethodPost, "/backups", admin, large)
+	if unkeyed.status != http.StatusRequestEntityTooLarge {
+		t.Errorf("an unkeyed POST past the bound answered %d %s; want 413, as a keyed one", unkeyed.status,
+			unkeyed.body)
+	}
+}
+
 // GET /backups names the backup copies folder only when there is one, and, while the last copy into it
 // failed, why; a copy written after clears it (D595 §8).
 func TestBackups_SayTheCopiesFolderAndWhyTheLastCopyFailed(t *testing.T) {

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
+	"github.com/kstenerud/orpheum/internal/platform/bounded"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -171,7 +172,7 @@ func (service *Service) call(ctx context.Context, call callOf) error {
 		service.status.DeprecatedUntil = deprecated
 		service.mutex.Unlock()
 	}
-	answer, err := io.ReadAll(io.LimitReader(response.Body, maxAnswerBytes))
+	answer, err := bounded.ReadAll(response.Body, maxAnswerBytes)
 	if err != nil {
 		return fmt.Errorf("read the discovery's answer: %w", err)
 	}

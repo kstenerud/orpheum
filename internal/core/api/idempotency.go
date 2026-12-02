@@ -6,11 +6,14 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"io"
 	"maps"
 	"net/http"
 	"sync"
 	"time"
+
+	"github.com/kstenerud/orpheum/internal/platform/bounded"
 )
 
 // IdempotencyKeyHeader names one action a client asks for, the same on every retry of it: a POST
@@ -34,7 +37,8 @@ const (
 )
 
 // maxIdempotentBodyBytes bounds the request body hashed to tell a repeat from another action under
-// the same key: larger than any body the API takes.
+// the same key: huma's own bound on a body (huma.DefaultMaxBodyBytes), past which a request with no
+// key is refused 413 too.
 const maxIdempotentBodyBytes = 1 << 20
 
 // keptAnswer is the answer to the first POST of a key, or, until done closes, its making.
@@ -71,7 +75,13 @@ func (server *Server) idempotent(next http.Handler) http.Handler {
 			next.ServeHTTP(writer, request)
 			return
 		}
-		body, err := io.ReadAll(io.LimitReader(request.Body, maxIdempotentBodyBytes))
+		body, err := bounded.ReadAll(request.Body, maxIdempotentBodyBytes)
+		if errors.Is(err, bounded.ErrTooLarge) {
+			// Never handed on cut short, where a truncated body could still parse as another action.
+			writeErrorAnswer(writer, invalidRequestAt(http.StatusRequestEntityTooLarge, "body",
+				"the request's body is larger than the server takes"))
+			return
+		}
 		if err != nil {
 			writeErrorAnswer(writer,
 				invalidRequestAt(http.StatusBadRequest, "body", "the request's body could not be read"))

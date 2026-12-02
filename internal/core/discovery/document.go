@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"slices"
 	"strings"
@@ -15,6 +14,7 @@ import (
 
 	"github.com/kstenerud/orpheum/discovery/addressdoc"
 	"github.com/kstenerud/orpheum/discovery/trust"
+	"github.com/kstenerud/orpheum/internal/platform/bounded"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
@@ -281,7 +281,7 @@ func (service *Service) fetch(ctx context.Context, url string) ([]byte, bool, er
 	case response.StatusCode != http.StatusOK:
 		return nil, false, fmt.Errorf("%s answered %s", url, response.Status)
 	}
-	body, err := io.ReadAll(io.LimitReader(response.Body, maxSignedBytes))
+	body, err := bounded.ReadAll(response.Body, maxSignedBytes)
 	if err != nil {
 		return nil, false, fmt.Errorf("read %s: %w", url, err)
 	}
