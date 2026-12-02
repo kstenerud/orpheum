@@ -34136,12 +34136,16 @@ is marked on the server, also when it is added to the library later. The researc
    owner's to name.
 2. **A person's Trakt token is a secret of their own**, sealed as every secret is. D224 §9 made
    every secret the server's and said a feature needing a person's own brings it back; this is
-   that feature, and the only one: nothing else becomes per person by it.
+   that feature: nothing else becomes a person's own by it. (A link's secret is sealed to its
+   own row already; that is not a person's secret.)
 3. **The project registers one Trakt app, and its client id ships in the source**, as the TMDB and
    OpenSubtitles keys do (D224 §2 and §7, D527 §1.3). The owner registers it; it needs a privacy
    page on the project's site and Trakt's attribution line in the app.
-4. **Orpheum keeps a play count**, which it did not (D370 keeps the latest watch). Its design is
+4. **Orpheum keeps a play count**, which it did not (D370 keeps when a title became watched, once, until it is unmarked). Its design is
    proposed in the plan and is the owner's to approve.
 5. **Not decided here:** the stages' batch, what is sent and for whom, Watch Together, and a mark
    by hand; each is a question in the plan.
-
+6. **Audited before anything is built** (the owner, 2026-12-02: *"Do an independent audit of the
+   trakt stuff before implementing"*). The audit's findings and the changes they ask of the design
+   are in the plan's "What the audit found"; four of them stand in the way of building until the
+   design answers them.

@@ -5,7 +5,9 @@
 
 - **Status:** SKETCH. Decided to be built within the next few batches
   ([D610](../../decisions/working-notes.md)); the stages and the rules are here, the questions
-  at the end are the owner's, and nothing is built.
+  at the end are the owner's, and nothing is built. An independent audit (2026-12-02) found
+  four things that stand in the way of building: "What the audit found" lists them with the
+  change each asks, and the design is not PLANNED until the owner has answered them.
 - **Depends on:** [play-state.md](play-state.md) (what a play and a watched mark are),
   [identification.md](identification.md) (the ids an item is matched by)
 - **Research:** [trakt-support-2026-12-02.md](../research/trakt-support-2026-12-02.md).
@@ -49,8 +51,8 @@ The evidence for each is in the research, by issue number.
 
 ## The play count
 
-Decided to be added to Orpheum (D610 §4); Trakt counts each watch, and Orpheum keeps only the
-latest. Proposed, for the owner's approval:
+Decided to be added to Orpheum (D610 §4); Trakt counts each watch, and Orpheum keeps only when a
+title became watched (the first watch since it was last unmarked). Proposed, for the owner's approval:
 
 - **Where:** a count on a person's watched mark of a title (`work_watched`), beside the date.
 - **What counts:** each play that reaches the point where Orpheum marks it watched counts one. A
@@ -59,15 +61,85 @@ latest. Proposed, for the owner's approval:
 - **From Trakt:** the higher of the two counts is kept, as Jellyfin's plugin does.
 - **Shown:** on the title's page, "Watched 3 times", only from two.
 
+## What the audit found
+
+An agent that wrote none of the above checked it against the code and Trakt's documentation
+(2026-12-02); the lead confirmed the first four in the code. The rules and the play count above
+stand as first written; where a finding changes one, the change is proposed here and is the
+owner's to approve.
+
+**In the way of building**
+
+1. **One person's dead token would stop Trakt for the household.** A host that refuses its
+   credentials parks every job on it until a person changes them (`internal/core/providers`
+   invariants), and a person can revoke the app at trakt.tv. Also, jobs live in cache.db, so "a
+   queue while Trakt is down" cannot be job rows. *Proposed:* each link has its own state,
+   "needs linking again", which never parks the host; what is still to send is worked out from
+   the play log against a mark per person of what was sent, kept in persistent.db.
+2. **Orpheum and Trakt call different things watched.** Here it is `finishedAfterPercent`, 90 by
+   default and an admin's from 50 to 100; at Trakt a stop past 80 % is a play. A stop at 85 % is
+   a play there and not here, comes back by the import, and is counted again when the person
+   finishes. *Proposed, as rule 10:* Orpheum's rule decides. Below it a pause is sent, never a
+   stop; when a title becomes watched here, a stop is sent with at least 80.
+3. **A title Trakt knows could never be unmarked here.** "An import only adds" with "the higher
+   count wins" marks it again within the hour. *Proposed:* an unmark here is dated, and beats
+   every watch at Trakt older than it, for the mark and for the count.
+4. **A loop, if a mark by hand is sent.** `work_watched` does not say where a mark came from, so
+   an imported mark would go out again, and Trakt does not deduplicate history. A series marked
+   by hand would also send hundreds of plays dated today that undo cannot take back.
+   *Proposed:* a mark records its source (play, hand, Trakt); an import is written by a function
+   of `internal/core/playback`, the one writer of the table; marks by hand are not sent in these
+   stages (question 4 below becomes: no, until two-way sync is designed).
+
+**To settle in the design**
+
+5. **The play count.** A watched mark is written once (`MarkWatchedByPlay` changes nothing once
+   `watched_at` is set), and the check runs on every report past the threshold: a plain "add one"
+   would count each report. Completions are already logged (`play_event` kind `completed`, and
+   `purged_watching.completed_count`), but finishing by the threshold logs none. Next Up orders
+   by when a title was finished, so taking a later date from Trakt would reorder it. *Proposed:*
+   count once per playback; keep the first watch's date for ordering and the last watch's beside
+   it; say whether the logged completions make the starting count.
+6. **Watch Together.** Nothing of a Watch Together viewer's watching is kept today (the playback
+   package's invariant, D253 §1, D243 §2), so a member's own part cannot be sent without
+   changing that first. *Proposed:* Watch Together sends nothing in these stages. A cast is
+   credited to the person casting, and is sent.
+7. **Trakt's limits.** A free Trakt account has a limit of connected apps: the link card says so
+   when linking is refused for it. A development app serves its owner and 16 invited people and
+   has another client id than the production app. If Trakt blocks the shipped client id, every
+   install stops, and Trakt's policy forbids routing around a block with a person's own key.
+   *Proposed:* a server-wide switch, every call capped and backed off, and the risk written in
+   the guide.
+8. **The API, read more closely.** Lists are read until an empty page. Trakt has no scrobble for
+   a seek: start, pause and stop only, and a stop under 1 % is refused. A scrobble sent late is
+   dated when sent, so what a long outage held back goes to the history with its own date. An
+   episode with no id of its own is neither sent nor matched (rule 4), which the card says.
+9. **A large library and a large history.** Matching each added item costs no request only if
+   the person's watched set from Trakt is kept here, in persistent.db. Unlinking, or removing
+   the person, deletes it and revokes the token at Trakt.
+10. **Secrets.** `OpenBound` returns a plain string, which neither the lint nor the canary test
+    guards: the token is held as a `secrets.Value`, revealed in the Trakt client alone, and the
+    canary covers it. `secret.user_id` restricts a person's removal, so removal unlinks first. A
+    restored backup, or a crash between Trakt's answer and the commit, leaves a spent refresh
+    token: the link then needs linking again, and says so. The address shown for typing the code
+    is shown only when its host is trakt.tv. An admin sees that a person is linked, never to
+    what account.
+11. **Roles.** There is no "restricted role": a role is a set of capabilities and libraries
+    (D130). Question 2 below needs a capability, "may link Trakt", an admin gives a role.
+
+**Not verified by anyone:** linking live with no secret; how many of a real library's episodes
+lack an id; the number of the free limit; whether a Trakt history is public by default.
+
 ## For the owner
 
 1. Is it each person's own choice to link, with an admin's switch to turn Trakt off for the
    whole server? Recommended: yes to both.
 2. What is sent: recommended films and episodes only; never extras or other videos, never an
    unattended play, never a restricted role's.
-3. Watch Together: recommended that a member's own linked account scrobbles their own part, and
-   a guest by link sends nothing.
-4. Does a mark made by hand here go to Trakt as a watch? Recommended: yes, dated when it was
-   marked, since the import brings the same the other way.
-5. The play count as proposed above?
-6. Which batch.
+3. Watch Together: recommended, changed by the audit: nothing is sent from it in these stages
+   (finding 6).
+4. Does a mark made by hand here go to Trakt as a watch? Recommended, changed by the audit: no
+   in these stages (finding 4).
+5. The play count as proposed, with finding 5's changes?
+6. The audit's proposed changes 1 to 4, which the build waits for.
+7. Which batch.
