@@ -2,7 +2,7 @@
 
 import "./libraries-words.ts";
 
-import { useState, type JSX } from "react";
+import { useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Api, components } from "@orpheum/sdk";
@@ -149,7 +149,8 @@ function RepointForm(props: {
 
 /**
  * The dry run of moving from to chosen: check asks the server, its answer or failure kept for that
- * place alone, so choosing another shows none until it is checked; forget drops it.
+ * place alone, so choosing another shows none until it is checked; forget drops it. Only the latest
+ * check's answer is kept: one to an earlier check, come back late, is dropped.
  */
 function useRepointCheck(
   from: Place,
@@ -162,6 +163,7 @@ function useRepointCheck(
   const { t } = useTranslation();
   const { api } = useServices();
   const [checked, setChecked] = useState<Checked | undefined>(undefined);
+  const latestCheckRef = useRef(0);
   const report =
     checked !== undefined && chosen !== undefined && isSamePlace(checked.to, chosen)
       ? checked
@@ -170,12 +172,19 @@ function useRepointCheck(
     if (chosen === undefined) {
       return;
     }
+    latestCheckRef.current += 1;
+    const asked = latestCheckRef.current;
+    const keep = (answer: Checked): void => {
+      if (asked === latestCheckRef.current) {
+        setChecked(answer);
+      }
+    };
     previewRepoint(api, from, chosen).then(
       (answer) => {
-        setChecked({ to: chosen, report: answer });
+        keep({ to: chosen, report: answer });
       },
       (cause: unknown) => {
-        setChecked({ to: chosen, failure: problemText(t, cause) });
+        keep({ to: chosen, failure: problemText(t, cause) });
       },
     );
   };
@@ -183,6 +192,7 @@ function useRepointCheck(
     report,
     check,
     forget: () => {
+      latestCheckRef.current += 1;
       setChecked(undefined);
     },
   };

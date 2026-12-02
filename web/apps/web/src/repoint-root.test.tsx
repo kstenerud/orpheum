@@ -15,7 +15,7 @@ import {
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
-import { withServices } from "./test-services.tsx";
+import { testServices, withServices } from "./test-services.tsx";
 
 let mounted: Mounted | undefined;
 
@@ -141,6 +141,41 @@ describe("saying a folder moved (D429 §2)", () => {
     await settleAnswers();
     expect(mounted.container.textContent).toContain("Use the new place");
     await chooseAtThePlaces(mounted.container, "attic");
+    expect(mounted.container.textContent).not.toContain("Use the new place");
+  });
+
+  it("keeps the latest check's answer when an earlier one comes back after it", async () => {
+    const refused = { ...cleanReport, refusals: ["targetHoldsKnown"], conflictCount: 1 };
+    const answered = (report: unknown): Response =>
+      new Response(JSON.stringify(report), { headers: { "Content-Type": "application/json" } });
+    let answerTheFirst: (response: Response) => void = () => undefined;
+    let previews = 0;
+    const services = testServices(undefined, "/films", async (request) => {
+      await request.text();
+      previews += 1;
+      return previews === 1
+        ? await new Promise<Response>((resolve) => (answerTheFirst = resolve))
+        : answered(refused);
+    });
+    mounted = await mount(
+      withServices(
+        <RepointDialog
+          from={{ nodeName: "devnas", path: "/media/films" }}
+          places={places}
+          onRepoint={() => undefined}
+          onClose={() => undefined}
+        />,
+        services,
+      ),
+    );
+    await click(buttonWithText(mounted.container, "Check what moves"));
+    await click(buttonWithText(mounted.container, "Check what moves"));
+    await settleAnswers();
+    expect(mounted.container.textContent).toContain("It cannot move");
+    answerTheFirst(answered(cleanReport));
+    await settleAnswers();
+    expect(previews).toBe(2);
+    expect(mounted.container.textContent).toContain("It cannot move");
     expect(mounted.container.textContent).not.toContain("Use the new place");
   });
 });
