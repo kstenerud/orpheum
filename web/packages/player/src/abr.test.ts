@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Hls, { ErrorDetails, ErrorTypes, Events, Fragment, PlaylistLevelType } from "hls.js";
+import type { ErrorData } from "hls.js";
 
 import { lookAtChunkEveryMs, lookForStepUpEveryMs } from "./abr.ts";
 import { commonStartForMs } from "./abr-choice.ts";
@@ -667,31 +668,47 @@ describe("a chunk on its way while the video plays (D265 §3, D323)", () => {
   });
 });
 
+/** The fatal error of a hole hls.js cannot step over. */
+function holeError(): ErrorData {
+  return {
+    type: ErrorTypes.MEDIA_ERROR,
+    details: ErrorDetails.BUFFER_SEEK_OVER_HOLE,
+    fatal: true,
+    error: new Error("Playhead still not moving after seeking over hole"),
+  };
+}
+
+/** A playback at 5.6 s whose hls.js meets a hole it cannot step over: where it loads again. */
+function atAHole(): {
+  readonly hls: Hls;
+  readonly startedAt: number[];
+  readonly failures: string[];
+  readonly hole: ErrorData;
+} {
+  const abr = orpheumAbr({
+    startAtBps: 0,
+    monotonicMs: () => scene.nowMs,
+    isVoiceLive: () => false,
+    fromCache: () => undefined,
+  });
+  const hls = new Hls({ abrController: abr.controller });
+  const video = videoAt(5.6, { isPaused: false, readyState: 1 });
+  Object.defineProperty(hls, "media", { value: video });
+  Object.defineProperty(hls, "loadLevel", { value: 3, writable: true });
+  Object.defineProperty(hls, "levels", { value: levels });
+  const startedAt: number[] = [];
+  Object.defineProperty(hls, "startLoad", { value: (at: number) => startedAt.push(at) });
+  Object.defineProperty(hls, "recoverMediaError", { value: () => undefined });
+  const failures: string[] = [];
+  failOnFatal(hls, (failure) => failures.push(failure));
+  const hole = holeError();
+  hls.trigger(Events.ERROR, hole);
+  return { hls, startedAt, failures, hole };
+}
+
 describe("a hole hls.js cannot step over (D266; the owner's group test, 2026-10-13)", () => {
   it("is recovered from by giving the quality up, so the playback is not failed", () => {
-    const abr = orpheumAbr({
-      startAtBps: 0,
-      monotonicMs: () => scene.nowMs,
-      isVoiceLive: () => false,
-      fromCache: () => undefined,
-    });
-    const hls = new Hls({ abrController: abr.controller });
-    const video = videoAt(5.6, { isPaused: false, readyState: 1 });
-    Object.defineProperty(hls, "media", { value: video });
-    Object.defineProperty(hls, "loadLevel", { value: 3, writable: true });
-    Object.defineProperty(hls, "levels", { value: levels });
-    const startedAt: number[] = [];
-    Object.defineProperty(hls, "startLoad", { value: (at: number) => startedAt.push(at) });
-    Object.defineProperty(hls, "recoverMediaError", { value: () => undefined });
-    const failures: string[] = [];
-    failOnFatal(hls, (failure) => failures.push(failure));
-    const hole = {
-      type: ErrorTypes.MEDIA_ERROR,
-      details: ErrorDetails.BUFFER_SEEK_OVER_HOLE,
-      fatal: true,
-      error: new Error("Playhead still not moving after seeking over hole"),
-    };
-    hls.trigger(Events.ERROR, hole);
+    const { hls, startedAt, failures, hole } = atAHole();
     expect(isRecovered(hole)).toBe(true);
     expect(failures).toEqual([]);
     vi.advanceTimersByTime(0);
@@ -700,6 +717,13 @@ describe("a hole hls.js cannot step over (D266; the owner's group test, 2026-10-
     hls.trigger(Events.ERROR, other);
     expect(failures).toHaveLength(1);
     hls.destroy();
+  });
+
+  it("loads nothing again once its playback is destroyed in the same tick (the web audit, 2026-12-02)", () => {
+    const { hls, startedAt } = atAHole();
+    hls.destroy();
+    vi.advanceTimersByTime(0);
+    expect(startedAt).toEqual([]);
   });
 });
 

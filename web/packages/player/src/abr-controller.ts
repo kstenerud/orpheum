@@ -153,6 +153,8 @@ class OrpheumAbrController extends AbrController {
   readonly choosing: Choosing<Fragment>;
   /** Its picture buffer's room, and the step-down of a chunk that does not fit (D464); undefined for none. */
   readonly room: { readonly picture: PictureRoom; readonly step: StepDown } | undefined;
+  /** Whether hls.js destroyed it: a hole's loading again, waiting on a timer, then does nothing. */
+  private isDestroyed = false;
 
   constructor(hls: Hls, options: ChoosingOptions, room?: PictureRoom) {
     super(hls);
@@ -281,6 +283,9 @@ class OrpheumAbrController extends AbrController {
     recoverFrom(data);
     const positionS = resumePositionOf(this.hls);
     setTimeout(() => {
+      if (this.isDestroyed) {
+        return;
+      }
       choosing.giveUpLoading(positionS);
       this.hls.startLoad(positionS);
     }, 0);
@@ -359,6 +364,7 @@ class OrpheumAbrController extends AbrController {
   }
 
   override destroy(): void {
+    this.isDestroyed = true;
     this.choosing.stop();
     super.destroy();
   }
