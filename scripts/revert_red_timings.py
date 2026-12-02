@@ -35,6 +35,9 @@ from revert_red_locales import CATALOGUE_TEST
 GATE = "revert-red"
 NAME = "last-timings"
 
+# Every probe's last length by path, kept across runs, a targeted one too: what the next run orders by.
+SECONDS_NAME = "probe-seconds"
+
 # How many of the slowest files the report names.
 SLOWEST_SHOWN = 10
 
@@ -199,3 +202,22 @@ def keep(timings: Timings, base: str, head: str, wall_seconds: float, jobs: int)
             ],
         }
     last_run.update(GATE, NAME, record)
+
+    def lengths(old: dict[str, Any] | None) -> dict[str, Any]:
+        return {**(old or {}), **{path: round(seconds, 1) for path, seconds in timings.probe_seconds.items()}}
+    last_run.update(GATE, SECONDS_NAME, lengths)
+
+
+def longest_first[Probed](owed: list[Probed], path_of: Callable[[Probed], str]) -> list[Probed]:
+    """owed in the order its probes are handed to the trees: the longest first, by each path's last
+    length, and before them the paths never probed, which may be the longest of all.
+
+    Handed out in the diff's order, a long probe that starts last runs on alone while the other trees
+    sit idle: one check-pr's 348 probes took 925 s on six trees in that order, and 578 s, the sum
+    over six, replayed longest first (the test-duration audit of 2026-12-02). The same probes run."""
+    known = last_run.read(GATE, SECONDS_NAME) or {}
+
+    def seconds(each: Probed) -> float:
+        length = known.get(path_of(each))
+        return float(length) if isinstance(length, (int, float)) else float("inf")
+    return sorted(owed, key=seconds, reverse=True)

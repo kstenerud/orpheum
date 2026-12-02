@@ -112,3 +112,26 @@ class Recorded(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Ordered(unittest.TestCase):
+    def test_probes_are_handed_out_longest_first_and_the_never_probed_before_them(self):
+        repo = Repo({COVERED: "def f():\n    return 1\n"})
+        repo.commit("chore: base")
+        with repo.cwd():
+            kept = timings.Timings()
+            kept.note_probe("short.go", 2.0)
+            kept.note_probe("long.go", 90.0)
+            timings.keep(kept, "base", "head", 92.0, 1)
+            # A later run of one file alone, as a targeted run is, keeps the others' lengths.
+            later = timings.Timings()
+            later.note_probe("middling.go", 30.0)
+            timings.keep(later, "base", "head", 30.0, 1)
+            order = timings.longest_first(["short.go", "new.go", "middling.go", "long.go"], lambda path: path)
+        self.assertEqual(order, ["new.go", "long.go", "middling.go", "short.go"])
+
+    def test_with_no_record_the_order_is_the_one_given(self):
+        repo = Repo({COVERED: "def f():\n    return 1\n"})
+        repo.commit("chore: base")
+        with repo.cwd():
+            self.assertEqual(timings.longest_first(["b.go", "a.go"], lambda path: path), ["b.go", "a.go"])
