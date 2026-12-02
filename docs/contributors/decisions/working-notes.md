@@ -34119,3 +34119,29 @@ core does not start, `orpheum bugreport` named its log absent and the guide had 
    so `docker logs` would go quiet, and released compose files are frozen (D455).
 6. **Left:** a node's lines from before its restart are in its files and not yet in a report made
    in the app (the node's recent-log answer would carry them).
+
+## D610 — Trakt is to be built: each person links their own account, by a token of their own, through one Trakt app of the project's; and Orpheum keeps a play count
+
+**Date:** 2026-12-02. **Status:** decided by the owner (2026-12-02: *"1: let's add it within the
+next few batches. 2: yes. 3: yes. Also, let's add play count to orpheum."*); not built. **Amends**
+D313 §7 and D224 §9.
+
+A beta tester asked for Trakt, and said what for: whatever they watch on the server, from any
+client, is marked watched at Trakt, and what they mark watched at Trakt (a film seen at the cinema)
+is marked on the server, also when it is added to the library later. The research is
+[trakt-support-2026-12-02.md](../design/research/trakt-support-2026-12-02.md); the plan is
+[trakt.md](../design/plans/trakt.md).
+
+1. **Trakt leaves the maybes of D313 §7**: it is built within the next few batches, the batch the
+   owner's to name.
+2. **A person's Trakt token is a secret of their own**, sealed as every secret is. D224 §9 made
+   every secret the server's and said a feature needing a person's own brings it back; this is
+   that feature, and the only one: nothing else becomes per person by it.
+3. **The project registers one Trakt app, and its client id ships in the source**, as the TMDB and
+   OpenSubtitles keys do (D224 §2 and §7, D527 §1.3). The owner registers it; it needs a privacy
+   page on the project's site and Trakt's attribution line in the app.
+4. **Orpheum keeps a play count**, which it did not (D370 keeps the latest watch). Its design is
+   proposed in the plan and is the owner's to approve.
+5. **Not decided here:** the stages' batch, what is sent and for whom, Watch Together, and a mark
+   by hand; each is a question in the plan.
+

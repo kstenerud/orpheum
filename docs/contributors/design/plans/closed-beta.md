@@ -314,7 +314,9 @@ an M4 on OrbStack and on Docker Desktop 4.43.1):
   Together's and cast's that keeps the browser in full screen on every page, so the device behaves
   as near a native app as it can; the open question the owner named is a playing film leaving its
   own full screen for the page's view without taking the browser out of full screen.
-- **Maybe:** OIDC or LDAP; recommendations; trailers; Trakt; Watch Together's text chat; each
+- **Within the next few batches** (the owner, 2026-12-02, D610): Trakt, [trakt.md](trakt.md), and
+  a play count.
+- **Maybe:** OIDC or LDAP; recommendations; trailers; Watch Together's text chat; each
   viewer's own subtitles and audio; our own relay.
 - **Not wanted:** the API's compatibility gate for now (the owner: *"First we build out the
   functionality, then we can think about making an API"*); live TV; photos.

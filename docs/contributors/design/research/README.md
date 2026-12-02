@@ -127,6 +127,7 @@ All of it was gathered **2026-09-17** unless a document says otherwise.
 | [logging-audit-2026-12-01.md](logging-audit-2026-12-01.md) | (2026-12-01) An audit of the logging code: lines missing, lines too many, lines at the wrong level or without the ids that join them, and what the problem report lost; the code cites its items |
 | [logging-drill-2026-12-01.md](logging-drill-2026-12-01.md) | (2026-12-01) Fourteen vague reports a tester might send, and what that day's logs could answer for each |
 | [debt-audit-2026-12-02.md](debt-audit-2026-12-02.md) | (2026-12-02) The debt run: the Go code (20 findings: a store error that ends a cast, a read left open by a panic, media paths in the log, unowned goroutines, two ways to do several jobs), the web code (14: a player overlay re-rendering four times a second, the receiver loading twice, dead SDK exports, uncleared timers) and the tests' duration (where spot's, `make check`'s and check-pr's seconds go against their budgets, and 15 proposals ordered by seconds saved per hour of work). Each finding has its place, tax and fix; the last section says what was built and what waits for the owner. |
+| [trakt-support-2026-12-02.md](trakt-support-2026-12-02.md) | (2026-12-02) What Trakt support would take: what the repository has, what Trakt's API asks, how the other servers' integrations work and where they went wrong, and stages to build; decided from in D610 |
 
 ## Method and its limits
 
