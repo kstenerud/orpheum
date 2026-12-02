@@ -71,3 +71,27 @@ func TestFailureLimiter_FullRefusesAnAttemptNeedingANewKeyAndKeepsEveryCount(t *
 		t.Error("an attempt was still refused after the counts aged out")
 	}
 }
+
+// A key counted in a long window keeps its failures through a sweep that a call with a short window
+// makes: one limiter may hold a sign-in's five minutes and a day's limit, and the sweep, by the
+// caller's window, forgot the day's counts ten minutes on (the audit of 2026-12-02).
+func TestFailureLimiter_ASweepKeepsAKeysFailuresForTheWindowItWasCountedIn(t *testing.T) {
+	t.Parallel()
+	const long, short = 24 * time.Hour, 5 * time.Minute
+	fakeClock := clocktest.NewFake(time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC))
+	limiter := newFailureLimiter(fakeClock)
+	limiter.recordFailure(long, "account:slow")
+	fakeClock.Advance(2*short + sweepEvery)
+	limiter.recordFailure(short, "account:quick")
+	if !limiter.isLimited(1, long, "account:slow") {
+		t.Error("a failure counted in a day's window was forgotten by a sweep of five minutes")
+	}
+	fakeClock.Advance(long + sweepEvery)
+	limiter.recordFailure(short, "account:later")
+	limiter.mutex.Lock()
+	defer limiter.mutex.Unlock()
+	if len(limiter.failures) != 1 || len(limiter.windows) != 1 {
+		t.Errorf("the limiter holds %d keys and %d windows after every window; want only the one failing now",
+			len(limiter.failures), len(limiter.windows))
+	}
+}

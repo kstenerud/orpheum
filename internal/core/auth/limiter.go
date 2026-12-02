@@ -34,14 +34,19 @@ type failureLimiter struct {
 	mutex   sync.Mutex
 	// Guarded by mutex: failures are each key's recent failures, sweptAt when idle keys were last
 	// dropped, and onFull is told, once a sweep at most, that an attempt was refused for want of room.
+	// windows is the longest window each key was counted in, which a sweep forgets it by.
 	failures   map[string][]time.Time
+	windows    map[string]time.Duration
 	sweptAt    time.Time
 	toldFullAt time.Time
 	onFull     func()
 }
 
 func newFailureLimiter(clockSource clock.Clock) *failureLimiter {
-	return &failureLimiter{clock: clockSource, maxKeys: maxLimiterKeys, failures: map[string][]time.Time{}}
+	return &failureLimiter{
+		clock: clockSource, maxKeys: maxLimiterKeys, failures: map[string][]time.Time{},
+		windows: map[string]time.Duration{},
+	}
 }
 
 // tellWhenFull has onFull told when an attempt is refused for want of room, once a sweep at most.
@@ -51,17 +56,31 @@ func (limiter *failureLimiter) tellWhenFull(onFull func()) {
 	limiter.onFull = onFull
 }
 
-// sweep drops every key with no failure left in window, at most once a sweepEvery. The caller holds
-// the mutex.
-func (limiter *failureLimiter) sweep(window time.Duration) {
+// sweep drops every key with no failure left in its own window, the longest it was counted in, at
+// most once a sweepEvery: by the window of the call that swept, a sign-in's five minutes forgot the
+// failures a day's pacing and a day's limit on core keys counted (the audit of 2026-12-02). The
+// caller holds the mutex.
+func (limiter *failureLimiter) sweep() {
 	now := limiter.clock.Now()
 	if now.Sub(limiter.sweptAt) < sweepEvery {
 		return
 	}
 	limiter.sweptAt = now
 	for key := range limiter.failures {
-		limiter.recent(key, window)
+		limiter.recent(key, limiter.windows[key])
 	}
+	for key := range limiter.windows {
+		if _, isHeld := limiter.failures[key]; !isHeld {
+			delete(limiter.windows, key)
+		}
+	}
+}
+
+// count records at as a failure of key beside kept, its failures still inside window, and keeps
+// the longest window key was counted in. The caller holds the mutex.
+func (limiter *failureLimiter) count(key string, window time.Duration, kept []time.Time, at time.Time) {
+	limiter.failures[key] = append(kept, at)
+	limiter.windows[key] = max(limiter.windows[key], window)
 }
 
 // hasRoomFor is whether the keys among keys not held yet fit under maxKeys; when they do not, onFull
@@ -88,7 +107,7 @@ func (limiter *failureLimiter) hasRoomFor(keys []string) bool {
 func (limiter *failureLimiter) isLimited(maxFailures int64, window time.Duration, keys ...string) bool {
 	limiter.mutex.Lock()
 	defer limiter.mutex.Unlock()
-	limiter.sweep(window)
+	limiter.sweep()
 	if !limiter.hasRoomFor(keys) {
 		return true
 	}
@@ -111,7 +130,7 @@ func (limiter *failureLimiter) attempt(
 ) (attemptedAt time.Time, isAllowed, isPaced bool) {
 	limiter.mutex.Lock()
 	defer limiter.mutex.Unlock()
-	limiter.sweep(window)
+	limiter.sweep()
 	for key, most := range refusing {
 		if int64(len(limiter.recent(key, window))) >= most {
 			return time.Time{}, false, false
@@ -126,7 +145,7 @@ func (limiter *failureLimiter) attempt(
 	now := limiter.clock.Now()
 	for _, limits := range []map[string]int64{refusing, pacing} {
 		for key := range limits {
-			limiter.failures[key] = append(limiter.recent(key, window), now)
+			limiter.count(key, window, limiter.recent(key, window), now)
 		}
 	}
 	return now, true, isPaced
@@ -166,13 +185,13 @@ func (limiter *failureLimiter) forgetPrefixed(prefix string) {
 func (limiter *failureLimiter) recordFailure(window time.Duration, keys ...string) {
 	limiter.mutex.Lock()
 	defer limiter.mutex.Unlock()
-	limiter.sweep(window)
+	limiter.sweep()
 	if !limiter.hasRoomFor(keys) {
 		return
 	}
 	now := limiter.clock.Now()
 	for _, key := range keys {
-		limiter.failures[key] = append(limiter.recent(key, window), now)
+		limiter.count(key, window, limiter.recent(key, window), now)
 	}
 }
 
