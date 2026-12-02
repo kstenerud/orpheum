@@ -201,9 +201,12 @@ func TestHomeAddress_LooksUpABoundedNumberOfNames(t *testing.T) {
 func TestHomeAddress_WaitWaitsForALookupInTheBackground(t *testing.T) {
 	t.Parallel()
 	started, release := make(chan struct{}), make(chan struct{})
-	resolve := func(context.Context, string) ([]netip.Addr, error) {
+	resolve := func(ctx context.Context, _ string) ([]netip.Addr, error) {
 		close(started)
-		<-release
+		select {
+		case <-release:
+		case <-ctx.Done():
+		}
 		return []netip.Addr{netip.MustParseAddr("192.168.1.20")}, nil
 	}
 	running := keeperOver(t, storetest.OpenMigrated(t), home.AddressParts{Resolve: resolve})

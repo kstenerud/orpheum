@@ -39,6 +39,9 @@ var reviewedShapeValues = map[string]reviewedShape{
 		"internal/relay/announce.go: state",
 		// A stopped run's place: its two callers each pass a constant (2026-12-01).
 		"internal/core/chunks/interest.go: event",
+		// A still's outcome, one of three constants its switch sets, said again on the DEBUG line
+		// naming the video (2026-12-02).
+		"internal/node/agent/agent_artwork.go: event",
 	}},
 	slogx.RequestIDKey: {why: "a request's random ID (2026-11-19 survey)", sites: []string{
 		"internal/platform/slogx/request.go: id",
