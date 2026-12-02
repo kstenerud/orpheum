@@ -73,6 +73,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from operator import attrgetter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -110,7 +111,7 @@ from revert_red_clean import clean_failure, clean_run, failed_pass_clean, probe_
 from revert_red_unreachable import is_unreachable_removal
 from revert_red_web import added_file_scope, direct_then_types
 from revert_red_timings import EVERY_STYLESHEET, Timings, kind_of, timed
-from revert_red_timings import keep as keep_timings, longest_first as probes_longest_first, summary as timings_summary
+from revert_red_timings import keep as keep_timings, longest_first, summary as timings_summary
 
 GREEN_DETAIL = "every test still passes with this change reverted"
 STORE_INTEGRATION = go_test("./internal/store/...", tags="integration")
@@ -759,9 +760,7 @@ def probe_all(base: str, head: str, owed: list[Change], exempt: int, jobs: int, 
             TIMINGS.note_tree(tree, time.monotonic() - started)
             free.put(tree)
 
-    def longest_first(changes: list[Change]) -> list[Change]:
-        return probes_longest_first(changes, lambda change: change.path)
-
+    path_of = attrgetter("path")
     TIMINGS.clear()
     for what, seconds in (before or {}).items():
         TIMINGS.note_before(what, seconds)
@@ -769,10 +768,10 @@ def probe_all(base: str, head: str, owed: list[Change], exempt: int, jobs: int, 
     started = time.monotonic()
     with ThreadPoolExecutor(max_workers=len(trees)) as pool:
         together = pool.submit(stylesheets_in_a_free_tree)
-        outcomes = list(pool.map(probe_in_a_free_tree, longest_first([c for c in owed if not is_stylesheet(c)])))
+        outcomes = list(pool.map(probe_in_a_free_tree, longest_first([c for c in owed if not is_stylesheet(c)], path_of)))
         settled = together.result()
         alone = [c for c in owed if is_stylesheet(c) and c.path not in settled]
-        outcomes += list(pool.map(probe_in_a_free_tree, longest_first(alone))) + list(settled.values())
+        outcomes += list(pool.map(probe_in_a_free_tree, longest_first(alone, path_of))) + list(settled.values())
 
     # A targeted run reports on the paths it was given; their skips were printed already.
     if wanted is None:
