@@ -287,13 +287,24 @@ func (database *Database) ReadTx(ctx context.Context, read func(queries *sqlcgen
 	})
 }
 
-// readTransaction runs read in one read-only transaction on pool, which ends when read returns.
+// readTransaction runs read in one read-only transaction on pool, which ends when read returns. A
+// read that panics is rolled back before the panic goes on, as a write's change is
+// (transactHolding): left open, the transaction held its reader, and its snapshot kept every
+// checkpoint from truncating the WAL, until its context ended, which the core's never does.
 func readTransaction(ctx context.Context, pool *sql.DB, read func(transaction *sql.Tx) error) error {
 	transaction, err := pool.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
 		return fmt.Errorf("begin read transaction: %w", err)
 	}
-	if err := read(transaction); err != nil {
+	isDone := false
+	defer func() {
+		if !isDone {
+			_ = transaction.Rollback() //nolint:errcheck // the panic going on is the failure to report
+		}
+	}()
+	err = read(transaction)
+	isDone = true
+	if err != nil {
 		return errors.Join(err, transaction.Rollback())
 	}
 	if err := transaction.Commit(); err != nil {

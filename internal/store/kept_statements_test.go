@@ -148,3 +148,27 @@ func TestWrite_APanickingChangeLeavesTheWriterToTheNextWrite(t *testing.T) {
 		t.Fatalf("the write after a panicking one: %v; want it to have the writer", err)
 	}
 }
+
+// A read transaction whose read panics is rolled back, so its reader goes back to the pool: left
+// open, it held the reader, and its snapshot pinned the WAL, until a context that may never end did.
+func TestReadTx_APanickingReadGivesItsReaderBack(t *testing.T) {
+	t.Parallel()
+	database := openMigrated(t)
+	panicked := func() (value any) {
+		defer func() { value = recover() }()
+		err := database.ReadTx(t.Context(), func(queries *sqlcgen.Queries) error {
+			if _, err := queries.ListSettings(t.Context()); err != nil {
+				return fmt.Errorf("list: %w", err)
+			}
+			panic("a read's bug")
+		})
+		t.Errorf("the panicking read returned %v; want its panic to go on", err)
+		return nil
+	}()
+	if panicked != "a read's bug" {
+		t.Errorf("the read's panic: %v; want the read's own", panicked)
+	}
+	if inUse := database.readers.Stats().InUse; inUse != 0 {
+		t.Errorf("%d readers in use after a panicking read; want it given back", inUse)
+	}
+}

@@ -111,6 +111,10 @@
 //     is closed when it ends, committed, rolled back or panicking. Enforced by
 //     TestWrite_PreparesEachStatementThatReturnsNoRowsOnceAWrite and
 //     TestWrite_ClosesTheStatementsItKeptWhenItEnds.
+//   - A transaction whose function panics, a write's or a read's, is rolled back before the panic
+//     goes on, so its connection goes back to the next caller. Enforced by
+//     TestWrite_APanickingChangeLeavesTheWriterToTheNextWrite and
+//     TestReadTx_APanickingReadGivesItsReaderBack.
 //   - Every upsert writes only when it changes something, unless its query opts out and says why
 //     (D303, DL9). Enforced by sqlc vet's upsert-only-if-changed rule and
 //     TestUpserts_EachWritesOnlyWhenItChangesSomething.
