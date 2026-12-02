@@ -47,6 +47,7 @@ function recordingNavigation(went: Route[]): Navigation {
     noteOnEntry: () => undefined,
     entryNote: () => undefined,
     leftGoingUp: () => undefined,
+    isReplacing: () => false,
     noteInPlace: () => undefined,
     notedInPlace: () => undefined,
     onBase: () => () => undefined,

@@ -210,6 +210,47 @@ describe("a page's arrival", () => {
     expect(focusedName()).toBe("Play");
   });
 
+  it("is the next episode's Play, once Next has put its page in the place of the one left", async () => {
+    await page.viewport(1280, 800);
+    const episode = (id: number, number: number, next?: number): Record<string, unknown> => ({
+      ...filmDetail(id, `Episode ${String(number)}`),
+      kind: "episode",
+      extras: null,
+      episode: { seriesId: 20, seriesName: "Glass Tide", seasonNumber: 1, episodeNumber: number },
+      ...(next === undefined
+        ? {}
+        : {
+            upNext: {
+              ordering: "aired",
+              episode: {
+                fileId: next * 10,
+                itemId: next,
+                groupNumber: 1,
+                numberInGroup: number + 1,
+                isPartway: false,
+              },
+            },
+          }),
+    });
+    walking = await mountAfterTheOpening(
+      walkServices(
+        { ...signedIn, "GET /items/301": episode(301, 1, 302), "GET /items/302": episode(302, 2) },
+        "/titles/301",
+      ),
+    );
+    await arrivesIn(".title-head__actions");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(focusedName()).toBe("Next episode");
+    await userEvent.keyboard("{Enter}");
+    await expect
+      .poll(() => document.querySelector("main")?.textContent.includes("Episode 2"), {
+        message: focused(),
+      })
+      .toBe(true);
+    await arrivesIn(".title-head__actions");
+    expect(focusedName()).toBe("Play");
+  });
+
   it("is a series' next episode", async () => {
     await page.viewport(1280, 800);
     walking = await mountAfterTheOpening(

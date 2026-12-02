@@ -81,6 +81,11 @@ export interface Navigation {
    */
   readonly leftGoingUp: () => string | undefined;
   /**
+   * Whether the step listeners are being told of is replace's: the page shown was put in the place
+   * of the one left, whose controls go with it. False once they are told, and for every other step.
+   */
+  readonly isReplacing: () => boolean;
+  /**
    * Keeps with the current history entry the page shown in its place when the browser's Back or
    * Forward returns to it (D383 §1): a Play page's title's page, so a film never starts by Back.
    */
@@ -272,6 +277,7 @@ function createPageNavigation(place: Place, isOnTelevision: boolean): PageNaviga
   };
   // Whether the step under way is Up's own, never shown in place as a Back or Forward is (D383 §1).
   let isGoingUp = false;
+  const replacing = replaceFlagged();
   place.addEventListener("popstate", () => {
     showInPlaceAtReturn(place, current, isGoingUp);
     isGoingUp = false;
@@ -287,10 +293,10 @@ function createPageNavigation(place: Place, isOnTelevision: boolean): PageNaviga
       place.history.pushState({ appDepth: depth + 1, below }, "", routeHref(route));
       rereadRoute();
     },
-    replace: (route) => {
+    ...replacing.readings((route) => {
       replaceKeepingBelow(place, depth, route);
       rereadRoute();
-    },
+    }),
     up: (parent, isParent) => {
       isGoingUp = true; // a test's history steps at once, telling popstate before goBackTo returns
       if (!goBackTo(place, isParent)) {
@@ -310,6 +316,31 @@ function createPageNavigation(place: Place, isOnTelevision: boolean): PageNaviga
     beforeLeaving: adderTo(leavingListeners),
     onBase: adderTo(baseListeners),
     ...readingsOf(place),
+  };
+}
+
+/**
+ * Navigation's replace and its isReplacing: the flag is up only while replace runs, so the
+ * listeners it tells can ask whether the step is a replace.
+ */
+function replaceFlagged(): {
+  readonly readings: (
+    replace: (route: Route) => void,
+  ) => Pick<Navigation, "replace" | "isReplacing">;
+} {
+  let isUp = false;
+  return {
+    readings: (replace) => ({
+      replace: (route) => {
+        isUp = true;
+        try {
+          replace(route);
+        } finally {
+          isUp = false;
+        }
+      },
+      isReplacing: () => isUp,
+    }),
   };
 }
 

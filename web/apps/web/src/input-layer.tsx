@@ -187,6 +187,17 @@ function startOnEntry(
 }
 
 /**
+ * The arrival of a page put in the place of the one left (Navigation's replace), only while focus
+ * is on nothing: the control pressed went with the page left, an episode's Next (the owner's
+ * television, 2026-12-02: the next episode's Play was not shown focused until an arrow was
+ * pressed). A control that stays, a list's filter whose choice replaces the address, keeps focus.
+ */
+function arrivalFromNothing(root: ParentNode): HTMLElement | undefined {
+  const focused = document.activeElement;
+  return focused === null || focused === document.body ? arrivalIn(root) : undefined;
+}
+
+/**
  * Notes on the history entry what has focus as go leaves it, and gives focus back to the element so
  * noted when Back returns to the entry, once its page draws it (focus-memory.ts), shown as a key's
  * is where a controller pressed Back. A page go opens starts at its top: the window kept the scroll
@@ -238,6 +249,10 @@ function keepFocusOnEntries(
     if (isNew) {
       window.scrollTo({ top: 0, left: 0 });
       stopRestoring = arrive();
+      return;
+    }
+    if (navigation.isReplacing()) {
+      stopRestoring = arrive(arrivalFromNothing);
       return;
     }
     stopRestoring = startOnEntry(navigation, input, arrive);
