@@ -81,6 +81,8 @@ export class UpNextCard {
   private lines: readonly string[] | undefined;
   private next: NextShown | undefined;
   private card: HTMLElement | undefined;
+  /** The lines the card shows now, undefined while hidden: it is drawn again only as they change. */
+  private shownLines: readonly string[] | undefined;
   private onShown: (next: NextShown) => void = () => undefined;
 
   constructor(
@@ -149,6 +151,7 @@ export class UpNextCard {
     this.creditsStartMs = undefined;
     this.lines = undefined;
     this.next = undefined;
+    this.shownLines = undefined;
     this.card?.remove();
     this.card = undefined;
   }
@@ -165,11 +168,16 @@ export class UpNextCard {
         creditsStartMs,
       });
     if (!isShown) {
+      this.shownLines = undefined;
       if (this.card !== undefined) {
         this.card.hidden = true;
       }
       return;
     }
+    if (this.shownLines === lines) {
+      return; // shown already, at each timeupdate: drawn, and told, once
+    }
+    this.shownLines = lines;
     if (this.next !== undefined) {
       this.onShown(this.next);
     }

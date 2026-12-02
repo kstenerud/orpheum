@@ -130,4 +130,31 @@ describe("a Chromecast's Up next card (D471)", () => {
     expect(shown()).toBe(false);
     card.remove();
   });
+
+  it("draws the card and tells it shown once as it comes to show, not at each timeupdate (the web audit, 2026-12-02)", async () => {
+    const api = createApi({
+      origin: "https://core.example",
+      getToken: () => "token",
+      fetch: () => Promise.resolve(Response.json({ upNext: { episode: bag, ordering: "aired" } })),
+    });
+    const { video, at } = videoAt(1200);
+    const card = new UpNextCard(video, api, () => undefined);
+    const told: number[] = [];
+    card.tellsShown((next) => told.push(next.fileId));
+    card.plays(7);
+    at(1199);
+    await vi.waitFor(() => {
+      expect(told).toEqual([8]);
+    });
+    const line = document.querySelector(".receiver__up-next p");
+    at(1199.25);
+    at(1199.5);
+    expect(told).toEqual([8]);
+    expect(document.querySelector(".receiver__up-next p")).toBe(line);
+    // Seeked back and on again: it comes to show again, and says so.
+    at(600);
+    at(1199);
+    expect(told).toEqual([8, 8]);
+    card.remove();
+  });
 });
