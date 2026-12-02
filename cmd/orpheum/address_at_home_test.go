@@ -3,15 +3,22 @@
 package main
 
 import (
+	"context"
 	"log/slog"
 	"net/netip"
+	"path/filepath"
 	"slices"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/home"
+	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/settings/settingstest"
 	"github.com/kstenerud/orpheum/internal/deployment"
+	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // The core keeps its address at home over its settings and hands it to the home rule: the config's
@@ -106,5 +113,65 @@ func TestKeepAddressAtHome_OnAMacTheAddressARequestAtHomeNamesIsLearned(t *testi
 			t.Errorf("on the %q route, after a request named an address no interface holds, the address at home is "+
 				"%+v; want it learned %v", each.route, got, each.learned)
 		}
+	}
+}
+
+// Releasing what the server opened waits for a lookup the address at home's keeper still runs, whose
+// answer is kept in the database: the database closes after it, and holds the answer (the audit of
+// 2026-12-02).
+func TestRelease_WaitsForTheKeepersLookupBeforeTheDatabaseCloses(t *testing.T) {
+	t.Parallel()
+	directories, err := instancedir.Open(instancedir.PathsIn(t.TempDir()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lock, err := directories.LockInstance()
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "persistent.db")
+	storetest.WriteMigrated(t, path)
+	database, err := store.Open(t.Context(), path, storetest.OpenOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	cache, err := store.OpenCache(t.Context(), filepath.Join(t.TempDir(), "cache.db"), storetest.OpenOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	started, release := make(chan struct{}), make(chan struct{})
+	var kept atomic.Pointer[netip.Addr]
+	keeper, err := home.NewAddressAtHome(t.Context(), home.AddressParts{
+		Rule: home.NewRule(home.Networks{}), Settings: settingstest.Seeded(t, database), Database: database,
+		Logger: slog.New(slog.DiscardHandler),
+		Resolve: func(ctx context.Context, _ string) ([]netip.Addr, error) {
+			close(started)
+			select {
+			case <-release:
+			case <-ctx.Done():
+			}
+			return []netip.Addr{netip.MustParseAddr("192.168.1.20")}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	keeper.OnChange(func(address netip.Addr) { kept.Store(&address) })
+	keeper.LearnNameInBackground(t.Context(), "nas.local", "device")
+	testutil.Receive(t, started, "the lookup to start")
+	opened := openedServices{lock: lock, database: database, cache: cache, addressAtHome: keeper}
+	released := make(chan error, 1)
+	go func() { released <- opened.release() }()
+	select {
+	case err := <-released:
+		t.Fatalf("release returned (%v) while the keeper's lookup ran", err)
+	case <-time.After(20 * time.Millisecond):
+	}
+	close(release)
+	if err := testutil.Receive(t, released, "release to return once the lookup ended"); err != nil {
+		t.Errorf("release = %v; want nil", err)
+	}
+	if got := kept.Load(); got == nil || *got != netip.MustParseAddr("192.168.1.20") {
+		t.Errorf("the address kept before the database closed is %v; want the lookup's answer", got)
 	}
 }

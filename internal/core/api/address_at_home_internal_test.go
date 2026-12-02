@@ -11,10 +11,12 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"testing"
+	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/home"
 	"github.com/kstenerud/orpheum/internal/core/settings/settingstest"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // learningServer is a server whose address at home is learned on the house's ports 80, 443 and 8440,
@@ -189,5 +191,40 @@ func TestHomeAddress_TheSystemPageIsToldTheGuessMayBeWrong(t *testing.T) {
 	if body := server.addressAtHomeBody(); body.Address != "192.168.139.2" || !body.IsGuessDoubted {
 		t.Errorf("after a request named the Mac's address, the System page's address at home is %+v; "+
 			"want the guess, which may be wrong", body)
+	}
+}
+
+// A request from home naming the server by a name has it looked up on a lookup the keeper owns, which
+// the keeper's Wait waits for: a goroutine of the request's own would outlive the database its answer
+// is kept in (the audit of 2026-12-02).
+func TestMarkingHome_ANamesLookupIsOneTheKeeperWaitsFor(t *testing.T) {
+	t.Parallel()
+	started, release := make(chan struct{}), make(chan struct{})
+	resolve := func(ctx context.Context, _ string) ([]netip.Addr, error) {
+		close(started)
+		select {
+		case <-release:
+		case <-ctx.Done():
+		}
+		return []netip.Addr{netip.MustParseAddr("192.168.1.20")}, nil
+	}
+	server, keeper := learningServer(t, home.AddressParts{Resolve: resolve})
+	server.markingHome(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(
+		httptest.NewRecorder(), requestTo(t, "192.168.1.30:40000", "nas.local:8440", 8440, false))
+	testutil.Receive(t, started, "the name's lookup to start")
+	waited := make(chan struct{})
+	go func() {
+		keeper.Wait()
+		close(waited)
+	}()
+	select {
+	case <-waited:
+		t.Fatal("the keeper's Wait returned while the request's lookup ran")
+	case <-time.After(20 * time.Millisecond):
+	}
+	close(release)
+	testutil.Receive(t, waited, "Wait to return once the lookup ended")
+	if got := keeper.Address(); got != netip.MustParseAddr("192.168.1.20") {
+		t.Errorf("the address at home is %v; want the lookup's answer", got)
 	}
 }
