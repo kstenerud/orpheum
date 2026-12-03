@@ -44,7 +44,7 @@ describe("captions for the browser's own fullscreen (D254)", () => {
 
   it("show always when plain, in and out of fullscreen (D611)", () => {
     const track = trackOf();
-    const captions = new FullscreenCaptions(track, 0, "always");
+    const captions = new FullscreenCaptions(track, 0, { shown: "always" });
     expect(track.mode).toBe("showing");
     captions.fullscreenChanged(true);
     captions.fullscreenChanged(false);
@@ -71,7 +71,7 @@ const ownLine = { line: "auto", snapToLines: true, lineAlign: "start" };
 describe("captions under the page's controls (D611)", () => {
   it("stand above the controls while they show, and back on their own line as they hide", () => {
     const track = vttTrackOf();
-    const captions = new FullscreenCaptions(track, 0, "always");
+    const captions = new FullscreenCaptions(track, 0, { shown: "always" });
     track.load();
     captions.loaded();
     captions.setCoveredShare(0.25);
@@ -82,9 +82,39 @@ describe("captions under the page's controls (D611)", () => {
     expect(track.cues?.[0]).toMatchObject(ownLine);
   });
 
+  it.each([
+    // Chromium's bottom edge: line + (1 - line) * height = 0.8 where the line is 5/7.
+    ["byOwnShare" as const, (0.5 / 0.7) * 100],
+    // Firefox's: line + height / 2 = 0.8 where the line is 0.65.
+    ["byMiddle" as const, 65],
+  ])(
+    "stand with their bottom edge above the controls where the browser places them %s",
+    (placing, line) => {
+      const track = vttTrackOf();
+      // A line a tenth of the height: a caption of two lines and the spare one is 0.3 high.
+      const captions = new FullscreenCaptions(track, 0, {
+        shown: "always",
+        reckoned: {
+          placing,
+          heightOfALine: () => 0.1,
+        },
+      });
+      track.load();
+      const cue = track.cues?.[0];
+      if (cue === undefined) {
+        throw new Error("the track loaded no caption");
+      }
+      cue.text = "one\ntwo\n";
+      captions.loaded();
+      captions.setCoveredShare(0.2);
+      expect(cue.line).toBeCloseTo(line, 6);
+      expect(cue.snapToLines).toBe(false);
+    },
+  );
+
   it("loaded while the controls show stand above them", () => {
     const track = vttTrackOf();
-    const captions = new FullscreenCaptions(track, 0, "always");
+    const captions = new FullscreenCaptions(track, 0, { shown: "always" });
     captions.setCoveredShare(0.2);
     track.load();
     captions.loaded();
@@ -93,7 +123,7 @@ describe("captions under the page's controls (D611)", () => {
 
   it("stay on their own line in the video's own fullscreen, where the page draws no controls", () => {
     const track = vttTrackOf();
-    const captions = new FullscreenCaptions(track, 0, "always");
+    const captions = new FullscreenCaptions(track, 0, { shown: "always" });
     track.load();
     captions.loaded();
     captions.setCoveredShare(0.25);

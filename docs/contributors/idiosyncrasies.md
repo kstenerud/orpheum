@@ -74,6 +74,7 @@ User-Agent (D263; the User-Agent is logged only).
 | On a Fire TV in Silk, holding Up left the page for Silk's own address bar and menu. | [Silk on Fire TV takes a held Up for its own address bar and menu](#silk-on-fire-tv-takes-a-held-up-for-its-own-address-bar-and-menu) |
 | On a Fire TV in Silk, the remote's arrows moved a pointer and no arrow key reached the page; only play/pause did. | [Silk on Fire TV keeps the D-pad for its pointer unless its spatial navigation mode is on](#silk-on-fire-tv-keeps-the-d-pad-for-its-pointer-unless-its-spatial-navigation-mode-is-on) |
 | On a Fire TV in Silk, a film with subtitles on stuttered: the player counted 2 to 14 dropped frames a minute, 1 with them off. | [Silk on a Fire TV stick drops frames under a full-picture canvas over a playing video](#silk-on-a-fire-tv-stick-drops-frames-under-a-full-picture-canvas-over-a-playing-video) |
+| A caption lifted above the play page's controls lay on the scrub bar in Chrome and Firefox. | [No browser tried places a caption by its bottom edge](#no-browser-tried-places-a-caption-by-its-bottom-edge) |
 | A TCL TV in TV Bro failed a film's HEVC picture: "Failed to execute 'appendBuffer' on 'SourceBuffer': The HTMLMediaElement.error attribute is not null". | [A TCL TV in TV Bro says it plays HEVC and fails to decode it](#a-tcl-tv-in-tv-bro-says-it-plays-hevc-and-fails-to-decode-it) |
 | A TCL TV in TV Bro plays every film's sound about half a second after its picture, whatever the codec; YouTube there is in time. | [A TCL TV in TV Bro plays a page's sound about half a second late, and the browser cannot tell](#a-tcl-tv-in-tv-bro-plays-a-pages-sound-about-half-a-second-late-and-the-browser-cannot-tell) |
 | A run's raw file held 0 to 3.9 s where its chunk was 0 to 2 s, or a copied picture's first frame was shown at its decode time, once a filter lengthening the last packet was added. | [A second `setts` after an encode's moves the segment muxer's cuts, and a `setts` naming no times sets each shown time to its decode time](#a-second-setts-after-an-encodes-moves-the-segment-muxers-cuts-and-a-setts-naming-no-times-sets-each-shown-time-to-its-decode-time) |
@@ -535,8 +536,12 @@ User-Agent (D263; the User-Agent is logged only).
   played 0–4.96 s runs, as MSE's coded frame removal does, to the next random access point, there is none,
   and the whole picture buffer (0.08–96.77 s) went. Each chunk appended after starts at a CRA and was
   skipped whole ("skipping sample"): `bufferAppendNoProgress`, a hiccup a few seconds in.
+- **Still so in Firefox 161** (the owner's Mac, staging, 2026-12-03, file 2855, a copied HEVC picture resumed
+  at 342.4 s): the sound was held from 342.09 s and the picture only from 360.07 s, each chunk before it
+  appended with `bufferAppendNoProgress`, the page left at "Getting ready to play". The player gave nothing
+  up ("not judged unplayable, too little loaded ahead"), so the limit was raised by hand from this log.
 - **What we do:** D413. Firefox on a Mac up to the last release seen to fail (`lastFirefoxStartingHevcOnlyAtIdr`,
-  157) lists no HEVC among the formats it plays, so an HEVC film starts at its twin or a quality made from
+  161) lists no HEVC among the formats it plays, so an HEVC film starts at its twin or a quality made from
   it. **Re-check:** a later release is offered HEVC again on its own. Where the core logs a given-up own picture
   (`logUnplayables`, by device) from a device whose playback started in Firefox on a Mac past the number
   (the start's log names the user agent), raise it to that release and add the
@@ -1403,6 +1408,30 @@ peer connection is not frozen on the desktop, which is why a desktop browser doe
   dropped frames; half resolution was not taken, as it blurs the text and helped unevenly.
 - **Evidence:** [owner] 2026-12-03, the owner's Fire TV, the player's dropped-frame count over the
   same minute replayed per variant; VQ459.
+
+### No browser tried places a caption by its bottom edge
+
+- **Technology:** `VTTCue.line` with `snapToLines` false and `lineAlign` "end", in Chrome on a
+  Mac and on Android, Silk on a Fire TV, Playwright's Chromium and Firefox, Firefox on Android.
+- **Symptom:** a caption whose line was set to the top of the play page's controls, to stand above
+  them, lay on the scrub bar (the owner, 2026-12-03): in Chrome a caption of one line across it, in
+  Firefox a caption of two lines with its second line on it.
+- **Cause:** Chromium has no `lineAlign` (`"lineAlign" in VTTCue.prototype` is false) and puts the
+  point line% down the caption's own box at line% down the video, so the box's bottom is at
+  line + (1 - line) x its height. Firefox has the property and puts the box's middle at the line
+  whatever it says (a caption of one line and one of two both centred on it, measured from
+  screenshots). Unverified in either's source. Safari was not tried.
+- **What we do:** the line is reckoned from the caption's height: its text's lines and one spare, each
+  a sixteenth of the shorter side of the video's box (both browsers' font is a twentieth of it, the
+  line a quarter higher), under Chromium's rule or Firefox's, Firefox told by its name since no
+  feature tells it; and 16 px are kept clear above the bar. `reckonedPlacingIn` and
+  `lineWithBottomAt` in `web/packages/player/src/fullscreen-captions.ts`; `captionGapPx` in
+  `web/apps/web/src/overlay-measure.ts`. A long line the browser breaks itself is covered only by
+  the spare line. Not curable this way: the caption is part of the video, so it dims with it under
+  the controls, and on a phone held upright it stands at the bottom of the video's box, in the black
+  under the picture.
+- **Evidence:** [owner] 2026-12-03, screenshots from Chrome on a Mac and Chrome and Firefox on
+  Android, staging; the lead's screenshots of Chromium and Firefox before and after, the same day.
 
 ### A TCL TV in TV Bro plays a page's sound about half a second late, and the browser cannot tell
 

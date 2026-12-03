@@ -11,6 +11,8 @@ export interface CaptionTimes {
   // eslint-disable-next-line @typescript-eslint/naming-convention -- VTTCue's own name
   snapToLines?: boolean | undefined;
   lineAlign?: LineAlignSetting | undefined;
+  /** A VTTCue's words, a line break between its lines. */
+  text?: string | undefined;
 }
 
 /** A cue's own line, kept while the page's controls lift it, to put back as they hide. */
@@ -26,6 +28,46 @@ interface OwnLine {
  * cover more still shows the caption, at the top. A justified constant, a share of the height.
  */
 const mostCoveredShare = 0.9;
+
+/**
+ * The lines a caption is taken to stand on beyond those its text has, where its height is reckoned
+ * (ReckonedPlacing): room for its box's edges and for a long line the browser breaks. A justified
+ * constant, in lines.
+ */
+const spareLines = 1;
+
+/** The lines of a caption's text, as its author broke them. */
+function linesOf(cue: CaptionTimes): number {
+  return (cue.text ?? "").trim().split("\n").length;
+}
+
+/**
+ * How a browser that does not put a caption's bottom edge at its line (lineAlign "end") places it,
+ * as measured (idiosyncrasies.md, "No browser places a caption by its bottom edge"): Chromium puts
+ * the point line% down the caption's box at line% down the video; Firefox puts the box's middle there.
+ */
+export type CaptionPlacing = "byOwnShare" | "byMiddle";
+
+/** A browser's placing of a caption, and the share of the video's height one line of it takes now. */
+export interface ReckonedPlacing {
+  readonly placing: CaptionPlacing;
+  readonly heightOfALine: () => number;
+}
+
+/**
+ * The line, in hundredths of the video's height, that stands the bottom edge of a caption heightShare
+ * high at bottomShare of the height, under placing.
+ */
+function lineWithBottomAt(
+  bottomShare: number,
+  heightShare: number,
+  placing: CaptionPlacing,
+): number {
+  const bounded = Math.min(heightShare, 0.9);
+  const line =
+    placing === "byMiddle" ? bottomShare - bounded / 2 : (bottomShare - bounded) / (1 - bounded);
+  return Math.max(0, line) * 100;
+}
 
 /** The text track the browser shows the captions with: a TextTrack, its cues those it loaded. */
 export interface CaptionTrack {
@@ -50,6 +92,7 @@ export type CaptionsShown = "inFullscreen" | "always";
 export class FullscreenCaptions {
   readonly #track: CaptionTrack;
   readonly #shown: CaptionsShown;
+  readonly #reckoned: ReckonedPlacing | undefined;
   #offsetMs: number;
   /** The offset the loaded captions are moved by now. */
   #appliedMs = 0;
@@ -59,9 +102,19 @@ export class FullscreenCaptions {
   /** The lifted cues' own lines. */
   readonly #ownLines = new WeakMap<CaptionTimes, OwnLine>();
 
-  constructor(track: CaptionTrack, offsetMs: number, shown: CaptionsShown = "inFullscreen") {
+  /**
+   * shown is when the browser shows them, in the video's own fullscreen alone when not given;
+   * reckoned is given where the browser does not put a caption's bottom edge at its line.
+   */
+  constructor(
+    track: CaptionTrack,
+    offsetMs: number,
+    how: { readonly shown?: CaptionsShown; readonly reckoned?: ReckonedPlacing | undefined } = {},
+  ) {
+    const { shown = "inFullscreen", reckoned } = how;
     this.#track = track;
     this.#shown = shown;
+    this.#reckoned = reckoned;
     this.#offsetMs = offsetMs;
     // Hidden, not disabled: a disabled track's captions are never loaded.
     this.#track.mode = shown === "always" ? "showing" : "hidden";
@@ -115,7 +168,15 @@ export class FullscreenCaptions {
         }
         // A share of the height, its bottom edge at the controls' top.
         cue.snapToLines = false;
-        cue.line = (1 - share) * 100;
+        const reckoned = this.#reckoned;
+        cue.line =
+          reckoned === undefined
+            ? (1 - share) * 100
+            : lineWithBottomAt(
+                1 - share,
+                (linesOf(cue) + spareLines) * reckoned.heightOfALine(),
+                reckoned.placing,
+              );
         cue.lineAlign = "end";
       } else if (own !== undefined) {
         cue.snapToLines = own.snapToLines;
@@ -154,6 +215,37 @@ export interface CaptionSource {
   readonly label: string;
 }
 
+/**
+ * The share of a caption's line in the shorter side of the video's box, as Chromium and Firefox draw
+ * it: a font of a twentieth of that side, its line a quarter higher (measured on Silk, Chrome and
+ * Firefox, 2026-12-03).
+ */
+const lineShareOfShortSide = 0.0625;
+
+/**
+ * How the browser showing video places a caption that is not put by its bottom edge; undefined where
+ * it is (Safari, by the standard; not measured). No feature tells Firefox's placing, so it is named.
+ */
+function reckonedPlacingIn(video: HTMLVideoElement): ReckonedPlacing | undefined {
+  const view = video.ownerDocument.defaultView;
+  if (view === null || !("VTTCue" in view)) {
+    return undefined;
+  }
+  const isFirefox = /\b(?:Firefox|FxiOS)\//u.test(view.navigator.userAgent);
+  if (!isFirefox && "lineAlign" in view.VTTCue.prototype) {
+    return undefined;
+  }
+  return {
+    placing: isFirefox ? "byMiddle" : "byOwnShare",
+    heightOfALine: () => {
+      const { clientWidth, clientHeight } = video;
+      return clientHeight > 0
+        ? (lineShareOfShortSide * Math.min(clientWidth, clientHeight)) / clientHeight
+        : lineShareOfShortSide;
+    },
+  };
+}
+
 /** Whether the video itself is in the browser's own fullscreen, not the page around it. */
 function isVideoFullscreen(video: HTMLVideoElement): boolean {
   return video.ownerDocument.fullscreenElement === video;
@@ -187,7 +279,10 @@ export function addFullscreenCaptions(
   }
   element.src = source.vttUrl;
   video.append(element);
-  const captions = new FullscreenCaptions(element.track, offsetMs, shown);
+  const captions = new FullscreenCaptions(element.track, offsetMs, {
+    shown,
+    reckoned: reckonedPlacingIn(video),
+  });
   const onLoad = (): void => {
     captions.loaded();
   };

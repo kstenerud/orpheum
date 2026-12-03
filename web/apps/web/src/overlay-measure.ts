@@ -37,9 +37,18 @@ export function isPhoneLayout(
   return isTouch && shortPx > 0 && shortPx < phoneOverlaySidePx;
 }
 
-/** The share of a stage heightPx high its rows liftPx high cover; undefined while either is unknown. */
+/**
+ * The clear space kept between the browser's own caption and the scrub bar under it (the owner,
+ * 2026-12-03: a caption of two lines touched the bar's top). A justified constant, in px.
+ */
+const captionGapPx = 16;
+
+/**
+ * The share of a stage heightPx high its rows liftPx high cover, with the gap a caption keeps above
+ * them; undefined while either is unknown.
+ */
 function coveredShareOf(liftPx: number, heightPx: number): number | undefined {
-  return liftPx > 0 && heightPx > 0 ? Math.min(1, liftPx / heightPx) : undefined;
+  return liftPx > 0 && heightPx > 0 ? Math.min(1, (liftPx + captionGapPx) / heightPx) : undefined;
 }
 
 /** The custom property the overlay's measured height sets on its stage, which lifts what lies above it. */

@@ -112,7 +112,10 @@ describe("a subtitle shown over the video (D611)", () => {
     const layer = drawSubtitles(video, { assText: plain, captions }, 0);
     trackOf(video).dispatchEvent(new Event("load"));
     layer.setCoveredShare(0.4);
-    expect(cue).toMatchObject({ line: 60, snapToLines: false });
+    // Placed as by a browser without lineAlign, as the test's is: a caption taken as two lines of a
+    // sixteenth each has its bottom edge at 0.6 of the height where its line is 0.475 / 0.875.
+    expect(cue.snapToLines).toBe(false);
+    expect(cue.line).toBeCloseTo((0.475 / 0.875) * 100, 6);
   });
 
   it("is still drawn by JASSUB when its styling matters, the captions hidden out of fullscreen", () => {

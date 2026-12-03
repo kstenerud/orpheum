@@ -474,9 +474,11 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
         const stage = found(mounted.container, ".film-player__stage");
         const overlay = found(mounted.container, ".player-overlay");
         shownByAMouse();
+        // The rows and the 16 px a caption keeps clear above the scrub bar.
         const rowsShare = (): number =>
           (overlay.getBoundingClientRect().bottom -
-            found(overlay, ".player-overlay__scrub").getBoundingClientRect().top) /
+            found(overlay, ".player-overlay__scrub").getBoundingClientRect().top +
+            16) /
           stage.getBoundingClientRect().height;
         await expect.poll(() => covered.at(-1)).toBeGreaterThan(0);
         expect(covered.at(-1)).toBeCloseTo(rowsShare(), 2);
