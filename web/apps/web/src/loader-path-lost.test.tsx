@@ -355,7 +355,7 @@ describe("the loader's page while its path is lost (§28)", () => {
           cause="unknown"
           onRetry={() => undefined}
           waiting={waiting}
-          after={null}
+          after={() => null}
         />,
       );
       const waitMs = Math.min(pathLostRetryFirstMs * 2 ** (tries - 1), pathLostRetryMostMs);

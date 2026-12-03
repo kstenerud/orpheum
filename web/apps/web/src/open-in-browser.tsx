@@ -74,7 +74,7 @@ interface OpenInBrowserProps {
   readonly userAgent?: string;
   readonly copy?: (text: string) => Promise<void>;
   /** What comes below the page's form, as what happened to copy (CredentialsForm's after). */
-  readonly after?: ReactNode;
+  readonly after?: (heading: string) => ReactNode;
 }
 
 /**

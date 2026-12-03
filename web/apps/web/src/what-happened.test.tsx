@@ -26,7 +26,6 @@ it("says what happened at a dead end: the server, the addresses tried, what fail
     [],
   );
   expect(text.split("\n")).toEqual([
-    "Orpheum could not reach its server.",
     "Server: k7xq2",
     "Addresses tried: https://v4.k7xq2.zone.example, https://v6.k7xq2.zone.example",
     "What failed: no WebRTC connection connected within 10 s",
@@ -41,10 +40,10 @@ it("says what happened at a dead end: the server, the addresses tried, what fail
 it("says a way in that named no address as tried over WebRTC alone, and none where none was found", () => {
   const happened = (tried: readonly string[] | undefined): string =>
     whatHappened({ coreId: "k7xq2", addressesTried: tried, problem: "closed" }, "x", []);
-  expect(happened([]).split("\n")[2]).toBe(
+  expect(happened([]).split("\n")[1]).toBe(
     "Addresses tried: none: the server named no address to try from here, so only WebRTC was tried",
   );
-  expect(happened(undefined).split("\n")[2]).toBe("Addresses tried: none");
+  expect(happened(undefined).split("\n")[1]).toBe("Addresses tried: none");
 });
 
 it("tells the steps the page took, last, each on its own line, so a connection's loss is placed", () => {

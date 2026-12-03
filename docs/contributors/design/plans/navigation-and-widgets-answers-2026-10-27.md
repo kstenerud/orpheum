@@ -5807,7 +5807,9 @@ Telegram's browser on an iPhone now sends Safari's user agent and no longer name
   this text is reached. `OpenInBrowser`, `open-in-browser.test.tsx`.
 - **Also:** the copied report begins "Orpheum could not reach its server." under a page saying
   "The server was reached": for this failure the report's first line should say what the page
-  says.
+  says. **Built** (`fix(web): a copied report's first line is the heading of the page it is copied from`):
+  `CredentialsForm`'s `after` is given the page's heading, and the gate puts it first in the
+  report, for every page that offers one; `whatHappened` no longer has a line of its own.
 
 ### Next batch: an invitation link kept as a bookmark (the owner, 2026-12-03)
 

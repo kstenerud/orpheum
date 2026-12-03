@@ -12,7 +12,8 @@ import { CopyButton } from "./copy-button.tsx";
  * What happened when a device could not reach its server, for a tester to send whoever runs it
  * (discovery-core.md K16, the protocol's §3.6): the server, the addresses tried, what failed and
  * the browser. It names no person and holds no secret: a server's id and its published names are
- * what any link of it carries. The steps the page took come last (stepsText).
+ * what any link of it carries. The page it is copied from puts its own heading first, saying what
+ * that page says (CredentialsForm's after). The steps the page took come last (stepsText).
  */
 export function whatHappened(
   reached: {
@@ -26,7 +27,6 @@ export function whatHappened(
 ): string {
   const failed = failedText(reached.problem);
   return [
-    "Orpheum could not reach its server.",
     `Server: ${reached.coreId ?? "not found"}`,
     `Addresses tried: ${addressesText(reached.addressesTried)}`,
     `What failed: ${failed}`,

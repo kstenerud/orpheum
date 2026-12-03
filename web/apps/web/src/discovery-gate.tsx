@@ -509,7 +509,12 @@ export function DiscoveryGate(props: {
   const shownHappened =
     phasesTellingWhatHappened.has(phase) && !isRealmSending ? happened : undefined;
   // On the page, below its form: after it, it fell below a page a screen tall (the owner, 2026-11-07).
-  const after = <CopyWhatHappened text={shownHappened} copy={copyToClipboard} />;
+  const after = (heading: string): ReactNode => (
+    <CopyWhatHappened
+      text={shownHappened === undefined ? undefined : `${heading}\n${shownHappened}`}
+      copy={copyToClipboard}
+    />
+  );
   if (phase === "realm" || realmProblems[phase] !== undefined || isRealmSending) {
     return (
       <RealmGate
@@ -662,7 +667,7 @@ interface RealmGateProps {
   readonly reachingRef: RefObject<boolean>;
   readonly onSending: (isSending: boolean) => void;
   readonly onEnded: (phase: Phase) => void;
-  readonly after: ReactNode;
+  readonly after: (heading: string) => ReactNode;
 }
 
 /**

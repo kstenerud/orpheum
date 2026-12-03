@@ -186,6 +186,10 @@ describe("the gate a discovery's page opens on", () => {
       expect(onPage?.querySelector(".what-happened pre")?.textContent).toContain(
         "ICE connected, connection connecting, pair host to host (udp)",
       );
+      // The report's first line says what the page says (the owner, 2026-12-03).
+      expect(onPage?.querySelector(".what-happened pre")?.textContent.split("\n")[0]).toBe(
+        "This browser couldn't finish connecting to the server",
+      );
     } finally {
       vi.unstubAllGlobals();
     }

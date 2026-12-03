@@ -101,7 +101,10 @@ export interface Waiting {
  * backoff (pathLostRetryAfterMs), at once when the browser is back online or the page is shown
  * again, and on its button. A try that gets through carries on with no reload.
  */
-function PathLost(props: { readonly waiting: Waiting; readonly after: ReactNode }): JSX.Element {
+function PathLost(props: {
+  readonly waiting: Waiting;
+  readonly after: (heading: string) => ReactNode;
+}): JSX.Element {
   const { t } = useTranslation();
   const { tries, retry } = props.waiting;
   useEffect(() => {
@@ -139,7 +142,7 @@ export function GateMessage(props: {
   readonly cause: DeadEndCause;
   readonly onRetry: () => void;
   readonly waiting: Waiting;
-  readonly after: ReactNode;
+  readonly after: (heading: string) => ReactNode;
 }): JSX.Element {
   const { t } = useTranslation();
   if (props.phase === "pathLost") {

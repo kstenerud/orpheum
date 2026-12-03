@@ -47,7 +47,7 @@ interface RealmSignInProps {
   /** Where the discovery's households keep their admin accounts, linked below the form; absent, none. */
   readonly accountOrigin?: string | undefined;
   /** What comes below the form, as what happened to copy (CredentialsForm's after). */
-  readonly after?: ReactNode;
+  readonly after?: (heading: string) => ReactNode;
 }
 
 /**

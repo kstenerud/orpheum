@@ -131,6 +131,26 @@ describe("the page a browser running no service worker shows", () => {
     expect(buttonWithText(page, "Copy link")).toBeDefined();
   });
 
+  // The owner, 2026-12-03: the copied report began "Orpheum could not reach its server." under a page
+  // headed otherwise; its first line is the page's heading.
+  it("gives what happened to copy the page's own heading, whichever page it is", async () => {
+    for (const userAgent of [agents.iosSafari, agents.desktopFirefox]) {
+      mounted = await mount(
+        <OpenInBrowser
+          address={link}
+          userAgent={userAgent}
+          after={(heading) => <pre>{`${heading}\nServer: k7xq2`}</pre>}
+        />,
+      );
+      const page = mounted.container;
+      const heading = page.querySelector("h1")?.textContent ?? "";
+      expect(heading).not.toBe("");
+      expect(page.querySelector("pre")?.textContent).toBe(`${heading}\nServer: k7xq2`);
+      mounted.unmount();
+      mounted = undefined;
+    }
+  });
+
   it("tells a browser in no app, as a private window, to use an ordinary window", async () => {
     mounted = await mount(<OpenInBrowser address={link} userAgent={agents.desktopFirefox} />);
     const page = mounted.container;
