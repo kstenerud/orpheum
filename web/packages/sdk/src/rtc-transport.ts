@@ -26,7 +26,7 @@ import {
   type Without,
 } from "./rtc-reopen.ts";
 import { abortReason, sendOnChannel, silentAtMostMs, type ChannelLike } from "./rtc-request.ts";
-import { fetchSpread, firstPartBytes, isSpreadable } from "./rtc-spread.ts";
+import { ChunkLengths, firstPartBytes, isSpreadable } from "./rtc-spread.ts";
 import {
   clientConnections,
   closingHoldsMs,
@@ -171,6 +171,8 @@ export class RtcTransport {
    * chunk longer than its first part fetched, for idleClosesAfterMs, as long as an idle one is kept.
    */
   private spreadWantedUntilMs = Number.NEGATIVE_INFINITY;
+  /** Each rendition's last chunk's length, by which its next one's parts are asked for at once (D613). */
+  private readonly chunkLengths = new ChunkLengths();
   private readonly nowMs: () => number;
 
   /** A transport over peers, growing as growth says, its connections' times read from nowMs. */
@@ -245,10 +247,8 @@ export class RtcTransport {
     if (!isSpreadable(request) || request.signal.aborted) {
       return await this.fetchOne(request);
     }
-    const response =
-      this.links.length < 2
-        ? await this.fetchOne(request)
-        : await fetchSpread(request, this.fetchOne, this.links.length);
+    const spread = { request, send: this.fetchOne, connections: this.links.length };
+    const response = await this.chunkLengths.fetch(spread);
     // Only a chunk longer than its first part is spread: a small one, a sound's, opens nothing more.
     if (Number(response.headers.get("Content-Length")) > firstPartBytes) {
       this.spreadWantedUntilMs = this.nowMs() + idleClosesAfterMs;

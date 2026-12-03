@@ -26,10 +26,14 @@ async function isWhole(response: Response, chunk: Uint8Array): Promise<boolean> 
   return body.length === chunk.length && body.every((byte, index) => byte === chunk[index]);
 }
 
-/** The first and last byte a Range header asks for, the last capped at the chunk's. */
+/** The first and last byte a Range header asks for, the last the chunk's where it asks to the end or past it. */
 function rangeOf(header: string | null, length: number): [number, number] | undefined {
-  const asked = /^bytes=(\d+)-(\d+)$/.exec(header ?? "");
-  return asked === null ? undefined : [Number(asked[1]), Math.min(Number(asked[2]), length - 1)];
+  const asked = /^bytes=(\d+)-(\d*)$/.exec(header ?? "");
+  if (asked === null) {
+    return undefined;
+  }
+  const to = asked[2] === "" ? length - 1 : Math.min(Number(asked[2]), length - 1);
+  return [Number(asked[1]), to];
 }
 
 /** The core's answer to request for chunk: its part, as the route answers a Range, or the whole. */
@@ -39,6 +43,12 @@ function answerOf(request: Request, chunk: Uint8Array<ArrayBuffer>): Response {
     return new Response(chunk, { headers: { "Content-Length": String(chunk.length) } });
   }
   const [from, to] = range;
+  if (from >= chunk.length) {
+    return new Response(null, {
+      status: 416,
+      headers: { "Content-Range": `bytes */${String(chunk.length)}` },
+    });
+  }
   return new Response(chunk.slice(from, to + 1), {
     status: 206,
     headers: {
@@ -90,7 +100,7 @@ describe("a chunk fetched in parts (D613)", () => {
   it("asks for a large chunk in parts, one for each connection after the first, and joins them in order", async () => {
     const chunk = chunkOf(firstPartBytes * 5 + 123);
     const { send, asked } = serving(chunk);
-    const response = await fetchSpread(new Request(chunkUrl), send, 4);
+    const response = await fetchSpread({ request: new Request(chunkUrl), send, connections: 4 });
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Length")).toBe(String(chunk.length));
     expect(response.headers.get("Content-Range")).toBeNull();
@@ -100,29 +110,73 @@ describe("a chunk fetched in parts (D613)", () => {
     expect(asked[0]).toBe(`bytes=0-${String(firstPartBytes - 1)}`);
   });
 
+  it("asks for every part at once when the chunk's expected length is given, the last to its end", async () => {
+    const expected = firstPartBytes * 4;
+    for (const length of [expected, expected + 70_001, expected * 3, firstPartBytes * 2 + 5, 77]) {
+      const chunk = chunkOf(length);
+      const asked: (string | null)[] = [];
+      let headsOut = 0;
+      const send = async (request: Request): Promise<Response> => {
+        asked.push(request.headers.get("Range"));
+        // No part's answer comes before every part is asked for.
+        await Promise.resolve();
+        headsOut += 1;
+        expect(asked).toHaveLength(4);
+        return answerOf(request, chunk);
+      };
+      const response = await fetchSpread(
+        { request: new Request(chunkUrl), send, connections: 4 },
+        expected,
+      );
+      expect(headsOut).toBe(4);
+      expect(asked).toEqual([
+        `bytes=0-${String(firstPartBytes - 1)}`,
+        `bytes=${String(firstPartBytes)}-${String(firstPartBytes * 2 - 1)}`,
+        `bytes=${String(firstPartBytes * 2)}-${String(firstPartBytes * 3 - 1)}`,
+        `bytes=${String(firstPartBytes * 3)}-`,
+      ]);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Content-Length")).toBe(String(length));
+      expect(await isWhole(response, chunk)).toBe(true);
+    }
+  });
+
+  it("returns the first part's answer as it came when parts asked for at once meet a chunk not made yet", async () => {
+    const early = await fetchSpread(
+      {
+        request: new Request(chunkUrl),
+        send: () => Promise.resolve(new Response("ask again", { status: 425 })),
+        connections: 4,
+      },
+      firstPartBytes * 4,
+    );
+    expect(early.status).toBe(425);
+    expect(await early.text()).toBe("ask again");
+  });
+
   it("takes a chunk no longer than its first part whole from it, asking nothing more", async () => {
     const chunk = chunkOf(firstPartBytes - 1);
     const { send, asked } = serving(chunk);
-    const response = await fetchSpread(new Request(chunkUrl), send, 4);
+    const response = await fetchSpread({ request: new Request(chunkUrl), send, connections: 4 });
     expect(asked).toHaveLength(1);
     expect(response.status).toBe(200);
     expect(await isWhole(response, chunk)).toBe(true);
   });
 
   it("returns the first part's answer as it came when it is no part: a chunk not made yet, or a core that sends it whole", async () => {
-    const early = await fetchSpread(
-      new Request(chunkUrl),
-      () => Promise.resolve(new Response("ask again", { status: 425 })),
-      4,
-    );
+    const early = await fetchSpread({
+      request: new Request(chunkUrl),
+      send: () => Promise.resolve(new Response("ask again", { status: 425 })),
+      connections: 4,
+    });
     expect(early.status).toBe(425);
     expect(await early.text()).toBe("ask again");
     const chunk = chunkOf(firstPartBytes * 3);
-    const whole = await fetchSpread(
-      new Request(chunkUrl),
-      (request) => Promise.resolve(answerOf(new Request(request.url), chunk)),
-      4,
-    );
+    const whole = await fetchSpread({
+      request: new Request(chunkUrl),
+      send: (request) => Promise.resolve(answerOf(new Request(request.url), chunk)),
+      connections: 4,
+    });
     expect(whole.status).toBe(200);
     expect(await isWhole(whole, chunk)).toBe(true);
   });
@@ -138,17 +192,17 @@ describe("a chunk fetched in parts (D613)", () => {
       };
     };
     await expect(
-      fetchSpread(
-        new Request(chunkUrl),
-        failing(() => Promise.reject(lost)),
-        4,
-      ),
+      fetchSpread({
+        request: new Request(chunkUrl),
+        send: failing(() => Promise.reject(lost)),
+        connections: 4,
+      }),
     ).rejects.toBe(lost);
-    const refused = await fetchSpread(
-      new Request(chunkUrl),
-      failing(() => Promise.resolve(new Response("node silent", { status: 503 }))),
-      4,
-    );
+    const refused = await fetchSpread({
+      request: new Request(chunkUrl),
+      send: failing(() => Promise.resolve(new Response("node silent", { status: 503 }))),
+      connections: 4,
+    });
     expect(refused.status).toBe(503);
     expect(await refused.text()).toBe("node silent");
   });
@@ -156,9 +210,9 @@ describe("a chunk fetched in parts (D613)", () => {
   it("fails the chunk's body when a part's body breaks off", async () => {
     const chunk = chunkOf(firstPartBytes * 4);
     let sent = 0;
-    const response = await fetchSpread(
-      new Request(chunkUrl),
-      (request) => {
+    const response = await fetchSpread({
+      request: new Request(chunkUrl),
+      send: (request) => {
         sent += 1;
         const answer = answerOf(request, chunk);
         if (sent !== 2) {
@@ -172,8 +226,8 @@ describe("a chunk fetched in parts (D613)", () => {
         });
         return Promise.resolve(new Response(broken, { status: 206, headers: answer.headers }));
       },
-      4,
-    );
+      connections: 4,
+    });
     await expect(response.arrayBuffer()).rejects.toThrow("the part broke off");
   });
 });

@@ -54,56 +54,175 @@ export function isSpreadable(request: Request): boolean {
   );
 }
 
-/** A part of a chunk asked for: its first byte and its last. */
+/** A part of a chunk asked for: its first byte and its last, Infinity for the chunk's end wherever it is. */
 interface Part {
   readonly from: number;
   readonly to: number;
 }
 
+/** The most renditions whose last chunk's length is kept: a film's picture and sound, and a switch of either. */
+const renditionsKept = 8;
+
+/**
+ * The length of the last chunk fetched of each rendition, which the next one's parts are sized by:
+ * a rendition's chunks are of a like length, so its next can be asked for in parts at once, with no
+ * wait to learn how long it is (fetchSpread).
+ */
+export class ChunkLengths {
+  private readonly byRendition = new Map<string, number>();
+
+  /**
+   * Fetches spread's chunk in parts sized by its rendition's last, whole where there is one
+   * connection, and keeps its length for the next.
+   */
+  async fetch(spread: Spread): Promise<Response> {
+    const { request, send, connections } = spread;
+    const response =
+      connections < 2 ? await send(request) : await fetchSpread(spread, this.expected(request.url));
+    this.learn(request.url, response);
+    return response;
+  }
+
+  /** The length the chunk at url is expected to have, its rendition's last; undefined before one came. */
+  expected(url: string): number | undefined {
+    return this.byRendition.get(renditionOf(url));
+  }
+
+  /** Keeps the length of response, the chunk at url fetched whole, as its rendition's last. */
+  learn(url: string, response: Response): void {
+    const length = Number(response.headers.get("Content-Length") ?? Number.NaN);
+    if (response.status !== 200 || !Number.isFinite(length) || length <= 0) {
+      return;
+    }
+    const rendition = renditionOf(url);
+    this.byRendition.delete(rendition);
+    this.byRendition.set(rendition, length);
+    for (const oldest of this.byRendition.keys()) {
+      if (this.byRendition.size <= renditionsKept) {
+        break;
+      }
+      this.byRendition.delete(oldest);
+    }
+  }
+}
+
+/** The rendition of the chunk at url: its address up to its own name. */
+function renditionOf(url: string): string {
+  const { pathname } = new URL(url);
+  return pathname.slice(0, pathname.lastIndexOf("/") + 1);
+}
+
+/** How a chunk is fetched in parts: the request, how a part is sent, and over how many connections. */
+export interface Spread {
+  readonly request: Request;
+  readonly send: (part: Request) => Promise<Response>;
+  readonly connections: number;
+}
+
 /**
  * Fetches request, a chunk (isSpreadable), in parts sent with send over up to connections
  * connections, and resolves with the whole as one 200 response once every part's head has come; its
- * body is the parts' bytes in order. The first part asked for learns the chunk's length: an answer to
- * it that is not a part, a chunk not made yet (425) or any other failure, is the response as it came,
- * so the player sees what one whole request would have shown it. A later part that fails before its
- * head fails the chunk the same way: its error thrown, or its answer returned in place of the chunk;
- * one that breaks off in its body fails the chunk's body. The chunk's signal aborts every part.
+ * body is the parts' bytes in order. With expectedBytes, its rendition's last chunk's length
+ * (ChunkLengths), every part is asked for at once, the last to the chunk's end wherever that is, so
+ * no time is spent learning its length: over a long path that wait cost more than the parts won
+ * (25 Mbit/s fell to 15 at 100 ms each way, the rig, 2026-12-03). With none, the first part asked for
+ * learns the length and the rest follow. The first part's answer that is not a part, a chunk not
+ * made yet (425) or any other failure, is the response as it came, so the player sees what one whole
+ * request would have shown it. A later part that fails before its head fails the chunk the same way:
+ * its error thrown, or its answer returned in place of the chunk; one that breaks off in its body
+ * fails the chunk's body. The chunk's signal aborts every part.
  */
-export async function fetchSpread(
-  request: Request,
-  send: (part: Request) => Promise<Response>,
-  connections: number,
-): Promise<Response> {
-  const partOf = ({ from, to }: Part): Request => {
-    const headers = new Headers(request.headers);
-    headers.set(rangeHeaderName, `bytes=${String(from)}-${String(to)}`);
-    return new Request(request.url, { method: "GET", headers, signal: request.signal });
-  };
+export async function fetchSpread(spread: Spread, expectedBytes?: number): Promise<Response> {
+  const { request, send, connections } = spread;
+  if (
+    expectedBytes === undefined ||
+    expectedBytes <= firstPartBytes ||
+    expectedBytes > spreadMostBytes
+  ) {
+    return await fetchLearning(spread);
+  }
+  const [firstPart, ...rest] = partsOf(0, expectedBytes, connections).map((part, index, all) =>
+    index === all.length - 1 ? { from: part.from, to: Number.POSITIVE_INFINITY } : part,
+  );
+  if (firstPart === undefined) {
+    return await fetchLearning(spread);
+  }
+  const [first, ...answers] = await Promise.allSettled(
+    [firstPart, ...rest].map((part) => send(partOf(request, part))),
+  );
+  if (first?.status !== "fulfilled") {
+    await cancelBodies(fulfilledOf(answers));
+    throw first?.reason;
+  }
+  const total = totalOf(first.value, firstPart);
+  if (total === undefined) {
+    await cancelBodies(fulfilledOf(answers));
+    return first.value.status === 416 ? await refetchWhole(spread, first.value) : first.value;
+  }
+  return await joined(spread, { first: first.value, total, rest, answers });
+}
+
+/** Fetches a chunk whose length is not known: its first part, which says it, then the rest in parts. */
+async function fetchLearning(spread: Spread): Promise<Response> {
+  const { request, send, connections } = spread;
   const firstPart = { from: 0, to: firstPartBytes - 1 };
-  const first = await send(partOf(firstPart));
+  const first = await send(partOf(request, firstPart));
   if (first.status === 416) {
-    // A chunk of no bytes has no first part: it is asked for whole.
-    await cancelBodies([first]);
-    return await send(request);
+    return await refetchWhole(spread, first);
   }
   const total = totalOf(first, firstPart);
   if (total === undefined) {
     return first;
   }
-  const isReadAhead = total <= spreadMostBytes;
-  const rest = partsOf(firstPartBytes, total, isReadAhead ? connections : 1);
-  const answers = await Promise.allSettled(rest.map((part) => send(partOf(part))));
-  const responses = answers.flatMap((answer) =>
-    answer.status === "fulfilled" ? [answer.value] : [],
-  );
+  const rest = partsOf(firstPartBytes, total, total <= spreadMostBytes ? connections : 1);
+  const answers = await Promise.allSettled(rest.map((part) => send(partOf(request, part))));
+  return await joined(spread, { first, total, rest, answers });
+}
+
+/** Asks for the chunk whole, its first part refused as past its end: a chunk of no bytes has no part. */
+async function refetchWhole({ request, send }: Spread, refusedFirst: Response): Promise<Response> {
+  await cancelBodies([refusedFirst]);
+  return await send(request);
+}
+
+/** The request for part of the chunk request asks for. */
+function partOf(request: Request, { from, to }: Part): Request {
+  const headers = new Headers(request.headers);
+  headers.set(rangeHeaderName, `bytes=${String(from)}-${Number.isFinite(to) ? String(to) : ""}`);
+  return new Request(request.url, { method: "GET", headers, signal: request.signal });
+}
+
+/** The responses of the answers that came. */
+function fulfilledOf(answers: readonly PromiseSettledResult<Response>[]): Response[] {
+  return answers.flatMap((answer) => (answer.status === "fulfilled" ? [answer.value] : []));
+}
+
+/** A chunk's parts as they were answered: its first, the whole's length it gave, and the rest asked for. */
+interface Answered {
+  readonly first: Response;
+  readonly total: number;
+  readonly rest: readonly Part[];
+  readonly answers: readonly PromiseSettledResult<Response>[];
+}
+
+/**
+ * The chunk as one 200 response of its parts' bodies in order, or its failure as fetchSpread
+ * describes. A part asked for past the chunk's end, its expected length having been too long, is
+ * refused (416) and holds nothing.
+ */
+async function joined({ request }: Spread, answered: Answered): Promise<Response> {
+  const { first, total, rest, answers } = answered;
+  const responses = fulfilledOf(answers);
   const failed = answers.find((answer) => answer.status === "rejected");
   if (failed !== undefined) {
     await cancelBodies([first, ...responses]);
     throw failed.reason;
   }
+  const isPastEnd = (response: Response, index: number): boolean =>
+    response.status === 416 && (rest[index]?.from ?? 0) >= total;
   const refused = responses.find((response, index) => {
     const part = rest[index];
-    return part !== undefined && totalOf(response, part) !== total;
+    return part !== undefined && !isPastEnd(response, index) && totalOf(response, part) !== total;
   });
   if (refused !== undefined) {
     await cancelBodies([first, ...responses].filter((response) => response !== refused));
@@ -113,17 +232,18 @@ export async function fetchSpread(
     }
     return refused;
   }
+  await cancelBodies(responses.filter(isPastEnd));
   const headers = new Headers(first.headers);
   headers.delete("Content-Range");
   headers.set("Content-Length", String(total));
-  const bodies = [first, ...responses].flatMap((response) =>
-    response.body === null ? [] : [response.body],
+  const bodies = [first, ...responses.filter((response, index) => !isPastEnd(response, index))];
+  return new Response(
+    new JoinedParts(
+      bodies.flatMap((response) => (response.body === null ? [] : [response.body])),
+      total <= spreadMostBytes,
+    ).stream(),
+    { status: 200, statusText: "OK", headers },
   );
-  return new Response(new JoinedParts(bodies, isReadAhead).stream(), {
-    status: 200,
-    statusText: "OK",
-    headers,
-  });
 }
 
 /** Cancels each response's body, as the chunk they are parts of is not handed on. */

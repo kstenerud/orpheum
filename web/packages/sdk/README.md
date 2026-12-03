@@ -266,7 +266,10 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   transport of two connections or more asks for its first `firstPartBytes` by Range, learns its
   length from the answer's `Content-Range`, and asks for the rest in as many parts as connections
   up, each on the one with the fewest under way; the parts are read as they arrive and handed on in
-  order as one 200 with the whole's `Content-Length`. A chunk no longer than the first part, an
+  order as one 200 with the whole's `Content-Length`. Once a rendition's chunk has come
+  (`ChunkLengths`), its next is asked for in every part at once, sized by that length, the last to
+  the chunk's end, with no wait to learn its length; a part past a shorter chunk's end is refused
+  (416) and holds nothing. A chunk no longer than the first part, an
   init, a playlist, an API call and an image go whole on one connection, as does any chunk on a
   transport of one. An answer to the first part that is no part (a 425, any failure, a core that
   sends the whole) is the response as it came; a later part that fails before its head fails the

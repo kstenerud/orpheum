@@ -34258,6 +34258,11 @@ only while four requests were under way, and a player fetching one chunk at a ti
    long as the first, each on the connection with the fewest under way. A chunk no longer than its
    first part costs one request, as before. An init, a playlist, an API read and an image go whole on
    one connection, and the direct (non-WebRTC) paths are unchanged.
+   **Once a rendition's chunk has come, its next is asked for in every part at once**, the parts
+   sized by that chunk's length (`ChunkLengths`) and the last asked for to the chunk's end wherever
+   it is; a part past the end of a shorter chunk is refused (416) and holds nothing. Learning each
+   chunk's length first cost a round trip a chunk, which over a long path lost more than the parts
+   won (the rig, §7).
 4. **Read ahead, handed on in order.** Each part's body is read as it arrives, so the core is granted
    credit (D273 §8's flow control) for every part at once and no connection waits on the player; what
    comes ahead of its turn is held until then, at most the chunk once over. A chunk longer than
@@ -34272,5 +34277,12 @@ only while four requests were under way, and a player fetching one chunk at a ti
    transport wanting another connection for `idleClosesAfterMs` after it, so it grows to
    `clientConnections` one at a time while large chunks come, and shrinks as before once they stop;
    small chunks, a sound's, open none.
-7. **Left to a real link:** the throughput gained on a long or lossy path, and how a core's
-   per-network share answers four connections from each of several tabs.
+7. **Measured on the rig** (2026-12-03: a film of staging's played 65 s in Chromium over netem,
+   the median of its chunks' rates in Mbit/s, two passes each, a pass's spread wide). One request a
+   chunk: 74 at 50 ms each way, 25 at 100 ms, 17 at 20 ms with 0.5% loss, 2.1 at 100 ms with 1%.
+   Parts after a first part that learns the length: 76 and 69, 15 and 15, 33 and 34, 4.0 and 3.9,
+   so the round trip cost two fifths at 100 ms. Every part at once: 88 and 100, 22 and 26, 20 and
+   32, 3.3 and 2.5. A larger congestion step (256 KiB for D273 §8's 64) without parts gave 26 at
+   100 ms, 26 to 30 at 0.5% loss and 2.5 to 3.4 at 1%: no more than the parts give, so the step
+   stays. **Left to a real link:** how a core's per-network share answers four connections from
+   each of several tabs.
