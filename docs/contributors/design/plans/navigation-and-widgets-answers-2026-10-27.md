@@ -5918,3 +5918,16 @@ Simple, Full. We default to automatic, and let them choose per-film or per-serie
      is placed by `\pos` or `\move`, and shows the rest.
   3. The menu shows the choice only for a text track; a picture subtitle has no styles.
 - Recorded as a decision when the owner has answered; built after the page-drawn caption lands.
+
+### Next batch: a receiver's last reports are refused at Stop casting (found 2026-12-03)
+
+Walking the Chromecast's next-episode fix on staging, the core answered the receiver's
+`leavePlayback` and `reportPlayback` with 401 as the sender chose Stop casting: the cast's guest
+credential is removed before the receiver's own goodbye arrives. Nothing a person sees fails;
+the playback's last position report is lost, and the log carries two refusals per stop.
+
+- **Not diagnosed further.** To read: the order in which ending a cast removes the receiver's
+  credential and tells the receiver to stop, and whether the last report matters to where the
+  film is resumed (the sender's page reports its own view of the position too).
+- **Proposed, awaiting the owner:** the receiver is told to stop first and its credential ends
+  once it has left or a short while later, whichever comes first.
