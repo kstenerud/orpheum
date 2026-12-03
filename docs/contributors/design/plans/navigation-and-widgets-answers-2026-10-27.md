@@ -5926,6 +5926,8 @@ Walking the Chromecast's next-episode fix on staging, the core answered the rece
 credential is removed before the receiver's own goodbye arrives. Nothing a person sees fails;
 the playback's last position report is lost, and the log carries two refusals per stop.
 
+- **Intermittent:** a second walk the same evening, stopping a cast the same way, drew no
+  refusal.
 - **Not diagnosed further.** To read: the order in which ending a cast removes the receiver's
   credential and tells the receiver to stop, and whether the last report matters to where the
   film is resumed (the sender's page reports its own view of the position too).
