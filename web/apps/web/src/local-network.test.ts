@@ -96,4 +96,19 @@ describe("the browser's local-network permission (W2c item 1)", () => {
     expect(told).toEqual([false]);
     expect(await browserLocalNetwork(asking(), chrome).state()).toBe("prompt");
   });
+
+  it("is unknown on a Fire TV, whose Silk says it is still to ask and never asks, so the LAN name is raced", async () => {
+    const silk =
+      "Mozilla/5.0 (Linux; Android 11; AFTSSS) AppleWebKit/537.36 (KHTML, like Gecko) Silk/138.21.1 like Chrome/138.0.7204.244 Safari/537.36";
+    const onFireTv = browserLocalNetwork(
+      permissionsKnowing({ "local-network-access": new FakeStatus("prompt") }),
+      silk,
+    );
+    expect(await onFireTv.state()).toBe("unknown");
+    const told: boolean[] = [];
+    onFireTv.onAsking((isAsking) => {
+      told.push(isAsking);
+    });
+    expect(told).toEqual([false]);
+  });
 });

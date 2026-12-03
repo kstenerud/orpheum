@@ -1330,10 +1330,18 @@ peer connection is not frozen on the desktop, which is why a desktop browser doe
   (`prompt`) and a request to the LAN name waits on it (`web/apps/web/src/local-network.ts`); in
   Silk it reads so for good, and Silk has no prompt to show. No report of Silk's Local Network
   Access handling was found online.
-- **What we do:** the note is never shown on a Fire TV (`isFireTv` in
-  `web/apps/web/src/input-mode.ts`, used by `web/apps/web/src/local-network-note.tsx`); the page
-  races its paths as before.
-- **Evidence:** the owner's Fire TV, staging, 2026-10-28 and 2026-10-29.
+- **What we do:** on a Fire TV the page reads the permission as one it cannot know (`neverAsked` in
+  `web/apps/web/src/local-network.ts`), so the LAN name is raced as in a browser with no such
+  permission, and no note is shown. Until 2026-12-03 only the note was hidden
+  (`web/apps/web/src/local-network-note.tsx`): the LAN name was still asked apart and left out of
+  every race, so a stick at home never took the direct path and played over WebRTC.
+- **Evidence:** the owner's Fire TV, staging, 2026-10-28 and 2026-10-29. The owner's Fire TV on
+  production, 2026-12-03: `pagePathChosen` with `localNetwork=prompt`, the LAN name "left out: asked
+  apart", `over=webrtc`. The lead's Fire TV (AFTSSS, Silk 138) on staging the same day: with the
+  permission reading `prompt` before and after, three requests from the page to the LAN name's
+  health answered 200 in 35 to 170 ms; with the change, `localNetwork=unknown`, the name "answered
+  (45 ms)", `over=http`, and a film's first data after 3.3 s where WebRTC took 6.1 s. Frames dropped
+  were as few on either path there (4 of 1994 and 2 of 1971).
 
 ### Silk on Fire TV takes a held Up for its own address bar and menu
 

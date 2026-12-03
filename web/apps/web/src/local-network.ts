@@ -9,6 +9,8 @@
  * as it always did.
  */
 
+import { isFireTv } from "@orpheum/sdk";
+
 /** Where the permission stands. */
 export type LocalNetworkState = "granted" | "denied" | "prompt" | "unknown";
 
@@ -54,25 +56,42 @@ export function usesLanName(userAgent: string): boolean {
   return !/\bFirefox\//u.test(userAgent);
 }
 
+/** A permission that stands at state for good, and is never asked by a prompt. */
+function standingAt(state: LocalNetworkState): LocalNetwork {
+  return {
+    state: () => Promise.resolve(state),
+    onGranted: () => () => undefined,
+    onAsking: (listener) => {
+      listener(false);
+      return () => undefined;
+    },
+  };
+}
+
 /** The permission as the page never asks for it: refused, and so never asked by a prompt. */
-const declined: LocalNetwork = {
-  state: () => Promise.resolve("denied"),
-  onGranted: () => () => undefined,
-  onAsking: (listener) => {
-    listener(false);
-    return () => undefined;
-  },
-};
+const declined = standingAt("denied");
+
+/**
+ * The permission on a Fire TV: none the page can read. Silk answers "prompt" for good, has no prompt
+ * to show, and lets the request to the LAN name through all the same (the lead's Fire TV on staging,
+ * 2026-12-03). Read as still to ask, the LAN name was left out of every race, and a stick at home
+ * played over WebRTC (the owner's Fire TV, production, 2026-12-03).
+ */
+const neverAsked = standingAt("unknown");
 
 /**
  * The permission as a browser's Permissions API answers it, or "unknown" where it has none; refused
- * where the page does not use the LAN name (usesLanName), so it is never tried and never prompts.
+ * where the page does not use the LAN name (usesLanName), so it is never tried and never prompts; and
+ * "unknown" on a Fire TV, whose browser's answer says nothing (neverAsked).
  */
 export function browserLocalNetwork(
   permissions: PermissionsByName | undefined = browserPermissions(),
   userAgent: string = globalThis.navigator.userAgent,
 ): LocalNetwork {
-  return usesLanName(userAgent) ? permissionOf(permissions) : declined;
+  if (!usesLanName(userAgent)) {
+    return declined;
+  }
+  return isFireTv(userAgent) ? neverAsked : permissionOf(permissions);
 }
 
 /** The permission as permissions answers it, or "unknown" where there are none or it has none. */
