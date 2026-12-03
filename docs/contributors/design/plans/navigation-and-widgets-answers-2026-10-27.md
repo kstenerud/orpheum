@@ -5807,3 +5807,24 @@ Telegram's browser on an iPhone now sends Safari's user agent and no longer name
   "The server was reached": for this failure the report's first line should say what the page
   says.
 
+### Next batch: an invitation link kept as a bookmark (the owner, 2026-12-03)
+
+The owner: a friend bookmarked the invitation link she was sent (or the address after it, not
+known which) and, coming back by it, was told the link had expired. *"I think we should expect
+users to do that."*
+
+- **What she met:** `register.tsx` shows a used link "This link no longer works … it was used,
+  cancelled, replaced by a newer one, or has expired. Ask the person who made it for a new one."
+  For the person whose account it made, that is the wrong way on: she needs to sign in, not a
+  new link.
+- **Proposed, not built, the owner's to approve:**
+  1. A link that was used says so and leads on: "This link was already used to set up an
+     account. Sign in with the name and password you chose", with the sign-in form or a button
+     to it. Only a used link says this; a cancelled, replaced or expired one keeps today's text.
+     It tells whoever holds the link's secret nothing but that it was used.
+  2. A device still signed in that opens a used link goes to Home, with no page between.
+  3. After the form is sent, the address shown is the server's own, never the link's, so what a
+     person bookmarks next is a place that works. To check first: what address the browser
+     shows today after registering.
+- **Not known:** which address she kept.
+
