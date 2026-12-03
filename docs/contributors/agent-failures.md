@@ -49,6 +49,18 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A110 — Pressed remote keys on the owner's stick without looking, and started Watch Together (2026-12-03)
+
+- **What happened:** steering the owner's upstairs Fire TV by adb key events on production, the
+  lead turned subtitles off, then sent a sequence of ten presses learned with subtitles on to
+  turn them back on. With subtitles off the overlay's row of buttons had changed, so the presses
+  landed on Watch Together, started a session, and the lead ended it and with it the playback.
+  The owner: *"you went too far last time and activated watch together (which is off now)"*. An
+  earlier blind sequence in the same session had already seeked the episode.
+- **Caught by:** the lead's screenshot after the presses, and the owner watching the TV.
+- **Gate:** none. On a device of the owner's, each press that acts is sent after a screenshot
+  shows where the focus is; a recorded sequence is replayed only on the lead's own devices.
+
 ### A109 — Told the owner standalone mode was not built, when a core alone already works (2026-11-30)
 
 - **What happened:** asked what standalone mode is, the lead answered "a core with no discovery
