@@ -83,7 +83,10 @@ type Outbound struct {
 // its own, the film, its name and where it starts, and the device that cast it, whose name it shows
 // as it asks whether to play it (D358 §1).
 type Receive struct {
-	CastID     int64  `json:"castId"`
+	CastID int64 `json:"castId"`
+	// Credential is the receiver's for the session the cast is in (SessionID): the one the cast was
+	// opened with, the same at every hand while the cast stays in that session and the hub admits it,
+	// new as it moves to another or is no longer admitted (Hands). A secret: never logged.
 	Credential string `json:"membershipCredential"`
 	FileID     int64  `json:"fileId"`
 	ItemName   string `json:"itemName"`
@@ -109,8 +112,10 @@ type Receive struct {
 	TogetherCredential string `json:"togetherCredential,omitempty"`
 	IsTogetherFollower bool   `json:"isTogetherFollower,omitempty"`
 	// SessionID is the hub's session the cast is in now, as the hub names it (Session): its own of
-	// one, or the Watch Together session its person's part is in (D555 §2, §7). Credential is minted anew
-	// at each hand, so a receiver tells a cast moved to another session by this, not by Credential.
+	// one, or the Watch Together session its person's part is in (D555 §2, §7). A receiver tells a cast
+	// moved to another session by this, which a new Credential comes with; Credential is the same
+	// across hands while the cast stays in its session, but a new one also comes as the hub no longer
+	// admits the last (Hands), so a new Credential alone is no move.
 	SessionID int64 `json:"sessionId,omitempty"`
 }
 

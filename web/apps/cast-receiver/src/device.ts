@@ -127,9 +127,10 @@ export function filmToFollow(
  * is silent in the new one, and its cast ends as gone); the same cast's film changed, put on (the
  * person played another on the sender, D364 §3, or nothing, ready for the next, §5); or nothing, the
  * same cast, session and film handed again as the connection came back. A move is told by the session
- * the core names; the core hands each time by a new credential, so a new one alone is no move (the
- * Chromecast on production, v0.8.26, went black and loaded its film again at every hand). From a core
- * that names no session, by the credential.
+ * the core names; the core keeps the credential while the cast stays in its session, but makes a new
+ * one too where it no longer admits the last, so a new one alone is no move (the Chromecast on
+ * production, v0.8.26, went black and loaded its film again at every hand). From a core that names no
+ * session, by the credential.
  */
 export function handedWhat(
   handed: Pick<CastToReceive, "castId" | "fileId" | "membershipCredential" | "sessionId">,

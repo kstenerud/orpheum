@@ -32,11 +32,7 @@ var (
 	ErrCastingHere = errors.New("that device casts to this one")
 )
 
-// Credential mints another credential for a cast's session, for a receiver loaded again: the hub's
-// CastCredential.
-type Credential func(castID, userID int64) (string, error)
-
-// Session is the session a cast is in now, as the hub says (its CastIn): its own of one, alone, or
+// Session is the session a cast is in now, as the hub says (its CastSession): its own of one, alone, or
 // the Watch Together session its person's part is in (D555 §2, §7). The receiver is handed its id
 // (Receive.SessionID) and tells a cast moved by it.
 type Session struct {
@@ -50,9 +46,20 @@ type Session struct {
 	IsHost bool
 }
 
-// TogetherPart is the session the cast castID that userID cast is in now: the hub's CastIn. Its end
-// is the hub's, which moves the cast to play on alone or ends it (D555 §7).
-type TogetherPart func(castID, userID int64) Session
+// Hand is a credential for a cast's receiver and the session the cast is in, which it was made for
+// or kept in. The registry keeps the last one handed with the cast it holds, in memory alone, gone
+// with it; Credential is a secret: never logged.
+type Hand struct {
+	Credential string
+	Session    Session
+}
+
+// Hands is what to hand the receiver of the cast castID that userID cast, given kept, the hand it
+// was handed last: the hub's HandCast, which keeps kept's credential while the cast is in the session
+// it was made for and admits it, and makes a new one only when it is in another (D555 §7: it joined,
+// left or started a Watch Together session) or no longer admitted. Its end is the hub's, which moves
+// the cast to play on alone or ends it.
+type Hands func(castID, userID int64, kept Hand) (Hand, error)
 
 // UnansweredAfter is how long a guest receiver may go uncast to before EndGuests ends it (D465 §1):
 // the wait a cast's question is given, together.CastUnansweredAfter (D358 §4), so a guest receiver
@@ -102,11 +109,10 @@ type Connection struct {
 
 // Registry is every person's live connections and casts, in memory.
 type Registry struct {
-	credential Credential
-	clock      clock.Clock
-	logger     *slog.Logger
-	// togetherPart, when set, is the session each cast is in now, read at each hand-off (TakesPartBy).
-	togetherPart TogetherPart
+	// hands is the credential each hand-off carries and the session the cast is in then.
+	hands  Hands
+	clock  clock.Clock
+	logger *slog.Logger
 	// handedOf, when set, is what each cast hands its receiver and its sender's pages show (HandsBy).
 	handedOf HandedOf
 
@@ -136,31 +142,24 @@ type connection struct {
 	frontSince int64
 }
 
-// heldCast is a cast and the connection its receiver was handed it on, 0 while none holds it.
+// heldCast is a cast, the connection its receiver was handed it on, 0 while none holds it, and the
+// hand it was handed last (its first, the one the cast was opened with), which its next hand keeps
+// while the hub says so (Hands).
 type heldCast struct {
 	Cast
 	heldBy int64
+	hand   Hand
 }
 
-// NewRegistry is an empty registry, minting a receiver's credentials again by credential, keeping
-// time by clockSource, and saying by logger what it could not do.
-func NewRegistry(credential Credential, clockSource clock.Clock, logger *slog.Logger) *Registry {
-	return &Registry{credential: credential, clock: clockSource, logger: logger, people: map[int64]*person{}}
+// NewRegistry is an empty registry, handing each cast's receiver its credential and session by hands,
+// keeping time by clockSource, and saying by logger what it could not do.
+func NewRegistry(hands Hands, clockSource clock.Clock, logger *slog.Logger) *Registry {
+	return &Registry{hands: hands, clock: clockSource, logger: logger, people: map[int64]*person{}}
 }
 
 // newPerson is a person with no connections, casts or guests.
 func newPerson() *person {
 	return &person{connections: map[int64]*connection{}, casts: map[int64]*heldCast{}, guests: map[int64]*guest{}}
-}
-
-// TakesPartBy has each cast's receiver handed, by part, a credential for the Watch Together session
-// its person is in, if any, to take their part in it: as their host's player, leading it, so that each
-// film the person plays goes on for the group from it (D364 §11; plans/cast-to-device.md §7), or as a
-// guest's, just another follower (D371 §4).
-func (registry *Registry) TakesPartBy(part TogetherPart) {
-	registry.mutex.Lock()
-	defer registry.mutex.Unlock()
-	registry.togetherPart = part
 }
 
 // HandsBy has each cast's receiver handed, and its sender's pages told, what handedOf says the cast
@@ -307,7 +306,8 @@ func (registry *Registry) Connected(userID int64) []int64 {
 	return owner.connectedDevices()
 }
 
-// Cast starts cast, handing it by receiverCredential to the receiver's tab in front, the one that
+// Cast starts cast, handing it by opened, the credential the cast was opened with for its receiver and
+// the session it was made for, kept while the hub says so (Hands), to the receiver's tab in front, the one that
 // came to the front last (D338 §2), and telling the sender's pages it sends it, and the person's
 // connections that the receiver receives now. The receiver must be another of the person's devices,
 // connected now, with a tab in front, that receives no cast: one that does is no device's target
@@ -315,7 +315,7 @@ func (registry *Registry) Connected(userID int64) []int64 {
 // the devices it casts to, to the sender, which would close a loop (ErrCastingHere). The cast its
 // sender controlled before, if any, ends (D337 §6: each sender controls one receiver), returned in
 // left for its session to be ended, its receiver told it was stopped.
-func (registry *Registry) Cast(cast Cast, receiverCredential string) (started Cast, left []Cast, err error) {
+func (registry *Registry) Cast(cast Cast, opened Hand) (started Cast, left []Cast, err error) {
 	if cast.ReceiverDeviceID == cast.SenderDeviceID {
 		return Cast{}, nil, ErrToItself
 	}
@@ -344,12 +344,12 @@ func (registry *Registry) Cast(cast Cast, receiverCredential string) (started Ca
 			delete(owner.casts, receiverID)
 		}
 	}
-	held := &heldCast{Cast: cast, heldBy: front.id}
+	held := &heldCast{Cast: cast, hand: opened}
 	owner.casts[cast.ReceiverDeviceID] = held
 	if receiving := owner.guests[cast.ReceiverDeviceID]; receiving != nil {
 		receiving.hasReceived = true
 	}
-	front.send(Outbound{Type: MessageReceive, Receive: registry.receiveOf(held, receiverCredential)})
+	registry.handOff(held, front)
 	registry.tellSending(owner, cast.SenderDeviceID)
 	owner.tellDevices()
 	return cast, left, nil
@@ -420,9 +420,9 @@ func (registry *Registry) endHeld(userID int64, held *heldCast) (Cast, error) {
 // Play hands the cast castID again, at the asking of userID's device deviceID, its sender or its
 // receiver, as the hub has it play another film (the hub's CastPuts): whatever the person plays on the
 // sender, and the next episode as a film ends (D364 §3; plans/up-next.md), or nothing, the receiver
-// ready for the next (§5). The cast goes on; its receiver is handed it again, by a credential of its
-// own, on the connection that holds it, or the next one it opens, and its sender's pages are told. It
-// returns the cast.
+// ready for the next (§5). The cast goes on; its receiver is handed it again, by the credential it
+// holds while the cast stays in its session, on the connection that holds it, or the next one it
+// opens, and its sender's pages are told. It returns the cast.
 func (registry *Registry) Play(userID, deviceID, castID int64) (Cast, error) {
 	registry.mutex.Lock()
 	defer registry.mutex.Unlock()
@@ -499,8 +499,8 @@ func (registry *Registry) HandAgain(userID, castID int64) bool {
 
 // handAgain hands held to the connection of owner's that holds it: whether one did. Its sender's
 // pages are told the cast as it is now either way, what it plays the hub's: a castee that went with
-// its member plays what their part does, and the remote shows that, not the film it put before. The
-// caller holds the mutex.
+// its member plays what their part does, and the remote shows that, not the film it put before; a
+// cast moved to another session is handed a new credential (Hands). The caller holds the mutex.
 func (registry *Registry) handAgain(owner *person, held *heldCast) bool {
 	defer registry.tellSending(owner, held.SenderDeviceID)
 	holder := owner.connections[held.heldBy]
@@ -523,40 +523,40 @@ func (registry *Registry) handOffWaiting(owner *person, deviceID int64) {
 	}
 }
 
-// handOff hands held to the connection receiver, by a credential minted for it: a receiver loaded again.
-// A credential that cannot be made leaves it for the next connection, said in a warning.
+// handOff hands held to the connection receiver, by the credential it was handed last while the hub
+// keeps it, else a new one, with the session the cast is in now (Hands): the same across a receiver
+// loaded again, a tab come to the front and a film moved on to, a new one as the cast moves to
+// another session. A hand the hub cannot make leaves it for the next connection, said in a warning.
 func (registry *Registry) handOff(held *heldCast, receiver *connection) {
-	credential, err := registry.credential(held.ID, held.UserID)
+	hand, err := registry.hands(held.ID, held.UserID, held.hand)
 	if err != nil {
 		registry.logger.Warn("live: a cast's receiver was not handed it, no credential made for it",
 			slogx.EventKey, "castHandOffFailed", "castId", held.ID, "userId", held.UserID,
 			"deviceId", held.ReceiverDeviceID, "err", err)
 		return
 	}
+	held.hand = hand
 	held.heldBy = receiver.id
-	receiver.send(Outbound{Type: MessageReceive, Receive: registry.receiveOf(held, credential)})
+	receiver.send(Outbound{Type: MessageReceive, Receive: registry.receiveOf(held)})
 }
 
-// receiveOf is the receive message of held, by credential, with a credential for the Watch Together
-// session its person is in, if any, and whether the receiver follows it, and the session the cast is
-// in now (TakesPartBy), read after the credential was made (which may move it, the hub's
-// CastCredential), and handed what the hub says it plays (HandsBy).
-func (registry *Registry) receiveOf(held *heldCast, credential string) *Receive {
-	castIn := Session{}
-	if registry.togetherPart != nil {
-		castIn = registry.togetherPart(held.ID, held.UserID)
-	}
+// receiveOf is the receive message of held, by the hand it was handed last: its credential, the
+// same one for the Watch Together session its person is in, if any, and whether the receiver follows
+// it, and the session the cast is in, read as the hand was made (which may move it, the hub's
+// HandCast); and handed what the hub says it plays (HandsBy).
+func (registry *Registry) receiveOf(held *heldCast) *Receive {
+	hand := held.hand
 	partCredential := ""
-	if castIn.IsPart {
-		partCredential = credential // the one membership: the cast is the person's part (D555 §2)
+	if hand.Session.IsPart {
+		partCredential = hand.Credential // the one membership: the cast is the person's part (D555 §2)
 	}
 	cast, handed := held.Cast, registry.handed(held)
 	return &Receive{
-		CastID: cast.ID, Credential: credential, FileID: handed.FileID, ItemName: handed.ItemName,
+		CastID: cast.ID, Credential: hand.Credential, FileID: handed.FileID, ItemName: handed.ItemName,
 		TitleName: handed.ItemName, ItemID: handed.ItemID, PositionMs: handed.PositionMs, IsPaused: handed.IsPaused,
 		FromDeviceID: cast.SenderDeviceID, FromDeviceName: cast.SenderName,
 		IsAccepted: handed.IsAccepted, TogetherCredential: partCredential,
-		IsTogetherFollower: castIn.IsPart && !castIn.IsHost, SessionID: castIn.ID,
+		IsTogetherFollower: hand.Session.IsPart && !hand.Session.IsHost, SessionID: hand.Session.ID,
 	}
 }
 

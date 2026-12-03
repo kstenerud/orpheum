@@ -64,29 +64,51 @@ func quietLogger() *slog.Logger {
 	return slog.New(slog.DiscardHandler)
 }
 
-// Minted mints a credential for a receiver loaded again: "again-1", then "again-2", and on.
-func minted() Credential {
-	count := 0
-	return func(_, _ int64) (string, error) {
-		count++
-		return fmt.Sprintf("again-%d", count), nil
-	}
-}
-
 // aloneSessions is how far past its cast's id a fake hub numbers a cast's own session of one: the
 // hub's numbering is its own, and nothing outside it reads a cast's id for its session's.
 const aloneSessions = 900
 
-// partsIn is a fake hub's TogetherPart: a person's cast is their part in the Watch Together session
-// sessions names for them, hosting it as isHost says, and where it names none, alone in its own
-// session of one, aloneSessions past the cast's id.
-func partsIn(sessions map[int64]int64, isHost bool) TogetherPart {
-	return func(castID, userID int64) Session {
-		if in := sessions[userID]; in != 0 {
-			return Session{ID: in, IsPart: true, IsHost: isHost}
-		}
-		return Session{ID: castID + aloneSessions}
+// fakeHub hands a cast's receiver as the hub's HandCast does: a person's cast is their part in the
+// Watch Together session sessions names for them, hosting it as isHost says, and where it names none,
+// alone in its own session of one, aloneSessions past the cast's id; the credential handed last is
+// kept while the cast is in the session it was made for and is not cut off, else a new one is made,
+// "again-1", then "again-2", and on.
+type fakeHub struct {
+	sessions map[int64]int64
+	isHost   bool
+	// cutOff are the credentials the fake hub no longer admits.
+	cutOff map[string]bool
+	made   int
+}
+
+// hands is the fake hub's HandCast. The registry calls it under its mutex.
+func (hub *fakeHub) hands(castID, userID int64, kept Hand) (Hand, error) {
+	now := Session{ID: castID + aloneSessions}
+	if in := hub.sessions[userID]; in != 0 {
+		now = Session{ID: in, IsPart: true, IsHost: hub.isHost}
 	}
+	if kept.Credential != "" && kept.Session.ID == now.ID && !hub.cutOff[kept.Credential] {
+		return Hand{Credential: kept.Credential, Session: now}, nil
+	}
+	hub.made++
+	return Hand{Credential: fmt.Sprintf("again-%d", hub.made), Session: now}, nil
+}
+
+// partsIn is a fake hub whose casts are their person's part in the session sessions names for them,
+// hosting it as isHost says, and alone where it names none.
+func partsIn(sessions map[int64]int64, isHost bool) *fakeHub {
+	return &fakeHub{sessions: sessions, isHost: isHost, cutOff: map[string]bool{}}
+}
+
+// minted is a fake hub's hands for casts all alone.
+func minted() Hands {
+	return partsIn(nil, true).hands
+}
+
+// opened is the hand a cast alone, castID, was opened with for its receiver: credential, made for its
+// own session of one.
+func opened(castID int64, credential string) Hand {
+	return Hand{Credential: credential, Session: Session{ID: castID + aloneSessions}}
 }
 
 // handing is a fake hub's handed facts, by cast: what each cast plays, from where, and whether its
@@ -125,7 +147,7 @@ func TestRegistry_TheTabInFrontReceives(t *testing.T) {
 	registry.Connect(owner, phone, inFront, phoneBox.send)
 	olderTab := registry.Connect(owner, television, behind, older.send)
 	cast := Cast{ID: 5, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television}
-	if _, _, err := registry.Cast(cast, "a"); !errors.Is(err, ErrNotInFront) {
+	if _, _, err := registry.Cast(cast, opened(cast.ID, "a")); !errors.Is(err, ErrNotInFront) {
 		t.Errorf("a cast to a device with no tab in front was %v, want ErrNotInFront", err)
 	}
 	if devices, _ := phoneBox.last(MessageDevices); !slices.Equal(devices.InFrontDeviceIDs, []int64{phone}) {
@@ -137,7 +159,7 @@ func TestRegistry_TheTabInFrontReceives(t *testing.T) {
 	if !slices.Equal(devices.InFrontDeviceIDs, []int64{phone, television}) {
 		t.Errorf("with the TV's tab in front the phone was told %v in front, want both", devices.InFrontDeviceIDs)
 	}
-	if _, _, err := registry.Cast(cast, "a"); err != nil {
+	if _, _, err := registry.Cast(cast, opened(cast.ID, "a")); err != nil {
 		t.Fatal(err)
 	}
 	if _, isTold := older.last(MessageReceive); isTold {
@@ -152,15 +174,16 @@ func TestRegistry_TheTabInFrontReceives(t *testing.T) {
 		t.Error("a tab behind was handed the cast as the one holding it went")
 	}
 	registry.ShowFront(olderTab, inFront)
-	if received, isTold := older.last(MessageReceive); !isTold || received.Receive.Credential != "again-1" {
-		t.Errorf("the tab come to the front was handed %+v (%v), want the cast by a new credential",
+	if received, isTold := older.last(MessageReceive); !isTold || received.Receive.Credential != "a" {
+		t.Errorf("the tab come to the front was handed %+v (%v), want the cast by the credential it holds",
 			received.Receive, isTold)
 	}
 	last := &inbox{}
 	registry.Connect(owner, television, inFront, last.send)
 	registry.Disconnect(olderTab)
-	if received, isTold := last.last(MessageReceive); !isTold || received.Receive.Credential != "again-2" {
-		t.Errorf("the tab in front as the holder went was handed %+v (%v), want the cast", received.Receive, isTold)
+	if received, isTold := last.last(MessageReceive); !isTold || received.Receive.Credential != "a" {
+		t.Errorf("the tab in front as the holder went was handed %+v (%v), want the cast by the credential it "+
+			"holds", received.Receive, isTold)
 	}
 }
 
@@ -201,8 +224,7 @@ func TestRegistry_ListsAPersonsConnectedDevicesToThemAlone(t *testing.T) {
 // A cast goes only to another of the asker's own devices connected now (D337 §1, §2).
 func TestRegistry_ACastGoesOnlyToAnotherConnectedDeviceOfTheSamePerson(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock(), quietLogger())
-	registry.TakesPartBy(partsIn(nil, true))
+	registry := NewRegistry(partsIn(nil, true).hands, newClock(), quietLogger())
 	tvBox := &inbox{}
 	registry.Connect(owner, phone, inFront, (&inbox{}).send)
 	registry.Connect(owner, television, inFront, tvBox.send)
@@ -213,7 +235,7 @@ func TestRegistry_ACastGoesOnlyToAnotherConnectedDeviceOfTheSamePerson(t *testin
 		"to another's device":  {ID: 1, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: 20},
 		"from someone unknown": {ID: 1, UserID: 99, SenderDeviceID: 98, ReceiverDeviceID: television},
 	} {
-		if _, _, err := registry.Cast(cast, "secret"); err == nil {
+		if _, _, err := registry.Cast(cast, opened(cast.ID, "secret")); err == nil {
 			t.Errorf("a cast %s was taken", name)
 		}
 	}
@@ -221,7 +243,7 @@ func TestRegistry_ACastGoesOnlyToAnotherConnectedDeviceOfTheSamePerson(t *testin
 	handsFrom(registry)[7] = Handed{FileID: 3, PositionMs: &position, IsPaused: true}
 	_, left, err := registry.Cast(Cast{
 		ID: 7, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television, SenderName: "Pixel",
-	}, "secret")
+	}, opened(7, "secret"))
 	if err != nil || len(left) != 0 {
 		t.Fatalf("the cast to the TV: %v, leaving %v", err, left)
 	}
@@ -266,7 +288,7 @@ func TestRegistry_ADeviceReceivingACastIsNoOnesTargetUntilItEnds(t *testing.T) {
 	}
 	for name, sender := range map[string]int64{"another device": laptop, "the same sender": phone} {
 		_, _, err := registry.Cast(
-			Cast{ID: 2, UserID: owner, SenderDeviceID: sender, ReceiverDeviceID: television}, "b")
+			Cast{ID: 2, UserID: owner, SenderDeviceID: sender, ReceiverDeviceID: television}, opened(2, "b"))
 		if !errors.Is(err, ErrReceiving) {
 			t.Errorf("a cast from %s to the receiving TV: %v; want ErrReceiving", name, err)
 		}
@@ -298,7 +320,8 @@ func TestRegistry_ACastBackToADeviceCastingHereIsRefused(t *testing.T) {
 	registry.Connect(owner, television, inFront, (&inbox{}).send)
 	registry.Connect(owner, laptop, inFront, (&inbox{}).send)
 	castToTheTV(t, registry, 1, phone)
-	_, _, err := registry.Cast(Cast{ID: 2, UserID: owner, SenderDeviceID: television, ReceiverDeviceID: phone}, "b")
+	_, _, err := registry.Cast(Cast{ID: 2, UserID: owner, SenderDeviceID: television, ReceiverDeviceID: phone},
+		opened(2, "b"))
 	if !errors.Is(err, ErrCastingHere) {
 		t.Errorf("the TV's cast back to the phone casting to it: %v; want ErrCastingHere", err)
 	}
@@ -306,10 +329,11 @@ func TestRegistry_ACastBackToADeviceCastingHereIsRefused(t *testing.T) {
 		t.Error("the phone was handed the cast back")
 	}
 	if _, _, err = registry.Cast(
-		Cast{ID: 3, UserID: owner, SenderDeviceID: television, ReceiverDeviceID: laptop}, "c"); err != nil {
+		Cast{ID: 3, UserID: owner, SenderDeviceID: television, ReceiverDeviceID: laptop}, opened(3, "c")); err != nil {
 		t.Fatalf("the TV casting on to the laptop: %v", err)
 	}
-	_, _, err = registry.Cast(Cast{ID: 4, UserID: owner, SenderDeviceID: laptop, ReceiverDeviceID: phone}, "d")
+	_, _, err = registry.Cast(Cast{ID: 4, UserID: owner, SenderDeviceID: laptop, ReceiverDeviceID: phone},
+		opened(4, "d"))
 	if !errors.Is(err, ErrCastingHere) {
 		t.Errorf("the laptop's cast to the phone, which casts to it through the TV: %v; want ErrCastingHere", err)
 	}
@@ -328,7 +352,8 @@ func TestRegistry_ASenderCastingElsewhereLeavesTheReceiverItControlled(t *testin
 	registry.Connect(owner, television, inFront, (&inbox{}).send)
 	registry.Connect(owner, laptop, inFront, (&inbox{}).send)
 	castToTheTV(t, registry, 1, phone)
-	_, left, err := registry.Cast(Cast{ID: 2, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: laptop}, "b")
+	_, left, err := registry.Cast(Cast{ID: 2, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: laptop},
+		opened(2, "b"))
 	if err != nil || len(left) != 1 || left[0].ID != 1 {
 		t.Fatalf("the phone casting to the laptop left %+v, %v; want its cast to the TV, 1", left, err)
 	}
@@ -345,14 +370,15 @@ func TestRegistry_ASenderCastingElsewhereLeavesTheReceiverItControlled(t *testin
 func castToTheTV(t *testing.T, registry *Registry, castID, sender int64) Cast {
 	t.Helper()
 	started, _, err := registry.Cast(
-		Cast{ID: castID, UserID: owner, SenderDeviceID: sender, ReceiverDeviceID: television}, "credential")
+		Cast{ID: castID, UserID: owner, SenderDeviceID: sender, ReceiverDeviceID: television},
+		opened(castID, "credential"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	return started
 }
 
-// A receiver whose page is loaded again is handed its cast again, with a credential of its own, once
+// A receiver whose page is loaded again is handed its cast again, by the credential it holds, once
 // the connection that held it is gone, from where the hub says the cast stands then, not where it
 // started (D555 §2); a second tab behind it is not (§4).
 func TestRegistry_AReceiverLoadedAgainIsHandedItsCastAgain(t *testing.T) {
@@ -365,7 +391,7 @@ func TestRegistry_AReceiverLoadedAgainIsHandedItsCastAgain(t *testing.T) {
 	registry.Connect(owner, phone, inFront, (&inbox{}).send)
 	held := registry.Connect(owner, television, inFront, first.send)
 	cast := Cast{ID: 5, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television}
-	if _, _, err := registry.Cast(cast, "a"); err != nil {
+	if _, _, err := registry.Cast(cast, opened(cast.ID, "a")); err != nil {
 		t.Fatal(err)
 	}
 	registry.Connect(owner, television, behind, second.send)
@@ -376,8 +402,9 @@ func TestRegistry_AReceiverLoadedAgainIsHandedItsCastAgain(t *testing.T) {
 	facts[5] = Handed{FileID: 3, PositionMs: &since}
 	registry.Connect(owner, television, inFront, third.send)
 	received, isTold := third.last(MessageReceive)
-	if !isTold || received.Receive.CastID != 5 || received.Receive.Credential != "again-1" {
-		t.Errorf("the page loaded again was handed %+v (%v), want cast 5 by a new credential", received.Receive, isTold)
+	if !isTold || received.Receive.CastID != 5 || received.Receive.Credential != "a" {
+		t.Errorf("the page loaded again was handed %+v (%v), want cast 5 by the credential it holds",
+			received.Receive, isTold)
 	}
 	if at := received.Receive.PositionMs; at == nil || *at != since {
 		t.Errorf("the page loaded again was handed the film from %v; want 42 s, where the hub says it stands", at)
@@ -389,13 +416,13 @@ func TestRegistry_AReceiverLoadedAgainIsHandedItsCastAgain(t *testing.T) {
 func TestRegistry_AReceiverNotHandedItsCastForWantOfACredentialIsWarnedOf(t *testing.T) {
 	t.Parallel()
 	var logged bytes.Buffer
-	registry := NewRegistry(func(_, _ int64) (string, error) { return "", errors.New("the cast is gone") },
+	registry := NewRegistry(func(int64, int64, Hand) (Hand, error) { return Hand{}, errors.New("the cast is gone") },
 		newClock(), slog.New(slog.NewJSONHandler(&logged, nil)))
 	again := &inbox{}
 	registry.Connect(owner, phone, inFront, (&inbox{}).send)
 	held := registry.Connect(owner, television, inFront, (&inbox{}).send)
 	cast := Cast{ID: 5, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television}
-	if _, _, err := registry.Cast(cast, "a"); err != nil {
+	if _, _, err := registry.Cast(cast, opened(cast.ID, "a")); err != nil {
 		t.Fatal(err)
 	}
 	registry.Disconnect(held)
@@ -414,8 +441,7 @@ func TestRegistry_AReceiverNotHandedItsCastForWantOfACredentialIsWarnedOf(t *tes
 // same cast (D364 §3; plans/up-next.md).
 func TestRegistry_ACastMovesOnToTheNextFilmAndItsReceiverIsHandedIt(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock(), quietLogger())
-	registry.TakesPartBy(partsIn(nil, true))
+	registry := NewRegistry(partsIn(nil, true).hands, newClock(), quietLogger())
 	receiver := &inbox{}
 	registry.Connect(owner, phone, inFront, (&inbox{}).send)
 	registry.Connect(owner, laptop, inFront, (&inbox{}).send)
@@ -426,7 +452,7 @@ func TestRegistry_ACastMovesOnToTheNextFilmAndItsReceiverIsHandedIt(t *testing.T
 	from := int64(61_000)
 	facts[5] = Handed{FileID: 1, PositionMs: &from, IsPaused: true}
 	cast := Cast{ID: 5, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television}
-	if _, _, err := registry.Cast(cast, "a"); err != nil {
+	if _, _, err := registry.Cast(cast, opened(cast.ID, "a")); err != nil {
 		t.Fatal(err)
 	}
 	facts[5] = Handed{FileID: 2, ItemID: 22, ItemName: "Cat", DurationMs: 1000} // the hub's CastPuts
@@ -441,12 +467,12 @@ func TestRegistry_ACastMovesOnToTheNextFilmAndItsReceiverIsHandedIt(t *testing.T
 		t.Fatalf("moved on by its receiver: %+v (%v); want cast 5 going on", moved, err)
 	}
 	received, isTold := receiver.last(MessageReceive)
-	want := "true 2 &{CastID:5 Credential:again-1 FileID:2 ItemName:Cat TitleName:Cat ItemID:22 " +
+	want := "true 2 &{CastID:5 Credential:a FileID:2 ItemName:Cat TitleName:Cat ItemID:22 " +
 		"PositionMs:<nil> IsPaused:false FromDeviceID:10 " +
 		"FromDeviceName: IsAccepted:false TogetherCredential: IsTogetherFollower:false SessionID:905}"
 	if got := fmt.Sprintf("%v %d %+v", isTold, receiver.count(MessageReceive), received.Receive); got != want {
 		t.Errorf("the receiver was handed %s; want cast 5 again, of file 2 as title 22, Cat, playing, "+
-			"by a new credential", got)
+			"by the credential it holds", got)
 	}
 	if told, _ := sender.last(MessageSending); told.Sending == nil || told.Sending.FileID != 2 {
 		t.Errorf("the sender was told it sends %+v; want the one cast, now of file 2", told.Sending)
@@ -512,7 +538,7 @@ func castWithNothingOn(t *testing.T, registry *Registry) (sender, receiver *inbo
 		t.Fatalf("the phone was told it sends %+v before it cast", told.Sending)
 	}
 	cast := Cast{ID: 5, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television, ReceiverName: "TV"}
-	if _, _, err := registry.Cast(cast, "a"); err != nil {
+	if _, _, err := registry.Cast(cast, opened(cast.ID, "a")); err != nil {
 		t.Fatal(err)
 	}
 	return sender, receiver
@@ -585,20 +611,19 @@ func TestRegistry_EachFilmPlayedInACastIsHandedToItsReceiver(t *testing.T) {
 // (D364 §11, D555 §2); a cast alone is handed no part.
 func TestRegistry_AReceiverIsHandedTheSessionItsPersonHosts(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock(), quietLogger())
 	sessions := map[int64]int64{owner: 1}
-	registry.TakesPartBy(partsIn(sessions, true))
+	registry := NewRegistry(partsIn(sessions, true).hands, newClock(), quietLogger())
 	receiver, partnerReceiver := &inbox{}, &inbox{}
 	registry.Connect(owner, phone, inFront, (&inbox{}).send)
 	registry.Connect(owner, television, inFront, receiver.send)
 	registry.Connect(partner, 20, inFront, (&inbox{}).send)
 	registry.Connect(partner, 21, inFront, partnerReceiver.send)
 	ownCast := Cast{ID: 5, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television}
-	if _, _, err := registry.Cast(ownCast, "a"); err != nil {
+	if _, _, err := registry.Cast(ownCast, Hand{Credential: "a", Session: Session{ID: 1}}); err != nil {
 		t.Fatal(err)
 	}
 	partnerCast := Cast{ID: 6, UserID: partner, SenderDeviceID: 20, ReceiverDeviceID: 21}
-	if _, _, err := registry.Cast(partnerCast, "b"); err != nil {
+	if _, _, err := registry.Cast(partnerCast, opened(partnerCast.ID, "b")); err != nil {
 		t.Fatal(err)
 	}
 	if handed, _ := receiver.last(MessageReceive); handed.Receive.TogetherCredential != handed.Receive.Credential ||
@@ -616,13 +641,12 @@ func TestRegistry_AReceiverIsHandedTheSessionItsPersonHosts(t *testing.T) {
 // another follower (D371 §4, D555 §2).
 func TestRegistry_AGuestsReceiverIsHandedTheirPartToFollow(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock(), quietLogger())
-	registry.TakesPartBy(partsIn(map[int64]int64{owner: 1}, false))
+	registry := NewRegistry(partsIn(map[int64]int64{owner: 1}, false).hands, newClock(), quietLogger())
 	receiver := &inbox{}
 	registry.Connect(owner, phone, inFront, (&inbox{}).send)
 	registry.Connect(owner, television, inFront, receiver.send)
 	cast := Cast{ID: 5, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television}
-	if _, _, err := registry.Cast(cast, "a"); err != nil {
+	if _, _, err := registry.Cast(cast, Hand{Credential: "a", Session: Session{ID: 1}}); err != nil {
 		t.Fatal(err)
 	}
 	if handed, _ := receiver.last(MessageReceive); handed.Receive.TogetherCredential != handed.Receive.Credential ||
@@ -637,9 +661,8 @@ func TestRegistry_AGuestsReceiverIsHandedTheirPartToFollow(t *testing.T) {
 // person's casts are left alone.
 func TestRegistry_StartingWatchTogetherWhileCastingHandsTheReceiverItsPart(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock(), quietLogger())
 	sessions := map[int64]int64{}
-	registry.TakesPartBy(partsIn(sessions, true))
+	registry := NewRegistry(partsIn(sessions, true).hands, newClock(), quietLogger())
 	receiver, partnerReceiver := &inbox{}, &inbox{}
 	registry.Connect(owner, phone, inFront, (&inbox{}).send)
 	registry.Connect(owner, television, inFront, receiver.send)
@@ -649,11 +672,11 @@ func TestRegistry_StartingWatchTogetherWhileCastingHandsTheReceiverItsPart(t *te
 	sevenSeconds, fiftySeconds := int64(7_000), int64(50_000)
 	facts[5] = Handed{FileID: 3, ItemName: "synthetic film", PositionMs: &sevenSeconds}
 	ownCast := Cast{ID: 5, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television}
-	if _, _, err := registry.Cast(ownCast, "a"); err != nil {
+	if _, _, err := registry.Cast(ownCast, opened(ownCast.ID, "a")); err != nil {
 		t.Fatal(err)
 	}
 	partnerCast := Cast{ID: 6, UserID: partner, SenderDeviceID: 20, ReceiverDeviceID: 21}
-	if _, _, err := registry.Cast(partnerCast, "b"); err != nil {
+	if _, _, err := registry.Cast(partnerCast, opened(partnerCast.ID, "b")); err != nil {
 		t.Fatal(err)
 	}
 	if handed, _ := receiver.last(MessageReceive); handed.Receive.TogetherCredential != "" {
@@ -685,16 +708,15 @@ func TestRegistry_StartingWatchTogetherWhileCastingHandsTheReceiverItsPart(t *te
 // at every hand).
 func TestRegistry_AReceiverIsHandedTheSessionItsCastIsIn(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock(), quietLogger())
 	sessions := map[int64]int64{}
-	registry.TakesPartBy(partsIn(sessions, true))
+	registry := NewRegistry(partsIn(sessions, true).hands, newClock(), quietLogger())
 	facts := handsFrom(registry)
 	facts[5] = Handed{FileID: 3}
 	registry.Connect(owner, phone, inFront, (&inbox{}).send)
 	first := &inbox{}
 	held := registry.Connect(owner, television, inFront, first.send)
 	cast := Cast{ID: 5, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television}
-	if _, _, err := registry.Cast(cast, "a"); err != nil {
+	if _, _, err := registry.Cast(cast, opened(cast.ID, "a")); err != nil {
 		t.Fatal(err)
 	}
 	sessionOf := func(box *inbox, when string, want int64) {
@@ -728,9 +750,8 @@ func TestRegistry_AReceiverIsHandedTheSessionItsCastIsIn(t *testing.T) {
 // one it played alone (D555 §7; the walk on staging, 2026-11-25: the remote kept the old film).
 func TestRegistry_ACastHandedAgainTellsItsSenderTheFilmItNowPlays(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(minted(), newClock(), quietLogger())
 	sessions := map[int64]int64{}
-	registry.TakesPartBy(partsIn(sessions, false))
+	registry := NewRegistry(partsIn(sessions, false).hands, newClock(), quietLogger())
 	facts := handsFrom(registry)
 	facts[5] = Handed{FileID: 3, ItemName: "synthetic film"}
 	sender, _ := castWithNothingOn(t, registry)
@@ -753,7 +774,7 @@ func TestRegistry_EndSilentEndsTheCastByItsIDItsSenderTold(t *testing.T) {
 	registry.Connect(owner, phone, inFront, sender.send)
 	registry.Connect(owner, television, inFront, (&inbox{}).send)
 	ownCast := Cast{ID: 5, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television}
-	if _, _, err := registry.Cast(ownCast, "a"); err != nil {
+	if _, _, err := registry.Cast(ownCast, opened(ownCast.ID, "a")); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := registry.EndHubEnded(owner, 6); err == nil {
@@ -780,7 +801,7 @@ func TestRegistry_AReceiverComingBackKeepsItsCast(t *testing.T) {
 	registry.Connect(owner, phone, inFront, sender.send)
 	tvPage := registry.Connect(owner, television, inFront, (&inbox{}).send)
 	ownCast := Cast{ID: 5, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television}
-	if _, _, err := registry.Cast(ownCast, "a"); err != nil {
+	if _, _, err := registry.Cast(ownCast, opened(ownCast.ID, "a")); err != nil {
 		t.Fatal(err)
 	}
 	registry.Disconnect(tvPage)

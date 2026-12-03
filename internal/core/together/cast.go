@@ -50,7 +50,8 @@ const (
 // CastMoved is no end of a cast but what the devices of its own session of one are told as the cast
 // moves into its caster's part in the Watch Together session they are in, that session let go
 // (moveIntoPart, D555 §2, §7): the cast plays on there, and each device says hello again by a
-// credential read anew for it (CastCredential), its remote showing the cast live throughout. Distinct
+// credential read anew for it (CastCredential, its receiver's by HandCast), its remote showing the cast
+// live throughout. Distinct
 // from every reason a cast ends (the walk on staging, 2026-11-25: a remote told nothing took the
 // session's loss for the cast's end).
 const CastMoved = "castMoved"
@@ -244,12 +245,16 @@ func (hub *Hub) forgetGone(cast *casting) bool {
 const castCredentialsKept = 8
 
 // CastOpened is a new cast: its id, a credential each for the device that cast and the one that
-// receives, and the Watch Together session it is the caster's part in, 0 for its own of one.
+// receives, the Watch Together session it is the caster's part in, 0 for its own of one, and the
+// session it is in, which its credentials were made for (Receiver, the hand its receiver keeps
+// while the cast stays in it, HandCast).
 type CastOpened struct {
 	CastID             int64
 	SenderCredential   string
 	ReceiverCredential string
 	TogetherSessionID  int64
+	// Receiver is ReceiverCredential and the session the cast is in, which it was made for.
+	Receiver CastHand
 }
 
 // OpenCast starts a cast by host, the casting page holding the guest's membership held, or "" for
@@ -275,12 +280,15 @@ func (hub *Hub) OpenCast(host Person, held string) (CastOpened, error) {
 		hub.castAlone(opened, host)
 	}
 	hub.casts[opened.id] = opened
-	_, caster := hub.castersPart(opened)
+	where, caster := hub.castersPart(opened)
 	caster.addCastPart(sender, opened.id)
 	caster.addCastPart(receiver, opened.id)
 	return CastOpened{
 		CastID: opened.id, SenderCredential: sender, ReceiverCredential: receiver,
 		TogetherSessionID: opened.togetherSessionID(),
+		Receiver: CastHand{
+			Credential: receiver, CastSession: castPlace{cast: opened, where: where, caster: caster}.session(),
+		},
 	}, nil
 }
 
@@ -388,29 +396,6 @@ func (hub *Hub) CastIn(castID, userID int64) CastSession {
 		return CastSession{}
 	}
 	return place.session()
-}
-
-// CastCredential is another credential for the cast castID that userID cast, for a device of
-// theirs coming back to it: a page loaded again. A cast alone whose person is now in a Watch Together
-// session moves into their part in it first, its own session let go, its devices to say hello again
-// by the credential handed them (D555 §2).
-func (hub *Hub) CastCredential(castID, userID int64) (string, error) {
-	credential, err := randbytes.Base64URLSecret(hub.random, secretBytes)
-	if err != nil {
-		return "", fmt.Errorf("make a cast's credential: %w", err)
-	}
-	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
-	place, err := hub.castOf(castID, userID)
-	if err != nil {
-		return "", err
-	}
-	caster := place.caster
-	if place.cast.isOwn && hub.moveIntoPart(place.cast) {
-		_, caster = hub.castersPart(place.cast)
-	}
-	caster.addCastPart(credential, castID)
-	return credential, nil
 }
 
 // castsIntoPart moves each cast alone of userID's into their part in the Watch Together session

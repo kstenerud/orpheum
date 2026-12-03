@@ -38,7 +38,7 @@ func TestRegistry_AGuestReceiverIsUnlisted(t *testing.T) {
 		t.Errorf("connected = %v, the guest receiver among them", connected)
 	}
 	if _, _, err := registry.Cast(Cast{ID: 2, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television},
-		"secret"); err != nil {
+		opened(2, "secret")); err != nil {
 		t.Fatal(err)
 	}
 	devices, _ = phoneBox.last(MessageDevices)
@@ -67,19 +67,19 @@ func TestRegistry_AGuestReceiverTakesOneCastFromItsSenderAlone(t *testing.T) {
 		"from another device": {ID: 1, UserID: owner, SenderDeviceID: laptop, ReceiverDeviceID: television},
 		"from the guest":      {ID: 1, UserID: owner, SenderDeviceID: television, ReceiverDeviceID: laptop},
 	} {
-		if _, _, err := registry.Cast(cast, "secret"); !errors.Is(err, ErrNotConnected) {
+		if _, _, err := registry.Cast(cast, opened(cast.ID, "secret")); !errors.Is(err, ErrNotConnected) {
 			t.Errorf("a cast %s: %v, want ErrNotConnected", name, err)
 		}
 	}
 	if _, _, err := registry.Cast(Cast{ID: 2, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television},
-		"secret"); err != nil {
+		opened(2, "secret")); err != nil {
 		t.Fatalf("its sender's cast to the guest receiver: %v", err)
 	}
 	if _, err := registry.End(owner, phone, 2); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := registry.Cast(Cast{ID: 3, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television},
-		"secret"); !errors.Is(err, ErrNotConnected) {
+		opened(3, "secret")); !errors.Is(err, ErrNotConnected) {
 		t.Errorf("a second cast to the guest receiver: %v, want ErrNotConnected", err)
 	}
 	if _, may := registry.GuestCastableBy(owner, television, phone); may {
@@ -100,7 +100,7 @@ func TestRegistry_AGuestReceiverEndsWithItsCastOrUnusedAfterUnansweredAfter(t *t
 	registry.Connect(owner, television, inFront, guestBox.send)
 	registry.ExpectGuest(owner, laptop, phone, "Laptop")
 	if _, _, err := registry.Cast(Cast{ID: 2, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television},
-		"secret"); err != nil {
+		opened(2, "secret")); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := registry.Accept(owner, television, 2); err != nil {
@@ -148,7 +148,7 @@ func TestRegistry_AGuestReceiverByCodeWaitsLongerAndItsCastEndsIdle(t *testing.T
 	}
 	registry.Connect(owner, television, inFront, (&inbox{}).send)
 	if _, _, err := registry.Cast(Cast{ID: 2, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television},
-		"secret"); err != nil {
+		opened(2, "secret")); err != nil {
 		t.Fatal(err)
 	}
 	fake.Advance(time.Second)
@@ -160,7 +160,7 @@ func TestRegistry_AGuestReceiverByCodeWaitsLongerAndItsCastEndsIdle(t *testing.T
 	registry.ExpectGuest(owner, chromecast, tablet, "Chromecast")
 	registry.Connect(owner, chromecast, inFront, (&inbox{}).send)
 	if _, _, err := registry.Cast(Cast{ID: 3, UserID: owner, SenderDeviceID: tablet, ReceiverDeviceID: chromecast},
-		"secret"); err != nil {
+		opened(3, "secret")); err != nil {
 		t.Fatal(err)
 	}
 	idle := registry.GuestCastsEndingIdle()

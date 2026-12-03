@@ -434,11 +434,20 @@ func handedBy(hub *together.Hub) live.HandedOf {
 	}
 }
 
-// sessionBy is the session each cast is in now, as hub names it (D555 §2, §7).
-func sessionBy(hub *together.Hub) live.TogetherPart {
-	return func(castID, userID int64) live.Session {
-		in := hub.CastIn(castID, userID)
-		return live.Session{ID: in.SessionID, IsPart: in.IsPart, IsHost: in.IsHost}
+// handsBy is what hub hands each cast's receiver: the credential it keeps while the cast stays in its
+// session, and that session, as the hub names it (D555 §2, §7).
+func handsBy(hub *together.Hub) live.Hands {
+	return func(castID, userID int64, kept live.Hand) (live.Hand, error) {
+		hand, err := hub.HandCast(castID, userID, together.CastHand{
+			Credential: kept.Credential, CastSession: together.CastSession{SessionID: kept.Session.ID},
+		})
+		if err != nil {
+			return live.Hand{}, err
+		}
+		return live.Hand{
+			Credential: hand.Credential,
+			Session:    live.Session{ID: hand.SessionID, IsPart: hand.IsPart, IsHost: hand.IsHost},
+		}, nil
 	}
 }
 
@@ -602,9 +611,9 @@ func (services *Services) wireJobsInto(ctx context.Context, parts Parts) error {
 	dependencies.Together.SnapSeeksBy(dependencies.Chunks.KeyframeAtOrBefore)
 	dependencies.Together.MovesAlongBy(neighbourFor(dependencies))
 	// Which of each person's devices are open now, and the casts between them (D337).
-	dependencies.Live = live.NewRegistry(dependencies.Together.CastCredential, parts.Clock, parts.Logger)
-	// A cast's receiver plays the Watch Together session its person hosts, if any (D364 §11).
-	dependencies.Live.TakesPartBy(sessionBy(dependencies.Together))
+	// A cast's receiver keeps its credential while its cast stays in its session, and plays the Watch
+	// Together session its person is in, if any (D364 §11, D555 §7).
+	dependencies.Live = live.NewRegistry(handsBy(dependencies.Together), parts.Clock, parts.Logger)
 	// What a cast plays, from where, and whether its receiver took it, are the hub's alone (D555 §2).
 	dependencies.Live.HandsBy(handedBy(dependencies.Together))
 	// A cast whose caster's part ended plays on alone where its film is theirs by right (D555 §7).

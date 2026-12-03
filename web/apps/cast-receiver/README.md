@@ -40,11 +40,13 @@ answered is gone (D555 §12).
   keeps no follower of its own, and tells the session its buffering, loaded chunks and quality as
   they do. Handed the same cast in another session (its person started, joined or left a Watch
   Together session, D555 §7), it leaves the one it played in and joins that one, telling the move by
-  the session the core names (`sessionId`), not by the credential, which the core makes anew at each
-  hand: handed again in the same session, by a connection come back or the next film, it keeps its
-  session and its film (or puts the next on, on the decision warmed for it), its session's next hello
-  saying the newest credential (the Chromecast on production, v0.8.26, went black and loaded its film
-  again at every hand); from a core naming no session, by the credential. `src/device-follow.test.ts`
+  the session the core names (`sessionId`), not by the credential: the core keeps the credential
+  across hands while the cast stays in its session, but makes a new one too where it no longer admits
+  the last, so a new one alone is no move. Handed again in the same session, by a connection come back
+  or the next film, it keeps its session and its film (or puts the next on, on the decision warmed for
+  it), its session's next hello saying the newest credential (the Chromecast on production, v0.8.26,
+  went black and loaded its film again at every hand); from a core naming no session, by the
+  credential. `src/device-follow.test.ts`
   ("keeps its film and its session as its cast is handed again in the same session by a new
   credential", "puts the next film handed by a new credential in the same session on, keeping its
   session"), `src/device-warm-next.test.ts`. Its sockets go the way its requests go, by the core's name or over WebRTC (`src/reach.ts`). It

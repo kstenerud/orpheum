@@ -289,7 +289,11 @@ func (server *Server) startCast(ctx context.Context, input *StartCastInput) (*St
 		ID: opened.CastID, UserID: principal.UserID, SenderDeviceID: principal.DeviceID,
 		ReceiverDeviceID: input.Body.ToDeviceID, SenderName: senderName, ReceiverName: receiverName,
 	}
-	cast, left, err := dependencies.Live.Cast(cast, opened.ReceiverCredential)
+	// The receiver's credential and the session it was made for, which its every hand keeps while the
+	// cast stays in it.
+	cast, left, err := dependencies.Live.Cast(cast, live.Hand{
+		Credential: opened.Receiver.Credential, Session: live.Session{ID: opened.Receiver.SessionID},
+	})
 	if err != nil {
 		//nolint:errcheck // just opened, it ends
 		_ = dependencies.Together.EndCast(opened.CastID, principal.UserID, together.CastStopped)

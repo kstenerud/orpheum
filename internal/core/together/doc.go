@@ -184,7 +184,8 @@
 //     session plays on alone, in a session of one, as the session ends or they leave it (castsLeave),
 //     whoever registered (OnCastMoved) told once the lock is let go, to hand it again or end it where
 //     the film is not the caster's by right without the session; a guest's by link ends with it.
-//     Opening a session takes a running cast into the new part (CastCredential), leading with its
+//     Opening a session takes a running cast into the new part (CastCredential; HandCast, which
+//     makes its receiver a new credential as it moves and keeps it while it stays), leading with its
 //     film; joining one by link takes it in at the join (Joined.CastsMoved), following the session's
 //     film from where the session stands; leaving, it plays on with the session's film from where the
 //     session stood as they left. A cast moving into a part lets its own session of one go, each
