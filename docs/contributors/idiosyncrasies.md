@@ -742,6 +742,9 @@ User-Agent (D263; the User-Agent is logged only).
   a web view by its user agent, names the app where the user agent does, and says to open the link
   in Safari (iOS) or Chrome (Android), with a "Copy link" button and the link shown to select where
   the app refuses the copy.
+- **Not covered (2026-12-03):** an app's browser on an iPhone whose user agent is a whole Safari
+  one, naming no app (a guest's report, production): the page takes it for an ordinary browser
+  and shows its general text. Filed for the next batch in the plan file.
 
 
 ### Chrome on iOS draws its page short of the screen, turned sideways

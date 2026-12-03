@@ -5782,3 +5782,26 @@ Connect's `slogx` is a look-alike of this one, not its twin.
 - Connect: the reference on its pages for a refused request (wording), the operator console's
   refusals, the passkey routes, one line per sweep.
 
+### Next batch: an app's browser on an iPhone that says it is Safari (the owner, 2026-12-03)
+
+A friend of the owner's in the USA opened a link on an iPhone and was told "This browser can't
+play from the server", in its general wording; Chrome on the same phone got in. They called it
+Safari. The screenshots show an app's own browser (a close button, a menu and an "open in Safari"
+compass around the page, none of which Safari has), and the copied report's user agent is a
+whole Safari one, `Version/… Mobile/… Safari/604.1`, naming no app. WebRTC connected and the
+core held the connection; the page stopped at "service worker: the browser has none".
+
+- **Cause:** `browserPlaceOf` (`web/apps/web/src/open-in-browser.tsx`) finds a web view on an
+  iPhone by its user agent lacking `Safari/` or naming an app. This one does neither, so the
+  page took it for an ordinary browser and showed the general text instead of "open this link in
+  Safari" with its Copy link button.
+- **Proposed, not built:** on an iPhone or iPad, a page with no service worker is treated as
+  inside another app whatever its user agent says: Safari, Chrome and Firefox there all run one,
+  so its absence is the better sign. The page then says to open the link in Safari, names no app
+  where none is named, and keeps the Copy link button. To check first: that Safari's private
+  window and Lockdown Mode still have `navigator.serviceWorker`, on the owner's iPhone once it
+  is on the NUC7, since those would otherwise be sent to "open in Safari" while in Safari.
+- **Also:** the copied report begins "Orpheum could not reach its server." under a page saying
+  "The server was reached": for this failure the report's first line should say what the page
+  says.
+
