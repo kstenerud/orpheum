@@ -49,6 +49,21 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A112 — Built around three tests that pinned the fault, instead of proposing to change them (2026-12-03)
+
+- **What happened:** a Chromecast on production went black for five seconds when a connection
+  dropped, because the core hands its cast by a new credential each time and the receiver read a
+  new credential as a move to another session. Three registry tests asserted the new credential at
+  every hand. The lead left the credential as it was, had the receiver tell a move by the session
+  instead, and filed "is a new credential at every hand still right" as a question for the
+  morning, recommending to leave it. The owner: *"Let's just fix #2. We shouldn't be catering to
+  the tests; the tests cater to the implementation we intend"*, and: *"That should be a principle
+  of testing"*.
+- **Caught by:** the owner, reading the question.
+- **Gate:** none; no check can tell a test that pins a fault from one that guards a behaviour.
+  Principle §42 says what to do: name the tests and what they will say instead, to the owner, with
+  the fix proposed, and change them under `Test-Weakened:`.
+
 ### A111 — Said a check waited on the owner's iPhone, which had been the lead's to use for days (2026-12-03)
 
 - **What happened:** the fix for an app's browser on an iPhone that says it is Safari was approved
