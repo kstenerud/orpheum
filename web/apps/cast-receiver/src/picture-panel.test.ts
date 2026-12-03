@@ -118,6 +118,8 @@ describe("a Chromecast's subtitles, as its cast's remote works them", () => {
     });
     const caption = video.parentElement?.querySelector<HTMLElement>(".receiver__caption");
     expect(caption?.textContent).toBe("Over here");
+    // Not a default track, which a browser may show by itself whatever mode the receiver gave it.
+    expect(video.querySelector("track")?.default).toBe(false);
     video.dispatchEvent(new Event("resize"));
     // Its bottom edge 3% of the picture above the picture's bottom: a line lower than the browser's.
     expect(caption?.style.top).toBe("1047.6px");

@@ -40,7 +40,8 @@
           0 0 0.12em #000;
         white-space: pre-line;
         overflow-wrap: break-word;
-        translate: 0 -100%;
+        /* Not the translate property: the Chromecast's browser is Chrome 90, which has none. */
+        transform: translateY(-100%);
         pointer-events: none;
       }
       .receiver__caption[hidden] {

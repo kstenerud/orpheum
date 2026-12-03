@@ -205,8 +205,8 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
     const element = document.createElement("track");
     element.kind = "subtitles";
     element.src = url;
-    element.default = true;
     this.ways.video.append(element);
+    // Not a default track, which a browser may choose to show by itself after this.
     // Read, not shown by the browser: the receiver draws its cues itself, as the web app does (D612).
     element.track.mode = "hidden";
     const caption = drawPageCaption(this.ways.video, element.track, {

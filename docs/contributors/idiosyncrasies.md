@@ -1931,19 +1931,28 @@ peer connection is not frozen on the desktop, which is why a desktop browser doe
   channel through two stop-and-cast rounds, and the channel at once after `endCurrentSession(true)`
   and a new cast.
 
-### Chromecast subtitles are drawn as the video's own WebVTT track, not by JASSUB
+### Chromecast subtitles are the receiver's own text over the video, not JASSUB, and its Chrome 90 has no `translate`
 
 - **Technology:** a third-generation Chromecast (Chrome 90, a 1.4 GHz ARM with little memory to
   spare) playing a film the remote gave subtitles.
-- **Symptom:** none seen: chosen ahead of one. The Play page draws subtitles with JASSUB, libass
-  in WebAssembly on a worker's `OffscreenCanvas`, which costs a phone's CPU per frame.
+- **Symptom:** none seen of JASSUB: chosen ahead of one. The Play page draws styled subtitles with
+  JASSUB, libass in WebAssembly on a worker's `OffscreenCanvas`, which costs a phone's CPU per
+  frame. Shown as the video's own `<track>`, Chrome drew the caption in a dark box about two lines
+  above the picture's foot (the owner, 2026-12-03: "1 to 1.5 lines closer to the bottom").
+- **Cause:** Chrome 90 has none of CSS's own `translate`, `rotate` and `scale` properties (Chrome
+  104 brought them), so a caption lifted by `translate: 0 -100%` would stand a caption's height too
+  low, mostly off the screen. Vite's `target: "chrome90"` lowers the script, not a stylesheet
+  written in `index.html`.
 - **What we do:** the receiver's `picture-panel.ts` reads the core's WebVTT form of the track
   (`vttUrl`, signed in: a `<track>` cannot send an Authorization header, so it is fetched and handed
-  over as a blob), moves its cues by the person's timing, and shows it as a `<track
-  kind="subtitles">`, which Chrome draws itself. ASS styling and placement are lost there. Test:
-  `picture-panel.test.ts`.
-- **Evidence:** the device's user agent in staging's log; JASSUB's own requirements (WebAssembly
-  and a worker per track).
+  over as a blob), moves its cues by the person's timing, and adds it as a `<track
+  kind="subtitles">` whose mode is `hidden` and which is not `default`; the player's
+  `drawPageCaption` draws its active cues as text (D612 §7), lifted by `transform`, 3% of the
+  picture above its foot. ASS styling and placement are lost there. Test: `picture-panel.test.ts`;
+  the look, VQ461.
+- **Evidence:** the device's user agent in staging's log (`Chrome/90.0.4430.225 CrKey/1.56`);
+  JASSUB's own requirements (WebAssembly and a worker per track); MDN's compatibility table for
+  `translate`.
 
 ### Chrome on Android draws a playing video black under a fully opaque canvas over it
 
