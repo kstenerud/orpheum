@@ -5842,7 +5842,7 @@ users to do that."*
 
 The owner looked D611 over on staging, in Chrome and Firefox on a Mac and on Android. What lay on
 the scrub bar is fixed (`fix(web): a caption lifted above the controls stands clear of the scrub
-bar`). What is left, none built:
+bar`). What was left; the first three are cured by the page's own caption, built (D612):
 
 - **A caption dims with the picture while the controls show.** The owner: *"not a huge deal but
   it would be nicer if they didn't."* The browser draws its caption as part of the video, under
@@ -5856,7 +5856,9 @@ bar`). What is left, none built:
   cures all three and needs no browser's placing rule. It is a small element, not JASSUB's
   full-picture canvas, but whether Silk on a Fire TV drops frames under it is measured on the
   stick first, the same minute replayed as for D611; if it does, the stick keeps the browser's
-  own captions.
+  own captions. **Approved by the owner and built (D612):** on the stick the text element dropped
+  0 and 1 frames of about 1435, the browser's captions 2 and 0, so it applies everywhere; the
+  video's own fullscreen keeps the browser's captions (VQ460).
 - **A player that stood at "Getting ready to play" for good.** Firefox 161 on a Mac, a copied
   HEVC picture resumed mid-episode: each chunk appended to no effect and the player gave nothing
   up (its log: not judged unplayable, too little loaded ahead), so the person waited with no way

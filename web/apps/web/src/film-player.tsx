@@ -310,7 +310,7 @@ export function Stage(
     <>
       <FilmStage videoRef={videoRef}>
         {props.keptVideo === undefined ? (
-          // eslint-disable-next-line jsx-a11y-x/media-has-caption -- the chosen subtitles add their own <track>, or JASSUB draws them (subtitles.ts, D611)
+          // eslint-disable-next-line jsx-a11y-x/media-has-caption -- the chosen subtitles add their own <track>, which the page or JASSUB draws (subtitles.ts, D612)
           <video
             className="film-player__video"
             ref={videoRef}

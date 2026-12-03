@@ -1,0 +1,164 @@
+// @vitest-environment happy-dom
+// SPDX-License-Identifier: MPL-2.0
+
+import { afterEach, describe, expect, it } from "vitest";
+
+import { captionPlaceIn, drawPageCaption, pictureIn } from "./page-caption.ts";
+
+describe("the picture in a video's box (D612)", () => {
+  it("stands a wide picture in the middle of a tall box, black above and below it", () => {
+    // A phone held upright: a box 400 x 800, a 16:9 picture.
+    expect(pictureIn({ width: 400, height: 800 }, { width: 1920, height: 1080 })).toEqual({
+      left: 0,
+      top: 287.5,
+      width: 400,
+      height: 225,
+    });
+  });
+
+  it("stands a narrow picture in the middle of a wide box, black beside it", () => {
+    expect(pictureIn({ width: 1600, height: 900 }, { width: 1440, height: 1080 })).toEqual({
+      left: 200,
+      top: 0,
+      width: 1200,
+      height: 900,
+    });
+  });
+
+  it("is the whole box while the picture's size is not known", () => {
+    expect(pictureIn({ width: 640, height: 360 }, { width: 0, height: 0 })).toEqual({
+      left: 0,
+      top: 0,
+      width: 640,
+      height: 360,
+    });
+  });
+});
+
+describe("where the page's caption stands (D612)", () => {
+  it("stands on the picture, a twentieth of its height above its bottom, on a phone held upright", () => {
+    const place = captionPlaceIn({ width: 400, height: 800 }, { width: 1920, height: 1080 }, 0);
+    // The picture's bottom is at 512.5; the black under it runs to 800.
+    expect(place.bottom).toBeCloseTo(512.5 - 225 * 0.05, 6);
+    expect(place.left).toBe(0);
+    expect(place.width).toBe(400);
+  });
+
+  it("is sized a twentieth of the picture's shorter side, so it scales with the picture", () => {
+    expect(captionPlaceIn({ width: 1600, height: 900 }, { width: 1440, height: 1080 }, 0)).toEqual({
+      left: 200,
+      width: 1200,
+      bottom: 855,
+      fontSize: 45,
+    });
+  });
+
+  it("stands above the page's controls while they cover more than the margin", () => {
+    const box = { width: 640, height: 360 };
+    const picture = { width: 1280, height: 720 };
+    expect(captionPlaceIn(box, picture, 0.3).bottom).toBeCloseTo(252, 6);
+    // Controls lower than its own place leave it there.
+    expect(captionPlaceIn(box, picture, 0.01).bottom).toBeCloseTo(342, 6);
+  });
+
+  it("stands on the picture over controls that cover only the black under it", () => {
+    // Upright: the controls' 20 % of 800 reach up to 640, under the picture's bottom at 512.5.
+    const place = captionPlaceIn({ width: 400, height: 800 }, { width: 1920, height: 1080 }, 0.2);
+    expect(place.bottom).toBeCloseTo(512.5 - 225 * 0.05, 6);
+  });
+});
+
+/** A cue as a <track> loads it: its words parsed by the browser. */
+function cueOf(text: string): { getCueAsHTML: () => DocumentFragment } {
+  return {
+    getCueAsHTML: () => {
+      const parts = document.createDocumentFragment();
+      parts.append(text);
+      return parts;
+    },
+  };
+}
+
+/** A hidden text track whose active cues the test sets, telling each change as the browser does. */
+function trackOf(): EventTarget & {
+  activeCues: object[] | null;
+  set: (cues: object[]) => void;
+} {
+  const track = Object.assign(new EventTarget(), {
+    activeCues: null as object[] | null,
+    set: (cues: object[]) => {
+      track.activeCues = cues;
+      track.dispatchEvent(new Event("cuechange"));
+    },
+  });
+  return track;
+}
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+function videoOnPage(): HTMLVideoElement {
+  const video = document.createElement("video");
+  document.body.append(video);
+  return video;
+}
+
+function captionBeside(video: HTMLVideoElement): HTMLElement {
+  const caption = video.nextElementSibling;
+  if (!(caption instanceof HTMLElement) || !caption.classList.contains("test-caption")) {
+    throw new Error("no page caption beside the video");
+  }
+  return caption;
+}
+
+describe("the page's caption follows the track's active cues (D612)", () => {
+  it("shows the words of the cue active now, and nothing once none is", () => {
+    const video = videoOnPage();
+    const track = trackOf();
+    drawPageCaption(video, track, "test-caption");
+    const caption = captionBeside(video);
+    expect(caption.hidden).toBe(true);
+    track.set([cueOf("Over here")]);
+    expect(caption.hidden).toBe(false);
+    expect(caption.textContent).toBe("Over here");
+    track.set([]);
+    expect(caption.hidden).toBe(true);
+    expect(caption.textContent).toBe("");
+  });
+
+  it("stacks cues active together, a line each, in the track's order", () => {
+    const video = videoOnPage();
+    const track = trackOf();
+    drawPageCaption(video, track, "test-caption");
+    track.set([cueOf("First"), cueOf("Second")]);
+    const lines = [...captionBeside(video).children].map((line) => line.textContent);
+    expect(lines).toEqual(["First", "Second"]);
+  });
+
+  it("takes the cue's text as words, never as markup", () => {
+    const video = videoOnPage();
+    const track = trackOf();
+    drawPageCaption(video, track, "test-caption");
+    track.set([cueOf("<img src=x>")]);
+    const caption = captionBeside(video);
+    expect(caption.querySelector("img")).toBeNull();
+    expect(caption.textContent).toBe("<img src=x>");
+  });
+
+  it("is hidden from a screen reader, which no caption is read out by", () => {
+    const video = videoOnPage();
+    drawPageCaption(video, trackOf(), "test-caption");
+    expect(captionBeside(video).getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("is taken away with its listening", () => {
+    const video = videoOnPage();
+    const track = trackOf();
+    const caption = drawPageCaption(video, track, "test-caption");
+    caption.remove();
+    expect(video.nextElementSibling).toBeNull();
+    track.set([cueOf("Late")]);
+    expect(document.body.textContent).toBe("");
+  });
+});

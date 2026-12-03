@@ -47,10 +47,12 @@
   background: var(--color-video-background);
 }
 
-/* A plain subtitle is the browser's own captions (D611), dressed as JASSUB draws one: white letters,
-   a dark edge round each, and no box behind them. The edge is four shadows a 16th of a letter out and
-   one soft one; ::cue takes no outline. */
-.film-player__video::cue {
+/* A plain subtitle is the page's own caption (D612), and in the video's own fullscreen the browser's
+   captions of the same track (D254), both dressed as JASSUB draws one: white letters, a dark edge
+   round each, and no box behind them. The edge is four shadows a 16th of a letter out and one soft
+   one; ::cue takes no outline. */
+.film-player__video::cue,
+.film-player__caption {
   color: var(--color-on-video);
   background: transparent;
   text-shadow:
@@ -59,4 +61,28 @@
     0 0.06em 0 var(--color-video-background),
     0 -0.06em 0 var(--color-video-background),
     0 0 0.12em var(--color-video-background);
+}
+
+/* The page's own caption (D612): page-caption.ts sets its place and size from the picture's, and
+   subtitles.tsx names its class. Its bottom edge at the top it is given, its lines centred and
+   wrapping within the picture's width, a line each cue, the cue's own breaks kept. Over the
+   controls' scrim, so it does not dim with the picture; it takes no press, which falls through to
+   the film and the controls under it. Only its lines' own box, never a layer over the picture: a
+   Fire TV stick drops frames under one. */
+.film-player__caption {
+  position: absolute;
+  z-index: var(--layer-video-note);
+  box-sizing: border-box;
+  padding-inline: 0.5em;
+  font-family: var(--font-body);
+  line-height: 1.25;
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+  translate: 0 -100%;
+  pointer-events: none;
+}
+
+.film-player__caption > * {
+  display: block;
 }

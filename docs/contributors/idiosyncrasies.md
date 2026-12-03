@@ -1401,10 +1401,13 @@ peer connection is not frozen on the desktop, which is why a desktop browser doe
 - **Cause:** the canvas JASSUB draws to covers the whole picture, and composing it over a playing
   video costs the stick's compositor frames; libass's own work does not (a hidden canvas drops
   none). Unverified beyond these runs: Silk's compositor is not open to read.
-- **What we do:** a track whose styling and placement do not matter is shown by the browser's own
-  captions and no JASSUB is made (D611, `doesStylingMatter` in
-  `web/packages/player/src/subtitle-styling.ts`), on every browser that can show a `<track>`, not
-  on Silk alone (the owner, 2026-12-03). A styled track (an anime's, say) keeps JASSUB and its
+- **What we do:** a track whose styling and placement do not matter is drawn by the page as a
+  small text element over the picture, reading the hidden `<track>`'s active cues, and no JASSUB
+  is made (D611, D612; `doesStylingMatter` in `web/packages/player/src/subtitle-styling.ts`,
+  `drawPageCaption` in `web/packages/player/src/page-caption.ts`), on every browser with text
+  tracks, not on Silk alone (the owner, 2026-12-03). The text element dropped 0 and 1 frames of
+  about 1435 on the stick, the browser's own captions 2 and 0 (the lead, the same minute
+  replayed). A styled track (an anime's, say) keeps JASSUB and its
   dropped frames; half resolution was not taken, as it blurs the text and helped unevenly.
 - **Evidence:** [owner] 2026-12-03, the owner's Fire TV, the player's dropped-frame count over the
   same minute replayed per variant; VQ459.
@@ -1421,15 +1424,14 @@ peer connection is not frozen on the desktop, which is why a desktop browser doe
   line + (1 - line) x its height. Firefox has the property and puts the box's middle at the line
   whatever it says (a caption of one line and one of two both centred on it, measured from
   screenshots). Unverified in either's source. Safari was not tried.
-- **What we do:** the line is reckoned from the caption's height: its text's lines and one spare, each
-  a sixteenth of the shorter side of the video's box (both browsers' font is a twentieth of it, the
-  line a quarter higher), under Chromium's rule or Firefox's, Firefox told by its name since no
-  feature tells it; and 16 px are kept clear above the bar. `reckonedPlacingIn` and
-  `lineWithBottomAt` in `web/packages/player/src/fullscreen-captions.ts`; `captionGapPx` in
-  `web/apps/web/src/overlay-measure.ts`. A long line the browser breaks itself is covered only by
-  the spare line. Not curable this way: the caption is part of the video, so it dims with it under
-  the controls, and on a phone held upright it stands at the bottom of the video's box, in the black
-  under the picture.
+- **What we do:** the page draws the caption itself (D612): the `<track>` is `hidden` and a text
+  element over the picture shows its active cues, placed by the page against the picture's own
+  rectangle and above the controls with 16 px clear (`drawPageCaption` in
+  `web/packages/player/src/page-caption.ts`; `captionGapPx` in `web/apps/web/src/overlay-measure.ts`),
+  so no browser's placing rule is used. Reckoning each browser's rule (D611, removed) left the
+  caption part of the video, dimmed with it under the controls, and on a phone held upright at the
+  bottom of the video's box, in the black under the picture. Only the video's own fullscreen still
+  shows the browser's captions, where the page draws no controls to stand above.
 - **Evidence:** [owner] 2026-12-03, screenshots from Chrome on a Mac and Chrome and Firefox on
   Android, staging; the lead's screenshots of Chromium and Firefox before and after, the same day.
 

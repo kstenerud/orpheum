@@ -115,7 +115,7 @@ export interface SubtitleChoice {
   readonly failure: string | undefined;
   /**
    * The overlay's rows cover this share of the video's height from its bottom, 0 while they hide:
-   * the browser's captions of a plain track stand above them (D611). Undefined where no track is
+   * the page's caption of a plain track stands above them (D612). Undefined where no track is
    * shown over a video.
    */
   readonly onCoveredBelow?: ((share: number) => void) | undefined;
@@ -377,7 +377,7 @@ export function OffsetControl(props: {
  * Draws the track at its assUrl over the video once its text is extracted, with the same track as
  * captions for the browser's own fullscreen (D254), and removes both when another is chosen or the
  * page closes. It starts with the offset current when it is drawn, and with the share of the video
- * the overlay covers (D611); later changes go through the returned layer, and the share through
+ * the overlay covers (D612); later changes go through the returned layer, and the share through
  * onCoveredBelow, which a track shown later starts with.
  */
 function useSubtitleLayer(
@@ -409,7 +409,11 @@ function useSubtitleLayer(
       (ass) => {
         if (!aborter.signal.aborted) {
           try {
-            layerRef.current = drawSubtitles(video, { assText: ass, captions }, offsetRef.current);
+            layerRef.current = drawSubtitles(
+              video,
+              { assText: ass, captions, captionClass: "film-player__caption" },
+              offsetRef.current,
+            );
             layerRef.current.setCoveredShare(coveredRef.current);
           } catch (cause: unknown) {
             onFailed(cause);

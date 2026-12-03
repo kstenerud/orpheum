@@ -382,16 +382,20 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   Together player's log (the owner, 2026-10-28; idiosyncrasies.md, the TCL TV's entry).
   `gain-latency.test.ts`.
 
-- **A track whose styling does not matter is shown by the browser's own captions, never by JASSUB,
-  wherever the browser can show a `<track>`** (`src/subtitle-styling.ts`, `src/subtitles.ts`,
-  D611): one rule, `doesStylingMatter`, reads the ASS text: an override tag other than plain
-  emphasis, more than one style, an event's own margins or effect, or text it cannot read keep
-  JASSUB; anything else (SubRip and WebVTT as FFmpeg converts them, unless placed or coloured)
-  shows its WebVTT `<track>` `showing` in and out of fullscreen, with the offset applied. Where the
-  video has no `textTracks` or a `<track>` no `track`, JASSUB draws every track. While the page's
-  controls cover the picture's foot, the captions stand above them by each cue's `line`
-  (`setCoveredShare`), and back on their own line as they hide or the video goes fullscreen.
-  `subtitle-styling.test.ts`, `subtitles-shown.test.ts`, `fullscreen-captions.test.ts`.
+- **A track whose styling does not matter is drawn by the page as text, never by JASSUB, wherever
+  the browser has text tracks** (`src/subtitle-styling.ts`, `src/subtitles.ts`,
+  `src/page-caption.ts`, D611, D612): one rule, `doesStylingMatter`, reads the ASS text: an
+  override tag other than plain emphasis, more than one style, an event's own margins or effect, or
+  text it cannot read keep JASSUB; anything else (SubRip and WebVTT as FFmpeg converts them, unless
+  placed or coloured) is a small element beside the video showing the active cues of its WebVTT
+  `<track>`, which stays `hidden`, with the offset applied; never the cue's text as markup. It
+  stands against the picture's own rectangle, a margin above its foot, and above the page's
+  controls while they cover it (`setCoveredShare`), takes no pointer or focus and is
+  `aria-hidden`. Where the video has no `textTracks` or a `<track>` no `track`, JASSUB draws every
+  track. In the video's own fullscreen the browser shows the track instead, for either kind (D254).
+  `subtitle-styling.test.ts`, `subtitles-shown.test.ts`, `page-caption.test.ts`,
+  `fullscreen-captions.test.ts`; the app's `player-widgets.browser.test.tsx` for its place over the
+  scrim.
 
 ## Read before changing
 
@@ -403,7 +407,8 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
 [forward-buffer-2026-10-29.md](../../../docs/contributors/design/research/forward-buffer-2026-10-29.md)
 for how far ahead it loads, and [D487](../../../docs/contributors/decisions/working-notes.md)
 for how far after its link was out; [D523](../../../docs/contributors/decisions/working-notes.md) for AirPlay;
-[D611](../../../docs/contributors/decisions/working-notes.md) for which subtitles the browser shows;
+[D611](../../../docs/contributors/decisions/working-notes.md) and
+[D612](../../../docs/contributors/decisions/working-notes.md) for which subtitles the page draws as text;
 [D488](../../../docs/contributors/decisions/working-notes.md)
 for the device's data cap, and [D491](../../../docs/contributors/decisions/working-notes.md) for
 the film's own picture under it;

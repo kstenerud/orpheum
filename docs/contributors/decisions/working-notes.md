@@ -34185,3 +34185,42 @@ frames under a full-picture canvas over a playing video").
 6. **The cast receiver** already shows the WebVTT track itself and needed no change.
 7. **Left to a device** (VQ459): the frames dropped on the stick, the captions' look, and where
    each browser stands a lifted cue against the controls.
+
+## D612 — The page draws a plain subtitle's caption itself, as text over the picture; the browser's own captions are left to the video's own fullscreen
+
+**Date:** 2026-12-03. **Status:** the owner's decision (2026-12-03); built. **Amends** D611 §4 and §5
+(a plain subtitle shown as the browser's own captions, lifted by each cue's `line`).
+
+The owner looked D611 over in Chrome and Firefox on a Mac and on Android
+(plans/navigation-and-widgets-answers-2026-10-27.md, "what the owner's look at the browser's own
+captions found"). The browser draws its caption as part of the video, so: it dims with the picture
+under the controls' scrim; on a phone held upright, where the stage fills the screen and the picture
+stands letterboxed in its middle, it stands in the black at the foot of the video's box, far under
+the picture; Chrome on a Mac draws the Mac's caption box behind it; and each browser places a cue by a
+rule of its own (idiosyncrasies.md, "No browser tried places a caption by its bottom edge").
+
+1. **The page draws the caption** (the owner approved trying it): a small element beside the video,
+   `drawPageCaption` in `web/packages/player/src/page-caption.ts`, its words the active cues of the
+   same WebVTT `<track>`, whose mode is now `hidden`, so the browser draws nothing and still makes
+   its cues active, with the subtitle offset in their times as before. Cues active together stack, a
+   line each; none, and nothing shows. The words are the browser's own parse of each cue
+   (`getCueAsHTML`), never its text taken as markup, so emphasis stays and nothing in a file runs.
+2. **Placed against the picture**, not the video's box (`captionPlaceIn`): the picture's rectangle is
+   reckoned from `videoWidth` × `videoHeight` in the element's box, as `object-fit: contain` draws it;
+   the caption stands centred across its width, its bottom a twentieth of its height above its foot,
+   its letters a twentieth of its shorter side, as browsers size theirs. While the controls cover the
+   foot (`setCoveredShare`, the measure and 16 px gap D611 §5 kept), it stands above them, whichever
+   is higher. It moves as the box, the picture's size or the cover change, never each frame.
+3. **Over the scrim**, at `--layer-video-note`, so it does not dim; it takes no pointer and no focus,
+   and is `aria-hidden`: captions are for those who cannot hear the film, and a screen reader reads
+   neither the browser's captions nor, now, the page's, so it is announced no more than before.
+4. **Measured on the stick first** (D611's worry was a layer over the picture): the lead replayed the
+   same minute on the owner's Fire TV in Silk, about 1435 frames each run: the browser's captions
+   dropped 2 and 0, a page-drawn text element 0 and 1. So it applies on every browser, Silk included.
+5. **The video's own fullscreen keeps the browser's captions** (D254): there nothing the page draws is
+   seen (an iPhone's player, a computer's video fullscreen), so the track shows `showing` while it
+   lasts, for a plain track and a styled one alike, styled by `::cue` as D611 dressed it; the page's
+   caption shares that look. The browser's placing rules no longer matter: `reckonedPlacingIn`,
+   `lineWithBottomAt` and the lifting of each cue's `line` are gone.
+6. **Left to a device** (VQ460): the look on the Fire TV in Silk, on a phone upright and on its side,
+   and in Chrome on a Mac.

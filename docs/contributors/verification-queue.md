@@ -5006,3 +5006,23 @@ An item is ticked only by the person who did it, and only with what they saw.
   (`web/packages/player/src/subtitle-styling.ts`, `web/packages/player/src/subtitles.ts`,
   `web/packages/player/src/fullscreen-captions.ts`, `web/apps/web/src/film-player.css`,
   `web/apps/web/src/overlay-measure.ts`)
+- [ ] **VQ460** — A plain subtitle's caption is drawn by the page itself (D612): it stands on the
+  picture, not in the black under it, rises above the player's controls without dimming while they
+  show, and has no box behind it. Only real devices show the look. On staging, with a film whose
+  SubRip subtitle is chosen:
+  1. On the Fire TV in Silk, play a minute with the subtitle on. Report the dropped frames per minute
+     in the player's stats (expected: near 1), and whether the caption reads well: white, a dark
+     outline, no box, about the size the browser's own captions had.
+  2. At a line of dialogue, press OK to show the controls. Report whether the caption rises above the
+     scrub bar, stays bright (not dimmed with the picture), and drops back as the controls hide.
+  3. On a phone held upright, play the same film. Report whether the caption stands on the picture,
+     near its foot, not in the black under it; tap the picture and report whether it rises above the
+     controls when they reach the picture.
+  4. Turn the phone on its side and repeat step 3. Report the same.
+  5. In Chrome on a Mac, play the same film. Report whether a dark box is drawn behind the caption.
+     Then put the video full screen with the browser's own button, if offered, and report whether a
+     caption still shows there.
+  6. On the phone, choose an anime's styled (ASS) subtitle. Report whether its signs and lines stay
+     where they were placed.
+  (`web/packages/player/src/page-caption.ts`, `web/packages/player/src/subtitles.ts`,
+  `web/packages/player/src/fullscreen-captions.ts`, `web/apps/web/src/film-player.css`)

@@ -38,8 +38,9 @@ export function isPhoneLayout(
 }
 
 /**
- * The clear space kept between the browser's own caption and the scrub bar under it (the owner,
- * 2026-12-03: a caption of two lines touched the bar's top). A justified constant, in px.
+ * The clear space kept between the page's caption of a plain subtitle (D612) and the scrub bar under
+ * it (the owner, 2026-12-03: a caption of two lines touched the bar's top). A justified constant, in
+ * px.
  */
 const captionGapPx = 16;
 
@@ -68,8 +69,8 @@ const overlayDropProperty = "--player-overlay-drop";
  * lifts the subtitles and the bottom-left notes above it (standards/ui.md, over the film; the fixed
  * guess it replaces left a phone's subtitles under the buttons); and whether its stage lays it out
  * as a phone's (isPhoneLayout), which it returns; and the share of the stage's height those rows
- * cover from its bottom, which lifts the browser's own captions above them (D611). Hidden, the
- * overlay keeps the last height.
+ * cover from its bottom, which lifts the page's caption of a plain subtitle above them (D612).
+ * Hidden, the overlay keeps the last height.
  */
 export function useOverlayMeasured(
   overlayRef: RefObject<HTMLElement | null>,
@@ -131,9 +132,9 @@ export function useOverlayMeasured(
 }
 
 /**
- * Lifts the browser's own captions of the chosen subtitles above the overlay's rows while they show,
- * by coveredShare of the video's height, and lets them down as they hide (D611), as the page's CSS
- * lifts JASSUB's layer (player-overlay.css). Nothing to lift where the page holds no subtitles.
+ * Lifts the page's caption of the chosen subtitles, a plain track's, above the overlay's rows while
+ * they show, by coveredShare of the video's height, and lets it down as they hide (D612), as the
+ * page's CSS lifts JASSUB's layer (player-overlay.css). Nothing to lift where the page holds no subtitles.
  */
 export function useCaptionsAboveTheRows(coveredShare: number): void {
   const onCoveredBelow = use(PlayerTracksContext)?.subtitles.onCoveredBelow;

@@ -44,17 +44,23 @@ function trackOf(video: HTMLVideoElement): HTMLTrackElement {
 }
 
 /**
- * The browser's text track, as happy-dom gives a <track> none: its mode, and two cues at 10–12 s and
- * 20–23 s once loaded.
+ * The browser's text track, as happy-dom gives a <track> none: its mode, two cues at 10–12 s and
+ * 20–23 s once loaded, and those active now, none.
  */
-function withTextTrack(): { mode: TextTrackMode; cues: { startTime: number; endTime: number }[] } {
-  const track = {
-    mode: "disabled" as TextTrackMode,
+function withTextTrack(): EventTarget & {
+  mode: TextTrackMode;
+  cues: { startTime: number; endTime: number }[];
+  activeCues: null;
+} {
+  const mode: TextTrackMode = "disabled";
+  const track = Object.assign(new EventTarget(), {
+    mode,
     cues: [
       { startTime: 10, endTime: 12 },
       { startTime: 20, endTime: 23 },
     ],
-  };
+    activeCues: null,
+  });
   Object.defineProperty(HTMLTrackElement.prototype, "track", {
     configurable: true,
     get: () => track,
@@ -79,51 +85,56 @@ function videoOnPage(): HTMLVideoElement {
   return video;
 }
 
-describe("a subtitle shown over the video (D611)", () => {
-  it("is the browser's own captions at all times when plain, with no JASSUB", () => {
+describe("a subtitle shown over the video (D611, D612)", () => {
+  it("is the page's own caption when plain, the track hidden, with no JASSUB", () => {
     const track = withTextTrack();
     const video = videoOnPage();
-    const layer = drawSubtitles(video, { assText: plain, captions }, 0);
+    const layer = drawSubtitles(
+      video,
+      { assText: plain, captions, captionClass: "test-caption" },
+      0,
+    );
     expect(made).toHaveLength(0);
     expect(trackOf(video).src).toBe(captions.vttUrl);
-    expect(track.mode).toBe("showing");
-    // Leaving fullscreen keeps them shown: no layer draws them out of it.
-    document.dispatchEvent(new Event("fullscreenchange"));
-    expect(track.mode).toBe("showing");
+    // Hidden: its cues are active for the page's caption, and the browser draws none of them.
+    expect(track.mode).toBe("hidden");
+    expect(document.querySelectorAll(".test-caption")).toHaveLength(1);
     layer.destroy();
     expect(video.querySelector("track")).toBeNull();
+    expect(document.querySelector(".test-caption")).toBeNull();
+  });
+
+  it("is the browser's own captions in the video's own fullscreen, where the page is not seen", () => {
+    const track = withTextTrack();
+    const video = videoOnPage();
+    drawSubtitles(video, { assText: plain, captions, captionClass: "test-caption" }, 0);
+    video.dispatchEvent(new Event("webkitbeginfullscreen"));
+    expect(track.mode).toBe("showing");
+    video.dispatchEvent(new Event("webkitendfullscreen"));
+    expect(track.mode).toBe("hidden");
   });
 
   it("moves the plain captions by the subtitle offset", () => {
     const track = withTextTrack();
     const video = videoOnPage();
-    const layer = drawSubtitles(video, { assText: plain, captions }, 1500);
+    const layer = drawSubtitles(
+      video,
+      { assText: plain, captions, captionClass: "test-caption" },
+      1500,
+    );
     trackOf(video).dispatchEvent(new Event("load"));
     expect(track.cues[0]).toEqual({ startTime: 11.5, endTime: 13.5 });
     layer.setOffsetMs(-500);
     expect(track.cues[1]).toEqual({ startTime: 19.5, endTime: 22.5 });
   });
 
-  it("lifts the plain captions above the page's controls while they cover the video", () => {
-    const track = withTextTrack();
-    const cue = { startTime: 10, endTime: 12, line: "auto", snapToLines: true };
-    track.cues = [cue];
-    const video = videoOnPage();
-    const layer = drawSubtitles(video, { assText: plain, captions }, 0);
-    trackOf(video).dispatchEvent(new Event("load"));
-    layer.setCoveredShare(0.4);
-    // Placed as by a browser without lineAlign, as the test's is: a caption taken as two lines of a
-    // sixteenth each has its bottom edge at 0.6 of the height where its line is 0.475 / 0.875.
-    expect(cue.snapToLines).toBe(false);
-    expect(cue.line).toBeCloseTo((0.475 / 0.875) * 100, 6);
-  });
-
-  it("is still drawn by JASSUB when its styling matters, the captions hidden out of fullscreen", () => {
+  it("is still drawn by JASSUB when its styling matters, the captions hidden, no page caption", () => {
     const track = withTextTrack();
     const video = videoOnPage();
-    drawSubtitles(video, { assText: styled, captions }, 0);
+    drawSubtitles(video, { assText: styled, captions, captionClass: "test-caption" }, 0);
     expect(made).toHaveLength(1);
     expect(track.mode).toBe("hidden");
+    expect(document.querySelector(".test-caption")).toBeNull();
   });
 
   it("is drawn by JASSUB when plain where the browser cannot show a text track", () => {
@@ -131,7 +142,7 @@ describe("a subtitle shown over the video (D611)", () => {
     Reflect.deleteProperty(HTMLTrackElement.prototype, "track");
     const video = videoOnPage();
     expect("track" in document.createElement("track")).toBe(false);
-    drawSubtitles(video, { assText: plain, captions }, 0);
+    drawSubtitles(video, { assText: plain, captions, captionClass: "test-caption" }, 0);
     expect(made).toHaveLength(1);
   });
 });

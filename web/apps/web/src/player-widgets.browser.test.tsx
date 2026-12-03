@@ -13,7 +13,9 @@ import "./status-tray.css";
 import "./title.css";
 import "./offer-card.css";
 import "./i18n.ts";
+import "./film-player.css";
 
+import { drawSubtitles, type SubtitleLayer } from "@orpheum/player";
 import { act, createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -62,6 +64,20 @@ function found(container: ParentNode, selector: string): HTMLElement {
   }
   return element;
 }
+
+/** A subtitle whose styling does not matter (D611): one Dialogue of the one style, no tags. */
+const plainSubtitle = [
+  "[Script Info]",
+  "ScriptType: v4.00+",
+  "",
+  "[Events]",
+  "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+  "Dialogue: 0,0:00:00.00,0:00:10.00,Default,,0,0,0,,Over here",
+  "",
+].join("\n");
+
+/** The page's own <track> text track, which a test's stand-in replaces. */
+const pagesTrack = Object.getOwnPropertyDescriptor(HTMLTrackElement.prototype, "track");
 
 /** The colour --color-video-card names, as the browser computes a background of it. */
 const videoCard = "rgba(0, 0, 0, 0.8)";
@@ -441,7 +457,7 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
     );
   });
 
-  it("lifts the browser's own captions above the overlay's rows while they show, and lets them down as it hides (D611)", async () => {
+  it("tells the subtitles the share the overlay's rows cover while they show, and none as it hides (D611, D612)", async () => {
     const videoRef = createRef<HTMLVideoElement>();
     Reflect.set(videoRef, "current", document.createElement("video"));
     const covered: number[] = [];
@@ -495,6 +511,108 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
         expect(covered.at(-1)).toBe(0);
       },
     );
+  });
+
+  it("draws a plain subtitle's caption over the scrim, above the scrub bar while the rows show, and back on the picture as they hide (D612)", async () => {
+    const videoRef = createRef<HTMLVideoElement>();
+    // The browser's text track, its one cue active: a <track> loads none without a playing film.
+    const textTrack = Object.assign(new EventTarget(), {
+      mode: "disabled",
+      cues: null,
+      activeCues: [new VTTCue(0, 10, "Over here")],
+    });
+    Object.defineProperty(HTMLTrackElement.prototype, "track", {
+      configurable: true,
+      get: () => textTrack,
+    });
+    let layer: SubtitleLayer | undefined;
+    let coveredShare = 0;
+    const tracks: PlayerTracks = {
+      subtitles: {
+        tracks: [],
+        chosenTrackKey: undefined,
+        choose: () => undefined,
+        offsetMs: 0,
+        shiftOffset: () => undefined,
+        failure: undefined,
+        onCoveredBelow: (share) => {
+          coveredShare = share;
+          layer?.setCoveredShare(share);
+        },
+      },
+      audio: { tracks: [], chosenStreamId: undefined, choose: () => undefined, problem: undefined },
+      level: { levelling: { isMeasured: true, gainDb: 0 }, carriedGainDb: 0 },
+      measuring: undefined,
+      boost: undefined,
+    };
+    try {
+      await drawn(
+        <PlayerTracksContext value={tracks}>
+          {/* A computer's stage: a video without a film is 2:1, so 640 x 320 px. */}
+          <div className="film-player__stage" style={{ width: "40rem" }}>
+            {/* eslint-disable-next-line jsx-a11y-x/media-has-caption -- the subtitle under test adds its <track> */}
+            <video className="film-player__video" ref={videoRef} />
+            <PlayerOverlay videoRef={videoRef} readLinkKbps={() => undefined} failure={undefined} />
+          </div>
+        </PlayerTracksContext>,
+        async (mounted) => {
+          const video = videoRef.current;
+          if (video === null) {
+            throw new Error("no video was drawn");
+          }
+          layer = drawSubtitles(
+            video,
+            {
+              assText: plainSubtitle,
+              captions: { vttUrl: "data:text/vtt,WEBVTT", language: "en", label: "English" },
+              captionClass: "film-player__caption",
+            },
+            0,
+          );
+          layer.setCoveredShare(coveredShare);
+          textTrack.dispatchEvent(new Event("cuechange"));
+          expect(textTrack.mode).toBe("hidden");
+          const caption = found(mounted.container, ".film-player__caption");
+          expect(caption.textContent).toBe("Over here");
+          const overlay = found(mounted.container, ".player-overlay");
+          shownByAMouse();
+          const scrub = found(overlay, ".player-overlay__scrub");
+          await expect
+            .poll(() => caption.getBoundingClientRect().bottom)
+            .toBeLessThanOrEqual(scrub.getBoundingClientRect().top);
+          // Over the scrim: where the caption stands, a press meeting both would meet the caption,
+          // which is drawn over the overlay's ground, not under it.
+          overlay.style.pointerEvents = "auto";
+          caption.style.pointerEvents = "auto";
+          const box = caption.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          expect(hit !== null && caption.contains(hit)).toBe(true);
+          caption.style.pointerEvents = "";
+          overlay.style.pointerEvents = "";
+          act(() => {
+            document.body.dispatchEvent(
+              new CustomEvent(commandEventName, {
+                detail: { command: "back", source: "key" },
+                bubbles: true,
+                cancelable: true,
+              }),
+            );
+          });
+          expect(overlay.getAttribute("data-shown")).toBe("hidden");
+          // Its own place: a twentieth of the picture's height above the picture's foot.
+          const picture = video.getBoundingClientRect();
+          expect(caption.getBoundingClientRect().bottom).toBeCloseTo(
+            picture.bottom - picture.height * 0.05,
+            0,
+          );
+          layer.destroy();
+        },
+      );
+    } finally {
+      if (pagesTrack !== undefined) {
+        Object.defineProperty(HTMLTrackElement.prototype, "track", pagesTrack);
+      }
+    }
   });
 
   it("draws nothing of the page under a stage filling the window, nor a pulse beside a film, and shows the page as it was after (the efficiency audit, finding 3)", async () => {

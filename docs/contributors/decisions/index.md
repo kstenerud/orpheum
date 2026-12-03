@@ -616,7 +616,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D608](working-notes.md#d608--a-households-own-discovery-signs-with-a-key-of-its-own-on-its-vps) A household's own discovery signs with a key of its own, on its VPS
 - [D609](working-notes.md#d609--the-core-and-the-node-always-keep-their-recent-log-in-two-capped-files-which-a-problem-report-reads-from-before-a-restart) The core and the node always keep their recent log in two capped files, which a problem report reads from before a restart
 - [D610](working-notes.md#d610--trakt-is-to-be-built-each-person-links-their-own-account-by-a-token-of-their-own-through-one-trakt-app-of-the-projects-and-orpheum-keeps-a-play-count) Trakt is to be built: each person links their own account, by a token of their own, through one Trakt app of the project's; and Orpheum keeps a play count
-- [D611](working-notes.md#d611--a-subtitle-whose-styling-does-not-matter-is-shown-by-the-browsers-own-captions-wherever-it-can-show-them-jassub-keeps-the-styled-ones) A subtitle whose styling does not matter is shown by the browser's own captions, wherever it can show them; JASSUB keeps the styled ones
+- [D611](working-notes.md#d611--a-subtitle-whose-styling-does-not-matter-is-shown-by-the-browsers-own-captions-wherever-it-can-show-them-jassub-keeps-the-styled-ones) A subtitle whose styling does not matter is shown by the browser's own captions, wherever it can show them; JASSUB keeps the styled ones — *revisited by D612*
+- [D612](working-notes.md#d612--the-page-draws-a-plain-subtitles-caption-itself-as-text-over-the-picture-the-browsers-own-captions-are-left-to-the-videos-own-fullscreen) The page draws a plain subtitle's caption itself, as text over the picture; the browser's own captions are left to the video's own fullscreen
 
 ## Archived
 
