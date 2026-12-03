@@ -5883,3 +5883,24 @@ Ed25519 and ECDSA. The owner: *"yes add to next batch"*, to these two:
 
 Waited for, not built: a post-quantum key exchange for WebRTC, until pion and the browsers have
 one.
+
+### Next batch: a subtitle's style is Automatic, Simple or Full (the owner, 2026-12-03)
+
+The owner, on whether JASSUB is still needed once the page draws plain captions (D611's rule,
+and the page-drawn caption being built): what matters is an ASS track that makes no real use of
+its features, shown simply; and a choice where it uses some. *"How about 3 options: Automatic,
+Simple, Full. We default to automatic, and let them choose per-film or per-series."*
+
+- **Automatic** (the default): the rule decides, as `doesStylingMatter` does today, widened to
+  read the styles' definitions: a track whose styles differ only in font, size, colour, italic
+  or bold is simple. **Simple:** the page's caption, whatever the track asks for. **Full:**
+  JASSUB, as its author styled it.
+- **Proposed by the lead, the owner's to settle before it is built:**
+  1. Where it is kept: with the subtitle choice, which is kept per file and follows a series'
+     unwatched episodes (D219, D230), so "per film or per series" needs no new mechanism. It
+     is then the person's on every device, a Fire TV included, where Full costs frames.
+  2. What Simple shows of a typeset track: its lines that are placed on the picture (signs)
+     would otherwise all stand at the bottom as speech. Proposed: Simple leaves out a line that
+     is placed by `\pos` or `\move`, and shows the rest.
+  3. The menu shows the choice only for a text track; a picture subtitle has no styles.
+- Recorded as a decision when the owner has answered; built after the page-drawn caption lands.
