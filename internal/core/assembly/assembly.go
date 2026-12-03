@@ -434,6 +434,14 @@ func handedBy(hub *together.Hub) live.HandedOf {
 	}
 }
 
+// sessionBy is the session each cast is in now, as hub names it (D555 §2, §7).
+func sessionBy(hub *together.Hub) live.TogetherPart {
+	return func(castID, userID int64) live.Session {
+		in := hub.CastIn(castID, userID)
+		return live.Session{ID: in.SessionID, IsPart: in.IsPart, IsHost: in.IsHost}
+	}
+}
+
 // newTogether is the Watch Together sessions, whose host may change what plays only to what they reach
 // (D243 §4), read from dependencies when asked: the hub is made before the library, so the discovery
 // may find its links (discovery-core.md K7).
@@ -596,7 +604,7 @@ func (services *Services) wireJobsInto(ctx context.Context, parts Parts) error {
 	// Which of each person's devices are open now, and the casts between them (D337).
 	dependencies.Live = live.NewRegistry(dependencies.Together.CastCredential, parts.Clock, parts.Logger)
 	// A cast's receiver plays the Watch Together session its person hosts, if any (D364 §11).
-	dependencies.Live.TakesPartBy(dependencies.Together.CastPart)
+	dependencies.Live.TakesPartBy(sessionBy(dependencies.Together))
 	// What a cast plays, from where, and whether its receiver took it, are the hub's alone (D555 §2).
 	dependencies.Live.HandsBy(handedBy(dependencies.Together))
 	// A cast whose caster's part ended plays on alone where its film is theirs by right (D555 §7).

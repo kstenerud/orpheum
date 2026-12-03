@@ -45,3 +45,63 @@ func TestCast_ACastAloneIsInASessionByItsOwnID(t *testing.T) {
 			sessionID, isMember, cast.CastID)
 	}
 }
+
+// CastIn names the session a cast is in now as that session itself has it: alone, the session its
+// credentials are members of; its person's part, the Watch Together session, hosted or not; alone
+// again once it moved out to play alone (D555 §7); and nothing for a cast the hub does not hold or
+// another person's. The live registry hands a receiver that id, reading no cast's id for its session.
+func TestCast_CastInNamesTheSessionTheCastIsIn(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	opened, err := stage.hub.OpenCast(alone, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ownSession, _, _ := stage.hub.MemberOf(opened.ReceiverCredential)
+	if in := stage.hub.CastIn(opened.CastID, alone.UserID); in != (CastSession{SessionID: ownSession}) {
+		t.Errorf("a cast alone is in %+v; want its own session %d, no part", in, ownSession)
+	}
+	if in := stage.hub.CastIn(opened.CastID, stage.owner.UserID); in != (CastSession{}) {
+		t.Errorf("another person's cast is in %+v for them; want nothing", in)
+	}
+	hosts, err := stage.hub.OpenCast(stage.owner, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if in := stage.hub.CastIn(hosts.CastID, stage.owner.UserID); in !=
+		(CastSession{SessionID: stage.opened.SessionID, IsPart: true, IsHost: true}) {
+		t.Errorf("the host's cast is in %+v; want their session %d, leading it", in, stage.opened.SessionID)
+	}
+	friend := Person{UserID: 2, Name: "friend"}
+	made, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "a friend", Rights{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined, err := stage.hub.Join(made.Secret, "friend", &friend, Leaving{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cast, err := stage.hub.OpenCast(friend, joined.MembershipCredential)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if in := stage.hub.CastIn(cast.CastID, friend.UserID); in !=
+		(CastSession{SessionID: stage.opened.SessionID, IsPart: true}) {
+		t.Errorf("a guest's cast is in %+v; want the session %d, following it", in, stage.opened.SessionID)
+	}
+	if err = stage.hub.Leave(joined.MembershipCredential); err != nil {
+		t.Fatal(err)
+	}
+	again, err := stage.hub.CastCredential(cast.CastID, friend.UserID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	movedTo, _, _ := stage.hub.MemberOf(again)
+	if in := stage.hub.CastIn(cast.CastID, friend.UserID); in != (CastSession{SessionID: movedTo}) ||
+		movedTo == stage.opened.SessionID {
+		t.Errorf("a cast moved out to play alone is in %+v; want its own session %d", in, movedTo)
+	}
+	if in := stage.hub.CastIn(999, alone.UserID); in != (CastSession{}) {
+		t.Errorf("a cast the hub does not hold is in %+v; want nothing", in)
+	}
+}

@@ -355,15 +355,39 @@ func (of *casting) togetherSessionID() int64 {
 
 // CastPart is the Watch Together session the cast castID that userID cast is their part in, 0 for its
 // own of one, and whether they host it: its castee leads that session as their player if so, and
-// follows it as any guest's player does if not (D555 §1, §2).
+// follows it as any guest's player does if not (D555 §1, §2). CastIn says the session either way.
 func (hub *Hub) CastPart(castID, userID int64) (sessionID int64, isHost bool) {
+	in := hub.CastIn(castID, userID)
+	if !in.IsPart {
+		return 0, false
+	}
+	return in.SessionID, in.IsHost
+}
+
+// CastSession is the session a cast is in now, as the session itself says: its own of one, alone,
+// or the Watch Together session its person's part is in (D555 §2, §7). A cast's receiver tells a
+// move by it; nothing outside the hub reads a cast's id for its session's.
+type CastSession struct {
+	// SessionID is the session's id; 0 for a cast the hub does not hold.
+	SessionID int64
+	// IsPart is whether it is a Watch Together session, the cast its person's part in it; false for
+	// its own of one.
+	IsPart bool
+	// IsHost is whether, a part, its person hosts that session, its castee then leading it as their
+	// player, else following it (D555 §1).
+	IsHost bool
+}
+
+// CastIn is the session the cast castID that userID cast is in now; the zero CastSession for a cast
+// the hub does not hold, or not theirs.
+func (hub *Hub) CastIn(castID, userID int64) CastSession {
 	hub.mutex.Lock()
 	defer hub.mutex.Unlock()
 	place, err := hub.castOf(castID, userID)
-	if err != nil || place.cast.isOwn {
-		return 0, false
+	if err != nil {
+		return CastSession{}
 	}
-	return place.where.id, place.caster.isHost
+	return place.session()
 }
 
 // CastCredential is another credential for the cast castID that userID cast, for a device of
@@ -711,4 +735,10 @@ type castPlace struct {
 	cast   *casting
 	where  *session
 	caster *member
+}
+
+// session is the session the cast is in, read from that session. The caller holds the mutex.
+func (place castPlace) session() CastSession {
+	isPart := !place.cast.isOwn
+	return CastSession{SessionID: place.where.id, IsPart: isPart, IsHost: isPart && place.caster.isHost}
 }

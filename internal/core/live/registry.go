@@ -36,12 +36,23 @@ var (
 // CastCredential.
 type Credential func(castID, userID int64) (string, error)
 
-// TogetherPart is the Watch Together session the cast castID that userID cast is their part in, 0 for
-// a cast alone, and whether they host it, its receiver then leading it as their player, else following
-// it (D555 §1, §2): the hub's CastPart. Its end is the hub's, which moves the cast to play on alone
-// or ends it (D555 §7). A cast alone is in its own session of one, which takes the cast's id (the
-// hub's openAlone): the receiver is handed that as the session its cast is in (Receive.SessionID).
-type TogetherPart func(castID, userID int64) (sessionID int64, isHost bool)
+// Session is the session a cast is in now, as the hub says (its CastIn): its own of one, alone, or
+// the Watch Together session its person's part is in (D555 §2, §7). The receiver is handed its id
+// (Receive.SessionID) and tells a cast moved by it.
+type Session struct {
+	// ID is the session's id, the hub's; 0 for a cast the hub does not hold.
+	ID int64
+	// IsPart is whether it is a Watch Together session, the cast its person's part in it, its
+	// receiver taking that part by the cast's own credential.
+	IsPart bool
+	// IsHost is whether, a part, its person hosts it, its receiver then leading it as their player,
+	// else following it (D555 §1).
+	IsHost bool
+}
+
+// TogetherPart is the session the cast castID that userID cast is in now: the hub's CastIn. Its end
+// is the hub's, which moves the cast to play on alone or ends it (D555 §7).
+type TogetherPart func(castID, userID int64) Session
 
 // UnansweredAfter is how long a guest receiver may go uncast to before EndGuests ends it (D465 §1):
 // the wait a cast's question is given, together.CastUnansweredAfter (D358 §4), so a guest receiver
@@ -94,8 +105,7 @@ type Registry struct {
 	credential Credential
 	clock      clock.Clock
 	logger     *slog.Logger
-	// togetherPart, when set, mints the credential of the person's part in a Watch Together session
-	// for each hand-off (TakesPartBy).
+	// togetherPart, when set, is the session each cast is in now, read at each hand-off (TakesPartBy).
 	togetherPart TogetherPart
 	// handedOf, when set, is what each cast hands its receiver and its sender's pages show (HandsBy).
 	handedOf HandedOf
@@ -528,29 +538,25 @@ func (registry *Registry) handOff(held *heldCast, receiver *connection) {
 }
 
 // receiveOf is the receive message of held, by credential, with a credential for the Watch Together
-// session its person is in, if any, and whether the receiver follows it (TakesPartBy), the session the
-// cast is in now, read after the credential was made (which may move it, the hub's CastCredential),
-// and handed what the hub says it plays (HandsBy).
+// session its person is in, if any, and whether the receiver follows it, and the session the cast is
+// in now (TakesPartBy), read after the credential was made (which may move it, the hub's
+// CastCredential), and handed what the hub says it plays (HandsBy).
 func (registry *Registry) receiveOf(held *heldCast, credential string) *Receive {
-	partIn, isHost := int64(0), false
+	castIn := Session{}
 	if registry.togetherPart != nil {
-		partIn, isHost = registry.togetherPart(held.ID, held.UserID)
+		castIn = registry.togetherPart(held.ID, held.UserID)
 	}
 	partCredential := ""
-	if partIn != 0 {
+	if castIn.IsPart {
 		partCredential = credential // the one membership: the cast is the person's part (D555 §2)
 	}
 	cast, handed := held.Cast, registry.handed(held)
-	sessionID := partIn
-	if sessionID == 0 {
-		sessionID = cast.ID // its own session of one, which takes its id
-	}
 	return &Receive{
 		CastID: cast.ID, Credential: credential, FileID: handed.FileID, ItemName: handed.ItemName,
 		TitleName: handed.ItemName, ItemID: handed.ItemID, PositionMs: handed.PositionMs, IsPaused: handed.IsPaused,
 		FromDeviceID: cast.SenderDeviceID, FromDeviceName: cast.SenderName,
 		IsAccepted: handed.IsAccepted, TogetherCredential: partCredential,
-		IsTogetherFollower: partCredential != "" && !isHost, SessionID: sessionID,
+		IsTogetherFollower: castIn.IsPart && !castIn.IsHost, SessionID: castIn.ID,
 	}
 }
 

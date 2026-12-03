@@ -32,12 +32,12 @@
 //     to the front, is handed it again, with a credential of its own (§4: a reload comes back
 //     receiving), from where the hub says the cast stands then; one for which no credential can be
 //     made is handed nothing, and that is warned of. Each hand names the session the cast is in now
-//     (Receive.SessionID): its own of one, by the cast's id, or the Watch Together session its
-//     person's part is in, read after the credential was made; the same across a connection come
+//     (Receive.SessionID), as the hub names it (its CastIn): its own of one or the Watch Together
+//     session its person's part is in, read after the credential was made; the same across a connection come
 //     back and a film moved on to, so a receiver tells a cast moved to another session by it, not by
 //     its credential, which is new at each hand (D555 §7; the Chromecast on production, v0.8.26).
 //     Enforced by TestRegistry_AReceiverIsHandedTheSessionItsCastIsIn and, at the hub,
-//     TestCast_ACastAloneIsInASessionByItsOwnID in internal/core/together. Enforced by
+//     TestCast_CastInNamesTheSessionTheCastIsIn in internal/core/together. Enforced by
 //     TestRegistry_TheTabInFrontReceives,
 //     TestRegistry_AReceiverLoadedAgainIsHandedItsCastAgain,
 //     TestRegistry_AReceiverNotHandedItsCastForWantOfACredentialIsWarnedOf and, through the socket,

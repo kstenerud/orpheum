@@ -246,7 +246,10 @@
 //     Watch Together session they are in, by the cast's own credential, a host's leading it (D364
 //     §11), a signed-in guest's following as just another follower (D371 §4), enforced by
 //     TestCast_AHostsReceiverHasACredentialForTheirSession and
-//     TestCast_AGuestsReceiverTakesTheirPartAsAFollower. A Google Cast device a guest by link, signed
+//     TestCast_AGuestsReceiverTakesTheirPartAsAFollower. CastIn names the session a cast is in now,
+//     read from that session, its own of one or its person's part, which the live registry hands its
+//     receiver: nothing outside the hub reads a cast's id for its session's (D555 §7), enforced by
+//     TestCast_CastInNamesTheSessionTheCastIsIn. A Google Cast device a guest by link, signed
 //     in to nothing, cast to is given a credential of the guest's own membership, a follower with
 //     their rights alone, found by its locator, and ends as the membership does (D518 §1); it is a
 //     cast as any other, on the one end path, its castee's silence, its hello never said and its
