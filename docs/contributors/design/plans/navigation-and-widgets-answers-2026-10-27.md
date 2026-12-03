@@ -5864,3 +5864,22 @@ bar`). What is left, none built:
   161`), which hides it there. Proposed: appends that make no progress for a set time count as
   unplayable whatever is loaded ahead, so D266's give-up asks for another form. To be read in the
   player first; no decision amended yet.
+
+### Next batch: post-quantum cryptography, after the NSA's notice (the owner, 2026-12-03)
+
+The owner asked whether the NSA's notice of 2026-12-02, telling National Security Systems to
+hasten the move to post-quantum cryptography, asks anything of us. Read from press coverage only
+(nsa.gov refuses the sandbox): no algorithm is named as broken. What stands today: TLS to the
+core and to the front agrees X25519MLKEM768 with a client that offers it (Go's default, checked
+on both staging endpoints with OpenSSL; no code of ours sets the key exchange); WebRTC's DTLS is
+classical, with nothing post-quantum to choose in pion or the browsers yet; the signing keys are
+Ed25519 and ECDSA. The owner: *"yes add to next batch"*, to these two:
+
+1. **A test that the TLS endpoints still agree the hybrid key exchange**, so that a later change
+   to a `tls.Config` cannot drop it unseen.
+2. **Read whether the signing design can change algorithm**: the publisher's and discovery's
+   roots and the core's identity, before a beta install pins them. A finding and a proposal, not
+   a build.
+
+Waited for, not built: a post-quantum key exchange for WebRTC, until pion and the browsers have
+one.
