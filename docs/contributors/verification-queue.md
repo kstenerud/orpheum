@@ -21,6 +21,11 @@ free-text trailer was never used, because nothing checked it.
 
 An item is ticked only by the person who did it, and only with what they saw.
 
+Before writing an item, read "Devices for testing: who can drive what" in `orpheum-ops`'s
+`machines.md`: a step the lead's own devices can show is walked by the lead and recorded in the
+item, and the owner is given only the steps that table says the lead cannot do (the owner,
+2026-12-03).
+
 ## Items
 
 - [x] **VQ1** — On the development NAS (J3455), run

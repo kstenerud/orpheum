@@ -9,6 +9,9 @@ The lead is the agent session the owner talks to: it plans, briefs agents, merge
 reports. These rules come from the owner's corrections (most cite the date said); before 2026-10-31
 they lived in the lead's private memory, which is outside the repository and unseen by reviewers.
 Machines and access are in the sibling repository `orpheum-ops`, file `machines.md`.
+Its table "Devices for testing: who can drive what" is read before a verification-queue item is
+written and before a check is said to wait on a device or on the owner: what the lead can walk, it
+walks, and the item gives the owner only the rest (the owner, 2026-12-03; agent-failures A111).
 The current work is in `.claude/standing-orders.md` and the plan files.
 
 ## 1. Tokens and context

@@ -28,3 +28,6 @@ comprehensive run per batch. Poor code is a recurring tax (§26): an improvement
 and in code being changed, else recorded in code-debt.md, never dropped. Finish what is asked before
 proposing side work; propose, don't start. Small, well-located changes the lead makes itself; agents get
 briefs naming files and mechanism (memory agent-step-count).
+
+**Before a VQ item, or saying a check waits on a device or the owner:** read the table "Devices for
+testing: who can drive what" in `../orpheum-ops/machines.md`, and keep it current (the owner, 2026-12-03).
