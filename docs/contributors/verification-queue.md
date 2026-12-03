@@ -5035,5 +5035,7 @@ An item is ticked only by the person who did it, and only with what they saw.
   2. Watch a minute of it. Report whether the picture stays smooth while captions change.
   3. On the phone on its side, play the same film in the browser and tap the picture at a line of
      dialogue. Report whether the caption stands just above the scrub bar, not touching its knob.
+  **Steps 1 and 3 passed** (the owner, 2026-12-03: "Phone looks better"; "Chromecast looks good
+  now", after the Chromecast was restarted to load the new receiver). Step 2 is not yet reported.
   (`web/apps/cast-receiver/src/picture-panel.ts`, `web/apps/cast-receiver/index.html`,
   `web/apps/web/src/overlay-measure.ts`)
