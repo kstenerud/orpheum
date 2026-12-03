@@ -743,7 +743,7 @@ User-Agent (D263; the User-Agent is logged only).
   in Safari (iOS) or Chrome (Android), with a "Copy link" button and the link shown to select where
   the app refuses the copy.
 - **Not covered (2026-12-03):** an app's browser on an iPhone whose user agent is a whole Safari
-  one, naming no app (a guest's report, production): the page takes it for an ordinary browser
+  one, naming no app: Telegram's, by the owner's word (a guest's report, production): the page takes it for an ordinary browser
   and shows its general text. Filed for the next batch in the plan file.
 
 

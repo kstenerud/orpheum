@@ -5789,7 +5789,9 @@ play from the server", in its general wording; Chrome on the same phone got in. 
 Safari. The screenshots show an app's own browser (a close button, a menu and an "open in Safari"
 compass around the page, none of which Safari has), and the copied report's user agent is a
 whole Safari one, `Version/… Mobile/… Safari/604.1`, naming no app. WebRTC connected and the
-core held the connection; the page stopped at "service worker: the browser has none".
+core held the connection; the page stopped at "service worker: the browser has none". The owner
+(2026-12-03): the link was opened from Telegram, as the guest of 2026-11-02 opened hers; so
+Telegram's browser on an iPhone now sends Safari's user agent and no longer names itself.
 
 - **Cause:** `browserPlaceOf` (`web/apps/web/src/open-in-browser.tsx`) finds a web view on an
   iPhone by its user agent lacking `Safari/` or naming an app. This one does neither, so the
