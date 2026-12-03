@@ -5,6 +5,7 @@ package execx
 import (
 	"fmt"
 	"runtime"
+	"sync"
 	"syscall"
 
 	"golang.org/x/sys/unix"
@@ -12,32 +13,53 @@ import (
 
 // toolProcessAttributes start a tool in its own process group, which a stop kills whole, and have
 // the kernel kill it when the node dies, so no FFmpeg outlives the node however the node ends.
-// The kernel sends the signal when the thread that started the tool ends; the node never ends a
-// thread of its own but an idle run's (startIdle), which lives as long as its tool, so that is when
-// the node does.
+// The kernel sends the signal when the thread that started the tool ends, so the node never ends a
+// thread of its own (idleThread): that is then when the node does.
 func toolProcessAttributes() *syscall.SysProcAttr {
 	return &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGKILL}
 }
 
-// startIdle starts a tool by start on a thread of its own in the idle scheduling class, which the
-// tool inherits, and every thread and process it starts after it: Go's SysProcAttr cannot set a
-// child's class. The thread keeps that class, which an unprivileged process cannot leave again, so
-// it is never given back to Go: it lives until exited closes, because the kernel's parent-death
-// signal fires when the thread that started the tool ends, and then ends with its goroutine.
-func startIdle(start func() error, exited <-chan struct{}) error {
+// idleThread is a runner's one thread in the idle scheduling class, on which it starts every idle
+// run's tool: the tool inherits the class, and so does every thread and process it starts after,
+// which Go's SysProcAttr cannot set for a child. A thread keeps that class, which an unprivileged
+// process cannot leave again, so it is never given back to Go; and it never ends, because the
+// kernel's parent-death signal kills every tool a thread started as that thread ends, and Go may
+// have started any other run's tool on it before it was taken. A thread for each idle run, ended
+// as its tool exited, killed other runs' FFmpeg that way (CI, 2026-12-03).
+type idleThread struct {
+	once     sync.Once
+	starts   chan func()
+	enterErr error
+}
+
+// start starts a tool by start on the idle thread, making the thread at the first call.
+func (thread *idleThread) start(start func() error) error {
+	thread.once.Do(thread.enter)
+	if thread.enterErr != nil {
+		return fmt.Errorf("enter the idle scheduling class: %w", thread.enterErr)
+	}
 	started := make(chan error, 1)
+	thread.starts <- func() { started <- start() }
+	return <-started
+}
+
+// enter makes the thread: a goroutine locked to its thread for the life of the process, the thread
+// put in the idle class. Where the class is refused the thread is as it was, and goes back to Go.
+func (thread *idleThread) enter() {
+	thread.starts = make(chan func())
+	entered := make(chan error, 1)
 	go func() {
-		runtime.LockOSThread() // never unlocked: the thread ends with this goroutine
+		runtime.LockOSThread()
 		// Thread 0 is the calling thread, this one alone.
 		if err := unix.SchedSetAttr(0, &unix.SchedAttr{Policy: unix.SCHED_IDLE}, 0); err != nil {
-			started <- fmt.Errorf("enter the idle scheduling class: %w", err)
+			runtime.UnlockOSThread()
+			entered <- err
 			return
 		}
-		err := start()
-		started <- err
-		if err == nil {
-			<-exited
+		entered <- nil
+		for start := range thread.starts { // never closed: the thread lives as long as the node
+			start()
 		}
 	}()
-	return <-started
+	thread.enterErr = <-entered
 }

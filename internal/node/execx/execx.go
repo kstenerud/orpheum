@@ -107,6 +107,8 @@ type Runner struct {
 	// quitGrace and termGrace are how long a stalled run has after SIGINT and after SIGTERM, and
 	// killGrace after SIGKILL, before it is left running.
 	quitGrace, termGrace, killGrace time.Duration
+	// idle is the thread every idle run's tool starts on (WatchedRun.IsIdle), made at the first.
+	idle idleThread
 	// sampleGroup reads /proc for a watched run's process group; a test's says what it is told.
 	sampleGroup func(pgid int) groupSample
 	// signalRun sends a signal to a run's process and its group; a test's may ignore SIGKILL, as the
@@ -345,13 +347,13 @@ type pipes struct {
 	isIdle bool
 }
 
-// startOf is how a run's command starts: in the idle scheduling class when it is idle, its starting
-// thread kept until the tool exits.
-func startOf(command *exec.Cmd, isIdle bool, ending runEnding) func() error {
+// startOf is how a run's command starts: on the runner's idle thread when it is idle, so in the idle
+// scheduling class.
+func (runner *Runner) startOf(command *exec.Cmd, isIdle bool) func() error {
 	if !isIdle {
 		return command.Start
 	}
-	return func() error { return startIdle(command.Start, ending.exited) }
+	return func() error { return runner.idle.start(command.Start) }
 }
 
 // runToExit runs tool to its end, with its streams as streams says, and returns the end of its stderr.
@@ -391,7 +393,7 @@ func (runner *Runner) runToExit(
 		}
 	}
 
-	start := startOf(command, streams.isIdle, ending)
+	start := runner.startOf(command, streams.isIdle)
 	film, err := runner.startCommand(ctx, tool, command, start, progress, streams.film)
 	if err != nil {
 		return nil, err

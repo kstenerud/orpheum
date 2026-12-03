@@ -4427,8 +4427,16 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
 
 ### Pdeathsig fires when the starting *thread* ends, not the process
 
-- **What we do:** the node never ends a thread of its own. `internal/node/execx/process_linux.go:7-13`.
-- **Evidence:** the comment; `prctl(2)`. [doc] This is latent and was never hit.
+- **Symptom:** CI, 2026-12-03: `TestRunWatched_APausedStreamedRunReadsNothingUntilContinued` failed
+  with its FFmpeg `signal: killed`, nothing of the node's having killed it. An idle run (a thumbnail
+  sheet's, a speed trial's) started its tool on a goroutine locked to its thread and ended with the
+  tool, which ends the thread; Go had started another run's tool on that thread before the idle
+  goroutine took it, and the kernel killed that one too. A program doing only this killed 37 of
+  40 children.
+- **What we do:** the node never ends a thread of its own: every idle run starts on the runner's
+  one idle thread, which lives as long as the node (`idleThread`,
+  `internal/node/execx/process_linux.go`).
+- **Evidence:** `prctl(2)`; the CI run; the program.
   **[web]** [PR_SET_PDEATHSIG(2const)](https://man7.org/linux/man-pages/man2/PR_SET_PDEATHSIG.2const.html)
   CAVEATS: the "parent" is "the thread that created this process", so the signal comes when that thread
   terminates; [golang/go#27505](https://github.com/golang/go/issues/27505) (closed 2026-08-12) made Go's

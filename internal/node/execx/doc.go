@@ -15,9 +15,11 @@
 // # Invariants
 //
 //   - A watched run asked to be idle (WatchedRun.IsIdle) starts its tool in the idle scheduling
-//     class on Linux, set on a locked thread that lives until the tool exits so the tool's
-//     parent-death signal is not sent early; another starts in the normal class (trickplay.md §3).
+//     class on Linux; another starts in the normal class (trickplay.md §3).
 //     TestRunWatched_AnIdleRunStartsInTheIdleSchedulingClassAndAnotherDoesNot.
+//   - Every idle run's tool starts on the runner's one idle thread, which never ends: a thread's end
+//     sends the parent-death signal to every tool started on it, another run's among them.
+//     TestIdleThread_StartsEveryToolOnOneThreadThatOutlivesThem.
 //   - A watched run made on a context carrying a Pausing is paused with SIGSTOP to its process and
 //     its group and continued with SIGCONT, and its paused time is neither a stall nor spent deadline
 //     (D240 §6). TestRunWatched_APausedRunNeitherStallsNorSpendsItsDeadlineAndIsJudgedAgainOnceContinued.
@@ -137,6 +139,6 @@
 //     a run's stretch. filters.go: FFmpeg filters more than one kind of run begins with.
 //     proc_linux.go: reading a process group from /proc. stuck.go: the processes left running.
 //     process_linux.go and process_other.go: a tool's process group and parent-death signal, and
-//     startIdle, an idle run's start.
+//     idleThread, where an idle run starts.
 //     The shim itself is internal/node/confine's.
 package execx

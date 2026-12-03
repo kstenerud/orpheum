@@ -12,7 +12,10 @@ func toolProcessAttributes() *syscall.SysProcAttr {
 	return &syscall.SysProcAttr{Setpgid: true}
 }
 
-// startIdle starts a tool by start: only Linux has the idle scheduling class.
-func startIdle(start func() error, _ <-chan struct{}) error {
+// idleThread starts an idle run's tool as any other's: only Linux has the idle scheduling class.
+type idleThread struct{}
+
+// start starts a tool by start.
+func (*idleThread) start(start func() error) error {
 	return start()
 }

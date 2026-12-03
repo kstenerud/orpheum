@@ -67,6 +67,12 @@ func schedulingPolicy(t *testing.T, pid int) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return policyOfStat(t, stat)
+}
+
+// policyOfStat is the scheduling policy in a process's or a thread's stat.
+func policyOfStat(t *testing.T, stat []byte) string {
+	t.Helper()
 	afterName := string(stat[bytes.LastIndexByte(stat, ')')+1:])
 	fields := strings.Fields(afterName) // the first is field 3
 	const policyField = 41
