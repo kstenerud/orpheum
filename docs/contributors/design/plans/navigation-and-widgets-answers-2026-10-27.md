@@ -5831,5 +5831,10 @@ users to do that."*
      only, and the page to keep is the one they arrive at after. Wording proposed:
      "This invitation is yours, and works once. Don't bookmark this page: bookmark the one you
      arrive at after signing in." Points 1 to 3 stay, since some will keep it all the same.
+- **The used link's page, in the owner's words** (2026-12-03, taken as his yes to point 1):
+  *"You've already registered. [Click here to log in]. If you bookmarked this page, bookmark the
+  [login page] instead."* Two links, both to the sign-in page. Put to the owner: the app says
+  "sign in" everywhere else, so the same here ("You've already registered. [Sign in]. If you
+  bookmarked this page, bookmark the [sign-in page] instead.").
 - **Not known:** which address she kept.
 
