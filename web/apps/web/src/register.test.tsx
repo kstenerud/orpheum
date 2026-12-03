@@ -3,6 +3,7 @@
 
 import "./i18n.ts";
 
+import { act } from "react";
 import { expect, it } from "vitest";
 
 import { createNavigation } from "./navigation.ts";
@@ -121,6 +122,32 @@ it("says as it opens that a link no longer works, and offers nothing to fill in 
   );
   expect(mounted.container.querySelector("input")).toBeNull();
   expect(mounted.container.querySelector("button")).toBeNull();
+  mounted.unmount();
+});
+
+it("sends the person whose account the link made to sign in, by two links to the sign-in page", async () => {
+  const place = fakePlace("/register#kept-link");
+  const services = {
+    ...servedBy({ "POST /registration/link": refusal(410, "linkUsed") }),
+    navigation: createNavigation(place),
+  };
+  const mounted = await mount(withServices(<Register />, services));
+  expect(mounted.container.querySelector("h1")?.textContent).toBe("You've already registered");
+  expect(mounted.container.querySelector("p")?.textContent).toBe(
+    "Sign in. If you bookmarked this page, bookmark the sign-in page instead.",
+  );
+  expect(mounted.container.textContent).not.toContain("This link does not work");
+  const links = [...mounted.container.querySelectorAll("a")];
+  expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+    ["Sign in", "/"],
+    ["sign-in page", "/"],
+  ]);
+  expect(mounted.container.querySelector("input")).toBeNull();
+  expect(mounted.container.querySelector("button")).toBeNull();
+  act(() => {
+    links[0]?.click();
+  });
+  expect(place.addresses.at(-1)).toBe("/");
   mounted.unmount();
 });
 

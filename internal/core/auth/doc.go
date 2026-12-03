@@ -83,6 +83,11 @@
 //     TestInvitation_MakesTheAccountItsPersonFillsInOnceAndSignsTheDeviceIn and
 //     TestInvitation_AWithdrawnOneAndOneOfADeletedRoleAdmitNoOne.
 //
+//   - A link that no longer works is answered naming no one. The link an invitation was used by is
+//     told apart as used (ErrLinkUsed), so its person, who kept it, is sent to sign in, for as long
+//     as the invitation names its account; an unknown, withdrawn or expired link is answered alike.
+//     Enforced by TestKindOfLink_SaysTheLinkAnInvitationWasUsedByWasUsedAndNoOtherDeadLink.
+//
 //   - A registration link sets its person's password, once; for a person with no password yet,
 //     every link sent works until one is used, which ends the others (D318), for
 //     registrationInvitationLifeDays; the old password works until the new one is set (D218 §5).

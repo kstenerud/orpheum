@@ -5823,7 +5823,11 @@ users to do that."*
   1. A link that was used says so and leads on: "This link was already used to set up an
      account. Sign in with the name and password you chose", with the sign-in form or a button
      to it. Only a used link says this; a cancelled, replaced or expired one keeps today's text.
-     It tells whoever holds the link's secret nothing but that it was used.
+     It tells whoever holds the link's secret nothing but that it was used. **Built** with the
+     owner's settled words below (`fix(web): an invitation link kept as a bookmark sends its person
+     to sign in`): the link's read answers 410 `linkUsed` for the link an invitation was used by,
+     for as long as the invitation names its account, and `authRequired` for every other dead link
+     as before; the page's two links lead to `/`, the sign-in page when signed out.
   2. A device still signed in that opens a used link goes to Home, with no page between.
   3. After the form is sent, the address shown is the server's own, never the link's, so what a
      person bookmarks next is a place that works. To check first: what address the browser

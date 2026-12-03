@@ -101,6 +101,43 @@ func TestLinkKind_AResetLinkSaysSoAndOneThatNoLongerWorksIsRefusedAlike(t *testi
 	}
 }
 
+// The link an invitation was used by is answered linkUsed, naming no one, so its person is sent to
+// sign in; a withdrawn or expired invitation's link is answered as an unknown link is.
+func TestLinkKind_TheLinkAnInvitationWasUsedBySaysSoAndOtherDeadOnesAreRefusedAlike(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	kindOf := func(secret string) response {
+		return harness.do(t, http.MethodPost, "/registration/link", "", map[string]string{"secret": secret})
+	}
+	used := harness.invite(t, admin, "user", "the newcomer")
+	expired := harness.invite(t, admin, "user", "the cousin")
+	withdrawn := harness.invite(t, admin, "user", "the neighbour")
+	if answer := harness.do(t, http.MethodDelete, fmt.Sprintf("/invitations/%d", withdrawn.Invitation.ID), admin,
+		nil); answer.status != http.StatusNoContent {
+		t.Fatalf("DELETE /invitations/%d = %d %s", withdrawn.Invitation.ID, answer.status, answer.body)
+	}
+	if registered := harness.do(t, http.MethodPost, "/registration", "", map[string]any{
+		"secret": used.Link.Secret, "name": "newcomer", "password": "newcomer-password", "device": testDevice,
+	}); registered.status != http.StatusOK {
+		t.Fatalf("POST /registration with the invitation = %d %s", registered.status, registered.body)
+	}
+	harness.clock.Advance(8 * 24 * time.Hour) // past registrationInvitationLifeDays' seven
+	usedKind := kindOf(used.Link.Secret)
+	wantError(t, usedKind, http.StatusGone, api.CodeLinkUsed)
+	if strings.Contains(usedKind.body, "newcomer") {
+		t.Errorf("POST /registration/link for the used link = %s, which names its account", usedKind.body)
+	}
+	unknown := kindOf("no-such-link")
+	wantError(t, unknown, http.StatusUnauthorized, api.CodeAuthRequired)
+	for name, secret := range map[string]string{"expired": expired.Link.Secret, "withdrawn": withdrawn.Link.Secret} {
+		if kind := kindOf(secret); kind.status != unknown.status || kind.body != unknown.body {
+			t.Errorf("POST /registration/link for a %s invitation = %d %s, want an unknown link's %d %s",
+				name, kind.status, kind.body, unknown.status, unknown.body)
+		}
+	}
+}
+
 // issueResetLink is POST path/registration-invitation, as the admin.
 func (harness testHarness) issueResetLink(t *testing.T, admin, path string) api.IssuedSecretBody {
 	t.Helper()

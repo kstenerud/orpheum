@@ -128,6 +128,26 @@ func (q *Queries) InsertInvitationLink(ctx context.Context, arg InsertInvitation
 	return err
 }
 
+const isUsedInvitationLink = `-- name: IsUsedInvitationLink :one
+SELECT EXISTS (
+  SELECT 1 FROM invitation_link
+  CROSS JOIN invitation ON invitation.id = invitation_link.invitation_id
+  CROSS JOIN "grant" ON "grant".secret_sha256 = invitation_link.secret_sha256
+  WHERE invitation_link.secret_sha256 = ?1
+    AND "grant".kind = 'link' AND "grant".user_id = invitation.made_user_id
+) AS is_used
+`
+
+// Whether secret is the link an invitation was used by: that link became the account's own link
+// (BecomeOwnLink), its grant naming the account the invitation made, whether or not it still
+// locates; the invitation's other links never name anyone.
+func (q *Queries) IsUsedInvitationLink(ctx context.Context, secretSha256 []byte) (bool, error) {
+	row := q.db.QueryRowContext(ctx, isUsedInvitationLink, secretSha256)
+	var is_used bool
+	err := row.Scan(&is_used)
+	return is_used, err
+}
+
 const listInvitations = `-- name: ListInvitations :many
 SELECT invitation.id, invitation.admin_note, role.name AS role_name, invitation.issued_at,
   CAST((SELECT count(*) FROM invitation_link

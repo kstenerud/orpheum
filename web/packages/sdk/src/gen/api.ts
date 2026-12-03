@@ -5239,7 +5239,7 @@ export interface components {
             message: string;
         } | {
             /** @enum {string} */
-            code: "setupRequired" | "forbidden" | "notFound" | "conflict" | "stale" | "nodeSilent" | "fileUnavailable" | "preparing" | "prepareFailed" | "cannotConvert" | "tooSlowToConvert" | "noRoomToMake" | "diskFull" | "playbackGone" | "migrating" | "receivingACast" | "castingHere" | "internal";
+            code: "setupRequired" | "forbidden" | "notFound" | "conflict" | "stale" | "nodeSilent" | "fileUnavailable" | "preparing" | "prepareFailed" | "cannotConvert" | "tooSlowToConvert" | "noRoomToMake" | "diskFull" | "playbackGone" | "migrating" | "receivingACast" | "castingHere" | "linkUsed" | "internal";
             /**
              * @description The leg of the request that failed, for reachability errors
              * @enum {string}

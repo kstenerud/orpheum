@@ -26,6 +26,11 @@ var ErrNoInvitation = errors.New("no such invitation")
 // send again or withdraw.
 var ErrInvitationUsed = errors.New("that invitation was used: it made its account")
 
+// ErrLinkUsed is a link read (KindOfLink) that is the one its invitation was used by, so the person
+// who holds it is told to sign in rather than to ask for a new one. It is an ErrBadInvitation too,
+// and says nothing else: not whose account the link made, nor when.
+var ErrLinkUsed = fmt.Errorf("%w: it was used to make an account", ErrBadInvitation)
+
 // NewInvitation is an invitation the admin issues: the role the account will have, and the admin's
 // note of who it is for, which only the admin sees (D246 §2).
 type NewInvitation struct {
@@ -225,8 +230,9 @@ func (service *Service) WithdrawInvitation(ctx context.Context, id int64) error 
 
 // LinkKind is what a link is for, so the page that opened it asks for what it needs: an invitation,
 // which asks for a name and a password, or a registration link, which asks for a new password for
-// the person it names. ErrBadInvitation when it is neither, or no longer works: an unknown, used,
-// cancelled, replaced and expired link are answered alike, naming no one.
+// the person it names. ErrBadInvitation when it is neither, or no longer works: an unknown,
+// cancelled, replaced and expired link are answered alike, naming no one; the link an invitation
+// was used by is ErrLinkUsed, which names no one either.
 type LinkKind struct {
 	IsInvitation bool
 	// Name is a registration link's person; empty for an invitation.
@@ -238,11 +244,12 @@ type LinkKind struct {
 
 // KindOfLink says what a link is for, without spending it.
 func (service *Service) KindOfLink(ctx context.Context, secret string) (LinkKind, error) {
+	secretHash := tokenHash(secret)
 	grant, err := store.OrNotFound(service.database.Read().GetLiveGrant(ctx, sqlcgen.GetLiveGrantParams{
-		SecretSha256: tokenHash(secret), Now: new(service.clock.Now().UnixMilli()),
+		SecretSha256: secretHash, Now: new(service.clock.Now().UnixMilli()),
 	}))
 	if errors.Is(err, store.ErrNotFound) || (err == nil && grant.Kind != grantKindIssuedSecret) {
-		return LinkKind{}, ErrBadInvitation
+		return LinkKind{}, service.deadLink(ctx, secretHash)
 	}
 	if err != nil {
 		return LinkKind{}, fmt.Errorf("look up a link: %w", err)
@@ -258,6 +265,19 @@ func (service *Service) KindOfLink(ctx context.Context, secret string) (LinkKind
 		return LinkKind{Name: user.Name, IsReset: user.PasswordHash != nil}, nil
 	}
 	return LinkKind{}, ErrBadInvitation
+}
+
+// deadLink is why a link that no longer works does not: ErrLinkUsed for the one its invitation was
+// used by, ErrBadInvitation for any other.
+func (service *Service) deadLink(ctx context.Context, secretHash []byte) error {
+	isUsed, err := service.database.Read().IsUsedInvitationLink(ctx, secretHash)
+	switch {
+	case err != nil:
+		return fmt.Errorf("look up a used link: %w", err)
+	case isUsed:
+		return ErrLinkUsed
+	}
+	return ErrBadInvitation
 }
 
 // isInvitation is whether secret is a live invitation's.

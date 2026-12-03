@@ -62,7 +62,11 @@ const (
 	// CodeCastingHere is a cast to a device that casts to the asking one, directly or through the
 	// devices it casts to: the cast back would close a loop (live.ErrCastingHere).
 	CodeCastingHere Code = "castingHere"
-	CodeInternal    Code = "internal"
+	// CodeLinkUsed is a read of the invitation link that made an account (auth.ErrLinkUsed): its
+	// person signs in. It says nothing else; any other link that no longer works is
+	// authRequired, unknown, cancelled, replaced and expired alike.
+	CodeLinkUsed Code = "linkUsed"
+	CodeInternal Code = "internal"
 )
 
 // codes are every Code, in the order above: the one list the API document's ProblemBody names.
@@ -74,7 +78,7 @@ func codes() []Code {
 		CodeMediaUnreachable, CodePreparing, CodePrepareFailed, CodeCannotConvert, CodeTooSlowToConvert,
 		CodeNoRoomToMake, CodeDiskFull,
 		CodePlaybackGone, CodeMigrating, CodeInAnotherSession, CodeReceivingACast, CodeCastingHere,
-		CodeInternal,
+		CodeLinkUsed, CodeInternal,
 	}
 }
 

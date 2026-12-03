@@ -2,11 +2,12 @@
 
 import type { TFunction } from "i18next";
 import { useState, type JSX } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 
 import { linkKind, register, secretFromHash, type LinkKind } from "./accounts.ts";
 import { CredentialsForm, CredentialsNotice } from "./credentials-form.tsx";
 import { missingText, TextField, useFormFields, type FieldState } from "./field.tsx";
+import { Link } from "./link.tsx";
 import { PasswordField } from "./password-field.tsx";
 import { ApiProblem, failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import { thisDevice } from "./device.ts";
@@ -39,14 +40,18 @@ export function Register(): JSX.Element {
 /**
  * The page for the link whose secret is given, once the server has said what it is for: a link
  * that no longer works, used, cancelled, replaced or expired, says so as the page opens, with
- * nothing to fill in (D466), rather than at the form's sending. A read that failed otherwise still
- * offers the form, whose sending tells why it does not go through.
+ * nothing to fill in (D466), rather than at the form's sending. The invitation link that made an
+ * account, kept as a bookmark, sends its person to sign in instead (linkUsed). A read that failed
+ * otherwise still offers the form, whose sending tells why it does not go through.
  */
 function RegisterLink(props: { readonly secret: string }): JSX.Element {
   const { t } = useTranslation();
   const link = useLinkKind(props.secret);
   if (link.state === "loading") {
     return <CredentialsNotice heading={t("common.loading")}>{null}</CredentialsNotice>;
+  }
+  if (link.state === "failed" && isLinkUsed(link.cause)) {
+    return <UsedLink />;
   }
   if (link.state === "failed" && isLinkRefused(link.cause)) {
     return (
@@ -58,6 +63,35 @@ function RegisterLink(props: { readonly secret: string }): JSX.Element {
   return (
     <RegisterForm secret={props.secret} kind={link.state === "loaded" ? link.value : undefined} />
   );
+}
+
+/**
+ * The page of the invitation link that made an account: its person has registered, and signs in,
+ * by either link to the sign-in page, which is the one to bookmark. It says nothing else of the
+ * account (the owner, 2026-12-03).
+ */
+function UsedLink(): JSX.Element {
+  const { t } = useTranslation();
+  const signIn = { screen: "home" } as const;
+  return (
+    <CredentialsNotice heading={t("register.usedHeading")}>
+      <p>
+        <Trans
+          t={t}
+          i18nKey="register.used"
+          components={{
+            signIn: <Link to={signIn}>{null}</Link>,
+            signInPage: <Link to={signIn}>{null}</Link>,
+          }}
+        />
+      </p>
+    </CredentialsNotice>
+  );
+}
+
+/** Whether the server said the link is the invitation link that made an account. */
+function isLinkUsed(cause: unknown): boolean {
+  return cause instanceof ApiProblem && cause.code === "linkUsed";
 }
 
 /** Whether the server refused the link itself: unknown to it, or no longer working. */

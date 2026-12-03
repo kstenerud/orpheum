@@ -85,6 +85,7 @@ const enOwn = {
     receivingACast: "That device is showing another cast. Cast to it once that cast ends.",
     castingHere:
       "That device is casting to this one, so this one cannot cast to it. Stop that cast on it first.",
+    linkUsed: "This link was already used to make an account. Sign in instead.",
     rateLimited: "Too many attempts. Wait a minute, then try again.",
     quotaExhausted: "Today's allowance for this is used up. Try again tomorrow.",
     providerError: "An outside service did not answer properly. Try again later.",
@@ -172,6 +173,8 @@ const enOwn = {
     badLinkHeading: "This link no longer works",
     badLink:
       "This link does not work: it was used, cancelled, replaced by a newer one, or has expired. Ask the person who made it for a new one.",
+    usedHeading: "You've already registered",
+    used: "<signIn>Sign in</signIn>. If you bookmarked this page, bookmark the <signInPage>sign-in page</signInPage> instead.",
   },
   screenNotLoaded: {
     said: "This page could not load.",

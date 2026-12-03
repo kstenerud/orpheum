@@ -123,6 +123,52 @@ func TestInvitation_AWithdrawnOneAndOneOfADeletedRoleAdmitNoOne(t *testing.T) {
 	}
 }
 
+// The link an invitation was used by reads as used, so the person who kept it is sent to sign in,
+// for as long as its invitation names the account, its own link lapsed or not; an unknown,
+// withdrawn or expired link reads as no longer working, and not as used.
+func TestKindOfLink_SaysTheLinkAnInvitationWasUsedByWasUsedAndNoOtherDeadLink(t *testing.T) {
+	t.Parallel()
+	fixture := newFixture(t)
+	ctx := t.Context()
+	invite := func(note string) (int64, IssuedSecret) {
+		t.Helper()
+		id, link, err := fixture.service.Invite(ctx, NewInvitation{Role: RoleUser, AdminNote: note})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id, link
+	}
+	_, used := invite("a friend")
+	_, expired := invite("a cousin")
+	withdrawnID, withdrawn := invite("a neighbour")
+	if err := fixture.service.WithdrawInvitation(ctx, withdrawnID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fixture.service.Register(ctx, used.Secret, "Friend", "friend-password", laptop); err != nil {
+		t.Fatalf("Register: %v", err)
+	}
+	fixture.clock.Advance(8 * 24 * time.Hour) // past registrationInvitationLifeDays' seven
+	wantUsed := func(when string) {
+		t.Helper()
+		if kind, err := fixture.service.KindOfLink(ctx, used.Secret); !errors.Is(err, ErrLinkUsed) ||
+			!errors.Is(err, ErrBadInvitation) || kind != (LinkKind{}) {
+			t.Errorf("the link used, %s: %+v, %v; want ErrLinkUsed, an ErrBadInvitation, naming no one",
+				when, kind, err)
+		}
+	}
+	wantUsed("its own link live")
+	for name, secret := range map[string]string{
+		"an expired link": expired.Secret, "a withdrawn link": withdrawn.Secret, "an unknown link": "not-a-link",
+	} {
+		_, err := fixture.service.KindOfLink(ctx, secret)
+		if !errors.Is(err, ErrBadInvitation) || errors.Is(err, ErrLinkUsed) {
+			t.Errorf("%s: %v, want ErrBadInvitation and not ErrLinkUsed", name, err)
+		}
+	}
+	fixture.clock.Advance(ownLinkLife)
+	wantUsed("its own link lapsed")
+}
+
 // An invitation's link makes the account once, and the invitation is then no longer listed, with
 // no link to withdraw (D318 §2; D403).
 func TestInvitation_ItsLinkWorksOnceAndThenItIsNoLongerListed(t *testing.T) {

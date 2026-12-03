@@ -591,8 +591,6 @@ func (server *Server) authError(ctx context.Context, action string, err error) e
 		return notSignedInError(err)
 	case errors.Is(err, auth.ErrBadCredentials):
 		return newError(http.StatusUnauthorized, CodeAuthRequired, "the name or password is wrong")
-	case errors.Is(err, auth.ErrBadInvitation):
-		return newError(http.StatusUnauthorized, CodeAuthRequired, auth.ErrBadInvitation.Error())
 	case errors.Is(err, auth.ErrRateLimited):
 		return newError(http.StatusTooManyRequests, CodeRateLimited, "too many failed sign-ins; wait and try again")
 	case errors.Is(err, auth.ErrWrongPassword):
@@ -613,12 +611,27 @@ func (server *Server) authError(ctx context.Context, action string, err error) e
 	case errors.Is(err, auth.ErrNoDevice):
 		return newError(http.StatusNotFound, CodeNotFound, "no such device")
 	}
-	for _, refusal := range []func(error) *Error{roleRefusal, pairingRefusal, handOffRefusal, guestRefusal} {
+	for _, refusal := range []func(error) *Error{
+		linkRefusal, roleRefusal, pairingRefusal, handOffRefusal, guestRefusal,
+	} {
 		if refused := refusal(err); refused != nil {
 			return refused
 		}
 	}
 	return server.logInternalError(ctx, action, err)
+}
+
+// linkRefusal is the API's error for a link that no longer works, or nil for another error: the one
+// an invitation was used by is linkUsed, so its person is sent to sign in, and any other is
+// authRequired, unknown, cancelled, replaced and expired alike.
+func linkRefusal(err error) *Error {
+	switch {
+	case errors.Is(err, auth.ErrLinkUsed):
+		return newError(http.StatusGone, CodeLinkUsed, "this link was used to make an account; sign in instead")
+	case errors.Is(err, auth.ErrBadInvitation):
+		return newError(http.StatusUnauthorized, CodeAuthRequired, auth.ErrBadInvitation.Error())
+	}
+	return nil
 }
 
 // roleRefusal is the API's error for auth's refusal of a change to a role, or nil for another.

@@ -6532,6 +6532,7 @@
                   "migrating",
                   "receivingACast",
                   "castingHere",
+                  "linkUsed",
                   "internal"
                 ],
                 "type": "string",
@@ -6553,6 +6554,7 @@
                   "migrating",
                   "receivingACast",
                   "castingHere",
+                  "linkUsed",
                   "internal"
                 ]
               },

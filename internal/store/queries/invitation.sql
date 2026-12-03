@@ -55,6 +55,18 @@ FROM invitation_link
 JOIN invitation ON invitation.id = invitation_link.invitation_id
 WHERE invitation_link.secret_sha256 = sqlc.arg(secret_sha256);
 
+-- name: IsUsedInvitationLink :one
+-- Whether secret is the link an invitation was used by: that link became the account's own link
+-- (BecomeOwnLink), its grant naming the account the invitation made, whether or not it still
+-- locates; the invitation's other links never name anyone.
+SELECT EXISTS (
+  SELECT 1 FROM invitation_link
+  CROSS JOIN invitation ON invitation.id = invitation_link.invitation_id
+  CROSS JOIN "grant" ON "grant".secret_sha256 = invitation_link.secret_sha256
+  WHERE invitation_link.secret_sha256 = sqlc.arg(secret_sha256)
+    AND "grant".kind = 'link' AND "grant".user_id = invitation.made_user_id
+) AS is_used;
+
 -- name: GetInvitation :one
 SELECT invitation.id, invitation.made_user_id FROM invitation WHERE invitation.id = sqlc.arg(id);
 

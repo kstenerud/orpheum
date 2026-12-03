@@ -77,7 +77,8 @@ type LinkKindInput struct {
 
 // LinkKindOutput is what a link is for: an invitation, which asks for a name and a password, or a
 // registration link, which asks for a new password for the person it names, a reset link when they
-// already have one (D466). A link that no longer works is refused, whatever ended it.
+// already have one (D466). A link that no longer works is refused: the one an invitation was used
+// by as linkUsed, so its person is sent to sign in, and any other alike, whatever ended it.
 type LinkKindOutput struct {
 	Body struct {
 		IsInvitation bool   `json:"isInvitation"`
