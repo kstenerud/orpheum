@@ -49,6 +49,19 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A111 — Said a check waited on the owner's iPhone, which had been the lead's to use for days (2026-12-03)
+
+- **What happened:** the fix for an app's browser on an iPhone that says it is Safari was approved
+  with one check to run first, written as "on the owner's iPhone once it is on the NUC7". The
+  lead left it unbuilt on that ground and offered to build it "without that check". The owner:
+  *"You have access to an iphone for testing"*. The test iPhone has been on the NUC7, driven over
+  USB and for the lead's use alone, since 2026-11-29, recorded in the lead's own memory and in
+  the machines file; the check took ten minutes.
+- **Caught by:** the owner.
+- **Gate:** none. A step said to wait on a device or a person is checked against the machines
+  file and the device notes before it is filed as waiting, and again before it is told the owner
+  as the reason something is not built (as A104 and A108 for questions and open items).
+
 ### A110 — Pressed remote keys on the owner's stick without looking, and started Watch Together (2026-12-03)
 
 - **What happened:** steering the owner's upstairs Fire TV by adb key events on production, the

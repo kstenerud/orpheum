@@ -5797,12 +5797,14 @@ Telegram's browser on an iPhone now sends Safari's user agent and no longer name
   iPhone by its user agent lacking `Safari/` or naming an app. This one does neither, so the
   page took it for an ordinary browser and showed the general text instead of "open this link in
   Safari" with its Copy link button.
-- **Approved by the owner** (2026-12-03: *"yes sounds good"*), **not built:** on an iPhone or iPad, a page with no service worker is treated as
+- **Built** (approved by the owner, 2026-12-03: *"yes sounds good"*): on an iPhone or iPad, a page with no service worker is treated as
   inside another app whatever its user agent says: Safari, Chrome and Firefox there all run one,
   so its absence is the better sign. The page then says to open the link in Safari, names no app
-  where none is named, and keeps the Copy link button. To check first: that Safari's private
-  window and Lockdown Mode still have `navigator.serviceWorker`, on the owner's iPhone once it
-  is on the NUC7, since those would otherwise be sent to "open in Safari" while in Safari.
+  where none is named, and keeps the Copy link button. Checked first on the test iPhone
+  (iOS 18.5, 2026-12-03): Safari has `navigator.serviceWorker` in an ordinary tab and in a
+  private one. Lockdown Mode was not tried, since it may cut the phone's developer connection:
+  Apple's list has it turn off WebRTC's data channel, without which a page there fails before
+  this text is reached. `OpenInBrowser`, `open-in-browser.test.tsx`.
 - **Also:** the copied report begins "Orpheum could not reach its server." under a page saying
   "The server was reached": for this failure the report's first line should say what the page
   says.

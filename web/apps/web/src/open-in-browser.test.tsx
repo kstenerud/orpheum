@@ -121,6 +121,16 @@ describe("the page a browser running no service worker shows", () => {
     expect(page.querySelector("input")?.value).toBe(link);
   });
 
+  // A friend of the owner's, 2026-12-03: Telegram's browser on an iPhone sends Safari's whole user
+  // agent, and the page told her only that "this browser" could not play.
+  it("takes an iPhone's page for one inside an app though it says it is Safari", async () => {
+    mounted = await mount(<OpenInBrowser address={link} userAgent={agents.iosSafari} />);
+    const page = mounted.container;
+    expect(page.querySelector("h1")?.textContent).toBe("Open this link in Safari");
+    expect(page.textContent).toContain("This link opened inside another app");
+    expect(buttonWithText(page, "Copy link")).toBeDefined();
+  });
+
   it("tells a browser in no app, as a private window, to use an ordinary window", async () => {
     mounted = await mount(<OpenInBrowser address={link} userAgent={agents.desktopFirefox} />);
     const page = mounted.container;

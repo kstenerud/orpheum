@@ -81,13 +81,19 @@ interface OpenInBrowserProps {
  * The page saying to open the link in the phone's own browser, naming the app it opened in where the
  * browser tells, with the link to copy and paste there; a copy the app refuses leaves the link shown
  * to select. A browser not inside an app, as a private window, is told to use an ordinary window.
+ *
+ * On an iPhone or iPad the missing service worker is itself the sign of an app's browser, whatever
+ * the user agent says: Safari, Chrome and Firefox there all run one, Safari in a private tab too
+ * (the test iPhone, iOS 18.5), and Telegram's browser sends Safari's whole user agent (a friend of
+ * the owner's, 2026-12-03).
  */
 export function OpenInBrowser(props: OpenInBrowserProps): JSX.Element {
   const { t } = useTranslation();
   const [isRefused, setIsRefused] = useState(false);
   const address = props.address ?? globalThis.location.href;
   const place = browserPlaceOf(props.userAgent ?? globalThis.navigator.userAgent);
-  if (!place.isInApp) {
+  const isInApp = place.isInApp || place.ownBrowser === "safari";
+  if (!isInApp) {
     return (
       <CredentialsForm
         heading={t("discovery.noWorker.heading")}
