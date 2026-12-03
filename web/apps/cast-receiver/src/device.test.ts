@@ -84,6 +84,20 @@ describe("a Chromecast taking a cast, which it leads (D337: the group has no fil
     expect(filmToFollow(groupToFollow(groupOf({ fileId: 0 }), 0), 0, 7)).toEqual({ step: "stop" });
   });
 
+  // The core hands each time by a new credential (the Chromecast on production, v0.8.26).
+  it("tells a cast moved by the session the core names, a new credential alone being no move", () => {
+    const taken = { castId: 3, credential: "alone", sessionId: 3, fileId: 7 };
+    const handed = { castId: 3, fileId: 7, membershipCredential: "again", sessionId: 3 };
+    expect(handedWhat(handed, taken)).toBe("same");
+    expect(handedWhat({ ...handed, fileId: 8 }, taken)).toBe("putOn");
+    expect(handedWhat({ ...handed, sessionId: 40 }, taken)).toBe("join");
+    // A core naming no session: by the credential, as before.
+    expect(handedWhat({ ...handed, sessionId: undefined }, taken)).toBe("join");
+    expect(
+      handedWhat({ ...handed, membershipCredential: "alone", sessionId: undefined }, taken),
+    ).toBe("same");
+  });
+
   it("takes a new cast, joins the session its cast moved to, puts on another film handed under the same cast, and ignores the same again", () => {
     const none = { castId: undefined, credential: "", fileId: 0 };
     const taken = { castId: 3, credential: "alone", fileId: 7 };

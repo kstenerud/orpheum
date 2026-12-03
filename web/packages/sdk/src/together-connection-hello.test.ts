@@ -212,3 +212,27 @@ describe("what state a cast is in, as its castee says (D555 §4)", () => {
     vi.useRealTimers();
   });
 });
+
+describe("a castee handed its cast again by a newer credential (the Chromecast on production, v0.8.26)", () => {
+  it("says its next hello by the newest credential handed, the socket open now going on", () => {
+    vi.useFakeTimers();
+    const sockets = fakeSockets();
+    const connection = createTogetherConnection({
+      credential: "first",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(JSON.stringify(welcome));
+    connection.sayHelloBy("second");
+    connection.sayHelloBy("third");
+    expect(sockets.opened).toHaveLength(1);
+    sockets.opened[0]!.onClose(1006);
+    vi.advanceTimersByTime(reconnectWaitMs(0));
+    sockets.opened[1]!.onOpen();
+    const hellos = sockets.sent.filter((each) => each["type"] === "hello");
+    expect(hellos.map((each) => each["credential"])).toEqual(["first", "third"]);
+    vi.useRealTimers();
+  });
+});

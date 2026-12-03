@@ -44,6 +44,12 @@ export interface CastToReceive {
    */
   readonly togetherCredential?: string | undefined;
   readonly isTogetherFollower?: boolean;
+  /**
+   * The core's session the cast is in now: its own, or the Watch Together session its person's part
+   * is in (D555 §2, §7). The credential is a new one at each hand, so the cast moved to another
+   * session is told by this; undefined from a core before it, whose receiver tells it by the credential.
+   */
+  readonly sessionId?: number | undefined;
 }
 
 /**
@@ -196,7 +202,14 @@ function parseReceive(value: unknown): CastToReceive | undefined {
     fromDeviceName: stringIn(record, "fromDeviceName"),
     togetherCredential: nonEmptyStringIn(record, "togetherCredential"),
     ...(record["isTogetherFollower"] === true ? { isTogetherFollower: true } : {}),
+    ...sessionIdIn(record),
   };
+}
+
+/** A receive message's session, where it names one (a core before it names none). */
+function sessionIdIn(record: Readonly<Record<string, unknown>>): { readonly sessionId?: number } {
+  const sessionId = numberIn(record, "sessionId");
+  return sessionId === undefined || sessionId === 0 ? {} : { sessionId };
 }
 
 /** A record's string field, or "" where it is none. */

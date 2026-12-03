@@ -120,26 +120,34 @@ export function filmToFollow(
 }
 
 /**
- * What a cast handed to the receiver asks of it, taken being the cast it plays in, the credential of
- * the session it plays it in and the film that cast last handed it: a new cast taken; the same cast
- * moved to another session, joined (its person started, joined or left a Watch Together session, and
- * the cast went with them, D555 §7: a receiver staying in the session it left is silent in the new
- * one, and its cast ends as gone); the same cast's film changed, put on (the person played another
- * on the sender, D364 §3, or nothing, ready for the next, §5); or nothing, the same cast, session and
- * film handed again as the connection came back.
+ * What a cast handed to the receiver asks of it, taken being the cast it plays in, the session it
+ * plays it in, that session's credential, and the film that cast last handed it: a new cast taken;
+ * the same cast moved to another session, joined (its person started, joined or left a Watch
+ * Together session, and the cast went with them, D555 §7: a receiver staying in the session it left
+ * is silent in the new one, and its cast ends as gone); the same cast's film changed, put on (the
+ * person played another on the sender, D364 §3, or nothing, ready for the next, §5); or nothing, the
+ * same cast, session and film handed again as the connection came back. A move is told by the session
+ * the core names; the core hands each time by a new credential, so a new one alone is no move (the
+ * Chromecast on production, v0.8.26, went black and loaded its film again at every hand). From a core
+ * that names no session, by the credential.
  */
 export function handedWhat(
-  handed: Pick<CastToReceive, "castId" | "fileId" | "membershipCredential">,
+  handed: Pick<CastToReceive, "castId" | "fileId" | "membershipCredential" | "sessionId">,
   taken: {
     readonly castId: number | undefined;
     readonly credential: string;
+    readonly sessionId?: number | undefined;
     readonly fileId: number;
   },
 ): "take" | "join" | "putOn" | "same" {
   if (handed.castId !== taken.castId) {
     return "take";
   }
-  if (handed.membershipCredential !== taken.credential) {
+  const isMoved =
+    handed.sessionId === undefined || taken.sessionId === undefined
+      ? handed.membershipCredential !== taken.credential
+      : handed.sessionId !== taken.sessionId;
+  if (isMoved) {
     return "join";
   }
   return handed.fileId === taken.fileId ? "same" : "putOn";
@@ -223,8 +231,10 @@ export class CastDevice {
   private filmsStopped = 0;
   /** The film the cast last handed, 0 for none: the one the receiver puts on its session. */
   private handedFileId = 0;
-  /** The credential of the session the cast is played in, empty for none. */
+  /** The credential of the session the cast is played in, the newest handed; empty for none. */
   private credential = "";
+  /** The core's session the cast is played in, undefined for none or a core naming none. */
+  private sessionId: number | undefined;
   /** The commands putting the handed film on, until the session is connected to take them. */
   private toPutOn: readonly GroupCommand[] = [];
   /** What plays after the film, shown near its end; chosen on the caster (D471). */
@@ -307,22 +317,7 @@ export class CastDevice {
       const handed = snapshot.receive;
       if (handed !== undefined) {
         live.takeReceive();
-        const what = handedWhat(handed, {
-          castId: this.castId,
-          credential: this.credential,
-          fileId: this.handedFileId,
-        });
-        if (what === "take") {
-          this.receive(handed);
-        } else if (what === "join") {
-          this.options.note(`cast ${String(handed.castId)} moved to another session`);
-          // Played again there, its film is another playback; the one here is let go of.
-          this.leaveSession(leftForNext(handed.fileId));
-          this.join(handed);
-        } else if (what === "putOn") {
-          this.options.note(`the cast plays ${handed.fileId === 0 ? "nothing" : handed.itemName}`);
-          this.hand(handed);
-        }
+        this.actOn(handed);
       }
     });
     live.open();
@@ -331,6 +326,30 @@ export class CastDevice {
       live.close();
       this.endCast("left");
     };
+  }
+
+  /** Does what a cast handed on the live connection asks of the receiver (handedWhat). */
+  private actOn(handed: CastToReceive): void {
+    const what = handedWhat(handed, {
+      castId: this.castId,
+      credential: this.credential,
+      sessionId: this.sessionId,
+      fileId: this.handedFileId,
+    });
+    if (what === "same" || what === "putOn") {
+      this.heldBy(handed.membershipCredential);
+    }
+    if (what === "take") {
+      this.receive(handed);
+    } else if (what === "join") {
+      this.options.note(`cast ${String(handed.castId)} moved to another session`);
+      // Played again there, its film is another playback; the one here is let go of.
+      this.leaveSession(leftForNext(handed.fileId));
+      this.join(handed);
+    } else if (what === "putOn") {
+      this.options.note(`the cast plays ${handed.fileId === 0 ? "nothing" : handed.itemName}`);
+      this.hand(handed);
+    }
   }
 
   /** Takes the cast handed, and plays its film, leading its session. */
@@ -351,10 +370,20 @@ export class CastDevice {
     this.join(handed);
   }
 
+  /**
+   * Keeps credential, the one the cast was handed again by in the same session, for the session's next
+   * hello: the hub keeps only a cast's newest few, and a long cast is handed many times.
+   */
+  private heldBy(credential: string): void {
+    this.credential = credential;
+    this.together?.sayHelloBy(credential);
+  }
+
   /** Joins the session the cast is handed in, and plays its film there. */
   private join(handed: CastToReceive): void {
     const { token, reached } = this.options;
     this.credential = handed.membershipCredential;
+    this.sessionId = handed.sessionId;
     const together = createTogetherConnection({
       credential: handed.membershipCredential,
       sessionToken: token,
@@ -680,6 +709,7 @@ export class CastDevice {
     this.together = undefined;
     together?.close();
     this.credential = "";
+    this.sessionId = undefined;
     this.handedFileId = 0;
     this.toPutOn = [];
     this.nextWarm.letGo();

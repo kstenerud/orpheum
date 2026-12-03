@@ -75,8 +75,13 @@ function groupText(seq: number, fields: object): string {
  * A Chromecast that took the cast of film 7 and started it, welcomed in the cast's session as its
  * leader: its video, its cast session's socket, and what it sent there.
  */
-async function leadingFilm7(decision: object = {}): Promise<
+async function leadingFilm7(
+  decision: object = {},
+  firstHanded: string = receiveFilm7,
+): Promise<
   WatchedVideo & {
+    /** Each film started, by its address. */
+    readonly started: readonly string[];
     /** Each sound the player was asked to switch to, by its rendition and why. */
     readonly switched: string[];
     readonly session: Parameters<OpenTogetherSocket>[0];
@@ -140,7 +145,7 @@ async function leadingFilm7(decision: object = {}): Promise<
   const stop = device.start();
   const [live] = sockets;
   live?.onOpen();
-  live?.onMessage(receiveFilm7);
+  live?.onMessage(firstHanded);
   await vi.waitFor(() => {
     expect(started).toEqual(["https://core.example/media/7.m3u8"]);
   });
@@ -161,7 +166,7 @@ async function leadingFilm7(decision: object = {}): Promise<
       roster: [{ id: 2, name: "Karl", devices: [{ id: 12, role: "video", isLeader: true }] }],
     }),
   );
-  return { ...watched, switched, session, sent, sockets, closed, stop };
+  return { ...watched, started, switched, session, sent, sockets, closed, stop };
 }
 
 describe("a Chromecast plays its cast's film along with the session as every player does (D555 §3)", () => {
@@ -344,6 +349,72 @@ describe("a Chromecast plays its cast's film along with the session as every pla
     expect(sent.some((text) => text.includes('"together-5"'))).toBe(true);
     // The same hand again, as the live connection comes back: nothing more.
     live?.onMessage(JSON.stringify(moved));
+    expect(sockets).toHaveLength(3);
+    stop();
+  });
+
+  // The core hands a cast by a new credential each time: the Chromecast on production (v0.8.26) took
+  // each for a move, and went black, loaded its film again and left and joined its session anew as
+  // its live connection came back and at each next episode.
+  it("keeps its film and its session as its cast is handed again in the same session by a new credential", async () => {
+    const inSession = (fields: object): string => {
+      const message = JSON.parse(receiveFilm7) as { receive: object };
+      return JSON.stringify({
+        ...message,
+        receive: { ...message.receive, sessionId: 1, ...fields },
+      });
+    };
+    const { sockets, sent, closed, started, session, stop } = await leadingFilm7({}, inSession({}));
+    const [live] = sockets;
+    live?.onMessage(inSession({ membershipCredential: "cast-1-again" }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(started).toHaveLength(1);
+    expect(closed.count).toBe(0);
+    expect(sockets).toHaveLength(2);
+    // Its session's socket coming back says hello by the newest credential: the hub keeps a few.
+    sent.length = 0;
+    session.onClose(1006);
+    await vi.waitFor(() => {
+      expect(sockets).toHaveLength(3);
+    });
+    sockets[2]?.onOpen();
+    expect(sent.some((text) => text.includes('"cast-1-again"'))).toBe(true);
+    stop();
+  });
+
+  it("puts the next film handed by a new credential in the same session on, keeping its session", async () => {
+    const inSession = (fields: object): string => {
+      const message = JSON.parse(receiveFilm7) as { receive: object };
+      return JSON.stringify({
+        ...message,
+        receive: { ...message.receive, sessionId: 1, ...fields },
+      });
+    };
+    const { sockets, closed, started, stop } = await leadingFilm7({}, inSession({}));
+    const [live] = sockets;
+    live?.onMessage(
+      inSession({ membershipCredential: "cast-1-next", fileId: 8, itemName: "film 8" }),
+    );
+    await vi.waitFor(() => {
+      expect(started).toHaveLength(2);
+    });
+    expect(closed.count).toBe(0);
+    expect(sockets).toHaveLength(2);
+    stop();
+  });
+
+  it("joins another session its cast is handed in, told by the session the core names", async () => {
+    const inSession = (fields: object): string => {
+      const message = JSON.parse(receiveFilm7) as { receive: object };
+      return JSON.stringify({
+        ...message,
+        receive: { ...message.receive, sessionId: 1, ...fields },
+      });
+    };
+    const { sockets, closed, stop } = await leadingFilm7({}, inSession({}));
+    const [live] = sockets;
+    live?.onMessage(inSession({ membershipCredential: "together-5", sessionId: 5 }));
+    expect(closed.count).toBe(1);
     expect(sockets).toHaveLength(3);
     stop();
   });

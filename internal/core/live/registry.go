@@ -39,7 +39,8 @@ type Credential func(castID, userID int64) (string, error)
 // TogetherPart is the Watch Together session the cast castID that userID cast is their part in, 0 for
 // a cast alone, and whether they host it, its receiver then leading it as their player, else following
 // it (D555 §1, §2): the hub's CastPart. Its end is the hub's, which moves the cast to play on alone
-// or ends it (D555 §7).
+// or ends it (D555 §7). A cast alone is in its own session of one, which takes the cast's id (the
+// hub's openAlone): the receiver is handed that as the session its cast is in (Receive.SessionID).
 type TogetherPart func(castID, userID int64) (sessionID int64, isHost bool)
 
 // UnansweredAfter is how long a guest receiver may go uncast to before EndGuests ends it (D465 §1):
@@ -527,8 +528,9 @@ func (registry *Registry) handOff(held *heldCast, receiver *connection) {
 }
 
 // receiveOf is the receive message of held, by credential, with a credential for the Watch Together
-// session its person is in, if any, and whether the receiver follows it (TakesPartBy), handed what
-// the hub says it plays (HandsBy).
+// session its person is in, if any, and whether the receiver follows it (TakesPartBy), the session the
+// cast is in now, read after the credential was made (which may move it, the hub's CastCredential),
+// and handed what the hub says it plays (HandsBy).
 func (registry *Registry) receiveOf(held *heldCast, credential string) *Receive {
 	partIn, isHost := int64(0), false
 	if registry.togetherPart != nil {
@@ -539,12 +541,16 @@ func (registry *Registry) receiveOf(held *heldCast, credential string) *Receive 
 		partCredential = credential // the one membership: the cast is the person's part (D555 §2)
 	}
 	cast, handed := held.Cast, registry.handed(held)
+	sessionID := partIn
+	if sessionID == 0 {
+		sessionID = cast.ID // its own session of one, which takes its id
+	}
 	return &Receive{
 		CastID: cast.ID, Credential: credential, FileID: handed.FileID, ItemName: handed.ItemName,
 		TitleName: handed.ItemName, ItemID: handed.ItemID, PositionMs: handed.PositionMs, IsPaused: handed.IsPaused,
 		FromDeviceID: cast.SenderDeviceID, FromDeviceName: cast.SenderName,
 		IsAccepted: handed.IsAccepted, TogetherCredential: partCredential,
-		IsTogetherFollower: partCredential != "" && !isHost,
+		IsTogetherFollower: partCredential != "" && !isHost, SessionID: sessionID,
 	}
 }
 

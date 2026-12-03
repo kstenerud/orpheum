@@ -390,6 +390,18 @@ describe("a page's live connection (D337 §2)", () => {
     expect(handed()).not.toHaveProperty("receive.itemId");
   });
 
+  it("reads the session a receiver's cast is in, none from a core that names none (D555 §7)", () => {
+    const handed = (sessionId?: number): unknown =>
+      parseLiveMessage(
+        JSON.stringify({
+          type: "receive",
+          receive: { castId: 1, membershipCredential: "c", fileId: 20, fromDeviceId: 3, sessionId },
+        }),
+      );
+    expect(handed(40)).toMatchObject({ receive: { sessionId: 40 } });
+    expect(handed()).not.toHaveProperty("receive.sessionId");
+  });
+
   it("reads a receiver's credential for the session its person is a guest in, which it follows (D371 §4)", () => {
     expect(
       parseLiveMessage(

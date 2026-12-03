@@ -229,6 +229,13 @@ export interface TellsStanding {
 export interface TellsCastState {
   /** Says, from now on, what state the cast is in, again at each welcome. */
   readonly setCastState: (state: CastState) => void;
+  /**
+   * Has each hello from now on, the next socket's on, say credential: a newer one of the same
+   * membership, as the core hands its cast again by a credential of its own each time. The hub keeps
+   * only a cast's newest few (castCredentialsKept), so a socket coming back by the first would be
+   * refused after enough hands. The socket open now goes on as it is.
+   */
+  readonly sayHelloBy: (credential: string) => void;
 }
 
 /**
@@ -252,6 +259,8 @@ class SessionConnection
     TellsPlaybackAlone
 {
   readonly #options: TogetherConnectionOptions;
+  /** The credential each hello says: the options', or a newer one since (sayHelloBy). */
+  #credential: string;
   readonly #listeners = new Set<() => void>();
   readonly #voiceSignalListeners = new Set<(fromDeviceId: number, signal: VoiceSignal) => void>();
   readonly #soundChoiceListeners = new Set<(choice: SoundChoice) => void>();
@@ -295,6 +304,7 @@ class SessionConnection
 
   constructor(options: TogetherConnectionOptions) {
     this.#options = options;
+    this.#credential = options.credential;
   }
 
   readonly snapshot = (): TogetherSnapshot => this.#snapshot;
@@ -325,6 +335,10 @@ class SessionConnection
       this.#castState = state;
       this.#send({ type: "castState", castState: state });
     }
+  };
+
+  readonly sayHelloBy = (credential: string): void => {
+    this.#credential = credential;
   };
 
   readonly setPlayback = (read: (() => PlaybackReport | undefined) | undefined): void => {
@@ -725,7 +739,7 @@ class SessionConnection
       onOpen: () => {
         if (isCurrent()) {
           wasOpened = true;
-          this.#socket?.send(helloText(this.#options));
+          this.#socket?.send(helloText({ ...this.#options, credential: this.#credential }));
         }
       },
       onMessage: (text) => {

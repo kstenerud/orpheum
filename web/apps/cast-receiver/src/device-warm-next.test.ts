@@ -7,8 +7,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CastDevice } from "./device.ts";
 
-/** A cast of fileId handed on the live connection, as the core sends it, cast 1 in its session. */
-function handed(fileId: number, itemId?: number): string {
+/**
+ * A cast of fileId handed on the live connection, as the core sends it, cast 1 in its session, with
+ * fields of the hand's own (a credential, the session) where given.
+ */
+function handed(fileId: number, itemId?: number, fields: object = {}): string {
   return JSON.stringify({
     type: "receive",
     receive: {
@@ -19,6 +22,7 @@ function handed(fileId: number, itemId?: number): string {
       itemName: `file ${String(fileId)}`,
       fromDeviceId: 2,
       fromDeviceName: "Chrome on Mac",
+      ...fields,
     },
   });
 }
@@ -28,11 +32,14 @@ function handed(fileId: number, itemId?: number): string {
  * playback it asks for, by its file and cause, each it lets go of, and the films it started. A
  * playback of a file failing names fails.
  */
-function castOfFilm7(failing: readonly number[] = []): {
+function castOfFilm7(
+  failing: readonly number[] = [],
+  firstFields: object = {},
+): {
   readonly heard: readonly string[];
   readonly started: readonly string[];
   readonly at: (toS: number) => void;
-  readonly hand: (fileId: number, itemId?: number) => void;
+  readonly hand: (fileId: number, itemId?: number, fields?: object) => void;
   readonly clock: { ms: number };
   readonly stop: () => void;
 } {
@@ -110,9 +117,9 @@ function castOfFilm7(failing: readonly number[] = []): {
   const stop = device.start();
   const [live] = sockets;
   live?.onOpen();
-  live?.onMessage(handed(7));
-  const hand = (fileId: number, itemId?: number): void => {
-    live?.onMessage(handed(fileId, itemId));
+  live?.onMessage(handed(7, undefined, firstFields));
+  const hand = (fileId: number, itemId?: number, fields?: object): void => {
+    live?.onMessage(handed(fileId, itemId, fields));
   };
   return { heard, started, at, hand, clock, stop };
 }
@@ -164,6 +171,24 @@ describe("a Chromecast's next episode, warmed as its Up next shows (the owner, 2
     });
     await settled();
     // The film it moved on from is let go of, as the web app's move to the next lets go of its own.
+    expect(cast.heard).toEqual([
+      "ask file 7 for playPage",
+      "ask file 8 for upNext",
+      "let go of 7-1",
+    ]);
+    cast.stop();
+  });
+
+  // The core hands each time by a new credential: taken for a move, it threw the warmed decision
+  // away and asked again (the Chromecast on production, v0.8.26).
+  it("plays the next episode on the decision warmed as the core hands it by a new credential in the same session", async () => {
+    const cast = castOfFilm7([], { sessionId: 1 });
+    await nearItsEnd(cast);
+    cast.hand(8, 8, { sessionId: 1, membershipCredential: "cast-1-next" });
+    await vi.waitFor(() => {
+      expect(cast.started).toEqual(["/chunks/7-1/master.m3u8", "/chunks/8-1/master.m3u8"]);
+    });
+    await settled();
     expect(cast.heard).toEqual([
       "ask file 7 for playPage",
       "ask file 8 for upNext",

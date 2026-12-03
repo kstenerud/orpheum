@@ -211,7 +211,7 @@ func TestRegistry_ACastGoesOnlyToAnotherConnectedDeviceOfTheSamePerson(t *testin
 	received, isTold := tvBox.last(MessageReceive)
 	if !isTold || *received.Receive != (Receive{
 		CastID: 7, Credential: "secret", FileID: 3, PositionMs: &position, IsPaused: true, FromDeviceID: phone,
-		FromDeviceName: "Pixel",
+		FromDeviceName: "Pixel", SessionID: 7,
 	}) {
 		t.Errorf("the TV was handed %+v (%v); want it paused at 61 s, as the phone had it", received.Receive, isTold)
 	}
@@ -425,7 +425,7 @@ func TestRegistry_ACastMovesOnToTheNextFilmAndItsReceiverIsHandedIt(t *testing.T
 	received, isTold := receiver.last(MessageReceive)
 	want := "true 2 &{CastID:5 Credential:again-1 FileID:2 ItemName:Cat TitleName:Cat ItemID:22 " +
 		"PositionMs:<nil> IsPaused:false FromDeviceID:10 " +
-		"FromDeviceName: IsAccepted:false TogetherCredential: IsTogetherFollower:false}"
+		"FromDeviceName: IsAccepted:false TogetherCredential: IsTogetherFollower:false SessionID:5}"
 	if got := fmt.Sprintf("%v %d %+v", isTold, receiver.count(MessageReceive), received.Receive); got != want {
 		t.Errorf("the receiver was handed %s; want cast 5 again, of file 2 as title 22, Cat, playing, "+
 			"by a new credential", got)
@@ -657,6 +657,52 @@ func TestRegistry_StartingWatchTogetherWhileCastingHandsTheReceiverItsPart(t *te
 	if count := partnerReceiver.count(MessageReceive); count != 1 {
 		t.Errorf("the partner's TV was handed %d casts; want its one, left alone", count)
 	}
+}
+
+// A cast's receiver is handed the session its cast is in: its own of one, by the cast's id, the same
+// across a connection come back and a film moved on to, whatever credential each hand carries; their
+// Watch Together session once the cast moved into their part there; its own again once it moved out
+// to play alone (D555 §7). The receiver tells a cast moved to another session by it (the Chromecast on
+// production, v0.8.26: taking each new credential for a move, it went black and loaded its film again
+// at every hand).
+func TestRegistry_AReceiverIsHandedTheSessionItsCastIsIn(t *testing.T) {
+	t.Parallel()
+	registry := NewRegistry(minted(), newClock(), quietLogger())
+	sessions := map[int64]int64{}
+	registry.TakesPartBy(func(_, userID int64) (int64, bool) { return sessions[userID], true })
+	facts := handsFrom(registry)
+	facts[5] = Handed{FileID: 3}
+	registry.Connect(owner, phone, inFront, (&inbox{}).send)
+	first := &inbox{}
+	held := registry.Connect(owner, television, inFront, first.send)
+	cast := Cast{ID: 5, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television}
+	if _, _, err := registry.Cast(cast, "a"); err != nil {
+		t.Fatal(err)
+	}
+	sessionOf := func(box *inbox, when string, want int64) {
+		t.Helper()
+		if handed, isTold := box.last(MessageReceive); !isTold || handed.Receive.SessionID != want {
+			t.Errorf("%s the TV was handed %+v (%v); want session %d", when, handed.Receive, isTold, want)
+		}
+	}
+	sessionOf(first, "cast alone,", 5)
+	registry.Disconnect(held)
+	again := &inbox{}
+	registry.Connect(owner, television, inFront, again.send)
+	sessionOf(again, "its connection come back,", 5)
+	facts[5] = Handed{FileID: 4}
+	if _, err := registry.Play(owner, phone, 5); err != nil {
+		t.Fatal(err)
+	}
+	sessionOf(again, "moved on to the next film,", 5)
+	sessions[owner] = 40
+	registry.PartChanged(owner)
+	sessionOf(again, "taken into its person's Watch Together session,", 40)
+	sessions[owner] = 0
+	if !registry.HandAgain(owner, 5) {
+		t.Fatal("the cast moved out to play alone was not handed again")
+	}
+	sessionOf(again, "moved out to play alone,", 5)
 }
 
 // A cast its person takes into a session playing another film is handed again with that film, and

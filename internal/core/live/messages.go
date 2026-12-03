@@ -108,6 +108,10 @@ type Receive struct {
 	// just another follower (D371 §4).
 	TogetherCredential string `json:"togetherCredential,omitempty"`
 	IsTogetherFollower bool   `json:"isTogetherFollower,omitempty"`
+	// SessionID is the hub's session the cast is in now: its own of one, which takes the cast's id,
+	// or the Watch Together session its person's part is in (D555 §2, §7). Credential is minted anew
+	// at each hand, so a receiver tells a cast moved to another session by this, not by Credential.
+	SessionID int64 `json:"sessionId,omitempty"`
 }
 
 // Sending is the cast a device sends, as its pages show it: to which device, what it plays there

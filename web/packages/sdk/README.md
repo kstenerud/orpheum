@@ -195,7 +195,9 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   `src/live-connection-shown.test.ts`.
 - **The session connection sends whole numbers, the credential only in its hello, and connects
   again with a growing wait after a drop**, but not after the server ended the session or refused
-  the hello. `src/together-connection.test.ts`. **Its page shown again, it pings at once and drops
+  the hello. `src/together-connection.test.ts`. A castee handed its cast again by a newer credential
+  (`sayHelloBy`) says its next hello by it, the socket open going on: the hub keeps only a cast's
+  newest few. `src/together-connection-hello.test.ts`. **Its page shown again, it pings at once and drops
   the socket as dead, the one way its pings drop one, unless answered within `shownAnswerWithinMs`**,
   and one waiting to connect again connects then: an S23 unlocked sat 20 s on a socket that heard
   nothing (the owner's VQ105, 2026-10-29). The video device's and the voice device's connections are
