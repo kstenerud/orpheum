@@ -10,6 +10,7 @@ import { missingText, TextField, useFormFields, type FieldState } from "./field.
 import { Link } from "./link.tsx";
 import { PasswordField } from "./password-field.tsx";
 import { ApiProblem, failedFields, fieldProblemText, type FormWords } from "./problem.ts";
+import type { ProblemCode } from "@orpheum/sdk";
 import { thisDevice } from "./device.ts";
 import { useServices } from "./services.tsx";
 import { SubmitButton } from "./submit-button.tsx";
@@ -89,9 +90,12 @@ function UsedLink(): JSX.Element {
   );
 }
 
+/** The server's code for the invitation link that made an account, checked against its API document. */
+const linkUsedCode = "linkUsed" satisfies ProblemCode;
+
 /** Whether the server said the link is the invitation link that made an account. */
 function isLinkUsed(cause: unknown): boolean {
-  return cause instanceof ApiProblem && cause.withCode("linkUsed") !== undefined;
+  return cause instanceof ApiProblem && cause.code === linkUsedCode;
 }
 
 /** Whether the server refused the link itself: unknown to it, or no longer working. */
