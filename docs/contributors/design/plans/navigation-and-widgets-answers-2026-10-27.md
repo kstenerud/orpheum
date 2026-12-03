@@ -5826,5 +5826,10 @@ users to do that."*
   3. After the form is sent, the address shown is the server's own, never the link's, so what a
      person bookmarks next is a place that works. To check first: what address the browser
      shows today after registering.
+  4. (The owner, 2026-12-03: *"We should probably also tell them not to bookmark that page."*)
+     The invitation's page says it beside "works once": this link is for setting up the account
+     only, and the page to keep is the one they arrive at after. Wording proposed:
+     "This invitation is yours, and works once. Don't bookmark this page: bookmark the one you
+     arrive at after signing in." Points 1 to 3 stay, since some will keep it all the same.
 - **Not known:** which address she kept.
 
