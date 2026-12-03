@@ -77,7 +77,8 @@ answered is gone (D555 §12).
   `src/cast-remote-keep.ts`), as the Play page keeps it, and a later cast starts with them. A track switches
   in place; levelling and the timing are Web Audio's, made only once the sound needs them; subtitles
   are the video's own WebVTT track, hidden, its cues drawn by the receiver as the page's caption
-  (D612 §7), low on the picture. It offers no original (it asks for no container of a file's
+  (D612 §7), low on the picture; a track's text still being extracted is waited for, as the Play
+  page waits (`src/picture-panel.test.ts`). It offers no original (it asks for no container of a file's
   own) and no file offset (D537), which asks for the film again. It says its device's dynamic range,
   the core's for it, and a range chosen, which the sender keeps for the device (PUT
   /me/devices/{id}) before the choice comes, asks for the film again where it plays (D598 §3;

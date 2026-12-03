@@ -27,7 +27,8 @@ function twoSubtitles(preferences: object): PictureDecision {
 }
 
 /** A panel on a video, with what it read, and the text of each track it drew. */
-function panelOn(decision: PictureDecision) {
+function panelOn(decision: PictureDecision, tooEarly = 0) {
+  let early = tooEarly;
   const read: string[] = [];
   const drawn: Promise<string>[] = [];
   vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
@@ -44,6 +45,12 @@ function panelOn(decision: PictureDecision) {
     {
       fetch: (request) => {
         read.push(`${new URL(request.url).pathname} ${request.headers.get("Authorization") ?? ""}`);
+        if (early > 0) {
+          early -= 1;
+          return Promise.resolve(
+            new Response(null, { status: 425, headers: { "Retry-After": "1" } }),
+          );
+        }
         return Promise.resolve(new Response(vtt));
       },
       authorization: "Bearer token",
@@ -95,6 +102,22 @@ describe("a Chromecast's subtitles, as its cast's remote works them", () => {
     });
     expect(read).toEqual(["/s/9.vtt Bearer token"]);
     expect(await drawn[0]).toContain("00:00:01.500 --> 00:00:03.000");
+  });
+
+  it("waits for a track still being extracted, as a moved-on cast's next episode's is", async () => {
+    vi.useFakeTimers();
+    try {
+      const { video, read, drawn } = panelOn(
+        twoSubtitles({ subtitleChoice: { fetchedSubtitleId: 9 } }),
+        2,
+      );
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(read).toHaveLength(3);
+      expect(video.querySelector("track")?.kind).toBe("subtitles");
+      expect(await drawn[0]).toContain("Hello");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("draws the track's cues itself, low on the picture, the browser showing none (D612)", async () => {

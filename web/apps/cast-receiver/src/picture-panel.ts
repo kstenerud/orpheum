@@ -4,6 +4,7 @@ import {
   failureText,
   subtitleTrackKey,
   subtitleTrackLabel,
+  textWhenReady,
   type components,
   type FetchRequest,
   type PictureChoice,
@@ -101,6 +102,8 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
   private text: string | undefined;
   /** Counts the tracks asked for, so a text read after another was chosen is dropped. */
   private asked = 0;
+  /** Ends the read of a track's text under way, another chosen or the film gone. */
+  private reading: AbortController | undefined;
 
   constructor(
     decision: PictureDecision,
@@ -154,6 +157,7 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
   /** Takes the track shown off the video, the film ended or another started. */
   destroy(): void {
     this.asked += 1;
+    this.reading?.abort();
     this.takeOff();
   }
 
@@ -166,19 +170,19 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
       this.takeOff();
       return;
     }
-    const headers = new Headers();
-    headers.set("Authorization", this.reach.authorization);
-    const request = new Request(new URL(track.vttUrl, globalThis.location.origin).href, {
-      headers,
-    });
-    void this.reach
-      .fetch(request)
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error(`HTTP ${String(response.status)}`);
-        }
-        return await response.text();
-      })
+    this.reading?.abort();
+    const reading = new AbortController();
+    this.reading = reading;
+    // A track still being extracted is waited for (425, D217 §6), as the Play page waits: the next
+    // episode of a cast moved on is asked for before its text exists.
+    void textWhenReady(new URL(track.vttUrl, globalThis.location.origin).href, {
+      signal: reading.signal,
+      fetch: (url, init) => {
+        const headers = new Headers(init.headers);
+        headers.set("Authorization", this.reach.authorization);
+        return this.reach.fetch(new Request(url, { ...init, headers }));
+      },
+    })
       .then((text) => {
         if (asked === this.asked) {
           this.text = text;
@@ -186,6 +190,9 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
         }
       })
       .catch((cause: unknown) => {
+        if (reading.signal.aborted) {
+          return;
+        }
         this.ways.note(`could not read the subtitles: ${failureText(cause)}`);
       });
   }
