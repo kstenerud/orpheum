@@ -5884,7 +5884,8 @@ classical, with nothing post-quantum to choose in pion or the browsers yet; the 
 Ed25519 and ECDSA. The owner: *"yes add to next batch"*, to these two:
 
 1. **A test that the TLS endpoints still agree the hybrid key exchange**, so that a later change
-   to a `tls.Config` cannot drop it unseen.
+   to a `tls.Config` cannot drop it unseen. **Built**: `test(core): the TLS listeners agree the
+   hybrid post-quantum key exchange`.
 2. **Read whether the signing design can change algorithm**: the publisher's and discovery's
    roots and the core's identity, before a beta install pins them. A finding and a proposal, not
    a build.

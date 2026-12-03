@@ -160,6 +160,10 @@
 //   - What the core's HTTP and HTTPS servers could not serve (a failed handshake, an accept that
 //     failed, a handler's panic) is said on the process's log at warn. Enforced by
 //     TestServe_SaysWhatTheHTTPServerCouldNotServeAtWarn and TestServeHTTPS_SaysAFailedHandshakeAtWarn.
+//   - The core's HTTPS and a household's own discovery agree the hybrid post-quantum key exchange,
+//     X25519MLKEM768, with a client that offers it, as Go's default does; no tls.Config of theirs
+//     narrows the key exchange (the post-quantum batch of 2026-12-03). Enforced by
+//     TestServeHTTPS_AgreesTheHybridKeyExchange and TestServeOwnDiscovery_AgreesTheHybridKeyExchange.
 //
 // # Read before changing
 //

@@ -42,6 +42,11 @@
 //     TestShortened_KeepsAnIPv4sSlash24AndAnIPv6sSlash48.
 //   - The TLS certificate is read again when its files change. Enforced by
 //     TestRelay_ReadsTheCertificateAgainWhenItsFilesChange.
+//   - TURN over TLS and a household relay's pairing agree the hybrid post-quantum key exchange,
+//     X25519MLKEM768, with a client that offers it, as Go's default does; no tls.Config of theirs
+//     narrows the key exchange (the post-quantum batch of 2026-12-03). Enforced by
+//     TestRelay_AgreesTheHybridKeyExchangeOverTLS and
+//     TestHousehold_AgreesTheHybridKeyExchangeForTURNAndThePairing.
 //   - The relay announces itself to each discovery Config.Announce names (D567 §1): at once and
 //     each minute, it makes an allocation on its own public UDP listener under that discovery's
 //     secret, for relaycred.SelfTestHousehold, and only when it works POSTs an announcement signed
