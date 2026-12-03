@@ -83,6 +83,10 @@ it("asks an invitation's person for their own name, and sends it with the passwo
   };
   const mounted = await mount(withServices(<Register />, services));
   expect(mounted.container.textContent).toContain("Make your account");
+  // The owner, 2026-12-03: a friend bookmarked the invitation and came back by it.
+  expect(mounted.container.textContent).toContain(
+    "This invitation is yours, and works once. Don't bookmark this page: bookmark the one you arrive at after signing in.",
+  );
   const [name, password] = [...mounted.container.querySelectorAll("input")];
   await enter(name, "Gran");
   await enter(password, "secret");

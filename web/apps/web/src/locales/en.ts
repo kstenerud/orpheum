@@ -164,7 +164,7 @@ const enOwn = {
       "This link is {{name}}'s, and works once. Choose the password you will sign in with.",
     invitedHeading: "Make your account",
     invitedExplain:
-      "This invitation is yours, and works once. Choose the name the others will see you by and sign in with, and your password.",
+      "This invitation is yours, and works once. Don't bookmark this page: bookmark the one you arrive at after signing in. Choose the name the others will see you by and sign in with, and your password.",
     name: "Your name",
     nameTaken: "Someone already has that name. Choose another.",
     password: "Password",

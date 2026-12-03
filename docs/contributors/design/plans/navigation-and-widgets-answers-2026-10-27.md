@@ -5836,7 +5836,9 @@ users to do that."*
      The invitation's page says it beside "works once": this link is for setting up the account
      only, and the page to keep is the one they arrive at after. Wording proposed:
      "This invitation is yours, and works once. Don't bookmark this page: bookmark the one you
-     arrive at after signing in." Points 1 to 3 stay, since some will keep it all the same.
+     arrive at after signing in." Points 1 to 3 stay, since some will keep it all the same. **Built**
+     (`fix(web): the invitation's page says not to bookmark it`): `register.invitedExplain` says it
+     after "works once", before asking for the name.
 - **The used link's page, settled by the owner** (2026-12-03): *"You've already registered.
   [Sign in]. If you bookmarked this page, bookmark the [sign-in page] instead."* Two links, both
   to the sign-in page. His first words had "log in"; the app's "sign in" was put to him:
