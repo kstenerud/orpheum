@@ -20,6 +20,7 @@ import { clearCookies } from "./loader-sweep.ts";
 import type * as AtClientOriginRole from "./loader-at-client-origin.tsx";
 import type * as AtLoaderOriginRole from "./loader-at-loader-origin.tsx";
 import { exportingFunction, importModuleAt, loadRole, type PartLoadParts } from "./part-load.ts";
+import { secureAddressOf } from "./secure-address.ts";
 
 /** The keys the loader owns at its own origin: the household list, and the remembered realm. */
 const ownedAtLoaderOrigin = new Set(["orpheum.loader.households", "orpheum.discovery.realm"]);
@@ -110,6 +111,26 @@ function sendLoaderFailures(config: LoaderConfig): void {
   );
 }
 
+/** Shows a failure once the loader's root is down: it gets a root of its own. */
+function showInARootOfItsOwn(failure: JSX.Element): void {
+  const shown = document.createElement("div");
+  document.body.append(shown);
+  createRoot(shown).render(<StrictMode>{failure}</StrictMode>);
+}
+
+/** Sends a page opened over plain http to its https address, where the loader can run; whether it did. */
+function isMovedToHttps(config: LoaderConfig): boolean {
+  const secureAddress = secureAddressOf(
+    { href: window.location.href, isSecure: window.isSecureContext },
+    [config.loaderOrigin, config.clientOrigins],
+  );
+  if (secureAddress === undefined) {
+    return false;
+  }
+  window.location.replace(secureAddress);
+  return true;
+}
+
 /**
  * The loader's page, at whichever origin it is served. Each origin's role is loaded as it is
  * needed, so a page parses only the one it runs (web architecture audit, 2026-11-10: a television
@@ -120,6 +141,9 @@ async function loaderPage(): Promise<JSX.Element | undefined> {
   const config = loaderConfigOf(document);
   if (config === undefined) {
     return <p>{i18n.t("loader.notConfigured")}</p>;
+  }
+  if (isMovedToHttps(config)) {
+    return undefined;
   }
   clearOtherCoresCookies();
   sendLoaderFailures(config);
@@ -165,12 +189,7 @@ async function loaderPage(): Promise<JSX.Element | undefined> {
           root.unmount();
         },
         tellWorker,
-        showFailure: (failure) => {
-          // The loader's root is down: the failure gets a root of its own.
-          const shown = document.createElement("div");
-          document.body.append(shown);
-          createRoot(shown).render(<StrictMode>{failure}</StrictMode>);
-        },
+        showFailure: showInARootOfItsOwn,
       }}
     />
   );

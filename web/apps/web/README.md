@@ -545,7 +545,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   for another once a link binds it anew (D603; `loader-one-origin.ts`; `loader-config.test.ts`,
   `loader-main-one-origin.test.tsx`), and the loader there goes nowhere it already is; the core's client runs only once its manifest holds under the key the link, the hand-off
   or this origin named, its version is not one the discovery refuses and its page is the one it
-  signed; and the loader clears every cookie it can see. A person signed out at a client origin
+  signed; and the loader clears every cookie it can see. A loader's page opened over plain http at
+  a host it is served at over https moves to that address before it starts anything, since a page
+  on plain http has no service worker and no key store and showed nothing (`secure-address.ts`;
+  `secure-address.test.ts`, `loader-main-plain-http.test.tsx`). A person signed out at a client origin
   lands on the discovery's sign-in wherever it has realms, however the core was reached, through a
   realm or by a link, and the client draws none of the core's own meanwhile (the owner, 2026-10-30;
   `willLeaveWhenSignedOut`, the loader interface's minor 5). A client's file comes only over the page's
