@@ -46,3 +46,17 @@
   border-radius: var(--radius-card);
   background: var(--color-video-background);
 }
+
+/* A plain subtitle is the browser's own captions (D611), dressed as JASSUB draws one: white letters,
+   a dark edge round each, and no box behind them. The edge is four shadows a 16th of a letter out and
+   one soft one; ::cue takes no outline. */
+.film-player__video::cue {
+  color: var(--color-on-video);
+  background: transparent;
+  text-shadow:
+    0.06em 0 0 var(--color-video-background),
+    -0.06em 0 0 var(--color-video-background),
+    0 0.06em 0 var(--color-video-background),
+    0 -0.06em 0 var(--color-video-background),
+    0 0 0.12em var(--color-video-background);
+}

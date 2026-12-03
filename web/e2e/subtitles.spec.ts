@@ -22,7 +22,7 @@ async function subtitleTracks(page: Page): Promise<{ mode: string; cues: number 
   );
 }
 
-test("a chosen subtitle track is also the browser's own captions, shown only in the video's own fullscreen (D254)", async ({
+test("a chosen plain subtitle track is the browser's own captions, shown in and out of the video's own fullscreen (D611)", async ({
   page,
   browserName,
 }) => {
@@ -32,13 +32,15 @@ test("a chosen subtitle track is also the browser's own captions, shown only in 
   await expect.poll(() => isPlaying(page), { timeout: 30_000 }).toBe(true);
   // The subtitles' chooser, the overlay's Subtitles menu (D418 §1). The film's one track, after "Off".
   await (await subtitlesChoices(page)).getByRole("button", { name: longTrackName }).click();
-  // Loaded, and hidden: on the page the drawn layer shows the track as its author styled it.
+  // Loaded, and showing: the track's styling does not matter, so no drawn layer is made and the
+  // browser shows it on the page (D611), with no JASSUB canvas over the picture.
   await expect
     .poll(() => subtitleTracks(page), { timeout: 30_000 })
-    .toEqual([{ mode: "hidden", cues: 1 }]);
-  // In the video's own fullscreen, which the drawn layer cannot reach, the browser shows them.
+    .toEqual([{ mode: "showing", cues: 1 }]);
+  await expect(page.locator(".JASSUB")).toHaveCount(0);
+  // In the video's own fullscreen, and after it, the browser still shows them.
   await playerVideo(page).evaluate((video: HTMLVideoElement) => video.requestFullscreen());
   await expect.poll(() => subtitleTracks(page)).toEqual([{ mode: "showing", cues: 1 }]);
   await page.evaluate(() => document.exitFullscreen());
-  await expect.poll(() => subtitleTracks(page)).toEqual([{ mode: "hidden", cues: 1 }]);
+  await expect.poll(() => subtitleTracks(page)).toEqual([{ mode: "showing", cues: 1 }]);
 });

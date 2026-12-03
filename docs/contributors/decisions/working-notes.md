@@ -34149,3 +34149,39 @@ is marked on the server, also when it is added to the library later. The researc
    trakt stuff before implementing"*). The audit's findings and the changes they ask of the design
    are in the plan's "What the audit found"; four of them stand in the way of building until the
    design answers them.
+
+## D611 — A subtitle whose styling does not matter is shown by the browser's own captions, wherever it can show them; JASSUB keeps the styled ones
+
+**Date:** 2026-12-03. **Status:** the owner's decision (2026-12-03); built. **Amends** D217 §4 (JASSUB
+draws every subtitle) and D254 (the WebVTT `<track>` shows only in the video's own fullscreen).
+
+On a Fire TV stick, Silk drops frames under JASSUB's full-picture canvas whenever subtitles are on,
+and about none with the browser's own captions (idiosyncrasies.md, "Silk on a Fire TV stick drops
+frames under a full-picture canvas over a playing video").
+
+1. **The owner's decision:** *"Can we do A whenever the styling and placement isn't important?
+   Generally the only time I've seen subtitles that require specific styling and placement has been
+   in some anime subs."* A is showing the WebVTT `<track>` as the browser's own captions.
+2. **For every device that can, not the stick alone** (the owner): *"Do it for all devices that
+   support native subtitle display"*. One feature check, no device or user-agent check: the video
+   has `textTracks` and a created `<track>` has `track` (`canShowCaptions`). Where it fails, JASSUB
+   draws every track, as before.
+3. **The rule, in one place** (`doesStylingMatter`, `web/packages/player/src/subtitle-styling.ts`):
+   styling matters when a Dialogue carries an override tag other than plain emphasis (`\i`, `\b`,
+   `\u`, `\s`, with 0 or 1), when the Dialogues use more than one style, when one has margins of
+   its own or an effect, or when the text cannot be read. The styles' own definitions are not read.
+   FFmpeg 8.1 converts SubRip and WebVTT to one `Default` style with zero margins, emphasis as
+   `{\i1}…{\i0}`, line breaks as `\N`; a `<font color>` becomes `{\c…}` and a SubRip `{\an8}`
+   passes through, so those two keep JASSUB.
+4. **When it does not matter**, no JASSUB is made: the track shows `showing` in and out of
+   fullscreen, moved by the subtitle offset, styled by `::cue` in `film-player.css` (white, a dark
+   outline, no box). When it matters, nothing changes from D217 §4 and D254.
+5. **Never under the page's controls** (the owner): *"We'll need to be careful about the native
+   subtitles getting covered by our overlay when it's up"*. While the overlay shows in full, the page
+   passes the share of the picture its rows cover (`onCoveredBelow`, measured as JASSUB's lift is)
+   to `SubtitleLayer.setCoveredShare`, which stands each cue on a `line` above it
+   (`snapToLines` false, `lineAlign` end), and puts each back on its own line as the overlay hides
+   or the video goes fullscreen; cues loaded later take the current share. No work per frame.
+6. **The cast receiver** already shows the WebVTT track itself and needed no change.
+7. **Left to a device** (VQ459): the frames dropped on the stick, the captions' look, and where
+   each browser stands a lifted cue against the controls.

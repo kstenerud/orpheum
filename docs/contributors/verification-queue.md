@@ -4988,3 +4988,21 @@ An item is ticked only by the person who did it, and only with what they saw.
      last test passed again.
   (`deploy/discovery/compose.yaml`, `deploy/discovery/README.md`, `internal/relay/certificate.go`,
   `internal/core/ownrelay/secured.go`, `internal/core/turn/own_relay.go`)
+- [ ] **VQ459** — A film whose subtitles are plain shows them as the browser's own captions, drops
+  no frames on a Fire TV stick for them, and they stand above the player's controls while those show
+  (D611). Only real devices show the frames dropped and where each browser draws a cue. On staging:
+  1. On the Fire TV in Silk, play a film with a SubRip subtitle chosen for one minute, then the same
+     minute with subtitles off. Report the dropped frames per minute of each in the player's stats
+     (expected: about the same, near 1), and whether the captions read well: white, a dark outline,
+     no box.
+  2. Choose an anime's styled (ASS) subtitle with signs or lines at the top. Report whether its
+     signs and lines stay where they were placed.
+  3. Back on the plain subtitle, at a line of dialogue, press OK to show the controls on the Fire TV.
+     Report whether the caption rises above the controls' rows, not under them, and whether it
+     drops back to its place as they hide.
+  4. Repeat step 3 on a phone in portrait (tap the picture) and on a computer (move the mouse).
+     Report the same on each.
+  5. On the computer, put the video full screen. Report whether the caption stands at the foot.
+  (`web/packages/player/src/subtitle-styling.ts`, `web/packages/player/src/subtitles.ts`,
+  `web/packages/player/src/fullscreen-captions.ts`, `web/apps/web/src/film-player.css`,
+  `web/apps/web/src/overlay-measure.ts`)

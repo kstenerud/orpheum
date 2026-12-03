@@ -382,6 +382,17 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   Together player's log (the owner, 2026-10-28; idiosyncrasies.md, the TCL TV's entry).
   `gain-latency.test.ts`.
 
+- **A track whose styling does not matter is shown by the browser's own captions, never by JASSUB,
+  wherever the browser can show a `<track>`** (`src/subtitle-styling.ts`, `src/subtitles.ts`,
+  D611): one rule, `doesStylingMatter`, reads the ASS text: an override tag other than plain
+  emphasis, more than one style, an event's own margins or effect, or text it cannot read keep
+  JASSUB; anything else (SubRip and WebVTT as FFmpeg converts them, unless placed or coloured)
+  shows its WebVTT `<track>` `showing` in and out of fullscreen, with the offset applied. Where the
+  video has no `textTracks` or a `<track>` no `track`, JASSUB draws every track. While the page's
+  controls cover the picture's foot, the captions stand above them by each cue's `line`
+  (`setCoveredShare`), and back on their own line as they hide or the video goes fullscreen.
+  `subtitle-styling.test.ts`, `subtitles-shown.test.ts`, `fullscreen-captions.test.ts`.
+
 ## Read before changing
 
 [D3](../../../docs/contributors/decisions/working-notes.md), [D11](../../../docs/contributors/decisions/working-notes.md),
@@ -392,6 +403,7 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
 [forward-buffer-2026-10-29.md](../../../docs/contributors/design/research/forward-buffer-2026-10-29.md)
 for how far ahead it loads, and [D487](../../../docs/contributors/decisions/working-notes.md)
 for how far after its link was out; [D523](../../../docs/contributors/decisions/working-notes.md) for AirPlay;
+[D611](../../../docs/contributors/decisions/working-notes.md) for which subtitles the browser shows;
 [D488](../../../docs/contributors/decisions/working-notes.md)
 for the device's data cap, and [D491](../../../docs/contributors/decisions/working-notes.md) for
 the film's own picture under it;

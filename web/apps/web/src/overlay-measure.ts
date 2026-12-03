@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { use, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 import { isOnTelevision, isTouchPointer } from "./input-mode.ts";
+import { PlayerTracksContext } from "./player-tracks.tsx";
 
 /**
  * The shorter side under which an overlay's stage is laid out as a phone's, in CSS px, where the
@@ -36,6 +37,11 @@ export function isPhoneLayout(
   return isTouch && shortPx > 0 && shortPx < phoneOverlaySidePx;
 }
 
+/** The share of a stage heightPx high its rows liftPx high cover; undefined while either is unknown. */
+function coveredShareOf(liftPx: number, heightPx: number): number | undefined {
+  return liftPx > 0 && heightPx > 0 ? Math.min(1, liftPx / heightPx) : undefined;
+}
+
 /** The custom property the overlay's measured height sets on its stage, which lifts what lies above it. */
 export const overlayLiftProperty = "--player-overlay-lift";
 
@@ -52,13 +58,16 @@ const overlayDropProperty = "--player-overlay-drop";
  * height of its rows from the top row to its bottom, set on its stage as overlayLiftProperty, which
  * lifts the subtitles and the bottom-left notes above it (standards/ui.md, over the film; the fixed
  * guess it replaces left a phone's subtitles under the buttons); and whether its stage lays it out
- * as a phone's (isPhoneLayout), which it returns. Hidden, the overlay keeps the last height.
+ * as a phone's (isPhoneLayout), which it returns; and the share of the stage's height those rows
+ * cover from its bottom, which lifts the browser's own captions above them (D611). Hidden, the
+ * overlay keeps the last height.
  */
 export function useOverlayMeasured(
   overlayRef: RefObject<HTMLElement | null>,
   shown: string,
-): boolean {
+): { readonly isPhone: boolean; readonly coveredShare: number } {
   const [isPhone, setIsPhone] = useState(false);
+  const [coveredShare, setCoveredShare] = useState(0);
   // The stage's width at which the overlay's buttons last ran past its end, laid out as a desktop's:
   // under it the overlay takes the phone's layout whatever the pointer (the owner, 2026-11-23: a
   // narrowed browser's buttons ran off its right), and back over it the desktop's again.
@@ -92,6 +101,7 @@ export function useOverlayMeasured(
       if (isDesktopLaidOut && buttons !== null && buttons.scrollWidth > buttons.clientWidth) {
         overflowedAtPxRef.current = Math.max(overflowedAtPxRef.current, box.width);
       }
+      setCoveredShare((last) => coveredShareOf(liftPx, box.height) ?? last);
       const isNarrow = box.width <= overflowedAtPxRef.current;
       setIsPhone(isNarrow || isPhoneLayout(box.width, box.height));
     };
@@ -108,5 +118,23 @@ export function useOverlayMeasured(
       observer.disconnect();
     };
   }, [overlayRef, shown]);
-  return isPhone;
+  return { isPhone, coveredShare };
+}
+
+/**
+ * Lifts the browser's own captions of the chosen subtitles above the overlay's rows while they show,
+ * by coveredShare of the video's height, and lets them down as they hide (D611), as the page's CSS
+ * lifts JASSUB's layer (player-overlay.css). Nothing to lift where the page holds no subtitles.
+ */
+export function useCaptionsAboveTheRows(coveredShare: number): void {
+  const onCoveredBelow = use(PlayerTracksContext)?.subtitles.onCoveredBelow;
+  useEffect(() => {
+    onCoveredBelow?.(coveredShare);
+  }, [onCoveredBelow, coveredShare]);
+  useEffect(
+    () => () => {
+      onCoveredBelow?.(0);
+    },
+    [onCoveredBelow],
+  );
 }

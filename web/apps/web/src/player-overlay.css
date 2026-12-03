@@ -357,8 +357,9 @@ dialog[open] {
 
 /* While the overlay's buttons show, the subtitles JASSUB draws move up above them, and back down as
    they hide (D407 §8): the whole canvas, which lies over the video in the stage, rises by the rows'
-   height. Only JASSUB's layer: a browser's own captions show in the video's own full screen alone, an
-   iPhone's, where the overlay is not drawn (plans/player-overlay.md). The rows' height is measured as
+   height. Only JASSUB's layer: the browser's own captions of a plain track are lifted by their cues'
+   line instead, by the same measure (player-overlay.tsx, D611), for CSS cannot move them, and in the
+   video's own full screen, an iPhone's, the overlay is not drawn (plans/player-overlay.md). The rows' height is measured as
    they are drawn (overlay-measure.ts, D538 §6); the fallback, a justified length, is the three rows
    and their padding at the overlay's default size, for the moment before the first measure. */
 .film-player__stage:has(.player-overlay[data-shown="full"]) .JASSUB {

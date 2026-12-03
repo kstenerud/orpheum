@@ -73,6 +73,7 @@ User-Agent (D263; the User-Agent is logged only).
 | On a Fire TV in Silk, holding OK on a cast's receiver took control back, as OK pressed twice. | [Silk on Fire TV sends a held OK's repeats as fresh presses, unmarked and with no key up](#silk-on-fire-tv-sends-a-held-oks-repeats-as-fresh-presses-unmarked-and-with-no-key-up) |
 | On a Fire TV in Silk, holding Up left the page for Silk's own address bar and menu. | [Silk on Fire TV takes a held Up for its own address bar and menu](#silk-on-fire-tv-takes-a-held-up-for-its-own-address-bar-and-menu) |
 | On a Fire TV in Silk, the remote's arrows moved a pointer and no arrow key reached the page; only play/pause did. | [Silk on Fire TV keeps the D-pad for its pointer unless its spatial navigation mode is on](#silk-on-fire-tv-keeps-the-d-pad-for-its-pointer-unless-its-spatial-navigation-mode-is-on) |
+| On a Fire TV in Silk, a film with subtitles on stuttered: the player counted 2 to 14 dropped frames a minute, 1 with them off. | [Silk on a Fire TV stick drops frames under a full-picture canvas over a playing video](#silk-on-a-fire-tv-stick-drops-frames-under-a-full-picture-canvas-over-a-playing-video) |
 | A TCL TV in TV Bro failed a film's HEVC picture: "Failed to execute 'appendBuffer' on 'SourceBuffer': The HTMLMediaElement.error attribute is not null". | [A TCL TV in TV Bro says it plays HEVC and fails to decode it](#a-tcl-tv-in-tv-bro-says-it-plays-hevc-and-fails-to-decode-it) |
 | A TCL TV in TV Bro plays every film's sound about half a second after its picture, whatever the codec; YouTube there is in time. | [A TCL TV in TV Bro plays a page's sound about half a second late, and the browser cannot tell](#a-tcl-tv-in-tv-bro-plays-a-pages-sound-about-half-a-second-late-and-the-browser-cannot-tell) |
 | A run's raw file held 0 to 3.9 s where its chunk was 0 to 2 s, or a copied picture's first frame was shown at its decode time, once a filter lengthening the last packet was added. | [A second `setts` after an encode's moves the segment muxer's cuts, and a `setts` naming no times sets each shown time to its decode time](#a-second-setts-after-an-encodes-moves-the-segment-muxers-cuts-and-a-setts-naming-no-times-sets-each-shown-time-to-its-decode-time) |
@@ -1383,6 +1384,25 @@ peer connection is not frozen on the desktop, which is why a desktop browser doe
 - **Evidence:** [owner] 2026-10-25, staging, `/lab/input`, lab results `XOSUILPC` (pointer mode),
   `ECD3SZ56`, `6IRKWCYO`, `UGVNKUGU`, `Q5JAAP2N`, `IDDJ6NL7`, `6NUMRA2E`, `FA7WP5SL`, `HSH4M2QQ` and `BHJ6AJ7I` (spatial mode);
   plans/tv-device-tests.md §5.
+
+### Silk on a Fire TV stick drops frames under a full-picture canvas over a playing video
+
+- **Symptom:** on a Fire TV Stick in Silk, a film with subtitles on dropped frames where the same
+  minute with them off did not. Frames dropped per minute of about 1430, the same minute replayed,
+  on the direct path and over WebRTC alike (prod v0.8.25 and staging, 2026-12-03): JASSUB as
+  shipped 14, 2, 13, 14, 7, 6; JASSUB's canvas `display:none`, JASSUB still running, 1, 1, 1, 1;
+  subtitles off 1; the browser's own captions (the WebVTT `<track>` `showing`) 1, 1, 7; the canvas
+  at opacity 1 instead of 0.99 8, 9, 4; the canvas at half resolution 6, 1, 1, 1.
+- **Cause:** the canvas JASSUB draws to covers the whole picture, and composing it over a playing
+  video costs the stick's compositor frames; libass's own work does not (a hidden canvas drops
+  none). Unverified beyond these runs: Silk's compositor is not open to read.
+- **What we do:** a track whose styling and placement do not matter is shown by the browser's own
+  captions and no JASSUB is made (D611, `doesStylingMatter` in
+  `web/packages/player/src/subtitle-styling.ts`), on every browser that can show a `<track>`, not
+  on Silk alone (the owner, 2026-12-03). A styled track (an anime's, say) keeps JASSUB and its
+  dropped frames; half resolution was not taken, as it blurs the text and helped unevenly.
+- **Evidence:** [owner] 2026-12-03, the owner's Fire TV, the player's dropped-frame count over the
+  same minute replayed per variant; VQ459.
 
 ### A TCL TV in TV Bro plays a page's sound about half a second late, and the browser cannot tell
 

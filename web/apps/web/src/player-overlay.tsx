@@ -49,7 +49,7 @@ import {
 import { useAnswersPictureTaps, useOpensAtThePointer } from "./player-taps.ts";
 import { OverlayShield } from "./overlay-shield.tsx";
 import { OverThePicture, useVolumeShown, type PictureSigns } from "./over-the-picture.tsx";
-import { useOverlayMeasured } from "./overlay-measure.ts";
+import { useCaptionsAboveTheRows, useOverlayMeasured } from "./overlay-measure.ts";
 import { SideTapsContext, type SideTaps } from "./phone-side-taps.tsx";
 import { useStartRefused } from "./start-refused-shown.tsx";
 import { focusThePicture, useStageNow } from "./overlay-stage.ts";
@@ -147,7 +147,8 @@ export function OverlayOver(props: {
   };
   const overlay = useOverlay(refs, { hasOffer, isMenuOpen, target: props.target });
   const { state, source, isTv } = overlay;
-  const isPhone = useOverlayMeasured(overlayRef, state.shown);
+  const { isPhone, coveredShare } = useOverlayMeasured(overlayRef, state.shown);
+  useCaptionsAboveTheRows(state.shown === "full" ? coveredShare : 0);
   const convenience = {
     hasOffer,
     isOverlayFull: state.shown === "full",

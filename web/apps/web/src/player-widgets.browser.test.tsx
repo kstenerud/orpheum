@@ -34,6 +34,7 @@ import {
 import { PlayUpwardContext } from "./play-up.tsx";
 import { PlayerOverlay } from "./player-overlay.tsx";
 import { doubleTapWaitMs } from "./player-overlay-state.ts";
+import { PlayerTracksContext, type PlayerTracks } from "./player-tracks.tsx";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { isRingShown } from "./test-parts.ts";
 import { withServices } from "./test-services.tsx";
@@ -436,6 +437,60 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
           "hidden",
         );
         expect(getComputedStyle(subtitles).translate).toBe("none");
+      },
+    );
+  });
+
+  it("lifts the browser's own captions above the overlay's rows while they show, and lets them down as it hides (D611)", async () => {
+    const videoRef = createRef<HTMLVideoElement>();
+    Reflect.set(videoRef, "current", document.createElement("video"));
+    const covered: number[] = [];
+    const tracks: PlayerTracks = {
+      subtitles: {
+        tracks: [],
+        chosenTrackKey: undefined,
+        choose: () => undefined,
+        offsetMs: 0,
+        shiftOffset: () => undefined,
+        failure: undefined,
+        onCoveredBelow: (share) => {
+          covered.push(share);
+        },
+      },
+      audio: { tracks: [], chosenStreamId: undefined, choose: () => undefined, problem: undefined },
+      level: { levelling: { isMeasured: true, gainDb: 0 }, carriedGainDb: 0 },
+      measuring: undefined,
+      boost: undefined,
+    };
+    await drawn(
+      <PlayerTracksContext value={tracks}>
+        <div className="film-player__stage">
+          {/* The picture's room: the stage's height, which the rows cover a share of. */}
+          <canvas width={640} height={360} />
+          <PlayerOverlay videoRef={videoRef} readLinkKbps={() => undefined} failure={undefined} />
+        </div>
+      </PlayerTracksContext>,
+      async (mounted) => {
+        const stage = found(mounted.container, ".film-player__stage");
+        const overlay = found(mounted.container, ".player-overlay");
+        shownByAMouse();
+        const rowsShare = (): number =>
+          (overlay.getBoundingClientRect().bottom -
+            found(overlay, ".player-overlay__scrub").getBoundingClientRect().top) /
+          stage.getBoundingClientRect().height;
+        await expect.poll(() => covered.at(-1)).toBeGreaterThan(0);
+        expect(covered.at(-1)).toBeCloseTo(rowsShare(), 2);
+        act(() => {
+          document.body.dispatchEvent(
+            new CustomEvent(commandEventName, {
+              detail: { command: "back", source: "key" },
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
+        });
+        expect(overlay.getAttribute("data-shown")).toBe("hidden");
+        expect(covered.at(-1)).toBe(0);
       },
     );
   });
