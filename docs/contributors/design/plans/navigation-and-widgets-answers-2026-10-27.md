@@ -5795,7 +5795,7 @@ core held the connection; the page stopped at "service worker: the browser has n
   iPhone by its user agent lacking `Safari/` or naming an app. This one does neither, so the
   page took it for an ordinary browser and showed the general text instead of "open this link in
   Safari" with its Copy link button.
-- **Proposed, not built:** on an iPhone or iPad, a page with no service worker is treated as
+- **Approved by the owner** (2026-12-03: *"yes sounds good"*), **not built:** on an iPhone or iPad, a page with no service worker is treated as
   inside another app whatever its user agent says: Safari, Chrome and Firefox there all run one,
   so its absence is the better sign. The page then says to open the link in Safari, names no app
   where none is named, and keeps the Copy link button. To check first: that Safari's private
