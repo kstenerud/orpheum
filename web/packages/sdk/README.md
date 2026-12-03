@@ -247,9 +247,10 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   `apps/web/src/ask-after-network-change.test.ts`). A switchable fetch moves the API's requests to a new path while the
   app runs, saying so in the console. `src/rtc-transport.test.ts`; in a real
   browser against a real core, `web/e2e/webrtc.spec.ts`.
-- **A WebRTC transport holds one connection, and more only while its requests crowd it**: another
-  opens, one at a time up to `clientConnections`, while every one up carries
-  `growWhenEachCarries` or a request waits for room; one beyond the last closes once it has carried
+- **A WebRTC transport holds one connection, and more only while its requests crowd it or a film
+  plays**: another opens, one at a time up to `clientConnections`, while every one up carries
+  `growWhenEachCarries`, a request waits for room, or a chunk longer than `firstPartBytes` came
+  within `idleClosesAfterMs` (D613); one beyond the last closes once it has carried
   nothing, and held no socket, for `idleClosesAfterMs`; one gone before `settledAfterMs` is replaced
   only after a wait that doubles. The core holds 16 per network, and four per tab filled them with
   four tabs (staging, 2026-10-25). A connection counts as up only once the core's verdict holds it
@@ -259,6 +260,21 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   can stop while it stays connected, and every request after them waited in the same silence (the
   owner's Chrome, throttled and unthrottled, staging, 2026-10-29; VQ125).
   `src/rtc-transport.test.ts`, `src/rtc-connect.test.ts`.
+- **A film's large chunk over WebRTC is fetched in parts over the connections up** (D613): one SCTP
+  association's congestion window bounds what one connection carries over a long or lossy path. A
+  GET of a chunk (`isSpreadable`: a `.m4s` of the chunk route, asked for whole and not paced) on a
+  transport of two connections or more asks for its first `firstPartBytes` by Range, learns its
+  length from the answer's `Content-Range`, and asks for the rest in as many parts as connections
+  up, each on the one with the fewest under way; the parts are read as they arrive and handed on in
+  order as one 200 with the whole's `Content-Length`. A chunk no longer than the first part, an
+  init, a playlist, an API call and an image go whole on one connection, as does any chunk on a
+  transport of one. An answer to the first part that is no part (a 425, any failure, a core that
+  sends the whole) is the response as it came; a later part that fails before its head fails the
+  chunk with its error or its answer, and one that breaks off fails the chunk's body, so the
+  player's failure handling sees what one request would have shown it. A chunk longer than
+  `spreadMostBytes` is fetched in two parts read only in turn, so no film is held in memory.
+  `src/rtc-spread.test.ts`; the core's side, the chunk route answering Range,
+  `TestChunks_AChunkIsAnsweredInThePartItsRangeAsksFor` (internal/core/api).
 - **A WebRTC transport gives a freed room to what a person waits on before what is cosmetic**
   (D479; the client-server audit of 2026-11-13, finding 6): a request's rung is read from its path (`rungOf`), an image
   (`artPathPrefix`) and an interest note (`/interest/`) on the cosmetic rung, every other request,

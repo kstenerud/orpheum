@@ -5,8 +5,9 @@
  * no HTTPS address reaches. Each request goes on a data channel of its own: a text head (method, path,
  * headers), the body in binary messages of at most `maxMessageBytes`, an empty message ending it;
  * the core answers on the same channel the same way, and the client closes it. A client opens
- * up to `clientConnections` peer connections, one kept and more only while its requests crowd it, and
- * sends each request on the one with the fewest under way; making them is rtc-connect.ts.
+ * up to `clientConnections` peer connections, one kept and more only while its requests crowd it or
+ * a film plays, and sends each request on the one with the fewest under way, a film's large chunk in
+ * parts on several (rtc-spread.ts, D613); making them is rtc-connect.ts.
  */
 
 import { apiPrefix, artPathPrefix, trickplayPathPrefix } from "./client.ts";
@@ -25,6 +26,7 @@ import {
   type Without,
 } from "./rtc-reopen.ts";
 import { abortReason, sendOnChannel, silentAtMostMs, type ChannelLike } from "./rtc-request.ts";
+import { fetchSpread, firstPartBytes, isSpreadable } from "./rtc-spread.ts";
 import {
   clientConnections,
   closingHoldsMs,
@@ -164,6 +166,11 @@ export class RtcTransport {
   private readonly carrying = new Map<string, Link>();
   /** The requests it ended itself, as carrierOf says them, by URL, the latest endedKept. */
   private readonly ended = new Map<string, CarrierSeen>();
+  /**
+   * Until when, on nowMs's clock, a film's chunks want every connection it may hold (D613): from each
+   * chunk longer than its first part fetched, for idleClosesAfterMs, as long as an idle one is kept.
+   */
+  private spreadWantedUntilMs = Number.NEGATIVE_INFINITY;
   private readonly nowMs: () => number;
 
   /** A transport over peers, growing as growth says, its connections' times read from nowMs. */
@@ -230,9 +237,28 @@ export class RtcTransport {
    * fails with its reason, as fetch does: at once and opening nothing when it aborted before, out of
    * the queue when it aborts waiting for room, and with its channel closed once it has one. It waits
    * for room on its rung (rungOf), the waited-on given rooms before the cosmetic, first-come within
-   * each.
+   * each. A film's chunk (isSpreadable) is fetched in parts over the connections up when there are
+   * two or more, and has the transport grow to its size while chunks keep coming (D613): one
+   * connection's congestion window bounds what it carries, and playback asks for one chunk at a time.
    */
   readonly fetch = async (request: Request): Promise<Response> => {
+    if (!isSpreadable(request) || request.signal.aborted) {
+      return await this.fetchOne(request);
+    }
+    const response =
+      this.links.length < 2
+        ? await this.fetchOne(request)
+        : await fetchSpread(request, this.fetchOne, this.links.length);
+    // Only a chunk longer than its first part is spread: a small one, a sound's, opens nothing more.
+    if (Number(response.headers.get("Content-Length")) > firstPartBytes) {
+      this.spreadWantedUntilMs = this.nowMs() + idleClosesAfterMs;
+      this.grow();
+    }
+    return response;
+  };
+
+  /** Sends one request on one connection, as fetch describes. */
+  private readonly fetchOne = async (request: Request): Promise<Response> => {
     const { signal, url } = request;
     if (signal.aborted) {
       throw abortReason(signal);
@@ -458,9 +484,9 @@ export class RtcTransport {
   }
 
   /**
-   * Whether another connection is wanted: none is up, a request waits for room, or every one up
-   * carries growWhenEachCarries; never while one is opening or waiting to be tried again, nor past
-   * the growth's size.
+   * Whether another connection is wanted: none is up, a request waits for room, every one up
+   * carries growWhenEachCarries, or a film's chunk was asked for within idleClosesAfterMs (D613);
+   * never while one is opening or waiting to be tried again, nor past the growth's size.
    */
   private wantsAnother(growth: Growth): boolean {
     if (
@@ -474,6 +500,7 @@ export class RtcTransport {
     return (
       this.links.length === 0 ||
       this.waiting.length > 0 ||
+      this.nowMs() < this.spreadWantedUntilMs ||
       this.links.every((link) => link.underWay >= growWhenEachCarries)
     );
   }

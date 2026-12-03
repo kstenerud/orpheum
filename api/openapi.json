@@ -11912,6 +11912,9 @@
             },
             "description": "A playlist, an init or a chunk"
           },
+          "206": {
+            "description": "The part of an init or a chunk its Range asked for (D613)"
+          },
           "404": {
             "description": "A stream the playback is not offered, or a file a stream has no place for"
           },
@@ -12036,6 +12039,15 @@
               "description": "The player loads where a seek took it (D284 §2)",
               "type": "boolean"
             }
+          },
+          {
+            "description": "Part of an init or a chunk, bytes=N-M (D613)",
+            "in": "header",
+            "name": "Range",
+            "schema": {
+              "description": "Part of an init or a chunk, bytes=N-M (D613)",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -12046,6 +12058,9 @@
               "video/mp4": {}
             },
             "description": "A playlist, an init or a chunk"
+          },
+          "206": {
+            "description": "The part of an init or a chunk its Range asked for (D613)"
           },
           "404": {
             "description": "A stream the playback is not offered, or a file a stream has no place for"

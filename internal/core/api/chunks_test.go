@@ -277,6 +277,35 @@ func TestChunks_AChunkTheNodeHasNotMadeIsAskedForAndRelayedOnceItIs(t *testing.T
 	}
 }
 
+// A chunk asked for in part, by Range, is answered with that part and the whole's length, so a
+// client over WebRTC fetches a large one in parts over several of its connections (D613).
+func TestChunks_AChunkIsAnsweredInThePartItsRangeAsksFor(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	base := api.Prefix + "/bytes/media/chunks/" + harness.play(t, user, chrome(1)).MediaToken + "/"
+	harness.keepFilmOnesTimeline(t)
+	grid, _, err := harness.chunks.Grid(t.Context(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	storeKey := harness.filmOnesStoreKey(t, "q700k432p", grid.ID())
+	store := nodeproto.PathBytesChunks + "1/chunks-q700k432p/" + storeKey + "/"
+	harness.nodeBytes.mutex.Lock()
+	harness.nodeBytes.files[store+"00001.m4s"] = "chunk one"
+	harness.nodeBytes.mutex.Unlock()
+	part := harness.getBytePath(t, base+"q700k432p/00001.m4s", user, true, "bytes=2-4")
+	if part.status != http.StatusPartialContent || part.body != "unk" ||
+		part.header.Get("Content-Range") != "bytes 2-4/9" || part.header.Get("Content-Type") != "video/iso.segment" {
+		t.Errorf("a chunk's part: %d %v %q, want 206, its bytes 2-4 of 9", part.status, part.header, part.body)
+	}
+	if whole := harness.getBytePath(t, base+"q700k432p/00001.m4s", user, true, ""); whole.status != http.StatusOK ||
+		whole.body != "chunk one" {
+		t.Errorf("a chunk asked for whole: %d %q, want it all", whole.status, whole.body)
+	}
+}
+
 // By default a chunk not made yet is answered at once: the player is told to ask again, the run
 // that makes it queued, and nothing held, since a player counts a hold as the chunk's download
 // (D250 §5).

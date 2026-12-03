@@ -34235,3 +34235,42 @@ rule of its own (idiosyncrasies.md, "No browser tried places a caption by its bo
    the phone browser the text should be a little closer to the scrub bar"): the scrub bar's own room
    for a finger already stands between its track and the caption, and §2's 16 px besides read as too
    far on a small picture. A computer's layout keeps the 16 px.
+
+## D613 — Over WebRTC a film's large chunk is fetched in parts by Range, one on each connection up, and handed to the player whole and in order
+
+**Date:** 2026-12-03. **Status:** the owner's decision (2026-12-03); built. **Extends** D273 §8 (one
+connection window-bound, four with faster window growth enough for 1080p): four connections helped
+only while four requests were under way, and a player fetching one chunk at a time used one.
+
+1. **Why.** Over a long or lossy path one SCTP association's congestion window bounds what one data
+   channel carries, and hls.js asks for one chunk at a time, so a film played over WebRTC was held to
+   one window however many connections the transport held. Spread over the connections, a chunk is
+   carried by the sum of their windows. pion's and SCTP's settings are left as they are.
+2. **The core answers a Range on the chunk route.** `GET /bytes/media/chunks/{token}/{stream}/{file}`
+   takes a `Range` header and relays it to the node, which serves a store's file only once it is
+   whole (`ServeContent`), so a part is a 206 with the whole's length in `Content-Range`. A chunk not
+   made yet is a 425 to its first part as to a whole request. The connection bounds stay: a client
+   opens at most `clientConnections`, and the core's per-network share is unchanged.
+3. **The SDK's WebRTC transport spreads a chunk** (`web/packages/sdk/src/rtc-spread.ts`). A GET of a
+   `.m4s` chunk asked for whole and not paced (D262 §2 paces a request on its own), on a transport of
+   two connections or more, asks first for its first 512 KiB (`firstPartBytes`) by Range; the answer
+   says its length, and the rest is asked for in as many parts as connections up, each at least as
+   long as the first, each on the connection with the fewest under way. A chunk no longer than its
+   first part costs one request, as before. An init, a playlist, an API read and an image go whole on
+   one connection, and the direct (non-WebRTC) paths are unchanged.
+4. **Read ahead, handed on in order.** Each part's body is read as it arrives, so the core is granted
+   credit (D273 §8's flow control) for every part at once and no connection waits on the player; what
+   comes ahead of its turn is held until then, at most the chunk once over. A chunk longer than
+   64 MiB (`spreadMostBytes`) is fetched in two parts read only in turn, so no unbounded buffer is
+   held. The player sees one 200 with the whole's `Content-Length`.
+5. **A part's failure is the chunk's.** An answer to the first part that is no part (a 425, any
+   failure, a core that sends the whole) is returned as it came; a later part that fails before its
+   head fails the chunk with its error or its answer, and one that breaks off errors the chunk's
+   body; the other parts are cancelled. The player's failure handling sees what one request would
+   have shown it.
+6. **The transport grows while a film plays.** A chunk longer than its first part keeps the
+   transport wanting another connection for `idleClosesAfterMs` after it, so it grows to
+   `clientConnections` one at a time while large chunks come, and shrinks as before once they stop;
+   small chunks, a sound's, open none.
+7. **Left to a real link:** the throughput gained on a long or lossy path, and how a core's
+   per-network share answers four connections from each of several tabs.

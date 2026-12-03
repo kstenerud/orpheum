@@ -7173,6 +7173,8 @@ export interface operations {
                 "Orpheum-Sought"?: boolean;
                 /** @description A Watch Together viewer's membership, from a page on the discovery's origin */
                 "Orpheum-Viewer"?: string;
+                /** @description Part of an init or a chunk, bytes=N-M (D613) */
+                Range?: string;
                 /** @description The browser's Sec-Fetch-Site */
                 "Sec-Fetch-Site"?: string;
             };
@@ -7207,6 +7209,13 @@ export interface operations {
                     "video/iso.segment": unknown;
                     "video/mp4": unknown;
                 };
+            };
+            /** @description The part of an init or a chunk its Range asked for (D613) */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description A stream the playback is not offered, or a file a stream has no place for */
             404: {
@@ -7267,6 +7276,13 @@ export interface operations {
                     "video/iso.segment": unknown;
                     "video/mp4": unknown;
                 };
+            };
+            /** @description The part of an init or a chunk its Range asked for (D613) */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description A stream the playback is not offered, or a file a stream has no place for */
             404: {

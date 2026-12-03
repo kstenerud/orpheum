@@ -269,6 +269,10 @@
 //   - A chosen match is confirmed, and an override is set and removed, through the identify
 //     package (D172, D183). Enforced by TestIdentification_APersonChoosesAnAmbiguousTitlesMatch and
 //     TestIdentification_OverridesAreSetAndRemoved.
+//   - A chunk route's init or chunk asked for with a Range is answered with that part, 206, and the
+//     whole's length in Content-Range, relayed from its node, which serves a store's file only once
+//     it is whole: a client over WebRTC fetches a large chunk in parts over several of its
+//     connections (D613). Enforced by TestChunks_AChunkIsAnsweredInThePartItsRangeAsksFor.
 //   - An AirPlay grant (GET /bytes/media/g/{grant}/..., D473) is made only for a playback the
 //     caller's session holds (POST /airplay/grants) and serves that playback's film alone, with no
 //     credential, its playlists' URIs relative so the grant carries on; it signs no one in, and is

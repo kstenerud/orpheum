@@ -33,6 +33,9 @@ type ChunkFileInput struct {
 	// IsSought is the player saying it loads where a seek took it, its person's or its group's, never
 	// a catch-up's: a run starts there sooner (D284 §2).
 	IsSought bool `doc:"The player loads where a seek took it (D284 §2)" header:"Orpheum-Sought" required:"false"`
+	// Range asks for part of an init or a chunk, which its node has whole before it is served: a client
+	// over WebRTC fetches a large chunk in parts over several of its connections (D613).
+	Range string `doc:"Part of an init or a chunk, bytes=N-M (D613)" header:"Range" required:"false"`
 }
 
 // streamPlaylistName is the name of a stream's playlist, which the core writes itself.
@@ -49,6 +52,7 @@ func (server *Server) registerChunks() {
 		"200": {Description: "A playlist, an init or a chunk", Content: map[string]*huma.MediaType{
 			"application/vnd.apple.mpegurl": {}, "video/iso.segment": {}, "video/mp4": {},
 		}},
+		"206": {Description: "The part of an init or a chunk its Range asked for (D613)"},
 		"404": {Description: "A stream the playback is not offered, or a file a stream has no place for"},
 		"425": {Description: "Not made yet: the film is being read for where it can be cut, or the chunk is " +
 			"being made; ask again after Retry-After"},
@@ -169,15 +173,19 @@ func (server *Server) getChunkFile(ctx context.Context, input *ChunkFileInput) (
 	if err != nil {
 		return nil, err
 	}
-	asked := chunkFileAsked{streamName: input.StreamName, fileName: input.FileName, isSought: input.IsSought}
+	asked := chunkFileAsked{
+		streamName: input.StreamName, fileName: input.FileName, isSought: input.IsSought, byteRange: input.Range,
+	}
 	return server.chunkFileOf(ctx, dependencies, input.Token, chunked, asked, 0)
 }
 
-// chunkFileAsked is the file of a playback's chunks a request asks for: its stream, its name, and
-// whether the player loads where a seek took it.
+// chunkFileAsked is the file of a playback's chunks a request asks for: its stream, its name,
+// whether the player loads where a seek took it, and the part of it asked for, its Range, empty for
+// the whole (D613).
 type chunkFileAsked struct {
 	streamName, fileName string
 	isSought             bool
+	byteRange            string
 }
 
 // chunkFileOf is the file asked of the playback token names: a stream's playlist, which the core
@@ -207,7 +215,7 @@ func (server *Server) chunkFileOf(
 			return nil, server.chunksError(ctx, "have a jump's sound made with its picture", err)
 		}
 	}
-	return server.relayChunkFile(ctx, dependencies, file, holdAtLeast)
+	return server.relayChunkFile(ctx, dependencies, file, asked.byteRange, holdAtLeast)
 }
 
 // errNotMadeYet is a store's file its node does not have: not made yet.
@@ -220,15 +228,21 @@ var errNotMadeYet = errors.New("the node has not made it yet")
 // look: a run asked for while another of its store waits queued, after a seek, is folded into that
 // one, which makes other chunks, and only a later ask queues it once that one has started. A file
 // the node served is known made. Neither ever changes once made, so it is cached for a day. A file
-// waited for is logged (logChunkWait); one the node had at once is not.
+// waited for is logged (logChunkWait); one the node had at once is not. A byteRange, when not empty,
+// asks the node for that part of it, which the node serves only once the file is whole (D613).
 func (server *Server) relayChunkFile(
-	ctx context.Context, dependencies *Dependencies, file chunks.StoreFile, holdAtLeast time.Duration,
+	ctx context.Context, dependencies *Dependencies, file chunks.StoreFile, byteRange string,
+	holdAtLeast time.Duration,
 ) (*huma.StreamResponse, error) {
 	source := playback.Source{
 		NodeID: file.NodeID, Target: file.Target, ContentType: file.ContentType,
 		Playback: playback.Identity{PlaybackID: file.PlaybackID(), FileID: file.FileID()},
 	}
-	request := relayRequest{http.MethodGet, source, http.Header{}, cacheForADay}
+	header := http.Header{}
+	if byteRange != "" {
+		header.Set("Range", byteRange)
+	}
+	request := relayRequest{http.MethodGet, source, header, cacheForADay}
 	hold, err := dependencies.Settings.Int(ctx, settings.ChunkHoldMs)
 	if err != nil {
 		return nil, server.settingsError(ctx, "read "+string(settings.ChunkHoldMs), err)
