@@ -5837,3 +5837,30 @@ users to do that."*
   *"sign-in is fine."* This is his yes to point 1.
 - **Not known:** which address she kept.
 
+
+### Next batch: what the owner's look at the browser's own captions found (2026-12-03)
+
+The owner looked D611 over on staging, in Chrome and Firefox on a Mac and on Android. What lay on
+the scrub bar is fixed (`fix(web): a caption lifted above the controls stands clear of the scrub
+bar`). What is left, none built:
+
+- **A caption dims with the picture while the controls show.** The owner: *"not a huge deal but
+  it would be nicer if they didn't."* The browser draws its caption as part of the video, under
+  the controls' scrim.
+- **On a phone held upright, a caption stands in the black far under the picture**, at the bottom
+  of the video's box, which fills the screen (the owner's screenshots).
+- **Chrome on a Mac draws a dark box behind a caption** (the owner's screenshot). Most likely the
+  Mac's own caption style, which the browser follows; unverified.
+- **Proposed, the owner's to approve:** the page draws a plain caption itself, as text over the
+  scrim placed against the picture, reading the same WebVTT track with its mode `hidden`. That
+  cures all three and needs no browser's placing rule. It is a small element, not JASSUB's
+  full-picture canvas, but whether Silk on a Fire TV drops frames under it is measured on the
+  stick first, the same minute replayed as for D611; if it does, the stick keeps the browser's
+  own captions.
+- **A player that stood at "Getting ready to play" for good.** Firefox 161 on a Mac, a copied
+  HEVC picture resumed mid-episode: each chunk appended to no effect and the player gave nothing
+  up (its log: not judged unplayable, too little loaded ahead), so the person waited with no way
+  on. The release's limit is raised (`fix(web): Firefox on a Mac is offered no HEVC up to release
+  161`), which hides it there. Proposed: appends that make no progress for a set time count as
+  unplayable whatever is loaded ahead, so D266's give-up asks for another form. To be read in the
+  player first; no decision amended yet.
