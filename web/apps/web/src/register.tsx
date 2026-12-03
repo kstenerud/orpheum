@@ -91,7 +91,7 @@ function UsedLink(): JSX.Element {
 
 /** Whether the server said the link is the invitation link that made an account. */
 function isLinkUsed(cause: unknown): boolean {
-  return cause instanceof ApiProblem && cause.code === "linkUsed";
+  return cause instanceof ApiProblem && cause.withCode("linkUsed") !== undefined;
 }
 
 /** Whether the server refused the link itself: unknown to it, or no longer working. */
