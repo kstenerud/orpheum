@@ -5888,7 +5888,8 @@ Ed25519 and ECDSA. The owner: *"yes add to next batch"*, to these two:
    hybrid post-quantum key exchange`.
 2. **Read whether the signing design can change algorithm**: the publisher's and discovery's
    roots and the core's identity, before a beta install pins them. A finding and a proposal, not
-   a build.
+   a build. **Finding written, awaiting the owner**:
+   [signing-algorithm-agility-2026-12-03.md](../research/signing-algorithm-agility-2026-12-03.md).
 
 Waited for, not built: a post-quantum key exchange for WebRTC, until pion and the browsers have
 one.
