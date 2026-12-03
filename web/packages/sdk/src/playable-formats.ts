@@ -24,7 +24,7 @@ export interface MediaProbe {
  * the player gives the film's own picture up as unplayable (D266) and the core logs it with the
  * browser's version, and this is raised to it; where it plays, the fix has shipped.
  */
-export const lastFirefoxStartingHevcOnlyAtIdr = 157;
+export const lastFirefoxStartingHevcOnlyAtIdr = 161;
 
 /**
  * Whether a browser of userAgent starts an HEVC picture only at an IDR: Firefox on a Mac up to

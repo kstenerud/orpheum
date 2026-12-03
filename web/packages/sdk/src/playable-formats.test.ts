@@ -41,14 +41,14 @@ describe("the formats a browser can play", () => {
     const formats = playableFormatsFrom({
       canPlayType: () => "",
       isTypeSupported: decodesHevc,
-      userAgent: macFirefox(157),
+      userAgent: macFirefox(161),
     });
     expect(formats.videoCodecs).toEqual(["h264-sdr"]);
   });
 
   it("offers HEVC to a later Firefox on a Mac, to Firefox elsewhere and to Safari", () => {
     for (const userAgent of [
-      macFirefox(158),
+      macFirefox(162),
       "Mozilla/5.0 (X11; Linux x86_64; rv:157.0) Gecko/20100101 Firefox/157.0",
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
     ]) {
