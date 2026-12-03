@@ -34,8 +34,10 @@ func TestCrossOrigin_LetsTheDiscoverysClientCallTheAPIByHeaderAlone(t *testing.T
 		}
 		allowedHeaders := preflight.header.Get("Access-Control-Allow-Headers")
 		if isAllowed && (!strings.Contains(allowedHeaders, "Authorization") ||
-			!strings.Contains(allowedHeaders, api.ViewerHeaderName)) {
-			t.Errorf("the preflight allows headers %q; want Authorization and the viewer's among them",
+			!strings.Contains(allowedHeaders, api.ViewerHeaderName) ||
+			!strings.Contains(allowedHeaders, api.CastMembershipsHeaderName)) {
+			t.Errorf("the preflight allows headers %q; want Authorization, the viewer's and the cast "+
+				"memberships among them",
 				allowedHeaders)
 		}
 	}

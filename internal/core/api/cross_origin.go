@@ -10,13 +10,14 @@ import (
 
 // What a page on the discovery's origin may send to the API and read from its answers (the
 // discovery protocol's §3.4; discovery-core.md K10): its sign-in by header, never a cookie, so no
-// credentials mode; a Watch Together viewer's membership, by header beside it; the click's key; a byte
+// credentials mode; a Watch Together viewer's membership, and a cast remote's kept credentials, by
+// header beside it; the click's key; a byte
 // path's range and the player's pacing; and back, a wait,
 // the player's ceiling, a range's extent and the request's ID. X-Orpheum-Client is not exposed: it names the core's
 // own client, which a page the discovery serves is not, and would take for an update.
 const (
 	crossOriginAllowedHeaders = "Authorization, Content-Type, Idempotency-Key, Range, Orpheum-Pace-Kbps, " +
-		"Orpheum-Sought, " + ViewerHeaderName
+		"Orpheum-Sought, " + ViewerHeaderName + ", " + CastMembershipsHeaderName
 	crossOriginExposedHeaders = "Retry-After, Orpheum-Ceiling-Kbps, Content-Range, Accept-Ranges, " +
 		RequestIDHeader
 	crossOriginMethods       = "GET, HEAD, POST, PUT, PATCH, DELETE"

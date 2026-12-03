@@ -320,6 +320,16 @@
 //     TestCast_ADeviceCastsOnlyToAnotherOfItsPersonsConnectedNow,
 //     TestCast_ADeviceReceivingIsNoOnesTargetUntilItTakesControlBack and
 //     TestCast_AReceiversCastBackToItsSenderIsRefused.
+//   - A cast's answer (its list, play, Use and moves along its sequence) hands the asking device the
+//     credential its page sends back for that cast, with the session it was made for, in the
+//     Orpheum-Cast-Memberships header, never the URL, while the cast stays in that session and the hub
+//     admits it, as its receiver is handed its own (HandCast); a new one for none, for a pair not as
+//     described, for another session, or for one the hub let go, never an error (the owner,
+//     2026-12-03). A pair is read only for a cast of the asker's. Enforced by
+//     TestCast_AListHandsBackTheCredentialItsPageKeeps,
+//     TestCast_AListHandsANewCredentialForAPairItCannotKeep,
+//     TestCast_AListHandsANewCredentialForOneTheHubLetGo and
+//     TestCast_PlayHandsBackTheCredentialItsPageKeeps.
 //   - Every operation checks the caller's reach, is an admin's, or holds no library content
 //     (D243 §4). TestReach_EveryOperationChecksReachIsAnAdminsOrHoldsNoLibraryContent.
 //   - Every answer names its request's ID, the core's own, in X-Request-ID (RequestIDHeader), and every

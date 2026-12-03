@@ -717,6 +717,13 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/use-resource.test.ts`, `src/remembered.test.ts`, `src/account.test.tsx`,
   `src/library-pages.test.tsx`, `src/roles-section.test.tsx`, `src/status-tray.test.tsx`,
   `src/play-castee-controls.test.tsx`, `src/watch-together.test.tsx`.
+- **A cast's page keeps the credential it was handed, and sends it back** (the owner, 2026-12-03):
+  the tab keeps each cast's session id and credential in its own storage (`src/together-storage.ts`)
+  from the cast's start and every list of its casts, and sends them back on the list, a play, a
+  move along the sequence and a receiver's take, in the `Orpheum-Cast-Memberships` header, never the
+  URL, so the server hands the same credential while the cast stays in its session. It forgets a
+  cast's as the cast ends here or is listed no more, and every one as the session changes.
+  `src/cast-memberships.test.ts`, `src/app.test.tsx`.
 - **Back is the history; Up goes to the page's parent and never adds to it** (D367): no page shows a
   Back of its own on a computer or a phone, the browser's, the gesture's and the remote's being the
   history's; a television's player overlay keeps one, beside its Up (TV Bro keeps its remote's Back
@@ -1340,7 +1347,7 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   their link), `together-what-plays.tsx` (asking a guest's session what it plays),
   `together-leave.tsx` (a guest's Leave), `together-host.tsx` (the host's player in their session), `together-news.tsx` and
   `together-events.ts` (who is here and the named events), `use-together.ts` (the session's
-  connection), `together-voice.tsx` (voice's controls), `volume-range.tsx` (every volume slider, which a touch anywhere moves), `together-storage.ts` (the memberships this tab keeps),
+  connection), `together-voice.tsx` (voice's controls), `volume-range.tsx` (every volume slider, which a touch anywhere moves), `together-storage.ts` (the memberships this tab keeps, its casts' too),
   `subtitles.tsx` (the subtitle menu and offset) and `subtitle-search.tsx` (finding and fetching a
   subtitle a file lacks, from OpenSubtitles, D224), `this-device.tsx` (the This device page: its
   name), `now-playing.tsx` (who is playing what, and stopping it),

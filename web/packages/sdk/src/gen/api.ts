@@ -3190,6 +3190,11 @@ export interface components {
             /** Format: int64 */
             senderDeviceId: number;
             senderName: string;
+            /**
+             * Format: int64
+             * @description The session the credential was made for, which a page keeping it sends back with it (Orpheum-Cast-Memberships)
+             */
+            sessionId?: number;
         };
         CastItem: {
             /**
@@ -9953,7 +9958,10 @@ export interface operations {
     listMyCasts: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The credential and session this page was last handed for each cast it keeps one for: castId:sessionId:credential, each cast's comma-separated; a cast whose pair is absent, or not as described, is handed a new credential */
+                "Orpheum-Cast-Memberships"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -10015,7 +10023,10 @@ export interface operations {
     acceptCast: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The credential and session this page was last handed for each cast it keeps one for: castId:sessionId:credential, each cast's comma-separated; a cast whose pair is absent, or not as described, is handed a new credential */
+                "Orpheum-Cast-Memberships"?: string;
+            };
             path: {
                 id: number;
             };
@@ -10081,7 +10092,10 @@ export interface operations {
     moveCastOn: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The credential and session this page was last handed for each cast it keeps one for: castId:sessionId:credential, each cast's comma-separated; a cast whose pair is absent, or not as described, is handed a new credential */
+                "Orpheum-Cast-Memberships"?: string;
+            };
             path: {
                 id: number;
             };
@@ -10112,7 +10126,10 @@ export interface operations {
     playInCast: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The credential and session this page was last handed for each cast it keeps one for: castId:sessionId:credential, each cast's comma-separated; a cast whose pair is absent, or not as described, is handed a new credential */
+                "Orpheum-Cast-Memberships"?: string;
+            };
             path: {
                 id: number;
             };
@@ -10147,7 +10164,10 @@ export interface operations {
     moveCastBack: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The credential and session this page was last handed for each cast it keeps one for: castId:sessionId:credential, each cast's comma-separated; a cast whose pair is absent, or not as described, is handed a new credential */
+                "Orpheum-Cast-Memberships"?: string;
+            };
             path: {
                 id: number;
             };

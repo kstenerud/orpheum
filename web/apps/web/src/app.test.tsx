@@ -29,7 +29,12 @@ import { createPathMoves } from "./services.tsx";
 import { signedInMarkupAt } from "./test-app.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { testServices, withServices } from "./test-services.tsx";
-import { forgetMembership, keepMembership } from "./together-storage.ts";
+import {
+  forgetMembership,
+  keepCastMembership,
+  keepMembership,
+  readCastMemberships,
+} from "./together-storage.ts";
 
 /**
  * What every screen asks in the background once the shell mounts, regardless of what a test
@@ -468,6 +473,16 @@ describe("App", () => {
       vi.unstubAllGlobals();
     }
     expect(forgotten).toEqual(["orpheum-images"]);
+  });
+
+  it("forgets the credentials the tab keeps for its casts as it signs out (the owner, 2026-12-03)", async () => {
+    keepCastMembership(tabStorage(), 9, { sessionId: 90, credential: "kept" });
+    try {
+      expect(await noticeAfterSigningOut([204, undefined])).toBeUndefined();
+      expect(readCastMemberships(tabStorage()).size).toBe(0);
+    } finally {
+      window.sessionStorage.clear();
+    }
   });
 
   // The owner's Fire TV, 2026-10-29: "When I sign out, it goes to the core's sign-in page for a while

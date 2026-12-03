@@ -50,7 +50,7 @@ const (
 // CastMoved is no end of a cast but what the devices of its own session of one are told as the cast
 // moves into its caster's part in the Watch Together session they are in, that session let go
 // (moveIntoPart, D555 §2, §7): the cast plays on there, and each device says hello again by a
-// credential read anew for it (CastCredential, its receiver's by HandCast), its remote showing the cast
+// credential read anew for it (HandCast), its remote showing the cast
 // live throughout. Distinct
 // from every reason a cast ends (the walk on staging, 2026-11-25: a remote told nothing took the
 // session's loss for the cast's end).

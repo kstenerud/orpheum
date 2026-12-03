@@ -19,6 +19,8 @@ const clientKeys = new Set([
   // Watch Together (together-storage.ts): a tab's hosting and a viewer's membership.
   "orpheum.together.host",
   "orpheum.together.viewer",
+  // The credential and session a tab was last handed for each of its casts (the owner, 2026-12-03).
+  "orpheum.together.casts",
   // That the session a guest by link alone was in ended in this tab, for its page loaded again.
   "orpheum.together.endedHere",
   // A guest by link's sound range and dialogue boost (together-sound.ts, D598 §2).

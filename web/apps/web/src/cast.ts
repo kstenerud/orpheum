@@ -12,11 +12,50 @@ import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { ApiProblem, dataOrThrow } from "./problem.ts";
 import type { ReopenAt } from "./reopen.ts";
-import { readMembership } from "./together-storage.ts";
+import {
+  forgetCastMemberships,
+  keepCastMembership,
+  readCastMemberships,
+  readMembership,
+} from "./together-storage.ts";
 import { handAnswer } from "./use-resource.ts";
 
-/** A cast as one of its devices sees it, with this device's credential for its session of one. */
+/**
+ * A cast as one of its devices sees it, with this device's credential for the session it is in, and
+ * that session's id, which the tab keeps and sends back (castMembershipsHeader).
+ */
 export type Cast = components["schemas"]["CastBody"];
+
+/** The header a cast request sends back the tab's kept cast memberships in. */
+export const castMembershipsHeaderName = "Orpheum-Cast-Memberships";
+
+/**
+ * The header's parameters for the cast memberships this tab keeps: each cast's id, session and
+ * credential, so the server hands the same credential back while the cast stays in that session (the
+ * owner, 2026-12-03); none where it keeps none. A header, never the URL: the credential is a secret.
+ */
+function castMembershipsHeader(): {
+  readonly header?: { readonly [castMembershipsHeaderName]: string };
+} {
+  const kept = readCastMemberships(tabStorage());
+  if (kept.size === 0) {
+    return {};
+  }
+  const pairs = [...kept].map(
+    ([castId, each]) => `${String(castId)}:${String(each.sessionId)}:${each.credential}`,
+  );
+  return { header: { [castMembershipsHeaderName]: pairs.join(", ") } };
+}
+
+/** Keeps, in this tab, the credential and session cast was answered with, where it names a session. */
+function keepCastAnswered(cast: Cast): void {
+  if (cast.sessionId !== undefined && cast.sessionId > 0 && cast.membershipCredential !== "") {
+    keepCastMembership(tabStorage(), cast.castId, {
+      sessionId: cast.sessionId,
+      credential: cast.membershipCredential,
+    });
+  }
+}
 
 /**
  * Why a device ends a cast: Stop casting here on the receiver, Stop casting on the sender; or a
@@ -94,6 +133,7 @@ export async function startCast(
       ...idempotent(newIdempotencyKey()),
     }),
   );
+  keepCastAnswered(started);
   handAnswer(myCastsKey(started.castId), [started]);
   return started;
 }
@@ -117,7 +157,7 @@ export async function playInCast(
 ): Promise<Cast> {
   return dataOrThrow(
     await api.POST("/me/casts/{id}/play", {
-      params: { path: { id: castId } },
+      params: { path: { id: castId }, ...castMembershipsHeader() },
       body: filmFields(film),
       ...idempotent(newIdempotencyKey()),
     }),
@@ -128,15 +168,30 @@ export async function playInCast(
 export async function acceptCast(api: Api, castId: number): Promise<Cast> {
   return dataOrThrow(
     await api.POST("/me/casts/{id}/accept", {
-      params: { path: { id: castId } },
+      params: { path: { id: castId }, ...castMembershipsHeader() },
       ...idempotent(newIdempotencyKey()),
     }),
   );
 }
 
-/** The casts this device sends or receives, each with a new credential for it. */
+/**
+ * The casts this device sends or receives, each with a credential for it: the one this tab keeps for
+ * it while the cast stays in its session, else a new one, which the tab keeps in its place. A cast
+ * this tab kept one for as it asked that is not listed has ended: its membership is forgotten.
+ */
 export async function listMyCasts(api: Api): Promise<Cast[]> {
-  return dataOrThrow(await api.GET("/me/casts")).casts ?? [];
+  const asked = readCastMemberships(tabStorage());
+  const casts =
+    dataOrThrow(await api.GET("/me/casts", { params: castMembershipsHeader() })).casts ?? [];
+  for (const cast of casts) {
+    keepCastAnswered(cast);
+  }
+  const listed = new Set(casts.map((cast) => cast.castId));
+  forgetCastMemberships(
+    tabStorage(),
+    [...asked.keys()].filter((castId) => !listed.has(castId)),
+  );
+  return casts;
 }
 
 /**
@@ -178,7 +233,11 @@ export async function endCast(api: Api, castId: number, reason: CastEnd): Promis
       body: { reason },
       ...idempotent(newIdempotencyKey()),
     })
-    .then((answer) => dataOrThrow(answer));
+    .then((answer) => dataOrThrow(answer))
+    .then((ended) => {
+      forgetCastMemberships(tabStorage(), [castId]);
+      return ended;
+    });
   endsAsked.set(castId, reason);
   endAnswers.set(
     castId,
@@ -238,7 +297,7 @@ async function movedCast(
 ): Promise<Cast> {
   return dataOrThrow(
     await api.POST(path, {
-      params: { path: { id: castId } },
+      params: { path: { id: castId }, ...castMembershipsHeader() },
       ...idempotent(newIdempotencyKey()),
     }),
   );

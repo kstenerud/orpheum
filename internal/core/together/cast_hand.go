@@ -50,8 +50,8 @@ func (hub *Hub) HandCast(castID, userID int64, kept CastHand) (CastHand, error) 
 	return CastHand{Credential: made, CastSession: now}, nil
 }
 
-// CastCredential is a new credential for the cast castID that userID cast, for its sending page
-// loaded again: HandCast with nothing kept.
+// CastCredential is a new credential for the cast castID that userID cast, as for a page that keeps
+// none: HandCast with nothing kept.
 func (hub *Hub) CastCredential(castID, userID int64) (string, error) {
 	hand, err := hub.HandCast(castID, userID, CastHand{})
 	return hand.Credential, err

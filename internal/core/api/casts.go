@@ -47,8 +47,9 @@ type CastItem struct {
 	PositionMs *int64 `doc:"Where to start, in ms; absent, where the person left the film" json:"positionMs,omitempty" minimum:"0" required:"false"` //nolint:lll // one struct tag
 }
 
-// CastBody is one cast as one of its devices sees it, with a credential of its own for the cast's
-// session of one, which its hello carries (D88).
+// CastBody is one cast as one of its devices sees it, with a credential of its own for the session
+// the cast is in, which its hello carries (D88), and that session's id: a page that sends the pair
+// back is handed the same credential while the cast stays in it (HandCast).
 type CastBody struct {
 	CastID int64 `json:"castId"`
 	// IsSender is whether the asking device cast it, and so is its remote; else it receives.
@@ -64,6 +65,7 @@ type CastBody struct {
 	ReceiverDeviceID     int64  `json:"receiverDeviceId"`
 	ReceiverName         string `json:"receiverName"`
 	MembershipCredential string `doc:"What this device's session socket says hello with" json:"membershipCredential"`
+	SessionID            int64  `doc:"The session the credential was made for, which a page keeping it sends back with it (Orpheum-Cast-Memberships)" json:"sessionId,omitempty" required:"false"`                                                            //nolint:lll // one struct tag
 	PositionMs           int64  `doc:"Where the cast stands now, for a device coming back to it (D555 §4); none for 0" json:"positionMs,omitempty" required:"false"`                                                                                          //nolint:lll // one struct tag
 	IsPlaying            bool   `doc:"Whether it plays now rather than stands paused or stopped, for a device coming back to it" json:"isPlaying,omitempty" required:"false"`                                                                                 //nolint:lll // one struct tag
 	CastState            string `doc:"What state the cast is in, as its castee says, for a device coming back to it (D555 §4): starting, waitingForOK (D468 §2) or running" enum:"starting,waitingForOK,running" json:"castState,omitempty" required:"false"` //nolint:lll // one struct tag
@@ -148,6 +150,7 @@ func (server *Server) registerCasts() {
 // back to its previous.
 type MoveCastOnInput struct {
 	AuthorizationHeader
+	CastMembershipsHeader
 	CastID int64 `minimum:"1" path:"id"`
 }
 
@@ -217,7 +220,7 @@ func (server *Server) moveCast(ctx context.Context, input *MoveCastOnInput, way 
 	if err != nil {
 		return nil, server.castRefused(ctx, principal, request, err, "castId", input.CastID)
 	}
-	body, err := server.castBodyFor(dependencies, moved, principal)
+	body, err := server.castBodyFor(dependencies, moved, principal, castMemberships(input.CastMemberships))
 	if err != nil {
 		// ended as it moved
 		return nil, server.castRefused(ctx, principal, request, live.ErrNoCast, "castId", input.CastID)
@@ -307,7 +310,8 @@ func (server *Server) startCast(ctx context.Context, input *StartCastInput) (*St
 		slogx.EventKey, "castStarted", "castId", cast.ID, logKeyUserID, cast.UserID,
 		"from", cast.SenderDeviceID, "to", cast.ReceiverDeviceID, logKeyFileID, film.FileID, "left", len(left))
 	handed, _ := dependencies.Together.CastHandedOf(cast.ID, principal.UserID) //nolint:errcheck // as it began
-	return &StartCastOutput{Body: castBodyOf(cast, handed, principal.DeviceID, opened.SenderCredential)}, nil
+	sent := together.CastHand{Credential: opened.SenderCredential, CastSession: opened.Receiver.CastSession}
+	return &StartCastOutput{Body: castBodyOf(cast, handed, principal.DeviceID, sent)}, nil
 }
 
 // opened is the file a cast is to play, as the title it was opened from.
@@ -359,6 +363,7 @@ func (server *Server) castFilmOf(
 // PlayInCastInput plays a film on a cast's receiver, the asking device its sender or its receiver.
 type PlayInCastInput struct {
 	AuthorizationHeader
+	CastMembershipsHeader
 	CastID int64 `minimum:"1" path:"id"`
 	Body   CastItem
 }
@@ -405,7 +410,7 @@ func (server *Server) playInCast(ctx context.Context, input *PlayInCastInput) (*
 	if err != nil {
 		return nil, server.castRefused(ctx, principal, "play", err, "castId", input.CastID)
 	}
-	body, err := server.castBodyFor(dependencies, played, principal)
+	body, err := server.castBodyFor(dependencies, played, principal, castMemberships(input.CastMemberships))
 	if err != nil {
 		// ended as it played
 		return nil, server.castRefused(ctx, principal, "play", live.ErrNoCast, "castId", input.CastID)
@@ -431,6 +436,7 @@ func receives(casts []live.Cast, deviceID, castID int64) bool {
 // AcceptCastInput is the receiver's Use to a cast it was asked about.
 type AcceptCastInput struct {
 	AuthorizationHeader
+	CastMembershipsHeader
 	CastID int64 `minimum:"1" path:"id"`
 }
 
@@ -453,7 +459,7 @@ func (server *Server) acceptCast(ctx context.Context, input *AcceptCastInput) (*
 	if err != nil {
 		return nil, server.castRefused(ctx, principal, "accept", err, "castId", input.CastID)
 	}
-	body, err := server.castBodyFor(dependencies, accepted, principal)
+	body, err := server.castBodyFor(dependencies, accepted, principal, castMemberships(input.CastMemberships))
 	if err != nil {
 		return nil, server.castRefused(ctx, principal, "accept", live.ErrNoCast, "castId", input.CastID)
 	}
@@ -496,18 +502,27 @@ func (server *Server) castNames(
 	return senderName, receiverName, nil
 }
 
-// listMyCasts is the casts the asking device sends or receives, each with a new credential for its
-// session and where it stands now, for a page loaded again to be the remote or the receiver once more
-// (§6.3, D555 §4).
-func (server *Server) listMyCasts(ctx context.Context, input *AuthorizationHeader) (*MyCastsOutput, error) {
+// ListMyCastsInput asks for the casts the asking device sends or receives, sending back the
+// credential and session it keeps for each, if any.
+type ListMyCastsInput struct {
+	AuthorizationHeader
+	CastMembershipsHeader
+}
+
+// listMyCasts is the casts the asking device sends or receives, each with a credential for the
+// session it is in and where it stands now, for a page loaded again to be the remote or the receiver
+// once more (§6.3, D555 §4): the credential the page sends back for the cast while the cast stays in
+// the session it was made for and the hub admits it, else a new one (the owner, 2026-12-03).
+func (server *Server) listMyCasts(ctx context.Context, input *ListMyCastsInput) (*MyCastsOutput, error) {
 	dependencies, principal, err := server.requireSignedIn(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
 	}
 	output := &MyCastsOutput{}
 	output.Body.Casts = []CastBody{}
+	kept := castMemberships(input.CastMemberships)
 	for _, cast := range dependencies.Live.CastsOf(principal.UserID, principal.DeviceID) {
-		body, err := server.castBodyFor(dependencies, cast, principal)
+		body, err := server.castBodyFor(dependencies, cast, principal, kept)
 		if errors.Is(err, together.ErrNoSession) {
 			continue // ended as it was read
 		}
@@ -550,12 +565,15 @@ func (server *Server) endCast(ctx context.Context, input *EndCastInput) (*EndCas
 	return output, nil
 }
 
-// castBodyFor is cast as the asking device sees it, with a new credential for it: what it plays and
-// whether its castee took it are the hub's (D555 §2). ErrNoSession for a cast the hub no longer holds.
+// castBodyFor is cast as the asking device sees it, with a credential for it: the one kept names for
+// it while the cast stays in the session it was made for and the hub admits it, else a new one
+// (HandCast, by the cast and its person, so a pair named for a cast not the asker's is never read);
+// what it plays and whether its castee took it are the hub's (D555 §2). ErrNoSession for a cast the
+// hub no longer holds.
 func (server *Server) castBodyFor(
-	dependencies *Dependencies, cast live.Cast, principal auth.Principal,
+	dependencies *Dependencies, cast live.Cast, principal auth.Principal, kept map[int64]together.CastHand,
 ) (CastBody, error) {
-	credential, err := dependencies.Together.CastCredential(cast.ID, principal.UserID)
+	hand, err := dependencies.Together.HandCast(cast.ID, principal.UserID, kept[cast.ID])
 	if err != nil {
 		return CastBody{}, fmt.Errorf("make cast %d's credential: %w", cast.ID, err)
 	}
@@ -563,17 +581,18 @@ func (server *Server) castBodyFor(
 	if err != nil {
 		return CastBody{}, fmt.Errorf("read what cast %d hands: %w", cast.ID, err)
 	}
-	return castBodyOf(cast, handed, principal.DeviceID, credential), nil
+	return castBodyOf(cast, handed, principal.DeviceID, hand), nil
 }
 
 // castBodyOf is cast as the device thisDeviceID sees it, handed as the hub has it, with its
-// credential.
-func castBodyOf(cast live.Cast, handed together.CastHanded, thisDeviceID int64, credential string) CastBody {
+// credential and the session it was made for.
+func castBodyOf(cast live.Cast, handed together.CastHanded, thisDeviceID int64, hand together.CastHand) CastBody {
 	return CastBody{
 		CastID: cast.ID, IsSender: cast.SenderDeviceID == thisDeviceID, IsAccepted: handed.IsAccepted,
 		FileID: handed.Film.FileID, ItemID: handed.Film.ItemID, ItemName: handed.Film.ItemName,
 		DurationMs: handed.Film.DurationMs, SenderDeviceID: cast.SenderDeviceID, SenderName: cast.SenderName,
-		ReceiverDeviceID: cast.ReceiverDeviceID, ReceiverName: cast.ReceiverName, MembershipCredential: credential,
+		ReceiverDeviceID: cast.ReceiverDeviceID, ReceiverName: cast.ReceiverName,
+		MembershipCredential: hand.Credential, SessionID: hand.SessionID,
 	}
 }
 

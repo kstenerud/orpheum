@@ -71,6 +71,7 @@ import { useDataCapsSettledWithTheCore } from "./data-cap-core.ts";
 import { usePathMoveCount, useRoute, useServices, useToken } from "./services.tsx";
 import { haveBackMySessions } from "./together-mine.ts";
 import { useMembership } from "./together-membership.ts";
+import { forgetCastMemberships } from "./together-storage.ts";
 import { HostVoiceProvider } from "./together-voice.tsx";
 import { Remembered, useRemembered } from "./remembered.ts";
 import { ShellReadContext, useShellPart, type ShellRead } from "./shell-read.ts";
@@ -136,13 +137,15 @@ function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.
 /**
  * Has the tab forget every answer it holds (useResource's, D478) and the images its worker kept
  * (D485) as its session changes: signed out, or signed in anew, so no one's page draws what an
- * earlier session read.
+ * earlier session read; and the credentials it keeps for its casts, which go with the sign-in (the
+ * owner, 2026-12-03).
  */
 function useAnswersForgottenAsTheSessionChanges(token: string | undefined): void {
   const [answersOf, setAnswersOf] = useState(token);
   if (token !== answersOf) {
     forgetEveryAnswer();
     void forgetKeptImages();
+    forgetCastMemberships(tabStorage());
     setAnswersOf(token);
   }
 }
