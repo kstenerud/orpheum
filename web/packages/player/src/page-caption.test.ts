@@ -37,7 +37,11 @@ describe("the picture in a video's box (D612)", () => {
 
 describe("where the page's caption stands (D612)", () => {
   it("stands on the picture, a twentieth of its height above its bottom, on a phone held upright", () => {
-    const place = captionPlaceIn({ width: 400, height: 800 }, { width: 1920, height: 1080 }, 0);
+    const place = captionPlaceIn(
+      { width: 400, height: 800 },
+      { width: 1920, height: 1080 },
+      { coveredShare: 0 },
+    );
     // The picture's bottom is at 512.5; the black under it runs to 800.
     expect(place.bottom).toBeCloseTo(512.5 - 225 * 0.05, 6);
     expect(place.left).toBe(0);
@@ -45,7 +49,13 @@ describe("where the page's caption stands (D612)", () => {
   });
 
   it("is sized a twentieth of the picture's shorter side, so it scales with the picture", () => {
-    expect(captionPlaceIn({ width: 1600, height: 900 }, { width: 1440, height: 1080 }, 0)).toEqual({
+    expect(
+      captionPlaceIn(
+        { width: 1600, height: 900 },
+        { width: 1440, height: 1080 },
+        { coveredShare: 0 },
+      ),
+    ).toEqual({
       left: 200,
       width: 1200,
       bottom: 855,
@@ -56,14 +66,27 @@ describe("where the page's caption stands (D612)", () => {
   it("stands above the page's controls while they cover more than the margin", () => {
     const box = { width: 640, height: 360 };
     const picture = { width: 1280, height: 720 };
-    expect(captionPlaceIn(box, picture, 0.3).bottom).toBeCloseTo(252, 6);
+    expect(captionPlaceIn(box, picture, { coveredShare: 0.3 }).bottom).toBeCloseTo(252, 6);
     // Controls lower than its own place leave it there.
-    expect(captionPlaceIn(box, picture, 0.01).bottom).toBeCloseTo(342, 6);
+    expect(captionPlaceIn(box, picture, { coveredShare: 0.01 }).bottom).toBeCloseTo(342, 6);
+  });
+
+  it("keeps the margin a page names under the caption, not its own twentieth", () => {
+    const box = { width: 1920, height: 1080 };
+    expect(captionPlaceIn(box, box, { coveredShare: 0 }).bottom).toBeCloseTo(1026, 6);
+    expect(captionPlaceIn(box, box, { coveredShare: 0, marginShare: 0.03 }).bottom).toBeCloseTo(
+      1047.6,
+      6,
+    );
   });
 
   it("stands on the picture over controls that cover only the black under it", () => {
     // Upright: the controls' 20 % of 800 reach up to 640, under the picture's bottom at 512.5.
-    const place = captionPlaceIn({ width: 400, height: 800 }, { width: 1920, height: 1080 }, 0.2);
+    const place = captionPlaceIn(
+      { width: 400, height: 800 },
+      { width: 1920, height: 1080 },
+      { coveredShare: 0.2 },
+    );
     expect(place.bottom).toBeCloseTo(512.5 - 225 * 0.05, 6);
   });
 });
@@ -116,7 +139,7 @@ describe("the page's caption follows the track's active cues (D612)", () => {
   it("shows the words of the cue active now, and nothing once none is", () => {
     const video = videoOnPage();
     const track = trackOf();
-    drawPageCaption(video, track, "test-caption");
+    drawPageCaption(video, track, { className: "test-caption" });
     const caption = captionBeside(video);
     expect(caption.hidden).toBe(true);
     track.set([cueOf("Over here")]);
@@ -130,7 +153,7 @@ describe("the page's caption follows the track's active cues (D612)", () => {
   it("stacks cues active together, a line each, in the track's order", () => {
     const video = videoOnPage();
     const track = trackOf();
-    drawPageCaption(video, track, "test-caption");
+    drawPageCaption(video, track, { className: "test-caption" });
     track.set([cueOf("First"), cueOf("Second")]);
     const lines = [...captionBeside(video).children].map((line) => line.textContent);
     expect(lines).toEqual(["First", "Second"]);
@@ -139,7 +162,7 @@ describe("the page's caption follows the track's active cues (D612)", () => {
   it("takes the cue's text as words, never as markup", () => {
     const video = videoOnPage();
     const track = trackOf();
-    drawPageCaption(video, track, "test-caption");
+    drawPageCaption(video, track, { className: "test-caption" });
     track.set([cueOf("<img src=x>")]);
     const caption = captionBeside(video);
     expect(caption.querySelector("img")).toBeNull();
@@ -148,14 +171,14 @@ describe("the page's caption follows the track's active cues (D612)", () => {
 
   it("is hidden from a screen reader, which no caption is read out by", () => {
     const video = videoOnPage();
-    drawPageCaption(video, trackOf(), "test-caption");
+    drawPageCaption(video, trackOf(), { className: "test-caption" });
     expect(captionBeside(video).getAttribute("aria-hidden")).toBe("true");
   });
 
   it("is taken away with its listening", () => {
     const video = videoOnPage();
     const track = trackOf();
-    const caption = drawPageCaption(video, track, "test-caption");
+    const caption = drawPageCaption(video, track, { className: "test-caption" });
     caption.remove();
     expect(video.nextElementSibling).toBeNull();
     track.set([cueOf("Late")]);

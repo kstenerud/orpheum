@@ -34224,3 +34224,14 @@ rule of its own (idiosyncrasies.md, "No browser tried places a caption by its bo
    `lineWithBottomAt` and the lifting of each cue's `line` are gone.
 6. **Left to a device** (VQ460): the look on the Fire TV in Silk, on a phone upright and on its side,
    and in Chrome on a Mac.
+7. **The Chromecast's receiver draws its caption the same way** (the owner, 2026-12-03, looking at
+   the browser's own caption on a television: "it should be maybe 1 to 1.5 lines closer to the
+   bottom"): its track is `hidden` and `drawPageCaption` draws its cues, so one mechanism places
+   every caption. Its margin under the caption is 3% of the picture, not the web app's twentieth
+   (`CaptionLook.marginShare`): the Chromecast's picture has no edge a television cuts off. With it
+   goes the dark box the Chromecast's browser drew behind its captions; the receiver's caption is
+   white with a dark edge, as the web app's (VQ461).
+8. **In a phone's layout the caption keeps no gap above the controls** (the owner, 2026-12-03: "on
+   the phone browser the text should be a little closer to the scrub bar"): the scrub bar's own room
+   for a finger already stands between its track and the caption, and §2's 16 px besides read as too
+   far on a small picture. A computer's layout keeps the 16 px.

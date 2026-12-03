@@ -112,6 +112,8 @@ export type { Stall, WatchedMedia } from "./stalls.ts";
 export { nextCap, stepUpBufferMs, stepUpHeadroom } from "./step-up.ts";
 export type { StepUpState } from "./step-up.ts";
 export { drawSubtitles, jassubTimeOffset } from "./subtitles.ts";
+export { drawPageCaption } from "./page-caption.ts";
+export type { PageCaption } from "./page-caption.ts";
 export type { SubtitleLayer } from "./subtitles.ts";
 export type { CaptionSource } from "./fullscreen-captions.ts";
 export { keepScreenAwake } from "./wake.ts";

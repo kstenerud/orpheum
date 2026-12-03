@@ -36,9 +36,21 @@ const fontShareOfShortSide = 0.05;
 
 /**
  * The share of the picture's height kept clear under a caption standing on the picture: television's
- * title-safe margin, a twentieth from each edge. A justified constant, a share.
+ * title-safe margin, a twentieth from each edge, for a page that names no other. A justified constant,
+ * a share.
  */
 const marginShareOfPicture = 0.05;
+
+/** How a page has its caption drawn. */
+export interface CaptionLook {
+  /** The class its element has, by which the page's stylesheet dresses it. */
+  readonly className: string;
+  /**
+   * The share of the picture's height kept clear under it; a twentieth when the page names none. A
+   * Chromecast's is less (the owner, 2026-12-03).
+   */
+  readonly marginShare?: number | undefined;
+}
 
 /**
  * The most of the video's height the page's controls may lift a caption by, from the bottom: a page
@@ -60,12 +72,18 @@ export interface CaptionPlace {
  * Where the page's caption stands over a video whose box is box and whose picture is picture
  * (D612): across the picture's width, its bottom a margin above the picture's bottom edge, so on a
  * phone held upright it is on the picture, not in the black under it; or, while the page's controls
- * cover coveredShare of the box's height from its bottom, above them, whichever is higher.
+ * cover clear.coveredShare of the box's height from its bottom, above them, whichever is higher. The
+ * margin is clear.marginShare of the picture's height, a twentieth when none is named.
  */
-export function captionPlaceIn(box: Size, picture: Size, coveredShare: number): CaptionPlace {
+export function captionPlaceIn(
+  box: Size,
+  picture: Size,
+  clear: { readonly coveredShare: number; readonly marginShare?: number | undefined },
+): CaptionPlace {
+  const { coveredShare, marginShare = marginShareOfPicture } = clear;
   const shown = pictureIn(box, picture);
   const covered = Math.min(Math.max(coveredShare, 0), mostCoveredShare);
-  const onPicture = shown.top + shown.height * (1 - marginShareOfPicture);
+  const onPicture = shown.top + shown.height * (1 - marginShare);
   const aboveControls = box.height * (1 - covered);
   return {
     left: shown.left,
@@ -124,16 +142,16 @@ export interface PageCaption {
  * hidden from a screen reader: the page's caption repeats what the film says to those who cannot
  * hear it, as the browser's own captions are not read out either. In the video's own fullscreen
  * nothing the page draws is seen, and the browser shows the track instead (FullscreenCaptions). The
- * element has the class className, by which the page's stylesheet dresses it, its lines spans in it.
+ * element has look's class, by which the page's stylesheet dresses it, its lines spans in it.
  */
 export function drawPageCaption(
   video: HTMLVideoElement,
   track: ActiveCuesTrack,
-  className: string,
+  look: CaptionLook,
 ): PageCaption {
   const page = video.ownerDocument;
   const element = page.createElement("div");
-  element.className = className;
+  element.className = look.className;
   element.setAttribute("aria-hidden", "true");
   element.hidden = true;
   video.after(element);
@@ -141,7 +159,10 @@ export function drawPageCaption(
   const place = (): void => {
     const box = { width: video.clientWidth, height: video.clientHeight };
     const picture = { width: video.videoWidth, height: video.videoHeight };
-    const at = captionPlaceIn(box, picture, coveredShare);
+    const at = captionPlaceIn(box, picture, {
+      coveredShare,
+      marginShare: look.marginShare,
+    });
     // Against the box the video and the caption both stand in, the stage.
     element.style.left = `${String(video.offsetLeft + at.left)}px`;
     element.style.top = `${String(video.offsetTop + at.bottom)}px`;

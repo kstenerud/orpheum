@@ -76,7 +76,8 @@ answered is gone (D555 §12).
   routes (D465 §2), so its sender keeps each of the person's choices it sends (the web app's
   `src/cast-remote-keep.ts`), as the Play page keeps it, and a later cast starts with them. A track switches
   in place; levelling and the timing are Web Audio's, made only once the sound needs them; subtitles
-  show as the video's own WebVTT track. It offers no original (it asks for no container of a file's
+  are the video's own WebVTT track, hidden, its cues drawn by the receiver as the page's caption
+  (D612 §7), low on the picture. It offers no original (it asks for no container of a file's
   own) and no file offset (D537), which asks for the film again. It says its device's dynamic range,
   the core's for it, and a range chosen, which the sender keeps for the device (PUT
   /me/devices/{id}) before the choice comes, asks for the film again where it plays (D598 §3;

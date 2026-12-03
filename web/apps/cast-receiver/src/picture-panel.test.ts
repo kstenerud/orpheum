@@ -36,6 +36,8 @@ function panelOn(decision: PictureDecision) {
   });
   vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
   const video = document.createElement("video");
+  // In a box, as on the receiver's page: the caption is drawn beside the video in it.
+  document.createElement("div").append(video);
   const panel = new ReceiverPicturePanel(
     decision,
     { video, note: () => undefined },
@@ -93,6 +95,41 @@ describe("a Chromecast's subtitles, as its cast's remote works them", () => {
     });
     expect(read).toEqual(["/s/9.vtt Bearer token"]);
     expect(await drawn[0]).toContain("00:00:01.500 --> 00:00:03.000");
+  });
+
+  it("draws the track's cues itself, low on the picture, the browser showing none (D612)", async () => {
+    // The browser's text track, one object as a browser's is, one cue active.
+    const textTrack = Object.assign(new EventTarget(), {
+      mode: "disabled",
+      activeCues: [{ getCueAsHTML: () => document.createTextNode("Over here") }],
+    });
+    vi.spyOn(HTMLTrackElement.prototype, "track", "get").mockReturnValue(
+      textTrack as unknown as TextTrack,
+    );
+    const { video } = panelOn(twoSubtitles({ subtitleChoice: { fetchedSubtitleId: 9 } }));
+    Object.defineProperties(video, {
+      clientWidth: { value: 1920 },
+      clientHeight: { value: 1080 },
+      videoWidth: { value: 1920 },
+      videoHeight: { value: 1080 },
+    });
+    await vi.waitFor(() => {
+      expect(textTrack.mode).toBe("hidden");
+    });
+    const caption = video.parentElement?.querySelector<HTMLElement>(".receiver__caption");
+    expect(caption?.textContent).toBe("Over here");
+    video.dispatchEvent(new Event("resize"));
+    // Its bottom edge 3% of the picture above the picture's bottom: a line lower than the browser's.
+    expect(caption?.style.top).toBe("1047.6px");
+  });
+
+  it("takes its caption off with the track", async () => {
+    const { panel, video } = panelOn(twoSubtitles({ subtitleChoice: { fetchedSubtitleId: 9 } }));
+    await vi.waitFor(() => {
+      expect(video.parentElement?.querySelector(".receiver__caption")).not.toBeNull();
+    });
+    panel.choose({ kind: "subtitles", key: undefined });
+    expect(video.parentElement?.querySelector(".receiver__caption")).toBeNull();
   });
 
   it("shows, retimes and takes off a track as the remote chooses, keeping nothing itself", async () => {

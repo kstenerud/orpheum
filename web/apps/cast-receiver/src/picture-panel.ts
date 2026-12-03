@@ -13,6 +13,8 @@ import {
   type SubtitleTrackWords,
 } from "@orpheum/sdk";
 
+import { drawPageCaption, type PageCaption } from "@orpheum/player";
+
 import type { PanelWays } from "./sound-panel.ts";
 
 /** A subtitle track the core offers for the film. */
@@ -72,6 +74,13 @@ export function shiftedVtt(text: string, ms: number): string {
 }
 
 /**
+ * The share of the picture's height kept clear under a Chromecast's caption: under the web app's
+ * twentieth, as a Chromecast's picture has no edge a television cuts off (the owner, 2026-12-03: the
+ * browser's own caption stood "1 to 1.5 lines" too high). A justified constant, a share.
+ */
+const captionMarginShare = 0.03;
+
+/**
  * The Chromecast's subtitles as its cast's remote works them (D434, D555 §3), as a browser receiver's
  * Subtitles menu is worked (the web app's picture-panel.ts): the tracks the core offers, the person's
  * choice of the file to start with, and their timing, each choice kept for the person by the sender
@@ -86,7 +95,9 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
   private readonly options: readonly SubtitleOption[];
   private key: string | undefined;
   private offsetMs: number;
-  private shown: { readonly element: HTMLTrackElement; readonly url: string } | undefined;
+  private shown:
+    | { readonly element: HTMLTrackElement; readonly url: string; readonly caption: PageCaption }
+    | undefined;
   private text: string | undefined;
   /** Counts the tracks asked for, so a text read after another was chosen is dropped. */
   private asked = 0;
@@ -179,7 +190,10 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
       });
   }
 
-  /** Shows the track read, at its timing, as the video's own text track. */
+  /**
+   * Shows the track read, at its timing: the video's own text track, hidden, whose cues the receiver
+   * draws as the page's caption (index.html dresses it).
+   */
   private draw(): void {
     if (this.text === undefined) {
       return;
@@ -193,14 +207,20 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
     element.src = url;
     element.default = true;
     this.ways.video.append(element);
-    element.track.mode = "showing";
-    this.shown = { element, url };
+    // Read, not shown by the browser: the receiver draws its cues itself, as the web app does (D612).
+    element.track.mode = "hidden";
+    const caption = drawPageCaption(this.ways.video, element.track, {
+      className: "receiver__caption",
+      marginShare: captionMarginShare,
+    });
+    this.shown = { element, url, caption };
   }
 
   private takeOff(): void {
     if (this.shown === undefined) {
       return;
     }
+    this.shown.caption.remove();
     this.shown.element.remove();
     URL.revokeObjectURL(this.shown.url);
     this.shown = undefined;

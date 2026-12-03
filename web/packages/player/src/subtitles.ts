@@ -57,7 +57,7 @@ export function drawSubtitles(
   const isCaptionable = canShowCaptions(video);
   if (isCaptionable && !doesStylingMatter(track.assText)) {
     const shown = addFullscreenCaptions(video, track.captions, offsetMs);
-    const caption = drawPageCaption(video, shown.track, track.captionClass);
+    const caption = drawPageCaption(video, shown.track, { className: track.captionClass });
     return {
       setOffsetMs: (newOffsetMs) => {
         shown.captions.setOffsetMs(newOffsetMs);

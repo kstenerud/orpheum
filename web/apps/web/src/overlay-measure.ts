@@ -40,16 +40,26 @@ export function isPhoneLayout(
 /**
  * The clear space kept between the page's caption of a plain subtitle (D612) and the scrub bar under
  * it (the owner, 2026-12-03: a caption of two lines touched the bar's top). A justified constant, in
- * px.
+ * px. None in a phone's layout, where the bar's own room for a finger already stands between them and
+ * the gap besides read as too far (the owner, 2026-12-03: "a little closer to the scrub bar").
  */
 const captionGapPx = 16;
 
 /**
- * The share of a stage heightPx high its rows liftPx high cover, with the gap a caption keeps above
- * them; undefined while either is unknown.
+ * The share of a stage heightPx high its rows liftPx high cover, with the gap gapPx a caption keeps
+ * above them; undefined while either is unknown.
  */
-function coveredShareOf(liftPx: number, heightPx: number): number | undefined {
-  return liftPx > 0 && heightPx > 0 ? Math.min(1, (liftPx + captionGapPx) / heightPx) : undefined;
+export function coveredShareOf(
+  liftPx: number,
+  heightPx: number,
+  gapPx: number,
+): number | undefined {
+  return liftPx > 0 && heightPx > 0 ? Math.min(1, (liftPx + gapPx) / heightPx) : undefined;
+}
+
+/** The gap a caption keeps above the overlay's rows, in px: captionGapPx, and none in a phone's layout. */
+export function captionGapOf(isPhone: boolean): number {
+  return isPhone ? 0 : captionGapPx;
 }
 
 /** The custom property the overlay's measured height sets on its stage, which lifts what lies above it. */
@@ -111,9 +121,12 @@ export function useOverlayMeasured(
       if (isDesktopLaidOut && buttons !== null && buttons.scrollWidth > buttons.clientWidth) {
         overflowedAtPxRef.current = Math.max(overflowedAtPxRef.current, box.width);
       }
-      setCoveredShare((last) => coveredShareOf(liftPx, box.height) ?? last);
       const isNarrow = box.width <= overflowedAtPxRef.current;
-      setIsPhone(isNarrow || isPhoneLayout(box.width, box.height));
+      const isPhoneNow = isNarrow || isPhoneLayout(box.width, box.height);
+      setCoveredShare(
+        (last) => coveredShareOf(liftPx, box.height, captionGapOf(isPhoneNow)) ?? last,
+      );
+      setIsPhone(isPhoneNow);
     };
     measure();
     if (typeof ResizeObserver !== "function") {

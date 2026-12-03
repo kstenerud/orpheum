@@ -5026,3 +5026,14 @@ An item is ticked only by the person who did it, and only with what they saw.
      where they were placed.
   (`web/packages/player/src/page-caption.ts`, `web/packages/player/src/subtitles.ts`,
   `web/packages/player/src/fullscreen-captions.ts`, `web/apps/web/src/film-player.css`)
+- [ ] **VQ461** — The Chromecast's receiver draws a subtitle's caption itself, lower on the picture
+  (D612 §7), and a phone's caption stands closer to the scrub bar (D612 §8). Only the devices show
+  the look. On staging:
+  1. Cast a film with a subtitle chosen to the Chromecast. Report whether the caption is white with
+     a dark edge and no box, and whether its last line now stands about a line to a line and a half
+     lower than before, clear of the picture's bottom edge.
+  2. Watch a minute of it. Report whether the picture stays smooth while captions change.
+  3. On the phone on its side, play the same film in the browser and tap the picture at a line of
+     dialogue. Report whether the caption stands just above the scrub bar, not touching its knob.
+  (`web/apps/cast-receiver/src/picture-panel.ts`, `web/apps/cast-receiver/index.html`,
+  `web/apps/web/src/overlay-measure.ts`)
