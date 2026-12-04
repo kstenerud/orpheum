@@ -5927,7 +5927,16 @@ next ops change. With it, a rule for all of this code: *"make sure this kind of 
 principles. I don't want multiple implementations of the same thing, which can drift and end up
 fixed in one place but not another."* One reader of a typed key and one place naming the
 algorithms, used by every format; where two repositories or two languages must each have one, a
-shared vector file holds them together, as `key-encoding.json` does. **Decided, not built.**
+shared vector file holds them together, as `key-encoding.json` does. **Built 2026-12-04:** the own
+relay's pin (its type inside the key's bytes, read by `proof.ParseKey`, as D617 §1 has a core's
+key, since a field an older core ignores would be read as Ed25519) and P-384 certificates (VQ467).
+**Designed, not built:** the seal's suite byte (the discovery protocol 1.1 to 1.2 and a Connect
+migration, so a device says which suites it opens) and the root statement compiled into each build
+(both chains are at their first statement, so it changes nothing until a root changes; it needs
+gate changes in the release tag's step, and the owner's word on where the statements are read from
+and whether a build behind the published head blocks the tag). Found by the rule and not yet
+mended: the seal's test vector is pasted in the Go and the web test, and the SDK's
+`protocolVersion` says 1.0 where Go's says 1.1.
 
 **Trakt, the owner's answers to stage b's questions (2026-12-04):** the stop sent as a title becomes
 watched carries *"the real progress (at least 80)"*, not 100; a rewatch is sent *"Whichever is the
