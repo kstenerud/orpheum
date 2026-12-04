@@ -5956,3 +5956,23 @@ the playback's last position report is lost, and the log carries two refusals pe
   film is resumed (the sender's page reports its own view of the position too).
 - **The owner (2026-12-04): fix it in the next batch.** Proposed: the receiver is told to stop first and its credential ends
   once it has left or a short while later, whichever comes first.
+
+### Next batch: a guest leaves and rejoins the session at each next episode (the owner, 2026-12-04)
+
+**Reported.** Watching together, each time playback goes on to the next episode the owner sees the
+other participant disconnect and reconnect, and cannot hear them for a while.
+
+**Found** (read in the code, not walked on devices). A signed-in guest's session connection, voice
+and voice devices are made inside the Play page (`ViewerSession` and `GroupFilmPage` in
+`web/apps/web/src/together-viewer.tsx`). The Play route is keyed by its file (`app.tsx`), and the
+guest's page goes to the next film by `navigation.replace`, so the page is unmounted and made
+again: both of the guest's sockets close, the roster holds no device of theirs for a moment, and
+the call is built again from nothing, waiting where the browser asks for it on a press. The
+host's voice sits above the routes (`HostVoiceProvider`), which is why only the guest drops. A
+guest who came by link alone stays on the Together route and is not expected to drop.
+
+**Proposed, not built.** Hold a signed-in guest's connection, voice and voice devices above the
+keyed Play route, as the host's are, so the next episode changes the film and nothing else; with
+a test that drives the route through the app's screen and counts the session's sockets across the
+change. Not determined: whether the server's roster waits before it drops a device, and how long
+the call takes to come back.
