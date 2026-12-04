@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 // @vitest-environment happy-dom
 
-import type { ChunkedPlayback } from "@orpheum/player";
+import type { ChunkedPlayback, PlaybackFailed } from "@orpheum/player";
 import {
   apiPrefix,
   castReportEveryMs,
   createApi,
+  sendFailuresTo,
   type OpenTogetherSocket,
   type PlayerSoundRange,
   type TogetherEndReason,
@@ -53,6 +54,7 @@ function guestsPart(
   readonly socket: () => Parameters<OpenTogetherSocket>[0] | undefined;
   readonly isClosed: () => boolean;
   readonly started: string[];
+  readonly failPlayer: PlaybackFailed;
 } {
   const asked: string[] = [];
   const started: string[] = [];
@@ -62,6 +64,7 @@ function guestsPart(
   const sent: string[] = [];
   const sockets: Parameters<OpenTogetherSocket>[0][] = [];
   let isClosed = false;
+  let failPlayer: PlaybackFailed = () => undefined;
   const api = createApi({
     origin: "https://core.example",
     getToken: () => undefined,
@@ -80,6 +83,7 @@ function guestsPart(
         url: `/film-at-${soundRange}`,
         delivery: "direct",
         preferences: { soundRange },
+        playbackId: 31,
       };
       return Response.json(decision);
     },
@@ -103,8 +107,9 @@ function guestsPart(
     video: document.createElement("video"),
     note: (line) => notes.push(line),
     soundRange: given.soundRange,
-    startsFilm: (_video, url) => {
+    startsFilm: (_video, url, options) => {
       started.push(url);
+      failPlayer = options.onFailed;
       return { destroy: () => undefined } as unknown as ChunkedPlayback;
     },
     onWelcomed: (deviceId) => welcomed.push(deviceId),
@@ -120,6 +125,9 @@ function guestsPart(
     socket: () => sockets[0],
     isClosed: () => isClosed,
     started,
+    failPlayer: (failure, whatFailed) => {
+      failPlayer(failure, whatFailed);
+    },
   };
 }
 
@@ -189,6 +197,34 @@ describe("a guest's Chromecast plays at the dynamic range chosen from the guest'
     await expect.poll(() => guest.started).toHaveLength(1);
     return guest;
   }
+
+  // A guest's television said its failures on its own screen alone (D590 §3, §4; the logging
+  // proposal's E2).
+  it("reports its player's failure with its code, what failed, its file and its playback", async () => {
+    const reported: unknown[] = [];
+    sendFailuresTo((_text, level, facts) => {
+      if (level === "failure") {
+        reported.push(facts);
+      }
+    });
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const guest = await playing();
+      guest.failPlayer("decode", "mediaError bufferAppendError");
+      expect(reported).toContainEqual(
+        expect.objectContaining({
+          code: "decode",
+          whatFailed: "mediaError bufferAppendError",
+          fileId: 7,
+          playbackId: 31,
+        }),
+      );
+      expect(guest.notes).toContain("failed: decode");
+    } finally {
+      sendFailuresTo(() => undefined);
+      vi.restoreAllMocks();
+    }
+  });
 
   /** The remote's choice of range, as the session relays it from the guest's page (device 8). */
   function rangeChosen(range: PlayerSoundRange): string {

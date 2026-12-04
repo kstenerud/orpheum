@@ -36,6 +36,7 @@ import {
 } from "@orpheum/sdk";
 
 import { systemVolumeOf } from "./caf.ts";
+import { reportPlayerFailed } from "./failure-reports.ts";
 import { ReceiverPicturePanel } from "./picture-panel.ts";
 import { reportPlaying } from "./play-reports.ts";
 import type { Reached } from "./reach.ts";
@@ -62,12 +63,7 @@ function playerFailed(
   const { fileId, decision, note } = played;
   return (failure, whatFailed) => {
     onFailed();
-    reportFailure(new Error(`the player failed: ${failure}`), "Orpheum: the player failed", {
-      code: failure,
-      whatFailed,
-      fileId,
-      playbackId: decision.playbackId,
-    });
+    reportPlayerFailed(failure, whatFailed, { fileId, playbackId: decision.playbackId });
     note(`failed: ${failure}${whatFailed === undefined ? "" : ` (${whatFailed})`}`);
   };
 }

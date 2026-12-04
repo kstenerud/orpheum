@@ -51,8 +51,11 @@ var callerChecks = map[string]callerCheck{
 	"mediaHolder": {"media", []string{schemeSession, schemeMedia, schemeMembership}},
 	// A playback's reporter: the person signed in, or a viewer by their membership.
 	"reporterOf": {"member", []string{schemeSession, schemeMembership}},
-	"MemberOf":   {"member", []string{schemeMembership}},
-	"ViewerOf":   {"member", []string{schemeMembership}},
+	// A page's failure's reporter: the person or guest receiver signed in, or a Watch Together member
+	// by their membership (D590 §3).
+	"pageReporterOf": {"member", []string{schemeSession, schemeMembership}},
+	"MemberOf":       {"member", []string{schemeMembership}},
+	"ViewerOf":       {"member", []string{schemeMembership}},
 	// Who joins Watch Together signed in joins as themselves; the link is the grant (D117).
 	"signedInBy": {"none", []string{schemeSession}},
 }

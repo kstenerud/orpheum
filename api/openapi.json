@@ -12850,13 +12850,16 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "membership": []
           }
         ],
         "summary": "A failure the page met, for the server's log",
         "tags": [
           "Playback"
         ],
-        "x-orpheum-capability": "signedInOrGuest"
+        "x-orpheum-capability": "member"
       }
     },
     "/client-problems/stranger": {

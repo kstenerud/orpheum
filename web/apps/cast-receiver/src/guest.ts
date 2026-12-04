@@ -215,10 +215,14 @@ function takeGuestsPart(
   let isAnswered = false;
   let isStopped = false;
   let stopPart: () => void = () => undefined;
+  // Its failures go to the core's log by the guest's membership, as a guest reports by the grant it
+  // holds (D590 §3).
+  const stopReports = reportFailuresThrough(api);
   const stop = (): void => {
     if (!isStopped) {
       isStopped = true;
       stopPart();
+      stopReports();
       reached.close();
     }
   };

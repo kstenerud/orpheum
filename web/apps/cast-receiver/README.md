@@ -139,8 +139,10 @@ answered is gone (D555 §12).
 - **Sends its failures to the core's log by its cast's guest session** (D590 §4), as a page does
   (`reportFailure`, within the SDK's bounds): its player's fatal failure with its code, what failed
   and its file, a file it could not start, a grant it could not cast under, and what it did not catch.
-  Not by a Watch Together guest's membership, which the core refuses the route, nor after its cast
-  ends. `src/failure-reports.ts`, `src/guest.test.ts`.
+  A Watch Together guest's part sends them by the guest's membership, as a guest reports by the
+  grant it holds (D590 §3): its player's failure with its playback too, and a film of the group's it
+  could not start. None is sent after its cast or part ends. `src/failure-reports.ts`,
+  `src/guest.test.ts`, `src/guest-part.test.ts`.
 - **Runs on Chromium 90**, the 3rd-generation Chromecast's: the build lowers syntax to it
   (`vite.config.ts`'s target) and `src/old-engine.ts`, imported first, fills the methods the bundle
   calls that it lacks. `src/old-engine.test.ts`, `src/main.test.ts`; only a device shows the whole: VQ58.

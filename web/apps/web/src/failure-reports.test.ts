@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { ApiProblem, noteForTheLog, reportFailure } from "@orpheum/sdk";
+import { ApiProblem, createApi, noteForTheLog, reportFailure } from "@orpheum/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { sendFailuresToConnect, sendFailuresToCore } from "./failure-reports.ts";
+import { createSession } from "./session.ts";
 import { failOnUnexpectedRequests, servedBy, type Heard } from "./test-dom.tsx";
 
 describe("the page's failures", () => {
@@ -25,7 +26,7 @@ describe("the page's failures", () => {
       },
       heard,
     );
-    sendFailuresToCore(api, session, () => "/play/17");
+    sendFailuresToCore(api, { session }, () => "/play/17");
     reportFailure(new TypeError("Failed to fetch"));
     session.signIn("token", { deviceId: 5 });
     reportFailure(new TypeError("Failed to fetch"));
@@ -39,6 +40,36 @@ describe("the page's failures", () => {
         methodAndPath: "POST /client-problems",
         body: { message: "TypeError: Failed to fetch", page: "/play/17" },
       },
+    ]);
+  });
+
+  // A Watch Together guest by link alone holds no session: their failures went to the stranger's
+  // route, not as a signed-in page's do (D590 §3; the logging proposal's E2).
+  it("reach the core's log by the guest's membership where the browser keeps one and no session", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const asked: string[] = [];
+    const api = createApi({
+      origin: "https://core.example",
+      getToken: () => undefined,
+      fetch: (request) => {
+        asked.push(
+          `${request.method} ${new URL(request.url).pathname} ${request.headers.get("Authorization") ?? "none"}`,
+        );
+        return Promise.resolve(new Response(null, { status: 204 }));
+      },
+    });
+    let credential: string | undefined = "the-guests-membership";
+    const membership = (): string | undefined => credential;
+    sendFailuresToCore(api, { session: createSession(undefined), membership }, () => "/together/3");
+    reportFailure(new Error("the player failed: decode"), "a test", { code: "decode", fileId: 7 });
+    credential = undefined;
+    reportFailure(new TypeError("Failed to fetch"));
+    await vi.waitFor(() => {
+      expect(asked).toHaveLength(2);
+    });
+    expect(asked).toEqual([
+      "POST /api/v1/client-problems Bearer the-guests-membership",
+      "POST /api/v1/client-problems/stranger none",
     ]);
   });
 
@@ -61,7 +92,7 @@ describe("the page's failures", () => {
       const heard: Heard[] = [];
       const { api, session } = servedBy({ "POST /client-problems": [204, undefined] }, heard);
       session.signIn("token", { deviceId: 5 });
-      sendFailuresToCore(api, session, () => "/");
+      sendFailuresToCore(api, { session }, () => "/");
       reportFailure(new TypeError("Failed to fetch"));
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(heard).toEqual([
@@ -89,7 +120,7 @@ describe("the page's failures", () => {
       { "POST /client-problems/stranger": [204, undefined] },
       heard,
     );
-    sendFailuresToCore(api, session, () => "/");
+    sendFailuresToCore(api, { session }, () => "/");
     const refusal = new ApiProblem({
       code: "authRequired",
       message: `no such account\n${"x".repeat(200)}`,
@@ -115,7 +146,7 @@ describe("the page's failures", () => {
     const heard: Heard[] = [];
     const { api, session } = servedBy({ "POST /client-problems": [204, undefined] }, heard);
     session.signIn("token", { deviceId: 5 });
-    sendFailuresToCore(api, session, () => "/play/17");
+    sendFailuresToCore(api, { session }, () => "/play/17");
     reportFailure(new Error("the player failed"), "Orpheum: the player failed", {
       code: "cannotMake",
       whatFailed: "networkError fragLoadError status 422",
@@ -142,7 +173,7 @@ describe("the page's failures", () => {
     vi.spyOn(console, "debug").mockImplementation(() => undefined);
     const heard: Heard[] = [];
     const { api, session } = servedBy({ "POST /client-problems": [204, undefined] }, heard);
-    sendFailuresToCore(api, session, () => "/");
+    sendFailuresToCore(api, { session }, () => "/");
     noteForTheLog("a form's OK on a checkbox: keydown Enter/13");
     expect(heard).toEqual([]);
     session.signIn("token", { deviceId: 5 });

@@ -120,7 +120,7 @@ describe("a screen's code no longer served, as a newer client is", () => {
     // is that same order, over the real sink and a stand-in of the core.
     const heard: Heard[] = [];
     const services = servedBy({ "POST /client-problems": [204, undefined] }, heard, "a-token");
-    sendFailuresToCore(services.api, services.session, () => "/titles/5285");
+    sendFailuresToCore(services.api, { session: services.session }, () => "/titles/5285");
     reportReloadNote(storage);
     await new Promise((resolve) => {
       setTimeout(resolve, 0);

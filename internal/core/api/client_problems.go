@@ -67,11 +67,12 @@ const clientNoteLevel = "debug"
 // logKeyClientMessage is the log's key for a page's own words of what failed or what it did.
 const logKeyClientMessage = "message"
 
-// The kinds of session a page's line came from, in the log: a person's, or a cast receiver's for its
-// cast alone (D465 §2).
+// The kinds of session a page's line came from, in the log: a person's, a cast receiver's for its
+// cast alone (D465 §2), or a Watch Together member's by their membership (D590 §3).
 const (
 	clientSessionPerson        = "person"
 	clientSessionGuestReceiver = "guestReceiver"
+	clientSessionTogetherGuest = "togetherGuest"
 )
 
 func (server *Server) registerClientProblems() {
@@ -80,26 +81,71 @@ func (server *Server) registerClientProblems() {
 		Summary:       "A failure the page met, for the server's log",
 		Tags:          []string{tagPlayback},
 		DefaultStatus: http.StatusNoContent,
-		Extensions:    callableBy(capabilitySignedInOrGuest),
+		Extensions:    callableBy(capabilityMember, schemeSession, schemeMembership),
 	}, server.reportClientProblem)
 }
 
+// pageReporter is whose page reported a failure: a session's principal, or a Watch Together member
+// by their membership, whose session and member ids name them in place of a user and a device.
+type pageReporter struct {
+	dependencies      *Dependencies
+	userID, deviceID  int64
+	session           string
+	togetherSessionID int64
+	togetherMemberID  int64
+}
+
+// pageReporterOf is who reports a page's failure: a person or a guest receiver by their session, or
+// a Watch Together member by their membership, as a playback's reporter is (D590 §3: a guest
+// reports by the grant it holds); a request holding neither is refused.
+func (server *Server) pageReporterOf(ctx context.Context, authorization string) (pageReporter, error) {
+	dependencies, principal, err := server.requireSignedInOrGuest(ctx, authorization)
+	if err == nil {
+		session := clientSessionPerson
+		if principal.IsGuestReceiver() {
+			session = clientSessionGuestReceiver
+		}
+		return pageReporter{
+			dependencies: dependencies, userID: principal.UserID, deviceID: principal.DeviceID, session: session,
+		}, nil
+	}
+	ready, readyErr := server.readyDependencies()
+	if readyErr != nil {
+		return pageReporter{}, err
+	}
+	sessionID, memberID, isMember := ready.Together.MemberOf(bearerToken(authorization))
+	if !isMember {
+		return pageReporter{}, err
+	}
+	return pageReporter{
+		dependencies: ready, session: clientSessionTogetherGuest, togetherSessionID: sessionID,
+		togetherMemberID: memberID,
+	}, nil
+}
+
+// logAttributes are who reported, for the log: the user and device of a session, or the Watch
+// Together session and member of a membership; never a name.
+func (reporter pageReporter) logAttributes() []any {
+	if reporter.session == clientSessionTogetherGuest {
+		return []any{
+			"session", reporter.session, logKeySessionID, reporter.togetherSessionID, logKeyMemberID,
+			reporter.togetherMemberID,
+		}
+	}
+	return []any{logKeyUserID, reporter.userID, logKeyDeviceID, reporter.deviceID, "session", reporter.session}
+}
+
 func (server *Server) reportClientProblem(ctx context.Context, input *ClientProblemInput) (*struct{}, error) {
-	// A guest receiver's session is taken, so a television's failures reach the log (D590 §4); a
-	// request with no session is refused still (D590 §3).
-	dependencies, principal, err := server.requireSignedInOrGuest(ctx, input.Authorization)
+	// A guest receiver's session is taken, so a television's failures reach the log (D590 §4), and a
+	// Watch Together member's membership, so a guest's do too (D590 §3); a request holding neither is
+	// refused still.
+	reporter, err := server.pageReporterOf(ctx, input.Authorization)
 	if err != nil {
 		return nil, err
 	}
-	session := clientSessionPerson
-	if principal.IsGuestReceiver() {
-		session = clientSessionGuestReceiver
-	}
 	body := input.Body
-	attributes := []any{
-		logKeyUserID, principal.UserID, logKeyDeviceID, principal.DeviceID, "session", session, "page", body.Page,
-		logKeyClientMessage, body.Message, logKeyUserAgent, input.userAgent,
-	}
+	attributes := append(reporter.logAttributes(),
+		"page", body.Page, logKeyClientMessage, body.Message, logKeyUserAgent, input.userAgent)
 	if body.Code != "" {
 		attributes = append(attributes, "code", body.Code)
 	}
@@ -126,9 +172,14 @@ func (server *Server) reportClientProblem(ctx context.Context, input *ClientProb
 		server.logger.DebugContext(ctx, "a page noted", append(attributes, slogx.EventKey, "pageNoted")...)
 	} else {
 		server.logger.InfoContext(ctx, "a page reported a failure", append(attributes, slogx.EventKey, "pageFailed")...)
-		if err := keepPlayerFailure(ctx, dependencies, principal.DeviceID, body.Code, body.FileID,
-			cmp.Or(body.WhatFailed, body.Message)); err != nil {
-			return nil, server.logInternalError(ctx, "keep a player's failure", err)
+		// A member's failure to decode is not kept: it waits for a second device, and a member holds
+		// none of their own (the owner's answer to the logging proposal's E2).
+		isKept := reporter.session != clientSessionTogetherGuest || body.Code == failedfiles.CodeCannotMake
+		if isKept {
+			if err := keepPlayerFailure(ctx, reporter.dependencies, reporter.deviceID, body.Code, body.FileID,
+				cmp.Or(body.WhatFailed, body.Message)); err != nil {
+				return nil, server.logInternalError(ctx, "keep a player's failure", err)
+			}
 		}
 	}
 	return &struct{}{}, nil

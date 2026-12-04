@@ -211,6 +211,15 @@ L overall: 1a (core table and core lines) is M, needs a migration, no protocol b
 
 ### E2. A cast receiver's failures while it is a Watch Together guest (D590 §3)
 
+- **Built** (2026-12-04, parts 1 to 3): `POST /client-problems` takes a membership too, declared
+  as the playback reports are (`capabilityMember` with the session and membership schemes, checked
+  by `pageReporterOf`) rather than by a new capability, so one declaration serves both; its line is
+  `session=togetherGuest` with `sessionId` and `memberId`, and a guest's `decode` is not kept
+  against the file, its `cannotMake` is. The receiver's guest part reports its player's failure
+  (with `playbackId`) and a failed start by the membership; a guest by link's page sends by the
+  membership it keeps and as a stranger only holding none. Part 4, held lines after a failed trade
+  sent as a stranger's, is not built (optional).
+
 #### What is there now
 - D590 §3 (working-notes.md:33403-33404): "A Watch Together guest reports by the grant it holds, as a signed-in page does." D590 §4: "The cast receiver sends its errors to the server itself."
 - The receiver takes a Watch Together guest's part when the grant's trade answers a membership credential (web/apps/cast-receiver/src/guest.ts:122-127). Its api then sends that credential as its bearer (guest.ts:115 `getToken: () => traded?.token`, with `traded.token` the membership credential at :124).

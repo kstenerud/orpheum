@@ -136,6 +136,48 @@ func TestClientProblems_ACastReceiversGuestSessionReportsItsFailures(t *testing.
 	harness.logs.AwaitEvent(t, "pageFailed", `"page":"/play/17"`, `"session":"person"`)
 }
 
+// A Watch Together guest's page or television reports its failures by the membership it holds, as a
+// signed-in page does (D590 §3), named by its session and member alone; a failure to decode is not
+// kept against the file from a guest, who holds no device of their own, and a chunk the server could
+// not make is (the owner's answers to the logging proposal's E2).
+func TestClientProblems_AWatchTogetherGuestReportsItsFailuresByItsMembership(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	storetest.ExecRaw(t, harness.databasePath,
+		rowstest.Node(rowstest.NodeSpec{ID: 1}),
+		rowstest.File(rowstest.FileSpec{ID: 7, NodeID: 1, Path: "/m/x.mkv", PayloadHash: []byte{0x0a}}))
+	opened := harness.openTogether(t, admin)
+	credential := harness.joinByLink(t, admin, opened.Body.SessionID, "a friend", "Sam").Body.MembershipCredential
+	failure := map[string]any{
+		"message": "Error: the player failed: decode", "page": "/cast/", "code": "decode", "fileId": 7,
+		"whatFailed": "mediaError bufferAppendError",
+	}
+	if answer := harness.do(t, http.MethodPost, "/client-problems", credential, failure); answer.status !=
+		http.StatusNoContent {
+		t.Fatalf("POST /client-problems by a membership = %d %s", answer.status, answer.body)
+	}
+	line := harness.logs.AwaitEvent(t, "pageFailed", `"session":"togetherGuest"`,
+		fmt.Sprintf(`"sessionId":%d`, opened.Body.SessionID), `"code":"decode"`, `"fileId":7`)
+	for _, absent := range []string{`"userId"`, `"deviceId"`, "Sam", "a friend"} {
+		if strings.Contains(line, absent) {
+			t.Errorf("a guest's failure says %s: %s", absent, line)
+		}
+	}
+	if files := failedFilesOf(t, &harness, admin); len(files) != 0 {
+		t.Fatalf("a guest's failure to decode listed files %+v, want none", files)
+	}
+	failure["code"] = "cannotMake"
+	harness.do(t, http.MethodPost, "/client-problems", credential, failure)
+	if files := failedFilesOf(t, &harness, admin); len(files) != 1 || files[0].FileID != 7 {
+		t.Errorf("after a guest's cannotMake, files = %+v, want file 7", files)
+	}
+	if answer := harness.do(t, http.MethodPost, "/client-problems", "not-a-membership", failure); answer.status !=
+		http.StatusUnauthorized {
+		t.Errorf("a credential naming no member reported a failure: %d", answer.status)
+	}
+}
+
 // A page's note of what it did, not a failure, is logged at the debug level, so a remote's OK on a
 // Fire TV's form says what its keys did (the owner, 2026-10-30); any other level is refused.
 func TestClientProblems_APagesNoteIsLoggedAtTheDebugLevel(t *testing.T) {

@@ -447,7 +447,7 @@ describe("a Google Cast device taking the part of a Watch Together guest by link
     expect(part.isClosed()).toBe(true);
   });
 
-  it("asks for no route the core refuses a guest's membership", async () => {
+  it("asks for no route the core refuses a guest's membership, and sends its failures by it", async () => {
     const part = await castAsTheGuestsPart();
     part.socket()?.onOpen();
     part.socket()?.onMessage(JSON.stringify(welcomeOfThePart));
@@ -455,12 +455,23 @@ describe("a Google Cast device taking the part of a Watch Together guest by link
     await vi.waitFor(() => {
       expect(part.asked.some((each) => each.startsWith("POST /together/playback"))).toBe(true);
     });
-    // Its failures are not sent by the membership, which the core refuses the route (D590 §3, §4).
+    // Its failures are sent by the membership, as a guest reports by the grant it holds (D590 §3).
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     reportFailure(new Error("the player failed: decode"), "a test");
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await vi.waitFor(() => {
+      expect(part.asked).toContainEqual(
+        expect.stringMatching(
+          /^POST \/client-problems Bearer the-guests-membership .*the player failed: decode/u,
+        ),
+      );
+    });
     part.socket()?.onMessage(JSON.stringify({ v: 3, type: "ended", reason: "ejected" }));
     expect(part.asked.length).toBeGreaterThan(1);
     expect(part.refused).toEqual([]);
+    // Let go of as the part ends: a later failure is held, not sent by a membership that is over.
+    const sentBefore = part.asked.length;
+    reportFailure(new Error("after the part"), "a test");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(part.asked.slice(sentBefore)).toEqual([]);
   });
 });

@@ -7,6 +7,7 @@ import {
   expectedGroupPositionMs,
   failureText,
   followGroup,
+  reportFailure,
   requestTogetherPlayback,
   tellsNoFilmHere,
   type Api,
@@ -20,6 +21,7 @@ import {
 } from "@orpheum/sdk";
 
 import { receiverFormats } from "./device.ts";
+import { reportPlayerFailed } from "./failure-reports.ts";
 import type { Reached } from "./reach.ts";
 
 /**
@@ -64,7 +66,10 @@ const leadsNothing = { canPlayPause: false, canSeek: false, canNext: false } as 
  * What the core decided the group's film plays as, for this device: its address on the ladder or
  * not, how it is delivered, and the range its sound was made at.
  */
-type Decision = Pick<PlaybackDecision, "url" | "onLadder" | "delivery" | "preferences">;
+type Decision = Pick<
+  PlaybackDecision,
+  "url" | "onLadder" | "delivery" | "preferences" | "playbackId"
+>;
 
 /**
  * The sound a guest's Chromecast says (D598 §3): the range its film was made at, alone, where the
@@ -194,6 +199,8 @@ export class GuestPart {
         this.startFilm(together, fileId, decision);
       }
     } catch (cause) {
+      // Sent to the core's log by the guest's membership, as a person's cast's is (D590 §3, §4).
+      reportFailure(cause, `Orpheum: could not start the group's file ${String(fileId)}`);
       note(`could not start the group's file ${String(fileId)}: ${failureText(cause)}`);
     }
   }
@@ -208,7 +215,8 @@ export class GuestPart {
     this.playingRange = soundRange;
     note(`playing the group's file ${String(fileId)} from ${(positionMs / 1000).toFixed(1)} s`);
     this.playback = startsFilm(video, new URL(played, globalThis.location.origin).href, {
-      onFailed: (failure) => {
+      onFailed: (failure, whatFailed) => {
+        reportPlayerFailed(failure, whatFailed, { fileId, playbackId: decision.playbackId });
         note(`failed: ${failure}`);
       },
       startAtBps: decision.onLadder?.startAtBps ?? 0,
