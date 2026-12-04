@@ -49,6 +49,8 @@ var reviewedShapeValues = map[string]reviewedShape{
 	"action": {why: "a together or node event's action (2026-11-19 survey)", sites: []string{
 		"internal/core/api/server.go: action",
 		"internal/core/nodes/service.go: action",
+		// A scrobble's action, one of the three ScrobbleAction constants (2026-12-04).
+		"internal/core/providers/trakt/scrobble.go: string(next.action)",
 	}},
 	"chosenEncoder": {why: "the encoder the node chose from its list (2026-11-19 survey)", sites: []string{
 		"cmd/orpheum/node.go: chosen.Encoder",
