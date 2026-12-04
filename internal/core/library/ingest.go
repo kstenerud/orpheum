@@ -175,6 +175,29 @@ func (ingester *Ingester) IngestScan(
 	})
 }
 
+// ScanEnded is what a scan's end did: its outcome (complete, unreadable or withheld), how many files
+// it removed, and the libraries its root holds folders of (proposals-2026-12-02 E5).
+type ScanEnded struct {
+	Outcome      string
+	RemovedCount int
+	LibraryIDs   []int64
+}
+
+// EndScan ends the scan of a node's root with complete, as IngestScan does with a scanComplete
+// record, and says what its end did.
+func (ingester *Ingester) EndScan(
+	ctx context.Context, nodeID int64, root string, complete nodeproto.ScanComplete,
+) (ScanEnded, error) {
+	var ended ScanEnded
+	err := ingester.write(ctx, scanKey{nodeID: nodeID, root: root}, func(batch *ingestBatch) error {
+		batch.ended = &ended
+		return batch.ingestRecord(ctx, nodeproto.ScanRecord{
+			Type: nodeproto.RecordScanComplete, ScanComplete: &complete,
+		})
+	})
+	return ended, err
+}
+
 // AbandonScan forgets the scan of a node's root, which will not complete: nothing it did not see is
 // removed.
 func (ingester *Ingester) AbandonScan(nodeID int64, root string) {
@@ -241,6 +264,17 @@ type ingestBatch struct {
 	newFilesLibraryIDs []int64
 	// corrections are the probes read again in the batch that differed from those kept (keepProbe).
 	corrections []probeCorrection
+	// ended, when EndScan asked, is told what the scan's end did.
+	ended *ScanEnded
+}
+
+// noteEnded tells EndScan, when it asked, what the scan's end did.
+func (batch *ingestBatch) noteEnded(scan *scanState, outcome string, removedCount int) {
+	if batch.ended != nil {
+		*batch.ended = ScanEnded{
+			Outcome: outcome, RemovedCount: removedCount, LibraryIDs: slices.Clone(scan.libraryIDs),
+		}
+	}
 }
 
 // noteNewFile records that the batch added a file under a scan's root, or brought one back: each

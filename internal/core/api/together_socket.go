@@ -105,7 +105,7 @@ func (server *Server) serveTogetherSocket(writer http.ResponseWriter, request *h
 	if !isSession {
 		return
 	}
-	signedIn, err := signedInBy(ctx, dependencies, hello.SessionToken, true)
+	signedIn, isGuestReceiver, err := signedInBy(ctx, dependencies, hello.SessionToken, true)
 	if err != nil {
 		// Could not be checked: the server's failure, and the device comes again (the M4 closing audit).
 		server.logger.ErrorContext(ctx, "watch together: a device's sign-in could not be checked",
@@ -121,10 +121,11 @@ func (server *Server) serveTogetherSocket(writer http.ResponseWriter, request *h
 	if !isAttached {
 		return
 	}
-	device := []any{
-		"sessionId", attachment.SessionID, "memberId", attachment.MemberID, "deviceId", attachment.DeviceID,
-		"role", string(hello.Role), "client", clientScriptOf(hello.Client),
-	}
+	device := append([]any{
+		logKeySessionID, attachment.SessionID, logKeyMemberID, attachment.MemberID,
+		"memberDeviceId", attachment.DeviceID, "role", string(hello.Role), "client", clientScriptOf(hello.Client),
+		"isGuestReceiver", isGuestReceiver,
+	}, signedInAttributes(signedIn)...)
 	whose.Store(&device)
 	server.logger.InfoContext(ctx, "watch together: a device connected",
 		append(device, slogx.EventKey, "deviceConnected", slogx.UserAgent(request))...)

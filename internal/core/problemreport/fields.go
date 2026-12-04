@@ -30,6 +30,7 @@ func shapeKey(key string) bool {
 		"action",             // a together or cast event's action
 		"state",              // a listing's, a group's or a progress' state
 		"outcome",            // a request's or an answer's outcome
+		"libraryIds",         // a scan's libraries: their ids, comma-joined numbers
 		"mechanism",          // how a connection was made
 		"method",             // an HTTP or RPC method
 		"chosenEncoder",      // the encoder FFmpeg was given

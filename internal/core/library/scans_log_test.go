@@ -3,11 +3,13 @@
 package library
 
 import (
+	"fmt"
 	"log/slog"
 	"strings"
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
+	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
@@ -35,4 +37,28 @@ func TestScans_AScansStartAndEndShareItsIDAndItsFolderIsDebugs(t *testing.T) {
 	logged.AwaitEvent(t, "scanListingScope", "level=DEBUG", "scanId=1 ", "scopePath=")
 	logged.AwaitEvent(t, "nodeListedRoot", "listedCount=1 ", "toExamineCount=1 ")
 	logged.AwaitEvent(t, "nodeScanFinished", "scanId=1 ", "listedCount=1 ", "toExamineCount=1 ", "examinedCount=1 ")
+}
+
+// A scan's listing line names its scan and its library and splits what it leaves to read into new,
+// changed and asked read again; its end says what the end did and how many files it removed
+// (proposals-2026-12-02 E5).
+func TestScans_AScansLinesNameItsLibraryAndCountWhatItFoundAndRemoved(t *testing.T) {
+	t.Parallel()
+	bench := newScanBench(t)
+	bench.scan([]nodeproto.ScanRecord{observedRecord("Gone.mkv", "gone"), observedRecord("Kept.mkv", "kept")}, true)
+	logged := &testutil.Log{}
+	bench.scans = NewScans(ScansParts{
+		Cache: bench.cache, Ingester: bench.ingester, Jobs: bench.jobs, Assigner: bench.sent,
+		Settings: bench.settings, Clock: bench.clock,
+		Logger: slog.New(slog.NewTextHandler(logged, &slog.HandlerOptions{Level: slog.LevelDebug})),
+	})
+	if err := bench.scans.Request(t.Context(), bench.nodeID, root, jobs.PriorityBackground); err != nil {
+		t.Fatal(err)
+	}
+	bench.list(listedFile("Arkon.mkv", 5, 1), listedFile("Kept.mkv", 4, 2))
+	bench.examineAs(observedRecord("Arkon.mkv", "arkon"), observedRecord("Kept.mkv", "kept"))
+	library := fmt.Sprintf("libraryIds=%d ", bench.libraryID)
+	logged.AwaitEvent(t, "nodeListedRoot", "scanId=1 ", library, "listedCount=2 ", "toExamineCount=2 ",
+		"newCount=1 ", "changedCount=1 ", "readAgainCount=0 ")
+	logged.AwaitEvent(t, "nodeScanFinished", "scanId=1 ", library, "outcome=complete ", "removedCount=1")
 }

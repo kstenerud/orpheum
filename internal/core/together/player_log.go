@@ -46,9 +46,10 @@ const (
 	eventRunEnded          = "runEnded"
 )
 
-// deviceAttributes name a device in a log line: its session, its member and itself.
+// deviceAttributes name a device in a log line: its session, its member and itself, the hub's device
+// as memberDeviceId, since deviceId is an account's device everywhere (proposals-2026-12-02 E5).
 func (current *session) deviceAttributes(who *member, from *device) []any {
-	return []any{sessionIDAttribute, current.id, "memberId", who.id, "deviceId", from.id}
+	return []any{sessionIDAttribute, current.id, "memberId", who.id, "memberDeviceId", from.id}
 }
 
 // logPlayer logs, at debug, a state that says a device's player began or stopped playing or

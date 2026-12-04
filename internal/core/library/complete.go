@@ -49,6 +49,7 @@ func (batch *ingestBatch) completeScan(ctx context.Context, scan *scanState, com
 		batch.ingester.logger.WarnContext(ctx, "a scan could not read its whole root; nothing was removed",
 			slogx.EventKey, "scanRootUnreadNothingRemoved",
 			"nodeId", batch.nodeID, "rootPath", scan.root, "errorCount", complete.ErrorCount)
+		batch.noteEnded(scan, outcomeUnreadable, 0)
 		return batch.recordNotComplete(ctx, scan, outcomeUnreadable, "", true)
 	}
 	judged, err := batch.judgeRemovals(ctx, scan)
@@ -63,6 +64,7 @@ func (batch *ingestBatch) completeScan(ctx context.Context, scan *scanState, com
 		// A scan that read the root and only holds back removals leaves it playable; one that saw
 		// none of its files is a lost disk (D277 §1).
 		sawNone := judged.liveFileCount > 0 && judged.seenFileCount == 0
+		batch.noteEnded(scan, outcomeWithheld, 0)
 		return batch.recordNotComplete(ctx, scan, outcomeWithheld, judged.withheldReason, sawNone)
 	}
 	// A file's first place gone while a copy of it lives leaves the file at the copy's (D363 §2).
@@ -76,6 +78,7 @@ func (batch *ingestBatch) completeScan(ctx context.Context, scan *scanState, com
 	if attachErr := batch.attachSidecars(ctx, scan); attachErr != nil {
 		return attachErr
 	}
+	batch.noteEnded(scan, outcomeComplete, len(judged.unseenFileIDs))
 	return batch.recordComplete(ctx, scan)
 }
 

@@ -96,6 +96,12 @@ var reviewedShapeValues = map[string]reviewedShape{
 		"internal/core/api/server.go: outcome",
 		// A realm sign-in's outcome: the realmOutcome constants beside it (2026-12-01).
 		"internal/core/discovery/realm.go: outcome",
+		// A scan's end: the outcome constants of complete.go (proposals-2026-12-02 E5).
+		"internal/core/library/scans_records.go: ended.Outcome",
+	}},
+	"libraryIds": {why: "a scan's libraries, ids the code joins with commas (proposals-2026-12-02 E5)", sites: []string{
+		"internal/core/library/scans_records.go: libraryIDsAttribute(taken.LibraryIDs)",
+		"internal/core/library/scans_records.go: libraryIDsAttribute(ended.LibraryIDs)",
 	}},
 	"state": {why: "a listing's, a group's, a run's or a progress' state (2026-11-19 survey)", sites: []string{
 		"internal/core/library/libraryfolders.go: listing.State",

@@ -258,7 +258,8 @@ func TestHub_ALeaderStalledPastItsGracePassesTheLeadAndTheGroupPlaysOn(t *testin
 	}
 	stage.report(t, stalledGuest, 15_000, true, false)
 	if line := testutil.LineWith(t, stage.logs.String(), eventStallNotWaitedFor); !strings.Contains(line,
-		fmt.Sprintf("deviceId=%d logEvent=stallNotWaitedFor isLeader=false stalledMs=3000", stalledGuest.DeviceID)) {
+		fmt.Sprintf("memberDeviceId=%d logEvent=stallNotWaitedFor isLeader=false stalledMs=3000",
+			stalledGuest.DeviceID)) {
 		t.Errorf("the guest's stall logged as %q; want who stalled, and for how long, the group playing on", line)
 	}
 }

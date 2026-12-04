@@ -297,6 +297,12 @@ M. Bumps the node protocol (wire type fields, route query). No API schema change
 
 ### E5. Missing fields: Watch Together's `signedInBy`; a scan's library and its counts
 
+- **Built** (2026-12-04, as approved): the join lines and the device lines carry `userId`, the
+  name is at DEBUG (`togetherJoinedName`, `togetherJoinRefusedName`), the hub's device is
+  `memberDeviceId`; `nodeListedRoot` and `nodeScanFinished` carry `scanId`, `libraryIds` and the
+  counts, the end its `outcome` and `removedCount` (`Ingester.EndScan`). `leaderDeviceId` keeps its
+  name: it is the hub's device, and no account device shares the key.
+
 #### What is there now
 - `signedInBy` (internal/core/api/together.go:476-500) finds the person and the account device behind a join or a socket. What is logged of it:
   - togetherJoined: `sessionId`, `memberId`, `name`, `isSignedIn` (together.go:567-568). No `userId`.

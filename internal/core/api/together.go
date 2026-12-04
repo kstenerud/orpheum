@@ -479,25 +479,36 @@ func (server *Server) removeTogetherLink(ctx context.Context, input *RemoveToget
 // link takes it for nobody (isGuestTaken false; D465 §2).
 // A token that could not be checked is the server's failure: taken for nobody, the session would not
 // have followed its person (D267 §2), and nothing said why (the M4 closing audit, 2026-10-08).
+// The sign-in's isGuestReceiver says whether it is a guest receiver's, for the log
+// (proposals-2026-12-02 E5).
 func signedInBy(
 	ctx context.Context, dependencies *Dependencies, token string, isGuestTaken bool,
-) (*together.SignedIn, error) {
+) (signedIn *together.SignedIn, isGuestReceiver bool, err error) {
 	if token == "" {
-		return nil, nil //nolint:nilnil // no sign-in is no error
+		return nil, false, nil // no sign-in is no error
 	}
 	principal, err := dependencies.Auth.Authenticate(ctx, token)
 	switch {
 	case err == nil && principal.IsGuestReceiver() && !isGuestTaken:
-		return nil, nil //nolint:nilnil // a guest receiver joins by a link as nobody
+		return nil, false, nil // a guest receiver joins by a link as nobody
 	case err == nil:
 		return &together.SignedIn{
 			Person:   together.Person{UserID: principal.UserID, Name: principal.Name},
 			DeviceID: principal.DeviceID,
-		}, nil
+		}, principal.IsGuestReceiver(), nil
 	case errors.Is(err, auth.ErrNotAuthenticated):
-		return nil, nil //nolint:nilnil // a lapsed sign-in joins as nobody
+		return nil, false, nil // a lapsed sign-in joins as nobody
 	}
-	return nil, fmt.Errorf("check a session token: %w", err)
+	return nil, false, fmt.Errorf("check a session token: %w", err)
+}
+
+// signedInAttributes name, for a Watch Together log line, the person a join or a device is signed in
+// as: their userId, or nothing for nobody (proposals-2026-12-02 E5).
+func signedInAttributes(signedIn *together.SignedIn) []any {
+	if signedIn == nil {
+		return nil
+	}
+	return []any{logKeyUserID, signedIn.UserID}
 }
 
 // castsTakePart hands each cast userID sends again to its receiver, which takes their part in the
@@ -549,7 +560,7 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 	if name == "" {
 		return nil, invalidRequestAt(http.StatusUnprocessableEntity, "body.name", "a name is needed")
 	}
-	signedIn, err := signedInBy(ctx, dependencies, bearerToken(input.Authorization), false)
+	signedIn, _, err := signedInBy(ctx, dependencies, bearerToken(input.Authorization), false)
 	if err != nil {
 		return nil, server.authError(ctx, "check the sign-in of someone joining by a link", err)
 	}
@@ -562,11 +573,17 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 	})
 	if err != nil {
 		server.logger.InfoContext(ctx, "watch together: a join was refused",
-			slogx.EventKey, "togetherJoinRefused", "name", name, "err", err)
+			append([]any{slogx.EventKey, "togetherJoinRefused", "err", err}, signedInAttributes(signedIn)...)...)
+		server.logger.DebugContext(ctx, "watch together: the refused join's name",
+			slogx.EventKey, "togetherJoinRefusedName", "name", name)
 		return nil, server.togetherError(ctx, "join a session", err)
 	}
-	server.logger.InfoContext(ctx, "watch together: someone joined by a link", slogx.EventKey, "togetherJoined",
-		"sessionId", joined.SessionID, "memberId", joined.MemberID, "name", name, "isSignedIn", person != nil)
+	server.logger.InfoContext(ctx, "watch together: someone joined by a link", append([]any{
+		slogx.EventKey, "togetherJoined",
+		logKeySessionID, joined.SessionID, logKeyMemberID, joined.MemberID, "isSignedIn", person != nil,
+	}, signedInAttributes(signedIn)...)...)
+	server.logger.DebugContext(ctx, "watch together: the joined member's name", slogx.EventKey, "togetherJoinedName",
+		logKeySessionID, joined.SessionID, logKeyMemberID, joined.MemberID, "name", name)
 	if person != nil { // a guest's cast goes into the session they join (D555 §7)
 		server.castsFollowIn(ctx, dependencies, bearerToken(input.Authorization), joined)
 		server.castsTakePart(ctx, dependencies, person.UserID, joined.SessionID)

@@ -25,11 +25,16 @@ type ScanRules struct {
 }
 
 // TakenListing is what a listing leaves to do: the files the core needs read, how many files it
-// found, and its end, which completes the scan once they are read.
+// found, and its end, which completes the scan once they are read. NewCount, ChangedCount and
+// ReadAgainCount split ToExamine by why each is read: not stored, stored and not as listed, or stored
+// as listed and asked read again; LibraryIDs are the libraries the scanned root holds folders of
+// (proposals-2026-12-02 E5).
 type TakenListing struct {
-	ToExamine   []nodeproto.ExamineFile
-	ListedCount int
-	Complete    nodeproto.ScanComplete
+	ToExamine                              []nodeproto.ExamineFile
+	ListedCount                            int
+	NewCount, ChangedCount, ReadAgainCount int
+	LibraryIDs                             []int64
+	Complete                               nodeproto.ScanComplete
 }
 
 // TakeListing begins the scan of a node's root with its listing and compares what it lists with
@@ -74,6 +79,9 @@ func (ingester *Ingester) TakeListingReadingAgain(
 		}
 		if err := listing.concludeInodeMoves(ctx); err != nil {
 			return err
+		}
+		if scan := batch.scanInProgress(); scan != nil {
+			taken.LibraryIDs = slices.Clone(scan.libraryIDs)
 		}
 		return listing.markSeen(ctx)
 	})
@@ -222,6 +230,7 @@ func (listing *listingComparison) takeListed(ctx context.Context, scan *scanStat
 	if !isStored && kind == nodeproto.ExamineVideo {
 		listing.newVideos = append(listing.newVideos, listedVideo{listed: listed, located: located, scan: scan})
 	}
+	listing.countToExamine(isStored && isStoredAsListed(stored, kind, listed), isStored)
 	examine := nodeproto.ExamineFile{Path: listed.Path, Kind: kind}
 	if isStored && kind == nodeproto.ExamineVideo {
 		examine.ChecksChunksOf = listing.readStoredAgain(scan, stored.ID, relative)
@@ -410,4 +419,17 @@ func isImage(extension string) bool {
 		return true
 	}
 	return false
+}
+
+// countToExamine counts a file the core is to read by why: not stored, stored as listed and asked
+// read again, or stored and changed (proposals-2026-12-02 E5).
+func (listing *listingComparison) countToExamine(isAsListed, isStored bool) {
+	switch {
+	case !isStored:
+		listing.taken.NewCount++
+	case isAsListed:
+		listing.taken.ReadAgainCount++
+	default:
+		listing.taken.ChangedCount++
+	}
 }

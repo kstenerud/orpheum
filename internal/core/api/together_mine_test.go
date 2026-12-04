@@ -17,6 +17,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/together"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // mine is GET /me/together as token.
@@ -229,5 +230,47 @@ func TestTogether_AGuestsOtherDeviceIsToldWhereTheirPartIsAndTakesItHere(t *test
 	}
 	if reason := laptop.awaitEnded(); reason != "movedAway" {
 		t.Errorf("the device the part was on was told %q; want movedAway", reason)
+	}
+}
+
+// Someone who joins by a link signed in is named on the join's line and their device's by their
+// userId, the name they chose said only at debug (go.md §10), and the hub's device is memberDeviceId,
+// as deviceId is an account's device everywhere (proposals-2026-12-02 E5).
+func TestTogether_ASignedInJoinAndItsDeviceAreLoggedByUserID(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	partnerID, err := harness.authService.CreateUser(t.Context(),
+		auth.NewUser{Name: "partner", Password: "partner-password", Role: auth.RoleUser})
+	if err != nil {
+		t.Fatal(err)
+	}
+	partner := harness.signIn(t, "partner", "partner-password")
+	opened := harness.openTogether(t, admin)
+	made := harness.do(t, http.MethodPost, fmt.Sprintf("/together/%d/links", opened.Body.SessionID), admin,
+		map[string]string{"hostNote": "my partner"})
+	var link api.TogetherLinkOutput
+	if err := json.Unmarshal([]byte(made.body), &link.Body); err != nil {
+		t.Fatal(err)
+	}
+	joined := harness.do(t, http.MethodPost, "/together/join", partner,
+		map[string]any{"secret": link.Body.Secret, "name": "Pat"})
+	var membership api.JoinTogetherOutput
+	if err := json.Unmarshal([]byte(joined.body), &membership.Body); err != nil || joined.status != http.StatusOK {
+		t.Fatalf("POST /together/join, signed in = %d %s", joined.status, joined.body)
+	}
+	user := fmt.Sprintf(`"userId":%d`, partnerID)
+	line := testutil.LineWith(t, harness.logs.String(), "togetherJoined")
+	if !strings.Contains(line, user) || strings.Contains(line, "Pat") {
+		t.Errorf("togetherJoined = %s; want %s and not the chosen name", line, user)
+	}
+	named := testutil.LineWith(t, harness.logs.String(), "togetherJoinedName")
+	if !strings.Contains(named, `"level":"DEBUG"`) {
+		t.Errorf("the joined member's name is said at %s; want DEBUG", named)
+	}
+	harness.dialTogetherSignedIn(t, membership.Body.MembershipCredential, partner).awaitWelcome()
+	connected := harness.logs.AwaitEvent(t, "deviceConnected", user, `"isGuestReceiver":false`, `"memberDeviceId":`)
+	if strings.Contains(connected, `"deviceId":`) {
+		t.Errorf("deviceConnected = %s; want the hub's device as memberDeviceId alone", connected)
 	}
 }

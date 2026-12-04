@@ -36,6 +36,9 @@ const (
 	logKeyPlaybackID = "playbackId"
 	// The browser's own words for itself (ClientFacts).
 	logKeyUserAgent = "userAgent"
+	// A Watch Together session and its member, which a join's and a device's lines name.
+	logKeySessionID = "sessionId"
+	logKeyMemberID  = "memberId"
 )
 
 // isLiveHello is whether a device's first message opens a live connection rather than a session's.

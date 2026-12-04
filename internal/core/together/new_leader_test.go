@@ -97,11 +97,12 @@ func TestHub_TheLineForTheLeadIsByRunNotByArrival(t *testing.T) {
 			leader, third.DeviceID)
 	}
 	logs := stage.logs.String()
-	if line := logLineWith(logs, fmt.Sprintf("deviceId=%d logEvent=runEnded", late.DeviceID)); !strings.Contains(
+	if line := logLineWith(logs, fmt.Sprintf("memberDeviceId=%d logEvent=runEnded", late.DeviceID)); !strings.Contains(
 		line, "why=hidden") {
 		t.Errorf("the hidden device's run's end logged as %q; want why=hidden", line)
 	}
-	if line := logLineWith(logs, fmt.Sprintf("deviceId=%d logEvent=runStarted", early.DeviceID)); !strings.Contains(
+	runStarted := fmt.Sprintf("memberDeviceId=%d logEvent=runStarted", early.DeviceID)
+	if line := logLineWith(logs, runStarted); !strings.Contains(
 		line, "runSince=2026-10-05T20:00:02.000000Z") {
 		t.Errorf("the early device's run logged as %q; want it started as it was ready, at 2 s", line)
 	}

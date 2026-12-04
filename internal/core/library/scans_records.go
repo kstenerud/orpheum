@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/settings"
@@ -49,8 +51,10 @@ func (scans *Scans) takeListing(ctx context.Context, scanID int64, records []nod
 		return err
 	}
 	scans.logger.InfoContext(ctx, "a node listed a root",
-		slogx.EventKey, "nodeListedRoot", "nodeId", scan.NodeID, "rootPath", scan.RootPath,
-		"listedCount", taken.ListedCount, "toExamineCount", len(taken.ToExamine), "batchCount", len(batchIDs))
+		slogx.EventKey, "nodeListedRoot", "scanId", scan.ID, "nodeId", scan.NodeID, "rootPath", scan.RootPath,
+		"libraryIds", libraryIDsAttribute(taken.LibraryIDs),
+		"listedCount", taken.ListedCount, "toExamineCount", len(taken.ToExamine), "newCount", taken.NewCount,
+		"changedCount", taken.ChangedCount, "readAgainCount", taken.ReadAgainCount, "batchCount", len(batchIDs))
 	if len(batchIDs) == 0 {
 		return scans.complete(ctx, scan)
 	}
@@ -188,9 +192,7 @@ func (scans *Scans) complete(ctx context.Context, scan cachegen.Scan) error {
 	if !isHeld {
 		complete = nodeproto.ScanComplete{RootPath: scan.RootPath, IsStoppedByErrors: true}
 	}
-	err := scans.ingester.IngestScan(ctx, scan.NodeID, scan.RootPath, []nodeproto.ScanRecord{{
-		Type: nodeproto.RecordScanComplete, ScanComplete: &complete,
-	}})
+	ended, err := scans.ingester.EndScan(ctx, scan.NodeID, scan.RootPath, complete)
 	if errors.Is(err, errScopeNeedsTheRoot) {
 		scans.logger.InfoContext(ctx, "a scan of a folder found what only a scan of its whole root may judge; "+
 			"the root is scanned",
@@ -213,13 +215,25 @@ func (scans *Scans) complete(ctx context.Context, scan cachegen.Scan) error {
 		scan = counted
 	}
 	// Its scanId joins it to the scan's start (scanListingSent); toExamineCount is the files its
-	// listing left the core to read: new, changed or asked read again (the logging drill of 2026-12-01).
+	// listing left the core to read: new, changed or asked read again (the logging drill of 2026-12-01);
+	// outcome and removedCount are what its end did (proposals-2026-12-02 E5).
 	scans.logger.InfoContext(ctx, "a node finished a scan",
 		slogx.EventKey, "nodeScanFinished",
-		"scanId", scan.ID, "nodeId", scan.NodeID, "rootPath", scan.RootPath, "listedCount", scan.ListedCount,
+		"scanId", scan.ID, "nodeId", scan.NodeID, "rootPath", scan.RootPath,
+		"libraryIds", libraryIDsAttribute(ended.LibraryIDs), "listedCount", scan.ListedCount,
 		"toExamineCount", scan.ToExamineCount, "examinedCount", scan.ExaminedCount, "errorCount", complete.ErrorCount,
-		"isStoppedByErrors", complete.IsStoppedByErrors)
+		"isStoppedByErrors", complete.IsStoppedByErrors, "outcome", ended.Outcome, "removedCount", ended.RemovedCount)
 	return scans.endThenAgain(ctx, scan)
+}
+
+// libraryIDsAttribute is a scan's libraries for its log lines: their ids, comma-joined, a value the
+// code made of numbers, which the shareable report keeps (proposals-2026-12-02 E5).
+func libraryIDsAttribute(libraryIDs []int64) string {
+	joined := make([]string, 0, len(libraryIDs))
+	for _, libraryID := range libraryIDs {
+		joined = append(joined, strconv.FormatInt(libraryID, 10))
+	}
+	return strings.Join(joined, ",")
 }
 
 // endThenAgain ends a scan, then starts the one asked for while it ran.
