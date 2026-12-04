@@ -136,7 +136,9 @@ lack an id; the number of the free limit; whether a Trakt history is public by d
 answers of 2026-12-04", has his words): 1, 2, 4, 5 and 6 as recommended. 3 changed: a signed-in
 Watch Together member's watching is recorded first (D191), and is then sent as any other. The
 watched rule of finding 2 waits on his answer about the credits' start. 7: he registers the app
-now; the privacy page is added with a link from About.
+now; the privacy page is added with a link from About. Registered 2026-12-04 as a Development
+app; its client id, which ships in the source as the TMDB key does, is
+`DsIhvdxQxhgQbkXcU7gpxvnL--ehNiF7hY4i-EG2v4Y`.
 
 1. Is it each person's own choice to link, with an admin's switch to turn Trakt off for the
    whole server? Recommended: yes to both.

@@ -6132,3 +6132,16 @@ Put to him as a numbered list that day; his words are quoted where they change a
   check-mac` against the M4 now, a CI runner later), C (the receiver reports its stalls), D
   (Connect's log, all four) and E (Orpheum's log, all six, with the lead's answers to E1, E2, E3,
   E5 and E6): agreed.
+
+**Later that day, his answers to what was put back:** Simple's placed lines (up to four at their
+places; a fifth and any moving line left out): *"Agreed."* The rule that next, previous and Up next
+start at 0:00, for a cast and for a Watch Together guest too: *"Yes"* (so
+`TestCast_MovesOnToTheNextEpisodeAndItsReceiverIsHandedIt` changes under `Test-Weakened:`, and
+D471 §2's place for a guest is amended). The project's Trakt app is registered; its client id is in
+[trakt.md](trakt.md). Watched at the credits' start: he asked how a title can be watched at Trakt
+and not here; answered, his word on the rule still awaited.
+
+The next-episode fix was walked on the Pixel on staging (files 1284 to 1286): next, Up next left to
+run out and previous each started at 0:00, and the title's Continue resumed. Seen on the way, to
+look at: a seek made by script (not the player's controls) was followed by stalls, a step down in
+quality and a picture that stood still for two minutes on file 1285.
