@@ -6077,6 +6077,9 @@ next and previous (its receiver's Up next and its remote's ⏭ ⏮, `POST /me/ca
 and Up next send the session `next` or `previous`, which puts the episode on where the host is
 partway through it (D471 §2; `neighbourFor` in `internal/core/assembly/assembly.go`). Both are
 small server changes once the owner says the rule covers them.
+**Built since** (the owner's "Yes", below): both start at 0:00, and the remote's ⏮, which went by
+`POST /me/casts/{id}/play` with no position, with them; D471 §2 carries the amendment. Not yet
+walked on a device.
 
 ### Next batch: Connect's record of production's database version sets itself (the owner, 2026-12-04)
 
@@ -6143,7 +6146,10 @@ start at 0:00, for a cast and for a Watch Together guest too: *"Yes"* (so
 `TestCast_MovesOnToTheNextEpisodeAndItsReceiverIsHandedIt` changes under `Test-Weakened:`, and
 D471 §2's place for a guest is amended). The project's Trakt app is registered; its client id is in
 [trakt.md](trakt.md). Watched at the credits' start: he asked how a title can be watched at Trakt
-and not here; answered, his word on the rule still awaited.
+and not here; answered (with the plan's pause and stop rule it cannot differ for a play through
+Orpheum), and his word: *"yes, admin percentage if we can't find the credits"*, and, asked whether
+credits decide only where Up next would show or wherever they are known, films too: the second
+(D615 §1).
 
 The next-episode fix was walked on the Pixel on staging (files 1284 to 1286): next, Up next left to
 run out and previous each started at 0:00, and the title's Continue resumed. Seen on the way, to

@@ -28173,6 +28173,13 @@ since they would have control over both devices."* **Amends**
    host is partway through it, as the host's own Up next and ⏮ would (D407 §2). It is refused
    without the right, where nothing plays after or before, and as stale where the session's film
    changed after the neighbour was found. Putting on any other film, and stopping, stay the host's.
+   **Amended (the owner, 2026-12-04):** the neighbouring episode is put on for everyone at 0:00,
+   not at the place the host is partway through it, and a cast moved along its sequence (next,
+   previous or Up next, from the remote, the receiver or a guest receiver) hands its receiver the
+   episode at 0:00, as the player's own next, previous and Up next do. A cast or a session
+   started on a title still resumes. Built: `fix(core): a cast or a guest moved to a
+   neighbouring episode starts it at 0:00` and `fix(web): a cast's remote's previous starts the
+   episode before at 0:00`.
 3. **A guest with `canNext` is shown Up next near the film's end, and pressing it puts it on for
    everyone; a guest without it is shown nothing and asks for nothing.** It is read from
    `GET /together/up-next`, a member's call, refused without the right, which names the episode
@@ -34332,6 +34339,12 @@ default, 50 to 100).
    admin's percentage decides, as before. The owner: "Since we're able to find the point for
    offering 'up next', can't we also apply this to the 'watched' state?", and, asked whether the
    percentage stays as the fallback: "yes, admin percentage if we can't find the credits".
+   Credits decide wherever they are known, a film's and a series' last episode's too, though Up
+   next is offered on neither: asked whether the rule should hold only where Up next would
+   show, the owner chose this one ("Go with your recommendation", 2026-12-04), since a film's
+   found credits are as good a mark as an episode's and the rule then does not turn on what
+   comes next. The last 30 seconds, where Up next shows on a file with no credits found, is no
+   watched point: the percentage decides there.
 2. **Why.** A title with long credits was not watched when its story had ended, and one with a
    scene after short credits was watched before it; the credits' start is the better mark where
    the server has found it, and the percentage was always a guess at it.
