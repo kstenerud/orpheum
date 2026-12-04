@@ -326,7 +326,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   volume and Leave (`GroupFilmPage`, `ViewerPage`), moving to the Play page of each next film the group
   plays in the same connection and voice, held above the keyed Play route as the host's are
   (`GuestSessionHolder` in `SessionVoiceProvider`, `src/together-voice.tsx`), so the others never see
-  them leave and join; leaving, the session's end or going elsewhere closes them (the owner,
+  them leave and join; from the join on, the pages asking what the group plays ask that held
+  session (`AsksWhatPlays`), so the join opens one connection, not a panel per page (found
+  2026-12-04); leaving, the session's end or going elsewhere closes them (the owner,
   2026-12-04; VQ462); another film plays as their own, still a member; they come back by the tray's Watch
   Together dialog's way back to the film, connecting again by the membership their browser keeps and
   catching up. Their way in, `/together`, where their join lands, goes to that Play page once

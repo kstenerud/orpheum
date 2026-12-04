@@ -5998,6 +5998,18 @@ joined, and made and closed two voice connections before the one that stayed.
   opened on the other (the host's page still reopens its own, known when the fix was built).
 - **Proposal:** the holder keeps a claim let go for a moment (or until the route settles) before it
   closes, with a test that walks the join through the real routes and counts the connections made.
+- **Built.** The cause was not the holder: each page of the join's way (/together, then the film's
+  Play page) asked what the group plays by a panel socket of its own, opened and closed, and the
+  server counts a panel as a voice device. `AsksWhatPlays` now claims the held session instead, and
+  `ToTheGroupsFilm` asks until the Play page takes it over (a page whose code loads under Suspense
+  stays mounted meanwhile, so the claim passes in one commit); `src/together-viewer-shell.test.tsx`
+  walks the join through the app and finds no session socket closed.
+- **Open, a design question for the owner: the empty name.** The join form shows the person's name
+  once `/me` has loaded, but its field's first focus fixes what it shows then (`JoinNameField`'s
+  `onFocus`, kept so a name loaded late is not joined to what they type); the page's arrival focus
+  is likely what puts focus there, so a form drawn before `/me` loads keeps its name empty. Read in
+  the code, not reproduced on staging. Which should win is not decided.
+
 
 ### This batch: the Up next offer runs off an upright phone's screen (the owner, 2026-12-04)
 

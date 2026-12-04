@@ -148,7 +148,10 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     expect(container.querySelector("dialog")).toBeNull();
     expect(currentTrayDialog()).toBeUndefined();
     const hellos = sockets.session.heard.filter((each) => each["type"] === "hello");
-    expect(hellos.at(-1)).toMatchObject({ credential: "viewer-credential", role: "video" });
+    // The guest's page is a video device by its credential; its voice says hello beside it.
+    expect(hellos).toContainEqual(
+      expect.objectContaining({ credential: "viewer-credential", role: "video" }),
+    );
     await sockets.session.say({
       type: "group",
       seq: 2,
@@ -381,6 +384,45 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     await settleUntil(() => services.navigation.route().screen === "home");
     await settleUntil(() => sessions.every((socket) => socket.isClosed));
     expect(sessions.every((socket) => socket.isClosed)).toBe(true);
+    mounted.unmount();
+  });
+
+  it("joins by the link to the Play page of the group's film in one connection: none opened and closed on the way, so the others never see them join, leave and join again (found 2026-12-04)", async () => {
+    const { services, sockets } = signedInGuest("/together#link-secret", {
+      "POST /together/join/check": [204, undefined],
+      "POST /together/join": [
+        200,
+        { sessionId: 1, memberId: 2, membershipCredential: "viewer-credential", locator: "" },
+      ],
+    });
+    window.localStorage.clear(); // not a member yet: the link joins
+    const kept = keptSockets(sockets.openSocket);
+    const mounted = await mount(
+      withServices(<App />, { ...services, openTogetherSocket: kept.openSocket }),
+    );
+    await sockets.live.accept();
+    const { container } = mounted;
+    await settleUntil(() => container.querySelector("input")?.value === "Gran");
+    await click(buttonWithText(container, "Join"));
+    await settleUntil(() => sockets.session.openedCount() > 0);
+    await sockets.session.acceptEach();
+    const playing = { ...welcome, group: { state: "playing", positionMs: 0, rate: 1, fileId: 5 } };
+    await sockets.session.say(playing);
+    await settleUntil(() => services.navigation.route().screen === "play");
+    // Whatever the Play page opens is answered, until it asks for its tap.
+    await settleUntil(() => container.querySelector("[data-screen-loading]") === null);
+    await sockets.session.acceptEach();
+    await sockets.session.say(playing);
+    await settleUntil(() => buttonWithText(container, "Tap to continue") !== undefined);
+    await click(buttonWithText(container, "Tap to continue"));
+    await sockets.session.acceptEach();
+    await sockets.session.say(playing);
+    // Heard from the start: the voice attaches its own device beside the page's (D281 §1).
+    await settleUntil(() => kept.opened.filter((socket) => !socket.isClosed).length === 3);
+    await sockets.session.acceptEach();
+    const sessions = kept.opened.slice(1);
+    expect(sessions.filter((socket) => socket.isClosed)).toEqual([]);
+    expect(sessions.filter((socket) => socket.role === "video")).toHaveLength(1);
     mounted.unmount();
   });
 

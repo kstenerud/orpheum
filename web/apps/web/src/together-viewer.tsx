@@ -248,16 +248,23 @@ function ToTheGroupsFilm(props: { readonly membership: Membership }): JSX.Elemen
   // Known at once where the session is held already, as from the Play page of a film it stopped.
   const held = useHeldGuestSession(props.membership);
   const [plays, setPlays] = useState<GroupPlays | undefined>(() => groupPlaysOf(held?.snapshot));
+  // The first answer holds: the session's own later news is the group film page's to follow.
+  const answered = useCallback((first: GroupPlays) => {
+    setPlays((now) => now ?? first);
+  }, []);
   const fileId = plays?.kind === "film" ? plays.fileId : 0;
   useEffect(() => {
     if (fileId !== 0) {
       navigation.replace({ screen: "play", fileId });
     }
   }, [fileId, navigation]);
-  if (plays === undefined) {
-    return <AsksWhatPlays membership={props.membership} onAnswered={setPlays} />;
+  if (plays?.kind === "nothing") {
+    return <GroupFilmPage membership={props.membership} />;
   }
-  return plays.kind === "nothing" ? <GroupFilmPage membership={props.membership} /> : null;
+  // Asked still while the film's Play page comes, so the session it holds goes on there.
+  return plays?.kind === "over" ? null : (
+    <AsksWhatPlays membership={props.membership} onAnswered={answered} />
+  );
 }
 
 /** What a viewer's page waits on before its film can play: its tap. */
