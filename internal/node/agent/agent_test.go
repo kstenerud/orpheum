@@ -176,17 +176,13 @@ func startFakeCore(t *testing.T) (*fakeCore, string) {
 			// Work and its cancel name an attempt, as the core's do: job N's one attempt, unless the
 			// test named another.
 			core.mutex.Lock()
-			isTokenless, watchFolders, namedCard := core.tokenlessJobIDs[command.JobID], core.watchFolders,
-				core.namedCard
-			folders := core.folders
-			core.mutex.Unlock()
-			if command.AttemptToken == "" && !isTokenless {
+			answer := nodeproto.Commands{WatchFolders: core.watchFolders, NamedCard: core.namedCard}
+			answer.Folders = core.folders
+			if command.AttemptToken == "" && !core.tokenlessJobIDs[command.JobID] {
 				command.AttemptToken = tokenOf(command.JobID)
 			}
-			answer := nodeproto.Commands{
-				Commands: []nodeproto.Command{command}, WatchFolders: watchFolders, NamedCard: namedCard,
-				Folders: folders,
-			}
+			core.mutex.Unlock()
+			answer.Commands = []nodeproto.Command{command}
 			if err := json.NewEncoder(writer).Encode(answer); err != nil {
 				t.Error(err)
 			}

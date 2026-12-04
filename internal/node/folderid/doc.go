@@ -17,4 +17,8 @@
 //
 //   - proposals-2026-12-02 E1: a folder's id, kept by the core, handed to the node.
 //   - go.md §10: paths and names are never at INFO or above.
+//
+// # Where to change
+//
+//   - folderid.go: the index, how it takes the core's names and how it says a folder's id.
 package folderid

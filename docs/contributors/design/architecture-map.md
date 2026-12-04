@@ -127,6 +127,7 @@ is the evidence. The first column names each package by its path; the check read
 | `internal/node/subtitle` | R3 | — |
 | `internal/node/systemvideo` | R3 | — (makes the server's own videos into the node's system folder, D435 §4) |
 | `internal/node/watch` | R2 (change detection, D27) | — (notices what changed under each root for the core to scan, D272 §9) |
+| `internal/node/folderid` | OPS (the log) | — (the core's ids of the node's folders, from the hello's reply and each poll's answer, so the agent's, watcher's and byte server's lines name a folder by id, its path at DEBUG alone; proposals-2026-12-02 E1) |
 | `internal/nodeproto` | R8 | — |
 | `internal/relay` | R1 (the hosted TURN relay, `orpheum relay`, or in household mode a household's own, paired by a printed code (D604): closed to a household's own core and clients, at its rate, its records, D558) | — (shares the listeners and the bucket with the core's voice relay through internal/platform, never importing internal/core) |
 | `internal/relay/relaypair` | R1 support (the household relay's pairing wire: the code, the household's name, the proofs over the TLS exporter, the bounded messages, D604) | — (imported by the relay and by internal/core/ownrelay alike) |
