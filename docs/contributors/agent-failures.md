@@ -49,6 +49,19 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A113 — Passed on a research agent's "idea worth taking" that the product already had (2026-12-04)
+
+- **What happened:** a competitor analysis was briefed to read the README and the install guide
+  for Orpheum's own facts. Its report listed a competitor's eight-character approval code for
+  signing in a TV as worth taking, and the lead relayed that to the owner unchecked. Orpheum has
+  had the code since D288, with a committed check code and a QR path binding the TV's key (D321),
+  which is more than the competitor describes. The owner: *"I believe that we already have an
+  8-digit code in addition to the QR code method."*
+- **Caught by:** the owner, from memory.
+- **Gate:** none. An agent comparing Orpheum with anything is briefed with the decisions index as
+  well as the README, and each "we lack this" it reports is searched for in the decisions before
+  it reaches the owner (as A104 and A106 say of a question).
+
 ### A112 — Built around three tests that pinned the fault, instead of proposing to change them (2026-12-03)
 
 - **What happened:** a Chromecast on production went black for five seconds when a connection
