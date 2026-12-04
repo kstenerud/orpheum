@@ -5980,3 +5980,21 @@ elsewhere still close both sockets. `src/together-viewer-shell.test.tsx` drives 
 the app and counts the sockets; on devices, VQ462. A guest by link alone stays on the Together
 route and never dropped; it now goes through a holder of its own. Still not determined: whether the server's roster waits before it drops a device, and how long
 the call takes to come back.
+
+### Next batch: a signed-in guest joins, leaves and joins again as they arrive (found 2026-12-04)
+
+Found by the lead's walk of VQ462 on staging, two headless browsers: the episode change itself held
+(no session channel closed, no notice, the same voice connection), but at the join the guest's
+session channels opened and closed twice within 0.4 s, and the host saw joined, left, joined, left,
+joined, and made and closed two voice connections before the one that stayed.
+
+- **Not diagnosed.** Likely (inferred, not run): the join passes through pages that each claim the
+  session in turn (the invitation's page, the guest's own page, the film's page), and a claim let go
+  in one commit and taken in a later one closes the connection between them
+  (`GuestSessionHolder` in `web/apps/web/src/together-voice.tsx`). Whether v0.8.27 did the same is
+  not known: before the holder, each page made its own connection, so at least one such pair is old.
+- **Also seen there:** the signed-in guest's join form had no name filled in after the Connect
+  click; and at the episode change the host's own session channel closed on one connection and
+  opened on the other (the host's page still reopens its own, known when the fix was built).
+- **Proposal:** the holder keeps a claim let go for a moment (or until the route settles) before it
+  closes, with a test that walks the join through the real routes and counts the connections made.
