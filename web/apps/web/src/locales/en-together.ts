@@ -9,6 +9,9 @@ export const enTogether = {
     joinHeading: "Watch together",
     joinExplain:
       "You were invited to watch together. Choose the name the others will see you by, then join.",
+    joinAsExplain:
+      "You were invited to watch together. You'll join as {{name}}, the name the others will see.",
+    joinWaitingExplain: "You were invited to watch together.",
     noLink: "This address has no invitation in it. Open the link you were given.",
     checkingLink: "Checking your invitation…",
     // Asking the server for the person's sessions failed: asked again by its button.

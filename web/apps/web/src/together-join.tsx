@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useEffect, useState, type Dispatch, type JSX, type SetStateAction } from "react";
+import { useEffect, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CredentialsForm, CredentialsNotice } from "./credentials-form.tsx";
@@ -51,7 +51,9 @@ function otherSessionOf(cause: unknown): OtherSession | undefined {
 
 /**
  * Joining by a link: the name the others will see, and Join (watch-together.md: one Join). Someone
- * signed in here finds their own name already filled in, theirs to change (the owner, 2026-10-06).
+ * signed in here is asked no name: the line says they join as their account's, which the join sends,
+ * and Join waits, busy, while who they are is still being read (the owner, 2026-12-04: a field filled
+ * in from the account came empty when the account loaded late).
  * A person is in one session at most (D372 §8): one in another, signed in or by the membership this
  * browser keeps, heldCredential, is asked "Leave ‹session› to join this one?" first, and leaves it
  * only by saying so.
@@ -66,11 +68,63 @@ export function JoinForm(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const canFollow = useServices().canFollowAGroup();
-  const [name, setTypedName] = useJoinName();
+  const joinAs = useJoinAs();
+  const [typedName, setTypedName] = useState("");
   const linkState = useLinkState(props.secret, canFollow);
   const join = useJoin(props);
   const fields = useFormFields(join.failure, failedFields(join.failure, joinWords(t)));
-  if (!canFollow) {
+  if (!canFollow || linkState !== "admits") {
+    return <NoFormYet canFollow={canFollow} linkState={linkState} />;
+  }
+  const { other, isBusy, problem } = join;
+  return (
+    <CredentialsForm
+      heading={t("together.joinHeading")}
+      onSubmit={() => {
+        if (joinAs.kind === "waiting") {
+          return; // Join is busy meanwhile, so this is only a press its busy took no notice of.
+        }
+        const name = joinAs.kind === "known" ? joinAs.name : typedName;
+        if (
+          joinAs.kind === "known" ||
+          fields.check([["body.name", missingText(t, t("together.name"), name)]])
+        ) {
+          props.onSubmitted();
+          join.send(name);
+        }
+      }}
+    >
+      {joinAs.kind === "asked" ? (
+        <>
+          <p>{t("together.joinExplain")}</p>
+          <JoinNameField name={typedName} setTypedName={setTypedName} fields={fields} />
+        </>
+      ) : (
+        <p>
+          {joinAs.kind === "known"
+            ? t("together.joinAsExplain", { name: joinAs.name })
+            : t("together.joinWaitingExplain")}
+        </p>
+      )}
+      {problem === undefined ? null : (
+        <StatusNote told={{ kind: "problem", text: problem, id: fields.problemId }} />
+      )}
+      {other === undefined ? (
+        <SubmitButton label={t("together.join")} isBusy={isBusy || joinAs.kind === "waiting"} />
+      ) : (
+        <LeaveOtherToJoin other={other} isBusy={isBusy} onStay={join.stay} />
+      )}
+    </CredentialsForm>
+  );
+}
+
+/** What shows in the join's form's place: a browser that cannot follow, or the link's state. */
+function NoFormYet(props: {
+  readonly canFollow: boolean;
+  readonly linkState: LinkState;
+}): JSX.Element {
+  const { t } = useTranslation();
+  if (!props.canFollow) {
     // Told before joining, so no one waits for a device that could never keep up (D250 §7).
     return (
       <CredentialsNotice heading={t("together.joinHeading")}>
@@ -80,41 +134,16 @@ export function JoinForm(props: {
       </CredentialsNotice>
     );
   }
-  if (linkState !== "admits") {
-    return (
-      <CredentialsNotice heading={t("together.joinHeading")}>
-        {linkState === "refused" ? (
-          <p className="needs-fixing">
-            <output>{t("together.badLink")}</output>
-          </p>
-        ) : (
-          <p>{t("together.checkingLink")}</p>
-        )}
-      </CredentialsNotice>
-    );
-  }
-  const { other, isBusy, problem } = join;
   return (
-    <CredentialsForm
-      heading={t("together.joinHeading")}
-      onSubmit={() => {
-        if (fields.check([["body.name", missingText(t, t("together.name"), name)]])) {
-          props.onSubmitted();
-          join.send(name);
-        }
-      }}
-    >
-      <p>{t("together.joinExplain")}</p>
-      <JoinNameField name={name} setTypedName={setTypedName} fields={fields} />
-      {problem === undefined ? null : (
-        <StatusNote told={{ kind: "problem", text: problem, id: fields.problemId }} />
-      )}
-      {other === undefined ? (
-        <SubmitButton label={t("together.join")} isBusy={isBusy} />
+    <CredentialsNotice heading={t("together.joinHeading")}>
+      {props.linkState === "refused" ? (
+        <p className="needs-fixing">
+          <output>{t("together.badLink")}</output>
+        </p>
       ) : (
-        <LeaveOtherToJoin other={other} isBusy={isBusy} onStay={join.stay} />
+        <p>{t("together.checkingLink")}</p>
       )}
-    </CredentialsForm>
+    </CredentialsNotice>
   );
 }
 
@@ -211,7 +240,7 @@ function LeaveOtherToJoin(props: {
 /** The name to join by, its field. */
 function JoinNameField(props: {
   readonly name: string;
-  readonly setTypedName: Dispatch<SetStateAction<string | undefined>>;
+  readonly setTypedName: (typed: string) => void;
   /** Where the form's fields stand: the name's error, and its mark from the last refusal. */
   readonly fields: FormFields;
 }): JSX.Element {
@@ -224,11 +253,6 @@ function JoinNameField(props: {
       maxLength={100}
       autoComplete="nickname"
       value={name}
-      onFocus={() => {
-        // What it shows as its person starts on it is theirs: a name loaded later replaces nothing,
-        // where it went in before what they typed ("viewer-firefoxAnna", check-pr 2026-10-15).
-        setTypedName((typed) => typed ?? name);
-      }}
       onChange={fields.editing("body.name", setTypedName)}
     />
   );
@@ -293,12 +317,21 @@ function useLinkState(secret: string, isJoinShown: boolean): LinkState {
 }
 
 /**
- * The name to join by: what was typed, or shown as the field was first focused, once either was,
- * else the signed-in person's own; a late answer about who is signed in never replaces either.
+ * Who a person joins as: asked, by the name's field, when signed out (or when who is signed in could
+ * not be read); known, their account's name, unasked, when signed in; waiting while that is read.
  */
-function useJoinName(): [string, Dispatch<SetStateAction<string | undefined>>] {
+type JoinAs =
+  | { readonly kind: "asked" }
+  | { readonly kind: "waiting" }
+  | { readonly kind: "known"; readonly name: string };
+
+/** Who the person joining joins as (JoinAs), from who the shell read is signed in. */
+function useJoinAs(): JoinAs {
+  const isSignedIn = useToken() !== undefined;
   // Signed out, no one is asked about; signed in, the shell has read who (D478).
-  const { me } = useMe(useToken() !== undefined);
-  const [typedName, setTypedName] = useState<string | undefined>(undefined);
-  return [typedName ?? (me.state === "loaded" ? me.value.name : undefined) ?? "", setTypedName];
+  const { me } = useMe(isSignedIn);
+  if (!isSignedIn || me.state === "failed") {
+    return { kind: "asked" };
+  }
+  return me.state === "loaded" ? { kind: "known", name: me.value.name } : { kind: "waiting" };
 }

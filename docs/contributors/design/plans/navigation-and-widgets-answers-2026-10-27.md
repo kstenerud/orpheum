@@ -6033,3 +6033,14 @@ not in full screen: near an episode's end the Up next offer shows at the foot of
 under the picture, but its box starts left of the screen, so its first characters are cut off, and it
 ends at a little over half the screen's width. Folded into the batch for v0.8.28: an agent finds the
 cause and fixes it with a geometry test in a real browser.
+
+### Built: a signed-in person joins without being asked a name (the owner, 2026-12-04)
+
+Joining by a link, someone signed in had the name field filled in with their account's name,
+theirs to change (the owner, 2026-10-06). The field came empty when the account loaded after it
+was focused (seen at the walk of VQ462 above), and the server knows who they are anyway. The
+owner: "Drop it". Signed in, the form now has no name field: it says "You'll join as ‹name›, the
+name the others will see", and Join sends the account's name, which the route still requires;
+while the account is still being read, Join is busy and sends nothing. Someone not signed in, or
+whose account could not be read, is asked as before. A refusal is told in the form's own note.
+`web/apps/web/src/together-join.test.tsx`.

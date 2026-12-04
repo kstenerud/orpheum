@@ -176,7 +176,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     await sockets.live.accept();
     const { container } = mounted;
     await settleUntil(() => buttonWithText(container, "Join") !== undefined);
-    await settleUntil(() => container.querySelector("input")?.value === "Gran");
+    await settleUntil(() => container.textContent.includes("You'll join as Gran"));
     await click(buttonWithText(container, "Join"));
     await settleUntil(() => sockets.session.openedCount() > 0); // what the group plays
     await sockets.session.acceptEach();

@@ -221,7 +221,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     mounted.unmount();
   });
 
-  it("fills in the name of someone signed in here, which they may change before joining", async () => {
+  it("asks someone signed in here no name, and joins them by their account's (the owner, 2026-12-04)", async () => {
     const { services, heard } = viewerServices(
       "/together#link-secret",
       {
@@ -233,18 +233,17 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       "partner-token",
     );
     const mounted = await mount(withServices(<TogetherViewer />, services));
-    const input = mounted.container.querySelector("input");
-    expect(input?.value).toBe("Partner");
-    await enter(input, "Gran");
+    expect(mounted.container.querySelector("input")).toBeNull();
+    expect(mounted.container.textContent).toContain("You'll join as Partner");
     await submit(mounted.container.querySelector("form"));
     expect(heard.find((h) => h.methodAndPath === "POST /together/join")?.body).toEqual({
       secret: "link-secret",
-      name: "Gran",
+      name: "Partner",
     });
     mounted.unmount();
   });
 
-  it("fills in no name that arrives once its person is in the field (check-pr, 2026-10-15)", async () => {
+  it("shows no field while who is signed in is read, its Join busy, then says who they join as", async () => {
     const { services } = viewerServices(
       "/together#link-secret",
       {
@@ -266,18 +265,14 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       },
     });
     const mounted = await mount(withServices(<TogetherViewer />, services));
-    const input = mounted.container.querySelector("input");
-    expect(input?.value).toBe("");
-    act(() => {
-      input?.focus();
-    });
-    // Their own name arrives once they are in the field: it goes nowhere, as what they type would
-    // have gone after it.
+    expect(mounted.container.querySelector("input")).toBeNull();
+    expect(buttonWithText(mounted.container, "Join")?.getAttribute("aria-busy")).toBe("true");
     answerMe();
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
-    expect(input?.value).toBe("");
+    expect(mounted.container.querySelector("input")).toBeNull();
+    expect(mounted.container.textContent).toContain("You'll join as Partner");
     mounted.unmount();
   });
 

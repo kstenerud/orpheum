@@ -69,7 +69,8 @@ is a player's position, buffering, play, pause, seek and rate
   reload or for a guest to come back by on the browser that joined (§5).
 - **A viewer is an ephemeral account** (D246 §3): a hidden, built-in role that cannot be edited,
   restricted to the playback screen. No browsing, no library, no control of playback. The viewer
-  picks the name the others see; someone signed in finds their own name filled in. The membership
+  picks the name the others see; someone signed in is asked none and joins by their account's name
+  (the owner, 2026-12-04). The membership
   lasts as long as the session, or until they leave or are removed.
 - **A viewer plays only what is on, while they are in.** Their player plays by their membership's
   credential, and the cookie it gets reaches only the film the session plays now: it moves when the
@@ -251,7 +252,8 @@ From [D188](../../decisions/working-notes.md#d188--the-interface-is-designed-aga
   link with its note, shown as text and as a QR code; each link, waiting or used, and each member,
   with the host's notes; withdraw a link, remove a member, end the session.
 - **The viewer's page**, from the link: a name and one **Join**, which is also the gesture the
-  browser's autoplay needs. Then the speaker question, unless this browser already knows the
+  browser's autoplay needs. Someone signed in is asked no name: the page says they join as their
+  account's name, which the join sends (the owner, 2026-12-04). Then the speaker question, unless this browser already knows the
   answer, which no one waits for (D246 §6). Then only the playback, black while nothing plays, with
   their own film volume, voice, and **Leave**.
 - **For everyone**: each change as a named event in the reader's own words, *"Karl paused at

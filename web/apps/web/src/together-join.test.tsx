@@ -84,39 +84,102 @@ describe("joining by a link", () => {
 });
 
 describe("joining by a link while signed in", () => {
-  it("fills the name in with who the shell read is signed in, asking no GET /me of its own (D478)", async () => {
+  const partner = {
+    id: 2,
+    name: "partner",
+    role: "user",
+    isAdmin: false,
+    canManageAccount: true,
+    canHostWatchTogether: false,
+    hasNoLibrary: false,
+    showsDebugTools: false,
+  } as const;
+
+  // The owner, 2026-12-04: a signed-in person is asked no name; the field filled in from their
+  // account came empty when the account loaded after it was focused.
+  it("asks no name, says they join as their account's, and Join sends it, asking no GET /me of its own (D478)", async () => {
     const heard: Heard[] = [];
     const services = servedBy(
       {
         "POST /together/join/check": [204, undefined],
         "GET /me": [200, { id: 3, name: "someone else", role: "user", isAdmin: false }],
+        "POST /together/join": [
+          200,
+          { sessionId: 4, memberId: 9, membershipCredential: "new", locator: "l" },
+        ],
       },
       heard,
       "token",
     );
-    const me = {
-      state: "loaded",
-      value: {
-        id: 2,
-        name: "partner",
-        role: "user",
-        isAdmin: false,
-        canManageAccount: true,
-        canHostWatchTogether: false,
-        hasNoLibrary: false,
-        showsDebugTools: false,
-      },
-    } as const;
+    const joined: unknown[] = [];
     const mounted = await mount(
       withServices(
-        <MeContext value={{ me, readMeAgain: () => undefined }}>
+        <MeContext
+          value={{ me: { state: "loaded", value: partner }, readMeAgain: () => undefined }}
+        >
+          <JoinForm
+            secret="a-secret"
+            onSubmitted={() => undefined}
+            onJoined={(membership) => joined.push(membership)}
+          />
+        </MeContext>,
+        services,
+      ),
+    );
+    expect(mounted.container.querySelector("input")).toBeNull();
+    expect(mounted.container.textContent).toContain(
+      "You'll join as partner, the name the others will see.",
+    );
+    await submit(mounted.container.querySelector("form"));
+    expect(joined).toHaveLength(1);
+    expect(heard).toEqual([
+      { methodAndPath: "POST /together/join/check", body: { secret: "a-secret" } },
+      { methodAndPath: "POST /together/join", body: { secret: "a-secret", name: "partner" } },
+    ]);
+    mounted.unmount();
+  });
+
+  it("while who is signed in is still being read, shows no field and a busy Join that sends nothing", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy({ "POST /together/join/check": [204, undefined] }, heard, "token");
+    const mounted = await mount(
+      withServices(
+        <MeContext value={{ me: { state: "loading" }, readMeAgain: () => undefined }}>
           <JoinForm secret="a-secret" onSubmitted={() => undefined} onJoined={() => undefined} />
         </MeContext>,
         services,
       ),
     );
-    expect(mounted.container.querySelector("input")?.value).toBe("partner");
+    expect(mounted.container.querySelector("input")).toBeNull();
+    expect(buttonWithText(mounted.container, "Join")?.getAttribute("aria-busy")).toBe("true");
+    await submit(mounted.container.querySelector("form"));
     expect(heard.map((each) => each.methodAndPath)).toEqual(["POST /together/join/check"]);
+    mounted.unmount();
+  });
+
+  it("tells a refusal of the join in the form's own note, there being no field to mark", async () => {
+    const services = servedBy(
+      {
+        "POST /together/join/check": [204, undefined],
+        "POST /together/join": refusal(404, "notFound"),
+      },
+      [],
+      "token",
+    );
+    const mounted = await mount(
+      withServices(
+        <MeContext
+          value={{ me: { state: "loaded", value: partner }, readMeAgain: () => undefined }}
+        >
+          <JoinForm secret="a-secret" onSubmitted={() => undefined} onJoined={() => undefined} />
+        </MeContext>,
+        services,
+      ),
+    );
+    await submit(mounted.container.querySelector("form"));
+    expect(mounted.container.querySelector('[role="alert"]')?.textContent).toContain(
+      "invitations are short-lived",
+    );
     mounted.unmount();
   });
 });
