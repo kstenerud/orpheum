@@ -28,6 +28,11 @@
 //     signs nothing. TestVerify_AKeyMarkedUVSignsOnlyWithItsPIN.
 //   - The format is strict text, its lines in order, an unknown critical line or format refused.
 //     TestParse_TheFormatIsStrictAndAnUnknownCriticalLineRefuses.
+//   - A key of a type this build does not know is kept in its statement with no key, counting for
+//     nothing, and a signature file's block by one is refused alone, its other blocks still counting:
+//     the door a later key type comes in by (D617 §4).
+//     TestParseRootKey_AKeyOfAnUnknownTypeCountsForNothing and
+//     TestVerifyBlocks_ABlockByAnUnknownTypeLeavesTheOthersCounting.
 //   - An identity is its genesis' hash, a genesis signed by one of its own keys, and a kept chain is
 //     checked again from it. TestGenesis_TheIdIsTheGenesisHashAndAStateIsCheckedAgainFromIt.
 //   - Each row of the audit's §3.6 rotation table, as D395 amends rows 1–3:
