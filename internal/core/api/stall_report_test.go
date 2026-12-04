@@ -13,6 +13,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
+	"github.com/kstenerud/orpheum/internal/store/storetest"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
@@ -88,10 +89,10 @@ func TestReport_AFirstStallIsAnsweredWithTheLowerQualityItStartedAndSoIsEveryRep
 	}
 }
 
-// A Watch Together viewer reports by their membership: nothing is kept of what they watched, and
-// their stalls are answered as anyone's (D243 §2, D253 §1), on a playback started before the film
-// was cut.
-func TestReport_AViewersReportKeepsNothingAndTheirStallsAreAnswered(t *testing.T) {
+// A Watch Together guest by link, signed in to nothing, reports by their membership: nothing is kept
+// of what they watched, and their stalls are answered as anyone's (D191, D243 §2, D253 §1), on a
+// playback started before the film was cut.
+func TestReport_AGuestByLinksReportKeepsNothingAndTheirStallsAreAnswered(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
@@ -122,6 +123,47 @@ func TestReport_AViewersReportKeepsNothingAndTheirStallsAreAnswered(t *testing.T
 		events, err := harness.database.Read().ListPlayEventsOfFile(t.Context(), key)
 		if err != nil || len(events) != 0 {
 			t.Errorf("the viewer's reports kept %+v (%v) for user %d; want nothing", events, err, userID)
+		}
+	}
+}
+
+// A Watch Together viewer signed in to an account has their watching kept as their own, as if they
+// had played the film alone: the play log's events, their place in the file and, played to its
+// finish, the title watched; none of it is the host's (D191, D243 §2; the owner, 2026-12-04).
+func TestReport_ASignedInViewersWatchingIsKeptAsTheirOwn(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	partner := harness.signInPartner(t)
+	harness.shelveFilms(t)
+	harness.fileFilmsAsTitles(t)
+	opened := harness.openTogether(t, admin)
+	membership := harness.joinByLinkAs(t, admin, partner, opened.Body.SessionID)
+	host := harness.dialTogether(t, opened.Body.MembershipCredential)
+	host.awaitWelcome()
+	credential := membership.Body.MembershipCredential
+	viewer := harness.dialTogether(t, credential)
+	viewer.awaitWelcome()
+	putOn(host, viewer, 2)
+	started := harness.viewerPlayback(t, credential)
+	var playing decision
+	if err := json.Unmarshal([]byte(started.body), &playing); err != nil || started.status != http.StatusOK {
+		t.Fatalf("POST /together/playback = %d %s", started.status, started.body)
+	}
+	// Film 2 is 1,200 s long: a play to 1,150 s finishes it (D370 §1).
+	if answer := harness.report(t, credential, playing, reportBody(1, 1_150_000, 0)); answer.status != http.StatusOK {
+		t.Fatalf("the viewer's report: %d %s", answer.status, answer.body)
+	}
+	for _, kept := range []struct{ what, query, want string }{
+		{"the play log", "SELECT user.name, kind, position_ms FROM play_event " +
+			"JOIN user ON user.id = play_event.user_id", "partner|started|1150000"},
+		{"the place in the file", "SELECT user.name, file_id, position_ms FROM play_position " +
+			"JOIN user ON user.id = play_position.user_id", "partner|2|1150000"},
+		{"the watched mark", "SELECT user.name, work_id FROM work_watched " +
+			"JOIN user ON user.id = work_watched.user_id WHERE watched_at IS NOT NULL", "partner|11"},
+	} {
+		if got := storetest.QueryRaw(t, harness.databasePath, kept.query); strings.Join(got, " ") != kept.want {
+			t.Errorf("%s kept %q; want %q, the signed-in viewer's own", kept.what, got, kept.want)
 		}
 	}
 }

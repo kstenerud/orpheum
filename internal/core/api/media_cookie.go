@@ -212,6 +212,7 @@ func holderOfViewer(
 	}
 	return playback.Holder{
 		SessionKey: sessionKey, Reach: reach, OnlyFileID: viewer.FileID, HostUserID: viewer.HostUserID,
+		RecordsForUserID: viewer.PersonUserID,
 	}, true
 }
 

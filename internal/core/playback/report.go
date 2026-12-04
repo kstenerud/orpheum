@@ -150,7 +150,8 @@ func serverTimeMs(nowMs, sentMonoMs, monoMs int64) (int64, error) {
 // the stored one, so two devices reporting out of order never rewind it (D217 §7). A report sent
 // again changes nothing. A playback the admin stopped is told so in the answer, its message
 // returned, and ends: its token is forgotten once its report is kept (D243 §9). A Watch Together
-// viewer's report keeps nothing in the log (D243 §2). Its first stall starts a lower quality, and
+// viewer's report keeps their watching as their person's when their membership is one's, and
+// nothing for a guest by link alone (D191, D243 §2). Its first stall starts a lower quality, and
 // every answer from then on offers it, saying whether it is ready (D253 §1).
 func (service *Service) Report(
 	ctx context.Context, token string, holder Holder, deviceID int64, report Report,
@@ -166,7 +167,8 @@ func (service *Service) Report(
 	}
 	playback.hasPlayed = hasPlayedBy(playback, report)
 	if isNew {
-		if keepErr := service.keepReported(ctx, playback, holder.UserID, deviceID, now, report); keepErr != nil {
+		keepErr := service.keepReported(ctx, playback, holder.recordedUserID(), deviceID, now, report)
+		if keepErr != nil {
 			service.tokens.returnReport(token, report.ReportSeq, playback.lastReportSeq)
 			return Answer{}, keepErr
 		}

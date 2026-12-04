@@ -775,8 +775,9 @@ func (reporter reporter) logAttributes() []any {
 }
 
 // reporterOf is who reports on a playback: a signed-in person, on their device, or a Watch Together
-// viewer by their membership, whose reports keep nothing (D243 §2) but whose stalls are answered as
-// anyone's (D247 §2).
+// viewer by their membership, whose reports keep their watching as their person's when a device of
+// theirs joined signed in and nothing for a guest by link alone (D191, D243 §2), and whose stalls are
+// answered as anyone's (D247 §2).
 func (server *Server) reporterOf(ctx context.Context, authorization string) (reporter, error) {
 	// A guest receiver reports on the playbacks of its cast's film, the only ones it holds (D465 §2).
 	dependencies, principal, err := server.requireSignedInOrGuest(ctx, authorization)

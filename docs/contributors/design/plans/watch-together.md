@@ -83,9 +83,11 @@ is a player's position, buffering, play, pause, seek and rate
   the jobs a cap and rotation did for a shared link
   ([D119](../../decisions/working-notes.md#d119--a-join-link-admits-membership-is-what-persists-rotation-is-seamless-ejection-is-owner-only-and-a-cap-bounds-the-leak),
   as D246 revised it).
-- **Signing in records nothing yet.** A device that says hello with a signed-in person's session
-  token makes the membership theirs (D243 §2, D267 §2), but recording their viewing as their own is
-  deferred (D246 §4, D261 §3). An anonymous viewer accrues nothing.
+- **A signed-in viewer's watching is their own.** A device that joins or says hello with a
+  signed-in person's session token makes the membership theirs (D243 §2, D267 §2), and from then on
+  the viewer's reports keep their watching as that person's, as a playback of their own would: the
+  play log, their place in the file and the watched mark (D191; the owner, 2026-12-04, ending the
+  deferral of D246 §4 and D261 §3). An anonymous viewer accrues nothing.
 - **A session lives in the server's memory.** A host has one; reopening the host's page gives it
   back. A restart ends every session. Ending it ends every link and membership at once. **A session
   idle for `togetherIdleSessionEndHours` (6) is ended** as the host's end would, each device told

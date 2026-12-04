@@ -38,6 +38,16 @@ type Holder struct {
 	// HostUserID, for a Watch Together viewer, is the session's host: whose group its player plays
 	// in, which shares the server's upload evenly at its start (D286 §5).
 	HostUserID int64
+	// RecordsForUserID, for a Watch Together viewer whose membership is a person's, is that person:
+	// their reports keep the watching as that person's, as the person's own playback would (D191,
+	// D243 §2). 0 for a guest by link alone, whose watching nothing keeps.
+	RecordsForUserID int64
+}
+
+// recordedUserID is whose watching the holder's reports keep: its person, or the person a viewer's
+// membership is; 0 for nobody's.
+func (holder Holder) recordedUserID() int64 {
+	return cmp.Or(holder.UserID, holder.RecordsForUserID)
 }
 
 // HolderOf is the holder a signed-in principal is.

@@ -527,6 +527,9 @@ type Viewer struct {
 	ItemID int64
 	// Rights are what the viewer may do to playback, their link's (D271 §4).
 	Rights Rights
+	// PersonUserID is the member's person, once any of their devices joined signed in, whose
+	// watching the viewer's playback records (D191, D243 §2); 0 for a guest by link alone.
+	PersonUserID int64
 }
 
 // ViewerOf is the viewer a membership credential names, while the membership lasts; false for an
@@ -543,10 +546,14 @@ func (hub *Hub) viewerByCredential(credential string) (Viewer, bool) {
 	if viewing == nil || viewing.isHost {
 		return Viewer{}, false
 	}
-	return Viewer{
+	viewer := Viewer{
 		SessionID: viewed.id, MemberID: viewing.id, HostUserID: viewed.hostUserID, FileID: viewed.group.fileID,
 		ItemID: viewed.group.itemID, Rights: viewing.rightsHeld(),
-	}, true
+	}
+	if viewing.person != nil {
+		viewer.PersonUserID = viewing.person.UserID
+	}
+	return viewer, true
 }
 
 // Attachment is a device attached to its member: what it is, and how it leaves.
