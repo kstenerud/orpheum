@@ -334,7 +334,7 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     expect(session.heard.filter((each) => each["type"] === "sound")).toEqual([]);
   });
 
-  it("plays the episode before on the receiver at ⏮", async () => {
+  it("plays the episode before on the receiver at ⏮, from 0:00 where its person left it partway", async () => {
     const heard: Heard[] = [];
     const pilot = {
       itemId: 3,
@@ -342,7 +342,7 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
       groupNumber: 1,
       numberInGroup: 1,
       fileId: 3,
-      isPartway: false,
+      isPartway: true,
     };
     await casting(
       {
@@ -356,7 +356,7 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     expect(heard).toContainEqual(
       expect.objectContaining({
         methodAndPath: "POST /me/casts/9/play",
-        body: { fileId: 3, itemId: 3 },
+        body: { fileId: 3, itemId: 3, positionMs: 0 },
       }),
     );
   });

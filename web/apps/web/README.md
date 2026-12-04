@@ -855,9 +855,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/segments.test.tsx`, `src/up-next.test.tsx`, `src/together-viewer.test.tsx`.
 - **An episode reached from the one beside it starts at 0:00** (the owner, 2026-12-04): Up next,
   pressed or run out, and the player's next and previous open it at `atMs: 0`, wherever its person
-  left it, nearly finished too, and a Watch Together host puts its group on it there; a title's Play
-  and Continue watching resume. The next episode's warm-up is asked from 0:00 and kept for that start.
-  `src/up-next.test.tsx`, `src/watch-together-player.test.tsx`.
+  left it, nearly finished too, and a Watch Together host puts its group on it there; a cast's remote's
+  ⏮ hands its receiver the episode before at `positionMs: 0` (its ⏭, Up next and the receiver's own
+  moves are the server's, which starts them at 0:00 too); a title's Play and Continue watching resume. The next episode's warm-up is asked from 0:00 and kept for that start.
+  `src/up-next.test.tsx`, `src/watch-together-player.test.tsx`, `src/play-castee-choices.test.tsx`.
 - **A run of autoplays asks before it goes on, and a host's moves their group** (D339): after
   `stillWatchingAfterAutoplays` (3) episodes autoplayed in a row with no press on the page, the next
   film's end shows *Still watching?*, Continue (focused) or Stop (leaves the film), and counts

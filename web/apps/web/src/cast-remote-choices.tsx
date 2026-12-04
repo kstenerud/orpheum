@@ -459,7 +459,8 @@ export function useReceiverFilmSound(
 /**
  * The remote's ⏮ (D440 §5), as the player's (D407 §2): the episode before the cast's film, previous,
  * as the remote's one read of what plays around it says (D477 §2), which the receiver is handed to
- * play (D364 §3); none, and no button, where nothing plays before it, as on the player (the plan's
+ * play (D364 §3) from 0:00, wherever its person left it, as the player's previous plays it (the
+ * owner, 2026-12-04); none, and no button, where nothing plays before it, as on the player (the plan's
  * "restart or previous" names no restart the player has).
  */
 export function useRemotePrevious(
@@ -473,7 +474,7 @@ export function useRemotePrevious(
   const { fileId, itemId } = previous;
   return {
     previous: () => {
-      playInCast(api, sent.castId, { fileId, itemId }).catch(() => undefined); // the cast goes on as it was
+      playInCast(api, sent.castId, { fileId, itemId, positionMs: 0 }).catch(() => undefined); // the cast goes on as it was
     },
   };
 }
