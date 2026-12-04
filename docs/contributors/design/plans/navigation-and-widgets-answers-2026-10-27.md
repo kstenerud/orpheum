@@ -5892,8 +5892,19 @@ Ed25519 and ECDSA. The owner: *"yes add to next batch"*, to these two:
    hybrid post-quantum key exchange`.
 2. **Read whether the signing design can change algorithm**: the publisher's and discovery's
    roots and the core's identity, before a beta install pins them. A finding and a proposal, not
-   a build. **Finding written, awaiting the owner**:
+   a build. **Finding written; the owner answered (2026-12-04): build it, the next batch**:
    [signing-algorithm-agility-2026-12-03.md](../research/signing-algorithm-agility-2026-12-03.md).
+   What is built, in order, after one decision the owner approves first covering both: (a) a key
+   of any algorithm but Ed25519 travels typed (an algorithm word and the key) and every
+   verifier, the fingerprint and the wire fields take that form, an Ed25519 key keeping today's
+   bare bytes and fingerprint, so nothing stored changes and a v0.8.26 core and today's Connect
+   go on working in either order; (b) the re-keying D290 §3 decided, its statement naming the new
+   key's algorithm, followed by Connect, a household's own discovery and each browser. Not in
+   v0.8.27: (a) breaks nothing whenever it ships, and its encoding is the one (b)'s statement
+   signs, so the two are designed together. An inventory of what holds the key (2026-12-04)
+   corrected the finding's "every link, QR code and enrolment": links sent are short-lived, the
+   lasting holders are each browser's remembered household, Connect's `core.public_key` and an
+   own discovery's record, and the client origin's name comes from the core's id, not its key.
 
 Waited for, not built: a post-quantum key exchange for WebRTC, until pion and the browsers have
 one.
@@ -5931,5 +5942,5 @@ the playback's last position report is lost, and the log carries two refusals pe
 - **Not diagnosed further.** To read: the order in which ending a cast removes the receiver's
   credential and tells the receiver to stop, and whether the last report matters to where the
   film is resumed (the sender's page reports its own view of the position too).
-- **Proposed, awaiting the owner:** the receiver is told to stop first and its credential ends
+- **The owner (2026-12-04): fix it in the next batch.** Proposed: the receiver is told to stop first and its credential ends
   once it has left or a short while later, whichever comes first.
