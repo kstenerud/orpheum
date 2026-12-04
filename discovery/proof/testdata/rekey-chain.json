@@ -1,0 +1,154 @@
+{
+  "about": "A core's chains of key changes (D617 §6), written by discovery/proof's rekey_vectors_test.go and read by the SDK's rekey-chain.test.ts: every statement Rekey.Statement's, signed under RekeyMessage by the keys of the seeds given.",
+  "coreId": "k7xq2m4pcore",
+  "keys": [
+    {
+      "seed": "oKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKA=",
+      "encoding": "tTPYrZ_Pvd4LSBwbM03cPFNBL9YUVk5-Wv0CA2jTgsM",
+      "fingerprint": "SJ9E2ZIZlXYtU7nG5lwAFN9yr3cTtHnqmnA-Sem0Nlg"
+    },
+    {
+      "seed": "oaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaE=",
+      "encoding": "vHy8tWNjdfodgkNNRmck2SN39TuYBpXdSdJtDOEiBaU",
+      "fingerprint": "cwpe3CjC-Nry2dzjoB1fIF415VWC7tK6JiGfq91Myag"
+    },
+    {
+      "seed": "oqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqI=",
+      "encoding": "Zej5sLxurhJBafBXb5c2LSlajPX3cLReFDV85kfTPuw",
+      "fingerprint": "x7mzDos0QRjiz5O5jGtZtw7aQwm1_zaDGrCaxCaoOOE"
+    },
+    {
+      "seed": "o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6M=",
+      "encoding": "rPErSswcZgqDJq7TQDnvtyil5JZIgkD1CpMqt6ulF1E",
+      "fingerprint": "GmY3U5v-fTivNIcu_P223e8GSfLgoGw2xcQZ4Hlt_fQ"
+    }
+  ],
+  "statements": [
+    {
+      "name": "key 0 to key 1, sequence 1",
+      "coreId": "k7xq2m4pcore",
+      "sequence": 1,
+      "old": 0,
+      "new": 1,
+      "newSigner": 1,
+      "isSigned": true,
+      "statement": "b3JwaGV1bS1zaWduZWQgY29yZS1yZWtleSAxCmNvcmUgazd4cTJtNHBjb3JlCnNlcXVlbmNlIDEKb2xkIHRUUFlyWl9QdmQ0TFNCd2JNMDNjUEZOQkw5WVVWazUtV3YwQ0EyalRnc00KbmV3IHZIeTh0V05qZGZvZGdrTk5SbWNrMlNOMzlUdVlCcFhkU2RKdERPRWlCYVUKbWFkZSAxNzkwMDAwMDAwMDAwCg==",
+      "oldSignature": "BJoHuPRFp2dU00GnV5MGOvLL3W1Kv5XOlIL+FXYlb0lxBQWYWLUK8dSO2ZozQd19FR+pfeXZ4Dco4dPMhVd2Bw==",
+      "newSignature": "VQhGN56yrGebWNsCO6ugH8tvS+lRyo3lbA7JDOEKnqtnc8sCYxFTjhuXVnUxox0k9KkY8baptoI53ltoIYSMBw=="
+    },
+    {
+      "name": "key 1 to key 2, sequence 2",
+      "coreId": "k7xq2m4pcore",
+      "sequence": 2,
+      "old": 1,
+      "new": 2,
+      "newSigner": 2,
+      "isSigned": true,
+      "statement": "b3JwaGV1bS1zaWduZWQgY29yZS1yZWtleSAxCmNvcmUgazd4cTJtNHBjb3JlCnNlcXVlbmNlIDIKb2xkIHZIeTh0V05qZGZvZGdrTk5SbWNrMlNOMzlUdVlCcFhkU2RKdERPRWlCYVUKbmV3IFplajVzTHh1cmhKQmFmQlhiNWMyTFNsYWpQWDNjTFJlRkRWODVrZlRQdXcKbWFkZSAxNzkwMDAwMDAwMDAwCg==",
+      "oldSignature": "awnLwe1oVjbIP87BD7ZDACqyxytAzbkBsZZyrMVMXgdRt335OEo+z0McFty3ynbu/DzgSqrGtErQfE1RQt1YAg==",
+      "newSignature": "f1ClJK3VmvGPhN2cOrGDaxoAQcQl884mRZp4rYgJwJNBzXn71G/IpfP8aP5EXNPVxEwP/9NTn0oOiaXRrpV6Bg=="
+    },
+    {
+      "name": "key 1 to key 3, sequence 2: an equivocation beside the one before",
+      "coreId": "k7xq2m4pcore",
+      "sequence": 2,
+      "old": 1,
+      "new": 3,
+      "newSigner": 3,
+      "isSigned": true,
+      "statement": "b3JwaGV1bS1zaWduZWQgY29yZS1yZWtleSAxCmNvcmUgazd4cTJtNHBjb3JlCnNlcXVlbmNlIDIKb2xkIHZIeTh0V05qZGZvZGdrTk5SbWNrMlNOMzlUdVlCcFhkU2RKdERPRWlCYVUKbmV3IHJQRXJTc3djWmdxREpxN1RRRG52dHlpbDVKWklna0QxQ3BNcXQ2dWxGMUUKbWFkZSAxNzkwMDAwMDAwMDAwCg==",
+      "oldSignature": "DXOOprkV2q3gvPqS85T3RJVHx8cp/A2mU4midAjO7aIWAyqzBwdRGVHQN0MLfL1JVjUZZkjjCLTz2QrQY49LCQ==",
+      "newSignature": "sL6+WuaZsqwXrMvDQXsfvdmEzRJh7LyapXLsjTDM3UAY7jc/GMuVe1hJEuf4cp1xy5mithd9hHCIrXyz6waECQ=="
+    },
+    {
+      "name": "key 0 to key 1, its new signature made by key 0",
+      "coreId": "k7xq2m4pcore",
+      "sequence": 1,
+      "old": 0,
+      "new": 1,
+      "newSigner": 0,
+      "isSigned": false,
+      "statement": "b3JwaGV1bS1zaWduZWQgY29yZS1yZWtleSAxCmNvcmUgazd4cTJtNHBjb3JlCnNlcXVlbmNlIDEKb2xkIHRUUFlyWl9QdmQ0TFNCd2JNMDNjUEZOQkw5WVVWazUtV3YwQ0EyalRnc00KbmV3IHZIeTh0V05qZGZvZGdrTk5SbWNrMlNOMzlUdVlCcFhkU2RKdERPRWlCYVUKbWFkZSAxNzkwMDAwMDAwMDAwCg==",
+      "oldSignature": "BJoHuPRFp2dU00GnV5MGOvLL3W1Kv5XOlIL+FXYlb0lxBQWYWLUK8dSO2ZozQd19FR+pfeXZ4Dco4dPMhVd2Bw==",
+      "newSignature": "BJoHuPRFp2dU00GnV5MGOvLL3W1Kv5XOlIL+FXYlb0lxBQWYWLUK8dSO2ZozQd19FR+pfeXZ4Dco4dPMhVd2Bw=="
+    },
+    {
+      "name": "key 0 to key 1, for another core",
+      "coreId": "anothercore",
+      "sequence": 1,
+      "old": 0,
+      "new": 1,
+      "newSigner": 1,
+      "isSigned": true,
+      "statement": "b3JwaGV1bS1zaWduZWQgY29yZS1yZWtleSAxCmNvcmUgYW5vdGhlcmNvcmUKc2VxdWVuY2UgMQpvbGQgdFRQWXJaX1B2ZDRMU0J3Yk0wM2NQRk5CTDlZVVZrNS1XdjBDQTJqVGdzTQpuZXcgdkh5OHRXTmpkZm9kZ2tOTlJtY2syU04zOVR1WUJwWGRTZEp0RE9FaUJhVQptYWRlIDE3OTAwMDAwMDAwMDAK",
+      "oldSignature": "d/l6dkQtI+FK4C6A4kQyCtaQ5SMN6i+geNyEelcr5VHWWhAmql8K5STBAzWofcIEfvAC9ES6oy5FGMr3YvieDw==",
+      "newSignature": "RFA9x8vc/RqbutDrpdwRQtrUjixrSFwKEEFWVk0fSh9yUlGpqEabJ1q4XGERxIE3fEngXqfGN0bqoRVuxP5cAg=="
+    }
+  ],
+  "walks": [
+    {
+      "name": "one change behind",
+      "held": 0,
+      "shown": 1,
+      "chain": [
+        0
+      ],
+      "isReached": true
+    },
+    {
+      "name": "two changes behind, the chain served in reverse",
+      "held": 0,
+      "shown": 2,
+      "chain": [
+        1,
+        0
+      ],
+      "isReached": true
+    },
+    {
+      "name": "a step missing",
+      "held": 0,
+      "shown": 2,
+      "chain": [
+        1
+      ],
+      "isReached": false
+    },
+    {
+      "name": "an equivocation on the way",
+      "held": 0,
+      "shown": 2,
+      "chain": [
+        0,
+        1,
+        2
+      ],
+      "isReached": false
+    },
+    {
+      "name": "a link the new key did not sign",
+      "held": 0,
+      "shown": 1,
+      "chain": [
+        3
+      ],
+      "isReached": false
+    },
+    {
+      "name": "another core's change",
+      "held": 0,
+      "shown": 1,
+      "chain": [
+        4
+      ],
+      "isReached": false
+    },
+    {
+      "name": "no chain",
+      "held": 0,
+      "shown": 1,
+      "chain": [],
+      "isReached": false
+    }
+  ]
+}
