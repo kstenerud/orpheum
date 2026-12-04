@@ -5949,6 +5949,23 @@ chain walk; its System page action waits on the owner's word on the proposed wor
 staging's certificate is on a P-384 key since 2026-12-04 (read with openssl); VQ467's device steps
 remain.
 
+**The owner, 2026-12-04, on the System page's change of key and what D617 left unsaid (*"go with
+your recommendations, including wording"*). Decided, not built; it is recorded as a new decision amending D617 when built.**
+The words: the button "Change this server's key"; under it "Makes a new identity key for this
+server and moves its address to it. Devices that know this server follow the change on their next
+visit. Do this if you think the key was copied."; the confirmation "Change the key? This can't be
+undone: the old key stops working at once." with "Change key" and "Cancel"; the errors "Your
+discovery service doesn't support changing keys yet. The server keeps its key.", "The discovery
+service refused the change. The server keeps its key." and "The change didn't reach the discovery
+service. Try again." With it: (1) once a change completes the core renews its certificate, its
+realm tags and its Let's Encrypt account binding by itself; (2) a second, conflicting statement
+from the old key is a notice on the System page, not a log line alone; (3) Connect serves a core's
+chain to browsers (`GET /cores/{id}/rekeys`, as an own discovery does), built with the button,
+since without it a browser of a Connect household cannot follow the change; (4) the core's own
+address serves its chain too, read-only, for when the discovery is unreachable; (5) the discovery
+protocol's minor version rises so a core can tell a discovery that takes a change of key, with the
+seal's suite byte, not before.
+
 **Trakt, the owner's answers to stage b's questions (2026-12-04):** the stop sent as a title becomes
 watched carries *"the real progress (at least 80)"*, not 100; a rewatch is sent *"Whichever is the
 more efficient way to implement it"*; marks between a stage-a link and stage b are left as built
