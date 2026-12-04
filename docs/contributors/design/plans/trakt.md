@@ -132,6 +132,12 @@ lack an id; the number of the free limit; whether a Trakt history is public by d
 
 ## For the owner
 
+**Answered 2026-12-04** (the plan file navigation-and-widgets-answers-2026-10-27.md, "The owner's
+answers of 2026-12-04", has his words): 1, 2, 4, 5 and 6 as recommended. 3 changed: a signed-in
+Watch Together member's watching is recorded first (D191), and is then sent as any other. The
+watched rule of finding 2 waits on his answer about the credits' start. 7: he registers the app
+now; the privacy page is added with a link from About.
+
 1. Is it each person's own choice to link, with an admin's switch to turn Trakt off for the
    whole server? Recommended: yes to both.
 2. What is sent: recommended films and episodes only; never extras or other videos, never an

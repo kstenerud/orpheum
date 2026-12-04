@@ -6077,3 +6077,43 @@ gives its database's version, and Connect's `make check-pr` fails while the file
 production's answer (`scripts/check_production.py`), saying what to write and that a fold may follow
 (principles §17). Walked on staging, whose health answer says 21. Until a Connect package with it is
 deployed to production, the step says it was not checked.
+
+### The owner's answers of 2026-12-04, to the questions that waited on him
+
+Put to him as a numbered list that day; his words are quoted where they change a proposal.
+
+- **Subtitle style (Automatic, Simple, Full).** Kept with the subtitle choice (D219, D230): agreed.
+  Shown in the menu for a text track only: agreed. What Simple shows of a placed line, changed by
+  him: *"Can we allow basic placement in simple mode? Say, up to 4 items with specific positions?
+  Since they don't animate, this shouldn't negatively affect performance, right?"* So Simple draws
+  a line placed by `\pos` at its place, up to four at once; a line that moves is not basic
+  placement. Open, put back to him: what a fifth placed line and a `\move` line do (proposed: left
+  out), and the stick is measured as for D612 before it is taken as free. The decision is recorded
+  when that is settled.
+- **A used invitation link.** Point 2 (a signed-in device goes to Home) and point 3 (the address
+  after registering is the server's own): agreed.
+- **A player that stands at "Getting ready to play".** Appends that make no progress for a set
+  time count as unplayable: agreed; the player is read first and the time proposed.
+- **The Fire TV's freezes.** *"I have not seen freezes recently."* The three unbuilt proposals
+  (less held on a 1 GB device, smaller chunks over WebRTC, a bitrate cap) are dropped, not parked:
+  production's log never pointed at them.
+- **The voice levelling's noise cap.** Closed as built.
+- **Trakt** ([trakt.md](trakt.md)). Each person links their own, with an admin's switch: agreed.
+  Films and episodes only: agreed. A mark by hand is not sent: agreed. The play count: agreed. The
+  audit's changes 1 to 4: agreed. Two changes of his:
+  - Watch Together: *"I'd like watch together to record the viewing for all logged in participants
+    regardless, so let's get that in and also trakt support."* D191 already says a signed-in
+    viewer's watching is recorded; the build does not (the playback package's invariant, D253 §1,
+    D243 §2, and `TestReport_AViewersReportKeepsNothingAndTheirStallsAreAnswered`, which pins the
+    fault and changes under `Test-Weakened:`, principles §42). A guest by link, who has no account,
+    still keeps nothing.
+  - What watched means: *"I'd like to tweak the 90% rule. Since we're able to find the point for
+    offering 'up next', can't we also apply this to the 'watched' state?"* Proposed back: where a
+    title's credits are known, reaching their start is watched; where they are not, the admin's
+    percentage stands. A decision of its own, amending `finishedAfterPercent`'s rule.
+  - He registers the project's Trakt app from the lead's instructions, and the privacy page is
+    added, *"linked off the about page"*.
+- **proposals-2026-12-02.md.** A (the Mac's launchd job): *"We'll test this later."* B (`make
+  check-mac` against the M4 now, a CI runner later), C (the receiver reports its stalls), D
+  (Connect's log, all four) and E (Orpheum's log, all six, with the lead's answers to E1, E2, E3,
+  E5 and E6): agreed.
