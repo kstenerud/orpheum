@@ -11,10 +11,11 @@ import type { ChannelLike } from "./rtc-request.ts";
 
 /**
  * How many peer connections a client opens at most, while its requests crowd them: one is bound by
- * its congestion window, and four carried three times as much (reachability-approaches-2026-10-09.md
- * §9.4); the core's ClientConnections.
+ * its congestion window, and a second carries more on a lossy path. More than two carried less on a
+ * long clean path and behind a rate cap, where they fill the queue and lose together (D614); the
+ * core's ClientConnections.
  */
-export const clientConnections = 4;
+export const clientConnections = 2;
 
 /** What the transport needs of a peer connection: opening a channel, and hearing that it is gone. */
 export interface PeerLike {
@@ -62,7 +63,7 @@ export const requestsPerConnection = 12;
  * The most of each connection's rooms the cosmetic rung's requests (images, interest notes) hold at
  * once, together, across the connections up (D479): half, so the other half is always free for what
  * a person waits on, a list's read or a press's request, which never waits behind a screenful of
- * posters, and the posters still go six to a connection, twenty-four across four, about a screenful.
+ * posters, and the posters still go six to a connection, twelve across two, about half a screenful.
  */
 export const cosmeticRoomsPerConnection = 6;
 

@@ -34286,3 +34286,37 @@ only while four requests were under way, and a player fetching one chunk at a ti
    100 ms, 26 to 30 at 0.5% loss and 2.5 to 3.4 at 1%: no more than the parts give, so the step
    stays. **Left to a real link:** how a core's per-network share answers four connections from
    each of several tabs.
+
+## D614 — A client opens two WebRTC connections at most, not four
+
+**Date:** 2026-12-04. **Status:** the owner's decision (2026-12-04); built. **Amends** D273 §8 and
+D613 §6 in the count alone: `clientConnections` and the core's `ClientConnections` are 2.
+
+1. **Why.** Four was measured before D613 spread a chunk across the connections, when the others
+   carried little. With every connection carrying a part, the count was measured again (the rig,
+   2026-12-03: Chromium playing a film of staging's over netem, about 100 s a run with three seeks,
+   the rate of its large chunks in Mbit/s, the median of three or four runs with 1, 2 and 4
+   connections). Clean, 20 ms each way: 164, 176, 165. Clean, 100 ms: 51, 56, 32, the four swinging
+   between 30 and 57. 0.5% loss at 20 ms: 17, 23, 28. Bursty loss at 40 ms: 22, 27, 32. A 20 Mbit
+   cap with a 250 kB queue: 14, 12, 10.5. An 8 Mbit cap: 3.4, 3.8, 2.8. Single runs with 6 and 8
+   went on rising under loss (33, 36) and fell to 13 and 12 at 100 ms, stalling. More connections
+   pay only where each is held by its own window, under loss; where the path's capacity or a queue
+   is the limit they fill it and lose together.
+2. **Two** is at or above one in nine of the ten conditions measured and takes most of what four
+   gains under loss; the exception is the 20 Mbit cap with a shallow queue, where every run with
+   two stalled once and none with one did.
+3. **On a real path** (2026-12-04: Chrome on a Mac away from home, 15 ms from the core, direct
+   over IPv6, three runs each, two of the eighteen freezing after their first seek and counted
+   up to there): 7 to 8 with one, 10, 10 and 23 with two, 10, 11 and 24 with four,
+   where a TCP flow over the same route carried 24 to 30. Beside that TCP flow each count carried
+   7 to 13 and left TCP 9 to 15: no count starved it or was starved. So two and four differ little
+   there, and WebRTC carries about a third of what TCP does whatever the count, which the count
+   does not mend.
+4. **Not levers** (the rig): a chunk's first part of 128 KiB or 2 MiB for 512 KiB, and pion's
+   retransmission floor at 400 ms for 1 s (pion/sctp's main, which only pion/webrtc v5 can set),
+   each changed nothing beyond a run's spread.
+5. **What it costs.** Images go six to a connection (D479), so twelve at once over WebRTC, not
+   twenty-four.
+6. **Left open:** a count that adapts (start at two, grow to four while a chunk takes over half
+   its length to fetch and the last connection added raised the rate), proposed and not built; and
+   why a path TCP fills at 25 Mbit/s carries 8 to 10 over WebRTC.

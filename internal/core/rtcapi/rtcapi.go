@@ -33,10 +33,10 @@ const MaxMessageBytes = 64 << 10
 const DefaultMaxConnections = 64
 
 // ClientConnections is how many peer connections a client opens at most and spreads its requests
-// across, keeping one and opening the others only while its requests crowd it: one is bound by its
-// congestion window, and four carried three times as much at a 50 ms round trip
-// (reachability-approaches-2026-10-09.md §9.4).
-const ClientConnections = 4
+// across, keeping one and opening the other only while its requests crowd it: one is bound by its
+// congestion window, and a second carries more on a lossy path. More than two carried less on a
+// long clean path and behind a rate cap, where they fill the queue and lose together (D614).
+const ClientConnections = 2
 
 // cwndStepBytes is how fast pion grows a connection's congestion window in congestion avoidance:
 // 64 KiB took a 50 ms round trip from 15 to 20 Mbit/s on one connection (§9.4).
