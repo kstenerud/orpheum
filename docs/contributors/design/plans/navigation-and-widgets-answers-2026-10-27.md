@@ -6323,4 +6323,10 @@ recorded; a guest with no account leaving no row). All passed.
 - **Next batch (a bug, the same walk):** the Network page at 400 px wide scrolls sideways (the
   document 488 px wide); nothing inside the page's main part is wider than the screen, so it is
   the banner or something laid outside it. Not the new button's doing as far as the walk shows.
+- **On staging, 2026-12-04 22:45Z:** the log proposal's E1 (a folder by its id, node protocol 89,
+  migration 0109) and E3 c (a report's Devices section) run there: after the restart the core's
+  and the node's lines carry `rootId`, a folder's path at DEBUG alone but for the hello's line,
+  the proposal's allowed exception. Left of E1, for the next batch: an error's own text on a
+  node's line can still carry a path, and the node's folder browser says its path at WARN when it
+  refuses (`foldersListRefused`). E3 d is not built.
 
