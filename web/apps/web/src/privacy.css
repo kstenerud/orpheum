@@ -7,3 +7,9 @@
   max-inline-size: var(--size-page);
   padding: var(--space-page);
 }
+
+/* The whole text at one reading measure, its lists as its paragraphs (base.css), not the page's
+   width: a point ran some 1060 px at 1440 where a paragraph stopped at 672 (the owner, 2026-12-04). */
+.privacy {
+  max-inline-size: var(--size-reading);
+}
