@@ -214,6 +214,11 @@
   max-width: none;
 }
 
+/* A card of a set width keeps within the area, as wide as the area may be where there is room. */
+.convenience-area .offer-card--as-with-a-still {
+  max-width: 100%;
+}
+
 /* The times are part of the scrub bar: under its track at its end, in the slider's own room for a
    finger, which they let through to it, as they are read and never pressed (the owner, 2026-11-23). */
 .player-overlay__scrub {

@@ -15,6 +15,18 @@
   color: var(--color-on-video);
 }
 
+/* A card with no still the size of one with a still (the owner, 2026-12-04: "The skip intro offer
+   should have the same sized window as the up next one"): as wide as a card may be, and as tall
+   as the still makes one, the still's 8rem at 16:9. */
+.offer-card--as-with-a-still {
+  width: 26rem;
+}
+
+.offer-card--as-with-a-still .offer-card__content {
+  box-sizing: content-box;
+  min-height: 4.5rem;
+}
+
 .offer-card__body {
   display: flex;
   flex: 1 1 auto;

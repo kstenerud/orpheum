@@ -102,6 +102,13 @@ describe("the skip over a television's film", () => {
     const skip = document.querySelector(".player-overlay .offer-card__take");
     expect(skip?.textContent).toBe("Skip intro");
     await expect.poll(() => document.activeElement === skip).toBe(true);
+    const card = document.querySelector(".player-overlay .offer-card");
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const room = card?.parentElement?.parentElement?.getBoundingClientRect().width ?? 0;
+    // The size of an Up next card: its still's 4.5rem and the card's padding, as wide as the offer
+    // area may be (player-overlay.css: 26rem, or six tenths of the film's top where that is less).
+    expect(card?.getBoundingClientRect().height).toBeCloseTo(6 * rem, 0);
+    expect(card?.getBoundingClientRect().width).toBeCloseTo(Math.min(26 * rem, 0.6 * room), 0);
     await userEvent.keyboard("{Enter}");
     expect(video.currentTime).toBe(90);
     video.dispatchEvent(new Event("seeked"));

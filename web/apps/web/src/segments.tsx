@@ -140,7 +140,14 @@ export function SkipOffer(
       seekAheadOf(video).aim(segment.endMs, 0, askedByOf("skip", segment.type));
     }
   };
-  return <OfferCard words={t(skipWords[segment.type])} onTake={skip} takeRef={buttonRef} />;
+  return (
+    <OfferCard
+      words={t(skipWords[segment.type])}
+      onTake={skip}
+      takeRef={buttonRef}
+      isSizedAsWithAStill
+    />
+  );
 }
 
 /** The frames a skip waits for its convenience area to be drawn before it gives up its focus. */
