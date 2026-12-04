@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { PlayReporter, ReportRefused, reportEveryMs, type PlayReport } from "@orpheum/player";
+import {
+  PlayReporter,
+  ReportRefused,
+  reportEveryMs,
+  watchStalls,
+  type PlayReport,
+} from "@orpheum/player";
 import { leavePlayback, startGateOf, type Api, type components, type LeftFor } from "@orpheum/sdk";
 
 /**
@@ -51,19 +57,48 @@ async function sendReport(api: Api, mediaToken: string, report: PlayReport): Pro
   throw isRefusedForGood(response.status) ? new ReportRefused(cause) : cause;
 }
 
+/** The playback reportPlaying reports: its token, where it started, and whether its player failed. */
+interface ReportedPlayback {
+  readonly mediaToken: string;
+  readonly startPositionMs: number;
+  readonly hasFailed: () => boolean;
+}
+
+/**
+ * Has reporter record each stall of video at once, while its player has not failed (hasFailed);
+ * returns the stopping.
+ */
+function reportStalls(
+  video: HTMLVideoElement,
+  reporter: PlayReporter,
+  hasFailed: () => boolean,
+): () => void {
+  return watchStalls(video, (stall) => {
+    if (!hasFailed()) {
+      reporter.recordStall(stall.positionMs, video);
+    }
+  });
+}
+
 /**
  * Reports what video does while it plays the playback mediaToken names, started at startPositionMs:
  * its starts, pauses, seeks and end, and where it is every report interval while it plays. Events of
  * a video with no media are ignored, and where it last was while it held some is kept, for the end:
  * the returned stopping lets go of the playback, saying why, as the Play page's does (D258 §2, D309
  * §7), so the core ends its work at once and not at its idle drop, and reports it was left there.
+ *
+ * Each stall is reported at once, by the Play page's watcher (watchStalls, D247 §2), so the core's
+ * lines and diagnosis cover a receiver as a browser (proposals-2026-12-02.md C, step 1); a lower
+ * quality the core answers with is not moved to yet (its step 2). A playback whose player failed
+ * (hasFailed) records no stall, as the Play page's (D533 §3): its standing still is no stall of the
+ * link.
  */
 export function reportPlaying(
   api: Api,
   video: HTMLVideoElement,
-  playback: { readonly mediaToken: string; readonly startPositionMs: number },
+  playback: ReportedPlayback,
 ): (leftFor: LeftFor) => void {
-  const { mediaToken } = playback;
+  const { mediaToken, hasFailed } = playback;
   let reportSeq = 0;
   const reporter = new PlayReporter(
     (report) => sendReport(api, mediaToken, report),
@@ -101,6 +136,7 @@ export function reportPlaying(
   for (const [event, listener] of Object.entries(listeners)) {
     video.addEventListener(event, listener);
   }
+  const stopWatchingStalls = reportStalls(video, reporter, hasFailed);
   const ticker = setInterval(() => {
     if (!video.paused && hasMedia(video)) {
       reporter.flush(positionMs(video));
@@ -108,6 +144,7 @@ export function reportPlaying(
   }, reportEveryMs);
   return (leftFor) => {
     clearInterval(ticker);
+    stopWatchingStalls();
     for (const [event, listener] of Object.entries(listeners)) {
       video.removeEventListener(event, listener);
     }

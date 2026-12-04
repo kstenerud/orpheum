@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { playChunked, type ChunkedPlayback } from "@orpheum/player";
+import { playChunked, type ChunkedPlayback, type PlaybackFailed } from "@orpheum/player";
 import {
   browserPlayableFormats,
   castReportEveryMs,
@@ -44,6 +44,33 @@ import { UpNextCard, type NextShown } from "./up-next.ts";
 
 /** What the core decides for a film the receiver plays. */
 type PlaybackDecision = components["schemas"]["StartPlaybackOutputBody"];
+
+/**
+ * What a film's player's fatal failure does: it goes to the core's log with its code, what failed
+ * and its file (D590 §4), and its playback by the number the core's log lines name it by (the
+ * owner, 2026-12-01), and to the screen's note; and onFailed is called, so its reports stop
+ * recording stalls.
+ */
+function playerFailed(
+  played: {
+    readonly fileId: number;
+    readonly decision: PlaybackDecision;
+    readonly note: (line: string) => void;
+  },
+  onFailed: () => void,
+): PlaybackFailed {
+  const { fileId, decision, note } = played;
+  return (failure, whatFailed) => {
+    onFailed();
+    reportFailure(new Error(`the player failed: ${failure}`), "Orpheum: the player failed", {
+      code: failure,
+      whatFailed,
+      fileId,
+      playbackId: decision.playbackId,
+    });
+    note(`failed: ${failure}${whatFailed === undefined ? "" : ` (${whatFailed})`}`);
+  };
+}
 
 /** A film's sound and subtitles, as its remote works them. */
 interface FilmPanels {
@@ -502,18 +529,11 @@ export class CastDevice {
         void this.load(fileId, video.currentTime * 1000, { itemId, again: "soundRangeChosen" });
       });
       const { sound } = panels;
+      let hasFailed = false;
       this.playback = startsFilm(video, new URL(played, globalThis.location.origin).href, {
-        onFailed: (failure, whatFailed) => {
-          // Its fatal failure goes to the core's log with its code, what failed and its file (D590 §4),
-          // and its playback by the number the core's log lines name it by (the owner, 2026-12-01).
-          reportFailure(new Error(`the player failed: ${failure}`), "Orpheum: the player failed", {
-            code: failure,
-            whatFailed,
-            fileId,
-            playbackId: decision.playbackId,
-          });
-          note(`failed: ${failure}${whatFailed === undefined ? "" : ` (${whatFailed})`}`);
-        },
+        onFailed: playerFailed({ fileId, decision, note }, () => {
+          hasFailed = true;
+        }),
         ...ladderStartOf(decision.onLadder),
         startPositionS: positionMs / 1000,
         monotonicMs: () => performance.now(),
@@ -526,6 +546,7 @@ export class CastDevice {
       this.stopReporting = reportPlaying(this.options.api, video, {
         mediaToken: decision.mediaToken,
         startPositionMs: positionMs,
+        hasFailed: () => hasFailed,
       });
       this.followTheGroup(fileId, decision, panels);
       this.upNext.plays(fileId, decision.segments ?? []);

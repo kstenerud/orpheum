@@ -62,6 +62,11 @@ answered is gone (D555 §12).
   was. So the core hears the film played and raises its work to a play's (D324 §2); a Chromecast
   that reported nothing left its film's work at the background's for the whole cast (staging,
   2026-11-28). `src/play-reports.test.ts`; only a device shows the whole.
+- **Reports each stall of its own playback, by the Play page's watcher** (`watchStalls`, D247 §2;
+  proposals-2026-12-02.md C, step 1), so the core's lines and diagnosis cover a receiver as a
+  browser; none once its player has failed (D533 §3). It does not yet move to the lower quality
+  the core answers with (step 2, waiting on a report of a receiver stalling in real use), and a
+  Watch Together guest's part reports nothing yet (part E2). `src/play-reports.test.ts`.
 - **Lets go of its film's playback as the film goes, as the Play page does** (D258 §2, D309 §7), by
   the SDK's `leavePlayback`: `replaced` where it goes on to another film (the sender's, Up next's,
   or the same film again in another session), `left` where its cast plays nothing, ends, or the

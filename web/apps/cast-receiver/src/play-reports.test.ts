@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // @vitest-environment happy-dom
 
-import type { ChunkedPlayback } from "@orpheum/player";
+import { stallAfterMs, type ChunkedPlayback, type PlaybackFailed } from "@orpheum/player";
 import { createApi, type OpenTogetherSocket } from "@orpheum/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -27,11 +27,18 @@ interface Sent {
   readonly body: {
     readonly positionMs: number;
     readonly events: readonly { readonly kind: string; readonly positionMs: number }[];
+    readonly stalls?: readonly { readonly positionMs: number }[];
   };
 }
 
-/** A receiver taking the cast of film 7, its video at currentTime; what it reported, and its stop. */
-function receivingFilm7(video: HTMLVideoElement): {
+/**
+ * A receiver taking the cast of film 7, its video at currentTime; what it reported, and its stop.
+ * Its player's failure is handed to onPlayerFailed, where given.
+ */
+function receivingFilm7(
+  video: HTMLVideoElement,
+  onPlayerFailed?: (failed: PlaybackFailed) => void,
+): {
   readonly reports: Sent[];
   readonly stop: () => void;
 } {
@@ -71,12 +78,14 @@ function receivingFilm7(video: HTMLVideoElement): {
     video,
     note: () => undefined,
     onRefused: () => undefined,
-    startsFilm: () =>
-      ({
+    startsFilm: (_video, _url, options) => {
+      onPlayerFailed?.(options.onFailed);
+      return {
         destroy: () => undefined,
         canSwitchSoundInPlace: true,
         setAudioRendition: () => undefined,
-      }) as unknown as ChunkedPlayback,
+      } as unknown as ChunkedPlayback;
+    },
   });
   const stop = device.start();
   const [live] = sockets;
@@ -90,10 +99,13 @@ function eventsOf(reports: readonly Sent[]): Sent["body"]["events"] {
   return reports.flatMap((report) => report.body.events);
 }
 
-/** A video holding its film's media, at positionMs. */
-function videoAt(positionMs: number): HTMLVideoElement {
+/** A video holding its film's media, at positionMs, paused unless isPlaying. */
+function videoAt(positionMs: number, isPlaying = false): HTMLVideoElement {
   const video = document.createElement("video");
   Object.defineProperty(video, "readyState", { value: 4 });
+  if (isPlaying) {
+    Object.defineProperty(video, "paused", { value: false });
+  }
   Object.defineProperty(video, "currentTime", {
     get: () => positionMs / 1000,
     set: () => undefined,
@@ -138,4 +150,56 @@ describe("a Chromecast playing its cast's film", () => {
     const abandoned = eventsOf(reports).find((event) => event.kind === "abandoned");
     expect(abandoned?.positionMs).toBe(90_000);
   });
+
+  it("reports a stall as it lasts, as the Play page's are (proposals-2026-12-02.md C)", async () => {
+    // A Chromecast that stalled every minute said nothing: its reports carried no stall.
+    const video = videoAt(120_000, true);
+    const { reports, stop } = receivingFilm7(video);
+    await playingReported(video, reports);
+    waitsPastAStall(video);
+    await vi.waitFor(() => {
+      expect(stallsOf(reports)).toEqual([expect.objectContaining({ positionMs: 120_000 })]);
+    });
+    stop();
+  });
+
+  it("reports no stall once its player has failed, its standing still no stall of the link", async () => {
+    const video = videoAt(120_000, true);
+    let failed: PlaybackFailed | undefined;
+    const { reports, stop } = receivingFilm7(video, (onFailed) => {
+      failed = onFailed;
+    });
+    await playingReported(video, reports);
+    failed?.("decode");
+    waitsPastAStall(video);
+    stop();
+    await vi.waitFor(() => {
+      expect(eventsOf(reports).map((event) => event.kind)).toContain("abandoned");
+    });
+    expect(stallsOf(reports)).toEqual([]);
+  });
 });
+
+/** Waits until the film's start on video has been reported. */
+async function playingReported(video: HTMLVideoElement, reports: readonly Sent[]): Promise<void> {
+  await vi.waitFor(() => {
+    video.dispatchEvent(new Event("playing"));
+    expect(reports.length).toBeGreaterThan(0);
+  });
+}
+
+/** The video, playing, waits for data as long as a stall takes. */
+function waitsPastAStall(video: HTMLVideoElement): void {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    video.dispatchEvent(new Event("waiting"));
+    vi.advanceTimersByTime(stallAfterMs);
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+/** The stalls the reports carried, in the order sent. */
+function stallsOf(reports: readonly Sent[]): readonly { readonly positionMs: number }[] {
+  return reports.flatMap((report) => report.body.stalls ?? []);
+}

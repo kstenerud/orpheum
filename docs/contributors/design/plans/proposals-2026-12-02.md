@@ -104,6 +104,12 @@ behaviour), and a Chromecast on the home's own network has not been seen to stal
 
 **Asked:** approve step 1; say whether step 2 waits for evidence.
 
+**Approved as recommended** (the owner, 2026-12-04): report now, act later. **Step 1 built** for
+the receiver's own playback (`feat(cast-receiver): the receiver reports its stalls as the Play
+page does`): `reportPlaying` watches its video with `watchStalls` and records each stall at once,
+none once its player has failed, as the Play page. The guest part still reports nothing, waiting
+on part E's item 2; step 2 waits for a report of a receiver stalling in real use.
+
 ## D. Connect's log
 
 **Built 2026-12-04** (Connect: `feat(logs): the log keeps no candidate address, notice subject or
