@@ -34635,7 +34635,7 @@ Sources (outside the repository, read 2026-12-04):
 ## D618 — An admin changes the server's key from the Network page, and what the old key made is renewed
 
 **Date:** 2026-12-04. **Status:** Decided 2026-12-04 (the owner: *"go with your recommendations,
-including wording"*); §1 and §2 built (2026-12-04); §3 and §4 not yet built; §5 deferred. **Amends**
+including wording"*); §1, §2 and §4 built (2026-12-04); §3 not yet built; §5 deferred. **Amends**
 D617 (its last part, the System page's action, given its wording, its route and what follows a
 change).
 
@@ -34663,10 +34663,24 @@ with it on 2026-12-04.
    never kept, so they follow the key by themselves. The old certificate is not revoked and the old
    ACME account is not deactivated.
 3. **An equivocation** (`ErrRekeyEquivocation`) is a notice on the System page, by the page's
-   existing notice mechanism, not an error log line alone. Not yet built.
+   existing notice mechanism, not an error log line alone. Its trigger is the core learning of a
+   second, conflicting statement by an old key of its own: the discovery refusing its change as an
+   equivocation, or its own chain differing from the discovery's public one. Its wording is
+   provisional, for the owner: "This server's key was changed twice from the same old key. One of
+   the changes was not made here: the old key may have been copied." Not yet built.
 4. **The core's own origin serves its chain**, read-only, in the discovery's wire form
    (`discoveryproto.RekeysResponse`), and the SDK's walk falls back to it when the discovery serves
    none; one reader and writer of the wire form per language, held to
    `discovery/proof/testdata/rekey-chain.json`; Connect serves `GET /cores/{id}/rekeys` in the same
-   form. Not yet built.
+   form. Built (2026-12-04): the core's public `GET /rekeys`; the vectors' `served` chain, which Go's
+   proof and the SDK's `rekeysOf` both read; and the browser's follow (`followingKey` in
+   `rekey-chain.ts`). Where a signature's key is not the one held, the one check of a core's
+   signatures (`isSignedByHeldKey`: answers and the client's manifest) asks for the chain, the
+   discovery first and the core's own origin after, and takes the key only where the walk proves
+   it. Every source is asked in turn until one proves the change, not only when the discovery is
+   unreached: the chain is signed by both keys of each step, so a source can withhold it but not
+   forge it. The discovery's gate keeps the core by the fingerprint followed to, and a client origin
+   keeps it in place of the one it held. Connect's route is unauthenticated, held to 120 an hour a
+   site, and answers an empty chain for an id that is no core. The cast receiver takes its
+   fingerprint from the sender and follows nothing itself.
 5. **The discovery protocol's version** is raised for re-keying later, not with this decision.

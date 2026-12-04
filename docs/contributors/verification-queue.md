@@ -5147,7 +5147,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
      did.
   (`internal/core/providers/trakt/resume_in.go`)
 - [ ] **VQ469** — An admin changes the server's key from the Network page, and its certificates
-  follow (D618 §1–2). **Pressing the button changes staging's key for good: it cannot be undone,
+  follow, and a browser that knew the old key follows (D618 §1, §2, §4). **Pressing the button changes staging's key for good: it cannot be undone,
   and every device that knows staging must follow the change.** Only a real discovery and a real
   CA show it. On staging, signed in as `admin`, in a browser:
   1. Open System, Network. Report whether "Change this server's key" is under the fingerprint,
@@ -5161,7 +5161,7 @@ item, and the owner is given only the steps that table says the lead cannot do (
      (`certificateObtained`) and a new ACME account (`certificateAccountRenewed`), and whether
      `https://` to the core's address still opens without a certificate warning.
   5. On a second device that used staging before, open staging as you usually do. Report whether
-     it opens or asks for a new link (a browser's following of the change may not be wired yet:
-     report which, either way).
+     it opens without asking for a new link (it should follow the change, D618 §4), and whether it
+     still opens after a reload.
   6. If any step shows an error, report its words and the time, for the core's log.
   (`internal/core/api/discovery_rekey.go`, `internal/core/certificate/certificate.go`)
