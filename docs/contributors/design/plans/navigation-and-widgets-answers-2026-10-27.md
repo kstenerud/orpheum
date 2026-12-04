@@ -6329,4 +6329,12 @@ recorded; a guest with no account leaving no row). All passed.
   the proposal's allowed exception. Left of E1, for the next batch: an error's own text on a
   node's line can still carry a path, and the node's folder browser says its path at WARN when it
   refuses (`foldersListRefused`). E3 d is not built.
+- **Next batch (a flaky test, 2026-12-04):** `TestSession_TheLastHolderIsAdmittedAtOnceAndAnotherWaitsItsWindow`
+  (`discovery/single`) failed once in `make check` under the gate's load (another installation
+  answered `holderAway` where `anotherInstance` was wanted) and then passed fifteen times alone:
+  it gives the holder's ping 200 ms of the real clock to be answered. To mend with a held clock or
+  a wait on the answer, not a longer time.
+- **On main and staging, 2026-12-04 23:50Z:** D618 §3, the notice of a key changed twice from the
+  same old key, its wording provisional until the owner's word. Not walked: making it show needs a
+  real change of a key.
 
