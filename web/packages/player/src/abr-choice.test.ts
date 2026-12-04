@@ -11,6 +11,8 @@ import {
   giveUpFor,
   givenUpSample,
   givenUpText,
+  arrivesStillAtMostMs,
+  chunksWhileArrivingStill,
   isUnplayable,
   isWaitingToPlay,
   linkShare,
@@ -272,12 +274,18 @@ describe("a quality this device cannot play (D266)", () => {
         chunksLoaded: chunksWhileStill,
         chunksNotHeld: 0,
         loadedAheadS: 0,
+        arrivingForMs: 0,
       }),
     ).toBe(true);
   });
 
   it("is one whose video stood still, playing, with heldAheadAtLeastS loaded and no chunk coming", () => {
-    const fullStill = { forMs: standsStillAtMostMs, chunksLoaded: 0, chunksNotHeld: 0 };
+    const fullStill = {
+      forMs: standsStillAtMostMs,
+      chunksLoaded: 0,
+      chunksNotHeld: 0,
+      arrivingForMs: 0,
+    };
     expect(isUnplayable({ ...fullStill, loadedAheadS: heldAheadAtLeastS })).toBe(true);
     expect(isUnplayable({ ...fullStill, loadedAheadS: heldAheadAtLeastS - 1 })).toBe(false);
     expect(isUnplayable({ ...fullStill, forMs: standsStillAtMostMs - 1, loadedAheadS: 30 })).toBe(
@@ -286,15 +294,22 @@ describe("a quality this device cannot play (D266)", () => {
   });
 
   it("is, at once, one whose chunks the browser took and held nothing of", () => {
-    expect(isUnplayable({ forMs: 1000, chunksLoaded: 2, chunksNotHeld, loadedAheadS: 0 })).toBe(
-      true,
-    );
+    expect(
+      isUnplayable({
+        forMs: 1000,
+        chunksLoaded: 2,
+        chunksNotHeld,
+        loadedAheadS: 0,
+        arrivingForMs: 0,
+      }),
+    ).toBe(true);
     expect(
       isUnplayable({
         forMs: 1000,
         chunksLoaded: 2,
         chunksNotHeld: chunksNotHeld - 1,
         loadedAheadS: 0,
+        arrivingForMs: 0,
       }),
     ).toBe(false);
   });
@@ -306,6 +321,7 @@ describe("a quality this device cannot play (D266)", () => {
         chunksLoaded: 10,
         chunksNotHeld: 0,
         loadedAheadS: 0,
+        arrivingForMs: 0,
       }),
     ).toBe(false);
     expect(
@@ -314,6 +330,7 @@ describe("a quality this device cannot play (D266)", () => {
         chunksLoaded: chunksWhileStill - 1,
         chunksNotHeld: 0,
         loadedAheadS: 0,
+        arrivingForMs: 0,
       }),
     ).toBe(false);
   });
@@ -388,5 +405,19 @@ describe("what a chunk given up says of the link (bandwidth-sampling-2026-10-29.
     expect(
       givenUpText({ loadedBytes: 9000, loadingMs: 6000, sinceArrivedMs: 0, isSample: false }),
     ).toBe("9000 B in 6000 ms, too few to measure");
+  });
+
+  it("is one that stood still for arrivesStillAtMostMs, holding nothing where it stands, while chunks arrived", () => {
+    const nothingHeld = { forMs: 0, chunksNotHeld: 0, loadedAheadS: 0 };
+    const arriving = { ...nothingHeld, chunksLoaded: chunksWhileArrivingStill };
+    expect(isUnplayable({ ...arriving, arrivingForMs: arrivesStillAtMostMs })).toBe(true);
+    expect(isUnplayable({ ...arriving, arrivingForMs: arrivesStillAtMostMs - 1 })).toBe(false);
+    expect(
+      isUnplayable({
+        ...nothingHeld,
+        chunksLoaded: chunksWhileArrivingStill - 1,
+        arrivingForMs: 60_000,
+      }),
+    ).toBe(false);
   });
 });

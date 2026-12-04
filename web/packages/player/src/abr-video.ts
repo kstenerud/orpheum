@@ -65,6 +65,8 @@ export interface StillAt {
   readonly positionS: number;
   readonly sinceMs: number;
   readonly loadedSinceMs: number | undefined;
+  /** Since when it has stood still with no load failing (undefined from a failure to the next look). */
+  readonly arrivingSinceMs: number | undefined;
   readonly chunksLoaded: number;
   readonly chunksNotHeld: number;
   /** How far ahead it holds what it plays there, picture and sound (loadedAheadOf), in seconds. */
@@ -129,6 +131,7 @@ export class StandingStill {
   linkFailed(why: string): void {
     if (this.#still !== undefined) {
       this.#still.loadedSinceMs = undefined;
+      this.#still.arrivingSinceMs = undefined;
       this.#still.chunksLoaded = 0;
       this.#still.linkWhy = why;
     }
@@ -157,6 +160,7 @@ export class StandingStill {
         positionS: media.currentTime,
         sinceMs: nowMs,
         loadedSinceMs: isLoaded ? nowMs : undefined,
+        arrivingSinceMs: nowMs,
         chunksLoaded: 0,
         chunksNotHeld: 0,
         loadedAheadS,
@@ -166,6 +170,7 @@ export class StandingStill {
       return undefined;
     }
     still.loadedSinceMs = isLoaded ? (still.loadedSinceMs ?? nowMs) : undefined;
+    still.arrivingSinceMs ??= nowMs;
     still.loadedAheadS = loadedAheadS;
     return still;
   }
@@ -183,6 +188,7 @@ export class StandingStill {
       return { isUnplayable: false, note: undefined };
     }
     const forMs = still.loadedSinceMs === undefined ? 0 : nowMs - still.loadedSinceMs;
+    const arrivingForMs = still.arrivingSinceMs === undefined ? 0 : nowMs - still.arrivingSinceMs;
     const loadedAheadS = Math.min(pictureAheadS, still.loadedAheadS);
     const facts =
       `stood still at ${still.positionS.toFixed(1)} s for ${String(Math.round(nowMs - still.sinceMs))} ms, ` +
@@ -190,7 +196,7 @@ export class StandingStill {
       `${still.loadedAheadS.toFixed(1)} s ahead, ${pictureAheadS.toFixed(1)} s of picture, ` +
       `${String(still.chunksLoaded)} chunks arrived, ${String(still.chunksNotHeld)} not held`;
     const { chunksLoaded, chunksNotHeld } = still;
-    if (isUnplayable({ forMs, chunksLoaded, chunksNotHeld, loadedAheadS })) {
+    if (isUnplayable({ forMs, chunksLoaded, chunksNotHeld, loadedAheadS, arrivingForMs })) {
       return { isUnplayable: true, note: `judged unplayable: ${facts}` };
     }
     if (still.isNoted || nowMs - still.sinceMs < standsStillAtMostMs) {

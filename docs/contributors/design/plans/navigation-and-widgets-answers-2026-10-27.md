@@ -6111,7 +6111,9 @@ Put to him as a numbered list that day; his words are quoted where they change a
 - **A used invitation link.** Point 2 (a signed-in device goes to Home) and point 3 (the address
   after registering is the server's own): agreed.
 - **A player that stands at "Getting ready to play".** Appends that make no progress for a set
-  time count as unplayable: agreed; the player is read first and the time proposed.
+  time count as unplayable: agreed; the player is read first and the time proposed. **Built
+  (D266 §5):** 20 s standing still with three chunks arrived and no load failed, whatever is held
+  ahead; the owner: *"That's fine"*, and nothing more for the lowest quality.
 - **The Fire TV's freezes.** *"I have not seen freezes recently."* The three unbuilt proposals
   (less held on a 1 GB device, smaller chunks over WebRTC, a bitrate cap) are dropped, not parked:
   production's log never pointed at them.

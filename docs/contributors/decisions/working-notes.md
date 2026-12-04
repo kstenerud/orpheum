@@ -18990,8 +18990,17 @@ done (the User-Agent is logged only).
    film. Firefox on a Mac gave that film's up anew at every playback, 1.5 to 5 s each; the owner,
    asked whether a device should remember it for the film until the server restarts: *"yes, do fix 2
    also."*
+5. **Standing still for 20 s with three chunks arrived and no load failed gives it up whatever the
+   video holds ahead** (the owner, 2026-12-04: appends that make no progress for a set time count
+   as unplayable, *"agreed"*). §1 counts a standing still's time only while the video holds a
+   second ahead, so that an outage condemns nothing; Firefox 161 on a Mac held a copied HEVC
+   picture only from an IDR 18 s past the place resumed at, held nothing ahead, counted no time
+   and stood at "Getting ready to play" for good (staging, 2026-12-03, file 2855). A load that
+   fails starts the 20 s afresh, as it does §1's time. The lowest quality is still never given
+   up: there is nothing below it to load (the owner, 2026-12-04: *"If it's stuck there, nothing can
+   play anyway"*; the 20 s: *"That's fine"*).
 
-**Status:** Decided 2026-10-07; §4 decided 2026-10-12.
+**Status:** Decided 2026-10-07; §4 decided 2026-10-12; §5 decided 2026-12-04, built.
 
 ## D267 — A Watch Together membership is kept by the browser that joined, or by the account of whoever is signed in, and one member may be on several devices
 

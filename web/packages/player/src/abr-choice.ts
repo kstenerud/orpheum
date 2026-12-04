@@ -552,7 +552,21 @@ export interface StandingStill {
   readonly chunksNotHeld: number;
   /** How far ahead of its position it holds the film, in seconds. */
   readonly loadedAheadS: number;
+  /** How long it has stood still with no load failing, whatever it holds ahead, in ms. */
+  readonly arrivingForMs: number;
 }
+
+/**
+ * How long a video may stand still, its chunks arriving and none failing, with nothing held where
+ * it stands, before its quality is given up as unplayable (D266; the owner, 2026-12-04). Firefox
+ * 161 on a Mac held a copied HEVC picture only from an IDR 18 s past the place resumed at, so the
+ * video never held anything ahead, no time counted, and the page stood at "Getting ready to play"
+ * for good (staging, 2026-12-03). Well past a sound's chunk made on request after a seek.
+ */
+export const arrivesStillAtMostMs = 20_000;
+
+/** How many chunks of its quality arrive in that time that show the link is not why. */
+export const chunksWhileArrivingStill = 3;
 
 /**
  * How far ahead a video standing still must hold the film for its standing still to be its decoder's,
@@ -571,13 +585,16 @@ export const heldAheadAtLeastS = 4;
  * buffered coverage" and doing nothing about it (the owner's test, 2026-10-08). And with no chunk
  * arriving, when it holds heldAheadAtLeastS ahead and still stands still: an older Android phone's
  * Chrome took a film's own 10-bit AV1 and HEVC pictures, filled its buffer and stood at 0
- * "playing", its decoder unable to keep up (the owner's friend, 2026-10-12).
+ * "playing", its decoder unable to keep up (the owner's friend, 2026-10-12). And whatever it holds
+ * ahead, when it has stood still for arrivesStillAtMostMs with chunksWhileArrivingStill chunks
+ * arrived and no load failed: what arrives is not held where it stands.
  */
 export function isUnplayable(still: StandingStill): boolean {
   return (
     still.chunksNotHeld >= chunksNotHeld ||
     (still.forMs >= standsStillAtMostMs &&
-      (still.chunksLoaded >= chunksWhileStill || still.loadedAheadS >= heldAheadAtLeastS))
+      (still.chunksLoaded >= chunksWhileStill || still.loadedAheadS >= heldAheadAtLeastS)) ||
+    (still.arrivingForMs >= arrivesStillAtMostMs && still.chunksLoaded >= chunksWhileArrivingStill)
   );
 }
 

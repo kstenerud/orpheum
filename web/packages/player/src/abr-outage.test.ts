@@ -85,6 +85,31 @@ describe("a quality standing still in an outage", () => {
     );
   });
 
+  // Firefox 161 on a Mac, a copied HEVC picture resumed mid-episode (staging, 2026-12-03): the sound
+  // was held from the place resumed at and the picture only from an IDR 18 s on, so the video held
+  // nothing ahead, no time counted towards D266, and the page stood at "Getting ready to play".
+  it("is given up after 20 s of chunks arriving that leave nothing held where it stands, and not by a link that fails meanwhile", () => {
+    const { choosing, unplayable } = standingAtTheTop(videoHolding(342.4, 360.07, 372));
+    for (let count = 0; count < 3; count += 1) {
+      load(choosing, 3, { bytes: 6_000_000, loadMs: 1000 });
+    }
+    lookAt(19_000);
+    expect(unplayable).toEqual([]);
+    lookAt(20_000);
+    expect(unplayable).toEqual([
+      { qualityKbps: 36_208, positionMs: 342_400, isFilmsOwnPicture: false },
+    ]);
+
+    const failing = standingAtTheTop(videoHolding(342.4, 360.07, 372));
+    lookAt(15_000);
+    failing.choosing.failed(chunkAt(3), "fragLoadError");
+    for (let count = 0; count < 3; count += 1) {
+      load(failing.choosing, 3, { bytes: 6_000_000, loadMs: 1000 });
+    }
+    lookAt(30_000);
+    expect(failing.unplayable).toEqual([]);
+  });
+
   it("counts its time afresh when its stopped loading is asked again, and while the browser is offline", () => {
     const stopped = standingAtTheTop(videoAt(420.5, { isPaused: false, readyState: 1 }));
     stopped.hls.mainForwardBufferInfo = { len: 30 };
