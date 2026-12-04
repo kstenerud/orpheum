@@ -32,6 +32,9 @@
 //   - A bound value, sealed for one row of another table (a person's own link, discovery-core.md
 //     K7), opens only for that row's identity under the key it was sealed with, never as a server
 //     secret or another row's. Enforced by TestStore_ABoundValueOpensOnlyForItsRowUnderItsKey.
+//   - A provider's token for one person (Trakt's, D610) is sealed and opened as a Value
+//     (SealBoundValue, OpenBoundValue), so it is plain text only here and in its provider's client.
+//     Enforced by TestStore_ABoundValueOpensAsAValueThatNeverPrints and the forbidigo reveal rule.
 //
 // # Read before changing
 //

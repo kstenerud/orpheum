@@ -47,6 +47,10 @@ const capabilityAdminister = "administer"
 // capabilityHostWatchTogether lets a role start a Watch Together session (D125).
 const capabilityHostWatchTogether = "hostWatchTogether"
 
+// capabilityLinkTrakt lets a role's members link their own Trakt account (D610; plans/trakt.md,
+// finding 11). Both built-in roles carry it (0106).
+const capabilityLinkTrakt = "linkTrakt"
+
 // capabilityEditMetadata lets a role fix identification and metadata (the role table's
 // capabilities; the built-in admin role carries it).
 const capabilityEditMetadata = "editMetadata"
@@ -151,6 +155,11 @@ func (principal Principal) IsAdmin() bool {
 // CanHostWatchTogether reports whether the principal's role may host a Watch Together session.
 func (principal Principal) CanHostWatchTogether() bool {
 	return slices.Contains(principal.Capabilities, capabilityHostWatchTogether)
+}
+
+// CanLinkTrakt reports whether the principal's role may link the principal's own Trakt account.
+func (principal Principal) CanLinkTrakt() bool {
+	return slices.Contains(principal.Capabilities, capabilityLinkTrakt)
 }
 
 // CanEditMetadata reports whether the principal's role may fix identification and metadata:

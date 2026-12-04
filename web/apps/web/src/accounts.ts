@@ -432,6 +432,29 @@ export async function revokeOwnLink(api: Api, userId: number): Promise<void> {
   throwIfRefused(await api.DELETE("/users/{id}/own-link", { params: { path: { id: userId } } }));
 }
 
+/** One's own link to Trakt, as one's card shows it (D610). */
+export type TraktLink = components["schemas"]["TraktLinkBody"];
+
+/** One's own link to Trakt: none, a code to enter at trakt.tv, linked, or why not. */
+export async function getTraktLink(api: Api): Promise<TraktLink> {
+  return dataOrThrow(await api.GET("/me/trakt"));
+}
+
+/** Starts linking one's Trakt account: the code to enter, and where. */
+export async function startTraktLink(api: Api, idempotencyKey: string): Promise<TraktLink> {
+  return dataOrThrow(await api.POST("/me/trakt/link", idempotent(idempotencyKey)));
+}
+
+/** Stops linking one's Trakt account: the code is forgotten. */
+export async function cancelTraktLink(api: Api): Promise<void> {
+  throwIfRefused(await api.DELETE("/me/trakt/link"));
+}
+
+/** Unlinks one's Trakt account, answering whether Trakt revoked it. */
+export async function unlinkTrakt(api: Api): Promise<boolean> {
+  return dataOrThrow(await api.DELETE("/me/trakt")).isRevoked;
+}
+
 /** A person's devices, for the admin. */
 export async function listUserDevices(api: Api, userId: number): Promise<Device[]> {
   return (

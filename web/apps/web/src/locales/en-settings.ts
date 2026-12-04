@@ -401,6 +401,8 @@ export const enSettingsCatalogue = {
       "Whether the browser evens out and cleans up the microphone. On Android with Firefox it turns the film down.",
     shouldTogetherVoiceCancelEcho:
       "Whether the browser cancels echo on the microphone. Not needed with headphones; on Android it turns the film down.",
+    shouldUseTrakt:
+      "Whether people may link their Trakt accounts. Off, links are kept but the server sends Trakt nothing and asks it nothing.",
     signinEverywherePaceSeconds:
       "How long each sign-in waits once a person has failed past signinFailureLimitEverywhereMultiple.",
     signinFailureAnswerSeconds:

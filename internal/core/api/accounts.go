@@ -15,6 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/playback"
 	"github.com/kstenerud/orpheum/internal/core/preferences"
+	"github.com/kstenerud/orpheum/internal/core/providers/trakt"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
@@ -448,10 +449,16 @@ func (server *Server) removeUser(ctx context.Context, input *UserInput) (*struct
 	if err != nil {
 		return nil, err
 	}
+	// Their own Trakt link is unlinked first, so Trakt is told (plans/trakt.md, stage a).
+	if dependencies.Trakt != nil {
+		if _, unlinkErr := dependencies.Trakt.Unlink(ctx, input.UserID); unlinkErr != nil {
+			return nil, server.logInternalError(ctx, "unlink a removed person's Trakt", unlinkErr)
+		}
+	}
 	// What was theirs goes, and who set what everyone shares is forgotten (D305 §1).
 	err = dependencies.Auth.RemoveUser(ctx, principal.UserID, input.UserID,
 		playback.ForgetWatchingOf, preferences.ForgetPreferencesOf, identify.ForgetOverridesSetBy,
-		settings.ForgetSettingsSetBy, secrets.ForgetSecretsSetBy)
+		settings.ForgetSettingsSetBy, secrets.ForgetSecretsSetBy, trakt.ForgetLinkOf)
 	if err != nil {
 		return nil, server.authError(ctx, "remove a person", err)
 	}

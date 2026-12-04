@@ -5070,3 +5070,16 @@ item, and the owner is given only the steps that table says the lead cannot do (
      `hasEchoCancellation`, `hasNoiseSuppression` and `hasAutoGainControl` fields; the highest gain
      in a pause should stay near the gain under the voice.
   (`web/packages/sdk/src/together-voice-level.ts`)
+- [ ] **VQ464** — A person links their own Trakt account by the code, and unlinks it (D610, stage
+  a). Only the real Trakt shows it. On staging, signed in as a person whose role may link Trakt, with
+  a Trakt account of your own:
+  1. Open Your account. Report whether the Trakt card shows Link Trakt and the line "Orpheum uses
+     Trakt but is not endorsed or certified by Trakt."
+  2. Press Link Trakt. Report whether a code and trakt.tv's address show.
+  3. Open the address on a phone, sign in to Trakt and enter the code. Report whether the card
+     then says "Linked to Trakt as" your Trakt name, and how long it took.
+  4. Press Unlink and confirm. Report whether the card offers Link Trakt again, and whether
+     Orpheum is gone from your connected apps at trakt.tv.
+  5. Press Link Trakt, then at trakt.tv press No. Report what the card says.
+  6. As the admin, turn off Use Trakt under Settings, Metadata. Report what the card says.
+  (`internal/core/providers/trakt/`, `web/apps/web/src/trakt-card.tsx`)

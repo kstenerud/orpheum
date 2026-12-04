@@ -35,6 +35,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/preferences"
 	"github.com/kstenerud/orpheum/internal/core/problemreport"
 	"github.com/kstenerud/orpheum/internal/core/providers"
+	"github.com/kstenerud/orpheum/internal/core/providers/trakt"
 	"github.com/kstenerud/orpheum/internal/core/reachability"
 	"github.com/kstenerud/orpheum/internal/core/resourceuse"
 	"github.com/kstenerud/orpheum/internal/core/rtcapi"
@@ -151,6 +152,8 @@ type Dependencies struct {
 	// Jobs is the one work queue, the one whose runners run the jobs, for the job view, cancel and
 	// the destinations that are down.
 	Jobs *jobs.Queue
+	// Trakt is each person's own link to their Trakt account (D610); nil where it is not wired.
+	Trakt *trakt.Links
 	// Providers are each outside host's provider service, for the System page (D231 §5).
 	Providers []*providers.Service
 	// NodeReports is what each connected node said about itself, for the admin to see.

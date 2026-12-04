@@ -45,6 +45,9 @@ type UserBody struct {
 	// CanHostWatchTogether is whether the person's role may host Watch Together, so a client offers
 	// it only to them.
 	CanHostWatchTogether bool `json:"canHostWatchTogether"`
+	// CanLinkTrakt is whether the person's role may link their own Trakt account, so a client shows
+	// the card only to them (plans/trakt.md, finding 11).
+	CanLinkTrakt bool `json:"canLinkTrakt"`
 	// CanManageAccount is whether this session may change the account's security (its password, its
 	// devices, codes it enters for others): a client offers those only when it may (D292 §4).
 	CanManageAccount bool `json:"canManageAccount"`
@@ -529,6 +532,7 @@ func (server *Server) userBody(
 	body := UserBody{
 		ID: principal.UserID, Name: principal.Name, Role: string(principal.Role),
 		IsAdmin: administersHere(ctx, principal), CanHostWatchTogether: principal.CanHostWatchTogether(),
+		CanLinkTrakt:     principal.CanLinkTrakt(),
 		CanManageAccount: principal.CanManageAccount(), HasNoLibrary: principal.Reach.ReachesNone(),
 		AdminAway: adminAwayOf(principal),
 	}

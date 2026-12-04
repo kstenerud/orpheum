@@ -1538,6 +1538,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/trakt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your own link to Trakt: none, a code to enter at trakt.tv, linked, or why not */
+        get: operations["getTraktLink"];
+        put?: never;
+        post?: never;
+        /** Unlink your Trakt account: revoked at Trakt, then forgotten here */
+        delete: operations["unlinkTrakt"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/trakt/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start linking your Trakt account: a code to enter at trakt.tv, replacing one you had */
+        post: operations["startTraktLink"];
+        /** Stop linking your Trakt account: the code is forgotten */
+        delete: operations["cancelTraktLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/watched": {
         parameters: {
             query?: never;
@@ -6640,6 +6676,20 @@ export interface components {
             /** @description The guest receiver's session; absent for a Watch Together guest's grant */
             token?: string;
         };
+        TraktLinkBody: {
+            accountName?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** @enum {string} */
+            failure?: "denied" | "accountLimit" | "trakt";
+            /** @enum {string} */
+            state: "off" | "none" | "pending" | "linked" | "needsLinkingAgain" | "expired" | "failed";
+            userCode?: string;
+            verificationUrl?: string;
+        };
+        TraktUnlinkOutputBody: {
+            isRevoked: boolean;
+        };
         TrickplayOutputBody: {
             /**
              * Format: int64
@@ -6853,6 +6903,7 @@ export interface components {
             /** @enum {string} */
             adminAway?: "never" | "always";
             canHostWatchTogether: boolean;
+            canLinkTrakt: boolean;
             canManageAccount: boolean;
             device?: components["schemas"]["CurrentDeviceBody"];
             hasNoLibrary: boolean;
@@ -10514,6 +10565,120 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MyTogetherOutputBody"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getTraktLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraktLinkBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    unlinkTrakt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraktUnlinkOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startTraktLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraktLinkBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    cancelTraktLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

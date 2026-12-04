@@ -84,6 +84,7 @@ function me(id: number, hasNoLibrary = false): Answers[string] {
       role: "admin",
       isAdmin: true,
       canHostWatchTogether: true,
+      canLinkTrakt: false,
       hasNoLibrary,
     },
   ];
@@ -361,6 +362,7 @@ it("a person's page asks once: its first read carries their devices and the role
       isAdmin: true,
       canManageAccount: true,
       canHostWatchTogether: true,
+      canLinkTrakt: false,
       hasNoLibrary: false,
       showsDebugTools: false,
     },

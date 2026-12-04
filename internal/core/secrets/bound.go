@@ -65,3 +65,19 @@ func (secrets *Store) OpenBound(identity string, sealed []byte) (string, error) 
 func boundAssociatedData(identity string) []byte {
 	return []byte("bound\x00" + identity)
 }
+
+// SealBoundValue is SealBound for a Value, so a caller holding a secret it must keep, a person's own
+// token from a provider (D610 §2), never holds it as plain text: the audit of Trakt's plan found
+// OpenBound's string guarded by neither the lint nor the canary (plans/trakt.md, finding 10).
+func (secrets *Store) SealBoundValue(identity string, value Value) ([]byte, error) {
+	return secrets.SealBound(identity, value.Reveal())
+}
+
+// OpenBoundValue is OpenBound answering a Value, which never prints; ErrBoundUnopened as OpenBound.
+func (secrets *Store) OpenBoundValue(identity string, sealed []byte) (Value, error) {
+	text, err := secrets.OpenBound(identity, sealed)
+	if err != nil {
+		return Value{}, err
+	}
+	return NewValue(text), nil
+}

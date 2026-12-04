@@ -76,6 +76,7 @@ describe("your account", () => {
         isAdmin: false,
         canManageAccount: true,
         canHostWatchTogether: false,
+        canLinkTrakt: false,
         hasNoLibrary: false,
         showsDebugTools: false,
         preferences,

@@ -989,6 +989,21 @@ CREATE TABLE person_key (                                   -- class A (D527)
   made_at  INTEGER NOT NULL
 ) STRICT;
 
+-- A person's own link to their Trakt account: its tokens, each sealed for its row alone, when the
+-- access token expires, the account's name for the person's own card, and whether Trakt refused the
+-- tokens, so the person links again (0106; D610; plans/trakt.md, stage a). A person's removal
+-- unlinks first.
+CREATE TABLE trakt_link (                                   -- class A (D610)
+  user_id           INTEGER PRIMARY KEY REFERENCES user(id) ON DELETE RESTRICT,
+  access_token      BLOB NOT NULL,           -- sealed, bound to the row; never the token
+  refresh_token     BLOB NOT NULL,           -- sealed, bound to the row; single-use at Trakt
+  expires_at        INTEGER NOT NULL,        -- when the access token expires, Unix milliseconds
+  account_name      TEXT NOT NULL,
+  linked_at         INTEGER NOT NULL,
+  needs_link_again  INTEGER NOT NULL DEFAULT 0 CHECK (needs_link_again IN (0, 1))
+) STRICT;
+CREATE INDEX trakt_link_expires ON trakt_link(expires_at) WHERE needs_link_again = 0;
+
 -- A film or series the matcher settled by a guess among several of its name, marked on its poster
 -- until a person confirms or corrects it (0041; D301 section 4).
 CREATE TABLE guessed_match (                               -- class F (D301)
@@ -1565,6 +1580,7 @@ second writer, or on a writer this table does not name. A table no package write
 | `locator` | persistent.db | `internal/core/auth` | |
 | `realm_key` | persistent.db | `internal/core/auth` | |
 | `person_key` | persistent.db | `internal/core/auth` | |
+| `trakt_link` | persistent.db | `internal/core/providers/trakt` | |
 | `guessed_match` | persistent.db | `internal/core/identify` | |
 | `group_text` | persistent.db | `internal/core/identify` | a provider's episode group's parts' names (episode-orderings.md) |
 | `item` | persistent.db | `internal/core/identify` | |

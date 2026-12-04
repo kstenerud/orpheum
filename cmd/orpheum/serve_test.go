@@ -261,6 +261,8 @@ type serveAlongside struct {
 	interfaces func() []home.Interface
 	// recent is the process's recent log, as a release's run hands it the serve; nil keeps none.
 	recent *slogx.Recent
+	// traktBaseURL is a test's fake Trakt; none, an address nothing answers at.
+	traktBaseURL string
 }
 
 // serveWithOn is serveOn with alongside's node and setup code's file.
@@ -274,12 +276,17 @@ func serveWithOn(
 	if interfaces == nil {
 		interfaces = func() []home.Interface { return nil }
 	}
+	traktBaseURL := alongside.traktBaseURL
+	if traktBaseURL == "" {
+		traktBaseURL = unreachableURL
+	}
 	ctx, cancelWithCause := context.WithCancelCause(t.Context())
 	cancel := func() { cancelWithCause(errStoppedByTheTest) }
 	done := make(chan error, 1)
 	go func() {
 		outside := wiring{
 			tmdbBaseURL: unreachableURL, tmdbImagesBaseURL: unreachableURL, openSubtitlesBaseURL: unreachableURL,
+			traktBaseURL:   traktBaseURL,
 			setupCodeShown: shown, recent: alongside.recent,
 			interfaces: interfaces,
 		}

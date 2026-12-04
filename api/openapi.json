@@ -10631,6 +10631,58 @@
         ],
         "type": "object"
       },
+      "TraktLinkBody": {
+        "properties": {
+          "accountName": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "failure": {
+            "enum": [
+              "denied",
+              "accountLimit",
+              "trakt"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "off",
+              "none",
+              "pending",
+              "linked",
+              "needsLinkingAgain",
+              "expired",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "userCode": {
+            "type": "string"
+          },
+          "verificationUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "TraktUnlinkOutputBody": {
+        "properties": {
+          "isRevoked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "isRevoked"
+        ],
+        "type": "object"
+      },
       "TrickplayOutputBody": {
         "properties": {
           "columns": {
@@ -11144,6 +11196,9 @@
           "canHostWatchTogether": {
             "type": "boolean"
           },
+          "canLinkTrakt": {
+            "type": "boolean"
+          },
           "canManageAccount": {
             "type": "boolean"
           },
@@ -11194,6 +11249,7 @@
           "role",
           "isAdmin",
           "canHostWatchTogether",
+          "canLinkTrakt",
           "canManageAccount",
           "hasNoLibrary",
           "showsDebugTools"
@@ -17441,6 +17497,143 @@
           "Watch Together"
         ],
         "x-orpheum-capability": "signedIn"
+      }
+    },
+    "/me/trakt": {
+      "delete": {
+        "operationId": "unlinkTrakt",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TraktUnlinkOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Unlink your Trakt account: revoked at Trakt, then forgotten here",
+        "tags": [
+          "Users"
+        ],
+        "x-orpheum-capability": "linkTrakt"
+      },
+      "get": {
+        "operationId": "getTraktLink",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TraktLinkBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Your own link to Trakt: none, a code to enter at trakt.tv, linked, or why not",
+        "tags": [
+          "Users"
+        ],
+        "x-orpheum-capability": "linkTrakt"
+      }
+    },
+    "/me/trakt/link": {
+      "delete": {
+        "operationId": "cancelTraktLink",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Stop linking your Trakt account: the code is forgotten",
+        "tags": [
+          "Users"
+        ],
+        "x-orpheum-capability": "linkTrakt"
+      },
+      "post": {
+        "operationId": "startTraktLink",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TraktLinkBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Start linking your Trakt account: a code to enter at trakt.tv, replacing one you had",
+        "tags": [
+          "Users"
+        ],
+        "x-orpheum-capability": "linkTrakt"
       }
     },
     "/me/watched": {

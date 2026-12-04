@@ -3,6 +3,7 @@
 import { enDiscovery } from "./en-discovery.ts";
 import { enStatus } from "./en-status.ts";
 import { enTogether } from "./en-together.ts";
+import { enTrakt } from "./en-trakt.ts";
 import { enWarning } from "./en-warning.ts";
 import { enWatched } from "./en-watched.ts";
 import { enOrderings } from "./en-orderings.ts";
@@ -670,6 +671,7 @@ const enOwn = {
  * type is its parts' together: their keys never overlap.
  */
 export const en: typeof enTogether &
+  typeof enTrakt &
   typeof enDiscovery &
   typeof enStatus &
   typeof enWarning &
@@ -680,6 +682,7 @@ export const en: typeof enTogether &
   typeof enFind &
   typeof enOwn = {
   ...enTogether,
+  ...enTrakt,
   ...enDiscovery,
   ...enStatus,
   ...enWarning,

@@ -93,6 +93,15 @@ func startBackgroundLoops(ctx context.Context, opened openedServices, logger *sl
 			core.Interest.Run(loopsContext, ticker.C)
 		})
 	}
+	if core.API.Trakt != nil {
+		loops.Go(func() {
+			// A started Trakt link is polled at Trakt's interval and a link refreshed near its expiry;
+			// the tick only looks for what is due (D610).
+			ticker := time.NewTicker(time.Second)
+			defer ticker.Stop()
+			core.API.Trakt.Run(loopsContext, ticker.C)
+		})
+	}
 	loops.Go(func() {
 		ticker := time.NewTicker(pruneFinishedEvery)
 		defer ticker.Stop()

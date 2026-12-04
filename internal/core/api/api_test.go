@@ -37,6 +37,7 @@ import (
 	corenodes "github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/core/nodes/nodestest"
 	"github.com/kstenerud/orpheum/internal/core/portmap"
+	"github.com/kstenerud/orpheum/internal/core/providers/trakt"
 	"github.com/kstenerud/orpheum/internal/core/reachability"
 	"github.com/kstenerud/orpheum/internal/core/readthrough"
 	"github.com/kstenerud/orpheum/internal/core/resourceuse"
@@ -111,6 +112,10 @@ type testHarness struct {
 	reads *fakeFileReads
 	// settings are the server's settings, which a test changes through them, as /config does.
 	settings *settings.Service
+	// trakt are the people's links to Trakt, which a test ticks as the server's loop does, and
+	// traktFake the Trakt they talk to (D610).
+	trakt     *trakt.Links
+	traktFake *fakeTrakt
 }
 
 // fakeFileReads records the files a play asks to have read before what else waits.
@@ -182,13 +187,14 @@ func newHarness(t *testing.T) testHarness {
 		t.Fatal(err)
 	}
 	reads := &fakeFileReads{}
+	traktFake := newFakeTrakt(t)
 	core, err := assembly.Build(t.Context(), assembly.Parts{
 		Database: database, Cache: cache, Directories: directories, Settings: seeded, SecretKey: key,
 		KeySalt:    []byte("a core's own 16b"),
 		SetupCodes: codes, Clock: now, Random: rand.Reader, Jitter: jobqueuetest.Unjittered(), Logger: logger,
 		Build: build.Provenance{Version: "test"}, StartID: "a-test-start",
 		Nodes: nodes, NodeBytes: nodeBytes, ScanRequests: nodes, FileReads: reads, Subtitler: subtitler,
-		Metadata: identify.Providers{"tmdb": provider}, ReadOwnUse: readOwnUse(),
+		Metadata: identify.Providers{"tmdb": provider}, ReadOwnUse: readOwnUse(), TraktBaseURL: traktFake.URL,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -268,6 +274,7 @@ func newHarness(t *testing.T) testHarness {
 		resourceUse:     dependencies.ResourceUse,
 		subtitler:       subtitler, readThrough: core.ReadThrough, subtitles: dependencies.Subtitles,
 		chunks: dependencies.Chunks, reads: reads, settings: seeded, trickplay: core.Trickplay,
+		trakt: dependencies.Trakt, traktFake: traktFake,
 	}
 }
 

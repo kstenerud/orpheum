@@ -34139,7 +34139,8 @@ core does not start, `orpheum bugreport` named its log absent and the guide had 
 ## D610 — Trakt is to be built: each person links their own account, by a token of their own, through one Trakt app of the project's; and Orpheum keeps a play count
 
 **Date:** 2026-12-02. **Status:** decided by the owner (2026-12-02: *"1: let's add it within the
-next few batches. 2: yes. 3: yes. Also, let's add play count to orpheum."*); not built. **Amends**
+next few batches. 2: yes. 3: yes. Also, let's add play count to orpheum."*); stage a (the link)
+built 2026-12-04 (plans/trakt.md), stages b and c and the play count not built. **Amends**
 D313 §7 and D224 §9.
 
 A beta tester asked for Trakt, and said what for: whatever they watch on the server, from any

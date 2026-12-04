@@ -1,0 +1,109 @@
+// @vitest-environment happy-dom
+// SPDX-License-Identifier: MPL-2.0
+
+import "./i18n.ts";
+
+import { afterEach, describe, expect, it } from "vitest";
+
+import { TraktCard } from "./trakt-card.tsx";
+import {
+  buttonWithText,
+  click,
+  mount,
+  servedBy,
+  settleUntil,
+  type Answer,
+  type Heard,
+  type Mounted,
+} from "./test-dom.tsx";
+import { withServices } from "./test-services.tsx";
+import { forgetEveryAnswer } from "./use-resource.ts";
+
+let mounted: Mounted | undefined;
+
+afterEach(() => {
+  mounted?.unmount();
+  mounted = undefined;
+  forgetEveryAnswer();
+});
+
+const attribution = "Orpheum uses Trakt but is not endorsed or certified by Trakt.";
+
+const pending = {
+  state: "pending",
+  userCode: "ABCD1234",
+  verificationUrl: "https://trakt.tv/activate",
+  expiresAt: "2026-12-04T12:10:00Z",
+};
+
+/** The card, its link read as link (several: in turn, the last repeated), and what else the server answers. */
+async function cardOf(
+  link: Answer | readonly Answer[],
+  more: Record<string, Answer> = {},
+  heard: Heard[] = [],
+): Promise<HTMLElement> {
+  mounted = await mount(
+    withServices(<TraktCard />, servedBy({ "GET /me/trakt": link, ...more }, heard)),
+  );
+  const container = mounted.container;
+  await settleUntil(() => container.textContent.includes(attribution));
+  return container;
+}
+
+describe("the Trakt card (D610, stage a)", () => {
+  it("offers Link, says nothing is sent yet, and closes with Trakt's attribution", async () => {
+    const card = await cardOf([200, { state: "none" }]);
+    expect(card.textContent).toContain("Nothing you watch is sent to Trakt yet.");
+    expect(buttonWithText(card, "Link Trakt")).toBeDefined();
+    expect(card.textContent).toContain(attribution);
+    expect(card.textContent).not.toContain("Bring in what I watched before");
+  });
+
+  it("shows the code and Trakt's address once started, and Cancel forgets it", async () => {
+    const heard: Heard[] = [];
+    // As the server does: none until started, then the pending link on every read after.
+    const card = await cardOf(
+      [
+        [200, { state: "none" }],
+        [200, pending],
+      ],
+      { "POST /me/trakt/link": [200, pending], "DELETE /me/trakt/link": [204, undefined] },
+      heard,
+    );
+    await click(buttonWithText(card, "Link Trakt"));
+    await settleUntil(() => card.textContent.includes("ABCD1234"));
+    const address = card.querySelector<HTMLAnchorElement>('a[href="https://trakt.tv/activate"]');
+    expect(address?.textContent).toBe("https://trakt.tv/activate");
+    await click(buttonWithText(card, "Cancel"));
+    expect(heard.map((each) => each.methodAndPath)).toContain("DELETE /me/trakt/link");
+  });
+
+  it("names the linked account, says truthfully that nothing is sent, and offers Unlink", async () => {
+    const card = await cardOf([200, { state: "linked", accountName: "someone" }]);
+    expect(card.textContent).toContain("Linked to Trakt as someone.");
+    expect(card.textContent).toContain("Nothing is sent to Trakt yet");
+    expect(buttonWithText(card, "Unlink")).toBeDefined();
+    expect(buttonWithText(card, "Link Trakt")).toBeUndefined();
+  });
+
+  it("says Trakt is off and offers nothing while the admin has it off", async () => {
+    const card = await cardOf([200, { state: "off" }]);
+    expect(card.textContent).toContain("Trakt is turned off on this server.");
+    expect(card.querySelectorAll("button")).toHaveLength(0);
+  });
+
+  it.each([
+    [{ state: "expired" }, "The code expired"],
+    [{ state: "failed", failure: "denied" }, "declined at trakt.tv"],
+    [{ state: "failed", failure: "accountLimit" }, "as many connected apps as it may"],
+    [{ state: "failed", failure: "trakt" }, "Trakt did not finish the link"],
+    [
+      { state: "needsLinkingAgain", accountName: "someone" },
+      "no longer accepts this server's link to someone",
+    ],
+  ])("says why a link ended (%o) and offers to start again", async (link, said) => {
+    const card = await cardOf([200, link]);
+    expect(card.textContent).toContain(said);
+    expect(card.querySelectorAll("button").length).toBe(1);
+  });
+});

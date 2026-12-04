@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * The English catalogue's Trakt part: a person's own link to their Trakt account, on their
+ * account page (D610; plans/trakt.md, stage a), kept apart so the catalogue fits in one read
+ * (en.ts).
+ */
+export const enTrakt = {
+  trakt: {
+    heading: "Trakt",
+    off: "Trakt is turned off on this server.",
+    none: "Link your own Trakt account. Nothing you watch is sent to Trakt yet.",
+    link: "Link Trakt",
+    linkAgain: "Link again",
+    starting: "Asking Trakt for a code…",
+    enter: "Go to <traktLink>{{address}}</traktLink> and enter this code:",
+    code: "Your code",
+    waiting: "This page shows when you're linked.",
+    cancel: "Cancel",
+    linked: "Linked to Trakt as {{name}}.",
+    nothingSent: "Nothing is sent to Trakt yet: what you watch stays on this server.",
+    unlink: "Unlink",
+    unlinkAsked: "Unlink Trakt?",
+    unlinkConsequence:
+      "This server forgets your Trakt account and asks Trakt to end its access. Nothing on Trakt is deleted.",
+    unlinkedNotRevoked:
+      "Unlinked here, but Trakt did not answer. Remove Orpheum from your connected apps at trakt.tv.",
+    needsLinkingAgain: "Trakt no longer accepts this server's link to {{name}}. Link it again.",
+    expired: "The code expired before it was entered. Start again for a new one.",
+    denied: "The link was declined at trakt.tv.",
+    accountLimit:
+      "Your Trakt account has as many connected apps as it may. Remove one at trakt.tv, then start again.",
+    failedTrakt: "Trakt did not finish the link. Start again.",
+    startFailed: "Trakt did not start the link. Try again.",
+    attribution: "Orpheum uses Trakt but is not endorsed or certified by Trakt.",
+  },
+} as const;

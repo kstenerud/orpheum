@@ -26,6 +26,9 @@ const (
 	capabilityEditMetadata capability = "editMetadata"
 	// A role that may host Watch Together: requireTogetherHost.
 	capabilityHostTogether capability = "hostTogether"
+	// A role that may link its members' own Trakt accounts: requireTraktLinker (plans/trakt.md,
+	// finding 11).
+	capabilityLinkTrakt capability = "linkTrakt"
 	// A Watch Together member, by their membership credential (D246 §3).
 	capabilityMember capability = "member"
 	// A byte path's caller, signed in by the header or the media cookie (D216).
@@ -101,7 +104,7 @@ func defaultSchemes(declared capability) []string {
 	case capabilityMedia:
 		return []string{schemeSession, schemeMedia}
 	case capabilitySignedIn, capabilitySignedInOrGuest, capabilityAdmin, capabilityAccountSecurity,
-		capabilityEditMetadata, capabilityHostTogether:
+		capabilityEditMetadata, capabilityHostTogether, capabilityLinkTrakt:
 	}
 	return []string{schemeSession}
 }

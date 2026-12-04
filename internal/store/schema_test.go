@@ -204,8 +204,8 @@ func TestSchema_TheBuiltInRolesNameTheirCapabilitiesInCamelCase(t *testing.T) {
 	t.Parallel()
 	database := openMigrated(t)
 	got := fmt.Sprint(queryRows(t, database, "SELECT name, is_builtin, capabilities FROM role ORDER BY id", 3))
-	const want = "[[admin 1 administer,deleteMedia,download,editMetadata,hostWatchTogether,remoteAccess] " +
-		"[user 1 hostWatchTogether,remoteAccess]]"
+	const want = "[[admin 1 administer,deleteMedia,download,editMetadata,hostWatchTogether,linkTrakt,remoteAccess] " +
+		"[user 1 hostWatchTogether,linkTrakt,remoteAccess]]"
 	if got != want {
 		t.Errorf("the built-in roles = %s; want %s", got, want)
 	}

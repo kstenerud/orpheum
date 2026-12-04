@@ -27,6 +27,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/playback"
 	"github.com/kstenerud/orpheum/internal/core/preferences"
 	"github.com/kstenerud/orpheum/internal/core/providers/opensubtitles"
+	"github.com/kstenerud/orpheum/internal/core/providers/trakt"
 	"github.com/kstenerud/orpheum/internal/core/readthrough"
 	"github.com/kstenerud/orpheum/internal/core/repeats"
 	"github.com/kstenerud/orpheum/internal/core/resourceuse"
@@ -84,8 +85,8 @@ type Parts struct {
 	StartID string
 	// TMDBBaseURL and TMDBImagesBaseURL are where TMDB answers and serves its images
 	// (tmdb.BaseURL and tmdb.ImageBaseURL, or a test's fake); OpenSubtitlesBaseURL is where
-	// OpenSubtitles answers.
-	TMDBBaseURL, TMDBImagesBaseURL, OpenSubtitlesBaseURL string
+	// OpenSubtitles answers; TraktBaseURL is where Trakt does (trakt.BaseURL, or a test's fake).
+	TMDBBaseURL, TMDBImagesBaseURL, OpenSubtitlesBaseURL, TraktBaseURL string
 
 	// Nodes is a test's fake of the node channel; nil is the core's own, nodes.Service, which a node
 	// dials (NodeChannel).
@@ -554,6 +555,12 @@ func (services *Services) openJobs(ctx context.Context, parts Parts) error {
 			return err
 		}
 	}
+	traktClient, err := trakt.New(services.OutboundClient, parts.TraktBaseURL)
+	if err != nil {
+		return err
+	}
+	services.API.Trakt = trakt.NewLinks(traktClient, parts.Database, services.API.Secrets, parts.Settings,
+		parts.Clock, parts.Logger)
 	requeued, err := services.Queue.RequeueRunning(ctx)
 	if err != nil {
 		return err

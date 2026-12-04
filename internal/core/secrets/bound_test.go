@@ -5,8 +5,34 @@ package secrets
 import (
 	"crypto/rand"
 	"errors"
+	"strings"
 	"testing"
 )
+
+// A Value sealed bound opens as a Value for its own row and prints as redacted, so a provider's
+// token is never plain text outside this package and the provider's client (plans/trakt.md, finding 10).
+func TestStore_ABoundValueOpensAsAValueThatNeverPrints(t *testing.T) {
+	t.Parallel()
+	key, err := GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sealer := &Store{key: key, random: rand.Reader}
+	sealed, err := sealer.SealBoundValue("trakt_link:1:access", NewValue("a token"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	opened, err := sealer.OpenBoundValue("trakt_link:1:access", sealed)
+	if err != nil || opened.Reveal() != "a token" {
+		t.Errorf("OpenBoundValue for its own row = %v; want the token", err)
+	}
+	if printed := opened.String(); strings.Contains(printed, "a token") {
+		t.Errorf("the opened value prints as %q; want it redacted", printed)
+	}
+	if _, err := sealer.OpenBoundValue("trakt_link:2:access", sealed); !errors.Is(err, ErrBoundUnopened) {
+		t.Errorf("OpenBoundValue for another row = %v; want ErrBoundUnopened", err)
+	}
+}
 
 // A bound value opens for its own row under its own key, and nowhere else.
 func TestStore_ABoundValueOpensOnlyForItsRowUnderItsKey(t *testing.T) {

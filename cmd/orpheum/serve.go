@@ -201,6 +201,8 @@ type wiring struct {
 	tmdbImagesBaseURL string
 	// openSubtitlesBaseURL is where OpenSubtitles answers (opensubtitles.BaseURL, or a test's fake).
 	openSubtitlesBaseURL string
+	// traktBaseURL is where Trakt answers (trakt.BaseURL, or a test's fake).
+	traktBaseURL string
 	// cloudflareBaseURL is the DNS provider's API (cloudflare.BaseURL, or a fake).
 	cloudflareBaseURL string
 	// waitsForDNS is whether a challenge's record is given certificateDnsWaitSeconds to reach the
@@ -385,7 +387,7 @@ func wireCore(
 		Clock: config.servicesClock(), Random: rand.Reader, Logger: logger, Recent: outside.recent,
 		Build:       thisBuild(),
 		TMDBBaseURL: outside.tmdbBaseURL, TMDBImagesBaseURL: outside.tmdbImagesBaseURL,
-		OpenSubtitlesBaseURL: outside.openSubtitlesBaseURL,
+		OpenSubtitlesBaseURL: outside.openSubtitlesBaseURL, TraktBaseURL: outside.traktBaseURL,
 	})
 	if err != nil {
 		return opened, api.Dependencies{}, err

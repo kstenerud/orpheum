@@ -87,6 +87,8 @@ type SetFilePreferencesInput struct {
 }
 
 func (server *Server) registerPreferences() {
+	// One's own link to Trakt (D610) is one's own, as one's preferences are.
+	server.registerTrakt()
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "setFilePreferences", Method: http.MethodPut, Path: "/files/{id}/preferences",
 		Summary: "Keep a person's choices in one file: its subtitle offset, its subtitle and audio tracks, " +

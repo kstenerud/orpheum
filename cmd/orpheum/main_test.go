@@ -12,6 +12,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/providers/opensubtitles"
 	"github.com/kstenerud/orpheum/internal/core/providers/tmdb"
+	"github.com/kstenerud/orpheum/internal/core/providers/trakt"
 	"github.com/kstenerud/orpheum/internal/node/confine"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 )
@@ -177,8 +178,8 @@ func TestReleaseWiring_ReachesTheProvidersRealAddresses(t *testing.T) {
 	t.Parallel()
 	outside := releaseWiring()
 	if outside.tmdbBaseURL != tmdb.BaseURL || outside.tmdbImagesBaseURL != tmdb.ImageBaseURL ||
-		outside.openSubtitlesBaseURL != opensubtitles.BaseURL {
-		t.Errorf("a release is wired to %+v; want TMDB's and OpenSubtitles' real addresses", outside)
+		outside.openSubtitlesBaseURL != opensubtitles.BaseURL || outside.traktBaseURL != trakt.BaseURL {
+		t.Errorf("a release is wired to %+v; want TMDB's, OpenSubtitles' and Trakt's real addresses", outside)
 	}
 }
 

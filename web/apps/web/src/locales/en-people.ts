@@ -129,6 +129,7 @@ export const enPeople = {
       download: "Download",
       editMetadata: "Fix identification and information",
       hostWatchTogether: "Host Watch Together",
+      linkTrakt: "Link their own Trakt account",
       remoteAccess: "Watch from outside the house",
     },
   },

@@ -16,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/providers/cloudflare"
 	"github.com/kstenerud/orpheum/internal/core/providers/opensubtitles"
 	"github.com/kstenerud/orpheum/internal/core/providers/tmdb"
+	"github.com/kstenerud/orpheum/internal/core/providers/trakt"
 	"github.com/kstenerud/orpheum/internal/node/confine"
 	"github.com/kstenerud/orpheum/internal/platform/build"
 	"github.com/kstenerud/orpheum/internal/platform/localtime"
@@ -266,6 +267,7 @@ func releaseWiringFor(opened processLog, zone localtime.Zone) wiring {
 func releaseWiring() wiring {
 	return wiring{
 		tmdbBaseURL: tmdb.BaseURL, tmdbImagesBaseURL: tmdb.ImageBaseURL, openSubtitlesBaseURL: opensubtitles.BaseURL,
+		traktBaseURL:      trakt.BaseURL,
 		cloudflareBaseURL: cloudflare.BaseURL,
 		waitsForDNS:       true,
 	}

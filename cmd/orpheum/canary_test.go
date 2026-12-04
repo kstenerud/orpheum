@@ -8,7 +8,9 @@ import (
 	"compress/gzip"
 	"errors"
 	"io"
+	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,18 +33,30 @@ type channel struct {
 // TestCanary_ASecretAppearsNowhereButAsCiphertext is M1's acceptance test for D194 §5. Every
 // secret is set to a canary through the real API of a real server, then the API's responses, the
 // log at debug level, doctor's output, the command line's full problem report (D524 §5), a backup
-// and the database file itself are searched.
+// and the database file itself are searched. The admin links Trakt too, which hands the server
+// canaries as its device code and tokens (D610).
 func TestCanary_ASecretAppearsNowhereButAsCiphertext(t *testing.T) {
 	t.Parallel()
 	config, configPath := testConfig(t)
 	captured := newCapturedLog("ready")
-	server := startServing(t, config, captured, "ready", nil)
+	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seedPersistentDatabase(t, config)
+	server := serveWithOn(t, listener, config, captured, "ready", serveAlongside{traktBaseURL: canaryTrakt(t)})
 	const adminName = "CONTROL-admin-name"
 	setupCode := setUpOwner(t, server, configPath, adminName)
 	token := signInAs(t, server.baseURL, adminName, ownerPassword)
 
 	var responses strings.Builder
 	record := func(answer apiReply) { responses.WriteString(answer.body + "\n") }
+	record(requestAPI(t, http.MethodPost, server.baseURL+"/me/trakt/link", token, nil))
+	pollUntil(t, "the admin's Trakt link is linked", func() bool {
+		answer := requestAPI(t, http.MethodGet, server.baseURL+"/me/trakt", token, nil)
+		record(answer)
+		return strings.Contains(answer.body, `"linked"`)
+	})
 	for _, definition := range secrets.Registry() {
 		if definition.IsMadeByServer {
 			// No person sets it, and this server, with no relay, makes none (startRelay).
@@ -95,6 +109,30 @@ func TestCanary_ASecretAppearsNowhereButAsCiphertext(t *testing.T) {
 	if !strings.Contains(doctor.stdout, "every sealed secret opens") {
 		t.Errorf("doctor did not check the sealed secrets:\n%s", doctor.stdout)
 	}
+}
+
+// canaryTrakt is a fake Trakt whose device code and tokens are canaries, and the address it
+// answers at.
+func canaryTrakt(t *testing.T) string {
+	t.Helper()
+	answers := map[string]string{
+		"/oauth/device/code": `{"device_code":"` + canaryPrefix + `-trakt-device","user_code":"CONTROLCODE",` +
+			`"verification_url":"https://trakt.tv/activate","expires_in":600,"interval":1}`,
+		"/oauth/device/token": `{"access_token":"` + canaryPrefix + `-trakt-access","refresh_token":"` +
+			canaryPrefix + `-trakt-refresh","expires_in":7776000,"token_type":"bearer"}`,
+		"/users/settings": `{"user":{"username":"CONTROL-trakt-name"}}`,
+	}
+	fake := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		answer, isKnown := answers[request.URL.Path]
+		if !isKnown {
+			writer.WriteHeader(http.StatusNotFound)
+			return
+		}
+		writer.Header().Set("Content-Type", "application/json")
+		_, _ = writer.Write([]byte(answer)) //nolint:errcheck // a test's fake
+	}))
+	t.Cleanup(fake.Close)
+	return fake.URL
 }
 
 // commandOutput is what a subcommand wrote and returned.

@@ -22,6 +22,7 @@ import { failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import { useMe } from "./signed-in-me.ts";
 import { PasswordField } from "./password-field.tsx";
 import { QrCode } from "./qr-code.tsx";
+import { TraktCard } from "./trakt-card.tsx";
 import { useServices } from "./services.tsx";
 import { useResource, type Resource } from "./use-resource.ts";
 import { YourDevices } from "./your-devices.tsx";
@@ -33,10 +34,16 @@ import { YourDevices } from "./your-devices.tsx";
  * Activate in one row; how their episodes play on (plans/up-next.md); their password (D218, D221) and,
  * for an admin, administering from away (D302); the server's home address (D292 §6) and the link they
  * registered by; their devices, the most recent five, with signing out everywhere else; and, last,
- * whether their pages show debug tools. A device activated joins the list. A session that may not
+ * whether their pages show debug tools. A person whose role may link Trakt has its card (D610) after their link. A device activated joins the list. A session that may not
  * change the account's security (a device a code activated, D292 §4) is told so at the top, where
  * what it may not do would stand, and sees its devices.
  */
+/** The Trakt card (D610), for a person whose role may link Trakt. */
+function TraktCardIfAllowed(): JSX.Element | null {
+  const { me } = useMe();
+  return me.state === "loaded" && me.value.canLinkTrakt ? <TraktCard /> : null;
+}
+
 export function Account(): JSX.Element {
   const { t } = useTranslation();
   const { api } = useServices();
@@ -58,6 +65,7 @@ export function Account(): JSX.Element {
         addresses={me.state === "loaded" ? (me.value.homeAddresses ?? undefined) : undefined}
       />
       {canManage ? <YourLink /> : null}
+      <TraktCardIfAllowed />
       <YourDevices devices={devices} onChanged={reload} canManage={canManage} />
       <DebugToolsSetting />
     </section>

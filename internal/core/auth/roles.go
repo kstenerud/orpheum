@@ -20,7 +20,7 @@ import (
 func Capabilities() []string {
 	return []string{
 		capabilityAdminister, "deleteMedia", "download", capabilityEditMetadata, capabilityHostWatchTogether,
-		"remoteAccess",
+		capabilityLinkTrakt, "remoteAccess",
 	}
 }
 

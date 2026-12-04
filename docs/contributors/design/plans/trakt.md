@@ -27,11 +27,32 @@
 
 | Stage | What | Needs first |
 | --- | --- | --- |
-| a | Link: the `trakt` provider and its client, the device-code flow, refresh, revoke; a token per person, sealed; the settings card | the project's Trakt app and the privacy page (the owner's) |
+| a (built) | Link: the `trakt` provider and its client, the device-code flow, refresh, revoke; a token per person, sealed; the settings card | the project's Trakt app and the privacy page (the owner's) |
 | b | Plays out: a scrobble at start, pause, seek and stop, by the item's own ids; a queue while Trakt is down | a |
 | c | Watched in: Trakt's watched, history and resume points, on a schedule and as each item is added | a, and the play count |
 
 Two-way sync (an unmark sent either way), ratings, the watchlist and lists are not in this plan.
+
+**Stage a is built** (2026-12-04; `internal/core/providers/trakt`, its doc.go names the tests;
+VQ464 walks it against the real Trakt). What differs from the table, or was chosen where the plan
+is silent, each the owner's to change:
+
+- One package, `providers/trakt`, with no provider service or job: a link is polled and refreshed
+  by its own one-second tick in the server's loops.
+- A started link and how one ended are held in memory alone: a restart forgets a code not yet
+  entered, and the person starts again. One per person; a new start replaces it.
+- A poll's 429 lengthens the interval by 5 s; 420 is read as the account's limit of connected apps
+  (not verified against Trakt).
+- A refresh sends no client secret (the app has none) and is sent within a day of the token's
+  expiry, again after 10 minutes when Trakt fails; one Trakt refuses marks the link "link again".
+- Unlink deletes the link whatever Trakt answered to the revoke, and says when Trakt did not
+  revoke it; while the admin has Trakt off it deletes without revoking. Removing a person unlinks
+  them first.
+- The switch is the setting `shouldUseTrakt`, on from the start, in the Metadata section; both
+  built-in roles were given `linkTrakt` by migration 0106.
+- The card polls at the screens' background pace, so a linked code shows within that pace.
+- The privacy page's `traktSends` and `traktToken` describe stages b and c; stage a sends Trakt
+  nothing a person watched and reads only the account's name.
 
 ## The rules, each from what went wrong elsewhere
 

@@ -1,0 +1,279 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package trakt
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"time"
+
+	"github.com/kstenerud/orpheum/internal/core/secrets"
+	"github.com/kstenerud/orpheum/internal/core/textindex"
+	"github.com/kstenerud/orpheum/internal/platform/outbound"
+	"github.com/kstenerud/orpheum/pkg/strictjson"
+)
+
+// traktAnswers reads Trakt's answers, which another system writes: anything JSON allows, trusted
+// for coming over TLS from Trakt, and a key said twice keeps its last value, the common rule (D458).
+const traktAnswers = strictjson.LastWins
+
+// BaseURL is Trakt's API.
+const BaseURL = "https://api.trakt.tv"
+
+// clientID is Orpheum's id, as Trakt registered the application (D610). It ships with the program,
+// as every published client's does; the application has no secret, as a device's has none.
+const clientID = "DsIhvdxQxhgQbkXcU7gpxvnL--ehNiF7hY4i-EG2v4Y"
+
+// clientIDField names the client id in a request's body.
+const clientIDField = "client_id"
+
+// providerName is Trakt as a person knows it, in an error.
+const providerName = "Trakt"
+
+// maxResponseBytes bounds an answer: every one this client reads is under a kilobyte.
+const maxResponseBytes = 1 << 20
+
+// outOfBand is the redirect address a device's token is refreshed with: it has none (RFC 8628).
+const outOfBand = "urn:ietf:wg:oauth:2.0:oob"
+
+// The answers a poll for a device's token gives, by Trakt's statuses (plans/trakt.md, rule 4).
+var (
+	// ErrPending is a code its person has not yet entered: poll again after the interval (400).
+	ErrPending = errors.New("trakt waits for the code to be entered")
+	// ErrSlowDown is polling too often: wait longer before the next (429).
+	ErrSlowDown = errors.New("trakt asks to be polled less often")
+	// ErrInvalidCode is a device code Trakt does not know (404).
+	ErrInvalidCode = errors.New("trakt does not know the code")
+	// ErrCodeUsed is a code already used to link (409).
+	ErrCodeUsed = errors.New("the code was already used")
+	// ErrCodeExpired is a code not entered in time (410).
+	ErrCodeExpired = errors.New("the code expired")
+	// ErrDenied is a person who refused the link at trakt.tv (418).
+	ErrDenied = errors.New("the link was refused at trakt.tv")
+	// ErrAccountLimit is an account at its limit of connected applications (420), which a free
+	// Trakt account reaches sooner (plans/trakt.md, finding 7).
+	ErrAccountLimit = errors.New("the Trakt account has as many connected apps as it may")
+	// ErrRefused is tokens Trakt no longer takes: revoked at trakt.tv, or a refresh token already
+	// spent (401, or a refresh's 400). The person links again (finding 10).
+	ErrRefused = errors.New("trakt refused the link's tokens")
+)
+
+// Client is Trakt's API for the device link (plans/trakt.md, stage a). Its tokens are Values, and
+// this is the one place they are revealed, to be sent to Trakt.
+type Client struct {
+	http *http.Client
+	base *url.URL
+}
+
+// New is a Client of Trakt's API at base, BaseURL but in tests.
+func New(httpClient *http.Client, base string) (*Client, error) {
+	parsed, err := url.Parse(base)
+	if err != nil {
+		return nil, fmt.Errorf("trakt's address: %w", err)
+	}
+	return &Client{http: httpClient, base: parsed}, nil
+}
+
+// DeviceCode is a started link: the code its person enters at the address, and the device's own
+// code, which the server polls with and which never leaves it.
+type DeviceCode struct {
+	Device          secrets.Value
+	UserCode        string
+	VerificationURL string
+	ExpiresIn       time.Duration
+	Interval        time.Duration
+}
+
+// Tokens are a link's tokens as Trakt handed them, the access token's life with them.
+type Tokens struct {
+	Access    secrets.Value
+	Refresh   secrets.Value
+	ExpiresIn time.Duration
+}
+
+// StartDevice asks Trakt for a code its person enters at trakt.tv.
+func (client *Client) StartDevice(ctx context.Context) (DeviceCode, error) {
+	answer, err := client.post(ctx, "/oauth/device/code", map[string]string{clientIDField: clientID})
+	if err != nil {
+		return DeviceCode{}, err
+	}
+	if answer.StatusCode != http.StatusOK {
+		return DeviceCode{}, fmt.Errorf("trakt: %w", outbound.StatusError(providerName, answer))
+	}
+	//nolint:tagliatelle // Trakt's field names
+	var started struct {
+		DeviceCode      string `json:"device_code"`
+		UserCode        string `json:"user_code"`
+		VerificationURL string `json:"verification_url"`
+		ExpiresIn       int64  `json:"expires_in"`
+		Interval        int64  `json:"interval"`
+	}
+	if err := traktAnswers.Unmarshal(answer.Body, &started); err != nil {
+		return DeviceCode{}, fmt.Errorf("trakt's device code: %w", err)
+	}
+	if started.DeviceCode == "" || started.UserCode == "" || started.ExpiresIn <= 0 {
+		return DeviceCode{}, errors.New("trakt's device code: an answer without its codes")
+	}
+	return DeviceCode{
+		Device: secrets.NewValue(started.DeviceCode), UserCode: started.UserCode,
+		VerificationURL: started.VerificationURL,
+		ExpiresIn:       time.Duration(started.ExpiresIn) * time.Second,
+		Interval:        time.Duration(max(started.Interval, 1)) * time.Second,
+	}, nil
+}
+
+// PollToken asks whether the device's code was entered: the link's tokens once it was, and
+// otherwise one of the poll's errors (ErrPending, ErrSlowDown, ErrInvalidCode, ErrCodeUsed,
+// ErrCodeExpired, ErrDenied, ErrAccountLimit) or the failure of the request.
+func (client *Client) PollToken(ctx context.Context, device secrets.Value) (Tokens, error) {
+	answer, err := client.post(ctx, "/oauth/device/token", map[string]string{
+		"code": device.Reveal(), clientIDField: clientID,
+	})
+	if err != nil {
+		return Tokens{}, err
+	}
+	switch answer.StatusCode {
+	case http.StatusOK:
+		return readTokens(answer)
+	case http.StatusBadRequest:
+		return Tokens{}, ErrPending
+	case http.StatusNotFound:
+		return Tokens{}, ErrInvalidCode
+	case http.StatusConflict:
+		return Tokens{}, ErrCodeUsed
+	case http.StatusGone:
+		return Tokens{}, ErrCodeExpired
+	case http.StatusTeapot:
+		return Tokens{}, ErrDenied
+	case statusAccountLimit:
+		return Tokens{}, ErrAccountLimit
+	case http.StatusTooManyRequests:
+		return Tokens{}, ErrSlowDown
+	}
+	return Tokens{}, fmt.Errorf("trakt: %w", outbound.StatusError(providerName, answer))
+}
+
+// statusAccountLimit is Trakt's own status for an account at a limit.
+const statusAccountLimit = 420
+
+// Refresh trades a refresh token, which Trakt takes once, for new tokens; ErrRefused when Trakt
+// no longer takes it.
+func (client *Client) Refresh(ctx context.Context, refresh secrets.Value) (Tokens, error) {
+	answer, err := client.post(ctx, "/oauth/token", map[string]string{
+		"refresh_token": refresh.Reveal(), clientIDField: clientID, "redirect_uri": outOfBand,
+		"grant_type": "refresh_token",
+	})
+	if err != nil {
+		return Tokens{}, err
+	}
+	switch answer.StatusCode {
+	case http.StatusOK:
+		return readTokens(answer)
+	case http.StatusBadRequest, http.StatusUnauthorized:
+		return Tokens{}, ErrRefused
+	}
+	return Tokens{}, fmt.Errorf("trakt: %w", outbound.StatusError(providerName, answer))
+}
+
+// Revoke ends the access token at Trakt, as unlinking does.
+func (client *Client) Revoke(ctx context.Context, access secrets.Value) error {
+	answer, err := client.post(ctx, "/oauth/revoke", map[string]string{
+		"token": access.Reveal(), clientIDField: clientID,
+	})
+	if err != nil {
+		return err
+	}
+	if answer.StatusCode != http.StatusOK {
+		return fmt.Errorf("trakt: %w", outbound.StatusError(providerName, answer))
+	}
+	return nil
+}
+
+// AccountName is the name of the account the access token is for, which its person's card shows.
+func (client *Client) AccountName(ctx context.Context, access secrets.Value) (string, error) {
+	request, err := client.request(ctx, http.MethodGet, "/users/settings", nil)
+	if err != nil {
+		return "", fmt.Errorf("trakt: the account: %w", err)
+	}
+	request.Header.Set("Authorization", "Bearer "+access.Reveal())
+	answer, err := outbound.Exchange(client.http, request, maxResponseBytes)
+	if err != nil {
+		return "", fmt.Errorf("trakt: the account: %w", err)
+	}
+	if answer.StatusCode == http.StatusUnauthorized {
+		return "", ErrRefused
+	}
+	if answer.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("trakt: %w", outbound.StatusError(providerName, answer))
+	}
+	var settings struct {
+		User struct {
+			Username string `json:"username"`
+		} `json:"user"`
+	}
+	if err := traktAnswers.Unmarshal(answer.Body, &settings); err != nil {
+		return "", fmt.Errorf("trakt's account: %w", err)
+	}
+	name := textindex.Line(settings.User.Username)
+	if name == "" {
+		return "", errors.New("trakt's account: an answer without its name")
+	}
+	return name, nil
+}
+
+func readTokens(answer outbound.Answer) (Tokens, error) {
+	//nolint:tagliatelle // Trakt's field names
+	var tokens struct {
+		AccessToken  string `json:"access_token"`
+		RefreshToken string `json:"refresh_token"`
+		ExpiresIn    int64  `json:"expires_in"`
+	}
+	if err := traktAnswers.Unmarshal(answer.Body, &tokens); err != nil {
+		// The answer holds the tokens: its error never quotes it.
+		return Tokens{}, errors.New("trakt's tokens: an answer that is not its JSON")
+	}
+	if tokens.AccessToken == "" || tokens.RefreshToken == "" || tokens.ExpiresIn <= 0 {
+		return Tokens{}, errors.New("trakt's tokens: an answer without its tokens")
+	}
+	return Tokens{
+		Access: secrets.NewValue(tokens.AccessToken), Refresh: secrets.NewValue(tokens.RefreshToken),
+		ExpiresIn: time.Duration(tokens.ExpiresIn) * time.Second,
+	}, nil
+}
+
+func (client *Client) post(ctx context.Context, path string, body map[string]string) (outbound.Answer, error) {
+	encoded, err := json.Marshal(body)
+	if err != nil {
+		return outbound.Answer{}, fmt.Errorf("a request to Trakt: %w", err)
+	}
+	request, err := client.request(ctx, http.MethodPost, path, encoded)
+	if err != nil {
+		return outbound.Answer{}, err
+	}
+	answer, err := outbound.Exchange(client.http, request, maxResponseBytes)
+	if err != nil {
+		return answer, fmt.Errorf("trakt: %w", err)
+	}
+	return answer, nil
+}
+
+// request is a request to Trakt's API, with the headers every one carries (plans/trakt.md, rule 4);
+// the User-Agent is the outbound client's.
+func (client *Client) request(ctx context.Context, method, path string, body []byte) (*http.Request, error) {
+	address := client.base.JoinPath(path)
+	request, err := http.NewRequestWithContext(ctx, method, address.String(), bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("trakt's request: %w", err)
+	}
+	if body != nil {
+		request.Header.Set("Content-Type", "application/json")
+	}
+	request.Header.Set("trakt-api-version", "2")
+	request.Header.Set("trakt-api-key", clientID)
+	return request, nil
+}

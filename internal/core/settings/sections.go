@@ -96,6 +96,7 @@ var sectionByKey = map[Key]Section{
 	MetadataRefreshCheckEveryHours:                 SectionMetadata,
 	OpenSubtitlesDownloadsReservedForPeoplePercent: SectionMetadata,
 	OpenSubtitlesRequestsPerSecond:                 SectionMetadata,
+	ShouldUseTrakt:                                 SectionMetadata,
 	ProviderTimeoutSeconds:                         SectionMetadata,
 	RemovedItemArtworkKeptDays:                     SectionMetadata,
 	TMDBBackgroundRateSharePercent:                 SectionMetadata,

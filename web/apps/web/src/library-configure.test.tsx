@@ -61,6 +61,7 @@ const signedIn = {
   isAdmin: false,
   canManageAccount: true,
   canHostWatchTogether: false,
+  canLinkTrakt: false,
   hasNoLibrary: false,
   showsDebugTools: false,
   preferences,

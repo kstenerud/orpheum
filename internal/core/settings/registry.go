@@ -62,6 +62,7 @@ const (
 	TMDBBackgroundRateSharePercent                 Key = "tmdbBackgroundRateSharePercent"
 	OpenSubtitlesRequestsPerSecond                 Key = "opensubtitlesRequestsPerSecond"
 	OpenSubtitlesDownloadsReservedForPeoplePercent Key = "opensubtitlesDownloadsReservedForPeoplePercent"
+	ShouldUseTrakt                                 Key = "shouldUseTrakt"
 	SortLocale                                     Key = "sortLocale"
 	ArtworkMaxSourcePixels                         Key = "artworkMaxSourcePixels"
 	ArtworkWebPQuality                             Key = "artworkWebpQuality"
@@ -261,7 +262,8 @@ func buildRegistry() []Definition {
 			"...and more than this many of them; a scan that would remove all of them always waits (D208)"),
 			"D208 §3: the owner's twenty, 2026-09-24"),
 	}, slices.Concat(
-		scanDefinitions(), jobMetadataAndPlaybackDefinitions(), deviceDefinitions(), upkeepAndDisplayDefinitions(),
+		scanDefinitions(), jobMetadataAndPlaybackDefinitions(), traktDefinitions(), deviceDefinitions(),
+		upkeepAndDisplayDefinitions(),
 		retentionDefinitions(), backupDefinitions(), togetherDefinitions(), signInDefinitions(),
 		discoveryDefinitions(), upkeepSweepDefinitions(), signInStretchDefinitions(), pairingDefinitions(),
 		uploadDefinitions(), playbackTimingDefinitions(), chunkTimingDefinitions(),
@@ -430,6 +432,17 @@ func deviceDefinitions() []Definition {
 
 // jobMetadataAndPlaybackDefinitions are the rest of Registry: jobs, fetching metadata and
 // artwork, sorting, playback and resuming.
+func traktDefinitions() []Definition {
+	return []Definition{
+		{
+			Key: ShouldUseTrakt, Kind: KindBool, StartJSON: json.RawMessage("true"),
+			Description: "whether people may link their own Trakt accounts; off, links are kept and nothing is " +
+				"sent to Trakt or asked of it (D610; plans/trakt.md, stage a)",
+			StartSource: "D610: each person links their own account by choice, so the server allows it",
+		},
+	}
+}
+
 func jobMetadataAndPlaybackDefinitions() []Definition {
 	return append([]Definition{
 		sourced(integerSetting(JobAttemptLimit, "5", 1, 100,

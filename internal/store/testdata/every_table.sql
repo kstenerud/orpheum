@@ -128,6 +128,8 @@ INSERT INTO player_failure (file_id, code, failure, failed_on_version, first_fai
 INSERT INTO locator (session_secret_sha256, hash, issued_at) VALUES (X'01', X'0E0F', 1790000000000);
 INSERT INTO realm_key (user_id, master_realm, key, made_at) VALUES (1, 'karlnas', X'0A0B', 1790000000000);
 INSERT INTO person_key (user_id, key, made_at) VALUES (1, X'0A0B', 1790000000000);
+INSERT INTO trakt_link (user_id, access_token, refresh_token, expires_at, account_name, linked_at, needs_link_again)
+  VALUES (1, X'0A0B', X'0C0D', 1790000000000, 'someone', 1790000000000, 0);
 INSERT INTO guessed_match (item_id, guessed_at) VALUES (1, 1790000000000);
 INSERT INTO invitation (id, role_id, admin_note, issued_at, made_user_id, made_at)
   VALUES (1, 2, 'Grandma', 1790000000000, NULL, NULL);

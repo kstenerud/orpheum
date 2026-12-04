@@ -63,6 +63,7 @@ const signedInOnDevice7 = {
   isAdmin: false,
   canManageAccount: true,
   canHostWatchTogether: false,
+  canLinkTrakt: false,
   hasNoLibrary: false,
   showsDebugTools: false,
   device: { id: 7, name: "Living room TV", soundOffsetMs: -200, dataCaps: {} },

@@ -129,6 +129,7 @@ export const enSettingLabels = {
     shouldTogetherNudgeKeepPitch: "Keep the pitch when Watch Together nudges",
     shouldTogetherVoiceBrowserLevelMicrophone: "Let the browser level the microphone",
     shouldTogetherVoiceCancelEcho: "Cancel echo in voice",
+    shouldUseTrakt: "Use Trakt",
     signinEverywherePaceSeconds: "Pace sign-ins from everywhere (seconds)",
     signinFailureAnswerSeconds: "Answer a failed sign-in after (seconds)",
     signinFailureLimit: "Failed sign-ins allowed",
