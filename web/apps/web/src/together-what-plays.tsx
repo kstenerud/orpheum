@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useEffect } from "react";
+import type { TogetherEndReason, TogetherSnapshot } from "@orpheum/sdk";
+import { useEffect, useRef } from "react";
 
 import { useToken } from "./services.tsx";
 import { useSessionEnd } from "./together-session-end.ts";
@@ -12,6 +13,18 @@ export type GroupPlays =
   | { readonly kind: "film"; readonly fileId: number }
   | { readonly kind: "nothing" }
   | { readonly kind: "over" };
+
+/**
+ * What a guest's session plays as its connection knows it now (snapshot): a film or nothing once
+ * connected; undefined before, or once ended.
+ */
+export function groupPlaysOf(snapshot: TogetherSnapshot | undefined): GroupPlays | undefined {
+  if (snapshot?.status !== "connected") {
+    return undefined;
+  }
+  const fileId = snapshot.group?.fileId ?? 0;
+  return fileId === 0 ? { kind: "nothing" } : { kind: "film", fileId };
+}
 
 /**
  * How long a guest's page waits for their session to say what it plays before it goes on without the
@@ -37,14 +50,16 @@ export function AsksWhatPlays(props: {
     role: "panel",
   });
   const { over } = useSessionEnd(true, undefined);
-  const fileId = snapshot?.status === "connected" ? (snapshot.group?.fileId ?? 0) : undefined;
+  const plays = groupPlaysOf(snapshot);
+  const fileId = plays?.kind === "film" ? plays.fileId : 0;
+  const isAnswered = plays !== undefined;
   const endReason = snapshot?.status === "ended" ? (snapshot.endReason ?? "gone") : undefined;
   const { onAnswered } = props;
   useEffect(() => {
-    if (fileId !== undefined) {
+    if (isAnswered) {
       onAnswered(fileId === 0 ? { kind: "nothing" } : { kind: "film", fileId });
     }
-  }, [fileId, onAnswered]);
+  }, [isAnswered, fileId, onAnswered]);
   useEffect(() => {
     if (endReason !== undefined) {
       onAnswered({ kind: "over" });
@@ -60,4 +75,32 @@ export function AsksWhatPlays(props: {
     };
   }, [onAnswered]);
   return null;
+}
+
+/** Tells onGroupFilm each film the group plays, and 0 once one it played stops; unknown, nothing. */
+export function useFollowsTheGroupsFilm(
+  snapshot: TogetherSnapshot | undefined,
+  onGroupFilm: ((fileId: number) => void) | undefined,
+): void {
+  const fileId = snapshot?.group?.fileId;
+  const hasPlayedRef = useRef(false);
+  useEffect(() => {
+    if (fileId !== undefined && (fileId !== 0 || hasPlayedRef.current)) {
+      hasPlayedRef.current = true;
+      onGroupFilm?.(fileId);
+    }
+  }, [fileId, onGroupFilm]);
+}
+
+/** Ends the viewer's session as the server ends it, with its reason. */
+export function useOverWhenEnded(
+  snapshot: TogetherSnapshot | undefined,
+  onOver: (reason: TogetherEndReason) => void,
+): void {
+  const endReason = snapshot?.status === "ended" ? snapshot.endReason : undefined;
+  useEffect(() => {
+    if (endReason !== undefined) {
+      onOver(endReason);
+    }
+  }, [endReason, onOver]);
 }

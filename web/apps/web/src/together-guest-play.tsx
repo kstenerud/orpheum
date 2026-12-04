@@ -5,7 +5,8 @@ import { useCallback, useState, type ReactNode } from "react";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { useMembership } from "./together-membership.ts";
 import { GroupFilmPage } from "./together-viewer.tsx";
-import { AsksWhatPlays, type GroupPlays } from "./together-what-plays.tsx";
+import { useHeldGuestSession } from "./together-voice.tsx";
+import { AsksWhatPlays, groupPlaysOf, type GroupPlays } from "./together-what-plays.tsx";
 
 /**
  * Whose a Play page's film is (D384 §2, D372 §9): for a signed-in guest in a Watch Together session
@@ -16,13 +17,18 @@ import { AsksWhatPlays, type GroupPlays } from "./together-what-plays.tsx";
  * every guest's session does (useSessionEnd): home, told why, the membership forgotten, the film never
  * played as their own: a page loaded again after the host ended it played the group's film on its
  * own (the owner's S23, staging, 2026-10-30), as did the page of a device that hosts it too, the
- * person's own, once the session ended under it.
+ * person's own, once the session ended under it. Moved to by the page before it as the group went
+ * on to this film, the session that page held (useHeldGuestSession) says so at once: the page goes
+ * on with the session's connection and voice, never asking again.
  */
 export function WhoseFilm(props: { readonly fileId: number; readonly own: ReactNode }): ReactNode {
   const isHosting = useMembership(tabStorage, "host") !== undefined;
   const viewing = useMembership(browserStorage, "viewer");
-  const [whose, setWhose] = useState<Whose | undefined>(undefined);
   const { fileId } = props;
+  const held = groupPlaysOf(useHeldGuestSession(viewing)?.snapshot);
+  const [whose, setWhose] = useState<Whose | undefined>(() =>
+    held?.kind === "film" && held.fileId === fileId ? "group" : undefined,
+  );
   const answered = useCallback(
     (plays: GroupPlays) => {
       setWhose(whoseOf(plays, fileId));

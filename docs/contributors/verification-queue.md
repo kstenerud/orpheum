@@ -5044,3 +5044,14 @@ item, and the owner is given only the steps that table says the lead cannot do (
   now", after the Chromecast was restarted to load the new receiver). Step 2 is not yet reported.
   (`web/apps/cast-receiver/src/picture-panel.ts`, `web/apps/cast-receiver/index.html`,
   `web/apps/web/src/overlay-measure.ts`)
+- [ ] **VQ462** — A signed-in guest stays in the session and the call as the group goes on to the
+  next episode (the owner, 2026-12-04). On staging, with two devices, each signed in as a
+  different person:
+  1. On device A, host a session and start an episode of a series; join from device B as a
+     signed-in guest and press its Play page's tap. Talk from each device and report whether each
+     hears the other.
+  2. On device A, skip to the episode's credits and let the next episode start. Report whether
+     device A's list of people ever shows device B's person leave and join again, and whether the
+     voices carry on with no gap.
+  3. On device B, press Leave. Report whether device A shows them gone.
+  (`web/apps/web/src/together-voice.tsx`, `web/apps/web/src/together-viewer.tsx`)

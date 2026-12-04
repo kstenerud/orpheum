@@ -72,7 +72,7 @@ import { usePathMoveCount, useRoute, useServices, useToken } from "./services.ts
 import { haveBackMySessions } from "./together-mine.ts";
 import { useMembership } from "./together-membership.ts";
 import { forgetCastMemberships } from "./together-storage.ts";
-import { HostVoiceProvider } from "./together-voice.tsx";
+import { SessionVoiceProvider } from "./together-voice.tsx";
 import { Remembered, useRemembered } from "./remembered.ts";
 import { ShellReadContext, useShellPart, type ShellRead } from "./shell-read.ts";
 import { LaterScreen } from "./screen-load.tsx";
@@ -297,7 +297,7 @@ function PersonSignedIn(props: {
       <DebugToolsContext value={debugTools}>
         <LiveProvider>
           <CastSignOverTheFilmContext value={castSignOverTheFilm}>
-            <HostVoiceProvider membership={hostMembership}>
+            <SessionVoiceProvider hosting={hostMembership}>
               <BackgroundChangesContext value={poller}>
                 <InterestSaidEveryContext value={clientSettings?.interestSaidEverySeconds ?? 15}>
                   <AppShell
@@ -317,7 +317,7 @@ function PersonSignedIn(props: {
                   </AppShell>
                 </InterestSaidEveryContext>
               </BackgroundChangesContext>
-            </HostVoiceProvider>
+            </SessionVoiceProvider>
           </CastSignOverTheFilmContext>
         </LiveProvider>
       </DebugToolsContext>

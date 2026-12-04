@@ -34,7 +34,7 @@ import { noteHostedElsewhere, readHostedElsewhere } from "./together-mine.ts";
 import { TogetherViewer } from "./together-viewer.tsx";
 import {
   HostVoiceControls,
-  HostVoiceProvider,
+  SessionVoiceProvider,
   movesSoundToTheEarpiece,
   SessionVoiceContext,
   talkRingEveryMs,
@@ -407,9 +407,9 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
     viewer.unmount();
     const host = await mount(
       withServices(
-        <HostVoiceProvider membership={hostMembership}>
+        <SessionVoiceProvider hosting={hostMembership}>
           <HostPlaysTogether fileId={5} video={null} startPositionMs={0} cannotKeepUp={undefined} />
-        </HostVoiceProvider>,
+        </SessionVoiceProvider>,
         services,
       ),
     );
@@ -439,10 +439,10 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
     }
     const host = await mount(
       withServices(
-        <HostVoiceProvider membership={hostMembership}>
+        <SessionVoiceProvider hosting={hostMembership}>
           <HostVoiceControls />
           <FirstFrame />
-        </HostVoiceProvider>,
+        </SessionVoiceProvider>,
         services,
       ),
     );
@@ -467,10 +467,10 @@ describe("voice controls in a Watch Together session (watch-together.md, Voice; 
     }
     const host = await mount(
       withServices(
-        <HostVoiceProvider membership={hostMembership}>
+        <SessionVoiceProvider hosting={hostMembership}>
           <HostPlaysTogether fileId={5} video={null} startPositionMs={0} cannotKeepUp={undefined} />
           <FirstFrame />
-        </HostVoiceProvider>,
+        </SessionVoiceProvider>,
         services,
       ),
     );
@@ -548,9 +548,9 @@ describe("the host's page as the session it hosts ends (D389 §1)", () => {
     services.navigation.go({ screen: "play", fileId: 9 });
     shown = await mount(
       withServices(
-        <HostVoiceProvider membership={hostMembership}>
+        <SessionVoiceProvider hosting={hostMembership}>
           <p>the page</p>
-        </HostVoiceProvider>,
+        </SessionVoiceProvider>,
         services,
       ),
     );
@@ -651,9 +651,9 @@ describe("the host's voice as a session starts", () => {
         >
           Start
         </button>
-        <HostVoiceProvider membership={hosts}>
+        <SessionVoiceProvider hosting={hosts}>
           <APage />
-        </HostVoiceProvider>
+        </SessionVoiceProvider>
       </>
     );
   }

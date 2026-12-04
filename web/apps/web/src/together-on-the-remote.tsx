@@ -180,7 +180,7 @@ function CastingSound(props: {
 /**
  * What of Watch Together lies behind a remote: the voices' tap, where they wait for one, on the
  * page, and, for a host, the session's panel. The voice is the page's, the host's tab-wide
- * (HostVoiceProvider) or the guest's page's (together-viewer.tsx), so it plays on as the page turns
+ * (SessionVoiceProvider) or the guest's page's (together-viewer.tsx), so it plays on as the page turns
  * from the player to the remote and back: nothing here holds it. The host's player, whose panel
  * Watch Together's button moves into its dialog (the host's people, grants and End), is not drawn
  * while casting, so the host's panel is drawn here (hostedSnapshot, the session this tab hosts as
@@ -192,7 +192,7 @@ export function TogetherBehindTheRemote(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const voice = useSessionVoice();
-  // The host's session voice is the tab's (HostVoiceProvider), the one this page holds.
+  // The host's session voice is the tab's (SessionVoiceProvider), the one this page holds.
   const isHosting = useMembership(tabStorage, "host") !== undefined;
   return (
     <>

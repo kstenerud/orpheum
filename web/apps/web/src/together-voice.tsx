@@ -8,6 +8,7 @@ import {
   type BrowserVoiceDevices,
   type Api,
   type TogetherEndReason,
+  type TogetherSnapshot,
   type TogetherVoice,
   type VoiceSnapshot,
 } from "@orpheum/sdk";
@@ -15,6 +16,7 @@ import type { TFunction } from "i18next";
 import {
   createContext,
   use,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -36,7 +38,7 @@ import { dataOrThrow } from "./problem.ts";
 import { useServices, useToken } from "./services.tsx";
 import { useHostsSessionOver } from "./together-session-end.ts";
 import { membershipHeaders, type Membership } from "./together-storage.ts";
-import { monotonicMs, useReloadsForProtocolVersion } from "./use-together.ts";
+import { monotonicMs, useReloadsForProtocolVersion, useTogether } from "./use-together.ts";
 import { VolumeRange } from "./volume-range.tsx";
 import { StatusNote } from "./status-note.tsx";
 
@@ -78,7 +80,10 @@ export interface VoiceInUse {
 export function useVoice(
   membership: Membership,
   sessionToken: string | undefined,
-  page: { readonly isReady?: boolean; readonly devices?: BrowserVoiceDevices } = {},
+  page: {
+    readonly isReady?: boolean;
+    readonly devices?: BrowserVoiceDevices | undefined;
+  } = {},
 ): VoiceInUse {
   const isReady = page.isReady ?? true;
   const pageDevices = page.devices;
@@ -130,16 +135,16 @@ export function useVoice(
  */
 const HostVoiceContext = createContext<VoiceInUse | undefined>(undefined);
 
-/** Whether this tab hosts a session (HostVoiceProvider's membership), its voice handed up or not. */
+/** Whether this tab hosts a session (SessionVoiceProvider's membership), its voice handed up or not. */
 const TabHostsContext = createContext(false);
 
-/** The host's voice, from HostVoiceProvider; undefined while this tab hosts no session. */
+/** The host's voice, from SessionVoiceProvider; undefined while this tab hosts no session. */
 export function useHostVoice(): VoiceInUse | undefined {
   return use(HostVoiceContext);
 }
 
 /**
- * This page's voice in the Watch Together session it is in, the host's (HostVoiceProvider) or a
+ * This page's voice in the Watch Together session it is in, the host's (SessionVoiceProvider) or a
  * guest's (together-viewer.tsx): what the player's overlay reaches the people's volumes and Talk
  * from (D440 §2, §3); undefined outside a session.
  */
@@ -153,30 +158,180 @@ export function useSessionVoice(): VoiceInUse | undefined {
 }
 
 /**
- * Keeps the host's voice while this tab hosts membership, for every screen under it. The screens sit
- * under the same elements with a session or none, so starting one remounts nothing: a film playing
- * as its host started a session from its overlay played again from its start, the dialog closed
- * (the owner, staging, 2026-11-07). The voice is held beside them (HostVoiceOf) and handed in.
+ * Keeps this tab's voice in its session, for every screen under it: the host's while the tab hosts
+ * a session (hosting), and a signed-in guest's session while a page shows it (GuestSessionHolder).
+ * The screens sit under the same elements with a session or none, so starting one remounts nothing:
+ * a film playing as its host started a session from its overlay played again from its start, the
+ * dialog closed (the owner, staging, 2026-11-07). The host's voice is held beside them (HostVoiceOf)
+ * and handed in.
  */
-export function HostVoiceProvider(props: {
-  readonly membership: Membership | undefined;
+export function SessionVoiceProvider(props: {
+  /** The session this tab hosts; undefined while it hosts none. */
+  readonly hosting: Membership | undefined;
   readonly children: ReactNode;
 }): JSX.Element {
   const [held, setHeld] = useState<VoiceInUse | undefined>(undefined);
-  const { membership } = props;
-  const voice = membership === undefined ? undefined : held;
+  const { hosting } = props;
+  const voice = hosting === undefined ? undefined : held;
   return (
     <>
-      {membership === undefined ? null : (
-        <HostVoiceOf key={membership.sessionId} membership={membership} onVoice={setHeld} />
+      {hosting === undefined ? null : (
+        <HostVoiceOf key={hosting.sessionId} membership={hosting} onVoice={setHeld} />
       )}
-      <TabHostsContext value={membership !== undefined}>
+      <TabHostsContext value={hosting !== undefined}>
         <HostVoiceContext value={voice}>
-          <SessionVoiceContext value={voice}>{props.children}</SessionVoiceContext>
+          <SessionVoiceContext value={voice}>
+            <GuestSessionHolder>{props.children}</GuestSessionHolder>
+          </SessionVoiceContext>
         </HostVoiceContext>
       </TabHostsContext>
     </>
   );
+}
+
+/**
+ * A guest's session as the holder above their page keeps it (GuestSessionHolder): this device's
+ * connection to it as a playback device, what that knows now, and the guest's voice in it.
+ */
+export interface GuestSession {
+  readonly sessionId: number;
+  readonly connection: ReturnType<typeof useTogether>["connection"];
+  readonly snapshot: TogetherSnapshot | undefined;
+  readonly voice: VoiceInUse;
+}
+
+/** What a page showing a guest's session asks its holder for: whose, and whether it had its tap. */
+interface GuestClaim {
+  readonly membership: Membership;
+  readonly hasHadATap: boolean;
+}
+
+/** A GuestSessionHolder: the session it holds, and the claim by which a page asks for it. */
+interface GuestHold {
+  readonly held: GuestSession | undefined;
+  /** Asks for claim's session, held until the returned release. */
+  readonly claim: (claim: GuestClaim) => () => void;
+}
+
+const GuestHoldContext = createContext<GuestHold | undefined>(undefined);
+
+/**
+ * Holds a guest's session while a page under it shows that session (useGuestSession), so one such
+ * page replaced by the next in the same render, as a signed-in guest's Play page is by the next
+ * film's, keeps the connection and the voice: the guest's other people saw them leave and join
+ * again at each next episode, their voice gone a while (the owner, 2026-12-04). Released, with no
+ * page showing it, the session's connection and voice close. The voice's devices are given (a guest
+ * by link's page has them before its Join), or its own, closed with it.
+ */
+export function GuestSessionHolder(props: {
+  readonly devices?: BrowserVoiceDevices | undefined;
+  readonly children: ReactNode;
+}): JSX.Element {
+  const [claimed, setClaimed] = useState<GuestClaim | undefined>(undefined);
+  const [held, setHeld] = useState<GuestSession | undefined>(undefined);
+  const claim = useCallback((next: GuestClaim) => {
+    setClaimed(next);
+    return () => {
+      setClaimed((now) => (now === next ? undefined : now));
+    };
+  }, []);
+  const sessionId = claimed?.membership.sessionId;
+  const shown = held !== undefined && held.sessionId === sessionId ? held : undefined;
+  const hold = useMemo(() => ({ held: shown, claim }), [shown, claim]);
+  return (
+    <>
+      {claimed === undefined ? null : (
+        <GuestSessionOf
+          key={claimed.membership.sessionId}
+          membership={claimed.membership}
+          hasHadATap={claimed.hasHadATap}
+          devices={props.devices}
+          onSession={setHeld}
+        />
+      )}
+      <GuestHoldContext value={hold}>{props.children}</GuestHoldContext>
+    </>
+  );
+}
+
+/** A guest's session by their membership, told onSession as it changes and undefined as it goes. */
+function GuestSessionOf(props: {
+  readonly membership: Membership;
+  readonly hasHadATap: boolean;
+  readonly devices: BrowserVoiceDevices | undefined;
+  readonly onSession: (session: GuestSession | undefined) => void;
+}): null {
+  const { membership, onSession } = props;
+  const { connection, snapshot } = useTogether({ credential: membership.credential });
+  // Everyone in the session is heard from the start, once the page's own device is welcomed and the
+  // page has had its tap; Talk only opens the microphone (D281 §1).
+  const inUse = useVoice(membership, undefined, {
+    isReady: snapshot?.status === "connected" && props.hasHadATap,
+    devices: props.devices,
+  });
+  const { voice, tap } = inUse;
+  const { isWaiting, play } = tap;
+  const told = useMemo(
+    () => ({
+      sessionId: membership.sessionId,
+      connection,
+      snapshot,
+      voice: { voice, snapshot: inUse.snapshot, tap: { isWaiting, play } },
+    }),
+    [membership.sessionId, connection, snapshot, voice, inUse.snapshot, isWaiting, play],
+  );
+  useEffect(() => {
+    onSession(told);
+  }, [onSession, told]);
+  useEffect(
+    () => () => {
+      onSession(undefined);
+    },
+    [onSession],
+  );
+  return null;
+}
+
+/** Whether a GuestSessionHolder is above this page. */
+export function useHasGuestSessionHolder(): boolean {
+  return use(GuestHoldContext) !== undefined;
+}
+
+/**
+ * The guest's session by membership, held for this page by the GuestSessionHolder above it while it
+ * shows it, hasHadATap saying whether the page had its tap; undefined until held.
+ */
+export function useGuestSession(
+  membership: Membership,
+  hasHadATap: boolean,
+): GuestSession | undefined {
+  const hold = use(GuestHoldContext);
+  if (hold === undefined) {
+    throw new Error("useGuestSession needs a GuestSessionHolder above it");
+  }
+  const { claim } = hold;
+  const { sessionId, credential } = membership;
+  useEffect(
+    () => claim({ membership: { sessionId, credential }, hasHadATap }),
+    [claim, sessionId, credential, hasHadATap],
+  );
+  return heldFor(hold, sessionId);
+}
+
+/**
+ * The guest's session by membership as it is already held for a page showing it, not asked for:
+ * what a page about to show it knows of it; undefined while none is held.
+ */
+export function useHeldGuestSession(membership: Membership | undefined): GuestSession | undefined {
+  const hold = use(GuestHoldContext);
+  return hold === undefined || membership === undefined
+    ? undefined
+    : heldFor(hold, membership.sessionId);
+}
+
+/** The session hold holds, if it is sessionId's. */
+function heldFor(hold: GuestHold, sessionId: number): GuestSession | undefined {
+  return hold.held?.sessionId === sessionId ? hold.held : undefined;
 }
 
 /** The host's voice in membership's session, told onVoice as it changes and undefined as it goes. */
@@ -547,7 +702,7 @@ export function VoiceControls(props: VoiceInUse): JSX.Element {
 
 /**
  * The host's voice controls in a session it hosts (D281 §5): VoiceControls, and, before the voice is
- * handed up (HostVoiceProvider hears it through an effect, a frame after the session's page is
+ * handed up (SessionVoiceProvider hears it through an effect, a frame after the session's page is
  * drawn), the same section connecting, so the section is in the first frame and what is under it
  * is not pushed down as the voice comes (the owner, 2026-11-28). Nothing while the tab hosts none.
  */

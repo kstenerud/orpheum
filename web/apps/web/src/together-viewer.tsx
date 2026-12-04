@@ -11,7 +11,6 @@ import {
   tellsNoFilmHere,
   type CannotKeepUp,
   type Standing,
-  type BrowserVoiceDevices,
   type TellsCannotKeepUp,
   type TogetherConnection,
   type TogetherEndReason,
@@ -23,7 +22,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type JSX,
   type ReactNode,
@@ -68,7 +66,13 @@ import { useNotesTheGroupsFilmShown } from "./playing-here.ts";
 import { useGroupFilmDecision } from "./together-playback.ts";
 import { useGuestSound, type GuestSoundOf } from "./together-sound.ts";
 import { creditsStartOf } from "./segments.tsx";
-import { AsksWhatPlays, type GroupPlays } from "./together-what-plays.tsx";
+import {
+  AsksWhatPlays,
+  groupPlaysOf,
+  useFollowsTheGroupsFilm,
+  useOverWhenEnded,
+  type GroupPlays,
+} from "./together-what-plays.tsx";
 import {
   hasBeenPressed,
   TapToContinue,
@@ -92,7 +96,14 @@ import {
   useGuestsKeys,
   useGuestsMoves,
 } from "./together-guest-controls.tsx";
-import { SessionVoiceContext, useVoice, VoiceControls } from "./together-voice.tsx";
+import {
+  GuestSessionHolder,
+  SessionVoiceContext,
+  useGuestSession,
+  useHasGuestSessionHolder,
+  useHeldGuestSession,
+  VoiceControls,
+} from "./together-voice.tsx";
 import {
   forgetEndedHere,
   keepMembership,
@@ -166,14 +177,15 @@ export function TogetherViewer(): JSX.Element {
     return <ToTheGroupsFilm membership={membership} />;
   }
   return (
-    <ViewerSession
-      membership={membership}
-      canCastAsTheMembership
-      hasJoinedHere={hasJoinedHere}
-      kept={keptVideo}
-      devices={devices}
-      onOver={over.end}
-    />
+    <GuestSessionHolder devices={devices}>
+      <ViewerSession
+        membership={membership}
+        canCastAsTheMembership
+        hasJoinedHere={hasJoinedHere}
+        kept={keptVideo}
+        onOver={over.end}
+      />
+    </GuestSessionHolder>
   );
 }
 
@@ -184,14 +196,16 @@ export function TogetherViewer(): JSX.Element {
  * does from the guest's own page (/together), where it waits while the group plays nothing, and goes
  * as the group's film stops (the owner, 2026-11-17). Ended, they are taken home and told why
  * (useSessionEnd); sent away for the host's connection, the page says so, with Join again. A page
- * shown by a press needs no tap to continue: the press was it.
+ * shown by a press needs no tap to continue: the press was it. The session's connection and voice
+ * are held above the page (GuestSessionHolder, in the app's SessionVoiceProvider), so the next
+ * film's page goes on with them; a page with no holder above it holds its own.
  */
 export function GroupFilmPage(props: { readonly membership: Membership }): JSX.Element {
   const { navigation } = useServices();
   const { endReason, over } = useSessionEnd(true, undefined);
   const keptVideo = useKeptVideo(hasBeenPressed());
   useNotesTheGroupsFilmShown(); // a cast from over it follows the group (D371 §4)
-  const devices = useViewerVoiceDevices();
+  const hasHolder = useHasGuestSessionHolder();
   const toFilm = useCallback(
     (fileId: number) => {
       const shown = navigation.route();
@@ -210,16 +224,16 @@ export function GroupFilmPage(props: { readonly membership: Membership }): JSX.E
   if (endReason !== undefined) {
     return <SessionOver reason={endReason} onAgain={over.again} />;
   }
-  return (
+  const session = (
     <ViewerSession
       membership={props.membership}
       hasJoinedHere={false}
       kept={keptVideo}
-      devices={devices}
       onOver={over.end}
       onGroupFilm={toFilm}
     />
   );
+  return hasHolder ? session : <GuestSessionHolder>{session}</GuestSessionHolder>;
 }
 
 /**
@@ -231,7 +245,9 @@ export function GroupFilmPage(props: { readonly membership: Membership }): JSX.E
  */
 function ToTheGroupsFilm(props: { readonly membership: Membership }): JSX.Element | null {
   const { navigation } = useServices();
-  const [plays, setPlays] = useState<GroupPlays | undefined>(undefined);
+  // Known at once where the session is held already, as from the Play page of a film it stopped.
+  const held = useHeldGuestSession(props.membership);
+  const [plays, setPlays] = useState<GroupPlays | undefined>(() => groupPlaysOf(held?.snapshot));
   const fileId = plays?.kind === "film" ? plays.fileId : 0;
   useEffect(() => {
     if (fileId !== 0) {
@@ -252,7 +268,8 @@ function standingOf(kept: KeptVideo): Standing {
 /**
  * A viewer in the session: the playback, with nothing asked of how they hear it (D336 §4); named
  * events and who is here; the volume and Leave. Until the player is ready it holds no one up
- * (D246 §6).
+ * (D246 §6). The session, its connection and the voice, is the GuestSessionHolder's above it:
+ * nothing shows until that holds it.
  */
 function ViewerSession(props: {
   readonly membership: Membership;
@@ -261,20 +278,15 @@ function ViewerSession(props: {
   /** Whether this page joined by the link itself, rather than came back to the membership. */
   readonly hasJoinedHere: boolean;
   readonly kept: KeptVideo;
-  readonly devices: BrowserVoiceDevices;
   readonly onOver: (reason: TogetherEndReason) => void;
   /** Told each film the group plays, on a page that follows it to that film's Play page. */
   readonly onGroupFilm?: ((fileId: number) => void) | undefined;
-}): JSX.Element {
-  const { connection, snapshot } = useTogether({ credential: props.membership.credential });
+}): JSX.Element | null {
   const { onOver, kept, membership } = props;
+  const session = useGuestSession(membership, kept.hasHadATap);
+  const connection = session?.connection;
+  const snapshot = session?.snapshot;
   const isConnected = snapshot?.status === "connected";
-  // Everyone in the session is heard from the start, once the page's own device is welcomed and the
-  // page has had its tap; Talk only opens the microphone (D281 §1).
-  const voice = useVoice(props.membership, undefined, {
-    isReady: isConnected && kept.hasHadATap,
-    devices: props.devices,
-  });
   useOverWhenEnded(snapshot, onOver);
   useFollowsTheGroupsFilm(snapshot, props.onGroupFilm);
   useToldStanding(isConnected ? connection : undefined, standingOf(kept));
@@ -283,6 +295,10 @@ function ViewerSession(props: {
   const guestCast = useGuestsCast(props.membership, isByLink);
   const isCasting = useIsCastingTheGroupsFilm(snapshot, guestCast.castingTo !== undefined);
   const entries = { isByLink, cast: guestCast, snapshot, membership, onLeft: onOver };
+  if (session === undefined) {
+    return null;
+  }
+  const { voice } = session;
   if (!kept.hasHadATap) {
     // As a page of its own: nothing of the session plays or shows under it (the owner, 2026-10-13).
     return (
@@ -314,34 +330,6 @@ function ViewerSession(props: {
       </ViewerPage>
     </SessionVoiceContext>
   );
-}
-
-/** Tells onGroupFilm each film the group plays, and 0 once one it played stops; unknown, nothing. */
-function useFollowsTheGroupsFilm(
-  snapshot: TogetherSnapshot | undefined,
-  onGroupFilm: ((fileId: number) => void) | undefined,
-): void {
-  const fileId = snapshot?.group?.fileId;
-  const hasPlayedRef = useRef(false);
-  useEffect(() => {
-    if (fileId !== undefined && (fileId !== 0 || hasPlayedRef.current)) {
-      hasPlayedRef.current = true;
-      onGroupFilm?.(fileId);
-    }
-  }, [fileId, onGroupFilm]);
-}
-
-/** Ends the viewer's session as the server ends it, with its reason. */
-function useOverWhenEnded(
-  snapshot: TogetherSnapshot | undefined,
-  onOver: (reason: TogetherEndReason) => void,
-): void {
-  const endReason = snapshot?.status === "ended" ? snapshot.endReason : undefined;
-  useEffect(() => {
-    if (endReason !== undefined) {
-      onOver(endReason);
-    }
-  }, [endReason, onOver]);
 }
 
 /**

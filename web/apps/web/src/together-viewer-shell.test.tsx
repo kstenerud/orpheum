@@ -3,7 +3,8 @@
 
 import "./i18n.ts";
 
-import type { RosterMember, TogetherSnapshot } from "@orpheum/sdk";
+import type { OpenTogetherSocket, RosterMember, TogetherSnapshot } from "@orpheum/sdk";
+import { act } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { App } from "./app.tsx";
@@ -75,6 +76,46 @@ function signedInGuest(
     },
     sockets,
     heard,
+  };
+}
+
+/** A socket a page opened: the role its hello said, and whether the page has closed it. */
+interface KeptSocket {
+  role: string | undefined;
+  isClosed: boolean;
+}
+
+/** openSocket, keeping each socket it opens, oldest first. */
+function keptSockets(openSocket: OpenTogetherSocket): {
+  readonly openSocket: OpenTogetherSocket;
+  readonly opened: KeptSocket[];
+} {
+  const opened: KeptSocket[] = [];
+  return {
+    opened,
+    openSocket: (listeners) => {
+      const kept: KeptSocket = { role: undefined, isClosed: false };
+      opened.push(kept);
+      const socket = openSocket(listeners);
+      return {
+        send: (text) => {
+          const message: unknown = JSON.parse(text);
+          if (
+            typeof message === "object" &&
+            message !== null &&
+            Reflect.get(message, "type") === "hello"
+          ) {
+            const role: unknown = Reflect.get(message, "role");
+            kept.role = typeof role === "string" ? role : "video";
+          }
+          socket.send(text);
+        },
+        close: (...closing) => {
+          kept.isClosed = true;
+          socket.close(...closing);
+        },
+      };
+    },
   };
 }
 
@@ -262,6 +303,84 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     expect(heard.map((each) => each.methodAndPath)).not.toContain("POST /playback");
     expect(mounted.container.querySelector("header nav")).not.toBeNull();
     expect(mounted.container.querySelector("video")).toBeNull();
+    mounted.unmount();
+  });
+
+  /**
+   * A signed-in guest's App on the Play page of film 5, the group's, tapped and connected, its voice
+   * attached; its sockets each kept with whether they were closed, the shell's live one first.
+   */
+  async function onTheGroupsFilm(more: Answers = {}): Promise<{
+    readonly services: ReturnType<typeof servedBy>;
+    readonly sockets: ReturnType<typeof liveAndSession>;
+    readonly opened: readonly KeptSocket[];
+    readonly mounted: Awaited<ReturnType<typeof mount>>;
+  }> {
+    const { services, sockets } = signedInGuest("/play/5", more);
+    const kept = keptSockets(sockets.openSocket);
+    const mounted = await mount(
+      withServices(<App />, { ...services, openTogetherSocket: kept.openSocket }),
+    );
+    await sockets.live.accept();
+    await settleUntil(() => sockets.session.openedCount() > 0); // whose the film is
+    await sockets.session.acceptEach();
+    const playing = { ...welcome, group: { state: "playing", positionMs: 0, rate: 1, fileId: 5 } };
+    await sockets.session.say(playing);
+    const { container } = mounted;
+    await settleUntil(() => buttonWithText(container, "Tap to continue") !== undefined);
+    await click(buttonWithText(container, "Tap to continue"));
+    await sockets.session.acceptEach();
+    await sockets.session.say(playing);
+    // Heard from the start: the voice attaches its own device beside the page's (D281 §1).
+    await settleUntil(() => kept.opened.filter((socket) => !socket.isClosed).length === 3);
+    await sockets.session.acceptEach();
+    return { services, sockets, opened: kept.opened, mounted };
+  }
+
+  it("goes on to the Play page of the group's next film in the same connection and voice: nothing closed or opened again, so the others never see them leave and join (the owner, 2026-12-04)", async () => {
+    const { services, sockets, opened, mounted } = await onTheGroupsFilm();
+    const before = opened.length;
+    const open = opened.filter((socket) => !socket.isClosed);
+    // The shell's live connection, the page's own device and the voice's.
+    expect(open.slice(1).map((socket) => socket.role)).toEqual(["video", "panel"]);
+    await sockets.session.say({
+      type: "group",
+      seq: 2,
+      group: { state: "playing", positionMs: 0, rate: 1, fileId: 6 },
+    });
+    await settleUntil(() => {
+      const route = services.navigation.route();
+      return route.screen === "play" && route.fileId === 6;
+    });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 6 });
+    expect(open.every((socket) => !socket.isClosed)).toBe(true);
+    expect(opened).toHaveLength(before);
+    // The next film's page, new: no press here is the browser's yet, so it asks for its tap.
+    await settleUntil(() => buttonWithText(mounted.container, "Tap to continue") !== undefined);
+    expect(open.every((socket) => !socket.isClosed)).toBe(true);
+    expect(opened).toHaveLength(before);
+    mounted.unmount();
+  });
+
+  it("closes the session's connection and voice still as the guest goes elsewhere from the group's film", async () => {
+    const { services, opened, mounted } = await onTheGroupsFilm();
+    const sessions = opened.slice(1);
+    act(() => {
+      services.navigation.go({ screen: "about" });
+    });
+    await settleUntil(() => sessions.every((socket) => socket.isClosed));
+    expect(sessions.every((socket) => socket.isClosed)).toBe(true);
+    expect(opened[0]?.isClosed).toBe(false); // the shell's live connection
+    mounted.unmount();
+  });
+
+  it("closes the session's connection and voice still as the host ends it", async () => {
+    const { services, sockets, opened, mounted } = await onTheGroupsFilm();
+    const sessions = opened.slice(1);
+    await sockets.session.say({ type: "ended", reason: "hostEnded" });
+    await settleUntil(() => services.navigation.route().screen === "home");
+    await settleUntil(() => sessions.every((socket) => socket.isClosed));
+    expect(sessions.every((socket) => socket.isClosed)).toBe(true);
     mounted.unmount();
   });
 

@@ -26,7 +26,7 @@ import { tabStorage } from "./browser-storage.ts";
 import { keepMembership } from "./together-storage.ts";
 import { filmVolume, setFilmVolume } from "./film-volume.ts";
 import { useMembership } from "./together-membership.ts";
-import { HostVoiceProvider } from "./together-voice.tsx";
+import { SessionVoiceProvider } from "./together-voice.tsx";
 import { TogetherDialog } from "./together-dialog.tsx";
 import { WatchTogetherControls } from "./watch-together.tsx";
 
@@ -456,9 +456,9 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     );
     const mounted = await mount(
       withServices(
-        <HostVoiceProvider membership={{ sessionId: 3, credential: "host-credential" }}>
+        <SessionVoiceProvider hosting={{ sessionId: 3, credential: "host-credential" }}>
           <WatchTogether />
-        </HostVoiceProvider>,
+        </SessionVoiceProvider>,
         services,
       ),
     );
@@ -508,10 +508,10 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     function HostingTab(): JSX.Element {
       const membership = useMembership(tabStorage, "host");
       return (
-        <HostVoiceProvider membership={membership}>
+        <SessionVoiceProvider hosting={membership}>
           <WatchTogether />
           <SessionsFirstFrame isHosting={membership !== undefined} />
-        </HostVoiceProvider>
+        </SessionVoiceProvider>
       );
     }
     function SessionsFirstFrame(props: { readonly isHosting: boolean }): null {
@@ -545,9 +545,9 @@ describe("the host's Watch Together dialog (D246 §3, §5; D384 §2)", () => {
     );
     const mounted = await mount(
       withServices(
-        <HostVoiceProvider membership={{ sessionId: 3, credential: "host-credential" }}>
+        <SessionVoiceProvider hosting={{ sessionId: 3, credential: "host-credential" }}>
           <WatchTogetherControls onEnded={() => undefined} panelPlace={<div />} />
-        </HostVoiceProvider>,
+        </SessionVoiceProvider>,
         services,
       ),
     );

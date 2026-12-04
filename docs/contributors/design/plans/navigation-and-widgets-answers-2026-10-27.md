@@ -5971,8 +5971,12 @@ the call is built again from nothing, waiting where the browser asks for it on a
 host's voice sits above the routes (`HostVoiceProvider`), which is why only the guest drops. A
 guest who came by link alone stays on the Together route and is not expected to drop.
 
-**Proposed, not built.** Hold a signed-in guest's connection, voice and voice devices above the
-keyed Play route, as the host's are, so the next episode changes the film and nothing else; with
-a test that drives the route through the app's screen and counts the session's sockets across the
-change. Not determined: whether the server's roster waits before it drops a device, and how long
+**Built.** A signed-in guest's connection, voice and voice devices are held above the keyed Play
+route by `GuestSessionHolder`, inside the provider the host's voice already used, renamed
+`SessionVoiceProvider` (`web/apps/web/src/together-voice.tsx`); each Play page claims the session
+while it shows, and the next film's page, told at once by the held session that the film is the
+group's, claims it in the same commit, so nothing closes. Leaving, the session's end and going
+elsewhere still close both sockets. `src/together-viewer-shell.test.tsx` drives the route through
+the app and counts the sockets; on devices, VQ462. A guest by link alone stays on the Together
+route and never dropped; it now goes through a holder of its own. Still not determined: whether the server's roster waits before it drops a device, and how long
 the call takes to come back.

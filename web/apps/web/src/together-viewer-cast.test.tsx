@@ -59,7 +59,7 @@ describe("a signed-in guest's Play page of the group's film while their device c
       ),
       navigation: createNavigation(fakePlace("/play/5")),
     };
-    const sockets = liveAndSession(2); // the page's session opens first, its live connection after
+    const sockets = liveAndSession(1); // the live connection opens first, the session its page holds after
     const mounted = await mount(
       withServices(
         <LiveProvider>
@@ -104,7 +104,7 @@ describe("a signed-in guest's Play page of the group's film while their device c
       [],
       "token",
     );
-    const sockets = liveAndSession(2);
+    const sockets = liveAndSession(1);
     const mounted = await mount(
       withServices(
         <LiveProvider>
@@ -187,7 +187,7 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
       ),
       navigation: createNavigation(fakePlace("/play/5")),
     };
-    const sockets = liveAndSession(2);
+    const sockets = liveAndSession(1);
     const mounted = await mount(
       withServices(
         <LiveProvider>
@@ -297,7 +297,7 @@ describe("a cast from over a guest's Play page of the group's film (D371 §4, VQ
       ),
       navigation: createNavigation(fakePlace("/play/5")),
     };
-    const sockets = liveAndSession(2); // the page's session opens first, its live connection after
+    const sockets = liveAndSession(1); // the live connection opens first, the session its page holds after
     const mounted = await mount(
       withServices(
         <LiveProvider>
@@ -333,7 +333,7 @@ describe("a signed-in guest's leader debug view (the owner, 2026-10-29)", () => 
         ...servedBy({}, [], "token"),
         navigation: createNavigation(fakePlace("/play/5")),
       };
-      const sockets = liveAndSession(2); // the page's session opens first
+      const sockets = liveAndSession(1); // the live connection opens first
       const mounted = await mount(
         withServices(
           <DebugToolsContext value={{ isShown: showsDebugTools, onChanged: () => undefined }}>

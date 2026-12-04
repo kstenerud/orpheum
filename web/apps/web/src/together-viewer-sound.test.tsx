@@ -96,7 +96,7 @@ async function groupFilm(
   if (deviceId !== undefined) {
     services.session.signIn("token", { deviceId });
   }
-  const sockets = liveAndSession(2); // the page's session opens first, its live connection after
+  const sockets = liveAndSession(1); // the live connection opens first, the session its page holds after
   const page = (
     <LiveProvider>
       <GroupFilmPage {...viewer} />
