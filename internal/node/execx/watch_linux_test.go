@@ -179,6 +179,33 @@ func tickTaken(t *testing.T, ticks chan<- time.Time, clockSource *clocktest.Fake
 	}
 }
 
+// endOfContinued is how a continued run that stands still ends. Each turn moves the clock on by the
+// stall window and ticks twice. The tick taken before a turn is judged before the clock moved, and
+// the turn's first tick stops the run, or after, and that one does: either way a run is stopped a
+// window after it last moved. A run moves once more after it is continued where its pause caught
+// the fake before it had started its sleep, whose loading from a cold disk is bytes read (a CI
+// runner, 2026-12-04): the turn's second tick is taken only once the first was judged at the turn's
+// own time, so the run is then judged a window after that movement, never two.
+func endOfContinued(t *testing.T, ticks chan<- time.Time, clockSource *clocktest.Fake, ended <-chan error) error {
+	t.Helper()
+	timer := time.NewTimer(testutil.ReceiveLimit)
+	defer timer.Stop()
+	for range 10 {
+		clockSource.Advance(testWatch.StallWindow)
+		for range 2 {
+			select {
+			case ticks <- clockSource.Now():
+			case err := <-ended:
+				return err
+			case <-timer.C:
+				t.Fatal("the continued run's watchdog neither took a tick nor ended the run")
+			}
+		}
+	}
+	t.Fatal("the continued run moved in each of ten stall windows; want it stopped once it stood still")
+	return nil
+}
+
 // A paused run is stopped where it stands, its process group sent SIGSTOP, and neither stalls nor
 // spends its deadline however long it is paused; continued, it is judged again from where it
 // stood, its paused time not counted (D240 §6).
@@ -221,15 +248,7 @@ func TestRunWatched_APausedRunNeitherStallsNorSpendsItsDeadlineAndIsJudgedAgainO
 	if state := stateOf(t, pid, false); state == "T" {
 		t.Error("the continued run's process is still stopped")
 	}
-	clockSource.Advance(testWatch.StallWindow)
-	// The tick taken last is judged before the clock moved, and this one stops the run, or after,
-	// and that one does: either way the run is judged once continued and still for its window.
-	var err error
-	select {
-	case ticks <- clockSource.Now():
-		err = testutil.Receive(t, ended, "the continued run's end")
-	case err = <-ended:
-	}
+	err := endOfContinued(t, ticks, clockSource, ended)
 	stalled, isStalled := errors.AsType[*StalledError](err)
 	if !isStalled || stalled.Cause != StallStoodStill || stalled.WithoutAdvance != testWatch.StallWindow {
 		t.Errorf("the continued run, still for its window, ended %v; want stood still for the window alone", err)
