@@ -208,6 +208,19 @@ L overall: 1a (core table and core lines) is M, needs a migration, no protocol b
 - The node's mediaRootOpenFailed (ERROR) is said at start, before the node has any id. Keep its path? Recommended: yes, and widen go.md's exception to "a root's path at a node's hello, and a root the node cannot open at its start": the person must know which mount to fix, and the problem report scrubs it.
 - Is the rule "never at INFO" meant as "INFO and above"? Recommended: yes, and say so in go.md §10.
 
+**Built (2026-12-04, 1a, step 0109 rather than 0106).** `node_folder` gives each folder on a node
+an id (`nodes.FolderID`), seeded from the roots there were, with a trigger giving each library
+folder added its own; the core's lines listed above at INFO and above name `rootId` in place of
+`rootPath`, each path moved to a DEBUG line (`folderIs` says an id's path wherever one is first
+named); the nodeHello line keeps its paths, the allowed exception, and adds `rootIds`; a downloaded
+report and `orpheum bugreport` list the folders in a "Folders" section. go.md §10 now says "INFO or
+above" and allows mediaRootOpenFailed's path (the owner, 2026-12-04). Found in passing and mended
+the same way: the system library's folder, a file moved to its copy's place, a repoint's from and to
+folders, and a new library's folder left out beneath another (`folderNested`, said once the library
+is made, by `withinRootId` and its own `rootId` where the core has met it). A path an admin typed that
+no configured root holds has no id: `folderOutsideRoots` stays at WARN naming the node, its path at
+DEBUG (the proposal was silent). 1b (the node's lines, protocol 89) is not built.
+
 
 ### E2. A cast receiver's failures while it is a Watch Together guest (D590 §3)
 

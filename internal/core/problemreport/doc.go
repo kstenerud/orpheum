@@ -92,6 +92,9 @@
 //     TestMake_AReportWithNoStrangersReportsSaysSo, TestMake_ACoreWithNoTakerStillMakesAReportThatSaysItKeepsNone,
 //     TestRender_AStrangersReportIsPlainTextScrubbedInTheShareableForm and
 //     TestProblemReports_AReportMadeByTheAssembledServerHoldsTheStrangersReports (internal/core/assembly).
+//   - A downloaded report lists every folder of the live nodes in a Folders section, joining the
+//     rootId its lines name a folder by to its node and path, both tagged in the shareable form
+//     (proposals-2026-12-02 E1). Enforced by TestDownload_TheFoldersSectionJoinsAFoldersIDToItsPath.
 //   - The form has no default: an empty or unknown one is an error. Enforced by
 //     TestRender_TheFormIsRequired.
 //   - Free text looks a known value up by its first two words, so a common first word ("the")
@@ -142,7 +145,7 @@
 //   - scrub.go: what free text is scrubbed of, and in what order. names.go: tags.
 //   - markdown.go: the report's sections and the summary's cut; client_failures.go: the page's
 //     own failures, as kept and as listed; strangers.go: the strangers' reports, as kept and as
-//     listed.
+//     listed; folders.go: the Folders section, the folders by the id the log names them by.
 //   - keeper.go: what is gathered, the rate limit and how long a report is kept; gathered.go: the
 //     stored shape (gathered_json), which a report already kept must still read.
 package problemreport

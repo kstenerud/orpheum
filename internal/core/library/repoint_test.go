@@ -3,6 +3,8 @@
 package library
 
 import (
+	"fmt"
+	"log/slog"
 	"slices"
 	"testing"
 
@@ -10,6 +12,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // A repointed file keeps its modified time and is marked unconfirmed instead, so its film's found
@@ -91,10 +94,16 @@ func TestRepoint_MovesEveryPlaceLiveAndRemovedAndForgetsTheOldFoldersState(t *te
 	if slices.Equal(rootStates, []string{"0"}) {
 		t.Fatalf("no state for %s before the repoint; the test cannot show it forgotten", root)
 	}
+	logged := &testutil.Log{}
+	admin.UseLogger(slog.New(slog.NewTextHandler(logged, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	fromID := world.folderID(t, root)
 	repointed, err := admin.Repoint(t.Context(), localMove(root, "/media/new"), 1)
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The folder is named by its ids, old and new, its paths at DEBUG alone (go.md §10).
+	testutil.RequirePathOnlyAtDebug(t, logged.String(), "libraryFolderRepointed", "/media/new",
+		fmt.Sprintf("rootId=%d newNodeName=local newRootId=%d ", fromID, world.folderID(t, "/media/new")))
 	if repointed.RemovedPlaceCount != 1 || repointed.LivePlaceCount < 1 || repointed.RootCount != 1 {
 		t.Errorf("repointed %+v; want b.mkv's removed place, the live ones and Films' folder", repointed)
 	}

@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
+	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/pathtree"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
@@ -190,9 +191,13 @@ func (admin *Admin) Repoint(ctx context.Context, move FolderMove, byUserID int64
 	}
 	admin.log().InfoContext(ctx, "repointed a folder",
 		slogx.EventKey, "libraryFolderRepointed", "byUserId", byUserID,
-		"nodeName", move.NodeName, "path", plan.from, "newNodeName", move.NewNodeName, "newPath", plan.to,
+		"nodeName", move.NodeName, "rootId", nodes.FolderID(ctx, admin.database, admin.log(), plan.fromNode, plan.from),
+		"newNodeName", move.NewNodeName,
+		"newRootId", nodes.FolderID(ctx, admin.database, admin.log(), plan.toNode, plan.to),
 		"livePlaceCount", plan.preview.LivePlaceCount, "removedPlaceCount", plan.preview.RemovedPlaceCount,
 		"rootCount", len(plan.movedRoot))
+	admin.log().DebugContext(ctx, "the folder repointed, and where to",
+		slogx.EventKey, "libraryFolderRepointed", "path", plan.from, "newPath", plan.to)
 	if err := admin.afterRepoint(ctx, &plan, mounts); err != nil {
 		return Repointed{}, err
 	}

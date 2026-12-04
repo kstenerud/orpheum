@@ -526,3 +526,15 @@ func TestReadRules_ReadNoExtensionOfWhatIsNoFilmOrIsUnproven(t *testing.T) {
 		}
 	}
 }
+
+// folderID is the core's id of the folder at path on the harness's node, which the test needs it to
+// have: what a line at INFO names it by (nodes.FolderID; go.md §10).
+func (world *harness) folderID(t *testing.T, path string) int64 {
+	t.Helper()
+	id, err := world.database.Read().GetNodeFolderID(t.Context(),
+		sqlcgen.GetNodeFolderIDParams{NodeID: world.nodeID, Path: path})
+	if err != nil {
+		t.Fatalf("the folder %s has no id: %v", path, err)
+	}
+	return id
+}

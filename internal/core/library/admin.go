@@ -147,7 +147,7 @@ func (admin *Admin) Create(ctx context.Context, request CreateRequest) (int64, e
 	}
 	library := request.NewLibrary
 	library.NodeID = nodeID
-	library.Roots = admin.outermostOfNew(ctx, request.NodeName, request.Roots)
+	library.Roots = outermostFolders(request.Roots)
 	hours, err := hoursToStart(ctx, admin.settings, library.CheckEveryHours)
 	if err != nil {
 		return 0, err
@@ -172,6 +172,7 @@ func (admin *Admin) Create(ctx context.Context, request CreateRequest) (int64, e
 	if err != nil {
 		return 0, err
 	}
+	admin.nestedLeftOut(ctx, nodeID, request.NodeName, request.Roots, library.Roots)
 	admin.watchedFoldersChanged()
 	if len(forgotten) > 0 {
 		if _, err := admin.retirement.Work.CancelRetired(ctx, jobs.RetiredWork{Destinations: forgotten}); err != nil {

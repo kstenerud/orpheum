@@ -46,7 +46,9 @@ func NewByteSocketClient(service *Service, disks DiskStalls) *ByteSocketClient {
 type StalledRootError struct {
 	NodeID   int64
 	RootPath string
-	Since    time.Time
+	// RootID is the core's id of the root, which the log names it by (FolderID).
+	RootID int64
+	Since  time.Time
 }
 
 func (stalled *StalledRootError) Error() string {
@@ -94,7 +96,8 @@ func (socketClient *ByteSocketClient) Do(ctx context.Context, nodeID int64, meth
 		if markErr != nil {
 			return nil, fmt.Errorf("make root %s unavailable after its disk did not answer: %w", root, markErr)
 		}
-		return nil, &StalledRootError{NodeID: nodeID, RootPath: root, Since: since}
+		rootID := FolderID(ctx, socketClient.service.database, socketClient.service.logger, nodeID, root)
+		return nil, &StalledRootError{NodeID: nodeID, RootPath: root, RootID: rootID, Since: since}
 	}
 	return response, nil
 }

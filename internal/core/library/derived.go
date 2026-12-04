@@ -578,14 +578,15 @@ func (ingester *Ingester) finishCorrections(ctx context.Context, key scanKey, co
 
 // logCorrectionTotals logs a scan's totals of the probes it read again, at its end: every full
 // rescan's, and any other's that corrected one (D392 §5).
-func (ingester *Ingester) logCorrectionTotals(ctx context.Context, nodeID int64, scan *scanState) {
+func (batch *ingestBatch) logCorrectionTotals(ctx context.Context, scan *scanState) {
 	totals := scan.corrections
 	if !scan.isReadingAgain && totals.correctedCount == 0 {
 		return
 	}
-	ingester.logger.InfoContext(ctx, "a scan compared the files it read again with what was kept",
+	batch.ingester.logger.InfoContext(ctx, "a scan compared the files it read again with what was kept",
 		slogx.EventKey, "readAgainCompared",
-		"nodeId", nodeID, "rootPath", scan.root, "scopePath", scan.scope, "isReadingAgain", scan.isReadingAgain,
+		"nodeId", batch.nodeID, "rootId", batch.rootID(ctx, scan.root), "isScoped", scan.isScoped(),
+		"isReadingAgain", scan.isReadingAgain,
 		"comparedCount", totals.comparedCount, "correctedCount", totals.correctedCount,
 		"thrownOutCount", totals.droppedCount, "chunksCheckedCount", totals.chunksCheckedCount,
 		"chunksDroppedCount", totals.chunksDroppedCount)

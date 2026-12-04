@@ -220,6 +220,7 @@ func tablesOutsideADiscard() map[string]TableInADiscard {
 		"system_library":        {OutsideADiscard, "", "the server's own (D435)", ""},
 		"node":                  {OutsideADiscard, "", "an enrolled node", ""},
 		"node_unconfined_leave": {OutsideADiscard, "", "an admin's acceptance (D450)", ""},
+		"node_folder":           {OutsideADiscard, "", "a folder's id the log names it by, never reused", ""},
 		"root_mount":            {OutsideADiscard, "", "a root's mount, of no file", ""},
 		"root_scan":             {OutsideADiscard, "", "a root's scan state, which the rescan's scan rewrites", ""},
 		"root_state":            {OutsideADiscard, "", "a root's state, and an admin's approval of its removals", ""},

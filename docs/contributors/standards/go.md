@@ -280,8 +280,11 @@ describe in a phrase, and give it that phrase as its name.
   keys: `outcome`, `state`, `kind`, `jobKind`, …), with a value the code chose; **free text goes
   under a key the report scrubs** (`err`, `why`, `reason`, `failure`, …). **Enforced by:**
   `TestShapeKeys_EveryLoggerCallGivesThemAValueTheCodeChose`.
-- **Paths and names are never at INFO**, so the log never says what the household keeps; the one
-  exception is a root's path at a node's hello. Anything finer is DEBUG. **Review-only.**
+- **Paths and names are never at INFO or above** (WARN and ERROR too), so the log never says what
+  the household keeps; the two exceptions are a root's path at a node's hello and a root the node
+  cannot open at its start (`mediaRootOpenFailed`), which the person must find to mend (the owner,
+  2026-12-04). A folder is named by its id, `rootId` (`node_folder`, proposals-2026-12-02 E1), which a
+  problem report's Folders section joins to its path; anything finer is DEBUG. **Review-only.**
 - **The core and the node keep their recent log in two capped files** that a problem report reads
   from, so a line said before a restart still reaches it (D609).
 

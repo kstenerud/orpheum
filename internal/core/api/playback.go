@@ -659,7 +659,7 @@ func (server *Server) relay(
 		server.logger.WarnContext(ctx, "a read of a node's bytes was refused: its root's disk does not answer",
 			slogx.EventKey, eventNodeReadRefused, "nodeStatus", "rootStalled", "nodeId", source.NodeID,
 			logKeyFileID, source.Playback.FileID, logKeyPlaybackID, source.Playback.PlaybackID,
-			"rootPath", stalled.RootPath, "stalledSince", stalled.Since)
+			"rootId", stalled.RootID, "stalledSince", stalled.Since)
 		return nil, mediaUnreachable(&library.UnreadableError{Unreadable: library.Unreadable{
 			Reason: library.RootMissing, NodeID: stalled.NodeID, Path: stalled.RootPath, Since: stalled.Since,
 		}}, server.nodeNamer(ctx, dependencies))

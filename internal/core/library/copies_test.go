@@ -289,7 +289,8 @@ func TestRemovePlace_AFilesFirstPlaceGoingLeavesItAtItsCopysPlace(t *testing.T) 
 	var isGone bool
 	err := bench.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
 		var err error
-		isGone, err = removePlace(t.Context(), queries, slog.New(slog.NewTextHandler(bench.logs, nil)), bench.first, 9)
+		logger := slog.New(slog.NewTextHandler(bench.logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+		isGone, err = removePlace(t.Context(), queries, logger, bench.first, 9)
 		return err
 	})
 	if err != nil {
@@ -318,6 +319,9 @@ func TestRemovePlace_AFilesFirstPlaceGoingLeavesItAtItsCopysPlace(t *testing.T) 
 	if len(testutil.LinesWith(bench.logs.String(), "placeMovedToCopy")) == 0 {
 		t.Errorf("the log does not say the file moved:\n%s", bench.logs.String())
 	}
+	// The log says the file moved by its ids, the copy's path at DEBUG alone (go.md §10).
+	testutil.RequirePathOnlyAtDebug(t, bench.logs.String(), "placeMovedToCopy", secondPlace,
+		"copyId="+itoa(bench.second)+" ")
 }
 
 // D363 §2: a scan that no longer sees a file's first place nor its copy removes the file; one that

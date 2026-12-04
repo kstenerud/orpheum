@@ -7,6 +7,12 @@
 //
 // # Invariants
 //
+//   - A folder on a node has one id, FolderID, made the first time the core meets its node and path,
+//     never deleted nor reused; a line at INFO or above names a folder by it as rootId, never by its
+//     path, and the DEBUG line folderIs says the path beside it; every library folder added has one
+//     at once (node_folder, proposals-2026-12-02 E1). Enforced by
+//     TestFolderID_IsMadeOnceForANodesPathAndALibraryFolderHasOne.
+//
 //   - The core never reaches os/exec, and starts no process. Enforced by the depguard rule
 //     core-boundary and TestArch_CoreNeverExecs.
 //

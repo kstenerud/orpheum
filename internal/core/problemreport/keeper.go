@@ -381,6 +381,9 @@ func (keeper *Keeper) Download(ctx context.Context, reportID int64, options Opti
 	if knownErr := AddKnown(ctx, keeper.parts.Database, keeper.house(), &report); knownErr != nil {
 		return Rendered{}, knownErr
 	}
+	if foldersErr := AddFolders(ctx, keeper.parts.Database, &report); foldersErr != nil {
+		return Rendered{}, foldersErr
+	}
 	return Render(report, options)
 }
 

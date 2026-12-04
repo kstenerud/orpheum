@@ -75,6 +75,9 @@ type Report struct {
 	// DeviceNow is the reporting device's clock as it sent the report, zero for none (E3a): Made is
 	// the core's as it took it, so the two say how far apart they were.
 	DeviceNow time.Time
+	// Folders are the folders of the live nodes by the id the log names them by (proposals-2026-12-02
+	// E1), looked up as the report is rendered (AddFolders); with none there is no section.
+	Folders []Folder
 	// Known are the values the caller knows can identify (every title, file path, library root,
 	// user, device and house name, address), looked for in free text. There may be thousands.
 	Known []Known
@@ -258,6 +261,7 @@ type model struct {
 	// strangers are the strangers' reports the core kept (D590 §3), nil for none gathered.
 	strangers   *strangersModel
 	clocks      clocksModel
+	folders     []folderModel
 	table       []*entry
 	summaryNote string
 }
@@ -292,7 +296,7 @@ func (builder *builder) build(report Report) *model {
 		user:   builder.person(KindUser, report.Reporter.UserName),
 		device: builder.person(KindDevice, report.Reporter.DeviceName),
 		page:   builder.page(report.Page), command: report.Command,
-		clocks: builder.clocks(report),
+		clocks: builder.clocks(report), folders: builder.folders(report.Folders),
 	}
 	for _, each := range report.Components {
 		component := componentModel{

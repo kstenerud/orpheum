@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
+	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
@@ -199,7 +200,11 @@ func (schedule *ScanSchedule) TakeChange(ctx context.Context, nodeID int64, root
 		asked[row.RootPath] = true
 		schedule.logger.InfoContext(ctx, "a node's watcher saw a change; scanning the folder",
 			slogx.EventKey, "watcherChangeScanned", "nodeId", nodeID,
-			"rootPath", row.RootPath, "path", scope, "changedUnder", root, "changedFolder", folder)
+			"rootId", nodes.FolderID(ctx, schedule.database, schedule.logger, nodeID, row.RootPath),
+			"isScoped", scope != wholeRoot)
+		schedule.logger.DebugContext(ctx, "where a node's watcher saw a change",
+			slogx.EventKey, "watcherChangeScannedWhere", "nodeId", nodeID,
+			"path", scope, "changedUnder", root, "changedFolder", folder)
 		if err := schedule.scans.RequestUnder(ctx, nodeID, row.RootPath, scope, jobs.PriorityBackground); err != nil {
 			return err
 		}

@@ -405,7 +405,12 @@ func TestScans_AListingGoingToItsNodeSaysHowLongItWaited(t *testing.T) {
 	if err := bench.scans.HandleScan(ctx, bench.jobs.last(t, jobs.KindScan)); err != nil {
 		t.Fatal(err)
 	}
-	logged.AwaitEvent(t, "scanListingSent", "rootPath="+root, "waitedMs=90000")
+	// HandleScan logs before it returns: the log is read as it stands, a missing line failing at once.
+	if lines := testutil.LinesWith(logged.String(), "scanListingSent"); len(lines) == 0 ||
+		!strings.Contains(lines[0], fmt.Sprintf("rootId=%d ", bench.folderID(t, root))) ||
+		!strings.Contains(lines[0], "waitedMs=90000") {
+		t.Errorf("the listing's line is %q; want its folder by id and the 90 s it waited", lines)
+	}
 }
 
 // unavailableRootBench is a scan bench whose root was read whole and is then unavailable, with no

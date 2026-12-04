@@ -55,7 +55,9 @@ func removePlace(
 	logger.InfoContext(ctx, "a file's first place went; it is at its copy's place from now on",
 		slogx.EventKey, "placeMovedToCopy",
 		"fileId", placeID,
-		"copyId", heir.ID, "nodeId", heir.NodeID, "path", heir.Path)
+		"copyId", heir.ID, "nodeId", heir.NodeID)
+	logger.DebugContext(ctx, "the copy's place a file is at from now on",
+		slogx.EventKey, "placeMovedToCopy", "fileId", placeID, "copyId", heir.ID, "path", heir.Path)
 	return false, nil
 }
 

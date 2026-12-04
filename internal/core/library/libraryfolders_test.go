@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -24,7 +25,7 @@ func TestAdmin_ALibraryFolderIsAConfiguredRootOrAFolderInsideOneByACleanPath(t *
 	logged := &testutil.Log{}
 	nodes := &fakeNodes{id: world.nodeID, roots: []string{"/media"}}
 	admin := NewAdmin(world.database, world.clock, nodes, nodes, retirementOf(&fakeWork{}))
-	admin.UseLogger(slog.New(slog.NewTextHandler(logged, nil)))
+	admin.UseLogger(slog.New(slog.NewTextHandler(logged, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	for _, outside := range []string{
 		"/etc", "/mediaX/shows", "/media/../etc", "/media/shows/", "/media//shows", "/media/./shows", "media/shows",
 	} {
@@ -32,7 +33,9 @@ func TestAdmin_ALibraryFolderIsAConfiguredRootOrAFolderInsideOneByACleanPath(t *
 			t.Errorf("a new library over %s: %v, want ErrNotANodeRoot (D107)", outside, err)
 		}
 	}
-	logged.AwaitEvent(t, "folderOutsideRoots", "path=/media/../etc")
+	// A path typed that is no folder of the node has no id: the warning names its node, the path is
+	// DEBUG's (go.md §10). Create logs as it refuses, so the log is read as it stands.
+	testutil.RequirePathOnlyAtDebug(t, logged.String(), "folderOutsideRoots", "/media/../etc", "nodeName=local")
 	if len(nodes.scanned) != 0 {
 		t.Errorf("refused requests asked for scans of %v", nodes.scanned)
 	}
@@ -79,7 +82,7 @@ func TestAdmin_LibrariesMayOverlapAndWithinOneAFolderBeneathAnotherAddsNothing(t
 	nodes := &fakeNodes{id: world.nodeID, roots: []string{"/media"}}
 	logged := &testutil.Log{}
 	admin := NewAdmin(world.database, world.clock, nodes, nodes, retirementOf(&fakeWork{}))
-	admin.UseLogger(slog.New(slog.NewTextHandler(logged, nil)))
+	admin.UseLogger(slog.New(slog.NewTextHandler(logged, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	for index, overlapping := range []string{"/media/films", "/media/films/Arkon", "/media"} {
 		request := showsRequest("local", overlapping)
 		request.Name = fmt.Sprintf("Shows %d", index)
@@ -93,8 +96,16 @@ func TestAdmin_LibrariesMayOverlapAndWithinOneAFolderBeneathAnotherAddsNothing(t
 	if createErr != nil {
 		t.Fatal(createErr)
 	}
-	logged.AwaitEvent(t, "folderNested",
-		"path=/media/video/shows/Dark")
+	showsID := world.folderID(t, "/media/video/shows")
+	// The folder left out names the folder that holds it by its id, and its own path is DEBUG's alone;
+	// a folder the core never met has no id of its own to name (go.md §10). Create logs before it
+	// returns, so the log is read as it stands.
+	within := fmt.Sprintf("withinRootId=%d\n", showsID)
+	testutil.RequirePathOnlyAtDebug(t, logged.String(), "folderNested", "/media/video/shows/Dark", within)
+	if lines := testutil.LinesWith(logged.String(), "folderNested"); len(lines) > 0 &&
+		strings.Contains(lines[0], " rootId=") {
+		t.Errorf("the folder left out, never met, is named by an id: %s", lines[0])
+	}
 	if err := admin.AddRoot(t.Context(), shows, "local", "/media/video/anime/Aegis"); err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +116,8 @@ func TestAdmin_LibrariesMayOverlapAndWithinOneAFolderBeneathAnotherAddsNothing(t
 			t.Errorf("adding %s: %v, want %v", path, err, want)
 		}
 	}
-	logged.AwaitEvent(t, "folderCovered", "path=/media/video/shows/Dark")
+	testutil.RequirePathOnlyAtDebug(t, logged.String(), "folderCovered", "/media/video/shows/Dark",
+		fmt.Sprintf("coveredByRootId=%d\n", showsID))
 	if err := admin.AddRoot(t.Context(), shows, "local", "/media/video/anime"); err != nil {
 		t.Fatal(err)
 	}

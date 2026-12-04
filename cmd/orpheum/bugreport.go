@@ -162,6 +162,9 @@ func bugreportDatabase(ctx context.Context, config Config, report *problemreport
 		say("Names hidden", "only those this report finds itself: "+err.Error()+"; review the report the more "+
 			"carefully")
 	}
+	if err = problemreport.AddFolders(ctx, database, report); err != nil {
+		say("Folders", "not listed: "+err.Error())
+	}
 	liveNodes, err := database.Read().ListLiveNodes(ctx)
 	if err != nil {
 		return []problemreport.Component{nodesAbsent("the nodes could not be listed: " + err.Error())}

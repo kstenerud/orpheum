@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
+	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
@@ -108,8 +109,17 @@ func (scans *Scans) MarkStalled(ctx context.Context, nodeID int64, rootPath, wai
 		return "", time.Time{}, err
 	}
 	scans.logger.WarnContext(ctx, "work stalled on a disk; it is unavailable until it answers or a scan reads it",
-		slogx.EventKey, "diskStalled", "nodeId", nodeID, "rootPath", rootPath, "place", place, "since", since)
+		slogx.EventKey, "diskStalled", "nodeId", nodeID, "rootId", scans.rootID(ctx, nodeID, rootPath),
+		"isRoot", place == rootPath, "since", since)
+	scans.logger.DebugContext(ctx, "the disk work stalled on",
+		slogx.EventKey, "diskStalledPlace", "nodeId", nodeID, "place", place)
 	return place, since, scans.Request(ctx, nodeID, rootPath, jobs.PriorityPersonsRequest)
+}
+
+// rootID is the core's id of the folder at path on node nodeID, which lines at INFO and above name it
+// by (nodes.FolderID).
+func (scans *Scans) rootID(ctx context.Context, nodeID int64, path string) int64 {
+	return nodes.FolderID(ctx, scans.ingester.database, scans.logger, nodeID, path)
 }
 
 // deepestKnownPlace is the deepest disk mounted inside rootPath that the scans know and that holds
@@ -147,7 +157,7 @@ func (scans *Scans) BringBackRoot(
 	}
 	scans.logger.InfoContext(ctx, "a root's disk answers again; it is available before its scan reads it",
 		slogx.EventKey, "rootDiskAnswersAgain",
-		"nodeId", nodeID, "rootPath", rootPath)
+		"nodeId", nodeID, "rootId", scans.rootID(ctx, nodeID, rootPath))
 	return true, scans.Request(ctx, nodeID, rootPath, jobs.PriorityBackground)
 }
 
@@ -171,7 +181,8 @@ func (scans *Scans) MarkRootNotNamed(ctx context.Context, nodeID int64, rootPath
 	}
 	scans.logger.InfoContext(ctx, "a library folder is not available to its node: no root its hello names "+
 		"holds it; it is not scanned until one does",
-		slogx.EventKey, "folderNotGiven", "nodeId", nodeID, "rootPath", rootPath, "since", since)
+		slogx.EventKey, "folderNotGiven", "nodeId", nodeID, "rootId", scans.rootID(ctx, nodeID, rootPath),
+		"since", since)
 	return nil
 }
 
@@ -187,6 +198,6 @@ func (scans *Scans) MarkRootNamed(ctx context.Context, nodeID int64, rootPath st
 		return nil
 	}
 	scans.logger.InfoContext(ctx, "a library folder is available to its node again; its scan brings it back",
-		slogx.EventKey, "folderGivenAgain", "nodeId", nodeID, "rootPath", rootPath)
+		slogx.EventKey, "folderGivenAgain", "nodeId", nodeID, "rootId", scans.rootID(ctx, nodeID, rootPath))
 	return scans.RequestOnHello(ctx, nodeID, rootPath)
 }

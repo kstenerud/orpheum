@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
+	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/pathtree"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
@@ -123,7 +124,8 @@ func (admin *Admin) AddRoot(ctx context.Context, libraryID int64, nodeName, path
 	}
 	admin.log().InfoContext(ctx, "a folder was added to a library",
 		slogx.EventKey, "libraryFolderAdded", "libraryId", libraryID, "nodeName", nodeName,
-		"path", path, "replacedPaths", replaced)
+		"rootId", nodes.FolderID(ctx, admin.database, admin.log(), nodeID, path),
+		"replacedRootIds", nodes.FolderIDs(ctx, admin.database, admin.log(), nodeID, replaced))
 	admin.watchedFoldersChanged()
 	if len(forgotten) > 0 {
 		// The work parked on a root that is no scan's any more waits on a destination that is no more;
@@ -176,8 +178,9 @@ func (admin *Admin) libraryFolderOn(ctx context.Context, nodeName, path string) 
 	}
 	if _, isHeld := pathtree.DeepestHolding(path, roots); !isHeld {
 		admin.log().WarnContext(ctx, "refused a library folder that no configured root of its node holds",
-			slogx.EventKey, "folderOutsideRoots",
-			"nodeName", nodeName, "path", path, "rootPaths", roots)
+			slogx.EventKey, "folderOutsideRoots", "nodeName", nodeName)
+		admin.log().DebugContext(ctx, "the library folder refused, and its node's configured roots",
+			slogx.EventKey, "folderOutsideRoots", "nodeName", nodeName, "path", path, "rootPaths", roots)
 		return 0, fmt.Errorf("%s on node %q: %w; it names %v", path, nodeName, ErrNotANodeRoot, roots)
 	}
 	return nodeID, nil
@@ -203,8 +206,10 @@ func (admin *Admin) refuseCovered(
 		if pathtree.IsAtOrUnder(path, root.RootPath) {
 			admin.log().WarnContext(ctx, "refused a library folder its library covers already",
 				slogx.EventKey, "folderCovered",
-				"nodeName", nodeName,
-				"path", path, "coveredBy", root.RootPath, "libraryId", root.LibraryID)
+				"nodeName", nodeName, "libraryId", root.LibraryID,
+				"coveredByRootId", nodes.FolderID(ctx, admin.database, admin.log(), nodeID, root.RootPath))
+			admin.log().DebugContext(ctx, "the library folder refused as covered",
+				slogx.EventKey, "folderCovered", "nodeName", nodeName, "path", path)
 			return nil, fmt.Errorf("%s on node %q %s: %w", path, nodeName, coveredBy(path, root.RootPath),
 				ErrRootCovered)
 		}
@@ -225,18 +230,28 @@ func coveredBy(path, at string) string {
 	return "is inside " + at + ", which this library already reads"
 }
 
-// outermostOfNew are a new library's folders less those beneath another of them, which a parent takes
-// the place of within one library (D363 §1); each one dropped is logged.
-func (admin *Admin) outermostOfNew(ctx context.Context, nodeName string, folders []string) []string {
-	kept := outermostFolders(folders)
+// nestedLeftOut logs each of a new library's folders that adds nothing, beneath another of its own
+// which takes its place (D363 §1; kept, outermostFolders): said once the library is made, so the folder
+// that holds it is a library folder and named by its id; the one left out by its id where the core has
+// met it, a root or another library's folder, and its path at DEBUG alone (go.md §10).
+func (admin *Admin) nestedLeftOut(ctx context.Context, nodeID int64, nodeName string, folders, kept []string) {
 	for _, folder := range folders {
-		if !slices.Contains(kept, folder) {
-			admin.log().InfoContext(ctx, "a new library's folder beneath another of its folders adds nothing",
-				slogx.EventKey, "folderNested",
-				"nodeName", nodeName, "path", folder)
+		if slices.Contains(kept, folder) {
+			continue
 		}
+		within := slices.IndexFunc(kept, func(outer string) bool { return pathtree.IsAtOrUnder(folder, outer) })
+		attrs := []any{slogx.EventKey, "folderNested", "nodeName", nodeName}
+		if id, isKnown := nodes.KnownFolderID(ctx, admin.database, nodeID, folder); isKnown {
+			attrs = append(attrs, "rootId", id)
+		}
+		if within >= 0 {
+			attrs = append(attrs,
+				"withinRootId", nodes.FolderID(ctx, admin.database, admin.log(), nodeID, kept[within]))
+		}
+		admin.log().InfoContext(ctx, "a new library's folder beneath another of its folders adds nothing", attrs...)
+		admin.log().DebugContext(ctx, "the new library's folder that adds nothing",
+			slogx.EventKey, "folderNested", "nodeName", nodeName, "path", folder)
 	}
-	return kept
 }
 
 // watchedFoldersChanged tells the nodes the library folders they watch may have changed (Nodes); with

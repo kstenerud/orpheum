@@ -32,6 +32,10 @@
 //     TestSystemVideos_AVideoRemovedFromItsFolderIsMadeAgain,
 //     TestSystemVideos_NoNodeToHoldThemIsUnavailable, TestSystemVideos_ANodeGoneMovesTheLibraryToAnother.
 //
+//   - Its lines at INFO name the system folder by its id, rootId (nodes.FolderID), its path and the
+//     videos' names at DEBUG alone (go.md §10, proposals-2026-12-02 E1).
+//     TestSystemVideos_TheFirstUseMakesTheLibraryAndTheNodeMakesTheVideos.
+//
 //   - Any signed-in person may play a system video, and its playback names no library (D435 §1, §6).
 //     TestReachFile_ASystemVideoIsReachedByAnyoneAndNothingElseIs,
 //     TestWorkOfFile_ASystemVideoNamesNoLibrary.

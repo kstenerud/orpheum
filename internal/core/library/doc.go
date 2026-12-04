@@ -8,6 +8,16 @@
 //
 // # Invariants
 //
+//   - A scan's lines at INFO and above name its folder by its id, rootId (nodes.FolderID), never
+//     by its path, which a DEBUG line beside them says (go.md §10, proposals-2026-12-02 E1).
+//     Enforced by TestScans_AScansLinesNameItsFolderByItsIDAndItsPathIsDebugs. So do an admin's
+//     library folders, refused, left out, added or repointed, and a file moved to its copy's place;
+//     a typed path that is no folder of its node has no id, and its warning names the node alone.
+//     Enforced by TestAdmin_ALibraryFolderIsAConfiguredRootOrAFolderInsideOneByACleanPath,
+//     TestAdmin_LibrariesMayOverlapAndWithinOneAFolderBeneathAnotherAddsNothing,
+//     TestRepoint_MovesEveryPlaceLiveAndRemovedAndForgetsTheOldFoldersState,
+//     TestRemovePlace_AFilesFirstPlaceGoingLeavesItAtItsCopysPlace.
+//
 //   - Imports nothing from internal/node, never os/exec, and no image or media parser. Enforced by
 //     the depguard rule core-boundary, and transitively by TestArch_CoreNeverImportsNode and
 //     TestArch_CoreNeverExecs.

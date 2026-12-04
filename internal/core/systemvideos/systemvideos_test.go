@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -24,6 +25,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // root is the films library's one root, as its node names it.
@@ -151,6 +153,7 @@ type systemVideosWorld struct {
 	queue    *fakeMakeJobs
 	assigner *fakeAssigner
 	videos   *Service
+	logs     *testutil.Log
 }
 
 func newSystemVideosWorld(t *testing.T) *systemVideosWorld {
@@ -164,7 +167,7 @@ func newSystemVideosWorld(t *testing.T) *systemVideosWorld {
 		ingester: library.NewIngester(
 			database, fakeClock, settingstest.Seeded(t, database), slog.New(slog.DiscardHandler),
 		),
-		folders: &fakeSystemFolders{}, queue: &fakeMakeJobs{}, assigner: &fakeAssigner{},
+		folders: &fakeSystemFolders{}, queue: &fakeMakeJobs{}, assigner: &fakeAssigner{}, logs: &testutil.Log{},
 	}
 	world.nodes = &fakeNodes{id: world.nodeID, roots: []string{"/media", systemFolder}}
 	world.folders.folders = []corenodes.SystemFolder{{NodeID: world.nodeID, NodeName: "local", Path: systemFolder}}
@@ -174,6 +177,7 @@ func newSystemVideosWorld(t *testing.T) *systemVideosWorld {
 	world.videos = New(Parts{
 		Database: world.database, Clock: world.clock, Admin: admin, Folders: world.folders, Jobs: world.queue,
 		Assigner: world.assigner, Scans: world.nodes,
+		Logger: slog.New(slog.NewTextHandler(world.logs, &slog.HandlerOptions{Level: slog.LevelDebug})),
 	})
 	return world
 }
@@ -300,6 +304,15 @@ func TestSystemVideos_TheFirstUseMakesTheLibraryAndTheNodeMakesTheVideos(t *test
 	state, err = world.videos.Find(ctx, nodeproto.SystemVideoSoundTiming, nodeproto.SystemVideoH264AAC)
 	if err != nil || state.FileID == 0 || state.Video.FileName != "soundTiming.h264-aac.mp4" {
 		t.Errorf("the use after the scan = %+v, %v; want the clip's file", state, err)
+	}
+	// The system folder is named by its id at INFO, its path at DEBUG alone (go.md §10).
+	folderID := corenodes.FolderID(ctx, world.database, slog.New(slog.DiscardHandler), world.nodeID, systemFolder)
+	rootID := "rootId=" + strconv.FormatInt(folderID, 10)
+	logged := world.logs.String()
+	testutil.RequirePathOnlyAtDebug(t, logged, "systemVideosMade", systemFolder, rootID+" ")
+	if made := testutil.LineWith(t, logged, "systemLibraryMade"); !strings.Contains(made, rootID+"\n") ||
+		strings.Contains(made, systemFolder) {
+		t.Errorf("the system library's making is %s; want its folder by %s, with no path", made, rootID)
 	}
 	if len(world.queue.queued) != 1 {
 		t.Errorf("queued %d makes; want none once the file is there", len(world.queue.queued))

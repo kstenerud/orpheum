@@ -62,3 +62,28 @@ func TestScans_AScansLinesNameItsLibraryAndCountWhatItFoundAndRemoved(t *testing
 		"newCount=1 ", "changedCount=1 ", "readAgainCount=0 ")
 	logged.AwaitEvent(t, "nodeScanFinished", "scanId=1 ", library, "outcome=complete ", "removedCount=1")
 }
+
+// A scan's lines at INFO name its folder by its id alone, never by its path; the DEBUG line beside
+// them says which path the id is (proposals-2026-12-02 E1, go.md §10).
+func TestScans_AScansLinesNameItsFolderByItsIDAndItsPathIsDebugs(t *testing.T) {
+	t.Parallel()
+	bench := newScanBench(t)
+	logged := &testutil.Log{}
+	bench.scans = NewScans(ScansParts{
+		Cache: bench.cache, Ingester: bench.ingester, Jobs: bench.jobs, Assigner: bench.sent,
+		Settings: bench.settings, Clock: bench.clock,
+		Logger: slog.New(slog.NewTextHandler(logged, &slog.HandlerOptions{Level: slog.LevelDebug})),
+	})
+	if err := bench.scans.Request(t.Context(), bench.nodeID, root, jobs.PriorityBackground); err != nil {
+		t.Fatal(err)
+	}
+	bench.list(listedFile("Metropolis.mkv", 5, 1))
+	bench.examineAs(observedRecord("Metropolis.mkv", "metropolis"))
+	rootID := fmt.Sprintf("rootId=%d ", bench.folderID(t, root))
+	for _, event := range []string{"scanListingSent", "nodeListedRoot", "nodeScanFinished"} {
+		if line := logged.AwaitEvent(t, event, "level=INFO", rootID); strings.Contains(line, root) {
+			t.Errorf("the %s line names the folder's path: %s", event, line)
+		}
+	}
+	logged.AwaitEvent(t, "folderIs", "level=DEBUG", rootID, "rootPath="+root)
+}

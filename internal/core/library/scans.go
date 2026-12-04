@@ -436,7 +436,7 @@ func (scans *Scans) Resume(ctx context.Context) error {
 		}
 		scans.logger.InfoContext(ctx, "a scan the core stopped during starts again",
 			slogx.EventKey, "scanRestarted", "scanId", row.ID, "nodeId", row.NodeID,
-			"rootPath", row.RootPath)
+			"rootId", scans.rootID(ctx, row.NodeID, row.RootPath))
 		if err := scans.end(ctx, row); err != nil {
 			return err
 		}
@@ -528,7 +528,7 @@ func (scans *Scans) HandleScan(ctx context.Context, job jobs.Job) error {
 	// (the logging drill of 2026-12-01).
 	scans.logger.InfoContext(ctx, "a scan's listing goes to its node",
 		slogx.EventKey, "scanListingSent",
-		"scanId", scan.ID, "nodeId", scan.NodeID, "rootPath", scan.RootPath,
+		"scanId", scan.ID, "nodeId", scan.NodeID, "rootId", scans.rootID(ctx, scan.NodeID, scan.RootPath),
 		"isScoped", scan.ScopePath != wholeRoot && scan.ScopePath != "", "jobId", job.ID, "attempt", job.AttemptNumber,
 		"waitedMs", scans.clock.Now().UnixMilli()-scan.StartedAt)
 	scans.logger.DebugContext(ctx, "what a scan's listing covers",

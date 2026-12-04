@@ -204,6 +204,8 @@ func wholeReadsAllowed() map[string]string {
 		"ListLibraries":                 few + "libraries",
 		"ListProblemReportKnownNames": "a problem report's download looks for every name that can say whose it is in " +
 			"its free text, every title, root, library, person, device and node (D524)",
+		"ListNodeFolders": "a problem report's download lists every folder of the live nodes, by id and path, a " +
+			"household's handful of roots and library folders (proposals-2026-12-02 E1)",
 		"ListUnknownFailures": "an admin's export and Needs attention page show every failure of unknown cause, " +
 			"as many as the kinds and subjects that failed (D509 section 3)",
 		"ListPlayerFailures": "an admin's list of the files that failed reads every player's failure kept as its " +

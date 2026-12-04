@@ -201,20 +201,22 @@ func (videos *Service) ensure(ctx context.Context) (systemLibrary, error) {
 // when it has one live, and added there when it has none (D429; D435 §5).
 func (videos *Service) place(ctx context.Context, system systemLibrary, folder nodes.SystemFolder) error {
 	logger := videos.logger()
+	rootID := nodes.FolderID(ctx, videos.parts.Database, logger, folder.NodeID, folder.Path)
 	switch {
 	case system.id == 0:
 		logger.InfoContext(ctx, "made the system library",
-			slogx.EventKey, "systemLibraryMade", "nodeName", folder.NodeName, "folder", folder.Path)
+			slogx.EventKey, "systemLibraryMade", "nodeName", folder.NodeName, "rootId", rootID)
 		return videos.create(ctx, folder)
 	case system.nodeID == 0:
 		logger.InfoContext(ctx, "gave the system library a folder",
-			slogx.EventKey, "systemLibraryFolderGiven", "nodeName", folder.NodeName, "folder", folder.Path)
+			slogx.EventKey, "systemLibraryFolderGiven", "nodeName", folder.NodeName, "rootId", rootID)
 		return videos.parts.Admin.AddRoot(ctx, system.id, folder.NodeName, folder.Path)
 	}
 	logger.InfoContext(ctx, "moved the system library to another node's system folder",
 		slogx.EventKey, "systemLibraryMoved",
-		"nodeName", system.nodeName, "folder", system.folder,
-		"newNodeName", folder.NodeName, "newFolder", folder.Path)
+		"nodeName", system.nodeName,
+		"rootId", nodes.FolderID(ctx, videos.parts.Database, logger, system.nodeID, system.folder),
+		"newNodeName", folder.NodeName, "newRootId", rootID)
 	_, err := videos.parts.Admin.Repoint(ctx, library.FolderMove{
 		NodeName: system.nodeName, Path: system.folder, NewNodeName: folder.NodeName, NewPath: folder.Path,
 	}, 0)
@@ -305,6 +307,10 @@ func (videos *Service) Assignee(runner nodes.Resolver) nodes.Assignee {
 					attempt.NodeID, made.Failure))
 			}
 			videos.logger().InfoContext(ctx, "made the system videos",
+				slogx.EventKey, "systemVideosMade", "nodeId", attempt.NodeID,
+				"rootId", nodes.FolderID(ctx, videos.parts.Database, videos.logger(), attempt.NodeID, made.Folder),
+				"fileCount", len(made.FileNames))
+			videos.logger().DebugContext(ctx, "the system videos made",
 				slogx.EventKey, "systemVideosMade", "nodeId", attempt.NodeID,
 				"folder", made.Folder, "fileNames", made.FileNames)
 			return videos.parts.Scans.Request(ctx, attempt.NodeID, made.Folder, jobs.PriorityPersonsRequest)

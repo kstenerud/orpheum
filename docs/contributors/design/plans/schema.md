@@ -195,6 +195,21 @@ CREATE TABLE root_state (                                  -- class O; migration
   are_removals_approved INTEGER NOT NULL DEFAULT 0 CHECK (are_removals_approved IN (0, 1)),  -- class A
   PRIMARY KEY (node_id, root_path)
 ) WITHOUT ROWID;  -- step 0075 (D426 section 10)
+```
+
+A folder on a node, a configured root or a library folder alike, has an id the core gives it the
+first time it meets the pair, never deleted nor reused, so an id in an old log still names one
+folder: a line at INFO or above names a folder by it as `rootId`, never by its path (go.md §10,
+proposals-2026-12-02 E1). Step 0109 seeds it from the roots there were; a trigger gives every
+library folder added its row.
+
+```sql
+CREATE TABLE node_folder (                                 -- class O; step 0109
+  id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  node_id INTEGER NOT NULL REFERENCES node(id) ON DELETE RESTRICT,
+  path    TEXT NOT NULL,                   -- absolute on the node, as library_root.root_path
+  UNIQUE (node_id, path)
+) STRICT;
 CREATE TABLE root_mount (                                  -- class O; migration 0004
   node_id  INTEGER NOT NULL REFERENCES node(id) ON DELETE RESTRICT,
   root_path     TEXT NOT NULL,
@@ -1650,6 +1665,7 @@ second writer, or on a writer this table does not name. A table no package write
 | `invitation` | persistent.db | `internal/core/auth` | |
 | `invitation_link` | persistent.db | `internal/core/auth` | |
 | `role_library` | persistent.db | `internal/core/auth` | step 0033 gives the built-in user role every live library |
+| `node_folder` | persistent.db | `internal/core/nodes` | a trigger on `library_root` adds a library folder's row |
 | `root_mount` | persistent.db | `internal/core/library` | |
 | `root_scan` | persistent.db | `internal/core/library` | |
 | `root_state` | persistent.db | `internal/core/library` | |
@@ -1694,6 +1710,7 @@ rows. Each class that would grow with no bound but time is kept to a limit a set
 | People and their devices | `user`, `device`, `"grant"`, `locator` | the people and devices there are, and a removed person's nameless row (D305 §1); a credential that ended, revoked or expired, is deleted `endedCredentialsKeptDays` (90) after, with its locator (D304 §6); a removed device stays as a row while a play names it |
 | Watching | `play_event`, `play_span`, `play_position`, `item_hidden`, `purged_watching`, `work_watched` | every play of the files there are; a deleted file's plays fold into one `purged_watching` row a person a version (D306 §8); one `work_watched` row a person a title they watched or marked (D370); all deleted with the person who watched (`ForgetWatchingOf`) |
 | Scans | `root_scan`, `root_mount`, `root_state`, `unavailable_place` | one row a root or a disk in it, deleted with the root |
+| Folders' ids | `node_folder` | one row a folder path a node ever had as a root or library folder; never deleted, so an id is never reused (proposals-2026-12-02 E1) |
 | Files' sound offsets | `file_sound_offset` | one row a file an admin moved the sound of; deleted with the file (D537) |
 | Pictures given up | `own_picture_given_up` | one row a device a film whose own picture it could not play; deleted with the device or the file (D493) |
 | Failures of unknown cause | `unknown_failure` | one row a kind of work a subject it failed on; deleted when the work succeeds (D511) |

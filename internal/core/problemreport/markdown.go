@@ -115,6 +115,7 @@ func (built *model) markdown() string {
 	built.failedFilesSection(&out)
 	built.clientFailuresSection(&out)
 	built.strangersSection(&out)
+	built.foldersSection(&out)
 	built.logs(&out)
 	built.omissions(&out)
 	if built.options.Form == FormFull {

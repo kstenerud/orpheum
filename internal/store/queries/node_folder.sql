@@ -1,0 +1,22 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- A folder's id, one a path on a node, never deleted nor reused (schema.md, node_folder;
+-- proposals-2026-12-02 E1): what the log names a folder by at INFO and above.
+
+-- name: GetNodeFolderID :one
+SELECT id
+FROM node_folder
+WHERE node_id = ? AND path = ?;
+
+-- name: InsertNodeFolder :exec
+-- The first time the core meets the pair; met again, it changes nothing.
+INSERT INTO node_folder (node_id, path)
+VALUES (sqlc.arg(node_id), sqlc.arg(path))
+ON CONFLICT (node_id, path) DO NOTHING;
+
+-- name: ListNodeFolders :many
+-- Every folder of the live nodes, for a problem report's Folders section.
+SELECT node_folder.id, node_folder.node_id, node.name AS node_name, node_folder.path
+FROM node_folder
+JOIN node ON node.id = node_folder.node_id
+WHERE node.removed_at IS NULL
+ORDER BY node_folder.id;

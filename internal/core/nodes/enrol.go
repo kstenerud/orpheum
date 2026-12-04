@@ -62,7 +62,9 @@ func (service *Service) hello(writer http.ResponseWriter, request *http.Request)
 		slogx.EventKey, "nodeHello",
 		"nodeName", hello.Name, "nodeId", node.ID,
 		"startId", hello.StartID, "build", hello.Build.String(), "ffmpegVersion", hello.FFmpegVersion,
-		"rootPaths", hello.RootPaths, "byteSocket", hello.ByteSocketPath,
+		"rootPaths", hello.RootPaths,
+		"rootIds", FolderIDs(ctx, service.database, service.logger, node.ID, hello.RootPaths),
+		"byteSocket", hello.ByteSocketPath,
 		"confinement", hello.Confinement, "capacity", hello.Capacity, "devices", hello.Devices)
 	service.unparkOnHello(ctx, node.ID, hello, previousDevices)
 	if scanOnHello {

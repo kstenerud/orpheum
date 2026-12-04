@@ -344,3 +344,28 @@ func TestMake_KeepsTheDevicesClockAndTheCoresZone(t *testing.T) {
 		}
 	}
 }
+
+// A report's Folders section joins the id a line names a folder by to its node and path, the path
+// and the node tagged in the shareable form and named in the full (proposals-2026-12-02 E1).
+func TestDownload_TheFoldersSectionJoinsAFoldersIDToItsPath(t *testing.T) {
+	t.Parallel()
+	fixture := newKeeperFixture(t)
+	nodeID := fixture.addNode(t, "garagebox")
+	folderID := nodes.FolderID(t.Context(), fixture.database, slog.New(slog.DiscardHandler), nodeID, "/srv/grandmas")
+	reportID := fixture.report(t, "the scan stalls")
+	row := fmt.Sprintf("| %d | ", folderID)
+
+	shareable := fixture.download(t, reportID, problemreport.FormShareable)
+	if !strings.Contains(shareable, "## Folders") || !strings.Contains(shareable, row) {
+		t.Errorf("the shareable report has no row of folder %d:\n%s", folderID, shareable)
+	}
+	for _, name := range []string{"grandmas", "garagebox"} {
+		if strings.Contains(shareable, name) {
+			t.Errorf("the shareable report names %q:\n%s", name, shareable)
+		}
+	}
+	if full := fixture.download(t, reportID, problemreport.FormFull); !strings.Contains(full,
+		row+"garagebox | /srv/grandmas |") {
+		t.Errorf("the full report does not join folder %d to garagebox's /srv/grandmas:\n%s", folderID, full)
+	}
+}

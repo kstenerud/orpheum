@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
+	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
@@ -119,7 +120,8 @@ func (admin *Admin) askToReadAgain(
 			return asked, err
 		}
 		admin.log().InfoContext(ctx, "files an older probe read are read again", slogx.EventKey, "olderProbesReadAgain",
-			"nodeId", nodeID, "rootPath", root, "scopePath", scope, "fileCount", len(readAgain),
+			"nodeId", nodeID, "rootId", nodes.FolderID(ctx, admin.database, admin.log(), nodeID, root),
+			"isScoped", scope != wholeRoot, "fileCount", len(readAgain),
 			"probeVersion", nodeproto.ProbeVersion)
 		asked += len(readAgain)
 	}

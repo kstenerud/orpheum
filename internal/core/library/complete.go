@@ -32,7 +32,7 @@ const outcomeComplete = "complete"
 // root_state are written in this batch's transaction, together.
 func (batch *ingestBatch) completeScan(ctx context.Context, scan *scanState, complete *nodeproto.ScanComplete) error {
 	delete(batch.ingester.scans, batch.key)
-	batch.ingester.logCorrectionTotals(ctx, batch.nodeID, scan)
+	batch.logCorrectionTotals(ctx, scan)
 	if complete.RootPath != scan.root {
 		return fmt.Errorf("scanComplete names %s, but the scan in progress is of %s", complete.RootPath, scan.root)
 	}
@@ -48,7 +48,7 @@ func (batch *ingestBatch) completeScan(ctx context.Context, scan *scanState, com
 	if complete.IsStoppedByErrors || scan.isEverythingUnread {
 		batch.ingester.logger.WarnContext(ctx, "a scan could not read its whole root; nothing was removed",
 			slogx.EventKey, "scanRootUnreadNothingRemoved",
-			"nodeId", batch.nodeID, "rootPath", scan.root, "errorCount", complete.ErrorCount)
+			"nodeId", batch.nodeID, "rootId", batch.rootID(ctx, scan.root), "errorCount", complete.ErrorCount)
 		batch.noteEnded(scan, outcomeUnreadable, 0)
 		return batch.recordNotComplete(ctx, scan, outcomeUnreadable, "", true)
 	}
@@ -59,7 +59,8 @@ func (batch *ingestBatch) completeScan(ctx context.Context, scan *scanState, com
 	if judged.withheldReason != "" {
 		batch.ingester.logger.WarnContext(ctx, "a scan's removals wait for the admin",
 			slogx.EventKey, "scanRemovalsWithheld", "nodeId", batch.nodeID,
-			"rootPath", scan.root, "wouldRemove", len(judged.unseenFileIDs), "rootFileCount", judged.liveFileCount,
+			"rootId", batch.rootID(ctx, scan.root), "wouldRemove", len(judged.unseenFileIDs),
+			"rootFileCount", judged.liveFileCount,
 			"reason", judged.withheldReason)
 		// A scan that read the root and only holds back removals leaves it playable; one that saw
 		// none of its files is a lost disk (D277 §1).
@@ -212,7 +213,9 @@ func (batch *ingestBatch) missingMounts(ctx context.Context, scan *scanState) (m
 		batch.ingester.logger.WarnContext(ctx,
 			"a disk mounted inside a root is not there; nothing under it was removed",
 			slogx.EventKey, "mountedDiskMissing",
-			"nodeId", batch.nodeID, "rootPath", scan.root, "mountPath", mount.MountPath)
+			"nodeId", batch.nodeID, "rootId", batch.rootID(ctx, scan.root))
+		batch.ingester.logger.DebugContext(ctx, "the disk mounted inside a root that is not there",
+			slogx.EventKey, "mountedDiskMissingPath", "nodeId", batch.nodeID, "mountPath", mount.MountPath)
 	}
 	return missing, nil
 }

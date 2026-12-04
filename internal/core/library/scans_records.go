@@ -51,7 +51,8 @@ func (scans *Scans) takeListing(ctx context.Context, scanID int64, records []nod
 		return err
 	}
 	scans.logger.InfoContext(ctx, "a node listed a root",
-		slogx.EventKey, "nodeListedRoot", "scanId", scan.ID, "nodeId", scan.NodeID, "rootPath", scan.RootPath,
+		slogx.EventKey, "nodeListedRoot", "scanId", scan.ID, "nodeId", scan.NodeID,
+		"rootId", scans.rootID(ctx, scan.NodeID, scan.RootPath),
 		"libraryIds", libraryIDsAttribute(taken.LibraryIDs),
 		"listedCount", taken.ListedCount, "toExamineCount", len(taken.ToExamine), "newCount", taken.NewCount,
 		"changedCount", taken.ChangedCount, "readAgainCount", taken.ReadAgainCount, "batchCount", len(batchIDs))
@@ -156,7 +157,7 @@ func (scans *Scans) RecordScanFailure(ctx context.Context, job jobs.Job, failure
 	}
 	scans.logger.WarnContext(ctx, "a scan was given up: its root could not be listed",
 		slogx.EventKey, "scanGivenUpUnlisted", "nodeId", scan.NodeID,
-		"rootPath", scan.RootPath, "failure", failure)
+		"rootId", scans.rootID(ctx, scan.NodeID, scan.RootPath), "failure", failure)
 	return scans.endThenAgain(ctx, scan)
 }
 
@@ -196,8 +197,10 @@ func (scans *Scans) complete(ctx context.Context, scan cachegen.Scan) error {
 	if errors.Is(err, errScopeNeedsTheRoot) {
 		scans.logger.InfoContext(ctx, "a scan of a folder found what only a scan of its whole root may judge; "+
 			"the root is scanned",
-			slogx.EventKey, "scopedScanNeedsRoot", "nodeId", scan.NodeID, "rootPath", scan.RootPath,
-			"scopePath", scan.ScopePath,
+			slogx.EventKey, "scopedScanNeedsRoot", "scanId", scan.ID, "nodeId", scan.NodeID,
+			"rootId", scans.rootID(ctx, scan.NodeID, scan.RootPath))
+		scans.logger.DebugContext(ctx, "what a scan of a folder found that only a scan of its whole root may judge",
+			slogx.EventKey, "scopedScanNeedsRootWhy", "scanId", scan.ID, "scopePath", scan.ScopePath,
 			"why", err.Error())
 		if endErr := scans.end(ctx, scan); endErr != nil {
 			return endErr
@@ -219,7 +222,7 @@ func (scans *Scans) complete(ctx context.Context, scan cachegen.Scan) error {
 	// outcome and removedCount are what its end did (proposals-2026-12-02 E5).
 	scans.logger.InfoContext(ctx, "a node finished a scan",
 		slogx.EventKey, "nodeScanFinished",
-		"scanId", scan.ID, "nodeId", scan.NodeID, "rootPath", scan.RootPath,
+		"scanId", scan.ID, "nodeId", scan.NodeID, "rootId", scans.rootID(ctx, scan.NodeID, scan.RootPath),
 		"libraryIds", libraryIDsAttribute(ended.LibraryIDs), "listedCount", scan.ListedCount,
 		"toExamineCount", scan.ToExamineCount, "examinedCount", scan.ExaminedCount, "errorCount", complete.ErrorCount,
 		"isStoppedByErrors", complete.IsStoppedByErrors, "outcome", ended.Outcome, "removedCount", ended.RemovedCount)

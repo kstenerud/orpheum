@@ -12,6 +12,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
@@ -268,6 +269,12 @@ type ingestBatch struct {
 	ended *ScanEnded
 }
 
+// rootID is the core's id of the folder at folder on the batch's node, by the batch's write, which
+// lines at INFO and above name it by (nodes.FolderIDIn).
+func (batch *ingestBatch) rootID(ctx context.Context, folder string) int64 {
+	return nodes.FolderIDIn(ctx, batch.queries, batch.ingester.logger, batch.nodeID, folder)
+}
+
 // noteEnded tells EndScan, when it asked, what the scan's end did.
 func (batch *ingestBatch) noteEnded(scan *scanState, outcome string, removedCount int) {
 	if batch.ended != nil {
@@ -362,7 +369,7 @@ func (batch *ingestBatch) beginScan(ctx context.Context, begin *nodeproto.ScanBe
 		batch.ingester.logger.WarnContext(ctx,
 			"a node scanned a root no library's folder is at; what it saw is not stored",
 			slogx.EventKey, "scanOfUnknownRoot",
-			"nodeId", batch.nodeID, "rootPath", begin.RootPath)
+			"nodeId", batch.nodeID, "rootId", batch.rootID(ctx, begin.RootPath))
 		batch.ingester.scans[batch.key] = &scanState{root: begin.RootPath}
 		return nil
 	}
