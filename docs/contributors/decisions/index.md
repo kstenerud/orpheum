@@ -620,6 +620,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D612](working-notes.md#d612--the-page-draws-a-plain-subtitles-caption-itself-as-text-over-the-picture-the-browsers-own-captions-are-left-to-the-videos-own-fullscreen) The page draws a plain subtitle's caption itself, as text over the picture; the browser's own captions are left to the video's own fullscreen
 - [D613](working-notes.md#d613--over-webrtc-a-films-large-chunk-is-fetched-in-parts-by-range-one-on-each-connection-up-and-handed-to-the-player-whole-and-in-order) Over WebRTC a film's large chunk is fetched in parts by Range, one on each connection up, and handed to the player whole and in order
 - [D614](working-notes.md#d614--a-client-opens-two-webrtc-connections-at-most-not-four) A client opens two WebRTC connections at most, not four
+- [D615](working-notes.md#d615--a-title-is-watched-at-its-credits-start-where-they-are-known-at-the-admins-percentage-where-not) A title is watched at its credits' start where they are known, at the admin's percentage where not
+- [D616](working-notes.md#d616--subtitle-style-automatic-simple-and-full-kept-with-the-subtitle-choice) Subtitle style: Automatic, Simple and Full, kept with the subtitle choice
 
 ## Archived
 

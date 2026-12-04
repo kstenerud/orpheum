@@ -6118,10 +6118,14 @@ Put to him as a numbered list that day; his words are quoted where they change a
   audit's changes 1 to 4: agreed. Two changes of his:
   - Watch Together: *"I'd like watch together to record the viewing for all logged in participants
     regardless, so let's get that in and also trakt support."* D191 already says a signed-in
-    viewer's watching is recorded; the build does not (the playback package's invariant, D253 §1,
-    D243 §2, and `TestReport_AViewersReportKeepsNothingAndTheirStallsAreAnswered`, which pins the
-    fault and changes under `Test-Weakened:`, principles §42). A guest by link, who has no account,
-    still keeps nothing.
+    viewer's watching is recorded; the build did not (the playback package's invariant, D253 §1,
+    D243 §2, and the test of a viewer's report, which pinned the fault, principles §42). **Built**
+    in "fix(core): a signed-in Watch Together viewer's watching is kept as their own": the play
+    log, the place and the watched mark are the person's
+    (`TestReport_ASignedInViewersWatchingIsKeptAsTheirOwn`), ending the deferral of D246 §4 and
+    D261 §3; a guest by link, who has no account, still keeps nothing
+    (`TestReport_AGuestByLinksReportKeepsNothingAndTheirStallsAreAnswered`). Left: a cast started
+    from a signed-in viewer's membership records nothing yet.
   - What watched means: *"I'd like to tweak the 90% rule. Since we're able to find the point for
     offering 'up next', can't we also apply this to the 'watched' state?"* Proposed back: where a
     title's credits are known, reaching their start is watched; where they are not, the admin's

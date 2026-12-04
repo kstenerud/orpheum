@@ -34320,3 +34320,36 @@ D613 §6 in the count alone: `clientConnections` and the core's `ClientConnectio
 6. **Left open:** a count that adapts (start at two, grow to four while a chunk takes over half
    its length to fetch and the last connection added raised the rate), proposed and not built; and
    why a path TCP fills at 25 Mbit/s carries 8 to 10 over WebRTC.
+
+## D615 — A title is watched at its credits' start where they are known, at the admin's percentage where not
+
+**Date:** 2026-12-04. **Status:** the owner's decision (2026-12-04); not built. **Amends** the
+watched rule of `finishedAfterPercent` (a play is watched past the admin's percentage, 90 by
+default, 50 to 100).
+
+1. **The rule.** Where a title's credits are known (its latest `credits` segment, the point Up
+   next is offered at), a play that reaches their start is watched. Where they are not, the
+   admin's percentage decides, as before. The owner: "Since we're able to find the point for
+   offering 'up next', can't we also apply this to the 'watched' state?", and, asked whether the
+   percentage stays as the fallback: "yes, admin percentage if we can't find the credits".
+2. **Why.** A title with long credits was not watched when its story had ended, and one with a
+   scene after short credits was watched before it; the credits' start is the better mark where
+   the server has found it, and the percentage was always a guess at it.
+3. **Trakt** (D610) is told what this rule says: below the watched point a pause is sent, never a
+   stop, and a stop of at least 80 when the title becomes watched here.
+
+## D616 — Subtitle style: Automatic, Simple and Full, kept with the subtitle choice
+
+**Date:** 2026-12-04. **Status:** the owner's decision (2026-12-04); not built.
+
+1. **Three styles** for a text subtitle track: Automatic (as today: the page's own caption unless
+   the track's styling matters, D612), Simple (always the page's own caption) and Full (always
+   the styled renderer). The menu offers them for a text track only.
+2. **Kept with the subtitle choice** (D219, D230): per file, and following a series as the
+   subtitle choice does.
+3. **Simple and placed lines.** A line placed by `\pos` is drawn at its place, up to four at
+   once; a fifth at the same moment, and a line that moves or animates (`\move` and the like), is
+   left out. The owner: "Can we allow basic placement in simple mode? Say, up to 4 items with
+   specific positions? Since they don't animate, this shouldn't negatively affect performance,
+   right?" The Fire TV stick is measured with four placed lines before this is taken as free, as
+   D612 was.
