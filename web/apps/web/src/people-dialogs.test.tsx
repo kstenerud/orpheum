@@ -59,3 +59,18 @@ it("marks the admin's note of an invitation invalid while the server's refusal o
   expect(note?.getAttribute("aria-describedby")).toBe(`${note?.id ?? ""}-hint ${line?.id ?? ""}`);
   mounted.unmount();
 });
+
+it("requires an invitation's note, as the server does: the list names each invitation by it alone", async () => {
+  const mounted = await mount(
+    withServices(
+      <InviteDialog choices={choices} onClose={ignore} onInvited={ignore} />,
+      servedBy({}),
+    ),
+  );
+  const note = mounted.container.ownerDocument.querySelector("dialog input");
+  expect(note?.hasAttribute("required")).toBe(true);
+  expect(mounted.container.ownerDocument.querySelector("dialog")?.textContent).not.toContain(
+    "(optional)",
+  );
+  mounted.unmount();
+});

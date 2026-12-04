@@ -5930,7 +5930,7 @@ Simple, Full. We default to automatic, and let them choose per-film or per-serie
   3. The menu shows the choice only for a text track; a picture subtitle has no styles.
 - Recorded as a decision when the owner has answered; built after the page-drawn caption lands.
 
-### Next batch: the invitation form calls its note optional, and the server requires it (found 2026-12-04)
+### Built: the invitation form calls its note optional, and the server requires it (found 2026-12-04)
 
 Walking the invitation's wording on staging: Invite Someone with the note left empty answers
 "The server did not accept what was entered in Note". The field is drawn "(optional)"
@@ -5938,10 +5938,9 @@ Walking the invitation's wording on staging: Invite Someone with the note left e
 empty note (`minLength:"1"`, which `TestAccounts_TheAdminMakesAPersonWhoRegistersByLinkAndAddsATelevisionByCode`
 pins).
 
-- **Which is meant is the owner's.** Proposed: the note is required, since the list of invitations
-  names each by it alone, so the form drops "(optional)". The other way, the server takes none
-  and the list shows the date for a link with no note.
-- **Not built.**
+- **The owner (2026-12-04): the note is required.** The list of invitations names each by it
+  alone, so the form drops "(optional)" and the browser asks for the note before it sends.
+  **Built.**
 
 ### Next batch: a receiver's last reports are refused at Stop casting (found 2026-12-03)
 

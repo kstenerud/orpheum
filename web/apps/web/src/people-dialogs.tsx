@@ -110,7 +110,6 @@ export function InviteDialog(props: {
             {...marks.fieldOf("body.adminNote")}
             label={t("people.adminNote")}
             hint={t("people.adminNoteHint")}
-            isOptional
             maxLength={200}
             value={adminNote}
             onChange={marks.editing("body.adminNote", setAdminNote)}
