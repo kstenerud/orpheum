@@ -554,8 +554,9 @@ type Inbound struct {
 	// finds it before it is held (Handle); never on the wire.
 	keyframeMs      int64
 	isKeyframeKnown bool
-	// movedFrom is the film a next or previous was found from, which must still be on as it is
-	// applied: the hub finds the film before it is held (Handle); never on the wire.
+	// movedFrom is the file a next or previous was found from (findNeighbour), which must still be
+	// the group's as it is applied, or the move is refused as stale (moveAlong): the hub finds the
+	// film before it is held (Handle); never on the wire.
 	movedFrom int64
 	// isNothingNext is, for a leader's state IsAtTheEnd of the group's film, that nothing plays
 	// after it in the host's ordering: the hub finds it before it is held (Handle); never on the wire.
