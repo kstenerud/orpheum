@@ -6062,3 +6062,18 @@ Proposed: an episode reached from the one before it (the offer, its running out,
 starts at 0:00 whatever the person's place in it; the previous button likewise. Open for the owner:
 whether an episode opened this way that the person had nearly finished should still start at 0:00
 (proposed: yes, one rule).
+
+### Next batch: Connect's record of production's database version sets itself (the owner, 2026-12-04)
+
+At v0.8.28's deploy the Connect preflight said a migration was due, 21 against 17, and production's
+own check then said the database was at 21. The preflight read orpheum-connect's
+`internal/store/migrations/PRODUCTION`, set by hand after a migration and last set at 17. Built the
+same day: the preflight asks production's connectd (orpheum-ops, `bin/connect.sh`), and the file was
+set to 21 with the fold to 18 its window test then asked for.
+
+Left, and wanted by the owner ("yes add it"): `make connect-migrate` writes the file, so nobody has
+to remember to (principles §17). One point to settle before building: the file lives in a
+repository, and moving it can make the window test ask for a fold, which would turn CI red if the
+write were pushed alone. Proposed: `connect-migrate` writes and commits the file in the owner's
+orpheum-connect checkout without pushing, and says so; the lead folds in the next batch's first
+commit there, and the two are pushed together.
