@@ -5126,3 +5126,20 @@ item, and the owner is given only the steps that table says the lead cannot do (
      whether the receiver starts and the picture plays, as before.
   4. If any step fails, report the error the device shows, and the time, for the core's log.
   (`internal/core/certificate/certificate.go`, `Obtain`)
+- [ ] **VQ468** — Where a person paused at Trakt is where a title resumes here, unless it was
+  played or marked here since (the owner, 2026-12-04). Only the real Trakt's `/sync/playback`
+  shows it. On staging, linked to a Trakt account of your own (VQ464), in a browser:
+  1. In another app that scrobbles to Trakt, play a film the staging library has, one you have not
+     played on staging, to about a third, and stop. Within the hour, open it on staging. Report
+     whether it offers to resume, and at about what time against the app's.
+  2. Do the same with an episode. Report the same for it.
+  3. On staging, play that film to about two thirds and stop. Then, in the other app, play it to
+     about a tenth and stop. Within the hour, report where staging resumes it (it should be about a
+     tenth: Trakt's pause is newer).
+  4. On staging, play the episode to about half and stop, and wait an hour without touching it at
+     Trakt. Report whether it still resumes at about half.
+  5. Report whether trakt.tv's history shows any new play or pause from staging for steps 1 and 2
+     (it should not: nothing taken from Trakt is sent back).
+  6. In Settings, Trakt, press Unlink and confirm. Report whether the film still resumes where it
+     did.
+  (`internal/core/providers/trakt/resume_in.go`)

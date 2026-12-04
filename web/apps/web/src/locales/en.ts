@@ -323,9 +323,9 @@ const enOwn = {
     traktOff:
       "Trakt is off unless a person links their own Trakt account in their settings. Nobody can link it for them.",
     traktSends:
-      "Once linked, your server sends Trakt the films and episodes that person plays, as they play and when they finish, and reads from Trakt what that person has watched elsewhere. It goes directly from your server to Trakt; the project never sees it.",
+      "Once linked, your server sends Trakt the films and episodes that person plays, as they play and when they finish, and reads from Trakt what that person has watched elsewhere and where they stopped partway. It goes directly from your server to Trakt; the project never sees it.",
     traktToken:
-      "The person's Trakt token is stored encrypted on your server and nowhere else. Unlinking deletes it and what was read from Trakt, and revokes the token at Trakt.",
+      "The person's Trakt token is stored encrypted on your server and nowhere else. Unlinking deletes it and what was read from Trakt, and revokes the token at Trakt; what was already marked watched, or set to resume, from Trakt stays.",
     traktAdmin: "An administrator can turn Trakt off for the whole server.",
     traktPolicy: "Trakt's own privacy policy covers what Trakt does with what it receives.",
     questionsHeading: "Questions",

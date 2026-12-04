@@ -175,6 +175,13 @@
 //     (internal/core/api) and TestImport_AnUnmarkHereBeatsOlderPlaysAtTrakt
 //     (internal/core/providers/trakt).
 //
+//   - A resume point from Trakt (KeepResumeFromTrakt) moves a position only through the same guard
+//     as a play report, as of when it was paused at Trakt, and logs no play: nothing marks a title
+//     watched by it, and nothing of it is sent back to Trakt. Enforced by
+//     TestResume_APositionHereWatchedAfterThePauseStaysAndAnOlderOneMoves and
+//     TestResume_APauseAtTraktIsTakenWhereThereIsNoPositionHereAtItsShareOfTheLength
+//     (internal/core/providers/trakt).
+//
 //   - A media token grants nothing alone: its bytes are served only to the person and session
 //     that started the playback, and only until it has been idle for mediaTokenIdleExpiryHours (D217
 //     §2). Enforced by TestPlayback_AMediaAddressPlaysOnlyForItsSessionAndOnlyWhileInUse.
@@ -271,7 +278,8 @@
 //     playback's bytes, and a playback's subtitles through internal/core/subtitles. chunks.go: a playback as its
 //     film's chunks are served to it, through internal/core/chunks (D247 §10). report.go: the play report, its
 //     log and the guarded position. resume.go: where a playback starts. watched.go: a title watched
-//     by playing to its finish, and marked by hand with its undo (D370). hide.go: hiding a work from
+//     by playing to its finish, and marked by hand with its undo (D370). from_trakt.go: what a
+//     person's Trakt says they watched and where they paused, kept here (D610). hide.go: hiding a work from
 //     Continue Watching, which library's home.go lists. choices.go: a person's choices in a file,
 //     kept through internal/core/preferences, a file's audio tracks, and the subtitle tracks
 //     internal/core/subtitles offers. data_cap.go: what a device's data cap chooses (D493).

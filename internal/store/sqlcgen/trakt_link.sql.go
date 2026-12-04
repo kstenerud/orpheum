@@ -319,6 +319,121 @@ func (q *Queries) ListTraktPlayEvents(ctx context.Context, arg ListTraktPlayEven
 	return items, nil
 }
 
+const listTraktPlays = `-- name: ListTraktPlays :many
+SELECT history_id, kind, watched_at, tmdb, imdb, tvdb FROM trakt_play
+WHERE user_id = ?1
+ORDER BY history_id
+`
+
+type ListTraktPlaysRow struct {
+	HistoryID int64
+	Kind      string
+	WatchedAt int64
+	Tmdb      *string
+	Imdb      *string
+	Tvdb      *string
+}
+
+// A person's history read from their own Trakt, as kept: what the matcher matches to titles here.
+func (q *Queries) ListTraktPlays(ctx context.Context, userID int64) ([]ListTraktPlaysRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTraktPlays, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTraktPlaysRow{}
+	for rows.Next() {
+		var i ListTraktPlaysRow
+		if err := rows.Scan(
+			&i.HistoryID,
+			&i.Kind,
+			&i.WatchedAt,
+			&i.Tmdb,
+			&i.Imdb,
+			&i.Tvdb,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTraktResumeFiles = `-- name: ListTraktResumeFiles :many
+SELECT version.work_id, file_filing.file_id,
+  CAST(coalesce(file_probe.duration_ms, 0) AS INTEGER) AS duration_ms,
+  CAST((SELECT count(DISTINCT other.version_id) FROM file_filing AS other
+    WHERE other.file_id = file_filing.file_id) AS INTEGER) AS title_count,
+  CAST((SELECT count(*) FROM file_filing AS part WHERE part.version_id = version.id) AS INTEGER) AS part_count,
+  CAST(coalesce(play_position.position_read_at, 0) AS INTEGER) AS position_read_at,
+  CAST(max(coalesce(work_watched.watched_at, 0), coalesce(work_watched.last_watched_at, 0),
+    coalesce(work_watched.marked_at, 0)) AS INTEGER) AS marked_at
+FROM json_each(CAST(?1 AS TEXT)) AS listed
+CROSS JOIN version ON version.work_id = listed.value AND version.removed_at IS NULL
+CROSS JOIN file_filing ON file_filing.version_id = version.id
+CROSS JOIN file_place AS own ON own.file_id = file_filing.file_id
+LEFT JOIN file_probe ON file_probe.file_id = file_filing.file_id
+LEFT JOIN play_position ON play_position.user_id = ?2 AND play_position.file_id = file_filing.file_id
+LEFT JOIN work_watched ON work_watched.user_id = ?2 AND work_watched.work_id = version.work_id
+ORDER BY version.work_id, version.id, file_filing.file_id
+`
+
+type ListTraktResumeFilesParams struct {
+	WorkIdsJSON string
+	UserID      int64
+}
+
+type ListTraktResumeFilesRow struct {
+	WorkID         int64
+	FileID         int64
+	DurationMs     int64
+	TitleCount     int64
+	PartCount      int64
+	PositionReadAt int64
+	MarkedAt       int64
+}
+
+// The files of some titles a resume point from the person's Trakt may be taken into: each live file
+// of a title's live versions, with its length where its probe knows it, how many titles it is filed
+// as and how many files its version has, when the person's position in it was watched (0 for none),
+// and the latest of the title's watches and marks here (0 for none).
+func (q *Queries) ListTraktResumeFiles(ctx context.Context, arg ListTraktResumeFilesParams) ([]ListTraktResumeFilesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTraktResumeFiles, arg.WorkIdsJSON, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTraktResumeFilesRow{}
+	for rows.Next() {
+		var i ListTraktResumeFilesRow
+		if err := rows.Scan(
+			&i.WorkID,
+			&i.FileID,
+			&i.DurationMs,
+			&i.TitleCount,
+			&i.PartCount,
+			&i.PositionReadAt,
+			&i.MarkedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTraktTitleIDs = `-- name: ListTraktTitleIDs :many
 SELECT CAST(item.followed_source AS TEXT) AS provider, CAST(item.followed_source_id AS TEXT) AS provider_id
 FROM item
@@ -433,6 +548,50 @@ UPDATE trakt_link SET needs_link_again = 1 WHERE user_id = ?1 AND needs_link_aga
 func (q *Queries) MarkTraktLinkNeedsLinkAgain(ctx context.Context, userID int64) error {
 	_, err := q.db.ExecContext(ctx, markTraktLinkNeedsLinkAgain, userID)
 	return err
+}
+
+const matchTraktTitles = `-- name: MatchTraktTitles :many
+SELECT CAST(json_extract(named.value, '$[0]') AS INTEGER) AS named_key, work.id AS work_id
+FROM json_each(CAST(?1 AS TEXT)) AS named
+CROSS JOIN item_provider_id
+  ON (item_provider_id.provider = 'tmdb' AND item_provider_id.provider_id = json_extract(named.value, '$[2]'))
+  OR (item_provider_id.provider = 'imdb' AND item_provider_id.provider_id = json_extract(named.value, '$[3]'))
+  OR (item_provider_id.provider = 'tvdb' AND item_provider_id.provider_id = json_extract(named.value, '$[4]'))
+CROSS JOIN work ON work.id = item_provider_id.item_id AND work.kind = json_extract(named.value, '$[1]')
+GROUP BY 1, 2
+ORDER BY 1, 2
+`
+
+type MatchTraktTitlesRow struct {
+	NamedKey int64
+	WorkID   int64
+}
+
+// The one matcher of what a person's Trakt names to the titles here (rule 4): each named film or
+// episode, as [its key, its kind, its TMDB, IMDb and TVDB ids], matches every title of the same
+// kind with one of the same ids, its own (an episode's, never its series'). A play of the history
+// and a resume point are matched by it alike.
+func (q *Queries) MatchTraktTitles(ctx context.Context, namedJson string) ([]MatchTraktTitlesRow, error) {
+	rows, err := q.db.QueryContext(ctx, matchTraktTitles, namedJson)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MatchTraktTitlesRow{}
+	for rows.Next() {
+		var i MatchTraktTitlesRow
+		if err := rows.Scan(&i.NamedKey, &i.WorkID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const setTraktLink = `-- name: SetTraktLink :exec

@@ -50,6 +50,49 @@ VALUES (sqlc.arg(user_id), sqlc.arg(history_id), sqlc.arg(kind), sqlc.arg(watche
   sqlc.narg(imdb), sqlc.narg(tvdb))
 ON CONFLICT (user_id, history_id) DO NOTHING;
 
+-- name: ListTraktPlays :many
+-- A person's history read from their own Trakt, as kept: what the matcher matches to titles here.
+SELECT history_id, kind, watched_at, tmdb, imdb, tvdb FROM trakt_play
+WHERE user_id = sqlc.arg(user_id)
+ORDER BY history_id;
+
+-- name: MatchTraktTitles :many
+-- The one matcher of what a person's Trakt names to the titles here (rule 4): each named film or
+-- episode, as [its key, its kind, its TMDB, IMDb and TVDB ids], matches every title of the same
+-- kind with one of the same ids, its own (an episode's, never its series'). A play of the history
+-- and a resume point are matched by it alike.
+SELECT CAST(json_extract(named.value, '$[0]') AS INTEGER) AS named_key, work.id AS work_id
+FROM json_each(CAST(sqlc.arg(named_json) AS TEXT)) AS named
+CROSS JOIN item_provider_id
+  ON (item_provider_id.provider = 'tmdb' AND item_provider_id.provider_id = json_extract(named.value, '$[2]'))
+  OR (item_provider_id.provider = 'imdb' AND item_provider_id.provider_id = json_extract(named.value, '$[3]'))
+  OR (item_provider_id.provider = 'tvdb' AND item_provider_id.provider_id = json_extract(named.value, '$[4]'))
+CROSS JOIN work ON work.id = item_provider_id.item_id AND work.kind = json_extract(named.value, '$[1]')
+GROUP BY 1, 2
+ORDER BY 1, 2;
+
+-- name: ListTraktResumeFiles :many
+-- The files of some titles a resume point from the person's Trakt may be taken into: each live file
+-- of a title's live versions, with its length where its probe knows it, how many titles it is filed
+-- as and how many files its version has, when the person's position in it was watched (0 for none),
+-- and the latest of the title's watches and marks here (0 for none).
+SELECT version.work_id, file_filing.file_id,
+  CAST(coalesce(file_probe.duration_ms, 0) AS INTEGER) AS duration_ms,
+  CAST((SELECT count(DISTINCT other.version_id) FROM file_filing AS other
+    WHERE other.file_id = file_filing.file_id) AS INTEGER) AS title_count,
+  CAST((SELECT count(*) FROM file_filing AS part WHERE part.version_id = version.id) AS INTEGER) AS part_count,
+  CAST(coalesce(play_position.position_read_at, 0) AS INTEGER) AS position_read_at,
+  CAST(max(coalesce(work_watched.watched_at, 0), coalesce(work_watched.last_watched_at, 0),
+    coalesce(work_watched.marked_at, 0)) AS INTEGER) AS marked_at
+FROM json_each(CAST(sqlc.arg(work_ids_json) AS TEXT)) AS listed
+CROSS JOIN version ON version.work_id = listed.value AND version.removed_at IS NULL
+CROSS JOIN file_filing ON file_filing.version_id = version.id
+CROSS JOIN file_place AS own ON own.file_id = file_filing.file_id
+LEFT JOIN file_probe ON file_probe.file_id = file_filing.file_id
+LEFT JOIN play_position ON play_position.user_id = sqlc.arg(user_id) AND play_position.file_id = file_filing.file_id
+LEFT JOIN work_watched ON work_watched.user_id = sqlc.arg(user_id) AND work_watched.work_id = version.work_id
+ORDER BY version.work_id, version.id, file_filing.file_id;
+
 -- name: ListTraktLinksDueForRefresh :many
 -- The links whose access token expires before a time and that still work: those a refresh keeps.
 SELECT user_id FROM trakt_link

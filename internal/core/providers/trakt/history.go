@@ -20,20 +20,26 @@ import (
 // 250 a common maximum (pagination); a smaller page keeps each answer well under maxResponseBytes.
 const historyPageSize = 100
 
-// Play is one play in a person's history at Trakt: a film or an episode, by the ids Trakt gave it
-// itself (an episode's own, never its show's or its numbers, rule 4), and when it was watched.
-type Play struct {
-	HistoryID int64
+// Named is a film or an episode as Trakt names it: its kind, and the ids Trakt gave it itself (an
+// episode's own, never its show's or its numbers, rule 4).
+type Named struct {
 	IsEpisode bool
-	WatchedAt time.Time
 	TMDB      string
 	IMDb      string
 	TVDB      string
 }
 
-// HasID is whether the play names its film or episode by an id a title here can have.
-func (play Play) HasID() bool {
-	return play.TMDB != "" || play.IMDb != "" || play.TVDB != ""
+// HasID is whether it names its film or episode by an id a title here can have.
+func (named Named) HasID() bool {
+	return named.TMDB != "" || named.IMDb != "" || named.TVDB != ""
+}
+
+// Play is one play in a person's history at Trakt: the film or episode, and when it was watched.
+type Play struct {
+	Named
+
+	HistoryID int64
+	WatchedAt time.Time
 }
 
 // WatchedChanges is what Trakt says of when the person's films and episodes last changed, as one
@@ -75,57 +81,74 @@ func orNull(part json.RawMessage) json.RawMessage {
 func (client *Client) HistoryPage(
 	ctx context.Context, access secrets.Value, isEpisode bool, page int,
 ) ([]Play, bool, error) {
-	kind, path := kindMovie, "/sync/history/movies"
+	path := "/sync/history/movies"
 	if isEpisode {
-		kind, path = kindEpisode, "/sync/history/episodes"
+		path = "/sync/history/episodes"
 	}
-	query := map[string]string{"page": strconv.Itoa(page), "limit": strconv.Itoa(historyPageSize)}
-	answer, err := client.get(ctx, access, path, query)
+	answer, err := client.get(ctx, access, path, pageQuery(page))
 	if err != nil {
 		return nil, false, fmt.Errorf("trakt: the history: %w", err)
 	}
-	type ids struct {
-		TMDB json.Number `json:"tmdb"`
-		IMDb string      `json:"imdb"`
-		TVDB json.Number `json:"tvdb"`
-	}
 	//nolint:tagliatelle // Trakt's field names
 	var entries []struct {
+		namedEntry
+
 		ID        int64     `json:"id"`
 		WatchedAt time.Time `json:"watched_at"`
-		Type      string    `json:"type"`
-		Movie     *struct {
-			IDs ids `json:"ids"`
-		} `json:"movie"`
-		Episode *struct {
-			IDs ids `json:"ids"`
-		} `json:"episode"`
 	}
 	if err := traktAnswers.Unmarshal(answer.Body, &entries); err != nil {
 		return nil, false, fmt.Errorf("trakt's history: %w", err)
 	}
 	plays := make([]Play, 0, len(entries))
 	for _, entry := range entries {
-		var found *ids
-		switch {
-		case kind == kindMovie && entry.Movie != nil:
-			found = &entry.Movie.IDs
-		case kind == kindEpisode && entry.Episode != nil:
-			found = &entry.Episode.IDs
-		}
-		if found == nil || entry.ID <= 0 || entry.WatchedAt.IsZero() {
+		named, isNamed := entry.named(isEpisode)
+		if !isNamed || entry.ID <= 0 || entry.WatchedAt.IsZero() {
 			continue
 		}
-		play := Play{
-			HistoryID: entry.ID, IsEpisode: isEpisode, WatchedAt: entry.WatchedAt,
-			TMDB: positiveID(found.TMDB), TVDB: positiveID(found.TVDB),
-		}
-		if strings.HasPrefix(found.IMDb, "tt") {
-			play.IMDb = found.IMDb
-		}
-		plays = append(plays, play)
+		plays = append(plays, Play{Named: named, HistoryID: entry.ID, WatchedAt: entry.WatchedAt})
 	}
 	return plays, len(entries) > 0, nil
+}
+
+// namedEntry is the film or the episode an entry of Trakt's lists names, by its ids.
+type namedEntry struct {
+	Movie *struct {
+		IDs traktIDs `json:"ids"`
+	} `json:"movie"`
+	Episode *struct {
+		IDs traktIDs `json:"ids"`
+	} `json:"episode"`
+}
+
+type traktIDs struct {
+	TMDB json.Number `json:"tmdb"`
+	IMDb string      `json:"imdb"`
+	TVDB json.Number `json:"tvdb"`
+}
+
+// named is the film (isEpisode false) or the episode the entry names, by the ids a title here can
+// have, and whether it names one: an episode's own ids, never its show's.
+func (entry namedEntry) named(isEpisode bool) (Named, bool) {
+	var found *traktIDs
+	switch {
+	case !isEpisode && entry.Movie != nil:
+		found = &entry.Movie.IDs
+	case isEpisode && entry.Episode != nil:
+		found = &entry.Episode.IDs
+	}
+	if found == nil {
+		return Named{}, false
+	}
+	named := Named{IsEpisode: isEpisode, TMDB: positiveID(found.TMDB), TVDB: positiveID(found.TVDB)}
+	if strings.HasPrefix(found.IMDb, "tt") {
+		named.IMDb = found.IMDb
+	}
+	return named, true
+}
+
+// pageQuery asks for page, from 1, of historyPageSize entries.
+func pageQuery(page int) map[string]string {
+	return map[string]string{"page": strconv.Itoa(page), "limit": strconv.Itoa(historyPageSize)}
 }
 
 // positiveID is a numeric id as the library keeps it, "" for none.

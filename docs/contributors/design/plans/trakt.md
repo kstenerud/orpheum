@@ -29,7 +29,7 @@
 | --- | --- | --- |
 | a (built) | Link: the `trakt` provider and its client, the device-code flow, refresh, revoke; a token per person, sealed; the settings card | the project's Trakt app and the privacy page (the owner's) |
 | b (built) | Plays out: a scrobble at start, pause, seek and stop, by the item's own ids; a queue while Trakt is down | a |
-| c (built, but resume points) | Watched in: Trakt's watched, history and resume points, on a schedule and as each item is added | a, and the play count |
+| c (built) | Watched in: Trakt's watched, history and resume points, on a schedule and as each item is added | a, and the play count |
 
 Two-way sync (an unmark sent either way), ratings, the watchlist and lists are not in this plan.
 
@@ -87,8 +87,9 @@ owner's to change:
 
 **Stage c is built** (2026-12-04; `internal/core/providers/trakt/watched_in.go` and `history.go`,
 the doc.go names the tests; VQ466 walks it against the real Trakt), with the play count below.
-Resume points are not read (asked of the owner, below). What differs from the plan, or was chosen
-where it is silent, each the owner's to change:
+Resume points were added after (the owner, 2026-12-04: "A Trakt resume point is taken only where
+there is no position here, or the one here is older"; `resume_in.go`; VQ468). What differs from
+the plan, or was chosen where it is silent, each the owner's to change:
 
 - No *Bring in what I watched before* button: a link reads the person's whole history at once, and
   again whenever it changes; the card says so.
@@ -110,11 +111,33 @@ where it is silent, each the owner's to change:
 - A refused token on a read ends the link, as a refused send does; a 429 waits what Trakt says.
 - Unlinking deletes the history read and the stamp; the titles it marked watched here stay
   watched (the card says so).
+- Resume points (`/sync/playback`, films and episodes in one list, 100 a page to an empty page) are
+  read after the two histories in the same read, so a pause at Trakt is noticed by the same check:
+  Trakt's documentation puts `paused_at` inside `last_activities`' `movies` and `episodes`, which
+  the stamp holds whole, so a pause changes it and no field is relied on by name. A pause at Trakt
+  therefore also reads both histories again, as before.
+- A resume point is matched by the same one matcher as a play (`MatchTraktTitles`, rule 4). A
+  title takes the latest of its pauses, at Trakt's percentage of the length here of the file it
+  takes it in: of its files known in length, of one part and filed as that title alone, the one
+  played here last, else its first. A title with none such takes nothing.
+- It is taken only where no file of the title has a position watched at or after Trakt's
+  `paused_at`, and the title was not watched or marked (watched or unwatched) here at or after it.
+  A watched title so takes only a pause after its last watch: a rewatch, which a play here would
+  also make in progress; it stays watched. A pause dated later than now is taken as now, so a play
+  here afterwards moves it again.
+- It is written as a play report's position is, through the same guard, as of `paused_at`, and
+  logs no play: it marks nothing watched and is never sent back (rule 7).
+- Nothing of a resume point is kept with the link: it is taken in the write that keeps the history,
+  and a title added later takes none until Trakt's watching changes again. Unlinking so has nothing
+  more to delete; the positions taken stay.
 
 **Not verified against Trakt** (its API documentation, cached in the session, confirms the rest):
 the field names inside `/sync/last_activities` (none is relied on); `/sync/history/movies` with no
 id after it; the largest `limit` the history takes (100 is asked; the guide calls 250 common);
-`/sync/playback`'s fields (not used).
+`/sync/playback` asked with `page` and `limit` (its documentation calls pagination optional and
+returns everything without them); `progress` read as a percentage from 0 to 100 and `paused_at`
+as its time, as documented and never seen from the real Trakt; and `last_activities`' `paused_at`
+changing on a pause (the stamp relies on it).
 
 ## The rules, each from what went wrong elsewhere
 

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package trakt is a person's own link to their Trakt account (D610; plans/trakt.md, stages a and
-// b): Trakt's device-code sign-in, the link's tokens kept sealed, refreshed before they expire and
-// revoked on unlink; and what the person plays, sent to their Trakt as scrobbles. It reads nothing
-// from Trakt but the account's name (the import is stage c).
+// Package trakt is a person's own link to their Trakt account (D610; plans/trakt.md, stages a to
+// c): Trakt's device-code sign-in, the link's tokens kept sealed, refreshed before they expire and
+// revoked on unlink; what the person plays, sent to their Trakt as scrobbles; and what they watched
+// and where they paused at Trakt, read back into the titles here.
 //
 // # Invariants
 //
@@ -74,6 +74,15 @@
 //     TestImport_ATitleAddedLaterIsMatchedWithoutAskingTrakt.
 //   - Unlinking deletes the history read; what it marked watched stays; a refused token on a read
 //     ends the link. TestImport_UnlinkingForgetsWhatWasReadAndARefusedReadEndsTheLink.
+//   - A resume point at Trakt is read with the history it changes with, matched by the same one
+//     matcher (MatchTraktTitles), and taken only into a title with no position here watched at or
+//     after it, in any of its files, and not watched or marked here at or after it: at its
+//     percentage of the length of a file known in length, of one part and one title, the latest
+//     pause of the title; never sent back; what it moved stays on unlink (the owner, 2026-12-04).
+//     TestResume_APauseAtTraktIsTakenWhereThereIsNoPositionHereAtItsShareOfTheLength,
+//     TestResume_APositionHereWatchedAfterThePauseStaysAndAnOlderOneMoves,
+//     TestResume_APositionHereAfterThePauseInAnotherFileOfTheTitleKeepsItFromTakingIt,
+//     TestResume_AWatchedTitleTakesOnlyAPauseAfterItsLastWatchHere.
 //   - Imports nothing from internal/node; only this package writes trakt_link, trakt_sent and
 //     trakt_play.
 //     TestArch_CoreNeverImportsNode, TestArch_EachTableHasOneWritingPackage.
@@ -88,5 +97,7 @@
 //
 //   - client.go: Trakt's requests, their headers and what each answer means. links.go: a person's
 //     link, started, polled, stored, refreshed and unlinked, and the switch. scrobble.go: what is
-//     sent of what was played, when, and what a failure does.
+//     sent of what was played, when, and what a failure does. watched_in.go: when a person's
+//     Trakt is asked and read, and what is kept. history.go: the history's pages. resume_in.go:
+//     the resume points' pages, the one matcher's use and what a pause moves.
 package trakt

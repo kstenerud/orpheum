@@ -32,10 +32,12 @@ type fakeTrakt struct {
 	mutex           sync.Mutex
 	statusByPath    map[string]int
 	verificationURL string
-	// activities is what /sync/last_activities says of the person's films and episodes, and
-	// history their plays by "movies" and "episodes", newest first, served a page at a time.
+	// activities is what /sync/last_activities says of the person's films and episodes, history
+	// their plays by "movies" and "episodes", newest first, and pauses their resume points, each
+	// served a page at a time.
 	activities string
 	history    map[string][]map[string]any
+	pauses     []map[string]any
 	requests   []fakeRequest
 	// failures holds what the fake could not write, for the test to fail on.
 	failures []error
@@ -93,6 +95,15 @@ func (fake *fakeTrakt) watched(kind string, plays ...map[string]any) {
 	fake.activities = time.Unix(int64(len(fake.activities)), 0).UTC().Format(time.RFC3339) + fake.activities
 }
 
+// paused makes the person's resume points at Trakt pauses and says they changed, as pausing at
+// Trakt does: last_activities' paused_at is inside its movies and episodes.
+func (fake *fakeTrakt) paused(pauses ...map[string]any) {
+	fake.mutex.Lock()
+	defer fake.mutex.Unlock()
+	fake.pauses = pauses
+	fake.activities = time.Unix(int64(len(fake.activities)), 0).UTC().Format(time.RFC3339) + fake.activities
+}
+
 func (fake *fakeTrakt) count() int {
 	fake.mutex.Lock()
 	defer fake.mutex.Unlock()
@@ -130,7 +141,10 @@ func (fake *fakeTrakt) serve(writer http.ResponseWriter, request *http.Request) 
 	status, isSet := fake.statusByPath[request.URL.Path]
 	verificationURL := fake.verificationURL
 	activities := fake.activities
-	history := fake.history
+	lists := map[string][]map[string]any{
+		"/sync/history/movies": fake.history["movies"], "/sync/history/episodes": fake.history["episodes"],
+		"/sync/playback": fake.pauses,
+	}
 	fake.mutex.Unlock()
 	if !isSet {
 		status = http.StatusOK
@@ -166,10 +180,11 @@ func (fake *fakeTrakt) serve(writer http.ResponseWriter, request *http.Request) 
 			"all": activities, "movies": map[string]any{"watched_at": activities},
 			"episodes": map[string]any{"watched_at": activities},
 		}
-	case "/sync/history/movies", "/sync/history/episodes":
-		answer = pageOf(history[request.URL.Path[len("/sync/history/"):]], request)
 	default:
 		answer = map[string]any{}
+		if list, isList := lists[request.URL.Path]; isList {
+			answer = pageOf(list, request)
+		}
 	}
 	encoded, err := json.Marshal(answer)
 	if err == nil {

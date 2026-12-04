@@ -185,19 +185,6 @@ func restoredRow(state WatchedState) [7]any {
 	return [7]any{state.TitleID, state.WatchedAt, state.MarkedAt, count, last, source, state.UnmarkedAt}
 }
 
-// KeepWatchedFromTrakt marks userID's titles watched by the history read from their own Trakt
-// (plans/trakt.md, stage c), as of now: those it matches by their own ids, only adding, counting the
-// higher of the two counts, and none of a play before the title was last marked unwatched here. It
-// is the import's one writer of the watched marks, which the playback package alone writes (the
-// audit's finding 4), called in the trakt package's transaction.
-func KeepWatchedFromTrakt(ctx context.Context, queries *sqlcgen.Queries, userID, now int64) error {
-	err := queries.KeepWatchedFromTrakt(ctx, sqlcgen.KeepWatchedFromTraktParams{UserID: userID, Now: now})
-	if err != nil {
-		return fmt.Errorf("mark user %d's titles watched by their Trakt: %w", userID, err)
-	}
-	return nil
-}
-
 // keepWatchedByPlay makes the titles playback's file is filed as watched by its person, at
 // watchedAt, and counts the watch once for the playback, by when it started (D610 §4), when the report
 // played it to its finish (D370 §1): to its end, or to library's IsFinished, its

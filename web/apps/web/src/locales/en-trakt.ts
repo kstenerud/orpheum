@@ -21,11 +21,11 @@ export const enTrakt = {
     whatIsSent:
       "The films and episodes you play here are sent to Trakt as they start and pause, and as watched each time you finish them here. Extras, other videos, what you mark watched by hand, and a title with no TMDB, IMDb or TVDB id are not sent.",
     whatIsRead:
-      "What you watched at Trakt is read from it within the hour, and the films and episodes here that it names are marked watched for you. What you mark unwatched here stays unwatched unless you watch it again at Trakt.",
+      "What you watched at Trakt is read from it within the hour, and the films and episodes here that it names are marked watched for you. Where you stopped partway at Trakt is where they resume here, unless you played or marked them here since. What you mark unwatched here stays unwatched unless you watch it again at Trakt.",
     unlink: "Unlink",
     unlinkAsked: "Unlink Trakt?",
     unlinkConsequence:
-      "This server forgets your Trakt account and what it read from it, and asks Trakt to end its access. What is already marked watched here stays. Nothing on Trakt is deleted.",
+      "This server forgets your Trakt account and what it read from it, and asks Trakt to end its access. What is already marked watched, or set to resume, here stays. Nothing on Trakt is deleted.",
     unlinkedNotRevoked:
       "Unlinked here, but Trakt did not answer. Remove Orpheum from your connected apps at trakt.tv.",
     needsLinkingAgain: "Trakt no longer accepts this server's link to {{name}}. Link it again.",

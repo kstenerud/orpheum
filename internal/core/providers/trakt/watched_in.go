@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/kstenerud/orpheum/internal/core/playback"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/platform/outbound"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
@@ -47,15 +46,18 @@ type check struct {
 	at       time.Time
 }
 
-// historyRead is a person's history read so far, a page a request: films, then episodes, each to
-// its last page (rule 8). Kept whole only once read whole.
+// historyRead is a person's history read so far, a page a request: films, then episodes, then their
+// resume points, each to its last page (rule 8). Kept whole only once read whole.
 type historyRead struct {
-	linkedAt  int64
-	stamp     string
-	isEpisode bool
-	page      int
-	seen      map[int64]bool
-	plays     []Play
+	linkedAt   int64
+	stamp      string
+	isEpisode  bool
+	isPaused   bool
+	page       int
+	seen       map[int64]bool
+	plays      []Play
+	seenPaused map[int64]bool
+	pauses     []Pause
 }
 
 func newImporting() *importing {
@@ -128,33 +130,58 @@ func (links *Links) readNext(ctx context.Context, row sqlcgen.ListTraktLinksToRe
 			return
 		}
 		links.importing.reads[userID] = &historyRead{
-			linkedAt: row.LinkedAt, stamp: stamp, page: 1, seen: map[int64]bool{},
+			linkedAt: row.LinkedAt, stamp: stamp, page: 1, seen: map[int64]bool{}, seenPaused: map[int64]bool{},
 		}
 		return
 	}
-	plays, hasMore, err := links.client.HistoryPage(ctx, access, read.isEpisode, read.page)
+	isNew, hasMore, err := links.readPage(ctx, access, read)
 	links.afterRead(ctx, userID, err)
 	if err != nil {
 		return
 	}
-	isNew := len(plays) == 0
+	// A page of what was already read is Trakt answering every page alike: the list's end.
+	if hasMore && isNew && read.page < historyPagesMost {
+		read.page++
+		return
+	}
+	switch {
+	case !read.isEpisode:
+		read.isEpisode, read.page = true, 1
+		return
+	case !read.isPaused:
+		read.isPaused, read.page = true, 1
+		return
+	}
+	delete(links.importing.reads, userID)
+	links.keepHistory(ctx, userID, read)
+}
+
+// readPage reads the next page of the list being read, keeping what it had not read before, and
+// answers whether the page had any such or was empty, and whether it had anything.
+func (links *Links) readPage(
+	ctx context.Context, access secrets.Value, read *historyRead,
+) (isNew, hasMore bool, err error) {
+	if read.isPaused {
+		var pauses []Pause
+		pauses, hasMore, err = links.client.PausedPage(ctx, access, read.page)
+		isNew = len(pauses) == 0
+		for _, pause := range pauses {
+			if !read.seenPaused[pause.PlaybackID] {
+				read.seenPaused[pause.PlaybackID], isNew = true, true
+				read.pauses = append(read.pauses, pause)
+			}
+		}
+		return isNew, hasMore, err
+	}
+	plays, hasMore, err := links.client.HistoryPage(ctx, access, read.isEpisode, read.page)
+	isNew = len(plays) == 0
 	for _, play := range plays {
 		if !read.seen[play.HistoryID] {
 			read.seen[play.HistoryID], isNew = true, true
 			read.plays = append(read.plays, play)
 		}
 	}
-	// A page of plays already read is Trakt answering every page alike: the history's end.
-	if hasMore && isNew && read.page < historyPagesMost {
-		read.page++
-		return
-	}
-	if !read.isEpisode {
-		read.isEpisode, read.page = true, 1
-		return
-	}
-	delete(links.importing.reads, userID)
-	links.keepHistory(ctx, userID, read)
+	return isNew, hasMore, err
 }
 
 // keepPlays keeps plays as userID's history read from Trakt, in place of the last, and answers how
@@ -184,11 +211,12 @@ func keepPlays(ctx context.Context, queries *sqlcgen.Queries, userID int64, play
 }
 
 // keepHistory keeps a person's history read whole in place of the last, with the stamp it was read
-// for, and marks what it matches watched, in one transaction; unless the person unlinked or linked
-// anew while it was read.
+// for, marks what it matches watched and takes their resume points, in one transaction; unless the
+// person unlinked or linked anew while it was read. The resume points are not kept: a title added
+// later takes none.
 func (links *Links) keepHistory(ctx context.Context, userID int64, read *historyRead) {
 	now := links.clock.Now().UnixMilli()
-	kept := 0
+	kept, taken := 0, 0
 	err := links.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		link, err := store.OrNotFound(queries.GetTraktLink(ctx, userID))
 		if errors.Is(err, store.ErrNotFound) || (err == nil && link.LinkedAt != read.linkedAt) {
@@ -201,12 +229,16 @@ func (links *Links) keepHistory(ctx context.Context, userID int64, read *history
 			return err
 		}
 		stamp := read.stamp
-		if err := queries.SetTraktWatchedStamp(ctx, sqlcgen.SetTraktWatchedStampParams{
+		if err = queries.SetTraktWatchedStamp(ctx, sqlcgen.SetTraktWatchedStampParams{
 			WatchedStamp: &stamp, UserID: userID,
 		}); err != nil {
 			return fmt.Errorf("keep when the history changed: %w", err)
 		}
-		return playback.KeepWatchedFromTrakt(ctx, queries, userID, now)
+		err = keepWatchedFromTrakt(ctx, queries, userID, now)
+		if err == nil {
+			taken, err = takeResumePoints(ctx, queries, userID, read.pauses, now)
+		}
+		return err
 	})
 	if err != nil {
 		links.logger.ErrorContext(ctx, "a history read from Trakt cannot be kept",
@@ -214,7 +246,8 @@ func (links *Links) keepHistory(ctx context.Context, userID int64, read *history
 		return
 	}
 	links.logger.InfoContext(ctx, "a person's watching was read from their Trakt",
-		slogx.EventKey, "traktHistoryRead", "userId", userID, "playCount", kept)
+		slogx.EventKey, "traktHistoryRead", "userId", userID, "playCount", kept,
+		"resumePointsTaken", taken)
 }
 
 // matchAll marks watched, for every linked person, the titles their history kept here matches,
@@ -229,7 +262,7 @@ func (links *Links) matchAll(ctx context.Context) {
 	now := links.clock.Now().UnixMilli()
 	for _, userID := range people {
 		err := links.database.Write(ctx, func(queries *sqlcgen.Queries) error {
-			return playback.KeepWatchedFromTrakt(ctx, queries, userID, now)
+			return keepWatchedFromTrakt(ctx, queries, userID, now)
 		})
 		if err != nil {
 			links.logger.ErrorContext(ctx, "a history read from Trakt cannot be matched",

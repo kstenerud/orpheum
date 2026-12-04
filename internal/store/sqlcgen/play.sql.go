@@ -309,16 +309,13 @@ func (q *Queries) InsertPlaySpan(ctx context.Context, arg InsertPlaySpanParams) 
 
 const keepWatchedFromTrakt = `-- name: KeepWatchedFromTrakt :exec
 INSERT INTO work_watched (user_id, work_id, watched_at, play_count, last_watched_at, source)
-SELECT CAST(?1 AS INTEGER), work.id, min(trakt_play.watched_at),
-  count(DISTINCT trakt_play.history_id), max(trakt_play.watched_at), 'trakt'
-FROM trakt_play
-CROSS JOIN item_provider_id ON (item_provider_id.provider = 'tmdb' AND item_provider_id.provider_id = trakt_play.tmdb)
-  OR (item_provider_id.provider = 'imdb' AND item_provider_id.provider_id = trakt_play.imdb)
-  OR (item_provider_id.provider = 'tvdb' AND item_provider_id.provider_id = trakt_play.tvdb)
-CROSS JOIN work ON work.id = item_provider_id.item_id AND work.kind = trakt_play.kind
-LEFT JOIN work_watched AS here ON here.user_id = trakt_play.user_id AND here.work_id = work.id
-WHERE trakt_play.user_id = ?1 AND trakt_play.watched_at > coalesce(here.unmarked_at, 0)
-  AND trakt_play.watched_at <= ?2
+SELECT CAST(?1 AS INTEGER), work.id, min(json_extract(matched.value, '$[2]')),
+  count(DISTINCT json_extract(matched.value, '$[1]')), max(json_extract(matched.value, '$[2]')), 'trakt'
+FROM json_each(CAST(?2 AS TEXT)) AS matched
+CROSS JOIN work ON work.id = json_extract(matched.value, '$[0]') AND work.kind IN ('movie', 'episode')
+LEFT JOIN work_watched AS here ON here.user_id = ?1 AND here.work_id = work.id
+WHERE json_extract(matched.value, '$[2]') > coalesce(here.unmarked_at, 0)
+  AND json_extract(matched.value, '$[2]') <= CAST(?3 AS INTEGER)
 GROUP BY work.id
 ON CONFLICT (user_id, work_id) DO UPDATE SET
   watched_at = coalesce(work_watched.watched_at, excluded.watched_at),
@@ -331,19 +328,21 @@ WHERE work_watched.watched_at IS NULL OR work_watched.play_count < excluded.play
 `
 
 type KeepWatchedFromTraktParams struct {
-	UserID int64
-	Now    int64
+	UserID      int64
+	WatchesJSON string
+	Now         int64
 }
 
-// A person's history read from their own Trakt marks the titles it matches watched (plans/trakt.md,
-// stage c): by the ids Trakt gave each play's film or episode, a title of that kind with the same
-// TMDB, IMDb or TVDB id (rule 4). Only a play after the title was last marked unwatched here counts,
-// and none to come (finding 3). It only adds (rule 5): a title not watched becomes watched from its
-// first such play; its count is the higher of the two (the play count); its last watch the later,
-// from Trakt where Trakt's is later, which is then never sent back (rule 7, finding 4).
+// A person's history read from their own Trakt marks the titles it matched watched (plans/trakt.md,
+// stage c): each watch a title and a play at Trakt matched by the trakt package's one matcher
+// (MatchTraktTitles, rule 4), as [title, play, when]. Only a play after the title was last marked
+// unwatched here counts, and none to come (finding 3). It only adds (rule 5): a title not watched
+// becomes watched from its first such play; its count is the higher of the two (the play count); its
+// last watch the later, from Trakt where Trakt's is later, which is then never sent back (rule 7,
+// finding 4).
 // Only when it changes something (D303, DL9).
 func (q *Queries) KeepWatchedFromTrakt(ctx context.Context, arg KeepWatchedFromTraktParams) error {
-	_, err := q.db.ExecContext(ctx, keepWatchedFromTrakt, arg.UserID, arg.Now)
+	_, err := q.db.ExecContext(ctx, keepWatchedFromTrakt, arg.UserID, arg.WatchesJSON, arg.Now)
 	return err
 }
 
