@@ -234,6 +234,8 @@ func (discovery *Discovery) serveSignedIn(writer http.ResponseWriter, request *h
 		discovery.keepLocateHashes(writer, request)
 	case call == http.MethodPut+" "+discoveryproto.PathLocators:
 		discovery.keepLocators(writer, request)
+	case call == http.MethodPost+" "+discoveryproto.PathRekey:
+		discovery.rekey(writer, request, held)
 	case call == http.MethodPut+" "+discoveryproto.PathACMEAccount:
 		// The owner's own DNS holds the zone's CAA; single writes none, so it takes the account and
 		// keeps nothing of it.

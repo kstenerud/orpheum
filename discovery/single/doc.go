@@ -42,6 +42,13 @@
 //   - A session for a core it does not hold is refused saying to enrol again. Enforced by
 //     TestSession_ForACoreItDoesNotHoldSaysToEnrolAgain.
 //
+//   - A claimed core changes its key only by a statement its held key and its new key both sign, the
+//     next in its chain (D617 §6): the new key is bound to its id, the statement kept on the chain
+//     served to anyone, and the old key's sessions and connection ended; a second statement of one
+//     sequence is refused and logged as an equivocation. Enforced by
+//     TestSingle_ARekeySignedByTheHeldKeyMovesTheCoreAndEndsTheOldSessions and
+//     TestSingle_ARekeyNotSignedByTheHeldKeyIsRefused.
+//
 //   - A signature counts only over a nonce it issued, once, for the purpose it was made for; issuing
 //     one keeps nothing, so no count of strangers' challenges keeps the core from its session. The
 //     nonces are discovery/proof's Nonces, which the paid service holds too (D343). Enforced by

@@ -33,6 +33,19 @@ func OfferPath(coreID string) string {
 	return PathCores + coreID + "/offer"
 }
 
+// RekeysPath is where anyone who names a core reads, with GET, the statements of its key's changes,
+// oldest first (RekeysResponse; D617 §6.3).
+func RekeysPath(coreID string) string {
+	return PathCores + coreID + "/rekeys"
+}
+
+// RekeysResponse is a core's chain of key changes, oldest first; none for a core that never changed
+// its key, or one the discovery does not hold, so the answer says nothing of which cores it holds. A
+// holder walks it from the fingerprint it holds to the key it is shown (D617 §6.6).
+type RekeysResponse struct {
+	Rekeys []SignedRekey `json:"rekeys"`
+}
+
 // LocateRequest is a link's hash (link.LocateHash of its secret), which the discovery finds the core
 // by and spends by its use policy; the secret itself never leaves the device but to the core.
 type LocateRequest struct {

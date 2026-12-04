@@ -47,6 +47,9 @@ const (
 	// discovery's account site, where a signed-in account links the core to itself (D527 §2.1;
 	// LinkTokenRequest).
 	PathLinkToken = "/link-token"
+	// PathRekey is where the core sends a statement of its key's change, over a session of its old
+	// key (D617 §6.4; RekeyRequest).
+	PathRekey = "/rekey"
 )
 
 // The purposes a signature is made for: the protocol, the purpose and the nonce are what is signed,
@@ -144,7 +147,25 @@ const (
 	// RefusalWrongKey is a claim whose key is none the discovery holds live: mistyped, spent,
 	// expired, or the account's tries spent for now (the protocol's §2.2).
 	RefusalWrongKey = "wrongKey"
+	// RefusalRekey is a key change the discovery refuses: not signed by both keys, an old key it does
+	// not hold, a sequence out of turn, or a second change of a sequence it holds (D617 §6.4, §6.7).
+	// Its message says which; the core keeps its key.
+	RefusalRekey = "rekeyRefused"
 )
+
+// SignedRekey is a statement of a core's key's change as it travels: its exact bytes, and the old
+// key's and the new key's signatures over them (proof.SignedRekey, which it converts to; D617 §6).
+type SignedRekey struct {
+	Statement    []byte `json:"statement"`
+	OldSignature []byte `json:"oldSignature"`
+	NewSignature []byte `json:"newSignature"`
+}
+
+// RekeyRequest is the core's statement of its key's change, sent over a session of its old key; the
+// discovery answers 204 once it holds the new key, the statement kept (D617 §6.4).
+type RekeyRequest struct {
+	Rekey SignedRekey `json:"rekey"`
+}
 
 // ClaimRequest is a pending core's claim by its household's key, as its admin typed it; the
 // discovery reads it as safe32 reads a typed code.

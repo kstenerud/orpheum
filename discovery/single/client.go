@@ -64,6 +64,10 @@ func (discovery *Discovery) serveClient(writer http.ResponseWriter, request *htt
 		// An owner's own discovery refuses no client version: each core runs the one it was built with.
 		answer(writer, discoveryproto.ClientFloorResponse{RefusedVersions: []string{}})
 	default:
+		if coreID, isRekeys := rekeysCoreID(request.URL.Path); isRekeys && request.Method == http.MethodGet {
+			discovery.rekeys(writer, request, coreID)
+			return
+		}
 		if request.Method == http.MethodPost && strings.HasPrefix(request.URL.Path, discoveryproto.PathCores) &&
 			strings.HasSuffix(request.URL.Path, "/offer") {
 			discovery.offers(writer, request)

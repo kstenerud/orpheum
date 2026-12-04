@@ -31,6 +31,10 @@ type Core struct {
 	// HolderInstallationID is the installation that last held its realm, admitted at once when it
 	// asks again; empty while none has, or the last was a core before D437 (D437 §5).
 	HolderInstallationID string `json:"holderInstallationId,omitempty"`
+	// Rekeys is the chain of its key's changes, oldest first, kept for its life: each statement both
+	// its old key and its new signed, the last naming PublicKey (D617 §6.3, §6.8). None for a core
+	// that never changed its key; a record written before re-keying has none.
+	Rekeys []discoveryproto.SignedRekey `json:"rekeys,omitempty"`
 }
 
 // Record is what a single-target discovery keeps: its core, or none.
