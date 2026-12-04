@@ -566,6 +566,7 @@ export const personPages: readonly string[] = [
   "/casting",
   "/cast-ready",
   "/register#a-link-secret",
+  "/privacy",
   "/not-a-page",
 ];
 

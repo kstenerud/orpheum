@@ -11,7 +11,7 @@ func ClientRoutes() []string {
 	return []string{
 		`^/$`, `^/films/?$`, `^/series/?$`, `^/titles/([1-9]\d{0,15})$`, `^/series/([1-9]\d{0,15})$`,
 		`^/play/([1-9]\d{0,15})$`, `^/browse/?$`, `^/identify/?$`, `^/libraries/?$`, `^/libraries/new/?$`,
-		`^/libraries/([1-9]\d{0,15})/?$`, `^/libraries/([1-9]\d{0,15})/files$`, `^/about/?$`,
+		`^/libraries/([1-9]\d{0,15})/?$`, `^/libraries/([1-9]\d{0,15})/files$`, `^/about/?$`, `^/privacy/?$`,
 		`^/welcome/?$`, `^/welcome/[a-z]+(-[a-z]+)*/?$`, `^/settings/?$`, `^/settings/[a-z]+(-[a-z]+)*/?$`,
 		`^/jobs/?$`, `^/failed-files/?$`, `^/system/?$`, `^/network/?$`, `^/remote-access/?$`, `^/update/?$`,
 		`^/needs-attention/?$`, `^/users/?$`, `^/users/([1-9]\d{0,15})$`, `^/people/([1-9]\d{0,15})$`,

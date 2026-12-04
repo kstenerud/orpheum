@@ -37,7 +37,8 @@ import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { CredentialsForm } from "./credentials-form.tsx";
 import { DeviceCodeSignIn, type DeviceCodeParts } from "./loader-device-code.tsx";
 import { activateHere, ActivateWhere, scannedAt } from "./loader-activate.tsx";
-import type { Scanned } from "./router.ts";
+import { parseRoute, type Scanned } from "./router.ts";
+import { PrivacyPage } from "./privacy.tsx";
 import "./loader-households.css";
 
 /** What the page at the loader's origin starts from. */
@@ -82,12 +83,16 @@ function clientAddressOf(config: LoaderConfig, coreId: string): string | undefin
 }
 
 /**
- * Where the page at the loader's origin goes, or what it shows: a link goes on to its client origin;
- * a request for the list, or more than one household, shows the list; one household is gone to;
- * none, the sign-in.
+ * Where the page at the loader's origin goes, or what it shows: Privacy at its address, to anyone,
+ * a reviewer with no server among them (trakt.md); a link goes on to its client origin; a request
+ * for the list, or more than one household, shows the list; one household is gone to; none, the
+ * sign-in.
  */
 export function startAtLoaderOrigin(at: AtLoaderOrigin): JSX.Element | undefined {
   const { config, storage, location } = at;
+  if (parseRoute(location.pathname, location.search).screen === "privacy") {
+    return <PrivacyPage />;
+  }
   const link = readLinkFragment(location.hash);
   if (link !== undefined) {
     const origin = clientAddressOf(config, link.coreId);

@@ -99,6 +99,17 @@ describe("the loader at its own origin (D308)", () => {
     expect(went).toEqual([`https://k7xq2.client.example/register${hash}`]);
   });
 
+  it("shows Privacy at its address to anyone, going to no household it knows (trakt.md)", async () => {
+    const storage = memoryStorage();
+    rememberHousehold(storage, household);
+    const went: string[] = [];
+    const shown = startAtLoaderOrigin(loaderAt({ pathname: "/privacy" }, storage, went));
+    expect(went).toEqual([]);
+    mounted = await mount(shown ?? <p>nothing</p>);
+    expect(mounted.container.querySelector("h1")?.textContent).toBe("Privacy");
+    expect(mounted.container.querySelector("main.privacy-page")).not.toBeNull();
+  });
+
   it("goes nowhere it already is, where one origin is the loader's and its core's (D603)", () => {
     const storage = memoryStorage();
     rememberHousehold(storage, household);

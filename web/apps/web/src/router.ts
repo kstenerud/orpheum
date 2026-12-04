@@ -102,6 +102,8 @@ export type Route =
   | { readonly screen: "new-library" }
   | { readonly screen: "files"; readonly libraryId: number }
   | { readonly screen: "about" }
+  /** What the project and a server send, and to whom: readable signed out, linked from About. */
+  | { readonly screen: "privacy" }
   /**
    * The first-time pages the first admin meets after being made (D527 §3): libraries, then
    * discovery (step "discovery"). No menu leads to them.
@@ -197,6 +199,7 @@ const shapes: readonly Shape[] = [
     toRoute: (libraryId) => ({ screen: "files", libraryId }),
   },
   { pattern: /^\/about\/?$/u, toRoute: () => ({ screen: "about" }) },
+  { pattern: /^\/privacy\/?$/u, toRoute: () => ({ screen: "privacy" }) },
   { pattern: /^\/welcome\/?$/u, toRoute: () => ({ screen: "welcome" }) },
   ...welcomeSteps.map((step) => ({
     pattern: new RegExp(`^/welcome/${step}/?$`, "u"),

@@ -6,6 +6,7 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import tmdbLogo from "./assets/tmdb-logo.svg";
+import { Link } from "./link.tsx";
 import { productName } from "./product-name.ts";
 
 /** A project we are built on, by its own name, which is never translated. */
@@ -37,7 +38,7 @@ export const acknowledgements: readonly Acknowledgement[] = [
 /**
  * About: TMDB's attribution — its logo, smaller than ours, and its notice, as its terms (§3) and
  * FAQ ask, in an About section (D213 §7) — and the projects we are built on. Its heading is the
- * page's h1, as every page's is (ui-audit-2026-11-04.md §3, About).
+ * page's h1, as every page's is (ui-audit-2026-11-04.md §3, About) — and a link to Privacy.
  */
 export function About(): JSX.Element {
   const { t } = useTranslation();
@@ -58,6 +59,9 @@ export function About(): JSX.Element {
           </li>
         ))}
       </ul>
+      <p>
+        <Link to={{ screen: "privacy" }}>{t("about.privacy")}</Link>
+      </p>
     </section>
   );
 }

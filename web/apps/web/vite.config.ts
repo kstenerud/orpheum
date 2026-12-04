@@ -12,6 +12,8 @@ import { agentHelpFiles, agentHelpSource, buildMetaName, buildOf } from "./src/a
 import { chunkModules } from "./src/chunk-modules";
 import { devAllowedHosts } from "./src/dev-hosts";
 import { loaderMajorMeta } from "./src/loader-interface";
+import { en } from "./src/locales/en";
+import { privacyMarkdown, privacyTextFile } from "./src/privacy-text";
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 
@@ -56,6 +58,25 @@ function agentHelp(build: string | undefined): Plugin {
       for (const file of agentHelpFiles(source, build)) {
         this.emitFile({ type: "asset", fileName: file.fileName, source: file.source });
       }
+    },
+  };
+}
+
+/**
+ * Writes the privacy page as plain text beside the client's files, from the English catalogue
+ * (src/privacy-text.ts), for a reader running no script: the core and the loader serve it as they
+ * serve the client's other files.
+ */
+function privacyText(): Plugin {
+  return {
+    name: "orpheum-privacy-text",
+    apply: "build",
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: privacyTextFile,
+        source: privacyMarkdown(en.privacy),
+      });
     },
   };
 }
@@ -122,6 +143,7 @@ const config: UserConfigFnObject = defineConfig(({ command, mode }) => {
       recordChunkModules(mapDirectory, "client"),
       // Built, the client names its build; the dev loop's names none, and runs no git for it.
       agentHelp(command === "build" ? buildOf(env["ORPHEUM_BUILD"], describedCheckout) : undefined),
+      privacyText(),
       loaderInterface(),
     ],
     // No .env files: the configuration is what the process was given (D204).

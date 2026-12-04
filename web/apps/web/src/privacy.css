@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* Signed out there is no shell to lay the page out: it keeps the page's margin and width itself. */
+.privacy-page {
+  box-sizing: border-box;
+  margin-inline: auto;
+  max-inline-size: var(--size-page);
+  padding: var(--space-page);
+}

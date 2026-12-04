@@ -134,6 +134,18 @@ describe("App", () => {
     expect(markup).toContain("not endorsed or certified by TMDB");
   });
 
+  it("shows Privacy signed out as a page of its own, and signed in in the shell (trakt.md)", async () => {
+    const signedOut = await markupAt("/privacy", false);
+    expect(signedOut).toContain('<main class="privacy-page">');
+    expect(signedOut).toContain('<h1 id="privacy-heading">Privacy</h1>');
+    expect(signedOut).not.toContain("credentials-form");
+    expect(signedOut).not.toContain("app-shell");
+    const signedIn = await markupAt("/privacy");
+    expect(signedIn).toContain('class="app-shell"');
+    expect(signedIn).toContain('<h1 id="privacy-heading">Privacy</h1>');
+    expect(signedIn).not.toContain("privacy-page");
+  });
+
   it("shows the screen each address names", async () => {
     const films = await markupAt("/films");
     // One name for each place (ui-audit-2026-11-04.md Q7): the heading says what the banner does.

@@ -1013,6 +1013,14 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/rescan.test.tsx`, `src/input-pages.browser.test.tsx`; on devices, VQ161.
 - **About credits TMDB with its logo and exact notice, and names what we are built on**
   (D213 §7). `src/about.test.tsx`.
+- **Privacy is readable by anyone at `/privacy`, and links from About** (trakt.md, D610: Trakt asks
+  an app for a privacy page before it grants production access): signed in a screen in the shell,
+  signed out a page of its own with no sign-in in its way, at the core's address and at the
+  loader's alike, where it is shown before the loader goes to any household (`src/privacy.tsx`).
+  Its words are the catalogue's, and the build writes them as plain text at `/privacy.md` from the
+  English catalogue (`src/privacy-text.ts`, the `orpheum-privacy-text` plugin in `vite.config.ts`),
+  which the page's `<noscript>` names. `src/privacy.test.tsx`, `src/about.test.tsx`,
+  `src/app.test.tsx`, `src/loader-pages.test.tsx`.
 - **The sound timing test is a page of This device's, at `/this-device/sound-timing`**, the one
   part of the device lab kept when the lab went (D555 §12; the owner, 2026-11-25), linked from This
   device for everyone: it asks the server for its sound timing clip, a flash and a beep each second,

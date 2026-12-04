@@ -20,6 +20,8 @@ import { useLeavesFullScreen } from "./film-fullscreen.ts";
 import { OpenedAsContext } from "./around-file.ts";
 import {
   About,
+  Privacy,
+  PrivacyPage,
   Account,
   CastingLeft,
   CastReady,
@@ -119,6 +121,14 @@ function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.
         <LiveProvider>
           <TogetherViewer />
         </LiveProvider>
+      </LaterScreen>
+    );
+  }
+  if (props.route.screen === "privacy" && token === undefined) {
+    // Readable by anyone, a reviewer with no server among them (trakt.md): a page of its own.
+    return (
+      <LaterScreen resetKey={props.route.screen}>
+        <PrivacyPage />
       </LaterScreen>
     );
   }
@@ -468,7 +478,7 @@ function creditedScreen(route: Route): JSX.Element | undefined {
 
 /**
  * The screens anyone signed in may see beyond the library: their account, Watch Together (the
- * server refuses a session to a role that may not host), the sound timing test and About.
+ * server refuses a session to a role that may not host), the sound timing test, About and Privacy.
  */
 function nonLibraryScreen(route: Route): JSX.Element | undefined {
   if (route.screen === "account") {
@@ -496,6 +506,9 @@ function nonLibraryScreen(route: Route): JSX.Element | undefined {
   }
   if (route.screen === "ui-gallery") {
     return <UiGallery />;
+  }
+  if (route.screen === "privacy") {
+    return <Privacy />;
   }
   return route.screen === "about" ? <About /> : undefined;
 }

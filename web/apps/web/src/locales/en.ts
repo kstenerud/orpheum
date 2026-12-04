@@ -301,6 +301,34 @@ const enOwn = {
     tmdbNotice: "This product uses the TMDB API but is not endorsed or certified by TMDB.",
     thanksHeading: "Built on",
     thanksIntro: "{{product}} stands on the work of these projects, with thanks.",
+    privacy: "Privacy",
+  },
+  privacy: {
+    heading: "Privacy",
+    intro:
+      "Orpheum is software you run on your own machine. The project does not run your server, and your server sends the project no account details, no list of what is in your library, and no record of what anyone watches. What it does send, and to whom, is below.",
+    sendsHeading: "What a server sends, and to whom",
+    sendsTmdb:
+      "To find posters and descriptions, your server asks The Movie Database (TMDB) about the titles in your library. TMDB sees those requests; the project does not.",
+    sendsOpenSubtitles:
+      "Where an administrator has given it an OpenSubtitles login, your server asks OpenSubtitles for a subtitle when someone asks for one, by the title's ids and a fingerprint of the file. OpenSubtitles sees those requests; the project does not.",
+    sendsCertificate:
+      "Where your server has a name of its own on the internet, it asks Let's Encrypt for that name's HTTPS certificate, and Let's Encrypt sees the name.",
+    sendsDiscovery:
+      "To be reached from outside your home, your server registers with a discovery service, the project's or one you run yourself: its public key, the addresses it can be reached at, and the version it runs. The discovery service holds the account you make there, what your server registered, and the sign-in records needed to keep the account safe. The pages it serves report their own errors to it while no one is signed in, without the visitor's address. It never sees your library or what you watch.",
+    sendsRelay:
+      "A relay, where one is used, carries encrypted traffic between your devices and your server. It cannot read it.",
+    traktHeading: "Trakt",
+    traktOff:
+      "Trakt is off unless a person links their own Trakt account in their settings. Nobody can link it for them.",
+    traktSends:
+      "Once linked, your server sends Trakt the films and episodes that person plays, as they play and when they finish, and reads from Trakt what that person has watched elsewhere. It goes directly from your server to Trakt; the project never sees it.",
+    traktToken:
+      "The person's Trakt token is stored encrypted on your server and nowhere else. Unlinking deletes it and what was read from Trakt, and revokes the token at Trakt.",
+    traktAdmin: "An administrator can turn Trakt off for the whole server.",
+    traktPolicy: "Trakt's own privacy policy covers what Trakt does with what it receives.",
+    questionsHeading: "Questions",
+    questions: "Questions go to <issues>the project's issue tracker</issues>.",
   },
   home: {
     heading: "Home",
