@@ -89,7 +89,7 @@ function HomeLogo(props: { readonly isHome: boolean }): JSX.Element {
 }
 
 /**
- * Keeps the banner's height, which its content sets (one row from a tablet up, two on a phone), in
+ * Keeps the banner's height, which its content sets (one row at every width), in
  * the page's --banner-height, for what stands under the sticky banner to size itself by: the
  * alphabet rail runs from under it to the window's bottom (the owner, 2026-10-25). Returns the
  * banner's ref.

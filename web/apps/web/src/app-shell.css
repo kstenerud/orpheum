@@ -16,8 +16,8 @@
 }
 
 /*
- * On a phone, the product's name with the menu's icon at its end, and the places for watching below
- * as one row that scrolls sideways; from a tablet up, one bar.
+ * One bar at every width: on a phone the laurel, the places for watching as icons, the tray and
+ * the menu (app-shell.browser.test.tsx lays a phone out in one row).
  */
 .app-shell__banner {
   position: sticky;

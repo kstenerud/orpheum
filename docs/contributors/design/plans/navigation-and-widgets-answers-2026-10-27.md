@@ -6182,3 +6182,10 @@ viewers of such apps expect), the phone keeping its banner of two rows, which co
 weighed against the alphabet rail the lists already have at an edge, the focus rules the banner's
 tests pin, and the revamp just settled. A look to try on staging in a design cycle, not a change to
 write down first.
+
+The rail was then looked into (2026-12-04, a proposal and a static mock handed to the owner outside
+the repository; the design cycle is his to open, tomorrow at the earliest). What it found that
+stands whatever is chosen: a phone's banner is one row of about 57 px, not two, as the lead had
+said; a rail of 64 px costs an upright phone one of its three poster columns and an upright tablet
+one of five, and costs the Fire TV none while giving back the banner's height. Its recommendation
+is a rail only where the window is at least 600 px wide and wider than tall.
