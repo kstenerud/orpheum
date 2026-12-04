@@ -80,12 +80,16 @@ it("asks an invitation's person for their own name, and sends it with the passwo
       heard,
     ),
     navigation: createNavigation(place),
+    realm: "home",
   };
   const mounted = await mount(withServices(<Register />, services));
   expect(mounted.container.textContent).toContain("Make your account");
   // The owner, 2026-12-03: a friend bookmarked the invitation and came back by it.
   expect(mounted.container.textContent).toContain(
-    "This invitation is yours, and works once. Don't bookmark this page: bookmark the one you arrive at after signing in.",
+    'This is your invitation link, which lets you make an account in the household "home".',
+  );
+  expect(mounted.container.textContent).toContain(
+    "Please don't bookmark this page. Once you've created your account and see the main page, you can bookmark safely.",
   );
   const [name, password] = [...mounted.container.querySelectorAll("input")];
   await enter(name, "Gran");
@@ -96,6 +100,18 @@ it("asks an invitation's person for their own name, and sends it with the passwo
     methodAndPath: "POST /registration",
     body: { secret: "invited", name: "Gran", password: "secret" },
   });
+});
+
+it("says an invitation is to this household where the page knows no name for it", async () => {
+  const services = {
+    ...servedBy({ "POST /registration/link": [200, { isInvitation: true }] }),
+    navigation: createNavigation(fakePlace("/register#invited")),
+  };
+  const mounted = await mount(withServices(<Register />, services));
+  expect(mounted.container.textContent).toContain(
+    "This is your invitation link, which lets you make an account in this household.",
+  );
+  mounted.unmount();
 });
 
 it("asks a reset link's person for their new password, and a first registration's for their password (D466)", async () => {
