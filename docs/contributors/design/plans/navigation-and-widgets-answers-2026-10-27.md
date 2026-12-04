@@ -6071,9 +6071,9 @@ own check then said the database was at 21. The preflight read orpheum-connect's
 same day: the preflight asks production's connectd (orpheum-ops, `bin/connect.sh`), and the file was
 set to 21 with the fold to 18 its window test then asked for.
 
-Left, and wanted by the owner ("yes add it"): `make connect-migrate` writes the file, so nobody has
-to remember to (principles §17). One point to settle before building: the file lives in a
-repository, and moving it can make the window test ask for a fold, which would turn CI red if the
-write were pushed alone. Proposed: `connect-migrate` writes and commits the file in the owner's
-orpheum-connect checkout without pushing, and says so; the lead folds in the next batch's first
-commit there, and the two are pushed together.
+**Built** the same day, the way the owner chose ("ok we can go with looking it up") over the
+deploy writing the file, which would have had the deploy machine fold and push: Connect's `/health`
+gives its database's version, and Connect's `make check-pr` fails while the file differs from
+production's answer (`scripts/check_production.py`), saying what to write and that a fold may follow
+(principles §17). Walked on staging, whose health answer says 21. Until a Connect package with it is
+deployed to production, the step says it was not checked.
