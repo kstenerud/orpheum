@@ -38,6 +38,7 @@ func bugreportInstance(t *testing.T, logFile string) (Config, string) {
 	storetest.ExecRaw(t, filepath.Join(config.Instance.PersistentDir, "persistent.db"),
 		`INSERT INTO user (name, role_id, created_at) VALUES ('danielle', 1, 1)`,
 		`INSERT INTO node (name, enrolled_at) VALUES ('garagebox', 1)`,
+		`INSERT INTO node_folder (node_id, path) VALUES ((SELECT id FROM node WHERE name = 'garagebox'), '/srv/attic')`,
 		`INSERT INTO library (name, kind, metadata_source, change_detection, check_every_hours, is_writable, created_at)
 		 VALUES ('grandmas shelf', 'movie', 'tmdb', 'manual', 6, 0, 1)`)
 	return config, configPath
@@ -55,7 +56,9 @@ func TestBugreport_SafeHidesTheNamesTheDatabaseHoldsAndUnsafeNamesThemWithTheirT
 	if safe.status != exitSuccess {
 		t.Fatalf("bugreport safe = %d:\n%s", safe.status, safe.stderr)
 	}
-	for _, name := range []string{"danielle", "grandmas shelf", "garagebox", config.Instance.PersistentDir} {
+	for _, name := range []string{
+		"danielle", "grandmas shelf", "garagebox", "/srv/attic", config.Instance.PersistentDir,
+	} {
 		if strings.Contains(safe.stdout, name) {
 			t.Errorf("the safe report names %q:\n%s", name, safe.stdout)
 		}
@@ -63,7 +66,7 @@ func TestBugreport_SafeHidesTheNamesTheDatabaseHoldsAndUnsafeNamesThemWithTheirT
 	for _, said := range []string{
 		"Made on the command line, by `orpheum bugreport safe`", "| Database | opens, at schema step",
 		"| Doctor: ok | config: every key is in the file", "### core: absent", "standard error",
-		"a report made on the command line asks no node", "Review before sharing", "is writable",
+		"a report made on the command line asks no node", "Review before sharing", "is writable", "## Folders",
 	} {
 		if !strings.Contains(safe.stdout, said) {
 			t.Errorf("the safe report does not say %q:\n%s", said, safe.stdout)
@@ -74,7 +77,9 @@ func TestBugreport_SafeHidesTheNamesTheDatabaseHoldsAndUnsafeNamesThemWithTheirT
 	if unsafe.status != exitSuccess {
 		t.Fatalf("bugreport unsafe = %d:\n%s", unsafe.status, unsafe.stderr)
 	}
-	for _, said := range []string{bugreportWords, config.Instance.PersistentDir, "DO NOT SHARE PUBLICLY"} {
+	for _, said := range []string{
+		bugreportWords, config.Instance.PersistentDir, "DO NOT SHARE PUBLICLY", "## Folders", "| /srv/attic |",
+	} {
 		if !strings.Contains(unsafe.stdout, said) {
 			t.Errorf("the unsafe report does not say %q:\n%s", said, unsafe.stdout)
 		}

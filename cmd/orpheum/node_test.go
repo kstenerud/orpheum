@@ -62,6 +62,12 @@ func TestRunNode_TheNodeScansItsRootAndTheCoreHearsEveryRecord(t *testing.T) {
 			t.Errorf("the log lacks %s:\n%s", want, log)
 		}
 	}
+	// The watcher names the folder by the core's id of it, which the node took from the hello's reply:
+	// the agent and the watcher share one index (proposals-2026-12-02 E1).
+	if started := testutil.LineWith(t, log, "folderWatchStarted"); !strings.Contains(started, `"rootId":`) ||
+		strings.Contains(started, `"rootId":0,`) {
+		t.Errorf("the watch started is said %s; want it by the core's id of its folder", started)
+	}
 	filings := map[string]string{}
 	for _, file := range liveFilingsOfNode(t, config, nodeID) {
 		filings[strings.TrimPrefix(file.path, media+"/")] = file.filing
