@@ -69,8 +69,9 @@ func discoveryParts(
 		Publisher:  discovery.Publisher(),
 		Candidates: heartbeatCandidates(config, mapped.Candidates, opened.addressAtHome.Address),
 		Answerer:   answerer, OnClaimed: onClaimed,
-		Random: rand.Reader,
-		Links:  linksOf(opened.auth, opened.together), OfferKey: offerKeyOf(opened.auth, opened.together),
+		OnKeyChanged: renewAfterKeyChange(opened.certificates, logger),
+		Random:       rand.Reader,
+		Links:        linksOf(opened.auth, opened.together), OfferKey: offerKeyOf(opened.auth, opened.together),
 		FurtherOfferKeys: furtherOfferKeysOf(opened.auth, opened.together),
 		// A person's realm key is made for the realm the discovery finds the core by, and checks the
 		// realm sign-ins it passes on (D297 §3).
@@ -432,4 +433,15 @@ func relayAnnouncedAt(servers []discoveryproto.ICEServer, name string) (time.Tim
 		}
 	}
 	return time.Time{}, false
+}
+
+// renewAfterKeyChange asks for the certificates made under the server's old key to be renewed, by the
+// one renewal job, once a change of key is kept: each is then due (D618 §2).
+func renewAfterKeyChange(certificates *servedCertificates, logger *slog.Logger) func(context.Context) {
+	return func(ctx context.Context) {
+		if _, err := certificates.QueueRenewal(ctx); err != nil {
+			logger.ErrorContext(ctx, "the certificates could not be asked for again after the key changed",
+				slogx.EventKey, "rekeyCertificateAskFailed", "err", err)
+		}
+	}
 }

@@ -318,3 +318,38 @@ func TestObtain_TellsADNSThatWantsItTheAccountBeforeTheChallenge(t *testing.T) {
 		t.Errorf("the DNS heard %q; want the account's URI, then the challenge", reporting.heard)
 	}
 }
+
+// Once the server's identity key changes, the certificate made before it is due at once, and the
+// next is asked for under a new ACME account; made after it, neither is made again (D618 §2).
+func TestQueueRenewal_AChangeOfTheServersKeyRenewsTheCertificateAndItsAccount(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, cloudflaretest.Token)
+	var keyChangedAt time.Time
+	bench.service.parts.KeyChangedAt = func() time.Time { return keyChangedAt }
+	if err := bench.service.Obtain(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	firstAccount := string(bench.files.files[accountKeyFile])
+	bench.clock.Advance(time.Hour)
+	keyChangedAt = bench.clock.Now()
+	bench.clock.Advance(time.Minute)
+	if asked, err := bench.service.QueueRenewal(t.Context()); err != nil || asked != 1 {
+		t.Errorf("after the key changed, QueueRenewal asked for %d (%v); want one", asked, err)
+	}
+	if err := bench.service.Obtain(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	secondAccount := string(bench.files.files[accountKeyFile])
+	if secondAccount == firstAccount {
+		t.Error("the ACME account made before the key changed was kept; want a new one")
+	}
+	if asked, err := bench.service.QueueRenewal(t.Context()); err != nil || asked != 0 {
+		t.Errorf("with a certificate made after the change, QueueRenewal asked for %d (%v); want none", asked, err)
+	}
+	if err := bench.service.Obtain(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if string(bench.files.files[accountKeyFile]) != secondAccount {
+		t.Error("the ACME account made after the key changed was made again; want it kept")
+	}
+}

@@ -98,6 +98,9 @@ type Parts struct {
 	// OnClaimed is told when the discovery has claimed the core, or moved it to another zone: its
 	// certificate's name (Status.CertificateName) is then known. Nil tells nothing.
 	OnClaimed func(ctx context.Context)
+	// OnKeyChanged is told once a change of the core's key is kept: what was made under the old key
+	// is renewed (D618 §2). Nil tells nothing.
+	OnKeyChanged func(ctx context.Context)
 	// Random jitters the retry waits (the protocol's §2; C7).
 	Random io.Reader
 	// OfferKey is the key an offer passed on under hash is proven under: a live session's, by its

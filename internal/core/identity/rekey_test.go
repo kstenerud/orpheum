@@ -117,3 +117,25 @@ func TestBeginRekey_FinishesAChangeTheCoreStoppedIn(t *testing.T) {
 		t.Errorf("the next change does not follow: %v", err)
 	}
 }
+
+// The key changed when the last change the discovery took was made; never before the first, nor
+// while a change is under way (D618 §2).
+func TestKeyChangedAt_IsWhenTheLastChangeTakenWasMade(t *testing.T) {
+	t.Parallel()
+	files := memoryFiles{}
+	old := loaded(t, files)
+	made := time.UnixMilli(1_790_000_000_000)
+	change, err := BeginRekey(files, old, "k7xq2m4pcore", made, rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if at, atErr := KeyChangedAt(files); atErr != nil || !at.IsZero() {
+		t.Errorf("with a change under way, KeyChangedAt is %v (%v); want never", at, atErr)
+	}
+	if err = CompleteRekey(files, change); err != nil {
+		t.Fatal(err)
+	}
+	if at, atErr := KeyChangedAt(files); atErr != nil || !at.Equal(made) {
+		t.Errorf("after the change, KeyChangedAt is %v (%v); want %v", at, atErr, made)
+	}
+}

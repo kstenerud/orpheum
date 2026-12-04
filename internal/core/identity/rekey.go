@@ -205,3 +205,18 @@ func removeIfThere(files RekeyFiles, name string) error {
 	}
 	return nil
 }
+
+// KeyChangedAt is when the core's key last changed: the time the last change the discovery took was
+// made; the zero time before the first. The certificates and the ACME account made before it are
+// made again (D618 §2).
+func KeyChangedAt(files Files) (time.Time, error) {
+	rekeys, err := LoadRekeys(files)
+	if err != nil || len(rekeys.Chain) == 0 {
+		return time.Time{}, err
+	}
+	last, err := proof.ReadRekey(rekeys.Chain[len(rekeys.Chain)-1])
+	if err != nil {
+		return time.Time{}, fmt.Errorf("%s: %w", RekeysFileName, err)
+	}
+	return last.Made, nil
+}

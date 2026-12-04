@@ -140,6 +140,10 @@ type Parts struct {
 	// starting value.
 	Settings settings.DurationReader
 	Logger   *slog.Logger
+	// KeyChangedAt is when the server's identity key last changed (identity.KeyChangedAt): a
+	// certificate issued before it is due, and an ACME account made before it is made again, since a
+	// copied key means its directory was copied with them (D618 §2). Nil, or the zero time, is never.
+	KeyChangedAt func() time.Time
 }
 
 // Service obtains the server's certificate by ACME DNS-01 and renews it, and hands the HTTPS
@@ -150,6 +154,9 @@ type Service struct {
 	current atomic.Pointer[tls.Certificate]
 	// challenge is the TLS-ALPN-01 challenge's certificate while one is answered, nil otherwise.
 	challenge atomic.Pointer[tls.Certificate]
+	// made is when current's key was made, in Unix nanoseconds (madeAt); 0 for a key kept from before
+	// it was said.
+	made atomic.Int64
 }
 
 // New returns the service, with the certificate kept from before when there is one and it names
@@ -178,6 +185,7 @@ func New(parts Parts) (*Service, error) {
 		return service, nil
 	}
 	service.current.Store(&pair)
+	service.made.Store(madeAt(keyPEM).UnixNano())
 	return service, nil
 }
 
@@ -246,7 +254,16 @@ func (service *Service) IsDue(ctx context.Context) bool {
 		reader = service.parts.Settings
 	}
 	renewBefore := settings.DurationOrStarting(ctx, reader, settings.CertificateRenewBeforeDays, service.parts.Logger)
-	return !isAny || expiresAt.Sub(service.parts.Clock.Now()) <= renewBefore
+	return !isAny || expiresAt.Sub(service.parts.Clock.Now()) <= renewBefore ||
+		time.Unix(0, service.made.Load()).Before(service.keyChangedAt())
+}
+
+// keyChangedAt is when the server's identity key last changed; the zero time for never.
+func (service *Service) keyChangedAt() time.Time {
+	if service.parts.KeyChangedAt == nil {
+		return time.Time{}
+	}
+	return service.parts.KeyChangedAt()
 }
 
 // Domain is the name the certificate is for.
@@ -437,21 +454,44 @@ func (service *Service) client(ctx context.Context) (*acme.Client, error) {
 	return client, nil
 }
 
-// accountKey is the ACME account's key, made and kept the first time.
+// madeHeader is a kept key's PEM header that says when it was made (RFC 3339), so a certificate or
+// an ACME account made before the server's key changed is made again (D618 §2).
+const madeHeader = "Made"
+
+// madeAt is when the key keyPEM holds was made, as its madeHeader says; the zero time for a key kept
+// before it was said, older than any change.
+func madeAt(keyPEM []byte) time.Time {
+	block, _ := pem.Decode(keyPEM)
+	if block == nil {
+		return time.Time{}
+	}
+	made, err := time.Parse(time.RFC3339Nano, block.Headers[madeHeader])
+	if err != nil {
+		return time.Time{}
+	}
+	return made
+}
+
+// keyPEMMadeNow is an EC private key's PEM, saying it was made now.
+func (service *Service) keyPEMMadeNow(encoded []byte) []byte {
+	return pem.EncodeToMemory(&pem.Block{
+		Type: "EC PRIVATE KEY", Bytes: encoded,
+		Headers: map[string]string{madeHeader: service.parts.Clock.Now().UTC().Format(time.RFC3339Nano)},
+	})
+}
+
+// accountKey is the ACME account's key, made and kept the first time, and again once the server's
+// identity key changed after it was made: the new key registers a new account, which reportAccount
+// then reports for the names' CAA (D618 §2).
 func (service *Service) accountKey() (crypto.Signer, error) {
 	kept, err := service.parts.Files.ReadPersistentFile(accountKeyFile)
-	if err == nil {
-		block, _ := pem.Decode(kept)
-		if block == nil {
-			return nil, errors.New("the ACME account key file holds no key")
-		}
-		key, parseErr := x509.ParseECPrivateKey(block.Bytes)
-		if parseErr != nil {
-			return nil, fmt.Errorf("read the ACME account key: %w", parseErr)
-		}
-		return key, nil
-	}
-	if !errors.Is(err, instancedir.ErrNotFound) {
+	switch {
+	case err == nil && !madeAt(kept).Before(service.keyChangedAt()):
+		return keptAccountKey(kept)
+	case err == nil:
+		service.parts.Logger.Info("the server's key changed since its ACME account was made; a new one is made",
+			slogx.EventKey, "certificateAccountRenewed")
+	case !errors.Is(err, instancedir.ErrNotFound):
 		return nil, fmt.Errorf("read the ACME account key: %w", err)
 	}
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -463,7 +503,7 @@ func (service *Service) accountKey() (crypto.Signer, error) {
 		return nil, fmt.Errorf("encode the ACME account key: %w", err)
 	}
 	if err = service.parts.Files.WritePersistentFile(accountKeyFile,
-		pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: encoded})); err != nil {
+		service.keyPEMMadeNow(encoded)); err != nil {
 		return nil, fmt.Errorf("keep the ACME account key: %w", err)
 	}
 	return key, nil
@@ -479,7 +519,7 @@ func (service *Service) keep(chain [][]byte, key *ecdsa.PrivateKey) error {
 	if err != nil {
 		return fmt.Errorf("encode the certificate's key: %w", err)
 	}
-	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: encodedKey})
+	keyPEM := service.keyPEMMadeNow(encodedKey)
 	pair, err := tls.X509KeyPair(certificatePEM, keyPEM)
 	if err != nil {
 		return fmt.Errorf("the CA's certificate does not match its key: %w", err)
@@ -492,8 +532,22 @@ func (service *Service) keep(chain [][]byte, key *ecdsa.PrivateKey) error {
 		return fmt.Errorf("keep the certificate: %w", err)
 	}
 	service.current.Store(&pair)
+	service.made.Store(madeAt(keyPEM).UnixNano())
 	service.parts.Logger.Info("obtained the server's certificate",
 		slogx.EventKey, "certificateObtained", "domain", service.parts.Domain,
 		"expiresAt", pair.Leaf.NotAfter)
 	return nil
+}
+
+// keptAccountKey is the ACME account's key as its file keeps it.
+func keptAccountKey(kept []byte) (crypto.Signer, error) {
+	block, _ := pem.Decode(kept)
+	if block == nil {
+		return nil, errors.New("the ACME account key file holds no key")
+	}
+	key, err := x509.ParseECPrivateKey(block.Bytes)
+	if err != nil {
+		return nil, fmt.Errorf("read the ACME account key: %w", err)
+	}
+	return key, nil
 }

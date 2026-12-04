@@ -3,12 +3,14 @@
 package single_test
 
 import (
+	"context"
 	"crypto/rand"
 	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -32,6 +34,8 @@ type rekeyStage struct {
 	files  *memoryFiles
 	store  single.FileStore
 	before http.HandlerFunc
+	// keyChanges counts the core's OnKeyChanged calls.
+	keyChanges atomic.Int32
 }
 
 func newRekeyStage(t *testing.T) *rekeyStage {
@@ -76,6 +80,7 @@ func newRekeyStage(t *testing.T) *rekeyStage {
 		Files: built.files, Key: key, HTTP: &http.Client{}, Clock: coreClock,
 		Logger: slog.New(slog.NewTextHandler(logs, nil)), Version: "v0.2.0", APIMajor: 1,
 		Random: rand.Reader, Settings: quickRetries{},
+		OnKeyChanged: func(context.Context) { built.keyChanges.Add(1) },
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -140,6 +145,10 @@ func TestCore_ARekeyMovesTheCoreToItsNewKey(t *testing.T) {
 	if _, isPending := built.files.files[identity.PendingKeyFileName]; isPending {
 		t.Error("the pending key is still kept after the change")
 	}
+	if told := built.keyChanges.Load(); told != 1 {
+		t.Errorf("the core told of its change of key %d times; want once, to renew what the old made (D618 §2)",
+			told)
+	}
 }
 
 // A discovery older than re-keying answers 404: the core keeps its key, drops the pending one, and
@@ -167,6 +176,9 @@ func TestCore_ADiscoveryThatTakesNoRekeyLeavesTheCoreItsKey(t *testing.T) {
 	if !built.keyFile(t).Equal(old) || !built.heldKey(t).Equal(old) ||
 		built.core.Status().Fingerprint != proof.Fingerprint(old) {
 		t.Error("a discovery that takes no re-key changed the core's key")
+	}
+	if told := built.keyChanges.Load(); told != 0 {
+		t.Errorf("a change not taken was told %d times; want none", told)
 	}
 }
 

@@ -15,6 +15,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/certificate"
+	"github.com/kstenerud/orpheum/internal/core/identity"
 	"github.com/kstenerud/orpheum/internal/core/providers/cloudflare"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
@@ -47,6 +48,7 @@ func openCertificates(
 		Contact: config.HTTPS.Contact, DirectoryURL: config.HTTPS.ACMEDirectory,
 		HTTP: opened.outboundClient, Files: opened.directories, Queue: opened.queue,
 		Clock: clock.System{}, Settings: opened.settings, Logger: logger,
+		KeyChangedAt: keyChangedAt(opened.directories, logger),
 	}
 	parts.PropagationWait = propagationWaitOf(outside.waitsForDNS, opened.settings, logger)
 	served := &servedCertificates{discoveryParts: parts}
@@ -236,4 +238,17 @@ func certificateExpiry(certificates *servedCertificates) api.CertificateExpiry {
 		return nil
 	}
 	return certificates
+}
+
+// keyChangedAt reads when the server's identity key last changed, for its certificates to be renewed
+// after it (D618 §2); a chain that cannot be read is logged and counts as no change.
+func keyChangedAt(files identity.Files, logger *slog.Logger) func() time.Time {
+	return func() time.Time {
+		at, err := identity.KeyChangedAt(files)
+		if err != nil {
+			logger.Error("when the server's key last changed could not be read",
+				slogx.EventKey, "identityRekeysReadFailed", "err", err)
+		}
+		return at
+	}
 }

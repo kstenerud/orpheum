@@ -88,6 +88,9 @@ func (service *Service) takeNewKey(ctx context.Context, change identity.Rekeying
 	service.mutex.Unlock()
 	service.parts.Logger.InfoContext(ctx, "discovery: the core changed its key", slogx.EventKey, "discoveryCoreRekeyed",
 		"algorithm", public.Algorithm())
+	if service.parts.OnKeyChanged != nil {
+		service.parts.OnKeyChanged(ctx)
+	}
 	return nil
 }
 
