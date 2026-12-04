@@ -140,11 +140,21 @@ from the config's `[discovery]` table, 1 s doubling to 5 minutes, the developmen
 
 `internal/core/identity`: an Ed25519 key pair made on first start, kept as `identity.key` beside
 `secret.key` (D194), mode 0600, never in the database. It is not the TLS key. Its **fingerprint**,
-`SHA-256(public key)`, is carried in every link and QR the core makes in base64url, 43 characters,
+`SHA-256(the key's encoding)`, is carried in every link and QR the core makes in base64url, 43 characters,
 which machines read (D292 §4; §3.1), and shown wherever a person reads, compares or types it in
 safe32 groups, 52 characters in 13 groups of four, as the core's other codes are written: no letters
 that look alike, case ignored (the owner, 2026-10-14). Built: both forms (`proof.Fingerprint`,
 `proof.FingerprintText`), the System page showing the second.
+
+**A key's encoding** (D617 §1–3; built). Exactly 32 bytes are an Ed25519 key, bare, as every key
+has travelled so far; any other length is two SSH strings (RFC 4251 §5), the algorithm's word and
+its key, with nothing after them. A typed `ed25519` is no key, so no key has two encodings, and an
+Ed25519 key's fingerprint and `KeyLabel` are what they always were. The words are a closed set in
+`discovery/proof`, grown by decision as the purposes are: Ed25519 alone is admitted; `mldsa65` and
+`ed25519-mldsa65` are reserved. Every check of a core's signature parses the key with
+`proof.ParseKey` and verifies through `proof` (`TestArch_OnlyProofReadsACoresKey`); a word this
+build does not know is refused by name (enrolment answers 400 naming it), and the SDK reads the same
+vectors (`discovery/proof/testdata/key-encoding.json`), telling a person to reload.
 
 **Backups and the recovery code** (D292 §4, revising D289 §2's leaving the key out; A6). When the
 core is claimed it makes a **recovery code**, 128 random bits, shown once on the System page to
@@ -162,7 +172,7 @@ grows by decision (N9), today:
 - enrolment and session challenges (§2.2, §2.3; built);
 - a client's challenge on first contact, so the web client can remember the key (§3.5; not built);
 - each WebRTC answer, over its exact SDP (§2.5; not built);
-- a re-key: the new key's enrolment, countersigned by the old key (§2.8; deferred).
+- a re-key: a statement naming the new key, signed by the old key and the new (§2.8; D617, not built).
 
 Native apps may later need a statement naming the core's current TLS key, so that an app that
 pinned the identity key opens TLS to the LAN address with the internet down [I, coherence §1.1].
@@ -656,8 +666,8 @@ page, which shows the causes beside the count and the count alone when there are
 - **Disabling** (paid, abuse): records removed, signalling and enrolment refused, the connection
   closed.
 
-**Deferred: re-keying and mailbox recovery** (D292 §3), which wait with the customer accounts.
-Decided for then: **rotation** signed by the old key, taking effect at once (D290 §3, S1);
+**Re-keying is decided by D617** (its statement, route and checks; not built). **Mailbox recovery
+stays deferred** (D292 §3), waiting with the customer accounts. Decided earlier: **rotation** signed by the old key, taking effect at once (D290 §3, S1);
 **recovery** of a lost key after a wait of about 72 hours, with mail to the customer (D290 §3);
 `orpheum discovery rekey` on an own discovery's VPS (C4). What a re-key does (C4): the discovery
 binds the new key to the existing `coreId`, revokes every token of the old key and closes its

@@ -11,6 +11,9 @@
 //   - A signature covers discovery/proof's message, "orpheum-discovery-v1:<purpose>:<nonce>", so one
 //     made to enrol cannot open a session, nor the reverse.
 //     TestSign_NamesItsPurposeSoOneCannotBeUsedForAnother.
+//   - Its public half leaves the package as a proof.Key, whose encoding is what travels and what its
+//     fingerprint hashes: an Ed25519 key's 32 bytes, bare (D617 §1). proof's
+//     TestArch_OnlyProofReadsACoresKey.
 //   - The installation id, beside the key in installation-id, is made once and kept across restarts,
 //     and like the key is never in a backup (D437 §5). TestLoadOrMakeInstallation_MakesTheIDOnceAndKeepsIt;
 //     backup's TestWrite_LeavesEveryPrivateKeyOutUnlessAskedForTheKeys.
@@ -22,6 +25,7 @@
 // # Read before changing
 //
 //   - D273: the discovery, and why a key rather than a shared secret.
+//   - D617: a key of another algorithm travels typed, and how a core changes its key.
 //   - docs/contributors/design/plans/discovery-core.md: the wire.
 //
 // # Where to change
