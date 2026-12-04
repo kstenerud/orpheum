@@ -6286,3 +6286,28 @@ recorded; a guest with no account leaving no row). All passed.
 6. A signed-in guest's title page showed the resume only on a fresh visit, not 6 s after leaving.
 7. Rejoining a session by the same link after leaving did nothing in the walk's script (not seen
    by hand; compare "a signed-in guest joins, leaves and joins again" above).
+
+## Found on the night's walks and builds, 2026-12-04 (the lead; none started)
+
+- **Next batch (bugs, the lead's walk of the skip card and the P-384 certificate on staging):**
+  1. Staging's libraries 3 and 4 keep a root the node is no longer given (the NUC7's `values.toml`
+     names two roots, neither it), so the core logs a refused listing for each scan and their
+     films say "Cannot be played". Staging's data, not the code's: retire the two libraries or
+     give the node the root. Asked of the code: whether a library whose root its node refuses
+     should say so on the Libraries page rather than at each film.
+  2. The cast menu's popover on a phone leaves an empty gap under its last row.
+  3. The Cast sender's script logs a Trusted Types warning in Chrome's console.
+  4. The skip card's ground is nearly invisible over a dark picture (the press and focus faults
+     of the same walk are being mended).
+  5. The role the lead's accounts on staging have cannot link Trakt
+     (`internal/core/auth/auth.go`), so the Trakt card is walked as staging's admin.
+- **The log proposal E, what is left** (the agent's report): E1 a and b wait on a schema golden
+  the lead regenerates (migration 0109, node protocol 89); E3 c (a report's Devices section) and
+  E3 d (the discovery's and the relay's logs in a report) are not built. One check of
+  `internal/core/rtcapi` (a connection past its network's share is told why) failed once in the
+  agent's commit hook and passed on the next run: watched as a possible flake.
+- **The Trakt resume points' choices, for the owner to overrule** (the agent's, where the answer
+  was silent): any later position here keeps a Trakt pause out; a watched title takes a pause
+  only when it is later than its last watch here, and stays watched; a title added to the
+  library later gets no resume point until the person's Trakt activity next changes.
+

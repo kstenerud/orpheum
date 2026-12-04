@@ -5126,6 +5126,9 @@ item, and the owner is given only the steps that table says the lead cannot do (
      whether the receiver starts and the picture plays, as before.
   4. If any step fails, report the error the device shows, and the time, for the core's log.
   (`internal/core/certificate/certificate.go`, `Obtain`)
+  **The lead's part and walk, 2026-12-04:** staging's certificate is on `secp384r1`; steps 1 to 3
+  passed on the lead's Fire TV (Silk), Pixel and Chromecast. The owner's own television and
+  Chromecast are the walk still owed.
 - [ ] **VQ468** — Where a person paused at Trakt is where a title resumes here, unless it was
   played or marked here since (the owner, 2026-12-04). Only the real Trakt's `/sync/playback`
   shows it. On staging, linked to a Trakt account of your own (VQ464), in a browser:
