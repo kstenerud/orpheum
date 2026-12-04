@@ -10,6 +10,7 @@ import {
   type VoiceCallStats,
 } from "./together-voice-stats.ts";
 import { isVoiceLive } from "./voice-live.ts";
+import type { PlayerNote } from "./together-notes.ts";
 import type { MicrophoneMeasured } from "./together-voice-level.ts";
 import {
   callConnectsWithinMs,
@@ -515,6 +516,18 @@ describe("voice in a Watch Together session (watch-together.md, Voice)", () => {
         },
       },
     ]);
+    // The note's declared shape carries them too: a field written out here is refused by the type
+    // check where the note does not declare it.
+    const declared = {
+      kind: "voiceStats",
+      voice: {
+        partnerDeviceId: 30,
+        ...measuredCall,
+        levellingGain: 1.5,
+        hasNoiseSuppression: true,
+      },
+    } satisfies PlayerNote;
+    expect(declared.voice.levellingGain).toBe(1.5);
   });
 
   it("tells its devices voice ended once its microphone stops, so they undo what they did for it", async () => {
