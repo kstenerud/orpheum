@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { purposeMessage } from "./discovery-message.ts";
 import { fromBase64, keyFingerprint } from "./discovery.ts";
 import { isEd25519SignatureOf } from "./ed25519.ts";
 import { ed25519KeyOf } from "./key-encoding.ts";
@@ -26,13 +27,8 @@ interface Rekey {
   readonly next: Uint8Array<ArrayBuffer>;
 }
 
-/** What each key signs: proof.RekeyMessage, the statement after the purpose's line. */
-const messageHead = "orpheum-discovery-v1:rekey\n";
-
 /** The statement's lines in their one order: proof's rekeySchema. */
 const fields = ["core", "sequence", "old", "new", "made"] as const;
-
-const encoder = new TextEncoder();
 
 /**
  * Walks a core's chain of key changes from the fingerprint held to the fingerprint shown (D617 §6.6):
@@ -75,10 +71,8 @@ async function readRekey(signed: SignedRekey): Promise<Rekey | undefined> {
   if (rekey === undefined || old === undefined || next === undefined) {
     return undefined;
   }
-  const head = encoder.encode(messageHead);
-  const message = new Uint8Array(head.length + statement.length);
-  message.set(head);
-  message.set(statement, head.length);
+  // What each key signs: proof.RekeyMessage, the statement after the purpose's line.
+  const message = purposeMessage("rekey", statement);
   const isSigned =
     (await isEd25519SignatureOf(old, fromBase64(signed.oldSignature), message)) &&
     (await isEd25519SignatureOf(next, fromBase64(signed.newSignature), message));

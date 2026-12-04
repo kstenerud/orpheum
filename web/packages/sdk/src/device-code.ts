@@ -14,8 +14,8 @@
 
 import { base64url, fromBase64, postToDiscovery, TooMany } from "./discovery.ts";
 import type { DiscoveryClient } from "./discovery.ts";
+import { discoveryPrefix } from "./discovery-message.ts";
 
-const prefix = "orpheum-discovery-v1:";
 const encoder = new TextEncoder();
 
 /** A device's key: the private half, which never leaves the page, and the public half as sent. */
@@ -52,7 +52,7 @@ async function purposed(
   purpose: string,
   ...parts: Uint8Array<ArrayBuffer>[]
 ): Promise<Uint8Array<ArrayBuffer>> {
-  const label = encoder.encode(`${prefix}${purpose}\n`);
+  const label = encoder.encode(`${discoveryPrefix}${purpose}\n`);
   return new Uint8Array(await crypto.subtle.digest("SHA-256", concat(label, ...parts)));
 }
 
@@ -242,7 +242,7 @@ export interface DeviceOutcome {
 }
 
 /** HPKE's info for a device's outcome: proof's deviceOutcomeInfo. */
-const outcomeInfo = encoder.encode(`${prefix}device-outcome`);
+const outcomeInfo = encoder.encode(`${discoveryPrefix}device-outcome`);
 
 /** The length of an uncompressed P-256 point, HPKE's enc for DHKEM(P-256). */
 const encLength = 65;

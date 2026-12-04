@@ -7,6 +7,7 @@
  * discovery/link and discovery/proof, byte for byte; the tests hold vectors the Go code made.
  */
 
+import { discoveryPrefix, purposeMessage } from "./discovery-message.ts";
 import { isEd25519SignatureOf } from "./ed25519.ts";
 import { ed25519KeyOf } from "./key-encoding.ts";
 import type { Description, Signaller } from "./rtc-connect.ts";
@@ -79,14 +80,12 @@ export function sessionOfferKey(token: string): Promise<Uint8Array<ArrayBuffer>>
   return sha256(token);
 }
 
-const prefix = "orpheum-discovery-v1:";
-
 /**
  * The key a client origin proves its offers under while it holds only a hand-off's code, before it
  * has a session: proof.HandOffOfferKey (D308 §4).
  */
 export function handOffOfferKey(code: string): Promise<Uint8Array<ArrayBuffer>> {
-  return sha256(`${prefix}handoff-offer\n${code}`);
+  return sha256(`${discoveryPrefix}handoff-offer\n${code}`);
 }
 
 /**
@@ -94,7 +93,7 @@ export function handOffOfferKey(code: string): Promise<Uint8Array<ArrayBuffer>> 
  * cast, before it has traded it for a session: proof.GuestGrantOfferKey (D465 §2).
  */
 export function guestGrantOfferKey(grant: string): Promise<Uint8Array<ArrayBuffer>> {
-  return sha256(`${prefix}guest-grant-offer\n${grant}`);
+  return sha256(`${discoveryPrefix}guest-grant-offer\n${grant}`);
 }
 
 /** An offer's proof, an HMAC over its DTLS fingerprint under key: proof.Offer. */
@@ -108,7 +107,7 @@ export async function offerProof(
   const mac = await crypto.subtle.sign(
     "HMAC",
     hmac,
-    encoder.encode(`${prefix}offer\n${fingerprint}`),
+    encoder.encode(`${discoveryPrefix}offer\n${fingerprint}`),
   );
   return base64url(new Uint8Array(mac));
 }
@@ -138,7 +137,7 @@ export interface SignedAnswer {
 
 /** What the core's signature over an answer signs: proof.Answer's Message. */
 export function answerMessage(answer: SignedAnswer): string {
-  return `${prefix}answer\n${answer.coreId}\n${answer.offerId}\n${answer.offerFingerprint}\n${answer.sdp}`;
+  return `${discoveryPrefix}answer\n${answer.coreId}\n${answer.offerId}\n${answer.offerFingerprint}\n${answer.sdp}`;
 }
 
 /** A signed answer to check: the core's key as the answer carried it, and the fingerprint held. */
@@ -180,11 +179,7 @@ async function isSignedByHeldKey(
 
 /** What the core's signature over its client's manifest signs: proof.ClientManifestMessage. */
 export function clientManifestMessage(manifest: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> {
-  const head = encoder.encode(`${prefix}client-manifest\n`);
-  const message = new Uint8Array(head.length + manifest.length);
-  message.set(head);
-  message.set(manifest, head.length);
-  return message;
+  return purposeMessage("client-manifest", manifest);
 }
 
 /** A signed client manifest to check: its bytes, the key it came with, and the fingerprint held. */

@@ -18,8 +18,8 @@ import {
   postToDiscovery,
 } from "./discovery.ts";
 import type { DiscoveryClient, Located } from "./discovery.ts";
+import { discoveryPrefix } from "./discovery-message.ts";
 
-const prefix = "orpheum-discovery-v1:";
 const encoder = new TextEncoder();
 
 /** PBKDF2-SHA256 rounds a realm key costs: proof.RealmRounds. */
@@ -51,7 +51,7 @@ async function stretched(password: string, saltText: string): Promise<Uint8Array
     {
       name: "PBKDF2",
       hash: "SHA-256",
-      salt: encoder.encode(prefix + saltText),
+      salt: encoder.encode(discoveryPrefix + saltText),
       iterations: realmRounds,
     },
     material,
@@ -84,7 +84,7 @@ export function personKey(
 export async function realmPerson(realm: string, name: string): Promise<string> {
   const digest = await crypto.subtle.digest(
     "SHA-256",
-    encoder.encode(`${prefix}realm-person\n${realmName(realm)}\n${realmName(name)}`),
+    encoder.encode(`${discoveryPrefix}realm-person\n${realmName(realm)}\n${realmName(name)}`),
   );
   return base64url(new Uint8Array(digest));
 }
@@ -95,7 +95,7 @@ async function mac(key: Uint8Array<ArrayBuffer>, text: string): Promise<string> 
     "sign",
   ]);
   return base64url(
-    new Uint8Array(await crypto.subtle.sign("HMAC", hmac, encoder.encode(prefix + text))),
+    new Uint8Array(await crypto.subtle.sign("HMAC", hmac, encoder.encode(discoveryPrefix + text))),
   );
 }
 
