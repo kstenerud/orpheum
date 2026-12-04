@@ -64,6 +64,7 @@ type fakeCore struct {
 	postsToRefuse    map[resultKind]int // by kind, the first results it refuses, as a busy core would
 	refusedPosts     chan struct{}      // sent on, while it has room, at each result it refuses
 	refusalStatus    int                // what it answers a result it refuses, 503 when 0. Guarded by mutex.
+	changesToRefuse  int                // the first watcher's notices it refuses. Guarded by mutex.
 	stopped          chan struct{}      // closed at teardown: a handler stops handing on what it heard
 	// endSession, sent on, ends the session it reaches: the open long-poll answers 503, as a core
 	// that went away does.
@@ -202,7 +203,13 @@ func startFakeCore(t *testing.T) (*fakeCore, string) {
 		if err := json.NewDecoder(request.Body).Decode(&changed); isMalformed(err) {
 			t.Error(err)
 		}
-		if handOn(core, core.changes, changed) {
+		core.mutex.Lock()
+		isRefused := core.changesToRefuse > 0
+		core.changesToRefuse--
+		core.mutex.Unlock()
+		if isRefused {
+			http.Error(writer, "the change is not one the core takes", http.StatusBadRequest)
+		} else if handOn(core, core.changes, changed) {
 			_, _ = writer.Write([]byte("{}")) //nolint:errcheck // a node that went away has no use for it
 		}
 	})

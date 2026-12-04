@@ -3,10 +3,12 @@
 package agent
 
 import (
+	"log/slog"
 	"slices"
 	"testing"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/node/folderid"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
@@ -70,4 +72,28 @@ func TestAgent_HasTheWatcherWatchTheLibraryFoldersTheCoreNames(t *testing.T) {
 		[]string{"/media/movies", "/media/shows"}) {
 		t.Errorf("after a poll's answer the watcher watches %v; want the folders it named", got)
 	}
+}
+
+// A watcher's notice the core does not take is warned of naming its root by the core's id of it, and
+// where the change was at DEBUG alone (proposals-2026-12-02 E1, go.md §10).
+func TestAgent_ANoticeTheCoreDoesNotTakeIsWarnedOfByItsRootsID(t *testing.T) {
+	t.Parallel()
+	core, socket := startFakeCore(t)
+	core.mutex.Lock()
+	core.changesToRefuse = 1
+	core.mutex.Unlock()
+	folders := folderid.New()
+	folders.Take([]nodeproto.FolderName{{ID: 9, Path: "/media"}})
+	watcher := fakeWatcher{changes: make(chan nodeproto.Changed, 1)}
+	logged := &testutil.Log{}
+	_, tick := startAgentWithWorkers(t, socket, Workers{Scanner: fakeScanner{}, Watcher: watcher, Folders: folders},
+		func(node *Agent) {
+			node.logger = slog.New(slog.NewTextHandler(logged, &slog.HandlerOptions{Level: slog.LevelDebug}))
+		})
+	tick <- time.Time{}
+	testutil.Receive(t, core.statuses, "a status")
+	watcher.changes <- nodeproto.Changed{RootPath: "/media", Path: "Shows/Dag"}
+	logged.AwaitEvent(t, "watchedChangeNotTaken", "level=WARN", "rootId=9 ")
+	logged.AwaitEvent(t, "watchedChangeNotTaken", "level=DEBUG", "path=Shows/Dag")
+	testutil.RequirePathOnlyAtDebug(t, logged.String(), "watchedChangeNotTaken", "Shows/Dag", "rootId=9 ")
 }

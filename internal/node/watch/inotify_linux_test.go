@@ -7,6 +7,7 @@ package watch
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"maps"
 	"os"
 	"path/filepath"
@@ -15,6 +16,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
+	"github.com/kstenerud/orpheum/internal/node/folderid"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
@@ -32,7 +34,18 @@ func openWatched(t *testing.T, options Options, folders ...string) (*Watcher, *k
 // read until the test ends.
 func openKernelOf(t *testing.T, options Options, configured ...string) (*Watcher, *kernelWatch) {
 	t.Helper()
+	return openKernelLogging(t, nil, options, configured...)
+}
+
+// openKernelLogging is openKernelOf whose watcher logs to logger, when it is not nil.
+func openKernelLogging(
+	t *testing.T, logger *slog.Logger, options Options, configured ...string,
+) (*Watcher, *kernelWatch) {
+	t.Helper()
 	watcher, _ := newWatcher(t, options, configured...)
+	if logger != nil {
+		watcher.logger = logger
+	}
 	watcher.Watch(nil)
 	testutil.Receive(t, watcher.wanted, "the folders the core named first")
 	kernel, file, err := openKernel()
@@ -284,5 +297,32 @@ func TestKernel_AFolderNoConfiguredRootHoldsIsNotWatchedAndSaysWhy(t *testing.T)
 	}
 	if watched := watchedFolders(kernel); len(watched) != 0 {
 		t.Errorf("the watcher watches %v; want nothing outside its roots", watched)
+	}
+}
+
+// The lines saying a library folder's watch started and stopped, and that a folder no configured root
+// holds was refused, name the folder by the core's id of it, never by its path (proposals-2026-12-02
+// E1, go.md §10).
+func TestKernel_SaysAFoldersWatchStartedAndStoppedByItsID(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	movies := filepath.Join(root, "Movies")
+	mustMkdir(t, movies)
+	folders := folderid.New()
+	folders.Take([]nodeproto.FolderName{{ID: 3, Path: movies}})
+	logged := &testutil.Log{}
+	logger := slog.New(slog.NewTextHandler(logged, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	watcher, kernel := openKernelLogging(t, logger, Options{Folders: folders}, root)
+	outside := t.TempDir()
+	watchFolders(t, watcher, kernel, movies, outside)
+	watchFolders(t, watcher, kernel)
+	logged.AwaitEvent(t, "folderWatchStarted", "level=INFO", "rootId=3 ")
+	logged.AwaitEvent(t, "folderWatchStopped", "level=INFO", "rootId=3 ")
+	logged.AwaitEvent(t, "unconfiguredFolderRefused", "level=WARN", "rootId=0")
+	for line := range strings.Lines(logged.String()) {
+		isPathed := strings.Contains(line, movies) || strings.Contains(line, outside)
+		if isPathed && !strings.Contains(line, "level=DEBUG") {
+			t.Errorf("a line above DEBUG names a folder's path: %s", line)
+		}
 	}
 }

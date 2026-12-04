@@ -15,6 +15,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/node/confine"
 	"github.com/kstenerud/orpheum/internal/node/diskwatch"
+	"github.com/kstenerud/orpheum/internal/node/folderid"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 	"github.com/kstenerud/orpheum/internal/platform/diskspace"
@@ -81,7 +82,8 @@ func TestAgent_AFileThatDoesNotOpenIsAnsweredStalledOnItsDiskAndListedAsStuck(t 
 
 // A root holding a reading that has not returned is not read again: a listing of it is answered
 // stalled on its disk at once, without listing, so a scan's retries add no reading stuck beside it,
-// and the log says so (diskwatch; staging, 2026-10-21).
+// and the log says so, naming the root by the core's id of it, its path at DEBUG alone (diskwatch;
+// staging, 2026-10-21; proposals-2026-12-02 E1).
 func TestAgent_AListingOfARootHoldingAStuckReadingIsAnsweredStalledAtOnce(t *testing.T) {
 	t.Parallel()
 	core, socket := startFakeCore(t)
@@ -89,9 +91,13 @@ func TestAgent_AListingOfARootHoldingAStuckReadingIsAnsweredStalledAtOnce(t *tes
 	t.Cleanup(func() { close(release) })
 	gate := diskwatch.NewGate(clocktest.NewFake(time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC)))
 	logged := &testutil.Log{}
-	root, tick := startAgentWithWorkers(t, socket, Workers{Scanner: fakeScanner{}, Disks: gate}, func(node *Agent) {
-		node.logger = slog.New(slog.NewTextHandler(logged, nil))
+	workers := Workers{Scanner: fakeScanner{}, Disks: gate, Folders: folderid.New()}
+	root, tick := startAgentWithWorkers(t, socket, workers, func(node *Agent) {
+		node.logger = slog.New(slog.NewTextHandler(logged, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	})
+	core.mutex.Lock()
+	core.folders = []nodeproto.FolderName{{ID: 12, Path: root.Path()}}
+	core.mutex.Unlock()
 	held, isHeld := gate.Hold(root.Path(), root.Path()+"/film.mkv") // a reading of it that has not returned
 	if !isHeld {
 		t.Fatal("the root could not be held")
@@ -107,7 +113,8 @@ func TestAgent_AListingOfARootHoldingAStuckReadingIsAnsweredStalledAtOnce(t *tes
 		listed.Listing.Stall.Condition != nodeproto.ConditionWaitingOnDisk || len(listed.Listing.Records) != 0 {
 		t.Errorf("the listing of a root holding a stuck reading = %+v; want it stalled on its disk, unlisted", listed)
 	}
-	logged.AwaitEvent(t, "jobNotTriedRootWaiting", "jobId=1")
+	logged.AwaitEvent(t, "jobNotTriedRootWaiting", "level=DEBUG", "jobId=1")
+	testutil.RequirePathOnlyAtDebug(t, logged.String(), "jobNotTriedRootWaiting", root.Path(), "rootId=12 ")
 }
 
 // A disk whose space does not measure leaves the status sent, saying the disk is not answering,
