@@ -2,7 +2,7 @@
 
 import { isSignedByHeldKey } from "./discovery.ts";
 import { purposeMessage } from "./discovery-message.ts";
-import type { KeyFollowing } from "./rekey-chain.ts";
+import type { KeyFollowing } from "./discovery.ts";
 
 /** What the core's signature over its client's manifest signs: proof.ClientManifestMessage. */
 export function clientManifestMessage(manifest: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> {

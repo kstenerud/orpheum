@@ -168,7 +168,8 @@ export {
   rekeysOf,
   rekeysPath,
 } from "./rekey-chain.ts";
-export type { KeyFollow, KeyFollowing, RekeySource } from "./rekey-chain.ts";
+export type { KeyFollow, RekeySource } from "./rekey-chain.ts";
+export type { KeyFollowing } from "./discovery.ts";
 export type {
   DeadEndCause,
   DeadEndReason,

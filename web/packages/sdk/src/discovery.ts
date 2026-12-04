@@ -10,7 +10,6 @@
 import { discoveryPrefix } from "./discovery-message.ts";
 import { isEd25519SignatureOf } from "./ed25519.ts";
 import { ed25519KeyOf } from "./key-encoding.ts";
-import type { KeyFollowing } from "./rekey-chain.ts";
 import type { Description, Signaller } from "./rtc-connect.ts";
 import { offerThroughDiscovery } from "./relayed-offer.ts";
 import { isOrBehind, reaching, RefusedForGood } from "./rtc-reopen.ts";
@@ -139,6 +138,16 @@ export interface SignedAnswer {
 /** What the core's signature over an answer signs: proof.Answer's Message. */
 export function answerMessage(answer: SignedAnswer): string {
   return `${discoveryPrefix}answer\n${answer.coreId}\n${answer.offerId}\n${answer.offerFingerprint}\n${answer.sdp}`;
+}
+
+/**
+ * Whether a client holding one fingerprint may take a key whose fingerprint is another: the follow
+ * of a core's change of key (rekey-chain.ts's followingKey, D618 §4).
+ */
+export interface KeyFollowing {
+  readonly follows: (held: string, shown: string) => Promise<boolean>;
+  /** The fingerprint a chain last proved held changed to; held itself when none has. */
+  readonly followedFrom: (held: string) => string;
 }
 
 /** A signed answer to check: the core's key as the answer carried it, and the fingerprint held. */

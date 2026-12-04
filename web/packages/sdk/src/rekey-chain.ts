@@ -2,7 +2,13 @@
 
 import { createApi } from "./client.ts";
 import { purposeMessage } from "./discovery-message.ts";
-import { type DiscoveryClient, fromBase64, getFromDiscovery, keyFingerprint } from "./discovery.ts";
+import {
+  type DiscoveryClient,
+  fromBase64,
+  type KeyFollowing,
+  getFromDiscovery,
+  keyFingerprint,
+} from "./discovery.ts";
 import { isEd25519SignatureOf } from "./ed25519.ts";
 import { ed25519KeyOf } from "./key-encoding.ts";
 
@@ -142,13 +148,6 @@ export interface KeyFollow {
   readonly sources: readonly RekeySource[];
   /** Told the fingerprint a chain proved, for the client to keep in place of the one it held. */
   readonly onFollowed?: ((fingerprint: string) => void) | undefined;
-}
-
-/** Whether a client holding one fingerprint may take a key whose fingerprint is another. */
-export interface KeyFollowing {
-  readonly follows: (held: string, shown: string) => Promise<boolean>;
-  /** The fingerprint a chain last proved held changed to; held itself when none has. */
-  readonly followedFrom: (held: string) => string;
 }
 
 /**

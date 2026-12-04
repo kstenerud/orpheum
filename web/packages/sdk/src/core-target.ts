@@ -20,7 +20,7 @@ import {
   type Proving,
 } from "./discovery.ts";
 import type { DirectOutcome } from "./direct-path.ts";
-import type { KeyFollowing } from "./rekey-chain.ts";
+import type { KeyFollowing } from "./discovery.ts";
 import { connectRtc, type Signaller } from "./rtc-connect.ts";
 import type { RtcTransport } from "./rtc-transport.ts";
 
