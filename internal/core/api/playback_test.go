@@ -119,7 +119,9 @@ func (harness testHarness) shelveFilms(t *testing.T) {
 	librarytest.Probe(t, harness.database, librarytest.ProbeSpec{FileID: 2, ProbeJSON: mkv, DurationMs: 1200000})
 	harness.nodeBytes.mutex.Lock()
 	defer harness.nodeBytes.mutex.Unlock()
-	film := nodeproto.BytesFile{RootPath: "/media", Path: []byte("Film (2001).mp4"), PayloadHash: "0a0b"}
+	film := nodeproto.BytesFile{
+		RootPath: "/media", Path: []byte("Film (2001).mp4"), PayloadHash: "0a0b", FileID: 1,
+	}
 	harness.nodeBytes.files[film.Target()] = "the film's bytes"
 }
 
@@ -264,8 +266,12 @@ func TestPlayback_ADirectReadOfAFileGoneFromItsPlaceReadsItsCopy(t *testing.T) {
 	librarytest.File(t, harness.database, librarytest.FileSpec{
 		LibraryID: backup, NodeID: 1, Path: "/backup/Film (2001).mp4", Filing: "copy", CopyOf: 1, FirstSeenAt: 3,
 	})
-	first := nodeproto.BytesFile{RootPath: "/media", Path: []byte("Film (2001).mp4"), PayloadHash: "0a0b"}.Target()
-	copied := nodeproto.BytesFile{RootPath: "/backup", Path: []byte("Film (2001).mp4"), PayloadHash: "0a0b"}.Target()
+	first := nodeproto.BytesFile{
+		RootPath: "/media", Path: []byte("Film (2001).mp4"), PayloadHash: "0a0b", FileID: 1,
+	}.Target()
+	copied := nodeproto.BytesFile{
+		RootPath: "/backup", Path: []byte("Film (2001).mp4"), PayloadHash: "0a0b", FileID: 1,
+	}.Target()
 	harness.nodeBytes.mutex.Lock()
 	delete(harness.nodeBytes.files, first) // renamed away
 	harness.nodeBytes.files[copied] = "the copy's bytes"
