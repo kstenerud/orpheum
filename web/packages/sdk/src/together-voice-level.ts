@@ -9,37 +9,46 @@
 export const voiceTargetLevel = 0.1;
 
 /**
- * The level below which the microphone hears no voice, only the room: a gain is never raised for
- * it, so silence is not pumped up into hiss. The owner's quiet Android voice was above it.
+ * The level below which the microphone hears no voice, however quiet the room: a gain is never
+ * raised for it, so silence is not pumped up into hiss. The owner's quiet Android voice was above it.
  */
 export const voiceSpeechFloor = 0.002;
+
+/**
+ * How far above the room's noise floor a level must stand to count as speech: 12 dB, about four
+ * times, within the 10–15 dB the research found for a speech detector. Below it is the room, a fan or
+ * the film from the speakers, and the gain holds; counting all above voiceSpeechFloor as speech lifted
+ * the room to the voice's loudness in every pause (the research on the room's noise, 2026-12-04, §3 A).
+ */
+export const voiceSpeechAboveNoise: number = 10 ** (12 / 20);
+
+/**
+ * The loudest the gain lifts the room's noise floor, as a root-mean-square from 0 to 1: −50 dBFS,
+ * the cap the browsers' own gain control (WebRTC's AGC2) keeps noise under, so a pause sends the room
+ * no louder than that, or as it came where it is louder already (the research, §4.3, §5 step 2).
+ */
+export const voiceNoiseMost: number = 10 ** (-50 / 20);
 
 /** The most a voice is raised: 30 times, about 30 dB, enough for 0.003 to reach the target. */
 export const voiceGainMost = 30;
 
 /**
- * How fast the gain rises at each look, while someone speaks below the target: by at most this
- * factor, so 20 times takes about two seconds and a word does not jump; it falls at once, to just
- * above the target, when a voice comes in loud.
+ * The level below which the microphone gives no sound at all, −100 dBFS: a muted track, which sends
+ * zeros. It neither moves the gain nor counts as the room, or a floor of nothing would let the room
+ * count as speech as the microphone comes back.
  */
-export const voiceGainRise = 1.15;
+export const voiceNoSound = 1e-5;
 
 /** How often the microphone's level is looked at, in ms. */
 export const voiceLevelLookEveryMs = 100;
 
 /**
- * The gain for the next look, from the gain now and the level the microphone gives (D262; the
- * owner's choice, 2026-10-08: the sender's own gain, the browser's processing off, since Android's
- * makes a call of voice): toward the target while someone speaks, rising slowly and falling at once,
- * between 1 and voiceGainMost; held while only the room is heard.
+ * How much the gain rises at most at each look while someone speaks below the target: 6 dB a second,
+ * the rate of the browsers' own gain control (WebRTC's AGC2), so 20 times takes some four seconds of
+ * speech and a word does not jump; at 12 dB a second the room rose to a voice's loudness within
+ * 2.4 s of each word (the research, §2.2, §5 step 2). It falls at once when a voice comes in loud.
  */
-export function nextVoiceGain(gain: number, level: number): number {
-  if (level < voiceSpeechFloor) {
-    return gain;
-  }
-  const wanted = Math.min(voiceGainMost, Math.max(1, voiceTargetLevel / level));
-  return wanted < gain ? wanted : Math.min(wanted, gain * voiceGainRise);
-}
+export const voiceGainRise: number = 10 ** ((6 / 20) * (voiceLevelLookEveryMs / 1000));
 
 /**
  * How many looks the room's noise floor is the lowest level of: 3 s at voiceLevelLookEveryMs, long
@@ -47,6 +56,46 @@ export function nextVoiceGain(gain: number, level: number): number {
  * becomes the floor within seconds (the research on the room's noise, 2026-12-04, §5 step 2).
  */
 export const voiceNoiseFloorLooks = 30;
+
+/** The levelling's state: its gain, and the levels it last looked at, from which the room's floor. */
+export interface VoiceLevelling {
+  /** The gain now, from 1 to voiceGainMost. */
+  readonly gain: number;
+  /** The levels of the last voiceNoiseFloorLooks looks that gave sound, oldest first. */
+  readonly levels: readonly number[];
+}
+
+/** The levelling before it has looked: as the microphone comes, the room not yet heard. */
+export const voiceLevellingAtStart: VoiceLevelling = { gain: 1, levels: [] };
+
+/** The room's noise floor: the lowest level the levelling last looked at; undefined before any. */
+export function noiseFloorOf(levelling: VoiceLevelling): number | undefined {
+  return levelling.levels.length === 0 ? undefined : Math.min(...levelling.levels);
+}
+
+/**
+ * The levelling at the next look, from the levelling now and the level the microphone gives (D262;
+ * the owner's choice, 2026-10-08: the sender's own gain, the browser's processing off, since
+ * Android's makes a call of voice). The gain moves toward the target only on speech, a level
+ * voiceSpeechAboveNoise above the room's floor, rising by voiceGainRise at most, and holds while only
+ * the room is heard; it falls at once when what it sends is louder than the target, and never lifts
+ * the room's floor above voiceNoiseMost; always between 1 and voiceGainMost.
+ */
+export function nextVoiceLevelling(levelling: VoiceLevelling, level: number): VoiceLevelling {
+  if (level < voiceNoSound) {
+    return levelling;
+  }
+  const levels = keepLast(levelling.levels, level, voiceNoiseFloorLooks);
+  const floor = Math.min(...levels);
+  const most = Math.max(1, Math.min(voiceGainMost, voiceNoiseMost / floor));
+  const held = Math.min(levelling.gain, most);
+  const wanted = Math.min(most, Math.max(1, voiceTargetLevel / level));
+  const isSpeech = level >= voiceSpeechFloor && level >= floor * voiceSpeechAboveNoise;
+  if (wanted < held) {
+    return { gain: wanted, levels };
+  }
+  return { gain: isSpeech ? Math.min(wanted, held * voiceGainRise) : held, levels };
+}
 
 /**
  * How many looks the levelling's highest gain is kept over: 10 s at voiceLevelLookEveryMs, one voice
@@ -210,38 +259,40 @@ export interface LevelledMicrophone {
 }
 
 /**
- * Looks at analyser's level every voiceLevelLookEveryMs and sets the gain from it by nextVoiceGain,
- * through setGain: what it sends and what it measured, as it last looked, until stopped.
+ * Looks at analyser's level every voiceLevelLookEveryMs and sets the gain from it by
+ * nextVoiceLevelling, through setGain: what it sends and what it measured, as it last looked, until
+ * stopped.
  */
 function lookAndLevel(
   analyser: AnalyserNode,
   setGain: (gain: number) => void,
 ): Pick<LevelledMicrophone, "sentLevel" | "measure"> & { readonly stop: () => void } {
   const samples = new Float32Array(analyser.fftSize);
-  let gain = 1;
+  let levelling = voiceLevellingAtStart;
+  let level: number | undefined;
   let sent = 0;
-  let levels: number[] = [];
   let gains: number[] = [];
   const looking = setInterval(() => {
     analyser.getFloatTimeDomainData(samples);
-    const level = levelOf(samples);
-    gain = nextVoiceGain(gain, level);
-    setGain(gain);
-    sent = Math.min(1, level * gain);
-    levels = keepLast(levels, level, voiceNoiseFloorLooks);
-    gains = keepLast(gains, gain, voiceGainHighestLooks);
+    level = levelOf(samples);
+    levelling = nextVoiceLevelling(levelling, level);
+    setGain(levelling.gain);
+    sent = Math.min(1, level * levelling.gain);
+    gains = keepLast(gains, levelling.gain, voiceGainHighestLooks);
   }, voiceLevelLookEveryMs);
   return {
     sentLevel: () => sent,
-    measure: () =>
-      levels.length === 0
+    measure: () => {
+      const floor = noiseFloorOf(levelling);
+      return level === undefined
         ? {}
         : {
-            levellingGain: toThreeFigures(gain),
+            levellingGain: toThreeFigures(levelling.gain),
             levellingGainHighest: toThreeFigures(Math.max(...gains)),
-            microphoneLevel: toThreeFigures(levels.at(-1) ?? 0),
-            noiseFloor: toThreeFigures(Math.min(...levels)),
-          },
+            microphoneLevel: toThreeFigures(level),
+            ...(floor === undefined ? {} : { noiseFloor: toThreeFigures(floor) }),
+          };
+    },
     stop: () => {
       clearInterval(looking);
     },
@@ -249,10 +300,10 @@ function lookAndLevel(
 }
 
 /**
- * Raises microphone through context: its source, a gain nextVoiceGain sets each look, and a limiter,
- * into a track of their own. A call sends that track while context runs, and the microphone's own
- * while it does not (iOS interrupts it as the microphone opens), so a stopped Web Audio never
- * silences anyone. Muting the microphone's track mutes both.
+ * Raises microphone through context: its source, a gain nextVoiceLevelling sets each look, and a
+ * limiter, into a track of their own. A call sends that track while context runs, and the
+ * microphone's own while it does not (iOS interrupts it as the microphone opens), so a stopped Web
+ * Audio never silences anyone. Muting the microphone's track mutes both.
  */
 export function levelMicrophone(
   microphone: MediaStream,

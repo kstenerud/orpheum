@@ -5055,3 +5055,18 @@ item, and the owner is given only the steps that table says the lead cannot do (
      voices carry on with no gap.
   3. On device B, press Leave. Report whether device A shows them gone.
   (`web/apps/web/src/together-voice.tsx`, `web/apps/web/src/together-viewer.tsx`)
+- [ ] **VQ463** — In a pause, a voice call's levelling holds its gain, so the room is not lifted to
+  the voice's loudness (the research on the room's noise, 2026-12-04, §5 steps 1 and 2). Only a
+  real microphone in a real room shows it. On staging, with two devices in a Watch Together call,
+  device A an Android phone (whose levelling is the sender's own):
+  1. In a quiet room, speak on device A for 5 s, then stay silent for 30 s. Report whether device B
+     hears the voice at an even loudness and the pause as near silence, with no hiss rising in it.
+  2. Repeat with a fan running near device A. Report whether the fan stays as quiet in the pause as
+     it was under the voice.
+  3. Repeat with the film playing from device A's room speakers. Report whether the film's sound
+     in the pause stays no louder than under the voice.
+  4. Afterwards, in the core's log, read the `voiceMeasured` lines for device A in each run and
+     report `levellingGain`, `levellingGainHighest`, `microphoneLevel`, `noiseFloor` and the
+     `hasEchoCancellation`, `hasNoiseSuppression` and `hasAutoGainControl` fields; the highest gain
+     in a pause should stay near the gain under the voice.
+  (`web/packages/sdk/src/together-voice-level.ts`)

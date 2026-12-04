@@ -308,6 +308,14 @@ own devices in an afternoon; step 2 removes it on every platform with no depende
 and is the likeliest single fix for "worse when the other side is silent". Step 3 is next, for the
 devices where the browser's processing is free.
 
+**Built, 2026-12-04:** steps 1 and 2, in "feat(together): a voice call's report says what the
+microphone's levelling and the browser did" and "fix(sdk): a voice call's levelling holds its gain
+while only the room is heard". The levelling counts as speech only a level 12 dB above the room's
+floor (the lowest of the last 3 s), rises at most 6 dB a second, and never lifts that floor above
+−50 dBFS; since its gain is never below 1, a room already louder than −50 dBFS is sent as it came,
+not lowered. A fan turned on just after speech still counts as speech until it becomes the floor,
+3 s at most. Verified on devices by VQ463.
+
 ## Not tried
 
 - No code was run and no device was measured: mechanism A is read from the code, and its size
