@@ -38,8 +38,10 @@ func (agent *Agent) postChanges(ctx context.Context, nodeID int64) {
 			if err != nil && ctx.Err() == nil {
 				agent.logger.WarnContext(ctx, "the core did not take a change the watcher saw; the root's periodic "+
 					"scan finds it",
-					slogx.EventKey, "watchedChangeNotTaken", "rootPath", change.RootPath, "path", change.Path,
+					slogx.EventKey, "watchedChangeNotTaken", "rootId", agent.rootID(ctx, change.RootPath),
 					"err", err)
+				agent.logger.DebugContext(ctx, "where the change the core did not take was",
+					slogx.EventKey, "watchedChangeNotTaken", "rootPath", change.RootPath, "path", change.Path)
 			}
 		}
 	}

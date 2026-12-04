@@ -103,6 +103,8 @@ type Commands struct {
 	// WatchFolders are the library folders on the node its watcher watches, as the core's libraries
 	// stand now (HelloReply.WatchFolders): the core answers a waiting poll at once when they change.
 	WatchFolders []string `json:"watchFolders"`
+	// Folders are the core's ids of the node's folders as they stand now (HelloReply.Folders).
+	Folders []FolderName `json:"folders"`
 	// NamedCard is the card an admin named for the node's VAAPI encodes, as the core keeps it now
 	// (HelloReply.NamedCard): a change reaches the node with the next answer.
 	NamedCard string `json:"namedCard"`

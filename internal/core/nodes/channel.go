@@ -44,6 +44,7 @@ func (service *Service) serveCommands(writer http.ResponseWriter, request *http.
 		writeJSON(writer, nodeproto.Commands{
 			Commands: pending, DeviceReaderLimits: limits, StoreTiers: service.storeTiersNow(ctx, nodeID),
 			Tuning: service.tuning(ctx), WatchFolders: service.watchFoldersNow(ctx, nodeID),
+			Folders:   service.foldersNow(ctx, nodeID),
 			NamedCard: service.namedCardNow(ctx, nodeID),
 		})
 	}
@@ -275,6 +276,22 @@ func (service *Service) watchFoldersNow(ctx context.Context, nodeID int64) []str
 			slogx.EventKey, "watchedFoldersUnsaid",
 			"nodeId", nodeID, "err", err)
 		return nil
+	}
+	return folders
+}
+
+// foldersNow are the core's ids of the node's folders, for its hello's reply and each poll's answer
+// (nodeproto.HelloReply.Folders); nil, which leaves the node its last, when they cannot be read.
+func (service *Service) foldersNow(ctx context.Context, nodeID int64) []nodeproto.FolderName {
+	rows, err := service.database.Read().ListNodeFoldersOf(ctx, nodeID)
+	if err != nil {
+		service.logger.WarnContext(ctx, "could not say the ids of a node's folders; it keeps its last",
+			slogx.EventKey, "folderIdsUnsaid", "nodeId", nodeID, "err", err)
+		return nil
+	}
+	folders := make([]nodeproto.FolderName, 0, len(rows))
+	for _, row := range rows {
+		folders = append(folders, nodeproto.FolderName{ID: row.ID, Path: row.Path})
 	}
 	return folders
 }

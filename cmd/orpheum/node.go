@@ -28,6 +28,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/encode"
 	"github.com/kstenerud/orpheum/internal/node/execx"
 	"github.com/kstenerud/orpheum/internal/node/fingerprint"
+	"github.com/kstenerud/orpheum/internal/node/folderid"
 	"github.com/kstenerud/orpheum/internal/node/hardware"
 	"github.com/kstenerud/orpheum/internal/node/namedfile"
 	"github.com/kstenerud/orpheum/internal/node/probe"
@@ -258,11 +259,14 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 		}
 	}
 	heldResults, hashes := agent.NewHeldResults(), namedfile.NewHashes()
+	// One index of the core's folder ids: the agent takes them, and its lines, the watcher's and the
+	// byte socket's name a folder by them (proposals-2026-12-02 E1).
+	folders := folderid.New()
 	// An image's probe and each of its encodes are one FFmpeg run over one untrusted input each,
 	// bounded as a file's probe is.
 	deriver := artwork.NewDeriver(runner, time.Duration(config.Node.ProbeTimeoutSeconds)*time.Second)
 	stopBytes, byteSocketPath, err := serveBytes(ctx, config, roots, directory, byteSocketShares{
-		heldResults: heldResults, disks: disks, hashes: hashes, recent: log.recent,
+		heldResults: heldResults, disks: disks, hashes: hashes, recent: log.recent, folders: folders,
 	}, logger)
 	if err != nil {
 		return err
@@ -281,12 +285,13 @@ func runNodeStart(ctx context.Context, config Config, log processLog, seams node
 		HeldResults: heldResults, Hashes: hashes, Stuck: stuckOf(runner), SetStatusEvery: setStatusEvery,
 		Disks: disks, Films: runner, ReadSelfUse: selfuse.Read,
 		SystemVideoMaker: systemVideoMaker(runner, systemFolder), SetLogLevel: nodeLogLevelSetter(log),
+		Folders: folders,
 	}
 	workers.EndedWorkKept, workers.ReadStallWindow = workPacing(config)
 	workers.ReadStallWindow = cmp.Or(seams.readStallWindow, workers.ReadStallWindow)
 	withPreparedDirectory(&workers, directory)
 	workers.FindDevices = devicesOf(ctx, roots, workers.PreparedDirectory, disks)
-	watcher, stopWatching := startWatching(ctx, config, roots, workers.FindDevices, logger)
+	watcher, stopWatching := startWatching(ctx, config, roots, workers.FindDevices, folders, logger)
 	defer stopWatching()
 	workers.Watcher = watcher
 	return agent.New(config.Node.CoreSocket, hello, roots, workers, clock.System{}, logger).Run(ctx, ticker.C)
@@ -318,11 +323,12 @@ func withPreparedDirectory(workers *agent.Workers, directory preparedDirectory) 
 // (D272 §9, D359), and returns it with what stops it and waits for it to end.
 func startWatching(
 	ctx context.Context, config Config, roots []*confine.MediaRoot,
-	findDevices func() ([]nodeproto.Device, error), logger *slog.Logger,
+	findDevices func() ([]nodeproto.Device, error), folders *folderid.Index, logger *slog.Logger,
 ) (*watch.Watcher, func()) {
 	watcher := watch.New(roots, watch.Options{
 		Quiet:                 time.Duration(config.Node.WatchQuietSeconds) * time.Second,
 		IsOnNetworkFilesystem: onNetworkFilesystem(ctx, findDevices, logger),
+		Folders:               folders,
 	}, clock.System{}, logger)
 	var watching sync.WaitGroup
 	watchCtx, stop := context.WithCancel(ctx)
@@ -417,6 +423,8 @@ type byteSocketShares struct {
 	hashes      *namedfile.Hashes
 	// recent is the node process's recent log, which the socket answers with; nil answers none.
 	recent *slogx.Recent
+	// folders are the core's ids of the node's folders, which the socket's lines name a folder by.
+	folders *folderid.Index
 }
 
 // serveBytes serves the node's byte socket, in its instance's run directory, until the returned stop
@@ -430,7 +438,8 @@ func serveBytes(
 		return nil, "", err
 	}
 	server := byteserver.New(roots).ServingResults(shares.heldResults).
-		WatchingOpens(shares.disks, fileOpenWindow).SharingHashes(shares.hashes).LoggingTo(logger, clock.System{})
+		WatchingOpens(shares.disks, fileOpenWindow).SharingHashes(shares.hashes).LoggingTo(logger, clock.System{}).
+		NamingFolders(shares.folders)
 	if shares.recent != nil {
 		server.ServingRecentLog(shares.recent, clock.System{})
 	}

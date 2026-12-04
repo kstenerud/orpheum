@@ -13,6 +13,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/node/confine"
 	"github.com/kstenerud/orpheum/internal/node/execx"
+	"github.com/kstenerud/orpheum/internal/node/folderid"
 	"github.com/kstenerud/orpheum/internal/node/prepared"
 	"github.com/kstenerud/orpheum/internal/node/scan"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
@@ -21,15 +22,22 @@ import (
 )
 
 // The core lists a root, then asks for the files it needs read: the node answers each as a result
-// of the job (D240 §2, §4). The listing's start and end are logged with how long each took.
+// of the job (D240 §2, §4). The listing's start and end are logged with how long each took, naming
+// the folder by the core's id of it from the poll's answer, its path at DEBUG alone
+// (proposals-2026-12-02 E1).
 func TestAgent_ListsARootAndExaminesTheFilesTheCoreAsksFor(t *testing.T) {
 	t.Parallel()
 	core, socket := startFakeCore(t)
 	logged := &testutil.Log{}
 	root, _ := startAgentWithWorkers(t, socket, Workers{
 		Scanner: fakeScanner{}, Artworker: fakeArtworker{}, Subtitler: fakeSubtitler{},
-		ThroughReader: fakeThroughReader{}, ChunkMaker: fakeChunkMaker{},
-	}, func(node *Agent) { node.logger = slog.New(slog.NewTextHandler(logged, nil)) })
+		ThroughReader: fakeThroughReader{}, ChunkMaker: fakeChunkMaker{}, Folders: folderid.New(),
+	}, func(node *Agent) {
+		node.logger = slog.New(slog.NewTextHandler(logged, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	})
+	core.mutex.Lock()
+	core.folders = []nodeproto.FolderName{{ID: 12, Path: root.Path()}}
+	core.mutex.Unlock()
 	if err := os.WriteFile(filepath.Join(root.Path(), "Arkon.mkv"), []byte("arkon"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -43,8 +51,9 @@ func TestAgent_ListsARootAndExaminesTheFilesTheCoreAsksFor(t *testing.T) {
 		}) {
 		t.Errorf("job 1's answer = %+v, want a listing naming Arkon.mkv", listed)
 	}
-	logged.AwaitEvent(t, "listingStarted", "jobId=1", "waitedMs=")
-	logged.AwaitEvent(t, "listingEnded", "jobId=1", "recordCount=", "tookMs=")
+	logged.AwaitEvent(t, "listingStarted", "jobId=1", "rootId=12 ", "waitedMs=")
+	logged.AwaitEvent(t, "listingEnded", "jobId=1", "rootId=12 ", "recordCount=", "tookMs=")
+	testutil.RequirePathOnlyAtDebug(t, logged.String(), "listingStarted", root.Path(), "rootId=12 ")
 	core.commands <- nodeproto.Command{CommandSeq: 2, JobID: 2, Work: nodeproto.Work{
 		Type: nodeproto.CommandExamine, Examine: &nodeproto.Examine{
 			RootPath: root.Path(),

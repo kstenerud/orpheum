@@ -22,6 +22,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/confine"
 	"github.com/kstenerud/orpheum/internal/node/diskwatch"
 	"github.com/kstenerud/orpheum/internal/node/execx"
+	"github.com/kstenerud/orpheum/internal/node/folderid"
 	"github.com/kstenerud/orpheum/internal/node/namedfile"
 	"github.com/kstenerud/orpheum/internal/node/prepared"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
@@ -109,6 +110,10 @@ type Workers struct {
 	// what it saw change in them a session posts, and each folder's watch the status says (D272 §9);
 	// nil watches nothing.
 	Watcher Watcher
+	// Folders are the core's ids of the node's folders, which the agent takes from the hello's reply
+	// and each poll's answer and its lines at INFO and above name a folder by (proposals-2026-12-02
+	// E1); shared with the watcher and the byte server. Nil names every folder 0.
+	Folders *folderid.Index
 	// ReadStallWindow is how long a listing's or an examining's own reading may go without moving
 	// before the node answers it as stalled on its disk (D233 §10): ReadStallWindowFor the probe's
 	// timeout. Zero is defaultReadStallWindow.
@@ -380,6 +385,7 @@ func (agent *Agent) session(ctx context.Context, tick <-chan time.Time) error {
 	agent.evictUnfinished(ctx)
 	agent.work.setReaderLimits(reply.DeviceReaderLimits)
 	agent.takeTuning(ctx, reply.Tuning)
+	agent.workers.Folders.Take(reply.Folders)
 	agent.watchFolders(reply.WatchFolders)
 	agent.ended.saidHello()
 	if agent.workers.SpeedTrials != nil {
@@ -470,6 +476,7 @@ func (agent *Agent) sayHello(ctx context.Context, hello nodeproto.Hello) (nodepr
 // store is kept (D309 §8), and the library folders it watches. One it does not say leaves the last.
 func (agent *Agent) takeAnswersSettings(ctx context.Context, answer nodeproto.Commands) {
 	agent.takeTuning(ctx, answer.Tuning)
+	agent.workers.Folders.Take(answer.Folders)
 	agent.watchFolders(answer.WatchFolders)
 	if answer.DeviceReaderLimits != nil {
 		agent.work.setReaderLimits(answer.DeviceReaderLimits)
@@ -501,6 +508,12 @@ func (agent *Agent) watchFolders(folders []string) {
 		return
 	}
 	agent.workers.Watcher.Watch(folders)
+}
+
+// rootID is the core's id of the folder at path, which the agent's lines at INFO and above name it by,
+// its path said beside it at DEBUG (folderid; go.md §10).
+func (agent *Agent) rootID(ctx context.Context, path string) int64 {
+	return agent.workers.Folders.Said(ctx, agent.logger, path)
 }
 
 // pollCommands long-polls for commands. Work is held by the node; a cancel or a reprioritize is

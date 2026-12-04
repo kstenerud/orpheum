@@ -4,6 +4,7 @@ package nodes
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
@@ -63,6 +64,30 @@ func TestChanged_AWatchersNoticeIsHandedOnAndItsRootsWatchesKept(t *testing.T) {
 	want := nodeproto.Changed{RootPath: "/media", Path: "Shows/Dag"}
 	if response.status != http.StatusOK || len(taken.notices) != 1 || taken.notices[0] != want {
 		t.Errorf("a notice answered %d and handed on %+v; want 200 and %+v", response.status, taken.notices, want)
+	}
+}
+
+// The hello's reply and each poll's answer name the node's folders by the core's ids of them, its
+// roots at once and a folder the core met since in the next answer, so the node's lines name them by
+// id (proposals-2026-12-02 E1).
+func TestHelloAndCommands_NameTheNodesFoldersByTheCoresIDs(t *testing.T) {
+	t.Parallel()
+	harness := newFixture(t, time.Hour)
+	settingstest.Set(t, harness.settings, settings.ShouldScanOnNodeHello, "false")
+	reply := harness.hello(t, nodeproto.Hello{Name: "local", RootPaths: []string{"/media"}})
+	named := func(path string) nodeproto.FolderName {
+		return nodeproto.FolderName{
+			ID: FolderID(t.Context(), harness.database, slog.New(slog.DiscardHandler), reply.NodeID, path), Path: path,
+		}
+	}
+	root := named("/media")
+	if !slices.Equal(reply.Folders, []nodeproto.FolderName{root}) {
+		t.Errorf("the hello's reply names the folders %+v; want its root by its id, %+v", reply.Folders, root)
+	}
+	shows := named("/media/shows")
+	if answer, _ := harness.pollThroughHold(t, reply.NodeID, 0); !slices.Equal(answer.Folders,
+		[]nodeproto.FolderName{root, shows}) {
+		t.Errorf("the poll's answer names the folders %+v; want %+v and %+v", answer.Folders, root, shows)
 	}
 }
 

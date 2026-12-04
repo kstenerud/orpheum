@@ -57,13 +57,16 @@ func (agent *Agent) listWork(ctx context.Context, nodeID int64, held attempt, co
 			startedAt := agent.clock.Now()
 			agent.logger.InfoContext(ctx, "a listing started",
 				slogx.EventKey, "listingStarted",
-				"jobId", held.jobID, "rootPath", command.RootPath,
-				"path", command.Path, "waitedMs", startedAt.Sub(heldAt).Milliseconds())
+				"jobId", held.jobID, "rootId", agent.rootID(ctx, command.RootPath),
+				"waitedMs", startedAt.Sub(heldAt).Milliseconds())
+			agent.logger.DebugContext(ctx, "where a listing started",
+				slogx.EventKey, "listingStarted", "jobId", held.jobID, "rootPath", command.RootPath,
+				"path", command.Path)
 			between := func() error { return agent.work.waitWhilePaused(jobCtx, held.token) }
 			listing := agent.runList(jobCtx, command, between)
 			agent.logger.InfoContext(ctx, "a listing ended",
 				slogx.EventKey, "listingEnded",
-				"jobId", held.jobID, "rootPath", command.RootPath,
+				"jobId", held.jobID, "rootId", agent.rootID(ctx, command.RootPath),
 				"recordCount", len(listing.Records), "tookMs", agent.clock.Now().Sub(startedAt).Milliseconds(),
 				"refusal", listing.Refusal)
 			return nodeproto.Result{Listing: &listing}, listing.Refusal
@@ -85,19 +88,21 @@ func (agent *Agent) runList(ctx context.Context, command nodeproto.List, between
 	if err != nil && !errors.Is(err, errNotGiven) && !errors.Is(err, confine.ErrNotARealFolder) {
 		agent.logger.WarnContext(ctx, "a library folder could not be opened; it is listed as unreadable",
 			slogx.EventKey, "folderListedUnreadable",
-			"rootPath", command.RootPath, "err", err)
+			"rootId", agent.rootID(ctx, command.RootPath), "err", err)
 		return nodeproto.Listing{Records: scan.FolderNotOpened(command.RootPath, os.Geteuid(), os.Getegid(), err)}
 	}
 	if err != nil {
 		agent.logger.WarnContext(ctx, "refused a listing",
-			slogx.EventKey, "listingRefused", "rootPath", command.RootPath, "err", err)
+			slogx.EventKey, "listingRefused", "rootId", agent.rootID(ctx, command.RootPath),
+			"err", err)
 		return nodeproto.Listing{Refusal: err.Error()}
 	}
 	defer done()
 	records, err := agent.workers.Scanner.List(ctx, root, command, between)
 	if err != nil && ctx.Err() == nil {
 		agent.logger.WarnContext(ctx, "a listing ended early",
-			slogx.EventKey, "listingEndedEarly", "rootPath", root.Path(), "err", err)
+			slogx.EventKey, "listingEndedEarly", "rootId", agent.rootID(ctx, command.RootPath),
+			"err", err)
 	}
 	return nodeproto.Listing{Records: records}
 }
@@ -117,7 +122,8 @@ func (agent *Agent) examineWork(
 			root, done, err := agent.mediaRootOf(command.RootPath)
 			if err != nil {
 				agent.logger.WarnContext(ctx, "refused an examining",
-					slogx.EventKey, "examiningRefused", "rootPath", command.RootPath, "err", err)
+					slogx.EventKey, "examiningRefused",
+					"rootId", agent.rootID(ctx, command.RootPath), "err", err)
 				return nodeproto.Result{Examined: &nodeproto.Examined{Refusal: err.Error()}}, err.Error()
 			}
 			defer done()
@@ -125,7 +131,8 @@ func (agent *Agent) examineWork(
 			records, err := agent.workers.Scanner.Examine(jobCtx, root, command.Files, between)
 			if err != nil && jobCtx.Err() == nil {
 				agent.logger.WarnContext(ctx, "an examining ended early",
-					slogx.EventKey, "examiningEndedEarly", "rootPath", root.Path(), "err", err)
+					slogx.EventKey, "examiningEndedEarly",
+					"rootId", agent.rootID(ctx, command.RootPath), "err", err)
 			}
 			if err == nil {
 				records = append(records, agent.checkChunksOf(jobCtx, command.Files)...)

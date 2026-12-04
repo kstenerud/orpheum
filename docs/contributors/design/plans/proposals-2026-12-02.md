@@ -219,7 +219,15 @@ the same way: the system library's folder, a file moved to its copy's place, a r
 folders, and a new library's folder left out beneath another (`folderNested`, said once the library
 is made, by `withinRootId` and its own `rootId` where the core has met it). A path an admin typed that
 no configured root holds has no id: `folderOutsideRoots` stays at WARN naming the node, its path at
-DEBUG (the proposal was silent). 1b (the node's lines, protocol 89) is not built.
+DEBUG (the proposal was silent).
+
+**Built (2026-12-04, 1b, node protocol 89 rather than 88, which E4 took).** The hello's reply and
+each poll's answer carry `folders`, the core's ids of the node's folders from `node_folder`; the
+node keeps the last in one index (`internal/node/folderid`) the agent, the watcher and the byte
+server share. Their listing, examining, watch, subtitle-wait and refused-open lines name `rootId`
+in place of the root's path, the path beside its id once on a DEBUG `folderIs` line. A folder the
+core has not named yet is `rootId=0` (the proposal was silent). Not mended: an `err` value can still
+carry a path, and the byte server's `foldersListRefused` keeps its path at WARN.
 
 
 ### E2. A cast receiver's failures while it is a Watch Together guest (D590 §3)

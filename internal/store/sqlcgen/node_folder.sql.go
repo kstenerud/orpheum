@@ -91,3 +91,39 @@ func (q *Queries) ListNodeFolders(ctx context.Context) ([]ListNodeFoldersRow, er
 	}
 	return items, nil
 }
+
+const listNodeFoldersOf = `-- name: ListNodeFoldersOf :many
+SELECT id, path
+FROM node_folder
+WHERE node_id = ?
+ORDER BY id
+`
+
+type ListNodeFoldersOfRow struct {
+	ID   int64
+	Path string
+}
+
+// A node's folders, for the folders' ids the core hands it.
+func (q *Queries) ListNodeFoldersOf(ctx context.Context, nodeID int64) ([]ListNodeFoldersOfRow, error) {
+	rows, err := q.db.QueryContext(ctx, listNodeFoldersOf, nodeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListNodeFoldersOfRow{}
+	for rows.Next() {
+		var i ListNodeFoldersOfRow
+		if err := rows.Scan(&i.ID, &i.Path); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

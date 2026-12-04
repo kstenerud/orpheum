@@ -21,6 +21,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/byteserver"
 	"github.com/kstenerud/orpheum/internal/node/confine"
 	"github.com/kstenerud/orpheum/internal/node/diskwatch"
+	"github.com/kstenerud/orpheum/internal/node/folderid"
 	"github.com/kstenerud/orpheum/internal/node/hash"
 	"github.com/kstenerud/orpheum/internal/node/namedfile"
 	"github.com/kstenerud/orpheum/internal/node/nodetest"
@@ -404,10 +405,10 @@ func TestServeFile_AFileItsDiskFailsIs504NamingTheRoot(t *testing.T) {
 	}
 }
 
-// A refused open is logged with its reason, its root and the payload hash it was asked by: at info
-// for a file that is not the one asked for, at warn for a disk that fails, and the file's path only at
-// debug. A player's "it just spun" left nothing in the node's log (the logging drill of 2026-12-01,
-// report 2).
+// A refused open is logged with its reason, its root by the core's id of it and the payload hash it
+// was asked by: at info for a file that is not the one asked for, at warn for a disk that fails, and
+// the root's and the file's paths only at debug (proposals-2026-12-02 E1). A player's "it just spun"
+// left nothing in the node's log (the logging drill of 2026-12-01, report 2).
 func TestServeFile_LogsARefusedOpenWithItsReasonAndNoPathAboveDebug(t *testing.T) {
 	t.Parallel()
 	movie := newFilm(t, "film.mkv")
@@ -415,7 +416,9 @@ func TestServeFile_LogsARefusedOpenWithItsReasonAndNoPathAboveDebug(t *testing.T
 	logger := slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	fake := clocktest.NewFake(time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC))
 	isFailing := false
-	handler := byteserver.New([]*confine.MediaRoot{movie.root}).LoggingTo(logger, fake).
+	folders := folderid.New()
+	folders.Take([]nodeproto.FolderName{{ID: 5, Path: movie.root.Path()}})
+	handler := byteserver.New([]*confine.MediaRoot{movie.root}).LoggingTo(logger, fake).NamingFolders(folders).
 		OpeningWith(func(
 			roots map[string]*confine.MediaRoot, named nodeproto.BytesFile,
 		) (*os.File, fs.FileInfo, error) {
@@ -448,7 +451,7 @@ func TestServeFile_LogsARefusedOpenWithItsReasonAndNoPathAboveDebug(t *testing.T
 	} {
 		line := refusals[index]
 		for _, want := range []string{
-			check.level, check.status, check.reason, `"payloadHash":"` + check.payloadHash + `"`, `"rootPath":`,
+			check.level, check.status, check.reason, `"payloadHash":"` + check.payloadHash + `"`, `"rootId":5,`,
 		} {
 			if !strings.Contains(line, want) {
 				t.Errorf("the refusal's line has no %s: %s", want, line)
@@ -456,8 +459,9 @@ func TestServeFile_LogsARefusedOpenWithItsReasonAndNoPathAboveDebug(t *testing.T
 		}
 	}
 	for line := range strings.Lines(logged) {
-		if strings.Contains(line, "film.mkv") && !strings.Contains(line, `"level":"DEBUG"`) {
-			t.Errorf("a line above debug names the file's path: %s", line)
+		if (strings.Contains(line, "film.mkv") || strings.Contains(line, `"rootPath"`)) &&
+			!strings.Contains(line, `"level":"DEBUG"`) {
+			t.Errorf("a line above debug names the file's path or its root's: %s", line)
 		}
 	}
 	if !strings.Contains(logged, `"path":"film.mkv"`) {

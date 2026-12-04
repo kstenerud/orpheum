@@ -75,6 +75,8 @@ type fakeCore struct {
 	// watchFolders are the library folders the reply to a hello and each poll's answer name. Guarded by
 	// mutex.
 	watchFolders []string
+	// folders are the core's ids of the node's folders each poll's answer names. Guarded by mutex.
+	folders []nodeproto.FolderName
 	// tokenlessJobIDs are the jobs whose commands it sends naming no attempt, as no core does.
 	tokenlessJobIDs map[int64]bool
 	// mayRunUnconfined is the leave a locked report's reply says (D450 §1). Guarded by mutex.
@@ -176,12 +178,14 @@ func startFakeCore(t *testing.T) (*fakeCore, string) {
 			core.mutex.Lock()
 			isTokenless, watchFolders, namedCard := core.tokenlessJobIDs[command.JobID], core.watchFolders,
 				core.namedCard
+			folders := core.folders
 			core.mutex.Unlock()
 			if command.AttemptToken == "" && !isTokenless {
 				command.AttemptToken = tokenOf(command.JobID)
 			}
 			answer := nodeproto.Commands{
 				Commands: []nodeproto.Command{command}, WatchFolders: watchFolders, NamedCard: namedCard,
+				Folders: folders,
 			}
 			if err := json.NewEncoder(writer).Encode(answer); err != nil {
 				t.Error(err)

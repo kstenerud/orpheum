@@ -20,3 +20,10 @@ FROM node_folder
 JOIN node ON node.id = node_folder.node_id
 WHERE node.removed_at IS NULL
 ORDER BY node_folder.id;
+
+-- name: ListNodeFoldersOf :many
+-- A node's folders, for the folders' ids the core hands it.
+SELECT id, path
+FROM node_folder
+WHERE node_id = ?
+ORDER BY id;

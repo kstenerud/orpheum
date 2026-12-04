@@ -19,6 +19,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/node/confine"
 	"github.com/kstenerud/orpheum/internal/node/diskwatch"
+	"github.com/kstenerud/orpheum/internal/node/folderid"
 	"github.com/kstenerud/orpheum/internal/node/namedfile"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
@@ -29,6 +30,9 @@ import (
 // Server answers the node's byte socket.
 type Server struct {
 	roots map[string]*confine.MediaRoot
+	// folders are the core's ids of the node's folders, which its lines at INFO and above name a
+	// folder by (NamingFolders); nil names every folder 0.
+	folders *folderid.Index
 	// stores are the node's stores of chunks, whose files it opens checked against their records
 	// (D392 §4); nil on a node that has none.
 	stores Stores
@@ -75,6 +79,13 @@ type Server struct {
 // long each took by clockSource (D359 §5).
 func (server *Server) LoggingTo(logger *slog.Logger, clockSource clock.Clock) *Server {
 	server.logger, server.clock = logger, clockSource
+	return server
+}
+
+// NamingFolders has the server's lines at INFO and above name a folder by the core's id of it in
+// folders, the agent's, in place of its path (proposals-2026-12-02 E1); without it they name it 0.
+func (server *Server) NamingFolders(folders *folderid.Index) *Server {
+	server.folders = folders
 	return server
 }
 
@@ -249,7 +260,8 @@ func (server *Server) logRefusedOpen(
 		return
 	}
 	attributes := []any{
-		slogx.EventKey, eventFileOpenRefused, "status", status, "reason", reason, "rootPath", named.RootPath,
+		slogx.EventKey, eventFileOpenRefused, "status", status, "reason", reason,
+		"rootId", server.folders.Said(ctx, server.logger, named.RootPath),
 		"payloadHash", named.PayloadHash, "fileId", named.FileID,
 	}
 	if status >= http.StatusInternalServerError {

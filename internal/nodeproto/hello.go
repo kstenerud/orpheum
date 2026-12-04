@@ -27,7 +27,7 @@ const QueryAfterCommandSeq = "afterCommandSeq"
 // records and results. It is raised with any change a node or core of another build would misread,
 // so the two refuse each other at hello instead (D233 §9). Core and node ship as one build today,
 // so the two match unless a node is updated apart from its core.
-const ProtocolVersion = 88
+const ProtocolVersion = 89
 
 // Hello is the first thing a node says, and it says it again after every reconnection.
 type Hello struct {
@@ -172,6 +172,11 @@ type HelloReply struct {
 	// and refuses one no configured root holds (D107). Nil, from a core that says none, leaves the
 	// node's last; empty watches nothing.
 	WatchFolders []string `json:"watchFolders"`
+	// Folders are, from protocol 89, the core's ids of the node's folders, its configured roots and
+	// every library folder on it, which the node's lines at INFO and above name a folder by, rootId,
+	// in place of its path (proposals-2026-12-02 E1); the wire still names a folder by its path
+	// (D107). Nil, from a core that says none, leaves the node's last (Commands.Folders).
+	Folders []FolderName `json:"folders"`
 	// NamedCard is the card an admin named for the node's VAAPI encodes, a render node's path, or
 	// empty for Automatic (D599 §2). A node that chose its encoder by another starts again with it.
 	NamedCard string `json:"namedCard"`
@@ -289,4 +294,11 @@ func (devices Devices) KeyOf(path string) string {
 		}
 	}
 	return key
+}
+
+// FolderName is a folder on the node by the core's id of it: one path on one node, its id never
+// reused (node_folder, proposals-2026-12-02 E1).
+type FolderName struct {
+	ID   int64  `json:"id"`
+	Path string `json:"path"`
 }

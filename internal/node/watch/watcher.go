@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/kstenerud/orpheum/internal/node/confine"
+	"github.com/kstenerud/orpheum/internal/node/folderid"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/pathtree"
@@ -39,6 +40,9 @@ type Options struct {
 	// IsOnNetworkFilesystem says whether a folder is on a network filesystem, which is not watched
 	// (D27); nil says none is.
 	IsOnNetworkFilesystem func(path string) bool
+	// Folders are the core's ids of the node's folders, which the watcher's lines at INFO and above
+	// name a folder by (proposals-2026-12-02 E1): the agent's. Nil names every folder 0.
+	Folders *folderid.Index
 }
 
 // Watcher watches the library folders the core gives it (nodeproto.HelloReply.WatchFolders), each a
@@ -152,7 +156,13 @@ func (watcher *Watcher) setState(ctx context.Context, state nodeproto.RootWatch)
 	}
 	watcher.logger.WarnContext(ctx, "not watching a library folder for changes; its periodic scan finds them",
 		slogx.EventKey, "folderNotWatched",
-		"rootPath", state.RootPath, "cause", string(state.Cause), "reason", state.Reason)
+		"rootId", watcher.rootID(ctx, state.RootPath), "cause", string(state.Cause), "reason", state.Reason)
+}
+
+// rootID is the core's id of the folder at folder, which the watcher's lines at INFO and above name it
+// by, its path said beside it at DEBUG (folderid; go.md §10).
+func (watcher *Watcher) rootID(ctx context.Context, folder string) int64 {
+	return watcher.options.Folders.Said(ctx, watcher.logger, folder)
 }
 
 // refuseEvery says of every folder it is given, until ctx ends, that it is not watched, and why: where
@@ -251,6 +261,8 @@ func (watcher *Watcher) noticeDue(ctx context.Context, pending map[string]*pendi
 		default:
 			watcher.logger.WarnContext(ctx, "dropped a change the core has not taken; the root's periodic scan "+
 				"finds it",
+				slogx.EventKey, "watchedChangeDropped", "rootId", watcher.rootID(ctx, root))
+			watcher.logger.DebugContext(ctx, "where the change dropped was",
 				slogx.EventKey, "watchedChangeDropped", "rootPath", root, "path", held.folder)
 		}
 	}

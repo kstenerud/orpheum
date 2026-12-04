@@ -67,8 +67,11 @@ func (agent *Agent) answeringWork(ctx context.Context, nodeID int64, job answeri
 			// Its root holds a reading that has not returned: this one would only wait beside it.
 			agent.logger.InfoContext(ctx, "a job was not tried: its root is still waiting on its disk",
 				slogx.EventKey, "jobNotTriedRootWaiting",
-				"jobKind", job.jobKind, "jobId", job.jobID, "rootPath", job.reading, "waitingOn", stuck.Path,
+				"jobKind", job.jobKind, "jobId", job.jobID, "rootId", agent.rootID(ctx, job.reading),
 				"stuckSince", stuck.Since)
+			agent.logger.DebugContext(ctx, "what a job not tried waits on",
+				slogx.EventKey, "jobNotTriedRootWaiting", "jobId", job.jobID, "rootPath", job.reading,
+				"waitingOn", stuck.Path)
 			agent.postResult(ctx, nodeID, job.jobKind, job.named(job.stalledAnswer(nodeproto.Stall{
 				Cause: nodeproto.StallNeverMoved, Condition: nodeproto.ConditionWaitingOnDisk,
 				WaitingOnPath: stuck.Path, Detail: "not tried: an earlier reading of " + job.reading +

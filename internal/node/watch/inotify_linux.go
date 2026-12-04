@@ -154,7 +154,7 @@ func (kernel *kernelWatch) startFolder(ctx context.Context, folder string) {
 	root, relative, isHeld := confine.Holding(watcher.configured, folder)
 	if !isHeld {
 		watcher.logger.WarnContext(ctx, "refused to watch a folder no configured root holds",
-			slogx.EventKey, "unconfiguredFolderRefused", "rootPath", folder)
+			slogx.EventKey, "unconfiguredFolderRefused", "rootId", watcher.rootID(ctx, folder))
 		watcher.setState(ctx, nodeproto.RootWatch{
 			RootPath: folder, Cause: nodeproto.WatchCauseUnreadable,
 			Reason: "no root this node was configured with holds it",
@@ -181,7 +181,7 @@ func (kernel *kernelWatch) startFolder(ctx context.Context, folder string) {
 	watcher.setState(ctx, nodeproto.RootWatch{RootPath: folder, IsWatching: true})
 	watcher.logger.InfoContext(ctx, "started watching a library folder for changes",
 		slogx.EventKey, "folderWatchStarted",
-		"rootPath", folder,
+		"rootId", watcher.rootID(ctx, folder),
 		"watchCount", kernel.watchCount(folder))
 }
 
@@ -193,7 +193,7 @@ func (kernel *kernelWatch) stopFolder(ctx context.Context, folder string) {
 	delete(kernel.given, folder)
 	delete(kernel.isWatching, folder)
 	kernel.watcher.logger.InfoContext(ctx, "stopped watching a library folder for changes",
-		slogx.EventKey, "folderWatchStopped", "rootPath", folder,
+		slogx.EventKey, "folderWatchStopped", "rootId", kernel.watcher.rootID(ctx, folder),
 		"watchCount", released)
 }
 
@@ -205,7 +205,7 @@ func (kernel *kernelWatch) closeGiven(ctx context.Context, folder string) {
 	}
 	if err := given.opened.Close(); err != nil {
 		kernel.watcher.logger.WarnContext(ctx, "could not close a library folder",
-			slogx.EventKey, "folderCloseFailed", "rootPath", folder, "err", err)
+			slogx.EventKey, "folderCloseFailed", "rootId", kernel.watcher.rootID(ctx, folder), "err", err)
 	}
 	given.opened = nil
 }
