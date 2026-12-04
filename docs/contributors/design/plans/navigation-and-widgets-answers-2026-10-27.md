@@ -5998,3 +5998,11 @@ joined, and made and closed two voice connections before the one that stayed.
   opened on the other (the host's page still reopens its own, known when the fix was built).
 - **Proposal:** the holder keeps a claim let go for a moment (or until the route settles) before it
   closes, with a test that walks the join through the real routes and counts the connections made.
+
+### This batch: the Up next offer runs off an upright phone's screen (the owner, 2026-12-04)
+
+The owner's report with a screenshot, production v0.8.27, Chrome on an Android phone held upright,
+not in full screen: near an episode's end the Up next offer shows at the foot of the controls' panel
+under the picture, but its box starts left of the screen, so its first characters are cut off, and it
+ends at a little over half the screen's width. Folded into the batch for v0.8.28: an agent finds the
+cause and fixes it with a geometry test in a real browser.
