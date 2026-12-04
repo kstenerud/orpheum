@@ -28,8 +28,17 @@
   gap: var(--space-3);
 }
 
+/* The offers' area as wide as the row lets it be, and the card no wider than the area, its words
+   wrapping: the area's own most, 60 % of the row (player-overlay.css, a share of the film's width
+   for a corner of it), left a card as wide as its words, laid to the area's end, past the panel's
+   and the screen's left edge on a phone held upright (the owner, 2026-12-04). */
 .page-controls__offers .convenience-area {
+  max-width: 100%;
   margin-inline-start: 0;
+}
+
+.page-controls__offers .convenience-area .offer-card {
+  max-width: 100%;
 }
 
 /* A short screen: the pad closer set and its buttons smaller, so the page fits (D548 §5;
