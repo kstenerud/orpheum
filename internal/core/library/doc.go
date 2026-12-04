@@ -462,6 +462,9 @@
 //     TestMembersOf_ReadThePersonsPositionsAgainstTheThresholds,
 //     TestWatched_KnownCreditsFinishAFilmAtTheirStartBeforeThePercentage and
 //     TestWatched_KnownCreditsPastThePercentageFinishAFilmOnlyAtTheirStart (internal/core/api).
+//     Credits said to start before half of a file are not believed, there or by Up next (D615 §4;
+//     FileEnd.believesItsCredits, twin of the SDK's believedCreditsStartMs): enforced by
+//     TestWatched_CreditsBeforeHalfOfAFilmAreNotBelievedAndThePercentageFinishesIt.
 //
 //   - Next Up is a query over a collection's named ordering, never over "a series" (D159, D160): the
 //     member its person is partway through, the latest watched of several; else the one after the

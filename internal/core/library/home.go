@@ -246,13 +246,23 @@ type FileEnd struct {
 	HasCredits     bool
 }
 
+// believesItsCredits is whether the file's credits are known and start in its second half: credits
+// said to start before half of it are a finder's mistake (a short clip whose whole length repeats
+// another's), and are not believed (D615 §4). Half is the least finishedAfterPercent can be, so
+// nothing finishes earlier than an admin could set. The web SDK's believedCreditsStartMs
+// (web/packages/sdk/src/up-next-lead.ts) is its twin, by which Up next passes the same credits over.
+func (end FileEnd) believesItsCredits() bool {
+	return end.HasCredits && (end.DurationMs <= 0 || end.CreditsStartMs*2 >= end.DurationMs)
+}
+
 // IsFinished is whether a position is at the file's finish: a play that reaches it makes the file's
 // title watched (D370 §1), Continue Watching leaves it, and its playback starts again from its start.
-// It is the one rule of a file's finish (D615 §1): where its credits are known, at or past their
-// start, the point Up next is offered at; where not, past finishedAfterPercent of its length. A file
+// It is the one rule of a file's finish (D615 §1): where its credits are known and believed
+// (believesItsCredits), at or past their start, the point Up next is offered at; where not, past
+// finishedAfterPercent of its length. A file
 // of unknown length and unknown credits is never finished by its position, only by playing to its end.
 func (thresholds ResumeThresholds) IsFinished(positionMs int64, end FileEnd) bool {
-	if end.HasCredits {
+	if end.believesItsCredits() {
 		return positionMs >= end.CreditsStartMs
 	}
 	return end.DurationMs > 0 && positionMs*100 > thresholds.finishedAfterPercent*end.DurationMs

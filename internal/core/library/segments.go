@@ -187,7 +187,8 @@ func segmentsOfFiles(ctx context.Context, queries *sqlcgen.Queries, fileIDs []in
 // latest credits segment's start, where it has one. It is the point Up next is offered at, and where
 // a play of the file is finished (D615 §1). The web SDK's creditsStartOf
 // (web/packages/sdk/src/up-next-lead.ts) is its twin: the two change together. No segment is passed
-// over for how early it starts or how sure its finder was, as Up next passes over none.
+// over here for how sure its finder was; one that starts before half of its file is not believed,
+// by FileEnd.believesItsCredits and the SDK's believedCreditsStartMs (D615 §4).
 func CreditsStartOf(segments []Segment) (startMs int64, isKnown bool) {
 	for _, segment := range segments {
 		if segment.Type == SegmentCredits && (!isKnown || segment.StartMs > startMs) {

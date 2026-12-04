@@ -30,10 +30,26 @@ export function isNearItsEnd(ending: Ending): boolean {
   if (ending.hasEnded) {
     return true;
   }
-  if (ending.creditsStartMs !== undefined) {
-    return ending.atMs >= ending.creditsStartMs;
+  const creditsStartMs = believedCreditsStartMs(ending);
+  if (creditsStartMs !== undefined) {
+    return ending.atMs >= creditsStartMs;
   }
   return ending.durationMs > 0 && ending.durationMs - ending.atMs <= upNextLeadMs;
+}
+
+/**
+ * Where the film's credits start, where that is known and believed: credits said to start before
+ * half of the film are a finder's mistake (a short clip whose whole length repeats another's) and
+ * are passed over, so Up next shows by its fixed lead there (D615 §4). A film of unknown length
+ * believes its credits. The server's FileEnd.believesItsCredits (internal/core/library/home.go) is
+ * its twin, by which the same credits finish no play: the two change together.
+ */
+export function believedCreditsStartMs(ending: Ending): number | undefined {
+  const { creditsStartMs, durationMs } = ending;
+  if (creditsStartMs === undefined || (durationMs > 0 && creditsStartMs * 2 < durationMs)) {
+    return undefined;
+  }
+  return creditsStartMs;
 }
 
 /** A typed range of a file, as POST /playback and GET /files/{id}/segments give it. */

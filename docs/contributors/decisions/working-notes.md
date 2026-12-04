@@ -34351,6 +34351,15 @@ default, 50 to 100).
    the server has found it, and the percentage was always a guess at it.
 3. **Trakt** (D610) is told what this rule says: below the watched point a pause is sent, never a
    stop, and a stop of at least 80 when the title becomes watched here.
+4. **Credits said to start before half of a file are not believed** (the owner, 2026-12-04: "yes
+   that sounds good"), for the watched mark and for Up next alike: the percentage and Up next's
+   fixed lead apply there. On staging, of 3,408 files with credits found, 15 had them before half
+   of the file and eleven at 0:00, all clips of one to seven minutes whose whole length the
+   fingerprint finder took for a repeat (it searches a file's last six minutes); such a clip was
+   watched as it started and offered Up next from its first second. Half is the least
+   `finishedAfterPercent` can be, so nothing is watched earlier than an admin could set. Built:
+   `TestWatched_CreditsBeforeHalfOfAFilmAreNotBelievedAndThePercentageFinishesIt` and the SDK's
+   `up-next-offer.test.ts`.
 
 ## D616 — Subtitle style: Automatic, Simple and Full, kept with the subtitle choice
 

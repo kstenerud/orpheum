@@ -32,6 +32,18 @@ describe("when Up next shows and counts (plans/up-next.md)", () => {
     expect(offerState(ended, { isDismissed: true, isCancelled: true }, true).isShown).toBe(false);
   });
 
+  it("passes over credits said to start before half of the film, and shows by its lead (D615 §4)", () => {
+    const at = (atMs: number, creditsStartMs: number) =>
+      offerState({ atMs, durationMs, hasEnded: false, creditsStartMs }, noChoice, true);
+    expect(at(500_000, 480_000)).toMatchObject({ isShown: false, isCounting: false });
+    expect(at(durationMs - upNextLeadMs + 1000, 480_000)).toMatchObject({
+      isShown: true,
+      isCounting: false,
+    });
+    // Credits at half of it are believed.
+    expect(at(600_000, 600_000)).toMatchObject({ isShown: true, isCounting: true });
+  });
+
   it("shows and counts from the credits' start where the file has a credits segment (D139, D339)", () => {
     const creditsStartMs = 1_100_000;
     const at = (atMs: number) =>

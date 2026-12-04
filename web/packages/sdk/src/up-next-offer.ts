@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { isNearItsEnd, type Ending } from "./up-next-lead.ts";
+import { believedCreditsStartMs, isNearItsEnd, type Ending } from "./up-next-lead.ts";
 
 /**
  * Whether an episode before or after the film can be played now: there is one, and the core says
@@ -42,6 +42,6 @@ export function offerState(
 
 /** Whether the film has ended, or plays its credits where a segment says where they start. */
 function isAtItsCredits(ending: Ending): boolean {
-  const { creditsStartMs } = ending;
+  const creditsStartMs = believedCreditsStartMs(ending);
   return ending.hasEnded || (creditsStartMs !== undefined && ending.atMs >= creditsStartMs);
 }

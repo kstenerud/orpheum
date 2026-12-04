@@ -107,3 +107,26 @@ func TestWatched_KnownCreditsPastThePercentageFinishAFilmOnlyAtTheirStart(t *tes
 		t.Errorf("sought to its credits' start: %q; want %q, finished", got, want)
 	}
 }
+
+// Credits said to start before half of a film are not believed (D615 §4): a play past them is
+// partway, and finishedAfterPercent finishes the film, as where no credits are known.
+func TestWatched_CreditsBeforeHalfOfAFilmAreNotBelievedAndThePercentageFinishesIt(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	harness.fileFilmsAsTitles(t)
+	harness.creditsOfFilm11(t, 480_000) // 40% of 1,200 s
+	harness.report(t, user, harness.play(t, user, chrome(2)), reportBody(1, 500_000, 0))
+	harness.clock.Advance(time.Second)
+	if got, want := harness.film11Standing(t, user),
+		"false home=11:false play=500000 page=500000 list=10:0:0/0 11:41:0/0 folder=500000"; got != want {
+		t.Errorf("left past credits said to start at 40%%: %q; want %q, partway", got, want)
+	}
+	harness.report(t, user, harness.play(t, user, chrome(2)), reportBody(1, 1_100_000, 0))
+	harness.clock.Advance(time.Second)
+	if got, want := harness.film11Standing(t, user),
+		"true home= play=0 page=0 list=10:0:0/0 11:0:0/0 folder=0"; got != want {
+		t.Errorf("left at 91.7%%: %q; want %q, finished by the percentage", got, want)
+	}
+}
