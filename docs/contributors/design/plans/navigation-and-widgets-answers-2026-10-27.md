@@ -6310,4 +6310,17 @@ recorded; a guest with no account leaving no row). All passed.
   was silent): any later position here keeps a Trakt pause out; a watched title takes a pause
   only when it is later than its last watch here, and stays watched; a title added to the
   library later gets no resume point until the person's Trakt activity next changes.
+- **Walked on staging, 2026-12-04 22:00Z to 22:30Z (the lead and its walk agent, the lead's
+  devices):** the skip card's tap on the Pixel passes in landscape full screen at the card's
+  middle and at its edge with the controls shown (they stay), and in portrait; on the Fire TV
+  (Silk 138) Down then Up reaches the card and OK skips, from Play/Pause two Ups reach it, and
+  after its time alone the first Up shows the controls and the second reaches it. The fault of
+  the earlier walk (Ups staying on the timeline) was not seen again. One press of OK at about
+  the card's tenth second did not skip (22:05:51Z), the focus by then on the timeline: probably
+  the press and the card's hiding crossing, not proven. The change of key's button and its
+  confirmation show the owner's wording as an admin at 400 px, and Cancel closes it; the key was
+  not changed. The Trakt card shows on the account page of an admin.
+- **Next batch (a bug, the same walk):** the Network page at 400 px wide scrolls sideways (the
+  document 488 px wide); nothing inside the page's main part is wider than the screen, so it is
+  the banner or something laid outside it. Not the new button's doing as far as the walk shows.
 
