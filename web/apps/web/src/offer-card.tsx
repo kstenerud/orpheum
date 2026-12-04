@@ -32,8 +32,8 @@ export function OfferCard(props: {
   readonly takeRef?: RefObject<HTMLButtonElement | null> | undefined;
   /** The card's buttons, where it is not pressed itself, the main one first. */
   readonly buttons?: ReactNode;
-  /** A card with no still that takes the room of one with a still, as wide as a card may be. */
-  readonly isSizedAsWithAStill?: boolean;
+  /** A card with no still that is as tall as one with a still, and as wide as what it holds. */
+  readonly isAsTallAsWithAStill?: boolean;
 }): JSX.Element {
   const { onTake, takeRef, buttons } = props;
   const wordsId = useId();
@@ -57,7 +57,9 @@ export function OfferCard(props: {
   return (
     <div
       className={
-        props.isSizedAsWithAStill === true ? "offer-card offer-card--as-with-a-still" : "offer-card"
+        props.isAsTallAsWithAStill === true
+          ? "offer-card offer-card--as-tall-as-with-a-still"
+          : "offer-card"
       }
       data-focus-container=""
     >

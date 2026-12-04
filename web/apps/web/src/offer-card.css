@@ -15,14 +15,15 @@
   color: var(--color-on-video);
 }
 
-/* A card with no still the size of one with a still (the owner, 2026-12-04: "The skip intro offer
-   should have the same sized window as the up next one"): as wide as a card may be, and as tall
-   as the still makes one, the still's 8rem at 16:9. */
-.offer-card--as-with-a-still {
-  width: 26rem;
+/* A card with no still as tall as one with a still, the still's 8rem at 16:9, and as wide as its
+   words and button with a step more room at each side (the owner, 2026-12-04: "Let's make it have
+   the same height as "up next" but be a suitable width for the text of skip intro + a little
+   padding"; the Up next card's full width, tried first, was too wide for it). */
+.offer-card--as-tall-as-with-a-still {
+  padding-inline: var(--space-4);
 }
 
-.offer-card--as-with-a-still .offer-card__content {
+.offer-card--as-tall-as-with-a-still .offer-card__content {
   box-sizing: content-box;
   min-height: 4.5rem;
 }

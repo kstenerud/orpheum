@@ -145,7 +145,7 @@ export function SkipOffer(
       words={t(skipWords[segment.type])}
       onTake={skip}
       takeRef={buttonRef}
-      isSizedAsWithAStill
+      isAsTallAsWithAStill
     />
   );
 }

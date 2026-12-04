@@ -78,5 +78,5 @@ export function RemoteSkipOffer(props: {
     press();
     onSkip(segment.endMs);
   };
-  return <OfferCard words={t(skipWords[segment.type])} onTake={skip} isSizedAsWithAStill />;
+  return <OfferCard words={t(skipWords[segment.type])} onTake={skip} isAsTallAsWithAStill />;
 }

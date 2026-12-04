@@ -5915,6 +5915,15 @@ the System page's action).
 
 **The audit of every key and secret for a post-quantum change** (the owner, 2026-12-04) is
 `design/research/crypto-agility-audit-2026-12-04.md`: proposals only, its questions the owner's.
+The owner's answers so far (2026-12-04): on WebRTC, *"We don't upgrade pion until they have an
+official release with the fixes in"*; on the other six questions he asked for the experts' views,
+each side's case and a recommendation, given to him in the session, and has not yet decided.
+
+**Trakt, the owner's answers to stage b's questions (2026-12-04):** the stop sent as a title becomes
+watched carries *"the real progress (at least 80)"*, not 100; a rewatch is sent *"Whichever is the
+more efficient way to implement it"*; marks between a stage-a link and stage b are left as built
+(*"It's only on staging so it hardly matters, and I won't release until we have trakt support in a
+good place"*). So no release is proposed before stage c is built and walked.
 
 Waited for, not built: a post-quantum key exchange for WebRTC, until pion and the browsers have
 one.
