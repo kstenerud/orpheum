@@ -21,8 +21,8 @@ type Paired struct {
 	Household string
 	// Secret is the secret the relay made for the household; credentials are made under its text.
 	Secret secrets.Value
-	// PublicKey is the relay's pairing key, which the core pins.
-	PublicKey ed25519.PublicKey
+	// PublicKey is the relay's pairing key, which the core pins, kept in its typed encoding (D617 §1).
+	PublicKey proof.Key
 	// FingerprintText is that key's fingerprint as `orpheum relay code` printed it.
 	FingerprintText string
 }
@@ -105,7 +105,7 @@ func pairOver(conn *tls.Conn, code, household string) (Paired, error) {
 		return Paired{}, errors.New("the relay's secret is shorter than a relay secret")
 	}
 	return Paired{
-		Household: household, Secret: secrets.NewValue(answer.Secret), PublicKey: publicKey,
+		Household: household, Secret: secrets.NewValue(answer.Secret), PublicKey: fingerprinted,
 		FingerprintText: proof.FingerprintText(fingerprinted),
 	}, nil
 }

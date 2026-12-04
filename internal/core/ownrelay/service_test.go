@@ -5,15 +5,19 @@ package ownrelay
 import (
 	"context"
 	"crypto/rand"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"net"
 	"net/netip"
+	"os"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/kstenerud/orpheum/discovery/proof"
 	"github.com/kstenerud/orpheum/discovery/relaycred"
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
@@ -236,6 +240,73 @@ func TestNew_FindsThePairedRelayAgainOnlyWithItsSecret(t *testing.T) {
 	if standing := serviceFor(t, started, kept).Standing(); standing.IsPaired {
 		t.Fatalf("with no secret: %+v; want unpaired", standing)
 	}
+}
+
+// The relay's key is pinned in its typed encoding (D617 §1): an Ed25519 key bare, as every state file
+// before the type was, so a restarted core reads it; one of an algorithm this build does not know is
+// refused, the refusal naming it.
+func TestNew_ReadsThePinnedKeysTypeAndRefusesOneItDoesNotKnowByName(t *testing.T) {
+	t.Parallel()
+	started := startHousehold(t)
+	kept := newMemory()
+	pairService(t, serviceFor(t, started, kept), started)
+	var pinned map[string]any
+	if err := json.Unmarshal(kept.files[StateFileName], &pinned); err != nil {
+		t.Fatal(err)
+	}
+	written, isString := pinned["publicKey"].(string)
+	if !isString {
+		t.Fatalf("the pinned key: %v; want it in base64", pinned["publicKey"])
+	}
+	bare, err := base64.StdEncoding.DecodeString(written)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if key, parseErr := proof.ParseKey(bare); parseErr != nil || key.Algorithm() != proof.Ed25519 || len(bare) != 32 {
+		t.Fatalf("the pinned key: %d bytes, %v; want an Ed25519 key's 32, bare", len(bare), parseErr)
+	}
+
+	pinned["publicKey"] = unknownAlgorithmKey(t)
+	if kept.files[StateFileName], err = json.Marshal(pinned); err != nil {
+		t.Fatal(err)
+	}
+	_, err = New(t.Context(), Parts{
+		Files: kept, Secrets: kept, Rates: kept, Clock: started.clock, Logger: slog.New(slog.DiscardHandler),
+		CoreID: coreID,
+	})
+	if !errors.Is(err, proof.ErrUnknownKeyAlgorithm) || !strings.Contains(err.Error(), "(mldsa65)") {
+		t.Fatalf("a pinned key of an algorithm not known: %v; want it refused by name", err)
+	}
+}
+
+// unknownAlgorithmKey is the shared vectors' typed key of a word no build knows (mldsa65), as the state
+// file keeps it: standard base64.
+func unknownAlgorithmKey(t *testing.T) string {
+	t.Helper()
+	data, err := os.ReadFile("../../../discovery/proof/testdata/key-encoding.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vectors struct {
+		Keys []struct {
+			Encoding string `json:"encoding"`
+			Refused  string `json:"refused"`
+		} `json:"keys"`
+	}
+	if err = json.Unmarshal(data, &vectors); err != nil {
+		t.Fatal(err)
+	}
+	for _, vector := range vectors.Keys {
+		if vector.Refused == "unknown-algorithm" {
+			encoding, decodeErr := base64.RawURLEncoding.DecodeString(vector.Encoding)
+			if decodeErr != nil {
+				t.Fatal(decodeErr)
+			}
+			return base64.StdEncoding.EncodeToString(encoding)
+		}
+	}
+	t.Fatal("the shared vectors have no key of an unknown algorithm")
+	return ""
 }
 
 // An address that is not an IP is refused before anything is dialled, and a refused code or a secret

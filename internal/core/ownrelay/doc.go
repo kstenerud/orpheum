@@ -26,6 +26,10 @@
 //     TestService_LeavesAFailingRelayOutAndTakesItBackAtThePass.
 //   - A restarted core finds its relay paired again only with its secret. Enforced by
 //     TestNew_FindsThePairedRelayAgainOnlyWithItsSecret.
+//   - The relay's key is pinned in its typed encoding and read by proof.ParseKey, the one reader of
+//     a typed key (D617 §1): 32 bytes bare are Ed25519, as every state file before the type was; a
+//     key of an algorithm this build does not know is refused, the refusal naming it. Enforced by
+//     TestNew_ReadsThePinnedKeysTypeAndRefusesOneItDoesNotKnowByName.
 //   - A pairing refused for any reason keeps nothing. Enforced by
 //     TestService_PairWithRefusesAndKeepsNothing.
 //   - Run tests the relay at once after a pairing and each minute after. Enforced by

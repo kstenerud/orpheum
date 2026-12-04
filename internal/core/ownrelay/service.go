@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kstenerud/orpheum/discovery/proof"
 	"github.com/kstenerud/orpheum/discovery/relaycred"
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
@@ -126,8 +127,12 @@ type Parts struct {
 
 // record is the state file's shape.
 type record struct {
-	Address     string `json:"address"`
-	Household   string `json:"household"`
+	Address   string `json:"address"`
+	Household string `json:"household"`
+	// PublicKey is the pinned key's encoding, its type inside it (D617 §1): 32 bytes bare are
+	// Ed25519, as every file before the type was; any other algorithm is typed. A separate type
+	// field would be ignored by an older core (pkg/strictjson takes an unknown field), which would
+	// read the bytes as Ed25519; proof.ParseKey, the one reader of a typed key, reads it.
 	PublicKey   []byte `json:"publicKey"`
 	Fingerprint string `json:"fingerprint"`
 	PairedAt    int64  `json:"pairedAt"`
@@ -173,6 +178,9 @@ func New(ctx context.Context, parts Parts) (*Service, error) {
 	if err = strictjson.Unmarshal(contents, &kept); err != nil {
 		return nil, fmt.Errorf("read the own relay's state: %w", err)
 	}
+	if _, err = proof.ParseKey(kept.PublicKey); err != nil {
+		return nil, fmt.Errorf("read the own relay's state: its pinned key: %w", err)
+	}
 	secret, err := parts.Secrets.Open(ctx, secrets.OwnRelaySecret)
 	if err != nil {
 		parts.Logger.WarnContext(ctx, "own relay: its secret cannot be opened; pair it again",
@@ -203,7 +211,7 @@ func (service *Service) PairWith(ctx context.Context, address, typedCode string,
 		return fmt.Errorf("seal the own relay's secret: %w", err)
 	}
 	kept := record{
-		Address: dialled.String(), Household: paired.Household, PublicKey: paired.PublicKey,
+		Address: dialled.String(), Household: paired.Household, PublicKey: paired.PublicKey.Encoding(),
 		Fingerprint: paired.FingerprintText, PairedAt: service.parts.Clock.Now().Unix(),
 	}
 	contents, err := json.MarshalIndent(kept, "", "  ")

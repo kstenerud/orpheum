@@ -52,7 +52,7 @@ func harnessOwnRelay(
 			}
 			return ownrelay.Paired{
 				Household: relaypair.Household(coreID), Secret: secrets.NewValue(strings.Repeat("s", 32)),
-				PublicKey: publicKey, FingerprintText: proof.FingerprintText(fingerprinted),
+				PublicKey: fingerprinted, FingerprintText: proof.FingerprintText(fingerprinted),
 			}, nil
 		},
 	})
