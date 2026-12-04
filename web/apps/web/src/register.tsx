@@ -114,7 +114,6 @@ function RegisterForm(props: {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const registration = useRegistration(secret);
-  const { realm } = useServices();
   const fields = useFormFields(registration.failure, registration.failure?.fields ?? []);
   return (
     <CredentialsForm
@@ -129,7 +128,7 @@ function RegisterForm(props: {
         }
       }}
     >
-      <p>{explainText(t, kind, realm)}</p>
+      <p>{explainText(t, kind)}</p>
       {isInvitation ? <p>{t("register.invitedNoBookmark")}</p> : null}
       {isInvitation ? (
         <NameField
@@ -177,12 +176,9 @@ function headingText(t: TFunction, kind: LinkKind | undefined): string {
  * What the page says the link is for: an invitation, to the household by its name where the page
  * knows it, a person's new password, or a link.
  */
-function explainText(
-  t: TFunction,
-  kind: LinkKind | undefined,
-  household: string | undefined,
-): string {
+function explainText(t: TFunction, kind: LinkKind | undefined): string {
   if (kind?.isInvitation === true) {
+    const household = kind.realm;
     return household === undefined || household === ""
       ? t("register.invitedExplainUnnamed")
       : t("register.invitedExplain", { household });

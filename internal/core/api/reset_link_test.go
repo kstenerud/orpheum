@@ -148,3 +148,21 @@ func (harness testHarness) issueResetLink(t *testing.T, admin, path string) api.
 	}
 	return issued
 }
+
+func TestLinkKind_NamesTheRealmTheServerIsFoundByOnceItHasOne(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	invitation := harness.invite(t, admin, "user", "the partner")
+	ask := func() string {
+		return harness.do(t, http.MethodPost, "/registration/link", "",
+			map[string]string{"secret": invitation.Link.Secret}).body
+	}
+	if body := ask(); strings.Contains(body, `"realm"`) {
+		t.Errorf("POST /registration/link with no realm = %s, want no realm named", body)
+	}
+	harness.authService.SetRealm("thehouse")
+	if body := ask(); !strings.Contains(body, `"realm":"thehouse"`) {
+		t.Errorf("POST /registration/link = %s, want the realm thehouse", body)
+	}
+}

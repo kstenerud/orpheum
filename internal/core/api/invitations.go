@@ -77,13 +77,15 @@ type LinkKindInput struct {
 
 // LinkKindOutput is what a link is for: an invitation, which asks for a name and a password, or a
 // registration link, which asks for a new password for the person it names, a reset link when they
-// already have one (D466). A link that no longer works is refused: the one an invitation was used
+// already have one (D466), and the realm the server is found by, so the link's page can name the
+// household its person is joining. A link that no longer works is refused: the one an invitation was used
 // by as linkUsed, so its person is sent to sign in, and any other alike, whatever ended it.
 type LinkKindOutput struct {
 	Body struct {
 		IsInvitation bool   `json:"isInvitation"`
 		Name         string `doc:"A registration link's person; absent for an invitation" json:"name,omitempty"`
 		IsReset      bool   `doc:"A registration link whose person has a password: a reset link (D466)" json:"isReset"`
+		Realm        string `doc:"The realm the server is found by, if it has one" json:"realm,omitempty"`
 	}
 }
 
@@ -236,6 +238,7 @@ func (server *Server) getLinkKind(ctx context.Context, input *LinkKindInput) (*L
 	}
 	output := &LinkKindOutput{}
 	output.Body.IsInvitation, output.Body.Name, output.Body.IsReset = kind.IsInvitation, kind.Name, kind.IsReset
+	output.Body.Realm = dependencies.Auth.Realm()
 	return output, nil
 }
 

@@ -71,7 +71,7 @@ it("asks an invitation's person for their own name, and sends it with the passwo
   const services = {
     ...servedBy(
       {
-        "POST /registration/link": [200, { isInvitation: true }],
+        "POST /registration/link": [200, { isInvitation: true, realm: "home" }],
         "POST /registration": [
           201,
           { token: "new-token", user: { device: { id: 9, name: "Phone" } } },
@@ -80,7 +80,6 @@ it("asks an invitation's person for their own name, and sends it with the passwo
       heard,
     ),
     navigation: createNavigation(place),
-    realm: "home",
   };
   const mounted = await mount(withServices(<Register />, services));
   expect(mounted.container.textContent).toContain("Make your account");

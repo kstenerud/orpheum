@@ -4527,6 +4527,8 @@ export interface components {
             isReset: boolean;
             /** @description A registration link's person; absent for an invitation */
             name?: string;
+            /** @description The realm the server is found by, if it has one */
+            realm?: string;
         };
         ListItemsOutputBody: {
             /** @description With genres, on the page asked with no cursor: the genres with a title of the list's kinds in its libraries, by name, each with how many; absent otherwise */

@@ -4500,6 +4500,10 @@
           "name": {
             "description": "A registration link's person; absent for an invitation",
             "type": "string"
+          },
+          "realm": {
+            "description": "The realm the server is found by, if it has one",
+            "type": "string"
           }
         },
         "required": [
