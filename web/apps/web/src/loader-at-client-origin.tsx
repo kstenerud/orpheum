@@ -7,6 +7,7 @@
  */
 
 import {
+  coreKeyFollowing,
   createApi,
   noteStep,
   PageNotControlled,
@@ -15,6 +16,7 @@ import {
   reportFailure,
   type FetchRequest,
   type KeptCore,
+  type KeyFollowing,
 } from "@orpheum/sdk";
 import { useRef, type JSX } from "react";
 
@@ -74,6 +76,25 @@ export function keepCore(storage: StringStorage | undefined, core: KeptCore): vo
     keptCoreKey,
     JSON.stringify({ coreId: core.coreId, fingerprint: core.fingerprint, realm: core.realm ?? "" }),
   );
+}
+
+/**
+ * The follow of core's key as its client is checked over coreFetch: the chain asked of the discovery,
+ * then of the core itself, and the fingerprint it proves kept as this origin's (D618 §4).
+ */
+export function followingKept(
+  at: Pick<AtClientOrigin, "config" | "storage">,
+  core: KeptCore,
+  coreFetch: FetchRequest,
+): KeyFollowing {
+  return coreKeyFollowing({
+    client: { clientApi: at.config.clientApi },
+    coreId: core.coreId,
+    coreFetch,
+    onFollowed: (fingerprint) => {
+      keepCore(at.storage, { ...core, fingerprint });
+    },
+  });
 }
 
 /** The core this origin reached before, when it did. */
@@ -519,6 +540,7 @@ export function AtClientOriginPage({ at }: { readonly at: AtClientOrigin }): JSX
         const run = await checkedClient({
           send: kept.fetch,
           fingerprint: core.fingerprint,
+          follow: followingKept(at, core, kept.fetch),
           refusedVersions: () => refusedClientVersions({ clientApi: at.config.clientApi }),
           inertPage: document,
           mount: (loader, parts) => {

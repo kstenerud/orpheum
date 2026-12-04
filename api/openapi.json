@@ -7135,6 +7135,23 @@
         ],
         "type": "object"
       },
+      "RekeysResponse": {
+        "properties": {
+          "rekeys": {
+            "items": {
+              "$ref": "#/components/schemas/SignedRekey"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "rekeys"
+        ],
+        "type": "object"
+      },
       "RenameUserInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -9015,6 +9032,28 @@
         },
         "required": [
           "reason"
+        ],
+        "type": "object"
+      },
+      "SignedRekey": {
+        "properties": {
+          "newSignature": {
+            "contentEncoding": "base64",
+            "type": "string"
+          },
+          "oldSignature": {
+            "contentEncoding": "base64",
+            "type": "string"
+          },
+          "statement": {
+            "contentEncoding": "base64",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement",
+          "oldSignature",
+          "newSignature"
         ],
         "type": "object"
       },
@@ -19080,6 +19119,39 @@
         "summary": "What a link is for, without using it: an invitation or a registration link",
         "tags": [
           "Users"
+        ],
+        "x-orpheum-capability": "none"
+      }
+    },
+    "/rekeys": {
+      "get": {
+        "operationId": "getRekeys",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RekeysResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "The chain of the server's key changes, oldest first, as its discovery serves it (D618 §4)",
+        "tags": [
+          "Setup and auth"
         ],
         "x-orpheum-capability": "none"
       }

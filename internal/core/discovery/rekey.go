@@ -118,3 +118,17 @@ func (service *Service) resumeRekey(
 	}
 	return opened, true
 }
+
+// Rekeys is the core's chain of its key's changes, oldest first, which its own origin serves to anyone
+// as the discovery does: signed by the keys, so it can be withheld but not altered (D618 §4).
+func (service *Service) Rekeys() ([]discoveryproto.SignedRekey, error) {
+	rekeys, err := identity.LoadRekeys(service.parts.Files)
+	if err != nil {
+		return nil, err
+	}
+	chain := make([]discoveryproto.SignedRekey, 0, len(rekeys.Chain))
+	for _, kept := range rekeys.Chain {
+		chain = append(chain, discoveryproto.SignedRekey(kept))
+	}
+	return chain, nil
+}

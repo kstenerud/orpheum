@@ -16,6 +16,7 @@ import {
   verifyClientManifest,
   type CompatAnswered,
   type FetchRequest,
+  type KeyFollowing,
 } from "@orpheum/sdk";
 
 import {
@@ -54,6 +55,8 @@ export interface ClientPart {
 export interface RunParts {
   readonly send: FetchRequest;
   readonly fingerprint: string;
+  /** How a manifest signed by the core's next key is followed to (D618 §4); none takes only the held. */
+  readonly follow?: KeyFollowing | undefined;
   /** The client versions the discovery refuses, as it says; none when it says nothing. */
   readonly refusedVersions: () => Promise<readonly string[]>;
   /** A page to read the client's page in, inertly. */
@@ -64,10 +67,11 @@ export interface RunParts {
   readonly tellWorker: (message: ClientFilesMessage) => Promise<void>;
 }
 
-/** The core's signed manifest, checked by the key whose fingerprint is held. */
+/** The core's signed manifest, checked by the key whose fingerprint is held, or followed to. */
 export async function checkedManifest(
   send: FetchRequest,
   fingerprint: string,
+  follow?: KeyFollowing,
 ): Promise<ClientManifest> {
   const api = createApi({ getToken: () => undefined, fetch: send });
   const { data, response } = await api.GET("/client-manifest");
@@ -81,6 +85,7 @@ export async function checkedManifest(
   const isSigned = await verifyClientManifest({
     publicKey: fromBase64(data.publicKey),
     fingerprint,
+    follow,
     manifest,
     signature: fromBase64(data.signature),
   });
@@ -192,7 +197,7 @@ export async function checkedClient(parts: RunParts): Promise<(loader: OrpheumLo
     page: parts.inertPage,
   });
   const checked = Promise.all([
-    checkedManifest(parts.send, parts.fingerprint),
+    checkedManifest(parts.send, parts.fingerprint, parts.follow),
     parts.refusedVersions(),
   ]);
   // Its failure is thrown below, once the answer, which says more, is read.

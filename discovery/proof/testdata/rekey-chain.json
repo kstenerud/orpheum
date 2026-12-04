@@ -1,5 +1,5 @@
 {
-  "about": "A core's chains of key changes (D617 §6), written by discovery/proof's rekey_vectors_test.go and read by the SDK's rekey-chain.test.ts: every statement Rekey.Statement's, signed under RekeyMessage by the keys of the seeds given.",
+  "about": "A core's chains of key changes (D617 §6), written by discovery/proof's rekey_vectors_test.go and read by the SDK's rekey-chain.test.ts: every statement Rekey.Statement's, signed under RekeyMessage by the keys of the seeds given; served is the chain from key 0 to key 2 as a discovery and the core's own origin answer it.",
   "coreId": "k7xq2m4pcore",
   "keys": [
     {
@@ -150,5 +150,19 @@
       "chain": [],
       "isReached": false
     }
-  ]
+  ],
+  "served": {
+    "rekeys": [
+      {
+        "statement": "b3JwaGV1bS1zaWduZWQgY29yZS1yZWtleSAxCmNvcmUgazd4cTJtNHBjb3JlCnNlcXVlbmNlIDEKb2xkIHRUUFlyWl9QdmQ0TFNCd2JNMDNjUEZOQkw5WVVWazUtV3YwQ0EyalRnc00KbmV3IHZIeTh0V05qZGZvZGdrTk5SbWNrMlNOMzlUdVlCcFhkU2RKdERPRWlCYVUKbWFkZSAxNzkwMDAwMDAwMDAwCg==",
+        "oldSignature": "BJoHuPRFp2dU00GnV5MGOvLL3W1Kv5XOlIL+FXYlb0lxBQWYWLUK8dSO2ZozQd19FR+pfeXZ4Dco4dPMhVd2Bw==",
+        "newSignature": "VQhGN56yrGebWNsCO6ugH8tvS+lRyo3lbA7JDOEKnqtnc8sCYxFTjhuXVnUxox0k9KkY8baptoI53ltoIYSMBw=="
+      },
+      {
+        "statement": "b3JwaGV1bS1zaWduZWQgY29yZS1yZWtleSAxCmNvcmUgazd4cTJtNHBjb3JlCnNlcXVlbmNlIDIKb2xkIHZIeTh0V05qZGZvZGdrTk5SbWNrMlNOMzlUdVlCcFhkU2RKdERPRWlCYVUKbmV3IFplajVzTHh1cmhKQmFmQlhiNWMyTFNsYWpQWDNjTFJlRkRWODVrZlRQdXcKbWFkZSAxNzkwMDAwMDAwMDAwCg==",
+        "oldSignature": "awnLwe1oVjbIP87BD7ZDACqyxytAzbkBsZZyrMVMXgdRt335OEo+z0McFty3ynbu/DzgSqrGtErQfE1RQt1YAg==",
+        "newSignature": "f1ClJK3VmvGPhN2cOrGDaxoAQcQl884mRZp4rYgJwJNBzXn71G/IpfP8aP5EXNPVxEwP/9NTn0oOiaXRrpV6Bg=="
+      }
+    ]
+  }
 }

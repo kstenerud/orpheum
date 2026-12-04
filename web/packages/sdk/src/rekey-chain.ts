@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { createApi } from "./client.ts";
 import { purposeMessage } from "./discovery-message.ts";
-import { fromBase64, keyFingerprint } from "./discovery.ts";
+import { type DiscoveryClient, fromBase64, getFromDiscovery, keyFingerprint } from "./discovery.ts";
 import { isEd25519SignatureOf } from "./ed25519.ts";
 import { ed25519KeyOf } from "./key-encoding.ts";
 
@@ -60,6 +61,125 @@ export async function walkRekeyChain({
     at = step.next;
   }
   return at === shown && at !== held ? shown : undefined;
+}
+
+/** Where a discovery's client API serves a core's chain: discoveryproto.RekeysPath. */
+export function rekeysPath(coreId: string): string {
+  return `/cores/${coreId}/rekeys`;
+}
+
+/**
+ * The chain a discovery's or a core's answer carries: discoveryproto.RekeysResponse, the one reader of
+ * its wire form; undefined for a body that is not one.
+ */
+export function rekeysOf(body: unknown): readonly SignedRekey[] | undefined {
+  const rekeys: unknown =
+    typeof body === "object" && body !== null ? Reflect.get(body, "rekeys") : undefined;
+  if (!Array.isArray(rekeys)) {
+    return undefined;
+  }
+  const chain: SignedRekey[] = [];
+  for (const each of Array.from<unknown>(rekeys)) {
+    const field = (name: string): unknown =>
+      typeof each === "object" && each !== null ? Reflect.get(each, name) : undefined;
+    const [statement, oldSignature, newSignature] = [
+      field("statement"),
+      field("oldSignature"),
+      field("newSignature"),
+    ];
+    if (
+      typeof statement !== "string" ||
+      typeof oldSignature !== "string" ||
+      typeof newSignature !== "string"
+    ) {
+      return undefined;
+    }
+    chain.push({ statement, oldSignature, newSignature });
+  }
+  return chain;
+}
+
+/** Asks one place for a core's chain: the body it answered, or a throw when it could not be asked. */
+export type RekeySource = () => Promise<unknown>;
+
+/** The discovery as a source of the core's chain: its client API's rekeysPath. */
+export function discoveryRekeys(client: DiscoveryClient, coreId: string): RekeySource {
+  return async () => await getFromDiscovery(client, rekeysPath(coreId));
+}
+
+/** The core's own origin as a source of its chain: its GET /rekeys, asked over send (D618 §4). */
+export function coreRekeys(send: (request: Request) => Promise<Response>): RekeySource {
+  return async () => {
+    const { data } = await createApi({ getToken: () => undefined, fetch: send }).GET("/rekeys");
+    return data;
+  };
+}
+
+/**
+ * The follow of a core's key a client checks the core's signatures with: the chain asked of the
+ * discovery first, and of the core's own origin over coreFetch, where the client has a path to it, when
+ * the discovery gives none that proves the change; onFollowed told the fingerprint to keep.
+ */
+export function coreKeyFollowing(follow: {
+  readonly client: DiscoveryClient;
+  readonly coreId: string;
+  readonly coreFetch?: ((request: Request) => Promise<Response>) | undefined;
+  readonly onFollowed?: ((fingerprint: string) => void) | undefined;
+}): KeyFollowing {
+  const { client, coreId, coreFetch, onFollowed } = follow;
+  const fromDiscovery = discoveryRekeys(client, coreId);
+  return followingKey({
+    coreId,
+    sources: coreFetch === undefined ? [fromDiscovery] : [fromDiscovery, coreRekeys(coreFetch)],
+    onFollowed,
+  });
+}
+
+/** How a client follows its core's change of key (D618 §4): where the chain is asked, and who keeps. */
+export interface KeyFollow {
+  readonly coreId: string;
+  /** Asked in order, the discovery first, the core's own origin after: the first chain that proves wins. */
+  readonly sources: readonly RekeySource[];
+  /** Told the fingerprint a chain proved, for the client to keep in place of the one it held. */
+  readonly onFollowed?: ((fingerprint: string) => void) | undefined;
+}
+
+/** Whether a client holding one fingerprint may take a key whose fingerprint is another. */
+export interface KeyFollowing {
+  readonly follows: (held: string, shown: string) => Promise<boolean>;
+  /** The fingerprint a chain last proved held changed to; held itself when none has. */
+  readonly followedFrom: (held: string) => string;
+}
+
+/**
+ * A client's follow of its core's key: a key it is shown that is not the one it holds is taken only
+ * when a chain asked of the sources walks from the held to the shown (walkRekeyChain). The chain is
+ * signed by the keys, so a source can withhold it but not alter it: each is asked until one proves
+ * the change, and none proving it leaves the key refused. A change proven once is not asked again.
+ */
+export function followingKey(follow: KeyFollow): KeyFollowing {
+  const proven = new Set<string>();
+  const latest = new Map<string, string>();
+  return {
+    followedFrom: (held) => latest.get(held) ?? held,
+    follows: async (held, shown) => {
+      if (proven.has(`${held} ${shown}`)) {
+        return true;
+      }
+      for (const source of follow.sources) {
+        const chain = rekeysOf(await source().catch(() => undefined));
+        const reached =
+          chain && (await walkRekeyChain({ coreId: follow.coreId, held, shown, chain }));
+        if (reached !== undefined) {
+          proven.add(`${held} ${shown}`);
+          latest.set(held, reached);
+          follow.onFollowed?.(reached);
+          return true;
+        }
+      }
+      return false;
+    },
+  };
 }
 
 /** A statement read and both its signatures checked; undefined for any that is not one. */

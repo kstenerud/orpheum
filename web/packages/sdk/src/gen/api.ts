@@ -2019,6 +2019,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rekeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The chain of the server's key changes, oldest first, as its discovery serves it (D618 §4) */
+        get: operations["getRekeys"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/repoints": {
         parameters: {
             query?: never;
@@ -5505,6 +5522,9 @@ export interface components {
             password: string;
             secret: string;
         };
+        RekeysResponse: {
+            rekeys: components["schemas"]["SignedRekey"][] | null;
+        };
         RenameUserInputBody: {
             name: string;
         };
@@ -6127,6 +6147,11 @@ export interface components {
         SignedOutDetailBody: {
             /** @enum {string} */
             reason: "sessionEnded" | "sessionExpired" | "noSession";
+        };
+        SignedRekey: {
+            newSignature: string;
+            oldSignature: string;
+            statement: string;
         };
         SignInInputBody: {
             device: components["schemas"]["NewDeviceBody"];
@@ -11664,6 +11689,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LinkKindOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getRekeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RekeysResponse"];
                 };
             };
             /** @description Error */

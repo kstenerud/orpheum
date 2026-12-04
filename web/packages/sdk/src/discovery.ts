@@ -7,12 +7,13 @@
  * discovery/link and discovery/proof, byte for byte; the tests hold vectors the Go code made.
  */
 
-import { discoveryPrefix, purposeMessage } from "./discovery-message.ts";
+import { discoveryPrefix } from "./discovery-message.ts";
 import { isEd25519SignatureOf } from "./ed25519.ts";
 import { ed25519KeyOf } from "./key-encoding.ts";
+import type { KeyFollowing } from "./rekey-chain.ts";
 import type { Description, Signaller } from "./rtc-connect.ts";
 import { offerThroughDiscovery } from "./relayed-offer.ts";
-import { reaching, RefusedForGood } from "./rtc-reopen.ts";
+import { isOrBehind, reaching, RefusedForGood } from "./rtc-reopen.ts";
 import { waitMs } from "./wait-ms.ts";
 
 /** A core's link's fragment: `<coreId>.<secret>.<fingerprint>`, after `#`. */
@@ -147,6 +148,8 @@ export interface AnswerToCheck {
   readonly fingerprint: string;
   readonly answer: SignedAnswer;
   readonly signature: Uint8Array<ArrayBuffer>;
+  /** How a key that is not the one held is followed to, when it is the core's next (D618 §4). */
+  readonly follow?: KeyFollowing | undefined;
 }
 
 /**
@@ -158,44 +161,26 @@ export async function verifyAnswer(checked: AnswerToCheck): Promise<boolean> {
 }
 
 /**
- * Whether signature is publicKey's over message, publicKey taken only when its fingerprint is the
- * one held and it reads as an Ed25519 key: the one check of every signature a core makes (D617 §3).
+ * Whether signature is publicKey's over message, publicKey taken only when it reads as an Ed25519 key
+ * and its fingerprint is the one held, or one the core's chain of key changes proves it changed to
+ * (follow, D618 §4): the one check of every signature a core makes (D617 §3).
  */
-async function isSignedByHeldKey(
+export async function isSignedByHeldKey(
   signed: {
     readonly publicKey: Uint8Array<ArrayBuffer>;
     readonly fingerprint: string;
     readonly signature: Uint8Array<ArrayBuffer>;
+    readonly follow?: KeyFollowing | undefined;
   },
   message: Uint8Array<ArrayBuffer>,
 ): Promise<boolean> {
-  const { publicKey, fingerprint, signature } = signed;
-  if ((await keyFingerprint(publicKey)) !== fingerprint) {
+  const { publicKey, fingerprint, signature, follow } = signed;
+  const key = ed25519KeyOf(publicKey);
+  if (key === undefined || !(await isEd25519SignatureOf(key, signature, message))) {
     return false;
   }
-  const key = ed25519KeyOf(publicKey);
-  return key !== undefined && (await isEd25519SignatureOf(key, signature, message));
-}
-
-/** What the core's signature over its client's manifest signs: proof.ClientManifestMessage. */
-export function clientManifestMessage(manifest: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> {
-  return purposeMessage("client-manifest", manifest);
-}
-
-/** A signed client manifest to check: its bytes, the key it came with, and the fingerprint held. */
-export interface ManifestToCheck {
-  readonly publicKey: Uint8Array<ArrayBuffer>;
-  readonly fingerprint: string;
-  readonly manifest: Uint8Array<ArrayBuffer>;
-  readonly signature: Uint8Array<ArrayBuffer>;
-}
-
-/**
- * Whether the manifest of the core's client is the core's own, by a key whose fingerprint the client
- * holds: a loader runs none of the client until it is (D308 §6).
- */
-export async function verifyClientManifest(checked: ManifestToCheck): Promise<boolean> {
-  return await isSignedByHeldKey(checked, clientManifestMessage(checked.manifest));
+  const shown = await keyFingerprint(publicKey);
+  return shown === fingerprint || ((await follow?.follows(fingerprint, shown)) ?? false);
 }
 
 /** What a device holds that a discovery finds its core by: its locator, or a bootstrap token. */
@@ -243,7 +228,7 @@ export class CoreOffline extends Error {
 
 /** Whether problem, or any cause or alternative behind it, is a core its discovery cannot reach. */
 export function isCoreOffline(problem: unknown): boolean {
-  return isAnywhereIn(problem, (each) => each instanceof CoreOffline);
+  return isOrBehind(problem, CoreOffline);
 }
 
 /**
@@ -269,26 +254,7 @@ export class KeyRefused extends RefusedForGood {
 
 /** Whether problem, or any cause or alternative behind it, is a core refusing this device's key. */
 export function isKeyRefused(problem: unknown): boolean {
-  return isAnywhereIn(problem, (each) => each instanceof KeyRefused);
-}
-
-/** Whether is holds of problem, or of any cause or alternative behind it. */
-function isAnywhereIn(problem: unknown, is: (each: unknown) => boolean): boolean {
-  const seen: unknown[] = [problem];
-  for (let index = 0; index < seen.length && index < 32; index += 1) {
-    const each = seen[index];
-    if (is(each)) {
-      return true;
-    }
-    if (each instanceof AggregateError) {
-      const alternatives: readonly unknown[] = Array.from<unknown>(each.errors);
-      seen.push(...alternatives);
-    }
-    if (each instanceof Error && each.cause !== undefined) {
-      seen.push(each.cause);
-    }
-  }
-  return false;
+  return isOrBehind(problem, KeyRefused);
 }
 
 /** The first answer in a discovery's offer response, or why there is none. */
@@ -322,6 +288,8 @@ export interface DiscoverySignalling {
   readonly coreId: string;
   /** The identity key's fingerprint the client holds: its link's, or the key it remembers. */
   readonly fingerprint: string;
+  /** How an answer by another key is followed to, when the core's chain proves it its next (D618 §4). */
+  readonly follow?: KeyFollowing | undefined;
   readonly held: Held;
   /** The key the offers are proven under: the link's offer key, or the session's. */
   readonly key: Uint8Array<ArrayBuffer>;
@@ -440,6 +408,7 @@ async function offerUnder(
   const isTheCores = await verifyAnswer({
     publicKey: fromBase64(answered.publicKey),
     fingerprint: signalling.fingerprint,
+    follow: signalling.follow,
     answer: {
       coreId: signalling.coreId,
       offerId: answered.offerId,
@@ -537,6 +506,18 @@ export class DiscoveryUnanswered extends Error {
  * left to the request's abort alone: a request held where its abort is not heard still ends.
  */
 export async function postToDiscovery(call: ClientCall): Promise<unknown> {
+  return await withinAnswerTime((signal) => answerOf(call, "POST", signal));
+}
+
+/** Reads what the discovery serves at path, bound and answered as postToDiscovery's calls are. */
+export async function getFromDiscovery(client: DiscoveryClient, path: string): Promise<unknown> {
+  return await withinAnswerTime((signal) =>
+    answerOf({ ...client, path, body: undefined }, "GET", signal),
+  );
+}
+
+/** What ask answers, unless discoveryAnswerMs passes first: then DiscoveryUnanswered, ask aborted. */
+async function withinAnswerTime(ask: (signal: AbortSignal) => Promise<unknown>): Promise<unknown> {
   const asked = new AbortController();
   let isSettled = false;
   const unanswered = waitMs(discoveryAnswerMs).then((): never => {
@@ -547,20 +528,29 @@ export async function postToDiscovery(call: ClientCall): Promise<unknown> {
     throw problem;
   });
   try {
-    return await Promise.race([answerOf(call, asked.signal), unanswered]);
+    return await Promise.race([ask(asked.signal), unanswered]);
   } finally {
     isSettled = true;
   }
 }
 
-/** The answer to call, asked under signal: postToDiscovery's, without its bound. */
-async function answerOf(call: ClientCall, signal: AbortSignal): Promise<unknown> {
+/** The answer to call, asked under signal by method: a call's, without its bound. */
+async function answerOf(
+  call: ClientCall,
+  method: "GET" | "POST",
+  signal: AbortSignal,
+): Promise<unknown> {
   const send = call.fetch ?? fetch;
+  const protocol = { "Orpheum-Discovery-Protocol": protocolVersion };
   const response = await send(`${call.clientApi}${call.path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Orpheum-Discovery-Protocol": protocolVersion },
-    body: JSON.stringify(call.body),
+    method,
     signal,
+    ...(method === "GET"
+      ? { headers: protocol }
+      : {
+          headers: { "Content-Type": "application/json", ...protocol },
+          body: JSON.stringify(call.body),
+        }),
   });
   if (response.status === 404) {
     throw new NotFound();

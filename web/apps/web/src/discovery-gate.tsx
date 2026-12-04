@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import {
+  coreKeyFollowing,
   isCoreOffline,
   isKeyRefused,
   isTurnedAway,
@@ -371,7 +372,7 @@ function withoutLanIfSkipped(parts: GateParts, target: Target): Target {
 type Ended =
   "notFound" | "deadEnd" | "pathLost" | "noWorker" | "turnedAway" | "offline" | "keyRefused";
 
-/** Reaches a core: finds it, connects, and says how it went. */
+/** Reaches a core: finds it, connects, following a proven change of its key (D618 §4), and says how. */
 async function reach(
   parts: GateParts,
   core: KeptCore,
@@ -379,14 +380,19 @@ async function reach(
 ): Promise<Ended | undefined> {
   let target: Target | undefined;
   const raced = racedHeard();
+  const follow = coreKeyFollowing({ client: parts.client, coreId: core.coreId });
   try {
     target = {
       ...withLatest(parts, core, withoutLanIfSkipped(parts, await find())),
       ...raced.told,
+      follow,
     };
     const reaching = await reachCore(parts.client, target, parts.reachWays);
     noteStep(`reached the core over ${reaching.first.kind}`);
-    await parts.onConnected(core, reaching);
+    await parts.onConnected(
+      { ...core, fingerprint: follow.followedFrom(core.fingerprint) },
+      reaching,
+    );
     return undefined;
   } catch (problem: unknown) {
     const ended = endedShortOf(problem);

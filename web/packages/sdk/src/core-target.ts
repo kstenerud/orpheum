@@ -20,6 +20,7 @@ import {
   type Proving,
 } from "./discovery.ts";
 import type { DirectOutcome } from "./direct-path.ts";
+import type { KeyFollowing } from "./rekey-chain.ts";
 import { connectRtc, type Signaller } from "./rtc-connect.ts";
 import type { RtcTransport } from "./rtc-transport.ts";
 
@@ -70,6 +71,8 @@ export interface Target {
    * once more under it (DiscoverySignalling.fallback).
    */
   readonly fallback?: (() => Promise<Proving | undefined>) | undefined;
+  /** How an answer by a key not the one held is followed to (DiscoverySignalling.follow, D618 §4). */
+  readonly follow?: KeyFollowing | undefined;
 }
 
 /**
@@ -171,6 +174,7 @@ export function signallerOf(client: DiscoveryClient, target: Target): Signaller 
     key: target.key,
     latest: target.latest,
     fallback: target.fallback,
+    follow: target.follow,
     fetch: client.fetch,
   });
 }

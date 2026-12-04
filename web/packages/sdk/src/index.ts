@@ -132,8 +132,8 @@ export type {
   DeviceOutcome,
 } from "./device-code.ts";
 export {
+  answerMessage,
   base64url,
-  clientManifestMessage,
   discoverySignaller,
   fromBase64,
   guestGrantOfferKey,
@@ -157,8 +157,18 @@ export {
   readLinkFragment,
   reportDeadEnd,
   sessionOfferKey,
-  verifyClientManifest,
 } from "./discovery.ts";
+export { clientManifestMessage, verifyClientManifest } from "./client-manifest.ts";
+export type { ManifestToCheck } from "./client-manifest.ts";
+export {
+  coreKeyFollowing,
+  coreRekeys,
+  discoveryRekeys,
+  followingKey,
+  rekeysOf,
+  rekeysPath,
+} from "./rekey-chain.ts";
+export type { KeyFollow, KeyFollowing, RekeySource } from "./rekey-chain.ts";
 export type {
   DeadEndCause,
   DeadEndReason,
@@ -171,7 +181,6 @@ export type {
   Proving,
   LinkFragment,
   Located,
-  ManifestToCheck,
 } from "./discovery.ts";
 export { rtcTogetherSocket } from "./rtc-together.ts";
 export { mediaCarrierOf, readMediaCarrierFrom, tellMediaCarriers } from "./media-carrier.ts";

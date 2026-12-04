@@ -237,8 +237,8 @@ export class HiddenPace {
   }
 }
 
-/** Whether problem, or any cause or alternative behind it, is a kind. */
-function isOrBehind(problem: unknown, kind: new (...given: never[]) => Error): boolean {
+/** Whether problem, or any cause or alternative behind it, is a kind: the one such search. */
+export function isOrBehind(problem: unknown, kind: new (...given: never[]) => Error): boolean {
   const seen: unknown[] = [problem];
   for (let index = 0; index < seen.length && index < 32; index += 1) {
     const each = seen[index];

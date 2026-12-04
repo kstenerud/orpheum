@@ -71,6 +71,7 @@ var secretsChecked = map[string]string{
 	"getHealth":         "none: whether the server is up and ready",
 	"getSetup":          "none: whether setup is complete",
 	"getClientManifest": "none: the served client's signed manifest, public by design (D195)",
+	"getRekeys":         "none: the chain of the server's key changes, which its discovery serves to anyone (D618 §4)",
 	"setup":             "the setup code from the server's log (Auth.CompleteSetup)",
 	"signIn":            "the name and password (Auth.SignIn)",
 	"register":          "the invitation's or registration link's secret (Auth.Register)",

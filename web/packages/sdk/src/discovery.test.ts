@@ -2,6 +2,8 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { verifyClientManifest } from "./client-manifest.ts";
+
 import {
   answerMessage,
   base64url,
@@ -16,7 +18,6 @@ import {
   readLinkFragment,
   sessionOfferKey,
   verifyAnswer,
-  verifyClientManifest,
   guestGrantOfferKey,
   handOffOfferKey,
   isCoreOffline,

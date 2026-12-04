@@ -1,7 +1,13 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
-import { compatPath, forgetSteps, stepsSoFar, type FetchRequest } from "@orpheum/sdk";
+import {
+  compatPath,
+  forgetSteps,
+  stepsSoFar,
+  type FetchRequest,
+  type KeyFollowing,
+} from "@orpheum/sdk";
 import { describe, expect, it } from "vitest";
 
 import type { ClientFilesMessage } from "./client-files.ts";
@@ -71,6 +77,29 @@ describe("the core's client, as the loader runs it (D308 §6)", () => {
           ],
         },
       ],
+    ]);
+  });
+
+  it("runs it under the core's next key where the follow proves the change, and asks only then (D618 §4)", async () => {
+    const heard = { told: [] as ClientFilesMessage[], mounted: [] as (readonly ClientPart[])[] };
+    const served = await coreServing(clientPage);
+    const asked: (readonly [string, string])[] = [];
+    const follow = (isProven: boolean): KeyFollowing => ({
+      follows: (held, shown) => {
+        asked.push([held, shown]);
+        return Promise.resolve(isProven);
+      },
+      followedFrom: (held) => held,
+    });
+    const before = { ...served, fingerprint: "the-key-before-the-change" };
+    await expect(
+      checkedClient({ ...partsOf(before, heard), follow: follow(false) }),
+    ).rejects.toThrow(ClientRefused);
+    await checkedClient({ ...partsOf(before, heard), follow: follow(true) });
+    await checkedClient({ ...partsOf(served, heard), follow: follow(true) });
+    expect(asked).toEqual([
+      ["the-key-before-the-change", served.fingerprint],
+      ["the-key-before-the-change", served.fingerprint],
     ]);
   });
 

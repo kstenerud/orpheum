@@ -11,6 +11,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/kstenerud/orpheum/discovery/discoveryproto"
 )
 
 // rekeyVectorsFile holds the chains of key changes the SDK's walk reads too (D617 §6.6): proof writes
@@ -24,6 +26,9 @@ type rekeyVectors struct {
 	Keys       []rekeyVectorKey       `json:"keys"`
 	Statements []rekeyVectorStatement `json:"statements"`
 	Walks      []rekeyVectorWalk      `json:"walks"`
+	// Served is the chain from key 0 to key 2 as a discovery's RekeysPath and the core's own origin
+	// answer it: the wire form each language reads (D618 §4).
+	Served discoveryproto.RekeysResponse `json:"served"`
 }
 
 // rekeyVectorKey is an Ed25519 key of a seed, with its encoding and fingerprint as proof writes them.
@@ -65,7 +70,8 @@ func writeRekeyVectors(t *testing.T) []byte {
 	vectors := rekeyVectors{
 		About: "A core's chains of key changes (D617 §6), written by discovery/proof's rekey_vectors_test.go " +
 			"and read by the SDK's rekey-chain.test.ts: every statement Rekey.Statement's, signed under " +
-			"RekeyMessage by the keys of the seeds given.",
+			"RekeyMessage by the keys of the seeds given; served is the chain from key 0 to key 2 as a " +
+			"discovery and the core's own origin answer it.",
 		CoreID: rekeyCoreID,
 	}
 	private := make([]ed25519.PrivateKey, 4)
@@ -104,6 +110,11 @@ func writeRekeyVectors(t *testing.T) []byte {
 		made.OldSignature = ed25519.Sign(private[made.Old], RekeyMessage(statement))
 		made.NewSignature = ed25519.Sign(private[made.NewSigner], RekeyMessage(statement))
 		vectors.Statements = append(vectors.Statements, made)
+	}
+	for _, made := range vectors.Statements[:2] {
+		vectors.Served.Rekeys = append(vectors.Served.Rekeys, discoveryproto.SignedRekey{
+			Statement: made.Statement, OldSignature: made.OldSignature, NewSignature: made.NewSignature,
+		})
 	}
 	vectors.Walks = []rekeyVectorWalk{
 		{Name: "one change behind", Held: 0, Shown: 1, Chain: []int{0}, IsReached: true},
@@ -169,6 +180,30 @@ func TestRekeyVectors_AreWhatProofWritesAndChecks(t *testing.T) {
 		if KeyLabel(reached) != vectors.Keys[walk.Shown].Encoding {
 			t.Errorf("%s: the chain ends at %s", walk.Name, Fingerprint(reached))
 		}
+	}
+}
+
+// The chain as served, read in the wire form, walks from key 0 to key 2 by CheckRekey (D618 §4).
+func TestRekeyVectors_TheChainServedWalksToItsLastKey(t *testing.T) {
+	t.Parallel()
+	held, err := os.ReadFile(rekeyVectorsFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vectors rekeyVectors
+	if err = json.Unmarshal(held, &vectors); err != nil {
+		t.Fatal(err)
+	}
+	reached, chain := keyOfLabelT(t, vectors.Keys[0].Encoding), []SignedRekey{}
+	for _, served := range vectors.Served.Rekeys {
+		taken, checkErr := CheckRekey(reached, vectors.CoreID, chain, SignedRekey(served))
+		if checkErr != nil {
+			t.Fatalf("the chain served: %v", checkErr)
+		}
+		reached, chain = taken.New, append(chain, SignedRekey(served))
+	}
+	if KeyLabel(reached) != vectors.Keys[2].Encoding {
+		t.Errorf("the chain served ends at %s; want key 2", Fingerprint(reached))
 	}
 }
 
