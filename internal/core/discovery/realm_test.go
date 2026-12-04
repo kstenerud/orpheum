@@ -55,7 +55,7 @@ func TestSignal_ARealmSignInIsAnsweredByTheCoresTagUnderThePersonsKey(t *testing
 		Type: discoveryproto.SignalRealm, OfferID: "1", Person: "karl", Ask: "his proof",
 	}
 	reply := testutil.Receive(t, built.fake.replies, "the core's answer")
-	if reply.Type != discoveryproto.SignalRealm || string(reply.PublicKey) != string(built.key.Public()) ||
+	if reply.Type != discoveryproto.SignalRealm || string(reply.PublicKey) != string(built.key.Public().Encoding()) ||
 		!proof.VerifyRealmTag(key, fakeCoreID, built.key.Public(), reply.Tag) {
 		t.Errorf("karl's sign-in was answered %+v; want the core's key and its tag under his key", reply)
 	}

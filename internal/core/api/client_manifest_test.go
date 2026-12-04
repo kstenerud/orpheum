@@ -38,7 +38,11 @@ func TestClientManifest_IsSignedByTheKeyTheLinksName(t *testing.T) {
 		!proof.VerifyClientManifest(publicKey, decode(got.Manifest), decode(got.Signature)) {
 		t.Errorf("the manifest served is %+v; want the manifest set, signed under its key", got)
 	}
-	if proof.Fingerprint(publicKey) != harness.server.Dependencies().Load().Discovery.Status().Fingerprint {
+	parsed, err := proof.ParseKey(publicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if proof.Fingerprint(parsed) != harness.server.Dependencies().Load().Discovery.Status().Fingerprint {
 		t.Error("the manifest is signed by a key other than the one the core's links name")
 	}
 }

@@ -4,7 +4,6 @@ package discovery
 
 import (
 	"context"
-	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
@@ -337,8 +336,8 @@ func New(parts Parts) (*Service, error) {
 
 // SignedClientManifest is the client's manifest signed by the core's identity key, and that key's
 // public half, which a loader checks it with (D308 §6).
-func (service *Service) SignedClientManifest(manifest []byte) (signature []byte, publicKey ed25519.PublicKey) {
-	return service.parts.Key.SignClientManifest(manifest), service.parts.Key.Public()
+func (service *Service) SignedClientManifest(manifest []byte) (signature, publicKey []byte) {
+	return service.parts.Key.SignClientManifest(manifest), service.parts.Key.Public().Encoding()
 }
 
 // Status is where the core stands now.
@@ -427,7 +426,7 @@ func (service *Service) enrol(ctx context.Context, opened held) (Status, error) 
 	err = service.call(ctx, callOf{
 		base: baseURL, method: http.MethodPost, path: discoveryproto.PathEnrol,
 		body: discoveryproto.EnrolRequest{
-			PublicKey: public, Nonce: nonce,
+			PublicKey: public.Encoding(), Nonce: nonce,
 			Signature: service.parts.Key.Sign(discoveryproto.PurposeEnrol, opened.chain.ID(), proof.KeyLabel(public),
 				nonce),
 		}, into: &enrolled,

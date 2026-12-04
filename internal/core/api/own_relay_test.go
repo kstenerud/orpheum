@@ -36,6 +36,10 @@ func harnessOwnRelay(
 	if err != nil {
 		t.Fatal(err)
 	}
+	fingerprinted, err := proof.ParseKey(publicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
 	service, err := ownrelay.New(t.Context(), ownrelay.Parts{
 		Files: files, Secrets: sealed, Rates: rates, Clock: now, Logger: slog.New(slog.DiscardHandler),
 		CoreID: "core-under-test",
@@ -48,7 +52,7 @@ func harnessOwnRelay(
 			}
 			return ownrelay.Paired{
 				Household: relaypair.Household(coreID), Secret: secrets.NewValue(strings.Repeat("s", 32)),
-				PublicKey: publicKey, FingerprintText: proof.FingerprintText(publicKey),
+				PublicKey: publicKey, FingerprintText: proof.FingerprintText(fingerprinted),
 			}, nil
 		},
 	})

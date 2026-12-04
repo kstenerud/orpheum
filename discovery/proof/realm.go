@@ -3,7 +3,6 @@
 package proof
 
 import (
-	"crypto/ed25519"
 	"crypto/hmac"
 	"crypto/pbkdf2"
 	"crypto/sha256"
@@ -95,12 +94,12 @@ func VerifyRealmAsk(key []byte, realm, person, proven string) bool {
 // core's id and its identity key, base64url. Only the core and the person hold the key, so a page
 // that checks it knows the identity key is the core's, not a discovery's posing as it to harvest the
 // password the sign-in sends next (D297 §3).
-func RealmTag(key []byte, coreID string, publicKey ed25519.PublicKey) string {
+func RealmTag(key []byte, coreID string, publicKey Key) string {
 	return mac(key, realmCorePurpose+"\n"+coreID+"\n"+KeyLabel(publicKey))
 }
 
 // VerifyRealmTag is whether proven is RealmTag's tag under key, compared in constant time.
-func VerifyRealmTag(key []byte, coreID string, publicKey ed25519.PublicKey, proven string) bool {
+func VerifyRealmTag(key []byte, coreID string, publicKey Key, proven string) bool {
 	return hmac.Equal([]byte(RealmTag(key, coreID, publicKey)), []byte(proven))
 }
 

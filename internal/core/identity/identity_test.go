@@ -43,7 +43,7 @@ func TestLoadOrMake_MakesTheKeyOnceAndKeepsIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !first.Public().Equal(again.Public()) {
+	if !first.Public().Equal(again.Public()) || first.Public().IsZero() {
 		t.Error("the second start made another key; want the one kept")
 	}
 }
@@ -101,10 +101,10 @@ func TestSign_NamesItsPurposeSoOneCannotBeUsedForAnother(t *testing.T) {
 		t.Fatal(err)
 	}
 	signature := key.Sign("enrol", "od1-discovery", "k7xq2", "n0nce")
-	if !proof.Verify(key.Public(), "enrol", "od1-discovery", "k7xq2", "n0nce", signature) {
+	if !proof.Verify(key.Public().Encoding(), "enrol", "od1-discovery", "k7xq2", "n0nce", signature) {
 		t.Error("the signature does not verify for its own purpose")
 	}
-	if proof.Verify(key.Public(), "session", "od1-discovery", "k7xq2", "n0nce", signature) {
+	if proof.Verify(key.Public().Encoding(), "session", "od1-discovery", "k7xq2", "n0nce", signature) {
 		t.Error("an enrolment's signature verifies as a session's")
 	}
 }
@@ -118,10 +118,10 @@ func TestSignClientManifest_VerifiesAsTheManifestAlone(t *testing.T) {
 	}
 	manifest := []byte(`{"files":[]}`)
 	signature := key.SignClientManifest(manifest)
-	if !proof.VerifyClientManifest(key.Public(), manifest, signature) {
+	if !proof.VerifyClientManifest(key.Public().Encoding(), manifest, signature) {
 		t.Error("the manifest's signature does not verify")
 	}
-	if proof.VerifyClientManifest(key.Public(), []byte(`{"files":[1]}`), signature) {
+	if proof.VerifyClientManifest(key.Public().Encoding(), []byte(`{"files":[1]}`), signature) {
 		t.Error("the signature verifies another manifest")
 	}
 }

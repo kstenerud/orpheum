@@ -69,15 +69,18 @@ func VerifyAnswer(publicKey ed25519.PublicKey, answer Answer, signature []byte) 
 	return ed25519.Verify(publicKey, answer.Message(), signature)
 }
 
-// KeyLabel is a public key as Message names a core that has no id yet: base64url, unpadded.
-func KeyLabel(publicKey ed25519.PublicKey) string {
-	return base64.RawURLEncoding.EncodeToString(publicKey)
+// KeyLabel is a public key as Message names a core that has no id yet: its encoding in base64url,
+// unpadded (D617 §1).
+func KeyLabel(publicKey Key) string {
+	return base64.RawURLEncoding.EncodeToString(publicKey.encoding)
 }
 
 // Fingerprint is the identity key's fingerprint, as every link and QR a core makes carries it: the
-// SHA-256 of its public key, base64url, unpadded, 43 characters (the protocol's §3.1; D292 §4, A7).
-func Fingerprint(publicKey ed25519.PublicKey) string {
-	digest := sha256.Sum256(publicKey)
+// SHA-256 of its encoding, base64url, unpadded, 43 characters whatever the algorithm, and an Ed25519
+// key's the SHA-256 of its 32 bytes, as before keys were typed (the protocol's §3.1; D292 §4, A7;
+// D617 §1).
+func Fingerprint(publicKey Key) string {
+	digest := sha256.Sum256(publicKey.encoding)
 	return base64.RawURLEncoding.EncodeToString(digest[:])
 }
 
@@ -89,8 +92,8 @@ const fingerprintTextChars = 52
 // SHA-256 as Fingerprint, in safe32 groups, "k7xq-2m4p-…", as the core's other codes are written:
 // no letters that look alike, case ignored. Links and QR codes, which machines read, carry
 // Fingerprint (the protocol's §2.1; the owner, 2026-10-14).
-func FingerprintText(publicKey ed25519.PublicKey) string {
-	digest := sha256.Sum256(publicKey)
+func FingerprintText(publicKey Key) string {
+	digest := sha256.Sum256(publicKey.encoding)
 	// A zero byte after the digest, since 52 characters take 260 bits and the digest has 256.
 	text, err := safe32code.WriteBytes(append(digest[:], 0), fingerprintTextChars)
 	if err != nil {

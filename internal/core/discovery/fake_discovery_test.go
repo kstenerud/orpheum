@@ -355,7 +355,7 @@ func (fake *fakeDiscovery) serveHTTP(writer http.ResponseWriter, request *http.R
 	case "POST /enrol":
 		var enrol discoveryproto.EnrolRequest
 		fake.read(request, &enrol)
-		if !fake.signedFresh(enrol.PublicKey, discoveryproto.PurposeEnrol, proof.KeyLabel(enrol.PublicKey),
+		if !fake.signedFresh(enrol.PublicKey, discoveryproto.PurposeEnrol, labelOf(enrol.PublicKey),
 			enrol.Nonce, enrol.Signature) {
 			http.Error(writer, "bad signature", http.StatusForbidden)
 			return
@@ -659,4 +659,14 @@ func (fake *fakeDiscovery) linkToken(writer http.ResponseWriter, request *http.R
 		page = "https://account.orpheum-core.example/link?token=a-link-token"
 	}
 	fake.answer(writer, discoveryproto.LinkTokenResponse{Token: "a-link-token", ExpiresAt: 1, LinkURL: page})
+}
+
+// labelOf is a key's label as the discovery reads it from the wire; "" for bytes that are no key,
+// which no signature is made over.
+func labelOf(encoding []byte) string {
+	parsed, err := proof.ParseKey(encoding)
+	if err != nil {
+		return ""
+	}
+	return proof.KeyLabel(parsed)
 }

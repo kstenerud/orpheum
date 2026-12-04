@@ -191,7 +191,7 @@ func TestCore_ACoreEnrolsIsClaimedAndSendsItsAddresses(t *testing.T) {
 	signed := proof.Answer{
 		CoreID: core.Status().CoreID, OfferID: "1", OfferFingerprint: "sha-256 AB:CD", SDP: answer.SDP,
 	}
-	if !proof.VerifyAnswer(key.Public(), signed, answer.Signature) {
+	if !proof.VerifyAnswer(key.Public().Encoding(), signed, answer.Signature) {
 		t.Error("the answer through the discovery is not the core's, signed over its SDP")
 	}
 }

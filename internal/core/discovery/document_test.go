@@ -174,7 +174,8 @@ func TestDocument_ANewerSignedDocumentFromAnyPlaceMovesTheCoreAndAForgedOneDoesN
 	built.fake.files[addressdoc.DocumentPath] = signDocument(t, forged, trusttest.HardwareKey(t, "x"))
 	built.fake.mutex.Unlock()
 	moved.mutex.Lock()
-	moved.issuer, moved.publicKey, moved.state = built.issuer, built.key.Public(), discoveryproto.StateClaimed
+	moved.issuer, moved.publicKey = built.issuer, built.key.Public().Encoding()
+	moved.state = discoveryproto.StateClaimed
 	moved.files[addressdoc.DocumentPath] = signDocument(t, newer, built.fake.e1)
 	moved.mutex.Unlock()
 

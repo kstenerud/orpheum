@@ -93,7 +93,7 @@ func TestFingerprint_IsTheKeysSHA256InBase64URL(t *testing.T) {
 	t.Parallel()
 	zero := make(ed25519.PublicKey, ed25519.PublicKeySize)
 	// SHA-256 of 32 zero bytes is 66687aad...f925; its base64url, unpadded:
-	if got := Fingerprint(zero); got != "Zmh6rfhivXdsj8GLjp-OIAiXFIVu4jOzkCpZHQ1fKSU" {
+	if got := Fingerprint(keyOf(t, zero)); got != "Zmh6rfhivXdsj8GLjp-OIAiXFIVu4jOzkCpZHQ1fKSU" {
 		t.Errorf("Fingerprint(32 zero bytes) = %q", got)
 	}
 }
@@ -122,7 +122,7 @@ func TestFingerprintText_IsTheSameDigestInSafe32Groups(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	text := FingerprintText(public)
+	text := FingerprintText(keyOf(t, public))
 	if len(text) != 52+12 || strings.Count(text, "-") != 12 {
 		t.Fatalf("FingerprintText = %q; want 13 groups of four", text)
 	}

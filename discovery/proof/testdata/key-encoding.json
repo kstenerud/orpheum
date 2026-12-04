@@ -1,0 +1,40 @@
+{
+  "about": "A core's key encodings and fingerprints (D617 §1), read by discovery/proof's key_test.go and the SDK's key-encoding.test.ts alike. The typed vectors are read under a test registry admitting testAlgorithm alone; no build admits it.",
+  "testAlgorithm": { "word": "test-algorithm", "keyBytes": 40 },
+  "keys": [
+    {
+      "name": "an Ed25519 key, the 32 bytes of seed 00..1f's public half, bare",
+      "encoding": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "algorithm": "ed25519",
+      "fingerprint": "Vkdap1RjR0wChd9dvyvKtz2mUTWIOem3dIGy6rEHcIw"
+    },
+    {
+      "name": "32 zero bytes, an Ed25519 key whatever they are",
+      "encoding": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "algorithm": "ed25519",
+      "fingerprint": "Zmh6rfhivXdsj8GLjp-OIAiXFIVu4jOzkCpZHQ1fKSU"
+    },
+    {
+      "name": "a typed key of the test algorithm, its key the bytes 00..27",
+      "encoding": "AAAADnRlc3QtYWxnb3JpdGhtAAAAKAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJic",
+      "algorithm": "test-algorithm",
+      "fingerprint": "wztmBzKKHnTbwRj9iD_oJvOR_6gRdaVjvUd0gSuRU-M"
+    },
+    {
+      "name": "a typed key naming ed25519, which has no typed form",
+      "encoding": "AAAAB2VkMjU1MTkAAAAgA6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "refused": "not-a-key"
+    },
+    {
+      "name": "a typed key of a word this build does not know",
+      "encoding": "AAAAB21sZHNhNjUAAAAoAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJw",
+      "refused": "unknown-algorithm",
+      "word": "mldsa65"
+    },
+    {
+      "name": "the typed test key with a byte after it",
+      "encoding": "AAAADnRlc3QtYWxnb3JpdGhtAAAAKAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicA",
+      "refused": "not-a-key"
+    }
+  ]
+}

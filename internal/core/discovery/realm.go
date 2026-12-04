@@ -50,7 +50,7 @@ func (service *Service) answerRealm(
 	service.parts.Logger.InfoContext(ctx, "discovery: a realm sign-in was taken",
 		slogx.EventKey, "realmSignInTaken", "offerId", asked.OfferID, "outcome", realmOutcomeTaken)
 	return discoveryproto.SignalMessage{
-		Type: discoveryproto.SignalRealm, OfferID: asked.OfferID, PublicKey: service.parts.Key.Public(),
+		Type: discoveryproto.SignalRealm, OfferID: asked.OfferID, PublicKey: service.parts.Key.Public().Encoding(),
 		Tag: proof.RealmTag(key, coreID, service.parts.Key.Public()),
 	}
 }

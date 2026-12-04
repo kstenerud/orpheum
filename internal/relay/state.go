@@ -143,11 +143,16 @@ func (store stateStore) loadState(random io.Reader) (householdRecord, error) {
 	return record, err
 }
 
-// pairingPublicKey is the public half of record's pairing key.
-func pairingPublicKey(record householdRecord) ed25519.PublicKey {
+// pairingPublicKey is the public half of record's pairing key, as discovery/proof reads a key, so
+// its fingerprint is written as a core's is.
+func pairingPublicKey(record householdRecord) proof.Key {
 	key := ed25519.NewKeyFromSeed(record.PairingKey)
 	publicKey, _ := key.Public().(ed25519.PublicKey) //nolint:errcheck // an Ed25519 key's is one
-	return publicKey
+	parsed, err := proof.ParseKey(publicKey)
+	if err != nil {
+		return proof.Key{} // unreachable: an Ed25519 key's 32 bytes are always one
+	}
+	return parsed
 }
 
 // PairingCode is a code `orpheum relay code` prints, and what a person checks the pairing by.

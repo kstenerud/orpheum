@@ -38,13 +38,18 @@ func GenerateKey(random io.Reader) (Key, error) {
 	return Key{private: private}, nil
 }
 
-// Public is the key's public half.
-func (key Key) Public() ed25519.PublicKey {
+// Public is the key's public half, as discovery/proof takes it: an Ed25519 key's 32 bytes, bare
+// (D617 §1).
+func (key Key) Public() proof.Key {
 	public, isEd25519 := key.private.Public().(ed25519.PublicKey)
 	if !isEd25519 {
-		return nil
+		return proof.Key{}
 	}
-	return public
+	parsed, err := proof.ParseKey(public)
+	if err != nil {
+		return proof.Key{} // unreachable: an Ed25519 key's 32 bytes are always one
+	}
+	return parsed
 }
 
 // Sign signs a discovery's nonce for purpose, "enrol" or "session", bound to the discovery's identity

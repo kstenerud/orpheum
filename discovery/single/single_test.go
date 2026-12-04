@@ -136,6 +136,16 @@ func (signer key) sign(purpose, core, nonce string) []byte {
 	return ed25519.Sign(signer.private, proof.Message(purpose, testIdentity, core, nonce))
 }
 
+// label is the key as a core names itself before it has an id (proof.KeyLabel).
+func (signer key) label(t *testing.T) string {
+	t.Helper()
+	parsed, err := proof.ParseKey(signer.public)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return proof.KeyLabel(parsed)
+}
+
 func newKey(t *testing.T) key {
 	t.Helper()
 	public, private, err := ed25519.GenerateKey(rand.Reader)
@@ -163,7 +173,7 @@ func (built *stage) enrol(t *testing.T, signer key) (int, discoveryproto.EnrolRe
 	var enrolled discoveryproto.EnrolResponse
 	status := built.call(t, http.MethodPost, discoveryproto.PathEnrol, "", discoveryproto.EnrolRequest{
 		PublicKey: signer.public, Nonce: nonce,
-		Signature: signer.sign(discoveryproto.PurposeEnrol, proof.KeyLabel(signer.public), nonce),
+		Signature: signer.sign(discoveryproto.PurposeEnrol, signer.label(t), nonce),
 	}, &enrolled)
 	return status, enrolled
 }

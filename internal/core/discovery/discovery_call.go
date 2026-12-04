@@ -108,7 +108,7 @@ func (service *Service) challenge(ctx context.Context, baseURL string) (string, 
 	var answered discoveryproto.ChallengeResponse
 	err := service.call(ctx, callOf{
 		base: baseURL, method: http.MethodPost, path: discoveryproto.PathChallenge,
-		body: discoveryproto.ChallengeRequest{PublicKey: service.parts.Key.Public()}, into: &answered,
+		body: discoveryproto.ChallengeRequest{PublicKey: service.parts.Key.Public().Encoding()}, into: &answered,
 	})
 	if err != nil {
 		return "", fmt.Errorf("ask for a challenge: %w", err)

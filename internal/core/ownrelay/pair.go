@@ -70,6 +70,10 @@ func pairOver(conn *tls.Conn, code, household string) (Paired, error) {
 	if !isEd25519 {
 		return Paired{}, fmt.Errorf("%w: its key is not a relay's", ErrNotTheRelay)
 	}
+	fingerprinted, err := proof.ParseKey(publicKey)
+	if err != nil {
+		return Paired{}, fmt.Errorf("%w: its key is not a relay's: %w", ErrNotTheRelay, err)
+	}
 	exporter, err := relaypair.Exporter(state)
 	if err != nil {
 		return Paired{}, err
@@ -102,6 +106,6 @@ func pairOver(conn *tls.Conn, code, household string) (Paired, error) {
 	}
 	return Paired{
 		Household: household, Secret: secrets.NewValue(answer.Secret), PublicKey: publicKey,
-		FingerprintText: proof.FingerprintText(publicKey),
+		FingerprintText: proof.FingerprintText(fingerprinted),
 	}, nil
 }

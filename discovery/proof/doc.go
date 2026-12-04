@@ -38,18 +38,28 @@
 //     spent once, by a valid signature for its purpose, discovery and core, before it expires (the
 //     security audit's S13, D343). Enforced by TestNonces_ANonceWorksOnceForItsPurposeUntilItExpires
 //     and TestNonces_IssuingKeepsNothing.
-//   - The fingerprint is the public key's SHA-256 in base64url. Enforced by
-//     TestFingerprint_IsTheKeysSHA256InBase64URL.
+//   - The fingerprint is the SHA-256 of the key's encoding in base64url, and an Ed25519 key's encoding
+//     is its 32 bytes, so its fingerprint is the one links carried before keys were typed (D617 §1).
+//     Enforced by TestFingerprint_IsTheKeysSHA256InBase64URL, TestFingerprint_AnEd25519KeysIsTodays and
+//     TestFingerprint_ATypedKeysIsTheHashOfItsEncoding, whose vectors in testdata/key-encoding.json
+//     the SDK's parser reads too.
+//   - A key is read one way: exactly 32 bytes are Ed25519, any other length two SSH strings, the
+//     algorithm's word and its key, with nothing after them; a typed key naming ed25519 is refused,
+//     and a word the registry does not admit is refused by name (D617 §1, §3). Enforced by
+//     TestParseKey_ThirtyTwoBytesAreEd25519, TestParseKey_ATypedEd25519KeyIsRefused,
+//     TestParseKey_AnUnknownWordIsRefusedByName and TestParseKey_ATrailingByteIsRefused.
 //   - Imports nothing from internal/, which a module outside Orpheum cannot import. Enforced by
 //     TestArch_PublicPackagesImportNothingInternal.
 //
 // # Read before changing
 //
 //   - D273: why a key rather than a shared secret; D275 §1: why this package is public.
+//   - D617: a key of another algorithm travels typed; the registry admits Ed25519 alone.
 //   - docs/contributors/design/plans/discovery-core.md: the wire.
 //
 // # Where to change
 //
+//   - key.go: a core's key, its encoding and the algorithms admitted (D617).
 //   - proof.go: what is signed, and the check.
 //   - realm.go: a realm sign-in's key, and what it proves.
 //   - devicecode.go: a device code through the paid service: its check code, and its sealed outcome.

@@ -271,6 +271,14 @@ func (discovery *Discovery) isSigned(publicKey ed25519.PublicKey, purpose, core,
 	})
 }
 
+// isEnrolSigned is whether enrolling is signed by its key over a nonce this discovery issued, naming
+// the core by its key's label, as a core with no id yet is named (D617 §1).
+func (discovery *Discovery) isEnrolSigned(enrolling discoveryproto.EnrolRequest) bool {
+	enrollingKey, err := proof.ParseKey(enrolling.PublicKey)
+	return err == nil && discovery.isSigned(enrolling.PublicKey, discoveryproto.PurposeEnrol,
+		proof.KeyLabel(enrollingKey), enrolling.Nonce, enrolling.Signature)
+}
+
 // enrol takes the core whose key signed: a new one, the same one again, or a pending one whose code
 // expired unclaimed. While its core is claimed, or pending with a live code, it refuses any other key:
 // it holds one core, and a stranger cannot take a pending core's place (the security audit's A3).
@@ -280,8 +288,7 @@ func (discovery *Discovery) enrol(writer http.ResponseWriter, request *http.Requ
 	if !read(writer, request, &enrolling) {
 		return
 	}
-	if !discovery.isSigned(enrolling.PublicKey, discoveryproto.PurposeEnrol, proof.KeyLabel(enrolling.PublicKey),
-		enrolling.Nonce, enrolling.Signature) {
+	if !discovery.isEnrolSigned(enrolling) {
 		http.Error(writer, "the signature is not over a nonce this discovery issued", http.StatusForbidden)
 		return
 	}

@@ -48,7 +48,7 @@ func TestPersonKey_IsTheVectorsWhateverTheCaseTypedAndNamesNoRealm(t *testing.T)
 	if got := RealmAsk(key, "nas", realmPersonVector); got != personAskVector {
 		t.Errorf("RealmAsk under the person key = %s; want %s", got, personAskVector)
 	}
-	if got := RealmTag(key, "k7xq2", vectorKey()); got != personTagVector {
+	if got := RealmTag(key, "k7xq2", keyOf(t, vectorKey())); got != personTagVector {
 		t.Errorf("RealmTag under the person key = %s; want %s", got, personTagVector)
 	}
 	otherSalt := vectorKeySalt()
@@ -98,7 +98,7 @@ func TestRealmKey_IsTheVectorsWhateverTheCaseAndSpacesTyped(t *testing.T) {
 	if got := RealmAsk(key, "nas", realmPersonVector); got != realmAskVector {
 		t.Errorf("RealmAsk = %s; want %s", got, realmAskVector)
 	}
-	if got := RealmTag(key, "k7xq2", vectorKey()); got != realmTagVector {
+	if got := RealmTag(key, "k7xq2", keyOf(t, vectorKey())); got != realmTagVector {
 		t.Errorf("RealmTag = %s; want %s", got, realmTagVector)
 	}
 	if got := Offer(key, "sha-256 AB:CD"); got != realmOfferVector {
@@ -125,14 +125,15 @@ func TestRealmKey_AnyPartWrongProvesNothing(t *testing.T) {
 		VerifyRealmAsk(key, "nas", RealmPerson("nas", "anna"), ask) {
 		t.Error("an ask holds for the person it was made for, and for no other")
 	}
-	tag := RealmTag(key, "k7xq2", vectorKey())
+	tag := RealmTag(key, "k7xq2", keyOf(t, vectorKey()))
 	other := ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize)).Public()
 	otherKey, isEd25519 := other.(ed25519.PublicKey)
 	if !isEd25519 {
 		t.Fatal("no other key")
 	}
-	if !VerifyRealmTag(key, "k7xq2", vectorKey(), tag) || VerifyRealmTag(key, "k7xq2", otherKey, tag) ||
-		VerifyRealmTag(key, "another", vectorKey(), tag) {
+	if !VerifyRealmTag(key, "k7xq2", keyOf(t, vectorKey()), tag) ||
+		VerifyRealmTag(key, "k7xq2", keyOf(t, otherKey), tag) ||
+		VerifyRealmTag(key, "another", keyOf(t, vectorKey()), tag) {
 		t.Error("a tag holds for the core and the identity key it was made over, and for no other")
 	}
 }
