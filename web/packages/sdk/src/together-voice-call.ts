@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { MicrophoneMeasured } from "./together-voice-level.ts";
 import type { VoiceCallStats } from "./together-voice-stats.ts";
 import type { RosterMember } from "./together.ts";
 
@@ -122,6 +123,11 @@ export interface VoiceDevices<Microphone extends VoiceMicrophone> {
   readonly prepareToHear: () => void;
   /** The open microphone's level now, a root-mean-square from 0 to 1; 0 with none open. */
   readonly readMicrophoneLevel: () => number;
+  /**
+   * What the open microphone's levelling and the browser did to it, as last looked, for a call's
+   * report (the research on the room's noise, 2026-12-04, §5 step 1); nothing with none open.
+   */
+  readonly measureMicrophone: () => MicrophoneMeasured;
   /**
    * The microphone stopped: what the devices did for it is undone, the microphone's levelling and,
    * on iOS, the call it made of the browser's sound (the owner's test, 2026-10-08).

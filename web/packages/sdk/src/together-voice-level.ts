@@ -41,6 +41,73 @@ export function nextVoiceGain(gain: number, level: number): number {
   return wanted < gain ? wanted : Math.min(wanted, gain * voiceGainRise);
 }
 
+/**
+ * How many looks the room's noise floor is the lowest level of: 3 s at voiceLevelLookEveryMs, long
+ * enough that speech dips to the room between its words within it, short enough that a fan turned on
+ * becomes the floor within seconds (the research on the room's noise, 2026-12-04, §5 step 2).
+ */
+export const voiceNoiseFloorLooks = 30;
+
+/**
+ * How many looks the levelling's highest gain is kept over: 10 s at voiceLevelLookEveryMs, one voice
+ * call's report to the next, so a gain that rose in a pause between two reports is seen.
+ */
+export const voiceGainHighestLooks = 100;
+
+/** values, then value, kept to the last count of them, oldest first. */
+export function keepLast(values: readonly number[], value: number, count: number): number[] {
+  return [...values, value].slice(-count);
+}
+
+/**
+ * What the microphone's levelling and the browser did to it, as a voice call's report says (the
+ * research on the room's noise, 2026-12-04, §5 step 1): each absent where there is none to say.
+ */
+export interface MicrophoneMeasured {
+  /** The levelling's gain as last set, and its highest over voiceGainHighestLooks. */
+  readonly levellingGain?: number;
+  readonly levellingGainHighest?: number;
+  /** The microphone's level before the levelling, a root-mean-square from 0 to 1, as last looked at. */
+  readonly microphoneLevel?: number;
+  /** The room's noise floor: the lowest level before the levelling over voiceNoiseFloorLooks. */
+  readonly noiseFloor?: number;
+  /**
+   * Whether the browser applied its echo cancelling, noise suppression and gain control to the
+   * microphone's track, where it says (getSettings).
+   */
+  readonly hasEchoCancellation?: boolean;
+  readonly hasNoiseSuppression?: boolean;
+  readonly hasAutoGainControl?: boolean;
+}
+
+/** What the browser applied of its own processing to microphone's track, where it says. */
+export function appliedProcessingOf(
+  microphone: Pick<MediaStream, "getAudioTracks">,
+): Pick<MicrophoneMeasured, "hasEchoCancellation" | "hasNoiseSuppression" | "hasAutoGainControl"> {
+  const settings = microphone.getAudioTracks()[0]?.getSettings();
+  const hasEchoCancellation = isApplied(settings?.echoCancellation);
+  const hasNoiseSuppression = isApplied(settings?.noiseSuppression);
+  const hasAutoGainControl = isApplied(settings?.autoGainControl);
+  return {
+    ...(hasEchoCancellation === undefined ? {} : { hasEchoCancellation }),
+    ...(hasNoiseSuppression === undefined ? {} : { hasNoiseSuppression }),
+    ...(hasAutoGainControl === undefined ? {} : { hasAutoGainControl }),
+  };
+}
+
+/**
+ * Whether the browser applied a processing, as it says, undefined where it does not say: a newer
+ * browser's echo cancelling says "all" or "remote-only" for on.
+ */
+function isApplied(said: boolean | string | undefined): boolean | undefined {
+  return said === undefined ? undefined : said !== false;
+}
+
+/** value to three significant figures: what a log line needs, a quiet room's 0.0001 kept. */
+function toThreeFigures(value: number): number {
+  return Number(value.toPrecision(3));
+}
+
 /** The root-mean-square level of samples, 0 for none. */
 export function levelOf(samples: Float32Array): number {
   if (samples.length === 0) {
@@ -137,7 +204,48 @@ export interface LevelledMicrophone {
    * which the Talk button's ring shows (D281 §7).
    */
   readonly sentLevel: () => number;
+  /** The levelling's gain, the microphone's level before it and the room's floor, as last looked. */
+  readonly measure: () => MicrophoneMeasured;
   readonly close: () => void;
+}
+
+/**
+ * Looks at analyser's level every voiceLevelLookEveryMs and sets the gain from it by nextVoiceGain,
+ * through setGain: what it sends and what it measured, as it last looked, until stopped.
+ */
+function lookAndLevel(
+  analyser: AnalyserNode,
+  setGain: (gain: number) => void,
+): Pick<LevelledMicrophone, "sentLevel" | "measure"> & { readonly stop: () => void } {
+  const samples = new Float32Array(analyser.fftSize);
+  let gain = 1;
+  let sent = 0;
+  let levels: number[] = [];
+  let gains: number[] = [];
+  const looking = setInterval(() => {
+    analyser.getFloatTimeDomainData(samples);
+    const level = levelOf(samples);
+    gain = nextVoiceGain(gain, level);
+    setGain(gain);
+    sent = Math.min(1, level * gain);
+    levels = keepLast(levels, level, voiceNoiseFloorLooks);
+    gains = keepLast(gains, gain, voiceGainHighestLooks);
+  }, voiceLevelLookEveryMs);
+  return {
+    sentLevel: () => sent,
+    measure: () =>
+      levels.length === 0
+        ? {}
+        : {
+            levellingGain: toThreeFigures(gain),
+            levellingGainHighest: toThreeFigures(Math.max(...gains)),
+            microphoneLevel: toThreeFigures(levels.at(-1) ?? 0),
+            noiseFloor: toThreeFigures(Math.min(...levels)),
+          },
+    stop: () => {
+      clearInterval(looking);
+    },
+  };
 }
 
 /**
@@ -167,14 +275,9 @@ export function levelMicrophone(
   mixToMono(destination);
   source.connect(analyser);
   source.connect(gainNode).connect(limiter).connect(destination);
-  const samples = new Float32Array(analyser.fftSize);
-  let sent = 0;
-  const looking = setInterval(() => {
-    analyser.getFloatTimeDomainData(samples);
-    const level = levelOf(samples);
-    gainNode.gain.value = nextVoiceGain(gainNode.gain.value, level);
-    sent = Math.min(1, level * gainNode.gain.value);
-  }, voiceLevelLookEveryMs);
+  const looks = lookAndLevel(analyser, (gain) => {
+    gainNode.gain.value = gain;
+  });
   const levelled = destination.stream.getAudioTracks()[0];
   const senders = new Set<RTCRtpSender>();
   const sentTrack = (): MediaStreamTrack =>
@@ -187,12 +290,13 @@ export function levelMicrophone(
   context.addEventListener("statechange", switchTracks);
   return {
     sentTrack,
-    sentLevel: () => sent,
+    sentLevel: looks.sentLevel,
+    measure: looks.measure,
     follow: (sender) => {
       senders.add(sender);
     },
     close: () => {
-      clearInterval(looking);
+      looks.stop();
       context.removeEventListener("statechange", switchTracks);
       source.disconnect();
       gainNode.disconnect();

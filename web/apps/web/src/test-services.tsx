@@ -195,6 +195,7 @@ export function testServices(
         throw new Error("a test of voice passes its own stand-in devices");
       },
       readMicrophoneLevel: () => 0,
+      measureMicrophone: () => ({}),
       prepareToHear: () => undefined,
       isWaitingForATap: () => false,
       subscribeToTapWaiting: () => () => undefined,

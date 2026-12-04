@@ -106,6 +106,7 @@ function fakeDevices(openMicrophone?: () => Promise<MediaStream>): FakeDevices {
         return call;
       },
       readMicrophoneLevel: () => 0.1,
+      measureMicrophone: () => ({}),
       prepareToHear: () => undefined,
       isWaitingForATap: () => false,
       subscribeToTapWaiting: () => () => undefined,

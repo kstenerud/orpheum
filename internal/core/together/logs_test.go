@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/testutil"
+	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
 // A device's player beginning or stopping playing or buffering is logged, with where it is, how far
@@ -157,6 +158,38 @@ func TestHub_LogsAVoiceCallsStatisticsAndRefusesThemWithoutAKnownPath(t *testing
 		if rejected := box.last(MessageRejected); rejected.Code != codeInvalid {
 			t.Errorf("note %+v answered %+v; want rejected as invalid", unknown, rejected)
 		}
+	}
+}
+
+// A voice call's statistics say what the page's own levelling did to its microphone and what the
+// browser applied, as the page sends them, so a pause's noise raised says whether the levelling raised
+// it (the research on the room's noise, 2026-12-04, §5 step 1); a page that does not say logs none.
+func TestHub_LogsTheMicrophonesLevellingAndTheBrowsersProcessing(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	device, _ := stage.attach(t, stage.opened.MembershipCredential, RolePanel)
+	var sent Inbound
+	if err := strictjson.Unmarshal([]byte(`{"type":"note","note":{"kind":"voiceStats","voice":{
+		"partnerDeviceId":4,"roundTripMs":40,"jitterBufferMs":60,"jitterBufferTargetMs":60,"concealedShare":0,
+		"packetsLost":0,"packetsLate":0,"fecPackets":0,"path":"direct","receivedLevel":0.1,"sentLevel":0.05,
+		"playback":"webAudio","levellingGain":1.5,"levellingGainHighest":12,"microphoneLevel":0.0042,
+		"noiseFloor":0.0011,"hasEchoCancellation":false,"hasNoiseSuppression":true,"hasAutoGainControl":false}}}`),
+		&sent); err != nil {
+		t.Fatalf("the page's statistics were refused: %v", err)
+	}
+	stage.hub.Handle(t.Context(), device, sent)
+	fields := `levellingGain=1.5 levellingGainHighest=12 microphoneLevel=0.0042 noiseFloor=0.0011 ` +
+		`hasEchoCancellation=false hasNoiseSuppression=true hasAutoGainControl=false`
+	if line := testutil.LineWith(t, stage.logs.String(), "voiceMeasured"); !strings.Contains(line, fields) {
+		t.Errorf("the log does not say the microphone's levelling and processing:\n%s", stage.logs.String())
+	}
+	stage.hub.Handle(t.Context(), device, Inbound{Type: MessageNote, Note: &PlayerNote{
+		Kind: NoteVoiceStats, Voice: &VoiceStats{PartnerDeviceID: 5, Path: "direct", Playback: "webAudio"},
+	}})
+	lines := strings.Split(strings.TrimSpace(stage.logs.String()), "\n")
+	if last := lines[len(lines)-1]; !strings.Contains(last, "partnerDeviceId=5") ||
+		strings.Contains(last, "levellingGain") || strings.Contains(last, "hasEchoCancellation") {
+		t.Errorf("a page that did not say logged a levelling, or nothing:\n%s", last)
 	}
 }
 

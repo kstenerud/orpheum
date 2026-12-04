@@ -349,5 +349,20 @@ func (current *session) logVoice(ctx context.Context, who *member, from *device,
 	if voice.PartnerGain != nil {
 		attributes = append(attributes, "partnerGain", *voice.PartnerGain)
 	}
+	attributes = withPresent(attributes, "levellingGain", voice.LevellingGain)
+	attributes = withPresent(attributes, "levellingGainHighest", voice.LevellingGainHighest)
+	attributes = withPresent(attributes, "microphoneLevel", voice.MicrophoneLevel)
+	attributes = withPresent(attributes, "noiseFloor", voice.NoiseFloor)
+	attributes = withPresent(attributes, "hasEchoCancellation", voice.HasEchoCancellation)
+	attributes = withPresent(attributes, "hasNoiseSuppression", voice.HasNoiseSuppression)
+	attributes = withPresent(attributes, "hasAutoGainControl", voice.HasAutoGainControl)
 	current.logger.InfoContext(ctx, "watch together: a voice call measured", attributes...)
+}
+
+// withPresent is attributes with key and value's value after them, or as they were where value is absent.
+func withPresent[T any](attributes []any, key string, value *T) []any {
+	if value == nil {
+		return attributes
+	}
+	return append(attributes, key, *value)
 }

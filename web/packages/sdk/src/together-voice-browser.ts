@@ -3,12 +3,14 @@
 import { setPageAudio } from "./page-audio.ts";
 import { voiceCodecOrder, withOpusSettings } from "./together-voice-codec.ts";
 import {
+  appliedProcessingOf,
   levelMicrophone,
   levelOf as levelOfSamples,
   loudestSinceTaken,
   meterMicrophone,
   mixToMono,
   type LevelledMicrophone,
+  type MicrophoneMeasured,
 } from "./together-voice-level.ts";
 import {
   voiceCallStatsOf,
@@ -636,6 +638,8 @@ export function browserVoiceDevices(): BrowserVoiceDevices {
 /** browserVoiceDevices's devices: one audio context for voice, and the microphone open now. */
 class BrowserDevices implements BrowserVoiceDevices {
   #context: AudioContext | undefined;
+  /** The microphone open now, levelled or not. */
+  #microphone: MediaStream | undefined;
   /** The microphone open now, raised to a speaking level: one at a time, the last Talk's. */
   #levelled: { readonly microphone: MediaStream; readonly level: LevelledMicrophone } | undefined;
   /** The open microphone's meter, which the Talk button's ring reads (D281 §7). */
@@ -692,6 +696,7 @@ class BrowserDevices implements BrowserVoiceDevices {
       processing.shouldLevel || context === undefined
         ? undefined
         : levelMicrophone(microphone, context);
+    this.#microphone = microphone;
     this.#levelled = level === undefined ? undefined : { microphone, level };
     this.#meter = ringMeterOf(microphone, context, level);
     this.#sent.start();
@@ -700,6 +705,11 @@ class BrowserDevices implements BrowserVoiceDevices {
 
   readonly readMicrophoneLevel = (): number =>
     louderLevel(this.#context, this.#meter, this.#sending.size > 0 ? this.#sent : undefined);
+
+  readonly measureMicrophone = (): MicrophoneMeasured =>
+    this.#microphone === undefined
+      ? {}
+      : { ...this.#levelled?.level.measure(), ...appliedProcessingOf(this.#microphone) };
 
   readonly microphoneClosed = (): void => {
     this.#releaseMicrophone();
@@ -726,6 +736,7 @@ class BrowserDevices implements BrowserVoiceDevices {
   #releaseMicrophone(): void {
     this.#levelled?.level.close();
     this.#levelled = undefined;
+    this.#microphone = undefined;
     this.#meter?.close();
     this.#meter = undefined;
     this.#sent.stop();

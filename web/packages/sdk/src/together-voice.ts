@@ -363,10 +363,12 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
       (stats) => {
         connection.note({
           kind: "voiceStats",
-          // What the Talk button's ring reads now, to say whether a still ring read nothing.
+          // What the Talk button's ring reads now, to say whether a still ring read nothing; and what
+          // the microphone's levelling and the browser did to it, to say whether the room was raised.
           voice: {
             partnerDeviceId: entry.deviceId,
             ...stats,
+            ...this.#options.devices.measureMicrophone(),
             ringLevel: this.readMicrophoneLevel(),
             partnerGain: this.#gainOf(entry.memberId),
           },

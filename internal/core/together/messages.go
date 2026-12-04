@@ -449,6 +449,18 @@ type VoiceStats struct {
 	// voice heard with its slider at 0 said nothing of whether the slider reached the call (the
 	// owner's test, 2026-10-12). Absent from a client that does not say.
 	PartnerGain *float64 `json:"partnerGain,omitempty"`
+	// LevellingGain is the gain the page's own levelling raises its microphone by now, and
+	// LevellingGainHighest its highest over the last 10 s; MicrophoneLevel, the microphone's level before
+	// it, and NoiseFloor, the room's, from 0 to 1. Echo cancellation, noise suppression and gain control
+	// are what the browser applied to the microphone. A pause's raised noise said nothing of whether
+	// the levelling raised it (the research on the room's noise, 2026-12-04). Each absent where unsaid.
+	LevellingGain        *float64 `json:"levellingGain,omitempty"`
+	LevellingGainHighest *float64 `json:"levellingGainHighest,omitempty"`
+	MicrophoneLevel      *float64 `json:"microphoneLevel,omitempty"`
+	NoiseFloor           *float64 `json:"noiseFloor,omitempty"`
+	HasEchoCancellation  *bool    `json:"hasEchoCancellation,omitempty"`
+	HasNoiseSuppression  *bool    `json:"hasNoiseSuppression,omitempty"`
+	HasAutoGainControl   *bool    `json:"hasAutoGainControl,omitempty"`
 }
 
 // positionMsAttribute names a position, in ms, in a log line.

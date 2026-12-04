@@ -10,6 +10,7 @@ import {
   type VoiceCallStats,
 } from "./together-voice-stats.ts";
 import { isVoiceLive } from "./voice-live.ts";
+import type { MicrophoneMeasured } from "./together-voice-level.ts";
 import {
   callConnectsWithinMs,
   callRetryWaitsMs,
@@ -185,6 +186,8 @@ const relay: RTCIceServer = { urls: ["turn:orpheum.test:443"], username: "u", cr
 let open: TogetherVoice[] = [];
 /** The rig's monotonic clock, which a test moves on. */
 let rigNowMs = 1000;
+/** What the rig's devices say of the microphone's levelling and the browser's processing. */
+let rigMicrophoneMeasured: MicrophoneMeasured = {};
 
 function rig(openMicrophone?: () => Promise<FakeMicrophone>): Rig {
   const server = fakeServer();
@@ -213,6 +216,7 @@ function rig(openMicrophone?: () => Promise<FakeMicrophone>): Rig {
         return call;
       },
       readMicrophoneLevel: () => 0.05,
+      measureMicrophone: () => rigMicrophoneMeasured,
       prepareToHear: () => {
         prepared.push(prepared.length);
       },
@@ -290,6 +294,7 @@ async function talking(): Promise<Rig> {
 
 afterEach(() => {
   rigNowMs = 1000;
+  rigMicrophoneMeasured = {};
   for (const voice of open) {
     voice.leave();
   }
@@ -479,6 +484,37 @@ describe("voice in a Watch Together session (watch-together.md, Voice)", () => {
     await settle();
     const silenced = { ...measured, voice: { ...measured.voice, partnerGain: 0 } };
     expect(notesOf(server, "voiceStats")).toEqual([measured, silenced]);
+  });
+
+  it("tells the core's log what the microphone's levelling and the browser did to it (2026-12-04)", async () => {
+    vi.useFakeTimers();
+    // Whether the room was raised in a pause, and what the browser applied, which nothing said
+    // (the research on the room's noise, 2026-12-04, §5 step 1).
+    rigMicrophoneMeasured = {
+      levellingGain: 1.5,
+      levellingGainHighest: 12,
+      microphoneLevel: 0.0042,
+      noiseFloor: 0.0011,
+      hasEchoCancellation: false,
+      hasNoiseSuppression: true,
+      hasAutoGainControl: false,
+    };
+    const { server, calls } = await talking();
+    calls[0]!.setup.events.onState("connected");
+    vi.advanceTimersByTime(voiceFirstStatsAfterMs);
+    await settle();
+    expect(notesOf(server, "voiceStats")).toEqual([
+      {
+        kind: "voiceStats",
+        voice: {
+          partnerDeviceId: 30,
+          ...measuredCall,
+          ...rigMicrophoneMeasured,
+          ringLevel: 0.05,
+          partnerGain: 1,
+        },
+      },
+    ]);
   });
 
   it("tells its devices voice ended once its microphone stops, so they undo what they did for it", async () => {
