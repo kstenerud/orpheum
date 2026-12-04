@@ -437,6 +437,7 @@ const enOwn = {
     extras: "Extras",
     unidentified: "Not identified yet",
     rescanning: "Rescanning…",
+    watchedTimes: "Watched {{count}} times",
     identifiedIncorrectly: "Identified incorrectly",
     identifiedCorrectly: "Identified correctly",
     identifiedCorrectlyExplain:

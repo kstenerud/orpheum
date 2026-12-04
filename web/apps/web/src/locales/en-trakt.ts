@@ -9,7 +9,7 @@ export const enTrakt = {
   trakt: {
     heading: "Trakt",
     off: "Trakt is turned off on this server.",
-    none: "Link your own Trakt account, and the films and episodes you play here are sent to it.",
+    none: "Link your own Trakt account, and the films and episodes you play here are sent to it, and what you watched there is marked watched here.",
     link: "Link Trakt",
     linkAgain: "Link again",
     starting: "Asking Trakt for a code…",
@@ -19,11 +19,13 @@ export const enTrakt = {
     cancel: "Cancel",
     linked: "Linked to Trakt as {{name}}.",
     whatIsSent:
-      "The films and episodes you play here are sent to Trakt as they start and pause, and as watched once you finish them here. Extras, other videos, what you mark watched by hand, and a title with no TMDB, IMDb or TVDB id are not sent.",
+      "The films and episodes you play here are sent to Trakt as they start and pause, and as watched each time you finish them here. Extras, other videos, what you mark watched by hand, and a title with no TMDB, IMDb or TVDB id are not sent.",
+    whatIsRead:
+      "What you watched at Trakt is read from it within the hour, and the films and episodes here that it names are marked watched for you. What you mark unwatched here stays unwatched unless you watch it again at Trakt.",
     unlink: "Unlink",
     unlinkAsked: "Unlink Trakt?",
     unlinkConsequence:
-      "This server forgets your Trakt account and asks Trakt to end its access. Nothing on Trakt is deleted.",
+      "This server forgets your Trakt account and what it read from it, and asks Trakt to end its access. What is already marked watched here stays. Nothing on Trakt is deleted.",
     unlinkedNotRevoked:
       "Unlinked here, but Trakt did not answer. Remove Orpheum from your connected apps at trakt.tv.",
     needsLinkingAgain: "Trakt no longer accepts this server's link to {{name}}. Link it again.",

@@ -15,13 +15,29 @@ import (
 
 // WatchedState is a title's watched mark as it stood for a person (D370): when it became watched, nil
 // while it is not, and when they last marked it by hand, nil for never. Both nil is no mark at all.
+// PlayCount is how many times it was watched (D610 §4), LastWatchedAt and Source when its last
+// watch was and how it came (SourcePlay, SourceHand, SourceTrakt; "" while not watched), and
+// UnmarkedAt when it was last marked unwatched, before which no watch at Trakt counts.
 type WatchedState struct {
-	TitleID   int64
-	WatchedAt *int64
-	MarkedAt  *int64
+	TitleID       int64
+	WatchedAt     *int64
+	MarkedAt      *int64
+	PlayCount     int64
+	LastWatchedAt *int64
+	Source        string
+	UnmarkedAt    *int64
 }
 
-// ErrBadWatchedState is an undo that cannot be true: a time to come.
+// How a title's last watch came (plans/trakt.md, the audit's finding 4): only one by playing is
+// sent to Trakt.
+const (
+	SourcePlay  = "play"
+	SourceHand  = "hand"
+	SourceTrakt = "trakt"
+)
+
+// ErrBadWatchedState is an undo that cannot be true: a time to come, a count below none, or a
+// source there is not.
 var ErrBadWatchedState = errors.New("a watched mark cannot be put back as it is given")
 
 // MarkWatched marks titleIDs watched, or unwatched, by hand for userID (D370 §4), and returns each
@@ -70,7 +86,14 @@ func statesBefore(titleIDs []int64, rows []sqlcgen.ListWorksWatchedRow) []Watche
 	states := make([]WatchedState, 0, len(titleIDs))
 	for _, id := range titleIDs {
 		row := byID[id]
-		states = append(states, WatchedState{TitleID: id, WatchedAt: row.WatchedAt, MarkedAt: row.MarkedAt})
+		state := WatchedState{
+			TitleID: id, WatchedAt: row.WatchedAt, MarkedAt: row.MarkedAt, PlayCount: row.PlayCount,
+			LastWatchedAt: row.LastWatchedAt, UnmarkedAt: row.UnmarkedAt,
+		}
+		if row.Source != nil {
+			state.Source = *row.Source
+		}
+		states = append(states, state)
 	}
 	return states
 }
@@ -80,19 +103,17 @@ func statesBefore(titleIDs []int64, rows []sqlcgen.ListWorksWatchedRow) []Watche
 // the person's own marks, so it asks nothing of the titles but that they are titles one marks.
 func (service *Service) RestoreWatched(ctx context.Context, userID int64, states []WatchedState) error {
 	now := service.clock.Now().UnixMilli()
-	var kept [][3]any
+	var kept [][7]any
 	var forgotten []int64
 	for _, state := range states {
-		for _, at := range []*int64{state.WatchedAt, state.MarkedAt} {
-			if at != nil && *at > now {
-				return fmt.Errorf("%w: title %d at %d, after now", ErrBadWatchedState, state.TitleID, *at)
-			}
+		if err := checkRestored(state, now); err != nil {
+			return err
 		}
 		if state.WatchedAt == nil && state.MarkedAt == nil {
 			forgotten = append(forgotten, state.TitleID)
 			continue
 		}
-		kept = append(kept, [3]any{state.TitleID, state.WatchedAt, state.MarkedAt})
+		kept = append(kept, restoredRow(state))
 	}
 	keptJSON, err := json.Marshal(kept)
 	if err != nil {
@@ -124,14 +145,69 @@ func (service *Service) RestoreWatched(ctx context.Context, userID int64, states
 	return nil
 }
 
-// keepWatchedByPlay makes the titles a played file is filed as watched by its person, at watchedAt,
-// when the report played it to its finish (D370 §1): to its end, or to library's IsFinished, its
+// checkRestored is nil for a state an undo may put back as of now: no time to come, no count below
+// none, no source there is not.
+func checkRestored(state WatchedState, now int64) error {
+	for _, at := range []*int64{state.WatchedAt, state.MarkedAt, state.LastWatchedAt, state.UnmarkedAt} {
+		if at != nil && *at > now {
+			return fmt.Errorf("%w: title %d at %d, after now", ErrBadWatchedState, state.TitleID, *at)
+		}
+	}
+	if state.PlayCount < 0 {
+		return fmt.Errorf("%w: title %d counted %d times", ErrBadWatchedState, state.TitleID, state.PlayCount)
+	}
+	switch state.Source {
+	case "", SourcePlay, SourceHand, SourceTrakt:
+		return nil
+	}
+	return fmt.Errorf("%w: title %d with an unknown source", ErrBadWatchedState, state.TitleID)
+}
+
+// restoredRow is a state as RestoreWorksWatched takes it. One given by a client from before the play
+// count, a watched mark with no count, counts one watch, its first, by hand.
+func restoredRow(state WatchedState) [7]any {
+	count, last, source := state.PlayCount, state.LastWatchedAt, any(state.Source)
+	if state.WatchedAt != nil && count == 0 {
+		count = 1
+	}
+	if state.WatchedAt != nil && last == nil {
+		last = state.WatchedAt
+	}
+	if state.Source == "" {
+		source = nil
+		if state.WatchedAt != nil {
+			source = SourceHand
+		}
+	}
+	if state.WatchedAt == nil {
+		count, last, source = 0, nil, nil
+	}
+	return [7]any{state.TitleID, state.WatchedAt, state.MarkedAt, count, last, source, state.UnmarkedAt}
+}
+
+// KeepWatchedFromTrakt marks userID's titles watched by the history read from their own Trakt
+// (plans/trakt.md, stage c), as of now: those it matches by their own ids, only adding, counting the
+// higher of the two counts, and none of a play before the title was last marked unwatched here. It
+// is the import's one writer of the watched marks, which the playback package alone writes (the
+// audit's finding 4), called in the trakt package's transaction.
+func KeepWatchedFromTrakt(ctx context.Context, queries *sqlcgen.Queries, userID, now int64) error {
+	err := queries.KeepWatchedFromTrakt(ctx, sqlcgen.KeepWatchedFromTraktParams{UserID: userID, Now: now})
+	if err != nil {
+		return fmt.Errorf("mark user %d's titles watched by their Trakt: %w", userID, err)
+	}
+	return nil
+}
+
+// keepWatchedByPlay makes the titles playback's file is filed as watched by its person, at
+// watchedAt, and counts the watch once for the playback, by when it started (D610 §4), when the report
+// played it to its finish (D370 §1): to its end, or to library's IsFinished, its
 // credits' start where they are known, else past finishedAfterPercent of a known length (D615). A
 // report of unattended watching makes nothing watched; nor does a position in a file of unknown
 // length and unknown credits, which only its end does.
 func (service *Service) keepWatchedByPlay(
-	ctx context.Context, queries *sqlcgen.Queries, userID, fileID, watchedAt int64, report Report,
+	ctx context.Context, queries *sqlcgen.Queries, userID, watchedAt int64, playback tokenPlayback, report Report,
 ) error {
+	fileID := playback.fileID
 	for _, span := range report.Spans {
 		if span.IsUnattended {
 			return nil
@@ -160,7 +236,7 @@ func (service *Service) keepWatchedByPlay(
 		return nil
 	}
 	err := queries.MarkWatchedByPlay(ctx, sqlcgen.MarkWatchedByPlayParams{
-		UserID: userID, WatchedAt: watchedAt, FileID: fileID,
+		UserID: userID, WatchedAt: watchedAt, FileID: fileID, PlaybackStartedAt: playback.startedAt.UnixMilli(),
 	})
 	if err != nil {
 		return fmt.Errorf("mark file %d's titles watched for user %d: %w", fileID, userID, err)

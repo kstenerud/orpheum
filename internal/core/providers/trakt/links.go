@@ -120,6 +120,8 @@ type Links struct {
 	refreshRetryAt map[int64]time.Time
 	// sending is what is still to send of what was played, held under ticking (scrobble.go).
 	sending *sending
+	// importing is what is read from each person's Trakt, held under ticking (watched_in.go).
+	importing *importing
 }
 
 // NewLinks is the links of the people of database, linked through client.
@@ -130,7 +132,7 @@ func NewLinks(
 	return &Links{
 		client: client, database: database, sealer: sealer, settings: settingsReader, clock: clockSource,
 		logger: logger, pendingByUser: map[int64]*pending{}, endedByUser: map[int64]State{},
-		refreshRetryAt: map[int64]time.Time{}, sending: newSending(),
+		refreshRetryAt: map[int64]time.Time{}, sending: newSending(), importing: newImporting(),
 	}
 }
 
@@ -273,6 +275,9 @@ func (links *Links) revoke(ctx context.Context, userID int64, sealed []byte) boo
 // transaction: their removal, which the server's wiring has Unlink first, so Trakt is told
 // (auth.Forget).
 func ForgetLinkOf(ctx context.Context, queries *sqlcgen.Queries, userID int64) error {
+	if err := queries.DeleteTraktPlays(ctx, userID); err != nil {
+		return fmt.Errorf("delete the history read from a Trakt link: %w", err)
+	}
 	if err := queries.DeleteTraktSent(ctx, userID); err != nil {
 		return fmt.Errorf("delete what a Trakt link was told: %w", err)
 	}
@@ -302,6 +307,7 @@ func (links *Links) Tick(ctx context.Context) {
 	links.pollDue(ctx)
 	links.refreshDue(ctx)
 	links.scrobbleDue(ctx)
+	links.importDue(ctx)
 }
 
 // Run ticks at every tick until ctx ends.

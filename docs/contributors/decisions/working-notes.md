@@ -34140,7 +34140,9 @@ core does not start, `orpheum bugreport` named its log absent and the guide had 
 
 **Date:** 2026-12-02. **Status:** decided by the owner (2026-12-02: *"1: let's add it within the
 next few batches. 2: yes. 3: yes. Also, let's add play count to orpheum."*); stage a (the link)
-built 2026-12-04 (plans/trakt.md), stages b and c and the play count not built. **Amends**
+built 2026-12-04 (plans/trakt.md), stage b in "feat(trakt): what a person plays is sent to their
+own Trakt (D610, stage b)", stage c (but resume points) and the play count in "feat(trakt): what a
+person watched at Trakt is watched here, with a play count (D610, stage c)". **Amends**
 D313 §7 and D224 §9.
 
 A beta tester asked for Trakt, and said what for: whatever they watch on the server, from any
@@ -34343,7 +34345,10 @@ D613 §6 in the count alone: `clientConnections` and the core's `ClientConnectio
 **Date:** 2026-12-04. **Status:** the owner's decision (2026-12-04); §1–2 built in "feat(core): a
 title is watched at its credits' start where they are known (D615)"; §3 built with Trakt's stage
 b (D610), in "feat(trakt): what a person plays is sent to their own Trakt (D610, stage b)", with a
-stop sent at 100. **Amends** the watched rule of `finishedAfterPercent` (a play is watched past the admin's percentage, 90 by
+stop sent at 100, then at the real progress, never under 80 (the owner, 2026-12-04), in
+"feat(trakt): what a person watched at Trakt is watched here, with a play count (D610, stage c)".
+A play read from Trakt is not
+held to §1–2: Trakt counted it already. **Amends** the watched rule of `finishedAfterPercent` (a play is watched past the admin's percentage, 90 by
 default, 50 to 100).
 
 1. **The rule.** Where a title's credits are known (its latest `credits` segment, the point Up

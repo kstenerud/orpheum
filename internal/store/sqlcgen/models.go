@@ -79,6 +79,7 @@ type TraktLink struct {
 	AccountName    string
 	LinkedAt       int64
 	NeedsLinkAgain int64
+	WatchedStamp   *string
 }
 
 type UnknownFailure struct {

@@ -1000,7 +1000,9 @@ CREATE TABLE trakt_link (                                   -- class A (D610)
   expires_at        INTEGER NOT NULL,        -- when the access token expires, Unix milliseconds
   account_name      TEXT NOT NULL,
   linked_at         INTEGER NOT NULL,
-  needs_link_again  INTEGER NOT NULL DEFAULT 0 CHECK (needs_link_again IN (0, 1))
+  needs_link_again  INTEGER NOT NULL DEFAULT 0 CHECK (needs_link_again IN (0, 1)),
+  watched_stamp     TEXT                     -- what Trakt said of when the person's watching last
+                                             -- changed, as last read whole (0108); NULL for never
 ) STRICT;
 CREATE INDEX trakt_link_expires ON trakt_link(expires_at) WHERE needs_link_again = 0;
 
@@ -1013,6 +1015,18 @@ CREATE TABLE trakt_sent (                                   -- class A (D610)
   work_id    INTEGER NOT NULL REFERENCES "work"(id) ON DELETE RESTRICT,
   watched_at INTEGER NOT NULL,
   PRIMARY KEY (user_id, work_id)
+) WITHOUT ROWID, STRICT;
+
+-- A person's history at Trakt as last read whole: each play, by Trakt's history id, of a film or
+-- an episode by its own ids, and when (0108; D610; plans/trakt.md, stage c). Matched to the
+-- library's titles into work_watched; replaced whole on each read; unlinking deletes it.
+CREATE TABLE trakt_play (                                   -- class A (D610)
+  user_id    INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
+  history_id INTEGER NOT NULL,
+  kind       TEXT NOT NULL CHECK (kind IN ('movie', 'episode')),
+  watched_at INTEGER NOT NULL,
+  tmdb TEXT, imdb TEXT, tvdb TEXT,
+  PRIMARY KEY (user_id, history_id)
 ) WITHOUT ROWID, STRICT;
 
 -- A film or series the matcher settled by a guess among several of its name, marked on its poster
@@ -1194,6 +1208,12 @@ CREATE TABLE work_watched (user_id INTEGER NOT NULL REFERENCES user(id) ON DELET
   work_id INTEGER NOT NULL REFERENCES work(id) ON DELETE RESTRICT,
   watched_at INTEGER,  -- NULL while it is not watched
   marked_at INTEGER,   -- the last mark by hand, either way; NULL for never
+  -- The play count (0108; D610 section 4): each playback to its watched point counts one, a mark
+  -- by hand of a title not watched one, a mark unwatched sets 0; from Trakt the higher. The last
+  -- watch, its source, and the last mark unwatched by hand, before which Trakt's plays do not count.
+  play_count INTEGER NOT NULL DEFAULT 0 CHECK (play_count >= 0),
+  last_watched_at INTEGER, source TEXT CHECK (source IN ('play', 'hand', 'trakt')),
+  unmarked_at INTEGER,
   CHECK (watched_at IS NOT NULL OR marked_at IS NOT NULL),
   PRIMARY KEY (user_id, work_id)) WITHOUT ROWID, STRICT;
 
@@ -1593,6 +1613,7 @@ second writer, or on a writer this table does not name. A table no package write
 | `person_key` | persistent.db | `internal/core/auth` | |
 | `trakt_link` | persistent.db | `internal/core/providers/trakt` | |
 | `trakt_sent` | persistent.db | `internal/core/providers/trakt` | |
+| `trakt_play` | persistent.db | `internal/core/providers/trakt` | |
 | `guessed_match` | persistent.db | `internal/core/identify` | |
 | `group_text` | persistent.db | `internal/core/identify` | a provider's episode group's parts' names (episode-orderings.md) |
 | `item` | persistent.db | `internal/core/identify` | |

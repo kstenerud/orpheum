@@ -4355,6 +4355,11 @@ export interface components {
             libraries?: components["schemas"]["LibraryNameBody"][] | null;
             name: string;
             overview?: string;
+            /**
+             * Format: int64
+             * @description How many times the person watched it, by playing, by hand or at Trakt (D610); absent while it is not watched
+             */
+            playCount?: number;
             /** @description For an episode, what plays before its first file, as GET /files/{id}/up-next says it (D477 §2); absent where nothing does */
             previous?: components["schemas"]["NextUpBody"];
             /**
@@ -7014,9 +7019,29 @@ export interface components {
             itemId: number;
             /**
              * Format: int64
+             * @description When it was last watched, in Unix milliseconds; absent while it is not
+             */
+            lastWatchedAt?: number;
+            /**
+             * Format: int64
              * @description When the person last marked it by hand, in Unix milliseconds; absent for never
              */
             markedAt?: number;
+            /**
+             * Format: int64
+             * @description How many times it was watched
+             */
+            playCount?: number;
+            /**
+             * @description How its last watch came: by playing, by hand or from Trakt; absent while it is not watched
+             * @enum {string}
+             */
+            source?: "play" | "hand" | "trakt";
+            /**
+             * Format: int64
+             * @description When the person last marked it unwatched by hand, in Unix milliseconds; absent for never
+             */
+            unmarkedAt?: number;
             /**
              * Format: int64
              * @description When it became watched, in Unix milliseconds; absent while it was not

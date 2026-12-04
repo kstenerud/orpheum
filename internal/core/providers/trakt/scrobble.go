@@ -4,7 +4,6 @@ package trakt
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -44,9 +43,11 @@ const (
 	longestBackoff = time.Hour
 )
 
-// stopProgress is the progress a stop is sent with: a title is sent a stop once it became watched
-// here, whatever Orpheum's own point was (D615 §3), and Trakt counts a stop of 80 or more a play.
-const stopProgress = 100.0
+// stopProgressLeast is the least progress a stop is sent with: a title is sent a stop once it became
+// watched here, whatever Orpheum's own point was (D615 §3), with the person's real progress in it,
+// and Trakt counts a stop of 80 or more a play (the owner, 2026-12-04: "give the real progress (at
+// least 80)").
+const stopProgressLeast = 80.0
 
 // sending is what is still to send of what was played: the play log read so far, the starts and
 // pauses not yet sent, and when each person's Trakt may next be sent anything. Only the watched
@@ -78,6 +79,7 @@ type scrobble struct {
 func (links *Links) passOver(ctx context.Context) {
 	links.sending.hasCursor = false
 	clear(links.sending.queued)
+	clear(links.importing.reads)
 	rows, err := links.database.Read().ListTraktWatchedToSend(ctx, watchedPerRead)
 	if err != nil {
 		links.logger.ErrorContext(ctx, "the watched marks to pass over cannot be read",
@@ -188,8 +190,8 @@ func (links *Links) readPlays(ctx context.Context) {
 
 // scrobbleOf is what event sends: a start for a start, else a pause, for the one film or episode
 // its file is, at its position's share of the file's length. A file of several titles, of another
-// kind or of unknown length sends nothing, and nor does one already watched when it played: a
-// rewatch is Trakt's only with the play count (stage c).
+// kind or of unknown length sends nothing. A rewatch is sent as any play: with the play count, its
+// finish here is another watch, sent as another stop (the owner, 2026-12-04).
 func (links *Links) scrobbleOf(
 	ctx context.Context, event sqlcgen.ListTraktPlayEventsRow,
 ) (scrobble, bool, error) {
@@ -202,21 +204,6 @@ func (links *Links) scrobbleOf(
 		return scrobble{}, false, nil
 	}
 	titleID := titles[0].WorkID
-	encoded, err := json.Marshal([]int64{titleID})
-	if err != nil {
-		return scrobble{}, false, fmt.Errorf("encode title %d: %w", titleID, err)
-	}
-	marks, err := reader.ListWorksWatched(ctx, sqlcgen.ListWorksWatchedParams{
-		WorkIdsJSON: string(encoded), UserID: event.UserID,
-	})
-	if err != nil {
-		return scrobble{}, false, fmt.Errorf("read title %d's mark: %w", titleID, err)
-	}
-	for _, mark := range marks {
-		if mark.WatchedAt != nil && *mark.WatchedAt < event.HappenedAt {
-			return scrobble{}, false, nil
-		}
-	}
 	title, err := links.titleOf(ctx, reader, event.UserID, titleID, titles[0].Kind)
 	if err != nil || !title.HasID() {
 		return scrobble{}, false, err
@@ -287,7 +274,8 @@ func (links *Links) sendNext(
 		delete(links.sending.queued, userID)
 		return false
 	}
-	next := scrobble{action: ScrobbleStop, titleID: stop.WorkID, progress: stopProgress}
+	progress := min(max(stop.Progress, stopProgressLeast), 100)
+	next := scrobble{action: ScrobbleStop, titleID: stop.WorkID, progress: progress}
 	if len(queue) > 0 {
 		next = queue[0]
 	} else {

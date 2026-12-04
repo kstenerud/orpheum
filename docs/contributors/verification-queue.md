@@ -5095,6 +5095,21 @@ item, and the owner is given only the steps that table says the lead cannot do (
   5. As the admin, turn off Use Trakt, play an episode to its end, turn Trakt back on and wait a
      minute. Report whether trakt.tv's history has that episode (it should not).
   (`internal/core/providers/trakt/scrobble.go`)
+- [ ] **VQ466** — What a person watched at Trakt is watched here, a rewatch is counted and sent,
+  and a stop carries the real progress (D610, stage c and the owner's answers). Only the real
+  Trakt shows it. On staging, linked to a Trakt account of your own (VQ464), in a browser:
+  1. At trakt.tv, add to your history a film the staging library has, one you have not watched on
+     staging. Within the hour, open it on staging. Report whether it shows watched.
+  2. At trakt.tv, add a second play of that film. Within the hour, report whether its page on
+     staging says "Watched 2 times".
+  3. On staging, open the film's ⋯ menu, press Mark unwatched, and wait an hour. Report whether it
+     stays unwatched.
+  4. Play another film to its credits and stop. Report the progress trakt.tv's history shows for
+     it, if it shows one, and whether staging says nothing of a count (watched once).
+  5. Play the same film again to its credits. Report whether trakt.tv's history has it twice and
+     staging says "Watched 2 times".
+  6. In Settings, Trakt, press Unlink and confirm. Report whether the films above stay watched.
+  (`internal/core/providers/trakt/watched_in.go`)
 - [ ] **VQ467** — The core's certificate on a P-384 key is taken by the Fire TV and the Chromecast
   (the crypto-agility audit's proposal 9; Let's Encrypt's recommendation of 2026-12-03). Only the
   devices' own TLS stacks show it. First, the lead: deploy this build to staging, remove the

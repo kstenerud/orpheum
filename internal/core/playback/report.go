@@ -349,7 +349,7 @@ func (service *Service) keepReport(
 		if err != nil {
 			return err
 		}
-		if err := service.keepWatchedByPlay(ctx, queries, userID, playback.fileID, watchedAt, report); err != nil {
+		if err := service.keepWatchedByPlay(ctx, queries, userID, watchedAt, playback, report); err != nil {
 			return err
 		}
 		// A reported playback has started its file, which plays again with what it used (D230 §2).

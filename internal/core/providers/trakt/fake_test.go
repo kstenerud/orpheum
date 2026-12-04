@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -31,7 +32,11 @@ type fakeTrakt struct {
 	mutex           sync.Mutex
 	statusByPath    map[string]int
 	verificationURL string
-	requests        []fakeRequest
+	// activities is what /sync/last_activities says of the person's films and episodes, and
+	// history their plays by "movies" and "episodes", newest first, served a page at a time.
+	activities string
+	history    map[string][]map[string]any
+	requests   []fakeRequest
 	// failures holds what the fake could not write, for the test to fail on.
 	failures []error
 }
@@ -48,6 +53,7 @@ func newFakeTrakt(t *testing.T) *fakeTrakt {
 	t.Helper()
 	fake := &fakeTrakt{
 		statusByPath: map[string]int{}, verificationURL: "https://auth.trakt.tv/activate",
+		activities: "2026-01-01T00:00:00.000Z", history: map[string][]map[string]any{},
 	}
 	fake.server = httptest.NewServer(http.HandlerFunc(fake.serve))
 	t.Cleanup(fake.server.Close)
@@ -76,6 +82,15 @@ func (fake *fakeTrakt) answer(path string, status int) {
 	fake.mutex.Lock()
 	defer fake.mutex.Unlock()
 	fake.statusByPath[path] = status
+}
+
+// watched makes the person's history at Trakt plays, of "movies" or "episodes", and says it
+// changed, as watching at Trakt does.
+func (fake *fakeTrakt) watched(kind string, plays ...map[string]any) {
+	fake.mutex.Lock()
+	defer fake.mutex.Unlock()
+	fake.history[kind] = plays
+	fake.activities = time.Unix(int64(len(fake.activities)), 0).UTC().Format(time.RFC3339) + fake.activities
 }
 
 func (fake *fakeTrakt) count() int {
@@ -114,6 +129,8 @@ func (fake *fakeTrakt) serve(writer http.ResponseWriter, request *http.Request) 
 	})
 	status, isSet := fake.statusByPath[request.URL.Path]
 	verificationURL := fake.verificationURL
+	activities := fake.activities
+	history := fake.history
 	fake.mutex.Unlock()
 	if !isSet {
 		status = http.StatusOK
@@ -144,6 +161,13 @@ func (fake *fakeTrakt) serve(writer http.ResponseWriter, request *http.Request) 
 		}
 	case "/users/settings":
 		answer = map[string]any{"user": map[string]any{"username": "someone"}}
+	case "/sync/last_activities":
+		answer = map[string]any{
+			"all": activities, "movies": map[string]any{"watched_at": activities},
+			"episodes": map[string]any{"watched_at": activities},
+		}
+	case "/sync/history/movies", "/sync/history/episodes":
+		answer = pageOf(history[request.URL.Path[len("/sync/history/"):]], request)
 	default:
 		answer = map[string]any{}
 	}
@@ -154,4 +178,16 @@ func (fake *fakeTrakt) serve(writer http.ResponseWriter, request *http.Request) 
 	if err != nil {
 		fake.failures = append(fake.failures, err)
 	}
+}
+
+// pageOf is the page of plays a request's page and limit ask for: none past the last (Trakt's
+// pagination).
+func pageOf(plays []map[string]any, request *http.Request) []map[string]any {
+	page, pageErr := strconv.Atoi(request.URL.Query().Get("page"))
+	limit, limitErr := strconv.Atoi(request.URL.Query().Get("limit"))
+	if pageErr != nil || limitErr != nil || page < 1 || limit < 1 {
+		return []map[string]any{}
+	}
+	from := min((page-1)*limit, len(plays))
+	return append([]map[string]any{}, plays[from:min(from+limit, len(plays))]...)
 }

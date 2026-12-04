@@ -62,6 +62,11 @@ func (fake *fakeTrakt) answer(writer http.ResponseWriter, request *http.Request)
 	case "/oauth/revoke":
 		fake.revokes++
 		body = `{}`
+	case "/sync/last_activities":
+		// Nothing watched at Trakt: stage c's read finds it so and never holds back what is sent.
+		body = `{"all":"2026-01-01T00:00:00.000Z","movies":{},"episodes":{}}`
+	case "/sync/history/movies", "/sync/history/episodes":
+		body = `[]`
 	default:
 		if !strings.HasPrefix(request.URL.Path, "/scrobble/") {
 			writer.WriteHeader(http.StatusNotFound)

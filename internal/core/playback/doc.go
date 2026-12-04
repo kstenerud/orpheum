@@ -167,6 +167,14 @@
 //     TestWatched_KnownCreditsPastThePercentageFinishAFilmOnlyAtTheirStart and
 //     TestWatched_AMarkByHandIsAFreshStartAndUndoPutsItBack (internal/core/api).
 //
+//   - A title's play count (D610 §4): each playback that reaches its watched point counts once,
+//     however many of its reports pass it; a mark by hand counts one only for a title not watched;
+//     a mark unwatched sets none, its Undo puts the count back. What Trakt read (KeepWatchedFromTrakt)
+//     raises it to Trakt's own count and never undoes a later mark unwatched. Enforced by
+//     TestPlayCount_EachPlaybackToItsFinishCountsOnceAndAMarkByHandOnlyWhenNotWatched
+//     (internal/core/api) and TestImport_AnUnmarkHereBeatsOlderPlaysAtTrakt
+//     (internal/core/providers/trakt).
+//
 //   - A media token grants nothing alone: its bytes are served only to the person and session
 //     that started the playback, and only until it has been idle for mediaTokenIdleExpiryHours (D217
 //     §2). Enforced by TestPlayback_AMediaAddressPlaysOnlyForItsSessionAndOnlyWhileInUse.

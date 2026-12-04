@@ -69,19 +69,29 @@ func (fixture linksFixture) seedTitles(t *testing.T) {
 	)
 }
 
-// play logs person's playing of file, as the playback package does, now.
+// play logs person's playing of file and keeps their position in it, as the playback package does,
+// now.
 func (fixture linksFixture) play(t *testing.T, kind string, file, positionMs int64) {
 	t.Helper()
+	now := fixture.clock.Now().UnixMilli()
 	storetest.ExecRaw(t, fixture.database.Path(), fmt.Sprintf(
 		`INSERT INTO play_event (user_id, file_id, kind, position_ms, happened_at) VALUES (%d, %d, '%s', %d, %d)`,
-		person, file, kind, positionMs, fixture.clock.Now().UnixMilli()))
+		person, file, kind, positionMs, now), fmt.Sprintf(
+		`INSERT INTO play_position (user_id, file_id, position_ms, report_seq, updated_at, position_read_at)
+		  VALUES (%[1]d, %[2]d, %[3]d, 1, %[4]d, %[4]d)
+		  ON CONFLICT (user_id, file_id) DO UPDATE SET position_ms = excluded.position_ms,
+		    updated_at = excluded.updated_at, position_read_at = excluded.position_read_at`,
+		person, file, positionMs, now))
 }
 
-// watchedByPlay makes title watched now, as a play past its watched point does.
+// watchedByPlay makes title watched now, as a play past its watched point does: one watch more.
 func (fixture linksFixture) watchedByPlay(t *testing.T, title int64) {
 	t.Helper()
 	storetest.ExecRaw(t, fixture.database.Path(), fmt.Sprintf(
-		`INSERT INTO work_watched (user_id, work_id, watched_at) VALUES (%d, %d, %d)`,
+		`INSERT INTO work_watched (user_id, work_id, watched_at, play_count, last_watched_at, source)
+		  VALUES (%[1]d, %[2]d, %[3]d, 1, %[3]d, 'play')
+		  ON CONFLICT (user_id, work_id) DO UPDATE SET play_count = play_count + 1,
+		    last_watched_at = excluded.last_watched_at, source = 'play'`,
 		person, title, fixture.clock.Now().UnixMilli()))
 }
 
@@ -187,8 +197,8 @@ func TestScrobble_AFilmsPlayIsSentAsItStartsAndPausesByItsIDs(t *testing.T) {
 }
 
 // Below the point where Orpheum calls a title watched, a pause is sent and never a stop, though
-// Trakt would call 85 a play; once the title became watched here, one stop of 100 is sent, once
-// (D615 §3).
+// Trakt would call 85 a play; once the title became watched here, one stop at the person's
+// position is sent, once (D615 §3).
 func TestScrobble_AStopIsSentOnceTheTitleBecameWatchedHereAndNeverBelowIt(t *testing.T) {
 	t.Parallel()
 	fixture := newScrobbleFixture(t)
@@ -225,17 +235,42 @@ func TestScrobble_AMarkByHandOrFromBeforeLinkingIsNotSent(t *testing.T) {
 	fixture.wantScrobbles(t)
 }
 
-// A title already watched when it is played again sends nothing: a rewatch is counted only with
-// the play count (stage c).
-func TestScrobble_ARewatchOfAWatchedTitleSendsNothing(t *testing.T) {
+// A title already watched, played again, is sent as any play, and its finish here, another watch,
+// as another stop (the owner, 2026-12-04: a rewatch, "whichever is the more efficient way").
+func TestScrobble_ARewatchIsSentAsAnyPlayAndItsFinishAsAnotherStop(t *testing.T) {
 	t.Parallel()
 	fixture := newScrobbleFixture(t)
+	fixture.play(t, "completed", filmFile, fileLength)
 	fixture.watchedByPlay(t, film)
-	fixture.ticks(t, 2)
-	fixture.wantScrobbles(t, "stop movie map[imdb:tt0000101 tmdb:101] at 100")
+	fixture.ticks(t, 4)
 	fixture.play(t, "started", filmFile, 0)
 	fixture.ticks(t, 3)
-	fixture.wantScrobbles(t, "stop movie map[imdb:tt0000101 tmdb:101] at 100")
+	fixture.play(t, "completed", filmFile, fileLength)
+	fixture.watchedByPlay(t, film)
+	fixture.ticks(t, 4)
+	fixture.wantScrobbles(t,
+		"pause movie map[imdb:tt0000101 tmdb:101] at 100",
+		"stop movie map[imdb:tt0000101 tmdb:101] at 100",
+		"start movie map[imdb:tt0000101 tmdb:101] at 0",
+		"pause movie map[imdb:tt0000101 tmdb:101] at 100",
+		"stop movie map[imdb:tt0000101 tmdb:101] at 100")
+}
+
+// A stop carries the person's real progress, where they were in the file when it was sent, and
+// never under 80, Trakt's least for a play: a title watched at 93% is sent at 93, one whose
+// position is not known at 80 (the owner, 2026-12-04: "give the real progress (at least 80)").
+func TestScrobble_AStopCarriesTheRealProgressAndNeverUnder80(t *testing.T) {
+	t.Parallel()
+	fixture := newScrobbleFixture(t)
+	fixture.play(t, "completed", filmFile, 930_000)
+	fixture.watchedByPlay(t, film)
+	fixture.ticks(t, 4)
+	fixture.watchedByPlay(t, episodeTitle)
+	fixture.ticks(t, 3)
+	fixture.wantScrobbles(t,
+		"pause movie map[imdb:tt0000101 tmdb:101] at 93",
+		"stop movie map[imdb:tt0000101 tmdb:101] at 93",
+		"stop episode map[tvdb:2002] at 80")
 }
 
 // A person with no link has nothing sent.
@@ -334,9 +369,9 @@ func TestScrobble_AStopWaitsOutTraktFailingAndIsSentAfter(t *testing.T) {
 	fixture.clock.Advance(2 * time.Minute)
 	fixture.ticks(t, 5)
 	fixture.wantScrobbles(t,
-		"stop movie map[imdb:tt0000101 tmdb:101] at 100",
-		"stop movie map[imdb:tt0000101 tmdb:101] at 100",
-		"stop movie map[imdb:tt0000101 tmdb:101] at 100")
+		"stop movie map[imdb:tt0000101 tmdb:101] at 80",
+		"stop movie map[imdb:tt0000101 tmdb:101] at 80",
+		"stop movie map[imdb:tt0000101 tmdb:101] at 80")
 }
 
 // A stop Trakt answers 409 to, one it already took, is kept as sent and not sent again.
@@ -346,7 +381,7 @@ func TestScrobble_AStopTraktAlreadyTookIsKeptAsSent(t *testing.T) {
 	fixture.fake.answer("/scrobble/stop", http.StatusConflict)
 	fixture.watchedByPlay(t, film)
 	fixture.ticks(t, 5)
-	fixture.wantScrobbles(t, "stop movie map[imdb:tt0000101 tmdb:101] at 100")
+	fixture.wantScrobbles(t, "stop movie map[imdb:tt0000101 tmdb:101] at 80")
 }
 
 // Unlinking forgets what the person's Trakt was told, with the link.

@@ -131,6 +131,7 @@ INSERT INTO person_key (user_id, key, made_at) VALUES (1, X'0A0B', 1790000000000
 INSERT INTO trakt_link (user_id, access_token, refresh_token, expires_at, account_name, linked_at, needs_link_again)
   VALUES (1, X'0A0B', X'0C0D', 1790000000000, 'someone', 1790000000000, 0);
 INSERT INTO trakt_sent (user_id, work_id, watched_at) VALUES (1, 1, 1790000000000);
+INSERT INTO trakt_play (user_id, history_id, kind, watched_at, tmdb, imdb, tvdb) VALUES (1, 1, 'movie', 1790000000000, '11', NULL, NULL);
 INSERT INTO guessed_match (item_id, guessed_at) VALUES (1, 1790000000000);
 INSERT INTO invitation (id, role_id, admin_note, issued_at, made_user_id, made_at)
   VALUES (1, 2, 'Grandma', 1790000000000, NULL, NULL);

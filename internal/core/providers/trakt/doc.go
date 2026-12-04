@@ -39,17 +39,21 @@
 //     person and sendsPerTick a tick; a seek is not sent. A title with no id is not sent, and the
 //     log says so at DEBUG by its id. TestScrobble_AFilmsPlayIsSentAsItStartsAndPausesByItsIDs,
 //     TestScrobble_ATitleWithNoIDIsNotSentAndSaysSoByItsID.
-//   - A stop is sent, with 100, only once the title became watched here by playing (D615 §3):
-//     below that point a pause, never a stop; once sent, or passed over, a mark is kept in
-//     trakt_sent and never sent again. TestScrobble_AStopIsSentOnceTheTitleBecameWatchedHereAndNeverBelowIt,
+//   - A stop is sent only once the title became watched here by playing (D615 §3), with the
+//     person's real progress, never under 80: below that point a pause, never a stop; once sent,
+//     or passed over, a watch is kept in trakt_sent and never sent again; a rewatch is sent as any
+//     play, its finish as another stop. TestScrobble_AStopIsSentOnceTheTitleBecameWatchedHereAndNeverBelowIt,
+//     TestScrobble_AStopCarriesTheRealProgressAndNeverUnder80,
+//     TestScrobble_ARewatchIsSentAsAnyPlayAndItsFinishAsAnotherStop,
 //     TestTrakt_APlayIsSentAsItPausesAndAsWatchedOnlyOnceFinishedHere,
 //     TestScrobble_AStopTraktAlreadyTookIsKeptAsSent.
 //   - Nothing is sent for a person with no working link, for a mark by hand or one made before
-//     they linked, for a title already watched when it was played, for an extra, another video or
-//     a file of several titles, nor while the switch is off, and what happened meanwhile is never
-//     sent later. TestScrobble_NothingIsSentWithoutALink,
+//     they linked, for a mark from Trakt, for an extra, another video or a file of several
+//     titles, nor while the switch is off, and what happened meanwhile is never sent later.
+//     TestScrobble_NothingIsSentWithoutALink,
 //     TestScrobble_AMarkByHandOrFromBeforeLinkingIsNotSent,
-//     TestScrobble_ARewatchOfAWatchedTitleSendsNothing, TestScrobble_OnlyAFilmOrAnEpisodeIsSent,
+//     TestImport_WhatThePersonWatchedAtTraktIsMarkedWatchedHereAndNotSentBack,
+//     TestScrobble_OnlyAFilmOrAnEpisodeIsSent,
 //     TestScrobble_WhileTheSwitchIsOffNothingIsSentThenOrLater.
 //   - A signed-in Watch Together viewer's play, recorded as their own, goes to their own Trakt.
 //     TestTrakt_AWatchTogetherViewersWatchingGoesToTheirOwnTrakt.
@@ -59,7 +63,19 @@
 //     TestScrobble_AStopWaitsOutTraktFailingAndIsSentAfter.
 //   - A refresh keeps when the person linked; unlinking deletes what was sent with the link.
 //     TestScrobble_ARefreshKeepsWhenThePersonLinked, TestScrobble_UnlinkingForgetsWhatWasSent.
-//   - Imports nothing from internal/node; only this package writes trakt_link and trakt_sent.
+//   - What a person watched at Trakt is read to each history's last page, kept whole, and marks
+//     the titles it names by their own ids watched: counted the higher of here and Trakt, its last
+//     watch the later, never against a mark unwatched here after the play.
+//     TestImport_WhatThePersonWatchedAtTraktIsMarkedWatchedHereAndNotSentBack,
+//     TestImport_AnUnmarkHereBeatsOlderPlaysAtTrakt.
+//   - Trakt is asked within the hour whether a person's watching changed, and their history is
+//     read only when it did; a title added later is matched within a quarter of an hour with no
+//     request. TestImport_AnUnchangedTraktIsAskedHourlyAndItsHistoryNotReadAgain,
+//     TestImport_ATitleAddedLaterIsMatchedWithoutAskingTrakt.
+//   - Unlinking deletes the history read; what it marked watched stays; a refused token on a read
+//     ends the link. TestImport_UnlinkingForgetsWhatWasReadAndARefusedReadEndsTheLink.
+//   - Imports nothing from internal/node; only this package writes trakt_link, trakt_sent and
+//     trakt_play.
 //     TestArch_CoreNeverImportsNode, TestArch_EachTableHasOneWritingPackage.
 //
 // # Read before changing

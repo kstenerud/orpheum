@@ -126,16 +126,17 @@ type ItemBody struct {
 	Episode             *EpisodePlaceBody `json:"episode,omitempty"`
 	Art                 ArtBody           `json:"art"`
 	FetchFailure        *FetchFailureBody `json:"fetchFailure,omitempty"`
-	RefreshRequestedAt  int64             `doc:"When a person asked for it to be refreshed, while no fetch has answered yet" json:"refreshRequestedAt,omitempty"`                                               //nolint:lll // one struct tag
-	Unavailable         *UnavailableBody  `doc:"Why none of its files can be read now; absent when one can" json:"unavailable,omitempty"`                                                                       //nolint:lll // one struct tag
-	IsWatched           bool              `doc:"Whether the person watched it, by playing it to its finish or by hand (D370)" json:"isWatched,omitempty"`                                                       //nolint:lll // one struct tag
-	IsRescanning        bool              `doc:"Whether a rescan of it, its series', its library's or every library's is in progress (D535 §7)" json:"isRescanning,omitempty"`                                  //nolint:lll // one struct tag
-	Libraries           []LibraryNameBody `doc:"The libraries its person reaches that list it, by name: its page goes up to the one the person came through, else the first (D367)" json:"libraries,omitempty"` //nolint:lll // one struct tag
-	Genres              []GenreBody       `doc:"Its genres in its source's order; an episode's are its series'; absent when it has none" json:"genres,omitempty"`                                               //nolint:lll // one struct tag
-	Credits             *CreditsBody      `doc:"Its cast, directors and writers in billing order; an episode's are its series'; absent when it credits no one" json:"credits,omitempty"`                        //nolint:lll // one struct tag
-	FilmOfExtra         *FilmOfExtraBody  `doc:"The film an extra belongs to, which its page goes up to (D367); absent for anything else" json:"filmOfExtra,omitempty"`                                         //nolint:lll // one struct tag
-	UpNext              *UpNextBody       `doc:"For an episode, what plays after its first file, as GET /files/{id}/up-next says it (D477 §2); absent where nothing does" json:"upNext,omitempty"`              //nolint:lll // one struct tag
-	Previous            *NextUpBody       `doc:"For an episode, what plays before its first file, as GET /files/{id}/up-next says it (D477 §2); absent where nothing does" json:"previous,omitempty"`           //nolint:lll // one struct tag
+	RefreshRequestedAt  int64             `doc:"When a person asked for it to be refreshed, while no fetch has answered yet" json:"refreshRequestedAt,omitempty"`                                                      //nolint:lll // one struct tag
+	Unavailable         *UnavailableBody  `doc:"Why none of its files can be read now; absent when one can" json:"unavailable,omitempty"`                                                                              //nolint:lll // one struct tag
+	IsWatched           bool              `doc:"Whether the person watched it, by playing it to its finish or by hand (D370)" json:"isWatched,omitempty"`                                                              //nolint:lll // one struct tag
+	PlayCount           int64             `doc:"How many times the person watched it, by playing, by hand or at Trakt (D610); absent while it is not watched" json:"playCount,omitempty" minimum:"0" required:"false"` //nolint:lll // one struct tag
+	IsRescanning        bool              `doc:"Whether a rescan of it, its series', its library's or every library's is in progress (D535 §7)" json:"isRescanning,omitempty"`                                         //nolint:lll // one struct tag
+	Libraries           []LibraryNameBody `doc:"The libraries its person reaches that list it, by name: its page goes up to the one the person came through, else the first (D367)" json:"libraries,omitempty"`        //nolint:lll // one struct tag
+	Genres              []GenreBody       `doc:"Its genres in its source's order; an episode's are its series'; absent when it has none" json:"genres,omitempty"`                                                      //nolint:lll // one struct tag
+	Credits             *CreditsBody      `doc:"Its cast, directors and writers in billing order; an episode's are its series'; absent when it credits no one" json:"credits,omitempty"`                               //nolint:lll // one struct tag
+	FilmOfExtra         *FilmOfExtraBody  `doc:"The film an extra belongs to, which its page goes up to (D367); absent for anything else" json:"filmOfExtra,omitempty"`                                                //nolint:lll // one struct tag
+	UpNext              *UpNextBody       `doc:"For an episode, what plays after its first file, as GET /files/{id}/up-next says it (D477 §2); absent where nothing does" json:"upNext,omitempty"`                     //nolint:lll // one struct tag
+	Previous            *NextUpBody       `doc:"For an episode, what plays before its first file, as GET /files/{id}/up-next says it (D477 §2); absent where nothing does" json:"previous,omitempty"`                  //nolint:lll // one struct tag
 }
 
 // SeriesBody is a series with its seasons, the groups of the ordering its person watches it in, in
@@ -215,6 +216,7 @@ func (server *Server) titleBody(
 	body.FilmOfExtra = filmOfExtraBody(whereabouts.FilmOfExtra)
 	body.Unavailable = unavailableBody(detail.Unreadable, server.nodeNamer(ctx, dependencies))
 	body.IsWatched = detail.IsWatched
+	body.PlayCount = detail.PlayCount
 	var seriesID *int64
 	if body.Episode != nil {
 		seriesID = &body.Episode.SeriesID

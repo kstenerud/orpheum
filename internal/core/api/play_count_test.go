@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package api_test
+
+import (
+	"net/http"
+	"testing"
+	"time"
+)
+
+// playCountOf is how many times GET /items/11 says its person watched film 11, 0 where it says none.
+func (harness testHarness) playCountOf(t *testing.T, token string) int64 {
+	t.Helper()
+	var title struct {
+		PlayCount int64 `json:"playCount"`
+	}
+	harness.readJSON(t, "/items/11", token, &title)
+	return title.PlayCount
+}
+
+// Each playback that reaches the watched point counts one watch, once however many of its reports
+// pass it; a mark by hand of a title not watched counts one, of one already watched none; marking
+// it unwatched counts none, and Undo puts the count back (D610 §4; plans/trakt.md, the play count
+// and the audit's finding 5).
+func TestPlayCount_EachPlaybackToItsFinishCountsOnceAndAMarkByHandOnlyWhenNotWatched(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	harness.fileFilmsAsTitles(t)
+	// Film 2 is 1,200 s long: past 90% is its finish.
+	first := harness.play(t, user, chrome(2))
+	harness.report(t, user, first, reportBody(1, 1_150_000, 0))
+	harness.clock.Advance(10 * time.Second)
+	harness.report(t, user, first, reportBody(2, 1_160_000, 0))
+	if got := harness.playCountOf(t, user); got != 1 {
+		t.Errorf("one playback, two reports past its finish: counted %d; want 1", got)
+	}
+	harness.clock.Advance(time.Hour)
+	harness.report(t, user, harness.play(t, user, chrome(2)), reportBody(1, 1_150_000, 0))
+	if got := harness.playCountOf(t, user); got != 2 {
+		t.Errorf("a second playback to its finish: counted %d; want 2", got)
+	}
+	harness.clock.Advance(time.Second)
+	harness.mark(t, http.MethodPut, "/items/11/watched", user)
+	if got := harness.playCountOf(t, user); got != 2 {
+		t.Errorf("marked watched by hand when watched: counted %d; want 2, unchanged", got)
+	}
+	harness.clock.Advance(time.Second)
+	unmarked := harness.mark(t, http.MethodDelete, "/items/11/watched", user)
+	if got := harness.playCountOf(t, user); got != 0 {
+		t.Errorf("marked unwatched: counted %d; want 0", got)
+	}
+	if len(unmarked) != 1 || unmarked[0].PlayCount != 2 || unmarked[0].Source != "play" {
+		t.Errorf("marked unwatched: previous %+v; want film 11 counted 2, its last watch by playing", unmarked)
+	}
+	harness.clock.Advance(time.Second)
+	harness.mark(t, http.MethodPut, "/items/11/watched", user)
+	if got := harness.playCountOf(t, user); got != 1 {
+		t.Errorf("marked watched by hand when not watched: counted %d; want 1", got)
+	}
+	harness.undo(t, user, unmarked)
+	if got := harness.playCountOf(t, user); got != 2 {
+		t.Errorf("the unmark undone: counted %d; want 2 again", got)
+	}
+}

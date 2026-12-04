@@ -235,56 +235,108 @@ SELECT duration_ms FROM file_probe WHERE file_id = sqlc.arg(file_id);
 
 -- name: MarkWatchedByPlay :exec
 -- A person played a file to its finish (D370 section 1): each film, episode or other video it is filed
--- as becomes watched, unless it already is, or a mark by hand came after the watching.
-INSERT INTO work_watched (user_id, work_id, watched_at)
-SELECT DISTINCT CAST(sqlc.arg(user_id) AS INTEGER), version.work_id, CAST(sqlc.arg(watched_at) AS INTEGER)
+-- as becomes watched, unless it already is, and counts one more watch, once a playback (the
+-- play count, D610 section 4): a playback started after the title's last watch. Never over a later
+-- mark by hand.
+INSERT INTO work_watched (user_id, work_id, watched_at, play_count, last_watched_at, source)
+SELECT DISTINCT CAST(sqlc.arg(user_id) AS INTEGER), version.work_id, CAST(sqlc.arg(watched_at) AS INTEGER), 1,
+  CAST(sqlc.arg(watched_at) AS INTEGER), 'play'
 FROM file_filing
 CROSS JOIN version ON version.id = file_filing.version_id AND version.removed_at IS NULL
 CROSS JOIN work ON work.id = version.work_id AND work.kind IN ('movie', 'episode', 'other')
 WHERE file_filing.file_id = sqlc.arg(file_id)
-ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at = excluded.watched_at
+  -- Once a playback: not a title whose last watch came since this playback started.
+  AND NOT EXISTS (
+    SELECT 1 FROM work_watched AS counted
+    WHERE counted.user_id = sqlc.arg(user_id) AND counted.work_id = version.work_id
+      AND counted.last_watched_at >= CAST(sqlc.arg(playback_started_at) AS INTEGER))
+ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at = coalesce(work_watched.watched_at, excluded.watched_at),
+  play_count = work_watched.play_count + 1, last_watched_at = excluded.watched_at, source = 'play'
 -- Only when it changes something (D303, DL9), and never over a later mark by hand.
-WHERE work_watched.watched_at IS NULL
-  AND (work_watched.marked_at IS NULL OR work_watched.marked_at < excluded.watched_at);
+WHERE work_watched.marked_at IS NULL OR work_watched.marked_at < excluded.watched_at;
 
 -- name: MarkWorksWatched :exec
 -- A person marks titles watched by hand (D370 section 4): watched from now unless they were already,
--- and marked now, so the positions watched before it are no longer where they resume.
-INSERT INTO work_watched (user_id, work_id, watched_at, marked_at)
+-- and marked now, so the positions watched before it are no longer where they resume. A title not
+-- watched counts one watch, by hand; one already watched keeps its count.
+INSERT INTO work_watched (user_id, work_id, watched_at, marked_at, play_count, last_watched_at, source)
 SELECT CAST(sqlc.arg(user_id) AS INTEGER), work.id, CAST(sqlc.arg(marked_at) AS INTEGER),
-  CAST(sqlc.arg(marked_at) AS INTEGER)
+  CAST(sqlc.arg(marked_at) AS INTEGER), 1, CAST(sqlc.arg(marked_at) AS INTEGER), 'hand'
 FROM json_each(CAST(sqlc.arg(work_ids_json) AS TEXT)) AS marked
 CROSS JOIN work ON work.id = marked.value AND work.kind IN ('movie', 'episode', 'other')
 WHERE true
 ON CONFLICT (user_id, work_id) DO UPDATE SET
-  watched_at = coalesce(work_watched.watched_at, excluded.watched_at), marked_at = excluded.marked_at
+  watched_at = coalesce(work_watched.watched_at, excluded.watched_at), marked_at = excluded.marked_at,
+  play_count = CASE WHEN work_watched.watched_at IS NULL THEN 1 ELSE work_watched.play_count END,
+  last_watched_at = CASE WHEN work_watched.watched_at IS NULL THEN excluded.last_watched_at
+    ELSE work_watched.last_watched_at END,
+  source = CASE WHEN work_watched.watched_at IS NULL THEN 'hand' ELSE work_watched.source END
 -- Only when it changes something (D303, DL9).
 WHERE work_watched.watched_at IS NULL OR work_watched.marked_at IS NOT excluded.marked_at;
 
 -- name: MarkWorksUnwatched :exec
--- A person marks titles unwatched by hand (D370 section 4): as never watched, the positions watched
--- before it no longer where they resume.
-INSERT INTO work_watched (user_id, work_id, watched_at, marked_at)
-SELECT CAST(sqlc.arg(user_id) AS INTEGER), work.id, NULL, CAST(sqlc.arg(marked_at) AS INTEGER)
+-- A person marks titles unwatched by hand (D370 section 4): as never watched, counted none, the
+-- positions watched before it no longer where they resume, and a watch at Trakt before it no longer
+-- counted (plans/trakt.md, the audit's finding 3).
+INSERT INTO work_watched (user_id, work_id, watched_at, marked_at, unmarked_at)
+SELECT CAST(sqlc.arg(user_id) AS INTEGER), work.id, NULL, CAST(sqlc.arg(marked_at) AS INTEGER),
+  CAST(sqlc.arg(marked_at) AS INTEGER)
 FROM json_each(CAST(sqlc.arg(work_ids_json) AS TEXT)) AS marked
 CROSS JOIN work ON work.id = marked.value AND work.kind IN ('movie', 'episode', 'other')
 WHERE true
-ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at = NULL, marked_at = excluded.marked_at
+ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at = NULL, marked_at = excluded.marked_at,
+  play_count = 0, last_watched_at = NULL, source = NULL, unmarked_at = excluded.unmarked_at
 -- Only when it changes something (D303, DL9).
 WHERE work_watched.watched_at IS NOT NULL OR work_watched.marked_at IS NOT excluded.marked_at;
 
 -- name: RestoreWorksWatched :exec
 -- An undo puts titles' marks back as they were before a mark by hand (D370 section 4): each named
--- [title id, watched_at, marked_at], one of the two times at least.
-INSERT INTO work_watched (user_id, work_id, watched_at, marked_at)
+-- [title id, watched_at, marked_at, play_count, last_watched_at, source, unmarked_at], one of the
+-- first two times at least.
+INSERT INTO work_watched (user_id, work_id, watched_at, marked_at, play_count, last_watched_at, source, unmarked_at)
 SELECT CAST(sqlc.arg(user_id) AS INTEGER), work.id, json_extract(restored.value, '$[1]'),
-  json_extract(restored.value, '$[2]')
+  json_extract(restored.value, '$[2]'), json_extract(restored.value, '$[3]'), json_extract(restored.value, '$[4]'),
+  json_extract(restored.value, '$[5]'), json_extract(restored.value, '$[6]')
 FROM json_each(CAST(sqlc.arg(states_json) AS TEXT)) AS restored
 CROSS JOIN work ON work.id = json_extract(restored.value, '$[0]') AND work.kind IN ('movie', 'episode', 'other')
 WHERE json_extract(restored.value, '$[1]') IS NOT NULL OR json_extract(restored.value, '$[2]') IS NOT NULL
-ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at = excluded.watched_at, marked_at = excluded.marked_at
+ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at = excluded.watched_at, marked_at = excluded.marked_at,
+  play_count = excluded.play_count, last_watched_at = excluded.last_watched_at, source = excluded.source,
+  unmarked_at = excluded.unmarked_at
 -- Only when it changes something (D303, DL9).
-WHERE work_watched.watched_at IS NOT excluded.watched_at OR work_watched.marked_at IS NOT excluded.marked_at;
+WHERE (work_watched.watched_at, work_watched.marked_at, work_watched.play_count, work_watched.last_watched_at,
+    work_watched.source, work_watched.unmarked_at)
+  IS NOT (excluded.watched_at, excluded.marked_at, excluded.play_count, excluded.last_watched_at, excluded.source,
+    excluded.unmarked_at);
+
+-- name: KeepWatchedFromTrakt :exec
+-- A person's history read from their own Trakt marks the titles it matches watched (plans/trakt.md,
+-- stage c): by the ids Trakt gave each play's film or episode, a title of that kind with the same
+-- TMDB, IMDb or TVDB id (rule 4). Only a play after the title was last marked unwatched here counts,
+-- and none to come (finding 3). It only adds (rule 5): a title not watched becomes watched from its
+-- first such play; its count is the higher of the two (the play count); its last watch the later,
+-- from Trakt where Trakt's is later, which is then never sent back (rule 7, finding 4).
+INSERT INTO work_watched (user_id, work_id, watched_at, play_count, last_watched_at, source)
+SELECT CAST(sqlc.arg(user_id) AS INTEGER), work.id, min(trakt_play.watched_at),
+  count(DISTINCT trakt_play.history_id), max(trakt_play.watched_at), 'trakt'
+FROM trakt_play
+CROSS JOIN item_provider_id ON (item_provider_id.provider = 'tmdb' AND item_provider_id.provider_id = trakt_play.tmdb)
+  OR (item_provider_id.provider = 'imdb' AND item_provider_id.provider_id = trakt_play.imdb)
+  OR (item_provider_id.provider = 'tvdb' AND item_provider_id.provider_id = trakt_play.tvdb)
+CROSS JOIN work ON work.id = item_provider_id.item_id AND work.kind = trakt_play.kind
+LEFT JOIN work_watched AS here ON here.user_id = trakt_play.user_id AND here.work_id = work.id
+WHERE trakt_play.user_id = sqlc.arg(user_id) AND trakt_play.watched_at > coalesce(here.unmarked_at, 0)
+  AND trakt_play.watched_at <= sqlc.arg(now)
+GROUP BY work.id
+ON CONFLICT (user_id, work_id) DO UPDATE SET
+  watched_at = coalesce(work_watched.watched_at, excluded.watched_at),
+  play_count = max(work_watched.play_count, excluded.play_count),
+  last_watched_at = max(coalesce(work_watched.last_watched_at, 0), excluded.last_watched_at),
+  source = CASE WHEN excluded.last_watched_at > coalesce(work_watched.last_watched_at, 0) THEN 'trakt'
+    ELSE work_watched.source END
+-- Only when it changes something (D303, DL9).
+WHERE work_watched.watched_at IS NULL OR work_watched.play_count < excluded.play_count
+  OR coalesce(work_watched.last_watched_at, 0) < excluded.last_watched_at;
 
 -- name: DeleteWorksWatched :exec
 -- An undo forgets the marks of titles that had none before a mark by hand.
@@ -294,8 +346,10 @@ WHERE user_id = sqlc.arg(user_id)
 
 -- name: ListWorksWatched :many
 -- A person's marks of some titles, those that have one: when each became watched, NULL while it is
--- not, and when they last marked it by hand. The titles drive, by CROSS JOIN.
-SELECT work_watched.work_id, work_watched.watched_at, work_watched.marked_at
+-- not, and when they last marked it by hand; how many times it was watched, when last and how, and
+-- when it was last marked unwatched. The titles drive, by CROSS JOIN.
+SELECT work_watched.work_id, work_watched.watched_at, work_watched.marked_at, work_watched.play_count,
+  work_watched.last_watched_at, work_watched.source, work_watched.unmarked_at
 FROM json_each(CAST(sqlc.arg(work_ids_json) AS TEXT)) AS listed
 CROSS JOIN work_watched ON work_watched.user_id = sqlc.arg(user_id) AND work_watched.work_id = listed.value
 ORDER BY work_watched.work_id;

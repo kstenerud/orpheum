@@ -244,6 +244,10 @@ func wholeReadsAllowed() map[string]string {
 		"ListLiveNodes":     few + "nodes",
 		"ListTraktWatchedToSend": few + "people with a Trakt link; their watched marks are then read by " +
 			"person (D610)",
+		"ListTraktLinksToRead": few + "people with a Trakt link; whose watching is read, a tick at a time " +
+			"(D610, stage c)",
+		"ListTraktLinkedPeople": few + "people with a Trakt link; their history is matched every quarter " +
+			"of an hour (D610, stage c)",
 		"ListRoles":         few + "roles and people; the admin lists them (D243 section 4)",
 		"ListRoleLibraries": few + "roles' libraries; the admin lists them (D243 section 4)",
 		"DeleteRole":        few + "people, whose roles a removed role's check reads",

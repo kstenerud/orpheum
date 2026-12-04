@@ -10,7 +10,9 @@ VALUES (sqlc.arg(user_id), sqlc.arg(access_token), sqlc.arg(refresh_token), sqlc
   sqlc.arg(account_name), sqlc.arg(linked_at), 0)
 ON CONFLICT (user_id) DO UPDATE SET access_token = excluded.access_token,
   refresh_token = excluded.refresh_token, expires_at = excluded.expires_at,
-  account_name = excluded.account_name, linked_at = excluded.linked_at, needs_link_again = 0
+  account_name = excluded.account_name, linked_at = excluded.linked_at, needs_link_again = 0,
+  -- A new link reads its history afresh; a refresh, which keeps when it was linked, does not.
+  watched_stamp = CASE WHEN trakt_link.linked_at = excluded.linked_at THEN trakt_link.watched_stamp END
 -- Only when it changes something (D303, DL9).
 WHERE (trakt_link.access_token, trakt_link.refresh_token, trakt_link.expires_at, trakt_link.account_name,
   trakt_link.linked_at, trakt_link.needs_link_again)
@@ -18,8 +20,35 @@ WHERE (trakt_link.access_token, trakt_link.refresh_token, trakt_link.expires_at,
   excluded.linked_at, 0);
 
 -- name: GetTraktLink :one
-SELECT user_id, access_token, refresh_token, expires_at, account_name, linked_at, needs_link_again
+SELECT user_id, access_token, refresh_token, expires_at, account_name, linked_at, needs_link_again, watched_stamp
 FROM trakt_link WHERE user_id = sqlc.arg(user_id);
+
+-- name: ListTraktLinksToRead :many
+-- The links whose history may be read: those that work and whose access token has not expired.
+SELECT user_id, linked_at, watched_stamp FROM trakt_link
+WHERE needs_link_again = 0 AND expires_at > sqlc.arg(now)
+ORDER BY user_id;
+
+-- name: ListTraktLinkedPeople :many
+-- Every linked person, whose history read from Trakt is matched to the library's titles.
+SELECT user_id FROM trakt_link ORDER BY user_id;
+
+-- name: SetTraktWatchedStamp :exec
+-- What Trakt said of when the person's watching last changed, once their history so read is kept.
+UPDATE trakt_link SET watched_stamp = sqlc.arg(watched_stamp)
+WHERE user_id = sqlc.arg(user_id) AND watched_stamp IS NOT sqlc.arg(watched_stamp);
+
+-- name: DeleteTraktPlays :exec
+-- A history read afresh replaces the last; unlinking forgets it, and a person's removal, which
+-- unlinks first (plans/trakt.md, finding 9).
+DELETE FROM trakt_play WHERE user_id = sqlc.arg(user_id);
+
+-- name: InsertTraktPlay :exec
+-- One play of a person's history at Trakt, by the ids Trakt gave its film or episode.
+INSERT INTO trakt_play (user_id, history_id, kind, watched_at, tmdb, imdb, tvdb)
+VALUES (sqlc.arg(user_id), sqlc.arg(history_id), sqlc.arg(kind), sqlc.arg(watched_at), sqlc.narg(tmdb),
+  sqlc.narg(imdb), sqlc.narg(tvdb))
+ON CONFLICT (user_id, history_id) DO NOTHING;
 
 -- name: ListTraktLinksDueForRefresh :many
 -- The links whose access token expires before a time and that still work: those a refresh keeps.
@@ -78,18 +107,29 @@ WHERE item_provider_id.item_id = sqlc.arg(work_id) AND item_provider_id.provider
 ORDER BY 1, 2;
 
 -- name: ListTraktWatchedToSend :many
--- The watched marks still to send: a film's or an episode's, made by playing (a mark by hand is
--- not sent, finding 4: by hand, it is watched when it was marked) since its person linked, whose
--- link works, and which Trakt was not told at that time (trakt_sent). Oldest first.
-SELECT work_watched.user_id, work_watched.work_id, work.kind, CAST(work_watched.watched_at AS INTEGER) AS watched_at
+-- The watched marks still to send: a film's or an episode's last watch, made by playing (a mark by
+-- hand or from Trakt is not sent, finding 4) since its person linked, whose link works, and which
+-- Trakt was not told at that time (trakt_sent); a rewatch by playing is another. Each with its
+-- person's position in the file of the title they played last, as a percentage of its length, 0
+-- where it is not known. Oldest first.
+SELECT work_watched.user_id, work_watched.work_id, work.kind,
+  CAST(work_watched.last_watched_at AS INTEGER) AS watched_at,
+  CAST(coalesce((
+    SELECT play_position.position_ms * 100.0 / file_probe.duration_ms
+    FROM version
+    CROSS JOIN file_filing ON file_filing.version_id = version.id
+    CROSS JOIN play_position ON play_position.user_id = work_watched.user_id
+      AND play_position.file_id = file_filing.file_id
+    CROSS JOIN file_probe ON file_probe.file_id = file_filing.file_id AND file_probe.duration_ms > 0
+    WHERE version.work_id = work_watched.work_id
+    ORDER BY play_position.position_read_at DESC LIMIT 1), 0) AS REAL) AS progress
 FROM trakt_link
 CROSS JOIN work_watched ON work_watched.user_id = trakt_link.user_id
-  AND work_watched.watched_at >= trakt_link.linked_at
-  AND (work_watched.marked_at IS NULL OR work_watched.marked_at < work_watched.watched_at)
+  AND work_watched.source = 'play' AND work_watched.last_watched_at >= trakt_link.linked_at
 CROSS JOIN work ON work.id = work_watched.work_id AND work.kind IN ('movie', 'episode')
 LEFT JOIN trakt_sent ON trakt_sent.user_id = work_watched.user_id AND trakt_sent.work_id = work_watched.work_id
-WHERE trakt_link.needs_link_again = 0 AND trakt_sent.watched_at IS NOT work_watched.watched_at
-ORDER BY work_watched.watched_at, work_watched.user_id, work_watched.work_id
+WHERE trakt_link.needs_link_again = 0 AND trakt_sent.watched_at IS NOT work_watched.last_watched_at
+ORDER BY work_watched.last_watched_at, work_watched.user_id, work_watched.work_id
 LIMIT sqlc.arg(limit_count);
 
 -- name: KeepTraktSent :exec

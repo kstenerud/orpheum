@@ -20,6 +20,12 @@ type WatchedStateBody struct {
 	ItemID    int64  `json:"itemId"`
 	WatchedAt *int64 `doc:"When it became watched, in Unix milliseconds; absent while it was not" json:"watchedAt,omitempty"`         //nolint:lll // one struct tag
 	MarkedAt  *int64 `doc:"When the person last marked it by hand, in Unix milliseconds; absent for never" json:"markedAt,omitempty"` //nolint:lll // one struct tag
+	// The play count (D610 §4) and what the import from Trakt reads of the mark: absent, from a
+	// client before them, a watched mark counts one watch, by hand.
+	PlayCount     int64  `doc:"How many times it was watched" json:"playCount,omitempty" minimum:"0" required:"false"`                                                                      //nolint:lll // one struct tag
+	LastWatchedAt *int64 `doc:"When it was last watched, in Unix milliseconds; absent while it is not" json:"lastWatchedAt,omitempty" required:"false"`                                     //nolint:lll // one struct tag
+	Source        string `doc:"How its last watch came: by playing, by hand or from Trakt; absent while it is not watched" enum:"play,hand,trakt" json:"source,omitempty" required:"false"` //nolint:lll // one struct tag
+	UnmarkedAt    *int64 `doc:"When the person last marked it unwatched by hand, in Unix milliseconds; absent for never" json:"unmarkedAt,omitempty" required:"false"`                      //nolint:lll // one struct tag
 }
 
 // WatchedMarkOutput is what a mark by hand changed: each title's mark as it stood before, for its Undo.
@@ -154,7 +160,8 @@ func (server *Server) mark(
 	output.Body.Previous = make([]WatchedStateBody, 0, len(before))
 	for _, state := range before {
 		output.Body.Previous = append(output.Body.Previous, WatchedStateBody{
-			ItemID: state.TitleID, WatchedAt: state.WatchedAt, MarkedAt: state.MarkedAt,
+			ItemID: state.TitleID, WatchedAt: state.WatchedAt, MarkedAt: state.MarkedAt, PlayCount: state.PlayCount,
+			LastWatchedAt: state.LastWatchedAt, Source: state.Source, UnmarkedAt: state.UnmarkedAt,
 		})
 	}
 	return output, nil
@@ -168,7 +175,8 @@ func (server *Server) restoreWatched(ctx context.Context, input *RestoreWatchedI
 	states := make([]playback.WatchedState, 0, len(input.Body.States))
 	for _, state := range input.Body.States {
 		states = append(states, playback.WatchedState{
-			TitleID: state.ItemID, WatchedAt: state.WatchedAt, MarkedAt: state.MarkedAt,
+			TitleID: state.ItemID, WatchedAt: state.WatchedAt, MarkedAt: state.MarkedAt, PlayCount: state.PlayCount,
+			LastWatchedAt: state.LastWatchedAt, Source: state.Source, UnmarkedAt: state.UnmarkedAt,
 		})
 	}
 	err = dependencies.Playback.RestoreWatched(ctx, principal.UserID, states)

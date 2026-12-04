@@ -410,13 +410,17 @@ function TitleStateNotes(props: { readonly title: TitleDetail }): JSX.Element | 
   const { title } = props;
   const isUnidentified = title.identificationState === "unidentified";
   const isRescanning = title.isRescanning === true;
-  if (!isUnidentified && !isRescanning) {
+  // Watched once is its picture's check; a rewatch is said in words (D610 §4).
+  const playCount = title.playCount ?? 0;
+  const isRewatched = playCount >= 2;
+  if (!isUnidentified && !isRescanning && !isRewatched) {
     return null;
   }
   return (
     <p className="title-head__facts">
       {isUnidentified ? <span>{t("title.unidentified")}</span> : null}
       {isRescanning ? <span>{t("title.rescanning")}</span> : null}
+      {isRewatched ? <span>{t("title.watchedTimes", { count: playCount })}</span> : null}
     </p>
   );
 }

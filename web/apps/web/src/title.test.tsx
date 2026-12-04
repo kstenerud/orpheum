@@ -134,6 +134,17 @@ describe("TitleView", () => {
     episodePage.unmount();
   });
 
+  it("says how many times a title was watched once it was more than once (D610 §4)", () => {
+    const once = renderToStaticMarkup(
+      withServices(<TitleView title={{ ...metropolis, isWatched: true, playCount: 1 }} />),
+    );
+    expect(once).not.toContain("Watched 1 times");
+    const thrice = renderToStaticMarkup(
+      withServices(<TitleView title={{ ...metropolis, isWatched: true, playCount: 3 }} />),
+    );
+    expect(thrice).toContain("<span>Watched 3 times</span>");
+  });
+
   it("offers no cast of its own: a cast is a session started from the status tray (D364 §1, §12)", () => {
     const markup = renderToStaticMarkup(withServices(<TitleView title={metropolis} />));
     expect(markup).not.toContain("cast-to");

@@ -19,6 +19,17 @@ func (q *Queries) DeleteTraktLink(ctx context.Context, userID int64) error {
 	return err
 }
 
+const deleteTraktPlays = `-- name: DeleteTraktPlays :exec
+DELETE FROM trakt_play WHERE user_id = ?1
+`
+
+// A history read afresh replaces the last; unlinking forgets it, and a person's removal, which
+// unlinks first (plans/trakt.md, finding 9).
+func (q *Queries) DeleteTraktPlays(ctx context.Context, userID int64) error {
+	_, err := q.db.ExecContext(ctx, deleteTraktPlays, userID)
+	return err
+}
+
 const deleteTraktSent = `-- name: DeleteTraktSent :exec
 DELETE FROM trakt_sent WHERE user_id = ?1
 `
@@ -43,7 +54,7 @@ func (q *Queries) GetTraktLastPlayEventID(ctx context.Context) (int64, error) {
 }
 
 const getTraktLink = `-- name: GetTraktLink :one
-SELECT user_id, access_token, refresh_token, expires_at, account_name, linked_at, needs_link_again
+SELECT user_id, access_token, refresh_token, expires_at, account_name, linked_at, needs_link_again, watched_stamp
 FROM trakt_link WHERE user_id = ?1
 `
 
@@ -58,8 +69,40 @@ func (q *Queries) GetTraktLink(ctx context.Context, userID int64) (TraktLink, er
 		&i.AccountName,
 		&i.LinkedAt,
 		&i.NeedsLinkAgain,
+		&i.WatchedStamp,
 	)
 	return i, err
+}
+
+const insertTraktPlay = `-- name: InsertTraktPlay :exec
+INSERT INTO trakt_play (user_id, history_id, kind, watched_at, tmdb, imdb, tvdb)
+VALUES (?1, ?2, ?3, ?4, ?5,
+  ?6, ?7)
+ON CONFLICT (user_id, history_id) DO NOTHING
+`
+
+type InsertTraktPlayParams struct {
+	UserID    int64
+	HistoryID int64
+	Kind      string
+	WatchedAt int64
+	Tmdb      *string
+	Imdb      *string
+	Tvdb      *string
+}
+
+// One play of a person's history at Trakt, by the ids Trakt gave its film or episode.
+func (q *Queries) InsertTraktPlay(ctx context.Context, arg InsertTraktPlayParams) error {
+	_, err := q.db.ExecContext(ctx, insertTraktPlay,
+		arg.UserID,
+		arg.HistoryID,
+		arg.Kind,
+		arg.WatchedAt,
+		arg.Tmdb,
+		arg.Imdb,
+		arg.Tvdb,
+	)
+	return err
 }
 
 const keepTraktSent = `-- name: KeepTraktSent :exec
@@ -123,6 +166,34 @@ func (q *Queries) ListTraktFileTitles(ctx context.Context, fileID int64) ([]List
 	return items, nil
 }
 
+const listTraktLinkedPeople = `-- name: ListTraktLinkedPeople :many
+SELECT user_id FROM trakt_link ORDER BY user_id
+`
+
+// Every linked person, whose history read from Trakt is matched to the library's titles.
+func (q *Queries) ListTraktLinkedPeople(ctx context.Context) ([]int64, error) {
+	rows, err := q.db.QueryContext(ctx, listTraktLinkedPeople)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var user_id int64
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTraktLinksDueForRefresh = `-- name: ListTraktLinksDueForRefresh :many
 SELECT user_id FROM trakt_link
 WHERE expires_at < ?1 AND needs_link_again = 0
@@ -143,6 +214,42 @@ func (q *Queries) ListTraktLinksDueForRefresh(ctx context.Context, expiresBefore
 			return nil, err
 		}
 		items = append(items, user_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTraktLinksToRead = `-- name: ListTraktLinksToRead :many
+SELECT user_id, linked_at, watched_stamp FROM trakt_link
+WHERE needs_link_again = 0 AND expires_at > ?1
+ORDER BY user_id
+`
+
+type ListTraktLinksToReadRow struct {
+	UserID       int64
+	LinkedAt     int64
+	WatchedStamp *string
+}
+
+// The links whose history may be read: those that work and whose access token has not expired.
+func (q *Queries) ListTraktLinksToRead(ctx context.Context, now int64) ([]ListTraktLinksToReadRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTraktLinksToRead, now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTraktLinksToReadRow{}
+	for rows.Next() {
+		var i ListTraktLinksToReadRow
+		if err := rows.Scan(&i.UserID, &i.LinkedAt, &i.WatchedStamp); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err
@@ -255,15 +362,24 @@ func (q *Queries) ListTraktTitleIDs(ctx context.Context, workID int64) ([]ListTr
 }
 
 const listTraktWatchedToSend = `-- name: ListTraktWatchedToSend :many
-SELECT work_watched.user_id, work_watched.work_id, work.kind, CAST(work_watched.watched_at AS INTEGER) AS watched_at
+SELECT work_watched.user_id, work_watched.work_id, work.kind,
+  CAST(work_watched.last_watched_at AS INTEGER) AS watched_at,
+  CAST(coalesce((
+    SELECT play_position.position_ms * 100.0 / file_probe.duration_ms
+    FROM version
+    CROSS JOIN file_filing ON file_filing.version_id = version.id
+    CROSS JOIN play_position ON play_position.user_id = work_watched.user_id
+      AND play_position.file_id = file_filing.file_id
+    CROSS JOIN file_probe ON file_probe.file_id = file_filing.file_id AND file_probe.duration_ms > 0
+    WHERE version.work_id = work_watched.work_id
+    ORDER BY play_position.position_read_at DESC LIMIT 1), 0) AS REAL) AS progress
 FROM trakt_link
 CROSS JOIN work_watched ON work_watched.user_id = trakt_link.user_id
-  AND work_watched.watched_at >= trakt_link.linked_at
-  AND (work_watched.marked_at IS NULL OR work_watched.marked_at < work_watched.watched_at)
+  AND work_watched.source = 'play' AND work_watched.last_watched_at >= trakt_link.linked_at
 CROSS JOIN work ON work.id = work_watched.work_id AND work.kind IN ('movie', 'episode')
 LEFT JOIN trakt_sent ON trakt_sent.user_id = work_watched.user_id AND trakt_sent.work_id = work_watched.work_id
-WHERE trakt_link.needs_link_again = 0 AND trakt_sent.watched_at IS NOT work_watched.watched_at
-ORDER BY work_watched.watched_at, work_watched.user_id, work_watched.work_id
+WHERE trakt_link.needs_link_again = 0 AND trakt_sent.watched_at IS NOT work_watched.last_watched_at
+ORDER BY work_watched.last_watched_at, work_watched.user_id, work_watched.work_id
 LIMIT ?1
 `
 
@@ -272,11 +388,14 @@ type ListTraktWatchedToSendRow struct {
 	WorkID    int64
 	Kind      string
 	WatchedAt int64
+	Progress  float64
 }
 
-// The watched marks still to send: a film's or an episode's, made by playing (a mark by hand is
-// not sent, finding 4: by hand, it is watched when it was marked) since its person linked, whose
-// link works, and which Trakt was not told at that time (trakt_sent). Oldest first.
+// The watched marks still to send: a film's or an episode's last watch, made by playing (a mark by
+// hand or from Trakt is not sent, finding 4) since its person linked, whose link works, and which
+// Trakt was not told at that time (trakt_sent); a rewatch by playing is another. Each with its
+// person's position in the file of the title they played last, as a percentage of its length, 0
+// where it is not known. Oldest first.
 func (q *Queries) ListTraktWatchedToSend(ctx context.Context, limitCount int64) ([]ListTraktWatchedToSendRow, error) {
 	rows, err := q.db.QueryContext(ctx, listTraktWatchedToSend, limitCount)
 	if err != nil {
@@ -291,6 +410,7 @@ func (q *Queries) ListTraktWatchedToSend(ctx context.Context, limitCount int64) 
 			&i.WorkID,
 			&i.Kind,
 			&i.WatchedAt,
+			&i.Progress,
 		); err != nil {
 			return nil, err
 		}
@@ -322,7 +442,9 @@ VALUES (?1, ?2, ?3, ?4,
   ?5, ?6, 0)
 ON CONFLICT (user_id) DO UPDATE SET access_token = excluded.access_token,
   refresh_token = excluded.refresh_token, expires_at = excluded.expires_at,
-  account_name = excluded.account_name, linked_at = excluded.linked_at, needs_link_again = 0
+  account_name = excluded.account_name, linked_at = excluded.linked_at, needs_link_again = 0,
+  -- A new link reads its history afresh; a refresh, which keeps when it was linked, does not.
+  watched_stamp = CASE WHEN trakt_link.linked_at = excluded.linked_at THEN trakt_link.watched_stamp END
 WHERE (trakt_link.access_token, trakt_link.refresh_token, trakt_link.expires_at, trakt_link.account_name,
   trakt_link.linked_at, trakt_link.needs_link_again)
   IS NOT (excluded.access_token, excluded.refresh_token, excluded.expires_at, excluded.account_name,
@@ -353,5 +475,21 @@ func (q *Queries) SetTraktLink(ctx context.Context, arg SetTraktLinkParams) erro
 		arg.AccountName,
 		arg.LinkedAt,
 	)
+	return err
+}
+
+const setTraktWatchedStamp = `-- name: SetTraktWatchedStamp :exec
+UPDATE trakt_link SET watched_stamp = ?1
+WHERE user_id = ?2 AND watched_stamp IS NOT ?1
+`
+
+type SetTraktWatchedStampParams struct {
+	WatchedStamp *string
+	UserID       int64
+}
+
+// What Trakt said of when the person's watching last changed, once their history so read is kept.
+func (q *Queries) SetTraktWatchedStamp(ctx context.Context, arg SetTraktWatchedStampParams) error {
+	_, err := q.db.ExecContext(ctx, setTraktWatchedStamp, arg.WatchedStamp, arg.UserID)
 	return err
 }

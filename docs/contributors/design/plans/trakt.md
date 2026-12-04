@@ -15,8 +15,8 @@
 ## What a person meets
 
 1. **Link.** In their own settings, Trakt: a code and trakt.tv's address to type it at. Once
-   linked, the card names the Trakt account, says what is sent, and offers *Bring in what I
-   watched before* and *Unlink*. The line Trakt asks for is shown there: Orpheum uses Trakt but
+   linked, the card names the Trakt account, says what is sent and what is read, and offers
+   *Unlink* (no *Bring in what I watched before*: stage c reads it with no button, below). The line Trakt asks for is shown there: Orpheum uses Trakt but
    is not endorsed or certified by Trakt.
 2. **Watch.** A film or an episode played here, on any device, appears at Trakt as it plays and
    as watched when it is finished.
@@ -29,7 +29,7 @@
 | --- | --- | --- |
 | a (built) | Link: the `trakt` provider and its client, the device-code flow, refresh, revoke; a token per person, sealed; the settings card | the project's Trakt app and the privacy page (the owner's) |
 | b (built) | Plays out: a scrobble at start, pause, seek and stop, by the item's own ids; a queue while Trakt is down | a |
-| c | Watched in: Trakt's watched, history and resume points, on a schedule and as each item is added | a, and the play count |
+| c (built, but resume points) | Watched in: Trakt's watched, history and resume points, on a schedule and as each item is added | a, and the play count |
 
 Two-way sync (an unmark sent either way), ratings, the watchlist and lists are not in this plan.
 
@@ -65,11 +65,16 @@ owner's to change:
   proposed. Only a stop is kept to send after an outage or a restart (`trakt_sent`, migration
   0107: a person's titles and the watched time Trakt was told). A start or a pause is sent once,
   as it happens; while Trakt fails for a person, or across a restart, it is dropped.
-- A stop is sent with 100, once a title became watched here by playing (D615 §3). A mark by hand
-  is told apart without a source column: by hand, `marked_at` is not before `watched_at`. Marks
-  made before linking are not sent; marks made since linking under stage a are.
-- A title already watched when it is played again sends nothing: a rewatch waits for the play
-  count (stage c). A file filed as several titles sends no start or pause.
+- A stop is sent once a title became watched here by playing (D615 §3), with the person's real
+  progress, never under 80 (the owner, 2026-12-04: *"give the real progress (at least 80)"*): their
+  position in the title's file they read last, as a share of its length, read as the stop is sent;
+  80 where it is not known. Since stage c a mark's source is a column (`work_watched.source`), and
+  only a last watch by playing is sent. Marks made before linking are not sent; marks made since
+  linking under stage a are (the owner, 2026-12-04: leave as built).
+- A rewatch is sent as any play: a start and pauses, and once it is watched again here, another
+  stop (the owner, 2026-12-04: *"whichever is the more efficient way"*; chosen as the least work
+  beside the play count: a stop is due whenever the last watch by playing is not the one Trakt was
+  told). A file filed as several titles sends no start or pause.
 - A pause is sent for unattended watching too; only its watched mark is withheld, by the playback
   package.
 - While the admin has Trakt off, what is played and marked is passed over, never sent later.
@@ -78,8 +83,38 @@ owner's to change:
   hour; a 429 waits what Trakt says. A 404 (Trakt knows no title by the ids) is not tried again.
 - A role losing `linkTrakt` does not stop sending for a link already made.
 - A refresh keeps when the person linked.
-- The privacy page's `traktSends` still says the server reads from Trakt what a person watched
-  elsewhere, and `traktToken` that unlinking deletes what was read from Trakt: both are stage c.
+- The privacy page's `traktSends` and `traktToken` were made true by stage c.
+
+**Stage c is built** (2026-12-04; `internal/core/providers/trakt/watched_in.go` and `history.go`,
+the doc.go names the tests; VQ466 walks it against the real Trakt), with the play count below.
+Resume points are not read (asked of the owner, below). What differs from the plan, or was chosen
+where it is silent, each the owner's to change:
+
+- No *Bring in what I watched before* button: a link reads the person's whole history at once, and
+  again whenever it changes; the card says so.
+- The import runs in the link's tick and shares stage b's pacing and backoff: a request a second
+  per person, sends first, at most 4 reads a tick. Each linked person's Trakt is asked within the
+  hour whether their watching changed (`/sync/last_activities`); the stamp kept is its `movies` and
+  `episodes` as Trakt gave them, so no field inside is relied on. When it changed, both histories
+  (`/sync/history/movies`, `/episodes`, 100 a page) are read to an empty page, a page a request,
+  and kept whole in `trakt_play` (migration 0108) in place of the last, with the stamp, in one
+  write. A read cut short (a restart, an unlink, a new link) is dropped and done again whole.
+- Every quarter of an hour every linked person's kept history is matched again with no request
+  to Trakt, so a title added later is watched within it (finding 9). A play matches a film or an
+  episode of the same kind with one of its own TMDB, IMDb or TVDB ids (rule 4).
+- What a match does (rule 5, 6): a title not watched here becomes watched, from its first play at
+  Trakt; its count is the higher of here and Trakt's plays; its last watch the later of the two.
+  A play at Trakt from before a mark unwatched here is not counted: the unmark stays (rule 5). A
+  mark from Trakt is never sent back (rule 7): its source is `trakt`.
+- D615's watched rule cannot apply to a play at Trakt: Trakt's history is plays it already counts.
+- A refused token on a read ends the link, as a refused send does; a 429 waits what Trakt says.
+- Unlinking deletes the history read and the stamp; the titles it marked watched here stay
+  watched (the card says so).
+
+**Not verified against Trakt** (its API documentation, cached in the session, confirms the rest):
+the field names inside `/sync/last_activities` (none is relied on); `/sync/history/movies` with no
+id after it; the largest `limit` the history takes (100 is asked; the guide calls 250 common);
+`/sync/playback`'s fields (not used).
 
 ## The rules, each from what went wrong elsewhere
 
@@ -99,8 +134,13 @@ The evidence for each is in the research, by issue number.
 
 ## The play count
 
-Decided to be added to Orpheum (D610 §4); Trakt counts each watch, and Orpheum keeps only when a
-title became watched (the first watch since it was last unmarked). Proposed, for the owner's approval:
+Decided to be added to Orpheum (D610 §4); Trakt counts each watch, and Orpheum kept only when a
+title became watched (the first watch since it was last unmarked). **Built** 2026-12-04 as
+proposed, in migration 0108 (`work_watched.play_count`, `last_watched_at`, `source`,
+`unmarked_at`): a playback counts once however many of its reports pass the point (its start is
+the guard); `watched_at` stays the first watch, which Next Up orders by. Existing marks start at 1
+(the log's earlier completions are not counted). A mark by hand and then a play counts 2. Proposed,
+for the owner's approval:
 
 - **Where:** a count on a person's watched mark of a title (`work_watched`), beside the date.
 - **What counts:** each play that reaches the point where Orpheum marks it watched counts one. A

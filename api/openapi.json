@@ -3904,6 +3904,12 @@
           "overview": {
             "type": "string"
           },
+          "playCount": {
+            "description": "How many times the person watched it, by playing, by hand or at Trakt (D610); absent while it is not watched",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
           "previous": {
             "$ref": "#/components/schemas/NextUpBody",
             "description": "For an episode, what plays before its first file, as GET /files/{id}/up-next says it (D477 §2); absent where nothing does"
@@ -11543,8 +11549,33 @@
             "format": "int64",
             "type": "integer"
           },
+          "lastWatchedAt": {
+            "description": "When it was last watched, in Unix milliseconds; absent while it is not",
+            "format": "int64",
+            "type": "integer"
+          },
           "markedAt": {
             "description": "When the person last marked it by hand, in Unix milliseconds; absent for never",
+            "format": "int64",
+            "type": "integer"
+          },
+          "playCount": {
+            "description": "How many times it was watched",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "source": {
+            "description": "How its last watch came: by playing, by hand or from Trakt; absent while it is not watched",
+            "enum": [
+              "play",
+              "hand",
+              "trakt"
+            ],
+            "type": "string"
+          },
+          "unmarkedAt": {
+            "description": "When the person last marked it unwatched by hand, in Unix milliseconds; absent for never",
             "format": "int64",
             "type": "integer"
           },

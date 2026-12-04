@@ -107,6 +107,7 @@ function TraktState(props: {
         <>
           <p>{t("trakt.linked", { name: link.accountName })}</p>
           <p>{t("trakt.whatIsSent")}</p>
+          <p>{t("trakt.whatIsRead")}</p>
           <ConfirmButton
             label={t("trakt.unlink")}
             question={t("trakt.unlinkAsked")}
