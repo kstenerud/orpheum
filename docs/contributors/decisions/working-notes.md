@@ -34385,3 +34385,240 @@ default, 50 to 100).
    specific positions? Since they don't animate, this shouldn't negatively affect performance,
    right?" The Fire TV stick is measured with four placed lines before this is taken as free, as
    D612 was.
+
+## D617 — A core's identity key of any algorithm but Ed25519 travels typed, and a core changes its key by a statement its old key and its new key both sign
+
+**Date:** 2026-12-04. **Status:** Decided 2026-12-04 (the owner: *"Go with your recommendations to the 5 questions"*); not built. **Amends** D290 §3 (the
+re-keying it decided is given its statement, its route and its checks), D292 §4 (a key change the old
+key signed is taken by walking the chain of statements from the fingerprint held, not only one step)
+and the protocol's §2.1 and §2.8 (a re-key is a purpose of the identity key and is no longer
+deferred).
+
+**Context.** The owner's answer of 2026-12-04 in the post-quantum batch
+(navigation-and-widgets-answers-2026-10-27.md, "Next batch: post-quantum cryptography"): build,
+in order, (a) a key of any algorithm but Ed25519 traveling typed, every verifier, the fingerprint
+and the wire fields taking that form, an Ed25519 key keeping today's bare bytes and fingerprint;
+(b) D290 §3's re-keying, its statement naming the new key's algorithm, followed by Connect, a
+household's own discovery and each browser. One decision covers both, since the encoding of (a) is
+what (b)'s statement signs. The finding is
+[signing-algorithm-agility-2026-12-03.md](../design/research/signing-algorithm-agility-2026-12-03.md).
+Read in the code at "docs(plans): for later, a demo server, an import and benchmarks, and a rail the
+owner wonders about":
+
+- **The core's key is bare Ed25519 everywhere.** `identity.key` is `orpheum-identity-key v1` and a
+  32-byte seed (`internal/core/identity`). On the wire `publicKey` is a JSON `[]byte`, standard
+  base64, with no type (`discovery/discoveryproto`: `ChallengeRequest`, `EnrolRequest`,
+  `ClientRealmResponse`, `OfferAnswer`, the signalling answer; the OpenAPI `ClientManifestBody`).
+  `proof.Verify`, `VerifyAnswer` and `VerifyClientManifest` refuse a key that is not 32 bytes;
+  `proof.Fingerprint` is SHA-256 of the key's bytes, 43 characters of base64url, and
+  `FingerprintText` the same digest in safe32 groups; `KeyLabel`, base64url of the key, is signed in
+  `Message` before a core has an id and in `RealmTag`. The browser checks Ed25519 alone
+  (`web/packages/sdk/src/ed25519.ts`: WebCrypto, or `@noble/ed25519` where WebCrypto lacks it, as
+  on a Chromecast).
+- **Who holds it, lastingly** (the owner's inventory, 2026-12-04, which corrects the finding's
+  "every link, QR code and enrolment", and the code agrees): each browser's remembered household,
+  which holds the **fingerprint**, not the key (`web/apps/web/src/loader-households.ts`,
+  `web/packages/sdk/src/core-target.ts`); Connect's `core.public_key`, unique, a BLOB "Ed25519"
+  (`orpheum-connect` migration 0018; `RebindCore` is the operator's re-key by hand, D293 §5); and an
+  own discovery's record, which refuses an enrolment under another key once claimed
+  (`discovery/single`, `errAnotherCore`). Links are short-lived; the client origin's name comes
+  from the core's id, not its key. **Where the protocol and the code disagree, the code wins:** the
+  protocol's §3.5 says the browser keeps the public key per `coreId`; the code keeps the fingerprint
+  and checks each key shown against it.
+- **The strict decoder accepts an unknown field** (`pkg/strictjson`, `TestUnmarshal_AnUnknownFieldIsAccepted`), so a separate
+  algorithm field would be ignored by an older verifier, which would read the key's bytes as
+  Ed25519. The type has to travel inside the key's bytes.
+- **The roots already carry a type.** The publisher's root, the discovery's roots and release
+  records are SSH keys and SSHSIG signatures (`discovery/trust`; D393 §1, §2, §5): each key line and
+  each signature names its type, and an unknown type counts for nothing rather than refusing the
+  statement (finding §2). `golang.org/x/crypto/ssh` at the version the repository pins (v0.58.0)
+  already names `ssh-mldsa-44`, `-65` and `-87`, built only under Go 1.27.
+- **What exists to sign with.** The repository builds with Go 1.26.11, whose ML-DSA is internal
+  (`crypto/internal/fips140/mldsa`); Go 1.27 (August 2026) made it public as `crypto/mldsa`, with
+  ML-DSA in `crypto/x509` and TLS 1.3. In browsers, Chrome 155 is reported to ship ML-DSA-44/65/87
+  in WebCrypto; Firefox and Safari have not (press and standards-position threads, not their
+  release notes). A Chromecast's Chrome 90 never will. ML-DSA-65: key 1,952 bytes, signature 3,309;
+  Ed25519: 32 and 64.
+
+1. **The typed form.** A core's public key is sent and kept as its **encoding**:
+   - **Ed25519** is the 32 bytes, bare, as today. It has no typed form: a typed key naming
+     `ed25519` is refused, so every key has one encoding and one fingerprint.
+   - **Any other algorithm** is two SSH-style strings (RFC 4251 §5): a 4-byte big-endian length
+     and the algorithm's word, then a 4-byte length and the key's bytes. The precedent is the roots'
+     own key blobs, and `x/crypto/ssh`'s `cryptobyte`-style readers already parse it.
+   - **Telling them apart:** an encoding of exactly 32 bytes is Ed25519, whatever its bytes; any
+     other length must parse as typed, with nothing left over. The registry admits only algorithms
+     whose typed encoding is longer than 32 bytes (every algorithm in view is), so no encoding is
+     ever both.
+   - **Bounds:** a word is 1 to 32 characters of `a-z`, `0-9` and `-`; an encoding is at most 4,096
+     bytes; a signature at most 8,192. Each admitted algorithm then checks its exact key and
+     signature lengths. The OpenAPI field takes a `maxLength` of the base64 of 4,096 bytes (5,464).
+   - **On the wire** nothing is renamed: `publicKey` carries the encoding, standard base64 in JSON
+     as today; `signature` carries the algorithm's signature. In storage, Connect's
+     `core.public_key` and `single`'s record hold the encoding's bytes; an Ed25519 key's bytes are
+     what they hold now, so **nothing stored changes**.
+   - **The fingerprint** is SHA-256 of the encoding: unchanged for Ed25519, 43 characters for any
+     key, so links, QR codes and remembered households keep their form. A typed key's hash covers
+     its word, and no typed encoding is 32 bytes, so no key of one algorithm shares a fingerprint
+     with another's. `KeyLabel` is base64url of the encoding.
+2. **The registry.** The words are a closed set in `discovery/proof`, grown only by a decision, as
+   the signature purposes are (protocol §2.1). Admitted now: Ed25519, bare. Reserved, not admitted:
+   `mldsa65` (FIPS 204 ML-DSA-65) and `ed25519-mldsa65` (a hybrid: key = the 32 Ed25519 bytes then
+   the 1,952 ML-DSA-65 bytes; signature = the 64 Ed25519 bytes then the 3,309 ML-DSA-65 bytes, over
+   the same message; valid only when both hold). A hybrid key cannot be stripped to its Ed25519
+   half: that half alone has another fingerprint. Admitting a word is a decision of its own (§9).
+3. **One parser, every verifier.** `proof` gains one key type, made only by parsing an encoding,
+   and `Verify`, `VerifyAnswer`, `VerifyClientManifest`, `Nonces.Spend`, `RealmTag`,
+   `Fingerprint`, `FingerprintText` and `KeyLabel` take it. The core, `single`, Connect (through the
+   module it pins) and the SDK use it alone; no package but `proof` and `identity` calls
+   `ed25519.Verify` or reads a key's length. A word this build does not know is refused by name:
+   "the server's key is of an algorithm this version does not know (<word>); update it", in the
+   SDK's words for a person "This server uses a newer kind of key. Reload the page to update."
+   (wording the owner's, per ui.md).
+4. **Which keys this covers.**
+   - **Covered:** the core's identity key, and every signature it makes (enrolment and session
+     challenges, WebRTC answers, the client manifest, the re-key statement of §6).
+   - **Already typed, left to their chain:** the publisher's root, the discovery's roots (hosted
+     and own) and release records. They change algorithm by a root statement adding keys of the new
+     SSH type, as finding §2 sets out, once `x/crypto/ssh`, OpenSSH and a hardware key the owner can
+     buy sign with it. This decision adds only the finding's two tests (§10).
+   - **Left:** the relay's pairing key (an Ed25519 certificate the household's own cores pin,
+     `internal/core/ownrelay`; changed by pairing again); a device's key (P-256, used to seal, not
+     to sign, D321; a post-quantum seal is another question); realm keys, offer proofs and session
+     tokens (HMAC, symmetric, untouched by a quantum computer as far as is known); WebAuthn passkeys
+     (the browser's and the authenticator's, not ours).
+5. **Compatibility of (a).** Until a word is admitted and a core re-keys to it, no typed key is
+   ever made, and every message is byte for byte today's. So every cell of old or new core × old or
+   new Connect × old or new browser × own discovery works because nothing differs. Once a core holds
+   a typed key:
+   - **An older verifier fails closed:** Go's checks refuse a key of other than 32 bytes; the
+     browser's WebCrypto refuses to import it and `@noble/ed25519` throws, both answering false.
+     The person sees the refusal they see for a bad signature today. No older build accepts a typed
+     key as anything.
+   - **A core does not move to a typed key until its discovery takes one.** The release that can
+     re-key to a new algorithm states that it needs a discovery protocol major that reads typed
+     keys (`cmd/release-record`'s `--needs`), and the core asks its discovery before it re-keys
+     (§6.4). Browsers are served by the discovery and update with it; one holding a cached older
+     client fails closed and reloads.
+   - **An older core with a newer Connect, a newer core with today's Connect,** in either order:
+     both send bare Ed25519, which both read.
+6. **Re-keying (D290 §3).**
+   1. **The statement** is the strict line format of D393 §5 (a format header, a line a build does
+      not know skipped, a `!` line refusing the object):
+      ```
+      orpheum-signed core-rekey 1
+      core <coreId>
+      sequence <n>
+      old <the old key's encoding, base64url>
+      new <the new key's encoding, base64url>
+      made <Unix ms>
+      ```
+      `new` names the algorithm through its encoding (§1). `sequence` is 1 for a core's first
+      re-key and one more each time.
+   2. **Both keys sign it**, each under the purpose `rekey`, over the statement's exact bytes:
+      the old to vouch for the new, the new to prove it is held, so no statement can name a key its
+      maker does not have (another core's, to make two cores share a fingerprint). A statement
+      lacking either signature is refused.
+   3. **Where it is published.** The core keeps every statement it has made, the chain. The
+      discovery keeps the chain beside the core's record and serves it by `coreId` to anyone, as it
+      serves a locate: it is signed, so the discovery cannot alter it, only withhold it. The core
+      serves it too on its own origin, for the home address and the LAN.
+   4. **Order on the core.** The core makes the new key and keeps it beside the old
+      (`identity.key` and a pending file, the format's `v2` header carrying the word when the key is
+      not Ed25519); it sends the statement to its discovery over a session of the old key; the
+      discovery checks both signatures, the sequence (one more than the last it holds) and that
+      `old` is the key it holds, binds the new key to the `coreId`, keeps the statement, and ends
+      every token and the connection of the old key (protocol §2.8, C4). Only then does the core
+      drop the old key and open a session under the new one. A discovery that does not read the
+      call (an older one) answers 404 and the core keeps its key and says why. The ACME account and
+      certificate follow as the protocol's §2.8 already says.
+   5. **Connect** stores the chain in a table of its own and updates `core.public_key`; **an own
+      discovery** (`single`) does the same in its record; both refuse a statement whose `old` is not
+      the key held. The core's System page offers the re-key; its wording and confirmation are the
+      owner's design.
+   6. **A browser** holding fingerprint F that is shown a key of another fingerprint asks for the
+      chain (from the discovery, or the core on a direct path), finds the statement whose `old`
+      hashes to F, checks both signatures, and walks on until it reaches the key shown. Then, and
+      only then, it keeps the new fingerprint for the household. No chain reaching the key shown
+      blocks the client until a fresh link from the core, as D292 §4 has it.
+   7. **Replay and rollback.** A statement is bound to its `coreId` and its `old` key, so it moves
+      only holders of that key, which is the move intended. A holder that moved never goes back: it
+      holds the new fingerprint, and the old key's answers no longer match it. Two different
+      statements of one sequence signed by one old key are an equivocation: a holder that sees both
+      takes neither and blocks; the discovery refuses the second and tells the core's admin, since
+      it means the old key is in other hands.
+   8. **A holder offline for a year** walks the whole chain from what it holds; the chain is kept
+      for the core's life, never pruned. A core re-keys rarely, so its length stays small (a
+      hybrid statement is about 4 kB).
+   9. **A lost old key** cannot re-key: nothing can sign the statement. It re-enrols, or, at the
+      paid discovery, the operator rebinds the `coreId` after checking with the household (D293 §5,
+      `RebindCore`), and every browser blocks until a fresh link. The recovery by mail after about
+      72 hours (D290 §3) stays deferred with the accounts.
+7. **Sizes, and where they would not fit.** Links, QR codes, the TV's QR (D321) and remembered
+   households carry only a 43-character fingerprint, unchanged for any algorithm. No key travels in
+   a header or in DNS (the names are computed from the core's id). Where a typed key would weigh:
+   each signed WebRTC answer carries the key and a signature, so a hybrid key adds about 5.3 kB, 7
+   kB in base64, to each answer on the signalling connection; the realm response and client
+   manifest carry the key once. None needs a field split or a new transport.
+8. **Signatures stay deterministic where the algorithm allows** (Ed25519 is; ML-DSA's
+   deterministic mode where admitted), so a test's expected bytes do not move.
+9. **Accepted at first: Ed25519 alone, with the form ready**. A post-quantum word is
+   admitted by a later decision once (i) the repository is on Go 1.27 or later, for `crypto/mldsa`;
+   and (ii) every browser the clients run in can verify it: WebCrypto in Firefox and Safari, or a
+   JavaScript verifier such as `@noble/post-quantum`, which is **a new dependency and the owner's
+   decision** (AGENTS.md rule 3), and which a Chromecast's Chrome 90 needs in any case. The word
+   recommended then is `ed25519-mldsa65`, the hybrid, which holds while either half holds, so a
+   flaw found in a new algorithm does not cost a household its key.
+10. **Tests that pin it** (rule 4; the names are proposed):
+    - `TestArch_OnlyProofReadsACoresKey`: no package but `discovery/proof` and
+      `internal/core/identity` calls `ed25519.Verify` or compares a key's length to 32.
+    - `TestParseKey_ThirtyTwoBytesAreEd25519`, `TestParseKey_ATypedEd25519KeyIsRefused`,
+      `TestParseKey_AnUnknownWordIsRefusedByName`, `TestParseKey_ATrailingByteIsRefused`.
+    - `TestFingerprint_AnEd25519KeysIsTodays` (a golden key and its fingerprint, taken from today's
+      code) and `TestFingerprint_ATypedKeysIsTheHashOfItsEncoding`; the SDK's `key-encoding.test.ts`
+      reads the same vectors from one fixture file, so Go and the browser cannot drift.
+    - The finding's two: `TestParseRootKey_AKeyOfAnUnknownTypeCountsForNothing`,
+      `TestVerifyBlocks_ABlockByAnUnknownTypeLeavesTheOthersCounting`.
+    - Re-keying: `TestRekey_BothKeysMustSign`, `TestRekey_AStatementWhoseOldIsNotTheHeldKeyIsRefused`,
+      `TestRekey_TwoStatementsOfOneSequenceAreAnEquivocation`,
+      `TestSingle_ARekeySignedByTheHeldKeyMovesTheCoreAndEndsTheOldSessions`,
+      `TestIdentity_TheOldKeyIsKeptUntilTheDiscoveryTookTheNew`, Connect's
+      `TestCores_ARekeyBindsTheNewKeyToTheCoreId`, and the SDK's `rekey-chain.test.ts` (a holder two
+      re-keys behind walks to the key shown; a broken link blocks).
+    - `make test-cross-release` covers the old/new core and discovery in both orders.
+11. **The build, in commits.** (a): the two tolerance tests in `discovery/trust`; `proof`'s key
+    type, encoding, registry (Ed25519 alone) and fingerprint, with the vectors; every verifier moved
+    to it, with the arch test; the SDK's parser on the same vectors; the protocol and package docs.
+    (a) ships in any release, since it changes no byte. (b): the statement and `proof`'s `rekey`
+    purpose; `single`'s call and record; the core's pending key and its order (§6.4); the SDK's
+    chain walk; Connect's table and call, once Connect pins the `discovery/` that has them; the
+    System page's action last, after the owner has approved its wording.
+
+**Not decided, and waits:** admitting any post-quantum word (§9); WebRTC's DTLS, until pion and the
+browsers offer a post-quantum one; the TLS certificates, renewed every few months by ACME and
+already agreeing a hybrid key exchange; WebAuthn; a post-quantum seal for device codes; the roots'
+own move to a post-quantum SSH type (finding §2), which waits on a hardware key that signs with
+one; whether a re-key is mailed to the account as well as shown (the protocol's §2.8 recommends it,
+not ruled); and recovery by mail (D290 §3), deferred with the accounts.
+
+**The questions put to the owner, each answered as recommended (2026-12-04):**
+
+Answered: 1, SSH-style; 2, both keys sign; 3, Ed25519 alone at first; 4, the hybrid; 5, kept for
+the core's life and served to anyone who names the `coreId`.
+
+1. The typed encoding: SSH-style length-prefixed strings (recommended, the roots' precedent) or a
+   simpler word, a zero byte and the key?
+2. Must the new key sign the statement too, or the old key alone, as D290 §3 says it?
+3. Ed25519 alone at first, or admit `ed25519-mldsa65` now, which needs Go 1.27 and a
+   JavaScript verifier, a new dependency?
+4. When one is admitted: the hybrid or ML-DSA-65 alone (1,952 / 3,309 bytes, smaller
+   by 32 / 64)?
+5. The chain is kept for the core's life and served by the discovery to anyone who names the
+   `coreId`, or served only to a holder that proves it holds a link?
+
+Sources (outside the repository, read 2026-12-04):
+[Go 1.27 release notes](https://go.dev/doc/go1.27);
+[golang/go#77626, crypto/mldsa](https://github.com/golang/go/issues/77626);
+[Chrome: sign and verify with WebCrypto](https://developer.chrome.com/docs/modern-web-guidance/guides/security/digital-signatures);
+[blink-dev, Intent to Ship: Algorithm Updates in WebCrypto](http://www.mail-archive.com/blink-dev@chromium.org/msg17349.html);
+[WebKit standards position #641](https://github.com/WebKit/standards-positions/issues/641).

@@ -5906,6 +5906,11 @@ Ed25519 and ECDSA. The owner: *"yes add to next batch"*, to these two:
    lasting holders are each browser's remembered household, Connect's `core.public_key` and an
    own discovery's record, and the client origin's name comes from the core's id, not its key.
 
+**The decision is D617** (the owner, 2026-12-04: *"Go with your recommendations to the 5
+questions"*): SSH-style typed keys, a re-key statement both keys sign, Ed25519 alone at first, the
+hybrid when a post-quantum algorithm is admitted, the chain served to whoever names the core's id.
+Not built yet.
+
 Waited for, not built: a post-quantum key exchange for WebRTC, until pion and the browsers have
 one.
 
