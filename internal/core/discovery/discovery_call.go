@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
+	"github.com/kstenerud/orpheum/internal/core/identity"
 	"github.com/kstenerud/orpheum/internal/platform/bounded"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
@@ -77,22 +78,17 @@ func (service *Service) openSession(ctx context.Context) (string, error) {
 	status := service.Status()
 	// The session's life counts from before the asking, so a slow answer only shortens it.
 	asked := service.parts.Clock.Now()
-	nonce, err := service.challenge(ctx, status.BaseURL)
-	if err != nil {
-		return "", err
-	}
-	var opened discoveryproto.SessionResponse
-	err = service.call(ctx, callOf{
-		base: status.BaseURL, method: http.MethodPost, path: discoveryproto.PathSession,
-		body: discoveryproto.SessionRequest{
-			CoreID: status.CoreID, InstanceID: service.instanceID, InstallationID: service.parts.InstallationID,
-			Nonce:     nonce,
-			Signature: service.parts.Key.Sign(discoveryproto.PurposeSession, status.Identity, status.CoreID, nonce),
-		}, into: &opened,
-	})
+	opened, err := service.openSessionAs(ctx, status, service.currentKey())
 	if refused, isRefused := errors.AsType[*refusal](err); isRefused &&
 		refused.code == discoveryproto.RefusalAnotherInstance {
 		service.standAside(ctx)
+	}
+	if err != nil {
+		// A core stopped after the discovery took its new key, before it kept it, holds a key the
+		// discovery no longer knows: the pending one opens the session, and completes the change.
+		if resumed, isResumed := service.resumeRekey(ctx, status, err); isResumed {
+			opened, err = resumed, nil
+		}
 	}
 	if err != nil {
 		return "", err
@@ -103,12 +99,32 @@ func (service *Service) openSession(ctx context.Context) (string, error) {
 	return opened.Token, nil
 }
 
-// challenge is a nonce from the discovery at baseURL, for the core's key to sign.
-func (service *Service) challenge(ctx context.Context, baseURL string) (string, error) {
+// openSessionAs asks the discovery for a session of the core, proven by key.
+func (service *Service) openSessionAs(
+	ctx context.Context, status Status, key identity.Key,
+) (discoveryproto.SessionResponse, error) {
+	nonce, err := service.challenge(ctx, status.BaseURL, key)
+	if err != nil {
+		return discoveryproto.SessionResponse{}, err
+	}
+	var opened discoveryproto.SessionResponse
+	err = service.call(ctx, callOf{
+		base: status.BaseURL, method: http.MethodPost, path: discoveryproto.PathSession,
+		body: discoveryproto.SessionRequest{
+			CoreID: status.CoreID, InstanceID: service.instanceID, InstallationID: service.parts.InstallationID,
+			Nonce:     nonce,
+			Signature: key.Sign(discoveryproto.PurposeSession, status.Identity, status.CoreID, nonce),
+		}, into: &opened,
+	})
+	return opened, err
+}
+
+// challenge is a nonce from the discovery at baseURL, for key to sign.
+func (service *Service) challenge(ctx context.Context, baseURL string, key identity.Key) (string, error) {
 	var answered discoveryproto.ChallengeResponse
 	err := service.call(ctx, callOf{
 		base: baseURL, method: http.MethodPost, path: discoveryproto.PathChallenge,
-		body: discoveryproto.ChallengeRequest{PublicKey: service.parts.Key.Public().Encoding()}, into: &answered,
+		body: discoveryproto.ChallengeRequest{PublicKey: key.Public().Encoding()}, into: &answered,
 	})
 	if err != nil {
 		return "", fmt.Errorf("ask for a challenge: %w", err)

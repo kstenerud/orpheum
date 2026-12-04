@@ -488,9 +488,10 @@ func (service *Service) answerOffer(
 		CoreID: service.Status().CoreID, OfferID: offer.OfferID, OfferFingerprint: rtcapi.FingerprintOf(offer.SDP),
 		SDP: answer.SDP,
 	}
+	key := service.currentKey()
 	return discoveryproto.SignalMessage{
 		Type: discoveryproto.SignalAnswer, OfferID: offer.OfferID, SDP: answer.SDP,
-		Signature: service.parts.Key.SignAnswer(signed), PublicKey: service.parts.Key.Public().Encoding(),
+		Signature: key.SignAnswer(signed), PublicKey: key.Public().Encoding(),
 	}
 }
 

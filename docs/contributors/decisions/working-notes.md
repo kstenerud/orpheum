@@ -34390,7 +34390,9 @@ default, 50 to 100).
 
 ## D617 — A core's identity key of any algorithm but Ed25519 travels typed, and a core changes its key by a statement its old key and its new key both sign
 
-**Date:** 2026-12-04. **Status:** Decided 2026-12-04 (the owner: *"Go with your recommendations to the 5 questions"*); how a key travels (§1, rule 11 part a) built 2026-12-04 in both repositories, re-keying (part b) not built. **Amends** D290 §3 (the
+**Date:** 2026-12-04. **Status:** Decided 2026-12-04 (the owner: *"Go with your recommendations to the 5 questions"*); (a)
+built; (b) built through the SDK's chain walk (2026-12-04), Connect's table and call written and not
+yet committed there, the System page's action waiting on the owner's wording. **Amends** D290 §3 (the
 re-keying it decided is given its statement, its route and its checks), D292 §4 (a key change the old
 key signed is taken by walking the chain of statements from the fingerprint held, not only one step)
 and the protocol's §2.1 and §2.8 (a re-key is a purpose of the identity key and is no longer

@@ -172,7 +172,8 @@ grows by decision (N9), today:
 - enrolment and session challenges (§2.2, §2.3; built);
 - a client's challenge on first contact, so the web client can remember the key (§3.5; not built);
 - each WebRTC answer, over its exact SDP (§2.5; not built);
-- a re-key: a statement naming the new key, signed by the old key and the new (§2.8; D617, not built).
+- a re-key: a statement naming the new key, signed by the old key and the new (§2.8; D617;
+  `proof.CheckRekey`).
 
 Native apps may later need a statement naming the core's current TLS key, so that an app that
 pinned the identity key opens TLS to the LAN address with the internet down [I, coherence §1.1].
@@ -666,7 +667,11 @@ page, which shows the causes beside the count and the count alone when there are
 - **Disabling** (paid, abuse): records removed, signalling and enrolment refused, the connection
   closed.
 
-**Re-keying is decided by D617** (its statement, route and checks; not built). **Mailbox recovery
+**Re-keying is decided by D617** (its statement, route and checks). Built: the statement and its
+checks (`proof`), `single`'s `POST /rekey` and chain, the core's pending key in D617 §6.4's order
+(`identity`, `internal/core/discovery`'s `Rekey`) and the SDK's walk (`rekey-chain.ts`); not yet:
+Connect's table and call, the System page's action (its wording the owner's), the browser asking
+for the chain when shown another key, and what follows for the ACME account and certificate. **Mailbox recovery
 stays deferred** (D292 §3), waiting with the customer accounts. Decided earlier: **rotation** signed by the old key, taking effect at once (D290 §3, S1);
 **recovery** of a lost key after a wait of about 72 hours, with mail to the customer (D290 §3);
 `orpheum discovery rekey` on an own discovery's VPS (C4). What a re-key does (C4): the discovery
@@ -1006,7 +1011,8 @@ nonce with its identity key (§2.1); over WebRTC, the answer's signature verifie
 (§2.5). It keeps the key's fingerprint per `coreId`, not the key
 (`web/apps/web/src/loader-households.ts`, `web/packages/sdk/src/core-target.ts`), and checks each
 key it is shown against it, on every later visit and every WebRTC answer. A key the core changed
-to is taken by the chain of statements D617 decides, which is not built.
+to is taken by the chain of statements D617 decides: the SDK's `walkRekeyChain` walks it, which
+nothing calls yet.
 
 **What the remembered key does** (A7, T3, E9). On WebRTC it is enforced: the browser holds the DTLS
 fingerprint the core signed. On HTTPS a page can neither see nor pin the server's certificate, so a
@@ -1101,7 +1107,7 @@ the core must act on (enrol again, another instance running) carries a code of i
 | `PUT /locators` | the full set of live device-locator hashes | yes, `single` keeping them |
 | `DELETE /core` | leave; closes the connection and ends the tokens | yes |
 | claim approval (§2.2) | the core's admin allows or refuses an account's claim | after the beta |
-| re-key (§2.8) | a new key's enrolment, countersigned by the old key | deferred |
+| `POST /rekey` | a statement the old key and the new both sign (D617 §6), over a session of the old key → the new key bound to the `coreId`, the chain kept, the old key's sessions and connection ended; a resend is taken again, a second statement of one sequence refused (`rekeyRefused`); claimed cores only | yes, `single`; an older discovery answers 404 and the core keeps its key |
 | paid device codes (§3.1) | `POST /device-codes/claim`, `POST /device-codes/outcome`: the core claims a code the service issued, and passes back the outcome sealed by HPKE | yes (D293 §2); `single` issues none |
 
 ### Client (`<discovery>/client/v1`): a hash, code or locator the device holds; no account
@@ -1113,6 +1119,7 @@ the core must act on (enrol again, another instance running) carries a code of i
 | `POST /cores/{id}/offer` | locator + SDP offers (up to four), each with its proof → the core's answers, signed |
 | device codes (§3.1) | own: the core's `/pairings`, passed through (D288); paid: `POST /device-codes`, `POST /device-codes/state`, issued by the service, the outcome sealed to the device (D293 §2) |
 | dead-end report (§3.6) | a locator or bootstrap token → counted for its core's week, with no device identifier (D293 §7) |
+| `GET /cores/{id}/rekeys` | nothing → the core's chain of key changes, to anyone (D617 §6.3); empty for a core that never changed its key or is unknown |
 | `GET /client-floor` | nothing → the client versions the discovery refuses, which its loader runs none of (D308 §6); an own discovery refuses none |
 
 An own discovery answers the same client API for its one core. Built in `discovery/single`
@@ -1269,7 +1276,7 @@ names. In this document:
   [discovery-core.md](plans/discovery-core.md)'s); no customer accounts, the operator claiming each
   core by its code (§2.2); two production machines, `prod-api` serving the client and `prod-probe`
   (§1, §2.6, §2.9);
-- **deferred** (§3): mailbox recovery, re-keying (§2.8), CT watching, ARI and DNS-PERSIST-01 (§2.7),
+- **deferred** (§3): mailbox recovery, CT watching, ARI and DNS-PERSIST-01 (§2.7),
   the NAT measurement (§2.6), HPKE device codes (§3.1; brought back into the beta by D293 §2); the
   version window promised from the public launch, a security floor from the first day (§5);
 - security (§4): no admin through a discovery's client (§3.7); offers checked and bounded, and

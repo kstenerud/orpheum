@@ -26,6 +26,12 @@
 //     TestRelease_ARecordChangingAReleasedDigestIsRefusedAndSaid,
 //     TestRelease_AnAutomaticInstallWaitsADayFromFirstSight,
 //     TestRelease_ABuildWithNoPublisherRootChecksNothingAndSaysSo.
+//   - Rekey takes the new key only once the discovery took it; a discovery that answers 404 or refuses
+//     leaves the core its key and says why, a call failing on the way keeps the pending key to send
+//     again, and a core stopped after the discovery took the new key completes the change by its next
+//     session (D617 §6.4). Single's TestCore_ARekeyMovesTheCoreToItsNewKey,
+//     TestCore_ADiscoveryThatTakesNoRekeyLeavesTheCoreItsKey and
+//     TestCore_ARekeyTheCoreStoppedInIsCompletedByItsNextSession.
 //   - A core refused as a copy of another that serves stands aside: it asks for no session, until an
 //     admin asks again (Service.AskAgain) or it restarts; every session names the installation, and a
 //     refusal while the last holder is away waits as long as the discovery says (D437 §3, §5).

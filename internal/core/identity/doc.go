@@ -21,6 +21,13 @@
 //     backup, since each person's version-2 away-from-home key is salted by it (D527 §2.2).
 //     TestLoadOrMakeKeySalt_MakesTheSaltOnceAndKeepsIt; backup's
 //     TestWrite_KeepsTheKeySaltInEveryBackup.
+//   - A change of key keeps the new key pending, in identity-pending.key, beside the old in
+//     identity.key, which stays the core's until the discovery took the new; a change sent again is
+//     the same statement, and the core's chain of statements is kept in identity-rekeys.json
+//     (D617 §6.4). Like the key, the pending key is in no backup unless asked for.
+//     TestIdentity_TheOldKeyIsKeptUntilTheDiscoveryTookTheNew,
+//     TestBeginRekey_FinishesAChangeTheCoreStoppedIn; backup's
+//     TestWrite_LeavesEveryPrivateKeyOutUnlessAskedForTheKeys.
 //
 // # Read before changing
 //

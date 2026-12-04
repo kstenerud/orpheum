@@ -192,6 +192,9 @@ type Service struct {
 	mutex sync.Mutex
 	// Guarded by mutex:
 	status Status
+	// key is the core's identity key: Parts.Key, until a re-key the discovery took replaces it
+	// (Rekey; D617 §6.4).
+	key identity.Key
 	// held is the discovery's trust state; documentCheckedAt when the core last looked at its places
 	// (checkDocument); isCaughtUp whether, in this run, a place answered a look at the chain: until one
 	// has, a restored core moves no address and installs nothing (the audit's F12).
@@ -301,7 +304,7 @@ var ErrNotEnrolled = errors.New("the core is enrolled with no discovery")
 func New(parts Parts) (*Service, error) {
 	service := &Service{
 		parts: parts, wake: make(chan struct{}, 1), claimedNow: make(chan struct{}, 1),
-		reachedAgain: make(chan struct{}, 1), instanceID: rand.Text(),
+		reachedAgain: make(chan struct{}, 1), instanceID: rand.Text(), key: parts.Key,
 	}
 	contents, err := parts.Files.ReadPersistentFile(StateFileName)
 	switch {
@@ -337,7 +340,8 @@ func New(parts Parts) (*Service, error) {
 // SignedClientManifest is the client's manifest signed by the core's identity key, and that key's
 // public half, which a loader checks it with (D308 §6).
 func (service *Service) SignedClientManifest(manifest []byte) (signature, publicKey []byte) {
-	return service.parts.Key.SignClientManifest(manifest), service.parts.Key.Public().Encoding()
+	key := service.currentKey()
+	return key.SignClientManifest(manifest), key.Public().Encoding()
 }
 
 // Status is where the core stands now.
@@ -345,8 +349,8 @@ func (service *Service) Status() Status {
 	service.mutex.Lock()
 	defer service.mutex.Unlock()
 	status := service.status
-	status.Fingerprint = proof.Fingerprint(service.parts.Key.Public())
-	status.FingerprintText = proof.FingerprintText(service.parts.Key.Public())
+	status.Fingerprint = proof.Fingerprint(service.key.Public())
+	status.FingerprintText = proof.FingerprintText(service.key.Public())
 	status.Published = slices.Clone(status.Published)
 	status.Probe = slices.Clone(status.Probe)
 	status.ICEServers = slices.Clone(status.ICEServers)
@@ -417,17 +421,18 @@ func (service *Service) Connect(ctx context.Context, typed, confirmed string) (S
 // and keeps its trust state, and the id and code it is given.
 func (service *Service) enrol(ctx context.Context, opened held) (Status, error) {
 	issuer, baseURL := opened.issuer, opened.document.CoreAPI
-	nonce, err := service.challenge(ctx, baseURL)
+	key := service.currentKey()
+	nonce, err := service.challenge(ctx, baseURL, key)
 	if err != nil {
 		return Status{}, err
 	}
-	public := service.parts.Key.Public()
+	public := key.Public()
 	var enrolled discoveryproto.EnrolResponse
 	err = service.call(ctx, callOf{
 		base: baseURL, method: http.MethodPost, path: discoveryproto.PathEnrol,
 		body: discoveryproto.EnrolRequest{
 			PublicKey: public.Encoding(), Nonce: nonce,
-			Signature: service.parts.Key.Sign(discoveryproto.PurposeEnrol, opened.chain.ID(), proof.KeyLabel(public),
+			Signature: key.Sign(discoveryproto.PurposeEnrol, opened.chain.ID(), proof.KeyLabel(public),
 				nonce),
 		}, into: &enrolled,
 	})

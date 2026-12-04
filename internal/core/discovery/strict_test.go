@@ -23,7 +23,8 @@ func TestCall_AnAnswerWithAKeySaidTwiceIsRefused(t *testing.T) {
 		_, _ = writer.Write([]byte(`{"nonce":"one","nonce":"two"}`)) //nolint:errcheck // the test reads the outcome
 	}))
 	t.Cleanup(twice.Close)
-	if _, err := built.service.challenge(t.Context(), twice.URL); !errors.Is(err, strictjson.ErrRefused) {
+	if _, err := built.service.challenge(t.Context(), twice.URL, built.service.currentKey()); !errors.Is(err,
+		strictjson.ErrRefused) {
 		t.Errorf("an answer with a duplicate key: %v; want strictjson.ErrRefused", err)
 	}
 }
@@ -39,7 +40,8 @@ func TestCall_AnAnswerPastItsBoundIsRefusedAsTooLarge(t *testing.T) {
 		_, _ = writer.Write([]byte(answer)) //nolint:errcheck // the test reads the outcome
 	}))
 	t.Cleanup(large.Close)
-	if _, err := built.service.challenge(t.Context(), large.URL); !errors.Is(err, bounded.ErrTooLarge) {
+	if _, err := built.service.challenge(t.Context(), large.URL, built.service.currentKey()); !errors.Is(err,
+		bounded.ErrTooLarge) {
 		t.Errorf("an answer past the bound: %v; want bounded.ErrTooLarge", err)
 	}
 	if _, _, err := built.service.fetch(t.Context(), large.URL); !errors.Is(err, bounded.ErrTooLarge) {

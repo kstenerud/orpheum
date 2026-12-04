@@ -122,9 +122,11 @@ func write(
 }
 
 // serverKeys are the files a backup leaves out unless asked for them: the key that seals the secrets,
-// the core's identity key, and the certificates' and ACME account's private keys.
+// the core's identity key and the one a re-key holds pending, and the certificates' and ACME account's
+// private keys.
 func serverKeys() []string {
-	keys := append([]string{secrets.KeyFileName, identity.KeyFileName}, certificate.PrivateFileNames()...)
+	keys := append([]string{secrets.KeyFileName, identity.KeyFileName, identity.PendingKeyFileName},
+		certificate.PrivateFileNames()...)
 	return append(keys, neverBackedUp()...)
 }
 

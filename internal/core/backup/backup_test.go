@@ -369,7 +369,7 @@ func TestMakePlan_LeavesNothingBehind(t *testing.T) {
 func TestWrite_LeavesEveryPrivateKeyOutUnlessAskedForTheKeys(t *testing.T) {
 	t.Parallel()
 	original := newServer(t)
-	keys := append([]string{identity.KeyFileName}, certificate.PrivateFileNames()...)
+	keys := append([]string{identity.KeyFileName, identity.PendingKeyFileName}, certificate.PrivateFileNames()...)
 	for _, name := range append(keys, "tls-certificate.pem", identity.InstallationFileName) {
 		if err := original.directories.WritePersistentFile(name, []byte("PRIVATE "+name)); err != nil {
 			t.Fatal(err)
