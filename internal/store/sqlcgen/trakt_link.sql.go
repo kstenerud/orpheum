@@ -19,6 +19,29 @@ func (q *Queries) DeleteTraktLink(ctx context.Context, userID int64) error {
 	return err
 }
 
+const deleteTraktSent = `-- name: DeleteTraktSent :exec
+DELETE FROM trakt_sent WHERE user_id = ?1
+`
+
+// Unlinking forgets what was told, and a person's removal, which unlinks first.
+func (q *Queries) DeleteTraktSent(ctx context.Context, userID int64) error {
+	_, err := q.db.ExecContext(ctx, deleteTraktSent, userID)
+	return err
+}
+
+const getTraktLastPlayEventID = `-- name: GetTraktLastPlayEventID :one
+SELECT CAST(coalesce(max(id), 0) AS INTEGER) FROM play_event
+`
+
+// The play log's latest event: where sending starts when the server does, so what was played
+// while it was off is not sent late as if it were playing now (plans/trakt.md, stage b).
+func (q *Queries) GetTraktLastPlayEventID(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, getTraktLastPlayEventID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const getTraktLink = `-- name: GetTraktLink :one
 SELECT user_id, access_token, refresh_token, expires_at, account_name, linked_at, needs_link_again
 FROM trakt_link WHERE user_id = ?1
@@ -37,6 +60,67 @@ func (q *Queries) GetTraktLink(ctx context.Context, userID int64) (TraktLink, er
 		&i.NeedsLinkAgain,
 	)
 	return i, err
+}
+
+const keepTraktSent = `-- name: KeepTraktSent :exec
+INSERT INTO trakt_sent (user_id, work_id, watched_at)
+VALUES (?1, ?2, ?3)
+ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at = excluded.watched_at
+WHERE trakt_sent.watched_at IS NOT excluded.watched_at
+`
+
+type KeepTraktSentParams struct {
+	UserID    int64
+	WorkID    int64
+	WatchedAt int64
+}
+
+// Trakt was told of a title's watched mark, or it was passed over.
+// Only when it changes something (D303, DL9).
+func (q *Queries) KeepTraktSent(ctx context.Context, arg KeepTraktSentParams) error {
+	_, err := q.db.ExecContext(ctx, keepTraktSent, arg.UserID, arg.WorkID, arg.WatchedAt)
+	return err
+}
+
+const listTraktFileTitles = `-- name: ListTraktFileTitles :many
+SELECT DISTINCT work.id AS work_id, work.kind, CAST(coalesce(file_probe.duration_ms, 0) AS INTEGER) AS duration_ms
+FROM file_filing
+CROSS JOIN version ON version.id = file_filing.version_id AND version.removed_at IS NULL
+CROSS JOIN work ON work.id = version.work_id
+LEFT JOIN file_probe ON file_probe.file_id = file_filing.file_id
+WHERE file_filing.file_id = ?1
+ORDER BY work.id
+`
+
+type ListTraktFileTitlesRow struct {
+	WorkID     int64
+	Kind       string
+	DurationMs int64
+}
+
+// The live titles a file is filed as, each with its kind and the file's length where its probe
+// knows it: a file of one film or one episode is what a start or a pause is sent for.
+func (q *Queries) ListTraktFileTitles(ctx context.Context, fileID int64) ([]ListTraktFileTitlesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTraktFileTitles, fileID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTraktFileTitlesRow{}
+	for rows.Next() {
+		var i ListTraktFileTitlesRow
+		if err := rows.Scan(&i.WorkID, &i.Kind, &i.DurationMs); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listTraktLinksDueForRefresh = `-- name: ListTraktLinksDueForRefresh :many
@@ -59,6 +143,158 @@ func (q *Queries) ListTraktLinksDueForRefresh(ctx context.Context, expiresBefore
 			return nil, err
 		}
 		items = append(items, user_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTraktPlayEvents = `-- name: ListTraktPlayEvents :many
+SELECT play_event.id, play_event.user_id, play_event.file_id, play_event.kind, play_event.position_ms,
+  play_event.happened_at
+FROM play_event
+CROSS JOIN trakt_link ON trakt_link.user_id = play_event.user_id AND trakt_link.needs_link_again = 0
+WHERE play_event.id > ?1 AND play_event.id <= ?2
+  AND play_event.kind IN ('started', 'paused', 'completed', 'abandoned')
+ORDER BY play_event.id
+LIMIT ?3
+`
+
+type ListTraktPlayEventsParams struct {
+	AfterID    int64
+	ThroughID  int64
+	LimitCount int64
+}
+
+type ListTraktPlayEventsRow struct {
+	ID         int64
+	UserID     int64
+	FileID     int64
+	Kind       string
+	PositionMs int64
+	HappenedAt int64
+}
+
+// The play log's changes of state after one event and up to another, of people whose link works:
+// a start, a pause, a finish or an end, each sent as Trakt's start or pause (D615 section 3). A seek
+// is not sent: Trakt has none (finding 8).
+func (q *Queries) ListTraktPlayEvents(ctx context.Context, arg ListTraktPlayEventsParams) ([]ListTraktPlayEventsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTraktPlayEvents, arg.AfterID, arg.ThroughID, arg.LimitCount)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTraktPlayEventsRow{}
+	for rows.Next() {
+		var i ListTraktPlayEventsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.FileID,
+			&i.Kind,
+			&i.PositionMs,
+			&i.HappenedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTraktTitleIDs = `-- name: ListTraktTitleIDs :many
+SELECT CAST(item.followed_source AS TEXT) AS provider, CAST(item.followed_source_id AS TEXT) AS provider_id
+FROM item
+WHERE item.id = ?1 AND item.followed_source IN ('tmdb', 'imdb', 'tvdb')
+  AND item.followed_source_id IS NOT NULL
+UNION
+SELECT item_provider_id.provider, item_provider_id.provider_id
+FROM item_provider_id
+WHERE item_provider_id.item_id = ?1 AND item_provider_id.provider IN ('tmdb', 'imdb', 'tvdb')
+ORDER BY 1, 2
+`
+
+type ListTraktTitleIDsRow struct {
+	Provider   string
+	ProviderID string
+}
+
+// A title's own ids at the sources Trakt accepts (rule 4): the one it follows and those it was
+// found with. An episode's are its own, never its series'.
+func (q *Queries) ListTraktTitleIDs(ctx context.Context, workID int64) ([]ListTraktTitleIDsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTraktTitleIDs, workID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTraktTitleIDsRow{}
+	for rows.Next() {
+		var i ListTraktTitleIDsRow
+		if err := rows.Scan(&i.Provider, &i.ProviderID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTraktWatchedToSend = `-- name: ListTraktWatchedToSend :many
+SELECT work_watched.user_id, work_watched.work_id, work.kind, CAST(work_watched.watched_at AS INTEGER) AS watched_at
+FROM trakt_link
+CROSS JOIN work_watched ON work_watched.user_id = trakt_link.user_id
+  AND work_watched.watched_at >= trakt_link.linked_at
+  AND (work_watched.marked_at IS NULL OR work_watched.marked_at < work_watched.watched_at)
+CROSS JOIN work ON work.id = work_watched.work_id AND work.kind IN ('movie', 'episode')
+LEFT JOIN trakt_sent ON trakt_sent.user_id = work_watched.user_id AND trakt_sent.work_id = work_watched.work_id
+WHERE trakt_link.needs_link_again = 0 AND trakt_sent.watched_at IS NOT work_watched.watched_at
+ORDER BY work_watched.watched_at, work_watched.user_id, work_watched.work_id
+LIMIT ?1
+`
+
+type ListTraktWatchedToSendRow struct {
+	UserID    int64
+	WorkID    int64
+	Kind      string
+	WatchedAt int64
+}
+
+// The watched marks still to send: a film's or an episode's, made by playing (a mark by hand is
+// not sent, finding 4: by hand, it is watched when it was marked) since its person linked, whose
+// link works, and which Trakt was not told at that time (trakt_sent). Oldest first.
+func (q *Queries) ListTraktWatchedToSend(ctx context.Context, limitCount int64) ([]ListTraktWatchedToSendRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTraktWatchedToSend, limitCount)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTraktWatchedToSendRow{}
+	for rows.Next() {
+		var i ListTraktWatchedToSendRow
+		if err := rows.Scan(
+			&i.UserID,
+			&i.WorkID,
+			&i.Kind,
+			&i.WatchedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

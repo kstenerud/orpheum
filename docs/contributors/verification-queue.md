@@ -5083,3 +5083,15 @@ item, and the owner is given only the steps that table says the lead cannot do (
   5. Press Link Trakt, then at trakt.tv press No. Report what the card says.
   6. As the admin, turn off Use Trakt under Settings, Metadata. Report what the card says.
   (`internal/core/providers/trakt/`, `web/apps/web/src/trakt-card.tsx`)
+- [ ] **VQ465** — What a person plays reaches their own Trakt (D610, stage b; D615 §3). Only the
+  real Trakt shows it. On staging, linked to a Trakt account of your own (VQ464), in a browser:
+  1. Play a film that has a TMDB id for a minute, then pause. Report whether trakt.tv shows it as
+     watching now, and then paused, within a few seconds.
+  2. Seek to about 85 % of it and stop playing. Report whether trakt.tv's history has it (it
+     should not: below the watched point only a pause is sent).
+  3. Play it on to its credits, or its end. Report whether trakt.tv's history has it once, dated
+     now.
+  4. Mark an episode watched by hand. Report whether trakt.tv's history has it (it should not).
+  5. As the admin, turn off Use Trakt, play an episode to its end, turn Trakt back on and wait a
+     minute. Report whether trakt.tv's history has that episode (it should not).
+  (`internal/core/providers/trakt/scrobble.go`)

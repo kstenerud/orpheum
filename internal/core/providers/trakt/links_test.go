@@ -17,6 +17,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
+	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
@@ -65,6 +66,7 @@ type linksFixture struct {
 	clock    *clocktest.Fake
 	settings *switchSettings
 	log      *lockedBuffer
+	database *store.Database
 }
 
 const person = int64(1)
@@ -92,7 +94,7 @@ func newLinksFixture(t *testing.T) linksFixture {
 			}
 		}
 	})
-	return linksFixture{links: links, fake: fake, clock: now, settings: switched, log: log}
+	return linksFixture{links: links, fake: fake, clock: now, settings: switched, log: log, database: database}
 }
 
 func (fixture linksFixture) state(t *testing.T) State {

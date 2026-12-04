@@ -51,9 +51,11 @@ async function cardOf(
 }
 
 describe("the Trakt card (D610, stage a)", () => {
-  it("offers Link, says nothing is sent yet, and closes with Trakt's attribution", async () => {
+  it("offers Link, says what linking sends, and closes with Trakt's attribution", async () => {
     const card = await cardOf([200, { state: "none" }]);
-    expect(card.textContent).toContain("Nothing you watch is sent to Trakt yet.");
+    expect(card.textContent).toContain(
+      "Link your own Trakt account, and the films and episodes you play here are sent to it.",
+    );
     expect(buttonWithText(card, "Link Trakt")).toBeDefined();
     expect(card.textContent).toContain(attribution);
     expect(card.textContent).not.toContain("Bring in what I watched before");
@@ -78,10 +80,13 @@ describe("the Trakt card (D610, stage a)", () => {
     expect(heard.map((each) => each.methodAndPath)).toContain("DELETE /me/trakt/link");
   });
 
-  it("names the linked account, says truthfully that nothing is sent, and offers Unlink", async () => {
+  it("names the linked account, says what is sent and what is not, and offers Unlink", async () => {
     const card = await cardOf([200, { state: "linked", accountName: "someone" }]);
     expect(card.textContent).toContain("Linked to Trakt as someone.");
-    expect(card.textContent).toContain("Nothing is sent to Trakt yet");
+    expect(card.textContent).toContain(
+      "are sent to Trakt as they start and pause, and as watched once you finish them here.",
+    );
+    expect(card.textContent).toContain("what you mark watched by hand");
     expect(buttonWithText(card, "Unlink")).toBeDefined();
     expect(buttonWithText(card, "Link Trakt")).toBeUndefined();
   });

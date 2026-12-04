@@ -9,7 +9,7 @@ export const enTrakt = {
   trakt: {
     heading: "Trakt",
     off: "Trakt is turned off on this server.",
-    none: "Link your own Trakt account. Nothing you watch is sent to Trakt yet.",
+    none: "Link your own Trakt account, and the films and episodes you play here are sent to it.",
     link: "Link Trakt",
     linkAgain: "Link again",
     starting: "Asking Trakt for a code…",
@@ -18,7 +18,8 @@ export const enTrakt = {
     waiting: "This page shows when you're linked.",
     cancel: "Cancel",
     linked: "Linked to Trakt as {{name}}.",
-    nothingSent: "Nothing is sent to Trakt yet: what you watch stays on this server.",
+    whatIsSent:
+      "The films and episodes you play here are sent to Trakt as they start and pause, and as watched once you finish them here. Extras, other videos, what you mark watched by hand, and a title with no TMDB, IMDb or TVDB id are not sent.",
     unlink: "Unlink",
     unlinkAsked: "Unlink Trakt?",
     unlinkConsequence:

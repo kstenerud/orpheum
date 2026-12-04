@@ -28,7 +28,7 @@
 | Stage | What | Needs first |
 | --- | --- | --- |
 | a (built) | Link: the `trakt` provider and its client, the device-code flow, refresh, revoke; a token per person, sealed; the settings card | the project's Trakt app and the privacy page (the owner's) |
-| b | Plays out: a scrobble at start, pause, seek and stop, by the item's own ids; a queue while Trakt is down | a |
+| b (built) | Plays out: a scrobble at start, pause, seek and stop, by the item's own ids; a queue while Trakt is down | a |
 | c | Watched in: Trakt's watched, history and resume points, on a schedule and as each item is added | a, and the play count |
 
 Two-way sync (an unmark sent either way), ratings, the watchlist and lists are not in this plan.
@@ -53,6 +53,33 @@ is silent, each the owner's to change:
 - The card polls at the screens' background pace, so a linked code shows within that pace.
 - The privacy page's `traktSends` and `traktToken` describe stages b and c; stage a sends Trakt
   nothing a person watched and reads only the account's name.
+
+**Stage b is built** (2026-12-04; `internal/core/providers/trakt/scrobble.go`, the doc.go names
+the tests; VQ465 walks it against the real Trakt). It follows the audit's changes 1, 2 and 4 and
+the owner's answers. What differs from the table, or was chosen where the plan is silent, each the
+owner's to change:
+
+- No seek is sent: Trakt has none (finding 8). A start is sent for a play's start, a pause for its
+  pause, finish or end.
+- What is still to send is worked out from the play log and the watched marks, as finding 1
+  proposed. Only a stop is kept to send after an outage or a restart (`trakt_sent`, migration
+  0107: a person's titles and the watched time Trakt was told). A start or a pause is sent once,
+  as it happens; while Trakt fails for a person, or across a restart, it is dropped.
+- A stop is sent with 100, once a title became watched here by playing (D615 §3). A mark by hand
+  is told apart without a source column: by hand, `marked_at` is not before `watched_at`. Marks
+  made before linking are not sent; marks made since linking under stage a are.
+- A title already watched when it is played again sends nothing: a rewatch waits for the play
+  count (stage c). A file filed as several titles sends no start or pause.
+- A pause is sent for unattended watching too; only its watched mark is withheld, by the playback
+  package.
+- While the admin has Trakt off, what is played and marked is passed over, never sent later.
+- Sending runs in the link's own one-second tick: a write a second per person, at most 8 a tick.
+  A refused token marks the link "link again"; any other failure waits a minute, doubling to an
+  hour; a 429 waits what Trakt says. A 404 (Trakt knows no title by the ids) is not tried again.
+- A role losing `linkTrakt` does not stop sending for a link already made.
+- A refresh keeps when the person linked.
+- The privacy page's `traktSends` still says the server reads from Trakt what a person watched
+  elsewhere, and `traktToken` that unlinking deletes what was read from Trakt: both are stage c.
 
 ## The rules, each from what went wrong elsewhere
 

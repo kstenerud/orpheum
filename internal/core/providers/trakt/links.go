@@ -118,6 +118,8 @@ type Links struct {
 	ticking sync.Mutex
 	// refreshRetryAt is when a link whose refresh failed is tried again (guarded by ticking).
 	refreshRetryAt map[int64]time.Time
+	// sending is what is still to send of what was played, held under ticking (scrobble.go).
+	sending *sending
 }
 
 // NewLinks is the links of the people of database, linked through client.
@@ -128,7 +130,7 @@ func NewLinks(
 	return &Links{
 		client: client, database: database, sealer: sealer, settings: settingsReader, clock: clockSource,
 		logger: logger, pendingByUser: map[int64]*pending{}, endedByUser: map[int64]State{},
-		refreshRetryAt: map[int64]time.Time{},
+		refreshRetryAt: map[int64]time.Time{}, sending: newSending(),
 	}
 }
 
@@ -267,9 +269,13 @@ func (links *Links) revoke(ctx context.Context, userID int64, sealed []byte) boo
 	return true
 }
 
-// ForgetLinkOf deletes a person's link in the caller's transaction: their removal, which the
-// server's wiring has Unlink first, so Trakt is told (auth.Forget).
+// ForgetLinkOf deletes a person's link, and what their Trakt was told, in the caller's
+// transaction: their removal, which the server's wiring has Unlink first, so Trakt is told
+// (auth.Forget).
 func ForgetLinkOf(ctx context.Context, queries *sqlcgen.Queries, userID int64) error {
+	if err := queries.DeleteTraktSent(ctx, userID); err != nil {
+		return fmt.Errorf("delete what a Trakt link was told: %w", err)
+	}
 	if err := queries.DeleteTraktLink(ctx, userID); err != nil {
 		return fmt.Errorf("delete a Trakt link: %w", err)
 	}
@@ -283,16 +289,19 @@ func identity(userID int64, which string) string {
 }
 
 // Tick polls Trakt about every started link whose interval has passed, ends those whose code
-// expired, and refreshes every link whose access token expires within refreshAhead. While Trakt is
-// off it does nothing.
+// expired, refreshes every link whose access token expires within refreshAhead, and sends what
+// was played (scrobbleDue). While Trakt is off it sends nothing, and what is played or becomes
+// watched meanwhile is passed over, never sent later (passOver).
 func (links *Links) Tick(ctx context.Context) {
 	links.ticking.Lock()
 	defer links.ticking.Unlock()
 	if on, err := links.isOn(ctx); err != nil || !on {
+		links.passOver(ctx)
 		return
 	}
 	links.pollDue(ctx)
 	links.refreshDue(ctx)
+	links.scrobbleDue(ctx)
 }
 
 // Run ticks at every tick until ctx ends.
@@ -394,7 +403,7 @@ func (links *Links) keep(ctx context.Context, userID int64, link *pending, token
 			slogx.EventKey, "traktAccountNameFailed", "userId", userID, "err", err)
 		return State{Kind: KindFailed, Failure: FailureTrakt}
 	}
-	if err := links.store(ctx, userID, tokens, name); err != nil {
+	if err := links.store(ctx, userID, tokens, name, links.clock.Now()); err != nil {
 		links.logger.ErrorContext(ctx, "a Trakt link could not be stored",
 			slogx.EventKey, "traktLinkStoreFailed", "userId", userID, "err", err)
 		return State{Kind: KindFailed, Failure: FailureTrakt}
@@ -404,7 +413,9 @@ func (links *Links) keep(ctx context.Context, userID int64, link *pending, token
 	return State{Kind: KindLinked}
 }
 
-func (links *Links) store(ctx context.Context, userID int64, tokens Tokens, accountName string) error {
+func (links *Links) store(
+	ctx context.Context, userID int64, tokens Tokens, accountName string, linkedAt time.Time,
+) error {
 	access, err := links.sealer.SealBoundValue(identity(userID, "access"), tokens.Access)
 	if err != nil {
 		return fmt.Errorf("seal a Trakt token: %w", err)
@@ -417,7 +428,7 @@ func (links *Links) store(ctx context.Context, userID int64, tokens Tokens, acco
 	writeErr := links.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		if err := queries.SetTraktLink(ctx, sqlcgen.SetTraktLinkParams{
 			UserID: userID, AccessToken: access, RefreshToken: refresh,
-			ExpiresAt: now.Add(tokens.ExpiresIn).UnixMilli(), AccountName: accountName, LinkedAt: now.UnixMilli(),
+			ExpiresAt: now.Add(tokens.ExpiresIn).UnixMilli(), AccountName: accountName, LinkedAt: linkedAt.UnixMilli(),
 		}); err != nil {
 			return fmt.Errorf("store a Trakt link: %w", err)
 		}
@@ -461,7 +472,9 @@ func (links *Links) refresh(ctx context.Context, userID int64) {
 		var tokens Tokens
 		tokens, err = links.client.Refresh(ctx, refreshToken)
 		if err == nil {
-			if storeErr := links.store(ctx, userID, tokens, row.AccountName); storeErr != nil {
+			if storeErr := links.store(
+				ctx, userID, tokens, row.AccountName, time.UnixMilli(row.LinkedAt),
+			); storeErr != nil {
 				links.logger.ErrorContext(ctx, "a refreshed Trakt link could not be stored",
 					slogx.EventKey, "traktRefreshStoreFailed",
 					"userId", userID, "err", storeErr)
@@ -476,8 +489,14 @@ func (links *Links) refresh(ctx context.Context, userID int64) {
 		links.refreshRetryAt[userID] = links.clock.Now().Add(refreshRetry)
 		return
 	}
+	links.markNeedsLinkingAgain(ctx, userID, err)
+}
+
+// markNeedsLinkingAgain ends a link Trakt refused, or whose token cannot be opened: nothing is
+// sent for the person, and their card asks them to link again (plans/trakt.md, finding 1).
+func (links *Links) markNeedsLinkingAgain(ctx context.Context, userID int64, cause error) {
 	links.logger.InfoContext(ctx, "a Trakt link needs linking again",
-		slogx.EventKey, "traktNeedsLinkingAgain", "userId", userID, "err", err)
+		slogx.EventKey, "traktNeedsLinkingAgain", "userId", userID, "err", cause)
 	if err := links.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.MarkTraktLinkNeedsLinkAgain(ctx, userID)
 	}); err != nil {

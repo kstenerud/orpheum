@@ -242,6 +242,8 @@ func wholeReadsAllowed() map[string]string {
 		"ListOfflinePlaces": few + "roots and disks in them; the System page lists those offline (D328)",
 		"ListWithheldRoots": few + "roots; the System page lists those whose scans wait for the admin",
 		"ListLiveNodes":     few + "nodes",
+		"ListTraktWatchedToSend": few + "people with a Trakt link; their watched marks are then read by " +
+			"person (D610)",
 		"ListRoles":         few + "roles and people; the admin lists them (D243 section 4)",
 		"ListRoleLibraries": few + "roles' libraries; the admin lists them (D243 section 4)",
 		"DeleteRole":        few + "people, whose roles a removed role's check reads",

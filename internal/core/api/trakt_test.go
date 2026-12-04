@@ -15,6 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/store"
+	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
 // fakeTraktDeviceCode is the device's code the fake Trakt hands out, which never leaves the server.
@@ -28,6 +29,8 @@ type fakeTrakt struct {
 	isEntered bool
 	// requests counts every request, and revokes the revokes.
 	requests, revokes int
+	// scrobbles are the scrobbles' paths, each with the token it was sent with.
+	scrobbles []string
 }
 
 func newFakeTrakt(t *testing.T) *fakeTrakt {
@@ -60,8 +63,13 @@ func (fake *fakeTrakt) answer(writer http.ResponseWriter, request *http.Request)
 		fake.revokes++
 		body = `{}`
 	default:
-		writer.WriteHeader(http.StatusNotFound)
-		return
+		if !strings.HasPrefix(request.URL.Path, "/scrobble/") {
+			writer.WriteHeader(http.StatusNotFound)
+			return
+		}
+		fake.scrobbles = append(fake.scrobbles, request.URL.Path+" "+request.Header.Get("Authorization"))
+		writer.WriteHeader(http.StatusCreated)
+		body = `{}`
 	}
 	_, _ = writer.Write([]byte(body)) //nolint:errcheck // a test's fake
 }
@@ -78,6 +86,13 @@ func (fake *fakeTrakt) counts() (requests, revokes int) {
 	fake.mutex.Lock()
 	defer fake.mutex.Unlock()
 	return fake.requests, fake.revokes
+}
+
+// sent are the scrobbles Trakt was sent, each its path and the token it came with.
+func (fake *fakeTrakt) sent() string {
+	fake.mutex.Lock()
+	defer fake.mutex.Unlock()
+	return strings.Join(fake.scrobbles, "\n")
 }
 
 // traktLink is the person's link as GET /me/trakt answers it.
@@ -243,5 +258,88 @@ func TestTrakt_RemovingAPersonUnlinksThemFirst(t *testing.T) {
 	}
 	if _, err := store.OrNotFound(harness.database.Read().GetTraktLink(t.Context(), 2)); err == nil {
 		t.Error("the removed person's Trakt link is still stored")
+	}
+}
+
+// sendToTrakt lets the server's Trakt loop run for a few seconds.
+func (harness testHarness) sendToTrakt(t *testing.T) {
+	t.Helper()
+	for range 4 {
+		harness.clock.Advance(time.Second)
+		harness.trakt.Tick(t.Context())
+	}
+}
+
+// A person's own play goes to their own Trakt as it starts and pauses; below the point where the
+// server calls the film watched a pause is sent and never a stop, though Trakt would call 85 % a
+// play; once a report finishes it here, a stop follows (D615 §3).
+func TestTrakt_APlayIsSentAsItPausesAndAsWatchedOnlyOnceFinishedHere(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	harness.fileFilmsAsTitles(t)
+	storetest.ExecRaw(t, harness.databasePath,
+		"INSERT INTO item_provider_id (item_id, provider, provider_id) VALUES (11, 'tmdb', '5011')")
+	harness.linkTrakt(t, admin)
+	playing := harness.play(t, admin, chrome(2))
+	// Film 2 is 1,200 s long: 1,020 s is 85 %, short of the 90 % that finishes it (D615).
+	paused := reportBody(1, 1_020_000, 0)
+	events, isList := paused["events"].([]any)
+	if !isList {
+		t.Fatalf("the report's events: %T", paused["events"])
+	}
+	paused["events"] = append(events, map[string]any{
+		"kind": "paused", "positionMs": 1_020_000, "happenedMonoMs": 1_000_000,
+	})
+	if answer := harness.report(t, admin, playing, paused); answer.status != http.StatusOK {
+		t.Fatalf("the report: %d %s", answer.status, answer.body)
+	}
+	harness.sendToTrakt(t)
+	want := "/scrobble/start Bearer fake-access\n/scrobble/pause Bearer fake-access"
+	if sent := harness.traktFake.sent(); sent != want {
+		t.Fatalf("below the watched point Trakt was sent\n%s\nwant\n%s", sent, want)
+	}
+	if answer := harness.report(t, admin, playing, reportBody(2, 1_150_000, 0)); answer.status != http.StatusOK {
+		t.Fatalf("the finishing report: %d %s", answer.status, answer.body)
+	}
+	harness.sendToTrakt(t)
+	want += "\n/scrobble/stop Bearer fake-access"
+	if sent := harness.traktFake.sent(); sent != want {
+		t.Errorf("once finished here Trakt was sent\n%s\nwant\n%s", sent, want)
+	}
+}
+
+// A signed-in Watch Together viewer's watching is their own (D191), and goes to their own Trakt:
+// here only the viewer is linked, and their film's finish is sent.
+func TestTrakt_AWatchTogetherViewersWatchingGoesToTheirOwnTrakt(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	partner := harness.signInPartner(t)
+	harness.shelveFilms(t)
+	harness.fileFilmsAsTitles(t)
+	storetest.ExecRaw(t, harness.databasePath,
+		"INSERT INTO item_provider_id (item_id, provider, provider_id) VALUES (11, 'tmdb', '5011')")
+	harness.linkTrakt(t, partner)
+	opened := harness.openTogether(t, admin)
+	membership := harness.joinByLinkAs(t, admin, partner, opened.Body.SessionID)
+	host := harness.dialTogether(t, opened.Body.MembershipCredential)
+	host.awaitWelcome()
+	credential := membership.Body.MembershipCredential
+	viewer := harness.dialTogether(t, credential)
+	viewer.awaitWelcome()
+	putOn(host, viewer, 2)
+	started := harness.viewerPlayback(t, credential)
+	var playing decision
+	if err := json.Unmarshal([]byte(started.body), &playing); err != nil || started.status != http.StatusOK {
+		t.Fatalf("POST /together/playback = %d %s", started.status, started.body)
+	}
+	if answer := harness.report(t, credential, playing, reportBody(1, 1_150_000, 0)); answer.status != http.StatusOK {
+		t.Fatalf("the viewer's report: %d %s", answer.status, answer.body)
+	}
+	harness.sendToTrakt(t)
+	if sent := harness.traktFake.sent(); !strings.Contains(sent, "/scrobble/stop Bearer fake-access") {
+		t.Errorf("the viewer's Trakt was sent\n%s\nwant their film's stop", sent)
 	}
 }

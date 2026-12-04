@@ -1004,6 +1004,17 @@ CREATE TABLE trakt_link (                                   -- class A (D610)
 ) STRICT;
 CREATE INDEX trakt_link_expires ON trakt_link(expires_at) WHERE needs_link_again = 0;
 
+-- What a person's Trakt was told of their watched marks: each title's mark, by when it became
+-- watched, once a stop was sent for it or it was passed over (0107; D610, D615 section 3;
+-- plans/trakt.md, stage b). What is still to send is a person's marks by playing since they linked
+-- with no row here of the same time. Unlinking deletes a person's rows.
+CREATE TABLE trakt_sent (                                   -- class A (D610)
+  user_id    INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
+  work_id    INTEGER NOT NULL REFERENCES "work"(id) ON DELETE RESTRICT,
+  watched_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, work_id)
+) WITHOUT ROWID, STRICT;
+
 -- A film or series the matcher settled by a guess among several of its name, marked on its poster
 -- until a person confirms or corrects it (0041; D301 section 4).
 CREATE TABLE guessed_match (                               -- class F (D301)
@@ -1581,6 +1592,7 @@ second writer, or on a writer this table does not name. A table no package write
 | `realm_key` | persistent.db | `internal/core/auth` | |
 | `person_key` | persistent.db | `internal/core/auth` | |
 | `trakt_link` | persistent.db | `internal/core/providers/trakt` | |
+| `trakt_sent` | persistent.db | `internal/core/providers/trakt` | |
 | `guessed_match` | persistent.db | `internal/core/identify` | |
 | `group_text` | persistent.db | `internal/core/identify` | a provider's episode group's parts' names (episode-orderings.md) |
 | `item` | persistent.db | `internal/core/identify` | |

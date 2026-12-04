@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package trakt is a person's own link to their Trakt account (D610; plans/trakt.md, stage a):
-// Trakt's device-code sign-in, the link's tokens kept sealed, refreshed before they expire and
-// revoked on unlink. Stage a sends Trakt nothing a person watched; it reads only the account's name.
+// Package trakt is a person's own link to their Trakt account (D610; plans/trakt.md, stages a and
+// b): Trakt's device-code sign-in, the link's tokens kept sealed, refreshed before they expire and
+// revoked on unlink; and what the person plays, sent to their Trakt as scrobbles. It reads nothing
+// from Trakt but the account's name (the import is stage c).
 //
 // # Invariants
 //
@@ -33,7 +34,32 @@
 //     TestLinks_UnlinkRevokesAtTraktThenDeletesWhateverTraktAnswered.
 //   - The admin's shouldUseTrakt off keeps every link and sends Trakt nothing, a revoke included.
 //     TestLinks_TraktTurnedOffKeepsLinksAndSendsNothing.
-//   - Imports nothing from internal/node; only this package writes trakt_link.
+//   - A film's or an episode's play is sent as Trakt's start and pause, by the title's own ids
+//     (TMDB, IMDb, TVDB), from the play log, off the request path, at most one write a second per
+//     person and sendsPerTick a tick; a seek is not sent. A title with no id is not sent, and the
+//     log says so at DEBUG by its id. TestScrobble_AFilmsPlayIsSentAsItStartsAndPausesByItsIDs,
+//     TestScrobble_ATitleWithNoIDIsNotSentAndSaysSoByItsID.
+//   - A stop is sent, with 100, only once the title became watched here by playing (D615 §3):
+//     below that point a pause, never a stop; once sent, or passed over, a mark is kept in
+//     trakt_sent and never sent again. TestScrobble_AStopIsSentOnceTheTitleBecameWatchedHereAndNeverBelowIt,
+//     TestTrakt_APlayIsSentAsItPausesAndAsWatchedOnlyOnceFinishedHere,
+//     TestScrobble_AStopTraktAlreadyTookIsKeptAsSent.
+//   - Nothing is sent for a person with no working link, for a mark by hand or one made before
+//     they linked, for a title already watched when it was played, for an extra, another video or
+//     a file of several titles, nor while the switch is off, and what happened meanwhile is never
+//     sent later. TestScrobble_NothingIsSentWithoutALink,
+//     TestScrobble_AMarkByHandOrFromBeforeLinkingIsNotSent,
+//     TestScrobble_ARewatchOfAWatchedTitleSendsNothing, TestScrobble_OnlyAFilmOrAnEpisodeIsSent,
+//     TestScrobble_WhileTheSwitchIsOffNothingIsSentThenOrLater.
+//   - A signed-in Watch Together viewer's play, recorded as their own, goes to their own Trakt.
+//     TestTrakt_AWatchTogetherViewersWatchingGoesToTheirOwnTrakt.
+//   - A token Trakt refuses to a scrobble ends the link (needs linking again); any other failure
+//     leaves the person's Trakt a minute, doubling to an hour, drops their starts and pauses, and
+//     keeps their stops to send after. TestScrobble_ARefusedTokenEndsTheLink,
+//     TestScrobble_AStopWaitsOutTraktFailingAndIsSentAfter.
+//   - A refresh keeps when the person linked; unlinking deletes what was sent with the link.
+//     TestScrobble_ARefreshKeepsWhenThePersonLinked, TestScrobble_UnlinkingForgetsWhatWasSent.
+//   - Imports nothing from internal/node; only this package writes trakt_link and trakt_sent.
 //     TestArch_CoreNeverImportsNode, TestArch_EachTableHasOneWritingPackage.
 //
 // # Read before changing
@@ -45,5 +71,6 @@
 // # Where to change
 //
 //   - client.go: Trakt's requests, their headers and what each answer means. links.go: a person's
-//     link, started, polled, stored, refreshed and unlinked, and the switch.
+//     link, started, polled, stored, refreshed and unlinked, and the switch. scrobble.go: what is
+//     sent of what was played, when, and what a failure does.
 package trakt

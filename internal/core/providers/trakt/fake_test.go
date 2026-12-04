@@ -40,6 +40,8 @@ type fakeRequest struct {
 	Path   string
 	Header http.Header
 	Body   map[string]string
+	// Raw is the body as sent: a scrobble's is nested.
+	Raw []byte
 }
 
 func newFakeTrakt(t *testing.T) *fakeTrakt {
@@ -102,12 +104,13 @@ func (fake *fakeTrakt) requestsTo(path string) []fakeRequest {
 
 func (fake *fakeTrakt) serve(writer http.ResponseWriter, request *http.Request) {
 	body := map[string]string{}
-	if text, err := io.ReadAll(request.Body); err == nil && len(text) > 0 {
+	text, err := io.ReadAll(request.Body)
+	if err == nil && len(text) > 0 {
 		_ = json.Unmarshal(text, &body) //nolint:errcheck // a request the test reads as it can
 	}
 	fake.mutex.Lock()
 	fake.requests = append(fake.requests, fakeRequest{
-		Path: request.URL.Path, Header: request.Header.Clone(), Body: body,
+		Path: request.URL.Path, Header: request.Header.Clone(), Body: body, Raw: text,
 	})
 	status, isSet := fake.statusByPath[request.URL.Path]
 	verificationURL := fake.verificationURL
@@ -118,8 +121,8 @@ func (fake *fakeTrakt) serve(writer http.ResponseWriter, request *http.Request) 
 	writer.Header().Set("Content-Type", "application/json")
 	writer.WriteHeader(status)
 	if status != http.StatusOK {
-		if _, err := io.WriteString(writer, `{"error":"refused"}`); err != nil {
-			fake.failures = append(fake.failures, err)
+		if _, writeErr := io.WriteString(writer, `{"error":"refused"}`); writeErr != nil {
+			fake.failures = append(fake.failures, writeErr)
 		}
 		return
 	}

@@ -22,7 +22,7 @@ const traktLinkKey = "trakt-link";
 /**
  * A person's own link to their Trakt account (D610; plans/trakt.md, stage a): Link starts it and
  * shows the code to enter at trakt.tv, which the card polls for until linked; linked, it names the
- * account, says truthfully that nothing is sent yet, and offers Unlink. While the admin has Trakt
+ * account, says what is sent (stage b) and what is not, and offers Unlink. While the admin has Trakt
  * off it says so and offers nothing. Trakt's attribution closes it, as Trakt's terms ask.
  */
 export function TraktCard(): JSX.Element {
@@ -106,7 +106,7 @@ function TraktState(props: {
       return (
         <>
           <p>{t("trakt.linked", { name: link.accountName })}</p>
-          <p>{t("trakt.nothingSent")}</p>
+          <p>{t("trakt.whatIsSent")}</p>
           <ConfirmButton
             label={t("trakt.unlink")}
             question={t("trakt.unlinkAsked")}

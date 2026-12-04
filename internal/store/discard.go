@@ -208,6 +208,7 @@ func tablesOutsideADiscard() map[string]TableInADiscard {
 		"realm_key":             {OutsideADiscard, "", "a key (D297)", ""},
 		"person_key":            {OutsideADiscard, "", "a key (D527)", ""},
 		"trakt_link":            {OutsideADiscard, "", "a person's own link, sealed (D610)", ""},
+		"trakt_sent":            {OutsideADiscard, "", "what a person's own Trakt was told (D610)", ""},
 		"role":                  {OutsideADiscard, "", "an account's (D130)", ""},
 		"role_library":          {OutsideADiscard, "", "an account's (D243 §4)", ""},
 		"secret":                {OutsideADiscard, "", "configuration, sealed (D194)", ""},

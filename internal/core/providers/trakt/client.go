@@ -63,8 +63,14 @@ var (
 	ErrRefused = errors.New("trakt refused the link's tokens")
 )
 
-// Client is Trakt's API for the device link (plans/trakt.md, stage a). Its tokens are Values, and
-// this is the one place they are revealed, to be sent to Trakt.
+// kindMovie and kindEpisode are a title's kind, as the library and Trakt both name it.
+const (
+	kindMovie   = "movie"
+	kindEpisode = "episode"
+)
+
+// Client is Trakt's API for the device link (plans/trakt.md, stage a) and the scrobbles (stage b).
+// Its tokens are Values, and this is the one place they are revealed, to be sent to Trakt.
 type Client struct {
 	http *http.Client
 	base *url.URL
@@ -224,6 +230,80 @@ func (client *Client) AccountName(ctx context.Context, access secrets.Value) (st
 		return "", errors.New("trakt's account: an answer without its name")
 	}
 	return name, nil
+}
+
+// Title is a film or an episode as Trakt is told it: by its own ids alone, never by a name, a year
+// or an episode's numbers (plans/trakt.md, rule 4). A zero id is one it has not.
+type Title struct {
+	IsEpisode bool
+	TMDB      int64
+	TVDB      int64
+	IMDb      string
+}
+
+// HasID is whether the title has an id Trakt accepts: one with none is not sent (rule 4).
+func (title Title) HasID() bool {
+	return title.TMDB > 0 || title.TVDB > 0 || title.IMDb != ""
+}
+
+// ScrobbleAction is what a scrobble says of a play: Trakt has a start, a pause and a stop, and
+// no seek (plans/trakt.md, finding 8).
+type ScrobbleAction string
+
+// The scrobbles. Below the watched point a pause is sent, never a stop; a stop is sent once the
+// title became watched here (D615 §3).
+const (
+	ScrobbleStart ScrobbleAction = "start"
+	ScrobblePause ScrobbleAction = "pause"
+	ScrobbleStop  ScrobbleAction = "stop"
+)
+
+// ErrUnknownTitle is a title Trakt finds by none of its ids (404).
+var ErrUnknownTitle = errors.New("trakt knows no title by its ids")
+
+// Scrobble tells Trakt, as the access token's person, that a title's play started, paused or
+// stopped at progress, a percentage of it. A stop Trakt already took within its window answers 409,
+// which is that stop taken: nil. ErrRefused when Trakt no longer takes the token, ErrUnknownTitle
+// when it finds no title by the ids, an outbound.RateLimitedError when it asks to wait.
+func (client *Client) Scrobble(
+	ctx context.Context, access secrets.Value, action ScrobbleAction, title Title, progress float64,
+) error {
+	ids := map[string]any{}
+	if title.TMDB > 0 {
+		ids["tmdb"] = title.TMDB
+	}
+	if title.TVDB > 0 {
+		ids["tvdb"] = title.TVDB
+	}
+	if title.IMDb != "" {
+		ids["imdb"] = title.IMDb
+	}
+	kind := kindMovie
+	if title.IsEpisode {
+		kind = kindEpisode
+	}
+	encoded, err := json.Marshal(map[string]any{kind: map[string]any{"ids": ids}, "progress": progress})
+	if err != nil {
+		return fmt.Errorf("a scrobble to Trakt: %w", err)
+	}
+	request, err := client.request(ctx, http.MethodPost, "/scrobble/"+string(action), encoded)
+	if err != nil {
+		return fmt.Errorf("trakt: a scrobble: %w", err)
+	}
+	request.Header.Set("Authorization", "Bearer "+access.Reveal())
+	answer, err := outbound.Exchange(client.http, request, maxResponseBytes)
+	if err != nil {
+		return fmt.Errorf("trakt: a scrobble: %w", err)
+	}
+	switch answer.StatusCode {
+	case http.StatusOK, http.StatusCreated, http.StatusConflict:
+		return nil
+	case http.StatusUnauthorized:
+		return ErrRefused
+	case http.StatusNotFound:
+		return ErrUnknownTitle
+	}
+	return fmt.Errorf("trakt: %w", outbound.StatusError(providerName, answer))
 }
 
 func readTokens(answer outbound.Answer) (Tokens, error) {
