@@ -8,6 +8,7 @@
  */
 
 import { isEd25519SignatureOf } from "./ed25519.ts";
+import { ed25519KeyOf } from "./key-encoding.ts";
 import type { Description, Signaller } from "./rtc-connect.ts";
 import { offerThroughDiscovery } from "./relayed-offer.ts";
 import { reaching, RefusedForGood } from "./rtc-reopen.ts";
@@ -122,7 +123,7 @@ export function fingerprintOf(sdp: string): string {
   return "";
 }
 
-/** An identity key's fingerprint, SHA-256 in base64url: proof.Fingerprint. */
+/** An identity key's fingerprint, its encoding's SHA-256 in base64url: proof.Fingerprint (D617). */
 export async function keyFingerprint(publicKey: Uint8Array<ArrayBuffer>): Promise<string> {
   return base64url(await sha256(publicKey));
 }
@@ -159,7 +160,7 @@ export async function verifyAnswer(checked: AnswerToCheck): Promise<boolean> {
 
 /**
  * Whether signature is publicKey's over message, publicKey taken only when its fingerprint is the
- * one held: the one check of every signature the core makes for a client.
+ * one held and it reads as an Ed25519 key: the one check of every signature a core makes (D617 §3).
  */
 async function isSignedByHeldKey(
   signed: {
@@ -173,7 +174,8 @@ async function isSignedByHeldKey(
   if ((await keyFingerprint(publicKey)) !== fingerprint) {
     return false;
   }
-  return await isEd25519SignatureOf(publicKey, signature, message);
+  const key = ed25519KeyOf(publicKey);
+  return key !== undefined && (await isEd25519SignatureOf(key, signature, message));
 }
 
 /** What the core's signature over its client's manifest signs: proof.ClientManifestMessage. */

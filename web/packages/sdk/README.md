@@ -40,6 +40,11 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   over keys it does not know, reads a verdict it does not know as unknown, and never throws: a fetch
   that fails, a status not 200 or a body not JSON comes back as could not ask. It reads Go's golden,
   `discovery/compat/testdata/golden/compat-v1.json`. `src/compat.test.ts`.
+- **A core's key is read as Go's `proof.ParseKey` reads it** (D617 §1, §3): exactly 32 bytes are
+  Ed25519, any other length two SSH strings with nothing after them, a typed `ed25519` is no key, and
+  a word this build does not know is refused by name with the words a person is shown; its
+  fingerprint is the SHA-256 of its encoding, and a signature is checked only under a key so read.
+  It reads Go's vectors, `discovery/proof/testdata/key-encoding.json`. `src/key-encoding.test.ts`.
 - **One public entry.** `exports` in `package.json` exposes only `src/index.ts`;
   `not-into-another-package-by-path` and `no-barrel-files` stop other routes in.
 - **Watch Together keeps no shared clock** (D66): a playing group's expected position is its
