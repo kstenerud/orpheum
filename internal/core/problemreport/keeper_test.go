@@ -16,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/problemreport"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
+	"github.com/kstenerud/orpheum/internal/platform/localtime"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
@@ -308,5 +309,38 @@ func TestMake_TakesANodesLinesFromBeforeItLastStarted(t *testing.T) {
 	if earlier < 0 || hung < earlier || own < hung || started < own {
 		t.Errorf("the report does not hold the node's line from before its start under its own name, "+
 			"before the node's own:\n%s", whole)
+	}
+}
+
+// A report keeps the device's clock as it sent the report and the core's zone as it was made, the
+// admin's setting or the machine's, and says them in either form (proposals-2026-12-02 E3a, E3b).
+func TestMake_KeepsTheDevicesClockAndTheCoresZone(t *testing.T) {
+	t.Parallel()
+	fixture := newKeeperFixture(t)
+	fixture.keeper = problemreport.NewKeeper(problemreport.Parts{
+		Database: fixture.database, Clock: fixture.clock, Version: "v0.9.0", NodeLogs: fixture.nodes,
+		Connections: fixture.nodes, Logger: slog.New(slog.DiscardHandler),
+		Zone: func(context.Context) (localtime.Zone, bool, error) {
+			zone, err := localtime.Named("Europe/Berlin")
+			return zone, true, err
+		},
+	})
+	reportID, err := fixture.keeper.Make(t.Context(), problemreport.Request{
+		UserID: fixture.userID, Words: "the times are off", Page: "/",
+		DeviceNow: keeperStart.Add(1500 * time.Millisecond),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, form := range []problemreport.Form{problemreport.FormShareable, problemreport.FormFull} {
+		whole := fixture.download(t, reportID, form)
+		for _, said := range []string{
+			"- The core's time zone: `Europe/Berlin`, the admin's setting, UTC+01:00 when the report was made.",
+			"- The device's clock: 2026-11-19T12:00:01.500Z as it sent the report, 1500 ms ahead of the core's",
+		} {
+			if !strings.Contains(whole, said) {
+				t.Errorf("the %s form does not say %q:\n%s", form, said, whole)
+			}
+		}
 	}
 }

@@ -4598,6 +4598,11 @@ export interface components {
             clientFailures?: components["schemas"]["ProblemReportClientFailureBody"][] | null;
             /** @description What the device says of itself, in its order: its browser, screen, network */
             device: components["schemas"]["ProblemReportFactBody"][] | null;
+            /**
+             * Format: int64
+             * @description The device's clock as it sends the report, in Unix milliseconds; absent for none
+             */
+            deviceNowMs?: number;
             /** @description The page's path when the report was made */
             page: string;
             /** @description The player's state, when the report was made from the player */

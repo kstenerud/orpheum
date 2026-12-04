@@ -28,6 +28,10 @@ type gatheredReport struct {
 	// Strangers are the strangers' reports the core kept, or why there are none (D590 §3, D591 §2);
 	// a report kept from before has neither.
 	Strangers *gatheredStrangers `json:"strangers,omitempty"`
+	// Zone is the core's time zone as the report was made, and DeviceNowMs the device's clock as it
+	// sent it (proposals-2026-12-02 E3); a report kept from before has neither.
+	Zone        *gatheredZone `json:"zone,omitempty"`
+	DeviceNowMs int64         `json:"deviceNowMs,omitempty"`
 }
 
 // gatheredFact is one of the device's facts.
@@ -100,6 +104,10 @@ func (gathered gatheredReport) report(made time.Time, version, words string) Rep
 		report.ClientFailures = append(report.ClientFailures, each.clientFailure())
 	}
 	report.Strangers = gathered.Strangers.strangers()
+	report.Zone = gathered.Zone.zone()
+	if gathered.DeviceNowMs != 0 {
+		report.DeviceNow = time.UnixMilli(gathered.DeviceNowMs).UTC()
+	}
 	return report
 }
 

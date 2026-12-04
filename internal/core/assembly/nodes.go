@@ -20,10 +20,12 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/readthrough"
 	"github.com/kstenerud/orpheum/internal/core/repeats"
 	"github.com/kstenerud/orpheum/internal/core/resourceuse"
+	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/core/subtitles"
 	"github.com/kstenerud/orpheum/internal/core/systemvideos"
 	"github.com/kstenerud/orpheum/internal/core/waits"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/localtime"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
@@ -235,12 +237,25 @@ func (services *Services) problemReports(parts Parts, nodeBytes api.NodeBytes) *
 	keeperParts := problemreport.Parts{
 		Database: parts.Database, Clock: parts.Clock, Version: parts.Build.Version, Recent: parts.Recent,
 		NodeLogs: logs, Connections: services.nodes, House: services.API.Auth.Realm, Logger: parts.Logger,
-		FailedFiles: services.API.FailedFiles.Reported,
+		FailedFiles: services.API.FailedFiles.Reported, Zone: houseZone(parts.Settings),
 	}
 	if strangers := services.API.Strangers; strangers != nil {
 		keeperParts.Strangers = strangers.Newest
 	}
 	return problemreport.NewKeeper(keeperParts)
+}
+
+// houseZone reads the core's time zone for a problem report, and whether the admin chose it: the
+// timeZone setting set, or the machine's own while it is empty (D246 §7).
+func houseZone(service *settings.Service) problemreport.ZoneReader {
+	return func(ctx context.Context) (localtime.Zone, bool, error) {
+		chosen, err := service.String(ctx, settings.TimeZone)
+		if err != nil {
+			return localtime.Zone{}, false, err
+		}
+		zone, err := service.Zone(ctx)
+		return zone, chosen != "", err
+	}
 }
 
 // noNodeLogs are the node logs of a test whose node bytes are faked: none.

@@ -27,6 +27,14 @@ function pageFailures(): {
   return failures.length === 0 ? {} : { clientFailures: [...failures] };
 }
 
+/**
+ * The page's own recent failures and the device's clock as it sends, so the report says how far it
+ * is from the core's (proposals-2026-12-02 E3a).
+ */
+function pageFailuresAndClock(): ReturnType<typeof pageFailures> & { deviceNowMs: number } {
+  return { ...pageFailures(), deviceNowMs: Date.now() };
+}
+
 /** One of the device's facts, as a report carries it: "Screen", "1920×1080". */
 type Fact = components["schemas"]["ProblemReportFactBody"];
 
@@ -149,7 +157,7 @@ function ReportForm(props: {
             device: deviceFacts(),
             ...(props.playback === undefined ? {} : { playback: props.playback }),
             ...(props.soundOffset === undefined ? {} : { soundOffset: props.soundOffset }),
-            ...pageFailures(),
+            ...pageFailuresAndClock(),
           },
           ...idempotent(idempotencyKey),
         }),

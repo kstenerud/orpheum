@@ -73,3 +73,9 @@ func (wall Time) Date() (year int, month time.Month, day int) { return wall.wall
 
 // UTC is the moment again, in UTC: the conversion back, explicit.
 func (wall Time) UTC() time.Time { return wall.wall.UTC() }
+
+// Offset is how far the wall clock is ahead of UTC at the moment, negative when behind.
+func (wall Time) Offset() time.Duration {
+	_, seconds := wall.wall.Zone()
+	return time.Duration(seconds) * time.Second
+}

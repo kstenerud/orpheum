@@ -104,6 +104,7 @@ func (built *model) markdown() string {
 	built.heading(&out)
 	built.wordsSection(&out)
 	built.versions(&out)
+	built.clocksSection(&out)
 	if built.command != "" {
 		writeLines(&out, "## The machine", "")
 	} else {

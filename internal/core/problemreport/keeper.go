@@ -82,7 +82,9 @@ type Parts struct {
 	// Strangers are the newest most of the strangers' reports the core kept, the oldest first: its
 	// taker's Newest (D590 §3, D591 §2); nil is a core with no taker, which a report says.
 	Strangers func(most int) ([]strangerreport.Report, error)
-	Logger    *slog.Logger
+	// Zone reads the core's time zone (proposals-2026-12-02 E3b); nil gathers none.
+	Zone   ZoneReader
+	Logger *slog.Logger
 }
 
 // Keeper makes a household's problem reports, keeps them as gathered for its admin alone, and
@@ -114,6 +116,9 @@ type Request struct {
 	// ClientFailures are the failures the page met in its load before the report, oldest first
 	// (D590 §2); the newest MaxClientFailures are kept.
 	ClientFailures []ClientFailure
+	// DeviceNow is the device's clock as it sent the report, zero for a device that sent none
+	// (proposals-2026-12-02 E3a).
+	DeviceNow time.Time
 }
 
 // SoundOffset is a report's suggestion that a file needs a sound offset (D537): the file, and the
@@ -174,6 +179,10 @@ func (keeper *Keeper) Make(ctx context.Context, request Request) (int64, error) 
 		gathered.FailedFiles, gathered.FailedFilesLeftOut = gatherFailedFiles(failed)
 	}
 	gathered.Strangers = gatherStrangers(keeper.parts.Strangers)
+	gathered.Zone = gatherZone(ctx, keeper.parts.Zone, now)
+	if !request.DeviceNow.IsZero() {
+		gathered.DeviceNowMs = request.DeviceNow.UnixMilli()
+	}
 	encoded, err := json.Marshal(gathered)
 	if err != nil {
 		return 0, fmt.Errorf("encode the problem report: %w", err)

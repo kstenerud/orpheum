@@ -4631,6 +4631,12 @@
               "null"
             ]
           },
+          "deviceNowMs": {
+            "description": "The device's clock as it sends the report, in Unix milliseconds; absent for none",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
           "page": {
             "description": "The page's path when the report was made",
             "maxLength": 200,

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/auth"
@@ -18,6 +19,9 @@ import (
 
 // problemReportWords are the reporting person's words in the API's tests.
 const problemReportWords = "it stalls at the start"
+
+// problemReportDeviceNow is the reporting device's clock in the API's tests.
+var problemReportDeviceNow = time.Date(2026, 11, 19, 12, 0, 1, 500_000_000, time.UTC)
 
 // signInPartner makes a person who is not an admin, "partner", and signs them in.
 func signInPartner(t *testing.T, harness testHarness) string {
@@ -34,8 +38,9 @@ func makeProblemReport(t *testing.T, harness testHarness, token string) int64 {
 	t.Helper()
 	report := map[string]any{
 		"words": problemReportWords, "page": "/watch/12",
-		"device":   []map[string]any{{"name": "Screen", "value": "1920×1080"}},
-		"playback": map[string]any{"itemId": 12, "positionMs": 90000, "state": "stalled", "quality": "1080p"},
+		"device":      []map[string]any{{"name": "Screen", "value": "1920×1080"}},
+		"playback":    map[string]any{"itemId": 12, "positionMs": 90000, "state": "stalled", "quality": "1080p"},
+		"deviceNowMs": problemReportDeviceNow.UnixMilli(),
 	}
 	header := http.Header{"User-Agent": {"Firefox/158.0"}}
 	got := harness.doWithHeader(t, http.MethodPost, "/problem-reports", token, header, report)
@@ -74,7 +79,10 @@ func TestProblemReports_APersonReportsAndTheAdminAloneListsAndDownloadsIt(t *tes
 		t.Errorf("GET %s naming no form = %d %s, want 422: there is no default", path, got.status, got.body)
 	}
 	full := downloadProblemReport(t, harness, admin, path, problemreport.FormFull)
-	for _, want := range []string{"partner", problemReportWords, "1920×1080", "Firefox/158.0", "stalled", "1080p"} {
+	for _, want := range []string{
+		"partner", problemReportWords, "1920×1080", "Firefox/158.0", "stalled", "1080p",
+		"- The device's clock: 2026-11-19T12:00:01.500Z as it sent the report",
+	} {
 		if !strings.Contains(full, want) {
 			t.Errorf("the full report does not say %q:\n%s", want, full)
 		}

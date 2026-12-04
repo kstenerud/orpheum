@@ -280,6 +280,13 @@ d. Discovery and relay logs (L).
 - Keep the house's zone in the shareable form? Recommended: yes; it is needed to read times, and the device's is there already.
 - Build d after a, b and c? Recommended: yes; a to c are small and core-only.
 
+**Built (2026-12-04, a and b).** A report has a "Clocks" section in both forms: the core's zone, the
+admin's setting or the machine's own, and its UTC offset when the report was made
+(`problemreport.Parts.Zone`, read from the settings by the assembly), and the device's clock as the
+web app's report sent it (`deviceNowMs`), ahead of or behind the core's by the milliseconds between
+it and the report's `MadeAt`, the request's travel included. The core's `MadeAt` stands for
+`receivedAtMs`: the keeper takes it as the request arrives. c and d are not built.
+
 
 ### E4. The node's lines from before its restart; the node cannot name the file on a refused open
 

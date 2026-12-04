@@ -435,3 +435,32 @@ func TestRender_AReportFromTheCommandLineSaysTheCommandThatMadeIt(t *testing.T) 
 		}
 	}
 }
+
+// A report says the core's time zone, whose it is and its offset then, and how far the device's clock
+// was from the core's, ahead or behind, so a device's own times line up with the core's lines; one
+// that gathered neither has no section, and a zone that could not be read says why, scrubbed
+// (proposals-2026-12-02 E3a, E3b).
+func TestRender_SaysTheCoresZoneAndHowFarTheDevicesClockWasFromIt(t *testing.T) {
+	t.Parallel()
+	report := fixture()
+	if whole := shareable(t, report).Whole; strings.Contains(whole, "## Clocks") {
+		t.Errorf("a report that gathered no clock has a section for them:\n%s", whole)
+	}
+	report.Zone = &problemreport.Zone{Name: "America/St_Johns", Offset: -(3*time.Hour + 30*time.Minute)}
+	report.DeviceNow = made.Add(-2500 * time.Millisecond)
+	whole := shareable(t, report).Whole
+	for _, said := range []string{
+		"- The core's time zone: `America/St_Johns`, the machine's own, UTC-03:30 when the report was made.",
+		"- The device's clock: 2026-11-19T09:59:57.500Z as it sent the report, 2500 ms behind the core's",
+	} {
+		if !strings.Contains(whole, said) {
+			t.Errorf("the report does not say %q:\n%s", said, whole)
+		}
+	}
+	report.Zone = &problemreport.Zone{Failure: "the setting at " + filePath + " is unreadable"}
+	whole = shareable(t, report).Whole
+	if !strings.Contains(whole, "- The core's time zone could not be read: the setting at ") ||
+		strings.Contains(whole, title) {
+		t.Errorf("a zone that could not be read does not say why, or names a path:\n%s", whole)
+	}
+}

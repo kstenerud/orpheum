@@ -79,6 +79,8 @@ describe("Report a problem (D524 §2)", () => {
     expect(bodyField(sent!, "words")).toBe("the film stalls at the start");
     expect(bodyField(sent!, "page")).toBe("/films");
     expect(bodyField(sent!, "playback")).toBeUndefined();
+    // The device's clock, so the report says how far it is from the core's (proposals-2026-12-02 E3a).
+    expect(bodyField(sent!, "deviceNowMs")).toEqual(expect.any(Number));
     const facts: unknown = bodyField(sent!, "device");
     const names = Array.isArray(facts) ? facts.map((fact: unknown) => factName(fact)) : [];
     expect(names).toEqual(expect.arrayContaining(["Screen", "Window", "Language", "Time zone"]));

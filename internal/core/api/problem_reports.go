@@ -34,6 +34,9 @@ type MakeProblemReportBody struct {
 	// ClientFailures are the failures the page met in its load before the report, which it keeps
 	// whether or not it could send each to the core's log, signed out among them (D590 §2).
 	ClientFailures []ProblemReportClientFailureBody `doc:"The failures the page met in its load, oldest first, sent to the log or not" json:"clientFailures,omitempty" maxItems:"20" required:"false"` //nolint:lll // one struct tag
+	// DeviceNowMs is the device's clock as it sends the report, so the report says how far it is
+	// from the core's (proposals-2026-12-02 E3a).
+	DeviceNowMs int64 `doc:"The device's clock as it sends the report, in Unix milliseconds; absent for none" json:"deviceNowMs,omitempty" minimum:"1" required:"false"` //nolint:lll // one struct tag
 }
 
 // ProblemReportClientFailureBody is one failure the page met: its words, a player's failure's code
@@ -169,6 +172,9 @@ func (server *Server) makeProblemReport(
 		DeviceName: server.problemReportDevice(ctx, dependencies, principal.UserID, principal.DeviceID),
 		Device:     make([]problemreport.Fact, 0, len(input.Body.Device)+1),
 		Playback:   problemReportPlayback(input.Body.Playback),
+	}
+	if input.Body.DeviceNowMs != 0 {
+		request.DeviceNow = time.UnixMilli(input.Body.DeviceNowMs).UTC()
 	}
 	if suggested := input.Body.SoundOffset; suggested != nil {
 		if reachErr := dependencies.Browser.ReachFile(ctx, principal.Reach, suggested.FileID); reachErr != nil {

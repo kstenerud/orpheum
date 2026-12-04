@@ -69,6 +69,12 @@ type Report struct {
 	// or why there are none; nil for a report kept from before they were gathered, which has no
 	// section for them.
 	Strangers *Strangers
+	// Zone is the core's time zone when the report was made (proposals-2026-12-02 E3b); nil for a
+	// report kept from before it was gathered, or made on the command line.
+	Zone *Zone
+	// DeviceNow is the reporting device's clock as it sent the report, zero for none (E3a): Made is
+	// the core's as it took it, so the two say how far apart they were.
+	DeviceNow time.Time
 	// Known are the values the caller knows can identify (every title, file path, library root,
 	// user, device and house name, address), looked for in free text. There may be thousands.
 	Known []Known
@@ -251,6 +257,7 @@ type model struct {
 	clientFailures []clientFailureModel
 	// strangers are the strangers' reports the core kept (D590 §3), nil for none gathered.
 	strangers   *strangersModel
+	clocks      clocksModel
 	table       []*entry
 	summaryNote string
 }
@@ -285,6 +292,7 @@ func (builder *builder) build(report Report) *model {
 		user:   builder.person(KindUser, report.Reporter.UserName),
 		device: builder.person(KindDevice, report.Reporter.DeviceName),
 		page:   builder.page(report.Page), command: report.Command,
+		clocks: builder.clocks(report),
 	}
 	for _, each := range report.Components {
 		component := componentModel{
