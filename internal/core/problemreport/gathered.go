@@ -12,8 +12,11 @@ import (
 // say who made it, when, from which version and in their words: everything else gathered, nothing
 // made safe. Each download renders it.
 type gatheredReport struct {
-	Salt       []byte              `json:"salt"`
-	DeviceName string              `json:"deviceName,omitempty"`
+	Salt       []byte `json:"salt"`
+	DeviceName string `json:"deviceName,omitempty"`
+	// DeviceID is the reporter's account device (proposals-2026-12-02 E3c); a report kept from
+	// before has none.
+	DeviceID   int64               `json:"deviceId,omitempty"`
 	Page       string              `json:"page,omitempty"`
 	Device     []gatheredFact      `json:"device,omitempty"`
 	Playback   *gatheredPlayback   `json:"playback,omitempty"`
@@ -74,7 +77,7 @@ type gatheredComponent struct {
 func (gathered gatheredReport) report(made time.Time, version, words string) Report {
 	report := Report{
 		Made: made, Version: version, Salt: gathered.Salt, Words: words, Page: gathered.Page,
-		Reporter: Reporter{DeviceName: gathered.DeviceName},
+		Reporter: Reporter{DeviceName: gathered.DeviceName, DeviceID: gathered.DeviceID},
 	}
 	for _, fact := range gathered.Device {
 		report.Device = append(report.Device, Fact(fact))

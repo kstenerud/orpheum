@@ -78,6 +78,11 @@ type Report struct {
 	// Folders are the folders of the live nodes by the id the log names them by (proposals-2026-12-02
 	// E1), looked up as the report is rendered (AddFolders); with none there is no section.
 	Folders []Folder
+	// Devices are the account devices the report names, its reporter's and those its lines name by
+	// id, looked up as the report is rendered (AddDevices, proposals-2026-12-02 E3c), and
+	// DevicesLeftOut how many more it names than a report lists; with none there is no section.
+	Devices        []Device
+	DevicesLeftOut int
 	// Known are the values the caller knows can identify (every title, file path, library root,
 	// user, device and house name, address), looked for in free text. There may be thousands.
 	Known []Known
@@ -86,9 +91,11 @@ type Report struct {
 	OtherRoots []string
 }
 
-// Reporter is who made a report.
+// Reporter is who made a report. DeviceID is the account device's, 0 for none (a report made on the
+// command line, or kept from before it was gathered).
 type Reporter struct {
 	UserName, DeviceName string
+	DeviceID             int64
 }
 
 // Fact is one fact about the reporting device.
@@ -259,11 +266,14 @@ type model struct {
 	// clientFailures are the reporting page's own failures (D590 §2).
 	clientFailures []clientFailureModel
 	// strangers are the strangers' reports the core kept (D590 §3), nil for none gathered.
-	strangers   *strangersModel
-	clocks      clocksModel
-	folders     []folderModel
-	table       []*entry
-	summaryNote string
+	strangers *strangersModel
+	clocks    clocksModel
+	folders   []folderModel
+	// devices are the account devices the report names, and devicesLeftOut how many more it names.
+	devices        []deviceModel
+	devicesLeftOut int
+	table          []*entry
+	summaryNote    string
 }
 
 type factRow struct {
@@ -297,6 +307,7 @@ func (builder *builder) build(report Report) *model {
 		device: builder.person(KindDevice, report.Reporter.DeviceName),
 		page:   builder.page(report.Page), command: report.Command,
 		clocks: builder.clocks(report), folders: builder.folders(report.Folders),
+		devices: builder.devices(report.Devices), devicesLeftOut: report.DevicesLeftOut,
 	}
 	for _, each := range report.Components {
 		component := componentModel{

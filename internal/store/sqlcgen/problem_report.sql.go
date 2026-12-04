@@ -128,6 +128,54 @@ func (q *Queries) GetProblemReport(ctx context.Context, arg GetProblemReportPara
 	return i, err
 }
 
+const listProblemReportDevices = `-- name: ListProblemReportDevices :many
+SELECT id, name, platform, added_at, last_signed_in_at, removed_at
+FROM device
+WHERE id IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
+ORDER BY id
+`
+
+type ListProblemReportDevicesRow struct {
+	ID             int64
+	Name           string
+	Platform       string
+	AddedAt        int64
+	LastSignedInAt int64
+	RemovedAt      *int64
+}
+
+// The account devices a problem report names by id, removed ones too (proposals-2026-12-02 E3c):
+// what each is, never its owner's credentials.
+func (q *Queries) ListProblemReportDevices(ctx context.Context, idsJson string) ([]ListProblemReportDevicesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listProblemReportDevices, idsJson)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListProblemReportDevicesRow{}
+	for rows.Next() {
+		var i ListProblemReportDevicesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Platform,
+			&i.AddedAt,
+			&i.LastSignedInAt,
+			&i.RemovedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listProblemReportKnownNames = `-- name: ListProblemReportKnownNames :many
 SELECT CAST('item' AS TEXT) AS kind, item_text.name AS value,
   CAST(item.kind = 'other' OR coalesce(library.kind, '') = 'other' AS INTEGER) AS is_other

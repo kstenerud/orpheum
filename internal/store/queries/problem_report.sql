@@ -62,3 +62,11 @@ UNION ALL
 SELECT CAST('device' AS TEXT), device.name, CAST(0 AS INTEGER) FROM device
 UNION ALL
 SELECT CAST('node' AS TEXT), node.name, CAST(0 AS INTEGER) FROM node;
+
+-- name: ListProblemReportDevices :many
+-- The account devices a problem report names by id, removed ones too (proposals-2026-12-02 E3c):
+-- what each is, never its owner's credentials.
+SELECT id, name, platform, added_at, last_signed_in_at, removed_at
+FROM device
+WHERE id IN (SELECT value FROM json_each(CAST(sqlc.arg(ids_json) AS TEXT)))
+ORDER BY id;

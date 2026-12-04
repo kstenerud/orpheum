@@ -369,3 +369,102 @@ func TestDownload_TheFoldersSectionJoinsAFoldersIDToItsPath(t *testing.T) {
 		t.Errorf("the full report does not join folder %d to garagebox's /srv/grandmas:\n%s", folderID, full)
 	}
 }
+
+// insertDevice adds one of the fixture's person's account devices, signed in at signedIn.
+func (fixture *keeperFixture) insertDevice(t *testing.T, name, platform string, signedIn time.Time) int64 {
+	t.Helper()
+	var deviceID int64
+	err := fixture.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
+		var inserting error
+		deviceID, inserting = queries.InsertDevice(t.Context(), sqlcgen.InsertDeviceParams{
+			UserID: &fixture.userID, Name: name, Platform: platform, SignedInAt: signedIn.UnixMilli(),
+		})
+		return inserting
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return deviceID
+}
+
+// A report lists the account devices it names: its reporter's first, then each its lines name by
+// deviceId or a key ending in DeviceId, each once, saying when each was added, last signed in and
+// removed, its name tagged in the shareable form. It lists at most 50 and says how many it left out
+// (proposals-2026-12-02 E3c).
+func TestDownload_TheDevicesSectionListsTheReportersDeviceAndEachItsLinesName(t *testing.T) {
+	t.Parallel()
+	fixture := newKeeperFixture(t)
+	added := keeperStart.Add(-48 * time.Hour)
+	reporters := fixture.insertDevice(t, "lounge telly", "firetv", added)
+	partners := fixture.insertDevice(t, "kitchen tablet", "android", added)
+	removed := fixture.insertDevice(t, "old laptop", "web", added)
+	err := fixture.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
+		return queries.RemoveDevice(t.Context(), sqlcgen.RemoveDeviceParams{
+			ID: removed, RemovedAt: new(keeperStart.Add(-time.Hour).UnixMilli()),
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	node := fixture.addNode(t, "garage")
+	fixture.nodes.connections[node] = nodes.Connected
+	var lines []slogx.Line
+	for unknown := range int64(problemreport.MaxDevices) {
+		lines = append(lines, slogx.Line{
+			Time: keeperStart.Add(-time.Minute), Level: slog.LevelInfo, Message: "left",
+			Fields: []slogx.Field{{Key: "memberDeviceId", Value: slog.Int64Value(1000 + unknown)}},
+		})
+	}
+	lines = append(lines, slogx.Line{
+		Time: keeperStart.Add(-time.Second), Level: slog.LevelInfo, Message: "joined",
+		Fields: []slogx.Field{
+			{Key: "deviceId", Value: slog.Int64Value(reporters)},
+			{Key: "watch.partnerDeviceId", Value: slog.Int64Value(partners)},
+			{Key: "toDeviceId", Value: slog.StringValue(fmt.Sprint(removed))},
+		},
+	})
+	fixture.nodes.lines[node] = lines
+	reportID, err := fixture.keeper.Make(t.Context(), problemreport.Request{
+		UserID: fixture.userID, DeviceID: reporters, DeviceName: "lounge telly", Words: "it stalled",
+	})
+	if err != nil {
+		t.Fatalf("Make: %v", err)
+	}
+
+	full := fixture.download(t, reportID, problemreport.FormFull)
+	stamp := added.Format(time.RFC3339)
+	rows := []string{
+		fmt.Sprintf("| %d | lounge telly | firetv | %s | %s | no |", reporters, stamp, stamp),
+		fmt.Sprintf("| %d | kitchen tablet | android | %s | %s | no |", partners, stamp, stamp),
+		fmt.Sprintf("| %d | old laptop | web | %s | %s | %s |", removed, stamp, stamp,
+			keeperStart.Add(-time.Hour).Format(time.RFC3339)),
+	}
+	at := strings.Index(full, "## Devices")
+	if at < 0 {
+		t.Fatalf("the full report has no Devices section:\n%s", full)
+	}
+	section := full[at:]
+	previous := ""
+	for _, row := range rows {
+		if !strings.Contains(section, row) {
+			t.Errorf("the Devices section has no row %q:\n%s", row, section)
+		}
+		if previous != "" && strings.Index(section, previous) > strings.Index(section, row) {
+			t.Errorf("row %q comes before %q; want the reporter's, then the newest line's:\n%s",
+				row, previous, section)
+		}
+		previous = row
+	}
+	if !strings.Contains(section, "*3 more devices the report's lines name are left out.*") {
+		t.Errorf("the Devices section does not say 53 named less the 50 listed are left out:\n%s", section)
+	}
+	shareable := fixture.download(t, reportID, problemreport.FormShareable)
+	if !strings.Contains(shareable, "## Devices") || !strings.Contains(shareable, fmt.Sprintf("| %d | ", partners)) {
+		t.Errorf("the shareable report has no row of device %d:\n%s", partners, shareable)
+	}
+	for _, name := range []string{"lounge telly", "kitchen tablet", "old laptop"} {
+		if strings.Contains(shareable, name) {
+			t.Errorf("the shareable report names device %q:\n%s", name, shareable)
+		}
+	}
+}

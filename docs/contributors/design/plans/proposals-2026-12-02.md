@@ -306,7 +306,16 @@ admin's setting or the machine's own, and its UTC offset when the report was mad
 (`problemreport.Parts.Zone`, read from the settings by the assembly), and the device's clock as the
 web app's report sent it (`deviceNowMs`), ahead of or behind the core's by the milliseconds between
 it and the report's `MadeAt`, the request's travel included. The core's `MadeAt` stands for
-`receivedAtMs`: the keeper takes it as the request arrives. c and d are not built.
+`receivedAtMs`: the keeper takes it as the request arrives.
+
+**Built (2026-12-04, c).** A downloaded report has a "Devices" section: the reporter's account device
+(kept as `deviceId` in the gathering from now on) and each device its lines name by `deviceId` or a
+key ending in `DeviceId` (`toDeviceId`, `partnerDeviceId`, `memberDeviceId` and the rest), the newest
+line's first, at most 50, saying how many more. A row is the id, the name (tagged in the shareable
+form), the platform (scrubbed), when added, last signed in and removed, read as the report is
+rendered, as the Folders section is (the proposal was silent on when). An id the database does not
+hold is not listed. A report made on the command line (`orpheum bugreport`) has no section: it
+reads the core's log after its database is closed. d is not built.
 
 
 ### E4. The node's lines from before its restart; the node cannot name the file on a refused open

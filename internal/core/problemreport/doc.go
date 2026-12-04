@@ -95,6 +95,12 @@
 //   - A downloaded report lists every folder of the live nodes in a Folders section, joining the
 //     rootId its lines name a folder by to its node and path, both tagged in the shareable form
 //     (proposals-2026-12-02 E1). Enforced by TestDownload_TheFoldersSectionJoinsAFoldersIDToItsPath.
+//   - A downloaded report lists in a Devices section the account devices it names, its reporter's
+//     first and then each its lines name by deviceId or a key ending in DeviceId, at most
+//     MaxDevices, saying how many more; each row is its id, name (tagged in the shareable form),
+//     platform, when added, last signed in and removed, and nothing of its credentials
+//     (proposals-2026-12-02 E3c). Enforced by
+//     TestDownload_TheDevicesSectionListsTheReportersDeviceAndEachItsLinesName.
 //   - The form has no default: an empty or unknown one is an error. Enforced by
 //     TestRender_TheFormIsRequired.
 //   - Free text looks a known value up by its first two words, so a common first word ("the")
@@ -145,7 +151,8 @@
 //   - scrub.go: what free text is scrubbed of, and in what order. names.go: tags.
 //   - markdown.go: the report's sections and the summary's cut; client_failures.go: the page's
 //     own failures, as kept and as listed; strangers.go: the strangers' reports, as kept and as
-//     listed; folders.go: the Folders section, the folders by the id the log names them by.
+//     listed; folders.go: the Folders section, the folders by the id the log names them by;
+//     devices.go: the Devices section, the account devices the report names.
 //   - keeper.go: what is gathered, the rate limit and how long a report is kept; gathered.go: the
 //     stored shape (gathered_json), which a report already kept must still read.
 package problemreport

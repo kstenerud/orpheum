@@ -160,7 +160,8 @@ func (keeper *Keeper) Make(ctx context.Context, request Request) (int64, error) 
 		return 0, ErrTooMany
 	}
 	gathered := gatheredReport{
-		Salt: NewSalt(), DeviceName: request.DeviceName, Page: request.Page, Components: keeper.components(ctx, now),
+		Salt: NewSalt(), DeviceName: request.DeviceName, DeviceID: request.DeviceID, Page: request.Page,
+		Components: keeper.components(ctx, now),
 	}
 	for _, fact := range request.Device {
 		gathered.Device = append(gathered.Device, gatheredFact(fact))
@@ -383,6 +384,9 @@ func (keeper *Keeper) Download(ctx context.Context, reportID int64, options Opti
 	}
 	if foldersErr := AddFolders(ctx, keeper.parts.Database, &report); foldersErr != nil {
 		return Rendered{}, foldersErr
+	}
+	if devicesErr := AddDevices(ctx, keeper.parts.Database, &report); devicesErr != nil {
+		return Rendered{}, devicesErr
 	}
 	return Render(report, options)
 }
