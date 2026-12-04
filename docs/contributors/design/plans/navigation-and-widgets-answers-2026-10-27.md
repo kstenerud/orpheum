@@ -5938,6 +5938,17 @@ and whether a build behind the published head blocks the tag). Found by the rule
 mended: the seal's test vector is pasted in the Go and the web test, and the SDK's
 `protocolVersion` says 1.0 where Go's says 1.1.
 
+**The owner, 2026-12-04, on the questions the night's builds left (*"follow your
+recommendations"*).** The seal's suite byte is built with the next batch that changes Connect's
+schema. The root statement compiled into each build is built before the first root change: the
+release step reads the statements from the local `orpheum-security`, and a build behind the
+published head blocks the tag. Trakt (stage c built 2026-12-04, VQ466): a Trakt resume point is
+taken only where there is no position here, or the one here is older; a mark from before migration
+0108 keeps a play count of 1. D617's re-keying is built in both repositories through the browser's
+chain walk; its System page action waits on the owner's word on the proposed wording. P-384:
+staging's certificate is on a P-384 key since 2026-12-04 (read with openssl); VQ467's device steps
+remain.
+
 **Trakt, the owner's answers to stage b's questions (2026-12-04):** the stop sent as a title becomes
 watched carries *"the real progress (at least 80)"*, not 100; a rewatch is sent *"Whichever is the
 more efficient way to implement it"*; marks between a stage-a link and stage b are left as built
