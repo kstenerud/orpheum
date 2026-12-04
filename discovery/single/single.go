@@ -4,7 +4,6 @@ package single
 
 import (
 	"context"
-	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -264,7 +263,7 @@ func (discovery *Discovery) challenge(writer http.ResponseWriter, request *http.
 // isSigned is whether signature is publicKey's over a nonce this discovery issued, not expired and
 // not yet spent, for purpose, bound to this discovery and core; one a valid signature used is spent,
 // and kept until it expires.
-func (discovery *Discovery) isSigned(publicKey ed25519.PublicKey, purpose, core, nonce string, signature []byte) bool {
+func (discovery *Discovery) isSigned(publicKey proof.Key, purpose, core, nonce string, signature []byte) bool {
 	return discovery.nonces.Spend(discovery.parts.Now(), proof.SignedNonce{
 		PublicKey: publicKey, Purpose: purpose, Identity: discovery.parts.Identity, Core: core, Nonce: nonce,
 		Signature: signature,
@@ -272,11 +271,21 @@ func (discovery *Discovery) isSigned(publicKey ed25519.PublicKey, purpose, core,
 }
 
 // isEnrolSigned is whether enrolling is signed by its key over a nonce this discovery issued, naming
-// the core by its key's label, as a core with no id yet is named (D617 §1).
-func (discovery *Discovery) isEnrolSigned(enrolling discoveryproto.EnrolRequest) bool {
+// the core by its key's label, as a core with no id yet is named (D617 §1); when not, it has refused
+// it. A key of an algorithm this build does not know is refused by name, so the core's admin is told
+// to update the discovery rather than that the core's signature is bad (D617 §3).
+func (discovery *Discovery) isEnrolSigned(writer http.ResponseWriter, enrolling discoveryproto.EnrolRequest) bool {
 	enrollingKey, err := proof.ParseKey(enrolling.PublicKey)
-	return err == nil && discovery.isSigned(enrolling.PublicKey, discoveryproto.PurposeEnrol,
-		proof.KeyLabel(enrollingKey), enrolling.Nonce, enrolling.Signature)
+	if errors.Is(err, proof.ErrUnknownKeyAlgorithm) {
+		http.Error(writer, err.Error(), http.StatusBadRequest)
+		return false
+	}
+	if err != nil || !discovery.isSigned(enrollingKey, discoveryproto.PurposeEnrol, proof.KeyLabel(enrollingKey),
+		enrolling.Nonce, enrolling.Signature) {
+		http.Error(writer, "the signature is not over a nonce this discovery issued", http.StatusForbidden)
+		return false
+	}
+	return true
 }
 
 // enrol takes the core whose key signed: a new one, the same one again, or a pending one whose code
@@ -288,8 +297,7 @@ func (discovery *Discovery) enrol(writer http.ResponseWriter, request *http.Requ
 	if !read(writer, request, &enrolling) {
 		return
 	}
-	if !discovery.isEnrolSigned(enrolling) {
-		http.Error(writer, "the signature is not over a nonce this discovery issued", http.StatusForbidden)
+	if !discovery.isEnrolSigned(writer, enrolling) {
 		return
 	}
 	var enrolled Core

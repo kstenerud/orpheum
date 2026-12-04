@@ -22,8 +22,12 @@ func signedOver(t *testing.T, purpose, nonce string) proof.SignedNonce {
 	if err != nil {
 		t.Fatal(err)
 	}
+	key, err := proof.ParseKey(public)
+	if err != nil {
+		t.Fatal(err)
+	}
 	return proof.SignedNonce{
-		PublicKey: public, Purpose: purpose, Identity: nonceDiscovery, Core: "k7xq2", Nonce: nonce,
+		PublicKey: key, Purpose: purpose, Identity: nonceDiscovery, Core: "k7xq2", Nonce: nonce,
 		Signature: ed25519.Sign(private, proof.Message(purpose, nonceDiscovery, "k7xq2", nonce)),
 	}
 }

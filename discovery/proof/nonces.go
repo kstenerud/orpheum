@@ -3,7 +3,6 @@
 package proof
 
 import (
-	"crypto/ed25519"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
@@ -68,7 +67,7 @@ func (nonces *Nonces) Issue(random io.Reader, expires time.Time) (string, error)
 // SignedNonce is a core's signature over a nonce, and what it must be bound to: its purpose, the
 // discovery's identity and the core (Verify).
 type SignedNonce struct {
-	PublicKey ed25519.PublicKey
+	PublicKey Key
 	Purpose   string
 	Identity  string
 	Core      string

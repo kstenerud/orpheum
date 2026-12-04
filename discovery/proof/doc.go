@@ -48,6 +48,10 @@
 //     and a word the registry does not admit is refused by name (D617 §1, §3). Enforced by
 //     TestParseKey_ThirtyTwoBytesAreEd25519, TestParseKey_ATypedEd25519KeyIsRefused,
 //     TestParseKey_AnUnknownWordIsRefusedByName and TestParseKey_ATrailingByteIsRefused.
+//   - Every check of a core's signature is proof's: Verify, VerifyAnswer, VerifyClientManifest and
+//     Nonces.Spend take a Key, and no package but proof and internal/core/identity calls
+//     ed25519.Verify, names Ed25519's key size or compares a key's length to 32, so admitting an
+//     algorithm is a change here alone (D617 §3). Enforced by TestArch_OnlyProofReadsACoresKey.
 //   - Imports nothing from internal/, which a module outside Orpheum cannot import. Enforced by
 //     TestArch_PublicPackagesImportNothingInternal.
 //

@@ -27,16 +27,17 @@ func TestVerify_ASignatureServesOnlyThePurposeItWasMadeFor(t *testing.T) {
 		t.Fatal(err)
 	}
 	signature := ed25519.Sign(private, Message("enrol", discoveryA, "k7xq2", "n0nce"))
-	if !Verify(public, "enrol", discoveryA, "k7xq2", "n0nce", signature) {
+	if !Verify(keyOf(t, public), "enrol", discoveryA, "k7xq2", "n0nce", signature) {
 		t.Error("a signature for enrolling does not verify for enrolling")
 	}
-	if Verify(public, "session", discoveryA, "k7xq2", "n0nce", signature) {
+	if Verify(keyOf(t, public), "session", discoveryA, "k7xq2", "n0nce", signature) {
 		t.Error("a signature for enrolling verifies for a session")
 	}
-	if Verify(public, "enrol", discoveryA, "k7xq2", "another", signature) {
+	if Verify(keyOf(t, public), "enrol", discoveryA, "k7xq2", "another", signature) {
 		t.Error("a signature over one nonce verifies over another")
 	}
-	if Verify(public[:8], "enrol", discoveryA, "k7xq2", "n0nce", signature) {
+	short, err := ParseKey(public[:8])
+	if err == nil || Verify(short, "enrol", discoveryA, "k7xq2", "n0nce", signature) {
 		t.Error("a key of the wrong size verifies a signature")
 	}
 }
@@ -51,13 +52,13 @@ func TestVerify_ASignatureServesOnlyTheDiscoveryAndCoreItWasMadeFor(t *testing.T
 		t.Fatal(err)
 	}
 	signature := ed25519.Sign(private, Message("session", discoveryA, "k7xq2", "n0nce"))
-	if !Verify(public, "session", discoveryA, "k7xq2", "n0nce", signature) {
+	if !Verify(keyOf(t, public), "session", discoveryA, "k7xq2", "n0nce", signature) {
 		t.Error("a signature does not verify at the discovery it was made for")
 	}
-	if Verify(public, "session", discoveryB, "k7xq2", "n0nce", signature) {
+	if Verify(keyOf(t, public), "session", discoveryB, "k7xq2", "n0nce", signature) {
 		t.Error("a signature made for one discovery verifies at another")
 	}
-	if Verify(public, "session", discoveryA, "other", "n0nce", signature) {
+	if Verify(keyOf(t, public), "session", discoveryA, "other", "n0nce", signature) {
 		t.Error("a signature made for one core verifies for another")
 	}
 }
@@ -73,7 +74,7 @@ func TestVerifyAnswer_CoversTheExactSDPTheOfferAndItsFingerprint(t *testing.T) {
 	const fingerprint = "sha-256 AB:CD"
 	answer := Answer{CoreID: "k7xq2", OfferID: "7", OfferFingerprint: fingerprint, SDP: "v=0\r\na=x\r\n"}
 	signature := ed25519.Sign(private, answer.Message())
-	if !VerifyAnswer(public, answer, signature) {
+	if !VerifyAnswer(keyOf(t, public), answer, signature) {
 		t.Fatal("the answer's own signature does not verify")
 	}
 	for name, changed := range map[string]Answer{
@@ -82,7 +83,7 @@ func TestVerifyAnswer_CoversTheExactSDPTheOfferAndItsFingerprint(t *testing.T) {
 		"another fingerprint": {CoreID: "k7xq2", OfferID: "7", OfferFingerprint: "sha-256 EF:01", SDP: answer.SDP},
 		"another core":        {CoreID: "other", OfferID: "7", OfferFingerprint: fingerprint, SDP: answer.SDP},
 	} {
-		if VerifyAnswer(public, changed, signature) {
+		if VerifyAnswer(keyOf(t, public), changed, signature) {
 			t.Errorf("the signature verifies over %s", name)
 		}
 	}
@@ -150,21 +151,22 @@ func TestVerifyClientManifest_CoversTheManifestsExactBytes(t *testing.T) {
 		t.Fatal(err)
 	}
 	manifest := []byte(`{"files":[]}`)
-	if !VerifyClientManifest(vectorKey(), manifest, signature) {
+	if !VerifyClientManifest(keyOf(t, vectorKey()), manifest, signature) {
 		t.Fatal("the vector's signature does not verify")
 	}
-	if VerifyClientManifest(vectorKey(), []byte(`{"files":[] }`), signature) {
+	if VerifyClientManifest(keyOf(t, vectorKey()), []byte(`{"files":[] }`), signature) {
 		t.Error("a manifest of other bytes verifies")
 	}
 	other, _, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if VerifyClientManifest(other, manifest, signature) || VerifyClientManifest(nil, manifest, signature) {
+	if VerifyClientManifest(keyOf(t, other), manifest, signature) ||
+		VerifyClientManifest(Key{}, manifest, signature) {
 		t.Error("the signature verifies under another key, or none")
 	}
 	// A signature for another purpose over the same bytes is no manifest's.
-	if VerifyClientManifest(vectorKey(), manifest, ed25519.Sign(vectorPrivate(), manifest)) {
+	if VerifyClientManifest(keyOf(t, vectorKey()), manifest, ed25519.Sign(vectorPrivate(), manifest)) {
 		t.Error("a signature over the bare manifest, with no purpose, verifies")
 	}
 }

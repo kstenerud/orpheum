@@ -3,7 +3,6 @@
 package proof
 
 import (
-	"crypto/ed25519"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
@@ -36,13 +35,10 @@ func Message(purpose, identity, core, nonce string) []byte {
 	return []byte(prefix + purpose + ":" + identity + ":" + core + ":" + nonce)
 }
 
-// Verify is whether signature is publicKey's over Message's fields. A key of the wrong size is no
-// key: it verifies nothing.
-func Verify(publicKey ed25519.PublicKey, purpose, identity, core, nonce string, signature []byte) bool {
-	if len(publicKey) != ed25519.PublicKeySize {
-		return false
-	}
-	return ed25519.Verify(publicKey, Message(purpose, identity, core, nonce), signature)
+// Verify is whether signature is publicKey's over Message's fields, under its algorithm (D617 §1). The
+// zero Key is no key: it verifies nothing.
+func Verify(publicKey Key, purpose, identity, core, nonce string, signature []byte) bool {
+	return publicKey.verifies(Message(purpose, identity, core, nonce), signature)
 }
 
 // Answer is a WebRTC answer as the core signs it: the core's id, the offer's id, the fingerprint the
@@ -62,11 +58,8 @@ func (answer Answer) Message() []byte {
 }
 
 // VerifyAnswer is whether signature is publicKey's over answer.
-func VerifyAnswer(publicKey ed25519.PublicKey, answer Answer, signature []byte) bool {
-	if len(publicKey) != ed25519.PublicKeySize {
-		return false
-	}
-	return ed25519.Verify(publicKey, answer.Message(), signature)
+func VerifyAnswer(publicKey Key, answer Answer, signature []byte) bool {
+	return publicKey.verifies(answer.Message(), signature)
 }
 
 // KeyLabel is a public key as Message names a core that has no id yet: its encoding in base64url,
@@ -153,9 +146,6 @@ func ClientManifestMessage(manifest []byte) []byte {
 }
 
 // VerifyClientManifest is whether signature is publicKey's over manifest.
-func VerifyClientManifest(publicKey ed25519.PublicKey, manifest, signature []byte) bool {
-	if len(publicKey) != ed25519.PublicKeySize {
-		return false
-	}
-	return ed25519.Verify(publicKey, ClientManifestMessage(manifest), signature)
+func VerifyClientManifest(publicKey Key, manifest, signature []byte) bool {
+	return publicKey.verifies(ClientManifestMessage(manifest), signature)
 }

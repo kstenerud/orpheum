@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
+	"github.com/kstenerud/orpheum/discovery/proof"
 )
 
 // instancePingWait is how long a live instance has to answer a ping when another instance of its
@@ -57,7 +58,9 @@ func (discovery *Discovery) session(writer http.ResponseWriter, request *http.Re
 			"not this discovery's core: enrol again")
 		return
 	}
-	if !discovery.isSigned(held.PublicKey, discoveryproto.PurposeSession, held.ID, opening.Nonce, opening.Signature) {
+	heldKey, err := proof.ParseKey(held.PublicKey)
+	if err != nil ||
+		!discovery.isSigned(heldKey, discoveryproto.PurposeSession, held.ID, opening.Nonce, opening.Signature) {
 		http.Error(writer, "the signature is not the core's over a nonce this discovery issued", http.StatusForbidden)
 		return
 	}

@@ -154,3 +154,13 @@ func (key Key) Equal(other Key) bool { return bytes.Equal(key.encoding, other.en
 
 // IsZero is whether key is the zero Key, no key.
 func (key Key) IsZero() bool { return key.algorithm == nil }
+
+// verifies is whether signature is key's over message: of its algorithm's exact length, and holding.
+// The zero Key verifies nothing.
+func (key Key) verifies(message, signature []byte) bool {
+	if key.algorithm == nil || len(signature) > maxSignatureBytes ||
+		len(signature) != key.algorithm.signatureBytes {
+		return false
+	}
+	return key.algorithm.verify(key.public, message, signature)
+}

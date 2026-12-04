@@ -3,7 +3,6 @@
 package discovery
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/base64"
@@ -450,8 +449,9 @@ func TestSignal_AClaimedCoreAnswersTheOffersItsDiscoveryPassesOn(t *testing.T) {
 	}
 	// The answer is signed over its exact SDP, the offer and the offer's fingerprint (§2.5 item 4).
 	signed := proof.Answer{CoreID: fakeCoreID, OfferID: "0", OfferFingerprint: "sha-256 AB:CD", SDP: answered.SDP}
-	if !bytes.Equal(answered.PublicKey, built.key.Public().Encoding()) ||
-		!proof.VerifyAnswer(answered.PublicKey, signed, answered.Signature) {
+	answeredKey, err := proof.ParseKey(answered.PublicKey)
+	if err != nil || !answeredKey.Equal(built.key.Public()) ||
+		!proof.VerifyAnswer(answeredKey, signed, answered.Signature) {
 		t.Error("the answer's signature does not verify over its SDP, its offer and the offer's fingerprint")
 	}
 	if refused.Type != discoveryproto.SignalRefusal || refused.OfferID != "1" ||

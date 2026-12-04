@@ -488,13 +488,14 @@ func (fake *fakeDiscovery) serveMore(writer http.ResponseWriter, request *http.R
 // signedFresh reports whether signature is publicKey's over a nonce the discovery issued and no call
 // has used, for purpose, bound to this discovery and core.
 func (fake *fakeDiscovery) signedFresh(
-	publicKey ed25519.PublicKey, purpose, core, nonce string, signature []byte,
+	publicKey []byte, purpose, core, nonce string, signature []byte,
 ) bool {
-	if !fake.nonces[nonce] || len(publicKey) != ed25519.PublicKeySize {
+	parsed, err := proof.ParseKey(publicKey)
+	if !fake.nonces[nonce] || err != nil {
 		return false
 	}
 	delete(fake.nonces, nonce)
-	return proof.Verify(publicKey, purpose, fake.chain.ID(), core, nonce, signature)
+	return proof.Verify(parsed, purpose, fake.chain.ID(), core, nonce, signature)
 }
 
 func (fake *fakeDiscovery) read(request *http.Request, into any) {

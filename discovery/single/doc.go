@@ -67,6 +67,10 @@
 //   - The core's real client enrols, is claimed and sends its addresses through it. Enforced by
 //     TestCore_ACoreEnrolsIsClaimedAndSendsItsAddresses.
 //
+//   - A core enrolling under a key of an algorithm this build does not know is refused by name, with
+//     400, so its admin updates the discovery; a key that is no key is refused as a bad signature
+//     (D617 §3). Enforced by TestEnrol_AKeyOfAnUnknownAlgorithmIsRefusedByName.
+//
 //   - Imports nothing from internal/. Enforced by TestArch_PublicPackagesImportNothingInternal.
 //
 //   - A client finds the claimed core only by what the core registered: a link's hash, by its use

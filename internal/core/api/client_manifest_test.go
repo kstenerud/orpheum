@@ -3,7 +3,6 @@
 package api_test
 
 import (
-	"crypto/ed25519"
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
@@ -33,14 +32,13 @@ func TestClientManifest_IsSignedByTheKeyTheLinksName(t *testing.T) {
 		}
 		return decoded
 	}
-	publicKey := ed25519.PublicKey(decode(got.PublicKey))
-	if string(decode(got.Manifest)) != string(manifest) ||
-		!proof.VerifyClientManifest(publicKey, decode(got.Manifest), decode(got.Signature)) {
-		t.Errorf("the manifest served is %+v; want the manifest set, signed under its key", got)
-	}
-	parsed, err := proof.ParseKey(publicKey)
+	parsed, err := proof.ParseKey(decode(got.PublicKey))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if string(decode(got.Manifest)) != string(manifest) ||
+		!proof.VerifyClientManifest(parsed, decode(got.Manifest), decode(got.Signature)) {
+		t.Errorf("the manifest served is %+v; want the manifest set, signed under its key", got)
 	}
 	if proof.Fingerprint(parsed) != harness.server.Dependencies().Load().Discovery.Status().Fingerprint {
 		t.Error("the manifest is signed by a key other than the one the core's links name")
