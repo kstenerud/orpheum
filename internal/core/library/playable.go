@@ -51,8 +51,10 @@ func ProbeOf(stored *string) (nodeproto.Probe, error) {
 // node reported, and its payload hash. Subject names what was located, "file 12" or "stream 40", for
 // an error.
 type Located struct {
-	Subject         string
-	NodeID          int64
+	Subject string
+	NodeID  int64
+	// FileID is the file's id, which the node's lines of it name (proposals-2026-12-02 E4).
+	FileID          int64
 	ReportedPathRaw []byte
 	PayloadHash     []byte
 	// LibraryIDs are the live libraries that cover the place, of those its reader reaches: who may go
@@ -63,7 +65,7 @@ type Located struct {
 // LocatedOf is where a playable file's bytes are at its first place.
 func LocatedOf(file sqlcgen.GetPlayableFileRow) Located {
 	return Located{
-		Subject: fmt.Sprintf("file %d", file.ID), NodeID: file.NodeID,
+		Subject: fmt.Sprintf("file %d", file.ID), NodeID: file.NodeID, FileID: file.ID,
 		ReportedPathRaw: file.ReportedPathRaw, PayloadHash: file.PayloadHash,
 	}
 }
@@ -120,8 +122,8 @@ func placeToRead(
 			continue
 		}
 		reached = append(reached, Located{
-			Subject: fmt.Sprintf("file %d", file.ID), NodeID: row.NodeID, ReportedPathRaw: row.ReportedPathRaw,
-			PayloadHash: file.PayloadHash, LibraryIDs: reachedThere,
+			Subject: fmt.Sprintf("file %d", file.ID), NodeID: row.NodeID, FileID: file.ID,
+			ReportedPathRaw: row.ReportedPathRaw, PayloadHash: file.PayloadHash, LibraryIDs: reachedThere,
 		})
 	}
 	if len(reached) == 0 {
@@ -161,7 +163,9 @@ func BytesFileOf(ctx context.Context, queries *sqlcgen.Queries, file Located) (n
 	if !found {
 		return nodeproto.BytesFile{}, fmt.Errorf("%w: %s is under no library's folder", ErrNoFile, file.Subject)
 	}
-	return nodeproto.BytesFile{RootPath: root, Path: relative, PayloadHash: hex.EncodeToString(file.PayloadHash)}, nil
+	return nodeproto.BytesFile{
+		RootPath: root, Path: relative, PayloadHash: hex.EncodeToString(file.PayloadHash), FileID: file.FileID,
+	}, nil
 }
 
 // UnreadableError is a play of a file that cannot be read now: its node away, or its root or a disk

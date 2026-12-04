@@ -16,10 +16,21 @@ import (
 const PathBytesRecentLog = "/bytes/v1/recent-log"
 
 // RecentLog is a node's answer on PathBytesRecentLog: its recent lines, the oldest first. Its
-// version is its hello's.
+// version is its hello's. Earlier are, from protocol 88, the newest RecentLogEarlierMost lines of its
+// recent log files from before the node last started, the oldest first; EarlierUnread how many of
+// them did not read as a line, and EarlierFailure why the files could not be read
+// (proposals-2026-12-02 E4). A node of 87 says none.
 type RecentLog struct {
-	Lines []LogLine `json:"lines"`
+	Lines          []LogLine `json:"lines"`
+	Earlier        []LogLine `json:"earlier,omitempty"`
+	EarlierUnread  int       `json:"earlierUnread,omitempty"`
+	EarlierFailure string    `json:"earlierFailure,omitempty"`
 }
+
+// RecentLogEarlierMost is the most lines a component's recent log files give a problem report from
+// before it last started, the newest of them: the lines before a crash or a restart, which its memory
+// no longer holds (D524 §3).
+const RecentLogEarlierMost = 5000
 
 // LogLine is one line of a node's recent log: when, its level as slog numbers it (debug -4, info 0,
 // warn 4, error 8), its constant message and its fields.

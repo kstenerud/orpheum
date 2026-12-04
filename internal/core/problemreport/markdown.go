@@ -243,6 +243,9 @@ func (built *model) logs(out *strings.Builder) {
 
 func (built *model) componentName(each componentModel) string {
 	name := each.name.read(built.options)
+	if each.earlier {
+		name += beforeItLastStarted
+	}
 	if each.node {
 		return "node " + name
 	}

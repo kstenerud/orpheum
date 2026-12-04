@@ -14,6 +14,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/core/problemreport"
+	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
@@ -29,19 +30,24 @@ var keeperStart = time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC)
 type fakeNodes struct {
 	mutex       sync.Mutex
 	lines       map[int64][]slogx.Line
+	earlier     map[int64][]slogx.Line
 	failures    map[int64]error
 	connections map[int64]nodes.Connection
 	asked       []int64
 }
 
-func (fake *fakeNodes) RecentLog(_ context.Context, nodeID int64) ([]slogx.Line, error) {
+func (fake *fakeNodes) RecentLog(_ context.Context, nodeID int64) (nodeproto.RecentLog, error) {
 	fake.mutex.Lock()
 	defer fake.mutex.Unlock()
 	fake.asked = append(fake.asked, nodeID)
 	if err := fake.failures[nodeID]; err != nil {
-		return nil, err
+		return nodeproto.RecentLog{}, err
 	}
-	return fake.lines[nodeID], nil
+	var log, earlier nodeproto.RecentLog
+	log.Add(fake.lines[nodeID]...)
+	earlier.Add(fake.earlier[nodeID]...)
+	log.Earlier = earlier.Lines
+	return log, nil
 }
 
 func (fake *fakeNodes) NodeConnection(_ context.Context, nodeID int64) (nodes.Connection, time.Time) {
@@ -279,5 +285,28 @@ func TestMake_SaysNoPlaybackIDWhereThePlaybackNamesNone(t *testing.T) {
 	}
 	if made := testutil.LineWith(t, fixture.logs.String(), "problemReportMade"); strings.Contains(made, "playbackId") {
 		t.Errorf("problemReportMade = %s; want no playbackId where the playback names none", made)
+	}
+}
+
+// A report takes a node's lines from before it last started, which the node sends, under a name of
+// their own before the node's own (proposals-2026-12-02 E4).
+func TestMake_TakesANodesLinesFromBeforeItLastStarted(t *testing.T) {
+	t.Parallel()
+	fixture := newKeeperFixture(t)
+	nodeID := fixture.addNode(t, "basement")
+	line := func(message string) []slogx.Line {
+		return []slogx.Line{{Time: keeperStart.Add(-time.Hour), Level: slog.LevelInfo, Message: message}}
+	}
+	fixture.nodes.lines[nodeID] = line("the node started again")
+	fixture.nodes.earlier = map[int64][]slogx.Line{nodeID: line("the node stopped as its disk hung")}
+	fixture.nodes.connections[nodeID] = nodes.Connected
+	whole := fixture.download(t, fixture.report(t, "it stopped"), problemreport.FormFull)
+	earlier := strings.Index(whole, "### node basement, before it last started")
+	hung := strings.Index(whole, "the node stopped as its disk hung")
+	own := strings.Index(whole, "### node basement\n")
+	started := strings.LastIndex(whole, "the node started again")
+	if earlier < 0 || hung < earlier || own < hung || started < own {
+		t.Errorf("the report does not hold the node's line from before its start under its own name, "+
+			"before the node's own:\n%s", whole)
 	}
 }

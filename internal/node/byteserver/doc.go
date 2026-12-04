@@ -66,6 +66,9 @@
 //     as one of protocol 64 does (D524 §3).
 //     TestServeRecentLog_SaysEveryLineTheNodeKeptWithItsFieldsKinds,
 //     TestServeRecentLog_IsNotFoundOnANodeKeepingNone.
+//   - The recent log carries the node's lines from before it last started, from its recent log
+//     files in its instance folder, at most nodeproto.RecentLogEarlierMost (proposals-2026-12-02
+//     E4). Enforced by TestServeRecentLog_SaysTheLinesFromBeforeTheNodeLastStarted.
 //
 // # Read before changing
 //

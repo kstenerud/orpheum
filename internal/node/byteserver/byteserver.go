@@ -13,6 +13,7 @@ import (
 	"os"
 	"path"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -193,7 +194,13 @@ func namedIn(query url.Values) nodeproto.BytesFile {
 	if pathErr != nil {
 		rawPath = nil // named with no path
 	}
-	return nodeproto.BytesFile{RootPath: query.Get("rootPath"), Path: rawPath, PayloadHash: query.Get("payloadHash")}
+	fileID, idErr := strconv.ParseInt(query.Get(nodeproto.QueryFileID), 10, 64)
+	if idErr != nil {
+		fileID = 0 // named with no id, which only the node's lines read
+	}
+	return nodeproto.BytesFile{
+		RootPath: query.Get("rootPath"), Path: rawPath, PayloadHash: query.Get("payloadHash"), FileID: fileID,
+	}
 }
 
 // refusedOpen answers the failure to open the file named, as every route that opens one answers it,
@@ -243,7 +250,7 @@ func (server *Server) logRefusedOpen(
 	}
 	attributes := []any{
 		slogx.EventKey, eventFileOpenRefused, "status", status, "reason", reason, "rootPath", named.RootPath,
-		"payloadHash", named.PayloadHash,
+		"payloadHash", named.PayloadHash, "fileId", named.FileID,
 	}
 	if status >= http.StatusInternalServerError {
 		server.logger.WarnContext(ctx, "refused to open a file it was asked for", attributes...)
@@ -251,7 +258,8 @@ func (server *Server) logRefusedOpen(
 		server.logger.InfoContext(ctx, "refused to open a file it was asked for", attributes...)
 	}
 	server.logger.DebugContext(ctx, "the file it refused to open", slogx.EventKey, eventFileOpenRefused,
-		"rootPath", named.RootPath, "path", string(named.Path), "payloadHash", named.PayloadHash, "err", err)
+		"rootPath", named.RootPath, "path", string(named.Path), "payloadHash", named.PayloadHash,
+		"fileId", named.FileID, "err", err)
 }
 
 // openNamed opens the file named through the disk gate, when the server has one.

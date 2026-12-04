@@ -243,6 +243,10 @@ var wireShapeByVersion = map[int]string{
 	// poll's answer, and the card each VAAPI trial ran on and the node chose (D599): a node of 86
 	// would encode on its first card whatever the admin named.
 	87: "34c87eedc7163d278e1a5ce2d06d0520813d93048b5d01979e3ec683483f8dbe",
+	// 88 adds the node's lines from before it last started to its recent log, and the file's id to
+	// the file asked for (proposals-2026-12-02 E4): a node of 87 sends no earlier lines and names no
+	// file id in its refusals.
+	88: "ed95cdbf9ca2d52a9450069a9b3b60515cc6c2c4436912b779c20e8afb8ce32d",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this
@@ -445,6 +449,16 @@ var routesByVersion = map[int][]string{
 	},
 	// 87 changes no route: the hello's reply and each poll's answer name a card (D599).
 	87: {
+		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
+		"PathBytesProbe /bytes/v1/probe",
+		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",
+		"PathChanged /node/v1/changed", "PathCommands /node/v1/commands", "PathHello /node/v1/hello",
+		"PathLocked /node/v1/locked", "PathProgress /node/v1/progress", "PathResult /node/v1/result",
+		"PathStatus /node/v1/status", "PathTrickplaySheet /node/v1/trickplay-sheet",
+	},
+	// 88 changes no route: the file route takes the query fileId, and the recent log's answer its
+	// lines from before the node last started (proposals-2026-12-02 E4).
+	88: {
 		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
 		"PathBytesProbe /bytes/v1/probe",
 		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",

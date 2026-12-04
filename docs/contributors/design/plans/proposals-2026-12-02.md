@@ -274,6 +274,12 @@ d. Discovery and relay logs (L).
 
 ### E4. The node's lines from before its restart; the node cannot name the file on a refused open
 
+- **Built** (2026-12-04, a and b in one bump, node protocol 88; 5000 lines a node, as for the
+  core): `nodeproto.RecentLog` carries `earlier`, `earlierUnread`, `earlierFailure`
+  (`RecentLogEarlierMost`), and the report lists "node <name>, before it last started" before the
+  node's own; `BytesFile.FileID` travels as the query `fileId` (`library.Located.FileID`), and
+  `fileOpenRefused` names it.
+
 #### What is there now
 - D609 §6 left this open: "a node's lines from before its restart are in its files and not yet in a report made in the app" (working-notes.md, D609 §6).
 - The node writes the files: it opens its log with the instance's recent-log folder (cmd/orpheum/node.go:67 calls `leveledLogger`, which passes `config.Instance.recentLogFolder()`, cmd/orpheum/operations.go:100-101, :126-129).

@@ -105,7 +105,9 @@
 //     TestMake_KeepsTheCoresAndEachNodesLogAndNamesANodeThatGaveNoneAbsent.
 //   - A report holds too the newest EarlierLinesMost lines of the core's recent log files from before
 //     it last started, under a name of their own before the core's, made safe as its own lines are
-//     (D524 §3). Enforced by TestMake_TakesTheCoresLinesFromBeforeItLastStarted.
+//     (D524 §3); and each node's that sends them (protocol 88) before the node's own
+//     (proposals-2026-12-02 E4). Enforced by TestMake_TakesTheCoresLinesFromBeforeItLastStarted,
+//     TestMake_TakesANodesLinesFromBeforeItLastStarted.
 //   - The shareable download hides every name the database holds that says whose the report is,
 //     in the person's words too. Enforced by
 //     TestDownload_TheShareableFormHidesTheNamesTheDatabaseHolds.

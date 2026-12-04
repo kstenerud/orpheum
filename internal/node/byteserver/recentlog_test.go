@@ -73,3 +73,45 @@ func TestServeRecentLog_IsNotFoundOnANodeKeepingNone(t *testing.T) {
 		t.Errorf("answered %d; want 404", recorder.Code)
 	}
 }
+
+// A node's recent log carries its lines from before it last started, from its recent log files, as
+// the core's report takes its own (proposals-2026-12-02 E4).
+func TestServeRecentLog_SaysTheLinesFromBeforeTheNodeLastStarted(t *testing.T) {
+	t.Parallel()
+	start := time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC)
+	folder := t.TempDir()
+	logOnce := func(loggedAt time.Time, message string) *slogx.Recent {
+		files := slogx.NewRecentFiles(folder, slogx.RecentFileMostBytes)
+		t.Cleanup(func() {
+			if err := files.Close(); err != nil {
+				t.Error(err)
+			}
+		})
+		recent := slogx.NewRecentInFiles(slogx.ProcessRecentLimits(), files)
+		logger, err := slogx.NewKeeping(io.Discard, slogx.FormatText, slog.LevelInfo, recent)
+		if err != nil {
+			t.Fatal(err)
+		}
+		record := slog.NewRecord(loggedAt, slog.LevelDebug, message, 0)
+		if err = logger.Handler().Handle(t.Context(), record); err != nil {
+			t.Fatal(err)
+		}
+		return recent
+	}
+	logOnce(start.Add(-time.Hour), "the node stopped as its disk hung")
+	recent := logOnce(start, "the node started again")
+	handler := byteserver.New(nil).ServingRecentLog(recent, clocktest.NewFake(start.Add(time.Minute))).Handler()
+
+	recorder := request(t, handler, http.MethodGet, nodeproto.PathBytesRecentLog, nil)
+	var answer nodeproto.RecentLog
+	if err := json.Unmarshal(recorder.Body.Bytes(), &answer); err != nil {
+		t.Fatal(err)
+	}
+	if len(answer.Earlier) != 1 || answer.Earlier[0].Message != "the node stopped as its disk hung" ||
+		answer.EarlierFailure != "" {
+		t.Errorf("earlier %+v (%q); want the line from before the start", answer.Earlier, answer.EarlierFailure)
+	}
+	if len(answer.Lines) != 1 || answer.Lines[0].Message != "the node started again" {
+		t.Errorf("lines %+v; want the line since the start", answer.Lines)
+	}
+}

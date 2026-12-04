@@ -3,6 +3,7 @@
 package library_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -38,5 +39,21 @@ func TestUnreadableError_SaysSinceWhenOnlyWhenKnown(t *testing.T) {
 	away.Since = time.Date(2026, 10, 18, 6, 17, 0, 0, time.UTC)
 	if got, want := away.Error(), "node 1's file cannot be read: nodeAway -, since 2026-10-18T06:17:00Z"; got != want {
 		t.Errorf("a node away since a known time: %q; want %q", got, want)
+	}
+}
+
+// A file named on the byte socket carries its id, which the node's lines of it then name, so they
+// join the core's (proposals-2026-12-02 E4).
+func TestBytesFileOf_NamesTheFilesID(t *testing.T) {
+	t.Parallel()
+	database := storetest.OpenMigrated(t)
+	nodeID, _ := librarytest.NodeWithLibrary(t, database,
+		librarytest.Library{Name: "Films", Kind: "movie", MetadataSource: "nfo", Root: "/media"})
+	named, err := library.BytesFileOf(t.Context(), database.Read(), library.Located{
+		Subject: "file 41", NodeID: nodeID, FileID: 41, ReportedPathRaw: []byte("/media/Film.mkv"),
+		PayloadHash: []byte{0x0c},
+	})
+	if err != nil || named.FileID != 41 || !strings.Contains(named.Target(), "fileId=41") {
+		t.Errorf("the file is named %+v (%s), %v; want its id 41", named, named.Target(), err)
 	}
 }

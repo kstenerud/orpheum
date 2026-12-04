@@ -296,7 +296,8 @@ func TestRecentLog_AsksTheNodesByteSocketAndFailsWhereItKeepsNone(t *testing.T) 
 	t.Cleanup(func() { _ = server.Close() })   //nolint:errcheck // as above
 	client := NewByteSocketClient(harness.service, nil)
 
-	lines, err := client.RecentLog(t.Context(), reply.NodeID)
+	answer, err := client.RecentLog(t.Context(), reply.NodeID)
+	lines := answer.SlogLines()
 	if err != nil || len(lines) != 1 || !lines[0].Time.Equal(loggedAt) || lines[0].Level != slog.LevelDebug ||
 		lines[0].Message != "examined a file" || len(lines[0].Fields) != 1 ||
 		lines[0].Fields[0].Value.Kind() != slog.KindInt64 || lines[0].Fields[0].Value.Int64() != 7 {

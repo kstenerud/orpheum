@@ -23,6 +23,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/subtitles"
 	"github.com/kstenerud/orpheum/internal/core/systemvideos"
 	"github.com/kstenerud/orpheum/internal/core/waits"
+	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
@@ -249,7 +250,9 @@ type noNodeLogs struct{}
 var errNoNodeLogs = errors.New("the node's bytes are faked, and keep no log")
 
 // RecentLog is no node's: errNoNodeLogs.
-func (noNodeLogs) RecentLog(context.Context, int64) ([]slogx.Line, error) { return nil, errNoNodeLogs }
+func (noNodeLogs) RecentLog(context.Context, int64) (nodeproto.RecentLog, error) {
+	return nodeproto.RecentLog{}, errNoNodeLogs
+}
 
 // openByteSocket is the core's client of the node's byte socket: media bytes for the API, results
 // the node holds, too large to post, for the node channel (D234 §5), and the probes of roots the

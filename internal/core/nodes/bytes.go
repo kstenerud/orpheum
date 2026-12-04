@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/nodeproto"
-	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/platform/unixsocket"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
@@ -162,16 +161,17 @@ func (socketClient *ByteSocketClient) ListFolders(ctx context.Context, nodeID in
 // the oldest first, for a problem report (D524 §3). It reads outside every queue and touches no disk;
 // the caller bounds its wait by ctx, and a node that does not answer, or of protocol 64, which answers
 // 404, fails, which the report says absent.
-func (socketClient *ByteSocketClient) RecentLog(ctx context.Context, nodeID int64) ([]slogx.Line, error) {
+func (socketClient *ByteSocketClient) RecentLog(ctx context.Context, nodeID int64) (nodeproto.RecentLog, error) {
 	answer, err := askAnswer[nodeproto.RecentLog](ctx, socketClient, nodeID, nodeproto.PathBytesRecentLog,
 		maxRecentLogBytes)
 	if err != nil {
-		return nil, fmt.Errorf("read node %d's recent log: %w", nodeID, err)
+		return nodeproto.RecentLog{}, fmt.Errorf("read node %d's recent log: %w", nodeID, err)
 	}
-	return answer.SlogLines(), nil
+	return answer, nil
 }
 
-// maxRecentLogBytes bounds a node's recent log: its 40,000 lines at most, each some hundreds of bytes.
+// maxRecentLogBytes bounds a node's recent log: its 40,000 lines at most and 5,000 from before it
+// last started, each some hundreds of bytes.
 const maxRecentLogBytes = 64 << 20
 
 // askAnswer GETs target on a node's byte socket and decodes its JSON answer, within maxBytes: a

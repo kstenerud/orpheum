@@ -59,6 +59,7 @@ type gatheredFile struct {
 type gatheredComponent struct {
 	Name    string              `json:"name"`
 	Node    bool                `json:"node,omitempty"`
+	Earlier bool                `json:"earlier,omitempty"`
 	Version string              `json:"version,omitempty"`
 	Lines   []nodeproto.LogLine `json:"lines,omitempty"`
 	Absent  string              `json:"absent,omitempty"`
@@ -87,8 +88,8 @@ func (gathered gatheredReport) report(made time.Time, version, words string) Rep
 	for _, component := range gathered.Components {
 		log := nodeproto.RecentLog{Lines: component.Lines}
 		report.Components = append(report.Components, Component{
-			Name: component.Name, Node: component.Node, Version: component.Version, Lines: log.SlogLines(),
-			Absent: component.Absent,
+			Name: component.Name, Node: component.Node, Earlier: component.Earlier, Version: component.Version,
+			Lines: log.SlogLines(), Absent: component.Absent,
 		})
 	}
 	for _, file := range gathered.FailedFiles {

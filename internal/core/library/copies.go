@@ -164,8 +164,8 @@ func (copies *Copies) HandleHashWhole(ctx context.Context, job jobs.Job) error {
 		return fmt.Errorf("read file %d: %w", job.FileID, err)
 	}
 	located := Located{
-		Subject: fmt.Sprintf("file %d", file.ID), NodeID: file.NodeID, ReportedPathRaw: file.ReportedPathRaw,
-		PayloadHash: file.PayloadHash,
+		Subject: fmt.Sprintf("file %d", file.ID), NodeID: file.NodeID, FileID: file.ID,
+		ReportedPathRaw: file.ReportedPathRaw, PayloadHash: file.PayloadHash,
 	}
 	if parked := ParkIfUnavailable(ctx, queries, copies.parts.Nodes, job, located); parked != nil {
 		return parked

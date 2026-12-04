@@ -37,12 +37,16 @@ const (
 	// EarlierLinesMost is the most lines a report takes from the core's recent log files from before
 	// it last started, the newest of them: the lines before a crash or a restart, which its memory no
 	// longer holds (D524 §3).
-	EarlierLinesMost = 5000
+	EarlierLinesMost = nodeproto.RecentLogEarlierMost
 )
 
 // earlierCoreName is the name a report gives the core's lines from before it last started, listed
-// before the core's own: a component of its own, so a reader sees where the restart falls.
-const earlierCoreName = "core, before it last started"
+// before the core's own: a component of its own, so a reader sees where the restart falls. A node's
+// are named so too (componentName).
+const earlierCoreName = "core" + beforeItLastStarted
+
+// beforeItLastStarted follows a component's name for its lines from before it last started.
+const beforeItLastStarted = ", before it last started"
 
 // ErrTooMany is a report its person may not make yet: they made PerPersonPerHour in the last hour.
 var ErrTooMany = errors.New("problem report: too many in an hour")
@@ -52,7 +56,7 @@ var ErrNoReport = errors.New("problem report: there is no such report")
 
 // NodeLogs asks a node for its recent log: the core's byte socket client.
 type NodeLogs interface {
-	RecentLog(ctx context.Context, nodeID int64) ([]slogx.Line, error)
+	RecentLog(ctx context.Context, nodeID int64) (nodeproto.RecentLog, error)
 }
 
 // NodeConnections says how the core last heard from a node: the node service.
@@ -223,13 +227,16 @@ func (keeper *Keeper) components(ctx context.Context, now time.Time) []gatheredC
 			Absent: "the nodes could not be listed: " + err.Error(),
 		})
 	}
-	components := make([]gatheredComponent, len(cores)+len(liveNodes))
-	copy(components, cores)
+	answers := make([][]gatheredComponent, len(liveNodes))
 	var asked sync.WaitGroup
 	for index, node := range liveNodes {
-		asked.Go(func() { components[len(cores)+index] = keeper.nodeComponent(ctx, now, node.ID, node.Name) })
+		asked.Go(func() { answers[index] = keeper.nodeComponents(ctx, now, node.ID, node.Name) })
 	}
 	asked.Wait()
+	components := cores
+	for _, answer := range answers {
+		components = append(components, answer...)
+	}
 	return components
 }
 
@@ -255,25 +262,39 @@ func (keeper *Keeper) earlierComponent(ctx context.Context) (gatheredComponent, 
 	return earlier, true
 }
 
-// nodeComponent is one node's recent log, or why it gave none.
-func (keeper *Keeper) nodeComponent(ctx context.Context, now time.Time, nodeID int64, name string) gatheredComponent {
+// nodeComponents are one node's recent log, or why it gave none, after its lines from before it
+// last started where it sent some or said why it could not (proposals-2026-12-02 E4).
+func (keeper *Keeper) nodeComponents(
+	ctx context.Context, now time.Time, nodeID int64, name string,
+) []gatheredComponent {
 	component := gatheredComponent{Name: name, Node: true}
 	connection, heard := keeper.parts.Connections.NodeConnection(ctx, nodeID)
 	if connection != nodes.Connected {
 		component.Absent = absentReason(fmt.Sprintf("not connected (%s)", connection), now, heard)
-		return component
+		return []gatheredComponent{component}
 	}
 	asking, cancel := context.WithTimeout(ctx, NodeAnswerWithin)
 	defer cancel()
-	lines, err := keeper.parts.NodeLogs.RecentLog(asking, nodeID)
+	log, err := keeper.parts.NodeLogs.RecentLog(asking, nodeID)
 	if err != nil {
 		component.Absent = absentReason(fmt.Sprintf("no recent log within %s: %v", NodeAnswerWithin, err), now, heard)
-		return component
+		return []gatheredComponent{component}
 	}
-	var log nodeproto.RecentLog
-	log.Add(lines...)
+	if log.EarlierUnread > 0 || log.EarlierFailure != "" {
+		keeper.parts.Logger.WarnContext(ctx, "a node's recent log files did not all read for a problem report",
+			slogx.EventKey, "problemReportEarlierUnread", "nodeId", nodeID, "unreadLines", log.EarlierUnread,
+			"err", log.EarlierFailure)
+	}
 	component.Lines = log.Lines
-	return component
+	earlier := gatheredComponent{Name: name, Node: true, Earlier: true, Lines: log.Earlier}
+	switch {
+	case len(log.Earlier) > 0:
+	case log.EarlierFailure != "":
+		earlier.Absent = "the node's recent log files cannot be read: " + log.EarlierFailure
+	default:
+		return []gatheredComponent{component}
+	}
+	return []gatheredComponent{earlier, component}
 }
 
 // absentReason is why a node gave no log, with when it was last heard.

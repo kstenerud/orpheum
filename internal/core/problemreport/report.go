@@ -128,6 +128,8 @@ type Component struct {
 	// Name is the component's; a node's is tagged.
 	Name string
 	Node bool
+	// Earlier says a node's lines are from before it last started (proposals-2026-12-02 E4).
+	Earlier bool
 	// Version is the component's Orpheum version.
 	Version string
 	// Lines are the component's recent log, oldest first.
@@ -261,6 +263,7 @@ type factRow struct {
 type componentModel struct {
 	name     text
 	node     bool
+	earlier  bool
 	version  string
 	absent   text
 	isAbsent bool
@@ -284,7 +287,9 @@ func (builder *builder) build(report Report) *model {
 		page:   builder.page(report.Page), command: report.Command,
 	}
 	for _, each := range report.Components {
-		component := componentModel{node: each.Node, version: each.Version, isAbsent: each.Absent != ""}
+		component := componentModel{
+			node: each.Node, earlier: each.Earlier, version: each.Version, isAbsent: each.Absent != "",
+		}
 		if each.Node {
 			component.name = builder.person(KindNode, each.Name)
 		} else {

@@ -464,3 +464,22 @@ func TestServeFile_LogsARefusedOpenWithItsReasonAndNoPathAboveDebug(t *testing.T
 		t.Errorf("no debug line names the file refused:\n%s", logged)
 	}
 }
+
+// A refused open names the core's id of the file asked for, so the node's line joins the core's of
+// the same read (proposals-2026-12-02 E4).
+func TestServeFile_LogsARefusedOpenWithTheFilesID(t *testing.T) {
+	t.Parallel()
+	movie := newFilm(t, "film.mkv")
+	logs := &testutil.Log{}
+	logger := slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	fake := clocktest.NewFake(time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC))
+	handler := byteserver.New([]*confine.MediaRoot{movie.root}).LoggingTo(logger, fake).Handler()
+	other := strings.Repeat("0", len(movie.payloadHash))
+	target := movie.target(movie.path, other) + "&" + nodeproto.QueryFileID + "=41"
+	if got := request(t, handler, http.MethodGet, target, nil); got.Code != http.StatusConflict {
+		t.Fatalf("GET naming another hash = %d, want 409", got.Code)
+	}
+	if line := testutil.LineWith(t, logs.String(), "fileOpenRefused"); !strings.Contains(line, `"fileId":41`) {
+		t.Errorf("the refusal's line names no file id 41: %q", line)
+	}
+}
