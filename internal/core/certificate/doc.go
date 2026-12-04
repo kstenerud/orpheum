@@ -14,6 +14,8 @@
 //   - A certificate is obtained by proving the name with a DNS-01 record that is removed again,
 //     served at once and kept for the next start.
 //     TestObtain_ProvesTheNameByDNSServesTheCertificateAndKeepsIt.
+//   - The certificate's key is ECDSA P-384, as Let's Encrypt recommends since 2026-12-03; the ACME
+//     account's key is another job and stays P-256. TestObtain_AsksForACertificateOnAP384Key.
 //   - A wildcard is proven by the name under it, as RFC 8555 §7.1.3 says, and each certificate is
 //     kept under its own prefix, apart from the others.
 //     TestObtain_AWildcardIsProvenByTheNameUnderItAndKeptApart; through a discovery,

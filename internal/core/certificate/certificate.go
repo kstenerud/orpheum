@@ -287,7 +287,9 @@ func (service *Service) Obtain(ctx context.Context) error {
 	if order, err = client.WaitOrder(ctx, order.URI); err != nil {
 		return fmt.Errorf("wait for the order of %s: %w", service.parts.Domain, err)
 	}
-	certificateKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	// P-384, as Let's Encrypt has recommended since 2026-12-03 (the crypto-agility audit's proposal 9,
+	// the owner's go of 2026-12-04). The ACME account's key, accountKey's, is another job and stays.
+	certificateKey, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
 	if err != nil {
 		return fmt.Errorf("make the certificate's key: %w", err)
 	}

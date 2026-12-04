@@ -4,6 +4,8 @@ package certificate
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"errors"
 	"log/slog"
 	"strings"
@@ -119,6 +121,39 @@ func TestObtain_ProvesTheNameByDNSServesTheCertificateAndKeepsIt(t *testing.T) {
 	if keptErr != nil || kept.Leaf.SerialNumber.Cmp(served.Leaf.SerialNumber) != 0 {
 		t.Errorf("a server started later serves %v, %v; want the kept certificate", kept, keptErr)
 	}
+}
+
+// The certificate's key is ECDSA P-384, as Let's Encrypt recommends (the crypto-agility audit's
+// proposal 9), kept and served again by a server started later.
+func TestObtain_AsksForACertificateOnAP384Key(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, cloudflaretest.Token)
+	if err := bench.service.Obtain(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	again, err := New(bench.parts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, service := range map[string]*Service{"obtained": bench.service, "kept": again} {
+		served, servedErr := service.GetCertificate(nil)
+		if servedErr != nil {
+			t.Fatal(servedErr)
+		}
+		public, isECDSA := served.Leaf.PublicKey.(*ecdsa.PublicKey)
+		if !isECDSA || public.Curve != elliptic.P384() {
+			t.Errorf("the %s certificate's key is %T %v; want ECDSA on P-384", name, served.Leaf.PublicKey,
+				curveName(public))
+		}
+	}
+}
+
+// curveName is public's curve's name, or "" for none.
+func curveName(public *ecdsa.PublicKey) string {
+	if public == nil {
+		return ""
+	}
+	return public.Curve.Params().Name
 }
 
 // A certificate kept for another name, before the configured domain changed, is not served, and a

@@ -5095,3 +5095,19 @@ item, and the owner is given only the steps that table says the lead cannot do (
   5. As the admin, turn off Use Trakt, play an episode to its end, turn Trakt back on and wait a
      minute. Report whether trakt.tv's history has that episode (it should not).
   (`internal/core/providers/trakt/scrobble.go`)
+- [ ] **VQ467** — The core's certificate on a P-384 key is taken by the Fire TV and the Chromecast
+  (the crypto-agility audit's proposal 9; Let's Encrypt's recommendation of 2026-12-03). Only the
+  devices' own TLS stacks show it. First, the lead: deploy this build to staging, remove the
+  staging core's kept `tls-certificate.pem` and `tls-key.pem` (each certificate's prefix with
+  them) and restart it, so it asks for a new certificate at once; confirm with
+  `openssl s_client -connect <the core's HTTPS name>:443 </dev/null | openssl x509 -noout -text`
+  that the key is `ASN1 OID: secp384r1`. Then, on staging:
+  1. On the Fire TV, in Silk, open the staging page, sign in and play a film for a minute. Report
+     whether the page loads, and whether it plays, as before.
+  2. On the Fire TV, in Silk, open the core's LAN name over HTTPS as the discovery publishes it
+     (`https://<LAN address with dashes>.<core id>.<zone>:8443`). Report whether the page loads or
+     Silk shows a certificate or connection error.
+  3. From a phone or computer, cast a film to the Chromecast and let it play for a minute. Report
+     whether the receiver starts and the picture plays, as before.
+  4. If any step fails, report the error the device shows, and the time, for the core's log.
+  (`internal/core/certificate/certificate.go`, `Obtain`)
