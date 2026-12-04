@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -344,6 +345,9 @@ type recordingScans struct {
 	stalled  []string
 	// broughtBack are root@device, with /mount for a mount point.
 	broughtBack []string
+	// failing, when set, is what making a root unavailable, bringing it back and asking for a folder's
+	// scan on its return each answer, as a database that cannot be written would.
+	failing error
 }
 
 func (scans *recordingScans) BringBackRoot(
@@ -356,14 +360,14 @@ func (scans *recordingScans) BringBackRoot(
 		asked += "/mount"
 	}
 	scans.broughtBack = append(scans.broughtBack, asked)
-	return true, nil
+	return scans.failing == nil, scans.failing
 }
 
 func (scans *recordingScans) MarkStalled(_ context.Context, _ int64, root, _ string) (string, time.Time, error) {
 	scans.mutex.Lock()
 	defer scans.mutex.Unlock()
 	scans.stalled = append(scans.stalled, root)
-	return root, time.Time{}, nil
+	return root, time.Time{}, scans.failing
 }
 
 func (scans *recordingScans) MarkRootNotNamed(_ context.Context, _ int64, root string) error {
@@ -388,7 +392,42 @@ func (scans *recordingScans) RequestOnHello(_ context.Context, _ int64, root str
 }
 
 func (scans *recordingScans) RequestOnReturn(ctx context.Context, nodeID int64, root string) error {
-	return scans.RequestOnHello(ctx, nodeID, root)
+	if err := scans.RequestOnHello(ctx, nodeID, root); err != nil {
+		return err
+	}
+	scans.mutex.Lock()
+	defer scans.mutex.Unlock()
+	return scans.failing
+}
+
+// A root or library folder whose disk stops or starts answering, and that could not be made
+// unavailable, brought back or asked scanned, is warned of by the core's id of it, never by its path
+// (proposals-2026-12-02 E1, go.md §10).
+func TestStatus_ARootItCouldNotMakeUnavailableOrBringBackIsWarnedOfByItsID(t *testing.T) {
+	t.Parallel()
+	harness := newFixture(t, time.Millisecond)
+	logged := &testutil.Log{}
+	harness.service.logger = slog.New(slog.NewTextHandler(logged, nil))
+	local := librarytest.Node(t, harness.database, "local")
+	librarytest.LibraryOn(t, harness.database, local,
+		librarytest.Library{Name: "Films", Kind: "movie", MetadataSource: "nfo", Root: "/tank/media/video/movies"})
+	scans := &recordingScans{failing: errors.New("the database is locked")}
+	harness.service.SetScans(scans)
+	hello := harness.hello(t, nodeproto.Hello{Name: "local", RootPaths: []string{"/tank/media"}})
+	notAnswering := nodeproto.Disk{Path: "/tank/media", Failure: "its disk is not answering", IsNotAnswering: true}
+	harness.postStatus(t, hello.NodeID, nodeproto.Status{Disks: []nodeproto.Disk{notAnswering}})
+	harness.postStatus(t, hello.NodeID, nodeproto.Status{Disks: []nodeproto.Disk{{Path: "/tank/media", Device: 41}}})
+	discard := slog.New(slog.DiscardHandler)
+	root := FolderID(t.Context(), harness.database, discard, hello.NodeID, "/tank/media")
+	films := FolderID(t.Context(), harness.database, discard, hello.NodeID, "/tank/media/video/movies")
+	for event, id := range map[string]int64{
+		"stalledRootUnavailableFailed": films, "rootBackFailed": root, "rootBackScanAskFailed": films,
+	} {
+		line := logged.AwaitEvent(t, event, "level=WARN", fmt.Sprintf("rootId=%d ", id))
+		if strings.Contains(line, "/tank") {
+			t.Errorf("the %s line names a path: %s", event, line)
+		}
+	}
 }
 
 func TestHello_ScansNothingWhenTheSettingSaysNot(t *testing.T) {

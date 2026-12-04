@@ -47,6 +47,9 @@ type fakeNodeBytes struct {
 	whenAsked func(target string)
 }
 
+// stalledRootID is the core's id of the folder a stalled root's refusal names.
+const stalledRootID = 7
+
 func (fake *fakeNodeBytes) Do(
 	ctx context.Context, nodeID int64, method, target string, header http.Header,
 ) (*http.Response, error) {
@@ -56,7 +59,7 @@ func (fake *fakeNodeBytes) Do(
 		return nil, nodes.ErrNodeSilent
 	}
 	if fake.stalledRoot != "" {
-		return nil, &nodes.StalledRootError{NodeID: nodeID, RootPath: fake.stalledRoot}
+		return nil, &nodes.StalledRootError{NodeID: nodeID, RootPath: fake.stalledRoot, RootID: stalledRootID}
 	}
 	fake.asked = append(fake.asked, target)
 	if fake.whenAsked != nil {

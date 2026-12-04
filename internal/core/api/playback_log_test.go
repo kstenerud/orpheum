@@ -115,8 +115,11 @@ func TestPlaybackLog_SaysADirectReadTheNodeRefusedOrThatBrokeOff(t *testing.T) {
 	if stalled.status != http.StatusServiceUnavailable {
 		t.Fatalf("a read on a stalled root = %d, want 503", stalled.status)
 	}
-	harness.logs.AwaitEvent(t, "nodeReadRefused", `"level":"WARN"`, `"nodeStatus":"rootStalled"`, `"nodeId":1,`,
-		`"fileId":1,`, playbackID)
+	refusal := harness.logs.AwaitEvent(t, "nodeReadRefused", `"level":"WARN"`, `"nodeStatus":"rootStalled"`,
+		`"nodeId":1,`, `"fileId":1,`, playbackID, fmt.Sprintf(`"rootId":%d,`, stalledRootID))
+	if strings.Contains(refusal, "/media") {
+		t.Errorf("the stalled root's refusal names its path: %s", refusal)
+	}
 	harness.nodeBytes.mutex.Lock()
 	harness.nodeBytes.stalledRoot, harness.nodeBytes.breaksAfter = "", 4
 	harness.nodeBytes.mutex.Unlock()

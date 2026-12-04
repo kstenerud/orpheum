@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // scheduledRequests are the scans the schedule asked for at the priority they are wanted at,
@@ -166,7 +168,9 @@ func TestScanSchedule_AWatchersNoticeScansTheFolderOnlyForAWatchedLibrary(t *tes
 		}
 	}
 	requests := &scheduledRequests{}
-	schedule := NewScanSchedule(world.database, requests, world.settings, world.clock, slog.New(slog.DiscardHandler))
+	logged := &testutil.Log{}
+	logger := slog.New(slog.NewTextHandler(logged, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	schedule := NewScanSchedule(world.database, requests, world.settings, world.clock, logger)
 	for _, notice := range []struct{ root, folder string }{
 		{"/media/watched", "Shows/Dag"}, {"/media/checked", "Films"}, {root, "Films"}, {"/media/elsewhere", "x"},
 	} {
@@ -178,6 +182,23 @@ func TestScanSchedule_AWatchersNoticeScansTheFolderOnlyForAWatchedLibrary(t *tes
 	if !slices.Equal(requests.asked, want) || !slices.Equal(requests.scopes, []string{"Shows/Dag"}) {
 		t.Errorf("the notices asked for %v, of %v; want the watched library's folder alone", requests.asked,
 			requests.scopes)
+	}
+	requireTheScannedFolderByIDAndItsPathsAtDebug(t, logged.String(), world.folderID(t, "/media/watched"))
+}
+
+// requireTheScannedFolderByIDAndItsPathsAtDebug fails the test unless the line saying a watcher's notice
+// is scanned names the library folder by its id, rootID, and no path, and the DEBUG line beside it
+// says where the change was (proposals-2026-12-02 E1, go.md §10).
+func requireTheScannedFolderByIDAndItsPathsAtDebug(t *testing.T, logged string, rootID int64) {
+	t.Helper()
+	scanned := testutil.LineWith(t, logged, "watcherChangeScanned")
+	if !strings.Contains(scanned, "level=INFO") || !strings.Contains(scanned, fmt.Sprintf("rootId=%d ", rootID)) ||
+		strings.Contains(scanned, "/media") || strings.Contains(scanned, "Shows/Dag") {
+		t.Errorf("the notice scanned is said %s; want it at INFO by rootId=%d, with no path", scanned, rootID)
+	}
+	where := testutil.LineWith(t, logged, "watcherChangeScannedWhere")
+	if !strings.Contains(where, "level=DEBUG") || !strings.Contains(where, "path=Shows/Dag") {
+		t.Errorf("where the notice was is said %s; want it at DEBUG with path=Shows/Dag", where)
 	}
 }
 

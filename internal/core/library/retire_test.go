@@ -4,7 +4,10 @@ package library
 
 import (
 	"errors"
+	"fmt"
+	"log/slog"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,6 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // withDisk is thirty films in the root, and two more on disk1, mounted inside it, when it is.
@@ -142,16 +146,25 @@ func TestRetireNode_RetiresItsRootsCancelsItsWorkAndForgetsIt(t *testing.T) {
 }
 
 // D363 §10: deleting a library deletes no file and no item: what no other library covers is kept, its
-// work cancelled, and the library and its folders are gone (D231 §7).
+// work cancelled, and the library and its folders are gone (D231 §7). The line saying what its
+// folder left uncovered names the folder by the core's id of it, never by its path
+// (proposals-2026-12-02 E1, go.md §10).
 func TestDelete_RemovesTheLibraryAndItsRootsKeepsItsFilesAndCancelsTheirWork(t *testing.T) {
 	t.Parallel()
 	world := newHarness(t)
 	admin := newRetiringAdmin(world)
+	logged := &testutil.Log{}
+	admin.UseLogger(slog.New(slog.NewTextHandler(logged, nil)))
 	work, libraryID := admin.work, admin.libraryID
 	world.scan(filmRecords(3), true)
 	retired, err := admin.Delete(t.Context(), libraryID)
 	if err != nil || retired.TombstonedFileCount != 0 || retired.UncoveredFileCount != 3 {
 		t.Fatalf("Delete = %+v, %v; want its 3 files left to no library, none removed", retired, err)
+	}
+	rootID := fmt.Sprintf("rootId=%d ", world.folderID(t, root))
+	line := logged.AwaitEvent(t, "libraryFolderRetired", "level=INFO", rootID, "uncoveredFileCount=3")
+	if strings.Contains(line, root) {
+		t.Errorf("the retired folder's line names its path: %s", line)
 	}
 	if live := len(world.liveFilesByPath()); live != 3 {
 		t.Errorf("%d live files after the delete, want the 3 kept", live)

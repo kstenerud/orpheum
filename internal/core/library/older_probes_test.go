@@ -3,10 +3,14 @@
 package library
 
 import (
+	"fmt"
+	"log/slog"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // currentRecord is observedRecord as the node's probe reads it now, saying its version.
@@ -59,7 +63,8 @@ func TestReadAgainOlderProbes_AFileAnOlderProbeReadIsReadAgainOnItsOwn(t *testin
 }
 
 // D535 §2: a file whose reading again leaves it as an older probe read it, its node's probe older or
-// its disk away, is asked once a start, not again at every sweep.
+// its disk away, is asked once a start, not again at every sweep. The line saying it was asked names
+// its folder by the core's id of it, never by its path (proposals-2026-12-02 E1, go.md §10).
 func TestReadAgainOlderProbes_AFileIsAskedOnceAStart(t *testing.T) {
 	t.Parallel()
 	bench := newScanBench(t)
@@ -67,8 +72,15 @@ func TestReadAgainOlderProbes_AFileIsAskedOnceAStart(t *testing.T) {
 	ctx := t.Context()
 	nodes := &fakeNodes{id: bench.nodeID, roots: []string{root}}
 	admin := NewAdmin(bench.database, bench.clock, nodes, bench.scans, retirementOf(&fakeWork{}))
+	logged := &testutil.Log{}
+	admin.UseLogger(slog.New(slog.NewTextHandler(logged, nil)))
 	if asked, err := admin.ReadAgainOlderProbes(ctx); err != nil || asked != 1 {
 		t.Fatalf("ReadAgainOlderProbes = %d, %v; want the file asked", asked, err)
+	}
+	rootID := fmt.Sprintf("rootId=%d ", bench.folderID(t, root))
+	line := logged.AwaitEvent(t, "olderProbesReadAgain", "level=INFO", rootID, "isScoped=true", "fileCount=1 ")
+	if strings.Contains(line, root) || strings.Contains(line, "Arkon") {
+		t.Errorf("the line asking a file read again names a path: %s", line)
 	}
 	bench.listedIn("Arkon (1979)", listedDirectory("Arkon (1979)"),
 		listedFile("Arkon (1979)/Arkon.mkv", int64(len("arkon")), 1))

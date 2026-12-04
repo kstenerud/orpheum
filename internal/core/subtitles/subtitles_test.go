@@ -283,6 +283,25 @@ func TestSubtitles_ATextTrackIsQueuedOnceAndServedAsASSAndWebVTTOnceExtracted(t 
 	}
 }
 
+// The video an extraction hands the node names the file's id, which the node's lines of the read
+// name, joining them to the core's (proposals-2026-12-02 E4).
+func TestSubtitles_AnExtractionNamesItsFilesIDToTheNode(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.node.answer = func(extract nodeproto.ExtractSubtitle) nodeproto.SubtitleText {
+		return tracksAnswer(extract, []byte("[Script Info]"), []byte("WEBVTT"), "")
+	}
+	if err := bench.handle(t); err != nil {
+		t.Fatalf("the extraction job: %v", err)
+	}
+	bench.node.mutex.Lock()
+	defer bench.node.mutex.Unlock()
+	if len(bench.node.sent) != 1 || bench.node.sent[0].Video == nil ||
+		bench.node.sent[0].Video.FileID != bareVideoFileID {
+		t.Errorf("the extractions sent: %+v; want one of the video, naming file %d", bench.node.sent, bareVideoFileID)
+	}
+}
+
 // An extraction FFmpeg could not make is kept as the track's own failure, shown to a playback, and
 // is tried again the next time the video is played, a play being the request (D231 §4).
 func TestSubtitles_AFailedExtractionSaysSoAndTheNextWantTriesItAgain(t *testing.T) {

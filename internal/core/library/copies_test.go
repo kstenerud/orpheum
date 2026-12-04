@@ -106,7 +106,8 @@ func (bench *copiesBench) sweep() []int64 {
 }
 
 // read runs fileID's whole read: the node is handed the file at its place, and answers sha256 at the
-// size and modified time it found.
+// size and modified time it found. The file it is handed names the file's id, which the node's lines
+// of the read name, joining them to the core's (proposals-2026-12-02 E4).
 func (bench *copiesBench) read(fileID int64, sha256 string, modifiedAt int64) {
 	bench.t.Helper()
 	job := jobs.Job{Kind: jobs.KindHashWholeFile, Target: jobs.Target{FileID: fileID}}
@@ -116,6 +117,9 @@ func (bench *copiesBench) read(fileID int64, sha256 string, modifiedAt int64) {
 	sent := bench.sent.commands[len(bench.sent.commands)-1]
 	if sent.HashWhole == nil {
 		bench.t.Fatalf("file %d's read sent %+v; want a whole-file read", fileID, sent)
+	}
+	if named := sent.HashWhole.File.FileID; named != fileID {
+		bench.t.Errorf("file %d's read names file %d to the node; want its own id", fileID, named)
 	}
 	answer := nodeproto.Result{WholeHash: &nodeproto.WholeHash{SHA256: sha256, SizeBytes: 100, ModifiedAt: modifiedAt}}
 	err := bench.copies.Assignee(nil).Answer(bench.t.Context(), job, nodes.Attempt{NodeID: bench.nodeID}, answer)
