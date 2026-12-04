@@ -321,18 +321,21 @@ export class Watching {
    * playbacks, whose runs stop at once, in its last half minute (the owner's request, 2026-11-11).
    * Nothing is preloaded, on any transport: a hidden player beside the film playing could take a
    * television's hardware decoder from it (the owner, 2026-11-12, "Decision only while playing").
-   * Once fileId is watched, at its Play page or its own page, it plays on this decision; another
-   * film chosen lets go of it, as of any warm-up, and a later next replaces it, so at most one is
-   * kept.
+   * It is asked from 0:00, where Up next plays it (up-next.tsx, the owner, 2026-12-04). Once fileId
+   * is watched, at its Play page or its own page, it plays on this decision; another film chosen
+   * lets go of it, as of any warm-up, and a later next replaces it, so at most one is kept.
    */
   warmUpNext(fileId: number, playableFormats: PlayableFormats, itemId?: number): void {
     if (this.fileId === fileId) {
       return;
     }
     this.next.warm(fileId, itemId, () =>
-      requestPlayback(this.api, fileId, { playableFormats, cause: "upNext", itemId }).then(
-        startedAsThisBrowserStarts,
-      ),
+      requestPlayback(this.api, fileId, {
+        playableFormats,
+        cause: "upNext",
+        itemId,
+        startsAtMs: nextStartsAtMs,
+      }).then(startedAsThisBrowserStarts),
     );
   }
 
@@ -343,8 +346,9 @@ export class Watching {
    * says where the page starts the playback, each request says so (StartAsked), and a warm-up, made
    * and preloaded for where the film resumes, is let go of for a new one asked from there: a Play
    * here mid-film took the warm-up's, which the server never heard of, and played from 0:00
-   * (staging, 2026-10-27). A warm-up asked as another title than the Play page plays the file as is
-   * let go of too: its playback is named as that title (B0 question 20).
+   * (staging, 2026-10-27). The next episode's warm-up, asked from 0:00 and preloading nothing, is
+   * kept for a Play from there, as Up next plays it. A warm-up asked as another title than the Play
+   * page plays the file as is let go of too: its playback is named as that title (B0 question 20).
    */
   decide(
     fileId: number,
@@ -359,7 +363,7 @@ export class Watching {
     if (warm === undefined) {
       return this.ask(fileId, { playableFormats, ...asked });
     }
-    if (startsAtMs !== undefined || warm.itemId !== itemId) {
+    if ((startsAtMs !== undefined && startsAtMs !== warm.startsAtMs) || warm.itemId !== itemId) {
       this.letGoOf(warm);
       return this.ask(fileId, { playableFormats, ...asked });
     }
@@ -463,7 +467,7 @@ export class Watching {
     if (next === undefined) {
       return;
     }
-    this.warm = { ...next, preload: undefined };
+    this.warm = { ...next, preload: undefined, startsAtMs: nextStartsAtMs };
     next.decision.then(
       (decided) => {
         if (this.fileId === fileId) {
@@ -483,12 +487,17 @@ export class Watching {
 }
 
 /**
- * A film page's decision, until the Play page takes it, when it was asked for, its preload, and the
- * title it was asked as (StartAsked's itemId).
+ * A film page's decision, until the Play page takes it, when it was asked for, its preload, the
+ * title it was asked as (StartAsked's itemId), and where it was asked to start: undefined where the
+ * film resumes, a film page's, nextStartsAtMs for the next episode's.
  */
 interface Warm extends WarmUp<PlaybackDecision> {
   preload: Preload | undefined;
+  readonly startsAtMs?: number | undefined;
 }
+
+/** Where the next episode warmed up as Up next shows is asked to start: where Up next plays it. */
+const nextStartsAtMs = 0;
 
 const watchingByApi = new WeakMap<Api, Watching>();
 

@@ -196,9 +196,12 @@ export function useLeavesForThePageAbove(): (() => void) | undefined {
 
 /**
  * What the player's previous and next play (D407 §2, §10): the episode before and after this one,
- * each where there is one that can be read now, played the way Up next plays. On a cast's receiver,
- * a guest receiver among them, next moves the cast on, as its Up next does, and previous moves it
- * back, as its caster's ⏮ does (D471 §1).
+ * each where there is one that can be read now, played the way Up next plays: from 0:00, wherever
+ * the person left it, nearly finished too, a Watch Together host's guests put on it there with it
+ * (together-host.tsx); a title's own Play and Continue watching resume it (the owner, 2026-12-04: Up
+ * next opened a partly watched episode in its middle, "It should have started at the beginning").
+ * On a cast's receiver, a guest receiver among them, next moves the cast on, as its Up next does,
+ * and previous moves it back, as its caster's ⏮ does (D471 §1).
  */
 export function useSequenceMoves(offered: UpNextOffered | undefined): SequenceMoves {
   const { api, navigation } = useServices();
@@ -213,7 +216,8 @@ export function useSequenceMoves(offered: UpNextOffered | undefined): SequenceMo
         return undefined;
       }
       return () => {
-        navigation.replace({ screen: "play", fileId: episode.fileId, itemId: episode.itemId });
+        const { fileId, itemId } = episode;
+        navigation.replace({ screen: "play", fileId, itemId, atMs: 0 });
       };
     };
     if (receiving === undefined) {

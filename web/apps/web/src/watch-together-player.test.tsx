@@ -9,14 +9,17 @@ import { playedMutedEvent } from "@orpheum/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OpenedAsContext } from "./around-file.ts";
+import { Screen } from "./app.tsx";
+import { commandEventName } from "./input-commands.ts";
 import { PlayView } from "./play.tsx";
-import { buttonWithText, click, mount, servedBy, settleUntil } from "./test-dom.tsx";
+import { buttonWithText, click, mount, servedBy, settleUntil, type Heard } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 import { currentNotice, dismissNotice } from "./notice.ts";
 import { fakeTogetherServer } from "./test-together.ts";
 import { HostPlaysTogether } from "./together-host.tsx";
 import { TogetherButton } from "./together-over-the-film.tsx";
+import { useSequenceCommands } from "./up-next.tsx";
 
 const karl = { id: 1, name: "Karl", isHost: true };
 
@@ -359,6 +362,70 @@ describe("the host's player in a session (D246 §5)", () => {
       await Promise.resolve();
     });
     expect(server.openedCount()).toBe(1);
+    hosting.unmount();
+  });
+});
+
+// The owner, walking Watch Together on staging (2026-12-04), the offer run out on an episode and the
+// next one opened in its middle: "It should have started at the beginning."
+describe("the next episode a host moves on to", () => {
+  it("is put on for everyone at 0:00, though the host had left it in its middle", async () => {
+    const heard: Heard[] = [];
+    const server = fakeTogetherServer();
+    const services = {
+      ...servedBy(
+        {
+          "POST /playback": [200, directDecision({ resumePositionMs: 1_150_000 })],
+          "PUT /files/4/preferences": [204, undefined],
+          "GET /files/4/waits": [200, {}],
+          "GET /files/4/up-next": [200, {}],
+          "GET /files/4/trickplay": [404, {}],
+          "DELETE /playback/t": [204, null],
+        },
+        heard,
+        "token",
+      ),
+      openTogetherSocket: server.openSocket,
+    };
+    const replace = vi.spyOn(services.navigation, "replace");
+    const next = { itemId: 23, groupNumber: 1, numberInGroup: 2, fileId: 4, isPartway: true };
+    function Moves(): null {
+      useSequenceCommands({
+        upNext: { episode: { ...next, positionMs: 1_150_000 }, ordering: "aired" },
+        previous: undefined,
+        isAutoplayOn: true,
+      });
+      return null;
+    }
+    const moving = await mount(withServices(<Moves />, services));
+    act(() => {
+      document.dispatchEvent(
+        new CustomEvent(commandEventName, {
+          detail: { command: "next", source: "key" },
+          cancelable: true,
+        }),
+      );
+    });
+    moving.unmount();
+    const route = replace.mock.calls[0]?.[0];
+    if (route === undefined) {
+      throw new Error("next went nowhere");
+    }
+    hostSession();
+    const hosting = await mount(withServices(<Screen route={route} />, services));
+    await settleUntil(() => server.openedCount() === 1);
+    await server.accept();
+    await server.say({
+      type: "welcome",
+      seq: 1,
+      memberId: 1,
+      isHost: true,
+      group: { state: "idle", positionMs: 0, rate: 1, fileId: 0 },
+      roster: [{ ...karl, devices: [{ id: 9, role: "video" }] }],
+    });
+    expect(server.heard).toContainEqual(
+      expect.objectContaining({ command: "changeItem", fileId: 4, itemId: 23, positionMs: 0 }),
+    );
     hosting.unmount();
   });
 });

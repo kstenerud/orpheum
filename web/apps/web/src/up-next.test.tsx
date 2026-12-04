@@ -207,10 +207,12 @@ describe("previous and next in a sequence (D407 §2, §10)", () => {
     expect(JSON.parse(said())).toEqual({ hasPrevious: true, hasNext: true });
     press("next");
     press("previous");
-    // Each as the episode it is, which a file filed as a film too plays as (B0 question 20).
+    // Each as the episode it is, which a file filed as a film too plays as (B0 question 20), from
+    // its start, never where the person left it (the owner, 2026-12-04: "It should have started at
+    // the beginning").
     expect(replace.mock.calls).toEqual([
-      [{ screen: "play", fileId: 4, itemId: 23 }],
-      [{ screen: "play", fileId: 2, itemId: 21 }],
+      [{ screen: "play", fileId: 4, itemId: 23, atMs: 0 }],
+      [{ screen: "play", fileId: 2, itemId: 21, atMs: 0 }],
     ]);
   });
 
@@ -664,18 +666,26 @@ describe("the next episode warmed up as Up next shows (the owner's request, 2026
     );
   }
 
-  /** Plays file 3, its Up next offering file 4, here or on a cast's receiver. */
+  /**
+   * Plays file 3, its Up next offering file 4, here or on a cast's receiver; its person partway
+   * through file 4 at partwayAtMs, where given.
+   */
   async function playingThree(
     services: Services,
     receiving?: UpNextOffered["receiving"],
+    partwayAtMs?: number,
   ): Promise<ReturnType<typeof fakeVideo>> {
     await watchingOf(services.api).decide(3, services.playableFormats());
     const video = fakeVideo();
     const videoRef = createRef<HTMLVideoElement>();
     Reflect.set(videoRef, "current", video);
+    const upNext: UpNext =
+      partwayAtMs === undefined
+        ? bag
+        : { ...bag, episode: { ...bag.episode, isPartway: true, positionMs: partwayAtMs } };
     mounted = await mount(
       withServices(
-        <UpNextContext value={{ upNext: bag, isAutoplayOn: true, receiving }}>
+        <UpNextContext value={{ upNext, isAutoplayOn: true, receiving }}>
           <UpNextOver videoRef={videoRef} readLinkKbps={() => undefined} failure={undefined} />
         </UpNextContext>,
         services,
@@ -713,6 +723,38 @@ describe("the next episode warmed up as Up next shows (the owner's request, 2026
     expect(heard.map((request) => bodyField(request, "itemId"))).toEqual([undefined, 23]);
     const decision = await watchingOf(services.api).decide(4, services.playableFormats(), {
       cause: "playPage",
+      itemId: 23,
+    });
+    expect(decision.mediaToken).toBe("n");
+    expect(await settled(heard)).toEqual([
+      "POST /playback",
+      "POST /playback",
+      "DELETE /playback/a",
+    ]);
+  });
+
+  // An episode reached from the one before it starts at its beginning, wherever its person left it,
+  // nearly finished too (the owner, 2026-12-04: "It should have started at the beginning").
+  it("is asked from 0:00, where the count run out opens it, though its person is nearly through it, and taken there", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    forgetAutoplays();
+    const heard: Heard[] = [];
+    const services = served(heard);
+    const replace = vi.spyOn(services.navigation, "replace");
+    const video = await playingThree(services, undefined, 1_150_000);
+    video.stand(1185);
+    expect(await settled(heard)).toEqual(["POST /playback", "POST /playback"]);
+    expect(heard.map((request) => bodyField(request, "startsAtMs"))).toEqual([undefined, 0]);
+    video.stand(1200, true);
+    act(() => {
+      vi.advanceTimersByTime(upNextCountdownMs);
+    });
+    vi.useRealTimers();
+    expect(replace.mock.calls).toEqual([[{ screen: "play", fileId: 4, itemId: 23, atMs: 0 }]]);
+    // The Play page opened at 0:00 (firstAskOf) asks saying so, and plays on the warm-up's decision.
+    const decision = await watchingOf(services.api).decide(4, services.playableFormats(), {
+      cause: "castOver",
+      startsAtMs: 0,
       itemId: 23,
     });
     expect(decision.mediaToken).toBe("n");

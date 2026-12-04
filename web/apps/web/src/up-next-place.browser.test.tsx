@@ -162,7 +162,7 @@ describe("Up next over a television's film", () => {
     await press("{Enter}");
     await expect
       .poll(() => routeHref(services.navigation.route()))
-      .toBe(routeHref({ screen: "play", fileId: 1040, itemId: 104 }));
+      .toBe(routeHref({ screen: "play", fileId: 1040, itemId: 104, atMs: 0 }));
   });
 
   /** A Fire TV's film ten seconds from its end, Up next shown in its corner alone. */
@@ -213,7 +213,7 @@ describe("Up next over a television's film", () => {
     await press("{Enter}");
     await expect
       .poll(() => routeHref(services.navigation.route()))
-      .toBe(routeHref({ screen: "play", fileId: 1040, itemId: 104 }));
+      .toBe(routeHref({ screen: "play", fileId: 1040, itemId: 104, atMs: 0 }));
   });
 
   it("is put away by a remote's Back, the film playing on, and the next Back leaves the film", async () => {

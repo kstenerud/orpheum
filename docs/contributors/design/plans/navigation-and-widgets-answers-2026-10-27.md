@@ -6063,6 +6063,21 @@ starts at 0:00 whatever the person's place in it; the previous button likewise. 
 whether an episode opened this way that the person had nearly finished should still start at 0:00
 (proposed: yes, one rule).
 
+**Built** as proposed, one rule, nearly finished included (the owner approved it, 2026-12-04), in
+"fix(web): next, previous and Up next start an episode at 0:00". Up next, its offer pressed or
+run out, and the next and previous buttons open the Play page at 0:00 (`atMs: 0`, the address a
+title's Start over uses), so a Watch Together host puts its guests on at 0:00 too; a title's Play
+and Continue watching resume as before. The next episode's warm-up is asked from 0:00 and kept for
+that start, so the next episode still starts on it. `up-next.test.tsx` (next, previous, the offer
+run out, the warm-up), `watch-together-player.test.tsx` (the host's next put on at 0:00).
+**Left, for the owner:** two other routes still resume, each by a design that says so. A cast's
+next and previous (its receiver's Up next and its remote's ⏭ ⏮, `POST /me/casts/{id}/next` and
+`/previous`) hand the receiver the episode with no position, from where its person left it, which
+`TestCast_MovesOnToTheNextEpisodeAndItsReceiverIsHandedIt` asserts. A Watch Together guest's ⏭ ⏮
+and Up next send the session `next` or `previous`, which puts the episode on where the host is
+partway through it (D471 §2; `neighbourFor` in `internal/core/assembly/assembly.go`). Both are
+small server changes once the owner says the rule covers them.
+
 ### Next batch: Connect's record of production's database version sets itself (the owner, 2026-12-04)
 
 At v0.8.28's deploy the Connect preflight said a migration was due, 21 against 17, and production's
