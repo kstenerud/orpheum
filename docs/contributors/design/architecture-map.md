@@ -84,6 +84,7 @@ is the evidence. The first column names each package by its path; the check read
 | `internal/core/preferences` | R6b (a person's choices) | — (since 2026-09-30: F2's preferences part, F6) |
 | `internal/core/problemreport` | OPS (a problem report rendered shareable or full: its log fields and free text pseudonymised, D74, D524) | — (built 2026-11-19; Render is pure, the Keeper gathers and keeps, in problem_report) |
 | `internal/core/providers/opensubtitles` | R1 | — (moved from `playback/opensubtitles` on 2026-09-30, the jobs rebuild's Phase 2) |
+| `internal/core/providers/trakt` | R1 | — (D610 stage a, 2026-12-04: each person's own link to Trakt, its client, poll and refresh) |
 | `internal/core/rtcapi` | R9 (the API over WebRTC data channels, D273 §8) | — |
 | `internal/core/home` | R5 (the rule of which addresses are the house's, which api and rtcapi both judge by, D452 §1–2) | — |
 | `internal/core/discovery` | OPS (the core's standing with its discovery, D273) | ⚑ R1: calls the discovery through the outbound client; ⚑ R9: hands the offers it passes on to rtcapi |
@@ -208,6 +209,7 @@ package writes each table is schema.md's [owners table](plans/schema.md#who-writ
 | What | Where | Tier (actual → should) | Backed up | Flag |
 | --- | --- | --- | --- | --- |
 | user, role, role_library, invitation, invitation_link, device, grant, locator, realm_key, person_key | persistent.db | T1 | yes | — |
+| trakt_link (sealed tokens) | persistent.db | T1 (a person's own, D610) | yes | — |
 | setting, secret (sealed) | persistent.db | T1 | yes (`secret.key` only when asked, D194 §4) | by design |
 | play_position, play_event, play_span, purged_watching, item_hidden, work_watched, preference | persistent.db | T1 | yes | — |
 | field_override, group_text, extra_relation (asserted) | persistent.db | T1 | yes | identify writes group_text, a provider's episode group's part names (step 0079 keys it by grp) |
