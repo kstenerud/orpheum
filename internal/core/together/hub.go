@@ -62,11 +62,9 @@ type MayPlay func(ctx context.Context, userID, fileID int64) bool
 type KeyframeAtOrBefore func(ctx context.Context, fileID, positionMs int64) (int64, bool)
 
 // Neighbour is the film after from (isNext) or before it in the ordering userID watches its series
-// in, as the title it plays as, and where userID is partway through it, else 0; false where none
-// plays there or none can be read now (D407 §2, D471 §2).
-type Neighbour func(ctx context.Context, userID int64, from Played, isNext bool) (
-	neighbour Played, positionMs int64, found bool,
-)
+// in, as the title it plays as; false where none plays there or none can be read now (D407 §2, D471
+// §2). It names no position: a next or a previous puts it on at 0:00 (the owner, 2026-12-04).
+type Neighbour func(ctx context.Context, userID int64, from Played, isNext bool) (neighbour Played, found bool)
 
 // Played is a file as the title it plays as: one file filed both as a film and as an episode plays
 // as the one the host opened it from, whose Up next and end are the group's (B0 question 20).

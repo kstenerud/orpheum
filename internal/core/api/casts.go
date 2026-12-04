@@ -155,11 +155,12 @@ type MoveCastOnInput struct {
 }
 
 // moveCastOn moves a cast on to what plays after its film for its person (GET /files/{id}/up-next):
-// the receiver is handed the cast again with it, and the remote reads it from the answer or, told by
-// the cast's session that another film plays, from GET /me/casts. A film with nothing after it, or
-// whose next episode cannot be read now, is a conflict; the cast goes on as it was. A guest receiver
-// moves its own cast on as any receiver does, the registry giving it that cast alone (D471 §1, D465
-// §2).
+// the receiver is handed the cast again with it, from 0:00, even an episode the person left partway
+// through, as the player's own next plays it (the owner, 2026-12-04), and the remote reads it from
+// the answer or, told by the cast's session that another film plays, from GET /me/casts. A film with
+// nothing after it, or whose next episode cannot be read now, is a conflict; the cast goes on as it
+// was. A guest receiver moves its own cast on as any receiver does, the registry giving it that cast
+// alone (D471 §1, D465 §2).
 func (server *Server) moveCastOn(ctx context.Context, input *MoveCastOnInput) (*StartCastOutput, error) {
 	return server.moveCast(ctx, input, castMoveOn)
 }
@@ -212,7 +213,8 @@ func (server *Server) moveCast(ctx context.Context, input *MoveCastOnInput, way 
 	film := together.CastFilm{
 		FileID: member.FileID, ItemID: work.TitleID, ItemName: work.Name, DurationMs: work.DurationMs,
 	}
-	if err = dependencies.Together.CastPuts(cast.ID, principal.UserID, film, nil, false); err != nil {
+	startMs := int64(0) // at 0:00, wherever the person left it (the owner, 2026-12-04)
+	if err = dependencies.Together.CastPuts(cast.ID, principal.UserID, film, &startMs, false); err != nil {
 		// ended as it moved
 		return nil, server.castRefused(ctx, principal, request, live.ErrNoCast, "castId", input.CastID)
 	}

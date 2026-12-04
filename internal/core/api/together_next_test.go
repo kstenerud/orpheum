@@ -13,8 +13,9 @@ import (
 )
 
 // A guest whose link gives canNext is told what plays after the session's film and before it, in the
-// host's ordering, and puts the next one on for everyone; a guest whose link withholds it is told
-// nothing of it, and their next is refused (D471 §2, §3).
+// host's ordering, and puts the next one on for everyone, at 0:00 where the host left it partway (the
+// owner, 2026-12-04, amending D471 §2); a guest whose link withholds it is told nothing of it, and
+// their next is refused (D471 §2, §3).
 func TestTogether_AGuestWithTheRightSeesUpNextAndPutsItOn(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -68,11 +69,16 @@ func TestTogether_AGuestWithTheRightSeesUpNextAndPutsItOn(t *testing.T) {
 	if refused := withheldDevice.awaitRejected(); refused.Code != "forbidden" {
 		t.Errorf("the guest without canNext had their next refused %q; want forbidden", refused.Code)
 	}
+	harness.setPositionReadAt(t, 3, 500, 9) // the host left the next one partway
 	givenDevice.send(together.Inbound{
 		V: together.ProtocolVersion, Type: together.MessageCommand, Command: together.CommandNext,
 	})
 	for {
 		if playing := givenDevice.awaitGroup(together.GroupPlaying); playing.Group.FileID == 3 {
+			if playing.Group.PositionMs != 0 {
+				t.Errorf("the guest's next put file 3 on at %d ms; want 0:00, not where the host left it",
+					playing.Group.PositionMs)
+			}
 			break
 		}
 	}

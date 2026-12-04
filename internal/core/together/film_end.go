@@ -23,7 +23,7 @@ func (hub *Hub) findNothingNext(ctx context.Context, attachment Attachment, mess
 	if played.FileID != message.FileID {
 		played = Played{FileID: message.FileID}
 	}
-	_, _, found := hub.neighbourOf(ctx, attachment.SessionID, played, true)
+	_, found := hub.neighbourOf(ctx, attachment.SessionID, played, true)
 	message.isNothingNext = !found
 }
 

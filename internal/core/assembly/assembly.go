@@ -484,18 +484,18 @@ func mayPlayBy(dependencies *api.Dependencies) mayPlayFunc {
 }
 
 // neighbourFor is the film a Watch Together next or previous puts on (D471 §2): the episode after or
-// before, in the ordering the host watches its series in, as their own Up next and ⏮ play it, from
-// where they are partway through it; none that cannot be read now.
+// before, in the ordering the host watches its series in, as their own Up next and ⏮ play it; none
+// that cannot be read now. The hub puts it on at 0:00 (the owner, 2026-12-04, amending D471 §2).
 func neighbourFor(dependencies *api.Dependencies) together.Neighbour {
-	return func(ctx context.Context, userID int64, from together.Played, isNext bool) (together.Played, int64, bool) {
+	return func(ctx context.Context, userID int64, from together.Played, isNext bool) (together.Played, bool) {
 		reach, err := dependencies.Auth.ReachOfUser(ctx, userID)
 		if err != nil {
-			return together.Played{}, 0, false
+			return together.Played{}, false
 		}
 		neighbours, err := dependencies.Browser.NeighboursOf(ctx, reach, userID,
 			library.Opened{FileID: from.FileID, TitleID: from.ItemID})
 		if err != nil {
-			return together.Played{}, 0, false
+			return together.Played{}, false
 		}
 		neighbour := neighbours.Previous
 		if isNext && neighbours.Next != nil {
@@ -504,13 +504,9 @@ func neighbourFor(dependencies *api.Dependencies) together.Neighbour {
 			neighbour = nil
 		}
 		if neighbour == nil || neighbour.Unreadable != nil {
-			return together.Played{}, 0, false
+			return together.Played{}, false
 		}
-		var positionMs int64
-		if neighbour.IsPartway {
-			positionMs = neighbour.PartwayAtMs
-		}
-		return together.Played{FileID: neighbour.FileID, ItemID: neighbour.TitleID}, positionMs, true
+		return together.Played{FileID: neighbour.FileID, ItemID: neighbour.TitleID}, true
 	}
 }
 

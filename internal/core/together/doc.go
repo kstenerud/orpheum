@@ -139,7 +139,8 @@
 //   - A guest plays and pauses, changes the position, and puts on the episode after or before, only
 //     as their link allows; any other film, stopping it and its rate are the host's alone; each link
 //     starts with the last one's rights (D271 §4, D471 §2). A next or a previous names no film: the
-//     hub finds it in the host's ordering, one the host may play, and refuses one found from a film
+//     hub finds it in the host's ordering, one the host may play, and puts it on at 0:00, wherever
+//     the host left it (the owner, 2026-12-04, amending D471 §2), and refuses one found from a film
 //     since changed as stale. Stopping leaves nothing on; a seek made against a group another seek
 //     has changed is refused as stale (D246 §5, §8), and so is a play, pause, seek or rate made
 //     against the group before its film was put on, about the film before. Enforced by

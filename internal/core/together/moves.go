@@ -28,8 +28,8 @@ func (hub *Hub) findKeyframe(ctx context.Context, attachment Attachment, message
 }
 
 // findNeighbour finds, for a next or a previous, the film after or before the session's in its
-// host's ordering, as the title it plays as, one the host may play, and where the host is partway
-// through it; FileID stays 0 where there is none, which the command refuses.
+// host's ordering, as the title it plays as, one the host may play; FileID stays 0 where there is
+// none, which the command refuses.
 func (hub *Hub) findNeighbour(ctx context.Context, attachment Attachment, message *Inbound) {
 	isNext := message.Command == CommandNext
 	if message.Type != MessageCommand || (!isNext && message.Command != CommandPrevious) {
@@ -41,24 +41,22 @@ func (hub *Hub) findNeighbour(ctx context.Context, attachment Attachment, messag
 	if message.movedFrom == 0 {
 		return
 	}
-	if neighbour, positionMs, found := hub.neighbourOf(ctx, attachment.SessionID, from, isNext); found {
-		message.FileID, message.ItemID, message.movedToMs = neighbour.FileID, neighbour.ItemID, positionMs
+	if neighbour, found := hub.neighbourOf(ctx, attachment.SessionID, from, isNext); found {
+		message.FileID, message.ItemID = neighbour.FileID, neighbour.ItemID
 	}
 }
 
 // neighbourOf is the film after from (isNext) or before it in the host of sessionID's ordering, as
-// the title from plays as, one the host may play, and where the host is partway through it; false
-// where there is none, or no ordering is known (MovesAlongBy).
-func (hub *Hub) neighbourOf(
-	ctx context.Context, sessionID int64, from Played, isNext bool,
-) (neighbour Played, positionMs int64, found bool) {
+// the title from plays as, one the host may play; false where there is none, or no ordering is known
+// (MovesAlongBy).
+func (hub *Hub) neighbourOf(ctx context.Context, sessionID int64, from Played, isNext bool) (Played, bool) {
 	if hub.neighbour == nil {
-		return Played{}, 0, false
+		return Played{}, false
 	}
 	host := hub.hostOf(sessionID)
-	neighbour, positionMs, found = hub.neighbour(ctx, host, from, isNext)
+	neighbour, found := hub.neighbour(ctx, host, from, isNext)
 	if !found || !hub.mayPlay(ctx, host, neighbour.FileID) {
-		return Played{}, 0, false
+		return Played{}, false
 	}
-	return neighbour, positionMs, true
+	return neighbour, true
 }

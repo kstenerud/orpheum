@@ -134,7 +134,8 @@ func TestUpNext_IsTheNextEpisodeInThePersonsOrdering(t *testing.T) {
 
 // A cast moves on to its film's next episode in its person's ordering, at its receiver's or its
 // remote's asking (plans/up-next.md; D337's §9 answers, Q4): the receiver is handed the same cast
-// again with it, and the remote's list says it; a film with nothing after it is a conflict, and a
+// again with it, from 0:00 even where the person left it partway, as the player's own next plays it
+// (the owner, 2026-12-04), and the remote's list says it; a film with nothing after it is a conflict, and a
 // device of neither end is answered as no such cast.
 func TestCast_MovesOnToTheNextEpisodeAndItsReceiverIsHandedIt(t *testing.T) {
 	t.Parallel()
@@ -149,6 +150,7 @@ func TestCast_MovesOnToTheNextEpisodeAndItsReceiverIsHandedIt(t *testing.T) {
 	started := startedCast(t, harness.do(t, http.MethodPost, "/me/casts", phoneToken,
 		map[string]any{"toDeviceId": tv, "fileId": 2, "positionMs": 5000}))
 	tvSocket.await(live.MessageReceive, func(message live.Outbound) bool { return message.Receive.FileID == 2 })
+	harness.setPositionReadAt(t, 3, 500, 9) // the person left the next one partway
 	next := fmt.Sprintf("/me/casts/%d/next", started.CastID)
 	wantError(t, harness.do(t, http.MethodPost, next, laptopToken, nil), http.StatusNotFound, api.CodeNotFound)
 	answer := harness.do(t, http.MethodPost, next, tvToken, nil)
@@ -160,9 +162,10 @@ func TestCast_MovesOnToTheNextEpisodeAndItsReceiverIsHandedIt(t *testing.T) {
 	handed := tvSocket.await(live.MessageReceive, func(message live.Outbound) bool {
 		return message.Receive.FileID == 3
 	}).Receive
-	if handed.CastID != started.CastID || handed.PositionMs != nil || handed.Credential == "" {
-		t.Errorf("the TV was handed %+v; want the same cast, from where the person left file 3", handed)
+	if handed.CastID != started.CastID || handed.Credential == "" {
+		t.Errorf("the TV was handed %+v; want the same cast", handed)
 	}
+	wantHandedFromTheStart(t, handed)
 	var phones api.MyCastsOutput
 	harness.readJSON(t, "/me/casts", phoneToken, &phones.Body)
 	if len(phones.Body.Casts) != 1 || phones.Body.Casts[0].FileID != 3 || phones.Body.Casts[0].ItemName != "Cat" {
@@ -174,6 +177,15 @@ func TestCast_MovesOnToTheNextEpisodeAndItsReceiverIsHandedIt(t *testing.T) {
 		}
 	}
 	wantError(t, harness.do(t, http.MethodPost, next, phoneToken, nil), http.StatusConflict, api.CodeConflict)
+}
+
+// wantHandedFromTheStart fails t unless a cast moved along its film's sequence handed its receiver the
+// episode from 0:00, not where the person left it (the owner, 2026-12-04).
+func wantHandedFromTheStart(t *testing.T, handed *live.Receive) {
+	t.Helper()
+	if handed.PositionMs == nil || *handed.PositionMs != 0 {
+		t.Errorf("the TV was handed %+v; want file %d from 0:00, not where the person left it", handed, handed.FileID)
+	}
 }
 
 // previousSeen is GET /files/{id}/up-next's previous in short: "title:group:number file", or "none".
@@ -245,8 +257,9 @@ func TestUpNext_PreviousIsTheEpisodeBeforeInThePersonsOrdering(t *testing.T) {
 }
 
 // A cast moves back to its film's previous episode in its person's ordering, at its receiver's or its
-// remote's asking, as it moves on (D471 §1): the receiver is handed it; the first has none, a
-// conflict, and a device of neither end is answered as no such cast.
+// remote's asking, as it moves on (D471 §1): the receiver is handed it, from 0:00 even where the
+// person left it partway (the owner, 2026-12-04); the first has none, a conflict, and a device of
+// neither end is answered as no such cast.
 func TestCast_MovesBackToThePreviousEpisodeAndItsReceiverIsHandedIt(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -260,6 +273,7 @@ func TestCast_MovesBackToThePreviousEpisodeAndItsReceiverIsHandedIt(t *testing.T
 	started := startedCast(t, harness.do(t, http.MethodPost, "/me/casts", phoneToken,
 		map[string]any{"toDeviceId": tv, "fileId": 4, "positionMs": 5000}))
 	tvSocket.await(live.MessageReceive, func(message live.Outbound) bool { return message.Receive.FileID == 4 })
+	harness.setPositionReadAt(t, 3, 500, 9) // the person left the one before partway
 	previous := fmt.Sprintf("/me/casts/%d/previous", started.CastID)
 	wantError(t, harness.do(t, http.MethodPost, previous, laptopToken, nil), http.StatusNotFound, api.CodeNotFound)
 	answer := harness.do(t, http.MethodPost, previous, tvToken, nil)
@@ -268,7 +282,10 @@ func TestCast_MovesBackToThePreviousEpisodeAndItsReceiverIsHandedIt(t *testing.T
 		moved.CastID != started.CastID || moved.FileID != 3 || moved.ItemName != "Cat" {
 		t.Fatalf("POST %s by the TV = %d %s; want the same cast, of file 3, Cat", previous, answer.status, answer.body)
 	}
-	tvSocket.await(live.MessageReceive, func(message live.Outbound) bool { return message.Receive.FileID == 3 })
+	handed := tvSocket.await(live.MessageReceive, func(message live.Outbound) bool {
+		return message.Receive.FileID == 3
+	}).Receive
+	wantHandedFromTheStart(t, handed)
 	if answer := harness.do(t, http.MethodPost, previous, phoneToken, nil); answer.status != http.StatusOK {
 		t.Fatalf("POST %s by the phone = %d %s", previous, answer.status, answer.body)
 	}

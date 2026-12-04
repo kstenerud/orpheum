@@ -557,9 +557,6 @@ type Inbound struct {
 	// movedFrom is the film a next or previous was found from, which must still be on as it is
 	// applied: the hub finds the film before it is held (Handle); never on the wire.
 	movedFrom int64
-	// movedToMs is where the film a next or previous found starts: where the host is partway
-	// through it, else its start.
-	movedToMs int64
 	// isNothingNext is, for a leader's state IsAtTheEnd of the group's film, that nothing plays
 	// after it in the host's ordering: the hub finds it before it is held (Handle); never on the wire.
 	isNothingNext bool

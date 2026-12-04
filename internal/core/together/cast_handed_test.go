@@ -318,9 +318,8 @@ func TestCast_AGuestsNextMovesTheHostsCastAlongWithTheSession(t *testing.T) {
 	})
 	stage.ready(t, castee, false)
 	stage.command(t, given, CommandPrevious, 0)
-	backMs := int64(120_000)
 	stage.wantHanded(t, cast.CastID, "the host's cast after a guest's previous", CastHanded{
-		Film: CastFilm{FileID: 7}, PositionMs: &backMs,
+		Film: CastFilm{FileID: 7}, PositionMs: &startMs,
 	})
 	if len(moved) != 2 {
 		t.Errorf("a guest's next and previous moved casts %v; want the host's cast twice", moved)

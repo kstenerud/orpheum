@@ -327,9 +327,10 @@ func TestHub_AGuestDoesToPlaybackWhatTheirLinkAllows(t *testing.T) {
 }
 
 // A guest whose link gives canNext puts on the episode after or before the session's film, the one
-// the host's ordering has there, from where the host is partway through it, whatever film the
-// command names; one without it is refused and the film stays on; a next with none after it is not
-// found; and one found from a film that has since changed is stale (D471 §2).
+// the host's ordering has there, at 0:00, wherever the host left it (the owner, 2026-12-04, amending
+// D471 §2), whatever film the command names; one without it is refused and the film stays on; a
+// next with none after it is not found; and one found from a film that has since changed is stale
+// (D471 §2).
 func TestHub_AGuestPutsOnTheNextOrPreviousEpisodeOnlyWithTheRight(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
@@ -351,8 +352,8 @@ func TestHub_AGuestPutsOnTheNextOrPreviousEpisodeOnlyWithTheRight(t *testing.T) 
 	}
 	stage.command(t, given, CommandPrevious, 0)
 	if film, at := stage.filmOn(stage.opened.SessionID), stage.groupPositionMs(stage.opened.SessionID); film != 7 ||
-		at != 120_000 {
-		t.Errorf("a guest's previous put on %d at %d ms; want 7 at 120000, where the host is partway", film, at)
+		at != 0 {
+		t.Errorf("a guest's previous put on %d at %d ms; want 7 at 0, its start", film, at)
 	}
 	stage.command(t, host, CommandChangeItem, 20)
 	before := len(givenBox.messages)
@@ -380,9 +381,9 @@ func TestHub_AGuestPutsOnTheNextOrPreviousEpisodeOnlyWithTheRight(t *testing.T) 
 }
 
 // neighbourOneAlong is a host's ordering in which the film after each is the next id and the one
-// before the last, from two minutes in, with none after or before 20; another user has none.
+// before the last, with none after or before 20; another user has none.
 func neighbourOneAlong(hostUserID int64) Neighbour {
-	return func(_ context.Context, userID int64, from Played, isNext bool) (Played, int64, bool) {
+	return func(_ context.Context, userID int64, from Played, isNext bool) (Played, bool) {
 		// A neighbour of a file played as a title of its own plays as one too (episodeOfFilm20).
 		along := func(fileID int64) Played {
 			if from.ItemID == 0 {
@@ -392,11 +393,11 @@ func neighbourOneAlong(hostUserID int64) Neighbour {
 		}
 		switch {
 		case userID != hostUserID || (from.FileID == 20 && from.ItemID != episodeOfFilm20):
-			return Played{}, 0, false
+			return Played{}, false
 		case isNext:
-			return along(from.FileID + 1), 0, true
+			return along(from.FileID + 1), true
 		default:
-			return along(from.FileID - 1), 120_000, true
+			return along(from.FileID - 1), true
 		}
 	}
 }

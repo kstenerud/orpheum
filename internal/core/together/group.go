@@ -119,8 +119,9 @@ func (current *session) transport(
 }
 
 // moveAlong puts on the episode after or before the session's film that the hub found (Handle), as
-// the host's Up next or ⏮ would (D471 §2): refused where nothing is on, as stale where another film
-// was put on since it was found, and where none plays next or before.
+// the host's Up next or ⏮ would (D471 §2), at 0:00, wherever the host left it, as the host's own
+// next puts it on (the owner, 2026-12-04, amending D471 §2): refused where nothing is on, as stale
+// where another film was put on since it was found, and where none plays next or before.
 func (current *session) moveAlong(
 	now time.Time, sender *member, from *device, message Inbound, refuse func(code string),
 ) {
@@ -132,8 +133,7 @@ func (current *session) moveAlong(
 	case message.FileID == 0:
 		refuse(codeNotFound)
 	default:
-		current.changeItem(now, sender, from, Played{FileID: message.FileID, ItemID: message.ItemID},
-			time.Duration(message.movedToMs)*time.Millisecond)
+		current.changeItem(now, sender, from, Played{FileID: message.FileID, ItemID: message.ItemID}, 0)
 	}
 }
 
