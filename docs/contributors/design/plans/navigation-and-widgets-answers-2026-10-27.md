@@ -6155,3 +6155,28 @@ The next-episode fix was walked on the Pixel on staging (files 1284 to 1286): ne
 run out and previous each started at 0:00, and the title's Continue resumed. Seen on the way, to
 look at: a seek made by script (not the player's controls) was followed by stalls, a step down in
 quality and a picture that stood still for two minutes on file 1285.
+
+### Later: three ideas from a competitor's pages, and a rail for the app's places (the owner, 2026-12-04)
+
+From the analysis of a competing media server (2026-12-04, kept outside the repository), the
+owner: *"Those other 3 sound interesting. In particular, the demo server would be nice. These would
+be for later, though."* None is designed or started.
+
+1. **A demo server** anyone can try before installing: a public instance with a library of freely
+   licensed video, a guest sign-in, and nothing a visitor can change that the next sees.
+2. **Importing a library's watched state** from another media server (the two most used), so
+   moving does not lose it.
+3. **Published benchmarks** with their test conditions (hardware, files, what was measured).
+
+Dropped by the owner: guests of Watch Together playing their own copy at a per-person offset
+(different cuts and frame rates make one offset wrong, and Orpheum's guests play the host's file).
+The competitor's approval code for a TV is not an idea to take: D288 and D321 are that and more.
+
+The same day he wondered about the app's places moving from the banner to an expandable rail on the
+left, as that server and others have: *"I just worry about real estate on small screens like
+phones."* Not decided. The lead's first view, for when it is taken up: a rail from a tablet's width
+up only, where width is spare and the banner's height is not (a TV's left key reaches it, as
+viewers of such apps expect), the phone keeping its banner of two rows, which costs no width; to be
+weighed against the alphabet rail the lists already have at an edge, the focus rules the banner's
+tests pin, and the revamp just settled. A look to try on staging in a design cycle, not a change to
+write down first.
