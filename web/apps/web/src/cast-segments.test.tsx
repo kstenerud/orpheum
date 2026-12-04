@@ -134,4 +134,10 @@ describe("a cast's remote's skip (D546)", () => {
     move(505_000);
     expect(button()?.textContent).toBe("Skip preview");
   });
+  // The remote's offer keeps the height of one with a still, so it does not jump as a still arrives
+  // or goes (the skip card's look, 2026-12-04).
+  it("is as tall as an offer with a still", async () => {
+    await remoteAt(60_000);
+    expect(mounted?.container.querySelector(".offer-card--as-tall-as-with-a-still")).not.toBe(null);
+  });
 });

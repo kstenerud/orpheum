@@ -6,6 +6,7 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { PlayView } from "./play.tsx";
+import { playbackPlayingHere } from "./playing-here.ts";
 import {
   bodyField,
   buttonWithText,
@@ -22,6 +23,16 @@ import { choosing } from "./test-player-menus.tsx";
 import { withServices } from "./test-services.tsx";
 
 let mounted: Mounted | undefined;
+
+const answers = {
+  "GET /files/2/waits": [200, {}],
+  "GET /files/2/availability": [200, {}],
+  "GET /files/2/up-next": [200, {}],
+  "GET /files/2/trickplay": [404, {}],
+  "POST /playback/t/report": [200, {}],
+  "DELETE /playback/t": [204, null],
+  "POST /problem-reports": [201, { id: 1 }],
+} as const;
 
 afterEach(() => {
   mounted?.unmount();
@@ -40,18 +51,7 @@ describe("a problem reported from the Play page's ⁝", () => {
           decision={directDecision({ playbackId: 31 })}
           onDecideAgain={() => undefined}
         />,
-        servedBy(
-          {
-            "GET /files/2/waits": [200, {}],
-            "GET /files/2/availability": [200, {}],
-            "GET /files/2/up-next": [200, {}],
-            "GET /files/2/trickplay": [404, {}],
-            "POST /playback/t/report": [200, {}],
-            "DELETE /playback/t": [204, null],
-            "POST /problem-reports": [201, { id: 1 }],
-          },
-          heard,
-        ),
+        servedBy({ ...answers }, heard),
       ),
     );
     await fire(
@@ -65,5 +65,26 @@ describe("a problem reported from the Play page's ⁝", () => {
     const sent = heard.find((each) => each.methodAndPath === "POST /problem-reports");
     expect(sent).toBeDefined();
     expect(bodyField(sent!, "playback")).toMatchObject({ fileId: 2, playbackId: 31 });
+  });
+});
+
+// A report made from elsewhere on the page, its ⁝ or the problem button, names the playback the
+// page plays (D524, the owner, 2026-12-01).
+describe("the Play page's playback", () => {
+  it("is noted as the one playing here while the page is shown, and no longer after", async () => {
+    mounted = await mount(
+      withServices(
+        <PlayView
+          fileId={2}
+          decision={directDecision({ playbackId: 31 })}
+          onDecideAgain={() => undefined}
+        />,
+        servedBy({ ...answers }, []),
+      ),
+    );
+    expect(playbackPlayingHere()).toBe(31);
+    mounted.unmount();
+    mounted = undefined;
+    expect(playbackPlayingHere()).toBe(undefined);
   });
 });
