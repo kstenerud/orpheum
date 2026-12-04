@@ -993,8 +993,10 @@ Together voice; the privacy page says so (A17) [I].
 **The web client remembers a core's identity key** (D290 §3, S1; D292 §4). On first contact it
 checks the fingerprint its link or QR carried (§3.1): over a direct path, it asks the core to sign a
 nonce with its identity key (§2.1); over WebRTC, the answer's signature verifies under that key
-(§2.5). It keeps the public key per `coreId`, and checks it on every later visit and every WebRTC
-answer. Not built.
+(§2.5). It keeps the key's fingerprint per `coreId`, not the key
+(`web/apps/web/src/loader-households.ts`, `web/packages/sdk/src/core-target.ts`), and checks each
+key it is shown against it, on every later visit and every WebRTC answer. A key the core changed
+to is taken by the chain of statements D617 decides, which is not built.
 
 **What the remembered key does** (A7, T3, E9). On WebRTC it is enforced: the browser holds the DTLS
 fingerprint the core signed. On HTTPS a page can neither see nor pin the server's certificate, so a
