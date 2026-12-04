@@ -3,6 +3,7 @@
 /* An offer over a film (offer-card.tsx): a card on the film's card ground, at most 26rem wide, or
    the film's width less 3rem where that is less; the still, the words and the buttons. */
 .offer-card {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
@@ -42,6 +43,16 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
+}
+
+/* A card pressed itself, with no buttons of its own, takes a press anywhere on it: its ground around
+   the button, the card's room, was the picture's, and a finger's tap there showed or hid the
+   controls instead of taking the offer (the owner, 2026-12-04). The button's own look is kept; only
+   where it is pressed grows to the card. */
+.offer-card:not(:has(.offer-card__buttons)) .offer-card__take::after {
+  position: absolute;
+  inset: 0;
+  content: "";
 }
 
 .offer-card__take {

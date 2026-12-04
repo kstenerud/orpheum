@@ -122,3 +122,107 @@ describe("the skip over a television's film", () => {
     await expect.poll(shown).toBe("hidden");
   });
 });
+
+/** Makes the device's pointer a finger, as a phone's is, for what asks (pointer: coarse). */
+function heldByAFinger(): void {
+  const own = window.matchMedia.bind(window);
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => {
+    const list = own(query);
+    if (query === "(pointer: coarse)") {
+      Object.defineProperty(list, "matches", { get: () => true });
+    }
+    return list;
+  });
+}
+
+/** Waits ms of the real clock, as a finger's lift and a browser's click take. */
+async function after(ms: number): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** What a finger's tap at x, y in the window makes its events with. */
+function touchAt(x: number, y: number): PointerEventInit {
+  const at = { clientX: x, clientY: y, bubbles: true, cancelable: true, composed: true };
+  return { ...at, pointerType: "touch", pointerId: 7, isPrimary: true };
+}
+
+/**
+ * A finger's tap at x, y as a phone's browser gives it: the pointer's down and up on what lies under
+ * it then, and its click a moment after, on what lies there by then, React's answer to the lift
+ * drawn between.
+ */
+async function tapAt(x: number, y: number): Promise<void> {
+  const tap = touchAt(x, y);
+  document.elementFromPoint(x, y)?.dispatchEvent(new PointerEvent("pointerdown", tap));
+  await after(50);
+  document.elementFromPoint(x, y)?.dispatchEvent(new PointerEvent("pointerup", tap));
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  await after(20);
+  document.elementFromPoint(x, y)?.dispatchEvent(new MouseEvent("click", { ...tap, detail: 1 }));
+}
+
+/** File 1030's page and playback, its intro from its start to 59 s, so the skip shows as it opens. */
+const filmOpeningOnItsIntro: WalkAnswers = {
+  ...filmWithAnIntro,
+  "POST /playback": directDecision({
+    titleName: "Film 3",
+    plays: { itemId: 103, kind: "film", libraryId: 1 },
+    url: "/no-such-media",
+    segments: [{ type: "intro", startMs: 0, endMs: 59_000 }],
+  }),
+};
+
+describe("the skip over a phone's film, tapped (the owner, 2026-12-04)", () => {
+  let walking: Walking | undefined;
+  afterEach(() => {
+    walking?.unmount();
+    walking = undefined;
+    vi.restoreAllMocks();
+  });
+
+  /** A phone on its side, laid out as a phone's, the skip shown alone over its film at 5 s. */
+  async function skipShownAlone(): Promise<HTMLVideoElement> {
+    heldByAFinger();
+    await page.viewport(851, 393);
+    walking = await mountApp(walkServices(filmOpeningOnItsIntro, "/play/1030", []));
+    const video = await theVideoAt(walking, 5);
+    await expect
+      .poll(() => {
+        video.dispatchEvent(new Event("timeupdate"));
+        return shown();
+      })
+      .toBe("convenience");
+    expect(document.querySelector(".player-overlay")?.getAttribute("data-layout")).toBe("phone");
+    return video;
+  }
+
+  /** The skip's card, where it is drawn. */
+  function card(): DOMRect {
+    const drawn = document.querySelector(".player-overlay .offer-card");
+    if (drawn === null) {
+      throw new Error("no skip over the film");
+    }
+    return drawn.getBoundingClientRect();
+  }
+
+  // The tap opened the overlay, whose shield came up over the card at once and took the tap's click.
+  it("skips at a tap on the card shown alone", async () => {
+    const video = await skipShownAlone();
+    const box = card();
+    await tapAt(box.left + box.width / 2, box.top + box.height / 2);
+    await expect.poll(() => video.currentTime).toBe(59);
+  });
+
+  // The card's room around its button was the picture's: a tap there hid the controls and the card.
+  it("skips at a tap on the card's room around its button, the controls shown staying", async () => {
+    const video = await skipShownAlone();
+    await userEvent.keyboard("{ArrowDown}");
+    await expect.poll(shown).toBe("full");
+    await after(800); // past the shield's hold of the controls just shown
+    const box = card();
+    await tapAt(box.left + 4, box.top + box.height / 2);
+    await expect.poll(() => video.currentTime).toBe(59);
+    await after(500); // past a side's wait for a second tap
+    expect(shown()).toBe("full");
+  });
+});

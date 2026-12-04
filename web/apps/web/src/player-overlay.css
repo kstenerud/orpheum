@@ -189,6 +189,16 @@
   inset-inline-end: 0;
 }
 
+/* An offer that showed before the rest of the overlay lies over the overlay's shield (OverlayShield,
+   VQ347), on the film's layer for offers: the shield holds the controls a tap has just shown, and
+   the offer was there before the tap. Under the shield, a finger's tap on Skip intro shown alone
+   opened the overlay, the shield came up in that same moment, and the tap's click fell on it, so
+   nothing skipped (the owner, 2026-12-04, a phone in full screen). One drawn with the controls a tap
+   shows, after its time alone, is held with them. */
+.player-overlay[data-offer] .player-overlay__top > .convenience-area {
+  z-index: var(--layer-video-offer);
+}
+
 .convenience-area__ends {
   display: flex;
   align-items: center;

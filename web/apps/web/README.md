@@ -853,11 +853,15 @@ The web client: the browser and phone interface, served embedded by the core. MP
   offer in the convenience area, for `skipShownAloneMs` (10 s) from the segment's start, then while the
   controls show and in the bar under the film; a press, or a seek out of the segment, hides it. On a
   television it takes focus as it shows where nothing else has it (never from a control), so OK
-  presses it. On an episode with a next one Up next takes the place of *Skip credits*, and any skip
+  presses it. A finger's tap anywhere on the card takes it: a card pressed itself takes a press on
+  its whole ground, and an offer shown before the rest of the overlay lies over the shield that holds
+  the controls a tap has just shown (`offer-card.css`, `player-overlay.css`). On an episode with a
+  next one Up next takes the place of *Skip credits*, and any skip
   goes while Up next shows: one offer at a time (`PlayersOffers`). A commercial seeks to its end as the
   film comes to it, once in the playback, so a seek back into it plays it. A cast's receiver offers no
   skip, and a Watch Together guest neither skips nor sees one: the host's player leads (D246 §8).
-  `src/segments.test.tsx`, `src/up-next.test.tsx`, `src/together-viewer.test.tsx`.
+  `src/segments.test.tsx`, `src/segments.browser.test.tsx`, `src/up-next.test.tsx`,
+  `src/together-viewer.test.tsx`.
 - **An episode reached from the one beside it starts at 0:00** (the owner, 2026-12-04): Up next,
   pressed or run out, and the player's next and previous open it at `atMs: 0`, wherever its person
   left it, nearly finished too, and a Watch Together host puts its group on it there; a cast's remote's
