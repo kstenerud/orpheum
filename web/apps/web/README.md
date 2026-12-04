@@ -346,9 +346,14 @@ The web client: the browser and phone interface, served embedded by the core. MP
   over, never that the address has no invitation (staging, 2026-10-29; VQ136). A Play page that
   asks a guest's session what it plays and finds it over, loaded again after it ended or on a device
   that hosted it too, the guest's own person, ends it so as well, the film never played as their own
-  (`WhoseFilm`; the owner's S23, staging, 2026-10-30; VQ192).
+  (`WhoseFilm`; the owner's S23, staging, 2026-10-30; VQ192). A viewer's player, a guest's by link
+  alone too, reports its play as an own play's does, by the one reporter (`useViewerReports` in
+  `src/play-state.ts`): its start, where it is each report interval, its pauses, seeks, stalls and end,
+  and where it was left, by the membership; the server keeps it as the person's whose membership it
+  is, a device of theirs having joined signed in, and nothing of a guest's by link alone (D191 §2,
+  D243 §2; the owner, 2026-12-04).
   `src/together-viewer.test.tsx`, `src/together-guest-play.test.tsx`, `src/together-viewer-shell.test.tsx`,
-  `src/together-viewer-over.test.tsx`,
+  `src/together-viewer-over.test.tsx`, `src/together-viewer-reports.test.tsx`,
   `src/notice-note.test.tsx`.
 - **The session a person hosts stays on the device that started it** (D442, amending D267 §2;
   `src/together-mine.ts`): a reload there keeps hosting by the tab's membership; the person's

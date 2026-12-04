@@ -295,7 +295,8 @@ func hasPlayedBy(playback tokenPlayback, report Report) bool {
 
 // keepReported keeps what a new report says: the own picture it gave up, by its device (D493), kept
 // first, so a report whose keeping fails has kept nothing and may be sent again; then, but for a
-// Watch Together viewer, who is nobody's and has nothing it watches recorded (D243 §2), the report.
+// report that is nobody's, as a Watch Together guest's by link alone, whose membership no device
+// joined signed in (D191 §2, D243 §2), the report.
 func (service *Service) keepReported(
 	ctx context.Context, playback tokenPlayback, userID, deviceID int64, now time.Time, report Report,
 ) error {

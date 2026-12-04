@@ -278,46 +278,91 @@ function reportPlayerOf(video: HTMLVideoElement, reporter: PlayReporter): void {
   reporter.reportFramesWith(() => framesShownOf(video));
 }
 
+/** What startPlayReports hands back: its reporter, where the video last held media, and the stopping. */
+interface PlayReports {
+  readonly reporter: PlayReporter;
+  readonly lastPositionMs: () => number;
+  /** Ends the reports with the last, where the video was left (recordAbandoned). */
+  readonly stop: () => void;
+}
+
+/**
+ * The one way a playing video's play state is reported, a person's own play's and a Watch Together
+ * viewer's alike (D191, D243 §2; the owner, 2026-12-04): each change of state with the spans it
+ * closed, its stalls and what its player says of itself, where it is every reportEveryMs while
+ * playing and when the page is hidden, and, at the stop, where it was left. send sends each report.
+ */
+function startPlayReports(
+  video: HTMLVideoElement,
+  playback: {
+    readonly mediaToken: string;
+    readonly resumePositionMs: number;
+    readonly readLinkKbps: () => number | undefined;
+    readonly pathMoves: PathMoves | undefined;
+    readonly movingDown: Pick<MovingDown, "stalled">;
+    readonly hasFailed: () => boolean;
+  },
+  send: ConstructorParameters<typeof PlayReporter>[0],
+): PlayReports {
+  const reporter = new PlayReporter(send, reportSeqCounter(playback.mediaToken));
+  reporter.measureLinkWith(playback.readLinkKbps);
+  reportPlayerOf(video, reporter);
+  const page = watchPage(video, reporter, playback.pathMoves);
+  const videoEvents = reportVideoEvents(video, reporter, { ...playback, contexts: page.contexts });
+  const stopWatching = watchForReport(video, reporter, playback);
+  const stopTelling = reportWhilePlaying(video, reporter, videoEvents.lastPositionMs);
+  return {
+    reporter,
+    lastPositionMs: videoEvents.lastPositionMs,
+    stop: () => {
+      stopTelling();
+      stopWatching();
+      page.stop();
+      videoEvents.stop();
+      // The video may be emptied already: where it last was is where the person left it.
+      reporter.recordAbandoned(videoEvents.lastPositionMs());
+    },
+  };
+}
+
 function startReporting(
   video: HTMLVideoElement,
   playback: PlayStateOf & { readonly api: Api; readonly hasFailed: () => boolean },
   listener: ReportListener,
 ): Reporting {
-  const { api, mediaToken, hasFailed } = playback;
+  const { api, mediaToken } = playback;
   let isStopped = false;
   const movingDown = new MovingDown({
     readLinkKbps: playback.readLinkKbps,
     askAgain: () => {
-      reporter.flush(positionMs(video));
+      reports.reporter.flush(positionMs(video));
     },
     onMove: listener.onLowerQuality,
   });
-  const reporter = new PlayReporter(async (report, options) => {
-    if (isStopped) {
-      return;
-    }
-    try {
-      const answer = await sendReport(api, { mediaToken, ...options }, report);
-      if (answer.stop !== undefined) {
-        isStopped = true;
-        video.pause();
-        listener.onStopped(answer.stop.message);
+  const loss = watchForLoss(video, listener, () => reports.lastPositionMs());
+  const reports = startPlayReports(
+    video,
+    { ...playback, pathMoves: playback.pathMoves, movingDown },
+    async (report, options) => {
+      if (isStopped) {
+        return;
       }
-      movingDown.answered(answer.lowerQuality);
-    } catch (cause) {
-      if (cause instanceof ReportRefused && !loss.isReopened(cause.cause)) {
-        listener.onRefused(cause.cause);
+      try {
+        const answer = await sendReport(api, { mediaToken, ...options }, report);
+        if (answer.stop !== undefined) {
+          isStopped = true;
+          video.pause();
+          listener.onStopped(answer.stop.message);
+        }
+        movingDown.answered(answer.lowerQuality);
+      } catch (cause) {
+        if (cause instanceof ReportRefused && !loss.isReopened(cause.cause)) {
+          listener.onRefused(cause.cause);
+        }
+        throw cause;
       }
-      throw cause;
-    }
-  }, reportSeqCounter(mediaToken));
-  const loss = watchForLoss(video, listener, () => videoEvents.lastPositionMs());
-  reporter.measureLinkWith(playback.readLinkKbps);
-  reportPlayerOf(video, reporter);
-  const page = watchPage(video, reporter, playback.pathMoves);
-  const videoEvents = reportVideoEvents(video, reporter, { ...playback, contexts: page.contexts });
-  const stopWatching = watchForReport(video, reporter, { movingDown, hasFailed });
-  const stopTelling = reportWhilePlaying(video, reporter, videoEvents.lastPositionMs);
+    },
+  );
   const stopSaying = sayInterestOf(video, (said) => {
     sendInterest(api, { mediaToken }, said);
   });
@@ -327,16 +372,11 @@ function startReporting(
     // The player's page is gone, to anywhere but another film: its runs finish what it keeps ahead
     // (D309 §7). Another film's start, or Watching's move to it, says it was replaced.
     leavePlayback(api, mediaToken, "left");
-    stopTelling();
     movingDown.stop();
-    stopWatching();
-    page.stop();
-    videoEvents.stop();
-    // The video may be emptied already: where it last was is where the person left it.
-    reporter.recordAbandoned(videoEvents.lastPositionMs());
+    reports.stop();
   };
   const reportNow = (): void => {
-    reporter.flush(videoEvents.lastPositionMs());
+    reports.reporter.flush(reports.lastPositionMs());
   };
   return { reportNow, stop };
 }
@@ -505,21 +545,25 @@ export function usePlayState(
 }
 
 /**
- * Reports a viewer's stalls, and the link's speed, on the playback its membership started, by the
- * headers that carry it (D247 §2): nothing of what a viewer watches is kept (D243 §2), so nothing
- * else is said, and the video is not moved, since it follows the group. It returns the lower quality
- * a stall started, once it is ready and the player still cannot keep up (D253), undefined until
- * then.
+ * Reports a Watch Together viewer's playback, on the playback its membership started, by the headers
+ * that carry it, as a person's own play is reported (startPlayReports): its changes of state with
+ * their spans, where it is every reportEveryMs while playing and when the page is hidden, at its end
+ * where it was left, and its stalls and link (D247 §2). Whose watching it is, the server decides: a
+ * membership that is a person's keeps it as theirs, though this device be signed in to nothing (D191
+ * §2), and a guest's by link alone keeps nothing (D243 §2; the owner, 2026-12-04). It starts nowhere
+ * of its own and is not moved, since it follows the group, and pauses for no admin's stop. It
+ * returns the lower quality a stall started, once it is ready and the player still cannot keep up
+ * (D253), undefined until then.
  */
-export function useStallReports(
+export function useViewerReports(
   api: Api,
   videoRef: RefObject<HTMLVideoElement | null>,
   playback: ReportTo & { readonly readLinkKbps: () => number | undefined },
 ): LadderOffer | undefined {
   const { mediaToken, headers } = playback;
+  const { pathMoves } = useServices();
   const [lowerQuality, setLowerQuality] = useState<LadderOffer | undefined>(undefined);
-  const linkReader = useRef(playback.readLinkKbps);
-  linkReader.current = playback.readLinkKbps;
+  const linkReader = useLatest(playback.readLinkKbps);
   useEffect(() => {
     const video = videoRef.current;
     if (video === null) {
@@ -529,21 +573,29 @@ export function useStallReports(
     const movingDown = new MovingDown({
       readLinkKbps: () => linkReader.current(),
       askAgain: () => {
-        reporter.flush(positionMs(video));
+        reports.reporter.flush(positionMs(video));
       },
       onMove: setLowerQuality,
     });
-    const reporter = new PlayReporter(async (report, options) => {
-      const answer = await sendReport(api, { ...to, ...options }, report);
-      movingDown.answered(answer.lowerQuality);
-    }, reportSeqCounter(mediaToken));
-    reporter.measureLinkWith(() => linkReader.current());
-    reportPlayerOf(video, reporter);
-    const stopWatching = watchForReport(video, reporter, { movingDown, hasFailed: () => false });
+    const reports = startPlayReports(
+      video,
+      {
+        mediaToken,
+        resumePositionMs: 0,
+        readLinkKbps: () => linkReader.current(),
+        pathMoves,
+        movingDown,
+        hasFailed: () => false,
+      },
+      async (report, options) => {
+        const answer = await sendReport(api, { ...to, ...options }, report);
+        movingDown.answered(answer.lowerQuality);
+      },
+    );
     return () => {
       movingDown.stop();
-      stopWatching();
+      reports.stop();
     };
-  }, [api, videoRef, mediaToken, headers]);
+  }, [api, videoRef, mediaToken, headers, pathMoves]);
   return lowerQuality;
 }

@@ -50,7 +50,10 @@ const welcome = {
   ],
 };
 
-/** The viewer's page at address, served by answers and a fake Watch Together server. */
+/**
+ * The viewer's page at address, served by answers and a fake Watch Together server; the reports its
+ * player sends on the playback "t" taken, as a person's own play's are (useViewerReports).
+ */
 function viewerServices(
   address: string,
   answers: Answers,
@@ -66,7 +69,7 @@ function viewerServices(
   const place = fakePlace(address);
   return {
     services: {
-      ...servedBy(answers, heard, token),
+      ...servedBy({ "POST /playback/t/report": [204, undefined], ...answers }, heard, token),
       navigation: createNavigation(place),
       openTogetherSocket: server.openSocket,
     },
@@ -758,7 +761,11 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
         vi.useRealTimers();
       }
     });
-    const report = heard.find((each) => each.methodAndPath === "POST /playback/t/report");
+    const report = heard.find(
+      (each) =>
+        each.methodAndPath === "POST /playback/t/report" &&
+        JSON.stringify(each.body).includes("stalls"),
+    );
     expect(report?.body).toMatchObject({ stalls: [{ positionMs: 0 }] });
     expect(mounted.container.textContent).toContain(
       "Your connection could not keep up, so this moves to a lower quality: 432p, 0.7 Mb/s.",

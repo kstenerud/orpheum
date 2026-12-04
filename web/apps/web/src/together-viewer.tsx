@@ -50,7 +50,7 @@ import type { PlaybackDecision } from "./watching.ts";
 import { ownTrackPlaying } from "./ladder-sound.ts";
 import type { LadderOffer } from "./moving-down.ts";
 import { CommandRightsContext } from "./player-controls.tsx";
-import { useStallReports } from "./play-state.ts";
+import { useViewerReports } from "./play-state.ts";
 import { GuestTracksProvider } from "./together-guest-tracks.tsx";
 import { useDiagnosisNotes } from "./together-diagnosis.ts";
 import { useShowsAFilm } from "./film-showing.ts";
@@ -451,7 +451,7 @@ interface Following {
  * The group's film, asked for afresh each time it changes, playing as the server decided, in the one
  * player every page composes: following the group, with the Play page's controls as far as the
  * guest's rights give them (D271 §4, D555 §8), when it ends under its name as the Play page's is
- * (EndsUnderTheHeading; the owner, 2026-11-26), Tap for sound over it, its stalls told by the
+ * (EndsUnderTheHeading; the owner, 2026-11-26), Tap for sound over it, its play reported by the
  * membership, its sound and subtitles the guest's own (D471, IsGuestContext). A guest may not ask
  * why the host's file cannot be read: the player's own words are told. Asked for again as the
  * guest keeps another sound range or boost (useGuestSound, D598 §2).
@@ -586,7 +586,7 @@ interface GuestFilm {
   /** Whether the voices wait for a tap, which is asked for over the film with its own. */
   readonly isVoiceWaiting: boolean;
   readonly decision: PlaybackDecision;
-  /** The membership's authorization, by which the viewer's player reports its stalls. */
+  /** The membership's authorization, by which the viewer's player reports its play. */
   readonly headers: Readonly<Record<string, string>>;
   /** Moves the player to offer, its original having played audioTrackIndex (MovedDown). */
   readonly onLowerQuality: (offer: LadderOffer, audioTrackIndex: number | undefined) => void;
@@ -611,18 +611,21 @@ function GuestsTracks(props: FilmParts & { readonly children: ReactNode }): JSX.
 }
 
 /**
- * Under the guest's film: its stalls reported by the membership, the original's (useMovingDown), or
- * a ladder's word that its lowest cannot keep up (D247 §8). The guest's sound, subtitles and timing
- * are its menus' (GuestsTracks), none of them under the film (the owner, 2026-11-26).
+ * Under the guest's film: its play reported by the membership (useReportedPlay; D191 §2), on a
+ * ladder too, there with its word that its lowest cannot keep up (D247 §8). Its sound, subtitles and
+ * timing are its menus' (GuestsTracks), none under the film (the owner, 2026-11-26).
  */
 function GuestStalls(props: FilmParts): JSX.Element {
   const film = useGuestFilm();
   const { ladder } = props;
   return (
     <>
-      {ladder === undefined ? (
-        <ReportsStalls {...film} videoRef={props.videoRef} readLinkKbps={props.readLinkKbps} />
-      ) : (
+      <ReportsPlay
+        {...film}
+        {...props}
+        onLowerQuality={ladder === undefined ? film.onLowerQuality : staysOnTheLadder}
+      />
+      {ladder === undefined ? null : (
         <TellsCannotKeepUp
           connection={film.following.connection}
           cannotKeepUp={ladder.cannotKeepUp}
@@ -631,6 +634,9 @@ function GuestStalls(props: FilmParts): JSX.Element {
     </>
   );
 }
+
+/** A lower quality offered to a film on its ladder: it moves along the ladder by itself (D260 §1). */
+const staysOnTheLadder: GuestFilm["onLowerQuality"] = () => undefined;
 
 /**
  * Over the guest's film: the video following the group, Tap for sound, and the Play page's own
@@ -688,24 +694,23 @@ function TellsCannotKeepUp(props: {
   return null;
 }
 
-/** The original: its stalls reported by the membership (useMovingDown). */
-function ReportsStalls(props: {
+/** The guest's play, reported by the membership (useReportedPlay). */
+function ReportsPlay(props: {
   readonly videoRef: RefObject<HTMLVideoElement | null>;
   readonly readLinkKbps: () => number | undefined;
   readonly decision: PlaybackDecision;
   readonly headers: Readonly<Record<string, string>>;
   readonly onLowerQuality: GuestFilm["onLowerQuality"];
 }): null {
-  useMovingDown(props.videoRef, props, props.readLinkKbps);
+  useReportedPlay(props.videoRef, props, props.readLinkKbps);
   return null;
 }
 
 /**
- * Reports a viewer's stalls and link (D247 §2), and hands on the lower quality a stall started, once
- * it is ready and the player still cannot keep up (D253), with the audio track the original plays
- * as it moves, which the lower quality starts with (ownTrackPlaying).
+ * Reports a viewer's play (useViewerReports, D247 §2), and hands on the lower quality a stall started
+ * once ready and still needed (D253), with the original's audio track (ownTrackPlaying).
  */
-function useMovingDown(
+function useReportedPlay(
   videoRef: RefObject<HTMLVideoElement | null>,
   props: {
     readonly decision: PlaybackDecision;
@@ -715,7 +720,7 @@ function useMovingDown(
   readLinkKbps: () => number | undefined,
 ): void {
   const { api } = useServices();
-  const lowerQuality = useStallReports(api, videoRef, {
+  const lowerQuality = useViewerReports(api, videoRef, {
     mediaToken: props.decision.mediaToken,
     headers: props.headers,
     readLinkKbps,
