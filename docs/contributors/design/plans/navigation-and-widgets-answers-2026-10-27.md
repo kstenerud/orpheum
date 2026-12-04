@@ -6044,3 +6044,21 @@ name the others will see", and Join sends the account's name, which the route st
 while the account is still being read, Join is busy and sends nothing. Someone not signed in, or
 whose account could not be read, is asked as before. A refusal is told in the form's own note.
 `web/apps/web/src/together-join.test.tsx`.
+
+### Next batch: Up next opens a partly watched episode in its middle (the owner, 2026-12-04)
+
+The owner, walking Watch Together on staging: "letting the up next expire on s1e1 jumped me to the
+middle of ep 2. Not sure if that's because it was partially watched? It should have started at the
+beginning."
+
+It was. Staging's log has the group's change to the next episode's file at 4:38, where the owner's
+account had left that episode before; the three episodes after it, never watched, started at 0:00.
+The cause is not Watch Together's: Up next, its offer pressed or run out, and the next and previous
+buttons all open the Play page with the episode's file and nothing more (`up-next.tsx`), so the
+server starts it where the person left it, as it does for a title's Play (`playback/resume.go`).
+Watching alone does the same.
+
+Proposed: an episode reached from the one before it (the offer, its running out, the next button)
+starts at 0:00 whatever the person's place in it; the previous button likewise. Open for the owner:
+whether an episode opened this way that the person had nearly finished should still start at 0:00
+(proposed: yes, one rule).
