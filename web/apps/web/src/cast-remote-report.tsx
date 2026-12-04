@@ -31,6 +31,8 @@ export function receiverReportedNow(
   const state = snapshot?.group?.state;
   return {
     fileId: report.fileId,
+    // The receiver's playback, for the core's lines of it to be found (proposals-2026-12-02 E6).
+    ...(playback?.playbackId === undefined ? {} : { playbackId: playback.playbackId }),
     positionMs: Math.max(0, Math.round(position ?? 0)),
     quality: qualityOf(playback),
     state: state === "playing" || state === "paused" ? state : "",

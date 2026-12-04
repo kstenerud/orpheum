@@ -101,6 +101,11 @@ export interface FollowOptions {
    */
   readonly readPicture?: (() => PlaybackPicture | undefined) | undefined;
   /**
+   * The playback the player plays by, for the same roster, a cast's remote's problem report naming
+   * it (proposals-2026-12-02 E6); absent where nothing is to be said.
+   */
+  readonly playbackId?: number | undefined;
+  /**
    * Whether the player's film plays on a wireless receiver now, AirPlay's (the player's
    * isOnWirelessTarget): while it does, its drift is left alone further (followedTuning) and the
    * pause and play its element fires in answer to the follower's own moves are not its person's

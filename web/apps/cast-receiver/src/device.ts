@@ -690,6 +690,8 @@ export class CastDevice {
         decision.onLadder === undefined && decision.delivery === "direct" ? "direct" : "converted",
       readSound: sound.read,
       readPicture: picture.read,
+      // Its playback, for its remote's problem report to name (proposals-2026-12-02 E6).
+      playbackId: decision.playbackId,
     });
   }
 

@@ -73,3 +73,30 @@ export function positionPlayedHere(fileId: number): number | undefined {
 export function isPausedHere(fileId: number): boolean {
   return played?.fileId === fileId && played.isPaused();
 }
+
+/** The playback this tab's Play page plays its own film by, while it does (playbackPlayingHere). */
+let playbackHere: number | undefined;
+
+/**
+ * Notes, while the calling Play page plays its own film by playbackId, the playback, for the page's
+ * freezes to name it and their line to be joined to the core's lines of it (proposals-2026-12-02
+ * E6); as the page goes, none. Undefined, where the page plays no film of its own, notes nothing.
+ */
+export function useNotesPlaybackHere(playbackId: number | undefined): void {
+  useEffect(() => {
+    if (playbackId === undefined) {
+      return undefined;
+    }
+    playbackHere = playbackId;
+    return () => {
+      if (playbackHere === playbackId) {
+        playbackHere = undefined;
+      }
+    };
+  }, [playbackId]);
+}
+
+/** The playback this tab's Play page plays its own film by now, or undefined where it plays none. */
+export function playbackPlayingHere(): number | undefined {
+  return playbackHere;
+}

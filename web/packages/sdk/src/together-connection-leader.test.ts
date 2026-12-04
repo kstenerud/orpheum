@@ -79,7 +79,12 @@ describe("a session's leader, as its roster says (D371 §1)", () => {
             id: 12,
             role: "video",
             isLeader: true,
-            playback: { delivery: "converted", qualityKbps: 4200, linkKbps: 18_000 },
+            playback: {
+              playbackId: 77,
+              delivery: "converted",
+              qualityKbps: 4200,
+              linkKbps: 18_000,
+            },
           },
           { id: 13, role: "video", playback: { delivery: "teleported" } },
         ],
@@ -88,7 +93,7 @@ describe("a session's leader, as its roster says (D371 §1)", () => {
     const snapshot = connection.snapshot();
     expect(leaderOf(snapshot)).toMatchObject({
       id: 12,
-      playback: { delivery: "converted", qualityKbps: 4200, linkKbps: 18_000 },
+      playback: { playbackId: 77, delivery: "converted", qualityKbps: 4200, linkKbps: 18_000 },
     });
     expect(isLeaderOf(snapshot)).toBe(false);
     expect(snapshot.roster[0]?.devices[2]?.playback).toBeUndefined();

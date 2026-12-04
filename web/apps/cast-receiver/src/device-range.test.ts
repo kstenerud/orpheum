@@ -45,6 +45,7 @@ describe("a Chromecast's dynamic range, chosen on its cast's remote (D598 §3)",
         const body = (await request.json()) as { cause: string };
         causes.push(body.cause);
         return Response.json({
+          playbackId: 30 + causes.length,
           url: `https://core.example/media/7-${String(causes.length)}.m3u8`,
           resumePositionMs: 0,
           audioTracks: [{ audioTrackIndex: 0, streamId: 2, language: "en", kind: "plain" }],
@@ -111,6 +112,13 @@ describe("a Chromecast's dynamic range, chosen on its cast's remote (D598 §3)",
     await vi.waitFor(() => {
       expect(said()).toMatchObject({ soundRange: "full" });
     });
+    // Its playback too, for its remote's problem report to name (proposals-2026-12-02 E6).
+    const lastPlayback = (): unknown =>
+      sent
+        .map((text) => JSON.parse(text) as { type: string; playback?: { playbackId?: unknown } })
+        .filter((message) => message.type === "state")
+        .at(-1)?.playback?.playbackId;
+    expect(lastPlayback()).toBe(31);
     session?.onMessage(
       JSON.stringify({
         v: 3,

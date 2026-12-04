@@ -66,6 +66,7 @@ import {
   signingOutWithNoneHeld,
   watchForSignOut,
 } from "./signed-out-watch.ts";
+import { playbackPlayingHere } from "./playing-here.ts";
 import { mediaCredentialsOf } from "./together-playback.ts";
 import { wantsWebrtc } from "./transport-wanted.ts";
 
@@ -110,6 +111,7 @@ function pagePartsOn(mountedOn: HTMLElement): PageParts {
   reportPageFreezes({
     screen: () => navigation.route().screen,
     isFilmPlaying: () => isFilmPlayingOn(document),
+    playbackId: playbackPlayingHere,
   });
   const linkDebug = new LinkDebug(
     tabStorage(),

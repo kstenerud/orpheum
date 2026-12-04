@@ -240,7 +240,7 @@ function PlayerView(
         </PlayContext>
       </PlayTop>
       <PlaysAlong
-        {...{ receiving, fileId, video, cannotKeepUp }}
+        {...{ receiving, fileId, video, cannotKeepUp, playbackId: decision.playbackId }}
         delivery={deliveryOf(decision, moved)}
         startPositionMs={resumePositionMs}
         hasNext={tracks.hasNext}

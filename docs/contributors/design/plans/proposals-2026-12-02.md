@@ -338,6 +338,16 @@ S. No protocol, no API schema, no migration. Personal data: removes a name from 
 
 ### E6. A page freeze report and a casting problem report carry no playback number
 
+- **Built** (2026-12-04, as approved). The condition held: the one route that takes a playback by
+  its id is the admin's `POST /now-playing/{id}/stop` (`TestNowPlaying_TheAdminSeesAPlaybackAndStopsItWithAMessage`
+  refuses another person `GET /now-playing`; the declaration is held by
+  `TestArch_EveryHandlerChecksTheCallersItsOperationDeclares`), and a playback's own routes take
+  its secret token and refuse another person's (`TestChunks_AnotherPersonsTokenIsRefused`). A
+  freeze names the Play page's own playback (`playbackPlayingHere`); the receiver tells its
+  session the playback it plays by (`together.Playback.PlaybackID`, `withPlaybackId`), and the
+  remote's report carries it, the Chromecast receiver app's too (its `device.ts`);
+  `problemReportMade` says no `playbackId` where none was sent.
+
 #### What is there now
 - The core already takes and logs `playbackId` on `POST /client-problems` (internal/core/api/client_problems.go:44-48, :112 via `joiningAttributes`).
 - Page freezes: `reportPageFreezes` sends `reportFailure(text, "Orpheum:", { bound: "freezes" })` with no `playbackId` (web/apps/web/src/page-freezes.ts:58-66). `PageDoing` holds `screen` and `isFilmPlaying` only (:30-35). client-main.tsx:110-113 fills them. The SDK's facts already allow `playbackId` (web/packages/sdk/src/problem.ts:249-258).

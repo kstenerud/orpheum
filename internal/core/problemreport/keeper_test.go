@@ -19,6 +19,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // keeperStart is when the keeper's tests make their reports.
@@ -262,5 +263,21 @@ func TestMake_SaysTheDeviceAndThePlaybackItWasMadeFrom(t *testing.T) {
 		reportID, fixture.userID)
 	if logged := fixture.logs.String(); !strings.Contains(logged, want) {
 		t.Errorf("the log does not say %s:\n%s", want, logged)
+	}
+}
+
+// A report whose playback names no playback, a cast's remote's that knew none of its receiver's,
+// says no playbackId at all, not playbackId=0 (proposals-2026-12-02 E6).
+func TestMake_SaysNoPlaybackIDWhereThePlaybackNamesNone(t *testing.T) {
+	t.Parallel()
+	fixture := newKeeperFixture(t)
+	if _, err := fixture.keeper.Make(t.Context(), problemreport.Request{
+		UserID: fixture.userID, DeviceID: 41, Words: "the cast froze", Page: "/cast",
+		Playback: &problemreport.PlaybackRequest{ItemID: 12, Position: 90 * time.Second, State: "playing"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if made := testutil.LineWith(t, fixture.logs.String(), "problemReportMade"); strings.Contains(made, "playbackId") {
+		t.Errorf("problemReportMade = %s; want no playbackId where the playback names none", made)
 	}
 }

@@ -174,8 +174,9 @@ export function expectedGroupPositionMs(
 
 /** A playback in whole numbers, as the server reads them. */
 export function wholePlayback(playback: PlaybackReport): PlaybackReport {
-  const { qualityKbps, linkKbps, sound, picture } = playback;
+  const { playbackId, qualityKbps, linkKbps, sound, picture } = playback;
   return {
+    ...(playbackId === undefined ? {} : { playbackId }),
     delivery: playback.delivery,
     ...(qualityKbps === undefined ? {} : { qualityKbps: Math.round(qualityKbps) }),
     ...(linkKbps === undefined ? {} : { linkKbps: Math.round(linkKbps) }),

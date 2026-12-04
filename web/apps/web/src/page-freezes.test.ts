@@ -191,6 +191,37 @@ describe("a page's freezes, told to the core's log on every screen (the Fire TV'
   });
 });
 
+describe("a freeze's playback (proposals-2026-12-02 E6)", () => {
+  it("is sent with the playback this device plays, its line joined to the core's of it", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const sent: { text: string; playbackId: number | undefined }[] = [];
+    sendFailuresTo((text, _level, facts) => sent.push({ text, playbackId: facts?.playbackId }));
+    let told: ((startMs: number, durationMs: number) => void) | undefined;
+    let playbackId: number | undefined = 812;
+    const stop = reportPageFreezes(
+      { screen: () => "play", isFilmPlaying: () => true, playbackId: () => playbackId },
+      {
+        nowMs: () => Date.now(),
+        isHidden: () => false,
+        longTasks: (task) => {
+          told = task;
+          return () => {
+            told = undefined;
+          };
+        },
+      },
+    );
+    told?.(0, 2000);
+    vi.advanceTimersByTime(pageFreezeReportEveryMs);
+    playbackId = undefined;
+    told?.(0, 2000);
+    stop();
+    expect(sent.map((each) => each.playbackId)).toEqual([812, undefined]);
+    sendFailuresTo(() => undefined);
+    vi.restoreAllMocks();
+  });
+});
+
 describe("whether a film plays on the page", () => {
   it("is whether any of its videos plays", () => {
     const video = (

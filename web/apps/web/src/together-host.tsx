@@ -97,6 +97,8 @@ interface LeadingPlayer {
   readonly readSound?: (() => PlaybackSound | undefined) | undefined;
   /** What the film shows that may be chosen, which the session is told for a cast's remote (picture-panel.ts). */
   readonly readPicture?: (() => PlaybackPicture | undefined) | undefined;
+  /** The playback the film plays by, which the session is told for a cast's remote's report (E6). */
+  readonly playbackId?: number | undefined;
 }
 
 /**
@@ -108,7 +110,7 @@ interface LeadingPlayer {
  */
 export function useLeadingPlayer(leading: LeadingPlayer): void {
   const { connection, isWelcomed, fileId, video, startPositionMs, putOnAtMs, delivery } = leading;
-  const { readSound, readPicture, isPutOnPaused } = leading;
+  const { readSound, readPicture, isPutOnPaused, playbackId } = leading;
   // The title the film plays as, which the session is told it plays as too (B0 question 20).
   const itemId = use(OpenedAsContext);
   // The session it put its film on for: each it comes to lead, once (a cast's receiver taking its
@@ -140,8 +142,9 @@ export function useLeadingPlayer(leading: LeadingPlayer): void {
             delivery,
             readSound,
             readPicture,
+            playbackId,
           }),
-    [connection, fileId, video, delivery, readSound, readPicture],
+    [connection, fileId, video, delivery, readSound, readPicture, playbackId],
   );
 }
 

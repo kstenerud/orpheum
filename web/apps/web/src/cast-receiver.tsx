@@ -43,6 +43,7 @@ import {
   useToldTheCastHowItPlays,
 } from "./cast-receiver-sound.ts";
 import { useLatest } from "./latest.ts";
+import { useNotesPlaybackHere } from "./playing-here.ts";
 import { useServices, useToken } from "./services.tsx";
 import { useLive } from "./live.tsx";
 import type { Navigation } from "./navigation.ts";
@@ -85,12 +86,22 @@ export function PlaysAlong(props: {
   readonly hasNext: boolean;
   /** How the film is given to the player, which its session is told (D371 §4). */
   readonly delivery?: PlaybackReport["delivery"] | undefined;
+  /** The playback the film plays by, which a cast's remote's problem report names (E6). */
+  readonly playbackId?: number | undefined;
 }): JSX.Element {
-  const { receiving, hasNext, ...player } = props;
+  const { receiving, hasNext, playbackId, ...player } = props;
+  // The playback this device plays its own film by, which the page's freezes name (E6).
+  useNotesPlaybackHere(receiving === undefined ? playbackId : undefined);
   return receiving === undefined ? (
     <HostPlaysTogether {...player} />
   ) : (
-    <CastReceiver key={receiving.cast.castId} receiving={receiving} hasNext={hasNext} {...player} />
+    <CastReceiver
+      key={receiving.cast.castId}
+      receiving={receiving}
+      hasNext={hasNext}
+      playbackId={playbackId}
+      {...player}
+    />
   );
 }
 
@@ -187,6 +198,8 @@ export function CastReceiver(props: {
   readonly hasNext?: boolean;
   /** How the film is given to the player, which the remote shows (D371 §4). */
   readonly delivery?: PlaybackReport["delivery"] | undefined;
+  /** The playback the film plays by, which the remote's problem report names (E6). */
+  readonly playbackId?: number | undefined;
 }): JSX.Element {
   const { api } = useServices();
   const { cast, onLeave } = props.receiving;
@@ -203,6 +216,7 @@ export function CastReceiver(props: {
     putOnAtMs: cast.positionMs,
     isPutOnPaused: cast.isPaused === true && cast.positionMs !== undefined,
     delivery: props.delivery,
+    playbackId: props.playbackId,
     readSound: soundPanel?.read,
     readPicture: picturePanel?.read,
   });
@@ -212,6 +226,7 @@ export function CastReceiver(props: {
     cast: castConnection === connection ? undefined : castConnection,
     video,
     delivery: props.delivery,
+    playbackId: props.playbackId,
     panel: soundPanel,
   });
   useFillsTheWindow(video);

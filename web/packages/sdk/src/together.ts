@@ -132,6 +132,11 @@ function deviceStatusIn(value: unknown): DeviceStatus | undefined {
  * side should get information about playback, such as the transcoding and bandwidth choices".
  */
 export interface PlaybackReport {
+  /**
+   * The playback it plays by, which a cast's remote puts in its problem report for the core's lines
+   * of it to be found (proposals-2026-12-02 E6); undefined where it does not say.
+   */
+  readonly playbackId?: number | undefined;
   readonly delivery: "direct" | "converted";
   readonly qualityKbps?: number | undefined;
   readonly linkKbps?: number | undefined;
@@ -428,6 +433,7 @@ function playbackIn(value: unknown): PlaybackReport | undefined {
     return typeof each === "number" && each > 0 ? each : undefined;
   };
   return {
+    playbackId: kbps("playbackId"),
     delivery,
     qualityKbps: kbps("qualityKbps"),
     linkKbps: kbps("linkKbps"),

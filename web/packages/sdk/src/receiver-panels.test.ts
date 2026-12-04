@@ -88,4 +88,14 @@ describe("a receiver's panels worked by its cast's remote (D555 §3)", () => {
     );
     expect(cast.reports).toHaveLength(1);
   });
+
+  it("tells the cast the playback its film plays by, for the remote's report (proposals-2026-12-02 E6)", () => {
+    const cast = castSession();
+    const stop = toldTheCastHowItPlays(cast, new EventTarget(), {
+      delivery: "direct",
+      playbackId: 812,
+    });
+    expect(cast.reads()?.()).toEqual({ playbackId: 812, delivery: "direct" });
+    stop();
+  });
 });

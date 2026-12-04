@@ -65,14 +65,21 @@ export function useToldTheCastHowItPlays(told: {
   readonly video: HTMLVideoElement | null;
   readonly delivery: PlaybackReport["delivery"] | undefined;
   readonly panel: SoundPanel | undefined;
+  /** The playback the film plays by, which the remote's problem report names (E6). */
+  readonly playbackId?: number | undefined;
 }): void {
-  const { cast, video, delivery, panel } = told;
+  const { cast, video, delivery, panel, playbackId } = told;
   // What the film shows that may be chosen (picture-panel.ts, D440 §5), told with how it plays.
   const readPicture = use(PicturePanelContext)?.read;
   useEffect(() => {
     if (cast === undefined || video === null) {
       return undefined;
     }
-    return toldTheCastHowItPlays(cast, video, { delivery, readSound: panel?.read, readPicture });
-  }, [cast, video, delivery, panel, readPicture]);
+    return toldTheCastHowItPlays(cast, video, {
+      delivery,
+      readSound: panel?.read,
+      readPicture,
+      playbackId,
+    });
+  }, [cast, video, delivery, panel, readPicture, playbackId]);
 }

@@ -14,6 +14,10 @@ import (
 // estimated as it chose that quality, in kb/s, each 0 while unknown. The owner: "The controller side
 // should get information about playback, such as the transcoding and bandwidth choices" (D371 §4).
 type Playback struct {
+	// PlaybackID is the player's playback, which a cast's remote puts in its problem report; 0 where
+	// it does not say. Safe to tell every member: no route acts on a playback by its id but the
+	// admin's, and the playback's own routes take its secret token (proposals-2026-12-02 E6).
+	PlaybackID  int64  `json:"playbackId,omitempty"`
 	Delivery    string `json:"delivery"`
 	QualityKbps int64  `json:"qualityKbps,omitempty"`
 	LinkKbps    int64  `json:"linkKbps,omitempty"`
@@ -248,8 +252,8 @@ const (
 // quality or link.
 func (playback Playback) isKnown() bool {
 	return (playback.Delivery == DeliveryDirect || playback.Delivery == DeliveryConverted) &&
-		playback.QualityKbps >= 0 && playback.LinkKbps >= 0 && playback.Sound.isKnown() &&
-		playback.Picture.isKnown()
+		playback.PlaybackID >= 0 && playback.QualityKbps >= 0 && playback.LinkKbps >= 0 &&
+		playback.Sound.isKnown() && playback.Picture.isKnown()
 }
 
 // takeAside takes what a device says that moves no one's place: a note logged, its standing, a sound

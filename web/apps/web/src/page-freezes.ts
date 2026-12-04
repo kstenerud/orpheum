@@ -32,6 +32,11 @@ export interface PageDoing {
   readonly screen: () => string;
   /** Whether a film plays on the page. */
   readonly isFilmPlaying: () => boolean;
+  /**
+   * The playback this device plays, its line joined by its id to the core's lines of it
+   * (proposals-2026-12-02 E6); omitted or undefined, none.
+   */
+  readonly playbackId?: (() => number | undefined) | undefined;
 }
 
 /** How the page is watched: its clock, whether it is hidden, its long tasks, and where reports go. */
@@ -47,7 +52,7 @@ export interface PageFreezeWatch {
    * Where each report goes; omitted, the core's log through the page's failures, the console's line
    * headed "Orpheum:" alone, as a freeze is no request's failure.
    */
-  readonly report?: (text: string) => void;
+  readonly report?: (text: string, playbackId: number | undefined) => void;
 }
 
 /**
@@ -59,10 +64,13 @@ export function reportPageFreezes(doing: PageDoing, watch: PageFreezeWatch = {})
   const nowMs = watch.nowMs ?? (() => performance.now());
   const report =
     watch.report ??
-    ((text: string) => {
+    ((text: string, playbackId: number | undefined) => {
       // Within the freezes' own bound: a page that froze often spent the failures' bound before the
       // player's fatal failure came (the logging audit, 2026-12-01).
-      reportFailure(text, "Orpheum:", { bound: "freezes" });
+      reportFailure(text, "Orpheum:", {
+        bound: "freezes",
+        ...(playbackId === undefined ? {} : { playbackId }),
+      });
     });
   let lastReportMs: number | undefined;
   let held: Freeze[] = [];
@@ -80,6 +88,7 @@ export function reportPageFreezes(doing: PageDoing, watch: PageFreezeWatch = {})
         (more.length === 0
           ? ""
           : `; ${String(more.length)} more since, the longest ${seconds(longest)}`),
+      doing.playbackId?.(),
     );
   };
   const stopWatching = watchFreezes(

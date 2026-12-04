@@ -4,7 +4,13 @@
 import type { JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { isPausedHere, positionPlayedHere, useNotesPlayingHere } from "./playing-here.ts";
+import {
+  isPausedHere,
+  playbackPlayingHere,
+  positionPlayedHere,
+  useNotesPlaybackHere,
+  useNotesPlayingHere,
+} from "./playing-here.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 
 /** A Play page playing fileId here, standing as its video says. */
@@ -38,5 +44,23 @@ describe("the film played here, for a cast started from it (D364 §1)", () => {
     video.isPaused = false; // the video gone with its page plays no more; it was left paused
     expect(isPausedHere(4)).toBe(true);
     expect(positionPlayedHere(4)).toBe(61_000);
+  });
+});
+
+/** A Play page playing its own film by playbackId, or another's (undefined). */
+function PlaysByPlayback(props: { readonly playbackId: number | undefined }): JSX.Element {
+  useNotesPlaybackHere(props.playbackId);
+  return <p>playing</p>;
+}
+
+describe("the playback played here, for the page's freezes to name (proposals-2026-12-02 E6)", () => {
+  it("is the own film's playback while its page plays it, and none once the page goes", async () => {
+    const shown = await mount(<PlaysByPlayback playbackId={812} />);
+    expect(playbackPlayingHere()).toBe(812);
+    shown.unmount();
+    expect(playbackPlayingHere()).toBeUndefined();
+    const receiving = await mount(<PlaysByPlayback playbackId={undefined} />);
+    expect(playbackPlayingHere()).toBeUndefined();
+    receiving.unmount();
   });
 });

@@ -191,7 +191,9 @@ func (keeper *Keeper) Make(ctx context.Context, request Request) (int64, error) 
 		return 0, fmt.Errorf("keep the problem report: %w", err)
 	}
 	attributes := []any{"reportId", reportID, "userId", request.UserID, "deviceId", request.DeviceID}
-	if request.Playback != nil {
+	// A cast's remote that knew no playback of its receiver's sends none: no playbackId=0 to join by
+	// (proposals-2026-12-02 E6).
+	if request.Playback != nil && request.Playback.PlaybackID != 0 {
 		attributes = append(attributes, "playbackId", request.Playback.PlaybackID)
 	}
 	keeper.parts.Logger.InfoContext(ctx, "made a problem report",

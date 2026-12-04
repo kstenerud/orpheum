@@ -345,7 +345,7 @@ func TestHub_TheRosterSaysHowEachPlayerPlaysTheFilm(t *testing.T) {
 		t.Fatal("the remote's roster has no receiver")
 		return DeviceView{}
 	}
-	converted := Playback{Delivery: DeliveryConverted, QualityKbps: 4200, LinkKbps: 18_000}
+	converted := Playback{PlaybackID: 77, Delivery: DeliveryConverted, QualityKbps: 4200, LinkKbps: 18_000}
 	stage.command(t, receiver, CommandChangeItem, 12)
 	stage.hub.Handle(t.Context(), receiver, Inbound{
 		Type: MessageState, IsPlaying: true, Playback: &converted, FileID: 12,

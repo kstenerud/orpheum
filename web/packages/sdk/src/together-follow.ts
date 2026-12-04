@@ -14,7 +14,13 @@ import {
   isLeaderOf,
 } from "./together-roster.ts";
 import { GroupJumpsTold, type ChunkLoaded } from "./together-player-events.ts";
-import { GroupLeader, isCaughtUp, LeaderCatchUp, PlaybackTold } from "./together-leader.ts";
+import {
+  GroupLeader,
+  isCaughtUp,
+  LeaderCatchUp,
+  PlaybackTold,
+  withPlaybackId,
+} from "./together-leader.ts";
 import { commandOfEvent, mayLead, sendAfterMs, type GroupNow } from "./together-lead.ts";
 import { FollowedChanges, heldByOf, notePlayedWhileHeld } from "./together-followed.ts";
 import { OwnMoves } from "./together-own-moves.ts";
@@ -186,7 +192,7 @@ export class GroupFollower {
     this.#wasReportedBuffering = isBuffering;
     const remembered = this.#placeRemembered(isBuffering, isLeading);
     const loadsFaster = this.#refill.loadsFaster();
-    const playback = this.#playback.report();
+    const playback = withPlaybackId(this.#playback.report(), this.#options.playbackId);
     return {
       fileId: this.#options.fileId,
       positionMs: positionMsOf(this.#media),

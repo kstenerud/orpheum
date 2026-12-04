@@ -316,3 +316,15 @@ export class PlaybackTold {
         };
   }
 }
+
+/**
+ * A player's playback as it tells its session, naming the playback it plays by where playbackId
+ * is given, for a cast's remote to put in its problem report and the core's lines of it to be found
+ * (proposals-2026-12-02 E6); undefined where report is.
+ */
+export function withPlaybackId(
+  report: PlaybackReport | undefined,
+  playbackId: number | undefined,
+): PlaybackReport | undefined {
+  return report === undefined || playbackId === undefined ? report : { playbackId, ...report };
+}

@@ -11,7 +11,7 @@
 import type { PlaybackPicture } from "./playback-picture.ts";
 import type { PlaybackSound } from "./playback-sound.ts";
 import type { TellsPlaybackAlone, TogetherConnection } from "./together-connection.ts";
-import { PlaybackTold } from "./together-leader.ts";
+import { PlaybackTold, withPlaybackId } from "./together-leader.ts";
 import { playerSwitchedQualityEvent } from "./together-player-events.ts";
 import type { PlaybackReport } from "./together.ts";
 
@@ -61,6 +61,8 @@ export interface HowItPlays {
   readonly delivery: PlaybackReport["delivery"] | undefined;
   readonly readSound?: (() => PlaybackSound | undefined) | undefined;
   readonly readPicture?: (() => PlaybackPicture | undefined) | undefined;
+  /** The playback it plays by, which the remote's problem report names (proposals-2026-12-02 E6). */
+  readonly playbackId?: number | undefined;
 }
 
 /**
@@ -82,7 +84,7 @@ export function toldTheCastHowItPlays(
     }
   };
   media.addEventListener(playerSwitchedQualityEvent, heardQuality);
-  cast.setPlayback(() => playback.report());
+  cast.setPlayback(() => withPlaybackId(playback.report(), how.playbackId));
   return () => {
     media.removeEventListener(playerSwitchedQualityEvent, heardQuality);
     cast.setPlayback(undefined);
