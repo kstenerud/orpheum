@@ -187,9 +187,14 @@ func devDiscoveryHandler(site devDiscoverySite, logger *slog.Logger) (http.Handl
 			http.NotFound(writer, nil)
 			return
 		}
+		key, keyErr := proof.ParseKey(record.Core.PublicKey)
+		if keyErr != nil {
+			http.NotFound(writer, nil)
+			return
+		}
 		writer.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(writer).Encode(map[string]any{ //nolint:errcheck // the test reads it
-			"coreId": record.Core.ID, "fingerprint": proof.Fingerprint(record.Core.PublicKey),
+			"coreId": record.Core.ID, "fingerprint": proof.Fingerprint(key),
 			"state": string(record.Core.State), "isOnline": discovery.IsCoreOnline(),
 		})
 	})
