@@ -34635,7 +34635,7 @@ Sources (outside the repository, read 2026-12-04):
 ## D618 — An admin changes the server's key from the Network page, and what the old key made is renewed
 
 **Date:** 2026-12-04. **Status:** Decided 2026-12-04 (the owner: *"go with your recommendations,
-including wording"*); §1, §2 and §4 built (2026-12-04); §3 not yet built; §5 deferred. **Amends**
+including wording"*); §1–§4 built (2026-12-04), §3's wording still provisional; §5 deferred. **Amends**
 D617 (its last part, the System page's action, given its wording, its route and what follows a
 change).
 
@@ -34667,7 +34667,15 @@ with it on 2026-12-04.
    second, conflicting statement by an old key of its own: the discovery refusing its change as an
    equivocation, or its own chain differing from the discovery's public one. Its wording is
    provisional, for the owner: "This server's key was changed twice from the same old key. One of
-   the changes was not made here: the old key may have been copied." Not yet built.
+   the changes was not made here: the old key may have been copied." Built (2026-12-04), the
+   wording still provisional: when the discovery refuses the core's change of key, or refuses the
+   signature that opens its session, the core reads the chain the discovery serves at its client
+   API and compares it with its own and the change under way by proof's one check
+   (`CheckServedRekeys`, which is `CheckRekey`'s): a statement of one of its keys its chain lacks,
+   a second of a sequence it holds or a change from its key now it never made, is the equivocation.
+   The time it found it is the discovery status's `rekeyEquivocatedAt`, kept for the run as
+   `copyRefusedAt` is, and shown as `copyRefused` is: a problem on the Network page, a line of
+   Needs attention leading there, and the status tray's sign.
 4. **The core's own origin serves its chain**, read-only, in the discovery's wire form
    (`discoveryproto.RekeysResponse`), and the SDK's walk falls back to it when the discovery serves
    none; one reader and writer of the wire form per language, held to

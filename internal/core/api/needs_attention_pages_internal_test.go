@@ -35,7 +35,8 @@ func TestAttentionPage_ListsItsProblemsFirstAndAHundredAtMost(t *testing.T) {
 }
 
 // D538 §12: the Network page's items are what the discovery's status says the Network page shows:
-// standing aside, the addresses expired and the identity removed are problems; a copy refused, the
+// standing aside, a change of the key not made here (D618 §3), the addresses expired and the identity
+// removed are problems; a copy refused, the
 // dead ends and the protocol ending are notices; a discovery with nothing to say makes none.
 func TestAttentionPages_NetworkListsWhatTheDiscoverySaysNeedsTheAdmin(t *testing.T) {
 	if items := networkAttention(discovery.Status{}); len(items) != 0 {
@@ -44,11 +45,12 @@ func TestAttentionPages_NetworkListsWhatTheDiscoverySaysNeedsTheAdmin(t *testing
 	moment := time.UnixMilli(1_790_000_000_000)
 	items := networkAttention(discovery.Status{
 		StoodAsideAt: moment, CopyRefusedFrom: "203.0.113.9", CopyRefusedAt: moment, DocumentStaleSince: moment,
-		RemovedAt: moment, DeadEndsLastWeek: 3, DeprecatedUntil: "2027-01-01",
+		RemovedAt: moment, DeadEndsLastWeek: 3, DeprecatedUntil: "2027-01-01", RekeyEquivocatedAt: moment,
 	})
 	want := []AttentionItemBody{
 		{Kind: attentionStoodAside, IsProblem: true, Since: moment.UnixMilli()},
 		{Kind: attentionCopyRefused, Since: moment.UnixMilli(), Name: "203.0.113.9"},
+		{Kind: attentionRekeyEquivocated, IsProblem: true, Since: moment.UnixMilli()},
 		{Kind: attentionAddressesExpired, IsProblem: true, Since: moment.UnixMilli()},
 		{Kind: attentionRemoved, IsProblem: true, Since: moment.UnixMilli()},
 		{Kind: attentionDeadEnds, Count: 3},

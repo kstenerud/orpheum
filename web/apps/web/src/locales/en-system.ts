@@ -323,6 +323,8 @@ export const enSystem = {
         "A copy of this server tried to start from {{from}} at {{at}}, and was refused: this one serves.",
       stoodAside:
         "Another copy of this server serves. This one stopped asking at {{at}} and serves only at home. Asking again takes over only once the other copy has stopped.",
+      rekeyEquivocated:
+        "This server's key was changed twice from the same old key. One of the changes was not made here: the old key may have been copied.",
       askAgain: "Ask again",
       problem: "The last call to the discovery failed: {{problem}}",
       clientOrigin: "Links to this server open at {{origin}}.",

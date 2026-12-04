@@ -100,6 +100,7 @@ const clientSettings: components["schemas"]["ClientSettingsBody"] = {
 const nothingNeedsAttention: components["schemas"]["NeedsAttentionBody"] = {
   copyRefusedAt: 0,
   copyRefusedFrom: "",
+  rekeyEquivocatedAt: 0,
   diskCount: 0,
   filmsWithoutSound: [],
   filmsWithoutSoundCount: 0,

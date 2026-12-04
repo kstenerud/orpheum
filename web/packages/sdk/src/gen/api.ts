@@ -3111,7 +3111,7 @@ export interface components {
             /** @description A problem, shown first and in the problem style; otherwise a notice */
             isProblem: boolean;
             /** @enum {string} */
-            kind: "folderOffline" | "diskOffline" | "folderWaiting" | "unread" | "rescanGaveUp" | "needsMatch" | "seriesReadWrongly" | "filmsWithoutSound" | "finding" | "workFailing" | "destinationDown" | "diskFull" | "certificateMissing" | "unknownFailures" | "failedFiles" | "machineLocked" | "machineOutdated" | "machineSilent" | "keyRefused" | "keyMissing" | "secretNeedsReentry" | "updateAvailable" | "updateWaitsOnDiscovery" | "securityFix" | "updateCheckFailed" | "composePinned" | "composeNewer" | "stoodAside" | "copyRefused" | "addressesExpired" | "removed" | "deadEnds" | "protocolEnding" | "homePortExposed";
+            kind: "folderOffline" | "diskOffline" | "folderWaiting" | "unread" | "rescanGaveUp" | "needsMatch" | "seriesReadWrongly" | "filmsWithoutSound" | "finding" | "workFailing" | "destinationDown" | "diskFull" | "certificateMissing" | "unknownFailures" | "failedFiles" | "machineLocked" | "machineOutdated" | "machineSilent" | "keyRefused" | "keyMissing" | "secretNeedsReentry" | "updateAvailable" | "updateWaitsOnDiscovery" | "securityFix" | "updateCheckFailed" | "composePinned" | "composeNewer" | "stoodAside" | "copyRefused" | "rekeyEquivocated" | "addressesExpired" | "removed" | "deadEnds" | "protocolEnding" | "homePortExposed";
             /** Format: int64 */
             libraryId?: number;
             libraryName?: string;
@@ -3712,6 +3712,11 @@ export interface components {
             reachableFrom?: "publicIpv4" | "publicIpv4OtherPort" | "ipv6" | "nowhere";
             /** @description What a person signs in to the server by at the discovery's page, beside their name and password: the realm the host's account there gave it; empty at a discovery with none (D297) */
             realm?: string;
+            /**
+             * Format: int64
+             * @description Unix milliseconds the server found its key changed twice from the same old key, one change not made here, the old key in other hands (D618 §3); 0 while none is found
+             */
+            rekeyEquivocatedAt: number;
             /**
              * Format: int64
              * @description Unix milliseconds the server was removed from its account, another enrolled in its place (D312 §15); 0 when it was not
@@ -4728,6 +4733,8 @@ export interface components {
             /** Format: int64 */
             matchCount: number;
             pages?: components["schemas"]["AttentionPagesBody"];
+            /** Format: int64 */
+            rekeyEquivocatedAt: number;
             rescansGivenUp?: components["schemas"]["RescanGivenUpBody"][] | null;
             /** Format: int64 */
             rootCount: number;

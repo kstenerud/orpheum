@@ -59,6 +59,8 @@ export const enAttention = {
       "Another copy of this server serves. This one stopped asking and serves only at home. Asking again takes over only once the other copy has stopped.",
     copyRefused:
       "A copy of this server tried to start from {{name}} at {{since}}, and was refused.",
+    rekeyEquivocated:
+      "This server's key was changed twice from the same old key. One of the changes was not made here: the old key may have been copied.",
     addressesExpired: "This server's addresses from away expired at {{since}}.",
     removed: "Another server was linked in this one's place at {{since}}.",
     deadEnds: "{{count}} devices could not reach this server in the last week.",

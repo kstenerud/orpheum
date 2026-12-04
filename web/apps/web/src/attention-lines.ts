@@ -84,6 +84,7 @@ const kindLines: Readonly<Record<AttentionItem["kind"], KindLine>> = {
   composeNewer: { place: "update" },
   stoodAside: { place: "network" },
   copyRefused: { place: "network" },
+  rekeyEquivocated: { place: "network" },
   addressesExpired: { place: "network" },
   removed: { place: "network" },
   deadEnds: { place: "network", isCounted: true },

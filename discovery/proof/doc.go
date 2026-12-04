@@ -55,9 +55,11 @@
 //   - A re-key statement holds only signed by both its old key and its new under the purpose rekey;
 //     a holder takes it only when its old key is the one held, for the core it holds, one more in
 //     sequence than the last; and a second statement of a sequence held is an equivocation, taken by
-//     no one (D617 §6). Enforced by TestRekey_BothKeysMustSign,
-//     TestRekey_AStatementWhoseOldIsNotTheHeldKeyIsRefused and
-//     TestRekey_TwoStatementsOfOneSequenceAreAnEquivocation.
+//     no one (D617 §6); a core finds one in a served chain holding a statement of one of its own keys
+//     that its chain lacks, by the same check (D618 §3). Enforced by TestRekey_BothKeysMustSign,
+//     TestRekey_AStatementWhoseOldIsNotTheHeldKeyIsRefused,
+//     TestRekey_TwoStatementsOfOneSequenceAreAnEquivocation and
+//     TestRekey_AServedChangeOfTheCoresOwnKeyItLacksIsAnEquivocation.
 //   - The SDK's walk of a chain of key changes reads the statements proof writes: the chains in
 //     testdata/rekey-chain.json are written by Rekey.Statement and RekeyMessage and checked by
 //     ReadRekey and CheckRekey, and the SDK's rekey-chain.test.ts walks the same bytes. Enforced by

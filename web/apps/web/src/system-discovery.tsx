@@ -301,6 +301,7 @@ function StandingView(props: {
         </p>
       )}
       <OneCopy standing={standing} isBusy={props.isBusy} onAskAgain={props.onAskAgain} />
+      <KeyChangedElsewhere standing={standing} />
       <Identity standing={standing} />
       <ChangeKey onChanged={props.onKeyChanged} />
       {standing.problem === undefined ? null : (
@@ -410,6 +411,20 @@ function OneCopy(props: {
       ) : null}
     </>
   );
+}
+
+/**
+ * That the server found its key changed twice from the same old key, one change not made here: the
+ * old key is in other hands, and changing the key again, below, is the remedy (D618 §3).
+ */
+function KeyChangedElsewhere(props: { readonly standing: Standing }): JSX.Element | null {
+  const { t } = useTranslation();
+  // A server older than rekeyEquivocatedAt sends none: missing is none found.
+  return props.standing.rekeyEquivocatedAt > 0 ? (
+    <p className="needs-fixing">
+      <output>{t("system.discovery.rekeyEquivocated")}</output>
+    </p>
+  ) : null;
 }
 
 /** That another server was enrolled with this server's account in its place (D312 §15). */

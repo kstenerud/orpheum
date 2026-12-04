@@ -52,7 +52,7 @@ type AttentionPageBody struct {
 // fields its kind names, the rest absent.
 type AttentionItemBody struct {
 	// Kind is what it is; a later server may add kinds, which a client skips (D432 §2).
-	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,addressesExpired,removed,deadEnds,protocolEnding,homePortExposed" json:"kind"` //nolint:lll // one struct tag
+	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,rekeyEquivocated,addressesExpired,removed,deadEnds,protocolEnding,homePortExposed" json:"kind"` //nolint:lll // one struct tag
 	IsProblem bool   `doc:"A problem, shown first and in the problem style; otherwise a notice" json:"isProblem"`
 	// Count is how many: files waiting removal (folderWaiting), files and folders unread (unread),
 	// titles (needsMatch, seriesReadWrongly, filmsWithoutSound), jobs failed (workFailing), kinds
@@ -121,6 +121,7 @@ const (
 	attentionComposeNewer       = "composeNewer"
 	attentionStoodAside         = "stoodAside"
 	attentionCopyRefused        = "copyRefused"
+	attentionRekeyEquivocated   = "rekeyEquivocated"
 	attentionAddressesExpired   = "addressesExpired"
 	attentionRemoved            = "removed"
 	attentionDeadEnds           = "deadEnds"
@@ -456,6 +457,11 @@ func networkAttention(status discovery.Status) attentionPage {
 	if standing.CopyRefusedAt != 0 {
 		page = append(page, AttentionItemBody{
 			Kind: attentionCopyRefused, Since: standing.CopyRefusedAt, Name: standing.CopyRefusedFrom,
+		})
+	}
+	if standing.RekeyEquivocatedAt != 0 {
+		page = append(page, AttentionItemBody{
+			Kind: attentionRekeyEquivocated, IsProblem: true, Since: standing.RekeyEquivocatedAt,
 		})
 	}
 	if !status.DocumentStaleSince.IsZero() {

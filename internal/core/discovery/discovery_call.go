@@ -90,6 +90,10 @@ func (service *Service) openSession(ctx context.Context) (string, error) {
 			opened, err = resumed, nil
 		}
 	}
+	if answered, isAnswered := errors.AsType[*statusError](err); isAnswered && answered.code == http.StatusForbidden {
+		// The discovery refused the key's signature: it may hold a change of the key not made here.
+		service.checkServedRekeys(ctx, status)
+	}
 	if err != nil {
 		return "", err
 	}

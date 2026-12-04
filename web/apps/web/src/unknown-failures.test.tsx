@@ -40,6 +40,7 @@ const nothingWrong = {
   unknownFailureAlertCount: 0,
   copyRefusedAt: 0,
   copyRefusedFrom: "",
+  rekeyEquivocatedAt: 0,
   stoodAsideAt: 0,
 };
 

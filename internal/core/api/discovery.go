@@ -68,6 +68,7 @@ type DiscoveryStatusBody struct {
 	StoodAsideAt       int64                `doc:"Unix milliseconds the discovery refused this server as a copy of another that serves, after which it asks no more until an admin asks again or it restarts (D437 §3); 0 while it asks" json:"stoodAsideAt"` //nolint:lll // one struct tag
 	CopyRefusedFrom    string               `doc:"The address a copy of this server last tried to start from, refused because this one serves (D437 §4); empty while none has" json:"copyRefusedFrom,omitempty"`                                              //nolint:lll // one struct tag
 	CopyRefusedAt      int64                `doc:"Unix milliseconds of that refusal; 0 while none" json:"copyRefusedAt"`                                                                                                                                      //nolint:lll // one struct tag
+	RekeyEquivocatedAt int64                `doc:"Unix milliseconds the server found its key changed twice from the same old key, one change not made here, the old key in other hands (D618 §3); 0 while none is found" json:"rekeyEquivocatedAt"`           //nolint:lll // one struct tag
 	DeprecatedUntil    string               `doc:"When the discovery stops speaking this core's protocol, when it said so" json:"deprecatedUntil,omitempty"`                                                                                                  //nolint:lll // one struct tag
 	ClientOrigin       string               `doc:"Where the discovery serves its client, which the server's links lead to" json:"clientOrigin,omitempty"`                                                                                                     //nolint:lll // one struct tag
 	HomeAddresses      []string             `doc:"The server's addresses at home, which reach it directly in the house (D292 §6); none until the discovery publishes it" json:"homeAddresses"`                                                                //nolint:lll // one struct tag
@@ -511,6 +512,9 @@ func discoveryStatusBody(status discovery.Status) DiscoveryStatusBody {
 	}
 	if !status.CopyRefusedAt.IsZero() {
 		body.CopyRefusedFrom, body.CopyRefusedAt = status.CopyRefusedFrom, status.CopyRefusedAt.UnixMilli()
+	}
+	if !status.RekeyEquivocatedAt.IsZero() {
+		body.RekeyEquivocatedAt = status.RekeyEquivocatedAt.UnixMilli()
 	}
 	if !status.ClaimExpiresAt.IsZero() {
 		body.ClaimExpiresAt = status.ClaimExpiresAt.UnixMilli()

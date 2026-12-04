@@ -645,6 +645,26 @@ it("tells the serving copy that a copy of it tried to start, from where, and was
   expect(buttonWithText(mounted.container, "Ask again")).toBeUndefined();
 });
 
+it("tells the admin the key was changed twice from the same old key, once not here, and not while none is found (D618 §3)", async () => {
+  const notice =
+    "This server's key was changed twice from the same old key. One of the changes was not made here: the old key may have been copied.";
+  const claimed = { ...pendingAtTheService, state: "claimed", claimCode: undefined };
+  mounted = await mount(
+    withServices(
+      <SystemDiscovery />,
+      servedBy({
+        "GET /system/discovery": [200, { ...claimed, rekeyEquivocatedAt: 1_790_000_000_000 }],
+      }),
+    ),
+  );
+  expect(politeNotices(mounted.container)).toContain(notice);
+  mounted.unmount();
+  mounted = await mount(
+    withServices(<SystemDiscovery />, servedBy({ "GET /system/discovery": [200, claimed] })),
+  );
+  expect(mounted.container.textContent).not.toContain(notice);
+});
+
 // The owner, 2026-11-20: after Claim, a link to the discovery's page, which goes on to the server.
 it("links to the discovery's page once clients can find the server there, and not while it waits to be claimed", async () => {
   const atTheLoader = { ...pendingAtTheService, loaderOrigin: "https://loader.example" };

@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
+	"github.com/kstenerud/orpheum/discovery/proof"
 	"github.com/kstenerud/orpheum/internal/core/identity"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
@@ -59,6 +60,7 @@ func (service *Service) Rekey(ctx context.Context) error {
 		answered.code == http.StatusMethodNotAllowed):
 		return service.abandonRekey(ctx, ErrRekeyNotServed)
 	case errors.As(err, &refused) && refused.code == discoveryproto.RefusalRekey:
+		service.checkServedRekeys(ctx, status)
 		return service.abandonRekey(ctx, fmt.Errorf("%w: %s", ErrRekeyRefused, refused.message))
 	case err != nil:
 		return fmt.Errorf("send the change of the core's key (the new key is kept, and sent again next time): %w", err)
@@ -117,6 +119,53 @@ func (service *Service) resumeRekey(
 		return discoveryproto.SessionResponse{}, false
 	}
 	return opened, true
+}
+
+// checkServedRekeys reads the chain the discovery serves for the core and compares it with the core's
+// own, the change under way included: a statement of one of the core's own keys that its chain lacks
+// is an equivocation, kept for the admin and logged (D618 §3). Its trigger is the discovery refusing
+// the core's change, or its session: what the old key signed elsewhere may be why. The chain is read
+// where anyone reads it, at the client API the address document names, so the core sees what its
+// clients see. A chain that cannot be read says nothing, and is logged alone; once one is found, it is
+// not looked for again in this run.
+func (service *Service) checkServedRekeys(ctx context.Context, status Status) {
+	service.mutex.Lock()
+	clientAPI := service.held.document.ClientAPI
+	service.mutex.Unlock()
+	if !status.RekeyEquivocatedAt.IsZero() || clientAPI == "" || status.CoreID == "" {
+		return
+	}
+	var served discoveryproto.RekeysResponse
+	err := service.call(ctx, callOf{
+		base: clientAPI, method: http.MethodGet, path: discoveryproto.RekeysPath(status.CoreID), into: &served,
+	})
+	var own identity.Rekeys
+	if err == nil {
+		own, err = identity.LoadRekeys(service.parts.Files)
+	}
+	if err != nil {
+		service.parts.Logger.WarnContext(ctx, "discovery: the core could not compare its chain of key changes "+
+			"with the discovery's", slogx.EventKey, "discoveryRekeysNotCompared", "err", err)
+		return
+	}
+	chain := own.Chain
+	if own.Pending != nil {
+		chain = append(append([]proof.SignedRekey{}, chain...), *own.Pending)
+	}
+	servedChain := make([]proof.SignedRekey, 0, len(served.Rekeys))
+	for _, statement := range served.Rekeys {
+		servedChain = append(servedChain, proof.SignedRekey(statement))
+	}
+	err = proof.CheckServedRekeys(service.currentKey().Public(), status.CoreID, chain, servedChain)
+	if !errors.Is(err, proof.ErrRekeyEquivocation) {
+		return
+	}
+	service.mutex.Lock()
+	service.status.RekeyEquivocatedAt = service.parts.Clock.Now()
+	service.mutex.Unlock()
+	service.parts.Logger.ErrorContext(ctx, "discovery: the discovery holds a change of this server's key that "+
+		"was not made here; the old key may have been copied", slogx.EventKey, "discoveryRekeyEquivocation",
+		"err", err)
 }
 
 // Rekeys is the core's chain of its key's changes, oldest first, which its own origin serves to anyone

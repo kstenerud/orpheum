@@ -132,6 +132,26 @@ func TestRekey_TwoStatementsOfOneSequenceAreAnEquivocation(t *testing.T) {
 	}
 }
 
+// A core reading the chain served for it finds an equivocation in a statement of one of its own keys
+// that its chain lacks: a second of a sequence it holds, or a change from its key now that it never
+// made; the chain it made, served whole, is none (D618 §3).
+func TestRekey_AServedChangeOfTheCoresOwnKeyItLacksIsAnEquivocation(t *testing.T) {
+	t.Parallel()
+	old, next, stranger := newSigner(t), newSigner(t), newSigner(t)
+	own := []SignedRekey{signedRekey(t, old, next, 1)}
+	if err := CheckServedRekeys(next.key, rekeyCoreID, own, own); err != nil {
+		t.Errorf("the core's own chain, served: %v, want none", err)
+	}
+	second := []SignedRekey{signedRekey(t, old, stranger, 1)}
+	if err := CheckServedRekeys(next.key, rekeyCoreID, own, second); !errors.Is(err, ErrRekeyEquivocation) {
+		t.Errorf("a second change from an old key: %v, want ErrRekeyEquivocation", err)
+	}
+	onward := append(append([]SignedRekey{}, own...), signedRekey(t, next, stranger, 2))
+	if err := CheckServedRekeys(next.key, rekeyCoreID, own, onward); !errors.Is(err, ErrRekeyEquivocation) {
+		t.Errorf("a change from the key held the core never made: %v, want ErrRekeyEquivocation", err)
+	}
+}
+
 // A statement whose new key is of an algorithm this build does not know is refused by name, so the
 // holder is told to update (D617 §3); a change to the key already held is none.
 func TestRekey_ANewKeyOfAnUnknownAlgorithmIsRefusedByName(t *testing.T) {

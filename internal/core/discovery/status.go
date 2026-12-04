@@ -52,6 +52,10 @@ type Status struct {
 	// has in this run (D437 §4).
 	CopyRefusedFrom string
 	CopyRefusedAt   time.Time
+	// RekeyEquivocatedAt is when the core found the discovery holding a change of one of its own keys
+	// that its own chain lacks: its key was changed twice from the same old key, and one change was
+	// not made here, the old key in other hands; zero while none is found in this run (D618 §3).
+	RekeyEquivocatedAt time.Time
 	// DeprecatedUntil is the date the discovery stops answering this protocol, when it said so.
 	DeprecatedUntil string
 	// ICEServers are the STUN servers the discovery names for the core's WebRTC candidates.

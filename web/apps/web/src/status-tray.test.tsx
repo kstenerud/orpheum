@@ -53,6 +53,7 @@ const nothingWrong = {
   unknownFailureAlertCount: 0,
   copyRefusedAt: 0,
   copyRefusedFrom: "",
+  rekeyEquivocatedAt: 0,
   stoodAsideAt: 0,
 };
 const somethingWrong = { ...nothingWrong, waitingRootCount: 1, unreadCount: 2 };
@@ -767,4 +768,29 @@ it("tells a refused copy's admin that another copy serves, leading to Network to
   expect(line?.textContent).toContain(
     "Asking again takes over only once the other copy has stopped.",
   );
+});
+
+it("tells an admin the key was changed by a copy of an old one, lighting the sign, leading to Network (D618 §3)", async () => {
+  const found = { ...nothingWrong, rekeyEquivocatedAt: 1_790_000_000_000 };
+  mounted = await mount(
+    withServices(
+      <StatusTray isAdmin canHostWatchTogether={false} />,
+      servedBy({ "GET /needs-attention": [200, found] }),
+    ),
+  );
+  const sign = mounted.container.querySelector('[aria-label="Something needs your attention"]');
+  expect(sign).not.toBeNull();
+  mounted.unmount();
+  const network: AttentionItem[] = [
+    { kind: "rekeyEquivocated", isProblem: true, since: 1_790_000_000_000 },
+  ];
+  const listed = { ...found, pages: pagesOf({ network }) };
+  mounted = await mount(
+    withServices(<NeedsAttention />, servedBy({ "GET /needs-attention": [200, listed] })),
+  );
+  const line = mounted.container.querySelector('li a[href="/network"]');
+  expect(line?.textContent).toBe(
+    "This server's key was changed twice from the same old key. One of the changes was not made here: the old key may have been copied.",
+  );
+  expect(line?.closest("li")?.querySelector(".warning-icon")).not.toBeNull();
 });

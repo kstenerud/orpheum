@@ -186,3 +186,22 @@ func CheckRekey(held Key, coreID string, chain []SignedRekey, next SignedRekey) 
 	}
 	return rekey, nil
 }
+
+// CheckServedRekeys is a core's check of the chain served for it, served, against its own, chain
+// (the statement of a change under way last, when one is), held being its key now. A statement of one
+// of its own keys that its chain lacks is ErrRekeyEquivocation: a different one of a sequence it holds,
+// or a change from the key it holds that it never made. Either way the key that signed it is in other
+// hands (D618 §3). A statement that does not hold, or names another core, says nothing of the core's
+// keys and is passed over.
+func CheckServedRekeys(held Key, coreID string, chain, served []SignedRekey) error {
+	for _, next := range served {
+		_, err := CheckRekey(held, coreID, chain, next)
+		switch {
+		case err == nil:
+			return fmt.Errorf("%w: a change from the key held that the core did not make", ErrRekeyEquivocation)
+		case errors.Is(err, ErrRekeyEquivocation):
+			return err
+		}
+	}
+	return nil
+}

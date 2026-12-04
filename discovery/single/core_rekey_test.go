@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -36,13 +37,17 @@ type rekeyStage struct {
 	before http.HandlerFunc
 	// keyChanges counts the core's OnKeyChanged calls.
 	keyChanges atomic.Int32
+	clock      *clocktest.Fake
+	logs       *testutil.Log
 }
 
 func newRekeyStage(t *testing.T) *rekeyStage {
 	t.Helper()
-	built := &rekeyStage{files: &memoryFiles{files: map[string][]byte{}}}
-	coreClock := clocktest.NewFake(time.Date(2026, 12, 4, 20, 0, 0, 0, time.UTC))
-	discoveryNow := coreClock.Now()
+	built := &rekeyStage{
+		files: &memoryFiles{files: map[string][]byte{}}, logs: &testutil.Log{},
+		clock: clocktest.NewFake(time.Date(2026, 12, 4, 20, 0, 0, 0, time.UTC)),
+	}
+	discoveryNow := built.clock.Now()
 	var handler http.Handler
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		if built.before != nil && request.URL.Path == discoveryproto.PathRekey {
@@ -59,7 +64,7 @@ func newRekeyStage(t *testing.T) *rekeyStage {
 		LoaderOrigin: server.URL, ClientOrigins: "http://" + addressdoc.CorePlace + ".localhost:8443",
 	})
 	built.store = single.FileStore{Path: filepath.Join(t.TempDir(), "discovery.json")}
-	logs := &testutil.Log{}
+	logs := built.logs
 	held, err := single.New(single.Parts{
 		Identity: discoveryID, Published: published, Zone: "home.example", Store: built.store,
 		Now: func() time.Time { return discoveryNow }, Random: rand.Reader,
@@ -70,21 +75,10 @@ func newRekeyStage(t *testing.T) *rekeyStage {
 	}
 	mux := http.NewServeMux()
 	mux.Handle(trust.WellKnownPrefix, held.WellKnownHandler())
+	mux.Handle("/client/", http.StripPrefix("/client", held.ClientHandler()))
 	mux.Handle("/", held.Handler())
 	handler = mux
-	key, err := identity.LoadOrMake(built.files, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	built.core, err = discovery.New(discovery.Parts{
-		Files: built.files, Key: key, HTTP: &http.Client{}, Clock: coreClock,
-		Logger: slog.New(slog.NewTextHandler(logs, nil)), Version: "v0.2.0", APIMajor: 1,
-		Random: rand.Reader, Settings: quickRetries{},
-		OnKeyChanged: func(context.Context) { built.keyChanges.Add(1) },
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	built.core = built.coreOn(t, built.files)
 	status, err := built.core.Connect(t.Context(), server.URL, discoveryID)
 	if err != nil {
 		t.Fatal(err)
@@ -94,6 +88,34 @@ func newRekeyStage(t *testing.T) *rekeyStage {
 	}
 	built.held = held
 	return built
+}
+
+// coreOn is a core whose files are files: the stage's own, or a copy of them.
+func (built *rekeyStage) coreOn(t *testing.T, files *memoryFiles) *discovery.Service {
+	t.Helper()
+	key, err := identity.LoadOrMake(files, rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	core, err := discovery.New(discovery.Parts{
+		Files: files, Key: key, HTTP: &http.Client{}, Clock: built.clock,
+		Logger: slog.New(slog.NewTextHandler(built.logs, nil)), Version: "v0.2.0", APIMajor: 1,
+		Random: rand.Reader, Settings: quickRetries{},
+		OnKeyChanged: func(context.Context) { built.keyChanges.Add(1) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return core
+}
+
+// copiedFiles is a copy of the core's files as they stand: its key, its chain, its discovery.
+func (built *rekeyStage) copiedFiles() *memoryFiles {
+	built.files.mutex.Lock()
+	defer built.files.mutex.Unlock()
+	copied := &memoryFiles{files: map[string][]byte{}}
+	maps.Copy(copied.files, built.files.files)
+	return copied
 }
 
 // keyFile is the key identity.key holds.
@@ -211,5 +233,52 @@ func TestCore_ARekeyTheCoreStoppedInIsCompletedByItsNextSession(t *testing.T) {
 	if err != nil || len(rekeys.Chain) != 1 || rekeys.Pending != nil || !built.keyFile(t).Equal(pending.Public()) {
 		t.Errorf("after completing the stopped change: %d changes, pending %v, %v", len(rekeys.Chain),
 			rekeys.Pending != nil, err)
+	}
+}
+
+// A copy of the core's key changes the key at the discovery first: the core's own change is refused
+// as a second from the same old key, and the core says so, with the time it found it, rather than
+// only logging the refusal (D618 §3).
+func TestCore_AChangeOfKeyRefusedAsASecondFromTheSameKeyIsSaid(t *testing.T) {
+	t.Parallel()
+	built := newRekeyStage(t)
+	copied := built.coreOn(t, built.copiedFiles())
+	// The core's first try opens its session and is lost on the way, so its next sends the same change.
+	built.before = func(writer http.ResponseWriter, _ *http.Request) {
+		http.Error(writer, "busy", http.StatusServiceUnavailable)
+	}
+	if err := built.core.Rekey(t.Context()); err == nil {
+		t.Fatal("a re-key the discovery failed succeeded")
+	}
+	built.before = nil
+	if found := built.core.Status().RekeyEquivocatedAt; !found.IsZero() {
+		t.Fatalf("a change lost on the way was found an equivocation at %v", found)
+	}
+	if err := copied.Rekey(t.Context()); err != nil {
+		t.Fatalf("the copy's change of key: %v", err)
+	}
+	if err := built.core.Rekey(t.Context()); err == nil {
+		t.Fatal("a change from a key the copy already changed was taken")
+	}
+	if found := built.core.Status().RekeyEquivocatedAt; !found.Equal(built.clock.Now()) {
+		t.Errorf("the core's change refused as a second from its key: found at %v, want now", found)
+	}
+}
+
+// A core restarted after a copy of its key changed it at the discovery is refused its session, and
+// says the key was changed by a change not made here (D618 §3).
+func TestCore_ACoreRefusedItsSessionAfterACopyChangedItsKeySaysSo(t *testing.T) {
+	t.Parallel()
+	built := newRekeyStage(t)
+	copied := built.coreOn(t, built.copiedFiles())
+	if err := copied.Rekey(t.Context()); err != nil {
+		t.Fatalf("the copy's change of key: %v", err)
+	}
+	restarted := built.coreOn(t, built.files)
+	if err := restarted.Rekey(t.Context()); err == nil {
+		t.Fatal("a core whose key a copy changed opened a session under it")
+	}
+	if found := restarted.Status().RekeyEquivocatedAt; !found.Equal(built.clock.Now()) {
+		t.Errorf("the core refused its session after a copy changed its key: found at %v, want now", found)
 	}
 }

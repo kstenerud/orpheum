@@ -303,6 +303,7 @@
               "composeNewer",
               "stoodAside",
               "copyRefused",
+              "rekeyEquivocated",
               "addressesExpired",
               "removed",
               "deadEnds",
@@ -340,6 +341,7 @@
               "composeNewer",
               "stoodAside",
               "copyRefused",
+              "rekeyEquivocated",
               "addressesExpired",
               "removed",
               "deadEnds",
@@ -1933,6 +1935,11 @@
             "description": "What a person signs in to the server by at the discovery's page, beside their name and password: the realm the host's account there gave it; empty at a discovery with none (D297)",
             "type": "string"
           },
+          "rekeyEquivocatedAt": {
+            "description": "Unix milliseconds the server found its key changed twice from the same old key, one change not made here, the old key in other hands (D618 §3); 0 while none is found",
+            "format": "int64",
+            "type": "integer"
+          },
           "removedAt": {
             "description": "Unix milliseconds the server was removed from its account, another enrolled in its place (D312 §15); 0 when it was not",
             "format": "int64",
@@ -2002,6 +2009,7 @@
           "lastHeartbeatAt",
           "stoodAsideAt",
           "copyRefusedAt",
+          "rekeyEquivocatedAt",
           "homeAddresses",
           "isHomeAddressReady",
           "fingerprint",
@@ -4917,6 +4925,10 @@
           "pages": {
             "$ref": "#/components/schemas/AttentionPagesBody"
           },
+          "rekeyEquivocatedAt": {
+            "format": "int64",
+            "type": "integer"
+          },
           "rescansGivenUp": {
             "items": {
               "$ref": "#/components/schemas/RescanGivenUpBody"
@@ -4975,7 +4987,8 @@
           "unknownFailureAlertCount",
           "stoodAsideAt",
           "copyRefusedFrom",
-          "copyRefusedAt"
+          "copyRefusedAt",
+          "rekeyEquivocatedAt"
         ],
         "type": "object"
       },

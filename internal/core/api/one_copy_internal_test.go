@@ -38,3 +38,22 @@ func TestOneCopy_BothWarningsReachTheDiscoveryStatusAndNeedsAttention(t *testing
 			none.StoodAsideAt, none.CopyRefusedFrom, none.CopyRefusedAt)
 	}
 }
+
+// D618 §3: a change of the key not made here reaches the System page's discovery section and the
+// needs-attention menu, in Unix milliseconds, and nothing while none is found.
+func TestOneCopy_AChangeOfKeyNotMadeHereReachesTheDiscoveryStatusAndNeedsAttention(t *testing.T) {
+	foundAt := time.UnixMilli(1_790_000_900_000)
+	status := discovery.Status{RekeyEquivocatedAt: foundAt}
+	if body := discoveryStatusBody(status); body.RekeyEquivocatedAt != foundAt.UnixMilli() {
+		t.Errorf("/system/discovery says rekeyEquivocatedAt %d; want %d", body.RekeyEquivocatedAt, foundAt.UnixMilli())
+	}
+	output := &NeedsAttentionOutput{}
+	addOneCopyWarnings(output, status)
+	if output.Body.RekeyEquivocatedAt != foundAt.UnixMilli() {
+		t.Errorf("/needs-attention says rekeyEquivocatedAt %d; want %d", output.Body.RekeyEquivocatedAt,
+			foundAt.UnixMilli())
+	}
+	if none := discoveryStatusBody(discovery.Status{}); none.RekeyEquivocatedAt != 0 {
+		t.Errorf("with none found, /system/discovery says rekeyEquivocatedAt %d; want 0", none.RekeyEquivocatedAt)
+	}
+}

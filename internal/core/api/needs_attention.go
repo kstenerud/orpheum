@@ -67,6 +67,9 @@ type NeedsAttentionBody struct {
 	// start, refused because this one serves (D437 §4); empty and 0 while none has.
 	CopyRefusedFrom string `json:"copyRefusedFrom"`
 	CopyRefusedAt   int64  `json:"copyRefusedAt"`
+	// RekeyEquivocatedAt is when this server found its key changed twice from the same old key, one
+	// change not made here (D618 §3); 0 while none is found.
+	RekeyEquivocatedAt int64 `json:"rekeyEquivocatedAt"`
 	// Pages is everything that needs an admin by the page it is fixed on, each item with where it
 	// links (D538 §12): beside the counts above, not in their place, so the tray and every client
 	// reading them answers as it did. It reads what the System, Update and Network pages read, so
@@ -215,10 +218,12 @@ func addRescansGivenUp(ctx context.Context, output *NeedsAttentionOutput, rescan
 	return nil
 }
 
-// addOneCopyWarnings puts the discovery's two warnings of D437 §4 into output, as the System page
-// shows them: this core refused as a copy of another that serves, and a copy of it refused.
+// addOneCopyWarnings puts the discovery's warnings of a copy into output, as the System page shows
+// them: this core refused as a copy of another that serves, and a copy of it refused (D437 §4); and
+// its key changed by a copy of an old one (D618 §3).
 func addOneCopyWarnings(output *NeedsAttentionOutput, status discovery.Status) {
 	standing := discoveryStatusBody(status)
 	output.Body.StoodAsideAt = standing.StoodAsideAt
 	output.Body.CopyRefusedFrom, output.Body.CopyRefusedAt = standing.CopyRefusedFrom, standing.CopyRefusedAt
+	output.Body.RekeyEquivocatedAt = standing.RekeyEquivocatedAt
 }

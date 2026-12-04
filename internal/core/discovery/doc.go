@@ -44,6 +44,11 @@
 //     health check passes (D437 §2). TestSignal_AnUnhealthyCoreHoldsNoSignallingConnection.
 //   - The serving core keeps and logs where and when a copy of it was refused (D437 §4).
 //     TestSignal_TheServingCoreSaysACopyWasRefused.
+//   - When the discovery refuses the core's change of key or its session, the core reads the chain the
+//     discovery serves at its client API and keeps when it found a change of one of its own keys that
+//     its own chain lacks, by proof's one check (D618 §3). Single's
+//     TestCore_AChangeOfKeyRefusedAsASecondFromTheSameKeyIsSaid and
+//     TestCore_ACoreRefusedItsSessionAfterACopyChangedItsKeySaysSo.
 //   - An issuer is an https origin, or http only on this machine; anything else asks nothing.
 //     TestConnect_RefusesAnIssuerThatIsNotAnHTTPSOrigin.
 //   - The core API, client origin and loader origin are the issuer's signed document's and no
