@@ -106,6 +106,13 @@ behaviour), and a Chromecast on the home's own network has not been seen to stal
 
 ## D. Connect's log
 
+**Built 2026-12-04** (Connect: `feat(logs): the log keeps no candidate address, notice subject or
+mail subject`; `feat(panel): a refused request names its reference; the console and passkeys are
+logged`), not deployed. Where the code differed from what follows: a refusal's JSON to a core or
+a client carries no `reference` field (the reference is the first eight characters of the
+`X-Request-ID` every answer already has); there is no console log view; the probe's kinds are path
+kinds; where `osUser` and the relay's source address are logged was not found, so both stand.
+
 Four leftovers from the logging work of 2026-12-01, all in `orpheum-connect`.
 
 **D1. Five fields that may be personal data**, as the logging work of 2026-12-01 listed them

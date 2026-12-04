@@ -6194,3 +6194,28 @@ stands whatever is chosen: a phone's banner is one row of about 57 px, not two, 
 said; a rail of 64 px costs an upright phone one of its three poster columns and an upright tablet
 one of five, and costs the Fire TV none while giving back the banner's height. Its recommendation
 is a rail only where the window is at least 600 px wide and wider than tall.
+
+### Walked on staging, 2026-12-04 evening, and what the walks left for the next batch
+
+Walked by an agent on the lead's devices and browsers, staging on main: D615's watched rule (a
+credits segment under 90 %, one past it, none, one at 0 s of a short clip, and Up next from the
+credits); a cast from the Pixel to the Chromecast (a resume kept; ⏭ and ⏮ starting at 0:00; the
+remote's Up next card from the credits' start, with no count, its press moving the cast on at
+0:00); a Watch Together guest's ⏭ and ⏮ starting both at 0:00; and a signed-in viewer's play
+recorded (a resume after leaving partway, watched after the credits; the host's own still
+recorded; a guest with no account leaving no row). All passed.
+
+**Next batch**, each seen once in those walks, none investigated:
+
+1. A viewer's play reports are logged with `userId=0` though their rows are saved under the
+   viewer's id: the log line names the wrong field.
+2. A viewer leaving sent no `abandoned` (nor `completed`) report that the log shows; the last
+   position kept was the 10 s report's, about 8 s before leaving.
+3. A cast paused itself once at 665.6 s of file 3231 with nothing pressed, and once showed 0:00
+   for a sample and seeked back to where it was, unprompted.
+4. After a cast moved on by the Up next card, an offer card with no buttons stayed on the remote.
+5. After a cast was stopped and the phone left the player, a playback of the same file started
+   from the title page (`cause=filmPage`).
+6. A signed-in guest's title page showed the resume only on a fresh visit, not 6 s after leaving.
+7. Rejoining a session by the same link after leaving did nothing in the walk's script (not seen
+   by hand; compare "a signed-in guest joins, leaves and joins again" above).
