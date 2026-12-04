@@ -96,11 +96,14 @@
 //     TestRegistry_APersonsConnectionsAreToldTheirTogetherPartChanged and, through the socket,
 //     TestTogether_APersonsOpenPagesAreToldTheirPartChanged in internal/core/api.
 //   - A guest receiver (D465 §1) is listed to no one, casts to no one, and is cast to once, by the
-//     device that asked for its grant alone; EndGuests ends it as that cast ends, or UnansweredAfter
-//     its sign-in if none started. Enforced by
-//     TestRegistry_AGuestReceiverIsUnlisted, TestRegistry_AGuestReceiverTakesOneCastFromItsSenderAlone,
-//     TestRegistry_AGuestReceiverEndsWithItsCastOrUnusedAfterUnansweredAfter and, through the API,
-//     TestGuestReceiver_IsSignedInByAGrantTradedOnceAndCastToByItsSenderAlone in internal/core/api.
+//     device that asked for its grant alone; EndGuests ends it once that cast has ended and its page
+//     has no connection open, or GuestLeavesWithin after the end, whichever is first, so its leaving
+//     and last report by its session are taken, or UnansweredAfter its sign-in if none started.
+//     Enforced by TestRegistry_AGuestReceiverIsUnlisted, TestRegistry_AGuestReceiverTakesOneCastFromItsSenderAlone,
+//     TestRegistry_AGuestReceiverEndsWithItsCastOrUnusedAfterUnansweredAfter,
+//     TestRegistry_AGuestReceiverThatLeftEndsAtOnceAndAReplacedOneSaysGoodbye and, through the API,
+//     TestGuestReceiver_IsSignedInByAGrantTradedOnceAndCastToByItsSenderAlone and
+//     TestGuestReceiver_ItsLeavingAndLastReportAreTakenAfterStopCasting in internal/core/api.
 //   - A guest receiver a device code made (D469 §2, §3) waits GuestByCodeWaitsAfter for its cast,
 //     and its cast alone is among GuestCastsEndingIdle, ended once nothing has played in it for
 //     GuestIdleAfter. Enforced by TestRegistry_AGuestReceiverByCodeWaitsLongerAndItsCastEndsIdle.

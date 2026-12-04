@@ -483,3 +483,66 @@ func TestGuestReceiver_ReadsItsCastsFilmsSegmentsAlone(t *testing.T) {
 	wantError(t, harness.do(t, http.MethodGet, "/files/2/segments", guest.Token, nil), http.StatusForbidden,
 		api.CodeForbidden)
 }
+
+// endGuestsGone is the core's look for guest receivers whose cast is over (cmd/orpheum's endGoneCasts):
+// each EndGuests ends is removed, its session with it.
+func (harness testHarness) endGuestsGone(t *testing.T) []live.Guest {
+	t.Helper()
+	ended := harness.live.EndGuests()
+	for _, each := range ended {
+		if err := harness.authService.RemoveGuestReceiver(t.Context(), each.UserID, each.DeviceID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return ended
+}
+
+// A guest receiver whose sender chose Stop casting says its goodbye by its own session: told the cast
+// ended, it lets go of its film's playback and sends its last report, both taken while its page is
+// connected, within live.GuestLeavesWithin, though the core looks for ended guests meanwhile; it starts
+// nothing then, nor reads its film's segments. After that wait its session is removed and refused
+// (the plan's "a receiver's last reports are refused at Stop casting", 2026-12-03).
+func TestGuestReceiver_ItsLeavingAndLastReportAreTakenAfterStopCasting(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	phoneToken := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	guest := tradedGuest(t, harness.tradeGuestGrant(t, harness.guestGranted(t, phoneToken))).Body
+	guestSocket := harness.dialLive(t, guest.Token)
+	guestSocket.awaitConnected()
+	phoneSocket := harness.dialLive(t, phoneToken)
+	phoneSocket.awaitDevices(harness.thisDevice(t, phoneToken))
+	started := startedCast(t, harness.startCast(t, phoneToken, guest.DeviceID, 0))
+	guestSocket.await(live.MessageReceive, func(each live.Outbound) bool {
+		return each.Receive.CastID == started.CastID
+	})
+	decided := harness.play(t, guest.Token, chrome(1))
+	if ended := harness.do(t, http.MethodPost, fmt.Sprintf("/me/casts/%d/end", started.CastID), phoneToken,
+		map[string]string{"reason": "stopped"}); ended.status != http.StatusOK {
+		t.Fatalf("the sender's Stop casting = %d %s", ended.status, ended.body)
+	}
+	if ended := harness.endGuestsGone(t); len(ended) != 0 {
+		t.Fatalf("the guest receiver was ended as its cast ended, its page still connected: %+v", ended)
+	}
+	wantError(t, harness.do(t, http.MethodPost, "/playback", guest.Token, chrome(1)),
+		http.StatusForbidden, api.CodeForbidden)
+	wantError(t, harness.do(t, http.MethodGet, "/files/1/segments", guest.Token, nil), http.StatusForbidden,
+		api.CodeForbidden)
+	if left := harness.do(t, http.MethodDelete, "/playback/"+decided.MediaToken+"?reason=left", guest.Token,
+		nil); left.status != http.StatusNoContent {
+		t.Errorf("the guest receiver's leaving after Stop casting = %d %s; want it taken", left.status, left.body)
+	}
+	reported := harness.report(t, guest.Token, decided, reportBody(1, 60_000, 0))
+	if reported.status != http.StatusNoContent && reported.status != http.StatusOK {
+		t.Errorf("the guest receiver's last report after Stop casting = %d %s; want it taken", reported.status,
+			reported.body)
+	}
+	harness.clock.Advance(live.GuestLeavesWithin)
+	if ended := harness.endGuestsGone(t); len(ended) != 1 || ended[0].DeviceID != guest.DeviceID {
+		t.Fatalf("GuestLeavesWithin after its cast ended, EndGuests = %+v; want the guest receiver", ended)
+	}
+	refused := harness.report(t, guest.Token, decided, reportBody(2, 61_000, 0))
+	if refused.status != http.StatusUnauthorized {
+		t.Errorf("a removed guest receiver's report = %d %s; want 401", refused.status, refused.body)
+	}
+}

@@ -19,6 +19,14 @@ const GuestByCodeWaitsAfter = 3 * time.Minute
 // minutes).
 const GuestIdleAfter = 30 * time.Minute
 
+// GuestLeavesWithin is how long a guest receiver whose cast ended is kept while its page is still
+// connected, for its goodbye: told the cast ended, it lets go of its film's playback and sends its
+// last report (the film's resume position, the play log's abandoned) by its session, which ending
+// with the cast refused them (the plan's "a receiver's last reports are refused at Stop casting",
+// 2026-12-03). It ends at once when it has no connection open. Ten seconds holds a slow network's
+// two requests; in it the guest plays nothing, its cast gone (guestPlays). A justified constant.
+const GuestLeavesWithin = 10 * time.Second
+
 // guest is a guest receiver, signed in for one cast from senderDeviceID, which no other device of the
 // person's sees or casts to: a Google Cast device running the receiver under the grant its sender
 // sent it (D465 §1), or a device whose code its sender's person answered by casting to it (D469 §1).
@@ -35,6 +43,15 @@ type guest struct {
 	// isByCode is a guest receiver a device code made (ExpectGuestByCode, D469 §2): never cast to, it
 	// ends GuestByCodeWaitsAfter its making, and its cast ends after GuestIdleAfter with nothing playing.
 	isByCode bool
+	// castEndedAt is when its one cast ended, zero before: EndGuests ends it GuestLeavesWithin after,
+	// or once it has no connection open, whichever is first.
+	castEndedAt time.Time
+}
+
+// isLeaving is whether the guest receiver, connected or not as isConnected says, is still saying its
+// goodbye at now: its cast ended less than GuestLeavesWithin ago and its page is still connected.
+func (each *guest) isLeaving(isConnected bool, now time.Time) bool {
+	return isConnected && !each.castEndedAt.IsZero() && now.Sub(each.castEndedAt) < GuestLeavesWithin
 }
 
 // waitsFor is how long the guest receiver may go uncast to before EndGuests ends it.
@@ -130,7 +147,8 @@ func (registry *Registry) IsGuest(userID, deviceID int64) bool {
 	return owner != nil && owner.guests[deviceID] != nil
 }
 
-// EndGuests ends every guest receiver whose one cast has ended, or that was never cast to within
+// EndGuests ends every guest receiver whose one cast has ended, once it has no connection open or
+// GuestLeavesWithin after that end, whichever is first (its goodbye let in), or that was never cast to within
 // UnansweredAfter of its trade (GuestByCodeWaitsAfter for one a code made), each of its connections
 // told its sign-in ended and let go, and returns them for their devices to be removed (D465 §1: it
 // keeps nothing after its cast).
@@ -141,7 +159,8 @@ func (registry *Registry) EndGuests() []Guest {
 	ended := []Guest{}
 	for userID, owner := range registry.people {
 		for deviceID, each := range owner.guests {
-			if owner.casts[deviceID] != nil || !each.hasReceived && now.Sub(each.since) < each.waitsFor() {
+			if owner.casts[deviceID] != nil || !each.hasReceived && now.Sub(each.since) < each.waitsFor() ||
+				each.isLeaving(owner.isConnected(deviceID), now) {
 				continue
 			}
 			delete(owner.guests, deviceID)

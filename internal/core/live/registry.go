@@ -341,7 +341,7 @@ func (registry *Registry) Cast(cast Cast, opened Hand) (started Cast, left []Cas
 	for receiverID, held := range owner.casts {
 		if held.SenderDeviceID == cast.SenderDeviceID {
 			left = append(left, held.Cast)
-			delete(owner.casts, receiverID)
+			owner.endCastTo(receiverID, registry.clock.Now())
 		}
 	}
 	held := &heldCast{Cast: cast, hand: opened}
@@ -408,7 +408,7 @@ func (registry *Registry) endHeld(userID int64, held *heldCast) (Cast, error) {
 		return Cast{}, ErrNoCast
 	}
 	owner := registry.people[userID]
-	delete(owner.casts, held.ReceiverDeviceID)
+	owner.endCastTo(held.ReceiverDeviceID, registry.clock.Now())
 	registry.tellSending(owner, held.SenderDeviceID)
 	owner.tellDevices()
 	if owner.isEmpty() {
@@ -639,6 +639,15 @@ func (owner *person) mayCast(sender, receiver int64) bool {
 	}
 	receiving := owner.guests[receiver]
 	return receiving == nil || receiving.senderDeviceID == sender && !receiving.hasReceived
+}
+
+// endCastTo forgets the cast to receiverID, ended at now, a guest receiver's leaving grace starting
+// then (GuestLeavesWithin).
+func (owner *person) endCastTo(receiverID int64, now time.Time) {
+	delete(owner.casts, receiverID)
+	if receiving := owner.guests[receiverID]; receiving != nil {
+		receiving.castEndedAt = now
+	}
 }
 
 // isConnected is whether any connection of deviceID is open.

@@ -88,8 +88,9 @@ func TestRegistry_AGuestReceiverTakesOneCastFromItsSenderAlone(t *testing.T) {
 }
 
 // A guest receiver keeps nothing after its cast (D465 §1): EndGuests ends it once its one cast has
-// ended, however it ended, or once it was never cast to within UnansweredAfter of its trade, and
-// never while its cast goes on; its connections are told their sign-in ended and let go.
+// ended, however it ended, GuestLeavesWithin after while its page stays connected for its goodbye, or
+// once it was never cast to within UnansweredAfter of its trade, and never while its cast goes on;
+// its connections are told their sign-in ended and let go.
 func TestRegistry_AGuestReceiverEndsWithItsCastOrUnusedAfterUnansweredAfter(t *testing.T) {
 	t.Parallel()
 	fake := newClock()
@@ -121,14 +122,63 @@ func TestRegistry_AGuestReceiverEndsWithItsCastOrUnusedAfterUnansweredAfter(t *t
 	if _, err := registry.End(owner, phone, 2); err != nil {
 		t.Fatal(err)
 	}
+	fake.Advance(GuestLeavesWithin - time.Millisecond)
+	if ended := registry.EndGuests(); len(ended) != 0 {
+		t.Fatalf("a guest still connected was ended before GuestLeavesWithin, its goodbye refused: %+v", ended)
+	}
+	fake.Advance(time.Millisecond)
 	if ended := registry.EndGuests(); !slices.Equal(ended, []Guest{{UserID: owner, DeviceID: television}}) {
-		t.Fatalf("after its cast ended the guests ended were %+v; want the TV", ended)
+		t.Fatalf("GuestLeavesWithin after its cast ended the guests ended were %+v; want the TV", ended)
 	}
 	if guestBox.count(MessageSignedOut) != 1 {
 		t.Error("the guest receiver's connection was not told its sign-in ended")
 	}
 	if registry.IsGuest(owner, television) || slices.Contains(registry.Connected(owner), television) {
 		t.Error("the ended guest receiver is still kept")
+	}
+}
+
+// A guest receiver whose cast ended and whose page has gone, its connections closed, has left: EndGuests
+// ends it at once, not GuestLeavesWithin later; one whose cast a new cast of its sender's replaced is
+// let say its goodbye as one whose cast was ended is (the plan's "a receiver's last reports are
+// refused at Stop casting", 2026-12-03).
+func TestRegistry_AGuestReceiverThatLeftEndsAtOnceAndAReplacedOneSaysGoodbye(t *testing.T) {
+	t.Parallel()
+	fake := newClock()
+	registry := NewRegistry(minted(), fake, quietLogger())
+	registry.Connect(owner, phone, inFront, (&inbox{}).send)
+	registry.ExpectGuest(owner, television, phone, "TV")
+	page := registry.Connect(owner, television, inFront, (&inbox{}).send)
+	if _, _, err := registry.Cast(Cast{ID: 2, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television},
+		opened(2, "secret")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := registry.End(owner, television, 2); err != nil {
+		t.Fatal(err)
+	}
+	registry.Disconnect(page)
+	if ended := registry.EndGuests(); !slices.Equal(ended, []Guest{{UserID: owner, DeviceID: television}}) {
+		t.Fatalf("a guest that left after its cast ended: the guests ended were %+v; want the TV at once", ended)
+	}
+	registry.ExpectGuest(owner, laptop, phone, "Laptop")
+	registry.Connect(owner, laptop, inFront, (&inbox{}).send)
+	if _, _, err := registry.Cast(Cast{ID: 3, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: laptop},
+		opened(3, "secret")); err != nil {
+		t.Fatal(err)
+	}
+	const chromecast = int64(13)
+	registry.ExpectGuest(owner, chromecast, phone, "Chromecast")
+	registry.Connect(owner, chromecast, inFront, (&inbox{}).send)
+	if _, _, err := registry.Cast(Cast{ID: 4, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: chromecast},
+		opened(4, "secret")); err != nil {
+		t.Fatal(err)
+	}
+	if ended := registry.EndGuests(); len(ended) != 0 {
+		t.Fatalf("a guest whose cast was replaced was ended at once, still connected: %+v", ended)
+	}
+	fake.Advance(GuestLeavesWithin)
+	if ended := registry.EndGuests(); !slices.Equal(ended, []Guest{{UserID: owner, DeviceID: laptop}}) {
+		t.Fatalf("GuestLeavesWithin after its cast was replaced the guests ended were %+v; want the laptop", ended)
 	}
 }
 

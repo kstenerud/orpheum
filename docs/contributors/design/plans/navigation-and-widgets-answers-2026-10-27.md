@@ -5957,6 +5957,21 @@ the playback's last position report is lost, and the log carries two refusals pe
 - **The owner (2026-12-04): fix it in the next batch.** Proposed: the receiver is told to stop first and its credential ends
   once it has left or a short while later, whichever comes first.
 
+**Found.** The receiver is told first already: the sender's end request ends the cast in the
+registry and the hub tells the receiver `ended` in one go; the receiver then sends its leaving and
+its last report. The core's once-a-second look for guest receivers whose cast is over
+(`cmd/orpheum/casts_gone.go`, `live.Registry.EndGuests`) removed the receiver's device and session
+at its next tick, up to a second later, so a goodbye arriving after it was refused. The last report
+carries up to ten seconds of the resume position (the receiver reports every ten seconds) and the
+play log's `abandoned`.
+
+**Built.** `EndGuests` keeps a guest receiver whose cast ended while its page is still connected, for
+`live.GuestLeavesWithin` (10 s) at most, and ends it at once once its page has gone; its cast gone, it
+starts nothing and reads no segments meanwhile (`TestGuestReceiver_ItsLeavingAndLastReportAreTakenAfterStopCasting`).
+**Left:** the sender ends the Google Cast session as soon as it hears its cast ended
+(`useEndsTheCastSessionWithItsCast`), which can close the receiver's page before its goodbye is
+sent; and an already started playback's byte paths are not checked against the cast in the window.
+
 ### Next batch: a guest leaves and rejoins the session at each next episode (the owner, 2026-12-04)
 
 **Reported.** Watching together, each time playback goes on to the next episode the owner sees the

@@ -365,6 +365,10 @@
 //     a guest receiver the answering device alone casts to; GET /me and its session's body say it is
 //     one and nothing of the person.
 //     TestGuestReceiver_ByCodeIsCastToByTheDeviceThatAnsweredTheCodeAlone.
+//   - A guest receiver's session outlives its cast while its page is connected, for
+//     live.GuestLeavesWithin at most, so the leaving and last report it sends as it is told the cast
+//     ended are taken; it starts no film and reads no segments then, its cast gone, and is refused
+//     after. TestGuestReceiver_ItsLeavingAndLastReportAreTakenAfterStopCasting.
 //   - A Google Cast device's sound range, chosen from its sender's remote, is kept by its person and
 //     its name, and the guest receiver their next grant to a Cast device of that name makes starts at
 //     it: each cast's receiver is a device made for that cast alone (D602 §1; D465 §1). Two Cast
