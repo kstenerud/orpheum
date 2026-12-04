@@ -5909,7 +5909,12 @@ Ed25519 and ECDSA. The owner: *"yes add to next batch"*, to these two:
 **The decision is D617** (the owner, 2026-12-04: *"Go with your recommendations to the 5
 questions"*): SSH-style typed keys, a re-key statement both keys sign, Ed25519 alone at first, the
 hybrid when a post-quantum algorithm is admitted, the chain served to whoever names the core's id.
-Not built yet.
+Built 2026-12-04: how a key travels (the typed encoding, the fingerprint over it, the closed list of
+algorithms, the browser's reading of it, Connect's). Not built: re-keying (the statement, the chain,
+the System page's action).
+
+**The audit of every key and secret for a post-quantum change** (the owner, 2026-12-04) is
+`design/research/crypto-agility-audit-2026-12-04.md`: proposals only, its questions the owner's.
 
 Waited for, not built: a post-quantum key exchange for WebRTC, until pion and the browsers have
 one.
