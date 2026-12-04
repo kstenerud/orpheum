@@ -31,6 +31,7 @@ import {
   expectHeard,
   hostPlays,
   join,
+  joinSignedIn,
   pageWithMicrophone,
   startSessionWithLink,
   talkBothWays,
@@ -284,7 +285,8 @@ test("a guest signed in here joins Watch Together by its link on the discovery's
     // through Playwright's routing held up both pages' calls for minutes.
     await guest.goto(await invitationThrough(api, token, discovery));
     await guest.getByRole("button", { name: "Connect" }).click();
-    await registerAndOpenFilms(guest, `viewer-${test.info().project.name}`);
+    const guestName = `viewer-${test.info().project.name}`;
+    await registerAndOpenFilms(guest, guestName);
     await signIn(host);
     const link = await startSessionWithLink(host);
     // The core's link leads to its own client origin (D308).
@@ -293,12 +295,13 @@ test("a guest signed in here joins Watch Together by its link on the discovery's
     await awaitLocatable(api, discovery.address, fragment[1] ?? "");
     await guest.goto(link);
     await guest.getByRole("button", { name: "Connect" }).click();
-    await join(guest, link);
+    await joinSignedIn(guest, link);
     await hostPlays(host, warmUpFilm);
     // The film goes on for the guest too, its loads carrying their membership.
     await expect.poll(() => isPlaying(guest), { timeout: 60_000 }).toBe(true);
     // That voice arrives through the discovery, not how well: together.spec.ts holds the bounds.
-    await talkBothWays(host, guest);
+    // Signed in, the guest joined by their account's name, which is who the host hears.
+    await talkBothWays(host, guest, { guestName });
     await expectHeard([
       ["the host", host],
       ["the guest", guest],

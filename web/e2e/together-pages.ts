@@ -99,6 +99,18 @@ export async function join(guest: Page, link: string): Promise<void> {
   expect(guest.url()).not.toContain(link.slice(link.indexOf("#") + 1));
 }
 
+/**
+ * A guest signed in here joins by link: asked no name, told the one they join as, their account's
+ * (the owner, 2026-12-04).
+ */
+export async function joinSignedIn(guest: Page, link: string): Promise<void> {
+  await expect(guest.getByText(/You'll join as /)).toBeVisible();
+  await expect(guest.getByLabel("Your name")).toHaveCount(0);
+  await guest.getByRole("button", { name: "Join" }).click();
+  await expect(guest.getByText(/Here: /)).toBeVisible();
+  expect(guest.url()).not.toContain(link.slice(link.indexOf("#") + 1));
+}
+
 /** The host plays film, which goes on for everyone in the session. */
 export async function hostPlays(host: Page, film: string): Promise<void> {
   await openFilm(host, film);
@@ -351,18 +363,25 @@ async function turnVoiceOn(page: Page): Promise<void> {
   }).toPass({ timeout: 30_000 });
 }
 
+/** How a call is waited for: how long its set-up may take, and the name the guest joined by. */
+interface Hearing {
+  readonly connectsWithinMs?: number;
+  readonly guestName?: string;
+}
+
 /**
  * Both turn voice on, and each hears the other connected within connectsWithinMs: a call's set-up
- * retries through a lossy network, and took over 30 s under the congested profile.
+ * retries through a lossy network, and took over 30 s under the congested profile. guestName is the
+ * name the guest joined by: an account's own, for one signed in.
  */
 export async function talkBothWays(
   host: Page,
   guest: Page,
-  connectsWithinMs = 30_000,
+  { connectsWithinMs = 30_000, guestName = "Anna" }: Hearing = {},
 ): Promise<void> {
   await turnVoiceOn(host);
   await turnVoiceOn(guest);
-  await expectHearing(host, guest, connectsWithinMs);
+  await expectHearing(host, guest, { connectsWithinMs, guestName });
 }
 
 /**
@@ -372,11 +391,13 @@ export async function talkBothWays(
 export async function expectHearing(
   host: Page,
   guest: Page,
-  connectsWithinMs = 30_000,
+  { connectsWithinMs = 30_000, guestName = "Anna" }: Hearing = {},
 ): Promise<void> {
   await openPanelOverTheFilm(host);
   await openPanelOverTheFilm(guest);
-  await expect(host.getByText("Voice: hearing Anna")).toBeVisible({ timeout: connectsWithinMs });
+  await expect(host.getByText(`Voice: hearing ${guestName}`)).toBeVisible({
+    timeout: connectsWithinMs,
+  });
   await expect(guest.getByText(/Voice: hearing /)).toBeVisible({ timeout: connectsWithinMs });
 }
 

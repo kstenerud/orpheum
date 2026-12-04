@@ -162,7 +162,7 @@ async function talkAlone(
   await guest.goto(link);
   await join(guest, link);
   await hostPlays(host, acceptanceFilm(profile.name));
-  await talkBothWays(host, guest, voiceConnectsWithinMs);
+  await talkBothWays(host, guest, { connectsWithinMs: voiceConnectsWithinMs });
   await playerVideo(host).evaluate((video: HTMLVideoElement) => {
     video.pause();
   });
@@ -203,7 +203,7 @@ for (const profile of chosenProfiles()) {
       await join(guest, link);
       try {
         await hostPlays(host, acceptanceFilm(profile.name));
-        await talkBothWays(host, guest, voiceConnectsWithinMs);
+        await talkBothWays(host, guest, { connectsWithinMs: voiceConnectsWithinMs });
         await runAndMeasure(profile, host, guest);
       } catch (error) {
         await keepPages([
