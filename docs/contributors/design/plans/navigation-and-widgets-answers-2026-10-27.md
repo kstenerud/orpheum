@@ -5950,7 +5950,7 @@ staging's certificate is on a P-384 key since 2026-12-04 (read with openssl); VQ
 remain.
 
 **The owner, 2026-12-04, on the System page's change of key and what D617 left unsaid (*"go with
-your recommendations, including wording"*). Decided, not built; it is recorded as a new decision amending D617 when built.**
+your recommendations, including wording"*). Recorded as D618, amending D617; its §1–2 built (2026-12-04), §3–4 not yet.**
 The words: the button "Change this server's key"; under it "Makes a new identity key for this
 server and moves its address to it. Devices that know this server follow the change on their next
 visit. Do this if you think the key was copied."; the confirmation "Change the key? This can't be

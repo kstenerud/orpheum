@@ -50,13 +50,19 @@ const (
 	// ReasonUnreadable is what the provider sent, which could not be read: a fetched subtitle its
 	// node could not convert (D224 §5).
 	ReasonUnreadable ProviderReason = "unreadable"
+	// ReasonNotSupported is a provider that does not do what was asked: a discovery older than a
+	// change of the core's key (D618 §1).
+	ReasonNotSupported ProviderReason = "notSupported"
+	// ReasonRefused is a provider that refused what was asked of it: a discovery refusing a change of
+	// the core's key (D618 §1).
+	ReasonRefused ProviderReason = "refused"
 )
 
 // providerReasons is every ProviderReason: the one list, which the document enumerates.
 func providerReasons() []ProviderReason {
 	return []ProviderReason{
 		ReasonNoKey, ReasonKeyRefused, ReasonNoLogin, ReasonLoginRefused, ReasonNotConfigured, ReasonUnavailable,
-		ReasonUnreadable,
+		ReasonUnreadable, ReasonNotSupported, ReasonRefused,
 	}
 }
 

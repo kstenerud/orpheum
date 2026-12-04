@@ -143,6 +143,8 @@ const enOwn = {
       unavailable: "The outside service is not answering right now. Try again later.",
       unavailableSince: "The outside service has not been answering{{since}}{{next}}.",
       unreadable: "The outside service sent something that could not be read. Choose another.",
+      notSupported: "The outside service doesn't support that yet.",
+      refused: "The outside service refused it.",
     },
   },
   codeSignIn: {

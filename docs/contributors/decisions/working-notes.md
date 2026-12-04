@@ -34397,7 +34397,7 @@ default, 50 to 100).
 
 **Date:** 2026-12-04. **Status:** Decided 2026-12-04 (the owner: *"Go with your recommendations to the 5 questions"*); (a)
 built; (b) built through the SDK's chain walk (2026-12-04), Connect's table and call written and not
-yet committed there, the System page's action waiting on the owner's wording. **Amends** D290 §3 (the
+yet committed there, the System page's action built by D618 (2026-12-04). **Amends** D290 §3 (the
 re-keying it decided is given its statement, its route and its checks), D292 §4 (a key change the old
 key signed is taken by walking the chain of statements from the fingerprint held, not only one step)
 and the protocol's §2.1 and §2.8 (a re-key is a purpose of the identity key and is no longer
@@ -34631,3 +34631,42 @@ Sources (outside the repository, read 2026-12-04):
 [Chrome: sign and verify with WebCrypto](https://developer.chrome.com/docs/modern-web-guidance/guides/security/digital-signatures);
 [blink-dev, Intent to Ship: Algorithm Updates in WebCrypto](http://www.mail-archive.com/blink-dev@chromium.org/msg17349.html);
 [WebKit standards position #641](https://github.com/WebKit/standards-positions/issues/641).
+
+## D618 — An admin changes the server's key from the Network page, and what the old key made is renewed
+
+**Date:** 2026-12-04. **Status:** Decided 2026-12-04 (the owner: *"go with your recommendations,
+including wording"*); §1 and §2 built (2026-12-04); §3 and §4 not yet built; §5 deferred. **Amends**
+D617 (its last part, the System page's action, given its wording, its route and what follows a
+change).
+
+**Context.** D617 built the change of key up to the core's `Rekey` and left the System page's action
+waiting on the owner's wording. The owner approved the recommended wording and the parts that go
+with it on 2026-12-04.
+
+**Decision.**
+
+1. **The action.** An admin's `POST /system/discovery/rekey` (admin only, by the capability
+   mechanism) runs the core's `Rekey`. The Network page shows, under the fingerprint, a button
+   "Change this server's key", under it "Makes a new identity key for this server and moves its
+   address to it. Devices that know this server follow the change on their next visit. Do this if
+   you think the key was copied.", and a confirm "Change the key? This can't be undone: the old key
+   stops working at once." with "Change key" and "Cancel". A discovery that serves no change
+   answers `providerError` reason `notSupported` ("Your discovery service doesn't support changing
+   keys yet. The server keeps its key."); one that refuses it, reason `refused` ("The discovery
+   service refused the change. The server keeps its key."); any other failure of the discovery,
+   502 ("The change didn't reach the discovery service. Try again.").
+2. **What follows a change.** Once a change is kept, the core asks for its certificates again by the
+   one renewal job: a certificate whose key was made before the change is due, and an ACME account
+   key made before it is made again, so the new account is the one reported for the names' CAA. A
+   kept key's PEM says when it was made (header `Made`); one without it is older than any change.
+   The realm tags are not renewed: they are computed from the current key at each sign-in and
+   never kept, so they follow the key by themselves. The old certificate is not revoked and the old
+   ACME account is not deactivated.
+3. **An equivocation** (`ErrRekeyEquivocation`) is a notice on the System page, by the page's
+   existing notice mechanism, not an error log line alone. Not yet built.
+4. **The core's own origin serves its chain**, read-only, in the discovery's wire form
+   (`discoveryproto.RekeysResponse`), and the SDK's walk falls back to it when the discovery serves
+   none; one reader and writer of the wire form per language, held to
+   `discovery/proof/testdata/rekey-chain.json`; Connect serves `GET /cores/{id}/rekeys` in the same
+   form. Not yet built.
+5. **The discovery protocol's version** is raised for re-keying later, not with this decision.

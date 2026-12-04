@@ -26,7 +26,8 @@ import (
 
 // enrollingDiscovery serves its root chain and its signed address document at its issuer, its own
 // URL, and answers a challenge and an enrolment with a claim code, a session, the core's status, and
-// a claim by the key abcd-efgh-jkmn-pqrs, as a discovery does; it returns its identity too. The core
+// a claim by the key abcd-efgh-jkmn-pqrs, and takes a change of the core's key, as a discovery does;
+// it returns its identity too. The core
 // discovery package's tests check the signatures and the rest of the protocol.
 func enrollingDiscovery(t *testing.T) (*httptest.Server, string) {
 	t.Helper()
@@ -74,6 +75,9 @@ func enrollingDiscovery(t *testing.T) (*httptest.Server, string) {
 			page := "https://account.example/link?" +
 				url.Values{"back": {asked.ReturnTo}, "name": {asked.Name}}.Encode()
 			answer = discoveryproto.LinkTokenResponse{Token: "t", ExpiresAt: 1, LinkURL: page}
+		case discoveryproto.PathRekey:
+			writer.WriteHeader(http.StatusNoContent)
+			return
 		default:
 			http.NotFound(writer, request)
 			return
@@ -198,6 +202,37 @@ func TestDiscovery_OnlyAnAdminHasTheCoreAskAgain(t *testing.T) {
 	if err := json.Unmarshal([]byte(got.body), &status); err != nil || status.StoodAsideAt != 0 ||
 		status.CopyRefusedFrom != "" || status.CopyRefusedAt != 0 {
 		t.Errorf("after asking again = %s; want a core that asks, and no copy refused", got.body)
+	}
+}
+
+// Only an admin changes the server's key (D618 §1); the change taken, the server shows its new key's
+// fingerprint.
+func TestDiscovery_OnlyAnAdminChangesTheServersKey(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	if _, err := harness.authService.CreateUser(t.Context(),
+		auth.NewUser{Name: "partner", Password: "partner-password", Role: auth.RoleUser}); err != nil {
+		t.Fatal(err)
+	}
+	partner := harness.signIn(t, "partner", "partner-password")
+	fake, identity := enrollingDiscovery(t)
+	var before api.DiscoveryStatusBody
+	connected := harness.do(t, http.MethodPost, "/system/discovery", admin, connecting(fake.URL, identity))
+	if err := json.Unmarshal([]byte(connected.body), &before); err != nil || connected.status != http.StatusOK {
+		t.Fatalf("POST /system/discovery = %d %s", connected.status, connected.body)
+	}
+	wantError(t, harness.do(t, http.MethodPost, "/system/discovery/rekey", partner, nil), http.StatusForbidden,
+		api.CodeForbidden)
+	if changed := harness.do(t, http.MethodPost, "/system/discovery/rekey", admin, nil); changed.status !=
+		http.StatusNoContent {
+		t.Fatalf("POST /system/discovery/rekey = %d %s", changed.status, changed.body)
+	}
+	var after api.DiscoveryStatusBody
+	got := harness.do(t, http.MethodGet, "/system/discovery", admin, nil)
+	if err := json.Unmarshal([]byte(got.body), &after); err != nil || !fingerprintText.MatchString(after.Fingerprint) ||
+		after.Fingerprint == before.Fingerprint {
+		t.Errorf("after the change the fingerprint = %q; want a new one, not %q", after.Fingerprint, before.Fingerprint)
 	}
 }
 

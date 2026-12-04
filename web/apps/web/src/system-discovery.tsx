@@ -30,6 +30,7 @@ import {
 import { useRequest } from "./use-request.ts";
 import { useResource } from "./use-resource.ts";
 import { StatusNote } from "./status-note.tsx";
+import { ChangeKey } from "./system-rekey.tsx";
 import { missingText, TextField, useFormFields } from "./field.tsx";
 import { PasswordField } from "./password-field.tsx";
 import { SubmitButton } from "./submit-button.tsx";
@@ -91,6 +92,7 @@ export function SystemDiscovery(): JSX.Element {
                 isBusy={connecting.isBusy}
                 onAskAgain={askAgain}
                 onLeave={leave}
+                onKeyChanged={reload}
               />
             )}
           </>
@@ -277,6 +279,7 @@ function StandingView(props: {
   readonly isBusy: boolean;
   readonly onAskAgain: () => void;
   readonly onLeave: () => void;
+  readonly onKeyChanged: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
   const { standing } = props;
@@ -299,6 +302,7 @@ function StandingView(props: {
       )}
       <OneCopy standing={standing} isBusy={props.isBusy} onAskAgain={props.onAskAgain} />
       <Identity standing={standing} />
+      <ChangeKey onChanged={props.onKeyChanged} />
       {standing.problem === undefined ? null : (
         <p>{t("system.discovery.problem", { problem: standing.problem })}</p>
       )}

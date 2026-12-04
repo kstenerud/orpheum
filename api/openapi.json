@@ -6832,7 +6832,9 @@
               "loginRefused",
               "notConfigured",
               "unavailable",
-              "unreadable"
+              "unreadable",
+              "notSupported",
+              "refused"
             ],
             "type": "string"
           }
@@ -20304,6 +20306,36 @@
           }
         ],
         "summary": "Connect: enrol the core if it is not, and the account page that links it to the account signed in there (D527 §2.1)",
+        "tags": [
+          "Running it"
+        ],
+        "x-orpheum-capability": "admin"
+      }
+    },
+    "/system/discovery/rekey": {
+      "post": {
+        "operationId": "rekeyDiscovery",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Change the server's identity key, and move its address at the discovery to the new one (D617, D618)",
         "tags": [
           "Running it"
         ],

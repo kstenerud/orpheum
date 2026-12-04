@@ -5146,3 +5146,22 @@ item, and the owner is given only the steps that table says the lead cannot do (
   6. In Settings, Trakt, press Unlink and confirm. Report whether the film still resumes where it
      did.
   (`internal/core/providers/trakt/resume_in.go`)
+- [ ] **VQ469** — An admin changes the server's key from the Network page, and its certificates
+  follow (D618 §1–2). **Pressing the button changes staging's key for good: it cannot be undone,
+  and every device that knows staging must follow the change.** Only a real discovery and a real
+  CA show it. On staging, signed in as `admin`, in a browser:
+  1. Open System, Network. Report whether "Change this server's key" is under the fingerprint,
+     with its explanation under the button, and write down the fingerprint shown.
+  2. Press it. Report whether the confirm says "Change the key? This can't be undone: the old key
+     stops working at once." with "Change key" and "Cancel". Press Cancel, and report whether the
+     fingerprint is unchanged.
+  3. Press it again and choose "Change key". Report what the page says, and whether the fingerprint
+     shown is now a different one.
+  4. Within ten minutes, report whether the core's log shows a new certificate obtained
+     (`certificateObtained`) and a new ACME account (`certificateAccountRenewed`), and whether
+     `https://` to the core's address still opens without a certificate warning.
+  5. On a second device that used staging before, open staging as you usually do. Report whether
+     it opens or asks for a new link (a browser's following of the change may not be wired yet:
+     report which, either way).
+  6. If any step shows an error, report its words and the time, for the core's log.
+  (`internal/core/api/discovery_rekey.go`, `internal/core/certificate/certificate.go`)

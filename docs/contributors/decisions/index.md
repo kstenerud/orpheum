@@ -622,7 +622,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D614](working-notes.md#d614--a-client-opens-two-webrtc-connections-at-most-not-four) A client opens two WebRTC connections at most, not four
 - [D615](working-notes.md#d615--a-title-is-watched-at-its-credits-start-where-they-are-known-at-the-admins-percentage-where-not) A title is watched at its credits' start where they are known, at the admin's percentage where not
 - [D616](working-notes.md#d616--subtitle-style-automatic-simple-and-full-kept-with-the-subtitle-choice) Subtitle style: Automatic, Simple and Full, kept with the subtitle choice
-- [D617](working-notes.md#d617--a-cores-identity-key-of-any-algorithm-but-ed25519-travels-typed-and-a-core-changes-its-key-by-a-statement-its-old-key-and-its-new-key-both-sign) A core's identity key of any algorithm but Ed25519 travels typed, and a core changes its key by a statement its old key and its new key both sign
+- [D617](working-notes.md#d617--a-cores-identity-key-of-any-algorithm-but-ed25519-travels-typed-and-a-core-changes-its-key-by-a-statement-its-old-key-and-its-new-key-both-sign) A core's identity key of any algorithm but Ed25519 travels typed, and a core changes its key by a statement its old key and its new key both sign — *revisited by D618*
+- [D618](working-notes.md#d618--an-admin-changes-the-servers-key-from-the-network-page-and-what-the-old-key-made-is-renewed) An admin changes the server's key from the Network page, and what the old key made is renewed
 
 ## Archived
 

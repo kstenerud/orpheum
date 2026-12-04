@@ -669,9 +669,11 @@ page, which shows the causes beside the count and the count alone when there are
 
 **Re-keying is decided by D617** (its statement, route and checks). Built: the statement and its
 checks (`proof`), `single`'s `POST /rekey` and chain, the core's pending key in D617 §6.4's order
-(`identity`, `internal/core/discovery`'s `Rekey`) and the SDK's walk (`rekey-chain.ts`); not yet:
-Connect's table and call, the System page's action (its wording the owner's), the browser asking
-for the chain when shown another key, and what follows for the ACME account and certificate. **Mailbox recovery
+(`identity`, `internal/core/discovery`'s `Rekey`), the SDK's walk (`rekey-chain.ts`), the Network
+page's action (D618 §1) and a new certificate and ACME account after a change (D618 §2); not yet:
+the old certificate's revocation and the old account's deactivation, the equivocation's notice
+(D618 §3), the core's own copy of its chain and Connect's `GET /cores/{id}/rekeys` (D618 §4), and
+the browser asking for the chain when shown another key. **Mailbox recovery
 stays deferred** (D292 §3), waiting with the customer accounts. Decided earlier: **rotation** signed by the old key, taking effect at once (D290 §3, S1);
 **recovery** of a lost key after a wait of about 72 hours, with mail to the customer (D290 §3);
 `orpheum discovery rekey` on an own discovery's VPS (C4). What a re-key does (C4): the discovery

@@ -2366,6 +2366,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/system/discovery/rekey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change the server's identity key, and move its address at the discovery to the new one (D617, D618) */
+        post: operations["rekeyDiscovery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/system/network": {
         parameters: {
             query?: never;
@@ -5382,7 +5399,7 @@ export interface components {
             /** Format: int64 */
             notAnsweringAt?: number;
             /** @enum {string} */
-            reason: "noKey" | "keyRefused" | "noLogin" | "loginRefused" | "notConfigured" | "unavailable" | "unreadable";
+            reason: "noKey" | "keyRefused" | "noLogin" | "loginRefused" | "notConfigured" | "unavailable" | "unreadable" | "notSupported" | "refused";
         };
         PutOverrideInputBody: {
             /** @description The value; year, runtimeMs and recordedAt (an other video's, Unix milliseconds) are whole numbers */
@@ -12506,6 +12523,33 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LinkDiscoveryOutputBody"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    rekeyDiscovery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

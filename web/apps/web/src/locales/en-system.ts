@@ -364,6 +364,17 @@ export const enSystem = {
       leaveQuestion: "Leave the discovery?",
       leaveConsequence: "Clients outside the house will no longer find this server through it.",
       leaveConfirm: "Leave",
+      rekey: {
+        button: "Change this server's key",
+        what: "Makes a new identity key for this server and moves its address to it. Devices that know this server follow the change on their next visit. Do this if you think the key was copied.",
+        question: "Change the key?",
+        consequence: "This can't be undone: the old key stops working at once.",
+        confirm: "Change key",
+        notSupported:
+          "Your discovery service doesn't support changing keys yet. The server keeps its key.",
+        refused: "The discovery service refused the change. The server keeps its key.",
+        unreached: "The change didn't reach the discovery service. Try again.",
+      },
     },
     ownRelay: {
       heading: "Your own relay",
