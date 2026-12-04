@@ -99,6 +99,33 @@ it("asks an invitation's person for their own name, and sends it with the passwo
     methodAndPath: "POST /registration",
     body: { secret: "invited", name: "Gran", password: "secret" },
   });
+  // The address left is the server's own, never the link's, so what is bookmarked next works (the
+  // owner, 2026-12-04).
+  expect(place.addresses).toEqual(["/"]);
+});
+
+it("takes a device still signed in that opens the invitation link it was used by to Home, with no page between", async () => {
+  const place = fakePlace("/register#kept-link");
+  const services = {
+    ...servedBy({ "POST /registration/link": refusal(410, "linkUsed") }, [], "a-token"),
+    navigation: createNavigation(place),
+  };
+  const mounted = await mount(withServices(<Register />, services));
+  expect(mounted.container.textContent).not.toContain("You've already registered");
+  expect(services.navigation.route()).toEqual({ screen: "home" });
+  expect(place.addresses).toEqual(["/"]);
+  mounted.unmount();
+});
+
+it("still offers a device signed in the form of an invitation not yet used (D218 §2)", async () => {
+  const services = {
+    ...servedBy({ "POST /registration/link": [200, { isInvitation: true }] }, [], "a-token"),
+    navigation: createNavigation(fakePlace("/register#invited")),
+  };
+  const mounted = await mount(withServices(<Register />, services));
+  expect(mounted.container.textContent).toContain("Make your account");
+  expect(services.navigation.route()).toEqual({ screen: "register" });
+  mounted.unmount();
 });
 
 it("says an invitation is to this household where the page knows no name for it", async () => {

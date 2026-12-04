@@ -6114,7 +6114,13 @@ Put to him as a numbered list that day; his words are quoted where they change a
   out), and the stick is measured as for D612 before it is taken as free. The decision is recorded
   when that is settled.
 - **A used invitation link.** Point 2 (a signed-in device goes to Home) and point 3 (the address
-  after registering is the server's own): agreed.
+  after registering is the server's own): agreed. **Built** (`fix(web): a device still signed in
+  that opens its used invitation link goes Home`): a used link's read on a signed-in device puts
+  Home in its place, its secret leaving the address and the history; a link not yet used still
+  shows its form there (D218 §2). Point 3 already held: a registration puts Home (`/`) in the
+  page's place, at the origin the link was opened on, the core's own client origin for a
+  discovery's link (`discoveryLink`) and the admin's page's origin for one made without a
+  discovery; the invitation's test now says so.
 - **A player that stands at "Getting ready to play".** Appends that make no progress for a set
   time count as unplayable: agreed; the player is read first and the time proposed. **Built
   (D266 §5):** 20 s standing still with three chunks arrived and no load failed, whatever is held

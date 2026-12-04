@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { TFunction } from "i18next";
-import { useState, type JSX } from "react";
+import { useEffect, useState, type JSX } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { linkKind, register, secretFromHash, type LinkKind } from "./accounts.ts";
@@ -12,7 +12,7 @@ import { PasswordField } from "./password-field.tsx";
 import { ApiProblem, failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import type { ProblemCode } from "@orpheum/sdk";
 import { thisDevice } from "./device.ts";
-import { useServices } from "./services.tsx";
+import { useServices, useToken } from "./services.tsx";
 import { SubmitButton } from "./submit-button.tsx";
 import { useRequest } from "./use-request.ts";
 import { useResource, type Resource } from "./use-resource.ts";
@@ -42,17 +42,19 @@ export function Register(): JSX.Element {
  * The page for the link whose secret is given, once the server has said what it is for: a link
  * that no longer works, used, cancelled, replaced or expired, says so as the page opens, with
  * nothing to fill in (D466), rather than at the form's sending. The invitation link that made an
- * account, kept as a bookmark, sends its person to sign in instead (linkUsed). A read that failed
- * otherwise still offers the form, whose sending tells why it does not go through.
+ * account, kept as a bookmark, sends its person to sign in instead (linkUsed), or, on a device
+ * still signed in, Home with no page between (the owner, 2026-12-04). A read that failed otherwise
+ * still offers the form, whose sending tells why it does not go through.
  */
 function RegisterLink(props: { readonly secret: string }): JSX.Element {
   const { t } = useTranslation();
   const link = useLinkKind(props.secret);
+  const isSignedIn = useToken() !== undefined;
   if (link.state === "loading") {
     return <CredentialsNotice heading={t("common.loading")}>{null}</CredentialsNotice>;
   }
   if (link.state === "failed" && isLinkUsed(link.cause)) {
-    return <UsedLink />;
+    return isSignedIn ? <HomeInPlace /> : <UsedLink />;
   }
   if (link.state === "failed" && isLinkRefused(link.cause)) {
     return (
@@ -88,6 +90,19 @@ function UsedLink(): JSX.Element {
       </p>
     </CredentialsNotice>
   );
+}
+
+/**
+ * Home in the used link's place, for a device still signed in: its person has nothing to do with
+ * the link, whose secret leaves the address and the history as at a registration.
+ */
+function HomeInPlace(): JSX.Element {
+  const { t } = useTranslation();
+  const { navigation } = useServices();
+  useEffect(() => {
+    navigation.replace({ screen: "home" });
+  }, [navigation]);
+  return <CredentialsNotice heading={t("common.loading")}>{null}</CredentialsNotice>;
 }
 
 /** The server's code for the invitation link that made an account, checked against its API document. */
