@@ -36,11 +36,12 @@ type InProgress struct {
 }
 
 // ContinueWatching is what the person stopped in the middle of (play-state.md): each work once,
-// most recent watching first, at its most recent position that is past inProgressAfterPercent and not
-// past finishedAfterPercent of its file's length. A file of unknown length counts at any
-// position. A work hidden since its last watching is left out (D188), and a position watched before
-// its work was last marked by hand does not count (D370 §4); extras never appear (D162). A work its
-// person watched before, rewatched, says so (D370 §1).
+// most recent watching first, at its most recent position that is past inProgressAfterPercent of its
+// file's length and short of its finish (IsFinished: its credits' start where known, D615, else
+// finishedAfterPercent). A file of unknown length counts at any position short of known credits. A
+// work hidden since its last watching is left out (D188), and a position watched before its work was
+// last marked by hand does not count (D370 §4); extras never appear (D162). A work its person watched
+// before, rewatched, says so (D370 §1).
 func (browser *Browser) ContinueWatching(ctx context.Context, userID int64, reach auth.Reach) ([]InProgress, error) {
 	thresholds, err := ReadResumeThresholds(ctx, browser.settings)
 	if err != nil {
@@ -58,6 +59,14 @@ func (browser *Browser) ContinueWatching(ctx context.Context, userID int64, reac
 	if err != nil {
 		return nil, fmt.Errorf("read the recent positions: %w", err)
 	}
+	fileIDs := make([]int64, 0, len(rows))
+	for _, row := range rows {
+		fileIDs = append(fileIDs, row.FileID)
+	}
+	credits, err := ReadCreditsStarts(ctx, browser.database.Read(), fileIDs)
+	if err != nil {
+		return nil, err
+	}
 	var inProgress []InProgress
 	rowIndexByTitle := map[int64]int{} // a title's row in inProgress
 	partwayFileCountByTitle := map[int64]int{}
@@ -69,7 +78,8 @@ func (browser *Browser) ContinueWatching(ctx context.Context, userID int64, reac
 		if _, seen := latestWatchedAt[row.WorkID]; !seen {
 			latestWatchedAt[row.WorkID] = row.PositionReadAt
 		}
-		if !thresholds.resumesAt(row.PositionMs, row.DurationMs, row.HiddenAt, latestWatchedAt[row.WorkID]) {
+		end := credits.EndOf(row.FileID, row.DurationMs)
+		if !thresholds.resumesAt(row.PositionMs, end, row.HiddenAt, latestWatchedAt[row.WorkID]) {
 			continue
 		}
 		partwayFileCountByTitle[row.WorkID]++
@@ -204,8 +214,8 @@ func (browser *Browser) withSeriesPosters(ctx context.Context, rows []InProgress
 }
 
 // ResumeThresholds are inProgressAfterPercent and finishedAfterPercent: where in a file a position
-// counts as partway through it (play-state.md). Continue Watching and a playback's starting point
-// both read them here.
+// counts as partway through it (play-state.md), with its credits' start where known (FileEnd, D615).
+// Continue Watching and a playback's starting point both read them here.
 type ResumeThresholds struct {
 	inProgressAfterPercent, finishedAfterPercent int64
 }
@@ -228,42 +238,58 @@ func ReadResumeThresholds(ctx context.Context, config IntSettings) (ResumeThresh
 	return ResumeThresholds{inProgressAfterPercent: minimum, finishedAfterPercent: finished}, nil
 }
 
-// IsFinished is whether a position is past the file's finishing threshold: a play that reaches it
-// makes the file's title watched (D370 §1). A file of unknown length is never finished by its
-// position, only by playing to its end.
-func (thresholds ResumeThresholds) IsFinished(positionMs, durationMs int64) bool {
-	return durationMs > 0 && positionMs*100 > thresholds.finishedAfterPercent*durationMs
+// FileEnd is what says where a file is finished: its length, 0 where unknown, and where its credits
+// start, where they are known (HasCredits; CreditsStartOf). CreditsStarts.EndOf makes one.
+type FileEnd struct {
+	DurationMs     int64
+	CreditsStartMs int64
+	HasCredits     bool
+}
+
+// IsFinished is whether a position is at the file's finish: a play that reaches it makes the file's
+// title watched (D370 §1), Continue Watching leaves it, and its playback starts again from its start.
+// It is the one rule of a file's finish (D615 §1): where its credits are known, at or past their
+// start, the point Up next is offered at; where not, past finishedAfterPercent of its length. A file
+// of unknown length and unknown credits is never finished by its position, only by playing to its end.
+func (thresholds ResumeThresholds) IsFinished(positionMs int64, end FileEnd) bool {
+	if end.HasCredits {
+		return positionMs >= end.CreditsStartMs
+	}
+	return end.DurationMs > 0 && positionMs*100 > thresholds.finishedAfterPercent*end.DurationMs
 }
 
 // resumesAt is whether Continue Watching resumes a work at a position in one of its files: partway
 // through it, and the work not hidden since latestWatchedAt, its latest watching in any of its files
 // (D188). A list's film shows how far in it is by the same rule.
 func (thresholds ResumeThresholds) resumesAt(
-	positionMs, durationMs int64, hiddenAt *int64, latestWatchedAt int64,
+	positionMs int64, end FileEnd, hiddenAt *int64, latestWatchedAt int64,
 ) bool {
 	if hiddenAt != nil && *hiddenAt >= latestWatchedAt {
 		return false
 	}
-	return thresholds.IsPartwayThrough(positionMs, durationMs)
+	return thresholds.IsPartwayThrough(positionMs, end)
 }
 
-// IsPartwayThrough is whether a position is partway through a file: past the first threshold and not
-// past the second, compared as products so no rounding moves the edges. A file of unknown length
-// is partway through at any position but its start: a missing fact never becomes "finished".
-func (thresholds ResumeThresholds) IsPartwayThrough(positionMs, durationMs int64) bool {
-	if durationMs <= 0 {
+// IsPartwayThrough is whether a position is partway through a file: past inProgressAfterPercent of
+// it, compared as products so no rounding moves the edge, and not finished (IsFinished). A file of
+// unknown length is partway through at any position but its start and its known credits: a missing
+// fact never becomes "finished".
+func (thresholds ResumeThresholds) IsPartwayThrough(positionMs int64, end FileEnd) bool {
+	if thresholds.IsFinished(positionMs, end) {
+		return false
+	}
+	if end.DurationMs <= 0 {
 		return positionMs > 0
 	}
-	return positionMs*100 >= thresholds.inProgressAfterPercent*durationMs &&
-		positionMs*100 <= thresholds.finishedAfterPercent*durationMs
+	return positionMs*100 >= thresholds.inProgressAfterPercent*end.DurationMs
 }
 
 // ResumeAtMs is where a person's playback of a file starts (play-state.md): their position in it,
 // where that is partway through the file and was watched after the latest of their marks by hand of
 // the titles it is filed as, markedAt, 0 for none (D370 §4); else 0, its start. The player's start
 // and a title's page, which names its Play by it, read it alike (D477 §3).
-func (thresholds ResumeThresholds) ResumeAtMs(positionMs, positionReadAt, markedAt, durationMs int64) int64 {
-	if markedAt > 0 && IsBeforeMark(positionReadAt, &markedAt) || !thresholds.IsPartwayThrough(positionMs, durationMs) {
+func (thresholds ResumeThresholds) ResumeAtMs(positionMs, positionReadAt, markedAt int64, end FileEnd) int64 {
+	if markedAt > 0 && IsBeforeMark(positionReadAt, &markedAt) || !thresholds.IsPartwayThrough(positionMs, end) {
 		return 0
 	}
 	return positionMs

@@ -543,8 +543,9 @@ func artworkAndPlaybackDefinitions() []Definition {
 				"(play-state.md)"),
 			"play-state.md: best guess, from what other players do")),
 		important(sourced(integerSetting(FinishedAfterPercent, "90", 50, 100,
-			"percent of a file's length after which it counts as finished: it leaves Continue Watching and plays "+
-				"from the start (play-state.md)"),
+			"percent of a file's length after which it counts as finished, where its credits are not known: it "+
+				"leaves Continue Watching and plays from the start. A file whose credits are known is finished at "+
+				"their start, where Up next is offered (D615; play-state.md)"),
 			"play-state.md: best guess, from what other players do; credits run the last tenth")),
 	}, chunkDefinitions()...)
 }

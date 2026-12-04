@@ -609,7 +609,7 @@ func (q *Queries) ListWorkFilePlayPositions(ctx context.Context, arg ListWorkFil
 }
 
 const listWorksPlayPositions = `-- name: ListWorksPlayPositions :many
-SELECT version.work_id, play_position.position_ms, play_position.position_read_at,
+SELECT version.work_id, play_position.file_id, play_position.position_ms, play_position.position_read_at,
   CAST(coalesce((SELECT file_probe.duration_ms FROM file_probe WHERE file_probe.file_id = own.file_id), 0) AS INTEGER)
     AS duration_ms,
   item_hidden.hidden_at, work_watched.marked_at
@@ -630,6 +630,7 @@ type ListWorksPlayPositionsParams struct {
 
 type ListWorksPlayPositionsRow struct {
 	WorkID         int64
+	FileID         int64
 	PositionMs     int64
 	PositionReadAt int64
 	DurationMs     int64
@@ -640,6 +641,7 @@ type ListWorksPlayPositionsRow struct {
 // A person's positions in the live files of some titles, most recent watching first, with each
 // file's length where its probe knows it and when its title was last hidden: as
 // ListRecentPlayPositions has them, for a list's films' progress; the page's titles drive, by CROSS JOIN.
+// Each has its file, whose credits say where it is finished (D615).
 func (q *Queries) ListWorksPlayPositions(ctx context.Context, arg ListWorksPlayPositionsParams) ([]ListWorksPlayPositionsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listWorksPlayPositions, arg.WorkIdsJSON, arg.UserID)
 	if err != nil {
@@ -651,6 +653,7 @@ func (q *Queries) ListWorksPlayPositions(ctx context.Context, arg ListWorksPlayP
 		var i ListWorksPlayPositionsRow
 		if err := rows.Scan(
 			&i.WorkID,
+			&i.FileID,
 			&i.PositionMs,
 			&i.PositionReadAt,
 			&i.DurationMs,

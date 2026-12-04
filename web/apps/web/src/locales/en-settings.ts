@@ -107,7 +107,7 @@ export const enSettingsCatalogue = {
     dnsProviderToken:
       "To be reached from outside the home over HTTPS, the server needs a certificate for its name. It proves the name is its own by putting a record in the name's DNS for a moment, which needs an API token from your DNS provider, such as Cloudflare, allowed to edit that zone's records.",
     finishedAfterPercent:
-      "Credits often take the last part of a film. Past this share of its length, the video counts as watched: it leaves Continue Watching and plays from the start next time.",
+      "Where a video's credits have been found, it counts as watched once they start, where Up next is offered. Where they haven't, it counts as watched past this share of its length, as credits often take the last part of a film. Watched, it leaves Continue Watching and plays from the start next time.",
     hlsSegmentLengthSeconds:
       "A converted film is sent in short pieces. A piece can only start where the film has a keyframe, so this is the shortest a piece is made, not its length: most of a film usually plays from pieces of 6 to 7 seconds, and pieces of 10 seconds or more are common. Shorter pieces let the dialogue boost and other sound changes start sooner; longer ones make fewer requests. Changing it cuts each film again the next time it's played.",
     inProgressAfterPercent:
@@ -291,7 +291,8 @@ export const enSettingsCatalogue = {
       "How long to wait before calling the discovery service again after a failure. Each failure in a row doubles it.",
     discoveryRetryMostSeconds: "The longest wait before calling the discovery service again.",
     endedCredentialsKeptDays: "How long an ended sign-in is remembered before it is deleted.",
-    finishedAfterPercent: "How far into a video it counts as watched and leaves Continue Watching.",
+    finishedAfterPercent:
+      "How far into a video it counts as watched and leaves Continue Watching, where its credits haven't been found.",
     finishedJobsKeptDays: "How long finished jobs stay in the job list.",
     hlsSegmentLengthSeconds:
       "The shortest piece a converted film is cut into; its keyframes decide where each piece ends. Changing it cuts films again when they are next played.",

@@ -132,35 +132,39 @@ func (q *Queries) InsertSegment(ctx context.Context, arg InsertSegmentParams) er
 	return err
 }
 
-const listSegmentsOfFile = `-- name: ListSegmentsOfFile :many
-SELECT media_segment.type, media_segment.start_ms, media_segment.end_ms, media_segment.provider
+const listSegmentsOfFiles = `-- name: ListSegmentsOfFiles :many
+SELECT media_segment.file_id, media_segment.type, media_segment.start_ms, media_segment.end_ms,
+  media_segment.provider
 FROM media_segment
-WHERE media_segment.file_id = ?1
+WHERE media_segment.file_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
   AND (media_segment.provider = 'person' OR NOT EXISTS (
     SELECT 1 FROM media_segment AS own
     WHERE own.file_id = media_segment.file_id AND own.provider = 'person' AND own.type = media_segment.type))
-ORDER BY media_segment.start_ms, media_segment.end_ms, media_segment.id
+ORDER BY media_segment.file_id, media_segment.start_ms, media_segment.end_ms, media_segment.id
 `
 
-type ListSegmentsOfFileRow struct {
+type ListSegmentsOfFilesRow struct {
+	FileID   int64
 	Type     string
 	StartMs  int64
 	EndMs    int64
 	Provider string
 }
 
-// A file's segments as a player takes them, in order: of each type, a person's where they set any,
-// which beat every detector's of it, else the detectors'.
-func (q *Queries) ListSegmentsOfFile(ctx context.Context, fileID int64) ([]ListSegmentsOfFileRow, error) {
-	rows, err := q.db.QueryContext(ctx, listSegmentsOfFile, fileID)
+// Files' segments as a player takes them, file by file, each's in order: of each type, a person's
+// where they set any, which beat every detector's of it, else the detectors'. file_ids_json is a JSON
+// array of file ids.
+func (q *Queries) ListSegmentsOfFiles(ctx context.Context, fileIdsJson string) ([]ListSegmentsOfFilesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listSegmentsOfFiles, fileIdsJson)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListSegmentsOfFileRow{}
+	items := []ListSegmentsOfFilesRow{}
 	for rows.Next() {
-		var i ListSegmentsOfFileRow
+		var i ListSegmentsOfFilesRow
 		if err := rows.Scan(
+			&i.FileID,
 			&i.Type,
 			&i.StartMs,
 			&i.EndMs,

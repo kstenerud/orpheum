@@ -184,10 +184,18 @@ func (browser *Browser) withResumePositions(ctx context.Context, userID, titleID
 	if err != nil {
 		return err
 	}
+	fileIDs := make([]int64, 0, len(positions))
+	for _, position := range positions {
+		fileIDs = append(fileIDs, position.FileID)
+	}
+	credits, err := ReadCreditsStarts(ctx, browser.database.Read(), fileIDs)
+	if err != nil {
+		return err
+	}
 	resumeAt := map[int64]int64{}
 	for _, position := range positions {
 		resumeAt[position.FileID] = thresholds.ResumeAtMs(position.PositionMs, position.PositionReadAt,
-			position.MarkedAt, position.DurationMs)
+			position.MarkedAt, credits.EndOf(position.FileID, position.DurationMs))
 	}
 	for versionIndex := range versions {
 		files := versions[versionIndex].Files

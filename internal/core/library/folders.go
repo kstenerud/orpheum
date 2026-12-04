@@ -264,7 +264,23 @@ func (browser *Browser) placedFiles(
 // its person's playback of it resumes.
 func (browser *Browser) folderVideos(ctx context.Context, files []placedFile) (map[int64]FolderVideo, error) {
 	videos := make(map[int64]FolderVideo, len(files))
-	var thresholds *ResumeThresholds
+	var positioned []int64 // the files the person has a position in
+	for _, file := range files {
+		if file.row.PositionMs > 0 {
+			positioned = append(positioned, file.row.FileID)
+		}
+	}
+	var thresholds ResumeThresholds
+	var credits CreditsStarts
+	if len(positioned) > 0 {
+		var err error
+		if thresholds, err = ReadResumeThresholds(ctx, browser.settings); err != nil {
+			return nil, err
+		}
+		if credits, err = ReadCreditsStarts(ctx, browser.database.Read(), positioned); err != nil {
+			return nil, err
+		}
+	}
 	for _, file := range files {
 		row := file.row
 		video := FolderVideo{FileID: row.FileID, Name: path.Base(file.relative), DurationMs: row.DurationMs}
@@ -275,14 +291,8 @@ func (browser *Browser) folderVideos(ctx context.Context, files []placedFile) (m
 			}
 		}
 		if row.PositionMs > 0 {
-			if thresholds == nil {
-				read, err := ReadResumeThresholds(ctx, browser.settings)
-				if err != nil {
-					return nil, err
-				}
-				thresholds = &read
-			}
-			video.ResumeAtMs = thresholds.ResumeAtMs(row.PositionMs, row.PositionReadAt, row.MarkedAt, row.DurationMs)
+			video.ResumeAtMs = thresholds.ResumeAtMs(row.PositionMs, row.PositionReadAt, row.MarkedAt,
+				credits.EndOf(row.FileID, row.DurationMs))
 		}
 		videos[row.FileID] = video
 	}

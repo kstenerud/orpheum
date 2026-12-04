@@ -125,9 +125,10 @@ func (service *Service) RestoreWatched(ctx context.Context, userID int64, states
 }
 
 // keepWatchedByPlay makes the titles a played file is filed as watched by its person, at watchedAt,
-// when the report played it to its finish: to its end, or past finishedAfterPercent of a known
-// length (D370 §1). A report of unattended watching makes nothing watched; nor does a position in a
-// file of unknown length, which only its end does.
+// when the report played it to its finish (D370 §1): to its end, or to library's IsFinished, its
+// credits' start where they are known, else past finishedAfterPercent of a known length (D615). A
+// report of unattended watching makes nothing watched; nor does a position in a file of unknown
+// length and unknown credits, which only its end does.
 func (service *Service) keepWatchedByPlay(
 	ctx context.Context, queries *sqlcgen.Queries, userID, fileID, watchedAt int64, report Report,
 ) error {
@@ -149,7 +150,11 @@ func (service *Service) keepWatchedByPlay(
 		if err != nil {
 			return err
 		}
-		isFinished = thresholds.IsFinished(report.PositionMs, durationMs)
+		credits, err := library.ReadCreditsStarts(ctx, queries, []int64{fileID})
+		if err != nil {
+			return err
+		}
+		isFinished = thresholds.IsFinished(report.PositionMs, credits.EndOf(fileID, durationMs))
 	}
 	if !isFinished {
 		return nil

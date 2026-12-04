@@ -3,6 +3,7 @@
 package library
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
@@ -124,5 +125,36 @@ func TestIngest_AProbeReadAgainReplacesTheChapterSegmentsAndLeavesAPersons(t *te
 	if err != nil || !slices.Equal(segments, wantRead) {
 		t.Errorf("with a chapter intro beside the person's, SegmentsOfFile = %+v, %v; want the person's alone %+v",
 			segments, err, wantRead)
+	}
+}
+
+// A file's credits start at its latest credits segment's start, of the segments its player takes
+// (SegmentsOfFile): the point Up next is offered at and where the file is finished (D615 §1). A
+// person's credits beat every detector's, though a detector's start later; a file with no credits
+// segment has no start.
+func TestReadCreditsStarts_AreTheLatestCreditsTheirPlayerTakes(t *testing.T) {
+	t.Parallel()
+	world := newHarness(t)
+	world.scan([]nodeproto.ScanRecord{chaptered("Chapter 1", "Credits", "Chapter 3", "End credits")}, true)
+	fileID := world.liveFilesByPath()[root+"/Metropolis.mkv"].ID
+	read := func() CreditsStarts {
+		t.Helper()
+		starts, err := ReadCreditsStarts(t.Context(), world.database.Read(), []int64{fileID, fileID + 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return starts
+	}
+	if got, want := read(), (CreditsStarts{fileID: 180_000}); !maps.Equal(got, want) {
+		t.Errorf("credits at 60 s and 180 s: %v; want %v, the latest, and none for a file with none", got, want)
+	}
+	storetest.ExecRaw(t, world.database.Path(),
+		"INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence) VALUES "+
+			"("+itoa(fileID)+", 'credits', 150000, 240000, 'person', 1)")
+	if got, want := read(), (CreditsStarts{fileID: 150_000}); !maps.Equal(got, want) {
+		t.Errorf("with a person's credits at 150 s: %v; want %v, the person's", got, want)
+	}
+	if end := read().EndOf(fileID+1, 3_600_000); end.HasCredits {
+		t.Errorf("a file with no credits: %+v; want its credits not known", end)
 	}
 }

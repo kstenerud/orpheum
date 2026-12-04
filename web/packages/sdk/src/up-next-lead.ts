@@ -42,7 +42,9 @@ type Segment = components["schemas"]["SegmentBody"];
 /**
  * Where a file's credits start, the last credits segment's start where it has one: where Up next
  * shows and counts from in place of the fixed lead (D139, D339; plans/up-next.md §9). A Chromecast's
- * Up next reads it (D546), and the web client's, through segments.tsx.
+ * Up next reads it (D546), and the web client's, through segments.tsx. The server's CreditsStartOf
+ * (internal/core/library/segments.go) is its twin, where a play of the file becomes watched (D615):
+ * the two change together.
  */
 export function creditsStartOf(segments: readonly Segment[]): number | undefined {
   let startMs: number | undefined;

@@ -76,8 +76,8 @@ owner's to approve.
    queue while Trakt is down" cannot be job rows. *Proposed:* each link has its own state,
    "needs linking again", which never parks the host; what is still to send is worked out from
    the play log against a mark per person of what was sent, kept in persistent.db.
-2. **Orpheum and Trakt call different things watched.** Here it is `finishedAfterPercent`, 90 by
-   default and an admin's from 50 to 100; at Trakt a stop past 80 % is a play. A stop at 85 % is
+2. **Orpheum and Trakt call different things watched.** Here it is the credits' start where they
+   are known, else `finishedAfterPercent`, 90 by default and an admin's from 50 to 100 (D615); at Trakt a stop past 80 % is a play. A stop at 85 % is
    a play there and not here, comes back by the import, and is counted again when the person
    finishes. *Proposed, as rule 10:* Orpheum's rule decides. Below it a pause is sent, never a
    stop; when a title becomes watched here, a stop is sent with at least 80.

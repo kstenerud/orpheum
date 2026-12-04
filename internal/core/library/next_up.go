@@ -53,8 +53,10 @@ func (member Member) FileToPlay() int64 {
 }
 
 // MembersOf are a collection's members, from its files in its ordering, as a person stands in them:
-// rows of one collection.
-func MembersOf(rows []sqlcgen.ListOrderingMemberFilesWithPositionsRow, thresholds ResumeThresholds) []Member {
+// rows of one collection. A file is finished at its credits' start where they are known (D615).
+func MembersOf(
+	rows []sqlcgen.ListOrderingMemberFilesWithPositionsRow, thresholds ResumeThresholds, credits CreditsStarts,
+) []Member {
 	var members []Member
 	for _, row := range rows {
 		if len(members) == 0 || members[len(members)-1].TitleID != row.WorkID {
@@ -78,7 +80,7 @@ func MembersOf(rows []sqlcgen.ListOrderingMemberFilesWithPositionsRow, threshold
 		if IsBeforeMark(readAt, row.MarkedAt) {
 			continue // marked by hand since: a fresh start (D370 §4)
 		}
-		if thresholds.IsPartwayThrough(*row.PositionMs, row.DurationMs) {
+		if thresholds.IsPartwayThrough(*row.PositionMs, credits.EndOf(row.FileID, row.DurationMs)) {
 			last.IsPartway = true
 			if readAt > last.partwayWatchedAt {
 				last.PartwayFileID, last.PartwayAtMs, last.partwayWatchedAt = row.FileID, *row.PositionMs, readAt
@@ -190,13 +192,23 @@ func readMembersOf(
 	if err != nil {
 		return nil, fmt.Errorf("list the members of %d collections: %w", len(collectionIDs), err)
 	}
+	var positioned []int64 // the files the person has a position in, whose credits may finish it
+	for _, row := range rows {
+		if row.PositionMs != nil {
+			positioned = append(positioned, row.FileID)
+		}
+	}
+	credits, err := ReadCreditsStarts(ctx, queries, positioned)
+	if err != nil {
+		return nil, err
+	}
 	membersByCollection := make(map[int64][]Member, len(collectionIDs))
 	for start := 0; start < len(rows); {
 		end := start + 1
 		for end < len(rows) && rows[end].SequenceID == rows[start].SequenceID {
 			end++
 		}
-		membersByCollection[rows[start].SequenceID] = MembersOf(rows[start:end], thresholds)
+		membersByCollection[rows[start].SequenceID] = MembersOf(rows[start:end], thresholds, credits)
 		start = end
 	}
 	return membersByCollection, nil

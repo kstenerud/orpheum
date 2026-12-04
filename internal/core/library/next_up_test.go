@@ -166,7 +166,8 @@ func TestMembersAheadInGroup_StartAtThePersonsPlaceInTheGroup(t *testing.T) {
 }
 
 // A collection's files, in its ordering, make its members, each in its group with its number and
-// name, each partway by its person's position against the in-progress and finished settings, finished
+// name, each partway by its person's position against the in-progress setting and its file's finish
+// (its credits' start where they are known, D615, else the finished setting), finished
 // when they watched it, by playing or by hand, whatever their position says now (D370 §5), watched when
 // they last watched it, and partway through the file they watched latest of those they are partway
 // through, at its position; a position from before their last mark by hand counts for nothing (§4).
@@ -210,8 +211,19 @@ func TestMembersOf_ReadThePersonsPositionsAgainstTheThresholds(t *testing.T) {
 			WorkID: 6, GroupNumber: 2, NumberInGroup: 4, FileID: 60, DurationMs: 1000, PositionMs: position(300),
 			PositionReadAt: position(12), WatchedAt: position(2),
 		},
+		// Its credits start at 800: at 850, short of 90%, its file is finished, so partway through
+		// nothing (D615 §1).
+		{
+			WorkID: 7, GroupNumber: 2, NumberInGroup: 5, FileID: 70, DurationMs: 1000, PositionMs: position(850),
+			PositionReadAt: position(13),
+		},
+		// Its credits start at 970: at 950, past 90%, its file is partway through.
+		{
+			WorkID: 8, GroupNumber: 2, NumberInGroup: 6, FileID: 80, DurationMs: 1000, PositionMs: position(950),
+			PositionReadAt: position(14),
+		},
 	}
-	got := MembersOf(rows, thresholds)
+	got := MembersOf(rows, thresholds, CreditsStarts{70: 800, 80: 970})
 	want := []Member{
 		{
 			TitleID: 1, Group: 1, NumberInGroup: 1, Name: "Pilot", FileIDs: []int64{10}, IsFinished: true, WatchedAt: 7,
@@ -227,6 +239,11 @@ func TestMembersOf_ReadThePersonsPositionsAgainstTheThresholds(t *testing.T) {
 		{
 			TitleID: 6, Group: 2, NumberInGroup: 4, FileIDs: []int64{60}, IsPartway: true, IsFinished: true,
 			WatchedAt: 12, FinishedAt: 2, PartwayFileID: 60, PartwayAtMs: 300,
+		},
+		{TitleID: 7, Group: 2, NumberInGroup: 5, FileIDs: []int64{70}, WatchedAt: 13},
+		{
+			TitleID: 8, Group: 2, NumberInGroup: 6, FileIDs: []int64{80}, IsPartway: true, WatchedAt: 14,
+			PartwayFileID: 80, PartwayAtMs: 950,
 		},
 	}
 	if !slices.EqualFunc(got, want, func(first, second Member) bool {

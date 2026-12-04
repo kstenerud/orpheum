@@ -28,7 +28,9 @@ type WatchSpec struct {
 // Watch puts a person at a position in a file as a play report of it leaves them (D370 §1): the
 // position, whatever was stored, and, once it is past finishedAfterPercent's starting 90% of the
 // file's known length, the titles the file is filed as watched from ReadAt, through the store's own
-// MarkWatchedByPlay. A later position short of it leaves them watched, as a rewatch does.
+// MarkWatchedByPlay. A later position short of it leaves them watched, as a rewatch does. It knows
+// the percentage alone, not a file's credits (library's IsFinished, D615): a test of a file with a
+// credits segment plays it through the API instead.
 func Watch(t *testing.T, database *store.Database, spec WatchSpec) {
 	t.Helper()
 	userID := defaultInt(spec.UserID, 1)

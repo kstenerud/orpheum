@@ -90,7 +90,8 @@ LIMIT sqlc.arg(max_rows);
 -- A person's positions in the live files of some titles, most recent watching first, with each
 -- file's length where its probe knows it and when its title was last hidden: as
 -- ListRecentPlayPositions has them, for a list's films' progress; the page's titles drive, by CROSS JOIN.
-SELECT version.work_id, play_position.position_ms, play_position.position_read_at,
+-- Each has its file, whose credits say where it is finished (D615).
+SELECT version.work_id, play_position.file_id, play_position.position_ms, play_position.position_read_at,
   CAST(coalesce((SELECT file_probe.duration_ms FROM file_probe WHERE file_probe.file_id = own.file_id), 0) AS INTEGER)
     AS duration_ms,
   item_hidden.hidden_at, work_watched.marked_at

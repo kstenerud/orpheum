@@ -27,16 +27,18 @@ WHERE NOT EXISTS (
     AND kept.start_ms = json_extract(found.value, '$.startMs')
     AND kept.end_ms = json_extract(found.value, '$.endMs'));
 
--- name: ListSegmentsOfFile :many
--- A file's segments as a player takes them, in order: of each type, a person's where they set any,
--- which beat every detector's of it, else the detectors'.
-SELECT media_segment.type, media_segment.start_ms, media_segment.end_ms, media_segment.provider
+-- name: ListSegmentsOfFiles :many
+-- Files' segments as a player takes them, file by file, each's in order: of each type, a person's
+-- where they set any, which beat every detector's of it, else the detectors'. file_ids_json is a JSON
+-- array of file ids.
+SELECT media_segment.file_id, media_segment.type, media_segment.start_ms, media_segment.end_ms,
+  media_segment.provider
 FROM media_segment
-WHERE media_segment.file_id = sqlc.arg(file_id)
+WHERE media_segment.file_id IN (SELECT value FROM json_each(CAST(sqlc.arg(file_ids_json) AS TEXT)))
   AND (media_segment.provider = 'person' OR NOT EXISTS (
     SELECT 1 FROM media_segment AS own
     WHERE own.file_id = media_segment.file_id AND own.provider = 'person' AND own.type = media_segment.type))
-ORDER BY media_segment.start_ms, media_segment.end_ms, media_segment.id;
+ORDER BY media_segment.file_id, media_segment.start_ms, media_segment.end_ms, media_segment.id;
 
 -- name: DeleteSegmentsOfPurgedFiles :exec
 -- The segments of files purged: in seconds of a file, they go with it (library-model.md, D173).

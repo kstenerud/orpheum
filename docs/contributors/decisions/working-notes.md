@@ -34330,8 +34330,9 @@ D613 §6 in the count alone: `clientConnections` and the core's `ClientConnectio
 
 ## D615 — A title is watched at its credits' start where they are known, at the admin's percentage where not
 
-**Date:** 2026-12-04. **Status:** the owner's decision (2026-12-04); not built. **Amends** the
-watched rule of `finishedAfterPercent` (a play is watched past the admin's percentage, 90 by
+**Date:** 2026-12-04. **Status:** the owner's decision (2026-12-04); §1–2 built in "feat(core): a
+title is watched at its credits' start where they are known (D615)"; §3 waits on Trakt (D610), not
+built. **Amends** the watched rule of `finishedAfterPercent` (a play is watched past the admin's percentage, 90 by
 default, 50 to 100).
 
 1. **The rule.** Where a title's credits are known (its latest `credits` segment, the point Up

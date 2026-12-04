@@ -152,16 +152,76 @@ func ReplaceDetectedSegments(
 // SegmentsOfFile is a file's segments as its player takes them, in order: of each type, a person's
 // where they set any, else every detector's. The caller has checked the person reaches the file.
 func (browser *Browser) SegmentsOfFile(ctx context.Context, fileID int64) ([]Segment, error) {
-	rows, err := browser.database.Read().ListSegmentsOfFile(ctx, fileID)
+	segments, err := segmentsOfFiles(ctx, browser.database.Read(), []int64{fileID})
 	if err != nil {
-		return nil, fmt.Errorf("read the segments of file %d: %w", fileID, err)
+		return nil, err
 	}
-	segments := make([]Segment, 0, len(rows))
+	if segments[fileID] == nil {
+		return []Segment{}, nil
+	}
+	return segments[fileID], nil
+}
+
+// segmentsOfFiles are each of fileIDs' segments as SegmentsOfFile gives them, in one statement; a
+// file with none is not in the map.
+func segmentsOfFiles(ctx context.Context, queries *sqlcgen.Queries, fileIDs []int64) (map[int64][]Segment, error) {
+	encoded, err := json.Marshal(fileIDs)
+	if err != nil {
+		return nil, fmt.Errorf("encode %d file ids: %w", len(fileIDs), err)
+	}
+	rows, err := queries.ListSegmentsOfFiles(ctx, string(encoded))
+	if err != nil {
+		return nil, fmt.Errorf("read the segments of %d files: %w", len(fileIDs), err)
+	}
+	segments := make(map[int64][]Segment, len(fileIDs))
 	for _, row := range rows {
-		segments = append(segments, Segment{
+		segments[row.FileID] = append(segments[row.FileID], Segment{
 			Type: SegmentType(row.Type), StartMs: row.StartMs, EndMs: row.EndMs,
 			Provider: SegmentProvider(row.Provider),
 		})
 	}
 	return segments, nil
+}
+
+// CreditsStartOf is where a file's credits start, of its segments as SegmentsOfFile gives them: the
+// latest credits segment's start, where it has one. It is the point Up next is offered at, and where
+// a play of the file is finished (D615 §1). The web SDK's creditsStartOf
+// (web/packages/sdk/src/up-next-lead.ts) is its twin: the two change together. No segment is passed
+// over for how early it starts or how sure its finder was, as Up next passes over none.
+func CreditsStartOf(segments []Segment) (startMs int64, isKnown bool) {
+	for _, segment := range segments {
+		if segment.Type == SegmentCredits && (!isKnown || segment.StartMs > startMs) {
+			startMs, isKnown = segment.StartMs, true
+		}
+	}
+	return startMs, isKnown
+}
+
+// CreditsStarts are where files' credits start (CreditsStartOf), by file id; a file whose credits are
+// not known is not in it.
+type CreditsStarts map[int64]int64
+
+// ReadCreditsStarts are where each of fileIDs' credits start, where they are known, in one statement.
+func ReadCreditsStarts(ctx context.Context, queries *sqlcgen.Queries, fileIDs []int64) (CreditsStarts, error) {
+	starts := CreditsStarts{}
+	if len(fileIDs) == 0 {
+		return starts, nil
+	}
+	segments, err := segmentsOfFiles(ctx, queries, fileIDs)
+	if err != nil {
+		return nil, fmt.Errorf("read where %d files' credits start: %w", len(fileIDs), err)
+	}
+	for fileID, ofFile := range segments {
+		if startMs, isKnown := CreditsStartOf(ofFile); isKnown {
+			starts[fileID] = startMs
+		}
+	}
+	return starts, nil
+}
+
+// EndOf is what says where fileID, durationMs long (0 where unknown), is finished: its length, and
+// its credits' start where they are known.
+func (starts CreditsStarts) EndOf(fileID, durationMs int64) FileEnd {
+	startMs, isKnown := starts[fileID]
+	return FileEnd{DurationMs: durationMs, CreditsStartMs: startMs, HasCredits: isKnown}
 }

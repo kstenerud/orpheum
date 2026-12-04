@@ -77,6 +77,14 @@ func filmsProgress(
 	if err != nil {
 		return fmt.Errorf("read user %d's positions in %d films: %w", userID, len(ids), err)
 	}
+	fileIDs := make([]int64, 0, len(rows))
+	for _, row := range rows {
+		fileIDs = append(fileIDs, row.FileID)
+	}
+	credits, err := ReadCreditsStarts(ctx, queries, fileIDs)
+	if err != nil {
+		return err
+	}
 	latestWatchedAt := map[int64]int64{} // a film's most recent watching, in any of its files
 	decided := map[int64]bool{}
 	percent := map[int64]int64{}
@@ -88,7 +96,8 @@ func filmsProgress(
 			latestWatchedAt[row.WorkID] = row.PositionReadAt
 		}
 		if decided[row.WorkID] ||
-			!thresholds.resumesAt(row.PositionMs, row.DurationMs, row.HiddenAt, latestWatchedAt[row.WorkID]) {
+			!thresholds.resumesAt(row.PositionMs, credits.EndOf(row.FileID, row.DurationMs), row.HiddenAt,
+				latestWatchedAt[row.WorkID]) {
 			continue
 		}
 		decided[row.WorkID] = true

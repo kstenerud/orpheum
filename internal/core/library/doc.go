@@ -452,6 +452,17 @@
 //     TestContinueWatching_EachWorkOnceAtItsLatestPositionPartwayThrough and
 //     TestContinueWatching_AHiddenWorkLeavesUntilItHasActivityAndUndoBringsItBack.
 //
+//   - A file's finish has one rule, ResumeThresholds.IsFinished (D615 §1): where its credits are
+//     known, at or past their start (CreditsStartOf: its latest credits segment, of those its player
+//     takes, the point Up next is offered at, twin of the web SDK's creditsStartOf); where not, past
+//     finishedAfterPercent of a known length. Watched by playing, Continue Watching, a list's
+//     progress, where a title's page, a folder and a playback resume, and Next Up's partway all read
+//     it, through ReadCreditsStarts. Enforced by
+//     TestReadCreditsStarts_AreTheLatestCreditsTheirPlayerTakes,
+//     TestMembersOf_ReadThePersonsPositionsAgainstTheThresholds,
+//     TestWatched_KnownCreditsFinishAFilmAtTheirStartBeforeThePercentage and
+//     TestWatched_KnownCreditsPastThePercentageFinishAFilmOnlyAtTheirStart (internal/core/api).
+//
 //   - Next Up is a query over a collection's named ordering, never over "a series" (D159, D160): the
 //     member its person is partway through, the latest watched of several; else the one after the
 //     latest watched to its finish or marked so, the later in the ordering of several marked at once

@@ -28,5 +28,10 @@ func (service *Service) resumePositionMs(ctx context.Context, userID, fileID, du
 	if err != nil {
 		return 0, err
 	}
-	return thresholds.ResumeAtMs(stored.PositionMs, stored.PositionReadAt, stored.MarkedAt, durationMs), nil
+	credits, err := library.ReadCreditsStarts(ctx, service.database.Read(), []int64{fileID})
+	if err != nil {
+		return 0, err
+	}
+	return thresholds.ResumeAtMs(stored.PositionMs, stored.PositionReadAt, stored.MarkedAt,
+		credits.EndOf(fileID, durationMs)), nil
 }

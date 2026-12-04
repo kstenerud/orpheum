@@ -146,19 +146,25 @@
 //     TestTogetherPlayback_AGuestChoosesTheirSoundsRangeAndBoost.
 //
 //   - A playback starts where the person left the file, unless that is before inProgressAfterPercent
-//     or after finishedAfterPercent of a known length, or was watched before they last marked its
-//     title by hand (D370 §4); an unknown length is never read as finished. Enforced by
-//     TestPlayState_APositionResumesOnlyBetweenTheThresholdsOfAKnownLength and
+//     of a known length or at the file's finish (library's IsFinished: its credits' start where they
+//     are known, else after finishedAfterPercent of a known length, D615), or was watched before they
+//     last marked its title by hand (D370 §4); an unknown length with unknown credits is never read
+//     as finished. Enforced by TestPlayState_APositionResumesOnlyBetweenTheThresholdsOfAKnownLength,
+//     TestWatched_KnownCreditsFinishAFilmAtTheirStartBeforeThePercentage and
 //     TestWatched_AMarkByHandIsAFreshStartAndUndoPutsItBack (internal/core/api).
 //
-//   - A title is watched per person (D370 §1): a report that plays one of its files past
-//     finishedAfterPercent of a known length, or to its end, makes every film, episode and other
-//     video the file is filed as watched, never an extra, and never a report of unattended watching or
-//     a far position in a file of unknown length; playing it again keeps it watched. A mark by hand
+//   - A title is watched per person (D370 §1): a report that plays one of its files to its finish
+//     (library's IsFinished, the one rule of it: the credits' start where they are known, the point
+//     Up next is offered at, else past finishedAfterPercent of a known length, D615), or to its end,
+//     makes every film, episode and other video the file is filed as watched, never an extra, and
+//     never a report of unattended watching or a far position in a file of unknown length and unknown
+//     credits; the report's position decides, played or sought to; playing it again keeps it watched. A mark by hand
 //     marks titles watched, or unwatched, and answers with each one's mark before, which
 //     RestoreWatched puts back: its Undo (§4). Only this package writes work_watched
 //     (TestArch_EachTableHasOneWritingPackage). Enforced by
-//     TestWatched_APlayToItsFinishMarksItWatchedAndARestartKeepsIt and
+//     TestWatched_APlayToItsFinishMarksItWatchedAndARestartKeepsIt,
+//     TestWatched_KnownCreditsFinishAFilmAtTheirStartBeforeThePercentage,
+//     TestWatched_KnownCreditsPastThePercentageFinishAFilmOnlyAtTheirStart and
 //     TestWatched_AMarkByHandIsAFreshStartAndUndoPutsItBack (internal/core/api).
 //
 //   - A media token grants nothing alone: its bytes are served only to the person and session
