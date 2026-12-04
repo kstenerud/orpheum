@@ -5917,7 +5917,17 @@ the System page's action).
 `design/research/crypto-agility-audit-2026-12-04.md`: proposals only, its questions the owner's.
 The owner's answers so far (2026-12-04): on WebRTC, *"We don't upgrade pion until they have an
 official release with the fixes in"*; on the other six questions he asked for the experts' views,
-each side's case and a recommendation, given to him in the session, and has not yet decided.
+each side's case and a recommendation, each claim read at its source (the note's "Second pass"),
+and then decided (2026-12-04): *"OK, go with your recommendations then."* So: the roots wait for
+hardware and the next root ceremony; a recent root statement is compiled into each build; the
+core's reserved hybrid stays ML-DSA-65; the own relay's pin gains a key type and the device-code
+seal a suite byte, the byte with the next protocol change; certificates are asked for on P-384,
+after the Fire TV and the Chromecast are seen to connect; WireGuard's preshared keys go in at the
+next ops change. With it, a rule for all of this code: *"make sure this kind of code follows DRY
+principles. I don't want multiple implementations of the same thing, which can drift and end up
+fixed in one place but not another."* One reader of a typed key and one place naming the
+algorithms, used by every format; where two repositories or two languages must each have one, a
+shared vector file holds them together, as `key-encoding.json` does. **Decided, not built.**
 
 **Trakt, the owner's answers to stage b's questions (2026-12-04):** the stop sent as a title becomes
 watched carries *"the real progress (at least 80)"*, not 100; a rewatch is sent *"Whichever is the

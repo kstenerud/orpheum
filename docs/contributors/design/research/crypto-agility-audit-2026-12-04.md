@@ -243,3 +243,30 @@ Not researched for lack of budget: BSI/ANSSI/NCSC/EU timelines, Signal PQXDH/SPQ
 - Cloudflare tunnel and edge hybrid defaults.
 - The paid discovery's own handling of realm keys.
 - The ops hosts' SSH configuration.
+
+## Second pass: read from the sources (2026-12-04)
+
+The owner asked that the six open questions rest on sources read, not on memory (*"I want everything
+verified from sources, not your memory"*). What each source says, read in the sandbox that day:
+
+| Claim | Source read | Result |
+|---|---|---|
+| Today's signatures (ECDSA, EdDSA, RSA) are deprecated after 2030 and disallowed after 2035 | NIST IR 8547 final (October 2026), the PDF's own text, its table of signature algorithms | Confirmed. It adds that EO 14412 and OMB M-26-15 require the US government's most sensitive systems to use post-quantum signatures by 2031-12-31 |
+| ML-DSA-44 is the weakest set, ML-DSA-65 the middle | The same report's table 3 | Confirmed: 44 is 128 bits and category 2 (category 1 with a weaker random source), 65 is 192 bits and category 3, 87 is 256 bits and category 5 |
+| A hybrid is a hedge, and costs complexity | The same report, §3.2 | Confirmed, in those words |
+| Signature sizes | RFC 10073's table | 2420 bytes for 44, 3309 for 65 |
+| The composite standard pairs both 44 and 65 with Ed25519 | RFC 10073 | Confirmed: `id-MLDSA44-Ed25519-SHA512` and `id-MLDSA65-Ed25519-SHA512` |
+| OpenSSH has a hybrid key type | OpenSSH's release notes | Confirmed: `ssh-mldsa44-ed25519`, first experimental, then enabled for all. The notes name no hardware-token (`sk-`) form of it |
+| Go reads that type | `golang.org/x/crypto` v0.58.0, `ssh/keys.go` | **No.** It has `ssh-mldsa-44`, `-65` and `-87`, ML-DSA alone, and not OpenSSH's hybrid. The audit's table said only that the two differ |
+| Which set an agency recommends | UK NCSC, "Next steps in preparing for post-quantum cryptography" | ML-DSA-65 "for most use cases"; a hybrid "as an interim measure" |
+| A hardware key that signs ML-DSA | Yubico's PQC beta page | A beta of new hardware since 2026-11-03, FIDO2 and PIV, "not production use". The page says nothing of SSH |
+| A protocol carries an algorithm identifier | RFC 7696 §2.1 | Confirmed: "a minimal step toward cryptographic algorithm agility" |
+| Let's Encrypt recommends P-384 | Its post of 2026-12-03 | Confirmed: "default to requesting 384 bit certificates". It gives no reason beyond its own roots being 384 bits |
+| A longer curve is no defence against a quantum computer | NIST IR 8547's table | Confirmed: every strength of ECDSA has the same two dates |
+| WireGuard's preshared key adds post-quantum secrecy | wireguard.com, the protocol and known-limitations pages | Confirmed: "not, by default, post-quantum secure … the pre-shared key parameter can be used to add a layer of post-quantum secrecy" |
+| A client walks from a compiled-in root to the newest, each step signed by the old and the new keys | The Update Framework's specification, §5.3 and §6.1 | Confirmed as the established pattern. Compiling a *later* statement into each build is this project's own step on top of it, not something a source recommends |
+
+Still not read at the source: the NSA's advisory of 2026-12-02 and CNSA 2.0 (nsa.gov and
+media.defense.gov refuse the sandbox; two press reports say it requires ML-DSA-87 and puts firmware
+signatures and roots of trust first); Germany's BSI TR-02102-1 and France's ANSSI (unreadable here);
+whether Yubico's beta works with OpenSSH.
