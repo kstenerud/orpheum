@@ -154,6 +154,10 @@
 //     dropped, it follows the running one.
 //     TestScanSchedule_APeriodicScanDueWhileItsRootsScanRunsIsDroppedAndTheNextPeriodAsks.
 //
+//   - An outside tool's paths (D619) are scanned in each library folder holding them, whatever its
+//     change detection, a file's as its folder and each scan once; a path under no library folder
+//     scans nothing. TestScanSchedule_AnOutsideToolsPathsScanTheLibraryFoldersHoldingThem.
+//
 //   - A scan of a folder, a watcher's notice (D272 §9), removes nothing outside it, counts a copy
 //     there as a second file and never as the file outside it moved, and leaves the root's last
 //     scan and facts the whole scan's. TestScans_AScanOfAFolderRemovesOnlyWhatItCovers,

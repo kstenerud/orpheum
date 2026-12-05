@@ -83,6 +83,15 @@ LEFT JOIN root_state ON root_state.node_id = library_root.node_id AND root_state
 WHERE library_root.retired_at IS NULL AND library.change_detection IN ('watch', 'interval')
 ORDER BY library_root.node_id, library_root.root_path;
 
+-- name: ListLiveLibraryFolders :many
+-- Every live library folder on every node, whatever the library's change detection: the folders an
+-- outside tool's paths are matched against (D619).
+SELECT DISTINCT library_root.node_id, library_root.root_path
+FROM library_root
+JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
+WHERE library_root.retired_at IS NULL
+ORDER BY library_root.node_id, library_root.root_path;
+
 -- name: CountLibraryFilings :many
 -- How many live places a library's folders cover in each filing: the scanner view's summary (D163). A
 -- video is filed as the library's kind filed it, and unidentified until it has (D363 section 5).

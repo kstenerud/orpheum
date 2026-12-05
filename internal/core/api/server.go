@@ -168,6 +168,10 @@ type Dependencies struct {
 	Clock clock.Clock
 	// Strangers takes what pages with no grant report (D590 §3, D591): NewStrangers makes it.
 	Strangers *strangerreport.Taker
+	// PathScans scan the paths an outside tool says changed (D619): the scan schedule.
+	PathScans PathScans
+	// ScanCalls holds each address to its limit of requests for scans (D619 §5).
+	ScanCalls *auth.CallLimiter
 }
 
 // Installation is this build and how it was installed: what the Update page's steps to update name,
@@ -227,6 +231,8 @@ type Server struct {
 	// plain port, not the away port, so that the router forwards the internet there and no address
 	// counts as at home (judgeTheHomePort; D593 §5). In memory alone, false at start.
 	homePortExposed atomic.Bool
+	// scanAsks is what the outside tools' requests for scans said, for Needs attention (D619 §6).
+	scanAsks scanAsks
 	// addressAtHome is the address at home a request teaches, and the ports that teach it
 	// (SetAddressAtHome; D452 §3, §4); none until named.
 	addressAtHome atomic.Pointer[addressAtHome]
@@ -358,6 +364,7 @@ func newServer(logger *slog.Logger, schemas huma.Registry) *Server {
 func (server *Server) registerWhatPagesLog() {
 	server.registerClientProblems()
 	server.registerStrangerProblems()
+	server.registerScanPaths()
 	server.registerClientPaths()
 	server.registerAirPlay()
 	server.registerSystemVideos()

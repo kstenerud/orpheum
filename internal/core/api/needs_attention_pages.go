@@ -52,14 +52,14 @@ type AttentionPageBody struct {
 // fields its kind names, the rest absent.
 type AttentionItemBody struct {
 	// Kind is what it is; a later server may add kinds, which a client skips (D432 §2).
-	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,rekeyEquivocated,addressesExpired,removed,deadEnds,protocolEnding,homePortExposed" json:"kind"` //nolint:lll // one struct tag
+	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,rekeyEquivocated,addressesExpired,removed,deadEnds,protocolEnding,homePortExposed,scansLimited,scansUnmatched" json:"kind"` //nolint:lll // one struct tag
 	IsProblem bool   `doc:"A problem, shown first and in the problem style; otherwise a notice" json:"isProblem"`
 	// Count is how many: files waiting removal (folderWaiting), files and folders unread (unread),
 	// titles (needsMatch, seriesReadWrongly, filmsWithoutSound), jobs failed (workFailing), kinds
 	// of work alerting (unknownFailures), dead ends (deadEnds).
 	Count int64 `json:"count,omitempty"`
 	// Since is when it began, in Unix milliseconds: offline, waiting, given up, down, last heard,
-	// stood aside, refused, expired, removed.
+	// stood aside, refused, expired, removed, last refused for its limit (scansLimited).
 	Since int64 `json:"since,omitempty"`
 	// LibraryID and LibraryName name its library; NodeName its machine; RootPath its library
 	// folder; MountPath the disk inside it (diskOffline). A folder's anchor is its machine and path.
@@ -76,7 +76,8 @@ type AttentionItemBody struct {
 	// (diskFull), as its last status said it; absent when it has not said.
 	Prepared *PreparedBody `json:"prepared,omitempty"`
 	// Name is the outside service (keyRefused, keyMissing), the secret (secretNeedsReentry), the
-	// public name (certificateMissing), or where a copy tried to start (copyRefused).
+	// public name (certificateMissing), where a copy tried to start (copyRefused), or the address of
+	// an outside tool asking for scans (scansLimited, scansUnmatched).
 	Name string `json:"name,omitempty"`
 	// Version is the newest release (updateAvailable), the first with the fix (securityFix), or
 	// the tag pinned (composePinned).
@@ -127,6 +128,8 @@ const (
 	attentionDeadEnds           = "deadEnds"
 	attentionProtocolEnding     = "protocolEnding"
 	attentionHomePortExposed    = "homePortExposed"
+	attentionScansLimited       = "scansLimited"
+	attentionScansUnmatched     = "scansUnmatched"
 )
 
 // attentionPage is one page's items as they are gathered.
@@ -161,7 +164,8 @@ func (server *Server) attentionPages(
 	ctx context.Context, dependencies *Dependencies, body *NeedsAttentionBody, places attentionPlaces,
 ) *AttentionPagesBody {
 	pages := &AttentionPagesBody{}
-	pages.LibrarySetup = libraryAttention(body, places).body()
+	pages.LibrarySetup = append(libraryAttention(body, places),
+		server.scanAsks.attention(dependencies.Clock.Now())...).body()
 	pages.TitlesToCheck = titlesAttention(body).body()
 	system, err := server.systemAttention(ctx, dependencies, body)
 	pages.System = system.body()

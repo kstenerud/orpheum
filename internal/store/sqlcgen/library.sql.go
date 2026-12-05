@@ -473,6 +473,44 @@ func (q *Queries) ListLibraryRootStates(ctx context.Context, libraryID int64) ([
 	return items, nil
 }
 
+const listLiveLibraryFolders = `-- name: ListLiveLibraryFolders :many
+SELECT DISTINCT library_root.node_id, library_root.root_path
+FROM library_root
+JOIN library ON library.id = library_root.library_id AND library.removed_at IS NULL
+WHERE library_root.retired_at IS NULL
+ORDER BY library_root.node_id, library_root.root_path
+`
+
+type ListLiveLibraryFoldersRow struct {
+	NodeID   int64
+	RootPath string
+}
+
+// Every live library folder on every node, whatever the library's change detection: the folders an
+// outside tool's paths are matched against (D619).
+func (q *Queries) ListLiveLibraryFolders(ctx context.Context) ([]ListLiveLibraryFoldersRow, error) {
+	rows, err := q.db.QueryContext(ctx, listLiveLibraryFolders)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLiveLibraryFoldersRow{}
+	for rows.Next() {
+		var i ListLiveLibraryFoldersRow
+		if err := rows.Scan(&i.NodeID, &i.RootPath); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSystemVideos = `-- name: ListSystemVideos :many
 SELECT library_place.file_id, library_place.path, library_place.node_id, file.size_bytes
 FROM system_library

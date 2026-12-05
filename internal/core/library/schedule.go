@@ -188,28 +188,59 @@ func (schedule *ScanSchedule) TakeChange(ctx context.Context, nodeID int64, root
 	if folder != wholeRoot {
 		changed = path.Join(root, folder)
 	}
-	asked := map[string]bool{}
+	var watched []libraryFolder
 	for _, row := range rows {
-		if row.NodeID != nodeID || row.ChangeDetection != "watch" || asked[row.RootPath] {
-			continue
+		if row.NodeID == nodeID && row.ChangeDetection == "watch" {
+			watched = append(watched, libraryFolder{nodeID: nodeID, path: row.RootPath})
 		}
-		scope, isTouched := scopeOfChange(row.RootPath, changed)
-		if !isTouched {
-			continue
-		}
-		asked[row.RootPath] = true
+	}
+	for _, touched := range foldersTouched(watched, changed, map[folderScope]bool{}) {
 		schedule.logger.InfoContext(ctx, "a node's watcher saw a change; scanning the folder",
 			slogx.EventKey, "watcherChangeScanned", "nodeId", nodeID,
-			"rootId", nodes.FolderID(ctx, schedule.database, schedule.logger, nodeID, row.RootPath),
-			"isScoped", scope != wholeRoot)
+			"rootId", nodes.FolderID(ctx, schedule.database, schedule.logger, nodeID, touched.folder.path),
+			"isScoped", touched.scope != wholeRoot)
 		schedule.logger.DebugContext(ctx, "where a node's watcher saw a change",
 			slogx.EventKey, "watcherChangeScannedWhere", "nodeId", nodeID,
-			"path", scope, "changedUnder", root, "changedFolder", folder)
-		if err := schedule.scans.RequestUnder(ctx, nodeID, row.RootPath, scope, jobs.PriorityBackground); err != nil {
+			"path", touched.scope, "changedUnder", root, "changedFolder", folder)
+		err := schedule.scans.RequestUnder(ctx, nodeID, touched.folder.path, touched.scope, jobs.PriorityBackground)
+		if err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// libraryFolder is a library's folder on its node.
+type libraryFolder struct {
+	nodeID int64
+	path   string
+}
+
+// folderScope is a scan asked of a library folder: of the folder inside it at scope.
+type folderScope struct {
+	folder libraryFolder
+	scope  string
+}
+
+// foldersTouched are the scans a change under the absolute folder changed asks of folders, each
+// folder once (scopeOfChange), leaving out those asked already, which it marks asked: one matching
+// for a watcher's change and an outside tool's path (D619).
+func foldersTouched(folders []libraryFolder, changed string, asked map[folderScope]bool) []folderScope {
+	var touched []folderScope
+	seen := map[libraryFolder]bool{}
+	for _, each := range folders {
+		if seen[each] {
+			continue
+		}
+		seen[each] = true
+		scope, isTouched := scopeOfChange(each.path, changed)
+		ask := folderScope{folder: each, scope: scope}
+		if isTouched && !asked[ask] {
+			asked[ask] = true
+			touched = append(touched, ask)
+		}
+	}
+	return touched
 }
 
 // scopeOfChange is the scope, relative to the library folder libraryFolder, that a change under the

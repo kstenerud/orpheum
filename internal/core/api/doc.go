@@ -51,6 +51,14 @@
 //     signed-in session, never one: every function asking isFromHome takes an auth.Principal or
 //     authenticates first (the log's pathOf alone excepted). Enforced by
 //     TestArch_HomeIsNeverACredential.
+//   - The one exception is the outside tools' request for scans, POST /libraries/scan-paths
+//     (takeScanPaths, D619): answered from home alone, and from away or with an Origin header as a
+//     route that does not exist; 202 whatever its paths matched; 429 with Retry-After past 60
+//     requests a minute or 600 paths an hour from one address, which Needs attention shows, as it
+//     does an address whose last 3 requests matched no library folder.
+//     TestScanPaths_AnsweredFromHomeAloneAndNeverToABrowser,
+//     TestScanPaths_RefusesAnAddressPastItsLimitsAndSaysSo,
+//     TestScanPaths_SaysWhenAnAddressAsksOnlyForFoldersInNoLibrary.
 //   - Every handler is the Server method its operation's OperationID names, so the API document
 //     and the code say one name. Enforced by TestArch_APIHandlersAreNamedForTheirOperations.
 //   - Every operation declares who may call it where it is registered (callableBy, access.go): its

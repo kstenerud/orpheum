@@ -272,6 +272,9 @@ func TestReach_EveryOperationChecksReachIsAnAdminsOrHoldsNoLibraryContent(t *tes
 		"echoReachability",
 		// A page's failure, or how it chose its path to the core, which are only logged and answer nothing.
 		"reportClientProblem", "reportStrangerProblem", "reportClientPath",
+		// An outside tool's request for scans, which answers 202 whatever its paths matched (D619 §4;
+		// TestScanPaths_SaysWhenAnAddressAsksOnlyForFoldersInNoLibrary).
+		"scanPaths",
 		// A problem report, which answers only its id: the file it names is read for the admin's
 		// report, never for its caller (D524 §2).
 		"makeProblemReport",

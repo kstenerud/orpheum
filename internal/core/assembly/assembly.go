@@ -230,6 +230,7 @@ func Build(ctx context.Context, parts Parts) (*Services, error) {
 	dependencies := &services.API
 	dependencies.Chooser, dependencies.Refresher = services.chooser, services.refresher
 	dependencies.Libraries = services.libraryAdmin(parts)
+	dependencies.PathScans, dependencies.ScanCalls = services.scanSchedule, auth.NewCallLimiter(parts.Clock)
 	services.systemVideos = systemvideos.New(systemvideos.Parts{
 		Database: parts.Database, Clock: parts.Clock, Admin: dependencies.Libraries, Folders: services.nodes,
 		Jobs: services.Queue, Assigner: services.Exchanges, Scans: services.Scans, Logger: parts.Logger,

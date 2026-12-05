@@ -308,7 +308,9 @@
               "removed",
               "deadEnds",
               "protocolEnding",
-              "homePortExposed"
+              "homePortExposed",
+              "scansLimited",
+              "scansUnmatched"
             ],
             "type": "string",
             "x-extensible-enum": [
@@ -346,7 +348,9 @@
               "removed",
               "deadEnds",
               "protocolEnding",
-              "homePortExposed"
+              "homePortExposed",
+              "scansLimited",
+              "scansUnmatched"
             ]
           },
           "libraryId": {
@@ -8110,6 +8114,27 @@
         },
         "required": [
           "askedRootCount"
+        ],
+        "type": "object"
+      },
+      "ScanPathsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "paths": {
+            "description": "The paths that changed: a folder, or a file, whose folder is scanned",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "paths"
         ],
         "type": "object"
       },
@@ -16126,6 +16151,43 @@
           "Libraries"
         ],
         "x-orpheum-capability": "admin"
+      }
+    },
+    "/libraries/scan-paths": {
+      "post": {
+        "description": "The one route promised to outside tools, such as Sonarr, Radarr and Bazarr: it takes, from the server's home network alone and with no sign-in, the paths that changed, and scans the library folders holding them. It takes Sonarr's and Radarr's webhook bodies as they send them too. A request carrying an Origin header, as a browser's does, is refused, and so is any from away, as a route that does not exist is. It answers 202 whatever the paths matched, and 429 past 60 requests a minute or 600 paths an hour from one address.",
+        "operationId": "scanPaths",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanPathsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Ask for a scan of the paths that changed (D619)",
+        "tags": [
+          "Libraries"
+        ],
+        "x-orpheum-capability": "none"
       }
     },
     "/libraries/{id}": {

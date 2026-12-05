@@ -48,6 +48,12 @@
 //     to make room (the owner, 2026-10-20). TestFailureLimiter_DropsKeysWithNoFailureLeftInTheWindow,
 //     TestFailureLimiter_FullRefusesAnAttemptNeedingANewKeyAndKeepsEveryCount.
 //
+//   - A CallLimiter counts a caller's requests and the things they ask in the same bounded store, and
+//     refuses one that would pass either limit, counting nothing, with the wait until the oldest
+//     counted leaves enough room (D619 §5).
+//     TestCallLimiter_RefusesRequestsPastTheLimitUntilTheOldestLeaves,
+//     TestCallLimiter_CountsThingsByHowManyARequestAsks.
+//
 //   - A session is stored only as its token's SHA-256 and ends when revoked, and belongs to the
 //     device it was signed in on: the one the client remembers, or a new one the client names
 //     (D217 §8, D221). Enforced by TestSignIn_IssuesASessionUntilSignedOut. Signed out on itself,
@@ -316,7 +322,7 @@
 //     person's role.
 //   - password.go: argon2id, PHC strings and hash slots, a twin in orpheum-connect; hashing.go: the
 //     service's hashing in its slots. policy.go: the settings auth reads. limiter.go: the
-//     failure counts.
+//     failure counts; call_limiter.go: a caller's requests counted in them.
 //   - auth.go: users, sign-in, sessions on the grant table. setup.go: the setup code and the first
 //     admin. accounts.go: accounts, registration invitations and changing a password (D218).
 //     pairing.go: a device activated by its code and a check code (D288); devicecodes.go: one the paid

@@ -5165,3 +5165,27 @@ item, and the owner is given only the steps that table says the lead cannot do (
      still opens after a reload.
   6. If any step shows an error, report its words and the time, for the core's log.
   (`internal/core/api/discovery_rekey.go`, `internal/core/certificate/certificate.go`)
+- [ ] **VQ470** — Sonarr, Radarr and Bazarr ask the server to scan what they changed, from home
+  alone (D619). Only real tools, a library that is not watched and a request from away show it. On
+  staging, with a library whose change detection is manual, in a browser signed in as `admin`, and
+  with a Sonarr, a Radarr and a Bazarr that see the library's folders at the server's paths, on
+  another machine in the house or on the host's network:
+  1. Set each tool up as `docs/users/sonarr-radarr-bazarr.md` says. Report whether Sonarr's and
+     Radarr's Test shows a green tick.
+  2. In Radarr, rename a film already in the library (Movie, Organize). Within a minute, report
+     whether staging shows it under the new name, and whether the core's log shows
+     `outsidePathScanned` for that library's folder.
+  3. In Sonarr, import an episode by hand (Wanted, Manual Import). Within a minute, report whether
+     staging shows the episode.
+  4. In Bazarr, download a subtitle for an episode already in the library. Within a minute, report
+     whether staging's player offers that subtitle.
+  5. In Sonarr, edit one series and set its path to a folder in no library, then import an episode
+     into it three times. Report whether Settings, Needs attention says "A program at <Sonarr's
+     address> asked to scan folders that are in no library, 3 times in a row."; then set the path
+     back.
+  6. From a machine outside the house (the VPS), run
+     `curl -si -X POST -H 'Content-Type: application/json' --data '{"paths":["/"]}' https://<staging's away address>/api/v1/libraries/scan-paths`,
+     then the same with `/api/v1/no-such-page` in place of `/api/v1/libraries/scan-paths`. Report
+     whether the two answers are the same `404`.
+  7. If any step shows an error, report its words and the time, for the core's log.
+  (`internal/core/api/scan_paths.go`, `internal/core/library/scan_paths.go`)

@@ -90,6 +90,8 @@ const kindLines: Readonly<Record<AttentionItem["kind"], KindLine>> = {
   deadEnds: { place: "network", isCounted: true },
   protocolEnding: { place: "network" },
   homePortExposed: { place: "network" },
+  scansLimited: { place: "library" },
+  scansUnmatched: { place: "library" },
 };
 
 /**

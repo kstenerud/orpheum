@@ -68,5 +68,9 @@ export const enAttention = {
     protocolEnding: "The discovery stops answering this version of the server on {{until}}.",
     homePortExposed:
       "Your router forwards the internet to this server's home port, so no device counts as at home.",
+    scansLimited:
+      "A program at {{name}} asked for more scans than the server takes, last at {{since}}. The server ignored those requests.",
+    scansUnmatched:
+      "A program at {{name}} asked to scan folders that are in no library, 3 times in a row. Check that it names the folders as the server's machine sees them.",
   },
 };

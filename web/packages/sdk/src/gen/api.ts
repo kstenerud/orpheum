@@ -1246,6 +1246,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/libraries/scan-paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a scan of the paths that changed (D619)
+         * @description The one route promised to outside tools, such as Sonarr, Radarr and Bazarr: it takes, from the server's home network alone and with no sign-in, the paths that changed, and scans the library folders holding them. It takes Sonarr's and Radarr's webhook bodies as they send them too. A request carrying an Origin header, as a browser's does, is refused, and so is any from away, as a route that does not exist is. It answers 202 whatever the paths matched, and 429 past 60 requests a minute or 600 paths an hour from one address.
+         */
+        post: operations["scanPaths"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -3111,7 +3131,7 @@ export interface components {
             /** @description A problem, shown first and in the problem style; otherwise a notice */
             isProblem: boolean;
             /** @enum {string} */
-            kind: "folderOffline" | "diskOffline" | "folderWaiting" | "unread" | "rescanGaveUp" | "needsMatch" | "seriesReadWrongly" | "filmsWithoutSound" | "finding" | "workFailing" | "destinationDown" | "diskFull" | "certificateMissing" | "unknownFailures" | "failedFiles" | "machineLocked" | "machineOutdated" | "machineSilent" | "keyRefused" | "keyMissing" | "secretNeedsReentry" | "updateAvailable" | "updateWaitsOnDiscovery" | "securityFix" | "updateCheckFailed" | "composePinned" | "composeNewer" | "stoodAside" | "copyRefused" | "rekeyEquivocated" | "addressesExpired" | "removed" | "deadEnds" | "protocolEnding" | "homePortExposed";
+            kind: "folderOffline" | "diskOffline" | "folderWaiting" | "unread" | "rescanGaveUp" | "needsMatch" | "seriesReadWrongly" | "filmsWithoutSound" | "finding" | "workFailing" | "destinationDown" | "diskFull" | "certificateMissing" | "unknownFailures" | "failedFiles" | "machineLocked" | "machineOutdated" | "machineSilent" | "keyRefused" | "keyMissing" | "secretNeedsReentry" | "updateAvailable" | "updateWaitsOnDiscovery" | "securityFix" | "updateCheckFailed" | "composePinned" | "composeNewer" | "stoodAside" | "copyRefused" | "rekeyEquivocated" | "addressesExpired" | "removed" | "deadEnds" | "protocolEnding" | "homePortExposed" | "scansLimited" | "scansUnmatched";
             /** Format: int64 */
             libraryId?: number;
             libraryName?: string;
@@ -5843,6 +5863,10 @@ export interface components {
         ScanOutputBody: {
             /** Format: int64 */
             askedRootCount: number;
+        };
+        ScanPathsBody: {
+            /** @description The paths that changed: a folder, or a file, whose folder is scanned */
+            paths: string[] | null;
         };
         SearchOutputBody: {
             genres: components["schemas"]["GroupBody"];
@@ -10011,6 +10035,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RescansStartedOutputBody"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    scanPaths: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanPathsBody"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

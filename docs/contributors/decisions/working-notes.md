@@ -34699,7 +34699,7 @@ with it on 2026-12-04.
 an API 'request scan of x' to ask the core to scan a set of paths. We could keep it open, limited
 to local infrastructure only, with a generous rate limiter"*; *"OK, we'll do step 1"*; and of the
 home rule's exemption, the answer from away and Bazarr's route, *"Agreed on your
-recommendations"*); being built. **Amends** D313 §7 (this one route is promised to outside tools;
+recommendations"*); built 2026-12-05 (§7–§10). **Amends** D313 §7 (this one route is promised to outside tools;
 no other is) and the rule `TestArch_HomeIsNeverACredential` holds (one exemption, below).
 **Builds on** D27, D272 §9 and D359 (a watched change is a scan of the folder holding it) and D107
 (a root is its node's own).
@@ -34732,6 +34732,39 @@ the tools integrate with Orpheum, starting restricted and relaxing as a need sho
    requests a minute and 600 paths an hour.
 6. **Needs attention says when a tool is misconfigured**: one over the limit, and one whose paths
    no library holds. The wording is provisional.
+7. **The route is `POST /api/v1/libraries/scan-paths`** (operation `scanPaths`, answered by
+   `takeScanPaths`, the one function the home rule exempts). From away, and with any `Origin`
+   header, it answers exactly as a route that does not exist: `404`, the same body, not a refusal
+   that would say the route is there. A body not declared `application/json` is `400`. A `GET`
+   answers `405`, as every route taking only a `POST` does.
+8. **The body is read leniently, as another system's document** (`strictjson.Foreign`, the last of
+   a key given twice winning, D458): unknown keys are ignored. `{"paths": [...]}` names the paths;
+   a body with an `eventType` is Sonarr's or Radarr's webhook (their
+   `Notifications/Webhook/Webhook*.cs`): an import's files and those it replaced
+   (`Download`: `episodeFile`, `episodeFiles`, `movieFile`, `deletedFiles`), a renamed series' or
+   film's folder (`Rename`: `series.path`, `movie.folderPath`), a deleted file (`EpisodeFileDelete`,
+   `MovieFileDelete`), and for a deleted series or film the folder holding its own
+   (`SeriesDelete`, `MovieDelete`): its own is gone, and the scan of its parent finds it gone without
+   reading the rest of the library (a scan of a missing folder would fall back to the whole library
+   folder). Every other event (`Test`, `Grab`, `Health`, an addition) names none and is answered
+   `202`. A path to a video or subtitle file is scanned as its folder. At most 100 paths, each at
+   most 4096 bytes, and 1 MiB of body.
+9. **A misconfigured tool is told by its address** in Needs attention, on Library setup, both as
+   problems: past the limit, for an hour, *"A program at {address} asked for more scans than the
+   server takes, last at {time}. The server ignored those requests."*; and when its last 3 requests
+   naming paths matched no library folder, until one does or for a week, *"A program at {address}
+   asked to scan folders that are in no library, 3 times in a row. Check that it names the folders
+   as the server's machine sees them."* A request naming no path does not count. The last 100
+   addresses are remembered, in memory alone.
+10. **The limit is auth's** (`auth.CallLimiter`, on the failure limiter's bounded store); a request
+    past either limit is counted for neither and answered `429` with `Retry-After`, the whole seconds
+    until the oldest counted leaves room.
+
+**Found in building.** A tool in a container on Docker's own network on the server's machine calls
+from Docker's address, which the home rule does not count as at home (D452 §2, the Plex-chain
+review's L1), so it gets `404`: the household guide (`docs/users/sonarr-radarr-bazarr.md`) asks for
+another machine or the host's network. Whether a container's own address, as against its network's
+gateway, should count as at home is the owner's to decide.
 
 **Why not a key from the start.** A key is the answer for anything that reads (the proposal's
 steps 2 and 3), and the route may later take one. For a scan it would cost every household a

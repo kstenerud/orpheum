@@ -25,6 +25,31 @@ describe("the router forwarding the internet to the home port (D593 §5)", () =>
   });
 });
 
+describe("an outside tool's requests for scans (D619 §6)", () => {
+  it("names the tool's address, over its limit or naming folders in no library, on Libraries", () => {
+    const t = i18n.t.bind(i18n);
+    const limited = attentionLine(
+      t,
+      { kind: "scansLimited", isProblem: true, name: "192.0.2.7", since: 5000 },
+      "en",
+    );
+    expect(limited?.text).toMatch(
+      /^A program at 192\.0\.2\.7 asked for more scans than the server takes/u,
+    );
+    expect(limited?.to.screen).toBe("libraries");
+    const unmatched = attentionLine(
+      t,
+      { kind: "scansUnmatched", isProblem: true, name: "192.0.2.7" },
+      "en",
+    );
+    expect(unmatched?.text).toBe(
+      "A program at 192.0.2.7 asked to scan folders that are in no library, 3 times in a row. " +
+        "Check that it names the folders as the server's machine sees them.",
+    );
+    expect(unmatched?.to.screen).toBe("libraries");
+  });
+});
+
 describe("a machine's disk too full to prepare videos (D543)", () => {
   it("says the free space against the floor it keeps, or how full against its limit, on System", () => {
     const t = i18n.t.bind(i18n);

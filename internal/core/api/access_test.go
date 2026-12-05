@@ -82,6 +82,8 @@ var secretsChecked = map[string]string{
 		"person enters its code",
 	"reportStrangerProblem": "none: a failure a page signed in to nothing met, taken as a stranger's under " +
 		"its own limits and answered alike whether kept or dropped (D590 §3)",
+	"scanPaths": "none: an outside tool at home asks a library's folders read again, under its own limits, " +
+		"answered alike whatever the paths and refused from away or with an Origin header (D619)",
 	"getPairingState":          "the pairing's secret (Auth.PairingStateOf)",
 	"takePairedSession":        "the pairing's secret (Auth.TakePairedSession)",
 	"tradeGuestGrant":          "the guest receiver's grant its sender handed it (Auth.TradeGuestGrant)",
