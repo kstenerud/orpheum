@@ -29,7 +29,7 @@ type TitleDetail struct {
 	Unreadable *Unreadable
 	// IsWatched is whether its person watched it, by playing or by hand (D370 §1).
 	IsWatched bool
-	// PlayCount is how many times its person watched it, 0 while it is not watched (D610 §4).
+	// PlayCount is how many times its person watched it: the plays they hold of it (D622 §6).
 	PlayCount int64
 	// People are its genres and credits; an episode's are its series', which its source keeps them
 	// on (step 0067).
@@ -109,10 +109,9 @@ func (browser *Browser) Title(ctx context.Context, reach auth.Reach, userID, tit
 	if why, isUnreadable := unreadable[titleID]; isUnreadable {
 		detail.Unreadable = &why
 	}
-	if detail.PlayCount, err = playCountOf(ctx, queries, userID, titleID); err != nil {
+	if detail.IsWatched, detail.PlayCount, err = watchingOf(ctx, queries, userID, titleID); err != nil {
 		return TitleDetail{}, err
 	}
-	detail.IsWatched = detail.PlayCount > 0
 	peopleOf := titleID
 	if detail.Episode != nil {
 		peopleOf = detail.Episode.SequenceID
@@ -123,20 +122,21 @@ func (browser *Browser) Title(ctx context.Context, reach auth.Reach, userID, tit
 	return detail, nil
 }
 
-// playCountOf is how many times userID watched titleID, 0 while it is not watched (D610 §4).
-func playCountOf(ctx context.Context, queries *sqlcgen.Queries, userID, titleID int64) (int64, error) {
+// watchingOf is whether userID watched titleID, by its watched mark (D370), and how many times: the
+// plays they hold of it (D622 §6).
+func watchingOf(ctx context.Context, queries *sqlcgen.Queries, userID, titleID int64) (bool, int64, error) {
 	marks, err := queries.ListWorksWatched(ctx, sqlcgen.ListWorksWatchedParams{
 		WorkIdsJSON: "[" + strconv.FormatInt(titleID, 10) + "]", UserID: userID,
 	})
 	if err != nil {
-		return 0, fmt.Errorf("read user %d's watched mark of title %d: %w", userID, titleID, err)
+		return false, 0, fmt.Errorf("read user %d's watched mark of title %d: %w", userID, titleID, err)
 	}
-	for _, mark := range marks {
-		if mark.WatchedAt != nil {
-			return max(mark.PlayCount, 1), nil
-		}
+	isWatched := len(marks) > 0 && marks[0].WatchedAt != nil
+	plays, err := queries.CountWorkPlays(ctx, sqlcgen.CountWorkPlaysParams{UserID: userID, WorkID: titleID})
+	if err != nil {
+		return false, 0, fmt.Errorf("count user %d's plays of title %d: %w", userID, titleID, err)
 	}
-	return 0, nil
+	return isWatched, plays, nil
 }
 
 // versionsResumed are a title's versions (versions), each file with where userID's playback of it

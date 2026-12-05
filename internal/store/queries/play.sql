@@ -233,11 +233,12 @@ UPDATE play_span SET file_id = sqlc.arg(to_file) WHERE file_id = sqlc.arg(from_f
 -- How long a file plays, where its probe knows it: whether a position finished it (D370 section 1).
 SELECT duration_ms FROM file_probe WHERE file_id = sqlc.arg(file_id);
 
--- name: MarkWatchedByPlay :exec
+-- name: MarkWatchedByPlay :many
 -- A person played a file to its finish (D370 section 1): each film, episode or other video it is filed
 -- as becomes watched, unless it already is, and counts one more watch, once a playback (the
 -- play count, D610 section 4): a playback started after the title's last watch. Never over a later
--- mark by hand.
+-- mark by hand. It answers the titles it counted a watch of, each of which holds one more play
+-- (D622 section 6).
 INSERT INTO work_watched (user_id, work_id, watched_at, play_count, last_watched_at, source)
 SELECT DISTINCT CAST(sqlc.arg(user_id) AS INTEGER), version.work_id, CAST(sqlc.arg(watched_at) AS INTEGER), 1,
   CAST(sqlc.arg(watched_at) AS INTEGER), 'play'
@@ -253,7 +254,8 @@ WHERE file_filing.file_id = sqlc.arg(file_id)
 ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at = coalesce(work_watched.watched_at, excluded.watched_at),
   play_count = work_watched.play_count + 1, last_watched_at = excluded.watched_at, source = 'play'
 -- Only when it changes something (D303, DL9), and never over a later mark by hand.
-WHERE work_watched.marked_at IS NULL OR work_watched.marked_at < excluded.watched_at;
+WHERE work_watched.marked_at IS NULL OR work_watched.marked_at < excluded.watched_at
+RETURNING work_id;
 
 -- name: MarkWorksWatched :exec
 -- A person marks titles watched by hand (D370 section 4): watched from now unless they were already,

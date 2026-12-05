@@ -4416,7 +4416,7 @@ export interface components {
             overview?: string;
             /**
              * Format: int64
-             * @description How many times the person watched it, by playing, by hand or at Trakt (D610); absent while it is not watched
+             * @description How many times the person watched it: the plays they hold of it, by playing, by hand or at Trakt (D622); absent for none
              */
             playCount?: number;
             /** @description For an episode, what plays before its first file, as GET /files/{id}/up-next says it (D477 §2); absent where nothing does */
@@ -7099,6 +7099,28 @@ export interface components {
             /** @description Each title's mark as it stood before; PUT /me/watched with them undoes the mark */
             previous: components["schemas"]["WatchedStateBody"][] | null;
         };
+        WatchedPlayBody: {
+            /**
+             * @description How it came: by playing, by hand, from Trakt, or carried from a watched mark when plays began
+             * @enum {string}
+             */
+            how: "play" | "hand" | "trakt" | "carried";
+            /**
+             * Format: int64
+             * @description When it was played, in Unix milliseconds, by the clock of where it came from
+             */
+            playedAt: number;
+            /**
+             * Format: int64
+             * @description The entry in the person's history at Trakt that holds it; absent for none
+             */
+            traktHistoryId?: number;
+            /**
+             * Format: int64
+             * @description Trakt's time for that entry, in Unix milliseconds by Trakt's clock; absent for none
+             */
+            traktWatchedAt?: number;
+        };
         WatchedStateBody: {
             /** Format: int64 */
             itemId: number;
@@ -7117,6 +7139,8 @@ export interface components {
              * @description How many times it was watched
              */
             playCount?: number;
+            /** @description The plays the person held of it, which Undo puts back as they were */
+            plays?: components["schemas"]["WatchedPlayBody"][] | null;
             /**
              * @description How its last watch came: by playing, by hand or from Trakt; absent while it is not watched
              * @enum {string}

@@ -175,6 +175,20 @@
 //     (internal/core/api) and TestImport_AnUnmarkHereBeatsOlderPlaysAtTrakt
 //     (internal/core/providers/trakt).
 //
+//   - A person holds a title's plays (D622 §6, stage 2), for everyone, linked to Trakt or not: each
+//     playback to its finish writes one play, in the transaction and at the moment it counts a watch
+//     (MarkWatchedByPlay's answer), so the two never part; a mark watched by hand writes one only to
+//     a title that holds none; a mark unwatched removes every play of it (§3). A mark's answer
+//     carries the plays held before, so its Undo puts back an unwatch's plays with their times, how
+//     they came and their entries at Trakt, and removes the play a mark watched added. A play read
+//     from Trakt (KeepWatchedFromTrakt) is held once, at Trakt's time, referencing its entry, and a
+//     title holds no more of them than Trakt's count of it while the plays made here go out without
+//     their entries. The count a title shows is the plays held. Enforced by
+//     TestPlays_EachPlaybackToItsFinishIsOnePlay,
+//     TestPlays_AMarkByHandAddsAPlayOnlyToAnUnwatchedTitle, TestPlays_AMarkUnwatchedRemovesEveryPlay,
+//     TestPlays_UndoPutsThePlaysBack, TestPlays_TheCountShownIsThePlaysHeld (internal/core/api) and
+//     TestPlays_APlayFromTraktIsHeldOnce (internal/core/providers/trakt).
+//
 //   - A resume point from Trakt (KeepResumeFromTrakt) moves a position only through the same guard
 //     as a play report, as of when it was paused at Trakt, and logs no play: nothing marks a title
 //     watched by it, and nothing of it is sent back to Trakt. Enforced by
@@ -256,7 +270,8 @@
 // # Read before changing
 //
 //   - D217: the menu, the media token, and what M3 decided about playback.
-//   - D370: whether a person watched a title, kept per person, by playing and by hand.
+//   - D370: whether a person watched a title, kept per person, by playing and by hand. D622: the
+//     plays a person holds of a title, and Trakt as the truth of them for a linked person.
 //   - D230: the last language chosen in a work follows its unwatched files; D24: what a choice is.
 //   - D157: a position belongs to the File. D355: a playback's picture and sound are wanted each from
 //     its own position, apart from the one it reports and resumes from.
@@ -279,7 +294,8 @@
 //     film's chunks are served to it, through internal/core/chunks (D247 §10). report.go: the play report, its
 //     log and the guarded position. resume.go: where a playback starts. watched.go: a title watched
 //     by playing to its finish, and marked by hand with its undo (D370). from_trakt.go: what a
-//     person's Trakt says they watched and where they paused, kept here (D610). hide.go: hiding a work from
+//     person's Trakt says they watched, as marks and plays, and where they paused, kept here (D610,
+//     D622). hide.go: hiding a work from
 //     Continue Watching, which library's home.go lists. choices.go: a person's choices in a file,
 //     kept through internal/core/preferences, a file's audio tracks, and the subtitle tracks
 //     internal/core/subtitles offers. data_cap.go: what a device's data cap chooses (D493).

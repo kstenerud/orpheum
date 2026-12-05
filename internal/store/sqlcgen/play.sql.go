@@ -769,7 +769,7 @@ func (q *Queries) ListWorksWatched(ctx context.Context, arg ListWorksWatchedPara
 	return items, nil
 }
 
-const markWatchedByPlay = `-- name: MarkWatchedByPlay :exec
+const markWatchedByPlay = `-- name: MarkWatchedByPlay :many
 INSERT INTO work_watched (user_id, work_id, watched_at, play_count, last_watched_at, source)
 SELECT DISTINCT CAST(?1 AS INTEGER), version.work_id, CAST(?2 AS INTEGER), 1,
   CAST(?2 AS INTEGER), 'play'
@@ -785,6 +785,7 @@ WHERE file_filing.file_id = ?3
 ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at = coalesce(work_watched.watched_at, excluded.watched_at),
   play_count = work_watched.play_count + 1, last_watched_at = excluded.watched_at, source = 'play'
 WHERE work_watched.marked_at IS NULL OR work_watched.marked_at < excluded.watched_at
+RETURNING work_id
 `
 
 type MarkWatchedByPlayParams struct {
@@ -797,16 +798,35 @@ type MarkWatchedByPlayParams struct {
 // A person played a file to its finish (D370 section 1): each film, episode or other video it is filed
 // as becomes watched, unless it already is, and counts one more watch, once a playback (the
 // play count, D610 section 4): a playback started after the title's last watch. Never over a later
-// mark by hand.
+// mark by hand. It answers the titles it counted a watch of, each of which holds one more play
+// (D622 section 6).
 // Only when it changes something (D303, DL9), and never over a later mark by hand.
-func (q *Queries) MarkWatchedByPlay(ctx context.Context, arg MarkWatchedByPlayParams) error {
-	_, err := q.db.ExecContext(ctx, markWatchedByPlay,
+func (q *Queries) MarkWatchedByPlay(ctx context.Context, arg MarkWatchedByPlayParams) ([]int64, error) {
+	rows, err := q.db.QueryContext(ctx, markWatchedByPlay,
 		arg.UserID,
 		arg.WatchedAt,
 		arg.FileID,
 		arg.PlaybackStartedAt,
 	)
-	return err
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var work_id int64
+		if err := rows.Scan(&work_id); err != nil {
+			return nil, err
+		}
+		items = append(items, work_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const markWorksUnwatched = `-- name: MarkWorksUnwatched :exec

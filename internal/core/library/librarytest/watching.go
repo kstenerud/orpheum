@@ -28,8 +28,8 @@ type WatchSpec struct {
 // Watch puts a person at a position in a file as a play report of it leaves them (D370 §1): the
 // position, whatever was stored, and, once it is past finishedAfterPercent's starting 90% of the
 // file's known length, the titles the file is filed as watched from ReadAt, through the store's own
-// MarkWatchedByPlay, each call its own playback. A later position short of it leaves them watched,
-// as a rewatch does. It knows
+// MarkWatchedByPlay, each call its own playback, each watch counted a play held (D622 §6). A later
+// position short of it leaves them watched, as a rewatch does. It knows
 // the percentage alone, not a file's credits (library's IsFinished, D615): a test of a file with a
 // credits segment plays it through the API instead.
 func Watch(t *testing.T, database *store.Database, spec WatchSpec) {
@@ -49,9 +49,21 @@ func Watch(t *testing.T, database *store.Database, spec WatchSpec) {
 		if durationMs <= 0 || spec.PositionMs*100 <= startingFinishedAfterPercent*durationMs {
 			return nil // unknown length, or not finished
 		}
-		return queries.MarkWatchedByPlay(t.Context(), sqlcgen.MarkWatchedByPlayParams{
+		counted, err := queries.MarkWatchedByPlay(t.Context(), sqlcgen.MarkWatchedByPlayParams{
 			UserID: userID, WatchedAt: spec.ReadAt, FileID: spec.FileID, PlaybackStartedAt: spec.ReadAt,
 		})
+		if err != nil {
+			return err
+		}
+		for _, titleID := range counted {
+			_, err = queries.InsertWorkPlay(t.Context(), sqlcgen.InsertWorkPlayParams{
+				UserID: userID, WorkID: titleID, PlayedAt: spec.ReadAt, How: "play",
+			})
+			if err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	if err != nil {
 		t.Fatalf("watch file %d: %v", spec.FileID, err)

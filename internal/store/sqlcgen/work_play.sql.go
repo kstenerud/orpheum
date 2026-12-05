@@ -69,6 +69,23 @@ func (q *Queries) DeleteWorkPlaysOfUser(ctx context.Context, userID int64) error
 	return err
 }
 
+const deleteWorkPlaysOfWorks = `-- name: DeleteWorkPlaysOfWorks :exec
+DELETE FROM work_play
+WHERE user_id = ?1
+  AND work_id IN (SELECT value FROM json_each(CAST(?2 AS TEXT)))
+`
+
+type DeleteWorkPlaysOfWorksParams struct {
+	UserID      int64
+	WorkIdsJSON string
+}
+
+// Every play of some titles: a mark unwatched by hand (D622 section 3).
+func (q *Queries) DeleteWorkPlaysOfWorks(ctx context.Context, arg DeleteWorkPlaysOfWorksParams) error {
+	_, err := q.db.ExecContext(ctx, deleteWorkPlaysOfWorks, arg.UserID, arg.WorkIdsJSON)
+	return err
+}
+
 const getWorkPlayByTraktHistoryID = `-- name: GetWorkPlayByTraktHistoryID :one
 SELECT id, work_id, played_at, how, trakt_watched_at
 FROM work_play
@@ -103,6 +120,28 @@ func (q *Queries) GetWorkPlayByTraktHistoryID(ctx context.Context, arg GetWorkPl
 	return i, err
 }
 
+const insertHandPlays = `-- name: InsertHandPlays :exec
+INSERT INTO work_play (user_id, work_id, played_at, how)
+SELECT DISTINCT CAST(?1 AS INTEGER), work.id, CAST(?2 AS INTEGER), 'hand'
+FROM json_each(CAST(?3 AS TEXT)) AS marked
+CROSS JOIN work ON work.id = marked.value AND work.kind IN ('movie', 'episode', 'other')
+WHERE NOT EXISTS (
+  SELECT 1 FROM work_play AS held WHERE held.user_id = ?1 AND held.work_id = work.id)
+`
+
+type InsertHandPlaysParams struct {
+	UserID      int64
+	PlayedAt    int64
+	WorkIdsJSON string
+}
+
+// A mark watched by hand (D370 section 4) adds one play, at the mark, to each title that holds none:
+// a title already watched keeps its plays (D622 section 6).
+func (q *Queries) InsertHandPlays(ctx context.Context, arg InsertHandPlaysParams) error {
+	_, err := q.db.ExecContext(ctx, insertHandPlays, arg.UserID, arg.PlayedAt, arg.WorkIdsJSON)
+	return err
+}
+
 const insertWorkPlay = `-- name: InsertWorkPlay :one
 
 INSERT INTO work_play (user_id, work_id, played_at, how, trakt_history_id, trakt_watched_at)
@@ -122,8 +161,8 @@ type InsertWorkPlayParams struct {
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A person's plays of a title, each referencing the entry at Trakt that holds it once there is one
-// (D622 sections 4 to 6; schema.md, work_play). A title's count is the number of its plays. Nothing
-// calls these yet but the store's tests (D622, stage 1B).
+// (D622 sections 4 to 6; schema.md, work_play). A title's count is the number of its plays. The
+// playback package writes them (D622, stage 2).
 // One play of a title, by Orpheum's clock and how it came; from Trakt, with the entry that holds it.
 func (q *Queries) InsertWorkPlay(ctx context.Context, arg InsertWorkPlayParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, insertWorkPlay,
@@ -187,6 +226,81 @@ func (q *Queries) ListWorkPlays(ctx context.Context, arg ListWorkPlaysParams) ([
 		return nil, err
 	}
 	return items, nil
+}
+
+const listWorkPlaysOfWorks = `-- name: ListWorkPlaysOfWorks :many
+SELECT work_play.work_id, work_play.id, work_play.played_at, work_play.how, work_play.trakt_history_id,
+  work_play.trakt_watched_at
+FROM json_each(CAST(?1 AS TEXT)) AS listed
+CROSS JOIN work_play ON work_play.user_id = ?2 AND work_play.work_id = listed.value
+ORDER BY work_play.work_id, work_play.id
+`
+
+type ListWorkPlaysOfWorksParams struct {
+	WorkIdsJSON string
+	UserID      int64
+}
+
+type ListWorkPlaysOfWorksRow struct {
+	WorkID         int64
+	ID             int64
+	PlayedAt       int64
+	How            string
+	TraktHistoryID *int64
+	TraktWatchedAt *int64
+}
+
+// A person's plays of some titles, those that hold any, in the order they were held: a mark by hand
+// answers them for its Undo. The titles drive, by CROSS JOIN.
+func (q *Queries) ListWorkPlaysOfWorks(ctx context.Context, arg ListWorkPlaysOfWorksParams) ([]ListWorkPlaysOfWorksRow, error) {
+	rows, err := q.db.QueryContext(ctx, listWorkPlaysOfWorks, arg.WorkIdsJSON, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListWorkPlaysOfWorksRow{}
+	for rows.Next() {
+		var i ListWorkPlaysOfWorksRow
+		if err := rows.Scan(
+			&i.WorkID,
+			&i.ID,
+			&i.PlayedAt,
+			&i.How,
+			&i.TraktHistoryID,
+			&i.TraktWatchedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const restoreWorkPlays = `-- name: RestoreWorkPlays :exec
+INSERT INTO work_play (user_id, work_id, played_at, how, trakt_history_id, trakt_watched_at)
+SELECT CAST(?1 AS INTEGER), work.id, json_extract(restored.value, '$[1]'),
+  json_extract(restored.value, '$[2]'), json_extract(restored.value, '$[3]'), json_extract(restored.value, '$[4]')
+FROM json_each(CAST(?2 AS TEXT)) AS restored
+CROSS JOIN work ON work.id = json_extract(restored.value, '$[0]') AND work.kind IN ('movie', 'episode', 'other')
+ORDER BY restored.key
+`
+
+type RestoreWorkPlaysParams struct {
+	UserID    int64
+	PlaysJSON string
+}
+
+// An undo puts back plays of titles as they were held before a mark by hand, each named [title id,
+// played_at, how, trakt_history_id, trakt_watched_at]; a title one does not mark is passed over.
+func (q *Queries) RestoreWorkPlays(ctx context.Context, arg RestoreWorkPlaysParams) error {
+	_, err := q.db.ExecContext(ctx, restoreWorkPlays, arg.UserID, arg.PlaysJSON)
+	return err
 }
 
 const updateWorkPlayTraktEntry = `-- name: UpdateWorkPlayTraktEntry :exec

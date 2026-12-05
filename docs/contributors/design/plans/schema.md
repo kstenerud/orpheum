@@ -1733,7 +1733,7 @@ second writer, or on a writer this table does not name. A table no package write
 | `subtitle_text` | persistent.db | `internal/core/subtitles` | |
 | `work` | persistent.db | `internal/core/identify` | |
 | `work_watched` | persistent.db | `internal/core/playback` | whether each person watched each title, set by a play to its finish and by hand (D370) |
-| `work_play` | persistent.db | `internal/core/playback` | each play a person holds of a title (D622); written only by a person's removal yet |
+| `work_play` | persistent.db | `internal/core/playback` | each play a person holds of a title (D622): by a play to its finish, by hand, from Trakt; removed by a mark unwatched |
 | `unavailable_place` | persistent.db | `internal/core/library` | only its `availability.go` (D328) |
 | `user` | persistent.db | `internal/core/auth` | |
 | `version` | persistent.db | `internal/core/identify` | |
