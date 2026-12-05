@@ -34860,3 +34860,65 @@ assembly's.
 
 **Not decided.** The web client's 37 hand-written listener sets (one small helper, a separate
 change).
+
+## D622 — For a linked person Trakt is the truth of what is watched, and Orpheum holds a copy
+
+**Date:** 2026-12-05. **Status:** proposed by the lead on the owner's direction (2026-12-05:
+*"Yes, this is the direction. Look into how it would work."*); **not approved, nothing built**.
+§1–§3 and §8 are the owner's words or agreed by them; §4–§7 and §9–§11 are the lead's proposal.
+**Amends** D610 §4 and rules 5 and 6 of [plans/trakt.md](../design/plans/trakt.md).
+
+**Context.** The owner (2026-12-05): *"Our current design tries to support two sources of truth
+and then reconcile them with data that can't resolve."* Their walk on staging showed it: a play
+removed at Trakt stays watched here, a mark unwatched here stays watched at Trakt, a mark by hand
+and a play made while Trakt was off never reach Trakt, and the counts part. Orpheum as the one
+truth was refused: *"Trakt users are likely to be watching things various ways (Orpheum,
+Jellyfin, VLC, the cinema, etc) and then use trakt itself as the source of truth. The moment we
+depart from that, we start to drift."* What other servers do, and what the real Trakt was
+measured to do, is in the research note of the same day; the measurements are summed up in the
+plan file's entry of 2026-12-05.
+
+1. **Trakt is the truth, for a linked person, of whether a title Trakt can name is watched and
+   when.** Orpheum holds a copy. A title Trakt cannot name (no id, an extra, another video) and
+   every unlinked person keep Orpheum as their truth, as now.
+2. **A change made here is a write to Trakt**: a play finished here, a mark watched, a mark
+   unwatched. None is a local fact that is also reported.
+3. **A mark unwatched removes every play of the title at Trakt** (the owner: *"a very destructive
+   move no matter where it's done"*), behind a confirmation that says so, for a linked person.
+4. **The copy is replaced, not merged.** Orpheum asks Trakt for its `last_activities` hourly and
+   as a linked person opens Home, and fetches the person's watched titles whole when the value
+   differs from the one Trakt gave last time. Unequal, not later: the value is compared with
+   Trakt's earlier value only. A title gone from Trakt's list is unwatched here. Measured: the
+   value moves on a removal as on an add.
+5. **Writes wait in a queue the database keeps**, in the order they were made here, at most one a
+   second for a person. What a person is shown is the copy with their unsent writes laid over
+   it, so a mark shows at once and survives Trakt being away. An entry leaves when Trakt took it
+   and a copy fetched afterwards shows its effect; an entry Trakt refuses for good (a title it
+   does not know) leaves with a line in the log, and the title is Orpheum's own from then.
+6. **Whether an account holds one play of a title or several is Trakt's, and Orpheum assumes
+   neither.** The owner's account held one: a second mark watched, from any source and up to an
+   hour later, moved the one entry's date, and a finished play inside the film's length of the
+   last watch was refused (409). Other accounts are reported to hold several. So: before an entry
+   is sent again after an unknown outcome, the title's history at Trakt is read and the entry is
+   dropped if its play is there; a 409 to a finished play is the play being held already, not a
+   failure.
+7. **The count shown is Trakt's `plays` where it is above one, and nothing otherwise**; Orpheum's
+   own count of plays made here is no longer kept for a linked person. The lead's recommendation;
+   the other answer is to keep Orpheum's count of plays here and show that. The owner's to choose.
+8. **Two clocks that never meet** (agreed by the owner). A record carries Orpheum's time and
+   Trakt's, the second read back from Trakt after the write. Trakt's times are compared only with
+   Trakt's and Orpheum's only with Orpheum's; no rule reads both. A play made while Trakt was
+   away is sent with Orpheum's time for it, since that is when it happened; what Trakt then holds
+   is Trakt's. Trakt keeps a time it is sent to the minute and checks nothing about it.
+9. **Where to resume is Orpheum's for playing here.** Trakt's saved pause for a title is taken
+   when it is newer, by Trakt's time, than Trakt's time for the last play or pause Orpheum sent
+   for that title; both values are Trakt's.
+10. **On unlinking, the copy becomes Orpheum's own state** and the unsent writes are dropped; the
+    token is revoked at Trakt's sign-in host, which takes up to a minute to show.
+11. **Trakt's conditions for a self-hosted sync are kept**: nothing is asked or sent after an
+    unlink, only what these features use is kept, the privacy page says what and how to delete
+    it, the attribution line shows.
+
+**Not decided here:** the wording of the confirmation and of a write that is waiting; whether a
+free Trakt account's limit on connected apps stops some people linking (reported, not verified);
+episodes, which were not measured.
