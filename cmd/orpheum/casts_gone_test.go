@@ -251,6 +251,41 @@ func TestEndGoneCasts_ACastNeverAnsweredEndsAndItsSendersPagesAreTold(t *testing
 	stage.isToldItSendsNone(t, "unanswered")
 }
 
+// A cast from a guest's place in a Watch Together session, whose place someone else took over by a
+// new link the host made for it, its devices cut off, is forgotten by the next sweep, and its
+// sender's pages are told it sends no more as any other end tells them (D621 step 2; D312 §3).
+func TestEndGoneCasts_ACastFromAPlaceTakenOverEndsAndItsSendersPagesAreTold(t *testing.T) {
+	t.Parallel()
+	stage := newWiredStage(t)
+	hosted, err := stage.hub.Open(t.Context(), together.Person{UserID: 2, Name: "host"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rights := together.Rights{CanPlayPause: true, CanSeek: true, CanNext: true}
+	link, err := stage.hub.AddLink(hosted.SessionID, 2, "for the owner", rights)
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined, err := stage.hub.Join(t.Context(), link.Secret, "owner",
+		&together.Person{UserID: castingUser, Name: "owner"}, together.Leaving{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stage.castFrom(t, joined.MembershipCredential)
+	another, err := stage.hub.AnotherLinkFor(hosted.SessionID, 2, joined.MemberID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = stage.hub.Join(t.Context(), another.Secret, "someone else", nil, together.Leaving{}); err != nil {
+		t.Fatal(err)
+	}
+	stage.sweepOnce(t)
+	if _, err = stage.hub.CastCredential(stage.castID, castingUser); err == nil {
+		t.Error("the hub still holds the cast from the place taken over; want the sweep to have ended it")
+	}
+	stage.isToldItSendsNone(t, "its place taken over")
+}
+
 // As it starts, the loop removes the guest receivers a stopped core left, but not one live now; each
 // tick then removes each guest receiver whose cast is over (D465 §1).
 func TestEndGoneCasts_RemovesTheGuestReceiversLeftAtStartAndEachWhoseCastIsOver(t *testing.T) {

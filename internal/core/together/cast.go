@@ -229,8 +229,9 @@ func (hub *Hub) EndGuestCasts(ctx context.Context, unansweredAfter, idleAfter ti
 
 // forgetGone forgets the cast where its caster's membership has gone, or holds none of its
 // credentials any more, as a guest's sending device's credential gone takes back its cast's
-// (endCastsWhere): whether it was. Its devices were let go as its credentials went. The caller holds
-// the mutex.
+// (endCastsWhere), or their place taken over by a new link cuts their devices off (moveTo): whether
+// it was. Its devices were let go as its credentials went; its end is told castEnded all the same,
+// as movedAway, so its sender's pages hear it (D621 step 2). The caller holds the mutex.
 func (hub *Hub) forgetGone(cast *casting) bool {
 	_, caster := hub.castersPart(cast)
 	if caster != nil && slices.ContainsFunc(caster.credentials, func(held credential) bool {
@@ -238,8 +239,17 @@ func (hub *Hub) forgetGone(cast *casting) bool {
 	}) {
 		return false
 	}
-	delete(hub.casts, cast.id)
+	hub.forget(cast, CastMovedAway)
 	return true
+}
+
+// forget takes the cast ended out of the hub for reason, castEnded told it as the lock is let go
+// (unlockTelling): every end of a cast, endCast's and forgetGone's, goes through it. The caller holds
+// the mutex.
+func (hub *Hub) forget(ended *casting, reason string) {
+	delete(hub.casts, ended.id)
+	hub.castsEndedToTell = append(hub.castsEndedToTell,
+		events.CastEnded{CastID: ended.id, UserID: ended.userID, Reason: reason})
 }
 
 // castCredentialsKept is how many credentials a cast keeps, its castee's and its remote's, each page
@@ -475,9 +485,7 @@ func (hub *Hub) EndCast(ctx context.Context, castID, userID int64, reason string
 // endCast ends the cast ended for reason (EndCast), the one end a cast has (D555 §2): castEnded is
 // told it as the lock is let go (unlockTelling). The caller holds the mutex.
 func (hub *Hub) endCast(ended *casting, reason string) {
-	delete(hub.casts, ended.id)
-	hub.castsEndedToTell = append(hub.castsEndedToTell,
-		events.CastEnded{CastID: ended.id, UserID: ended.userID, Reason: reason})
+	hub.forget(ended, reason)
 	where, caster := hub.castersPart(ended)
 	if where == nil {
 		return

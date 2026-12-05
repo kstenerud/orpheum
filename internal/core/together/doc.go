@@ -175,13 +175,15 @@
 //     cast is a part in. A cast's own end is no Watch Together session's. Enforced by
 //     TestHub_EveryWayASessionEndsIsToldWithThePartsCastsEndWith.
 //   - Every way a cast ends, its remote's Stop, its castee silent or never answering, its caster's
-//     seat moved, the session it was a part in ending, goes through one (endCast), which the hub
+//     seat moved, the session it was a part in ending, its caster's place taken over by a new link
+//     (forgetGone), goes through one (forget), which the hub
 //     publishes to events.CastEnded (TellsCastsEndedTo) by the context of the call that ended it, once
 //     its lock is let go: a listener may call the hub, and a cast that call ends is told after the one
 //     under way, not within it (D621 §6, step 2); the live registry tells the cast's sender. Enforced
 //     by TestCastEnded_AListenerEndingAnotherCastHasItsEndToldAfterTheOneUnderWay and, with the
 //     registry, by TestEndGoneCasts_ACastWhoseCasteeIsSilentEndsAndItsSendersPagesAreTold and
-//     TestEndGoneCasts_ACastNeverAnsweredEndsAndItsSendersPagesAreTold in cmd/orpheum.
+//     TestEndGoneCasts_ACastNeverAnsweredEndsAndItsSendersPagesAreTold and
+//     TestEndGoneCasts_ACastFromAPlaceTakenOverEndsAndItsSendersPagesAreTold in cmd/orpheum.
 //   - A signed-in person's part in a session, as Mine lists it, changing by any path, a start, a
 //     join, a leave, a move to another device, a device attached or gone, the session's end, is told
 //     whoever registered (OnPartChanged), once for each person, once the hub's lock is let go: the
