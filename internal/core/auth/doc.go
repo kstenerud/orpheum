@@ -200,8 +200,8 @@
 //     reset of the admin and a removed person (D621 §1, §2). This package alone publishes it (§4).
 //     Enforced by TestRemoveDevice_PublishesTheSessionsEndedAfterTheirCommit,
 //     TestSessionsEnded_EveryWayASessionEndsTellsTheSessionsItEnded and
-//     TestSessionsEnded_ARemovedPersonsSessionsAreToldAndAnEndedOneIsNot; the one publisher by review
-//     until its architecture test is in internal/archtest.
+//     TestSessionsEnded_ARemovedPersonsSessionsAreToldAndAnEndedOneIsNot; the one publisher by
+//     TestArch_EachEventTopicHasOnePublisher.
 //
 //   - An admin removes a person, never themselves (so an admin remains), deleting what was theirs
 //     (D305 §1): their watching, positions and preferences, their credentials, live or ended, with
