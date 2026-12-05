@@ -275,6 +275,8 @@ func (links *Links) Unlink(ctx context.Context, userID int64) (isRevoked bool, e
 	}); err != nil {
 		return false, fmt.Errorf("forget a Trakt link: %w", err)
 	}
+	links.logger.InfoContext(ctx, "a person unlinked Trakt",
+		slogx.EventKey, "traktUnlinked", "userId", userID, "isRevokeTaken", isRevoked)
 	return isRevoked, nil
 }
 
@@ -425,6 +427,8 @@ func (links *Links) poll(ctx context.Context, userID int64, link *pending) {
 	delete(links.pendingByUser, userID)
 	if ended.Kind != KindLinked {
 		links.endedByUser[userID] = ended
+		links.logger.InfoContext(ctx, "a started Trakt link ended without linking",
+			slogx.EventKey, "traktLinkEnded", "userId", userID, "kind", ended.Kind, "failure", ended.Failure)
 	}
 }
 

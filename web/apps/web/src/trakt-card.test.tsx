@@ -5,6 +5,7 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { BackgroundChangesContext, type Poller } from "./polling.ts";
 import { TraktCard } from "./trakt-card.tsx";
 import {
   buttonWithText,
@@ -78,6 +79,30 @@ describe("the Trakt card (D610, stage a)", () => {
     expect(address?.textContent).toBe("https://trakt.tv/activate");
     await click(buttonWithText(card, "Cancel"));
     expect(heard.map((each) => each.methodAndPath)).toContain("DELETE /me/trakt/link");
+  });
+
+  it("reads a link being made again as its tab comes back, so a refusal at trakt.tv shows", async () => {
+    // The background poller never asks here, so only the pending link's own poller can read.
+    const neverAsks: Poller = { start: () => () => undefined };
+    mounted = await mount(
+      withServices(
+        <BackgroundChangesContext value={neverAsks}>
+          <TraktCard />
+        </BackgroundChangesContext>,
+        servedBy({
+          "GET /me/trakt": [
+            [200, pending],
+            [200, pending],
+            [200, { state: "failed", failure: "denied" }],
+          ],
+        }),
+      ),
+    );
+    const card = mounted.container;
+    await settleUntil(() => card.textContent.includes("ABCD1234"));
+    window.dispatchEvent(new Event("focus"));
+    await settleUntil(() => !card.textContent.includes("ABCD1234"));
+    expect(buttonWithText(card, "Link Trakt")).toBeDefined();
   });
 
   it("names the linked account, says what is sent and what is not and what is read, and offers Unlink", async () => {

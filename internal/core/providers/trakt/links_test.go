@@ -206,6 +206,10 @@ func TestLinks_EachAnswerThatEndsALinkShowsWhy(t *testing.T) {
 		if state := fixture.state(t); state != want {
 			t.Errorf("a poll answered %d leaves the link %+v; want %+v", status, state, want)
 		}
+		if said := fixture.log.String(); !strings.Contains(said, "logEvent=traktLinkEnded") ||
+			!strings.Contains(said, "kind="+string(want.Kind)) {
+			t.Errorf("the log does not say a poll answered %d ended the link as %q:\n%s", status, want.Kind, said)
+		}
 		fixture.clock.Advance(6 * time.Second)
 		fixture.links.Tick(t.Context())
 		if polls := len(fixture.fake.requestsTo("/oauth/device/token")); polls != 1 {
@@ -344,6 +348,9 @@ func TestLinks_UnlinkRevokesAtTraktThenDeletesWhateverTraktAnswered(t *testing.T
 		}
 		if state := fixture.state(t); state.Kind != KindNone {
 			t.Errorf("after unlinking with Trakt answering %d, the link is %+v; want none", status, state)
+		}
+		if said := fixture.log.String(); !strings.Contains(said, "logEvent=traktUnlinked") {
+			t.Errorf("the log does not say the person unlinked with Trakt answering %d:\n%s", status, said)
 		}
 	}
 }

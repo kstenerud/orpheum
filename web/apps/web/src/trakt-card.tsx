@@ -12,12 +12,45 @@ import {
 } from "./accounts.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { newIdempotencyKey } from "./idempotent.ts";
-import { useBackgroundChangesPoller } from "./polling.ts";
+import { shownAndEveryPoller, useBackgroundChangesPoller } from "./polling.ts";
 import { useServices } from "./services.tsx";
 import { useResource } from "./use-resource.ts";
 
 /** The key one's own Trakt link is read by. */
 const traktLinkKey = "trakt-link";
+
+/**
+ * How often the card reads a link being made, in milliseconds: the interval Trakt's device flow
+ * gives the server for asking it.
+ */
+const pendingLinkReadEveryMs = 5000;
+
+/**
+ * The poller of a link being made: every pendingLinkReadEveryMs while the page shows, and at once
+ * when its tab comes back from trakt.tv. The background poller, backed off to its longest wait by
+ * the time a person had answered there, left the card on its code after they refused (the owner on
+ * staging, 2026-12-05).
+ */
+const pendingLinkPoller = shownAndEveryPoller(pendingLinkReadEveryMs);
+
+/**
+ * One's own Trakt link and how to read it again: read by pendingLinkPoller while it is being made,
+ * and by the background poller otherwise.
+ */
+function useOwnLink(): ReturnType<typeof useResource<TraktLink>> {
+  const { api } = useServices();
+  const backgroundPoller = useBackgroundChangesPoller();
+  const [isPending, setIsPending] = useState(false);
+  const resource = useResource(traktLinkKey, () => getTraktLink(api), {
+    poller: isPending ? pendingLinkPoller : backgroundPoller,
+  });
+  const [link] = resource;
+  const isReadPending = link.state === "loaded" && link.value.state === "pending";
+  if (isPending !== isReadPending) {
+    setIsPending(isReadPending);
+  }
+  return resource;
+}
 
 /**
  * A person's own link to their Trakt account (D610; plans/trakt.md, stage a): Link starts it and
@@ -28,9 +61,7 @@ const traktLinkKey = "trakt-link";
 export function TraktCard(): JSX.Element {
   const { t } = useTranslation();
   const { api } = useServices();
-  const [link, reload] = useResource(traktLinkKey, () => getTraktLink(api), {
-    poller: useBackgroundChangesPoller(),
-  });
+  const [link, reload] = useOwnLink();
   const [started, setStarted] = useState<TraktLink | undefined>(undefined);
   const [isStarting, setIsStarting] = useState(false);
   const [problem, setProblem] = useState<string | undefined>(undefined);
