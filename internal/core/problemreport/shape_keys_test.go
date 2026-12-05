@@ -70,6 +70,8 @@ var reviewedShapeValues = map[string]reviewedShape{
 		"cmd/orpheum/metadata.go: string(running.Kind)",
 		"internal/core/api/report.go: event.Kind",
 		"internal/core/jobs/unknown.go: job.Kind",
+		// How a started Trakt link ended: expired or failed, the two poll sets (2026-12-05).
+		"internal/core/providers/trakt/links.go: ended.Kind",
 		"internal/core/together/picture.go: string(choice.Kind)",
 		"internal/core/together/playback.go: string(choice.Kind)",
 		"internal/core/together/player_log.go: string(note.Kind)",
