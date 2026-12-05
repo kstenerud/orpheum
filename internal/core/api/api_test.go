@@ -195,6 +195,7 @@ func newHarness(t *testing.T) testHarness {
 		Build: build.Provenance{Version: "test"}, StartID: "a-test-start",
 		Nodes: nodes, NodeBytes: nodeBytes, ScanRequests: nodes, FileReads: reads, Subtitler: subtitler,
 		Metadata: identify.Providers{"tmdb": provider}, ReadOwnUse: readOwnUse(), TraktBaseURL: traktFake.URL,
+		TraktSignInBaseURL: traktFake.URL,
 	})
 	if err != nil {
 		t.Fatal(err)
