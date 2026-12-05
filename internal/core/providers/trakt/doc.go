@@ -108,8 +108,8 @@
 //     TestOutage_UnlinkWhileTraktIsDownUnlinksHere,
 //     TestOutage_AGarbledOrOverlongAnswerIsAFailureSaidOnce,
 //     TestOutage_StartingWhileTraktIsNotAnsweringFails, TestTrakt_ARefusedAppIsOneItemAndTheLinkStays.
-//   - Imports nothing from internal/node; only this package writes trakt_link, trakt_sent and
-//     trakt_play.
+//   - Imports nothing from internal/node; only this package writes trakt_link, trakt_sent,
+//     trakt_play, trakt_write and trakt_work.
 //     TestArch_CoreNeverImportsNode, TestArch_EachTableHasOneWritingPackage.
 //
 // # Read before changing

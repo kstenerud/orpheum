@@ -160,7 +160,7 @@
 //     never a report of unattended watching or a far position in a file of unknown length and unknown
 //     credits; the report's position decides, played or sought to; playing it again keeps it watched. A mark by hand
 //     marks titles watched, or unwatched, and answers with each one's mark before, which
-//     RestoreWatched puts back: its Undo (§4). Only this package writes work_watched
+//     RestoreWatched puts back: its Undo (§4). Only this package writes work_watched and work_play
 //     (TestArch_EachTableHasOneWritingPackage). Enforced by
 //     TestWatched_APlayToItsFinishMarksItWatchedAndARestartKeepsIt,
 //     TestWatched_KnownCreditsFinishAFilmAtTheirStartBeforeThePercentage,

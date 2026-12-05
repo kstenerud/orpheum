@@ -1,0 +1,329 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package store
+
+import (
+	"context"
+	"fmt"
+	"reflect"
+	"slices"
+	"testing"
+
+	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
+)
+
+// workPlayStep is the version of the step that adds a person's plays and the queue to Trakt (D622).
+const workPlayStep = 110
+
+// Step 0110 carries each watched mark as its plays (D622, stage 1B): one at its first watch, as the
+// mark says it came, or "carried" where it never said; a second, "carried", at its last watch where
+// it was watched twice or more and its last watch is not its first. An unwatched mark carries none,
+// no play references Trakt, and every link's stamp is cleared so its history is read again.
+func TestStep0110_CarriesEachMarkAsItsPlays(t *testing.T) {
+	t.Parallel()
+	steps, err := Steps()
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := slices.DeleteFunc(slices.Clone(steps), func(step Step) bool { return step.Version >= workPlayStep })
+	if len(before) == len(steps) {
+		t.Fatalf("no step %04d", workPlayStep)
+	}
+	database := openTemporary(t)
+	if err := database.migrate(t.Context(), before, testMigrateOptions(t.TempDir())); err != nil {
+		t.Fatal(err)
+	}
+	execRaw(t, database,
+		"INSERT INTO role (id, name, capabilities) VALUES (9, 'watchers', '')",
+		"INSERT INTO user (id, name, role_id, created_at) VALUES (1, 'owner', 9, 1)",
+		"INSERT INTO item (id, kind, added_at, identification_state) VALUES (1, 'movie', 1, 'identified'),"+
+			" (2, 'movie', 1, 'identified'), (3, 'movie', 1, 'identified'), (4, 'movie', 1, 'identified'),"+
+			" (5, 'movie', 1, 'identified'), (6, 'movie', 1, 'identified')",
+		"INSERT INTO work (id, kind, runtime_ms) VALUES (1, 'movie', 1), (2, 'movie', 1), (3, 'movie', 1),"+
+			" (4, 'movie', 1), (5, 'movie', 1), (6, 'movie', 1)",
+		// count 0 with no source; 1 by playing; 2 by hand; 5 from Trakt; 2 whose last is its first;
+		// and one marked unwatched.
+		"INSERT INTO work_watched (user_id, work_id, watched_at, marked_at, play_count, last_watched_at, source)"+
+			" VALUES (1, 1, 1000, NULL, 0, NULL, NULL), (1, 2, 2000, NULL, 1, 2000, 'play'),"+
+			" (1, 3, 3000, 3000, 2, 3500, 'hand'), (1, 4, 4000, NULL, 5, 4900, 'trakt'),"+
+			" (1, 5, 5000, NULL, 2, 5000, 'play'), (1, 6, NULL, 6000, 0, NULL, NULL)",
+		"INSERT INTO trakt_link (user_id, access_token, refresh_token, expires_at, account_name, linked_at,"+
+			" watched_stamp) VALUES (1, X'01', X'02', 1, 'someone', 1, '2026-12-05T00:00:00.000Z')")
+	if err := database.migrate(t.Context(), steps, testMigrateOptions(t.TempDir())); err != nil {
+		t.Fatal(err)
+	}
+
+	var got []string
+	for _, row := range queryRows(t, database, "SELECT work_id, played_at, how, "+
+		"coalesce(trakt_history_id, '-') || '/' || coalesce(trakt_watched_at, '-') "+
+		"FROM work_play ORDER BY work_id, played_at", 4) {
+		got = append(got, row[0]+" "+row[1]+" "+row[2]+" "+row[3])
+	}
+	want := []string{
+		"1 1000 carried -/-",
+		"2 2000 play -/-",
+		"3 3000 hand -/-", "3 3500 carried -/-",
+		"4 4000 trakt -/-", "4 4900 carried -/-",
+		"5 5000 play -/-",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("after step %04d the plays are\n%v\nwant\n%v", workPlayStep, got, want)
+	}
+	link := queryRows(t, database, "SELECT coalesce(watched_stamp, 'none'), history_offer FROM trakt_link", 2)
+	if len(link) != 1 || link[0][0] != "none" || link[0][1] != "asked" {
+		t.Errorf("after step %04d the link is %v; want its stamp cleared and the offer asked", workPlayStep, link)
+	}
+}
+
+// openWithTwoPeopleAndATitle is a migrated database with people 1 and 2 and the title 1.
+func openWithTwoPeopleAndATitle(t *testing.T) *Database {
+	t.Helper()
+	database := openMigrated(t)
+	execRaw(t, database,
+		"INSERT INTO role (id, name, capabilities) VALUES (9, 'watchers', '')",
+		"INSERT INTO user (id, name, role_id, created_at) VALUES (1, 'one', 9, 1), (2, 'two', 9, 1)",
+		"INSERT INTO item (id, kind, added_at, identification_state) VALUES (1, 'movie', 1, 'identified')",
+		"INSERT INTO work (id, kind, runtime_ms) VALUES (1, 'movie', 1)")
+	return database
+}
+
+// insertPlay adds a play of the title 1 by userID, referencing historyID at Trakt when not nil.
+func insertPlay(t *testing.T, database *Database, userID int64, historyID *int64) (int64, error) {
+	t.Helper()
+	ctx := t.Context()
+	var id int64
+	err := database.Write(ctx, func(queries *sqlcgen.Queries) error {
+		var err error
+		id, err = queries.InsertWorkPlay(ctx, sqlcgen.InsertWorkPlayParams{
+			UserID: userID, WorkID: 1, PlayedAt: 1, How: "play", TraktHistoryID: historyID,
+		})
+		if err != nil {
+			return fmt.Errorf("insert a play: %w", err)
+		}
+		return nil
+	})
+	return id, err
+}
+
+// A person holds one play an entry at Trakt: a second play of the same history id is refused, while
+// plays referencing nothing yet do not collide, nor another person's play of the same id (D622
+// section 4). A play is found by its entry.
+func TestWorkPlay_AnEntryAtTraktIsHeldByOnePlayOfAPerson(t *testing.T) {
+	t.Parallel()
+	database := openWithTwoPeopleAndATitle(t)
+	ctx := t.Context()
+	entry := int64(77)
+	for _, historyID := range []*int64{nil, nil, &entry} {
+		if _, err := insertPlay(t, database, 1, historyID); err != nil {
+			t.Fatalf("a play of person 1 referencing %v: %v", historyID, err)
+		}
+	}
+	if _, err := insertPlay(t, database, 1, &entry); err == nil {
+		t.Error("a second play of person 1 took the entry another of theirs references; want it refused")
+	}
+	other, err := insertPlay(t, database, 2, &entry)
+	if err != nil {
+		t.Fatalf("person 2's play of an entry id person 1 references: %v", err)
+	}
+	plays, err := database.Read().CountWorkPlays(ctx, sqlcgen.CountWorkPlaysParams{UserID: 1, WorkID: 1})
+	if err != nil || plays != 3 {
+		t.Errorf("person 1's plays: %d, %v; want 3", plays, err)
+	}
+	found, err := database.Read().GetWorkPlayByTraktHistoryID(ctx,
+		sqlcgen.GetWorkPlayByTraktHistoryIDParams{UserID: 2, TraktHistoryID: &entry})
+	if err != nil || found.ID != other {
+		t.Errorf("person 2's play of entry %d: %v, %v; want play %d", entry, found.ID, err, other)
+	}
+}
+
+// queuePlay adds a play of the title 1 by userID, a write to Trakt naming it, and the title's row at
+// their Trakt, and returns the play.
+func queuePlay(t *testing.T, database *Database, userID int64) int64 {
+	t.Helper()
+	ctx := t.Context()
+	play, err := insertPlay(t, database, userID, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = database.Write(ctx, func(queries *sqlcgen.Queries) error {
+		if _, queueErr := queries.InsertTraktWrite(ctx, sqlcgen.InsertTraktWriteParams{
+			UserID: userID, WorkID: 1, Action: "add", PlayID: &play, At: 1, Via: "history",
+		}); queueErr != nil {
+			return fmt.Errorf("queue a write: %w", queueErr)
+		}
+		keep := sqlcgen.UpsertTraktWorkParams{UserID: userID, WorkID: 1}
+		if keepErr := queries.UpsertTraktWork(ctx, keep); keepErr != nil {
+			return fmt.Errorf("keep a title at Trakt: %w", keepErr)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return play
+}
+
+// A play is deleted only after the writes to Trakt that name it (standards/sql.md section 6), and a
+// person's writes, titles and then plays go with them, another person's staying (D622 section 12).
+func TestWorkPlay_APersonsPlaysAndQueueGoWithThemTheWritesFirst(t *testing.T) {
+	t.Parallel()
+	database := openWithTwoPeopleAndATitle(t)
+	ctx := t.Context()
+	play := queuePlay(t, database, 1)
+	queuePlay(t, database, 2)
+	err := database.Write(ctx, func(queries *sqlcgen.Queries) error {
+		one := sqlcgen.DeleteWorkPlayParams{ID: play, UserID: 1}
+		if deleteErr := queries.DeleteWorkPlay(ctx, one); deleteErr != nil {
+			return fmt.Errorf("delete a play: %w", deleteErr)
+		}
+		return nil
+	})
+	if err == nil {
+		t.Error("a play a write still names was deleted; want it refused")
+	}
+	err = database.Write(ctx, func(queries *sqlcgen.Queries) error {
+		for what, forget := range map[string]func(context.Context, int64) error{
+			"writes": queries.DeleteTraktWritesOfUser, "titles": queries.DeleteTraktWorksOfUser,
+		} {
+			if forgetErr := forget(ctx, 1); forgetErr != nil {
+				return fmt.Errorf("forget person 1's %s: %w", what, forgetErr)
+			}
+		}
+		if forgetErr := queries.DeleteWorkPlaysOfUser(ctx, 1); forgetErr != nil {
+			return fmt.Errorf("forget person 1's plays: %w", forgetErr)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, table := range []string{"work_play", "trakt_write", "trakt_work"} {
+		left := queryRows(t, database, "SELECT user_id FROM "+table, 1)
+		if len(left) != 1 || left[0][0] != "2" {
+			t.Errorf("%s after forgetting person 1: %v; want only person 2's", table, left)
+		}
+	}
+}
+
+// writeTrakt runs one write on the database, failing the test on an error.
+func writeTrakt(t *testing.T, database *Database, write func(context.Context, *sqlcgen.Queries) error) {
+	t.Helper()
+	ctx := t.Context()
+	err := database.Write(ctx, func(queries *sqlcgen.Queries) error {
+		if writeErr := write(ctx, queries); writeErr != nil {
+			return fmt.Errorf("write: %w", writeErr)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// queueAddThenRemove queues an add and then a remove of the title 1 for person 1, and returns them.
+func queueAddThenRemove(t *testing.T, database *Database) (add, remove int64) {
+	t.Helper()
+	progress := 92.5
+	writeTrakt(t, database, func(ctx context.Context, queries *sqlcgen.Queries) error {
+		var err error
+		if add, err = queries.InsertTraktWrite(ctx, sqlcgen.InsertTraktWriteParams{
+			UserID: 1, WorkID: 1, Action: "add", At: 5, Progress: &progress, Via: "scrobble",
+		}); err != nil {
+			return fmt.Errorf("queue an add: %w", err)
+		}
+		if remove, err = queries.InsertTraktWrite(ctx, sqlcgen.InsertTraktWriteParams{
+			UserID: 1, WorkID: 1, Action: "remove", At: 1, Via: "history", IsBackfill: 1,
+		}); err != nil {
+			return fmt.Errorf("queue a remove: %w", err)
+		}
+		return nil
+	})
+	return add, remove
+}
+
+// A person's writes to Trakt come out in the order made, an uncertain one marked so, and a title
+// says whether an add or a remove waits for it (D622 section 8).
+func TestTraktWrite_APersonsWritesComeInTheOrderMade(t *testing.T) {
+	t.Parallel()
+	database := openWithTwoPeopleAndATitle(t)
+	ctx := t.Context()
+	add, remove := queueAddThenRemove(t, database)
+	waiting, err := database.Read().GetTraktWritesWaitingOfTitle(ctx,
+		sqlcgen.GetTraktWritesWaitingOfTitleParams{UserID: 1, WorkID: 1})
+	if err != nil || waiting.HasAdd != 1 || waiting.HasRemove != 1 {
+		t.Errorf("person 1's title waits for %+v, %v; want an add and a remove", waiting, err)
+	}
+	none, err := database.Read().GetTraktWritesWaitingOfTitle(ctx,
+		sqlcgen.GetTraktWritesWaitingOfTitleParams{UserID: 2, WorkID: 1})
+	if err != nil || none.HasAdd != 0 || none.HasRemove != 0 {
+		t.Errorf("person 2's title waits for %+v, %v; want nothing", none, err)
+	}
+	writeTrakt(t, database, func(ctx context.Context, queries *sqlcgen.Queries) error {
+		return queries.UpdateTraktWriteUncertain(ctx, add)
+	})
+	next, err := database.Read().GetNextTraktWrite(ctx, 1)
+	if err != nil || next.ID != add || next.IsUncertain != 1 || next.Progress == nil {
+		t.Errorf("person 1's next write: %+v, %v; want write %d, the add, uncertain", next, err, add)
+	}
+	writeTrakt(t, database, func(ctx context.Context, queries *sqlcgen.Queries) error {
+		return queries.DeleteTraktWrite(ctx, add)
+	})
+	next, err = database.Read().GetNextTraktWrite(ctx, 1)
+	if err != nil || next.ID != remove || next.IsBackfill != 1 {
+		t.Errorf("after the add, person 1's next write: %+v, %v; want write %d, the remove", next, err, remove)
+	}
+}
+
+// What is kept of a title at a person's Trakt is read back as last written.
+func TestTraktWork_IsReadBackAsLastWritten(t *testing.T) {
+	t.Parallel()
+	database := openWithTwoPeopleAndATitle(t)
+	item, line, sent := int64(11), `{"plays":2}`, int64(1790000000000)
+	for _, keep := range []sqlcgen.UpsertTraktWorkParams{
+		{UserID: 1, WorkID: 1},
+		{UserID: 1, WorkID: 1, TraktItemID: &item, Line: &line, SentTraktAt: &sent, IsRefused: 1},
+	} {
+		writeTrakt(t, database, func(ctx context.Context, queries *sqlcgen.Queries) error {
+			return queries.UpsertTraktWork(ctx, keep)
+		})
+	}
+	got, err := database.Read().GetTraktWork(t.Context(), sqlcgen.GetTraktWorkParams{UserID: 1, WorkID: 1})
+	want := sqlcgen.GetTraktWorkRow{
+		TraktItemID: &item, Line: &line, SentTraktAt: &sent, IsRefused: 1,
+	}
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("the title at person 1's Trakt: %+v, %v; want the second write", got, err)
+	}
+}
+
+// A play is given the entry at Trakt that holds it, listed with it, and a title's plays go together.
+func TestWorkPlay_IsGivenItsEntryAndATitlesPlaysGoTogether(t *testing.T) {
+	t.Parallel()
+	database := openWithTwoPeopleAndATitle(t)
+	ctx := t.Context()
+	play, err := insertPlay(t, database, 1, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = insertPlay(t, database, 1, nil); err != nil {
+		t.Fatal(err)
+	}
+	entry, at := int64(5), int64(1790000000000)
+	writeTrakt(t, database, func(ctx context.Context, queries *sqlcgen.Queries) error {
+		return queries.UpdateWorkPlayTraktEntry(ctx,
+			sqlcgen.UpdateWorkPlayTraktEntryParams{TraktHistoryID: &entry, TraktWatchedAt: &at, ID: play, UserID: 1})
+	})
+	plays, err := database.Read().ListWorkPlays(ctx, sqlcgen.ListWorkPlaysParams{UserID: 1, WorkID: 1})
+	if err != nil || len(plays) != 2 || plays[0].TraktHistoryID == nil || *plays[0].TraktHistoryID != entry ||
+		plays[1].TraktHistoryID != nil {
+		t.Fatalf("person 1's plays: %+v, %v; want the first referencing entry %d", plays, err, entry)
+	}
+	writeTrakt(t, database, func(ctx context.Context, queries *sqlcgen.Queries) error {
+		return queries.DeleteWorkPlaysOfTitle(ctx,
+			sqlcgen.DeleteWorkPlaysOfTitleParams{UserID: 1, WorkID: 1})
+	})
+	left, err := database.Read().CountWorkPlays(ctx, sqlcgen.CountWorkPlaysParams{UserID: 1, WorkID: 1})
+	if err != nil || left != 0 {
+		t.Errorf("person 1's plays of the title after deleting them: %d, %v; want none", left, err)
+	}
+}

@@ -520,6 +520,34 @@ func TestPeople_ARemovedPersonsWatchingOfDeletedFilesGoesWithThem(t *testing.T) 
 	}
 }
 
+// Removing a person deletes their plays, their writes still to send to Trakt, and what was kept of
+// their titles at Trakt, the writes before the plays they name, and leaves another person's (D622).
+func TestPeople_ARemovedPersonsPlaysAndTraktQueueGoWithThem(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.do(t, http.MethodPost, "/users", admin,
+		map[string]string{"name": "partner", "password": "partner-password", "role": "user"})
+	librarytest.Title(t, harness.database, librarytest.TitleSpec{ID: 10})
+	librarytest.Version(t, harness.database, librarytest.VersionSpec{ID: 20, TitleID: 10})
+	const work = "(SELECT min(id) FROM work)"
+	storetest.ExecRaw(t, harness.databasePath,
+		`INSERT INTO work_play (id, user_id, work_id, played_at, how) VALUES (1, 1, `+work+`, 1, 'play'),
+		 (2, 2, `+work+`, 1, 'play')`,
+		`INSERT INTO trakt_write (user_id, work_id, action, play_id, at, via) VALUES
+		 (1, `+work+`, 'add', 1, 1, 'history'), (2, `+work+`, 'add', 2, 1, 'history')`,
+		`INSERT INTO trakt_work (user_id, work_id) VALUES (1, `+work+`), (2, `+work+`)`)
+	if removed := harness.do(t, http.MethodDelete, "/users/2", admin, nil); removed.status != http.StatusNoContent {
+		t.Fatalf("DELETE /users/2 = %d %s", removed.status, removed.body)
+	}
+	for _, table := range []string{"work_play", "trakt_write", "trakt_work"} {
+		got := storetest.QueryRaw(t, harness.databasePath, "SELECT user_id FROM "+table)
+		if !slices.Equal(got, []string{"1"}) {
+			t.Errorf("%s after removing person 2: %v; want only person 1's", table, got)
+		}
+	}
+}
+
 // The people list says when each person last watched, as their page does, and nothing for one who
 // never has (D538 §12, D306 §8).
 func TestPeople_TheListSaysWhenEachLastWatched(t *testing.T) {

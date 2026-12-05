@@ -455,10 +455,11 @@ func (server *Server) removeUser(ctx context.Context, input *UserInput) (*struct
 			return nil, server.logInternalError(ctx, "unlink a removed person's Trakt", unlinkErr)
 		}
 	}
-	// What was theirs goes, and who set what everyone shares is forgotten (D305 §1).
+	// What was theirs goes, and who set what everyone shares is forgotten (D305 §1): their link's
+	// writes to Trakt before the plays they name.
 	err = dependencies.Auth.RemoveUser(ctx, principal.UserID, input.UserID,
-		playback.ForgetWatchingOf, preferences.ForgetPreferencesOf, identify.ForgetOverridesSetBy,
-		settings.ForgetSettingsSetBy, secrets.ForgetSecretsSetBy, trakt.ForgetLinkOf)
+		trakt.ForgetLinkOf, playback.ForgetWatchingOf, preferences.ForgetPreferencesOf,
+		identify.ForgetOverridesSetBy, settings.ForgetSettingsSetBy, secrets.ForgetSecretsSetBy)
 	if err != nil {
 		return nil, server.authError(ctx, "remove a person", err)
 	}

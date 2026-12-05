@@ -85,6 +85,7 @@ func tablesAPersonDid() map[string]TableInADiscard {
 			provenByTheRescansStart,
 		},
 		"work_watched": {KeptAsAPersonsDoing, "", "a person marked or watched it (D370)", provenByTheRescansStart},
+		"work_play":    {KeptAsAPersonsDoing, "", "a person's play of a title (D622)", provenByTheRescansStart},
 	}
 }
 
@@ -210,6 +211,8 @@ func tablesOutsideADiscard() map[string]TableInADiscard {
 		"trakt_link":            {OutsideADiscard, "", "a person's own link, sealed (D610)", ""},
 		"trakt_play":            {OutsideADiscard, "", "what a person's own Trakt said they watched (D610)", ""},
 		"trakt_sent":            {OutsideADiscard, "", "what a person's own Trakt was told (D610)", ""},
+		"trakt_write":           {OutsideADiscard, "", "what a person's own Trakt is still to be told (D622)", ""},
+		"trakt_work":            {OutsideADiscard, "", "what is kept of a title at a person's own Trakt (D622)", ""},
 		"role":                  {OutsideADiscard, "", "an account's (D130)", ""},
 		"role_library":          {OutsideADiscard, "", "an account's (D243 §4)", ""},
 		"secret":                {OutsideADiscard, "", "configuration, sealed (D194)", ""},

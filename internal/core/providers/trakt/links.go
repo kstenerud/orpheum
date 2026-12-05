@@ -296,10 +296,17 @@ func (links *Links) revoke(ctx context.Context, userID int64, sealed []byte) boo
 	return true
 }
 
-// ForgetLinkOf deletes a person's link, and what their Trakt was told, in the caller's
-// transaction: their removal, which the server's wiring has Unlink first, so Trakt is told
-// (auth.Forget).
+// ForgetLinkOf deletes a person's link, what their Trakt was told and is still to be told, and
+// what was kept of their titles there (D622 section 12), in the caller's transaction: their
+// removal, which the server's wiring has Unlink first, so Trakt is told (auth.Forget). It goes
+// before playback.ForgetWatchingOf, since a write to Trakt names a play.
 func ForgetLinkOf(ctx context.Context, queries *sqlcgen.Queries, userID int64) error {
+	if err := queries.DeleteTraktWritesOfUser(ctx, userID); err != nil {
+		return fmt.Errorf("delete what a Trakt link was still to be told: %w", err)
+	}
+	if err := queries.DeleteTraktWorksOfUser(ctx, userID); err != nil {
+		return fmt.Errorf("delete what was kept of a Trakt link's titles: %w", err)
+	}
 	if err := queries.DeleteTraktPlays(ctx, userID); err != nil {
 		return fmt.Errorf("delete the history read from a Trakt link: %w", err)
 	}

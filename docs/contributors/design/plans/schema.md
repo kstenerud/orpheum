@@ -1016,8 +1016,11 @@ CREATE TABLE trakt_link (                                   -- class A (D610)
   account_name      TEXT NOT NULL,
   linked_at         INTEGER NOT NULL,
   needs_link_again  INTEGER NOT NULL DEFAULT 0 CHECK (needs_link_again IN (0, 1)),
-  watched_stamp     TEXT                     -- what Trakt said of when the person's watching last
-                                             -- changed, as last read whole (0108); NULL for never
+  watched_stamp     TEXT,                    -- what Trakt said of when the person's watching last
+                                             -- changed, as last read whole (0108); NULL for never;
+                                             -- cleared by 0110, so every link reads again
+  -- The answer to the offer at linking to send what was watched here before (0110; D622 section 9).
+  history_offer     TEXT NOT NULL DEFAULT 'asked' CHECK (history_offer IN ('asked', 'send', 'declined', 'done'))
 ) STRICT;
 CREATE INDEX trakt_link_expires ON trakt_link(expires_at) WHERE needs_link_again = 0;
 
@@ -1041,7 +1044,42 @@ CREATE TABLE trakt_play (                                   -- class A (D610)
   kind       TEXT NOT NULL CHECK (kind IN ('movie', 'episode')),
   watched_at INTEGER NOT NULL,
   tmdb TEXT, imdb TEXT, tvdb TEXT,
+  trakt_item_id INTEGER,                   -- Trakt's own id of the film or episode (0110; D622)
   PRIMARY KEY (user_id, history_id)
+) WITHOUT ROWID, STRICT;
+
+-- What is still to tell a person's Trakt (0110; D622 section 8): each change made here, in the order
+-- made (id), sent at most one a second for a person; a write sent whose outcome is unknown is
+-- uncertain, and the title's entries are read before it is sent again; a play from before linking
+-- is a backfill (section 9). A play is deleted only after the writes naming it (RESTRICT, sql.md
+-- section 6). Unlinking, and a person's removal, which unlinks first, delete a person's rows.
+CREATE TABLE trakt_write (                                  -- class A (D622)
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id      INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
+  work_id      INTEGER NOT NULL REFERENCES "work"(id) ON DELETE RESTRICT,
+  action       TEXT NOT NULL CHECK (action IN ('add', 'remove')),
+  play_id      INTEGER REFERENCES work_play(id) ON DELETE RESTRICT,
+  at           INTEGER NOT NULL,
+  progress     REAL,
+  via          TEXT NOT NULL CHECK (via IN ('scrobble', 'history')),
+  is_uncertain INTEGER NOT NULL DEFAULT 0 CHECK (is_uncertain IN (0, 1)),
+  is_backfill  INTEGER NOT NULL DEFAULT 0 CHECK (is_backfill IN (0, 1))
+) STRICT;
+CREATE INDEX trakt_write_title ON trakt_write(user_id, work_id);
+CREATE INDEX trakt_write_play ON trakt_write(play_id);
+
+-- What is kept of each title at a person's Trakt (0110; D622): Trakt's own id of it, its line in the
+-- watched list as last read (section 7), Trakt's time of the last play or pause sent (section 11),
+-- and whether Trakt refused it for good, after which it is Orpheum's own (section 8). Unlinking, and
+-- a person's removal, delete a person's rows.
+CREATE TABLE trakt_work (                                   -- class A (D622)
+  user_id       INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
+  work_id       INTEGER NOT NULL REFERENCES "work"(id) ON DELETE RESTRICT,
+  trakt_item_id INTEGER,
+  line          TEXT,
+  sent_trakt_at INTEGER,
+  is_refused    INTEGER NOT NULL DEFAULT 0 CHECK (is_refused IN (0, 1)),
+  PRIMARY KEY (user_id, work_id)
 ) WITHOUT ROWID, STRICT;
 
 -- A film or series the matcher settled by a guess among several of its name, marked on its poster
@@ -1231,6 +1269,22 @@ CREATE TABLE work_watched (user_id INTEGER NOT NULL REFERENCES user(id) ON DELET
   unmarked_at INTEGER,
   CHECK (watched_at IS NOT NULL OR marked_at IS NOT NULL),
   PRIMARY KEY (user_id, work_id)) WITHOUT ROWID, STRICT;
+-- A person's plays of a title (0110; D622 sections 4 to 6): when, by Orpheum's clock, and how each
+-- came; a play Trakt holds references its entry by Trakt's history id, with Trakt's time for it,
+-- which is never compared with played_at (section 10). A title's count is the number of its plays.
+-- 0110 carried each watched mark as a play at its first watch and, watched twice or more, one at its
+-- last; nothing reads them yet.
+CREATE TABLE work_play (                                    -- class A (D622)
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id          INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
+  work_id          INTEGER NOT NULL REFERENCES "work"(id) ON DELETE RESTRICT,
+  played_at        INTEGER NOT NULL,
+  how              TEXT NOT NULL CHECK (how IN ('play', 'hand', 'trakt', 'carried')),
+  trakt_history_id INTEGER,
+  trakt_watched_at INTEGER,
+  UNIQUE (user_id, trakt_history_id)
+) STRICT;
+CREATE INDEX work_play_title ON work_play(user_id, work_id);
 
 -- What each player last said of its link on each network (D257 §1, D352 Q2, step 0063; in cache.db from step 0070 until step 0073, D427): its speed
 -- with its samples' spread, and its steadiness level, kept across restarts so the next playback
@@ -1629,6 +1683,7 @@ second writer, or on a writer this table does not name. A table no package write
 | `trakt_link` | persistent.db | `internal/core/providers/trakt` | |
 | `trakt_sent` | persistent.db | `internal/core/providers/trakt` | |
 | `trakt_play` | persistent.db | `internal/core/providers/trakt` | |
+| `trakt_write`, `trakt_work` | persistent.db | `internal/core/providers/trakt` | the queue to Trakt and what is kept of each title there (D622); written only by a person's unlinking and removal yet |
 | `guessed_match` | persistent.db | `internal/core/identify` | |
 | `group_text` | persistent.db | `internal/core/identify` | a provider's episode group's parts' names (episode-orderings.md) |
 | `item` | persistent.db | `internal/core/identify` | |
@@ -1678,6 +1733,7 @@ second writer, or on a writer this table does not name. A table no package write
 | `subtitle_text` | persistent.db | `internal/core/subtitles` | |
 | `work` | persistent.db | `internal/core/identify` | |
 | `work_watched` | persistent.db | `internal/core/playback` | whether each person watched each title, set by a play to its finish and by hand (D370) |
+| `work_play` | persistent.db | `internal/core/playback` | each play a person holds of a title (D622); written only by a person's removal yet |
 | `unavailable_place` | persistent.db | `internal/core/library` | only its `availability.go` (D328) |
 | `user` | persistent.db | `internal/core/auth` | |
 | `version` | persistent.db | `internal/core/identify` | |
@@ -1708,7 +1764,7 @@ rows. Each class that would grow with no bound but time is kept to a limit a set
 | The library | `file`, `file_probe`, `media_segment`, `repeat_measurement`, `file_nfo`, `stream`, `item`, `work`, `version`, `sequence`, `ordering`, `grp`, `position`, `extra_relation`, `item_text`, `sort_key`, `other_video`, `item_provider_id`, `field_override`, `artwork`, `provider_response`, `loudness`, `video_timeline`, `subtitle_text`, `fetched_subtitle`, `person`, `genre`, `item_genre`, `credit` | the files and works the libraries hold, **and every one they ever held**: a removed file is a tombstone, kept so that a file copied back returns with what was read of it (D208 §4, D231 §7), and deleted `removedFilesKeptDays` (90) after, with its streams, probe, NFO, subtitles fetched for it and the choices made in it (D306 §8); a removed item, title or version stays, and nothing purges those yet |
 | The library's open questions | `fetch_failure`, `refresh_request`, `guessed_match` | one row an item at most; each is deleted when its question is answered |
 | People and their devices | `user`, `device`, `"grant"`, `locator` | the people and devices there are, and a removed person's nameless row (D305 §1); a credential that ended, revoked or expired, is deleted `endedCredentialsKeptDays` (90) after, with its locator (D304 §6); a removed device stays as a row while a play names it |
-| Watching | `play_event`, `play_span`, `play_position`, `item_hidden`, `purged_watching`, `work_watched` | every play of the files there are; a deleted file's plays fold into one `purged_watching` row a person a version (D306 §8); one `work_watched` row a person a title they watched or marked (D370); all deleted with the person who watched (`ForgetWatchingOf`) |
+| Watching | `play_event`, `play_span`, `play_position`, `item_hidden`, `purged_watching`, `work_watched`, `work_play` | every play of the files there are; a deleted file's plays fold into one `purged_watching` row a person a version (D306 §8); one `work_watched` row a person a title they watched or marked (D370); one `work_play` row a play a person holds of a title, as many as Trakt holds for a linked person (D622); all deleted with the person who watched (`ForgetWatchingOf`) |
 | Scans | `root_scan`, `root_mount`, `root_state`, `unavailable_place` | one row a root or a disk in it, deleted with the root |
 | Folders' ids | `node_folder` | one row a folder path a node ever had as a root or library folder; never deleted, so an id is never reused (proposals-2026-12-02 E1) |
 | Files' sound offsets | `file_sound_offset` | one row a file an admin moved the sound of; deleted with the file (D537) |

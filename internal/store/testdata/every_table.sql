@@ -133,6 +133,12 @@ INSERT INTO trakt_link (user_id, access_token, refresh_token, expires_at, accoun
   VALUES (1, X'0A0B', X'0C0D', 1790000000000, 'someone', 1790000000000, 0);
 INSERT INTO trakt_sent (user_id, work_id, watched_at) VALUES (1, 1, 1790000000000);
 INSERT INTO trakt_play (user_id, history_id, kind, watched_at, tmdb, imdb, tvdb) VALUES (1, 1, 'movie', 1790000000000, '11', NULL, NULL);
+INSERT INTO work_play (id, user_id, work_id, played_at, how, trakt_history_id, trakt_watched_at)
+  VALUES (1, 1, 1, 1790000000000, 'play', 1, 1790000000000);
+INSERT INTO trakt_write (user_id, work_id, action, play_id, at, progress, via, is_uncertain, is_backfill)
+  VALUES (1, 1, 'add', 1, 1790000000000, 92.5, 'scrobble', 0, 0);
+INSERT INTO trakt_work (user_id, work_id, trakt_item_id, line, sent_trakt_at, is_refused)
+  VALUES (1, 1, 11, '{"plays":1}', 1790000000000, 0);
 INSERT INTO guessed_match (item_id, guessed_at) VALUES (1, 1790000000000);
 INSERT INTO invitation (id, role_id, admin_note, issued_at, made_user_id, made_at)
   VALUES (1, 2, 'Grandma', 1790000000000, NULL, NULL);

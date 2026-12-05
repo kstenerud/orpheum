@@ -71,17 +71,6 @@ type Setting struct {
 	Revision    int64
 }
 
-type TraktLink struct {
-	UserID         int64
-	AccessToken    []byte
-	RefreshToken   []byte
-	ExpiresAt      int64
-	AccountName    string
-	LinkedAt       int64
-	NeedsLinkAgain int64
-	WatchedStamp   *string
-}
-
 type UnknownFailure struct {
 	Kind          string
 	Subject       string

@@ -294,6 +294,8 @@ func TestRescan_ADiscardingRescanThrowsOutWhatTheAppMadeAndKeepsWhatAPersonDid(t
 			last_watched_at) VALUES (` + user + `, (SELECT id FROM version WHERE work_id = 40), 1, 600000, 1)`), false},
 		{"work_watched", rowBySQL(`INSERT INTO work_watched (user_id, work_id, watched_at)
 			VALUES (` + user + `, 40, 1)`), false},
+		{"work_play", rowBySQL(`INSERT INTO work_play (user_id, work_id, played_at, how)
+			VALUES (` + user + `, 40, 1, 'play')`), false},
 	}
 	for _, isDiscarding := range []bool{true, false} {
 		harness := newHarness(t)

@@ -58,9 +58,20 @@ SELECT user_id, access_token, refresh_token, expires_at, account_name, linked_at
 FROM trakt_link WHERE user_id = ?1
 `
 
-func (q *Queries) GetTraktLink(ctx context.Context, userID int64) (TraktLink, error) {
+type GetTraktLinkRow struct {
+	UserID         int64
+	AccessToken    []byte
+	RefreshToken   []byte
+	ExpiresAt      int64
+	AccountName    string
+	LinkedAt       int64
+	NeedsLinkAgain int64
+	WatchedStamp   *string
+}
+
+func (q *Queries) GetTraktLink(ctx context.Context, userID int64) (GetTraktLinkRow, error) {
 	row := q.db.QueryRowContext(ctx, getTraktLink, userID)
-	var i TraktLink
+	var i GetTraktLinkRow
 	err := row.Scan(
 		&i.UserID,
 		&i.AccessToken,
