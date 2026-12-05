@@ -34692,3 +34692,47 @@ with it on 2026-12-04.
    site, and answers an empty chain for an id that is no core. The cast receiver takes its
    fingerprint from the sender and follows nothing itself.
 5. **The discovery protocol's version** is raised for re-keying later, not with this decision.
+
+## D619 — An outside tool asks for a scan of paths, from the home network, with no credential
+
+**Date:** 2026-12-05. **Status:** Decided 2026-12-05 (the owner: *"we'd be better off just opening
+an API 'request scan of x' to ask the core to scan a set of paths. We could keep it open, limited
+to local infrastructure only, with a generous rate limiter"*; *"OK, we'll do step 1"*; and of the
+home rule's exemption, the answer from away and Bazarr's route, *"Agreed on your
+recommendations"*); being built. **Amends** D313 §7 (this one route is promised to outside tools;
+no other is) and the rule `TestArch_HomeIsNeverACredential` holds (one exemption, below).
+**Builds on** D27, D272 §9 and D359 (a watched change is a scan of the folder holding it) and D107
+(a root is its node's own).
+
+**Context.** The tools that put files into a library (Sonarr, Radarr, Bazarr) tell a media server
+when they have; the server never asks them
+([the proposal](../design/plans/integrations-groundwork-proposal-2026-12-05.md), level 1). Where a
+library's folder is watched Orpheum needs no telling. A library on a network filesystem, or one
+checked on an interval or by hand, waits for its next scan, up to a day. The owner's direction:
+the tools integrate with Orpheum, starting restricted and relaxing as a need shows.
+
+**Decision.**
+
+1. **One route, with no sign-in, answered from the home network alone.** It takes a list of
+   paths, and Sonarr's and Radarr's own webhook bodies as they send them, since neither will add
+   a connection for a new server. From away it answers as a route that does not exist (404).
+2. **Home is here the whole condition, by the owner's exemption.** The rule that being at home is
+   never a credential stands for everything else. This route is exempt because of what it grants:
+   a limited request to read again folders a library already holds. It changes nothing outside
+   them, and its answer is the same whatever the paths, so it says nothing of what exists.
+3. **No browser can make the request.** A request carrying an `Origin` header is refused, and the
+   route takes a POST with a JSON body alone: a page open in a browser at home, or one that has
+   rebound a name to the server's address, sends the header; Sonarr, Radarr and curl do not.
+   Bazarr's own webhook is a GET, which any page can make, so Bazarr uses its post-processing
+   command instead.
+4. **A path becomes a scan as a watcher's change does**: matched as the tool wrote it against the
+   folders the nodes hold for the libraries, so the tool must see a folder at the path the node
+   does. A path no library holds scans nothing.
+5. **A generous limit per calling address**, and past it 429. The numbers are the lead's: 60
+   requests a minute and 600 paths an hour.
+6. **Needs attention says when a tool is misconfigured**: one over the limit, and one whose paths
+   no library holds. The wording is provisional.
+
+**Why not a key from the start.** A key is the answer for anything that reads (the proposal's
+steps 2 and 3), and the route may later take one. For a scan it would cost every household a
+key pasted into each tool to guard something that grants no reading and no control.
