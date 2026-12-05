@@ -6419,3 +6419,27 @@ moves on a removal as on an add; a play sent seconds after another for the same 
 the first one's date and kept its id, where whether plays sent further apart stay two is being
 measured; a revoke answered 200 at the sign-in host and the token still answered two seconds
 later, so the unlink fault is not cured by the host alone.
+
+### Next batch: where a play's start time goes, and whether it can be shorter (the owner, 2026-12-05)
+
+The owner: "What if, when we know from experience that the connection is likely to handle it, we
+started playing a bit earlier before the normal requisite amount of data has been buffered?" and
+then: "once that batch starts, check for where in the code we'd need to log, make sure the
+necessary logging is in place, and measure where the time goes. Then see if there are ways we can
+improve the playback start latency. It's actually not too bad now, but I'd like to see if we can
+make it even better."
+
+In that order, after the Trakt rework:
+
+1. Find each phase of a start in the code (the play asked, the node's FFmpeg started and its
+   first chunk written, the chunk's download, the browser holding data, the first frame) and what
+   the play log records of each already.
+2. Add the log lines that are missing, so one start can be read as a line of phases.
+3. Measure on staging: a copied picture and a transcoded one, a start at 0:00 and a resume, a
+   browser on the LAN, one through the relay, and the Fire TV stick.
+4. Propose what the numbers support. Unexamined guesses, not findings: the player seems to hold
+   no buffered amount of its own before starting and to play once the browser has the first whole
+   chunk of picture and sound, so starting earlier would mean playing a chunk as it arrives (the
+   node sending it in pieces, hls.js feeding each piece on), only where the session's measured
+   throughput is above the stream's rate; if the node's preparation is the larger part, the answer
+   is there instead.
