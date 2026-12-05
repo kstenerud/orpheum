@@ -34938,6 +34938,34 @@ or the account's age, and nothing found tells an app which; the scheme works wit
     unlink, only what these features use is kept, the privacy page says what and how to delete
     it, the attribution line shows.
 
+**Settled while planning the build (the owner, 2026-12-05).**
+
+- **A play's time is its source's** (amends §10; the owner: *"use the time from the source it came
+  from and also keep a field that marks this record as originating from another system"*): a
+  play made or marked here carries Orpheum's time, a play first seen at Trakt carries Trakt's,
+  and the play says which it was. Ordering and the dates shown read that time. No rule of §5,
+  §7, §8 or §11 reads it: those read Trakt's ids and Trakt's times alone.
+- **A play sent as it finishes is a stop, which Trakt dates itself; a later try is a history add
+  with Orpheum's time for the play** (the owner: *"Go with A"*, over sending Orpheum's time
+  always, which the stop cannot carry). Trakt's time for the entry is read from its answer.
+- **The admin is warned when Orpheum's clock and Trakt's part** (the owner). Trakt's is read from
+  its answers' `Date`. This warning alone reads both clocks. *Two minutes is the lead's proposed
+  threshold; the owner has not confirmed it.*
+- **While the admin's switch is off, writes are dropped, not kept** (the owner: *"that queue
+  could sit there for years, possibly forever"*). Plays made then are Orpheum's own,
+  unreferenced. *That turning it off also empties what is waiting is the lead's proposal,
+  unconfirmed.*
+- **Undo** (the owner agreed): a mark watched keeps it, and it removes the play at Trakt too; a
+  linked person's mark unwatched has the confirmation of §3 and no Undo; an unlinked person's
+  keeps Undo and has no confirmation.
+- **Trakt's time of a pause Orpheum sent** (§11) is read from the saved pauses once after it is
+  sent. Opening Home asks Trakt at most once a minute a person. Marking a season is one request.
+  The columns D622 leaves unused are dropped, so a server past that step cannot return to
+  v0.8.28 without its backup (all agreed by the owner).
+- **A play Trakt refused as held is tied to the entry whose time Trakt named**, Trakt's time
+  against Trakt's, since the refusal carries no id; §4's "never by a time" means never by
+  Orpheum's. *The lead's recommendation; explained to the owner, not yet confirmed.*
+
 **Not decided here:** the wording of the confirmations (unwatching, sending at linking) and of a
 write that is waiting; whether a free Trakt account's limit on connected apps stops some people
 linking (reported, not verified).

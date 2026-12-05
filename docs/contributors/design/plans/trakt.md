@@ -327,7 +327,7 @@ accounts are reported to hold several plays a title; nothing tells an app which 
 7. **Migration 0111** drops `trakt_sent` and the four columns 0108 added to `work_watched`; both
    packages' invariants; the walk against the real Trakt (VQ466 step 2 and VQ468 rewritten).
 
-**Asked of the owner (2026-12-05), with the lead's recommendation for each; none decided yet:**
+**Asked of the owner (2026-12-05), with the lead's recommendation for each. Answered the same day; the answers are in D622's "Settled while planning the build", and differ from the recommendations in 2's wording, 3 (dropped, not kept) and 5 (the source's time):**
 
 1. A held stop (409) names its entry by time alone, so the play is tied to the entry of that
    time among the title's entries: Trakt's time against Trakt's time, which §10 allows though §4
