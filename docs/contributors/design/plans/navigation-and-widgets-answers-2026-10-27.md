@@ -6406,3 +6406,16 @@ unwatched removes every play of the title wherever it is done. To be written as 
 amending D610 and rules 5 and 6 of plans/trakt.md, for the owner's approval before any code,
 after a look at how other servers' Trakt syncs decide truth, removals, counts, resume points and
 clocks.
+
+**The owner (2026-12-05): "We wait for trakt before releasing."** v0.8.29 is not tagged until
+the Trakt rework is built and the owner is satisfied with it. The owner also agreed a clock rule
+for it: a record carries Orpheum's time and Trakt's, read back after a write; Trakt's times are
+compared only with Trakt's and Orpheum's only with Orpheum's, and no rule reads both.
+
+Measured against the real Trakt on the owner's test account the same day: a time Orpheum sends
+is stored as sent but cut to the whole minute, with no check against the future or the title's
+release; a read straight after a write shows the write; `last_activities` keeps seconds and
+moves on a removal as on an add; a play sent seconds after another for the same title replaced
+the first one's date and kept its id, where whether plays sent further apart stay two is being
+measured; a revoke answered 200 at the sign-in host and the token still answered two seconds
+later, so the unlink fault is not cured by the host alone.
