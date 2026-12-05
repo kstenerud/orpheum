@@ -411,3 +411,36 @@ func TestTrakt_ARefusedAppIsOneItemAndTheLinkStays(t *testing.T) {
 		t.Errorf("after Unlink the link is %+v; want none", link)
 	}
 }
+
+// A title's page says whether its person's Trakt is linked, so a mark unwatched asks first (D622
+// section 3); linked, the card carries the offer at linking, asked until answered, and an answer is
+// kept (D622 section 9).
+func TestTrakt_ATitleSaysWhetherItsPersonIsLinkedAndTheOfferIsAnswered(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	harness.fileFilmsAsTitles(t)
+	isLinked := func() bool {
+		t.Helper()
+		var title struct {
+			IsTraktLinked bool `json:"isTraktLinked"`
+		}
+		harness.readJSON(t, "/items/11", admin, &title)
+		return title.IsTraktLinked
+	}
+	if isLinked() {
+		t.Errorf("before linking, film 11 says its person is linked; want not")
+	}
+	harness.linkTrakt(t, admin)
+	if !isLinked() {
+		t.Errorf("once linked, film 11 says its person is not; want linked")
+	}
+	if link := harness.traktLink(t, admin); link.HistoryOffer != "asked" {
+		t.Errorf("once linked, the offer is %q; want asked", link.HistoryOffer)
+	}
+	answered := harness.do(t, http.MethodPut, "/me/trakt/history-offer", admin, map[string]any{"isSend": false})
+	if answered.status != http.StatusOK || !strings.Contains(answered.body, `"historyOffer":"declined"`) {
+		t.Errorf("PUT /me/trakt/history-offer no = %d %s; want declined", answered.status, answered.body)
+	}
+}

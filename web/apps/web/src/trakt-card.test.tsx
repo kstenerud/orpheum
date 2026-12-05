@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { BackgroundChangesContext, type Poller } from "./polling.ts";
 import { TraktCard } from "./trakt-card.tsx";
 import {
+  bodyField,
   buttonWithText,
   click,
   mount,
@@ -162,5 +163,51 @@ describe("the Trakt card (D610, stage a)", () => {
     ]);
     expect(card.textContent).toContain("Trakt is not answering.");
     expect(card.textContent).toContain("Linked to Trakt as someone.");
+  });
+});
+
+describe("the offer at linking (D622 §9)", () => {
+  const linked = { state: "linked", accountName: "someone" };
+  const asked = "Send what you watched here before you linked to Trakt too?";
+
+  it("asks once after linking, and Send it answers yes", async () => {
+    const heard: Heard[] = [];
+    const card = await cardOf(
+      [
+        [200, { ...linked, historyOffer: "asked" }],
+        [200, { ...linked, historyOffer: "send" }],
+      ],
+      { "PUT /me/trakt/history-offer": [200, { ...linked, historyOffer: "send" }] },
+      heard,
+    );
+    expect(card.textContent).toContain(asked);
+    await click(buttonWithText(card, "Send it"));
+    const answer = heard.find((each) => each.methodAndPath === "PUT /me/trakt/history-offer");
+    expect(answer === undefined ? undefined : bodyField(answer, "isSend")).toBe(true);
+    await settleUntil(() => card.textContent.includes("a little at a time"));
+    expect(card.textContent).not.toContain(asked);
+  });
+
+  it("answers no with Don't send, then keeps one control that asks again", async () => {
+    const heard: Heard[] = [];
+    const card = await cardOf(
+      [
+        [200, { ...linked, historyOffer: "asked" }],
+        [200, { ...linked, historyOffer: "declined" }],
+      ],
+      { "PUT /me/trakt/history-offer": [200, { ...linked, historyOffer: "declined" }] },
+      heard,
+    );
+    await click(buttonWithText(card, "Don't send"));
+    const answer = heard.find((each) => each.methodAndPath === "PUT /me/trakt/history-offer");
+    expect(answer === undefined ? undefined : bodyField(answer, "isSend")).toBe(false);
+    await settleUntil(() => buttonWithText(card, "Send it now") !== undefined);
+    expect(card.textContent).not.toContain(asked);
+  });
+
+  it("says nothing of it once it is done", async () => {
+    const card = await cardOf([200, { ...linked, historyOffer: "done" }]);
+    expect(card.textContent).not.toContain(asked);
+    expect(buttonWithText(card, "Send it now")).toBeUndefined();
   });
 });

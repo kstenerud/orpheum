@@ -39,6 +39,20 @@ type TraktLinkBody struct {
 	// or appRefused (Trakt refuses this server's app: no link can start until a release carries a
 	// new one). Absent when nothing is.
 	Problem string `enum:"notAnswering,appRefused" json:"problem,omitempty"`
+	// HistoryOffer is how a linked person answered the offer at linking, to send the plays they
+	// made here before (D622 section 9): asked (not yet; plays made since linking are sent and the
+	// earlier wait), send (being sent), declined (nothing earlier is sent; it may be answered yes
+	// later) or done. Absent for anyone not linked.
+	HistoryOffer string `enum:"asked,send,declined,done" json:"historyOffer,omitempty"`
+}
+
+// TraktHistoryOfferInput is a person's answer to the offer at linking.
+type TraktHistoryOfferInput struct {
+	AuthorizationHeader
+	Body struct {
+		// IsSend is yes, send the plays made here before linking; false is no.
+		IsSend bool `json:"isSend"`
+	}
 }
 
 // TraktLinkOutput is a person's link.
@@ -79,6 +93,12 @@ func (server *Server) registerTrakt() {
 		Summary:    "Unlink your Trakt account: revoked at Trakt, then forgotten here",
 		Extensions: callableBy(capabilityLinkTrakt),
 	}, server.unlinkTrakt)
+	huma.Register(server.humaAPI, huma.Operation{
+		OperationID: "answerTraktHistoryOffer", Method: http.MethodPut, Path: "/me/trakt/history-offer",
+		Tags:       []string{tagUsers},
+		Summary:    "Answer the offer at linking: send to Trakt what you watched here before, or not",
+		Extensions: callableBy(capabilityLinkTrakt),
+	}, server.answerTraktHistoryOffer)
 }
 
 // requireTraktLinker is requireSignedIn for a person whose role may link Trakt.
@@ -154,10 +174,30 @@ func (server *Server) unlinkTrakt(ctx context.Context, input *AuthorizationHeade
 	return output, nil
 }
 
+func (server *Server) answerTraktHistoryOffer(
+	ctx context.Context, input *TraktHistoryOfferInput,
+) (*TraktLinkOutput, error) {
+	dependencies, principal, err := server.requireTraktLinker(ctx, input.Authorization)
+	if err != nil {
+		return nil, err
+	}
+	state, err := dependencies.Trakt.AnswerHistoryOffer(ctx, principal.UserID, input.Body.IsSend)
+	switch {
+	case errors.Is(err, trakt.ErrOff):
+		return nil, newError(http.StatusConflict, CodeConflict, "Trakt is turned off on this server")
+	case errors.Is(err, trakt.ErrNotLinked):
+		return nil, newError(http.StatusConflict, CodeConflict, "your Trakt account is not linked")
+	case err != nil:
+		return nil, server.logInternalError(ctx, "answer the offer at linking", err)
+	}
+	return &TraktLinkOutput{Body: traktLinkBody(state)}, nil
+}
+
 func traktLinkBody(state trakt.State) TraktLinkBody {
 	body := TraktLinkBody{
 		State: string(state.Kind), UserCode: state.UserCode, VerificationURL: state.VerificationURL,
 		AccountName: state.AccountName, Failure: state.Failure, Problem: string(state.Problem),
+		HistoryOffer: state.HistoryOffer,
 	}
 	if !state.ExpiresAt.IsZero() {
 		expiresAt := state.ExpiresAt.UTC()

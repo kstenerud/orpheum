@@ -32,6 +32,16 @@
 //   - Unlink revokes at Trakt, then deletes the row whatever Trakt answered.
 //     TestClient_RevokeSendsTheAccessToken,
 //     TestLinks_UnlinkRevokesAtTraktThenDeletesWhateverTraktAnswered.
+//   - Unlinking keeps the person's plays, live and retired, and how often each title was watched,
+//     and forgets the entries at Trakt they referenced, the writes waiting and what was kept of
+//     their titles there (D622 §12); linking again starts from the offer.
+//     TestUnlink_KeepsThePlaysAndClearsTheirEntries, TestUnlink_EmptiesThePersonsQueue.
+//   - The offer at linking (D622 §9): until the person answers, the plays from before they linked
+//     wait; yes queues them, oldest first, sent a write a second, and the offer is done once none
+//     waits; no sends none of them, and may be answered yes later. Once Trakt is seen to hold one
+//     entry a title (a supersede), only the last waiting play of each title is sent.
+//     TestOffer_UntilAnsweredEarlierPlaysWait, TestOffer_YesQueuesEarlierPlaysAndEndsDone,
+//     TestOffer_NoSendsNothingEarlier, TestOffer_AfterASupersedeOnlyTheLastPlayOfATitleIsSent.
 //   - The admin's shouldUseTrakt off keeps every link and sends Trakt nothing, a revoke included.
 //     TestLinks_TraktTurnedOffKeepsLinksAndSendsNothing.
 //   - A film's or an episode's play is sent as Trakt's start and pause, by the title's own ids
@@ -69,7 +79,8 @@
 //     TestWrites_UndoOfAMarkRemovesItsEntry, TestWrites_UndoOfAnUncertainMarkRemovesWhatTraktTook,
 //     TestWrites_ARefusedTitleLeavesWithALogLine, TestWrites_TheQueueOutlivesARestartAndAnOutage,
 //     TestWrites_TheSwitchOffDropsAndEmpties.
-//   - Nothing is sent for a person with no working link, for a play from before they linked, for
+//   - Nothing is sent for a person with no working link, for a play from before they linked unless
+//     they answer the offer at linking yes, for
 //     a mark from Trakt, for an extra, another video or a file of several titles, nor while the
 //     switch is off, and what happened meanwhile is never sent later.
 //     TestScrobble_NothingIsSentWithoutALink,

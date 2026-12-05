@@ -201,3 +201,52 @@ describe("marking by hand (D370 §4)", () => {
     expect(shown.container.textContent).toContain("Marked as unwatched.");
   });
 });
+
+describe("a mark unwatched for a person whose Trakt is linked (D622)", () => {
+  const watchedSeries = (isTraktLinked: boolean): Answers => ({
+    "GET /items/5": [200, { ...series, isWatched: true, isTraktLinked }],
+    "GET /items/5/groups/1": [200, { episodes: [] }],
+    "DELETE /items/5/watched": [200, { previous: [{ itemId: 21, watchedAt: 3 }] }],
+    "PUT /interest/page": [204, null],
+    "DELETE /interest/page": [204, null],
+  });
+
+  it("asks first, saying it removes the plays at Trakt too, and offers no Undo", async () => {
+    const heard: Heard[] = [];
+    shown = await mount(withServices(<Series id={5} />, servedBy(watchedSeries(true), heard)));
+    const page = shown.container;
+    await click(buttonNamed(page, "Mark all of Long Run as unwatched"));
+    expect(heard.map((each) => each.methodAndPath)).not.toContain("DELETE /items/5/watched");
+    const asked = page.querySelector("dialog");
+    expect(asked?.textContent).toContain("removes its plays from your Trakt history");
+    await click(asked === null ? undefined : buttonWithText(asked, "Mark as unwatched"));
+    expect(heard.map((each) => each.methodAndPath)).toContain("DELETE /items/5/watched");
+    await settleUntil(() => page.textContent.includes("Marked as unwatched."));
+    expect(buttonWithText(page, "Undo")).toBeUndefined();
+  });
+
+  it("is not asked for an unlinked person, and keeps its Undo", async () => {
+    const heard: Heard[] = [];
+    shown = await mount(withServices(<Series id={5} />, servedBy(watchedSeries(false), heard)));
+    const page = shown.container;
+    await click(buttonNamed(page, "Mark all of Long Run as unwatched"));
+    expect(page.querySelector("dialog")).toBeNull();
+    expect(heard.map((each) => each.methodAndPath)).toContain("DELETE /items/5/watched");
+    expect(page.textContent).toContain("Marked as unwatched.");
+    expect(buttonWithText(page, "Undo")).toBeDefined();
+  });
+
+  it("says quietly by its watched state that a change waits to reach Trakt", () => {
+    const nothing = (): void => undefined;
+    const waiting = renderToStaticMarkup(
+      withServices(
+        <TitleView title={{ ...film, isTraktWaiting: true }} onWatchedChanged={nothing} />,
+      ),
+    );
+    expect(waiting).toContain("Not at Trakt yet.");
+    const sent = renderToStaticMarkup(
+      withServices(<TitleView title={film} onWatchedChanged={nothing} />),
+    );
+    expect(sent).not.toContain("Not at Trakt yet.");
+  });
+});

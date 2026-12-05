@@ -218,6 +218,7 @@ function SeriesMark(props: {
       target={{ kind: "series", id: series.id, name: series.name }}
       isWatched={series.isWatched === true}
       onChanged={onChanged}
+      isTraktLinked={series.isTraktLinked === true}
     />
   );
 }
@@ -246,6 +247,7 @@ function SeasonMark(props: {
       }}
       isWatched={season.isWatched === true}
       onChanged={onChanged}
+      isTraktLinked={series.isTraktLinked === true}
     />
   );
 }

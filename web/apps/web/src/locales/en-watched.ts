@@ -17,5 +17,10 @@ export const enWatched = {
     markedUnwatched: "Marked as unwatched.",
     undo: "Undo",
     failed: "Could not mark it: {{why}}",
+    unwatchLinkedAsked: "Mark as unwatched?",
+    unwatchLinkedConsequence:
+      "This also removes its plays from your Trakt history, and can't be undone here.",
+    unwatchLinkedConfirm: "Mark as unwatched",
+    traktWaiting: "Not at Trakt yet.",
   },
 };

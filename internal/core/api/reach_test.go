@@ -242,6 +242,7 @@ func TestReach_EveryOperationChecksReachIsAnAdminsOrHoldsNoLibraryContent(t *tes
 		"signOutElsewhere", "enterPairingCode", "answerPairingCheck", "castToPairing", "changePassword",
 		"setMyPreferences", "getMyPreferences", "withdrawPageInterest", "withdrawTilesInterest",
 		"getClientSettings", "getTraktLink", "startTraktLink", "cancelTraktLink", "unlinkTrakt",
+		"answerTraktHistoryOffer",
 		// A WebRTC connection, which grants nothing: each request over it checks its own reach (D273 §8).
 		"answerRTCOffer",
 		// Signing in and setting up, before there is a caller.

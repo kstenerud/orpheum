@@ -71,6 +71,9 @@ type State struct {
 	ExpiresAt       time.Time
 	AccountName     string
 	Failure         string
+	// HistoryOffer is how a linked person answered the offer at linking (OfferAsked and the rest);
+	// empty for anyone else.
+	HistoryOffer string
 	// Problem is what is wrong with Trakt for everyone, as Problem says it.
 	Problem Problem
 }
@@ -236,9 +239,9 @@ func (links *Links) linkState(ctx context.Context, userID int64) (State, error) 
 		return State{}, fmt.Errorf("read a Trakt link: %w", err)
 	}
 	if row.NeedsLinkAgain != 0 {
-		return State{Kind: KindNeedsLinkingAgain, AccountName: row.AccountName}, nil
+		return State{Kind: KindNeedsLinkingAgain, AccountName: row.AccountName, HistoryOffer: row.HistoryOffer}, nil
 	}
-	return State{Kind: KindLinked, AccountName: row.AccountName}, nil
+	return State{Kind: KindLinked, AccountName: row.AccountName, HistoryOffer: row.HistoryOffer}, nil
 }
 
 // Cancel forgets a person's started link, and how one ended.
@@ -297,13 +300,17 @@ func (links *Links) revoke(ctx context.Context, userID int64, sealed []byte) boo
 	return true
 }
 
-// ForgetLinkOf deletes a person's link, what their Trakt was told and is still to be told, and
-// what was kept of their titles there (D622 section 12), in the caller's transaction: their
-// removal, which the server's wiring has Unlink first, so Trakt is told (auth.Forget). A write to
-// Trakt goes with the play it names (0111's cascade), so it runs before or after
-// playback.ForgetWatchingOf alike.
+// ForgetLinkOf deletes a person's link, what their Trakt is still to be told, what was kept of
+// their titles there and the entries their plays referenced, keeping the plays (D622 section 12),
+// in the caller's transaction: their removal, which the server's wiring has Unlink first, so Trakt
+// is told (auth.Forget). A write to Trakt goes with the play it names (0111's cascade), so it runs
+// before or after playback.ForgetWatchingOf alike.
 func ForgetLinkOf(ctx context.Context, queries *sqlcgen.Queries, userID int64) error {
 	if err := playback.ForgetTraktWritesOf(ctx, queries, userID); err != nil {
+		return fmt.Errorf("forget user %d's link to Trakt: %w", userID, err)
+	}
+	// Their plays stay, live and retired, and forget the entries at Trakt they referenced.
+	if err := playback.ForgetTraktEntriesOf(ctx, queries, userID); err != nil {
 		return fmt.Errorf("forget user %d's link to Trakt: %w", userID, err)
 	}
 	if err := queries.DeleteTraktWorksOfUser(ctx, userID); err != nil {

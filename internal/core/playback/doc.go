@@ -215,6 +215,14 @@
 //     TestWrites_TheSwitchOffDropsAndEmpties (internal/core/providers/trakt), and
 //     TestPlayCount_ATitleSaysAWriteToTraktWaits (internal/core/api).
 //
+//   - The plays from before a person linked are queued only when they answer the offer at linking
+//     yes (QueueTraktBackfill, D622 §9), oldest first, each a history add; once a supersede shows
+//     their Trakt holds one entry a title, only the last waiting of each title stays queued.
+//     Unlinking keeps every play, live and retired, and forgets the entries they referenced
+//     (ForgetTraktEntriesOf, D622 §12). Enforced by TestOffer_YesQueuesEarlierPlaysAndEndsDone,
+//     TestOffer_AfterASupersedeOnlyTheLastPlayOfATitleIsSent and
+//     TestUnlink_KeepsThePlaysAndClearsTheirEntries (internal/core/providers/trakt).
+//
 //   - A resume point from Trakt (KeepResumeFromTrakt) moves a position only through the same guard
 //     as a play report, as of when it was paused at Trakt, and logs no play: nothing marks a title
 //     watched by it, and nothing of it is sent back to Trakt. Enforced by

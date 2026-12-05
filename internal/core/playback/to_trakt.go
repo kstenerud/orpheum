@@ -176,6 +176,11 @@ func ReferenceTraktEntry(
 		if supersedeErr != nil {
 			return supersedeErr
 		}
+		// Their Trakt holds one entry a title: of the plays from before linking still waiting,
+		// only the last of each title is worth sending (D622 §9).
+		if dropErr := queries.DeleteTraktBackfillsBeforeTheLast(ctx, userID); dropErr != nil {
+			return fmt.Errorf("drop user %d's earlier plays of a title waiting for Trakt: %w", userID, dropErr)
+		}
 		if newer != playID {
 			// The play sent is the older: retired, it keeps the entry that replaced it.
 			if referErr := referenceEntry(ctx, queries, userID, playID, historyID, traktWatchedAt); referErr != nil {
@@ -250,6 +255,36 @@ func EmptyTraktQueue(ctx context.Context, queries *sqlcgen.Queries) error {
 func ForgetTraktWritesOf(ctx context.Context, queries *sqlcgen.Queries, userID int64) error {
 	if err := queries.DeleteTraktWritesOfUser(ctx, userID); err != nil {
 		return fmt.Errorf("forget user %d's writes to Trakt: %w", userID, err)
+	}
+	return nil
+}
+
+// QueueTraktBackfill queues, oldest first, each of userID's plays from before they linked that
+// their Trakt holds no entry for and no write waits to send, as a history add, where due: they
+// answered yes to the offer at linking (D622 §9). The queue sends them at its pace, a write a
+// second, after anything queued before.
+func QueueTraktBackfill(ctx context.Context, queries *sqlcgen.Queries, userID int64) error {
+	plays, err := queries.ListTraktBackfillPlays(ctx, userID)
+	if err != nil {
+		return fmt.Errorf("read user %d's plays from before linking to Trakt: %w", userID, err)
+	}
+	for _, play := range plays {
+		queueErr := queueTraktWrite(ctx, queries, sqlcgen.InsertTraktWriteParams{
+			UserID: userID, WorkID: play.WorkID, Action: TraktAdd, PlayID: &play.ID, At: play.PlayedAt,
+			Via: TraktViaHistory, IsBackfill: 1,
+		})
+		if queueErr != nil {
+			return queueErr
+		}
+	}
+	return nil
+}
+
+// ForgetTraktEntriesOf keeps every play of userID, live and retired, and forgets the entries at
+// their Trakt the plays referenced: they unlinked (D622 §12).
+func ForgetTraktEntriesOf(ctx context.Context, queries *sqlcgen.Queries, userID int64) error {
+	if err := queries.ForgetTraktEntriesOfUser(ctx, userID); err != nil {
+		return fmt.Errorf("forget the entries at Trakt of user %d's plays: %w", userID, err)
 	}
 	return nil
 }

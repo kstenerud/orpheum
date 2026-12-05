@@ -5240,3 +5240,23 @@ item, and the owner is given only the steps that table says the lead cannot do (
      not in the black above or below it.
   6. Choose Off in 💬. Report whether "Subtitle style" is gone from the menu.
   (`web/packages/player/src/page-caption.test.ts`, `web/apps/web/src/subtitle-style.test.tsx`)
+- [ ] **VQ474** — The offer at linking, unlinking and a linked person's mark unwatched (D622 §9,
+  §12) do at Trakt what they say. The queue, the offer and the unlink are tested against a fake
+  Trakt; only the real one shows its history. On staging, signed in as `admin`, with the Trakt test
+  account unlinked and a film watched here before linking:
+  1. Link Trakt from Account. Report whether the Trakt card asks once whether to send what you
+     watched here before you linked, with "Send it" and "Don't send".
+  2. Play another film to the end. Report whether it shows at trakt.tv within a minute, and whether
+     the earlier film does not yet.
+  3. Press "Don't send". Report whether the card then says the earlier plays are not sent and offers
+     "Send it now". Press it. Report whether the card says they are being sent, and whether, within
+     a few minutes, the earlier film shows at trakt.tv once and the line is gone.
+  4. On the film's page, open "…" and "Mark as unwatched". Report whether it asks first, saying it
+     removes the plays from your Trakt history, whether no Undo shows after you confirm, and whether
+     trakt.tv no longer lists it. While it was on its way, report whether the page said "Not at
+     Trakt yet."
+  5. Do the same for a season and a whole series. Report whether each asks first.
+  6. Unlink. Report whether the films stay watched here, and whether trakt.tv still lists what was
+     sent. Link again and report whether the card asks the question of step 1 again.
+  (`internal/core/providers/trakt/offer_test.go`, `web/apps/web/src/watched-mark.test.tsx`,
+  `web/apps/web/src/trakt-card.test.tsx`)

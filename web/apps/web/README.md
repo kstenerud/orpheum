@@ -812,6 +812,15 @@ The web client: the browser and phone interface, served embedded by the core. MP
   (on a film's or an episode's page the first entry of its "…", its Undo among the notes),
   never a control on a poster; it changes at once and offers Undo, which puts every mark back as it
   was, never a question. `src/watched-mark.test.tsx`; on devices, VQ89.
+- **A linked person's mark unwatched asks first and offers no Undo** (D622): it removes the plays at
+  their Trakt too, so a title's, a season's or a series' *Mark as unwatched* opens a confirmation
+  saying so, and no Undo follows it; an unlinked person's keeps Undo and no question. Whether the
+  person is linked comes with the page's own read (`isTraktLinked`), no request of its own. While a
+  change waits to reach Trakt, the title's page says so in a quiet line by its watched state.
+  `src/watched-mark.test.tsx`; on devices, VQ474.
+- **The Trakt card asks once after linking whether to send what was watched before** (D622 §9):
+  *Send it* and *Don't send*; once declined, one *Send it now* stays; being sent, it says so; done,
+  nothing. `src/trakt-card.test.tsx`; on devices, VQ474.
 - **A series is shown in the ordering its person chose** (D159 §1, episode-orderings.md §4): a series
   with more than one offers them, aired first, each by its label with its kind and how many episodes
   it holds; a choice is kept on the server and shows the series at its default season in place of

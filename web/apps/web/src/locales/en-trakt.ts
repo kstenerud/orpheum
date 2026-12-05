@@ -19,13 +19,21 @@ export const enTrakt = {
     cancel: "Cancel",
     linked: "Linked to Trakt as {{name}}.",
     whatIsSent:
-      "The films and episodes you play here are sent to Trakt as they start and pause, and as watched each time you finish them here. Extras, other videos, what you mark watched by hand, and a title with no TMDB, IMDb or TVDB id are not sent.",
+      "The films and episodes you play here are sent to Trakt as they start and pause, and as watched each time you finish them here. So is what you mark watched by hand, and marking one unwatched removes its plays from your Trakt history. Extras, other videos, and a title with no TMDB, IMDb or TVDB id are not sent.",
     whatIsRead:
       "What you watched at Trakt is read from it within the hour, and the films and episodes here that it names are marked watched for you. Where you stopped partway at Trakt is where they resume here, unless you played or marked them here since. What you mark unwatched here stays unwatched unless you watch it again at Trakt.",
     unlink: "Unlink",
     unlinkAsked: "Unlink Trakt?",
     unlinkConsequence:
-      "This server forgets your Trakt account and what it read from it, and asks Trakt to end its access. What is already marked watched, or set to resume, here stays. Nothing on Trakt is deleted.",
+      "This server forgets your Trakt account, what it read from it and what was not yet sent, and asks Trakt to end its access. What you watched here stays, with how often. Nothing on Trakt is removed.",
+    offerAsked:
+      "Send what you watched here before you linked to Trakt too? Until you choose, only what you watch from now on is sent.",
+    offerSend: "Send it",
+    offerDecline: "Don't send",
+    offerSending: "Sending what you watched here before you linked to Trakt, a little at a time.",
+    offerDeclined: "What you watched here before you linked is not sent to Trakt.",
+    offerSendNow: "Send it now",
+    offerFailed: "That didn't go through. Try again.",
     unlinkedNotRevoked:
       "Unlinked here, but Trakt did not answer. Remove Orpheum from your connected apps at trakt.tv.",
     needsLinkingAgain: "Trakt no longer accepts this server's link to {{name}}. Link it again.",

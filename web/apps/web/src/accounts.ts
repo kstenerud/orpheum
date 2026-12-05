@@ -455,6 +455,14 @@ export async function unlinkTrakt(api: Api): Promise<boolean> {
   return dataOrThrow(await api.DELETE("/me/trakt")).isRevoked;
 }
 
+/**
+ * Answers the offer at linking: send to one's Trakt what one watched here before linking, or not
+ * (D622 §9). Answers the link as it now stands.
+ */
+export async function answerTraktHistoryOffer(api: Api, isSend: boolean): Promise<TraktLink> {
+  return dataOrThrow(await api.PUT("/me/trakt/history-offer", { body: { isSend } }));
+}
+
 /** A person's devices, for the admin. */
 export async function listUserDevices(api: Api, userId: number): Promise<Device[]> {
   return (

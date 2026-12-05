@@ -20,8 +20,24 @@ WHERE (trakt_link.access_token, trakt_link.refresh_token, trakt_link.expires_at,
   excluded.linked_at, 0);
 
 -- name: GetTraktLink :one
-SELECT user_id, access_token, refresh_token, expires_at, account_name, linked_at, needs_link_again, watched_stamp
+SELECT user_id, access_token, refresh_token, expires_at, account_name, linked_at, needs_link_again, watched_stamp,
+  history_offer
 FROM trakt_link WHERE user_id = sqlc.arg(user_id);
+
+-- name: SetTraktHistoryOffer :exec
+-- A person's answer to the offer at linking, to send what they watched here before (D622 section 9).
+UPDATE trakt_link SET history_offer = sqlc.arg(history_offer)
+WHERE user_id = sqlc.arg(user_id) AND history_offer IS NOT sqlc.arg(history_offer);
+
+-- name: EndTraktHistoryOffer :exec
+-- An offer answered yes is done once none of the plays it sends waits (D622 section 9).
+UPDATE trakt_link SET history_offer = 'done'
+WHERE trakt_link.user_id = sqlc.arg(user_id) AND trakt_link.history_offer = 'send'
+  AND NOT EXISTS (SELECT 1 FROM trakt_write WHERE trakt_write.user_id = sqlc.arg(user_id) AND trakt_write.is_backfill = 1);
+
+-- name: EndEveryTraktHistoryOffer :exec
+-- The switch off empties the queue, and with it every offer being sent.
+UPDATE trakt_link SET history_offer = 'done' WHERE history_offer = 'send';
 
 -- name: ListTraktLinksToRead :many
 -- The links whose history may be read: those that work and whose access token has not expired.

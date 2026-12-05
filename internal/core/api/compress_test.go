@@ -81,6 +81,7 @@ var notCredentials = map[string]map[string]string{
 	},
 	"getConfig": {"key": "a setting's name", "configFileKeys": "the config file's keys and values"},
 	"listUsers": {"hasPassword": "whether a person has a password, never the password"},
+	"getItem":   {"isTraktLinked": "whether the person has linked their Trakt, never the link (D622)"},
 }
 
 // No operation compressedOperations names answers with a field that is or holds a credential, found

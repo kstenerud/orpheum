@@ -58,6 +58,7 @@ const dangerousActions: readonly (readonly [file: string, confirmKey: string])[]
   ["./user.tsx", "person.renewResetLinkConfirm"],
   ["./user.tsx", "person.revokeOwnLinkConfirm"],
   ["./watch-together.tsx", "watchTogether.endConfirm"],
+  ["./watched-mark.tsx", "watched.unwatchLinkedConfirm"],
   ["./your-devices.tsx", "devices.removeConfirm"],
   ["./your-devices.tsx", "devices.signOutElsewhereConfirm"],
 ];

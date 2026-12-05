@@ -4,6 +4,7 @@ import { useState, type JSX } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import {
+  answerTraktHistoryOffer,
   cancelTraktLink,
   getTraktLink,
   startTraktLink,
@@ -14,6 +15,7 @@ import { ConfirmButton } from "./confirm-button.tsx";
 import { newIdempotencyKey } from "./idempotent.ts";
 import { shownAndEveryPoller, useBackgroundChangesPoller } from "./polling.ts";
 import { useServices } from "./services.tsx";
+import { useRequest } from "./use-request.ts";
 import { useResource } from "./use-resource.ts";
 
 /** The key one's own Trakt link is read by. */
@@ -95,6 +97,7 @@ export function TraktCard(): JSX.Element {
             setStarted(undefined);
             cancelTraktLink(api).then(reload, reload);
           }}
+          onAnswered={reload}
           onUnlink={() => {
             setProblem(undefined);
             unlinkTrakt(api).then(
@@ -124,6 +127,8 @@ interface TraktStateProps {
   readonly onStart: () => void;
   readonly onCancel: () => void;
   readonly onUnlink: () => void;
+  /** Told the offer at linking was answered: the card reads the link again. */
+  readonly onAnswered: () => void;
 }
 
 /** The link's state, after what is wrong with Trakt for the whole server, if anything. */
@@ -153,6 +158,7 @@ function LinkState(props: TraktStateProps): JSX.Element {
           <p>{t("trakt.linked", { name: link.accountName })}</p>
           <p>{t("trakt.whatIsSent")}</p>
           <p>{t("trakt.whatIsRead")}</p>
+          <HistoryOffer offer={link.historyOffer} onAnswered={props.onAnswered} />
           <ConfirmButton
             label={t("trakt.unlink")}
             question={t("trakt.unlinkAsked")}
@@ -190,6 +196,66 @@ function LinkState(props: TraktStateProps): JSX.Element {
           {linkButton(t("trakt.link"))}
         </>
       );
+  }
+}
+
+/** One answer to the offer at linking, as a button. */
+function OfferButton(props: {
+  readonly label: string;
+  readonly isBusy: boolean;
+  readonly onClick: () => void;
+}): JSX.Element {
+  return (
+    <button type="button" disabled={props.isBusy} onClick={props.onClick}>
+      {props.label}
+    </button>
+  );
+}
+
+/**
+ * The offer at linking, to send to Trakt what the person watched here before they linked (D622 §9):
+ * asked once, with yes and no; being sent, said so; declined, the one control that asks again.
+ * Done, or with no offer, nothing.
+ */
+function HistoryOffer(props: {
+  readonly offer: TraktLink["historyOffer"];
+  readonly onAnswered: () => void;
+}): JSX.Element | null {
+  const { t } = useTranslation();
+  const { api } = useServices();
+  const { isBusy, problem, runRequest } = useRequest(() => t("trakt.offerFailed"));
+  const answer =
+    (isSend: boolean): (() => void) =>
+    (): void => {
+      runRequest(async () => {
+        await answerTraktHistoryOffer(api, isSend);
+        props.onAnswered();
+      });
+    };
+  const failed = problem === undefined ? null : <output>{problem}</output>;
+  switch (props.offer) {
+    case "asked":
+      return (
+        <div>
+          <p>{t("trakt.offerAsked")}</p>
+          <OfferButton label={t("trakt.offerSend")} isBusy={isBusy} onClick={answer(true)} />{" "}
+          <OfferButton label={t("trakt.offerDecline")} isBusy={isBusy} onClick={answer(false)} />
+          {failed}
+        </div>
+      );
+    case "send":
+      return <p>{t("trakt.offerSending")}</p>;
+    case "declined":
+      return (
+        <p>
+          {t("trakt.offerDeclined")}{" "}
+          <OfferButton label={t("trakt.offerSendNow")} isBusy={isBusy} onClick={answer(true)} />
+          {failed}
+        </p>
+      );
+    case "done":
+    case undefined:
+      return null;
   }
 }
 

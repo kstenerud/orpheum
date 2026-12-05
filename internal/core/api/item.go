@@ -14,6 +14,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/library"
+	"github.com/kstenerud/orpheum/internal/core/providers/trakt"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
@@ -106,7 +107,31 @@ func (server *Server) getItem(ctx context.Context, input *ItemDetailInput) (*Ite
 	if err != nil {
 		return nil, err
 	}
+	isLinked, err := server.isTraktLinked(ctx, dependencies, principal)
+	if err != nil {
+		return nil, err
+	}
+	if output.Body.Series != nil {
+		output.Body.Series.IsTraktLinked = isLinked
+	} else {
+		output.Body.Title.IsTraktLinked = isLinked
+	}
 	return output, nil
+}
+
+// isTraktLinked is whether principal's Trakt is linked and on, a link needing linking again
+// included: a mark unwatched queues the removal of its plays there (D622 section 3).
+func (server *Server) isTraktLinked(
+	ctx context.Context, dependencies *Dependencies, principal auth.Principal,
+) (bool, error) {
+	if dependencies.Trakt == nil || !principal.CanLinkTrakt() {
+		return false, nil
+	}
+	state, err := dependencies.Trakt.State(ctx, principal.UserID)
+	if err != nil {
+		return false, server.logInternalError(ctx, "read a Trakt link", err)
+	}
+	return state.Kind == trakt.KindLinked || state.Kind == trakt.KindNeedsLinkingAgain, nil
 }
 
 // ItemBody is a title's detail: a film's, an episode's, an extra's or an other video's (D416 §2).
@@ -131,6 +156,7 @@ type ItemBody struct {
 	IsWatched           bool              `doc:"Whether the person watched it, by playing it to its finish or by hand (D370)" json:"isWatched,omitempty"`                                                                          //nolint:lll // one struct tag
 	PlayCount           int64             `doc:"How many times the person watched it: the plays they hold of it, by playing, by hand or at Trakt (D622); absent for none" json:"playCount,omitempty" minimum:"0" required:"false"` //nolint:lll // one struct tag
 	IsTraktWaiting      bool              `doc:"Whether a change to the person's watching of it waits to be sent to their Trakt (D622 section 8)" json:"isTraktWaiting,omitempty" required:"false"`                                //nolint:lll // one struct tag
+	IsTraktLinked       bool              `doc:"Whether the person's Trakt is linked and on, so a mark unwatched removes its plays there too (D622 section 3)" json:"isTraktLinked,omitempty" required:"false"`                    //nolint:lll // one struct tag
 	IsRescanning        bool              `doc:"Whether a rescan of it, its series', its library's or every library's is in progress (D535 §7)" json:"isRescanning,omitempty"`                                                     //nolint:lll // one struct tag
 	Libraries           []LibraryNameBody `doc:"The libraries its person reaches that list it, by name: its page goes up to the one the person came through, else the first (D367)" json:"libraries,omitempty"`                    //nolint:lll // one struct tag
 	Genres              []GenreBody       `doc:"Its genres in its source's order; an episode's are its series'; absent when it has none" json:"genres,omitempty"`                                                                  //nolint:lll // one struct tag
@@ -167,6 +193,7 @@ type SeriesBody struct {
 	Credits             *CreditsBody      `doc:"Its cast, directors and writers in billing order; absent when it credits no one" json:"credits,omitempty"`                                                                       //nolint:lll // one struct tag
 	Libraries           []LibraryNameBody `doc:"The libraries its person reaches that list one of its episodes, by name: its page goes up to the one the person came through, else the first (D367)" json:"libraries,omitempty"` //nolint:lll // one struct tag
 	ShownSeason         *ShownSeasonBody  `doc:"The season its page shows, the one asked for where it has it, and its first page of episodes (D477 §1); absent where it has no season" json:"shownSeason,omitempty"`             //nolint:lll // one struct tag
+	IsTraktLinked       bool              `doc:"Whether the person's Trakt is linked and on, so a mark unwatched removes its plays there too (D622 section 3)" json:"isTraktLinked,omitempty" required:"false"`                  //nolint:lll // one struct tag
 }
 
 // ShownSeasonBody is the season a series' page shows and its first page of episodes, as

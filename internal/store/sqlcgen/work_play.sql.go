@@ -70,6 +70,18 @@ func (q *Queries) DeleteWorkPlaysOfUser(ctx context.Context, userID int64) error
 	return err
 }
 
+const forgetTraktEntriesOfUser = `-- name: ForgetTraktEntriesOfUser :exec
+UPDATE work_play SET trakt_history_id = NULL, trakt_watched_at = NULL
+WHERE user_id = ?1 AND (trakt_history_id IS NOT NULL OR trakt_watched_at IS NOT NULL)
+`
+
+// Unlinking keeps a person's plays, live and retired, and forgets the entries at Trakt they
+// referenced (D622 section 12).
+func (q *Queries) ForgetTraktEntriesOfUser(ctx context.Context, userID int64) error {
+	_, err := q.db.ExecContext(ctx, forgetTraktEntriesOfUser, userID)
+	return err
+}
+
 const getComingBackWorkPlay = `-- name: GetComingBackWorkPlay :one
 SELECT id, work_id
 FROM work_play

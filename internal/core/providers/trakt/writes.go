@@ -443,9 +443,11 @@ func (links *Links) afterWrite(
 		links.logger.DebugContext(ctx, "Trakt took a write",
 			slogx.EventKey, "traktWriteSent", "userId", userID, "titleId", write.WorkID, "writeId", write.ID)
 		links.answered(ctx, userID)
+		links.afterBackfill(ctx, userID, write)
 	case isRefusedTitle:
 		links.refuseTitle(ctx, userID, write.WorkID)
 		links.answered(ctx, userID)
+		links.afterBackfill(ctx, userID, write)
 	case errors.Is(err, ErrRefused), errors.Is(err, secrets.ErrBoundUnopened):
 		delete(links.sending.queued, userID)
 		links.markNeedsLinkingAgain(ctx, userID, err)
@@ -495,7 +497,14 @@ func (links *Links) emptyQueue(ctx context.Context) {
 		return
 	}
 	if err := links.database.Write(ctx, func(queries *sqlcgen.Queries) error {
-		return playback.EmptyTraktQueue(ctx, queries)
+		if err := playback.EmptyTraktQueue(ctx, queries); err != nil {
+			return fmt.Errorf("empty the queue to Trakt: %w", err)
+		}
+		// Nothing more of an offer at linking being sent will be: it is done.
+		if err := queries.EndEveryTraktHistoryOffer(ctx); err != nil {
+			return fmt.Errorf("end the offers at linking being sent: %w", err)
+		}
+		return nil
 	}); err != nil {
 		links.logger.ErrorContext(ctx, "the queue to Trakt cannot be emptied",
 			slogx.EventKey, "traktQueueEmptyFailed", "err", err)

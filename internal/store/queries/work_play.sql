@@ -121,3 +121,9 @@ FROM json_each(CAST(sqlc.arg(work_ids_json) AS TEXT)) AS marked
 CROSS JOIN work ON work.id = marked.value AND work.kind IN ('movie', 'episode', 'other')
 WHERE NOT EXISTS (
   SELECT 1 FROM live_work_play AS held WHERE held.user_id = sqlc.arg(user_id) AND held.work_id = work.id);
+
+-- name: ForgetTraktEntriesOfUser :exec
+-- Unlinking keeps a person's plays, live and retired, and forgets the entries at Trakt they
+-- referenced (D622 section 12).
+UPDATE work_play SET trakt_history_id = NULL, trakt_watched_at = NULL
+WHERE user_id = sqlc.arg(user_id) AND (trakt_history_id IS NOT NULL OR trakt_watched_at IS NOT NULL);

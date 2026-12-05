@@ -30,6 +30,28 @@ func (q *Queries) DeleteTraktPlays(ctx context.Context, userID int64) error {
 	return err
 }
 
+const endEveryTraktHistoryOffer = `-- name: EndEveryTraktHistoryOffer :exec
+UPDATE trakt_link SET history_offer = 'done' WHERE history_offer = 'send'
+`
+
+// The switch off empties the queue, and with it every offer being sent.
+func (q *Queries) EndEveryTraktHistoryOffer(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, endEveryTraktHistoryOffer)
+	return err
+}
+
+const endTraktHistoryOffer = `-- name: EndTraktHistoryOffer :exec
+UPDATE trakt_link SET history_offer = 'done'
+WHERE trakt_link.user_id = ?1 AND trakt_link.history_offer = 'send'
+  AND NOT EXISTS (SELECT 1 FROM trakt_write WHERE trakt_write.user_id = ?1 AND trakt_write.is_backfill = 1)
+`
+
+// An offer answered yes is done once none of the plays it sends waits (D622 section 9).
+func (q *Queries) EndTraktHistoryOffer(ctx context.Context, userID int64) error {
+	_, err := q.db.ExecContext(ctx, endTraktHistoryOffer, userID)
+	return err
+}
+
 const getTraktLastPlayEventID = `-- name: GetTraktLastPlayEventID :one
 SELECT CAST(coalesce(max(id), 0) AS INTEGER) FROM play_event
 `
@@ -44,24 +66,14 @@ func (q *Queries) GetTraktLastPlayEventID(ctx context.Context) (int64, error) {
 }
 
 const getTraktLink = `-- name: GetTraktLink :one
-SELECT user_id, access_token, refresh_token, expires_at, account_name, linked_at, needs_link_again, watched_stamp
+SELECT user_id, access_token, refresh_token, expires_at, account_name, linked_at, needs_link_again, watched_stamp,
+  history_offer
 FROM trakt_link WHERE user_id = ?1
 `
 
-type GetTraktLinkRow struct {
-	UserID         int64
-	AccessToken    []byte
-	RefreshToken   []byte
-	ExpiresAt      int64
-	AccountName    string
-	LinkedAt       int64
-	NeedsLinkAgain int64
-	WatchedStamp   *string
-}
-
-func (q *Queries) GetTraktLink(ctx context.Context, userID int64) (GetTraktLinkRow, error) {
+func (q *Queries) GetTraktLink(ctx context.Context, userID int64) (TraktLink, error) {
 	row := q.db.QueryRowContext(ctx, getTraktLink, userID)
-	var i GetTraktLinkRow
+	var i TraktLink
 	err := row.Scan(
 		&i.UserID,
 		&i.AccessToken,
@@ -71,6 +83,7 @@ func (q *Queries) GetTraktLink(ctx context.Context, userID int64) (GetTraktLinkR
 		&i.LinkedAt,
 		&i.NeedsLinkAgain,
 		&i.WatchedStamp,
+		&i.HistoryOffer,
 	)
 	return i, err
 }
@@ -509,6 +522,22 @@ func (q *Queries) MatchTraktTitles(ctx context.Context, namedJson string) ([]Mat
 		return nil, err
 	}
 	return items, nil
+}
+
+const setTraktHistoryOffer = `-- name: SetTraktHistoryOffer :exec
+UPDATE trakt_link SET history_offer = ?1
+WHERE user_id = ?2 AND history_offer IS NOT ?1
+`
+
+type SetTraktHistoryOfferParams struct {
+	HistoryOffer string
+	UserID       int64
+}
+
+// A person's answer to the offer at linking, to send what they watched here before (D622 section 9).
+func (q *Queries) SetTraktHistoryOffer(ctx context.Context, arg SetTraktHistoryOfferParams) error {
+	_, err := q.db.ExecContext(ctx, setTraktHistoryOffer, arg.HistoryOffer, arg.UserID)
+	return err
 }
 
 const setTraktLink = `-- name: SetTraktLink :exec

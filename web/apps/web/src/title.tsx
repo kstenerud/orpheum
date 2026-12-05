@@ -57,6 +57,7 @@ import { Loaded } from "./loaded.tsx";
 import { rememberedInTheTab, useRemembered } from "./remembered.ts";
 import {
   markWatchedLabel,
+  MarkingNotes,
   useWatchedMarking,
   WatchedRowMark,
   type WatchedMarking,
@@ -123,11 +124,10 @@ export function TitleView(props: {
   const { title } = props;
   const fileId = firstPlayableFile(title);
   const isWatched = title.isWatched === true;
-  const marking = useWatchedMarking(
-    { kind: "title", id: title.id },
-    isWatched,
-    props.onWatchedChanged ?? noChange,
-  );
+  const marking = useWatchedMarking({ kind: "title", id: title.id }, isWatched, {
+    onChanged: props.onWatchedChanged ?? noChange,
+    isTraktLinked: title.isTraktLinked === true,
+  });
   // An extra is a different work, never marked watched (D370 §2, D162).
   const isMarkable = title.kind !== "extra" && props.onWatchedChanged !== undefined;
   const isEpisode = title.episode !== undefined;
@@ -143,7 +143,7 @@ export function TitleView(props: {
             {/* Its check is on its picture, no note of its own (plans/info-page-revamp.md §2). */}
             <StatusNotes subject={{ ...title, isWatched: false }} />
             <TitleStateNotes title={title} />
-            {marking.said === null ? null : <p className="watched-marking">{marking.said}</p>}
+            <MarkingNotes marking={marking} isTraktWaiting={title.isTraktWaiting} />
           </>
         }
         before={isEpisode ? <SequenceMove to={title.previous} isForward={false} /> : null}

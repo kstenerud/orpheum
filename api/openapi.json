@@ -3885,6 +3885,10 @@
             "description": "Whether a rescan of it, its series', its library's or every library's is in progress (D535 §7)",
             "type": "boolean"
           },
+          "isTraktLinked": {
+            "description": "Whether the person's Trakt is linked and on, so a mark unwatched removes its plays there too (D622 section 3)",
+            "type": "boolean"
+          },
           "isTraktWaiting": {
             "description": "Whether a change to the person's watching of it waits to be sent to their Trakt (D622 section 8)",
             "type": "boolean"
@@ -8411,6 +8415,10 @@
             "description": "Whether a rescan of it, its library's or every library's is in progress (D535 §7)",
             "type": "boolean"
           },
+          "isTraktLinked": {
+            "description": "Whether the person's Trakt is linked and on, so a mark unwatched removes its plays there too (D622 section 3)",
+            "type": "boolean"
+          },
           "isWatched": {
             "description": "Whether the person watched every one of its episodes with a file, in the ordering they watch it in (D370)",
             "type": "boolean"
@@ -10739,6 +10747,18 @@
         ],
         "type": "object"
       },
+      "TraktHistoryOfferInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "isSend": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "isSend"
+        ],
+        "type": "object"
+      },
       "TraktLinkBody": {
         "properties": {
           "accountName": {
@@ -10753,6 +10773,15 @@
               "denied",
               "accountLimit",
               "trakt"
+            ],
+            "type": "string"
+          },
+          "historyOffer": {
+            "enum": [
+              "asked",
+              "send",
+              "declined",
+              "done"
             ],
             "type": "string"
           },
@@ -17757,6 +17786,53 @@
           }
         ],
         "summary": "Your own link to Trakt: none, a code to enter at trakt.tv, linked, or why not",
+        "tags": [
+          "Users"
+        ],
+        "x-orpheum-capability": "linkTrakt"
+      }
+    },
+    "/me/trakt/history-offer": {
+      "put": {
+        "operationId": "answerTraktHistoryOffer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TraktHistoryOfferInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TraktLinkBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Answer the offer at linking: send to Trakt what you watched here before, or not",
         "tags": [
           "Users"
         ],

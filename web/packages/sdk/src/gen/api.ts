@@ -1576,6 +1576,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/trakt/history-offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Answer the offer at linking: send to Trakt what you watched here before, or not */
+        put: operations["answerTraktHistoryOffer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/trakt/link": {
         parameters: {
             query?: never;
@@ -4403,6 +4420,8 @@ export interface components {
             isGuessed?: boolean;
             /** @description Whether a rescan of it, its series', its library's or every library's is in progress (D535 §7) */
             isRescanning?: boolean;
+            /** @description Whether the person's Trakt is linked and on, so a mark unwatched removes its plays there too (D622 section 3) */
+            isTraktLinked?: boolean;
             /** @description Whether a change to the person's watching of it waits to be sent to their Trakt (D622 section 8) */
             isTraktWaiting?: boolean;
             /** @description Whether the person watched it, by playing it to its finish or by hand (D370) */
@@ -5961,6 +5980,8 @@ export interface components {
             isGuessed?: boolean;
             /** @description Whether a rescan of it, its library's or every library's is in progress (D535 §7) */
             isRescanning?: boolean;
+            /** @description Whether the person's Trakt is linked and on, so a mark unwatched removes its plays there too (D622 section 3) */
+            isTraktLinked?: boolean;
             /** @description Whether the person watched every one of its episodes with a file, in the ordering they watch it in (D370) */
             isWatched?: boolean;
             /**
@@ -6766,12 +6787,17 @@ export interface components {
             /** @description The guest receiver's session; absent for a Watch Together guest's grant */
             token?: string;
         };
+        TraktHistoryOfferInputBody: {
+            isSend: boolean;
+        };
         TraktLinkBody: {
             accountName?: string;
             /** Format: date-time */
             expiresAt?: string;
             /** @enum {string} */
             failure?: "denied" | "accountLimit" | "trakt";
+            /** @enum {string} */
+            historyOffer?: "asked" | "send" | "declined" | "done";
             /** @enum {string} */
             problem?: "notAnswering" | "appRefused";
             /** @enum {string} */
@@ -10767,6 +10793,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TraktUnlinkOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    answerTraktHistoryOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TraktHistoryOfferInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraktLinkBody"];
                 };
             };
             /** @description Error */

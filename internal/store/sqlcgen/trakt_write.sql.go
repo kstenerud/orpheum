@@ -19,6 +19,25 @@ func (q *Queries) DeleteEveryTraktWrite(ctx context.Context) error {
 	return err
 }
 
+const deleteTraktBackfillsBeforeTheLast = `-- name: DeleteTraktBackfillsBeforeTheLast :exec
+DELETE FROM trakt_write
+WHERE trakt_write.user_id = ?1 AND trakt_write.is_backfill = 1 AND trakt_write.action = 'add'
+  AND trakt_write.is_uncertain = 0
+  AND EXISTS (
+    SELECT 1 FROM trakt_write AS later
+    WHERE later.user_id = trakt_write.user_id AND later.work_id = trakt_write.work_id
+      AND later.is_backfill = 1 AND later.action = 'add' AND later.id > trakt_write.id
+  )
+`
+
+// Once Trakt is seen to hold one entry for a title however often it is played, the offer at linking
+// sends only the last play of each title (D622 section 9): the earlier waiting are dropped, but for
+// one already sent whose outcome is unknown.
+func (q *Queries) DeleteTraktBackfillsBeforeTheLast(ctx context.Context, userID int64) error {
+	_, err := q.db.ExecContext(ctx, deleteTraktBackfillsBeforeTheLast, userID)
+	return err
+}
+
 const deleteTraktWorksOfUser = `-- name: DeleteTraktWorksOfUser :exec
 DELETE FROM trakt_work WHERE user_id = ?1
 `
@@ -322,6 +341,48 @@ func (q *Queries) InsertTraktWrite(ctx context.Context, arg InsertTraktWritePara
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const listTraktBackfillPlays = `-- name: ListTraktBackfillPlays :many
+SELECT live_work_play.id, live_work_play.work_id, live_work_play.played_at
+FROM live_work_play
+CROSS JOIN trakt_link ON trakt_link.user_id = live_work_play.user_id
+WHERE live_work_play.user_id = ?1 AND live_work_play.trakt_history_id IS NULL
+  AND live_work_play.how <> 'trakt' AND live_work_play.played_at < trakt_link.linked_at
+  AND NOT EXISTS (SELECT 1 FROM trakt_write WHERE trakt_write.play_id = live_work_play.id)
+ORDER BY live_work_play.played_at, live_work_play.id
+`
+
+type ListTraktBackfillPlaysRow struct {
+	ID       int64
+	WorkID   int64
+	PlayedAt int64
+}
+
+// A person's plays from before they linked that their Trakt holds no entry for and no write waits
+// to send, oldest first: what the offer at linking sends when they answer yes (D622 section 9). A
+// play read from Trakt is there already.
+func (q *Queries) ListTraktBackfillPlays(ctx context.Context, userID int64) ([]ListTraktBackfillPlaysRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTraktBackfillPlays, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTraktBackfillPlaysRow{}
+	for rows.Next() {
+		var i ListTraktBackfillPlaysRow
+		if err := rows.Scan(&i.ID, &i.WorkID, &i.PlayedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listTraktTitlesWaiting = `-- name: ListTraktTitlesWaiting :many
