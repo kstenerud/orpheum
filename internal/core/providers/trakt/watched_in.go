@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/secrets"
@@ -14,28 +15,36 @@ import (
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
 
+// The pull (D622 §5, §7): what a linked person changed at their own Trakt comes here in two steps.
+// Trakt's last activities are asked, hourly or when they open Home; only when its stamps of their
+// films' and episodes' watches differ from those kept, compared for inequality alone (§10), is the
+// watched list read, and only the titles whose line in it differs from the one kept, or that are
+// new to it or gone from it, have their entries read. Each changed title then holds a play for each
+// entry no play references, and a play referencing an entry gone is retired. The stamps are kept
+// only once the whole pass has been applied, so a pass that fails is made again.
+
 // checkInterval is how often a person's Trakt is asked whether their watching changed: what they
-// mark watched at Trakt is watched here within the hour (plans/trakt.md, "What a person meets" 3).
+// do at Trakt is here within the hour (plans/trakt.md, "What a person meets" 3).
 const checkInterval = time.Hour
 
-// matchInterval is how often every linked person's history kept here is matched to the library's
-// titles again, so a title added later is watched within it, with no request to Trakt (finding 9).
-const matchInterval = 15 * time.Minute
+// homeAskInterval is how often opening Home asks a person's Trakt whether anything changed, at
+// most: once a minute a person (D622 settled list).
+const homeAskInterval = time.Minute
 
-// readsPerTick bounds how many requests a tick's import makes, everyone's together.
+// readsPerTick bounds how many requests a tick's pull makes, everyone's together.
 const readsPerTick = 4
 
-// historyPagesMost bounds a read of one kind of a person's history, should Trakt answer every page
-// alike: 2,000 pages of 100 plays.
-const historyPagesMost = 2000
+// pausedPagesMost bounds a read of a person's resume points, should Trakt answer every page alike:
+// 2,000 pages of 100.
+const pausedPagesMost = 2000
 
-// importing is what the import holds between ticks, under ticking: when each person's Trakt is
-// next asked whether anything changed, each history being read, and when everyone's is next
-// matched. A restart forgets it, and each linked person's Trakt is asked again at once.
+// importing is what the pull holds between ticks, under ticking: when each person's Trakt is next
+// asked whether anything changed, and each pass being made. A restart forgets it, and each linked
+// person's Trakt is asked again at once.
 type importing struct {
-	checks  map[int64]check
-	reads   map[int64]*historyRead
-	matchAt time.Time
+	checks map[int64]check
+	passes map[int64]*pullPass
+	home   *homeAsks
 }
 
 // check is when a person's Trakt is next asked, for the link made at linkedAt: a new link is asked
@@ -45,34 +54,52 @@ type check struct {
 	at       time.Time
 }
 
-// historyRead is a person's history read so far, a page a request: films, then episodes, then their
-// resume points, each to its last page (rule 8). Kept whole only once read whole.
-type historyRead struct {
-	linkedAt   int64
-	stamp      string
-	isEpisode  bool
-	isPaused   bool
-	page       int
-	seen       map[int64]bool
-	plays      []Play
-	seenPaused map[int64]bool
-	pauses     []Pause
+// homeAsks is the people who opened Home since the last tick, each asked at most once a
+// homeAskInterval. It has its own mutex: Home is served while a tick runs, and never waits on it.
+type homeAsks struct {
+	mutex   sync.Mutex
+	askedAt map[int64]time.Time
+	due     map[int64]bool
 }
 
 func newImporting() *importing {
-	return &importing{checks: map[int64]check{}, reads: map[int64]*historyRead{}}
+	return &importing{
+		checks: map[int64]check{}, passes: map[int64]*pullPass{},
+		home: &homeAsks{askedAt: map[int64]time.Time{}, due: map[int64]bool{}},
+	}
 }
 
-// importDue matches every linked person's history kept here once matchInterval has passed, and
-// makes the next request of each person whose Trakt is due one: whether their watching changed,
-// within the hour, and once it did, their history, a page at a time, paced with what is sent to
-// them (scrobble.go).
+// HomeOpened says userID opened Home: their Trakt is asked whether anything changed at the next
+// tick, unless it was asked so in the last homeAskInterval (D622 settled list). It sends nothing
+// itself and never waits on Trakt.
+func (links *Links) HomeOpened(userID int64) {
+	home := links.importing.home
+	now := links.clock.Now()
+	home.mutex.Lock()
+	defer home.mutex.Unlock()
+	if last, isAsked := home.askedAt[userID]; isAsked && now.Sub(last) < homeAskInterval {
+		return
+	}
+	home.askedAt[userID] = now
+	home.due[userID] = true
+}
+
+// takeHomeAsks is the people who opened Home since it was last taken.
+func (links *Links) takeHomeAsks() map[int64]bool {
+	home := links.importing.home
+	home.mutex.Lock()
+	defer home.mutex.Unlock()
+	due := home.due
+	home.due = map[int64]bool{}
+	return due
+}
+
+// importDue makes the next request of each person whose Trakt is due one, paced with what is sent
+// to them (scrobble.go): whether their watching changed, hourly or once they opened Home, and once
+// it did, the next step of their pass.
 func (links *Links) importDue(ctx context.Context) {
 	now := links.clock.Now()
-	if !now.Before(links.importing.matchAt) {
-		links.importing.matchAt = now.Add(matchInterval)
-		links.matchAll(ctx)
-	}
+	asked := links.takeHomeAsks()
 	rows, err := links.database.Read().ListTraktLinksToRead(ctx, now.UnixMilli())
 	if err != nil {
 		links.logger.ErrorContext(ctx, "the Trakt links to read cannot be read",
@@ -86,28 +113,28 @@ func (links *Links) importDue(ctx context.Context) {
 		if made >= readsPerTick || links.problem() != ProblemNone || now.Before(links.sending.nextAt[row.UserID]) {
 			continue
 		}
-		read := links.importing.reads[row.UserID]
-		if read != nil && read.linkedAt != row.LinkedAt {
-			read = nil // linked anew since: its history is read afresh
-			delete(links.importing.reads, row.UserID)
+		pass := links.importing.passes[row.UserID]
+		if pass != nil && pass.linkedAt != row.LinkedAt {
+			pass = nil // linked anew since: its Trakt is read afresh
+			delete(links.importing.passes, row.UserID)
 		}
 		last := links.importing.checks[row.UserID]
-		if read == nil && last.linkedAt == row.LinkedAt && now.Before(last.at) {
+		if pass == nil && !asked[row.UserID] && last.linkedAt == row.LinkedAt && now.Before(last.at) {
 			continue
 		}
-		links.readNext(ctx, row, read)
+		links.pullNext(ctx, row, pass)
 		made++
 	}
-	for userID := range links.importing.reads {
+	for userID := range links.importing.passes {
 		if !linked[userID] {
-			delete(links.importing.reads, userID) // unlinked, broken or expired: dropped
+			delete(links.importing.passes, userID) // unlinked, broken or expired: dropped
 		}
 	}
 }
 
-// readNext makes a person's next request: whether their watching changed, else the next page of
-// the history being read, which is kept once read whole.
-func (links *Links) readNext(ctx context.Context, row sqlcgen.ListTraktLinksToReadRow, read *historyRead) {
+// pullNext makes a person's next request: whether their watching changed, else the next step of
+// their pass, which is applied once nothing is left to read.
+func (links *Links) pullNext(ctx context.Context, row sqlcgen.ListTraktLinksToReadRow, pass *pullPass) {
 	userID := row.UserID
 	link, err := store.OrNotFound(links.database.Read().GetTraktLink(ctx, userID))
 	if err != nil {
@@ -118,170 +145,84 @@ func (links *Links) readNext(ctx context.Context, row sqlcgen.ListTraktLinksToRe
 		links.afterRead(ctx, userID, err)
 		return
 	}
-	if read == nil {
-		stamp, askErr := links.client.WatchedChanges(ctx, access)
-		links.afterRead(ctx, userID, askErr)
-		if askErr != nil {
-			return
-		}
-		links.importing.checks[userID] = check{linkedAt: row.LinkedAt, at: links.clock.Now().Add(checkInterval)}
-		if row.WatchedStamp != nil && *row.WatchedStamp == stamp {
-			return
-		}
-		links.importing.reads[userID] = &historyRead{
-			linkedAt: row.LinkedAt, stamp: stamp, page: 1, seen: map[int64]bool{}, seenPaused: map[int64]bool{},
-		}
+	if pass == nil {
+		links.askWhatChanged(ctx, row, access)
 		return
 	}
-	isNew, hasMore, err := links.readPage(ctx, access, read)
+	err = pass.readNext(ctx, links, access)
 	links.afterRead(ctx, userID, err)
+	if err != nil {
+		links.dropPass(userID) // a failed pass is made again, from its start
+		return
+	}
+	if pass.isRead() {
+		delete(links.importing.passes, userID)
+		links.applyPass(ctx, userID, pass)
+	}
+}
+
+// askWhatChanged asks Trakt's last activities and starts a pass when its stamps differ from those
+// kept; when none do, the person is asked again in checkInterval.
+func (links *Links) askWhatChanged(ctx context.Context, row sqlcgen.ListTraktLinksToReadRow, access secrets.Value) {
+	stamps, err := links.client.LastActivities(ctx, access)
+	links.afterRead(ctx, row.UserID, err)
 	if err != nil {
 		return
 	}
-	// A page of what was already read is Trakt answering every page alike: the list's end.
-	if hasMore && isNew && read.page < historyPagesMost {
-		read.page++
-		return
+	links.importing.checks[row.UserID] = check{linkedAt: row.LinkedAt, at: links.clock.Now().Add(checkInterval)}
+	if pass := newPullPass(row, stamps); pass.needsList || pass.needsPauses {
+		links.importing.passes[row.UserID] = pass
 	}
-	switch {
-	case !read.isEpisode:
-		read.isEpisode, read.page = true, 1
-		return
-	case !read.isPaused:
-		read.isPaused, read.page = true, 1
-		return
-	}
-	delete(links.importing.reads, userID)
-	links.keepHistory(ctx, userID, read)
 }
 
-// readPage reads the next page of the list being read, keeping what it had not read before, and
-// answers whether the page had any such or was empty, and whether it had anything.
-func (links *Links) readPage(
-	ctx context.Context, access secrets.Value, read *historyRead,
-) (isNew, hasMore bool, err error) {
-	if read.isPaused {
-		var pauses []Pause
-		pauses, hasMore, err = links.client.PausedPage(ctx, access, read.page)
-		isNew = len(pauses) == 0
-		for _, pause := range pauses {
-			if !read.seenPaused[pause.PlaybackID] {
-				read.seenPaused[pause.PlaybackID], isNew = true, true
-				read.pauses = append(read.pauses, pause)
-			}
-		}
-		return isNew, hasMore, err
-	}
-	plays, hasMore, err := links.client.HistoryPage(ctx, access, read.isEpisode, read.page)
-	isNew = len(plays) == 0
-	for _, play := range plays {
-		if !read.seen[play.HistoryID] {
-			read.seen[play.HistoryID], isNew = true, true
-			read.plays = append(read.plays, play)
-		}
-	}
-	return isNew, hasMore, err
+// dropPass drops the person's pass, and asks their Trakt again once their wait allows: one that
+// failed, or one read before a write of theirs Trakt may have taken, which it may not yet show.
+func (links *Links) dropPass(userID int64) {
+	delete(links.importing.passes, userID)
+	delete(links.importing.checks, userID)
 }
 
-// keepPlays keeps plays as userID's history read from Trakt, in place of the last, and answers how
-// many it kept: those naming a title by an id.
-func keepPlays(ctx context.Context, queries *sqlcgen.Queries, userID int64, plays []Play) (int, error) {
-	if err := queries.DeleteTraktPlays(ctx, userID); err != nil {
-		return 0, fmt.Errorf("forget the history last read: %w", err)
-	}
-	kept := 0
-	for _, play := range plays {
-		if !play.HasID() {
-			continue
-		}
-		kind := kindMovie
-		if play.IsEpisode {
-			kind = kindEpisode
-		}
-		if err := queries.InsertTraktPlay(ctx, sqlcgen.InsertTraktPlayParams{
-			UserID: userID, HistoryID: play.HistoryID, Kind: kind, WatchedAt: play.WatchedAt.UnixMilli(),
-			Tmdb: orNil(play.TMDB), Imdb: orNil(play.IMDb), Tvdb: orNil(play.TVDB),
-		}); err != nil {
-			return 0, fmt.Errorf("keep a play of the history: %w", err)
-		}
-		kept++
-	}
-	return kept, nil
-}
-
-// keepHistory keeps a person's history read whole in place of the last, with the stamp it was read
-// for, marks what it matches watched and takes their resume points, in one transaction; unless the
-// person unlinked or linked anew while it was read. The resume points are not kept: a title added
-// later takes none.
-func (links *Links) keepHistory(ctx context.Context, userID int64, read *historyRead) {
-	now := links.clock.Now().UnixMilli()
-	kept, taken := 0, 0
+// applyPass applies a pass read whole, in one transaction, unless the person unlinked or linked
+// anew while it was read: then none of it is. One that fails to apply is made again after the
+// person's doubling wait.
+func (links *Links) applyPass(ctx context.Context, userID int64, pass *pullPass) {
+	now := links.clock.Now()
+	var kept passKept
 	err := links.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		link, err := store.OrNotFound(queries.GetTraktLink(ctx, userID))
-		if errors.Is(err, store.ErrNotFound) || (err == nil && link.LinkedAt != read.linkedAt) {
+		if errors.Is(err, store.ErrNotFound) || (err == nil && link.LinkedAt != pass.linkedAt) {
 			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("read the link: %w", err)
 		}
-		if kept, err = keepPlays(ctx, queries, userID, read.plays); err != nil {
-			return err
-		}
-		stamp := read.stamp
-		if err = queries.SetTraktWatchedStamp(ctx, sqlcgen.SetTraktWatchedStampParams{
-			WatchedStamp: &stamp, UserID: userID,
-		}); err != nil {
-			return fmt.Errorf("keep when the history changed: %w", err)
-		}
-		err = keepWatchedFromTrakt(ctx, queries, userID, now)
-		if err == nil {
-			taken, err = takeResumePoints(ctx, queries, userID, read.pauses, now)
-		}
+		kept, err = links.keepPass(ctx, queries, userID, pass, now.UnixMilli())
 		return err
 	})
 	if err != nil {
-		links.logger.ErrorContext(ctx, "a history read from Trakt cannot be kept",
-			slogx.EventKey, "traktHistoryKeepFailed", "userId", userID, "err", err)
+		links.dropPass(userID)
+		links.failed(userID, err)
+		links.logger.ErrorContext(ctx, "what was read of a person's Trakt cannot be kept",
+			slogx.EventKey, "traktPullKeepFailed", "userId", userID, "err", err)
 		return
 	}
 	links.logger.InfoContext(ctx, "a person's watching was read from their Trakt",
-		slogx.EventKey, "traktHistoryRead", "userId", userID, "playCount", kept,
-		"resumePointsTaken", taken)
-}
-
-// matchAll marks watched, for every linked person, the titles their history kept here matches,
-// those added since it was read included (rule 3, finding 9).
-func (links *Links) matchAll(ctx context.Context) {
-	people, err := links.database.Read().ListTraktLinkedPeople(ctx)
-	if err != nil {
-		links.logger.ErrorContext(ctx, "the people linked to Trakt cannot be read",
-			slogx.EventKey, "traktLinksReadFailed", "err", err)
-		return
-	}
-	now := links.clock.Now().UnixMilli()
-	for _, userID := range people {
-		err := links.database.Write(ctx, func(queries *sqlcgen.Queries) error {
-			return keepWatchedFromTrakt(ctx, queries, userID, now)
-		})
-		if err != nil {
-			links.logger.ErrorContext(ctx, "a history read from Trakt cannot be matched",
-				slogx.EventKey, "traktHistoryMatchFailed", "userId", userID, "err", err)
-		}
-	}
+		slogx.EventKey, "traktPulled", "userId", userID, "titlesChanged", kept.titles,
+		"entriesRead", kept.entries, "resumePointsTaken", kept.resumePoints)
 }
 
 // afterRead acts on Trakt's answer to a person's request as afterSend does: the next a second on,
 // the link ended for a refused token, Trakt's own wait for a 429, and a doubling wait for any other
-// failure. A history being read is kept, to go on from its page.
+// failure.
 func (links *Links) afterRead(ctx context.Context, userID int64, err error) {
 	if links.noteAnswer(ctx, err) {
-		return // Trakt down for everyone: the read goes on from its page once it answers
+		return // Trakt down for everyone: the pass is made again once it answers
 	}
 	switch {
 	case err == nil:
 		links.answered(ctx, userID)
 	case errors.Is(err, ErrRefused), errors.Is(err, secrets.ErrBoundUnopened):
-		delete(links.importing.reads, userID)
+		delete(links.importing.passes, userID)
 		links.markNeedsLinkingAgain(ctx, userID, err)
 	default:
 		if wait, isFirst := links.failed(userID, err); isFirst {

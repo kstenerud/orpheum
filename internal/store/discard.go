@@ -213,6 +213,7 @@ func tablesOutsideADiscard() map[string]TableInADiscard {
 		"trakt_sent":            {OutsideADiscard, "", "what a person's own Trakt was told (D610)", ""},
 		"trakt_write":           {OutsideADiscard, "", "what a person's own Trakt is still to be told (D622)", ""},
 		"trakt_work":            {OutsideADiscard, "", "what is kept of a title at a person's own Trakt (D622)", ""},
+		"trakt_show":            {OutsideADiscard, "", "what is kept of a show at a person's own Trakt (D622)", ""},
 		"role":                  {OutsideADiscard, "", "an account's (D130)", ""},
 		"role_library":          {OutsideADiscard, "", "an account's (D243 §4)", ""},
 		"secret":                {OutsideADiscard, "", "configuration, sealed (D194)", ""},

@@ -38,6 +38,31 @@ func (q *Queries) DeleteTraktBackfillsBeforeTheLast(ctx context.Context, userID 
 	return err
 }
 
+const deleteTraktShowLine = `-- name: DeleteTraktShowLine :exec
+DELETE FROM trakt_show WHERE user_id = ?1 AND trakt_show_id = ?2
+`
+
+type DeleteTraktShowLineParams struct {
+	UserID      int64
+	TraktShowID int64
+}
+
+// A show gone from the watched list of a person's Trakt.
+func (q *Queries) DeleteTraktShowLine(ctx context.Context, arg DeleteTraktShowLineParams) error {
+	_, err := q.db.ExecContext(ctx, deleteTraktShowLine, arg.UserID, arg.TraktShowID)
+	return err
+}
+
+const deleteTraktShowsOfUser = `-- name: DeleteTraktShowsOfUser :exec
+DELETE FROM trakt_show WHERE user_id = ?1
+`
+
+// Unlinking drops the shows' lines kept of the person's Trakt (D622 section 12), and their removal.
+func (q *Queries) DeleteTraktShowsOfUser(ctx context.Context, userID int64) error {
+	_, err := q.db.ExecContext(ctx, deleteTraktShowsOfUser, userID)
+	return err
+}
+
 const deleteTraktWorksOfUser = `-- name: DeleteTraktWorksOfUser :exec
 DELETE FROM trakt_work WHERE user_id = ?1
 `
@@ -343,6 +368,40 @@ func (q *Queries) InsertTraktWrite(ctx context.Context, arg InsertTraktWritePara
 	return id, err
 }
 
+const keepTraktWorkListed = `-- name: KeepTraktWorkListed :exec
+INSERT INTO trakt_work (user_id, work_id, trakt_item_id, trakt_show_id, line)
+VALUES (?1, ?2, ?3, ?4, ?5)
+ON CONFLICT (user_id, work_id) DO UPDATE SET
+  trakt_item_id = coalesce(excluded.trakt_item_id, trakt_work.trakt_item_id),
+  trakt_show_id = coalesce(excluded.trakt_show_id, trakt_work.trakt_show_id), line = excluded.line
+WHERE (coalesce(excluded.trakt_item_id, trakt_work.trakt_item_id),
+    coalesce(excluded.trakt_show_id, trakt_work.trakt_show_id), excluded.line)
+  IS NOT (trakt_work.trakt_item_id, trakt_work.trakt_show_id, trakt_work.line)
+`
+
+type KeepTraktWorkListedParams struct {
+	UserID      int64
+	WorkID      int64
+	TraktItemID *int64
+	TraktShowID *int64
+	Line        *string
+}
+
+// A title here as a read of a person's Trakt last found it (D622 section 7): Trakt's own id of the
+// film or episode, the show an episode's entries were read under, and a film's line in the watched
+// list, NULL once the film is gone from it.
+// Only when it changes something (D303, DL9).
+func (q *Queries) KeepTraktWorkListed(ctx context.Context, arg KeepTraktWorkListedParams) error {
+	_, err := q.db.ExecContext(ctx, keepTraktWorkListed,
+		arg.UserID,
+		arg.WorkID,
+		arg.TraktItemID,
+		arg.TraktShowID,
+		arg.Line,
+	)
+	return err
+}
+
 const listTraktBackfillPlays = `-- name: ListTraktBackfillPlays :many
 SELECT live_work_play.id, live_work_play.work_id, live_work_play.played_at
 FROM live_work_play
@@ -372,6 +431,80 @@ func (q *Queries) ListTraktBackfillPlays(ctx context.Context, userID int64) ([]L
 	for rows.Next() {
 		var i ListTraktBackfillPlaysRow
 		if err := rows.Scan(&i.ID, &i.WorkID, &i.PlayedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTraktFilmLines = `-- name: ListTraktFilmLines :many
+SELECT work_id, CAST(trakt_item_id AS INTEGER) AS trakt_item_id, CAST(line AS TEXT) AS line
+FROM trakt_work
+WHERE user_id = ?1 AND line IS NOT NULL AND trakt_item_id IS NOT NULL
+ORDER BY work_id
+`
+
+type ListTraktFilmLinesRow struct {
+	WorkID      int64
+	TraktItemID int64
+	Line        string
+}
+
+// The films at a person's Trakt whose line in the watched list was kept (D622 section 7): each title
+// here, Trakt's own id of the film and its line as last read.
+func (q *Queries) ListTraktFilmLines(ctx context.Context, userID int64) ([]ListTraktFilmLinesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTraktFilmLines, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTraktFilmLinesRow{}
+	for rows.Next() {
+		var i ListTraktFilmLinesRow
+		if err := rows.Scan(&i.WorkID, &i.TraktItemID, &i.Line); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTraktShowLines = `-- name: ListTraktShowLines :many
+SELECT trakt_show_id, line
+FROM trakt_show
+WHERE user_id = ?1
+ORDER BY trakt_show_id
+`
+
+type ListTraktShowLinesRow struct {
+	TraktShowID int64
+	Line        string
+}
+
+// The shows at a person's Trakt and their lines in the watched list as last read (D622 section 7).
+func (q *Queries) ListTraktShowLines(ctx context.Context, userID int64) ([]ListTraktShowLinesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTraktShowLines, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTraktShowLinesRow{}
+	for rows.Next() {
+		var i ListTraktShowLinesRow
+		if err := rows.Scan(&i.TraktShowID, &i.Line); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -426,6 +559,42 @@ func (q *Queries) ListTraktTitlesWaiting(ctx context.Context, userID int64) ([]L
 	return items, nil
 }
 
+const listTraktWorksOfShow = `-- name: ListTraktWorksOfShow :many
+SELECT work_id
+FROM trakt_work
+WHERE user_id = ?1 AND trakt_show_id = ?2
+ORDER BY work_id
+`
+
+type ListTraktWorksOfShowParams struct {
+	UserID      int64
+	TraktShowID *int64
+}
+
+// The titles here whose entries were last read under a show at a person's Trakt.
+func (q *Queries) ListTraktWorksOfShow(ctx context.Context, arg ListTraktWorksOfShowParams) ([]int64, error) {
+	rows, err := q.db.QueryContext(ctx, listTraktWorksOfShow, arg.UserID, arg.TraktShowID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var work_id int64
+		if err := rows.Scan(&work_id); err != nil {
+			return nil, err
+		}
+		items = append(items, work_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTraktWriters = `-- name: ListTraktWriters :many
 SELECT DISTINCT trakt_write.user_id
 FROM trakt_link
@@ -457,6 +626,26 @@ func (q *Queries) ListTraktWriters(ctx context.Context) ([]int64, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const setTraktShowLine = `-- name: SetTraktShowLine :exec
+INSERT INTO trakt_show (user_id, trakt_show_id, line)
+VALUES (?1, ?2, ?3)
+ON CONFLICT (user_id, trakt_show_id) DO UPDATE SET line = excluded.line
+WHERE trakt_show.line IS NOT excluded.line
+`
+
+type SetTraktShowLineParams struct {
+	UserID      int64
+	TraktShowID int64
+	Line        string
+}
+
+// A show's line in the watched list of a person's Trakt, as read.
+// Only when it changes something (D303, DL9).
+func (q *Queries) SetTraktShowLine(ctx context.Context, arg SetTraktShowLineParams) error {
+	_, err := q.db.ExecContext(ctx, setTraktShowLine, arg.UserID, arg.TraktShowID, arg.Line)
+	return err
 }
 
 const updateTraktWriteEntriesBefore = `-- name: UpdateTraktWriteEntriesBefore :exec

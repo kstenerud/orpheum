@@ -182,3 +182,55 @@ FROM trakt_play
 WHERE user_id = sqlc.arg(user_id) AND kind = sqlc.arg(kind) AND trakt_item_id IS NOT NULL
   AND (tmdb = sqlc.narg(tmdb) OR imdb = sqlc.narg(imdb) OR tvdb = sqlc.narg(tvdb))
 LIMIT 1;
+
+-- name: ListTraktFilmLines :many
+-- The films at a person's Trakt whose line in the watched list was kept (D622 section 7): each title
+-- here, Trakt's own id of the film and its line as last read.
+SELECT work_id, CAST(trakt_item_id AS INTEGER) AS trakt_item_id, CAST(line AS TEXT) AS line
+FROM trakt_work
+WHERE user_id = sqlc.arg(user_id) AND line IS NOT NULL AND trakt_item_id IS NOT NULL
+ORDER BY work_id;
+
+-- name: KeepTraktWorkListed :exec
+-- A title here as a read of a person's Trakt last found it (D622 section 7): Trakt's own id of the
+-- film or episode, the show an episode's entries were read under, and a film's line in the watched
+-- list, NULL once the film is gone from it.
+INSERT INTO trakt_work (user_id, work_id, trakt_item_id, trakt_show_id, line)
+VALUES (sqlc.arg(user_id), sqlc.arg(work_id), sqlc.narg(trakt_item_id), sqlc.narg(trakt_show_id), sqlc.narg(line))
+ON CONFLICT (user_id, work_id) DO UPDATE SET
+  trakt_item_id = coalesce(excluded.trakt_item_id, trakt_work.trakt_item_id),
+  trakt_show_id = coalesce(excluded.trakt_show_id, trakt_work.trakt_show_id), line = excluded.line
+-- Only when it changes something (D303, DL9).
+WHERE (coalesce(excluded.trakt_item_id, trakt_work.trakt_item_id),
+    coalesce(excluded.trakt_show_id, trakt_work.trakt_show_id), excluded.line)
+  IS NOT (trakt_work.trakt_item_id, trakt_work.trakt_show_id, trakt_work.line);
+
+-- name: ListTraktWorksOfShow :many
+-- The titles here whose entries were last read under a show at a person's Trakt.
+SELECT work_id
+FROM trakt_work
+WHERE user_id = sqlc.arg(user_id) AND trakt_show_id = sqlc.arg(trakt_show_id)
+ORDER BY work_id;
+
+-- name: ListTraktShowLines :many
+-- The shows at a person's Trakt and their lines in the watched list as last read (D622 section 7).
+SELECT trakt_show_id, line
+FROM trakt_show
+WHERE user_id = sqlc.arg(user_id)
+ORDER BY trakt_show_id;
+
+-- name: SetTraktShowLine :exec
+-- A show's line in the watched list of a person's Trakt, as read.
+INSERT INTO trakt_show (user_id, trakt_show_id, line)
+VALUES (sqlc.arg(user_id), sqlc.arg(trakt_show_id), sqlc.arg(line))
+ON CONFLICT (user_id, trakt_show_id) DO UPDATE SET line = excluded.line
+-- Only when it changes something (D303, DL9).
+WHERE trakt_show.line IS NOT excluded.line;
+
+-- name: DeleteTraktShowLine :exec
+-- A show gone from the watched list of a person's Trakt.
+DELETE FROM trakt_show WHERE user_id = sqlc.arg(user_id) AND trakt_show_id = sqlc.arg(trakt_show_id);
+
+-- name: DeleteTraktShowsOfUser :exec
+-- Unlinking drops the shows' lines kept of the person's Trakt (D622 section 12), and their removal.
+DELETE FROM trakt_show WHERE user_id = sqlc.arg(user_id);

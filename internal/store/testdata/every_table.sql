@@ -139,6 +139,7 @@ INSERT INTO trakt_write (user_id, work_id, action, play_id, at, progress, via, i
   VALUES (1, 1, 'add', 1, 1790000000000, 92.5, 'scrobble', 0, 0);
 INSERT INTO trakt_work (user_id, work_id, trakt_item_id, line, sent_trakt_at, is_refused)
   VALUES (1, 1, 11, '{"plays":1}', 1790000000000, 0);
+INSERT INTO trakt_show (user_id, trakt_show_id, line) VALUES (1, 500, '1|2026-01-01T00:00:00Z');
 INSERT INTO guessed_match (item_id, guessed_at) VALUES (1, 1790000000000);
 INSERT INTO invitation (id, role_id, admin_note, issued_at, made_user_id, made_at)
   VALUES (1, 2, 'Grandma', 1790000000000, NULL, NULL);

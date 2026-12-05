@@ -29,8 +29,8 @@ type fakeTrakt struct {
 	isEntered bool
 	// refusesApp is Trakt refusing this server's registration: 403 to everything.
 	refusesApp bool
-	// requests counts every request, and revokes the revokes.
-	requests, revokes int
+	// requests counts every request, revokes the revokes and asks those asking what changed.
+	requests, revokes, asks int
 	// scrobbles are the scrobbles' paths, each with the token it was sent with.
 	scrobbles []string
 }
@@ -69,9 +69,12 @@ func (fake *fakeTrakt) answer(writer http.ResponseWriter, request *http.Request)
 		fake.revokes++
 		body = `{}`
 	case "/sync/last_activities":
+		fake.asks++
 		// Nothing watched at Trakt: stage c's read finds it so and never holds back what is sent.
 		body = `{"all":"2026-01-01T00:00:00.000Z","movies":{},"episodes":{}}`
-	case "/sync/history/movies", "/sync/history/episodes":
+	case "/sync/history/movies", "/sync/history/episodes", "/sync/watched/movies", "/sync/watched/shows",
+		"/sync/playback":
+		// Nothing watched or paused at Trakt: the pull reads empty lists (D622 §7).
 		body = `[]`
 	default:
 		if strings.HasPrefix(request.URL.Path, "/search/") {
@@ -117,6 +120,38 @@ func (fake *fakeTrakt) sent() string {
 	fake.mutex.Lock()
 	defer fake.mutex.Unlock()
 	return strings.Join(fake.scrobbles, "\n")
+}
+
+// asked is how many times Trakt was asked what changed.
+func (fake *fakeTrakt) asked() int {
+	fake.mutex.Lock()
+	defer fake.mutex.Unlock()
+	return fake.asks
+}
+
+// Opening Home has the server's next tick ask the person's Trakt what changed, within the hour it
+// would wait otherwise; the answer to Home waits on no request to Trakt (D622 §7).
+func TestTrakt_OpeningHomeAsksTheirTraktWhatChanged(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.linkTrakt(t, admin)
+	harness.sendToTrakt(t)
+	asked := harness.traktFake.asked()
+	harness.sendToTrakt(t)
+	if got := harness.traktFake.asked(); got != asked {
+		t.Fatalf("with Home not opened, Trakt was asked what changed %d times in 4 s; want none", got-asked)
+	}
+	if answer := harness.do(t, http.MethodGet, "/home", admin, nil); answer.status != http.StatusOK {
+		t.Fatalf("GET /home = %d %s", answer.status, answer.body)
+	}
+	if got := harness.traktFake.asked(); got != asked {
+		t.Errorf("Home's answer asked Trakt %d times; want none, left to the tick", got-asked)
+	}
+	harness.sendToTrakt(t)
+	if got := harness.traktFake.asked(); got != asked+1 {
+		t.Errorf("after Home was opened, Trakt was asked what changed %d times; want once", got-asked)
+	}
 }
 
 // traktLink is the person's link as GET /me/trakt answers it.

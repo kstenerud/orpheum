@@ -31,10 +31,11 @@ func filmPlay(historyID int64, watchedAt time.Time, tmdb int64) map[string]any {
 	}
 }
 
-func episodePlay(historyID int64, watchedAt time.Time, tvdb int64) map[string]any {
+// episodePlay is a play of the episode with TVDB id 2002, the one episode the fixture holds.
+func episodePlay(historyID int64, watchedAt time.Time) map[string]any {
 	return map[string]any{
 		"id": historyID, "watched_at": watchedAt.UTC().Format(time.RFC3339), "action": "scrobble", "type": "episode",
-		"episode": map[string]any{"ids": map[string]any{"trakt": historyID + 2000, "tvdb": tvdb, "tmdb": nil}},
+		"episode": map[string]any{"ids": map[string]any{"trakt": historyID + 2000, "tvdb": int64(2002), "tmdb": nil}},
 	}
 }
 
@@ -51,16 +52,16 @@ func (fixture linksFixture) watchedHere(t *testing.T, title int64) string {
 	return rows[0]
 }
 
-// What a person watched at Trakt, read a page at a time to its end, marks the titles here it names
-// by their own ids watched, each counted once a play, its last watch Trakt's; and a mark from Trakt
-// is never sent back to it (D610 rule 7; plans/trakt.md, stage c).
+// What a person watched at Trakt, read title by title for the titles here alone, marks the titles
+// here it names by their own ids watched, each counted once a play, its last watch Trakt's; and a
+// mark from Trakt is never sent back to it (D610 rule 7; D622 §7).
 func TestImport_WhatThePersonWatchedAtTraktIsMarkedWatchedHereAndNotSentBack(t *testing.T) {
 	t.Parallel()
 	fixture := newImportFixture(t)
 	day := fixture.clock.Now().Add(-24 * time.Hour).Truncate(time.Second)
 	fixture.fake.watched("movies", filmPlay(1, day, 101), filmPlay(2, day.Add(time.Hour), 999))
 	fixture.fake.watched("episodes",
-		episodePlay(3, day.Add(2*time.Hour), 2002), episodePlay(4, day.Add(-time.Hour), 2002))
+		episodePlay(3, day.Add(2*time.Hour)), episodePlay(4, day.Add(-time.Hour)))
 	fixture.ticks(t, 8)
 	if got, want := fixture.watchedHere(t, film), fmt.Sprintf("1 by trakt at %d", day.UnixMilli()); got != want {
 		t.Errorf("the film watched once at Trakt is %s here; want %s", got, want)
@@ -69,8 +70,11 @@ func TestImport_WhatThePersonWatchedAtTraktIsMarkedWatchedHereAndNotSentBack(t *
 	if got := fixture.watchedHere(t, episodeTitle); got != want {
 		t.Errorf("the episode watched twice at Trakt is %s here; want %s", got, want)
 	}
-	if got := len(fixture.fake.requestsTo("/sync/history/movies")); got != 2 {
-		t.Errorf("the films' history was asked for %d pages; want 2, the last empty", got)
+	if got := len(fixture.fake.requestsTo("/sync/history/movies/1101")); got != 1 {
+		t.Errorf("the film here had its entries asked for %d times; want once", got)
+	}
+	if got := len(fixture.fake.requestsTo("/sync/history/movies/1999")); got != 0 {
+		t.Errorf("a film not here had its entries asked for %d times; want never", got)
 	}
 	fixture.ticks(t, 5)
 	fixture.wantScrobbles(t)
@@ -107,8 +111,8 @@ func TestImport_AnUnchangedTraktIsAskedHourlyAndItsHistoryNotReadAgain(t *testin
 	}
 }
 
-// A title added to the library after its play was read is watched within a quarter of an hour,
-// matched against the history kept here with no request to Trakt (finding 9).
+// A title added to the library after its play was read is watched once the person's watching at
+// Trakt next changes: its line was never kept, so it is read then (D622 §7).
 func TestImport_ATitleAddedLaterIsMatchedWithoutAskingTrakt(t *testing.T) {
 	t.Parallel()
 	fixture := newImportFixture(t)
@@ -119,14 +123,12 @@ func TestImport_ATitleAddedLaterIsMatchedWithoutAskingTrakt(t *testing.T) {
 	}
 	storetest.ExecRaw(t, fixture.database.Path(),
 		`INSERT INTO item_provider_id (item_id, provider, provider_id) VALUES (14, 'tmdb', '104')`)
-	asked := fixture.fake.count()
-	fixture.clock.Advance(matchInterval)
-	fixture.links.Tick(t.Context())
+	fixture.fake.watched("movies", filmPlay(2, fixture.clock.Now(), 101),
+		filmPlay(1, fixture.clock.Now().Add(-time.Hour), 104))
+	fixture.clock.Advance(checkInterval)
+	fixture.ticks(t, 8)
 	if got := fixture.watchedHere(t, 14); !strings.HasPrefix(got, "1 by trak") {
-		t.Errorf("a quarter of an hour after its id was found, the film is %s; want watched from Trakt", got)
-	}
-	if fixture.fake.count() != asked {
-		t.Errorf("matching asked Trakt %d times; want none", fixture.fake.count()-asked)
+		t.Errorf("after its id was found and Trakt changed, the film is %s; want watched from Trakt", got)
 	}
 }
 
@@ -160,14 +162,15 @@ func TestImport_UnlinkingForgetsWhatWasReadAndARefusedReadEndsTheLink(t *testing
 	fixture := newImportFixture(t)
 	fixture.fake.watched("movies", filmPlay(1, fixture.clock.Now().Add(-time.Hour), 101))
 	fixture.ticks(t, 8)
-	if rows := storetest.QueryRaw(t, fixture.database.Path(), `SELECT history_id FROM trakt_play`); len(rows) != 1 {
-		t.Fatalf("after the read, trakt_play = %v; want the film's play", rows)
+	const lines = `SELECT line FROM trakt_work WHERE line IS NOT NULL`
+	if rows := storetest.QueryRaw(t, fixture.database.Path(), lines); len(rows) != 1 {
+		t.Fatalf("after the read, the lines kept = %v; want the film's", rows)
 	}
 	if _, err := fixture.links.Unlink(t.Context(), person); err != nil {
 		t.Fatal(err)
 	}
-	if rows := storetest.QueryRaw(t, fixture.database.Path(), `SELECT history_id FROM trakt_play`); len(rows) != 0 {
-		t.Errorf("after unlinking, trakt_play = %v; want nothing", rows)
+	if rows := storetest.QueryRaw(t, fixture.database.Path(), lines); len(rows) != 0 {
+		t.Errorf("after unlinking, the lines kept = %v; want nothing", rows)
 	}
 	if got := fixture.watchedHere(t, film); !strings.HasPrefix(got, "1 by trak") {
 		t.Errorf("after unlinking, the film is %s; want still watched", got)
@@ -206,7 +209,7 @@ func TestPlays_APlayFromTraktIsHeldOnce(t *testing.T) {
 		fmt.Sprintf(`INSERT INTO work_play (user_id, work_id, played_at, how, trakt_history_id, trakt_watched_at)
 			VALUES (%d, %d, %d, 'play', 3, %d)`, person, episodeTitle, first.UnixMilli(), first.UnixMilli()))
 	fixture.fake.watched("movies", filmPlay(1, first, 101))
-	fixture.fake.watched("episodes", episodePlay(3, first, 2002))
+	fixture.fake.watched("episodes", episodePlay(3, first))
 	fixture.ticks(t, 8)
 	fixture.clock.Advance(time.Hour)
 	fixture.ticks(t, 8)

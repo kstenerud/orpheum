@@ -426,6 +426,9 @@ func (links *Links) afterWrite(
 	ctx context.Context, userID int64, write sqlcgen.GetNextTraktWriteRow, how tried, err error,
 ) {
 	isRefusedTitle := errors.Is(err, ErrUnknownTitle) || errors.Is(err, errNotAtTrakt)
+	if err == nil || how != triedNot {
+		links.dropPass(userID) // read before Trakt took the write: it would retire the play just sent
+	}
 	if err != nil && how != triedNot && !isRefusedTitle {
 		if keepErr := links.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 			return playback.TraktWriteTried(ctx, queries, write.ID, how == triedUnknown)
@@ -492,7 +495,7 @@ func (links *Links) refuseTitle(ctx context.Context, userID, titleID int64) {
 func (links *Links) emptyQueue(ctx context.Context) {
 	links.sending.hasCursor = false
 	clear(links.sending.queued)
-	clear(links.importing.reads)
+	clear(links.importing.passes)
 	if links.sending.isEmptied {
 		return
 	}

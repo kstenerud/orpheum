@@ -84,38 +84,6 @@ func matchTitles(ctx context.Context, queries *sqlcgen.Queries, named []Named) (
 	return matched, nil
 }
 
-// keepWatchedFromTrakt marks userID's titles watched by the history read from their Trakt and kept
-// here, matched to the titles as they are now, those added since it was read included (finding 9).
-func keepWatchedFromTrakt(ctx context.Context, queries *sqlcgen.Queries, userID, now int64) error {
-	plays, err := queries.ListTraktPlays(ctx, userID)
-	if err != nil {
-		return fmt.Errorf("read the history kept from Trakt: %w", err)
-	}
-	named := make([]Named, 0, len(plays))
-	for _, play := range plays {
-		named = append(named, Named{
-			IsEpisode: play.Kind == kindEpisode, TMDB: orEmpty(play.Tmdb), IMDb: orEmpty(play.Imdb),
-			TVDB: orEmpty(play.Tvdb),
-		})
-	}
-	matched, err := matchTitles(ctx, queries, named)
-	if err != nil {
-		return err
-	}
-	var watches []playback.TraktWatch
-	for index, play := range plays {
-		for _, title := range matched[index] {
-			watches = append(watches, playback.TraktWatch{
-				TitleID: title, HistoryID: play.HistoryID, WatchedAt: play.WatchedAt,
-			})
-		}
-	}
-	if err := playback.KeepWatchedFromTrakt(ctx, queries, userID, watches, now); err != nil {
-		return fmt.Errorf("mark what Trakt watched: %w", err)
-	}
-	return nil
-}
-
 // takeResumePoints takes the resume points read from userID's Trakt into the titles they match, as
 // of now, and answers how many it took (the owner, 2026-12-04: "A Trakt resume point is taken only
 // where there is no position here, or the one here is older"). A title takes its latest pause, at
@@ -202,11 +170,4 @@ func resumePoint(files []sqlcgen.ListTraktResumeFilesRow, pause Pause, pausedAt 
 		PositionMs: int64(math.Round(pause.Progress / 100 * float64(into.DurationMs))),
 		PausedAt:   pausedAt,
 	}, true
-}
-
-func orEmpty(id *string) string {
-	if id == nil {
-		return ""
-	}
-	return *id
 }

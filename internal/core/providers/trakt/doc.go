@@ -105,16 +105,24 @@
 //   - The OAuth routes (the device link's, a refresh, a revoke) are asked at Trakt's sign-in host,
 //     and everything else at its API's.
 //     TestClient_TheOAuthRoutesAreAskedAtTraktsSignInHostAndTheRestAtItsAPI.
-//   - What a person watched at Trakt is read to each history's last page, kept whole, and marks
-//     the titles it names by their own ids watched: counted the higher of here and Trakt, its last
-//     watch the later, never against a mark unwatched here after the play.
+//   - What a person changes at their own Trakt comes here in two steps (D622 §7): last_activities
+//     at most hourly, or at the next tick after they open Home, at most once a minute
+//     (homeAskInterval); the watched list only when its watched stamps are unequal to the kept ones;
+//     and a title's entries only where its line in the list is new, changed or gone. The stamps are
+//     kept only once the whole pass is, so a failed pass is made again; the admin's switch off reads
+//     nothing. TestPull_NothingIsReadWhenLastActivitiesIsUnchanged,
+//     TestPull_OnlyChangedTitlesEntriesAreRead, TestPull_AShowWithoutSeasonsIsRead,
+//     TestPull_AFailedPassRepeats, TestPull_OpeningHomeAsksAtMostOnceAMinute,
+//     TestPull_TheSwitchOffReadsNothing, TestImport_AnUnchangedTraktIsAskedHourlyAndItsHistoryNotReadAgain.
+//   - Each changed title is applied by D622 §5: an entry no live play references becomes a play
+//     'trakt' at Trakt's time, or brings back the retired play that references it; a play whose
+//     entry is gone, or whose title left the list, is retired as gone, a play referencing no entry
+//     never, and nothing with a write waiting. The watched state follows from the live plays.
+//     TestPull_AnEntryAddedElsewhereBecomesAPlay, TestPull_AnEntryGoneRetiresItsPlay,
+//     TestPull_ATitleGoneFromTraktRetiresItsReferencedPlaysAlone, TestPull_APlayWaitingToBeSentIsLeftAlone,
 //     TestImport_WhatThePersonWatchedAtTraktIsMarkedWatchedHereAndNotSentBack,
-//     TestImport_AnUnmarkHereBeatsOlderPlaysAtTrakt.
-//   - Trakt is asked within the hour whether a person's watching changed, and their history is
-//     read only when it did; a title added later is matched within a quarter of an hour with no
-//     request. TestImport_AnUnchangedTraktIsAskedHourlyAndItsHistoryNotReadAgain,
-//     TestImport_ATitleAddedLaterIsMatchedWithoutAskingTrakt.
-//   - Unlinking deletes the history read; what it marked watched stays; a refused token on a read
+//     TestImport_AnUnmarkHereBeatsOlderPlaysAtTrakt, TestImport_ATitleAddedLaterIsMatchedWithoutAskingTrakt.
+//   - Unlinking forgets what was read; what it marked watched stays; a refused token on a read
 //     ends the link. TestImport_UnlinkingForgetsWhatWasReadAndARefusedReadEndsTheLink.
 //   - A resume point at Trakt is read with the history it changes with, matched by the same one
 //     matcher (MatchTraktTitles), and taken only into a title with no position here watched at or

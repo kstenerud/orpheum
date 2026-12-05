@@ -88,37 +88,6 @@ func (q *Queries) GetTraktLink(ctx context.Context, userID int64) (TraktLink, er
 	return i, err
 }
 
-const insertTraktPlay = `-- name: InsertTraktPlay :exec
-INSERT INTO trakt_play (user_id, history_id, kind, watched_at, tmdb, imdb, tvdb)
-VALUES (?1, ?2, ?3, ?4, ?5,
-  ?6, ?7)
-ON CONFLICT (user_id, history_id) DO NOTHING
-`
-
-type InsertTraktPlayParams struct {
-	UserID    int64
-	HistoryID int64
-	Kind      string
-	WatchedAt int64
-	Tmdb      *string
-	Imdb      *string
-	Tvdb      *string
-}
-
-// One play of a person's history at Trakt, by the ids Trakt gave its film or episode.
-func (q *Queries) InsertTraktPlay(ctx context.Context, arg InsertTraktPlayParams) error {
-	_, err := q.db.ExecContext(ctx, insertTraktPlay,
-		arg.UserID,
-		arg.HistoryID,
-		arg.Kind,
-		arg.WatchedAt,
-		arg.Tmdb,
-		arg.Imdb,
-		arg.Tvdb,
-	)
-	return err
-}
-
 const listTraktFileTitles = `-- name: ListTraktFileTitles :many
 SELECT DISTINCT work.id AS work_id, work.kind, CAST(coalesce(file_probe.duration_ms, 0) AS INTEGER) AS duration_ms
 FROM file_filing
@@ -150,34 +119,6 @@ func (q *Queries) ListTraktFileTitles(ctx context.Context, fileID int64) ([]List
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listTraktLinkedPeople = `-- name: ListTraktLinkedPeople :many
-SELECT user_id FROM trakt_link ORDER BY user_id
-`
-
-// Every linked person, whose history read from Trakt is matched to the library's titles.
-func (q *Queries) ListTraktLinkedPeople(ctx context.Context) ([]int64, error) {
-	rows, err := q.db.QueryContext(ctx, listTraktLinkedPeople)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []int64{}
-	for rows.Next() {
-		var user_id int64
-		if err := rows.Scan(&user_id); err != nil {
-			return nil, err
-		}
-		items = append(items, user_id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err
@@ -299,52 +240,6 @@ func (q *Queries) ListTraktPlayEvents(ctx context.Context, arg ListTraktPlayEven
 			&i.Kind,
 			&i.PositionMs,
 			&i.HappenedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listTraktPlays = `-- name: ListTraktPlays :many
-SELECT history_id, kind, watched_at, tmdb, imdb, tvdb FROM trakt_play
-WHERE user_id = ?1
-ORDER BY history_id
-`
-
-type ListTraktPlaysRow struct {
-	HistoryID int64
-	Kind      string
-	WatchedAt int64
-	Tmdb      *string
-	Imdb      *string
-	Tvdb      *string
-}
-
-// A person's history read from their own Trakt, as kept: what the matcher matches to titles here.
-func (q *Queries) ListTraktPlays(ctx context.Context, userID int64) ([]ListTraktPlaysRow, error) {
-	rows, err := q.db.QueryContext(ctx, listTraktPlays, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListTraktPlaysRow{}
-	for rows.Next() {
-		var i ListTraktPlaysRow
-		if err := rows.Scan(
-			&i.HistoryID,
-			&i.Kind,
-			&i.WatchedAt,
-			&i.Tmdb,
-			&i.Imdb,
-			&i.Tvdb,
 		); err != nil {
 			return nil, err
 		}

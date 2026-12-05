@@ -91,6 +91,9 @@ func (server *Server) getHome(ctx context.Context, input *struct{ AuthorizationH
 	if err != nil {
 		return nil, err
 	}
+	if dependencies.Trakt != nil {
+		dependencies.Trakt.HomeOpened(principal.UserID) // asks the next tick, never waits on Trakt (D622)
+	}
 	reach, err := server.homeReach(ctx, dependencies, principal)
 	if err != nil {
 		return nil, err

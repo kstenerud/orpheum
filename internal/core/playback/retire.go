@@ -65,8 +65,9 @@ type GoneFromTrakt struct {
 
 // RetireGoneFromTrakt retires as gone, at now, the plays of gone's title whose entries Trakt no
 // longer holds, or every play of it where Trakt holds none, referenced or not; a play whose write
-// still waits to be sent stays, since once sent Trakt holds it (D622 §5). It logs how many went. The
-// present read of Trakt only adds; stage 4's pull, which finds what is gone, calls this.
+// still waits to be sent stays, since once sent Trakt holds it (D622 §5). A title left with no live
+// play is no longer watched (§6). It logs how many went. The trakt package's pull, which finds what
+// is gone, calls this with the entries gone alone, never IsWholeTitle (D622 stage 4's brief).
 func RetireGoneFromTrakt(
 	ctx context.Context, queries *sqlcgen.Queries, logger *slog.Logger, gone GoneFromTrakt, now int64,
 ) error {
@@ -85,11 +86,23 @@ func RetireGoneFromTrakt(
 	if err != nil {
 		return fmt.Errorf("retire user %d's plays of title %d gone from Trakt: %w", gone.UserID, gone.TitleID, err)
 	}
-	if retired > 0 {
-		logger.InfoContext(ctx, "plays gone from Trakt retired", slogx.EventKey, "traktPlaysGone",
-			"userId", gone.UserID, "titleId", gone.TitleID, "entries", len(gone.HistoryIDs),
-			"wholeTitle", gone.IsWholeTitle, "plays", retired)
+	if retired == 0 {
+		return nil
 	}
+	err = queries.ForgetWatchedWithoutPlays(ctx, sqlcgen.ForgetWatchedWithoutPlaysParams{
+		UserID: gone.UserID, WorkID: gone.TitleID,
+	})
+	if err == nil {
+		err = queries.ForgetUnmarkedWithoutPlays(ctx, sqlcgen.ForgetUnmarkedWithoutPlaysParams{
+			UserID: gone.UserID, WorkID: gone.TitleID,
+		})
+	}
+	if err != nil {
+		return fmt.Errorf("unmark user %d's title %d, its plays gone from Trakt: %w", gone.UserID, gone.TitleID, err)
+	}
+	logger.InfoContext(ctx, "plays gone from Trakt retired", slogx.EventKey, "traktPlaysGone",
+		"userId", gone.UserID, "titleId", gone.TitleID, "entries", len(gone.HistoryIDs),
+		"wholeTitle", gone.IsWholeTitle, "plays", retired)
 	return nil
 }
 

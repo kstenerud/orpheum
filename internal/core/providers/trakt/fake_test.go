@@ -48,7 +48,11 @@ type fakeTrakt struct {
 	activities string
 	history    map[string][]map[string]any
 	pauses     []map[string]any
-	requests   []fakeRequest
+	// pausedAt is what /sync/last_activities says of when they last paused, and noSeasons whether
+	// the watched list gives a show's seasons.
+	pausedAt  string
+	noSeasons bool
+	requests  []fakeRequest
 	// failures holds what the fake could not write, for the test to fail on.
 	failures []error
 	state    fakeState
@@ -148,12 +152,20 @@ func (fake *fakeTrakt) answer(path string, status int) {
 	fake.statusByPath[path] = status
 }
 
+// answerAgain has path answered as the fake would, the status a test set for it gone.
+func (fake *fakeTrakt) answerAgain(path string) {
+	fake.mutex.Lock()
+	defer fake.mutex.Unlock()
+	delete(fake.statusByPath, path)
+}
+
 // watched makes the person's history at Trakt plays, of "movies" or "episodes", and says it
 // changed, as watching at Trakt does.
 func (fake *fakeTrakt) watched(kind string, plays ...map[string]any) {
 	fake.mutex.Lock()
 	defer fake.mutex.Unlock()
 	fake.history[kind] = plays
+	fake.hold(kind, plays)
 	fake.moved()
 }
 
@@ -163,7 +175,15 @@ func (fake *fakeTrakt) paused(pauses ...map[string]any) {
 	fake.mutex.Lock()
 	defer fake.mutex.Unlock()
 	fake.pauses = pauses
-	fake.moved()
+	fake.pausedAt = time.Unix(int64(len(fake.pausedAt)), 0).UTC().Format(time.RFC3339) + fake.pausedAt
+}
+
+// givesNoSeasons makes the watched list give each show without its seasons, as the real Trakt was
+// measured to.
+func (fake *fakeTrakt) givesNoSeasons() {
+	fake.mutex.Lock()
+	defer fake.mutex.Unlock()
+	fake.noSeasons = true
 }
 
 func (fake *fakeTrakt) count() int {
@@ -271,8 +291,9 @@ func (fake *fakeTrakt) ownAnswer(request *http.Request) any {
 		return map[string]any{"user": map[string]any{"username": "someone"}}
 	case "/sync/last_activities":
 		return map[string]any{
-			"all": fake.activities, "movies": map[string]any{"watched_at": fake.activities},
-			"episodes": map[string]any{"watched_at": fake.activities},
+			"all":      fake.activities,
+			"movies":   map[string]any{"watched_at": fake.activities, "paused_at": fake.pausedAt},
+			"episodes": map[string]any{"watched_at": fake.activities, "paused_at": fake.pausedAt},
 		}
 	}
 	lists := map[string][]map[string]any{

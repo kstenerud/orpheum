@@ -372,3 +372,22 @@ FROM version
 CROSS JOIN file_filing ON file_filing.version_id = version.id
 CROSS JOIN play_position ON play_position.user_id = sqlc.arg(user_id) AND play_position.file_id = file_filing.file_id
 WHERE version.work_id = sqlc.arg(work_id) AND version.removed_at IS NULL;
+
+-- name: ForgetWatchedWithoutPlays :exec
+-- A title whose last live play went is no longer watched (D622 section 6): its mark keeps when it
+-- was marked by hand, so an older play at Trakt is still not counted after it; one never marked
+-- goes (ForgetUnmarkedWithoutPlays), as a row must hold a watch or a mark.
+UPDATE work_watched
+SET watched_at = NULL, play_count = 0, last_watched_at = NULL, source = NULL
+WHERE work_watched.user_id = sqlc.arg(user_id) AND work_watched.work_id = sqlc.arg(work_id)
+  AND work_watched.watched_at IS NOT NULL AND work_watched.marked_at IS NOT NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM live_work_play AS held WHERE held.user_id = sqlc.arg(user_id) AND held.work_id = sqlc.arg(work_id));
+
+-- name: ForgetUnmarkedWithoutPlays :exec
+-- A title never marked by hand whose last live play went is no longer watched (D622 section 6).
+DELETE FROM work_watched
+WHERE work_watched.user_id = sqlc.arg(user_id) AND work_watched.work_id = sqlc.arg(work_id)
+  AND work_watched.marked_at IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM live_work_play AS held WHERE held.user_id = sqlc.arg(user_id) AND held.work_id = sqlc.arg(work_id));

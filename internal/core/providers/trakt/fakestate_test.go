@@ -4,6 +4,7 @@ package trakt
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
@@ -74,6 +75,57 @@ func newFakeState() fakeState {
 		clock:   clocktest.NewFake(time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)),
 		unknown: map[int64]bool{}, entries: map[string][]fakeEntry{}, lastID: 3_000_000_000,
 	}
+}
+
+// hold makes the entries of kind, "movies" or "episodes", of the account fakeAccessToken is for the
+// plays given as Trakt's history gives them, each title known by Trakt's own id: a film's 1000 on
+// its TMDB id, an episode's 2000 on its TVDB id, in fakeShow's first season. Called with the mutex
+// held.
+func (fake *fakeTrakt) hold(kind string, plays []map[string]any) {
+	isEpisode := kind == "episodes"
+	kept := slices.DeleteFunc(slices.Clone(fake.state.entries[fakeAccessToken]),
+		func(entry fakeEntry) bool { return entry.title.isEpisode == isEpisode })
+	for _, play := range plays {
+		entry, err := playEntry(isEpisode, play)
+		if err != nil {
+			fake.failures = append(fake.failures, err)
+			continue
+		}
+		if !slices.ContainsFunc(fake.state.titles, entry.title.isNamedBy) {
+			fake.state.titles = append(fake.state.titles, entry.title)
+		}
+		kept = append(kept, entry)
+	}
+	fake.state.entries[fakeAccessToken] = kept
+}
+
+// playEntry is the entry a play in Trakt's history names, as filmPlay and episodePlay make one.
+func playEntry(isEpisode bool, play map[string]any) (fakeEntry, error) {
+	id, isID := play["id"].(int64)
+	stamp, isStamp := play["watched_at"].(string)
+	key := "movie"
+	if isEpisode {
+		key = "episode"
+	}
+	item, isItem := play[key].(map[string]any)
+	if !isID || !isStamp || !isItem {
+		return fakeEntry{}, fmt.Errorf("the fake cannot hold play %v", play)
+	}
+	ids, isIDs := item["ids"].(map[string]any)
+	watchedAt, err := time.Parse(time.RFC3339, stamp)
+	if !isIDs || err != nil {
+		return fakeEntry{}, fmt.Errorf("the fake cannot hold play %v: %w", play, err)
+	}
+	title := fakeTitle{isEpisode: isEpisode, runtime: fakeFilmRuntime}
+	if isEpisode {
+		tvdb, _ := ids["tvdb"].(int64) //nolint:errcheck // absent is 0
+		title.tvdb, title.trakt, title.runtime = tvdb, 2000+tvdb, fakeEpisodeRuntime
+		title.show, title.season, title.number = fakeShow, 1, int(tvdb)
+	} else {
+		tmdb, _ := ids["tmdb"].(int64) //nolint:errcheck // absent is 0
+		title.tmdb, title.trakt = tmdb, 1000+tmdb
+	}
+	return fakeEntry{id: id, title: title, watchedAt: watchedAt}, nil
 }
 
 // holdPlays sets how the fake's accounts hold the plays of a title.
@@ -445,10 +497,14 @@ func (fake *fakeTrakt) watchedShows(token string) []map[string]any {
 		for number, episodes := range show.seasons {
 			seasons = append(seasons, map[string]any{"number": number, "episodes": episodes})
 		}
-		lines = append(lines, map[string]any{
+		line := map[string]any{
 			"plays": show.plays, "last_watched_at": show.last.Format(traktTime), "reset_at": nil,
-			"show": map[string]any{"ids": map[string]any{"trakt": id}}, "seasons": seasons,
-		})
+			"show": map[string]any{"ids": map[string]any{"trakt": id}},
+		}
+		if !fake.noSeasons {
+			line["seasons"] = seasons
+		}
+		lines = append(lines, line)
 	}
 	return lines
 }

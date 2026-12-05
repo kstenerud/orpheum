@@ -251,8 +251,6 @@ func wholeReadsAllowed() map[string]string {
 			"(D622 section 8)",
 		"EndEveryTraktHistoryOffer": few + "people with a Trakt link; the switch off ends every offer at " +
 			"linking being sent, once (D622 section 9)",
-		"ListTraktLinkedPeople": few + "people with a Trakt link; their history is matched every quarter " +
-			"of an hour (D610, stage c)",
 		"ListRoles":         few + "roles and people; the admin lists them (D243 section 4)",
 		"ListRoleLibraries": few + "roles' libraries; the admin lists them (D243 section 4)",
 		"DeleteRole":        few + "people, whose roles a removed role's check reads",

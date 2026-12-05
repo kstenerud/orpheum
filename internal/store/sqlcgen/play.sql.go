@@ -166,6 +166,47 @@ func (q *Queries) FoldWatchingOfPurgedFiles(ctx context.Context, fileIdsJson str
 	return err
 }
 
+const forgetUnmarkedWithoutPlays = `-- name: ForgetUnmarkedWithoutPlays :exec
+DELETE FROM work_watched
+WHERE work_watched.user_id = ?1 AND work_watched.work_id = ?2
+  AND work_watched.marked_at IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM live_work_play AS held WHERE held.user_id = ?1 AND held.work_id = ?2)
+`
+
+type ForgetUnmarkedWithoutPlaysParams struct {
+	UserID int64
+	WorkID int64
+}
+
+// A title never marked by hand whose last live play went is no longer watched (D622 section 6).
+func (q *Queries) ForgetUnmarkedWithoutPlays(ctx context.Context, arg ForgetUnmarkedWithoutPlaysParams) error {
+	_, err := q.db.ExecContext(ctx, forgetUnmarkedWithoutPlays, arg.UserID, arg.WorkID)
+	return err
+}
+
+const forgetWatchedWithoutPlays = `-- name: ForgetWatchedWithoutPlays :exec
+UPDATE work_watched
+SET watched_at = NULL, play_count = 0, last_watched_at = NULL, source = NULL
+WHERE work_watched.user_id = ?1 AND work_watched.work_id = ?2
+  AND work_watched.watched_at IS NOT NULL AND work_watched.marked_at IS NOT NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM live_work_play AS held WHERE held.user_id = ?1 AND held.work_id = ?2)
+`
+
+type ForgetWatchedWithoutPlaysParams struct {
+	UserID int64
+	WorkID int64
+}
+
+// A title whose last live play went is no longer watched (D622 section 6): its mark keeps when it
+// was marked by hand, so an older play at Trakt is still not counted after it; one never marked
+// goes (ForgetUnmarkedWithoutPlays), as a row must hold a watch or a mark.
+func (q *Queries) ForgetWatchedWithoutPlays(ctx context.Context, arg ForgetWatchedWithoutPlaysParams) error {
+	_, err := q.db.ExecContext(ctx, forgetWatchedWithoutPlays, arg.UserID, arg.WorkID)
+	return err
+}
+
 const getFileDuration = `-- name: GetFileDuration :one
 
 SELECT duration_ms FROM file_probe WHERE file_id = ?1

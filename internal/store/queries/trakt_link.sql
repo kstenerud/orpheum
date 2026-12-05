@@ -45,10 +45,6 @@ SELECT user_id, linked_at, watched_stamp FROM trakt_link
 WHERE needs_link_again = 0 AND expires_at > sqlc.arg(now)
 ORDER BY user_id;
 
--- name: ListTraktLinkedPeople :many
--- Every linked person, whose history read from Trakt is matched to the library's titles.
-SELECT user_id FROM trakt_link ORDER BY user_id;
-
 -- name: SetTraktWatchedStamp :exec
 -- What Trakt said of when the person's watching last changed, once their history so read is kept.
 UPDATE trakt_link SET watched_stamp = sqlc.arg(watched_stamp)
@@ -58,19 +54,6 @@ WHERE user_id = sqlc.arg(user_id) AND watched_stamp IS NOT sqlc.arg(watched_stam
 -- A history read afresh replaces the last; unlinking forgets it, and a person's removal, which
 -- unlinks first (plans/trakt.md, finding 9).
 DELETE FROM trakt_play WHERE user_id = sqlc.arg(user_id);
-
--- name: InsertTraktPlay :exec
--- One play of a person's history at Trakt, by the ids Trakt gave its film or episode.
-INSERT INTO trakt_play (user_id, history_id, kind, watched_at, tmdb, imdb, tvdb)
-VALUES (sqlc.arg(user_id), sqlc.arg(history_id), sqlc.arg(kind), sqlc.arg(watched_at), sqlc.narg(tmdb),
-  sqlc.narg(imdb), sqlc.narg(tvdb))
-ON CONFLICT (user_id, history_id) DO NOTHING;
-
--- name: ListTraktPlays :many
--- A person's history read from their own Trakt, as kept: what the matcher matches to titles here.
-SELECT history_id, kind, watched_at, tmdb, imdb, tvdb FROM trakt_play
-WHERE user_id = sqlc.arg(user_id)
-ORDER BY history_id;
 
 -- name: MatchTraktTitles :many
 -- The one matcher of what a person's Trakt names to the titles here (rule 4): each named film or

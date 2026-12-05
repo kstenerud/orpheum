@@ -316,6 +316,9 @@ func ForgetLinkOf(ctx context.Context, queries *sqlcgen.Queries, userID int64) e
 	if err := queries.DeleteTraktWorksOfUser(ctx, userID); err != nil {
 		return fmt.Errorf("delete what was kept of a Trakt link's titles: %w", err)
 	}
+	if err := queries.DeleteTraktShowsOfUser(ctx, userID); err != nil {
+		return fmt.Errorf("delete what was kept of a Trakt link's shows: %w", err)
+	}
 	if err := queries.DeleteTraktPlays(ctx, userID); err != nil {
 		return fmt.Errorf("delete the history read from a Trakt link: %w", err)
 	}

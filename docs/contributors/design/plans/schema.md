@@ -1083,7 +1083,18 @@ CREATE TABLE trakt_work (                                   -- class A (D622)
   line          TEXT,
   sent_trakt_at INTEGER,
   is_refused    INTEGER NOT NULL DEFAULT 0 CHECK (is_refused IN (0, 1)),
+  trakt_show_id INTEGER,                    -- the show at Trakt an episode's entries were read under (0113)
   PRIMARY KEY (user_id, work_id)
+) WITHOUT ROWID, STRICT;
+
+-- A show's line in a person's watched list at Trakt as last read (0113; D622 section 7): a show is
+-- no title here, so its line is kept apart, and its entries are read again only when it changes
+-- (TestPull_OnlyChangedTitlesEntriesAreRead). Unlinking, and a person's removal, delete their rows.
+CREATE TABLE trakt_show (                                   -- class A (D622)
+  user_id       INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
+  trakt_show_id INTEGER NOT NULL,
+  line          TEXT NOT NULL,
+  PRIMARY KEY (user_id, trakt_show_id)
 ) WITHOUT ROWID, STRICT;
 
 -- A film or series the matcher settled by a guess among several of its name, marked on its poster
@@ -1701,6 +1712,7 @@ second writer, or on a writer this table does not name. A table no package write
 | `trakt_play` | persistent.db | `internal/core/providers/trakt` | |
 | `trakt_write` | persistent.db | `internal/core/playback` | the queue to Trakt (D622): written in the transaction of the play it sends; the trakt package sends it through playback's functions |
 | `trakt_work` | persistent.db | `internal/core/providers/trakt` | what is kept of each title at a person's Trakt (D622) |
+| `trakt_show` | persistent.db | `internal/core/providers/trakt` | each show's line in the watched list at a person's Trakt (D622 §7) |
 | `guessed_match` | persistent.db | `internal/core/identify` | |
 | `group_text` | persistent.db | `internal/core/identify` | a provider's episode group's parts' names (episode-orderings.md) |
 | `item` | persistent.db | `internal/core/identify` | |
