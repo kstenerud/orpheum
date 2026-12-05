@@ -1,0 +1,471 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package trakt
+
+import (
+	"encoding/json"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
+)
+
+// fakeHistoryMode is how the fake Trakt's accounts hold the plays of a title, which an account's
+// setting or age decides at the real Trakt and nothing tells an app (D622, context).
+type fakeHistoryMode int
+
+// The modes. With fakeOnePlay an account holds one play a title, as the real one was measured to
+// (2026-12-05): a second add, or a stop outside the held window, moves the one entry's date and
+// keeps its id, and an add answers updated 1. With fakeSeveralPlays it holds every play: each add
+// and each stop is a new entry.
+const (
+	fakeOnePlay fakeHistoryMode = iota
+	fakeSeveralPlays
+)
+
+// The lengths a title the fake learns of by its first request is given, and the show an episode it
+// learns of so is in.
+const (
+	fakeFilmRuntime    = 2 * time.Hour
+	fakeEpisodeRuntime = 45 * time.Minute
+	fakeShow           = 500
+)
+
+// fakeTitle is a film or an episode the fake Trakt knows: its ids, Trakt's own among them, its
+// length, and an episode's show and numbers.
+type fakeTitle struct {
+	isEpisode bool
+	trakt     int64
+	tmdb      int64
+	tvdb      int64
+	imdb      string
+	runtime   time.Duration
+	show      int64
+	season    int
+	number    int
+}
+
+// fakeEntry is one play in an account's history at the fake Trakt.
+type fakeEntry struct {
+	id        int64
+	title     fakeTitle
+	watchedAt time.Time
+}
+
+// fakeState is what the fake Trakt holds of its accounts, each by its access token: its history
+// entries, by history id, in the mode set. Its clock is the fake's own unless a test gives it
+// another; its now is cut to the whole minute, as Trakt keeps a time.
+type fakeState struct {
+	clock   *clocktest.Fake
+	mode    fakeHistoryMode
+	titles  []fakeTitle
+	unknown map[int64]bool
+	entries map[string][]fakeEntry
+	lastID  int64
+}
+
+func newFakeState() fakeState {
+	return fakeState{
+		clock:   clocktest.NewFake(time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)),
+		unknown: map[int64]bool{}, entries: map[string][]fakeEntry{}, lastID: 3_000_000_000,
+	}
+}
+
+// holdPlays sets how the fake's accounts hold the plays of a title.
+func (fake *fakeTrakt) holdPlays(mode fakeHistoryMode) {
+	fake.mutex.Lock()
+	defer fake.mutex.Unlock()
+	fake.state.mode = mode
+}
+
+// useClock makes the fake Trakt's now clock's.
+func (fake *fakeTrakt) useClock(clock *clocktest.Fake) {
+	fake.mutex.Lock()
+	defer fake.mutex.Unlock()
+	fake.state.clock = clock
+}
+
+// knows makes the fake Trakt know title, in place of what it would give a title it learns of.
+func (fake *fakeTrakt) knows(title fakeTitle) {
+	fake.mutex.Lock()
+	defer fake.mutex.Unlock()
+	fake.state.titles = append(fake.state.titles, title)
+}
+
+// knowsNoTMDB makes the fake Trakt find no title by the TMDB id tmdb.
+func (fake *fakeTrakt) knowsNoTMDB(tmdb int64) {
+	fake.mutex.Lock()
+	defer fake.mutex.Unlock()
+	fake.state.unknown[tmdb] = true
+}
+
+// entries is the history at the fake Trakt of the account fakeAccessToken is for, as it holds it.
+func (fake *fakeTrakt) entries() []fakeEntry {
+	fake.mutex.Lock()
+	defer fake.mutex.Unlock()
+	return slices.Clone(fake.state.entries[fakeAccessToken])
+}
+
+// fakeAnswer is what the fake's state answers a request: its status, body and headers.
+type fakeAnswer struct {
+	status int
+	body   any
+	header http.Header
+}
+
+// serveState answers a request the fake's state answers, and whether it is one. Called with the
+// mutex held.
+func (fake *fakeTrakt) serveState(request *http.Request, raw []byte) (fakeAnswer, bool) {
+	token := strings.TrimPrefix(request.Header.Get("Authorization"), "Bearer ")
+	path := request.URL.Path
+	switch {
+	case path == "/scrobble/stop":
+		return fake.stop(token, raw), true
+	case path == "/sync/history":
+		return fake.add(token, raw), true
+	case path == "/sync/history/remove":
+		return fake.remove(token, raw), true
+	case path == "/sync/watched/movies":
+		return fakeAnswer{status: http.StatusOK, body: fake.watchedFilms(token)}, true
+	case path == "/sync/watched/shows":
+		return fakeAnswer{status: http.StatusOK, body: fake.watchedShows(token)}, true
+	case strings.Count(path, "/") == 4 && strings.HasPrefix(path, "/sync/history/"):
+		return fake.titleEntries(token, request), true
+	}
+	return fakeAnswer{}, false
+}
+
+func (fake *fakeTrakt) now() time.Time {
+	return fake.state.clock.Now().UTC().Truncate(time.Minute)
+}
+
+// moved says the account's history changed, as last_activities does on every change, a removal
+// included. Called with the mutex held.
+func (fake *fakeTrakt) moved() {
+	fake.activities = time.Unix(int64(len(fake.activities)), 0).UTC().Format(time.RFC3339) + fake.activities
+}
+
+// titleOf is the title an item names by its ids, learning of one it has not met; false for one it
+// knows none of. Called with the mutex held.
+func (fake *fakeTrakt) titleOf(isEpisode bool, item map[string]any) (fakeTitle, bool) {
+	sent := sentTitle(isEpisode, item)
+	for _, title := range fake.state.titles {
+		if title.isNamedBy(sent) {
+			return title, true
+		}
+	}
+	if (sent.tmdb == 0 && sent.tvdb == 0 && sent.imdb == "") || fake.state.unknown[sent.tmdb] {
+		return fakeTitle{}, false
+	}
+	learnt := sent
+	learnt.trakt, learnt.runtime = int64(1000+len(fake.state.titles)), fakeFilmRuntime
+	if isEpisode {
+		learnt.runtime, learnt.show, learnt.season, learnt.number = fakeEpisodeRuntime, fakeShow, 1,
+			len(fake.state.titles)+1
+	}
+	fake.state.titles = append(fake.state.titles, learnt)
+	return learnt, true
+}
+
+// sentTitle is the title an item of a request names, by the ids it was sent with.
+func sentTitle(isEpisode bool, item map[string]any) fakeTitle {
+	ids, _ := item["ids"].(map[string]any) //nolint:errcheck // none is a title not found
+	number := func(key string) int64 {
+		value, _ := ids[key].(float64) //nolint:errcheck // absent is 0
+		return int64(value)
+	}
+	imdb, _ := ids["imdb"].(string) //nolint:errcheck // absent is ""
+	return fakeTitle{
+		isEpisode: isEpisode, tmdb: number("tmdb"), tvdb: number("tvdb"), imdb: imdb, trakt: number("trakt"),
+	}
+}
+
+// isNamedBy is whether sent names the title by any id they share.
+func (title fakeTitle) isNamedBy(sent fakeTitle) bool {
+	if title.isEpisode != sent.isEpisode {
+		return false
+	}
+	return (sent.tmdb > 0 && title.tmdb == sent.tmdb) || (sent.tvdb > 0 && title.tvdb == sent.tvdb) ||
+		(sent.imdb != "" && title.imdb == sent.imdb) || (sent.trakt > 0 && title.trakt == sent.trakt)
+}
+
+// last is the account's newest entry of title, and whether it has one.
+func (fake *fakeTrakt) last(token string, title fakeTitle) (int, bool) {
+	found := -1
+	for index, entry := range fake.state.entries[token] {
+		if entry.title.trakt == title.trakt && entry.title.isEpisode == title.isEpisode &&
+			(found < 0 || entry.watchedAt.After(fake.state.entries[token][found].watchedAt)) {
+			found = index
+		}
+	}
+	return found, found >= 0
+}
+
+// record makes a play of title at watchedAt: a new entry, or in fakeOnePlay the title's one entry
+// with its date moved. It answers the entry's id and whether it was moved.
+func (fake *fakeTrakt) record(token string, title fakeTitle, watchedAt time.Time) (int64, bool) {
+	defer fake.moved()
+	if index, has := fake.last(token, title); has && fake.state.mode == fakeOnePlay {
+		fake.state.entries[token][index].watchedAt = watchedAt
+		return fake.state.entries[token][index].id, true
+	}
+	fake.state.lastID++
+	fake.state.entries[token] = append(fake.state.entries[token],
+		fakeEntry{id: fake.state.lastID, title: title, watchedAt: watchedAt})
+	return fake.state.lastID, false
+}
+
+func (fake *fakeTrakt) stop(token string, raw []byte) fakeAnswer {
+	var stop struct {
+		Movie    map[string]any `json:"movie"`
+		Episode  map[string]any `json:"episode"`
+		Progress float64        `json:"progress"`
+	}
+	if json.Unmarshal(raw, &stop) != nil {
+		return fakeAnswer{status: http.StatusBadRequest, body: map[string]any{}}
+	}
+	item := stop.Movie
+	if stop.Episode != nil {
+		item = stop.Episode
+	}
+	title, isKnown := fake.titleOf(stop.Episode != nil, item)
+	switch {
+	case !isKnown:
+		return fakeAnswer{status: http.StatusNotFound, body: map[string]any{}}
+	case stop.Progress < 1:
+		return fakeAnswer{status: http.StatusUnprocessableEntity, body: map[string]any{}}
+	case stop.Progress < stopProgressLeast:
+		return fakeAnswer{status: http.StatusCreated, body: map[string]any{"id": 7, "action": "pause"}}
+	}
+	now := fake.now()
+	if index, has := fake.last(token, title); has {
+		watchedAt := fake.state.entries[token][index].watchedAt
+		if expires := watchedAt.Add(title.runtime); now.Before(expires) {
+			return fakeAnswer{status: http.StatusConflict, body: map[string]any{
+				"watched_at": watchedAt.Format(traktTime), "expires_at": expires.Format(traktTime),
+			}}
+		}
+	}
+	id, _ := fake.record(token, title, now)
+	return fakeAnswer{status: http.StatusCreated, body: map[string]any{
+		"id": id, "action": "scrobble", "progress": stop.Progress,
+	}}
+}
+
+// fakeChange is a change of the history as sent: films, episodes and history ids.
+type fakeChange struct {
+	Movies   []map[string]any `json:"movies"`
+	Episodes []map[string]any `json:"episodes"`
+	IDs      []int64          `json:"ids"`
+}
+
+// each calls onTitle with each title the change names, and is the items it found none of, by kind.
+func (fake *fakeTrakt) each(
+	change fakeChange, onTitle func(item map[string]any, title fakeTitle),
+) map[string]any {
+	notFound := map[string][]any{"movies": {}, "episodes": {}}
+	for _, kind := range []string{"movies", "episodes"} {
+		items := change.Movies
+		if kind == "episodes" {
+			items = change.Episodes
+		}
+		for _, item := range items {
+			title, isKnown := fake.titleOf(kind == "episodes", item)
+			if !isKnown {
+				notFound[kind] = append(notFound[kind], map[string]any{"ids": item["ids"]})
+				continue
+			}
+			onTitle(item, title)
+		}
+	}
+	return map[string]any{
+		"movies": notFound["movies"], "episodes": notFound["episodes"], "shows": []any{}, "seasons": []any{},
+	}
+}
+
+func (fake *fakeTrakt) add(token string, raw []byte) fakeAnswer {
+	var change fakeChange
+	if json.Unmarshal(raw, &change) != nil {
+		return fakeAnswer{status: http.StatusBadRequest, body: map[string]any{}}
+	}
+	added, updated := map[string]int{"movies": 0, "episodes": 0}, map[string]int{"movies": 0, "episodes": 0}
+	notFound := fake.each(change, func(item map[string]any, title fakeTitle) {
+		watchedAt := fake.now()
+		if sent, isSent := item["watched_at"].(string); isSent {
+			if parsed, err := time.Parse(time.RFC3339, sent); err == nil {
+				watchedAt = parsed.UTC().Truncate(time.Minute)
+			}
+		}
+		if _, wasMoved := fake.record(token, title, watchedAt); wasMoved {
+			updated[title.kind()]++
+		} else {
+			added[title.kind()]++
+		}
+	})
+	return fakeAnswer{status: http.StatusCreated, body: map[string]any{
+		"added": added, "updated": updated, "existing": map[string]int{"movies": 0, "episodes": 0},
+		"not_found": notFound,
+	}}
+}
+
+func (title fakeTitle) kind() string {
+	if title.isEpisode {
+		return "episodes"
+	}
+	return "movies"
+}
+
+func (fake *fakeTrakt) remove(token string, raw []byte) fakeAnswer {
+	var change fakeChange
+	if json.Unmarshal(raw, &change) != nil {
+		return fakeAnswer{status: http.StatusBadRequest, body: map[string]any{}}
+	}
+	deleted := map[string]int{"movies": 0, "episodes": 0}
+	drop := func(isGone func(entry fakeEntry) bool) bool {
+		kept := fake.state.entries[token][:0]
+		dropped := false
+		for _, entry := range fake.state.entries[token] {
+			if isGone(entry) {
+				deleted[entry.title.kind()]++
+				dropped = true
+				continue
+			}
+			kept = append(kept, entry)
+		}
+		fake.state.entries[token] = kept
+		return dropped
+	}
+	notFound := fake.each(change, func(_ map[string]any, title fakeTitle) {
+		drop(func(entry fakeEntry) bool { return entry.title.trakt == title.trakt })
+	})
+	idsNotFound := []int64{}
+	for _, id := range change.IDs {
+		if !drop(func(entry fakeEntry) bool { return entry.id == id }) {
+			idsNotFound = append(idsNotFound, id)
+		}
+	}
+	notFound["ids"] = idsNotFound
+	fake.moved()
+	return fakeAnswer{status: http.StatusOK, body: map[string]any{"deleted": deleted, "not_found": notFound}}
+}
+
+// ids is the title's ids as Trakt answers them.
+func (title fakeTitle) ids() map[string]any {
+	ids := map[string]any{"trakt": title.trakt, "tmdb": title.tmdb}
+	if title.tvdb > 0 {
+		ids["tvdb"] = title.tvdb
+	}
+	if title.imdb != "" {
+		ids["imdb"] = title.imdb
+	}
+	return ids
+}
+
+// plays is the account's entries grouped by title, each title's newest entry first.
+func (fake *fakeTrakt) plays(token string, isEpisode bool) map[int64][]fakeEntry {
+	byTitle := map[int64][]fakeEntry{}
+	for _, entry := range fake.newestFirst(token) {
+		if entry.title.isEpisode == isEpisode {
+			byTitle[entry.title.trakt] = append(byTitle[entry.title.trakt], entry)
+		}
+	}
+	return byTitle
+}
+
+func (fake *fakeTrakt) newestFirst(token string) []fakeEntry {
+	entries := slices.Clone(fake.state.entries[token])
+	slices.SortStableFunc(entries, func(one, other fakeEntry) int { return other.watchedAt.Compare(one.watchedAt) })
+	return entries
+}
+
+func (fake *fakeTrakt) watchedFilms(token string) []map[string]any {
+	lines := []map[string]any{}
+	for _, entries := range fake.plays(token, false) {
+		lines = append(lines, map[string]any{
+			"plays": len(entries), "last_watched_at": entries[0].watchedAt.Format(traktTime),
+			"last_updated_at": entries[0].watchedAt.Format(traktTime),
+			"movie":           map[string]any{"ids": entries[0].title.ids()},
+		})
+	}
+	return lines
+}
+
+func (fake *fakeTrakt) watchedShows(token string) []map[string]any {
+	type showLine struct {
+		plays   int
+		last    time.Time
+		seasons map[int][]map[string]any
+	}
+	shows := map[int64]*showLine{}
+	for _, entries := range fake.plays(token, true) {
+		episode := entries[0].title
+		show, has := shows[episode.show]
+		if !has {
+			show = &showLine{seasons: map[int][]map[string]any{}}
+			shows[episode.show] = show
+		}
+		show.plays += len(entries)
+		if entries[0].watchedAt.After(show.last) {
+			show.last = entries[0].watchedAt
+		}
+		show.seasons[episode.season] = append(show.seasons[episode.season], map[string]any{
+			"number": episode.number, "plays": len(entries), "last_watched_at": entries[0].watchedAt.Format(traktTime),
+		})
+	}
+	lines := []map[string]any{}
+	for id, show := range shows {
+		seasons := []map[string]any{}
+		for number, episodes := range show.seasons {
+			seasons = append(seasons, map[string]any{"number": number, "episodes": episodes})
+		}
+		lines = append(lines, map[string]any{
+			"plays": show.plays, "last_watched_at": show.last.Format(traktTime), "reset_at": nil,
+			"show": map[string]any{"ids": map[string]any{"trakt": id}}, "seasons": seasons,
+		})
+	}
+	return lines
+}
+
+// titleEntries answers GET /sync/history/{movies|episodes|shows}/{trakt id}, a page at a time, with
+// Trakt's pagination headers.
+func (fake *fakeTrakt) titleEntries(token string, request *http.Request) fakeAnswer {
+	parts := strings.Split(request.URL.Path, "/")
+	kind := parts[3]
+	id, err := strconv.ParseInt(parts[4], 10, 64)
+	if err != nil {
+		return fakeAnswer{status: http.StatusNotFound, body: map[string]any{}}
+	}
+	var entries []map[string]any
+	for _, entry := range fake.newestFirst(token) {
+		title := entry.title
+		matches := (kind == "movies" && !title.isEpisode && title.trakt == id) ||
+			(kind == "episodes" && title.isEpisode && title.trakt == id) ||
+			(kind == "shows" && title.isEpisode && title.show == id)
+		if !matches {
+			continue
+		}
+		rendered := map[string]any{
+			"id": entry.id, "watched_at": entry.watchedAt.Format(traktTime), "action": "scrobble",
+			"type": strings.TrimSuffix(title.kind(), "s"),
+		}
+		if title.isEpisode {
+			rendered["episode"] = map[string]any{"season": title.season, "number": title.number, "ids": title.ids()}
+			rendered["show"] = map[string]any{"ids": map[string]any{"trakt": title.show}}
+		} else {
+			rendered["movie"] = map[string]any{"ids": title.ids()}
+		}
+		entries = append(entries, rendered)
+	}
+	limit, limitErr := strconv.Atoi(request.URL.Query().Get("limit"))
+	pages := 1
+	if limitErr == nil && limit > 0 {
+		pages = max(1, (len(entries)+limit-1)/limit)
+	}
+	return fakeAnswer{
+		status: http.StatusOK, body: pageOf(entries, request),
+		header: http.Header{paginationPageCount: {strconv.Itoa(pages)}},
+	}
+}

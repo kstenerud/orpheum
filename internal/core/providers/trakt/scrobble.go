@@ -300,7 +300,7 @@ func (links *Links) sendNext(
 	}
 	access, err := links.sealer.OpenBoundValue(identity(userID, "access"), link.AccessToken)
 	if err == nil {
-		err = links.client.Scrobble(ctx, access, next.action, next.title, next.progress)
+		_, err = links.client.Scrobble(ctx, access, next.action, next.title, next.progress)
 	}
 	links.afterSend(ctx, userID, next, stop, err)
 	return true

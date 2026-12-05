@@ -41,7 +41,8 @@ const clientIDField = "client_id"
 // providerName is Trakt as a person knows it, in an error.
 const providerName = "Trakt"
 
-// maxResponseBytes bounds an answer: every one this client reads is under a kilobyte.
+// maxResponseBytes bounds an answer: every one this client reads but the watched list
+// (watchedListMaxBytes) is under a kilobyte, or a page of a hundred entries.
 const maxResponseBytes = 1 << 20
 
 // outOfBand is the redirect address a device's token is refreshed with: it has none (RFC 8628).
@@ -306,14 +307,78 @@ var ErrUnknownTitle = errors.New("trakt knows no title by its ids")
 // that scrobble's answer and no failure of Trakt's.
 var ErrScrobbleIgnored = errors.New("trakt ignored the scrobble")
 
+// Scrobbled is what Trakt answered a stop: the history entry it made, or moved to now where the
+// account holds one play a title (D622 §5), or, for a stop inside the title's length of its last
+// watch, that entry's time and when a stop is taken again (Held; Trakt's 409, which names no entry
+// by its id). A start or a pause answers nothing.
+type Scrobbled struct {
+	// HistoryID is the entry's id, 0 when Trakt named none: a held stop, or a stop it took as a
+	// pause.
+	HistoryID int64
+	Held      bool
+	WatchedAt time.Time
+	ExpiresAt time.Time
+}
+
 // Scrobble tells Trakt, as the access token's person, that a title's play started, paused or
-// stopped at progress, a percentage of it. A stop Trakt already took within its window answers 409,
-// which is that stop taken: nil. ErrRefused when Trakt no longer takes the token, ErrUnknownTitle
-// when it finds no title by the ids, ErrScrobbleIgnored when it ignores this scrobble, an
-// outbound.RateLimitedError when it asks to wait.
+// stopped at progress, a percentage of it, and for a stop what Trakt answered. A stop Trakt holds
+// within its window answers 409, which is that stop taken: Held, no error. ErrRefused when Trakt no
+// longer takes the token, ErrUnknownTitle when it finds no title by the ids, ErrScrobbleIgnored
+// when it ignores this scrobble, an outbound.RateLimitedError when it asks to wait.
 func (client *Client) Scrobble(
 	ctx context.Context, access secrets.Value, action ScrobbleAction, title Title, progress float64,
-) error {
+) (Scrobbled, error) {
+	encoded, err := json.Marshal(map[string]any{title.kind(): map[string]any{"ids": title.ids()}, "progress": progress})
+	if err != nil {
+		return Scrobbled{}, fmt.Errorf("a scrobble to Trakt: %w", err)
+	}
+	answer, err := client.postAs(ctx, access, "/scrobble/"+string(action), encoded)
+	if err != nil {
+		return Scrobbled{}, fmt.Errorf("trakt: a scrobble: %w", err)
+	}
+	switch answer.StatusCode {
+	case http.StatusOK, http.StatusCreated, http.StatusConflict:
+		if action != ScrobbleStop {
+			return Scrobbled{}, nil
+		}
+		return readStop(answer)
+	case http.StatusUnauthorized:
+		return Scrobbled{}, ErrRefused
+	case http.StatusNotFound:
+		return Scrobbled{}, ErrUnknownTitle
+	case http.StatusUnprocessableEntity:
+		return Scrobbled{}, ErrScrobbleIgnored
+	}
+	return Scrobbled{}, fmt.Errorf("trakt: %w", outbound.StatusError(providerName, answer))
+}
+
+// scrobbleAsPause is the action Trakt gives a stop under 80 %: a saved pause, whose id is no
+// history entry's.
+const scrobbleAsPause = "pause"
+
+// readStop is Trakt's answer to a stop it took (2xx) or held (409).
+func readStop(answer outbound.Answer) (Scrobbled, error) {
+	//nolint:tagliatelle // Trakt's field names
+	var stopped struct {
+		ID        int64     `json:"id"`
+		Action    string    `json:"action"`
+		WatchedAt time.Time `json:"watched_at"`
+		ExpiresAt time.Time `json:"expires_at"`
+	}
+	if err := traktAnswers.Unmarshal(answer.Body, &stopped); err != nil {
+		return Scrobbled{}, fmt.Errorf("trakt's answer to a stop: %w: %w", errGarbled, err)
+	}
+	if answer.StatusCode == http.StatusConflict {
+		return Scrobbled{Held: true, WatchedAt: stopped.WatchedAt, ExpiresAt: stopped.ExpiresAt}, nil
+	}
+	if stopped.Action == scrobbleAsPause || stopped.ID <= 0 {
+		return Scrobbled{}, nil
+	}
+	return Scrobbled{HistoryID: stopped.ID}, nil
+}
+
+// ids is the title's ids as Trakt is sent them: those it has.
+func (title Title) ids() map[string]any {
 	ids := map[string]any{}
 	if title.TMDB > 0 {
 		ids["tmdb"] = title.TMDB
@@ -324,34 +389,15 @@ func (client *Client) Scrobble(
 	if title.IMDb != "" {
 		ids["imdb"] = title.IMDb
 	}
-	kind := kindMovie
+	return ids
+}
+
+// kind is the title's kind, as a scrobble names its object.
+func (title Title) kind() string {
 	if title.IsEpisode {
-		kind = kindEpisode
+		return kindEpisode
 	}
-	encoded, err := json.Marshal(map[string]any{kind: map[string]any{"ids": ids}, "progress": progress})
-	if err != nil {
-		return fmt.Errorf("a scrobble to Trakt: %w", err)
-	}
-	request, err := client.request(ctx, http.MethodPost, "/scrobble/"+string(action), encoded)
-	if err != nil {
-		return fmt.Errorf("trakt: a scrobble: %w", err)
-	}
-	request.Header.Set("Authorization", "Bearer "+access.Reveal())
-	answer, err := client.exchange(request)
-	if err != nil {
-		return fmt.Errorf("trakt: a scrobble: %w", err)
-	}
-	switch answer.StatusCode {
-	case http.StatusOK, http.StatusCreated, http.StatusConflict:
-		return nil
-	case http.StatusUnauthorized:
-		return ErrRefused
-	case http.StatusNotFound:
-		return ErrUnknownTitle
-	case http.StatusUnprocessableEntity:
-		return ErrScrobbleIgnored
-	}
-	return fmt.Errorf("trakt: %w", outbound.StatusError(providerName, answer))
+	return kindMovie
 }
 
 func readTokens(answer outbound.Answer) (Tokens, error) {
@@ -376,7 +422,12 @@ func readTokens(answer outbound.Answer) (Tokens, error) {
 
 // exchange sends request and reads its answer, ErrAppRefused for a 403 whatever was asked.
 func (client *Client) exchange(request *http.Request) (outbound.Answer, error) {
-	answer, err := outbound.Exchange(client.http, request, maxResponseBytes)
+	return client.exchangeUpTo(request, maxResponseBytes)
+}
+
+// exchangeUpTo is exchange with the answer read up to maxBytes: past it, an error.
+func (client *Client) exchangeUpTo(request *http.Request, maxBytes int64) (outbound.Answer, error) {
+	answer, err := outbound.Exchange(client.http, request, maxBytes)
 	if err != nil {
 		return answer, fmt.Errorf("trakt: %w", err)
 	}

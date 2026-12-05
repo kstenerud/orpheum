@@ -26,7 +26,8 @@ const (
 )
 
 // fakeTrakt is Trakt's API as this package uses it: it answers each path with the status set for
-// it, and records every request.
+// it, and records every request. A path no test set answers from the fake's state where it has one
+// (fakestate_test.go): a stop, a change of the history, the watched list and a title's entries.
 type fakeTrakt struct {
 	server *httptest.Server
 
@@ -50,6 +51,7 @@ type fakeTrakt struct {
 	requests   []fakeRequest
 	// failures holds what the fake could not write, for the test to fail on.
 	failures []error
+	state    fakeState
 }
 
 type fakeRequest struct {
@@ -65,7 +67,7 @@ func newFakeTrakt(t *testing.T) *fakeTrakt {
 	fake := &fakeTrakt{
 		statusByPath: map[string]int{}, verificationURL: "https://auth.trakt.tv/activate",
 		bodyByPath: map[string]string{}, headerByPath: map[string]http.Header{},
-		activities: "2026-01-01T00:00:00.000Z", history: map[string][]map[string]any{},
+		activities: "2026-01-01T00:00:00.000Z", history: map[string][]map[string]any{}, state: newFakeState(),
 	}
 	fake.server = httptest.NewServer(http.HandlerFunc(fake.serve))
 	t.Cleanup(fake.server.Close)
@@ -152,7 +154,7 @@ func (fake *fakeTrakt) watched(kind string, plays ...map[string]any) {
 	fake.mutex.Lock()
 	defer fake.mutex.Unlock()
 	fake.history[kind] = plays
-	fake.activities = time.Unix(int64(len(fake.activities)), 0).UTC().Format(time.RFC3339) + fake.activities
+	fake.moved()
 }
 
 // paused makes the person's resume points at Trakt pauses and says they changed, as pausing at
@@ -161,7 +163,7 @@ func (fake *fakeTrakt) paused(pauses ...map[string]any) {
 	fake.mutex.Lock()
 	defer fake.mutex.Unlock()
 	fake.pauses = pauses
-	fake.activities = time.Unix(int64(len(fake.activities)), 0).UTC().Format(time.RFC3339) + fake.activities
+	fake.moved()
 }
 
 func (fake *fakeTrakt) count() int {
@@ -188,9 +190,17 @@ func (fake *fakeTrakt) requestsTo(path string) []fakeRequest {
 	return to
 }
 
-// override is what a test set path to answer in place of its own: its status (200 unless set), and
-// a body when a test set one or the status is not 200. Called with the mutex held.
-func (fake *fakeTrakt) override(path string) (status int, body string, hasBody bool) {
+// fakeOverride is what a test set a path to answer in place of its own: its status (200 unless
+// set), and a body when a test set one or the status is not 200.
+type fakeOverride struct {
+	status  int
+	body    string
+	hasBody bool
+}
+
+// override is what a test set path to answer, and whether it set anything. Called with the mutex
+// held.
+func (fake *fakeTrakt) override(path string) (fakeOverride, bool) {
 	status, isSet := fake.statusByPath[path]
 	if fake.statusForAll != 0 {
 		status, isSet = fake.statusForAll, true
@@ -198,11 +208,11 @@ func (fake *fakeTrakt) override(path string) (status int, body string, hasBody b
 	if !isSet {
 		status = http.StatusOK
 	}
-	body, hasBody = fake.bodyByPath[path]
+	body, hasBody := fake.bodyByPath[path]
 	if !hasBody && status != http.StatusOK {
 		body, hasBody = `{"error":"refused"}`, true
 	}
-	return status, body, hasBody
+	return fakeOverride{status: status, body: body, hasBody: hasBody}, isSet || hasBody
 }
 
 func (fake *fakeTrakt) serve(writer http.ResponseWriter, request *http.Request) {
@@ -215,57 +225,78 @@ func (fake *fakeTrakt) serve(writer http.ResponseWriter, request *http.Request) 
 	fake.requests = append(fake.requests, fakeRequest{
 		Path: request.URL.Path, Header: request.Header.Clone(), Body: body, Raw: text,
 	})
-	status, ownBody, hasOwnBody := fake.override(request.URL.Path)
+	overridden, isOverridden := fake.override(request.URL.Path)
 	maps.Copy(writer.Header(), fake.headerByPath[request.URL.Path])
-	verificationURL := fake.verificationURL
-	activities := fake.activities
-	lists := map[string][]map[string]any{
-		"/sync/history/movies": fake.history["movies"], "/sync/history/episodes": fake.history["episodes"],
-		"/sync/playback": fake.pauses,
-	}
-	fake.mutex.Unlock()
-	writer.Header().Set("Content-Type", "application/json")
-	writer.WriteHeader(status)
-	if hasOwnBody {
-		if _, writeErr := io.WriteString(writer, ownBody); writeErr != nil {
-			fake.failures = append(fake.failures, writeErr)
+	if !isOverridden {
+		if stated, isStated := fake.serveState(request, text); isStated {
+			fake.mutex.Unlock()
+			fake.write(writer, stated)
+			return
 		}
+	}
+	answer := fake.ownAnswer(request)
+	fake.mutex.Unlock()
+	if !overridden.hasBody {
+		fake.write(writer, fakeAnswer{status: overridden.status, body: answer})
 		return
 	}
-	var answer any
+	writer.Header().Set("Content-Type", "application/json")
+	writer.WriteHeader(overridden.status)
+	if _, writeErr := io.WriteString(writer, overridden.body); writeErr != nil {
+		fake.mutex.Lock()
+		defer fake.mutex.Unlock()
+		fake.failures = append(fake.failures, writeErr)
+	}
+}
+
+// ownAnswer is the body the fake answers a request with that no test set and its state does not
+// answer. Called with the mutex held.
+func (fake *fakeTrakt) ownAnswer(request *http.Request) any {
 	switch request.URL.Path {
 	case "/oauth/device/code":
-		answer = map[string]any{
-			"device_code": fakeDeviceCode, "user_code": "ABCD1234", "verification_url": verificationURL,
+		return map[string]any{
+			"device_code": fakeDeviceCode, "user_code": "ABCD1234", "verification_url": fake.verificationURL,
 			"expires_in": 600, "interval": 6,
 		}
 	case "/oauth/device/token":
-		answer = map[string]any{
+		return map[string]any{
 			"access_token": fakeAccessToken, "refresh_token": fakeRefreshToken, "expires_in": 7 * 24 * 3600,
 			"token_type": "bearer", "scope": "public", "created_at": 1,
 		}
 	case "/oauth/token":
-		answer = map[string]any{
+		return map[string]any{
 			"access_token": fakeNewAccess, "refresh_token": fakeNewRefresh, "expires_in": 7 * 24 * 3600,
 		}
 	case "/users/settings":
-		answer = map[string]any{"user": map[string]any{"username": "someone"}}
+		return map[string]any{"user": map[string]any{"username": "someone"}}
 	case "/sync/last_activities":
-		answer = map[string]any{
-			"all": activities, "movies": map[string]any{"watched_at": activities},
-			"episodes": map[string]any{"watched_at": activities},
-		}
-	default:
-		answer = map[string]any{}
-		if list, isList := lists[request.URL.Path]; isList {
-			answer = pageOf(list, request)
+		return map[string]any{
+			"all": fake.activities, "movies": map[string]any{"watched_at": fake.activities},
+			"episodes": map[string]any{"watched_at": fake.activities},
 		}
 	}
-	encoded, err := json.Marshal(answer)
+	lists := map[string][]map[string]any{
+		"/sync/history/movies": fake.history["movies"], "/sync/history/episodes": fake.history["episodes"],
+		"/sync/playback": fake.pauses,
+	}
+	if list, isList := lists[request.URL.Path]; isList {
+		return pageOf(list, request)
+	}
+	return map[string]any{}
+}
+
+// write writes answer, as JSON.
+func (fake *fakeTrakt) write(writer http.ResponseWriter, answer fakeAnswer) {
+	maps.Copy(writer.Header(), answer.header)
+	writer.Header().Set("Content-Type", "application/json")
+	writer.WriteHeader(answer.status)
+	encoded, err := json.Marshal(answer.body)
 	if err == nil {
 		_, err = writer.Write(encoded)
 	}
 	if err != nil {
+		fake.mutex.Lock()
+		defer fake.mutex.Unlock()
 		fake.failures = append(fake.failures, err)
 	}
 }
