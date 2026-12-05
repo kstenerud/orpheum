@@ -13,7 +13,8 @@ import (
 
 // ChooseSubtitle keeps a person's subtitle choice in a file, a track of tracks or off: as what was
 // last used in the file, and its language, kind and title, or off, as their last choice in the
-// file's work, which its unwatched files follow (D230). It writes through queries, the transaction
+// file's work, which its unwatched files follow (D230); a track's style is kept with both (D616 §2).
+// It writes through queries, the transaction
 // that read tracks. ErrNoTrack is a track the file does not have.
 func (service *Service) ChooseSubtitle(
 	ctx context.Context, queries *sqlcgen.Queries, userID, fileID int64, choice Used, tracks []Track,
@@ -27,7 +28,8 @@ func (service *Service) ChooseSubtitle(
 		if track == nil {
 			return ErrNoTrack
 		}
-		kept.used, kept.language = usedTrack(*track), Language{Description: track.Description}
+		kept.used, kept.language = usedTrack(*track), Language{Description: track.Description, Style: choice.Style}
+		kept.used.Style = choice.Style
 	}
 	return service.choose(ctx, queries, userID, fileID, kept)
 }

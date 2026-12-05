@@ -60,6 +60,29 @@ type SubtitleChoiceBody struct {
 	// FetchedSubtitleID is the chosen track when it is a subtitle fetched for the file (D224).
 	FetchedSubtitleID int64 `doc:"The chosen track, a subtitle fetched for the file" json:"fetchedSubtitleId,omitempty"`
 	IsOff             bool  `json:"isOff,omitempty"`
+	// Style is how the chosen track is drawn, kept with the choice (D616): automatic when absent; off
+	// has none.
+	Style string `doc:"How the chosen track is drawn: automatic, the page's own caption unless its styling matters; simple, always the page's own caption; full, always as its author styled it" enum:"automatic,simple,full" json:"style,omitempty" required:"false"` //nolint:lll // one struct tag
+}
+
+// subtitleStyleOf is a style as the API names it, automatic when it names none.
+func subtitleStyleOf(name string) preferences.SubtitleStyle {
+	switch name {
+	case "simple":
+		return preferences.SubtitleStyleSimple
+	case "full":
+		return preferences.SubtitleStyleFull
+	default:
+		return preferences.SubtitleStyleAutomatic
+	}
+}
+
+// subtitleStyleName is a style's name in the API.
+func subtitleStyleName(style preferences.SubtitleStyle) string {
+	if style == preferences.SubtitleStyleAutomatic {
+		return "automatic"
+	}
+	return string(style)
 }
 
 // AudioChoiceBody is an audio track chosen in one file.
@@ -178,7 +201,10 @@ func playbackPreferencesBody(prefs preferences.Preferences) PlaybackPreferencesB
 		IsLevellingOn: prefs.IsLevellingOn, IsAutoplayOn: prefs.IsAutoplayOn,
 	}
 	if track := prefs.Subtitle; track != nil {
-		body.SubtitleChoice = &SubtitleChoiceBody{StreamID: track.StreamID, FetchedSubtitleID: track.FetchedSubtitleID}
+		body.SubtitleChoice = &SubtitleChoiceBody{
+			StreamID: track.StreamID, FetchedSubtitleID: track.FetchedSubtitleID,
+			Style: subtitleStyleName(prefs.SubtitleStyle),
+		}
 	}
 	if track := prefs.Audio; track != nil {
 		body.AudioChoice = &AudioChoiceBody{StreamID: track.StreamID}
@@ -331,6 +357,7 @@ func (server *Server) chooseFileTracks(
 		err = dependencies.Playback.ChooseSubtitle(ctx, userID, fileID, preferences.Used{
 			TrackRef: preferences.TrackRef{StreamID: choice.StreamID, FetchedSubtitleID: choice.FetchedSubtitleID},
 			IsOff:    choice.IsOff,
+			Style:    subtitleStyleOf(choice.Style),
 		})
 		if errors.Is(err, preferences.ErrNoTrack) {
 			return nil, invalidRequestAt(http.StatusBadRequest, "body.subtitleChoice", "this file has no such track")

@@ -46,6 +46,11 @@
 //     choice (D230 §3, D24). Enforced by TestMatchingTrack_PrefersTheSameKindThenTheSameTitle,
 //     TestWorkTrack_MatchesTheLanguageExactlyFirstThenByItsPrimarySubtag and
 //     TestSubtitleChoice_AnUnwatchedEpisodeTakesTheSameKindThenTheSameTitle (internal/core/api).
+//   - The style a subtitle track is drawn in, Automatic, Simple or Full, is kept with the subtitle
+//     choice and follows the work as it does: the file chosen in, the work's unwatched files that
+//     start with a track of its language, and a started file what it was started with; none named
+//     is Automatic (D616 §2). Enforced by
+//     TestSubtitleChoice_TheStyleIsKeptWithTheChoiceAndFollowsTheSeries (internal/core/api).
 //   - What a started file used is kept by the track and what it is, so a rescan's new stream ids
 //     find it again, and one whose track went follows the work again. Enforced by
 //     TestSubtitleChoice_IsFoundAgainWhenARescanRewritesTheFilesTracks (internal/core/api).
@@ -75,6 +80,7 @@
 // # Read before changing
 //
 //   - D230: the last language chosen in a work follows its unwatched files, worked out at play time.
+//   - D616: the subtitle style, kept with the subtitle choice.
 //   - D24: what a choice is: a language and kind, off distinct from unset, a fallback never kept.
 //   - D219 §1: a choice is kept per person and per file (its §2 to §4 are replaced by D230).
 //   - D83, D222, D226 §5: the boost and levelling are a person's.

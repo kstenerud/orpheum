@@ -110,11 +110,13 @@ func (harness testHarness) choose(t *testing.T, sessionToken string, fileID, str
 // started is what a playback of a file starts with: its subtitle track, "none" or the stream, and
 // its audio track, with the decision's media token and reasons.
 type started struct {
-	subtitle   string
-	audio      int64
-	mediaToken string
-	reasons    []string
-	answer     decision
+	subtitle string
+	// subtitleStyle is how the subtitle track is drawn (D616), empty with none.
+	subtitleStyle string
+	audio         int64
+	mediaToken    string
+	reasons       []string
+	answer        decision
 }
 
 // startIn starts a playback of a file.
@@ -142,8 +144,55 @@ func (harness testHarness) startIn(t *testing.T, sessionToken string, fileID int
 		default:
 			result.subtitle = fmt.Sprint(choice.StreamID)
 		}
+		result.subtitleStyle = choice.Style
 	}
 	return result
+}
+
+// chooseStyled makes a subtitle choice of a track in a file, drawn in a style (D616).
+func (harness testHarness) chooseStyled(t *testing.T, sessionToken string, fileID, streamID int64, style string) {
+	t.Helper()
+	answer := harness.do(t, http.MethodPut, fmt.Sprintf("/files/%d/preferences", fileID), sessionToken,
+		map[string]any{"subtitleChoice": map[string]any{"streamId": streamID, "style": style}})
+	if answer.status != http.StatusNoContent {
+		t.Fatalf("choosing track %d %s in file %d: %d %s", streamID, style, fileID, answer.status, answer.body)
+	}
+}
+
+// The style a track is drawn in is kept with the subtitle choice (D616 §2): the file chosen in plays
+// with it again, the series' unwatched episodes start their track of the language with it, and an
+// episode started keeps the style it was started with, as it keeps its track (D230 §2). A choice
+// naming no style is Automatic.
+func TestSubtitleChoice_TheStyleIsKeptWithTheChoiceAndFollowsTheSeries(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelve(t)
+	harness.shelveEpisodes(t)
+	styleIn := func(fileID int64) string {
+		t.Helper()
+		return harness.startIn(t, user, fileID).subtitleStyle
+	}
+	harness.choose(t, user, 2, 50)
+	if got := styleIn(2); got != "automatic" {
+		t.Errorf("a choice naming no style starts with %q, want automatic", got)
+	}
+	harness.chooseStyled(t, user, 2, 50, "simple")
+	if got, gotUnwatched := styleIn(2), styleIn(5); got != "simple" || gotUnwatched != "simple" {
+		t.Errorf("after Simple in the pilot: the pilot %q and episode 2 %q, want simple in both", got, gotUnwatched)
+	}
+	harness.watch(t, user, 5) // episode 2 is started with Simple
+	harness.chooseStyled(t, user, 2, 50, "full")
+	if got := styleIn(2); got != "full" {
+		t.Errorf("after Full in the pilot, it starts with %q, want full", got)
+	}
+	if got := styleIn(5); got != "simple" {
+		t.Errorf("episode 2, started with Simple, starts with %q after Full in the pilot, want simple", got)
+	}
+	harness.addEpisode(t, 25, 8, "(58, 8, 8, 2, 'subtitle', 'subrip', 'en', 0)")
+	if got := styleIn(8); got != "full" {
+		t.Errorf("an episode added after Full starts with %q, want full", got)
+	}
 }
 
 // watch starts a playback of a file and reports it playing: the file is started (D230 §2).

@@ -6496,6 +6496,11 @@ export interface components {
              * @description The chosen track, a stream of the file's; absent when off
              */
             streamId?: number;
+            /**
+             * @description How the chosen track is drawn: automatic, the page's own caption unless its styling matters; simple, always the page's own caption; full, always as its author styled it
+             * @enum {string}
+             */
+            style?: "automatic" | "simple" | "full";
         };
         SubtitleTrackBody: {
             /** @description The track as ASS, for JASSUB */

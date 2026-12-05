@@ -57,6 +57,18 @@ type Track struct {
 	Description
 }
 
+// SubtitleStyle is how a text subtitle track is drawn (D616 §1): Automatic, the page's own caption
+// unless the track's styling matters (D612); Simple, always the page's own caption; Full, always the
+// styled renderer. It is kept with the subtitle choice, and follows a work as it does (D616 §2).
+type SubtitleStyle string
+
+// The styles. Automatic is kept as none, so a choice kept before D616 reads as Automatic.
+const (
+	SubtitleStyleAutomatic SubtitleStyle = ""
+	SubtitleStyleSimple    SubtitleStyle = "simple"
+	SubtitleStyleFull      SubtitleStyle = "full"
+)
+
 // Tracks are the tracks of one file a choice is worked out against: its text subtitles, its own
 // and fetched, and its audio tracks.
 type Tracks struct {
@@ -70,6 +82,8 @@ type Used struct {
 	TrackRef
 	IsOff bool         `json:"isOff,omitempty"`
 	Track *Description `json:"track,omitempty"`
+	// Style is how a subtitle track was drawn (D616); an audio track has none.
+	Style SubtitleStyle `json:"style,omitempty"`
 }
 
 // usedTrack is a track as what was used in its file.
@@ -84,6 +98,9 @@ func usedTrack(track Track) Used {
 type Language struct {
 	IsOff bool `json:"isOff,omitempty"`
 	Description
+	// Style is how the subtitle track chosen was drawn, which a file of the work starting with a
+	// track of this language is drawn with (D616 §2); an audio language has none.
+	Style SubtitleStyle `json:"style,omitempty"`
 }
 
 // Preferences are the choices a person's playback of one file starts with (cut-a §5): what was
@@ -97,6 +114,8 @@ type Preferences struct {
 	SoundOffset FileSoundOffset
 	// Subtitle is the subtitle track to start with; nil plays without subtitles.
 	Subtitle *TrackRef
+	// SubtitleStyle is how Subtitle is drawn, kept with it (D616 §2).
+	SubtitleStyle SubtitleStyle
 	// Audio is the audio track to start with; nil plays the file's main one.
 	Audio *TrackRef
 	// Switches are the person's own, for every file.
@@ -186,8 +205,8 @@ func (service *Service) ForFile(
 	if err != nil {
 		return Preferences{}, err
 	}
-	prefs.Subtitle = startingTrack(tracks.Subtitles, subtitleUsed, subtitleLanguage)
-	prefs.Audio = startingTrack(tracks.Audio, audioUsed, audioLanguage)
+	prefs.Subtitle, prefs.SubtitleStyle = startingTrack(tracks.Subtitles, subtitleUsed, subtitleLanguage)
+	prefs.Audio, _ = startingTrack(tracks.Audio, audioUsed, audioLanguage)
 	if prefs.Switches, err = personalSwitches(ctx, queries, userID); err != nil {
 		return Preferences{}, err
 	}
@@ -282,21 +301,22 @@ func workOf(ctx context.Context, queries *sqlcgen.Queries, fileID int64) (int64,
 
 // startingTrack is the track a playback starts with (D230 §2, §3): what was last used in the file,
 // found again by what it is when a rescan gave it a new id; else, for a file never started or whose
-// used track is gone, the track matching the work's language; nil for none, or off.
-func startingTrack(tracks []Track, used *Used, language *Language) *TrackRef {
+// used track is gone, the track matching the work's language; nil for none, or off. Its style is
+// the one kept with what found it (D616 §2).
+func startingTrack(tracks []Track, used *Used, language *Language) (*TrackRef, SubtitleStyle) {
 	if used != nil && used.IsOff {
-		return nil
+		return nil, SubtitleStyleAutomatic
 	}
 	if track := foundAgain(tracks, used); track != nil {
-		return &track.TrackRef
+		return &track.TrackRef, used.Style
 	}
 	if language == nil || language.IsOff {
-		return nil
+		return nil, SubtitleStyleAutomatic
 	}
 	if track := workTrack(tracks, language.Description); track != nil {
-		return &track.TrackRef
+		return &track.TrackRef, language.Style
 	}
-	return nil
+	return nil, SubtitleStyleAutomatic
 }
 
 // workTrack is the track a work's chosen language finds (D230 §3): one of that language exactly,
@@ -376,6 +396,7 @@ func UsedIn(prefs Preferences, tracks Tracks, mainAudio *TrackRef) (subtitle Use
 	if prefs.Subtitle != nil {
 		if track := trackByRef(tracks.Subtitles, *prefs.Subtitle); track != nil {
 			subtitle = usedTrack(*track)
+			subtitle.Style = prefs.SubtitleStyle
 		}
 	}
 	played := cmp.Or(prefs.Audio, mainAudio)
