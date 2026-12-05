@@ -153,9 +153,9 @@ func TestUnlink_KeepsThePlaysAndClearsTheirEntries(t *testing.T) {
 	}
 	after := storetest.QueryRaw(t, fixture.database.Path(), plays)
 	if len(after) != 2 || after[1] != "live|-|-" || after[0] == "live|-|-" ||
-		storetest.QueryRaw(t, fixture.database.Path(), `SELECT play_count FROM work_watched`)[0] != "2" {
+		storetest.QueryRaw(t, fixture.database.Path(), `SELECT watched_at IS NOT NULL FROM work_watched`)[0] != "1" {
 		t.Errorf("after unlinking the plays are %v; want both kept, live and retired, referencing nothing, "+
-			"watched twice", after)
+			"the title still watched", after)
 	}
 	for _, play := range after {
 		if play != "live|-|-" && play != "superseded|-|-" {

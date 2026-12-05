@@ -457,3 +457,55 @@ func TestWorkPlay_IsGivenItsEntryAndATitlesPlaysGoTogether(t *testing.T) {
 		t.Errorf("person 1's live plays of the title after retiring them as gone: %d, %v; want none", left, err)
 	}
 }
+
+// Step 0114 drops the four columns 0108 added to work_watched, and trakt_sent and trakt_play (D622,
+// stage 7): every mark is carried with its two times, watched or marked unwatched, and the dropped
+// tables and columns are gone.
+func TestStep0114_DropsTheOldColumnsAndKeepsTheMarks(t *testing.T) {
+	t.Parallel()
+	const dropStep = 114
+	steps, err := Steps()
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := slices.DeleteFunc(slices.Clone(steps), func(step Step) bool { return step.Version >= dropStep })
+	if len(before) == len(steps) {
+		t.Fatalf("no step %04d", dropStep)
+	}
+	database := openTemporary(t)
+	if err := database.migrate(t.Context(), before, testMigrateOptions(t.TempDir())); err != nil {
+		t.Fatal(err)
+	}
+	execRaw(t, database,
+		"INSERT INTO role (id, name, capabilities) VALUES (9, 'watchers', '')",
+		"INSERT INTO user (id, name, role_id, created_at) VALUES (1, 'owner', 9, 1)",
+		"INSERT INTO item (id, kind, added_at, identification_state) VALUES (1, 'movie', 1, 'identified'),"+
+			" (2, 'movie', 1, 'identified'), (3, 'movie', 1, 'identified')",
+		"INSERT INTO work (id, kind, runtime_ms) VALUES (1, 'movie', 1), (2, 'movie', 1), (3, 'movie', 1)",
+		"INSERT INTO work_watched (user_id, work_id, watched_at, marked_at, play_count, last_watched_at, source,"+
+			" unmarked_at) VALUES (1, 1, 1000, NULL, 2, 1500, 'play', NULL),"+
+			" (1, 2, 2000, 2000, 1, 2000, 'hand', NULL),"+
+			" (1, 3, NULL, 3000, 0, NULL, 'hand', 3000)")
+	if err := database.migrate(t.Context(), steps, testMigrateOptions(t.TempDir())); err != nil {
+		t.Fatal(err)
+	}
+
+	var marks []string
+	for _, row := range queryRows(t, database, "SELECT user_id, work_id, coalesce(watched_at, '-'),"+
+		" coalesce(marked_at, '-') FROM work_watched ORDER BY work_id", 4) {
+		marks = append(marks, row[0]+" "+row[1]+" "+row[2]+" "+row[3])
+	}
+	if want := []string{"1 1 1000 -", "1 2 2000 2000", "1 3 - 3000"}; !slices.Equal(marks, want) {
+		t.Errorf("after step %04d the marks are %v; want %v", dropStep, marks, want)
+	}
+	columns := queryRows(t, database, "SELECT name FROM pragma_table_info('work_watched') ORDER BY cid", 1)
+	want := [][]string{{"user_id"}, {"work_id"}, {"watched_at"}, {"marked_at"}}
+	if !reflect.DeepEqual(columns, want) {
+		t.Errorf("after step %04d work_watched's columns are %v; want %v", dropStep, columns, want)
+	}
+	gone := queryRows(t, database,
+		"SELECT name FROM sqlite_schema WHERE name IN ('trakt_sent', 'trakt_play', 'work_watched_new')", 1)
+	if len(gone) != 0 {
+		t.Errorf("after step %04d these remain: %v; want none", dropStep, gone)
+	}
+}

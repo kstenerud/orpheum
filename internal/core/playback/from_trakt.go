@@ -25,8 +25,8 @@ type TraktWatch struct {
 }
 
 // KeepWatchedFromTrakt marks userID's titles watched by the plays of their own Trakt matched to them
-// (plans/trakt.md, stage c), as of now: only adding, counting the higher of the two counts, and none
-// of a play before the title was last marked unwatched here; and holds those plays here, each once
+// (D622 §1, §5), as of now: only adding, none of a play to come nor of one at or before the title
+// was last marked unwatched here (countedWatches); and holds those plays here, each once
 // (keepPlaysFromTrakt). A title whose removal waits in the queue to Trakt is passed over whole, so
 // the read does not bring back what the person unmarked before Trakt was told (D622, stage 3). It is
 // the import's one writer of the watched marks, which the playback package alone writes (the audit's
@@ -47,6 +47,10 @@ func KeepWatchedFromTrakt(
 			})
 		}
 	}
+	watches, err = countedWatches(ctx, queries, userID, watches, now)
+	if err != nil {
+		return err
+	}
 	rows := make([][3]int64, 0, len(watches))
 	for _, watch := range watches {
 		rows = append(rows, [3]int64{watch.TitleID, watch.HistoryID, watch.WatchedAt})
@@ -59,22 +63,51 @@ func KeepWatchedFromTrakt(
 		return nil
 	}
 	err = queries.KeepWatchedFromTrakt(ctx, sqlcgen.KeepWatchedFromTraktParams{
-		UserID: userID, WatchesJSON: string(encoded), Now: now,
+		UserID: userID, WatchesJSON: string(encoded),
 	})
 	if err != nil {
 		return fmt.Errorf("mark user %d's titles watched by their Trakt: %w", userID, err)
 	}
-	return keepPlaysFromTrakt(ctx, queries, userID, watches, now, isAddWaiting)
+	return keepPlaysFromTrakt(ctx, queries, userID, watches, isAddWaiting)
 }
 
-// keepPlaysFromTrakt makes the plays at Trakt that count toward a title's watched mark plays held
+// countedWatches are those of watches that count toward their titles for userID as of now: none to
+// come, and none at or before the title was last marked unwatched here (ListWorksWatched's
+// unmarked_at), read before they mark anything.
+func countedWatches(
+	ctx context.Context, queries *sqlcgen.Queries, userID int64, watches []TraktWatch, now int64,
+) ([]TraktWatch, error) {
+	titleIDs := make([]int64, 0, len(watches))
+	for _, watch := range watches {
+		titleIDs = append(titleIDs, watch.TitleID)
+	}
+	encoded, err := json.Marshal(titleIDs)
+	if err != nil {
+		return nil, fmt.Errorf("encode %d title ids: %w", len(titleIDs), err)
+	}
+	marks, err := queries.ListWorksWatched(ctx, sqlcgen.ListWorksWatchedParams{
+		WorkIdsJSON: string(encoded), UserID: userID,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read user %d's marks of %d titles: %w", userID, len(titleIDs), err)
+	}
+	unmarkedAt := map[int64]int64{}
+	for _, mark := range marks {
+		unmarkedAt[mark.WorkID] = mark.UnmarkedAt
+	}
+	return slices.DeleteFunc(slices.Clone(watches), func(watch TraktWatch) bool {
+		return watch.WatchedAt <= unmarkedAt[watch.TitleID] || watch.WatchedAt > now
+	}), nil
+}
+
+// keepPlaysFromTrakt makes the plays at Trakt that count toward a title's watched mark (counted by
+// countedWatches) plays held
 // here (D622 §6), each at Trakt's time for it and referencing its entry (§4), so a read again adds
 // none: an entry a play here references is that play, and one nothing references becomes a play.
 // A title whose add waits in the queue to Trakt (isAddWaiting) gains none, as the entry nothing
 // references may be the add's own, which its send ties to its play.
 func keepPlaysFromTrakt(
-	ctx context.Context, queries *sqlcgen.Queries, userID int64, watches []TraktWatch, now int64,
-	isAddWaiting map[int64]bool,
+	ctx context.Context, queries *sqlcgen.Queries, userID int64, watches []TraktWatch, isAddWaiting map[int64]bool,
 ) error {
 	byTitle := map[int64][]TraktWatch{}
 	for _, watch := range watches {
@@ -109,10 +142,7 @@ func keepPlaysFromTrakt(
 		if mark.WatchedAt == nil || isAddWaiting[mark.WorkID] {
 			continue
 		}
-		counted := slices.DeleteFunc(byTitle[mark.WorkID], func(watch TraktWatch) bool {
-			return watch.WatchedAt <= ptr.ValueOrZero(mark.UnmarkedAt) || watch.WatchedAt > now
-		})
-		if err := keepTitlesPlaysFromTrakt(ctx, queries, userID, counted, held[mark.WorkID]); err != nil {
+		if err := keepTitlesPlaysFromTrakt(ctx, queries, userID, byTitle[mark.WorkID], held[mark.WorkID]); err != nil {
 			return err
 		}
 	}
@@ -120,7 +150,7 @@ func keepPlaysFromTrakt(
 }
 
 // keepTitlesPlaysFromTrakt holds each play at Trakt of one title watched here that counts toward it
-// (counted: after it was last marked unwatched, none to come), oldest first; held are its plays, by
+// (counted by countedWatches), oldest first; held are its plays, by
 // their entries at Trakt.
 func keepTitlesPlaysFromTrakt(
 	ctx context.Context, queries *sqlcgen.Queries, userID int64, counted []TraktWatch, held []int64,

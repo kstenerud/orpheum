@@ -1024,30 +1024,6 @@ CREATE TABLE trakt_link (                                   -- class A (D610)
 ) STRICT;
 CREATE INDEX trakt_link_expires ON trakt_link(expires_at) WHERE needs_link_again = 0;
 
--- What a person's Trakt was told of their watched marks: each title's mark, by when it became
--- watched, once a stop was sent for it or it was passed over (0107; D610, D615 section 3;
--- plans/trakt.md, stage b). What is still to send is a person's marks by playing since they linked
--- with no row here of the same time. Unlinking deletes a person's rows.
-CREATE TABLE trakt_sent (                                   -- class A (D610)
-  user_id    INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
-  work_id    INTEGER NOT NULL REFERENCES "work"(id) ON DELETE RESTRICT,
-  watched_at INTEGER NOT NULL,
-  PRIMARY KEY (user_id, work_id)
-) WITHOUT ROWID, STRICT;
-
--- A person's history at Trakt as last read whole: each play, by Trakt's history id, of a film or
--- an episode by its own ids, and when (0108; D610; plans/trakt.md, stage c). Matched to the
--- library's titles into work_watched; replaced whole on each read; unlinking deletes it.
-CREATE TABLE trakt_play (                                   -- class A (D610)
-  user_id    INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
-  history_id INTEGER NOT NULL,
-  kind       TEXT NOT NULL CHECK (kind IN ('movie', 'episode')),
-  watched_at INTEGER NOT NULL,
-  tmdb TEXT, imdb TEXT, tvdb TEXT,
-  trakt_item_id INTEGER,                   -- Trakt's own id of the film or episode (0110; D622)
-  PRIMARY KEY (user_id, history_id)
-) WITHOUT ROWID, STRICT;
-
 -- What is still to tell a person's Trakt (0110, 0111; D622 section 8): each change made here, in the
 -- order made (id), sent at most one a second for a person; a write sent whose outcome is unknown is
 -- uncertain, and the title's entries are read before it is sent again, against those read before its
@@ -1276,12 +1252,8 @@ CREATE TABLE work_watched (user_id INTEGER NOT NULL REFERENCES user(id) ON DELET
   work_id INTEGER NOT NULL REFERENCES work(id) ON DELETE RESTRICT,
   watched_at INTEGER,  -- NULL while it is not watched
   marked_at INTEGER,   -- the last mark by hand, either way; NULL for never
-  -- The play count (0108; D610 section 4): each playback to its watched point counts one, a mark
-  -- by hand of a title not watched one, a mark unwatched sets 0; from Trakt the higher. The last
-  -- watch, its source, and the last mark unwatched by hand, before which Trakt's plays do not count.
-  play_count INTEGER NOT NULL DEFAULT 0 CHECK (play_count >= 0),
-  last_watched_at INTEGER, source TEXT CHECK (source IN ('play', 'hand', 'trakt')),
-  unmarked_at INTEGER,
+  -- How many times it was watched, when last and how are its plays (work_play, D622 section 6);
+  -- the four columns 0108 added for them went in 0114.
   CHECK (watched_at IS NOT NULL OR marked_at IS NOT NULL),
   PRIMARY KEY (user_id, work_id)) WITHOUT ROWID, STRICT;
 -- A person's plays of a title (0110; D622 sections 4 to 6): when, by Orpheum's clock, and how each
@@ -1708,8 +1680,6 @@ second writer, or on a writer this table does not name. A table no package write
 | `realm_key` | persistent.db | `internal/core/auth` | |
 | `person_key` | persistent.db | `internal/core/auth` | |
 | `trakt_link` | persistent.db | `internal/core/providers/trakt` | |
-| `trakt_sent` | persistent.db | `internal/core/providers/trakt` | |
-| `trakt_play` | persistent.db | `internal/core/providers/trakt` | |
 | `trakt_write` | persistent.db | `internal/core/playback` | the queue to Trakt (D622): written in the transaction of the play it sends; the trakt package sends it through playback's functions |
 | `trakt_work` | persistent.db | `internal/core/providers/trakt` | what is kept of each title at a person's Trakt (D622) |
 | `trakt_show` | persistent.db | `internal/core/providers/trakt` | each show's line in the watched list at a person's Trakt (D622 §7) |

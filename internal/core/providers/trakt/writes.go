@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strconv"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/playback"
@@ -354,8 +353,8 @@ func (links *Links) removeTaken(
 }
 
 // titleAtTrakt is write's title as Trakt is told it, and Trakt's own id of it, which its entries
-// are read by: kept in trakt_work once learnt; else from the history last read of the person's
-// Trakt; else found by a search of its ids, the one request it costs (D622 §8).
+// are read by: kept in trakt_work once learnt, else found by a search of its ids, the one request it
+// costs (D622 §8).
 func (links *Links) titleAtTrakt(
 	ctx context.Context, userID int64, access secrets.Value, write sqlcgen.GetNextTraktWriteRow,
 ) (Title, int64, error) {
@@ -375,10 +374,7 @@ func (links *Links) titleAtTrakt(
 	if kept.TraktItemID != nil && *kept.TraktItemID > 0 {
 		return title, *kept.TraktItemID, nil
 	}
-	traktID, err := store.OrNotFound(reader.GetTraktPlayItemID(ctx, playItemOf(userID, write.Kind, title)))
-	if errors.Is(err, store.ErrNotFound) {
-		traktID, err = links.client.FindTitle(ctx, access, title)
-	}
+	traktID, err := links.client.FindTitle(ctx, access, title)
 	if err != nil {
 		return Title{}, 0, err
 	}
@@ -393,23 +389,6 @@ func (links *Links) titleAtTrakt(
 		return Title{}, 0, fmt.Errorf("keep Trakt's id of title %d: %w", write.WorkID, err)
 	}
 	return title, traktID, nil
-}
-
-// playItemOf is the search of the history last read for title, by each id it has.
-func playItemOf(userID int64, kind string, title Title) sqlcgen.GetTraktPlayItemIDParams {
-	search := sqlcgen.GetTraktPlayItemIDParams{UserID: userID, Kind: kind}
-	if title.TMDB > 0 {
-		tmdb := strconv.FormatInt(title.TMDB, 10)
-		search.Tmdb = &tmdb
-	}
-	if title.TVDB > 0 {
-		tvdb := strconv.FormatInt(title.TVDB, 10)
-		search.Tvdb = &tvdb
-	}
-	if title.IMDb != "" {
-		search.Imdb = &title.IMDb
-	}
-	return search
 }
 
 func entriesOf(title Title) EntriesOf {

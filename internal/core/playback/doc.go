@@ -167,10 +167,13 @@
 //     TestWatched_KnownCreditsPastThePercentageFinishAFilmOnlyAtTheirStart and
 //     TestWatched_AMarkByHandIsAFreshStartAndUndoPutsItBack (internal/core/api).
 //
-//   - A title's play count (D610 §4): each playback that reaches its watched point counts once,
-//     however many of its reports pass it; a mark by hand counts one only for a title not watched;
-//     a mark unwatched sets none, its Undo puts the count back. What Trakt read (KeepWatchedFromTrakt)
-//     raises it to Trakt's own count and never undoes a later mark unwatched. Enforced by
+//   - A title's play count is its live plays (D622 §6; work_watched keeps only when it became
+//     watched and when it was last marked by hand, 0114): each playback that reaches its watched
+//     point counts once, however many of its reports pass it, by the plays it made since it started
+//     (MarkWatchedByPlay, Orpheum's clock alone, §10); a mark by hand counts one only for a title not
+//     watched; a mark unwatched retires them all, its Undo brings them back. A play at Trakt at or
+//     before a title's last mark unwatched here (ListWorksWatched's unmarked_at: the standing mark, or
+//     the plays it retired while they are kept) is not counted (KeepWatchedFromTrakt). Enforced by
 //     TestPlayCount_EachPlaybackToItsFinishCountsOnceAndAMarkByHandOnlyWhenNotWatched
 //     (internal/core/api) and TestImport_AnUnmarkHereBeatsOlderPlaysAtTrakt
 //     (internal/core/providers/trakt).
@@ -184,8 +187,9 @@
 //     title retired as unwatched, and deletes the play a mark watched added. A play read from Trakt
 //     (KeepWatchedFromTrakt) is held once, at Trakt's time, referencing its entry; no title a
 //     removal waits for comes back from Trakt, and a play an add waits for is neither deleted nor
-//     held twice. The count a title shows is the plays held. Enforced by
-//     TestPlays_EachPlaybackToItsFinishIsOnePlay,
+//     held twice. A mark of a season or a series is its episodes' marks, each its play and its add.
+//     The count a title shows is the plays held. Enforced by
+//     TestPlays_EachPlaybackToItsFinishIsOnePlay, TestPlays_ASeasonMarkGivesEachEpisodeAPlay,
 //     TestPlays_AMarkByHandAddsAPlayOnlyToAnUnwatchedTitle, TestPlays_AMarkUnwatchedRemovesEveryPlay,
 //     TestPlays_UndoPutsThePlaysBack, TestPlays_TheCountShownIsThePlaysHeld (internal/core/api) and
 //     TestPlays_APlayFromTraktIsHeldOnce (internal/core/providers/trakt).
@@ -332,11 +336,11 @@
 //     film's chunks are served to it, through internal/core/chunks (D247 §10). report.go: the play report, its
 //     log and the guarded position. resume.go: where a playback starts. watched.go: a title watched
 //     by playing to its finish, and marked by hand with its undo (D370). from_trakt.go: what a
-//     person's Trakt says they watched, as marks and plays, and where they paused, kept here (D610,
-//     D622). hide.go: hiding a work from
-//     Continue Watching, which library's home.go lists. choices.go: a person's choices in a file,
-//     kept through internal/core/preferences, a file's audio tracks, and the subtitle tracks
-//     internal/core/subtitles offers. data_cap.go: what a device's data cap chooses (D493).
+//     person's Trakt says they watched, as marks and plays, and where they paused, kept here (D622).
+//     hide.go: hiding a work from Continue Watching, which library's home.go lists. choices.go: a
+//     person's choices in a file, kept through internal/core/preferences, a file's audio tracks, and
+//     the subtitle tracks internal/core/subtitles offers. data_cap.go: what a device's data cap
+//     chooses (D493).
 //     device_settings.go: what a start reads from the device it is for (D493).
 //     unplayable.go: the own pictures each device gave up, kept in the store. Next Up comes after M3.
 package playback

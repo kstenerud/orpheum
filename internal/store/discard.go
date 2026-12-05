@@ -209,8 +209,6 @@ func tablesOutsideADiscard() map[string]TableInADiscard {
 		"realm_key":             {OutsideADiscard, "", "a key (D297)", ""},
 		"person_key":            {OutsideADiscard, "", "a key (D527)", ""},
 		"trakt_link":            {OutsideADiscard, "", "a person's own link, sealed (D610)", ""},
-		"trakt_play":            {OutsideADiscard, "", "what a person's own Trakt said they watched (D610)", ""},
-		"trakt_sent":            {OutsideADiscard, "", "what a person's own Trakt was told (D610)", ""},
 		"trakt_write":           {OutsideADiscard, "", "what a person's own Trakt is still to be told (D622)", ""},
 		"trakt_work":            {OutsideADiscard, "", "what is kept of a title at a person's own Trakt (D622)", ""},
 		"trakt_show":            {OutsideADiscard, "", "what is kept of a show at a person's own Trakt (D622)", ""},

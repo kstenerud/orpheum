@@ -19,17 +19,6 @@ func (q *Queries) DeleteTraktLink(ctx context.Context, userID int64) error {
 	return err
 }
 
-const deleteTraktPlays = `-- name: DeleteTraktPlays :exec
-DELETE FROM trakt_play WHERE user_id = ?1
-`
-
-// A history read afresh replaces the last; unlinking forgets it, and a person's removal, which
-// unlinks first (plans/trakt.md, finding 9).
-func (q *Queries) DeleteTraktPlays(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, deleteTraktPlays, userID)
-	return err
-}
-
 const endEveryTraktHistoryOffer = `-- name: EndEveryTraktHistoryOffer :exec
 UPDATE trakt_link SET history_offer = 'done' WHERE history_offer = 'send'
 `

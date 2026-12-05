@@ -183,15 +183,6 @@ WHERE user_id = sqlc.arg(user_id) AND work_id = sqlc.arg(work_id);
 -- Unlinking drops what was kept of the titles at Trakt (D622 section 12), and a person's removal.
 DELETE FROM trakt_work WHERE user_id = sqlc.arg(user_id);
 
--- name: GetTraktPlayItemID :one
--- Trakt's own id of a title, from the history last read of the person's Trakt, matched by any of the
--- title's ids: what a title's entries are read by, learnt with no request.
-SELECT CAST(trakt_item_id AS INTEGER) AS trakt_item_id
-FROM trakt_play
-WHERE user_id = sqlc.arg(user_id) AND kind = sqlc.arg(kind) AND trakt_item_id IS NOT NULL
-  AND (tmdb = sqlc.narg(tmdb) OR imdb = sqlc.narg(imdb) OR tvdb = sqlc.narg(tvdb))
-LIMIT 1;
-
 -- name: ListTraktFilmLines :many
 -- The films at a person's Trakt whose line in the watched list was kept (D622 section 7): each title
 -- here, Trakt's own id of the film and its line as last read.

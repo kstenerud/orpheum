@@ -151,3 +151,36 @@ func TestPlays_TheCountShownIsThePlaysHeld(t *testing.T) {
 		t.Errorf("holding three plays, the film shows counted %d; want 3", got)
 	}
 }
+
+// One request marking a season watched gives each of its episodes a play by hand, and, the person
+// linked to Trakt, queues each one's add (D622 §6, §8): the season's mark is its episodes' marks.
+func TestPlays_ASeasonMarkGivesEachEpisodeAPlay(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveDVDOrder(t)
+	storetest.ExecRaw(t, harness.databasePath, `INSERT INTO item_provider_id (item_id, provider, provider_id)
+		SELECT id, 'tvdb', '90' || id FROM work WHERE kind = 'episode'`)
+	harness.linkTrakt(t, user)
+	previous := harness.mark(t, http.MethodPut, "/items/20/groups/1/watched", user)
+	if len(previous) != 3 {
+		t.Fatalf("season 1 marked: previous %+v; want its three episodes", previous)
+	}
+	var want []string
+	for _, episode := range previous {
+		want = append(want, fmt.Sprintf("%d hand", episode.ItemID))
+	}
+	slices.Sort(want)
+	plays := storetest.QueryRaw(t, harness.databasePath,
+		"SELECT work_id || ' ' || how FROM live_work_play WHERE user_id = 1 ORDER BY work_id")
+	if !slices.Equal(plays, want) {
+		t.Errorf("season 1 marked: the plays held are %v; want %v", plays, want)
+	}
+	queued := storetest.QueryRaw(t, harness.databasePath, `SELECT trakt_write.work_id || ' ' || work_play.how
+		FROM trakt_write CROSS JOIN work_play ON work_play.id = trakt_write.play_id
+		WHERE trakt_write.user_id = 1 AND trakt_write.action = 'add' ORDER BY trakt_write.work_id`)
+	if !slices.Equal(queued, want) {
+		t.Errorf("season 1 marked while linked: the adds queued are %v; want one for each episode's play %v",
+			queued, want)
+	}
+}

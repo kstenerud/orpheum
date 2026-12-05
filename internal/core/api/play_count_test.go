@@ -53,8 +53,11 @@ func TestPlayCount_EachPlaybackToItsFinishCountsOnceAndAMarkByHandOnlyWhenNotWat
 	if got := harness.playCountOf(t, user); got != 0 {
 		t.Errorf("marked unwatched: counted %d; want 0", got)
 	}
-	if len(unmarked) != 1 || unmarked[0].PlayCount != 2 || unmarked[0].Source != "play" {
-		t.Errorf("marked unwatched: previous %+v; want film 11 counted 2, its last watch by playing", unmarked)
+	byPlaying := storetest.QueryRaw(t, harness.databasePath,
+		`SELECT count(*) FROM work_play WHERE work_id = 11 AND how = 'play'`)
+	if len(unmarked) != 1 || len(unmarked[0].PlayIDs) != 2 || byPlaying[0] != "2" {
+		t.Errorf("marked unwatched: previous %+v, %v plays by playing; want film 11 holding 2, both by playing",
+			unmarked, byPlaying)
 	}
 	harness.clock.Advance(time.Second)
 	harness.mark(t, http.MethodPut, "/items/11/watched", user)

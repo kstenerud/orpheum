@@ -158,37 +158,6 @@ func (q *Queries) GetNextTraktWrite(ctx context.Context, userID int64) (GetNextT
 	return i, err
 }
 
-const getTraktPlayItemID = `-- name: GetTraktPlayItemID :one
-SELECT CAST(trakt_item_id AS INTEGER) AS trakt_item_id
-FROM trakt_play
-WHERE user_id = ?1 AND kind = ?2 AND trakt_item_id IS NOT NULL
-  AND (tmdb = ?3 OR imdb = ?4 OR tvdb = ?5)
-LIMIT 1
-`
-
-type GetTraktPlayItemIDParams struct {
-	UserID int64
-	Kind   string
-	Tmdb   *string
-	Imdb   *string
-	Tvdb   *string
-}
-
-// Trakt's own id of a title, from the history last read of the person's Trakt, matched by any of the
-// title's ids: what a title's entries are read by, learnt with no request.
-func (q *Queries) GetTraktPlayItemID(ctx context.Context, arg GetTraktPlayItemIDParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, getTraktPlayItemID,
-		arg.UserID,
-		arg.Kind,
-		arg.Tmdb,
-		arg.Imdb,
-		arg.Tvdb,
-	)
-	var trakt_item_id int64
-	err := row.Scan(&trakt_item_id)
-	return trakt_item_id, err
-}
-
 const getTraktWork = `-- name: GetTraktWork :one
 SELECT trakt_item_id, line, sent_trakt_at, is_refused
 FROM trakt_work

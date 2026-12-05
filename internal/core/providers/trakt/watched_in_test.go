@@ -39,13 +39,20 @@ func episodePlay(historyID int64, watchedAt time.Time) map[string]any {
 	}
 }
 
-// watchedHere is title's play count, its last watch's source and when, as work_watched keeps them,
+// watchedHere is how many live plays a watched title holds, how its latest came and when (D622 §6),
 // "none" where it is not watched.
 func (fixture linksFixture) watchedHere(t *testing.T, title int64) string {
 	t.Helper()
 	rows := storetest.QueryRaw(t, fixture.database.Path(), fmt.Sprintf(
-		`SELECT play_count || ' by ' || source || ' at ' || last_watched_at FROM work_watched
-		  WHERE user_id = %d AND work_id = %d AND watched_at IS NOT NULL`, person, title))
+		`SELECT count(play.id) || ' by ' || coalesce((SELECT latest.how FROM live_work_play AS latest
+		    WHERE latest.user_id = work_watched.user_id AND latest.work_id = work_watched.work_id
+		    ORDER BY latest.played_at DESC, latest.id DESC LIMIT 1), '-') || ' at ' ||
+		    coalesce(max(play.played_at), '-')
+		  FROM work_watched
+		  LEFT JOIN live_work_play AS play
+		    ON play.user_id = work_watched.user_id AND play.work_id = work_watched.work_id
+		  WHERE work_watched.user_id = %d AND work_watched.work_id = %d AND work_watched.watched_at IS NOT NULL
+		  GROUP BY work_watched.user_id, work_watched.work_id`, person, title))
 	if len(rows) == 0 {
 		return "none"
 	}
@@ -139,8 +146,7 @@ func TestImport_AnUnmarkHereBeatsOlderPlaysAtTrakt(t *testing.T) {
 	fixture := newImportFixture(t)
 	now := fixture.clock.Now().UnixMilli()
 	storetest.ExecRaw(t, fixture.database.Path(), fmt.Sprintf(
-		`INSERT INTO work_watched (user_id, work_id, marked_at, unmarked_at) VALUES (%d, %d, %d, %d)`,
-		person, film, now, now))
+		`INSERT INTO work_watched (user_id, work_id, marked_at) VALUES (%d, %d, %d)`, person, film, now))
 	fixture.fake.watched("movies", filmPlay(1, fixture.clock.Now().Add(-time.Hour), 101))
 	fixture.ticks(t, 8)
 	if got := fixture.watchedHere(t, film); got != "none" {
@@ -155,7 +161,7 @@ func TestImport_AnUnmarkHereBeatsOlderPlaysAtTrakt(t *testing.T) {
 	}
 }
 
-// Unlinking deletes the history read from Trakt; the titles it marked watched here stay watched.
+// Unlinking forgets what was read of Trakt; the titles it marked watched here stay watched.
 // A refused token ends the link and its read.
 func TestImport_UnlinkingForgetsWhatWasReadAndARefusedReadEndsTheLink(t *testing.T) {
 	t.Parallel()
@@ -204,8 +210,8 @@ func TestPlays_APlayFromTraktIsHeldOnce(t *testing.T) {
 	first := fixture.clock.Now().Add(-2 * time.Hour).Truncate(time.Second)
 	// The episode was played here and sent through the queue: its play references Trakt's entry.
 	storetest.ExecRaw(t, fixture.database.Path(), fmt.Sprintf(
-		`INSERT INTO work_watched (user_id, work_id, watched_at, play_count, last_watched_at, source)
-		 VALUES (%d, %d, %d, 1, %d, 'play')`, person, episodeTitle, first.UnixMilli(), first.UnixMilli()),
+		`INSERT INTO work_watched (user_id, work_id, watched_at) VALUES (%d, %d, %d)`,
+		person, episodeTitle, first.UnixMilli()),
 		fmt.Sprintf(`INSERT INTO work_play (user_id, work_id, played_at, how, trakt_history_id, trakt_watched_at)
 			VALUES (%d, %d, %d, 'play', 3, %d)`, person, episodeTitle, first.UnixMilli(), first.UnixMilli()))
 	fixture.fake.watched("movies", filmPlay(1, first, 101))

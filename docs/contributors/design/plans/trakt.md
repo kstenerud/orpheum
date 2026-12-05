@@ -308,7 +308,8 @@ watched answers counts alone. A read straight after a write shows the write. `la
 moves on every change, a removal too. A revoke at the sign-in host shows within a minute. Other
 accounts are reported to hold several plays a title; nothing tells an app which kind it has.
 
-**Stages**, each committed with the gate green:
+**Stages**, each committed with the gate green; stages 1–7 built (2026-12-05), the walk against the
+real Trakt of stage 7 still owed:
 
 1. **The client and the store, side by side.** The client answers what Trakt said (a stop's
    history id, a held stop's entry, an add's added and updated) and gains the calls to add,
@@ -327,8 +328,9 @@ accounts are reported to hold several plays a title; nothing tells an app which 
 5. **Resume by Trakt's own times** (§11).
 6. **Linking and unlinking** (§9, §12, §13) and the web: the offer to send earlier plays, the
    unwatch confirmation, a waiting write, the privacy wording.
-7. **Migration 0111** drops `trakt_sent` and the four columns 0108 added to `work_watched`; both
-   packages' invariants; the walk against the real Trakt (VQ466 step 2 and VQ468 rewritten).
+7. **Migration 0114** drops `trakt_sent`, `trakt_play` and the four columns 0108 added to
+   `work_watched`; both packages' invariants; the walk against the real Trakt (VQ466 step 2 and
+   VQ468 rewritten).
 
 **Asked of the owner (2026-12-05), with the lead's recommendation for each. Answered the same day; the answers are in D622's "Settled while planning the build", and differ from the recommendations in 2's wording, 3 (dropped, not kept) and 5 (the source's time):**
 

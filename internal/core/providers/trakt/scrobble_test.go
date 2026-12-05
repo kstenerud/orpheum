@@ -142,10 +142,8 @@ func (fixture linksFixture) watchedByPlay(t *testing.T, title int64) {
 		t.Fatal(err)
 	}
 	storetest.ExecRaw(t, fixture.database.Path(), fmt.Sprintf(
-		`INSERT INTO work_watched (user_id, work_id, watched_at, play_count, last_watched_at, source)
-		  VALUES (%[1]d, %[2]d, %[3]d, 1, %[3]d, 'play')
-		  ON CONFLICT (user_id, work_id) DO UPDATE SET play_count = play_count + 1,
-		    last_watched_at = excluded.last_watched_at, source = 'play'`,
+		`INSERT INTO work_watched (user_id, work_id, watched_at) VALUES (%[1]d, %[2]d, %[3]d)
+		  ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at = coalesce(watched_at, excluded.watched_at)`,
 		person, title, fixture.clock.Now().UnixMilli()))
 }
 

@@ -50,11 +50,6 @@ ORDER BY user_id;
 UPDATE trakt_link SET watched_stamp = sqlc.arg(watched_stamp)
 WHERE user_id = sqlc.arg(user_id) AND watched_stamp IS NOT sqlc.arg(watched_stamp);
 
--- name: DeleteTraktPlays :exec
--- A history read afresh replaces the last; unlinking forgets it, and a person's removal, which
--- unlinks first (plans/trakt.md, finding 9).
-DELETE FROM trakt_play WHERE user_id = sqlc.arg(user_id);
-
 -- name: MatchTraktTitles :many
 -- The one matcher of what a person's Trakt names to the titles here (rule 4): each named film or
 -- episode, as [its key, its kind, its TMDB, IMDb and TVDB ids], matches every title of the same

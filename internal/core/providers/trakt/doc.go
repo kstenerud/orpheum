@@ -100,7 +100,8 @@
 //     TestScrobble_AScrobbleTraktIgnoresHoldsBackNothingAfterIt.
 //   - A scrobble Trakt took is said at DEBUG by its title's id, action and progress.
 //     TestScrobble_AScrobbleTraktTookIsSaidAtDebug.
-//   - A refresh keeps when the person linked; unlinking deletes what was sent with the link.
+//   - A refresh keeps when the person linked; unlinking forgets what was kept of the person's titles
+//     at Trakt and what was still to be sent (D622 §12).
 //     TestScrobble_ARefreshKeepsWhenThePersonLinked, TestScrobble_UnlinkingForgetsWhatWasSent.
 //   - The OAuth routes (the device link's, a refresh, a revoke) are asked at Trakt's sign-in host,
 //     and everything else at its API's.
@@ -122,8 +123,8 @@
 //     TestPull_ATitleGoneFromTraktRetiresItsReferencedPlaysAlone, TestPull_APlayWaitingToBeSentIsLeftAlone,
 //     TestImport_WhatThePersonWatchedAtTraktIsMarkedWatchedHereAndNotSentBack,
 //     TestImport_AnUnmarkHereBeatsOlderPlaysAtTrakt, TestImport_ATitleAddedLaterIsMatchedWithoutAskingTrakt.
-//   - Unlinking forgets what was read; what it marked watched stays; a refused token on a read
-//     ends the link. TestImport_UnlinkingForgetsWhatWasReadAndARefusedReadEndsTheLink.
+//   - Unlinking forgets what was read (the lines and entries kept); what it marked watched stays; a
+//     refused token on a read ends the link. TestImport_UnlinkingForgetsWhatWasReadAndARefusedReadEndsTheLink.
 //   - A resume point at Trakt is read with the history it changes with, matched by the same one
 //     matcher (MatchTraktTitles), and taken only when Trakt's paused_at is newer than Trakt's time
 //     of the last play or pause this server sent of the title (trakt_work.sent_trakt_at, a sent
@@ -152,7 +153,7 @@
 //     one person's refused token or one failed request stays theirs. While it lasts no person's
 //     request is made: Answers alone is asked, at a wait doubling from a minute to an hour, longer
 //     for Trakt's Retry-After; it is logged once as it begins and once as it ends; no link ends;
-//     stops wait in work_watched and are sent after; Unlink ends the link here without a revoke;
+//     writes wait in the queue (trakt_write) and are sent after; Unlink ends the link here without a revoke;
 //     a start fails (asking nothing while the app is refused); the admin's Needs attention and
 //     each card say it, Trakt not answering only after a quarter of an hour.
 //     TestOutage_TraktNotAnsweringIsAskedAloneAndWhatWasWatchedIsSentAfter,
@@ -163,8 +164,8 @@
 //     TestOutage_UnlinkWhileTraktIsDownUnlinksHere,
 //     TestOutage_AGarbledOrOverlongAnswerIsAFailureSaidOnce,
 //     TestOutage_StartingWhileTraktIsNotAnsweringFails, TestTrakt_ARefusedAppIsOneItemAndTheLinkStays.
-//   - Imports nothing from internal/node; only this package writes trakt_link, trakt_play and
-//     trakt_work, and it changes trakt_write and work_play only through playback's functions.
+//   - Imports nothing from internal/node; only this package writes trakt_link, trakt_work and
+//     trakt_show, and it changes trakt_write and work_play only through playback's functions.
 //     TestArch_CoreNeverImportsNode, TestArch_EachTableHasOneWritingPackage.
 //
 // # Read before changing

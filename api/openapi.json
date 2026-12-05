@@ -11689,20 +11689,9 @@
             "format": "int64",
             "type": "integer"
           },
-          "lastWatchedAt": {
-            "description": "When it was last watched, in Unix milliseconds; absent while it is not",
-            "format": "int64",
-            "type": "integer"
-          },
           "markedAt": {
             "description": "When the person last marked it by hand, in Unix milliseconds; absent for never",
             "format": "int64",
-            "type": "integer"
-          },
-          "playCount": {
-            "description": "How many times it was watched",
-            "format": "int64",
-            "minimum": 0,
             "type": "integer"
           },
           "playIds": {
@@ -11716,20 +11705,6 @@
               "array",
               "null"
             ]
-          },
-          "source": {
-            "description": "How its last watch came: by playing, by hand or from Trakt; absent while it is not watched",
-            "enum": [
-              "play",
-              "hand",
-              "trakt"
-            ],
-            "type": "string"
-          },
-          "unmarkedAt": {
-            "description": "When the person last marked it unwatched by hand, in Unix milliseconds; absent for never",
-            "format": "int64",
-            "type": "integer"
           },
           "watchedAt": {
             "description": "When it became watched, in Unix milliseconds; absent while it was not",

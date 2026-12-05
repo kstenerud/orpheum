@@ -212,8 +212,6 @@ package writes each table is schema.md's [owners table](plans/schema.md#who-writ
 | --- | --- | --- | --- | --- |
 | user, role, role_library, invitation, invitation_link, device, grant, locator, realm_key, person_key | persistent.db | T1 | yes | — |
 | trakt_link (sealed tokens) | persistent.db | T1 (a person's own, D610) | yes | — |
-| trakt_sent | persistent.db | T1 (a person's own, D610) | yes | — |
-| trakt_play | persistent.db | T1 (a person's own, D610) | yes | — |
 | trakt_write, trakt_work, trakt_show | persistent.db | T1 (a person's own, D622) | yes | — |
 | setting, secret (sealed) | persistent.db | T1 | yes (`secret.key` only when asked, D194 §4) | by design |
 | play_position, play_event, play_span, purged_watching, item_hidden, work_watched, work_play, preference | persistent.db | T1 | yes | — |

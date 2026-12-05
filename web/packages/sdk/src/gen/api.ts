@@ -7132,31 +7132,11 @@ export interface components {
             itemId: number;
             /**
              * Format: int64
-             * @description When it was last watched, in Unix milliseconds; absent while it is not
-             */
-            lastWatchedAt?: number;
-            /**
-             * Format: int64
              * @description When the person last marked it by hand, in Unix milliseconds; absent for never
              */
             markedAt?: number;
-            /**
-             * Format: int64
-             * @description How many times it was watched
-             */
-            playCount?: number;
             /** @description The ids of the plays the person held of it, which Undo makes its plays again */
             playIds?: number[] | null;
-            /**
-             * @description How its last watch came: by playing, by hand or from Trakt; absent while it is not watched
-             * @enum {string}
-             */
-            source?: "play" | "hand" | "trakt";
-            /**
-             * Format: int64
-             * @description When the person last marked it unwatched by hand, in Unix milliseconds; absent for never
-             */
-            unmarkedAt?: number;
             /**
              * Format: int64
              * @description When it became watched, in Unix milliseconds; absent while it was not

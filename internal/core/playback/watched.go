@@ -16,40 +16,32 @@ import (
 
 // WatchedState is a title's watched mark as it stood for a person (D370): when it became watched, nil
 // while it is not, and when they last marked it by hand, nil for never. Both nil is no mark at all.
-// PlayCount is how many times it was watched (D610 §4), LastWatchedAt and Source when its last
-// watch was and how it came (SourcePlay, SourceHand, SourceTrakt; "" while not watched), and
-// UnmarkedAt when it was last marked unwatched, before which no watch at Trakt counts. PlayIDs are
-// the ids of the live plays the person held of it (D622 §6), which an Undo makes its plays again: a
-// play the mark retired as unwatched comes back as it was, one the mark added goes. An Undo names
-// plays by id alone, so no client gives a play's time, way or entry at Trakt. Left nil by a client
-// before them, a watched title's plays stay as they are, and one that holds none gains a play by
-// hand at WatchedAt.
+// How many times it was watched is its plays (D622 §6): PlayIDs are the ids of the live plays the
+// person held of it, which an Undo makes its plays again: a play the mark retired as unwatched
+// comes back as it was, one the mark added goes. An Undo names plays by id alone, so no client
+// gives a play's time, way or entry at Trakt. Left nil by a client before them, a watched title's
+// plays stay as they are, and one that holds none gains a play by hand at WatchedAt.
 type WatchedState struct {
-	TitleID       int64
-	WatchedAt     *int64
-	MarkedAt      *int64
-	PlayCount     int64
-	LastWatchedAt *int64
-	Source        string
-	UnmarkedAt    *int64
-	PlayIDs       []int64
+	TitleID   int64
+	WatchedAt *int64
+	MarkedAt  *int64
+	PlayIDs   []int64
 }
 
 // HowCarried is a play carried from a watched mark when the plays began (migration 0110), whose way
 // the mark never said.
 const HowCarried = "carried"
 
-// How a title's last watch came (plans/trakt.md, the audit's finding 4): only one by playing is
-// sent to Trakt.
+// How a play came (work_play.how, D622 settled list): by playing, by hand, or first seen at Trakt.
 const (
 	SourcePlay  = "play"
 	SourceHand  = "hand"
 	SourceTrakt = "trakt"
 )
 
-// ErrBadWatchedState is an undo that cannot be true: a time to come, a count below none, a source
-// there is not, a play of a title not watched, a play that is not the person's of that title, live
-// or retired by a mark unwatched, or one whose entry at Trakt another live play holds.
+// ErrBadWatchedState is an undo that cannot be true: a time to come, a play of a title not watched,
+// a play that is not the person's of that title, live or retired by a mark unwatched, or one whose
+// entry at Trakt another live play holds.
 var ErrBadWatchedState = errors.New("a watched mark cannot be put back as it is given")
 
 // MarkWatched marks titleIDs watched, or unwatched, by hand for userID (D370 §4), and returns each
@@ -209,14 +201,10 @@ func statesBefore(
 	for _, id := range titleIDs {
 		row := byID[id]
 		state := WatchedState{
-			TitleID: id, WatchedAt: row.WatchedAt, MarkedAt: row.MarkedAt, PlayCount: row.PlayCount,
-			LastWatchedAt: row.LastWatchedAt, UnmarkedAt: row.UnmarkedAt, PlayIDs: playsByID[id],
+			TitleID: id, WatchedAt: row.WatchedAt, MarkedAt: row.MarkedAt, PlayIDs: playsByID[id],
 		}
 		if state.PlayIDs == nil {
 			state.PlayIDs = []int64{}
-		}
-		if row.Source != nil {
-			state.Source = *row.Source
 		}
 		states = append(states, state)
 	}
@@ -234,7 +222,7 @@ func (service *Service) RestoreWatched(ctx context.Context, userID int64, states
 	if err != nil {
 		return err
 	}
-	var kept [][7]any
+	var kept [][3]any
 	var forgotten []int64
 	for _, state := range states {
 		if badErr := checkRestored(state, now); badErr != nil {
@@ -244,7 +232,7 @@ func (service *Service) RestoreWatched(ctx context.Context, userID int64, states
 			forgotten = append(forgotten, state.TitleID)
 			continue
 		}
-		kept = append(kept, restoredRow(state))
+		kept = append(kept, [3]any{state.TitleID, state.WatchedAt, state.MarkedAt})
 	}
 	keptJSON, err := json.Marshal(kept)
 	if err != nil {
@@ -279,21 +267,13 @@ func (service *Service) RestoreWatched(ctx context.Context, userID int64, states
 	return nil
 }
 
-// checkRestored is nil for a state an undo may put back as of now: no time to come, no count below
-// none, no source there is not, and plays only of a title watched.
+// checkRestored is nil for a state an undo may put back as of now: no time to come, and plays only of
+// a title watched.
 func checkRestored(state WatchedState, now int64) error {
-	for _, at := range []*int64{state.WatchedAt, state.MarkedAt, state.LastWatchedAt, state.UnmarkedAt} {
+	for _, at := range []*int64{state.WatchedAt, state.MarkedAt} {
 		if at != nil && *at > now {
 			return fmt.Errorf("%w: title %d at %d, after now", ErrBadWatchedState, state.TitleID, *at)
 		}
-	}
-	if state.PlayCount < 0 {
-		return fmt.Errorf("%w: title %d counted %d times", ErrBadWatchedState, state.TitleID, state.PlayCount)
-	}
-	switch state.Source {
-	case "", SourcePlay, SourceHand, SourceTrakt:
-	default:
-		return fmt.Errorf("%w: title %d with an unknown source", ErrBadWatchedState, state.TitleID)
 	}
 	if state.WatchedAt == nil && len(state.PlayIDs) > 0 {
 		return fmt.Errorf("%w: title %d holds plays and is not watched", ErrBadWatchedState, state.TitleID)
@@ -301,30 +281,8 @@ func checkRestored(state WatchedState, now int64) error {
 	return nil
 }
 
-// restoredRow is a state as RestoreWorksWatched takes it. One given by a client from before the play
-// count, a watched mark with no count, counts one watch, its first, by hand.
-func restoredRow(state WatchedState) [7]any {
-	count, last, source := state.PlayCount, state.LastWatchedAt, any(state.Source)
-	if state.WatchedAt != nil && count == 0 {
-		count = 1
-	}
-	if state.WatchedAt != nil && last == nil {
-		last = state.WatchedAt
-	}
-	if state.Source == "" {
-		source = nil
-		if state.WatchedAt != nil {
-			source = SourceHand
-		}
-	}
-	if state.WatchedAt == nil {
-		count, last, source = 0, nil, nil
-	}
-	return [7]any{state.TitleID, state.WatchedAt, state.MarkedAt, count, last, source, state.UnmarkedAt}
-}
-
 // keepWatchedByPlay makes the titles playback's file is filed as watched by its person, at
-// watchedAt, and counts the watch once for the playback, by when it started (D610 §4), when the report
+// watchedAt, and gives it a play once for the playback, by when it started (D622 §6), when the report
 // played it to its finish (D370 §1): to its end, or to library's IsFinished, its
 // credits' start where they are known, else past finishedAfterPercent of a known length (D615). A
 // report of unattended watching makes nothing watched; nor does a position in a file of unknown

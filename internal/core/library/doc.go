@@ -423,7 +423,10 @@
 //     episodes, Continue Watching's rewatch, a series' progress and Next Up all read it, so a finished
 //     film or episode started again stays watched; a series or season is watched once every episode
 //     with a file is (§3). A position watched at or before the title's last mark by hand counts for
-//     nothing: not partway, not where it resumes (§4, IsBeforeMark).
+//     nothing: not partway, not where it resumes (§4, IsBeforeMark). The mark keeps only when the
+//     title became watched and when it was last marked by hand; how many times it was watched is
+//     its live plays, which a title's page counts (CountWorkPlays; D622 §6).
+//     TestPlays_TheCountShownIsThePlaysHeld,
 //     TestWatched_APlayToItsFinishMarksItWatchedAndARestartKeepsIt,
 //     TestWatched_RestartingAFinishedEpisodeKeepsTheSeriesWhereItWas,
 //     TestWatched_ASeasonOrASeriesIsMarkedByHandAndCheckedOnceEveryEpisodeIs,

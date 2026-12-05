@@ -17,10 +17,14 @@ func TestMigrate_AFailureKeptBeforeStep0102NamesNoVersionAndTheStepRaisesNothing
 	if err != nil {
 		t.Fatal(err)
 	}
-	var before []Step
+	// Through step 0102 alone: a later step may raise the compatible version for its own reasons.
+	var before, through []Step
 	for _, step := range steps {
 		if step.Version < 102 {
 			before = append(before, step)
+		}
+		if step.Version <= 102 {
+			through = append(through, step)
 		}
 	}
 	database := openTemporary(t)
@@ -33,7 +37,7 @@ func TestMigrate_AFailureKeptBeforeStep0102NamesNoVersionAndTheStepRaisesNothing
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = database.migrate(t.Context(), steps, testMigrateOptions(t.TempDir())); err != nil {
+	if err = database.migrate(t.Context(), through, testMigrateOptions(t.TempDir())); err != nil {
 		t.Fatal(err)
 	}
 	rows := queryRows(t, database, "SELECT failure, quote(failed_on_version) FROM subtitle_text", 2)
