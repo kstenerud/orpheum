@@ -11651,41 +11651,6 @@
         ],
         "type": "object"
       },
-      "WatchedPlayBody": {
-        "additionalProperties": false,
-        "properties": {
-          "how": {
-            "description": "How it came: by playing, by hand, from Trakt, or carried from a watched mark when plays began",
-            "enum": [
-              "play",
-              "hand",
-              "trakt",
-              "carried"
-            ],
-            "type": "string"
-          },
-          "playedAt": {
-            "description": "When it was played, in Unix milliseconds, by the clock of where it came from",
-            "format": "int64",
-            "type": "integer"
-          },
-          "traktHistoryId": {
-            "description": "The entry in the person's history at Trakt that holds it; absent for none",
-            "format": "int64",
-            "type": "integer"
-          },
-          "traktWatchedAt": {
-            "description": "Trakt's time for that entry, in Unix milliseconds by Trakt's clock; absent for none",
-            "format": "int64",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "playedAt",
-          "how"
-        ],
-        "type": "object"
-      },
       "WatchedStateBody": {
         "additionalProperties": false,
         "properties": {
@@ -11709,10 +11674,11 @@
             "minimum": 0,
             "type": "integer"
           },
-          "plays": {
-            "description": "The plays the person held of it, which Undo puts back as they were",
+          "playIds": {
+            "description": "The ids of the plays the person held of it, which Undo makes its plays again",
             "items": {
-              "$ref": "#/components/schemas/WatchedPlayBody"
+              "format": "int64",
+              "type": "integer"
             },
             "maxItems": 1000,
             "type": [

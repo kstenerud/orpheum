@@ -52,20 +52,21 @@
 //     sends, oldest first, one write a second a person, while Trakt answers: a finished play's
 //     first try is a stop, any later try or a mark by hand a history add at Orpheum's time for
 //     the play, read back for its entry, which the play then references; a stop Trakt held is
-//     tied to the entry at the time Trakt named; an entry another play references passes to the
-//     newer play, the older going. A write whose outcome is unknown is kept uncertain and first,
-//     and the title's entries are read before it is sent again: an entry not there before its
-//     first try and referenced by no play is its own, so it is never sent twice; Orpheum's clock
-//     is never compared with Trakt's. An unmark removes the title at Trakt, an Undo of a mark its
-//     entry, and one whose add's outcome is unknown the entry not there before that add's first
-//     try that no play references; a title Trakt finds by none of its ids is said once by its id,
-//     kept refused and never queued again. The queue outlasts a restart and an outage; the switch
-//     off empties it.
-//     TestWrites_AFinishedPlayReferencesTheEntryTraktAnswered, TestWrites_ASupersedeReplacesTheOlderPlay,
-//     TestWrites_AHeldStopIsNoFailure, TestWrites_AMarkByHandIsSentAndReadBack,
-//     TestWrites_ALaterTryCarriesOrpheumsTime, TestWrites_AnUnknownOutcomeIsReadBeforeResending,
-//     TestWrites_AnUnmarkRemovesEveryPlayAtTrakt, TestWrites_UndoOfAMarkRemovesItsEntry,
-//     TestWrites_UndoOfAnUncertainMarkRemovesWhatTraktTook,
+//     tied to the entry at the time Trakt named, though not the title's newest; an entry another
+//     play references passes to the newer play, the older retired as superseded and kept (D622
+//     settled list; TestWrites_AHeldStopReferencesTheEntryItNamesNotTheNewest,
+//     TestRetire_ASupersededPlayIsKept in internal/core/playback). A write whose outcome is unknown
+//     is kept uncertain and first, and the title's entries are read before it is sent again: an entry not
+//     there before its first try and referenced by no play is its own, so it is never sent twice;
+//     Orpheum's clock is never compared with Trakt's. An unmark removes the title at Trakt, an Undo of a
+//     mark its entry, and one whose add's outcome is unknown the entry not there before that add's first
+//     try that no play references; a title Trakt finds by none of its ids is said once by its id, kept
+//     refused and never queued again. The queue outlasts a restart and an outage; the switch off empties
+//     it. TestWrites_AFinishedPlayReferencesTheEntryTraktAnswered,
+//     TestWrites_ASupersedeReplacesTheOlderPlay, TestWrites_AHeldStopIsNoFailure,
+//     TestWrites_AMarkByHandIsSentAndReadBack, TestWrites_ALaterTryCarriesOrpheumsTime,
+//     TestWrites_AnUnknownOutcomeIsReadBeforeResending, TestWrites_AnUnmarkRemovesEveryPlayAtTrakt,
+//     TestWrites_UndoOfAMarkRemovesItsEntry, TestWrites_UndoOfAnUncertainMarkRemovesWhatTraktTook,
 //     TestWrites_ARefusedTitleLeavesWithALogLine, TestWrites_TheQueueOutlivesARestartAndAnOutage,
 //     TestWrites_TheSwitchOffDropsAndEmpties.
 //   - Nothing is sent for a person with no working link, for a play from before they linked, for

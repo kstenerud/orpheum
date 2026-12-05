@@ -18,9 +18,11 @@ import (
 // while it is not, and when they last marked it by hand, nil for never. Both nil is no mark at all.
 // PlayCount is how many times it was watched (D610 §4), LastWatchedAt and Source when its last
 // watch was and how it came (SourcePlay, SourceHand, SourceTrakt; "" while not watched), and
-// UnmarkedAt when it was last marked unwatched, before which no watch at Trakt counts. Plays are
-// the plays the person held of it (D622 §6), which an Undo puts back as they were; nil, from a client
-// before them, leaves a watched title's plays as they are and gives one that holds none a play by
+// UnmarkedAt when it was last marked unwatched, before which no watch at Trakt counts. PlayIDs are
+// the ids of the live plays the person held of it (D622 §6), which an Undo makes its plays again: a
+// play the mark retired as unwatched comes back as it was, one the mark added goes. An Undo names
+// plays by id alone, so no client gives a play's time, way or entry at Trakt. Left nil by a client
+// before them, a watched title's plays stay as they are, and one that holds none gains a play by
 // hand at WatchedAt.
 type WatchedState struct {
 	TitleID       int64
@@ -30,17 +32,7 @@ type WatchedState struct {
 	LastWatchedAt *int64
 	Source        string
 	UnmarkedAt    *int64
-	Plays         []HeldPlay
-}
-
-// HeldPlay is one play a person holds of a title (D622 §4, §6): when, by its source's clock, how it
-// came (SourcePlay, SourceHand, SourceTrakt, HowCarried), and the entry at Trakt that holds it with
-// Trakt's time for it, nil for none.
-type HeldPlay struct {
-	PlayedAt       int64
-	How            string
-	TraktHistoryID *int64
-	TraktWatchedAt *int64
+	PlayIDs       []int64
 }
 
 // HowCarried is a play carried from a watched mark when the plays began (migration 0110), whose way
@@ -56,7 +48,8 @@ const (
 )
 
 // ErrBadWatchedState is an undo that cannot be true: a time to come, a count below none, a source
-// there is not, a play of a title not watched, or an entry at Trakt another title's play holds.
+// there is not, a play of a title not watched, a play that is not the person's of that title, live
+// or retired by a mark unwatched, or one whose entry at Trakt another live play holds.
 var ErrBadWatchedState = errors.New("a watched mark cannot be put back as it is given")
 
 // MarkWatched marks titleIDs watched, or unwatched, by hand for userID (D370 §4), and returns each
@@ -64,8 +57,8 @@ var ErrBadWatchedState = errors.New("a watched mark cannot be put back as it is 
 // watched, a title is watched from now unless it already was; marked unwatched, it is as never
 // watched; either way the positions in its files watched before now are no longer where it resumes.
 // Its plays follow (D622 §3, §6): marked watched, a title that holds none gains one by hand, now;
-// marked unwatched, every play of it goes. The caller says which titles the person may mark
-// (library.TitleToMark, library.EpisodesToMark).
+// marked unwatched, every play of it is retired as unwatched (D622 settled list). The caller says
+// which titles the person may mark (library.TitleToMark, library.EpisodesToMark).
 func (service *Service) MarkWatched(
 	ctx context.Context, userID int64, titleIDs []int64, isWatched bool,
 ) ([]WatchedState, error) {
@@ -152,8 +145,8 @@ func markHandWatched(
 	return queueHandPlays(ctx, queries, marked.userID, marked.encoded, before)
 }
 
-// markHandUnwatched marks the titles unwatched now, removes every play of them, and queues the
-// removal of each at the person's Trakt when it is on.
+// markHandUnwatched marks the titles unwatched now, retires every live play of them as unwatched,
+// and queues the removal of each at the person's Trakt when it is on.
 func markHandUnwatched(ctx context.Context, queries *sqlcgen.Queries, marked handMark) error {
 	err := queries.MarkWorksUnwatched(ctx, sqlcgen.MarkWorksUnwatchedParams{
 		UserID: marked.userID, MarkedAt: marked.now, WorkIdsJSON: marked.encoded,
@@ -161,11 +154,11 @@ func markHandUnwatched(ctx context.Context, queries *sqlcgen.Queries, marked han
 	if err != nil {
 		return fmt.Errorf("mark user %d's titles unwatched: %w", marked.userID, err)
 	}
-	err = queries.DeleteWorkPlaysOfWorks(ctx, sqlcgen.DeleteWorkPlaysOfWorksParams{
-		UserID: marked.userID, WorkIdsJSON: marked.encoded,
+	err = queries.RetireWorkPlaysOfWorks(ctx, sqlcgen.RetireWorkPlaysOfWorksParams{
+		RemovedAt: marked.now, UserID: marked.userID, WorkIdsJSON: marked.encoded,
 	})
 	if err != nil {
-		return fmt.Errorf("delete user %d's plays of the titles: %w", marked.userID, err)
+		return fmt.Errorf("retire user %d's plays of the titles: %w", marked.userID, err)
 	}
 	if !marked.isTraktOn {
 		return nil
@@ -208,22 +201,19 @@ func statesBefore(
 	for _, row := range rows {
 		byID[row.WorkID] = row
 	}
-	playsByID := map[int64][]HeldPlay{}
+	playsByID := map[int64][]int64{}
 	for _, play := range plays {
-		playsByID[play.WorkID] = append(playsByID[play.WorkID], HeldPlay{
-			PlayedAt: play.PlayedAt, How: play.How, TraktHistoryID: play.TraktHistoryID,
-			TraktWatchedAt: play.TraktWatchedAt,
-		})
+		playsByID[play.WorkID] = append(playsByID[play.WorkID], play.ID)
 	}
 	states := make([]WatchedState, 0, len(titleIDs))
 	for _, id := range titleIDs {
 		row := byID[id]
 		state := WatchedState{
 			TitleID: id, WatchedAt: row.WatchedAt, MarkedAt: row.MarkedAt, PlayCount: row.PlayCount,
-			LastWatchedAt: row.LastWatchedAt, UnmarkedAt: row.UnmarkedAt, Plays: playsByID[id],
+			LastWatchedAt: row.LastWatchedAt, UnmarkedAt: row.UnmarkedAt, PlayIDs: playsByID[id],
 		}
-		if state.Plays == nil {
-			state.Plays = []HeldPlay{}
+		if state.PlayIDs == nil {
+			state.PlayIDs = []int64{}
 		}
 		if row.Source != nil {
 			state.Source = *row.Source
@@ -234,11 +224,10 @@ func statesBefore(
 }
 
 // RestoreWatched puts userID's marks of titles back as states give them: MarkWatched's undo. A state
-// with neither time forgets the title's mark; a time to come is ErrBadWatchedState. Each title's plays
-// become the state's (D622 §6): an unwatch's Undo puts back the plays it removed, with their times,
-// how they came and their entries at Trakt, and a mark watched's Undo removes the play it added. It
-// changes only the person's own marks and plays, so it asks nothing of the titles but that they are
-// titles one marks.
+// with neither time forgets the title's mark; a time to come is ErrBadWatchedState. Each title's live
+// plays become those the state names (D622 §6): an unwatch's Undo brings back the plays it retired,
+// as they were, and a mark watched's Undo deletes the play it added. It changes only the person's own
+// marks and plays, so it asks nothing of the titles but that they are titles one marks.
 func (service *Service) RestoreWatched(ctx context.Context, userID int64, states []WatchedState) error {
 	now := service.clock.Now().UnixMilli()
 	isTraktOn, err := service.isTraktOn(ctx)
@@ -291,8 +280,7 @@ func (service *Service) RestoreWatched(ctx context.Context, userID int64, states
 }
 
 // checkRestored is nil for a state an undo may put back as of now: no time to come, no count below
-// none, no source there is not, and plays only of a title watched, each played by now in a way there
-// is, in an entry at Trakt there can be.
+// none, no source there is not, and plays only of a title watched.
 func checkRestored(state WatchedState, now int64) error {
 	for _, at := range []*int64{state.WatchedAt, state.MarkedAt, state.LastWatchedAt, state.UnmarkedAt} {
 		if at != nil && *at > now {
@@ -307,21 +295,8 @@ func checkRestored(state WatchedState, now int64) error {
 	default:
 		return fmt.Errorf("%w: title %d with an unknown source", ErrBadWatchedState, state.TitleID)
 	}
-	if state.WatchedAt == nil && len(state.Plays) > 0 {
+	if state.WatchedAt == nil && len(state.PlayIDs) > 0 {
 		return fmt.Errorf("%w: title %d holds plays and is not watched", ErrBadWatchedState, state.TitleID)
-	}
-	for _, play := range state.Plays {
-		if play.PlayedAt > now {
-			return fmt.Errorf("%w: title %d played at %d, after now", ErrBadWatchedState, state.TitleID, play.PlayedAt)
-		}
-		if play.TraktHistoryID != nil && *play.TraktHistoryID <= 0 {
-			return fmt.Errorf("%w: title %d played in no entry at Trakt", ErrBadWatchedState, state.TitleID)
-		}
-		switch play.How {
-		case SourcePlay, SourceHand, SourceTrakt, HowCarried:
-		default:
-			return fmt.Errorf("%w: title %d played in an unknown way", ErrBadWatchedState, state.TitleID)
-		}
 	}
 	return nil
 }
@@ -441,52 +416,166 @@ type restoredAt struct {
 	isTraktOn bool
 }
 
-// restorePlays makes each title's plays held by userID those states give (RestoreWatched), changing
-// only what differs: a play held as given stays, one not given goes, one given and not held is put
-// back. An entry at Trakt that another title's play holds is ErrBadWatchedState. A play that goes
-// takes its add waiting for Trakt with it (the cascade), and one Trakt holds is removed there by its
-// entry (D622 settled list: the Undo of a mark watched).
+// restorePlays makes each title's live plays held by userID those states name (RestoreWatched),
+// changing only what differs: a live play named stays, one not named goes (dropUnkeptPlays), and one
+// named and not live is brought back as it was, if it is userID's play of that title retired by a
+// mark unwatched and no live play holds its entry at Trakt; else ErrBadWatchedState. A state from a
+// client before PlayIDs keeps a watched title's plays, or gives one that holds none a play by hand
+// at WatchedAt.
 func restorePlays(
 	ctx context.Context, queries *sqlcgen.Queries, userID int64, states []WatchedState, when restoredAt,
 ) error {
 	titleIDs := make([]int64, 0, len(states))
+	var named []int64
 	for _, state := range states {
 		titleIDs = append(titleIDs, state.TitleID)
+		named = append(named, state.PlayIDs...)
 	}
+	held, err := livePlaysOf(ctx, queries, userID, titleIDs)
+	if err != nil {
+		return err
+	}
+	byID, err := playsNamed(ctx, queries, userID, named)
+	if err != nil {
+		return err
+	}
+	for _, state := range states {
+		plays := held[state.TitleID]
+		isKept, keepErr := keptPlays(ctx, queries, userID, state, plays, byID)
+		if keepErr != nil {
+			return keepErr
+		}
+		if dropErr := dropUnkeptPlays(ctx, queries, userID, plays, isKept, when); dropErr != nil {
+			return dropErr
+		}
+	}
+	return nil
+}
+
+// keptPlays says which of plays, a title's live plays, state keeps, bringing back each it names that
+// is not live (bringBackUnwatched).
+func keptPlays(
+	ctx context.Context, queries *sqlcgen.Queries, userID int64, state WatchedState,
+	plays []sqlcgen.ListWorkPlaysOfWorksRow, byID map[int64]sqlcgen.ListWorkPlaysByIDRow,
+) ([]bool, error) {
+	isKept := make([]bool, len(plays))
+	if state.PlayIDs == nil {
+		return isKept, keepPlaysOfOldClient(ctx, queries, userID, state, plays, isKept)
+	}
+	for _, playID := range state.PlayIDs {
+		index := slices.IndexFunc(plays, func(play sqlcgen.ListWorkPlaysOfWorksRow) bool { return play.ID == playID })
+		if index >= 0 {
+			isKept[index] = true
+			continue
+		}
+		if err := bringBackUnwatched(ctx, queries, userID, state.TitleID, byID[playID], playID); err != nil {
+			return nil, err
+		}
+	}
+	return isKept, nil
+}
+
+// livePlaysOf are userID's live plays of titleIDs, by title.
+func livePlaysOf(
+	ctx context.Context, queries *sqlcgen.Queries, userID int64, titleIDs []int64,
+) (map[int64][]sqlcgen.ListWorkPlaysOfWorksRow, error) {
 	encoded, err := json.Marshal(titleIDs)
 	if err != nil {
-		return fmt.Errorf("encode %d title ids: %w", len(titleIDs), err)
+		return nil, fmt.Errorf("encode %d title ids: %w", len(titleIDs), err)
 	}
 	rows, err := queries.ListWorkPlaysOfWorks(ctx, sqlcgen.ListWorkPlaysOfWorksParams{
 		WorkIdsJSON: string(encoded), UserID: userID,
 	})
 	if err != nil {
-		return fmt.Errorf("read user %d's plays of %d titles: %w", userID, len(titleIDs), err)
+		return nil, fmt.Errorf("read user %d's plays of %d titles: %w", userID, len(titleIDs), err)
 	}
 	held := map[int64][]sqlcgen.ListWorkPlaysOfWorksRow{}
 	for _, row := range rows {
 		held[row.WorkID] = append(held[row.WorkID], row)
 	}
-	var restored []titlePlay
-	for _, state := range states {
-		plays := held[state.TitleID]
-		isKept := make([]bool, len(plays))
-		for _, given := range playsGiven(state, plays) {
-			if index := unkeptSamePlay(plays, isKept, given); index >= 0 {
-				isKept[index] = true
-				continue
-			}
-			restored = append(restored, titlePlay{titleID: state.TitleID, play: given})
-		}
-		if err := dropUnkeptPlays(ctx, queries, userID, plays, isKept, when); err != nil {
-			return err
-		}
-	}
-	return putPlaysBack(ctx, queries, userID, restored)
+	return held, nil
 }
 
-// dropUnkeptPlays deletes each of plays an undo does not keep. One Trakt holds is removed there by
-// its entry; one whose add waits with its outcome unknown has what it may have left there removed
+// playsNamed are the plays of userID among playIDs, live or retired, by id; another person's play is
+// not among them.
+func playsNamed(
+	ctx context.Context, queries *sqlcgen.Queries, userID int64, playIDs []int64,
+) (map[int64]sqlcgen.ListWorkPlaysByIDRow, error) {
+	byID := map[int64]sqlcgen.ListWorkPlaysByIDRow{}
+	if len(playIDs) == 0 {
+		return byID, nil
+	}
+	encoded, err := json.Marshal(playIDs)
+	if err != nil {
+		return nil, fmt.Errorf("encode %d play ids: %w", len(playIDs), err)
+	}
+	rows, err := queries.ListWorkPlaysByID(ctx, sqlcgen.ListWorkPlaysByIDParams{
+		PlayIdsJSON: string(encoded), UserID: userID,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read user %d's %d plays: %w", userID, len(playIDs), err)
+	}
+	for _, row := range rows {
+		byID[row.ID] = row
+	}
+	return byID, nil
+}
+
+// keepPlaysOfOldClient applies a state from a client before PlayIDs: a watched title keeps its live
+// plays, and gains one by hand at WatchedAt where it holds none; one not watched keeps none.
+func keepPlaysOfOldClient(
+	ctx context.Context, queries *sqlcgen.Queries, userID int64, state WatchedState,
+	plays []sqlcgen.ListWorkPlaysOfWorksRow, isKept []bool,
+) error {
+	if state.WatchedAt == nil {
+		return nil
+	}
+	for index := range isKept {
+		isKept[index] = true
+	}
+	if len(plays) > 0 {
+		return nil
+	}
+	_, err := queries.InsertWorkPlay(ctx, sqlcgen.InsertWorkPlayParams{
+		UserID: userID, WorkID: state.TitleID, PlayedAt: *state.WatchedAt, How: SourceHand,
+	})
+	if err != nil {
+		return fmt.Errorf("give user %d's title %d a play by hand: %w", userID, state.TitleID, err)
+	}
+	return nil
+}
+
+// bringBackUnwatched brings back play playID, which an undo names for titleID and which is not live:
+// it must be userID's play of titleID retired by a mark unwatched, whose entry at Trakt no live play
+// holds, or the undo is ErrBadWatchedState. A play retired as gone or superseded never comes back so.
+func bringBackUnwatched(
+	ctx context.Context, queries *sqlcgen.Queries, userID, titleID int64, play sqlcgen.ListWorkPlaysByIDRow,
+	playID int64,
+) error {
+	if play.ID != playID || play.WorkID != titleID || play.RemovedWhy == nil || *play.RemovedWhy != RetiredUnwatched {
+		return fmt.Errorf("%w: play %d is not one a mark unwatched took of title %d",
+			ErrBadWatchedState, playID, titleID)
+	}
+	if play.TraktHistoryID != nil {
+		_, err := store.OrNotFound(queries.GetWorkPlayByTraktHistoryID(ctx,
+			sqlcgen.GetWorkPlayByTraktHistoryIDParams{UserID: userID, TraktHistoryID: play.TraktHistoryID}))
+		if err == nil {
+			return fmt.Errorf("%w: play %d's entry %d at Trakt is held by another play",
+				ErrBadWatchedState, playID, *play.TraktHistoryID)
+		}
+		if !errors.Is(err, store.ErrNotFound) {
+			return fmt.Errorf("read user %d's play of entry %d at Trakt: %w", userID, *play.TraktHistoryID, err)
+		}
+	}
+	if err := queries.UnretireWorkPlay(ctx, sqlcgen.UnretireWorkPlayParams{ID: playID, UserID: userID}); err != nil {
+		return fmt.Errorf("bring back user %d's play %d: %w", userID, playID, err)
+	}
+	return nil
+}
+
+// dropUnkeptPlays deletes each of plays an undo does not keep: a play a mark watched added, never a
+// watch, so deleted rather than retired. One Trakt holds is removed there by its entry; one whose add
+// waits with its outcome unknown has what it may have left there removed
 // (queueTraktRemoveOfUncertainAdd), before the delete takes the add with it.
 func dropUnkeptPlays(
 	ctx context.Context, queries *sqlcgen.Queries, userID int64, plays []sqlcgen.ListWorkPlaysOfWorksRow,
@@ -515,87 +604,6 @@ func dropUnkeptPlays(
 		if err != nil {
 			return err
 		}
-	}
-	return nil
-}
-
-// playsGiven are the plays a state gives its title, which holds held: its Plays, or, from a client
-// before them (nil), the plays held of a watched title, one by hand at WatchedAt where it holds none,
-// and none of a title not watched.
-func playsGiven(state WatchedState, held []sqlcgen.ListWorkPlaysOfWorksRow) []HeldPlay {
-	switch {
-	case state.Plays != nil:
-		return state.Plays
-	case state.WatchedAt == nil:
-		return nil
-	case len(held) == 0:
-		return []HeldPlay{{PlayedAt: *state.WatchedAt, How: SourceHand}}
-	}
-	plays := make([]HeldPlay, 0, len(held))
-	for _, row := range held {
-		plays = append(plays, HeldPlay{
-			PlayedAt: row.PlayedAt, How: row.How, TraktHistoryID: row.TraktHistoryID,
-			TraktWatchedAt: row.TraktWatchedAt,
-		})
-	}
-	return plays
-}
-
-// unkeptSamePlay is the index of a play of plays not yet kept that holds given as it is given: its
-// time, how it came and its entry at Trakt; -1 for none.
-func unkeptSamePlay(plays []sqlcgen.ListWorkPlaysOfWorksRow, isKept []bool, given HeldPlay) int {
-	for index, play := range plays {
-		if !isKept[index] && play.PlayedAt == given.PlayedAt && play.How == given.How &&
-			sameOrBothNone(play.TraktHistoryID, given.TraktHistoryID) &&
-			sameOrBothNone(play.TraktWatchedAt, given.TraktWatchedAt) {
-			return index
-		}
-	}
-	return -1
-}
-
-// sameOrBothNone is whether two optional values are the same, none being the same as none.
-func sameOrBothNone(one, other *int64) bool {
-	return (one == nil && other == nil) || (one != nil && other != nil && *one == *other)
-}
-
-// titlePlay is a play of a title.
-type titlePlay struct {
-	titleID int64
-	play    HeldPlay
-}
-
-// putPlaysBack inserts the plays restored, unless an entry at Trakt one names is held by a play still
-// here, of another title.
-func putPlaysBack(ctx context.Context, queries *sqlcgen.Queries, userID int64, restored []titlePlay) error {
-	if len(restored) == 0 {
-		return nil
-	}
-	rows := make([][5]any, 0, len(restored))
-	for _, each := range restored {
-		play := each.play
-		rows = append(rows, [5]any{each.titleID, play.PlayedAt, play.How, play.TraktHistoryID, play.TraktWatchedAt})
-		if play.TraktHistoryID == nil {
-			continue
-		}
-		_, err := store.OrNotFound(queries.GetWorkPlayByTraktHistoryID(ctx,
-			sqlcgen.GetWorkPlayByTraktHistoryIDParams{UserID: userID, TraktHistoryID: play.TraktHistoryID}))
-		if err == nil {
-			return fmt.Errorf("%w: title %d played in entry %d at Trakt, which another play holds",
-				ErrBadWatchedState, each.titleID, *play.TraktHistoryID)
-		}
-		if !errors.Is(err, store.ErrNotFound) {
-			return fmt.Errorf("read user %d's play of entry %d at Trakt: %w", userID, *play.TraktHistoryID, err)
-		}
-	}
-	encoded, err := json.Marshal(rows)
-	if err != nil {
-		return fmt.Errorf("encode %d plays: %w", len(restored), err)
-	}
-	if err := queries.RestoreWorkPlays(ctx, sqlcgen.RestoreWorkPlaysParams{
-		UserID: userID, PlaysJSON: string(encoded),
-	}); err != nil {
-		return fmt.Errorf("put back user %d's %d plays: %w", userID, len(restored), err)
 	}
 	return nil
 }

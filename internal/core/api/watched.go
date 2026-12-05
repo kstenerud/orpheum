@@ -26,17 +26,10 @@ type WatchedStateBody struct {
 	LastWatchedAt *int64 `doc:"When it was last watched, in Unix milliseconds; absent while it is not" json:"lastWatchedAt,omitempty" required:"false"`                                     //nolint:lll // one struct tag
 	Source        string `doc:"How its last watch came: by playing, by hand or from Trakt; absent while it is not watched" enum:"play,hand,trakt" json:"source,omitempty" required:"false"` //nolint:lll // one struct tag
 	UnmarkedAt    *int64 `doc:"When the person last marked it unwatched by hand, in Unix milliseconds; absent for never" json:"unmarkedAt,omitempty" required:"false"`                      //nolint:lll // one struct tag
-	// The plays held of it (D622 §6): absent, from a client before them, a watched title keeps the
-	// plays it holds, or gains one by hand at watchedAt where it holds none.
-	Plays []WatchedPlayBody `doc:"The plays the person held of it, which Undo puts back as they were" json:"plays" maxItems:"1000" required:"false"` //nolint:lll // one struct tag
-}
-
-// WatchedPlayBody is one play a person held of a title (D622 §4, §6).
-type WatchedPlayBody struct {
-	PlayedAt       int64  `doc:"When it was played, in Unix milliseconds, by the clock of where it came from" json:"playedAt"`                                            //nolint:lll // one struct tag
-	How            string `doc:"How it came: by playing, by hand, from Trakt, or carried from a watched mark when plays began" enum:"play,hand,trakt,carried" json:"how"` //nolint:lll // one struct tag
-	TraktHistoryID *int64 `doc:"The entry in the person's history at Trakt that holds it; absent for none" json:"traktHistoryId,omitempty" required:"false"`              //nolint:lll // one struct tag
-	TraktWatchedAt *int64 `doc:"Trakt's time for that entry, in Unix milliseconds by Trakt's clock; absent for none" json:"traktWatchedAt,omitempty" required:"false"`    //nolint:lll // one struct tag
+	// The plays held of it (D622 §6), by id alone: the server checks each is the person's play of
+	// this title, live or retired by a mark unwatched. Absent, from a client before them, a watched
+	// title keeps the plays it holds, or gains one by hand at watchedAt where it holds none.
+	PlayIDs []int64 `doc:"The ids of the plays the person held of it, which Undo makes its plays again" json:"playIds" maxItems:"1000" required:"false"` //nolint:lll // one struct tag
 }
 
 // WatchedMarkOutput is what a mark by hand changed: each title's mark as it stood before, for its Undo.
@@ -170,16 +163,10 @@ func (server *Server) mark(
 	output := &WatchedMarkOutput{}
 	output.Body.Previous = make([]WatchedStateBody, 0, len(before))
 	for _, state := range before {
-		plays := make([]WatchedPlayBody, 0, len(state.Plays))
-		for _, play := range state.Plays {
-			plays = append(plays, WatchedPlayBody{
-				PlayedAt: play.PlayedAt, How: play.How, TraktHistoryID: play.TraktHistoryID,
-				TraktWatchedAt: play.TraktWatchedAt,
-			})
-		}
 		output.Body.Previous = append(output.Body.Previous, WatchedStateBody{
 			ItemID: state.TitleID, WatchedAt: state.WatchedAt, MarkedAt: state.MarkedAt, PlayCount: state.PlayCount,
-			LastWatchedAt: state.LastWatchedAt, Source: state.Source, UnmarkedAt: state.UnmarkedAt, Plays: plays,
+			LastWatchedAt: state.LastWatchedAt, Source: state.Source, UnmarkedAt: state.UnmarkedAt,
+			PlayIDs: state.PlayIDs,
 		})
 	}
 	return output, nil
@@ -192,19 +179,10 @@ func (server *Server) restoreWatched(ctx context.Context, input *RestoreWatchedI
 	}
 	states := make([]playback.WatchedState, 0, len(input.Body.States))
 	for _, state := range input.Body.States {
-		var plays []playback.HeldPlay
-		if state.Plays != nil {
-			plays = make([]playback.HeldPlay, 0, len(state.Plays))
-		}
-		for _, play := range state.Plays {
-			plays = append(plays, playback.HeldPlay{
-				PlayedAt: play.PlayedAt, How: play.How, TraktHistoryID: play.TraktHistoryID,
-				TraktWatchedAt: play.TraktWatchedAt,
-			})
-		}
 		states = append(states, playback.WatchedState{
 			TitleID: state.ItemID, WatchedAt: state.WatchedAt, MarkedAt: state.MarkedAt, PlayCount: state.PlayCount,
-			LastWatchedAt: state.LastWatchedAt, Source: state.Source, UnmarkedAt: state.UnmarkedAt, Plays: plays,
+			LastWatchedAt: state.LastWatchedAt, Source: state.Source, UnmarkedAt: state.UnmarkedAt,
+			PlayIDs: state.PlayIDs,
 		})
 	}
 	err = dependencies.Playback.RestoreWatched(ctx, principal.UserID, states)

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"slices"
 	"strings"
@@ -45,12 +46,12 @@ func bothModes(t *testing.T, test func(t *testing.T, fixture linksFixture, servi
 	}
 }
 
-// references is each of the film's plays here, oldest first, by the entry at Trakt it references, "-"
+// references is each of the film's live plays here, oldest first, by the entry at Trakt it references, "-"
 // for none.
 func (fixture linksFixture) references(t *testing.T) []string {
 	t.Helper()
 	return storetest.QueryRaw(t, fixture.database.Path(), fmt.Sprintf(
-		`SELECT coalesce(trakt_history_id, '-') FROM work_play WHERE user_id = %d AND work_id = %d
+		`SELECT coalesce(trakt_history_id, '-') FROM live_work_play WHERE user_id = %d AND work_id = %d
 		 ORDER BY played_at, id`, person, film))
 }
 
@@ -138,6 +139,36 @@ func TestWrites_AHeldStopIsNoFailure(t *testing.T) {
 				fixture.logged("traktWriteFailed"))
 		}
 	})
+}
+
+// A stop Trakt held names the entry it held by its time, and the play references that entry, though
+// it is not the title's newest: an account holding every play, with an older and a newer entry each
+// referenced here (D622 settled list). The newer entry's play stays live, the older's is superseded.
+func TestWrites_AHeldStopReferencesTheEntryItNamesNotTheNewest(t *testing.T) {
+	t.Parallel()
+	fixture := newScrobbleFixture(t)
+	fixture.fake.holdPlays(fakeSeveralPlays)
+	fixture.fake.useClock(fixture.clock)
+	fixture.watchedByPlay(t, film)
+	fixture.ticks(t, 3)
+	fixture.clock.Advance(3 * time.Hour)
+	fixture.watchedByPlay(t, film)
+	fixture.ticks(t, 3)
+	entries := fixture.fake.entries()
+	if len(entries) != 2 || !slices.Equal(fixture.references(t), entryIDs(entries)) {
+		t.Fatalf("the two plays reference %v; want the two entries Trakt holds, %v", fixture.references(t), entries)
+	}
+	older := entries[0]
+	fixture.fake.answerWith("/scrobble/stop", http.StatusConflict, fmt.Sprintf(`{"watched_at":%q,"expires_at":%q}`,
+		older.watchedAt.Format(traktTime), older.watchedAt.Add(fakeFilmRuntime).Format(traktTime)), nil)
+	fixture.clock.Advance(3 * time.Hour)
+	fixture.watchedByPlay(t, film)
+	fixture.ticks(t, 3)
+	want := []string{fmt.Sprint(entries[1].id), fmt.Sprint(older.id)}
+	if got := fixture.references(t); !slices.Equal(got, want) {
+		t.Errorf("after a stop held at entry %d the live plays reference %v; want %v, the newest play the held entry",
+			older.id, got, want)
+	}
 }
 
 // A mark by hand is sent as a history add at its time here, and read back for its entry.

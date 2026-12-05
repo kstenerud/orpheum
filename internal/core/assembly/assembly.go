@@ -189,6 +189,8 @@ type Services struct {
 	credentials credentialPurger
 	// removedFiles deletes the files removed past their keeping, daily (D304 §6, D306 §8).
 	removedFiles removedFilePurger
+	// retiredPlays deletes the plays retired past their keeping (D622 settled list).
+	retiredPlays retiredPlayPurger
 }
 
 // Certificates are the HTTPS certificates the server holds, as the jobs renew them.
@@ -592,6 +594,7 @@ func (services *Services) openJobs(ctx context.Context, parts Parts) error {
 	wakeOwedPasses(services.pass, services.Queue)
 	services.invariants, services.credentials = parts.Database, services.API.Auth
 	services.removedFiles = library.NewFilePurger(parts.Database)
+	services.retiredPlays = playback.NewPlayPurger(parts.Database)
 	services.chooser = identify.NewChooser(services.matcher, services.pass)
 	return nil
 }

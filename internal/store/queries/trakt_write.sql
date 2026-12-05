@@ -58,12 +58,12 @@ SELECT CAST(EXISTS (
 -- A person's next write to send: the oldest made, with its title's kind and, for an add, when its
 -- play was played here, the time a history add carries (D622 settled list).
 SELECT trakt_write.id, trakt_write.work_id, work.kind, trakt_write.action, trakt_write.play_id,
-  CAST(coalesce(work_play.played_at, trakt_write.at) AS INTEGER) AS played_at,
+  CAST(coalesce(live_work_play.played_at, trakt_write.at) AS INTEGER) AS played_at,
   trakt_write.progress, trakt_write.via, trakt_write.is_uncertain, trakt_write.is_backfill,
   trakt_write.trakt_history_id, trakt_write.entries_before
 FROM trakt_write
 CROSS JOIN work ON work.id = trakt_write.work_id
-LEFT JOIN work_play ON work_play.id = trakt_write.play_id
+LEFT JOIN live_work_play ON live_work_play.id = trakt_write.play_id
 WHERE trakt_write.user_id = sqlc.arg(user_id)
 ORDER BY trakt_write.id
 LIMIT 1;

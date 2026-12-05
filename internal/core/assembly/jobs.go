@@ -25,6 +25,11 @@ type removedFilePurger interface {
 	PurgeRemovedFiles(ctx context.Context, removedBefore time.Time, forgets ...library.PurgedFilesForget) (int, error)
 }
 
+// retiredPlayPurger deletes the plays retired past their keeping: playback.PlayPurger.
+type retiredPlayPurger interface {
+	PurgeRetiredPlays(ctx context.Context, now time.Time) (int64, error)
+}
+
 // credentialPurger deletes the credentials ended past their keeping: auth.Service.
 type credentialPurger interface {
 	PurgeEndedCredentials(ctx context.Context) (int, error)
@@ -239,6 +244,7 @@ const (
 	sweepInvariants       = "the database's invariants"
 	sweepEndedCredentials = "ended credentials past their keeping" //nolint:gosec // G101: a sweep's name
 	sweepRemovedFiles     = "removed files past their keeping"
+	sweepRetiredPlays     = "plays retired past their keeping"
 	sweepLostArtwork      = "images the art directory lost"
 	sweepOlderProbes      = "files an older probe read"
 )
@@ -281,6 +287,18 @@ func purgeRemovedFiles(
 			subtitles.ForgetSubtitlesOfPurgedFiles)
 		if err != nil {
 			return 0, fmt.Errorf("purge removed files: %w", err)
+		}
+		return 0, nil
+	}
+}
+
+// purgeRetiredPlays is the retired plays' sweep: it queues no work, and deletes the plays retired as
+// unwatched or gone more than playback.RetiredPlaysKeptFor ago by now, keeping the superseded (D622
+// settled list).
+func purgeRetiredPlays(purger retiredPlayPurger, now clock.Clock) func(ctx context.Context) (int, error) {
+	return func(ctx context.Context) (int, error) {
+		if _, err := purger.PurgeRetiredPlays(ctx, now.Now()); err != nil {
+			return 0, fmt.Errorf("purge retired plays: %w", err)
 		}
 		return 0, nil
 	}
@@ -424,10 +442,6 @@ func (services *Services) sweeps(logger *slog.Logger) []jobs.Sweep {
 			Every: every(settings.UnavailableRootRescanSeconds),
 		},
 		{
-			Name: sweepEndedCredentials, Derive: purgeEndedCredentials(services.credentials),
-			Every: every(settings.RetentionSweepEveryHours),
-		},
-		{
 			Name:   sweepRemovedFiles,
 			Derive: purgeRemovedFiles(services.removedFiles, services.settings, services.clock),
 			Every:  every(settings.RetentionSweepEveryHours),
@@ -446,7 +460,22 @@ func (services *Services) sweeps(logger *slog.Logger) []jobs.Sweep {
 		// A season's videos not measured yet are compared after the pass that files them, and hourly
 		// (D101).
 		{Name: sweepRepeats, Derive: services.repeats.QueueRepeats, Every: derivedWorkEvery},
-	}, services.trickplaySweeps(every)...)
+	}, append(services.trickplaySweeps(every), services.endedSweeps(every)...)...)
+}
+
+// endedSweeps delete what ended past its keeping: credentials, and plays retired as unwatched or
+// gone (D622 settled list).
+func (services *Services) endedSweeps(every func(settings.Key) func(ctx context.Context) time.Duration) []jobs.Sweep {
+	return []jobs.Sweep{
+		{
+			Name: sweepEndedCredentials, Derive: purgeEndedCredentials(services.credentials),
+			Every: every(settings.RetentionSweepEveryHours),
+		},
+		{
+			Name: sweepRetiredPlays, Derive: purgeRetiredPlays(services.retiredPlays, services.clock),
+			Every: every(settings.RetentionSweepEveryHours),
+		},
+	}
 }
 
 // trickplaySweeps are every video's scrub-bar pictures, in the background behind every cheaper pass,

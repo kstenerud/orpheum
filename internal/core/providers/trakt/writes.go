@@ -280,8 +280,9 @@ func (links *Links) referenceEntry(
 ) error {
 	err := links.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		if entry != nil && write.PlayID != nil {
-			err := playback.ReferenceTraktEntry(ctx, queries, userID, *write.PlayID, entry.HistoryID,
-				entry.WatchedAt.UnixMilli())
+			err := playback.ReferenceTraktEntry(ctx, queries, userID, *write.PlayID, playback.TraktEntryHeld{
+				HistoryID: entry.HistoryID, WatchedAt: entry.WatchedAt.UnixMilli(),
+			}, links.clock.Now().UnixMilli())
 			if err != nil {
 				return fmt.Errorf("reference entry %d at Trakt: %w", entry.HistoryID, err)
 			}

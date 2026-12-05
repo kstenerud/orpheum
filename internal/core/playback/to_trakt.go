@@ -148,13 +148,22 @@ func KeepTraktEntriesBefore(ctx context.Context, queries *sqlcgen.Queries, write
 	return nil
 }
 
-// ReferenceTraktEntry makes userID's play playID reference the entry historyID at their Trakt,
-// watched there at traktWatchedAt (D622 §4). Where another of their plays references the entry
-// already, Trakt holds one entry for the two (a one-play account moves its entry's date): the older
-// play goes, and the newer holds the reference (the supersede, D622 settled list).
+// TraktEntryHeld is an entry at a person's Trakt that holds one of their plays: its history id, and
+// Trakt's time for it.
+type TraktEntryHeld struct {
+	HistoryID int64
+	WatchedAt int64
+}
+
+// ReferenceTraktEntry makes userID's play playID reference entry at their Trakt (D622 §4). Where
+// another of their live plays references the entry already, Trakt holds one entry for the two (a
+// one-play account moves its entry's date): the older play is retired as superseded at retiredAt,
+// by Orpheum's clock, keeping the entry that replaced it, and the newer holds the reference (the
+// supersede, D622 settled list).
 func ReferenceTraktEntry(
-	ctx context.Context, queries *sqlcgen.Queries, userID, playID, historyID, traktWatchedAt int64,
+	ctx context.Context, queries *sqlcgen.Queries, userID, playID int64, entry TraktEntryHeld, retiredAt int64,
 ) error {
+	historyID, traktWatchedAt := entry.HistoryID, entry.WatchedAt
 	other, err := store.OrNotFound(queries.GetWorkPlayByTraktHistoryID(ctx,
 		sqlcgen.GetWorkPlayByTraktHistoryIDParams{UserID: userID, TraktHistoryID: &historyID}))
 	switch {
@@ -163,24 +172,52 @@ func ReferenceTraktEntry(
 		return fmt.Errorf("read user %d's play of entry %d at Trakt: %w", userID, historyID, err)
 	case other.ID == playID:
 	default:
-		older, newer := other.ID, playID
-		plays, readErr := queries.ListWorkPlays(ctx,
-			sqlcgen.ListWorkPlaysParams{UserID: userID, WorkID: other.WorkID})
-		if readErr != nil {
-			return fmt.Errorf("read user %d's plays of title %d: %w", userID, other.WorkID, readErr)
+		newer, supersedeErr := supersede(ctx, queries, userID, playID, other, retiredAt)
+		if supersedeErr != nil {
+			return supersedeErr
 		}
-		for _, play := range plays {
-			if play.ID == playID && play.PlayedAt < other.PlayedAt {
-				older, newer = playID, other.ID
+		if newer != playID {
+			// The play sent is the older: retired, it keeps the entry that replaced it.
+			if referErr := referenceEntry(ctx, queries, userID, playID, historyID, traktWatchedAt); referErr != nil {
+				return referErr
 			}
-		}
-		deleteErr := queries.DeleteWorkPlay(ctx, sqlcgen.DeleteWorkPlayParams{ID: older, UserID: userID})
-		if deleteErr != nil {
-			return fmt.Errorf("delete user %d's play %d, superseded at Trakt: %w", userID, older, deleteErr)
 		}
 		playID = newer
 	}
-	err = queries.UpdateWorkPlayTraktEntry(ctx, sqlcgen.UpdateWorkPlayTraktEntryParams{
+	return referenceEntry(ctx, queries, userID, playID, historyID, traktWatchedAt)
+}
+
+// supersede retires as superseded, at retiredAt, the older of playID and other, two live plays of
+// userID an entry at Trakt holds as one, by their own times, and returns the newer's id.
+func supersede(
+	ctx context.Context, queries *sqlcgen.Queries, userID, playID int64,
+	other sqlcgen.GetWorkPlayByTraktHistoryIDRow, retiredAt int64,
+) (int64, error) {
+	older, newer := other.ID, playID
+	plays, err := queries.ListWorkPlays(ctx, sqlcgen.ListWorkPlaysParams{UserID: userID, WorkID: other.WorkID})
+	if err != nil {
+		return 0, fmt.Errorf("read user %d's plays of title %d: %w", userID, other.WorkID, err)
+	}
+	for _, play := range plays {
+		if play.ID == playID && play.PlayedAt < other.PlayedAt {
+			older, newer = playID, other.ID
+		}
+	}
+	err = queries.RetireWorkPlay(ctx, sqlcgen.RetireWorkPlayParams{
+		RemovedAt: retiredAt, RemovedWhy: RetiredSuperseded, ID: older, UserID: userID,
+	})
+	if err != nil {
+		return 0, fmt.Errorf("retire user %d's play %d, superseded at Trakt: %w", userID, older, err)
+	}
+	return newer, nil
+}
+
+// referenceEntry makes userID's play playID reference the entry historyID, watched at Trakt at
+// traktWatchedAt.
+func referenceEntry(
+	ctx context.Context, queries *sqlcgen.Queries, userID, playID, historyID, traktWatchedAt int64,
+) error {
+	err := queries.UpdateWorkPlayTraktEntry(ctx, sqlcgen.UpdateWorkPlayTraktEntryParams{
 		ID: playID, UserID: userID, TraktHistoryID: &historyID, TraktWatchedAt: &traktWatchedAt,
 	})
 	if err != nil {

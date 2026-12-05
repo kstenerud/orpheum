@@ -1277,7 +1277,11 @@ CREATE TABLE work_watched (user_id INTEGER NOT NULL REFERENCES user(id) ON DELET
 -- came; a play Trakt holds references its entry by Trakt's history id, with Trakt's time for it,
 -- which is never compared with played_at (section 10). A title's count is the number of its plays.
 -- 0110 carried each watched mark as a play at its first watch and, watched twice or more, one at its
--- last; nothing reads them yet.
+-- last. A play that goes is retired, not deleted (0112, D622 settled list): removed_at and removed_why
+-- say when and why (a mark unwatched, its entry gone from Trakt, an entry there that superseded it);
+-- readers read live_work_play. An entry is held by one live play a person; a retired play may share
+-- it. Retired as unwatched or gone, a play is deleted after 30 days (RetiredPlaysKeptFor); superseded,
+-- never. A write waiting for Trakt goes with its play retired (work_play_retired_au), as on delete.
 CREATE TABLE work_play (                                    -- class A (D622)
   id               INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id          INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
@@ -1286,9 +1290,17 @@ CREATE TABLE work_play (                                    -- class A (D622)
   how              TEXT NOT NULL CHECK (how IN ('play', 'hand', 'trakt', 'carried')),
   trakt_history_id INTEGER,
   trakt_watched_at INTEGER,
-  UNIQUE (user_id, trakt_history_id)
+  removed_at       INTEGER,
+  removed_why      TEXT CHECK (removed_why IN ('unwatched', 'gone', 'superseded')),
+  CHECK ((removed_at IS NULL) = (removed_why IS NULL))
 ) STRICT;
 CREATE INDEX work_play_title ON work_play(user_id, work_id);
+CREATE UNIQUE INDEX work_play_live_entry ON work_play(user_id, trakt_history_id) WHERE removed_at IS NULL;
+CREATE INDEX work_play_retired_entry ON work_play(user_id, trakt_history_id) WHERE removed_at IS NOT NULL;
+CREATE INDEX work_play_retired ON work_play(removed_at) WHERE removed_at IS NOT NULL;
+CREATE VIEW live_work_play AS
+  SELECT id, user_id, work_id, played_at, how, trakt_history_id, trakt_watched_at
+  FROM work_play WHERE removed_at IS NULL;
 
 -- What each player last said of its link on each network (D257 §1, D352 Q2, step 0063; in cache.db from step 0070 until step 0073, D427): its speed
 -- with its samples' spread, and its steadiness level, kept across restarts so the next playback
@@ -1738,7 +1750,7 @@ second writer, or on a writer this table does not name. A table no package write
 | `subtitle_text` | persistent.db | `internal/core/subtitles` | |
 | `work` | persistent.db | `internal/core/identify` | |
 | `work_watched` | persistent.db | `internal/core/playback` | whether each person watched each title, set by a play to its finish and by hand (D370) |
-| `work_play` | persistent.db | `internal/core/playback` | each play a person holds of a title (D622): by a play to its finish, by hand, from Trakt; removed by a mark unwatched |
+| `work_play` | persistent.db | `internal/core/playback` | each play a person holds of a title (D622): by a play to its finish, by hand, from Trakt; retired by a mark unwatched, gone from Trakt or superseded there, deleted 30 days after (but superseded) (0112) |
 | `unavailable_place` | persistent.db | `internal/core/library` | only its `availability.go` (D328) |
 | `user` | persistent.db | `internal/core/auth` | |
 | `version` | persistent.db | `internal/core/identify` | |

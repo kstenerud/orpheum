@@ -178,16 +178,32 @@
 //   - A person holds a title's plays (D622 §6, stage 2), for everyone, linked to Trakt or not: each
 //     playback to its finish writes one play, in the transaction and at the moment it counts a watch
 //     (MarkWatchedByPlay's answer), so the two never part; a mark watched by hand writes one only to
-//     a title that holds none; a mark unwatched removes every play of it (§3). A mark's answer
-//     carries the plays held before, so its Undo puts back an unwatch's plays with their times, how
-//     they came and their entries at Trakt, and removes the play a mark watched added. A play read
-//     from Trakt (KeepWatchedFromTrakt) is held once, at Trakt's time, referencing its entry; no
-//     title a removal waits for comes back from Trakt, and a play an add waits for is neither
-//     deleted nor held twice. The count a title shows is the plays held. Enforced by
+//     a title that holds none; a mark unwatched retires every play of it (§3). A mark's answer
+//     carries the ids of the plays held before, so its Undo brings back exactly the plays the
+//     unwatch retired, as they were, and only those the server finds are the person's of that
+//     title retired as unwatched, and deletes the play a mark watched added. A play read from Trakt
+//     (KeepWatchedFromTrakt) is held once, at Trakt's time, referencing its entry; no title a
+//     removal waits for comes back from Trakt, and a play an add waits for is neither deleted nor
+//     held twice. The count a title shows is the plays held. Enforced by
 //     TestPlays_EachPlaybackToItsFinishIsOnePlay,
 //     TestPlays_AMarkByHandAddsAPlayOnlyToAnUnwatchedTitle, TestPlays_AMarkUnwatchedRemovesEveryPlay,
 //     TestPlays_UndoPutsThePlaysBack, TestPlays_TheCountShownIsThePlaysHeld (internal/core/api) and
 //     TestPlays_APlayFromTraktIsHeldOnce (internal/core/providers/trakt).
+//
+//   - A play that goes is retired, not deleted (D622 settled list, 0112): kept with when and why
+//     (unwatched by a mark, gone from Trakt, superseded by an entry there), and every reader of the
+//     plays reads the live ones (live_work_play) but the two that mean the retired: the entry seen
+//     again at Trakt, which brings back the play retired as unwatched or gone that references it, as
+//     it was, a superseded one never; and an Undo's check of the plays it names. A play whose write
+//     waits to be sent is never retired as gone, and a write goes with its play retired (0112's
+//     trigger). Plays retired as unwatched or gone are deleted after RetiredPlaysKeptFor (30 days),
+//     superseded ones never; a person's removal deletes them all. Enforced by
+//     TestRetire_AMarkUnwatchedRetiresAndThePlaysNoLongerCount,
+//     TestRetire_UndoBringsBackWhatTheMarkRetired, TestRetire_ASupersededPlayIsKept,
+//     TestRetire_AnEntryShowingAgainBringsItsPlayBack,
+//     TestRetire_UnwatchedAndGonePlaysAreDeletedAfter30DaysSupersededNever,
+//     TestRetire_APersonsRemovalDeletesTheRetiredToo and
+//     TestStep0112_CarriesThePlaysAndHoldsAnEntryOnceAmongTheLive (internal/store).
 //
 //   - Playback alone writes the queue to a person's Trakt (trakt_write, D622 §8), in the
 //     transaction of the play or mark it sends, and only while the person has a link, the admin's

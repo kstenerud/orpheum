@@ -26,6 +26,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/library/librarytest"
+	"github.com/kstenerud/orpheum/internal/core/playback"
 	"github.com/kstenerud/orpheum/internal/core/providers"
 	"github.com/kstenerud/orpheum/internal/core/providers/tmdb"
 	"github.com/kstenerud/orpheum/internal/core/repeats"
@@ -475,7 +476,8 @@ func TestScenario_S78_DiscardingCacheDBLosesOnlyTiming(t *testing.T) {
 	services := &Services{
 		Queue: world.queue, refresher: world.refresher, artwork: images, pass: world.pass, matcher: world.matcher,
 		rescans:    identify.NewRescans(world.matcher, world.queue, nil),
-		invariants: world.database, removedFiles: library.NewFilePurger(world.database), settings: world.config,
+		invariants: world.database, removedFiles: library.NewFilePurger(world.database),
+		retiredPlays: playback.NewPlayPurger(world.database), settings: world.config,
 		clock: world.clock,
 		repeats: repeats.New(repeats.Parts{
 			Database: world.database, Jobs: world.queue, Clock: world.clock, Logger: slog.New(slog.DiscardHandler),

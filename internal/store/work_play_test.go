@@ -263,6 +263,70 @@ func TestStep0111_CarriesTheQueueAndCascadesFromItsPlay(t *testing.T) {
 	}
 }
 
+// Step 0112 carries every play, with its sequence, so the next id follows the last one given; the
+// queue's reference to its play survives the rebuild, and goes with the play when it is retired;
+// two live plays of a person cannot share an entry at Trakt, while a live and a retired one can
+// (D622 settled list).
+func TestStep0112_CarriesThePlaysAndHoldsAnEntryOnceAmongTheLive(t *testing.T) {
+	t.Parallel()
+	steps, err := Steps()
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := slices.DeleteFunc(slices.Clone(steps), func(step Step) bool { return step.Version >= 112 })
+	if len(before) == len(steps) {
+		t.Fatal("no step 0112")
+	}
+	database := openTemporary(t)
+	if err := database.migrate(t.Context(), before, testMigrateOptions(t.TempDir())); err != nil {
+		t.Fatal(err)
+	}
+	execRaw(t, database,
+		"INSERT INTO role (id, name, capabilities) VALUES (9, 'watchers', '')",
+		"INSERT INTO user (id, name, role_id, created_at) VALUES (1, 'owner', 9, 1)",
+		"INSERT INTO item (id, kind, added_at, identification_state) VALUES (1, 'movie', 1, 'identified')",
+		"INSERT INTO work (id, kind, runtime_ms) VALUES (1, 'movie', 1)",
+		"INSERT INTO work_play (id, user_id, work_id, played_at, how, trakt_history_id, trakt_watched_at)"+
+			" VALUES (7, 1, 1, 100, 'play', 5, 110), (8, 1, 1, 200, 'hand', NULL, NULL),"+
+			" (9, 1, 1, 300, 'trakt', 6, 300)",
+		"DELETE FROM work_play WHERE id = 9",
+		"INSERT INTO trakt_write (id, user_id, work_id, action, play_id, at, via)"+
+			" VALUES (40, 1, 1, 'add', 8, 200, 'history')")
+	if err := database.migrate(t.Context(), steps, testMigrateOptions(t.TempDir())); err != nil {
+		t.Fatal(err)
+	}
+	got := queryRows(t, database, "SELECT id, played_at, how, coalesce(trakt_history_id, '-'),"+
+		" coalesce(trakt_watched_at, '-'), coalesce(removed_at, '-'), coalesce(removed_why, '-')"+
+		" FROM work_play ORDER BY id", 7)
+	want := [][]string{{"7", "100", "play", "5", "110", "-", "-"}, {"8", "200", "hand", "-", "-", "-", "-"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("after step 0112 the plays are %v; want %v, live", got, want)
+	}
+	execRaw(t, database, "INSERT INTO work_play (user_id, work_id, played_at, how) VALUES (1, 1, 400, 'hand')")
+	if next := queryRows(t, database, "SELECT max(id) FROM work_play", 1); next[0][0] != "10" {
+		t.Errorf("the next play after step 0112 is %v; want 10, the sequence carried", next)
+	}
+	if queue := queryRows(t, database, "SELECT play_id FROM trakt_write", 1); len(queue) != 1 || queue[0][0] != "8" {
+		t.Errorf("after step 0112 the queue names plays %v; want play 8's write kept", queue)
+	}
+	if _, err := database.writer.ExecContext(t.Context(),
+		"INSERT INTO work_play (user_id, work_id, played_at, how, trakt_history_id) VALUES (1, 1, 500, 'trakt', 5)",
+	); err == nil {
+		t.Error("a second live play took entry 5 at Trakt; want it refused")
+	}
+	execRaw(t, database,
+		"UPDATE work_play SET removed_at = 600, removed_why = 'superseded' WHERE id = 7",
+		"INSERT INTO work_play (user_id, work_id, played_at, how, trakt_history_id) VALUES (1, 1, 500, 'trakt', 5)",
+		"UPDATE work_play SET removed_at = 600, removed_why = 'unwatched' WHERE id = 8")
+	if live := queryRows(t, database, "SELECT id FROM live_work_play ORDER BY id", 1); !reflect.DeepEqual(live,
+		[][]string{{"10"}, {"11"}}) {
+		t.Errorf("the live plays are %v; want 10 and 11, retired 7 sharing its entry with 11", live)
+	}
+	if queue := queryRows(t, database, "SELECT id FROM trakt_write", 1); len(queue) != 0 {
+		t.Errorf("after play 8 was retired the queue is %v; want its write gone with it", queue)
+	}
+}
+
 // writeTrakt runs one write on the database, failing the test on an error.
 func writeTrakt(t *testing.T, database *Database, write func(context.Context, *sqlcgen.Queries) error) {
 	t.Helper()
@@ -354,7 +418,8 @@ func TestTraktWork_IsReadBackAsLastWritten(t *testing.T) {
 	}
 }
 
-// A play is given the entry at Trakt that holds it, listed with it, and a title's plays go together.
+// A play is given the entry at Trakt that holds it, listed with it, and a title's plays go together,
+// retired as gone where Trakt holds none of it (D622 settled list).
 func TestWorkPlay_IsGivenItsEntryAndATitlesPlaysGoTogether(t *testing.T) {
 	t.Parallel()
 	database := openWithTwoPeopleAndATitle(t)
@@ -366,10 +431,12 @@ func TestWorkPlay_IsGivenItsEntryAndATitlesPlaysGoTogether(t *testing.T) {
 	if _, err = insertPlay(t, database, 1, nil); err != nil {
 		t.Fatal(err)
 	}
-	entry, at := int64(5), int64(1790000000000)
+	entry, traktAt := int64(5), int64(1790000000000)
 	writeTrakt(t, database, func(ctx context.Context, queries *sqlcgen.Queries) error {
 		return queries.UpdateWorkPlayTraktEntry(ctx,
-			sqlcgen.UpdateWorkPlayTraktEntryParams{TraktHistoryID: &entry, TraktWatchedAt: &at, ID: play, UserID: 1})
+			sqlcgen.UpdateWorkPlayTraktEntryParams{
+				TraktHistoryID: &entry, TraktWatchedAt: &traktAt, ID: play, UserID: 1,
+			})
 	})
 	plays, err := database.Read().ListWorkPlays(ctx, sqlcgen.ListWorkPlaysParams{UserID: 1, WorkID: 1})
 	if err != nil || len(plays) != 2 || plays[0].TraktHistoryID == nil || *plays[0].TraktHistoryID != entry ||
@@ -377,11 +444,16 @@ func TestWorkPlay_IsGivenItsEntryAndATitlesPlaysGoTogether(t *testing.T) {
 		t.Fatalf("person 1's plays: %+v, %v; want the first referencing entry %d", plays, err, entry)
 	}
 	writeTrakt(t, database, func(ctx context.Context, queries *sqlcgen.Queries) error {
-		return queries.DeleteWorkPlaysOfTitle(ctx,
-			sqlcgen.DeleteWorkPlaysOfTitleParams{UserID: 1, WorkID: 1})
+		_, retireErr := queries.RetireGoneWorkPlays(ctx, sqlcgen.RetireGoneWorkPlaysParams{
+			RemovedAt: traktAt, UserID: 1, WorkID: 1, IsWholeTitle: 1, HistoryIdsJSON: "[]",
+		})
+		if retireErr != nil {
+			return fmt.Errorf("retire the title's plays as gone: %w", retireErr)
+		}
+		return nil
 	})
 	left, err := database.Read().CountWorkPlays(ctx, sqlcgen.CountWorkPlaysParams{UserID: 1, WorkID: 1})
 	if err != nil || left != 0 {
-		t.Errorf("person 1's plays of the title after deleting them: %d, %v; want none", left, err)
+		t.Errorf("person 1's live plays of the title after retiring them as gone: %d, %v; want none", left, err)
 	}
 }

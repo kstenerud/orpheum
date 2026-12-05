@@ -12,7 +12,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
-// playsOf are the plays the person (user 1) holds of film 11, each as "how" or, with when, as
+// playsOf are the live plays the person (user 1) holds of film 11, each as "how" or, with when, as
 // "how@played_at", in the order held.
 func (harness testHarness) playsOf(t *testing.T, withWhen bool) []string {
 	t.Helper()
@@ -22,7 +22,7 @@ func (harness testHarness) playsOf(t *testing.T, withWhen bool) []string {
 			"coalesce(trakt_watched_at, '-')"
 	}
 	return storetest.QueryRaw(t, harness.databasePath,
-		"SELECT "+columns+" FROM work_play WHERE user_id = 1 AND work_id = 11 ORDER BY played_at, id")
+		"SELECT "+columns+" FROM live_work_play WHERE user_id = 1 AND work_id = 11 ORDER BY played_at, id")
 }
 
 // playToFinish plays film 2, filed as film 11, past its finish in one playback: 1,200 s long, past

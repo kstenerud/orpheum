@@ -181,13 +181,13 @@ func TestImport_UnlinkingForgetsWhatWasReadAndARefusedReadEndsTheLink(t *testing
 	}
 }
 
-// playsHere are the plays the person holds of a title, each as how it came, its time, its entry at
+// playsHere are the live plays the person holds of a title, each as how it came, its time, its entry at
 // Trakt and Trakt's time for it, in the order held.
 func (fixture linksFixture) playsHere(t *testing.T, title int64) []string {
 	t.Helper()
 	return storetest.QueryRaw(t, fixture.database.Path(), fmt.Sprintf(
 		`SELECT how || '@' || played_at || '|' || coalesce(trakt_history_id, '-') || '|' ||
-		   coalesce(trakt_watched_at, '-') FROM work_play WHERE user_id = %d AND work_id = %d ORDER BY id`,
+		   coalesce(trakt_watched_at, '-') FROM live_work_play WHERE user_id = %d AND work_id = %d ORDER BY id`,
 		person, title))
 }
 

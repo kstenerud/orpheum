@@ -137,7 +137,8 @@ func keepTitlesPlaysFromTrakt(
 }
 
 // keepPlayFromTrakt holds watch as a play of its title, which holds plays held (by their entries),
-// unless a play here already holds its entry.
+// unless a live play here already holds its entry: a play retired as unwatched or gone that
+// references it comes back as it was, else a new play from Trakt is made (D622 settled list).
 func keepPlayFromTrakt(
 	ctx context.Context, queries *sqlcgen.Queries, userID int64, watch TraktWatch, held []int64,
 ) error {
@@ -152,6 +153,9 @@ func keepPlayFromTrakt(
 	}
 	if !errors.Is(err, store.ErrNotFound) {
 		return fmt.Errorf("read user %d's play of entry %d at Trakt: %w", userID, watch.HistoryID, err)
+	}
+	if isBack, backErr := bringBackPlay(ctx, queries, userID, watch); isBack || backErr != nil {
+		return backErr
 	}
 	_, err = queries.InsertWorkPlay(ctx, sqlcgen.InsertWorkPlayParams{
 		UserID: userID, WorkID: watch.TitleID, PlayedAt: watch.WatchedAt, How: SourceTrakt,
