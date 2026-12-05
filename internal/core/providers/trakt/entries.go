@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"strconv"
 	"time"
 
@@ -317,6 +318,39 @@ func (client *Client) TitleEntries(
 			return entries, nil
 		}
 	}
+}
+
+// FindTitle is Trakt's own id of title, which TitleEntries reads by, found by the first of its ids
+// Trakt finds it by (GET /search/{tmdb|imdb|tvdb}/{id}?type=movie|episode). ErrUnknownTitle when
+// Trakt finds it by none, ErrRefused when Trakt no longer takes the token.
+func (client *Client) FindTitle(ctx context.Context, access secrets.Value, title Title) (int64, error) {
+	searches := [][2]string{}
+	if title.TMDB > 0 {
+		searches = append(searches, [2]string{"tmdb", strconv.FormatInt(title.TMDB, 10)})
+	}
+	if title.IMDb != "" {
+		searches = append(searches, [2]string{"imdb", url.PathEscape(title.IMDb)})
+	}
+	if title.TVDB > 0 {
+		searches = append(searches, [2]string{"tvdb", strconv.FormatInt(title.TVDB, 10)})
+	}
+	for _, search := range searches {
+		answer, err := client.get(ctx, access, "/search/"+search[0]+"/"+search[1],
+			map[string]string{"type": title.kind()})
+		if err != nil {
+			return 0, fmt.Errorf("trakt: a search of a title's ids: %w", err)
+		}
+		var found []namedEntry
+		if err := traktAnswers.Unmarshal(answer.Body, &found); err != nil {
+			return 0, fmt.Errorf("trakt's answer to a search: %w: %w", errGarbled, err)
+		}
+		for _, entry := range found {
+			if named, isNamed := entry.named(title.IsEpisode); isNamed && named.TraktID > 0 {
+				return named.TraktID, nil
+			}
+		}
+	}
+	return 0, ErrUnknownTitle
 }
 
 // isLastPage is whether Trakt said page is its answer's last; with no count said, an empty page

@@ -30,16 +30,6 @@ func (q *Queries) DeleteTraktPlays(ctx context.Context, userID int64) error {
 	return err
 }
 
-const deleteTraktSent = `-- name: DeleteTraktSent :exec
-DELETE FROM trakt_sent WHERE user_id = ?1
-`
-
-// Unlinking forgets what was told, and a person's removal, which unlinks first.
-func (q *Queries) DeleteTraktSent(ctx context.Context, userID int64) error {
-	_, err := q.db.ExecContext(ctx, deleteTraktSent, userID)
-	return err
-}
-
 const getTraktLastPlayEventID = `-- name: GetTraktLastPlayEventID :one
 SELECT CAST(coalesce(max(id), 0) AS INTEGER) FROM play_event
 `
@@ -113,26 +103,6 @@ func (q *Queries) InsertTraktPlay(ctx context.Context, arg InsertTraktPlayParams
 		arg.Imdb,
 		arg.Tvdb,
 	)
-	return err
-}
-
-const keepTraktSent = `-- name: KeepTraktSent :exec
-INSERT INTO trakt_sent (user_id, work_id, watched_at)
-VALUES (?1, ?2, ?3)
-ON CONFLICT (user_id, work_id) DO UPDATE SET watched_at = excluded.watched_at
-WHERE trakt_sent.watched_at IS NOT excluded.watched_at
-`
-
-type KeepTraktSentParams struct {
-	UserID    int64
-	WorkID    int64
-	WatchedAt int64
-}
-
-// Trakt was told of a title's watched mark, or it was passed over.
-// Only when it changes something (D303, DL9).
-func (q *Queries) KeepTraktSent(ctx context.Context, arg KeepTraktSentParams) error {
-	_, err := q.db.ExecContext(ctx, keepTraktSent, arg.UserID, arg.WorkID, arg.WatchedAt)
 	return err
 }
 
@@ -474,70 +444,6 @@ func (q *Queries) ListTraktTitleIDs(ctx context.Context, workID int64) ([]ListTr
 	for rows.Next() {
 		var i ListTraktTitleIDsRow
 		if err := rows.Scan(&i.Provider, &i.ProviderID); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listTraktWatchedToSend = `-- name: ListTraktWatchedToSend :many
-SELECT work_watched.user_id, work_watched.work_id, work.kind,
-  CAST(work_watched.last_watched_at AS INTEGER) AS watched_at,
-  CAST(coalesce((
-    SELECT play_position.position_ms * 100.0 / file_probe.duration_ms
-    FROM version
-    CROSS JOIN file_filing ON file_filing.version_id = version.id
-    CROSS JOIN play_position ON play_position.user_id = work_watched.user_id
-      AND play_position.file_id = file_filing.file_id
-    CROSS JOIN file_probe ON file_probe.file_id = file_filing.file_id AND file_probe.duration_ms > 0
-    WHERE version.work_id = work_watched.work_id
-    ORDER BY play_position.position_read_at DESC LIMIT 1), 0) AS REAL) AS progress
-FROM trakt_link
-CROSS JOIN work_watched ON work_watched.user_id = trakt_link.user_id
-  AND work_watched.source = 'play' AND work_watched.last_watched_at >= trakt_link.linked_at
-CROSS JOIN work ON work.id = work_watched.work_id AND work.kind IN ('movie', 'episode')
-LEFT JOIN trakt_sent ON trakt_sent.user_id = work_watched.user_id AND trakt_sent.work_id = work_watched.work_id
-WHERE trakt_link.needs_link_again = 0 AND trakt_sent.watched_at IS NOT work_watched.last_watched_at
-ORDER BY work_watched.last_watched_at, work_watched.user_id, work_watched.work_id
-LIMIT ?1
-`
-
-type ListTraktWatchedToSendRow struct {
-	UserID    int64
-	WorkID    int64
-	Kind      string
-	WatchedAt int64
-	Progress  float64
-}
-
-// The watched marks still to send: a film's or an episode's last watch, made by playing (a mark by
-// hand or from Trakt is not sent, finding 4) since its person linked, whose link works, and which
-// Trakt was not told at that time (trakt_sent); a rewatch by playing is another. Each with its
-// person's position in the file of the title they played last, as a percentage of its length, 0
-// where it is not known. Oldest first.
-func (q *Queries) ListTraktWatchedToSend(ctx context.Context, limitCount int64) ([]ListTraktWatchedToSendRow, error) {
-	rows, err := q.db.QueryContext(ctx, listTraktWatchedToSend, limitCount)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListTraktWatchedToSendRow{}
-	for rows.Next() {
-		var i ListTraktWatchedToSendRow
-		if err := rows.Scan(
-			&i.UserID,
-			&i.WorkID,
-			&i.Kind,
-			&i.WatchedAt,
-			&i.Progress,
-		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

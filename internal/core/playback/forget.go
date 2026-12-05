@@ -12,8 +12,8 @@ import (
 // ForgetWatchingOf deletes a removed person's own watching: their spans and events, their places
 // in files, what deleted files left of their watching, what they hid from Continue Watching and what
 // they watched, and their plays (D173 §4.6, D306 §8, D370, D622). It writes through queries, the
-// transaction that removes them (auth.RemoveUser), after trakt.ForgetLinkOf dropped the writes to
-// Trakt that name their plays.
+// transaction that removes them (auth.RemoveUser); a write to Trakt naming a play goes with it
+// (0111's cascade).
 func ForgetWatchingOf(ctx context.Context, queries *sqlcgen.Queries, userID int64) error {
 	for what, forget := range map[string]func(context.Context, int64) error{
 		"spans":         queries.DeletePlaySpansOfUser,

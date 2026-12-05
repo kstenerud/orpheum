@@ -40,18 +40,39 @@
 //     log says so at DEBUG by its id. TestScrobble_AFilmsPlayIsSentAsItStartsAndPausesByItsIDs,
 //     TestScrobble_ATitleWithNoIDIsNotSentAndSaysSoByItsID.
 //   - A stop is sent only once the title became watched here by playing (D615 §3), with the
-//     person's real progress, never under 80: below that point a pause, never a stop; once sent,
-//     or passed over, a watch is kept in trakt_sent and never sent again; a rewatch is sent as any
-//     play, its finish as another stop. TestScrobble_AStopIsSentOnceTheTitleBecameWatchedHereAndNeverBelowIt,
+//     person's real progress, never under 80: below that point a pause, never a stop; a rewatch is
+//     sent as any play, its finish as another stop.
+//     TestScrobble_AStopIsSentOnceTheTitleBecameWatchedHereAndNeverBelowIt,
 //     TestScrobble_AStopCarriesTheRealProgressAndNeverUnder80,
 //     TestScrobble_ARewatchIsSentAsAnyPlayAndItsFinishAsAnotherStop,
 //     TestTrakt_APlayIsSentAsItPausesAndAsWatchedOnlyOnceFinishedHere,
 //     TestScrobble_AStopTraktAlreadyTookIsKeptAsSent.
-//   - Nothing is sent for a person with no working link, for a mark by hand or one made before
-//     they linked, for a mark from Trakt, for an extra, another video or a file of several
-//     titles, nor while the switch is off, and what happened meanwhile is never sent later.
+//   - What becomes watched or unwatched here goes to the person's Trakt through their queue
+//     (trakt_write, D622 §8), which playback writes in the play's transaction and this package
+//     sends, oldest first, one write a second a person, while Trakt answers: a finished play's
+//     first try is a stop, any later try or a mark by hand a history add at Orpheum's time for
+//     the play, read back for its entry, which the play then references; a stop Trakt held is
+//     tied to the entry at the time Trakt named; an entry another play references passes to the
+//     newer play, the older going. A write whose outcome is unknown is kept uncertain and first,
+//     and the title's entries are read before it is sent again: an entry not there before its
+//     first try and referenced by no play is its own, so it is never sent twice; Orpheum's clock
+//     is never compared with Trakt's. An unmark removes the title at Trakt, an Undo of a mark its
+//     entry, and one whose add's outcome is unknown the entry not there before that add's first
+//     try that no play references; a title Trakt finds by none of its ids is said once by its id,
+//     kept refused and never queued again. The queue outlasts a restart and an outage; the switch
+//     off empties it.
+//     TestWrites_AFinishedPlayReferencesTheEntryTraktAnswered, TestWrites_ASupersedeReplacesTheOlderPlay,
+//     TestWrites_AHeldStopIsNoFailure, TestWrites_AMarkByHandIsSentAndReadBack,
+//     TestWrites_ALaterTryCarriesOrpheumsTime, TestWrites_AnUnknownOutcomeIsReadBeforeResending,
+//     TestWrites_AnUnmarkRemovesEveryPlayAtTrakt, TestWrites_UndoOfAMarkRemovesItsEntry,
+//     TestWrites_UndoOfAnUncertainMarkRemovesWhatTraktTook,
+//     TestWrites_ARefusedTitleLeavesWithALogLine, TestWrites_TheQueueOutlivesARestartAndAnOutage,
+//     TestWrites_TheSwitchOffDropsAndEmpties.
+//   - Nothing is sent for a person with no working link, for a play from before they linked, for
+//     a mark from Trakt, for an extra, another video or a file of several titles, nor while the
+//     switch is off, and what happened meanwhile is never sent later.
 //     TestScrobble_NothingIsSentWithoutALink,
-//     TestScrobble_AMarkByHandOrFromBeforeLinkingIsNotSent,
+//     TestScrobble_AMarkByHandIsSentAndAPlayFromBeforeLinkingIsNot,
 //     TestImport_WhatThePersonWatchedAtTraktIsMarkedWatchedHereAndNotSentBack,
 //     TestScrobble_OnlyAFilmOrAnEpisodeIsSent,
 //     TestScrobble_WhileTheSwitchIsOffNothingIsSentThenOrLater.
@@ -108,8 +129,8 @@
 //     TestOutage_UnlinkWhileTraktIsDownUnlinksHere,
 //     TestOutage_AGarbledOrOverlongAnswerIsAFailureSaidOnce,
 //     TestOutage_StartingWhileTraktIsNotAnsweringFails, TestTrakt_ARefusedAppIsOneItemAndTheLinkStays.
-//   - Imports nothing from internal/node; only this package writes trakt_link, trakt_sent,
-//     trakt_play, trakt_write and trakt_work.
+//   - Imports nothing from internal/node; only this package writes trakt_link, trakt_play and
+//     trakt_work, and it changes trakt_write and work_play only through playback's functions.
 //     TestArch_CoreNeverImportsNode, TestArch_EachTableHasOneWritingPackage.
 //
 // # Read before changing

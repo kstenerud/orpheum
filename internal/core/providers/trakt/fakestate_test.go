@@ -65,6 +65,8 @@ type fakeState struct {
 	unknown map[int64]bool
 	entries map[string][]fakeEntry
 	lastID  int64
+	// searches is how many searches of a title's ids the fake was sent.
+	searches int
 }
 
 func newFakeState() fakeState {
@@ -134,6 +136,8 @@ func (fake *fakeTrakt) serveState(request *http.Request, raw []byte) (fakeAnswer
 		return fakeAnswer{status: http.StatusOK, body: fake.watchedShows(token)}, true
 	case strings.Count(path, "/") == 4 && strings.HasPrefix(path, "/sync/history/"):
 		return fake.titleEntries(token, request), true
+	case strings.Count(path, "/") == 3 && strings.HasPrefix(path, "/search/"):
+		return fake.search(request), true
 	}
 	return fakeAnswer{}, false
 }
@@ -253,6 +257,26 @@ func (fake *fakeTrakt) stop(token string, raw []byte) fakeAnswer {
 	return fakeAnswer{status: http.StatusCreated, body: map[string]any{
 		"id": id, "action": "scrobble", "progress": stop.Progress,
 	}}
+}
+
+// search answers a search of a title by one of its ids, learning of one it has not met: the one it
+// finds, or none.
+func (fake *fakeTrakt) search(request *http.Request) fakeAnswer {
+	parts := strings.Split(request.URL.Path, "/")
+	isEpisode := request.URL.Query().Get("type") == "episode"
+	ids := map[string]any{parts[2]: parts[3]}
+	if number, err := strconv.ParseInt(parts[3], 10, 64); err == nil && parts[2] != "imdb" {
+		ids[parts[2]] = float64(number)
+	}
+	fake.state.searches++
+	title, isKnown := fake.titleOf(isEpisode, map[string]any{"ids": ids})
+	if !isKnown {
+		return fakeAnswer{status: http.StatusOK, body: []any{}}
+	}
+	kind := strings.TrimSuffix(title.kind(), "s")
+	return fakeAnswer{status: http.StatusOK, body: []any{map[string]any{
+		"type": kind, "score": 1000, kind: map[string]any{"ids": title.ids()},
+	}}}
 }
 
 // fakeChange is a change of the history as sent: films, episodes and history ids.

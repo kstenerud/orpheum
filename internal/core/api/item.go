@@ -130,6 +130,7 @@ type ItemBody struct {
 	Unavailable         *UnavailableBody  `doc:"Why none of its files can be read now; absent when one can" json:"unavailable,omitempty"`                                                                                          //nolint:lll // one struct tag
 	IsWatched           bool              `doc:"Whether the person watched it, by playing it to its finish or by hand (D370)" json:"isWatched,omitempty"`                                                                          //nolint:lll // one struct tag
 	PlayCount           int64             `doc:"How many times the person watched it: the plays they hold of it, by playing, by hand or at Trakt (D622); absent for none" json:"playCount,omitempty" minimum:"0" required:"false"` //nolint:lll // one struct tag
+	IsTraktWaiting      bool              `doc:"Whether a change to the person's watching of it waits to be sent to their Trakt (D622 section 8)" json:"isTraktWaiting,omitempty" required:"false"`                                //nolint:lll // one struct tag
 	IsRescanning        bool              `doc:"Whether a rescan of it, its series', its library's or every library's is in progress (D535 §7)" json:"isRescanning,omitempty"`                                                     //nolint:lll // one struct tag
 	Libraries           []LibraryNameBody `doc:"The libraries its person reaches that list it, by name: its page goes up to the one the person came through, else the first (D367)" json:"libraries,omitempty"`                    //nolint:lll // one struct tag
 	Genres              []GenreBody       `doc:"Its genres in its source's order; an episode's are its series'; absent when it has none" json:"genres,omitempty"`                                                                  //nolint:lll // one struct tag
@@ -217,6 +218,7 @@ func (server *Server) titleBody(
 	body.Unavailable = unavailableBody(detail.Unreadable, server.nodeNamer(ctx, dependencies))
 	body.IsWatched = detail.IsWatched
 	body.PlayCount = detail.PlayCount
+	body.IsTraktWaiting = detail.IsTraktWaiting
 	var seriesID *int64
 	if body.Episode != nil {
 		seriesID = &body.Episode.SeriesID

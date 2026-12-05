@@ -31,6 +31,9 @@ type TitleDetail struct {
 	IsWatched bool
 	// PlayCount is how many times its person watched it: the plays they hold of it (D622 §6).
 	PlayCount int64
+	// IsTraktWaiting is whether a write of its person's watching waits to be sent to their Trakt
+	// (D622 §8): the count and the mark here are not yet at Trakt.
+	IsTraktWaiting bool
 	// People are its genres and credits; an episode's are its series', which its source keeps them
 	// on (step 0067).
 	People TitlePeople
@@ -110,6 +113,9 @@ func (browser *Browser) Title(ctx context.Context, reach auth.Reach, userID, tit
 		detail.Unreadable = &why
 	}
 	if detail.IsWatched, detail.PlayCount, err = watchingOf(ctx, queries, userID, titleID); err != nil {
+		return TitleDetail{}, err
+	}
+	if detail.IsTraktWaiting, err = isTraktWaiting(ctx, queries, userID, titleID); err != nil {
 		return TitleDetail{}, err
 	}
 	peopleOf := titleID
@@ -612,4 +618,15 @@ func (browser *Browser) WorkOfFile(ctx context.Context, reach auth.Reach, opened
 		work.LibraryName = library.Name
 	}
 	return work, nil
+}
+
+// isTraktWaiting is whether a write of userID's title waits to be sent to their Trakt (D622 §8).
+func isTraktWaiting(ctx context.Context, queries *sqlcgen.Queries, userID, titleID int64) (bool, error) {
+	waiting, err := queries.GetTraktWritesWaitingOfTitle(ctx, sqlcgen.GetTraktWritesWaitingOfTitleParams{
+		UserID: userID, WorkID: titleID,
+	})
+	if err != nil {
+		return false, fmt.Errorf("read user %d's writes to Trakt of title %d: %w", userID, titleID, err)
+	}
+	return waiting.HasAdd == 1 || waiting.HasRemove == 1, nil
 }

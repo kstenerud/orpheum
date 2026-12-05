@@ -39,6 +39,7 @@ var (
 type Settings interface {
 	Int(ctx context.Context, key settings.Key) (int64, error)
 	Duration(ctx context.Context, key settings.Key) (time.Duration, error)
+	Bool(ctx context.Context, key settings.Key) (bool, error)
 }
 
 // Nodes is what playback asks of the node channel, whether a file can be read now: nodes.Service.

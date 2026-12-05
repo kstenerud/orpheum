@@ -75,6 +75,8 @@ func (wait waitSettings) Int(_ context.Context, key settings.Key) (int64, error)
 
 func (waitSettings) Duration(context.Context, settings.Key) (time.Duration, error) { return 0, nil }
 
+func (waitSettings) Bool(context.Context, settings.Key) (bool, error) { return false, nil }
+
 // A playback of a film not cut yet waits for its keyframes, read from its file's index, and starts
 // on its ladder on them once they are kept within playLadderWaitMs; past it, a film its device
 // cannot play as it is starts on its ladder cut on time, which needs none, and keeps that grid, and

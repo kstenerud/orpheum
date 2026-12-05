@@ -32,7 +32,7 @@ func (fixture linksFixture) logged(event string) int {
 // While Trakt does not answer (not reached, timed out, no such host, or a 5xx to everything) no
 // person's request is made: Trakt alone is asked, at a wait that doubles to an hour, said once as
 // it begins and once as it ends. The person's link and what became watched are kept, and the stop
-// is sent once Trakt answers again.
+// is sent once Trakt answers again, its title's entries read first (D622 settled list).
 func TestOutage_TraktNotAnsweringIsAskedAloneAndWhatWasWatchedIsSentAfter(t *testing.T) {
 	t.Parallel()
 	refused := &net.OpError{Op: "dial", Net: "tcp", Err: os.NewSyscallError("connect", syscall.ECONNREFUSED)}
@@ -53,9 +53,9 @@ func TestOutage_TraktNotAnsweringIsAskedAloneAndWhatWasWatchedIsSentAfter(t *tes
 			fixture.ticks(t, 30)
 			fixture.minutes(t, 6*60)
 			probes := len(fixture.fake.requestsTo("/genres/movies"))
-			if sent := fixture.scrobbles(t); len(sent) != 1 || probes > 12 {
-				t.Errorf("in 6 h of Trakt not answering, %d scrobbles and %d probes; want 1 and at most 12",
-					len(sent), probes)
+			if sent := fixture.scrobbles(t); len(sent) != 0 || probes > 12 {
+				t.Errorf("in 6 h of Trakt not answering, %d scrobbles and %d probes; want none, the entries"+
+					" read first failing, and at most 12", len(sent), probes)
 			}
 			if state := fixture.state(t); state.Kind != KindLinked || state.Problem != ProblemNotAnswering {
 				t.Errorf("while Trakt does not answer, the link is %+v; want linked, Trakt not answering", state)
@@ -64,9 +64,7 @@ func TestOutage_TraktNotAnsweringIsAskedAloneAndWhatWasWatchedIsSentAfter(t *tes
 			fixture.fake.answerAll(0)
 			fixture.minutes(t, 60)
 			fixture.ticks(t, 3)
-			fixture.wantScrobbles(t,
-				"stop movie map[imdb:tt0000101 tmdb:101] at 80",
-				"stop movie map[imdb:tt0000101 tmdb:101] at 80")
+			fixture.wantScrobbles(t, "stop movie map[imdb:tt0000101 tmdb:101] at 80")
 			if state := fixture.state(t); state.Problem != ProblemNone {
 				t.Errorf("once Trakt answers, the problem is %q; want none", state.Problem)
 			}
@@ -96,27 +94,30 @@ func TestOutage_ABlipIsNotSaid(t *testing.T) {
 }
 
 // A 429 is Trakt asking this person to wait: without a Retry-After, the wait doubles from a second
-// to the hour; with one, it is waited at least; said once.
+// to the hour; with one, it is waited at least; said once. A write's later tries are history adds
+// (D622 settled list).
 func TestOutage_ARateLimitDoublesItsWaitAndHonoursRetryAfter(t *testing.T) {
 	t.Parallel()
 	fixture := newScrobbleFixture(t)
 	fixture.fake.answer("/scrobble/stop", http.StatusTooManyRequests)
+	fixture.fake.answer("/sync/history", http.StatusTooManyRequests)
 	fixture.watchedByPlay(t, film)
 	fixture.ticks(t, 60)
-	if sent := fixture.scrobbles(t); len(sent) > 7 {
-		t.Errorf("in a minute of 429s without Retry-After, %d sends; want a doubling wait, at most 7", len(sent))
+	if sent := len(fixture.scrobbles(t)) + len(fixture.fake.requestsTo("/sync/history")); sent > 7 {
+		t.Errorf("in a minute of 429s without Retry-After, %d sends; want a doubling wait, at most 7", sent)
 	}
 	probes := len(fixture.fake.requestsTo("/genres/movies"))
-	if probes != 0 || fixture.logged("traktScrobbleFailed") != 1 {
+	if probes != 0 || fixture.logged("traktWriteFailed") != 1 {
 		t.Errorf("%d probes and %d failures logged; want none and one:\n%s",
-			probes, fixture.logged("traktScrobbleFailed"), fixture.log.String())
+			probes, fixture.logged("traktWriteFailed"), fixture.log.String())
 	}
 
 	waited := newScrobbleFixture(t)
 	waited.fake.answerWith("/scrobble/stop", http.StatusTooManyRequests, "", http.Header{"Retry-After": {"120"}})
 	waited.watchedByPlay(t, film)
 	waited.ticks(t, 119)
-	if sent := waited.scrobbles(t); len(sent) != 1 {
+	added := make([]sentScrobble, len(waited.fake.requestsTo("/sync/history")))
+	if sent := append(waited.scrobbles(t), added...); len(sent) != 1 {
 		t.Errorf("within Retry-After's 120 s, %d sends; want 1", len(sent))
 	}
 }
@@ -138,7 +139,7 @@ func TestOutage_ARateLimitedRefreshWaitsRetryAfter(t *testing.T) {
 // A registration Trakt deleted or blocked refuses every request whatever the token: 403, or 401 to
 // the request that needs no token. No one's link ends; Trakt is said to refuse the app, once in the
 // log; no link can be started, and no request is made to try; once Trakt takes the app again, what
-// became watched is sent.
+// became watched is sent, the stop tried once Trakt answers, after its title's entries are read.
 func TestOutage_ARefusedAppEndsNoLinkAndIsSaidOnce(t *testing.T) {
 	t.Parallel()
 	for _, status := range []int{http.StatusForbidden, http.StatusUnauthorized} {
@@ -163,8 +164,8 @@ func TestOutage_ARefusedAppEndsNoLinkAndIsSaidOnce(t *testing.T) {
 		fixture.fake.answerAll(0)
 		fixture.minutes(t, 60)
 		fixture.ticks(t, 3)
-		if sent := fixture.scrobbles(t); len(sent) != 2 || fixture.state(t).Problem != ProblemNone {
-			t.Errorf("%d then the app taken again: %d stops sent; want the one tried and the one taken",
+		if sent := fixture.scrobbles(t); len(sent) != 1 || fixture.state(t).Problem != ProblemNone {
+			t.Errorf("%d then the app taken again: %d stops sent; want the one taken, none while refused",
 				status, len(sent))
 		}
 	}

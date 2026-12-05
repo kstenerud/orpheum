@@ -181,13 +181,23 @@
 //     a title that holds none; a mark unwatched removes every play of it (§3). A mark's answer
 //     carries the plays held before, so its Undo puts back an unwatch's plays with their times, how
 //     they came and their entries at Trakt, and removes the play a mark watched added. A play read
-//     from Trakt (KeepWatchedFromTrakt) is held once, at Trakt's time, referencing its entry, and a
-//     title holds no more of them than Trakt's count of it while the plays made here go out without
-//     their entries. The count a title shows is the plays held. Enforced by
+//     from Trakt (KeepWatchedFromTrakt) is held once, at Trakt's time, referencing its entry; no
+//     title a removal waits for comes back from Trakt, and a play an add waits for is neither
+//     deleted nor held twice. The count a title shows is the plays held. Enforced by
 //     TestPlays_EachPlaybackToItsFinishIsOnePlay,
 //     TestPlays_AMarkByHandAddsAPlayOnlyToAnUnwatchedTitle, TestPlays_AMarkUnwatchedRemovesEveryPlay,
 //     TestPlays_UndoPutsThePlaysBack, TestPlays_TheCountShownIsThePlaysHeld (internal/core/api) and
 //     TestPlays_APlayFromTraktIsHeldOnce (internal/core/providers/trakt).
+//
+//   - Playback alone writes the queue to a person's Trakt (trakt_write, D622 §8), in the
+//     transaction of the play or mark it sends, and only while the person has a link, the admin's
+//     switch is on and the title is due: a finished play an add by stop, a mark by hand an add by
+//     history, an unmark one removal of the title, its plays' adds going with them, an Undo of a
+//     mark a removal of its entry. A write goes with the play it names (0111's cascade). Enforced
+//     by TestWrites_AWriteGoesWithItsPlay (internal/store), TestWrites_AMarkByHandIsSentAndReadBack,
+//     TestWrites_AnUnmarkRemovesEveryPlayAtTrakt, TestWrites_UndoOfAMarkRemovesItsEntry and
+//     TestWrites_TheSwitchOffDropsAndEmpties (internal/core/providers/trakt), and
+//     TestPlayCount_ATitleSaysAWriteToTraktWaits (internal/core/api).
 //
 //   - A resume point from Trakt (KeepResumeFromTrakt) moves a position only through the same guard
 //     as a play report, as of when it was paused at Trakt, and logs no play: nothing marks a title

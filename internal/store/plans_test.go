@@ -245,8 +245,6 @@ func wholeReadsAllowed() map[string]string {
 		"ListOfflinePlaces": few + "roots and disks in them; the System page lists those offline (D328)",
 		"ListWithheldRoots": few + "roots; the System page lists those whose scans wait for the admin",
 		"ListLiveNodes":     few + "nodes",
-		"ListTraktWatchedToSend": few + "people with a Trakt link; their watched marks are then read by " +
-			"person (D610)",
 		"ListTraktLinksToRead": few + "people with a Trakt link; whose watching is read, a tick at a time " +
 			"(D610, stage c)",
 		"ListTraktWriters": few + "people with a Trakt link; whose writes are sent, one each a second " +

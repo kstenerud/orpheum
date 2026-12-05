@@ -6,10 +6,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/core/playback"
+	"github.com/kstenerud/orpheum/internal/core/settings"
+	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
@@ -84,9 +88,59 @@ func (fixture linksFixture) play(t *testing.T, kind string, file, positionMs int
 		person, file, positionMs, now))
 }
 
-// watchedByPlay makes title watched now, as a play past its watched point does: one watch more.
+// watchedByPlay makes title watched now, as a play past its watched point does: one watch more, a
+// play held, and, as the playback package writes it, the play queued for the person's Trakt as a
+// stop at their place in the file, when the switch is on and the title is due (D622 §8).
 func (fixture linksFixture) watchedByPlay(t *testing.T, title int64) {
 	t.Helper()
+	ctx := t.Context()
+	now := fixture.clock.Now().UnixMilli()
+	isOn, err := fixture.settings.Bool(ctx, settings.ShouldUseTrakt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	progress := playback.TraktProgress(0, 0)
+	if positions := storetest.QueryRaw(t, fixture.database.Path(), fmt.Sprintf(
+		`SELECT play_position.position_ms FROM version
+		  JOIN file_filing ON file_filing.version_id = version.id
+		  JOIN play_position ON play_position.user_id = %d AND play_position.file_id = file_filing.file_id
+		  WHERE version.work_id = %d ORDER BY play_position.position_read_at DESC LIMIT 1`,
+		person, title)); len(positions) == 1 {
+		position, parseErr := strconv.ParseInt(positions[0], 10, 64)
+		if parseErr != nil {
+			t.Fatal(parseErr)
+		}
+		progress = playback.TraktProgress(position, fileLength)
+	}
+	err = fixture.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+		playID, insertErr := queries.InsertWorkPlay(ctx, sqlcgen.InsertWorkPlayParams{
+			UserID: person, WorkID: title, PlayedAt: now, How: playback.SourcePlay,
+		})
+		if insertErr != nil {
+			return fmt.Errorf("hold the play: %w", insertErr)
+		}
+		if !isOn {
+			return nil
+		}
+		due, dueErr := queries.GetTraktWriteDue(ctx, sqlcgen.GetTraktWriteDueParams{UserID: person, WorkID: title})
+		if dueErr != nil {
+			return fmt.Errorf("read whether the play is due: %w", dueErr)
+		}
+		if due != 1 {
+			return nil
+		}
+		_, insertErr = queries.InsertTraktWrite(ctx, sqlcgen.InsertTraktWriteParams{
+			UserID: person, WorkID: title, Action: playback.TraktAdd, PlayID: &playID, At: now,
+			Progress: &progress, Via: playback.TraktViaScrobble,
+		})
+		if insertErr != nil {
+			return fmt.Errorf("queue the play: %w", insertErr)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	storetest.ExecRaw(t, fixture.database.Path(), fmt.Sprintf(
 		`INSERT INTO work_watched (user_id, work_id, watched_at, play_count, last_watched_at, source)
 		  VALUES (%[1]d, %[2]d, %[3]d, 1, %[3]d, 'play')
@@ -244,23 +298,6 @@ func TestScrobble_AStopIsSentOnceTheTitleBecameWatchedHereAndNeverBelowIt(t *tes
 		"stop movie map[imdb:tt0000101 tmdb:101] at 100")
 }
 
-// A title marked watched by hand is not sent (plans/trakt.md, finding 4), nor is one marked before
-// the person linked.
-func TestScrobble_AMarkByHandOrFromBeforeLinkingIsNotSent(t *testing.T) {
-	t.Parallel()
-	fixture := newLinksFixture(t)
-	fixture.seedTitles(t)
-	fixture.watchedByPlay(t, episodeTitle)
-	fixture.clock.Advance(time.Second)
-	fixture.link(t)
-	now := fixture.clock.Now().UnixMilli()
-	storetest.ExecRaw(t, fixture.database.Path(), fmt.Sprintf(
-		`INSERT INTO work_watched (user_id, work_id, watched_at, marked_at) VALUES (%d, %d, %d, %d)`,
-		person, film, now, now))
-	fixture.ticks(t, 4)
-	fixture.wantScrobbles(t)
-}
-
 // A title already watched, played again, is sent as any play, and its finish here, another watch,
 // as another stop (the owner, 2026-12-04: a rewatch, "whichever is the more efficient way").
 func TestScrobble_ARewatchIsSentAsAnyPlayAndItsFinishAsAnotherStop(t *testing.T) {
@@ -386,8 +423,9 @@ func TestScrobble_ARefusedTokenEndsTheLink(t *testing.T) {
 	}
 }
 
-// While Trakt fails, a stop waits a minute, then longer, and is sent when Trakt answers again;
-// starts and pauses in the meantime are dropped, never sent late.
+// While Trakt fails, a stop waits a minute, and its play is sent when Trakt answers again, as a
+// history add read back (D622 settled list: a later try is AddToHistory); starts and pauses in the
+// meantime are dropped, never sent late.
 func TestScrobble_AStopWaitsOutTraktFailingAndIsSentAfter(t *testing.T) {
 	t.Parallel()
 	fixture := newScrobbleFixture(t)
@@ -402,16 +440,11 @@ func TestScrobble_AStopWaitsOutTraktFailingAndIsSentAfter(t *testing.T) {
 	fixture.clock.Advance(time.Minute)
 	fixture.links.Tick(t.Context())
 	fixture.ticks(t, 30)
-	if sent := fixture.scrobbles(t); len(sent) != 2 {
-		t.Fatalf("a minute later Trakt was sent %v; want the stop tried twice, then two minutes' wait", sent)
+	fixture.wantScrobbles(t, "stop movie map[imdb:tt0000101 tmdb:101] at 80")
+	if adds, entries := len(fixture.fake.requestsTo("/sync/history")), fixture.fake.entries(); adds != 1 ||
+		len(entries) != 1 {
+		t.Errorf("a minute later Trakt was sent %d history adds and holds %v; want the play added once", adds, entries)
 	}
-	fixture.fake.answer("/scrobble/stop", http.StatusCreated)
-	fixture.clock.Advance(2 * time.Minute)
-	fixture.ticks(t, 5)
-	fixture.wantScrobbles(t,
-		"stop movie map[imdb:tt0000101 tmdb:101] at 80",
-		"stop movie map[imdb:tt0000101 tmdb:101] at 80",
-		"stop movie map[imdb:tt0000101 tmdb:101] at 80")
 }
 
 // A stop Trakt answers 409 to, one it already took, is kept as sent and not sent again.
@@ -424,20 +457,26 @@ func TestScrobble_AStopTraktAlreadyTookIsKeptAsSent(t *testing.T) {
 	fixture.wantScrobbles(t, "stop movie map[imdb:tt0000101 tmdb:101] at 80")
 }
 
-// Unlinking forgets what the person's Trakt was told, with the link.
+// Unlinking forgets what was kept of the person's titles at Trakt and what was still to be sent,
+// with the link (D622 section 12).
 func TestScrobble_UnlinkingForgetsWhatWasSent(t *testing.T) {
 	t.Parallel()
 	fixture := newScrobbleFixture(t)
 	fixture.watchedByPlay(t, film)
-	fixture.ticks(t, 2)
-	if rows := storetest.QueryRaw(t, fixture.database.Path(), `SELECT work_id FROM trakt_sent`); len(rows) != 1 {
-		t.Fatalf("after the stop, trakt_sent = %v; want the film", rows)
+	fixture.ticks(t, 3)
+	fixture.watchedByPlay(t, episodeTitle)
+	kept := storetest.QueryRaw(t, fixture.database.Path(), `SELECT work_id FROM trakt_work`)
+	waiting := storetest.QueryRaw(t, fixture.database.Path(), `SELECT work_id FROM trakt_write`)
+	if len(kept) != 1 || len(waiting) != 1 {
+		t.Fatalf("after the stop, kept %v and waiting %v; want the film kept, the episode waiting", kept, waiting)
 	}
 	if _, err := fixture.links.Unlink(t.Context(), person); err != nil {
 		t.Fatal(err)
 	}
-	if rows := storetest.QueryRaw(t, fixture.database.Path(), `SELECT work_id FROM trakt_sent`); len(rows) != 0 {
-		t.Errorf("after unlinking, trakt_sent = %v; want nothing", rows)
+	kept = storetest.QueryRaw(t, fixture.database.Path(), `SELECT work_id FROM trakt_work`)
+	waiting = storetest.QueryRaw(t, fixture.database.Path(), `SELECT work_id FROM trakt_write`)
+	if len(kept) != 0 || len(waiting) != 0 {
+		t.Errorf("after unlinking, kept %v and waiting %v; want nothing", kept, waiting)
 	}
 }
 

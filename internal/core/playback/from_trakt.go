@@ -27,12 +27,26 @@ type TraktWatch struct {
 // KeepWatchedFromTrakt marks userID's titles watched by the plays of their own Trakt matched to them
 // (plans/trakt.md, stage c), as of now: only adding, counting the higher of the two counts, and none
 // of a play before the title was last marked unwatched here; and holds those plays here, each once
-// (keepPlaysFromTrakt). It is the import's one writer of the
-// watched marks, which the playback package alone writes (the audit's finding 4), called in the
-// trakt package's transaction.
+// (keepPlaysFromTrakt). A title whose removal waits in the queue to Trakt is passed over whole, so
+// the read does not bring back what the person unmarked before Trakt was told (D622, stage 3). It is
+// the import's one writer of the watched marks, which the playback package alone writes (the audit's
+// finding 4), called in the trakt package's transaction.
 func KeepWatchedFromTrakt(
 	ctx context.Context, queries *sqlcgen.Queries, userID int64, watches []TraktWatch, now int64,
 ) error {
+	waiting, err := queries.ListTraktTitlesWaiting(ctx, userID)
+	if err != nil {
+		return fmt.Errorf("read user %d's titles waiting for Trakt: %w", userID, err)
+	}
+	isAddWaiting := map[int64]bool{}
+	for _, title := range waiting {
+		isAddWaiting[title.WorkID] = title.HasAdd == 1
+		if title.HasRemove == 1 {
+			watches = slices.DeleteFunc(slices.Clone(watches), func(watch TraktWatch) bool {
+				return watch.TitleID == title.WorkID
+			})
+		}
+	}
 	rows := make([][3]int64, 0, len(watches))
 	for _, watch := range watches {
 		rows = append(rows, [3]int64{watch.TitleID, watch.HistoryID, watch.WatchedAt})
@@ -41,23 +55,26 @@ func KeepWatchedFromTrakt(
 	if err != nil {
 		return fmt.Errorf("encode user %d's watches at Trakt: %w", userID, err)
 	}
+	if len(rows) == 0 {
+		return nil
+	}
 	err = queries.KeepWatchedFromTrakt(ctx, sqlcgen.KeepWatchedFromTraktParams{
 		UserID: userID, WatchesJSON: string(encoded), Now: now,
 	})
 	if err != nil {
 		return fmt.Errorf("mark user %d's titles watched by their Trakt: %w", userID, err)
 	}
-	return keepPlaysFromTrakt(ctx, queries, userID, watches, now)
+	return keepPlaysFromTrakt(ctx, queries, userID, watches, now, isAddWaiting)
 }
 
 // keepPlaysFromTrakt makes the plays at Trakt that count toward a title's watched mark plays held
 // here (D622 §6), each at Trakt's time for it and referencing its entry (§4), so a read again adds
-// none. While the plays here are not yet sent through the queue (D622 stage 3), one made here and
-// sent comes back as an entry nothing references; so, as the mark's count is the higher of the two,
-// a title gains entries only up to Trakt's count of it, the latest first, and an entry another
-// title's play holds is passed over.
+// none: an entry a play here references is that play, and one nothing references becomes a play.
+// A title whose add waits in the queue to Trakt (isAddWaiting) gains none, as the entry nothing
+// references may be the add's own, which its send ties to its play.
 func keepPlaysFromTrakt(
 	ctx context.Context, queries *sqlcgen.Queries, userID int64, watches []TraktWatch, now int64,
+	isAddWaiting map[int64]bool,
 ) error {
 	byTitle := map[int64][]TraktWatch{}
 	for _, watch := range watches {
@@ -89,7 +106,7 @@ func keepPlaysFromTrakt(
 		held[play.WorkID] = append(held[play.WorkID], ptr.ValueOrZero(play.TraktHistoryID))
 	}
 	for _, mark := range marks {
-		if mark.WatchedAt == nil {
+		if mark.WatchedAt == nil || isAddWaiting[mark.WorkID] {
 			continue
 		}
 		counted := slices.DeleteFunc(byTitle[mark.WorkID], func(watch TraktWatch) bool {
@@ -102,56 +119,48 @@ func keepPlaysFromTrakt(
 	return nil
 }
 
-// keepTitlesPlaysFromTrakt holds the plays at Trakt of one title watched here that count toward it
-// (counted: after it was last marked unwatched, none to come), the latest first, until the title
-// holds as many plays as Trakt counts; held are its plays, by their entries at Trakt.
+// keepTitlesPlaysFromTrakt holds each play at Trakt of one title watched here that counts toward it
+// (counted: after it was last marked unwatched, none to come), oldest first; held are its plays, by
+// their entries at Trakt.
 func keepTitlesPlaysFromTrakt(
 	ctx context.Context, queries *sqlcgen.Queries, userID int64, counted []TraktWatch, held []int64,
 ) error {
 	slices.SortFunc(counted, func(one, other TraktWatch) int {
-		return cmp.Or(cmp.Compare(other.WatchedAt, one.WatchedAt), cmp.Compare(other.HistoryID, one.HistoryID))
+		return cmp.Or(cmp.Compare(one.WatchedAt, other.WatchedAt), cmp.Compare(one.HistoryID, other.HistoryID))
 	})
-	wanted := len(counted) - len(held)
 	for _, watch := range counted {
-		if wanted <= 0 {
-			break
-		}
-		isAdded, err := keepPlayFromTrakt(ctx, queries, userID, watch, held)
-		if err != nil {
+		if err := keepPlayFromTrakt(ctx, queries, userID, watch, held); err != nil {
 			return err
-		}
-		if isAdded {
-			wanted--
 		}
 	}
 	return nil
 }
 
 // keepPlayFromTrakt holds watch as a play of its title, which holds plays held (by their entries),
-// unless a play here already holds its entry; it is whether it was added.
+// unless a play here already holds its entry.
 func keepPlayFromTrakt(
 	ctx context.Context, queries *sqlcgen.Queries, userID int64, watch TraktWatch, held []int64,
-) (bool, error) {
+) error {
 	if slices.Contains(held, watch.HistoryID) {
-		return false, nil
+		return nil
 	}
 	_, err := store.OrNotFound(queries.GetWorkPlayByTraktHistoryID(ctx, sqlcgen.GetWorkPlayByTraktHistoryIDParams{
 		UserID: userID, TraktHistoryID: &watch.HistoryID,
 	}))
 	if err == nil {
-		return false, nil
+		return nil
 	}
 	if !errors.Is(err, store.ErrNotFound) {
-		return false, fmt.Errorf("read user %d's play of entry %d at Trakt: %w", userID, watch.HistoryID, err)
+		return fmt.Errorf("read user %d's play of entry %d at Trakt: %w", userID, watch.HistoryID, err)
 	}
 	_, err = queries.InsertWorkPlay(ctx, sqlcgen.InsertWorkPlayParams{
 		UserID: userID, WorkID: watch.TitleID, PlayedAt: watch.WatchedAt, How: SourceTrakt,
 		TraktHistoryID: &watch.HistoryID, TraktWatchedAt: &watch.WatchedAt,
 	})
 	if err != nil {
-		return false, fmt.Errorf("keep user %d's play of title %d from Trakt: %w", userID, watch.TitleID, err)
+		return fmt.Errorf("keep user %d's play of title %d from Trakt: %w", userID, watch.TitleID, err)
 	}
-	return true, nil
+	return nil
 }
 
 // TraktResume is a resume point of a person's Trakt taken into a file here: the position, and when

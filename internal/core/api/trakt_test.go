@@ -74,6 +74,19 @@ func (fake *fakeTrakt) answer(writer http.ResponseWriter, request *http.Request)
 	case "/sync/history/movies", "/sync/history/episodes":
 		body = `[]`
 	default:
+		if strings.HasPrefix(request.URL.Path, "/search/") {
+			// Trakt finds a title by its ids: its own id, which its entries are read by (D622).
+			body = `[{"type":"movie","score":1000,"movie":{"ids":{"trakt":1}}}]`
+			if request.URL.Query().Get("type") == "episode" {
+				body = `[{"type":"episode","score":1000,"episode":{"ids":{"trakt":1}}}]`
+			}
+			break
+		}
+		if strings.HasPrefix(request.URL.Path, "/sync/history/") {
+			// A title's entries, read before and after a write to it (D622): none.
+			body = `[]`
+			break
+		}
 		if !strings.HasPrefix(request.URL.Path, "/scrobble/") {
 			writer.WriteHeader(http.StatusNotFound)
 			return

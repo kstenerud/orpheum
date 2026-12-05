@@ -47,6 +47,11 @@ func (answers keyedSettings) Duration(ctx context.Context, key settings.Key) (ti
 	return time.Duration(seconds) * time.Second, err
 }
 
+func (answers keyedSettings) Bool(ctx context.Context, key settings.Key) (bool, error) {
+	value, err := answers.Int(ctx, key)
+	return value != 0, err
+}
+
 // Each of the controller's values is its setting's, and one that cannot be read its starting value
 // (the constants sweep, 2026-10-20).
 func TestUploadTuningOf_EachValueIsItsSettingsAndAnUnreadOneItsStart(t *testing.T) {

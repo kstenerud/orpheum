@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/core/playback"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
@@ -298,20 +299,18 @@ func (links *Links) revoke(ctx context.Context, userID int64, sealed []byte) boo
 
 // ForgetLinkOf deletes a person's link, what their Trakt was told and is still to be told, and
 // what was kept of their titles there (D622 section 12), in the caller's transaction: their
-// removal, which the server's wiring has Unlink first, so Trakt is told (auth.Forget). It goes
-// before playback.ForgetWatchingOf, since a write to Trakt names a play.
+// removal, which the server's wiring has Unlink first, so Trakt is told (auth.Forget). A write to
+// Trakt goes with the play it names (0111's cascade), so it runs before or after
+// playback.ForgetWatchingOf alike.
 func ForgetLinkOf(ctx context.Context, queries *sqlcgen.Queries, userID int64) error {
-	if err := queries.DeleteTraktWritesOfUser(ctx, userID); err != nil {
-		return fmt.Errorf("delete what a Trakt link was still to be told: %w", err)
+	if err := playback.ForgetTraktWritesOf(ctx, queries, userID); err != nil {
+		return fmt.Errorf("forget user %d's link to Trakt: %w", userID, err)
 	}
 	if err := queries.DeleteTraktWorksOfUser(ctx, userID); err != nil {
 		return fmt.Errorf("delete what was kept of a Trakt link's titles: %w", err)
 	}
 	if err := queries.DeleteTraktPlays(ctx, userID); err != nil {
 		return fmt.Errorf("delete the history read from a Trakt link: %w", err)
-	}
-	if err := queries.DeleteTraktSent(ctx, userID); err != nil {
-		return fmt.Errorf("delete what a Trakt link was told: %w", err)
 	}
 	if err := queries.DeleteTraktLink(ctx, userID); err != nil {
 		return fmt.Errorf("delete a Trakt link: %w", err)
@@ -327,15 +326,16 @@ func identity(userID int64, which string) string {
 
 // Tick polls Trakt about every started link whose interval has passed, ends those whose code
 // expired, refreshes every link whose access token expires within refreshAhead, and sends what
-// was played (scrobbleDue). While Trakt is off it sends nothing, and what is played or becomes
-// watched meanwhile is passed over, never sent later (passOver).
+// was played and what waits in each person's queue (scrobbleDue). While Trakt is off it sends
+// nothing and empties the queue, so nothing done meanwhile is sent later (emptyQueue).
 func (links *Links) Tick(ctx context.Context) {
 	links.ticking.Lock()
 	defer links.ticking.Unlock()
 	if on, err := links.isOn(ctx); err != nil || !on {
-		links.passOver(ctx)
+		links.emptyQueue(ctx)
 		return
 	}
+	links.sending.isEmptied = false
 	if links.isDown(ctx) {
 		// No person's request while Trakt is down: started links run out, starts and pauses
 		// played meanwhile are dropped, and what became watched waits in the database.

@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"testing"
 	"time"
+
+	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
 // playCountOf is how many times GET /items/11 says its person watched film 11, 0 where it says none.
@@ -62,5 +64,31 @@ func TestPlayCount_EachPlaybackToItsFinishCountsOnceAndAMarkByHandOnlyWhenNotWat
 	harness.undo(t, user, unmarked)
 	if got := harness.playCountOf(t, user); got != 2 {
 		t.Errorf("the unmark undone: counted %d; want 2 again", got)
+	}
+}
+
+// A title shows whether a change to its person's watching still waits to be sent to their Trakt
+// (D622 section 8): a removal waiting says so as an add does, and nothing waiting says nothing.
+func TestPlayCount_ATitleSaysAWriteToTraktWaits(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	harness.fileFilmsAsTitles(t)
+	isWaiting := func() bool {
+		t.Helper()
+		var title struct {
+			IsTraktWaiting bool `json:"isTraktWaiting"`
+		}
+		harness.readJSON(t, "/items/11", user, &title)
+		return title.IsTraktWaiting
+	}
+	if isWaiting() {
+		t.Errorf("with nothing queued, film 11 says a write to Trakt waits; want not")
+	}
+	storetest.ExecRaw(t, harness.databasePath,
+		`INSERT INTO trakt_write (user_id, work_id, action, at, via) VALUES (1, 11, 'remove', 1, 'history')`)
+	if !isWaiting() {
+		t.Errorf("with its removal queued, film 11 says no write to Trakt waits; want one")
 	}
 }

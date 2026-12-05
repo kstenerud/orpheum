@@ -54,15 +54,17 @@ const stopProgressLeast = 80.0
 const pauseProgressLeast = 1.0
 
 // sending is what is still to send of what was played: the play log read so far, the starts and
-// pauses not yet sent, and when each person's Trakt may next be sent anything. Only the watched
-// marks outlast a restart (trakt_sent); a start or a pause is sent once, as it happens, or not at
-// all.
+// pauses not yet sent, when each person's Trakt may next be sent anything, and whether the queue was
+// emptied since Trakt was turned off. A start or a pause is sent once, as it happens, or not at
+// all; what becomes watched waits in the queue to Trakt (trakt_write, D622 §8), which outlasts a
+// restart.
 type sending struct {
 	hasCursor    bool
 	afterEventID int64
 	queued       map[int64][]scrobble
 	nextAt       map[int64]time.Time
 	backoff      map[int64]time.Duration
+	isEmptied    bool
 }
 
 func newSending() *sending {
@@ -77,56 +79,16 @@ type scrobble struct {
 	progress float64
 }
 
-// passOver forgets what was played while Trakt is off, and marks every watched mark still to send
-// as passed over: turned back on, Trakt is sent only what happens from then (plans/trakt.md, the
-// owner's answer 1).
-func (links *Links) passOver(ctx context.Context) {
-	links.sending.hasCursor = false
-	clear(links.sending.queued)
-	clear(links.importing.reads)
-	rows, err := links.database.Read().ListTraktWatchedToSend(ctx, watchedPerRead)
-	if err != nil {
-		links.logger.ErrorContext(ctx, "the watched marks to pass over cannot be read",
-			slogx.EventKey, "traktPassOverReadFailed", "err", err)
-		return
-	}
-	if len(rows) == 0 {
-		return
-	}
-	err = links.database.Write(ctx, func(queries *sqlcgen.Queries) error {
-		for _, row := range rows {
-			if keepErr := keepSent(ctx, queries, row); keepErr != nil {
-				return keepErr
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		links.logger.ErrorContext(ctx, "the watched marks to pass over cannot be kept",
-			slogx.EventKey, "traktPassOverFailed", "err", err)
-	}
-}
-
 // scrobbleDue reads what was played since the last tick into each person's starts and pauses, and
-// sends each person whose Trakt is due its next: a start or a pause first, else a stop for the
-// oldest title that became watched by playing since they linked (D615 §3).
+// sends each person whose Trakt is due its next: a start or a pause first, else the oldest write
+// waiting in their queue (writes.go).
 func (links *Links) scrobbleDue(ctx context.Context) {
 	links.readPlays(ctx)
-	stops, err := links.database.Read().ListTraktWatchedToSend(ctx, watchedPerRead)
+	people, err := links.database.Read().ListTraktWriters(ctx)
 	if err != nil {
-		links.logger.ErrorContext(ctx, "the watched marks to send Trakt cannot be read",
-			slogx.EventKey, "traktWatchedReadFailed", "err", err)
-		stops = nil
-	}
-	stopOf := map[int64]sqlcgen.ListTraktWatchedToSendRow{}
-	for _, row := range stops {
-		if _, has := stopOf[row.UserID]; !has {
-			stopOf[row.UserID] = row
-		}
-	}
-	people := make([]int64, 0, len(stopOf)+len(links.sending.queued))
-	for userID := range stopOf {
-		people = append(people, userID)
+		links.logger.ErrorContext(ctx, "the people with writes to Trakt cannot be read",
+			slogx.EventKey, "traktWritersReadFailed", "err", err)
+		people = nil
 	}
 	for userID := range links.sending.queued {
 		people = append(people, userID)
@@ -142,8 +104,7 @@ func (links *Links) scrobbleDue(ctx context.Context) {
 		if now.Before(links.sending.nextAt[userID]) {
 			continue
 		}
-		stop, hasStop := stopOf[userID]
-		if links.sendNext(ctx, userID, stop, hasStop) {
+		if links.sendNext(ctx, userID) {
 			sent++
 		}
 	}
@@ -263,58 +224,40 @@ func (links *Links) titleOf(
 	return title, nil
 }
 
-// sendNext sends a person's next scrobble, a start or a pause before a stop, and is whether it
-// sent one. A stop sent, or one for a title Trakt does not know or that has no id, is kept as told
-// (trakt_sent). A refused token ends the link until the person links again; any other failure
-// leaves their Trakt for a while that doubles, and drops their starts and pauses.
-func (links *Links) sendNext(
-	ctx context.Context, userID int64, stop sqlcgen.ListTraktWatchedToSendRow, hasStop bool,
-) bool {
-	queue := links.sending.queued[userID]
-	if len(queue) == 0 && !hasStop {
-		delete(links.sending.queued, userID)
-		return false
-	}
+// sendNext sends a person's next request, a start or a pause before a write from their queue, and
+// is whether it sent one. A refused token ends the link until the person links again; any other
+// failure leaves their Trakt for a while that doubles, and drops their starts and pauses.
+func (links *Links) sendNext(ctx context.Context, userID int64) bool {
 	link, err := store.OrNotFound(links.database.Read().GetTraktLink(ctx, userID))
 	if err != nil || link.NeedsLinkAgain != 0 || link.ExpiresAt <= links.clock.Now().UnixMilli() {
-		// Unlinked, broken, or expired until refreshDue renews it: nothing goes, and no start or
-		// pause is held for it.
+		// Unlinked, broken, or expired until refreshDue renews it: nothing goes, no start or pause
+		// is held for it, and the queue waits.
 		delete(links.sending.queued, userID)
 		return false
 	}
-	progress := min(max(stop.Progress, stopProgressLeast), 100)
-	next := scrobble{action: ScrobbleStop, titleID: stop.WorkID, progress: progress}
-	if len(queue) > 0 {
-		next = queue[0]
-	} else {
-		next.title, err = links.titleOf(ctx, links.database.Read(), userID, stop.WorkID, stop.Kind)
-		if err != nil {
-			links.logger.ErrorContext(ctx, "a watched title cannot be read for Trakt",
-				slogx.EventKey, "traktWatchedReadFailed", "userId", userID, "titleId", stop.WorkID, "err", err)
-			return false
-		}
-		if !next.title.HasID() {
-			links.keepStopSent(ctx, stop)
-			return false
-		}
-	}
 	access, err := links.sealer.OpenBoundValue(identity(userID, "access"), link.AccessToken)
-	if err == nil {
-		_, err = links.client.Scrobble(ctx, access, next.action, next.title, next.progress)
+	if err != nil {
+		delete(links.sending.queued, userID)
+		links.markNeedsLinkingAgain(ctx, userID, err)
+		return false
 	}
-	links.afterSend(ctx, userID, next, stop, err)
+	queue := links.sending.queued[userID]
+	if len(queue) == 0 {
+		delete(links.sending.queued, userID)
+		return links.writeNext(ctx, userID, access)
+	}
+	_, err = links.client.Scrobble(ctx, access, queue[0].action, queue[0].title, queue[0].progress)
+	links.afterSend(ctx, userID, queue[0], err)
 	return true
 }
 
-// afterSend acts on Trakt's answer to a person's scrobble next: the next one a second on, the
-// link ended for a refused token, Trakt's own wait for a 429, and a doubling wait for any other
-// failure, which drops the person's starts and pauses.
-func (links *Links) afterSend(
-	ctx context.Context, userID int64, next scrobble, stop sqlcgen.ListTraktWatchedToSendRow, err error,
-) {
+// afterSend acts on Trakt's answer to a person's start or pause next: the next one a second on,
+// the link ended for a refused token, Trakt's own wait for a 429, and a doubling wait for any
+// other failure, which drops the person's starts and pauses.
+func (links *Links) afterSend(ctx context.Context, userID int64, next scrobble, err error) {
 	queue := links.sending.queued[userID]
 	if links.noteAnswer(ctx, err) {
-		// Trakt down for everyone: the stop waits in the database, the starts and pauses go.
+		// Trakt down for everyone: the queue waits in the database, the starts and pauses go.
 		delete(links.sending.queued, userID)
 		return
 	}
@@ -334,11 +277,7 @@ func (links *Links) afterSend(
 				"action", string(next.action), "progress", int(next.progress))
 		}
 		links.answered(ctx, userID)
-		if len(queue) > 0 {
-			links.sending.queued[userID] = queue[1:]
-		} else {
-			links.keepStopSent(ctx, stop)
-		}
+		links.sending.queued[userID] = queue[1:]
 	case errors.Is(err, ErrRefused), errors.Is(err, secrets.ErrBoundUnopened):
 		delete(links.sending.queued, userID)
 		links.markNeedsLinkingAgain(ctx, userID, err)
@@ -381,23 +320,4 @@ func (links *Links) failed(userID int64, err error) (time.Duration, bool) {
 	}
 	links.sending.nextAt[userID] = links.clock.Now().Add(wait)
 	return wait, last == 0
-}
-
-// keepStopSent keeps a watched mark as told, so it is not sent again.
-func (links *Links) keepStopSent(ctx context.Context, stop sqlcgen.ListTraktWatchedToSendRow) {
-	if err := links.database.Write(ctx, func(queries *sqlcgen.Queries) error {
-		return keepSent(ctx, queries, stop)
-	}); err != nil {
-		links.logger.ErrorContext(ctx, "a stop sent to Trakt cannot be kept",
-			slogx.EventKey, "traktSentKeepFailed", "userId", stop.UserID, "titleId", stop.WorkID, "err", err)
-	}
-}
-
-func keepSent(ctx context.Context, queries *sqlcgen.Queries, row sqlcgen.ListTraktWatchedToSendRow) error {
-	if err := queries.KeepTraktSent(ctx, sqlcgen.KeepTraktSentParams{
-		UserID: row.UserID, WorkID: row.WorkID, WatchedAt: row.WatchedAt,
-	}); err != nil {
-		return fmt.Errorf("keep title %d as sent to user %d's Trakt: %w", row.WorkID, row.UserID, err)
-	}
-	return nil
 }

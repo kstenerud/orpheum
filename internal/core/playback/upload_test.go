@@ -34,6 +34,11 @@ func (uploadSettings) Duration(_ context.Context, key settings.Key) (time.Durati
 	return settings.StartingDuration(key), nil
 }
 
+// Bool answers false: a test of uploads has Trakt off.
+func (uploadSettings) Bool(context.Context, settings.Key) (bool, error) {
+	return false, nil
+}
+
 // uploadService is a service whose players are playbacks, by token, at the fake clock's now.
 func uploadService(clock *clocktest.Fake, mbps int64, playbacks map[string]*tokenPlayback) *Service {
 	service := &Service{tokens: newTokens(), clock: clock, settings: uploadSettings{mbps: mbps}}

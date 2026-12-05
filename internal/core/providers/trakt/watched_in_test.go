@@ -199,12 +199,12 @@ func TestPlays_APlayFromTraktIsHeldOnce(t *testing.T) {
 	t.Parallel()
 	fixture := newImportFixture(t)
 	first := fixture.clock.Now().Add(-2 * time.Hour).Truncate(time.Second)
-	// The episode was played here and sent; Trakt holds it as an entry nothing here references.
+	// The episode was played here and sent through the queue: its play references Trakt's entry.
 	storetest.ExecRaw(t, fixture.database.Path(), fmt.Sprintf(
 		`INSERT INTO work_watched (user_id, work_id, watched_at, play_count, last_watched_at, source)
 		 VALUES (%d, %d, %d, 1, %d, 'play')`, person, episodeTitle, first.UnixMilli(), first.UnixMilli()),
-		fmt.Sprintf(`INSERT INTO work_play (user_id, work_id, played_at, how) VALUES (%d, %d, %d, 'play')`,
-			person, episodeTitle, first.UnixMilli()))
+		fmt.Sprintf(`INSERT INTO work_play (user_id, work_id, played_at, how, trakt_history_id, trakt_watched_at)
+			VALUES (%d, %d, %d, 'play', 3, %d)`, person, episodeTitle, first.UnixMilli(), first.UnixMilli()))
 	fixture.fake.watched("movies", filmPlay(1, first, 101))
 	fixture.fake.watched("episodes", episodePlay(3, first, 2002))
 	fixture.ticks(t, 8)

@@ -4403,6 +4403,8 @@ export interface components {
             isGuessed?: boolean;
             /** @description Whether a rescan of it, its series', its library's or every library's is in progress (D535 §7) */
             isRescanning?: boolean;
+            /** @description Whether a change to the person's watching of it waits to be sent to their Trakt (D622 section 8) */
+            isTraktWaiting?: boolean;
             /** @description Whether the person watched it, by playing it to its finish or by hand (D370) */
             isWatched?: boolean;
             /**
