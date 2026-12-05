@@ -468,6 +468,8 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
         choose: () => undefined,
         offsetMs: 0,
         shiftOffset: () => undefined,
+        style: "automatic",
+        chooseStyle: () => undefined,
         failure: undefined,
         onCoveredBelow: (share) => {
           covered.push(share);
@@ -534,6 +536,8 @@ describe("the player's widgets, laid out by a real browser (D369 §1)", () => {
         choose: () => undefined,
         offsetMs: 0,
         shiftOffset: () => undefined,
+        style: "automatic",
+        chooseStyle: () => undefined,
         failure: undefined,
         onCoveredBelow: (share) => {
           coveredShare = share;

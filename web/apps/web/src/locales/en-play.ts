@@ -200,6 +200,10 @@ export const enPlay = {
       showEarlier: "Subtitles show {{seconds}} s earlier",
       failed: "The subtitles could not be shown: {{reason}}.",
       fetched: "downloaded, unverified",
+      style: "Subtitle style",
+      styleAutomatic: "Automatic",
+      styleSimple: "Simple",
+      styleFull: "Full",
     },
     findSubtitles: {
       open: "Find subtitles…",

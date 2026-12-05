@@ -112,3 +112,186 @@ function isStyledEvent(fields: ReadonlyMap<string, string>, styles: Set<string>)
   styles.add((fields.get("style") ?? "").replace(/^\*/, ""));
   return styles.size > 1 || hasPlacement(fields) || hasStyledTag(fields.get("text") ?? "");
 }
+
+/** Where a line placed by `\pos` stands, and which of its points is there. */
+export interface PlacedLine {
+  /** Its point, as a share of the picture's width from its left and of its height from its top. */
+  readonly x: number;
+  readonly y: number;
+  /**
+   * Which point of the line stands there, by `\an`'s numbering, a numeric keypad's: 1 to 3 its
+   * bottom, 4 to 6 its middle, 7 to 9 its top, each from left to right. 2, its bottom's middle,
+   * unless the line names one.
+   */
+  readonly alignment: number;
+}
+
+/**
+ * How Simple draws a line (D616 §3): at its place, or left out. A line with neither is drawn as the
+ * page's caption draws every line, at the foot of the picture.
+ */
+export type SimpleLine =
+  { readonly kind: "placed"; readonly at: PlacedLine } | { readonly kind: "leftOut" };
+
+/**
+ * The lines of a track Simple draws otherwise than at the foot (D616 §3), by `simpleLineKey`: those
+ * placed by `\pos`, drawn at their place, and those that move or animate, left out.
+ */
+export type SimpleLines = ReadonlyMap<string, SimpleLine>;
+
+/**
+ * The override tags by which Simple leaves a line out (D616 §3): those that move or animate it,
+ * `\move`, `\t(…)`, `\fad(…)` and `\fade(…)`; the karaoke tags `\k`, `\K`, `\kf` and `\ko`, which
+ * colour it syllable by syllable as it shows; and a drawing, `\p` above 0, which is shapes, not words.
+ */
+const movingTag = /^(?:move\s*\(|t\s*\(|fade?\s*\(|(?:kf|ko|k|K)\s*\d|p\s*[1-9])/;
+
+/** `\pos(x,y)`, a line's place in the track's frame. */
+const posTag = /^pos\s*\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)/;
+
+/** `\an<n>`, which point of a line stands at its place. */
+const alignmentTag = /^an\s*([1-9])/;
+
+/** A Dialogue's time, h:mm:ss.cc, in centiseconds; NaN when it is not one. */
+function centisecondsOf(time: string): number {
+  const match = /^(\d+):(\d{1,2}):(\d{1,2})[.:](\d{1,3})$/.exec(time.trim());
+  if (match === null) {
+    return Number.NaN;
+  }
+  const [, hours = "", minutes = "", seconds = "", fraction = ""] = match;
+  const hundredths = Math.round(Number(`0.${fraction}`) * 100);
+  return ((Number(hours) * 60 + Number(minutes)) * 60 + Number(seconds)) * 100 + hundredths;
+}
+
+/**
+ * The key a line is found by in SimpleLines (D616 §3): how long it shows, in centiseconds, and its
+ * words, their breaks and runs of spaces as one space. Both are the same in a Dialogue and in the
+ * WebVTT cue FFmpeg makes of it, however far the subtitle offset moves the cue.
+ */
+export function simpleLineKey(durationCentiseconds: number, words: string): string {
+  return `${String(Math.round(durationCentiseconds))}|${words.replace(/\s+/g, " ").trim()}`;
+}
+
+/** A WebVTT cue's words, its markup and entities taken out, as FFmpeg wrote them from a Dialogue. */
+export function cueWords(cueText: string): string {
+  return cueText
+    .replace(/<[^>]*>/g, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&lrm;|&rlm;/g, "")
+    .replace(/&amp;/g, "&");
+}
+
+/** A Dialogue's words, its override blocks taken out and its breaks (`\N`, `\n`, `\h`) as spaces. */
+function dialogueWords(text: string): string {
+  return text.replace(overrideBlock, "").replace(/\\[Nnh]/g, " ");
+}
+
+/** The tags of a Dialogue's override blocks, each trimmed, in order. */
+function tagsOf(text: string): string[] {
+  return [...text.matchAll(overrideBlock)].flatMap((block) =>
+    (block[1] ?? "")
+      .split("\\")
+      .slice(1)
+      .map((tag) => tag.trim()),
+  );
+}
+
+/**
+ * How Simple draws one Dialogue (D616 §3), or undefined for at the foot: left out when it moves or
+ * animates (`movingTag`, or an effect of its own, a banner or a scroll); at its place when placed by
+ * `\pos`, its first, as libass takes it; otherwise at the foot, an alignment tag such as `\an8` on a
+ * line not placed changing nothing.
+ */
+function simpleLineOf(fields: ReadonlyMap<string, string>, frame: Frame): SimpleLine | undefined {
+  if ((fields.get("effect") ?? "") !== "") {
+    return { kind: "leftOut" };
+  }
+  let place: { x: number; y: number } | undefined;
+  let alignment = 2;
+  for (const tag of tagsOf(fields.get("text") ?? "")) {
+    if (movingTag.test(tag)) {
+      return { kind: "leftOut" };
+    }
+    const pos = posTag.exec(tag);
+    if (pos !== null && place === undefined) {
+      place = { x: Number(pos[1]), y: Number(pos[2]) };
+    }
+    const an = alignmentTag.exec(tag);
+    if (an !== null) {
+      alignment = Number(an[1]);
+    }
+  }
+  if (place === undefined) {
+    return undefined;
+  }
+  return { kind: "placed", at: { x: place.x / frame.width, y: place.y / frame.height, alignment } };
+}
+
+/** The frame a track's places are given in, its script's resolution. */
+interface Frame {
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * The frame a track's places are in, its [Script Info]'s PlayResX by PlayResY; where it names one
+ * and not the other, or neither, the rest as libass works it out.
+ */
+function frameOf(assText: string): Frame {
+  const named = (name: string): number => {
+    const match = new RegExp(`^\\s*${name}\\s*:\\s*(\\d+)`, "im").exec(assText);
+    return match === null ? 0 : Number(match[1]);
+  };
+  const width = named("PlayResX");
+  const height = named("PlayResY");
+  if (width <= 0 && height <= 0) {
+    return { width: 384, height: 288 };
+  }
+  if (height <= 0) {
+    return { width, height: width === 1280 ? 1024 : (width * 3) / 4 };
+  }
+  if (width <= 0) {
+    return { width: height === 1024 ? 1280 : (height * 4) / 3, height };
+  }
+  return { width, height };
+}
+
+/**
+ * The lines of an ASS track Simple draws otherwise than at the foot (D616 §3): each placed by `\pos`
+ * at its place, as a share of the picture, and each that moves or animates left out. Every other line
+ * is drawn as the page's caption draws a plain track's, as is a line this cannot read.
+ */
+export function simpleLinesOf(assText: string): SimpleLines {
+  const frame = frameOf(assText);
+  const lines = new Map<string, SimpleLine>();
+  let format: string[] | undefined;
+  for (const line of eventLines(assText)) {
+    const kind = kindOf(line);
+    if (kind === "format") {
+      format = formatOf(line);
+    }
+    const fields = kind === "dialogue" && format !== undefined ? fieldsOf(line, format) : undefined;
+    const keyed = fields === undefined ? undefined : keyedSimpleLineOf(fields, frame);
+    // Two lines of the same words and length: the first one's way stands.
+    if (keyed !== undefined && !lines.has(keyed.key)) {
+      lines.set(keyed.key, keyed.drawn);
+    }
+  }
+  return lines;
+}
+
+/** A Dialogue Simple draws otherwise than at the foot, by its key; undefined for at the foot. */
+function keyedSimpleLineOf(
+  fields: ReadonlyMap<string, string>,
+  frame: Frame,
+): { readonly key: string; readonly drawn: SimpleLine } | undefined {
+  const drawn = simpleLineOf(fields, frame);
+  const duration =
+    centisecondsOf(fields.get("end") ?? "") - centisecondsOf(fields.get("start") ?? "");
+  if (drawn === undefined || !Number.isFinite(duration)) {
+    return undefined;
+  }
+  return { key: simpleLineKey(duration, dialogueWords(fields.get("text") ?? "")), drawn };
+}

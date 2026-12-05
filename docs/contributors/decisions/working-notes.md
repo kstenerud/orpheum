@@ -34379,7 +34379,9 @@ default, 50 to 100).
 
 ## D616 — Subtitle style: Automatic, Simple and Full, kept with the subtitle choice
 
-**Date:** 2026-12-04. **Status:** the owner's decision (2026-12-04); not built.
+**Date:** 2026-12-04. **Status:** the owner's decision (2026-12-04); built (2026-12-05), its look
+on a device awaiting VQ473. The cast receiver draws only the page's caption from WebVTT, with no ASS
+and no JASSUB, so the style does not reach it: not built there.
 
 1. **Three styles** for a text subtitle track: Automatic (as today: the page's own caption unless
    the track's styling matters, D612), Simple (always the page's own caption) and Full (always

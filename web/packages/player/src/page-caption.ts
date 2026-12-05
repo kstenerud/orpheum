@@ -1,5 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import {
+  cueWords,
+  simpleLineKey,
+  type PlacedLine,
+  type SimpleLine,
+  type SimpleLines,
+} from "./subtitle-styling.ts";
+
 /** A width and a height, in CSS px. */
 export interface Size {
   readonly width: number;
@@ -50,6 +58,11 @@ export interface CaptionLook {
    * Chromecast's is less (the owner, 2026-12-03).
    */
   readonly marginShare?: number | undefined;
+  /**
+   * A track drawn Simple (D616 §3): its lines placed by `\pos` and those left out; undefined for
+   * every line at the foot.
+   */
+  readonly simple?: SimpleLines | undefined;
 }
 
 /**
@@ -104,13 +117,67 @@ function isVttCue(cue: object): cue is Pick<VTTCue, "getCueAsHTML"> {
 }
 
 /**
- * The lines of the page's caption, made in page: the words of each cue active on track, a line of
- * its own, in the order the track has them; none while no cue is.
+ * The most lines Simple draws at their places at one moment (D616 §3): four placed lines were
+ * measured to cost a Fire TV stick no frames; a fifth at the same moment is left out.
  */
-function cueLinesOf(page: Document, track: ActiveCuesTrack): HTMLElement[] {
-  const lines: HTMLElement[] = [];
+export const mostPlacedLines = 4;
+
+/** A line of the page's caption drawn at its own place (D616 §3), not at the foot. */
+interface PlacedCaptionLine {
+  readonly element: HTMLElement;
+  readonly at: PlacedLine;
+}
+
+/** The lines of the page's caption as one cuechange leaves them: at the foot, and at their places. */
+interface CueLines {
+  readonly atFoot: HTMLElement[];
+  readonly placed: PlacedCaptionLine[];
+}
+
+/**
+ * How simple draws a cue (D616 §3), found by its length and words; undefined, at the foot, for a cue
+ * that is not listed or whose text and times the browser does not give.
+ */
+function simpleLineOfCue(cue: object, simple: SimpleLines | undefined): SimpleLine | undefined {
+  if (simple === undefined || !("text" in cue) || typeof cue.text !== "string") {
+    return undefined;
+  }
+  if (!("startTime" in cue) || !("endTime" in cue)) {
+    return undefined;
+  }
+  const { startTime, endTime } = cue;
+  if (typeof startTime !== "number" || typeof endTime !== "number") {
+    return undefined;
+  }
+  return simple.get(simpleLineKey((endTime - startTime) * 100, cueWords(cue.text)));
+}
+
+/** Whether Simple draws a cue drawn so, placedSoFar lines already placed (D616 §3). */
+function isDrawn(drawn: SimpleLine | undefined, placedSoFar: number): boolean {
+  if (drawn?.kind === "leftOut") {
+    return false;
+  }
+  return drawn?.kind !== "placed" || placedSoFar < mostPlacedLines;
+}
+
+/**
+ * The lines of the page's caption, made in page: the words of each cue active on track, a line of
+ * its own, in the order the track has them; none while no cue is. With simple, Simple's lines
+ * (D616 §3): a cue placed by `\pos` is a line at its place, the first mostPlacedLines of them, and a
+ * cue that moves or animates, or a placed one past those, is left out.
+ */
+function cueLinesOf(
+  page: Document,
+  track: ActiveCuesTrack,
+  simple: SimpleLines | undefined,
+): CueLines {
+  const lines: CueLines = { atFoot: [], placed: [] };
   for (const cue of track.activeCues ?? []) {
     if (!isVttCue(cue)) {
+      continue;
+    }
+    const drawn = simpleLineOfCue(cue, simple);
+    if (!isDrawn(drawn, lines.placed.length)) {
       continue;
     }
     const line = page.createElement("span");
@@ -118,9 +185,76 @@ function cueLinesOf(page: Document, track: ActiveCuesTrack): HTMLElement[] {
     // <i> and <b> stay emphasis, and nothing in a subtitle file can make an element that runs or
     // loads anything (the WebVTT parser makes only its few text spans).
     line.append(cue.getCueAsHTML());
-    lines.push(line);
+    if (drawn?.kind === "placed") {
+      lines.placed.push({ element: line, at: drawn.at });
+    } else {
+      lines.atFoot.push(line);
+    }
   }
   return lines;
+}
+
+/**
+ * Where a placed line's point stands in a video's box, the picture being shown (D616 §3), and how far
+ * the line is moved from it, as shares of its own width and height, so its alignment's point is
+ * there: `\an`'s numbering, a numeric keypad's.
+ */
+export function placedLineIn(
+  shown: Rectangle,
+  at: PlacedLine,
+): { readonly left: number; readonly top: number; readonly translate: string } {
+  const column = (at.alignment - 1) % 3; // 0 left, 1 centre, 2 right
+  const row = Math.floor((at.alignment - 1) / 3); // 0 bottom, 1 middle, 2 top
+  const across = ["0%", "-50%", "-100%"][column] ?? "-50%";
+  const down = ["-100%", "-50%", "0%"][row] ?? "-100%";
+  return {
+    left: shown.left + at.x * shown.width,
+    top: shown.top + at.y * shown.height,
+    translate: `${across} ${down}`,
+  };
+}
+
+/** Puts each placed line at its point on the picture shown in video's box, the caption's size. */
+function placeLines(
+  placed: readonly PlacedCaptionLine[],
+  video: HTMLVideoElement,
+  shown: Rectangle & { readonly fontSize: number },
+): void {
+  for (const line of placed) {
+    const point = placedLineIn(shown, line.at);
+    line.element.style.left = `${String(video.offsetLeft + point.left)}px`;
+    line.element.style.top = `${String(video.offsetTop + point.top)}px`;
+    line.element.style.translate = point.translate;
+    line.element.style.width = "max-content";
+    line.element.style.maxWidth = `${String(shown.width)}px`;
+    line.element.style.fontSize = `${String(shown.fontSize)}px`;
+  }
+}
+
+/**
+ * Draws a cuechange's lines: those at the foot in caption, hidden while there are none, and each
+ * placed one an element after it, of its class and `<class>--placed`, in place of those placed
+ * before, which it removes. Returns the placed lines' elements, not yet put at their places.
+ */
+function drawLines(
+  caption: HTMLElement,
+  lines: CueLines,
+  before: readonly PlacedCaptionLine[],
+): PlacedCaptionLine[] {
+  caption.replaceChildren(...lines.atFoot);
+  caption.toggleAttribute("hidden", lines.atFoot.length === 0);
+  for (const line of before) {
+    line.element.remove();
+  }
+  const placed = lines.placed.map((line) => {
+    const own = caption.ownerDocument.createElement("div");
+    own.className = `${caption.className} ${caption.className}--placed`;
+    own.setAttribute("aria-hidden", "true");
+    own.append(line.element);
+    return { element: own, at: line.at };
+  });
+  caption.after(...placed.map((line) => line.element));
+  return placed;
 }
 
 /** The page's own caption over a video (D612), and how to move it above the controls or remove it. */
@@ -143,19 +277,24 @@ export interface PageCaption {
  * hear it, as the browser's own captions are not read out either. In the video's own fullscreen
  * nothing the page draws is seen, and the browser shows the track instead (FullscreenCaptions). The
  * element has look's class, by which the page's stylesheet dresses it, its lines spans in it.
+ *
+ * With look.simple, a track drawn Simple (D616 §3): a cue placed by `\pos` is an element of its own, of
+ * the same class and `<class>--placed`, its point at its place on the picture, at most
+ * mostPlacedLines at once, the caption's size and look; it stays where it is put while the controls
+ * show. A cue that moves or animates is left out. Every other cue is a line at the foot, as without.
  */
 export function drawPageCaption(
   video: HTMLVideoElement,
   track: ActiveCuesTrack,
   look: CaptionLook,
 ): PageCaption {
-  const page = video.ownerDocument;
-  const element = page.createElement("div");
+  const element = video.ownerDocument.createElement("div");
   element.className = look.className;
   element.setAttribute("aria-hidden", "true");
   element.hidden = true;
   video.after(element);
   let coveredShare = 0;
+  let placed: PlacedCaptionLine[] = [];
   const place = (): void => {
     const box = { width: video.clientWidth, height: video.clientHeight };
     const picture = { width: video.videoWidth, height: video.videoHeight };
@@ -168,11 +307,13 @@ export function drawPageCaption(
     element.style.top = `${String(video.offsetTop + at.bottom)}px`;
     element.style.width = `${String(at.width)}px`;
     element.style.fontSize = `${String(at.fontSize)}px`;
+    placeLines(placed, video, { ...pictureIn(box, picture), fontSize: at.fontSize });
   };
   const onCueChange = (): void => {
-    const lines = cueLinesOf(page, track);
-    element.replaceChildren(...lines);
-    element.hidden = lines.length === 0;
+    placed = drawLines(element, cueLinesOf(video.ownerDocument, track, look.simple), placed);
+    if (placed.length > 0) {
+      place();
+    }
   };
   track.addEventListener("cuechange", onCueChange);
   // The picture's size arrives with the metadata, and changes with a quality of another shape.
@@ -199,6 +340,9 @@ export function drawPageCaption(
       video.removeEventListener("resize", place);
       observer?.disconnect();
       element.remove();
+      for (const line of placed) {
+        line.element.remove();
+      }
     },
   };
 }

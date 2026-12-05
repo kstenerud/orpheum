@@ -8,7 +8,7 @@ import {
   type CaptionSource,
 } from "./fullscreen-captions.ts";
 import { drawPageCaption } from "./page-caption.ts";
-import { doesStylingMatter } from "./subtitle-styling.ts";
+import { doesStylingMatter, simpleLinesOf } from "./subtitle-styling.ts";
 
 /** A subtitle track shown over a video: drawn as its author styled it, or as the page's caption. */
 export interface SubtitleLayer {
@@ -33,7 +33,31 @@ export function jassubTimeOffset(offsetMs: number): number {
 }
 
 /**
- * Shows a subtitle track over video, offset by offsetMs. A plain one, whose styling and placement
+ * How a person chose a text subtitle track drawn (D616 §1): Automatic, the page's own caption unless
+ * its styling matters (D612); Simple, always the page's own caption, lines placed by `\pos` at their
+ * places (D616 §3); Full, always as its author styled it, by JASSUB.
+ */
+export type SubtitleStyle = "automatic" | "simple" | "full";
+
+/**
+ * Whether a track in a style is the page's own caption, not JASSUB's: never in Full; in Simple
+ * wherever the browser has text tracks; in Automatic there too when its styling does not matter
+ * (D611, D612). Where the browser has none, JASSUB draws every track, as before.
+ */
+export function isPageCaption(
+  style: SubtitleStyle,
+  assText: string,
+  isCaptionable: boolean,
+): boolean {
+  if (!isCaptionable || style === "full") {
+    return false;
+  }
+  return style === "simple" || !doesStylingMatter(assText);
+}
+
+/**
+ * Shows a subtitle track over video, offset by offsetMs, in the person's style (D616), Automatic
+ * unless named: Full always JASSUB, Simple always the page's own caption. In Automatic a plain one, whose styling and placement
  * do not matter (`doesStylingMatter`), is the page's own caption, text read from the WebVTT track's
  * active cues, wherever the browser has text tracks (D611, D612): JASSUB's canvas over the whole
  * picture drops frames on a Fire TV stick. Otherwise the ASS track, assText, is drawn with JASSUB
@@ -51,13 +75,19 @@ export function drawSubtitles(
     readonly assText: string;
     readonly captions: CaptionSource;
     readonly captionClass: string;
+    /** How the person chose it drawn (D616); Automatic when not named. */
+    readonly style?: SubtitleStyle | undefined;
   },
   offsetMs: number,
 ): SubtitleLayer {
   const isCaptionable = canShowCaptions(video);
-  if (isCaptionable && !doesStylingMatter(track.assText)) {
+  const style = track.style ?? "automatic";
+  if (isPageCaption(style, track.assText, isCaptionable)) {
     const shown = addFullscreenCaptions(video, track.captions, offsetMs);
-    const caption = drawPageCaption(video, shown.track, { className: track.captionClass });
+    const caption = drawPageCaption(video, shown.track, {
+      className: track.captionClass,
+      simple: style === "simple" ? simpleLinesOf(track.assText) : undefined,
+    });
     return {
       setOffsetMs: (newOffsetMs) => {
         shown.captions.setOffsetMs(newOffsetMs);

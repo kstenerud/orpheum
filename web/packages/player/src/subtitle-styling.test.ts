@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { doesStylingMatter } from "./subtitle-styling.ts";
+import { cueWords, doesStylingMatter, simpleLineKey, simpleLinesOf } from "./subtitle-styling.ts";
 
 /** An ASS track as FFmpeg 8.1 writes one it converted from SubRip, with these events after its header. */
 function convertedWith(...events: string[]): string {
@@ -102,5 +102,79 @@ describe("whether a subtitle's styling matters (D611)", () => {
       doesStylingMatter("[Events]\nDialogue: 0,0:00:01.00,0:00:02.50,Default,,0,0,0,,No format"),
     ).toBe(true);
     expect(doesStylingMatter(convertedWith("Dialogue: 0,0:00:01.00"))).toBe(true);
+  });
+});
+
+describe("the lines Simple draws otherwise than at the foot (D616 §3)", () => {
+  /** How Simple draws the line said with text, 1.5 s long: undefined at the foot. */
+  const simpleOf = (track: string, words: string): unknown =>
+    simpleLinesOf(track).get(simpleLineKey(150, words));
+
+  it("finds a line placed by \\pos at its place, a share of the script's frame", () => {
+    expect(simpleOf(convertedWith(said("{\\an7\\pos(96,72)}A sign")), "A sign")).toEqual({
+      kind: "placed",
+      at: { x: 0.25, y: 0.25, alignment: 7 },
+    });
+  });
+
+  it("stands a placed line by its bottom's middle unless it names its alignment", () => {
+    expect(simpleOf(convertedWith(said("{\\pos(192,144)}Middle")), "Middle")).toEqual({
+      kind: "placed",
+      at: { x: 0.5, y: 0.5, alignment: 2 },
+    });
+  });
+
+  it("leaves out each line that moves or animates, placed or not, and a drawing", () => {
+    const moving = [
+      "{\\move(0,0,100,100)}Moving",
+      "{\\pos(10,10)\\t(0,500,\\fs30)}Growing",
+      "{\\fad(200,200)}Fading",
+      "{\\fade(255,0,255,0,100,200,300)}Fading more",
+      "{\\k20}Ka{\\k30}ra",
+      "{\\K20}Ki{\\K30}ra",
+      "{\\kf20}Ka",
+      "{\\ko20}Ko",
+      "{\\p1}m 0 0 l 100 0 100 100{\\p0}",
+    ];
+    const track = convertedWith(...moving.map((text) => said(text)));
+    const lines = simpleLinesOf(track);
+    expect([...lines.values()]).toHaveLength(moving.length);
+    expect([...lines.values()].every((line) => line.kind === "leftOut")).toBe(true);
+  });
+
+  it("leaves out a line with an effect of its own, which scrolls it", () => {
+    expect(
+      simpleOf(convertedWith(said("Scrolling", "Default,,0,0,0,Banner;5")), "Scrolling"),
+    ).toEqual({ kind: "leftOut" });
+  });
+
+  it("draws every other line at the foot: plain, emphasised, coloured or aligned without a place", () => {
+    const track = convertedWith(
+      said("Plain"),
+      said("{\\i1}Leaning{\\i0}"),
+      said("{\\c&H00FF00&}Green"),
+      said("{\\an8}Up top"),
+    );
+    expect(simpleLinesOf(track).size).toBe(0);
+  });
+
+  it("finds a line by its length and words as FFmpeg's WebVTT cue of it has them", () => {
+    // FFmpeg escapes the cue's ampersand and keeps its emphasis as markup; the Dialogue's break is a
+    // line break in the cue.
+    expect(
+      simpleLinesOf(convertedWith(said("{\\pos(10,20)}Fish & chips\\Nfor two"))).get(
+        simpleLineKey(150, cueWords("<i>Fish &amp; chips</i>\nfor two")),
+      ),
+    ).toEqual({ kind: "placed", at: { x: 10 / 384, y: 20 / 288, alignment: 2 } });
+  });
+
+  it("takes the frame libass works out where the script names only its width", () => {
+    const track = convertedWith(said("{\\pos(640,512)}Centre"))
+      .replace("PlayResY: 288\r\n", "")
+      .replace("PlayResX: 384", "PlayResX: 1280");
+    expect(simpleOf(track, "Centre")).toEqual({
+      kind: "placed",
+      at: { x: 0.5, y: 0.5, alignment: 2 },
+    });
   });
 });

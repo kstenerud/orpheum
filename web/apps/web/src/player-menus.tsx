@@ -40,7 +40,12 @@ import type { FileSoundOffset } from "./sound-delay.tsx";
 import { SoundMenu, type SoundMenuTiming } from "./sound-menu.tsx";
 import { ChoicesSubmenu, KeptOpen, MoreMenuOf, SubtitlesMenuOf } from "./over-video-menu.tsx";
 import { FindSubtitlesDialog, FindSubtitlesOption } from "./find-subtitles-dialog.tsx";
-import { OffsetControl, useSubtitleChoices, type SubtitleChoice } from "./subtitles.tsx";
+import {
+  OffsetControl,
+  useSubtitleChoices,
+  useSubtitleStyleChoices,
+  type SubtitleChoice,
+} from "./subtitles.tsx";
 import { SessionTalk, useSessionVoice } from "./together-voice.tsx";
 import { useVolumeRow, VolumeRow } from "./volume-row.tsx";
 
@@ -399,12 +404,16 @@ function SubtitlesMenu(props: {
   const { t } = useTranslation();
   const { choice, onFind } = props;
   const trackChoices = useSubtitleChoices(choice);
+  const styleChoices = useSubtitleStyleChoices(choice);
   if (choice.tracks.length === 0 && onFind === undefined) {
     return null; // only Off: nothing to choose (the owner, 2026-11-23)
   }
   return (
     <SubtitlesMenuOf onOpenChange={props.onOpenChange}>
       <ChoicesSubmenu name={t("play.subtitles.label")} choices={trackChoices} />
+      {styleChoices.length === 0 ? null : (
+        <ChoicesSubmenu name={t("play.subtitles.style")} choices={styleChoices} />
+      )}
       {choice.tracks.length === 0 ? null : (
         <KeptOpen>
           <OffsetControl offsetMs={choice.offsetMs} onMove={choice.shiftOffset} />

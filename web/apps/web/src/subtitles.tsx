@@ -4,7 +4,12 @@ import "./subtitles.css";
 import "./play-words.ts";
 
 import type { TFunction } from "i18next";
-import { drawSubtitles, type CaptionSource, type SubtitleLayer } from "@orpheum/player";
+import {
+  drawSubtitles,
+  type CaptionSource,
+  type SubtitleLayer,
+  type SubtitleStyle,
+} from "@orpheum/player";
 import {
   reportFailure,
   subtitleTrackKey,
@@ -56,24 +61,38 @@ export async function keepOffset(
 /** A person's choices for one file, as the server sends them. */
 export type FilePreferences = components["schemas"]["PlaybackPreferencesBody"];
 
+/** A track chosen and the style it is drawn in (D616). */
+export interface StyledTrack {
+  readonly key: TrackKey;
+  readonly style: SubtitleStyle;
+}
+
 /**
- * Keeps a subtitle choice in a file: a track, or off when key is undefined. The file plays with it
- * again, and its language, or off, is the person's last choice in the file's work, which the work's
- * unwatched files start with (D230).
+ * Keeps a subtitle choice in a file: a track, Automatic, or one drawn in a style, or off when
+ * chosen is undefined. The file plays with it again, and its language, or off, is the person's last
+ * choice in the file's work, which the work's unwatched files start with (D230), in the same style
+ * (D616 §2).
  */
 export async function keepSubtitleChoice(
   api: Api,
   fileId: number,
-  key: TrackKey | undefined,
+  chosen: TrackKey | StyledTrack | undefined,
 ): Promise<void> {
+  const { key, style } =
+    typeof chosen === "object" ? chosen : { key: chosen, style: "automatic" as const };
   const id = key === undefined ? 0 : Number(key.slice(1));
-  let subtitle: { isOff: true } | { streamId: number } | { fetchedSubtitleId: number } = {
+  // Automatic is a choice naming no style, as one made before there were styles.
+  const styled = style === "automatic" ? {} : { style };
+  let subtitle:
+    | { isOff: true }
+    | { streamId: number; style?: SubtitleStyle }
+    | { fetchedSubtitleId: number; style?: SubtitleStyle } = {
     isOff: true,
   };
   if (key?.startsWith("s") === true) {
-    subtitle = { streamId: id };
+    subtitle = { streamId: id, ...styled };
   } else if (key?.startsWith("f") === true) {
-    subtitle = { fetchedSubtitleId: id };
+    subtitle = { fetchedSubtitleId: id, ...styled };
   }
   throwIfRefused(
     await api.PUT("/files/{id}/preferences", {
@@ -108,6 +127,10 @@ export interface SubtitleChoice {
   readonly tracks: readonly SubtitleTrack[];
   readonly chosenTrackKey: TrackKey | undefined;
   readonly choose: (key: TrackKey | undefined) => void;
+  /** How the chosen track is drawn (D616); Automatic unless the person chose otherwise. */
+  readonly style: SubtitleStyle;
+  /** Draws the chosen track in style, and keeps it with the choice (D616 §2). */
+  readonly chooseStyle: (style: SubtitleStyle) => void;
   readonly offsetMs: number;
   /** Moves the subtitles by stepMs, later for a positive step. */
   readonly shiftOffset: (stepMs: number) => void;
@@ -136,13 +159,11 @@ export function Subtitles(props: SubtitleChoiceWays): JSX.Element | null {
 export function useSubtitleChoice(props: SubtitleChoiceWays): SubtitleChoice {
   const { t } = useTranslation();
   const { api } = useServices();
-  const [chosenTrackKey, setChosenTrackKey] = useState(() =>
-    startingTrackKey(props.preferences, props.tracks),
-  );
+  const [failure, setFailure] = useState<string | undefined>(undefined);
+  const { chosenTrackKey, choose, style, chooseStyle } = useTrackAndStyle(props, setFailure);
   const [offsetMs, setOffsetMs] = useState(props.preferences.subtitleOffsetMs);
   // The offset a newly chosen track starts with, read when its text arrives rather than in render.
   const offsetRef = useRef(props.preferences.subtitleOffsetMs);
-  const [failure, setFailure] = useState<string | undefined>(undefined);
   // A guest keeps no choice, a person's preferences refused it (D469 §4, D471): it shows one.
   const isGuest = useIsGuest();
   const track = props.tracks.find((candidate) => subtitleTrackKey(candidate) === chosenTrackKey);
@@ -159,6 +180,7 @@ export function useSubtitleChoice(props: SubtitleChoiceWays): SubtitleChoice {
   const { layerRef, onCoveredBelow } = useSubtitleLayer(drawn, props.videoRef, {
     offsetRef,
     onFailed,
+    style,
   });
   const shiftOffset = (stepMs: number): void => {
     const newOffsetMs = offsetMs + stepMs;
@@ -172,24 +194,59 @@ export function useSubtitleChoice(props: SubtitleChoiceWays): SubtitleChoice {
       setFailure(problemText(t, cause));
     });
   };
-  const choose = (key: TrackKey | undefined): void => {
-    setFailure(undefined);
-    setChosenTrackKey(key);
-    if (isGuest) {
-      return;
-    }
-    keepSubtitleChoice(api, props.fileId, key).catch((cause: unknown) => {
-      setFailure(problemText(t, cause));
-    });
-  };
   return {
     tracks: props.tracks,
     chosenTrackKey,
     choose,
+    style,
+    chooseStyle,
     offsetMs,
     shiftOffset,
     failure,
     onCoveredBelow,
+  };
+}
+
+/**
+ * The chosen track and its style (D616), each change kept with the subtitle choice, except a guest's;
+ * a failure to keep one is told through setFailure, which a new choice clears.
+ */
+function useTrackAndStyle(
+  props: SubtitleChoiceWays,
+  setFailure: (failure: string | undefined) => void,
+): Pick<SubtitleChoice, "chosenTrackKey" | "choose" | "style" | "chooseStyle"> {
+  const { t } = useTranslation();
+  const { api } = useServices();
+  const isGuest = useIsGuest();
+  const [chosenTrackKey, setChosenTrackKey] = useState(() =>
+    startingTrackKey(props.preferences, props.tracks),
+  );
+  const [style, setStyle] = useState<SubtitleStyle>(
+    () => props.preferences.subtitleChoice?.style ?? "automatic",
+  );
+  const keep = (chosen: TrackKey | StyledTrack | undefined): void => {
+    setFailure(undefined);
+    if (isGuest) {
+      return;
+    }
+    keepSubtitleChoice(api, props.fileId, chosen).catch((cause: unknown) => {
+      setFailure(problemText(t, cause));
+    });
+  };
+  return {
+    chosenTrackKey,
+    choose: (key) => {
+      setChosenTrackKey(key);
+      keep(key === undefined ? undefined : { key, style });
+    },
+    style,
+    chooseStyle: (newStyle) => {
+      setStyle(newStyle);
+      // Off keeps no style, and offers none to choose.
+      if (chosenTrackKey !== undefined) {
+        keep({ key: chosenTrackKey, style: newStyle });
+      }
+    },
   };
 }
 
@@ -204,6 +261,7 @@ export function SubtitleControls(props: { readonly choice: SubtitleChoice }): JS
   return (
     <div className="subtitles">
       <TrackMenu choice={props.choice} />
+      <StyleMenu choice={props.choice} />
       <OffsetControl offsetMs={offsetMs} onMove={shiftOffset} />
       {failure === undefined ? null : (
         <StatusNote
@@ -313,6 +371,47 @@ export function useSubtitleChoices(choice: SubtitleChoice): readonly ActionChoic
 }
 
 /**
+ * The styles a chosen text track can be drawn in (D616 §1), Automatic first, the current one marked:
+ * under the film (StyleMenu) and in 💬 (player-menus.tsx) alike, and none while subtitles are off.
+ */
+export function useSubtitleStyleChoices(choice: SubtitleChoice): readonly ActionChoice[] {
+  const { t } = useTranslation();
+  const { chosenTrackKey, style, chooseStyle } = choice;
+  if (chosenTrackKey === undefined) {
+    return [];
+  }
+  const labels = {
+    automatic: t("play.subtitles.styleAutomatic"),
+    simple: t("play.subtitles.styleSimple"),
+    full: t("play.subtitles.styleFull"),
+  } as const;
+  return (["automatic", "simple", "full"] as const).map((each) => ({
+    key: each,
+    label: labels[each],
+    isCurrent: each === style,
+    onChoose: () => {
+      chooseStyle(each);
+    },
+  }));
+}
+
+/** The chosen track's style under the film (D616 §1), beside its track; none while subtitles are off. */
+function StyleMenu(props: { readonly choice: SubtitleChoice }): JSX.Element | null {
+  const { t } = useTranslation();
+  const options = useSubtitleStyleChoices(props.choice);
+  if (options.length === 0) {
+    return null;
+  }
+  return (
+    <ActionChooser
+      fieldLabel={t("play.subtitles.style")}
+      current={currentLabelOf(options)}
+      options={options}
+    />
+  );
+}
+
+/**
  * The menu of tracks under the film, with "Off" first: the app's chooser (route-chooser.tsx), which a
  * remote works, where a native select was, which a television's browser does not (the 2026-10-27
  * widget audit; plans/toolkit.md step 6).
@@ -383,7 +482,11 @@ export function OffsetControl(props: {
 function useSubtitleLayer(
   drawn: DrawnTrack | undefined,
   videoRef: RefObject<HTMLVideoElement | null>,
-  options: { offsetRef: RefObject<number>; onFailed: (cause: unknown) => void },
+  options: {
+    offsetRef: RefObject<number>;
+    onFailed: (cause: unknown) => void;
+    style: SubtitleStyle;
+  },
 ): {
   readonly layerRef: RefObject<SubtitleLayer | undefined>;
   readonly onCoveredBelow: (share: number) => void;
@@ -395,7 +498,7 @@ function useSubtitleLayer(
     coveredRef.current = share;
     layerRef.current?.setCoveredShare(share);
   }, []);
-  const { offsetRef, onFailed } = options;
+  const { offsetRef, onFailed, style } = options;
   // Named by its parts, so a render that names the same track again keeps its layer.
   const { assUrl, vttUrl, language, label } = drawn ?? {};
   useEffect(() => {
@@ -411,7 +514,7 @@ function useSubtitleLayer(
           try {
             layerRef.current = drawSubtitles(
               video,
-              { assText: ass, captions, captionClass: "film-player__caption" },
+              { assText: ass, captions, captionClass: "film-player__caption", style },
               offsetRef.current,
             );
             layerRef.current.setCoveredShare(coveredRef.current);
@@ -431,6 +534,6 @@ function useSubtitleLayer(
       layerRef.current?.destroy();
       layerRef.current = undefined;
     };
-  }, [assUrl, vttUrl, language, label, videoRef, offsetRef, onFailed, fetchMedia]);
+  }, [assUrl, vttUrl, language, label, style, videoRef, offsetRef, onFailed, fetchMedia]);
   return { layerRef, onCoveredBelow };
 }

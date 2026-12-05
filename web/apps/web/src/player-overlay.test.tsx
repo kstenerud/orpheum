@@ -650,6 +650,8 @@ describe("the overlay's menus on a television (D407 §6, §8)", () => {
       choose: () => undefined,
       offsetMs: 0,
       shiftOffset: () => undefined,
+      style: "automatic",
+      chooseStyle: () => undefined,
       failure: undefined,
     },
     audio: { tracks: [], chosenStreamId: undefined, choose: () => undefined, problem: undefined },

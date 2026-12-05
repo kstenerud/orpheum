@@ -3,7 +3,14 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { captionPlaceIn, drawPageCaption, pictureIn } from "./page-caption.ts";
+import {
+  captionPlaceIn,
+  drawPageCaption,
+  pictureIn,
+  placedLineIn,
+  type CaptionLook,
+} from "./page-caption.ts";
+import { simpleLineKey, type SimpleLine } from "./subtitle-styling.ts";
 
 describe("the picture in a video's box (D612)", () => {
   it("stands a wide picture in the middle of a tall box, black above and below it", () => {
@@ -183,5 +190,115 @@ describe("the page's caption follows the track's active cues (D612)", () => {
     expect(video.nextElementSibling).toBeNull();
     track.set([cueOf("Late")]);
     expect(document.body.textContent).toBe("");
+  });
+});
+
+/** A cue as a <track> loads it, its text and times as well: what Simple finds its line by. */
+function timedCueOf(
+  text: string,
+  startTime = 1,
+  endTime = 2.5,
+): ReturnType<typeof cueOf> & { text: string; startTime: number; endTime: number } {
+  return { ...cueOf(text), text, startTime, endTime };
+}
+
+/** The test's caption drawn Simple: each named line at a place, a share of the picture, or left out. */
+function simplyDrawn(lines: Record<string, SimpleLine>): CaptionLook {
+  return {
+    className: "test-caption",
+    simple: new Map(
+      Object.entries(lines).map(([words, line]) => [simpleLineKey(150, words), line]),
+    ),
+  };
+}
+
+function placedAt(x: number, y: number, alignment = 2): SimpleLine {
+  return { kind: "placed", at: { x, y, alignment } };
+}
+
+function placedBeside(video: HTMLVideoElement): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>(".test-caption--placed")].filter(
+    (line) => line.parentElement === video.parentElement,
+  );
+}
+
+describe("Simple draws placed lines at their places (D616 §3)", () => {
+  it("draws a placed cue at its place on the picture and the rest at the foot", () => {
+    const video = videoOnPage();
+    const track = trackOf();
+    drawPageCaption(video, track, simplyDrawn({ "A sign": placedAt(0.25, 0.5, 7) }));
+    // Shifted by the subtitle offset: found by its length and words, not its times.
+    track.set([timedCueOf("A sign", 11, 12.5), timedCueOf("Spoken")]);
+    expect(captionBeside(video).textContent).toBe("Spoken");
+    const placed = placedBeside(video);
+    expect(placed.map((line) => line.textContent)).toEqual(["A sign"]);
+    expect(placed[0]?.getAttribute("aria-hidden")).toBe("true");
+    // Its top left corner at its point, \an7.
+    expect(placed[0]?.style.translate).toBe("0% 0%");
+    track.set([]);
+    expect(placedBeside(video)).toHaveLength(0);
+  });
+
+  it("draws four placed lines at once and leaves a fifth out", () => {
+    const video = videoOnPage();
+    const track = trackOf();
+    const words = ["One", "Two", "Three", "Four", "Five"];
+    drawPageCaption(
+      video,
+      track,
+      simplyDrawn(
+        Object.fromEntries(words.map((word, index) => [word, placedAt(0.1 * index, 0.1)])),
+      ),
+    );
+    track.set(words.map((word) => timedCueOf(word)));
+    expect(placedBeside(video).map((line) => line.textContent)).toEqual([
+      "One",
+      "Two",
+      "Three",
+      "Four",
+    ]);
+    expect(captionBeside(video).hidden).toBe(true);
+  });
+
+  it("leaves out a cue that moves or animates", () => {
+    const video = videoOnPage();
+    const track = trackOf();
+    drawPageCaption(video, track, simplyDrawn({ "Moving sign": { kind: "leftOut" } }));
+    track.set([timedCueOf("Moving sign"), timedCueOf("Spoken")]);
+    expect(captionBeside(video).textContent).toBe("Spoken");
+    expect(placedBeside(video)).toHaveLength(0);
+  });
+
+  it("takes its placed lines away with it", () => {
+    const video = videoOnPage();
+    const track = trackOf();
+    const caption = drawPageCaption(video, track, simplyDrawn({ "A sign": placedAt(0.5, 0.5) }));
+    track.set([timedCueOf("A sign")]);
+    caption.remove();
+    expect(document.body.textContent).toBe("");
+  });
+});
+
+describe("where a placed line stands (D616 §3)", () => {
+  const shown = { left: 100, top: 50, width: 800, height: 450 };
+
+  it("puts its point at its share of the picture, the picture's own place in the box added", () => {
+    expect(placedLineIn(shown, { x: 0.5, y: 0.2, alignment: 2 })).toEqual({
+      left: 500,
+      top: 140,
+      translate: "-50% -100%",
+    });
+  });
+
+  it("stands the line by the point its alignment names, a numeric keypad's", () => {
+    const by = (alignment: number): string =>
+      placedLineIn(shown, { x: 0, y: 0, alignment }).translate;
+    expect([1, 3, 5, 7, 9].map(by)).toEqual([
+      "0% -100%",
+      "-100% -100%",
+      "-50% -50%",
+      "0% 0%",
+      "-100% 0%",
+    ]);
   });
 });

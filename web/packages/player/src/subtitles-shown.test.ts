@@ -146,3 +146,56 @@ describe("a subtitle shown over the video (D611, D612)", () => {
     expect(made).toHaveLength(1);
   });
 });
+
+describe("a subtitle shown in the style the person chose (D616)", () => {
+  it("is the page's own caption in Simple, however its styling matters, with no JASSUB", () => {
+    withTextTrack();
+    const video = videoOnPage();
+    drawSubtitles(
+      video,
+      { assText: styled, captions, captionClass: "test-caption", style: "simple" },
+      0,
+    );
+    expect(made).toHaveLength(0);
+    expect(document.querySelectorAll(".test-caption")).toHaveLength(1);
+  });
+
+  it("is drawn by JASSUB in Full, however plain, no page caption", () => {
+    withTextTrack();
+    const video = videoOnPage();
+    drawSubtitles(
+      video,
+      { assText: plain, captions, captionClass: "test-caption", style: "full" },
+      0,
+    );
+    expect(made).toHaveLength(1);
+    expect(document.querySelector(".test-caption")).toBeNull();
+  });
+
+  it("is drawn as before in Automatic", () => {
+    withTextTrack();
+    const video = videoOnPage();
+    drawSubtitles(
+      video,
+      { assText: plain, captions, captionClass: "test-caption", style: "automatic" },
+      0,
+    );
+    drawSubtitles(
+      video,
+      { assText: styled, captions, captionClass: "test-caption", style: "automatic" },
+      0,
+    );
+    expect(made).toHaveLength(1);
+  });
+
+  it("is drawn by JASSUB in Simple where the browser cannot show a text track", () => {
+    Reflect.deleteProperty(HTMLTrackElement.prototype, "track");
+    const video = videoOnPage();
+    drawSubtitles(
+      video,
+      { assText: styled, captions, captionClass: "test-caption", style: "simple" },
+      0,
+    );
+    expect(made).toHaveLength(1);
+  });
+});

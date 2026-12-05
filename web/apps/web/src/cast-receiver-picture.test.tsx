@@ -96,6 +96,8 @@ describe("what the receiver shows, worked by its remote (picture-panel.ts, D440 
         },
         offsetMs: 0,
         shiftOffset: () => undefined,
+        style: "automatic",
+        chooseStyle: () => undefined,
         failure: undefined,
       };
       return (
@@ -173,6 +175,8 @@ describe("what the receiver shows, worked by its remote (picture-panel.ts, D440 
           setOffsetMs((ms) => ms + stepMs);
         },
         failure: undefined,
+        style: "automatic",
+        chooseStyle: () => undefined,
       };
       return (
         <PicturePanelContext value={panel}>

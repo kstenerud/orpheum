@@ -53,6 +53,8 @@ export function tracksNoting(chosen: Chosen): PlayerTracks {
       },
       offsetMs: 0,
       shiftOffset: () => undefined,
+      style: "automatic",
+      chooseStyle: () => undefined,
       failure: undefined,
     },
     audio: {

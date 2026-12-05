@@ -5221,3 +5221,22 @@ item, and the owner is given only the steps that table says the lead cannot do (
   4. Change the password back on either device.
   5. If any step shows an error, report its words and the time, for the core's log.
   (`internal/core/auth/sessions_ended_test.go`, `internal/core/api/live_signed_out_test.go`)
+- [ ] **VQ473** — The subtitle style, Automatic, Simple and Full (D616), looks right on a device and
+  costs the Fire TV stick no frames. The choice, its keeping and which renderer draws are tested;
+  only a screen shows where placed lines stand and whether playback stays smooth. On staging, signed
+  in as `admin`, with a film or episode whose subtitle track has signs placed on the picture (an
+  anime release's ASS track is the usual kind), and one with a plain SubRip track:
+  1. On the Fire TV stick, play the placed-signs film, open 💬, choose its track, then
+     "Subtitle style" and "Simple". Report whether spoken lines stand at the foot, whether signs
+     stand near the things they label, whether any sign that slides or fades is missing (it
+     should be), and whether the picture stutters while signs show.
+  2. Open "Subtitle style" again and choose "Full". Report whether the subtitles now look as the
+     author styled them (fonts, colours, moving signs).
+  3. Stop, play the next episode of the same series (or the same film again). Report which style
+     "Subtitle style" shows as current: it should be Full.
+  4. Play the plain SubRip film, choose its track and "Full". Report whether it shows, and whether
+     the picture stutters on the stick.
+  5. On a phone held upright, repeat step 1. Report whether placed signs stand on the picture,
+     not in the black above or below it.
+  6. Choose Off in 💬. Report whether "Subtitle style" is gone from the menu.
+  (`web/packages/player/src/page-caption.test.ts`, `web/apps/web/src/subtitle-style.test.tsx`)

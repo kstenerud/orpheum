@@ -395,6 +395,8 @@ const subtitledTracks: PlayerTracks = {
     choose: () => undefined,
     offsetMs: 0,
     shiftOffset: () => undefined,
+    style: "automatic",
+    chooseStyle: () => undefined,
     failure: undefined,
   },
   audio: { tracks: [], chosenStreamId: undefined, choose: () => undefined, problem: undefined },

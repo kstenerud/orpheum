@@ -62,6 +62,8 @@ function tracksNoting(noted: Noted): PlayerTracks {
       choose: () => undefined,
       offsetMs: 0,
       shiftOffset: () => undefined,
+      style: "automatic",
+      chooseStyle: () => undefined,
       failure: undefined,
     },
     audio: {
