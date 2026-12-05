@@ -6338,3 +6338,12 @@ recorded; a guest with no account leaving no row). All passed.
   same old key, its wording provisional until the owner's word. Not walked: making it show needs a
   real change of a key.
 
+- **The lead's walk of VQ473 on the Fire TV stick, 2026-12-05** (file 3131, steps 1 and 2 only).
+  Simple: spoken lines stand at the foot and placed signs near their places, drawn by the page's
+  caption with no canvas; Full draws the signs as their author styled them. Found and mended: a
+  sign placed right of centre ran past the picture's right edge in the caption's larger lettering
+  ("fix(player): a line Simple places stays on the picture (D616 §3)"), walked again after.
+  **Next batch:** while the controls show, the foot caption is lifted above them and can stand
+  across a placed line, and the "Paused" notice across another; nothing moves a placed line away.
+  Frames: one reading of 31 dropped in about 330 while Full drew signs straight after a seek,
+  against none added in Simple; too short to say Full costs frames. Steps 3 to 6 not walked.
