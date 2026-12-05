@@ -34966,6 +34966,11 @@ or the account's age, and nothing found tells an app which; the scheme works wit
   against Trakt's, since the refusal carries no id; §4's "never by a time" means never by
   Orpheum's. (The lead's recommendation, the owner's yes.)
 
+- **A write waiting in the queue goes with its play** (the owner: *"Wouldn't the queued write be
+  going away anyway when the play goes?"*): the queue's reference to a play cascades, in place
+  of deleting in a kept order. [sql.md](../standards/sql.md) §6 says so; the step after 0110
+  remakes the queue's table with it, and the dropped columns follow in the step after that.
+
 **Not decided here:** the wording of the confirmations (unwatching, sending at linking) and of a
 write that is waiting; whether a free Trakt account's limit on connected apps stops some people
 linking (reported, not verified).

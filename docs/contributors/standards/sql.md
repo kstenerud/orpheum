@@ -186,6 +186,10 @@ D181 is the policy and [migrations.md](../design/plans/migrations.md) the mechan
   `ON DELETE RESTRICT`; uniqueness is a partial index over live rows; reads use the `live_*`
   views (D173). **Enforced by:** SQLite, through `RESTRICT` and `foreign_keys(1)` (read back at
   startup, §7); review for the rest.
+- **A row of a queue goes with the row it sends**, by `ON DELETE CASCADE` (D622; the owner,
+  2026-12-05): `trakt_write` names the play it sends, a play is deleted when Trakt or its person
+  removes it, and its unsent write is void from then. Nothing else cascades from a class-A row.
+  **Review-only.**
 - **`DELETE` is for cache data**: `cache.db`'s tables, and class-C tables such as `sort_key` and
   the FTS indexes (schema.md). **Review-only.**
 
