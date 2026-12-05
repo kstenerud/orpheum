@@ -163,25 +163,21 @@ func queuePlay(t *testing.T, database *Database, userID int64) int64 {
 	return play
 }
 
-// A play is deleted only after the writes to Trakt that name it (standards/sql.md section 6), and a
-// person's writes, titles and then plays go with them, another person's staying (D622 section 12).
-func TestWorkPlay_APersonsPlaysAndQueueGoWithThemTheWritesFirst(t *testing.T) {
+// A person's plays, writes and titles go with them in any order, a play taking the writes that
+// name it (0111's cascade, standards/sql.md section 6), another person's staying (D622 section 12).
+func TestWorkPlay_APersonsPlaysAndQueueGoWithThem(t *testing.T) {
 	t.Parallel()
 	database := openWithTwoPeopleAndATitle(t)
 	ctx := t.Context()
-	play := queuePlay(t, database, 1)
+	queuePlay(t, database, 1)
 	queuePlay(t, database, 2)
-	err := database.Write(ctx, func(queries *sqlcgen.Queries) error {
-		one := sqlcgen.DeleteWorkPlayParams{ID: play, UserID: 1}
-		if deleteErr := queries.DeleteWorkPlay(ctx, one); deleteErr != nil {
-			return fmt.Errorf("delete a play: %w", deleteErr)
-		}
-		return nil
+	writeTrakt(t, database, func(ctx context.Context, queries *sqlcgen.Queries) error {
+		return queries.DeleteWorkPlaysOfUser(ctx, 1)
 	})
-	if err == nil {
-		t.Error("a play a write still names was deleted; want it refused")
+	if left := queryRows(t, database, "SELECT user_id FROM trakt_write", 1); len(left) != 1 || left[0][0] != "2" {
+		t.Errorf("writes after person 1's plays went: %v; want only person 2's, person 1's with their plays", left)
 	}
-	err = database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err := database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		for what, forget := range map[string]func(context.Context, int64) error{
 			"writes": queries.DeleteTraktWritesOfUser, "titles": queries.DeleteTraktWorksOfUser,
 		} {
@@ -202,6 +198,68 @@ func TestWorkPlay_APersonsPlaysAndQueueGoWithThemTheWritesFirst(t *testing.T) {
 		if len(left) != 1 || left[0][0] != "2" {
 			t.Errorf("%s after forgetting person 1: %v; want only person 2's", table, left)
 		}
+	}
+}
+
+// A write naming a play goes with it, wherever the play is deleted from (D622, settled while
+// planning the build): 0110 refused the delete, and 0111 cascades it.
+func TestWrites_AWriteGoesWithItsPlay(t *testing.T) {
+	t.Parallel()
+	database := openWithTwoPeopleAndATitle(t)
+	play := queuePlay(t, database, 1)
+	other := queuePlay(t, database, 1)
+	writeTrakt(t, database, func(ctx context.Context, queries *sqlcgen.Queries) error {
+		return queries.DeleteWorkPlay(ctx, sqlcgen.DeleteWorkPlayParams{ID: play, UserID: 1})
+	})
+	left := queryRows(t, database, "SELECT play_id FROM trakt_write", 1)
+	if len(left) != 1 || left[0][0] != fmt.Sprint(other) {
+		t.Errorf("writes after play %d went: %v; want only the one naming play %d", play, left, other)
+	}
+}
+
+// Step 0111 carries every write in its order, with its sequence, so the next id follows the last
+// one given, and a write names its play by a cascading reference (D622 settled list).
+func TestStep0111_CarriesTheQueueAndCascadesFromItsPlay(t *testing.T) {
+	t.Parallel()
+	steps, err := Steps()
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := slices.DeleteFunc(slices.Clone(steps), func(step Step) bool { return step.Version >= 111 })
+	if len(before) == len(steps) {
+		t.Fatal("no step 0111")
+	}
+	database := openTemporary(t)
+	if err := database.migrate(t.Context(), before, testMigrateOptions(t.TempDir())); err != nil {
+		t.Fatal(err)
+	}
+	execRaw(t, database,
+		"INSERT INTO role (id, name, capabilities) VALUES (9, 'watchers', '')",
+		"INSERT INTO user (id, name, role_id, created_at) VALUES (1, 'owner', 9, 1)",
+		"INSERT INTO item (id, kind, added_at, identification_state) VALUES (1, 'movie', 1, 'identified')",
+		"INSERT INTO work (id, kind, runtime_ms) VALUES (1, 'movie', 1)",
+		"INSERT INTO work_play (id, user_id, work_id, played_at, how) VALUES (7, 1, 1, 100, 'play')",
+		"INSERT INTO trakt_write (id, user_id, work_id, action, play_id, at, progress, via, is_uncertain,"+
+			" is_backfill) VALUES (40, 1, 1, 'add', 7, 100, 91.5, 'scrobble', 1, 0),"+
+			" (41, 1, 1, 'remove', NULL, 200, NULL, 'history', 0, 1)",
+		"DELETE FROM trakt_write WHERE id = 41")
+	if err := database.migrate(t.Context(), steps, testMigrateOptions(t.TempDir())); err != nil {
+		t.Fatal(err)
+	}
+	got := queryRows(t, database, "SELECT id, play_id, at, progress, via, is_uncertain, is_backfill,"+
+		" coalesce(trakt_history_id, '-'), coalesce(entries_before, '-') FROM trakt_write", 9)
+	want := [][]string{{"40", "7", "100", "91.5", "scrobble", "1", "0", "-", "-"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("after step 0111 the queue is %v; want %v", got, want)
+	}
+	execRaw(t, database,
+		"INSERT INTO trakt_write (user_id, work_id, action, at, via) VALUES (1, 1, 'remove', 300, 'history')")
+	if next := queryRows(t, database, "SELECT max(id) FROM trakt_write", 1); next[0][0] != "42" {
+		t.Errorf("the next write after step 0111 is %v; want 42, the sequence carried", next)
+	}
+	execRaw(t, database, "DELETE FROM work_play WHERE id = 7")
+	if left := queryRows(t, database, "SELECT id FROM trakt_write", 1); len(left) != 1 || left[0][0] != "42" {
+		t.Errorf("after play 7 went the queue is %v; want its write gone with it", left)
 	}
 }
 

@@ -9,6 +9,16 @@ import (
 	"context"
 )
 
+const deleteEveryTraktWrite = `-- name: DeleteEveryTraktWrite :exec
+DELETE FROM trakt_write WHERE user_id IN (SELECT id FROM user)
+`
+
+// The admin's switch turned off: what waits is dropped, not kept (D622 settled list).
+func (q *Queries) DeleteEveryTraktWrite(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, deleteEveryTraktWrite)
+	return err
+}
+
 const deleteTraktWorksOfUser = `-- name: DeleteTraktWorksOfUser :exec
 DELETE FROM trakt_work WHERE user_id = ?1
 `
@@ -29,6 +39,21 @@ func (q *Queries) DeleteTraktWrite(ctx context.Context, id int64) error {
 	return err
 }
 
+const deleteTraktWritesOfTitle = `-- name: DeleteTraktWritesOfTitle :exec
+DELETE FROM trakt_write WHERE user_id = ?1 AND work_id = ?2
+`
+
+type DeleteTraktWritesOfTitleParams struct {
+	UserID int64
+	WorkID int64
+}
+
+// A title Trakt refused for good: nothing of it is sent for the person again (D622 section 8).
+func (q *Queries) DeleteTraktWritesOfTitle(ctx context.Context, arg DeleteTraktWritesOfTitleParams) error {
+	_, err := q.db.ExecContext(ctx, deleteTraktWritesOfTitle, arg.UserID, arg.WorkID)
+	return err
+}
+
 const deleteTraktWritesOfUser = `-- name: DeleteTraktWritesOfUser :exec
 DELETE FROM trakt_write WHERE user_id = ?1
 `
@@ -40,41 +65,84 @@ func (q *Queries) DeleteTraktWritesOfUser(ctx context.Context, userID int64) err
 }
 
 const getNextTraktWrite = `-- name: GetNextTraktWrite :one
-SELECT id, work_id, action, play_id, at, progress, via, is_uncertain, is_backfill
+SELECT trakt_write.id, trakt_write.work_id, work.kind, trakt_write.action, trakt_write.play_id,
+  CAST(coalesce(work_play.played_at, trakt_write.at) AS INTEGER) AS played_at,
+  trakt_write.progress, trakt_write.via, trakt_write.is_uncertain, trakt_write.is_backfill,
+  trakt_write.trakt_history_id, trakt_write.entries_before
 FROM trakt_write
-WHERE user_id = ?1
-ORDER BY id
+CROSS JOIN work ON work.id = trakt_write.work_id
+LEFT JOIN work_play ON work_play.id = trakt_write.play_id
+WHERE trakt_write.user_id = ?1
+ORDER BY trakt_write.id
 LIMIT 1
 `
 
 type GetNextTraktWriteRow struct {
-	ID          int64
-	WorkID      int64
-	Action      string
-	PlayID      *int64
-	At          int64
-	Progress    *float64
-	Via         string
-	IsUncertain int64
-	IsBackfill  int64
+	ID             int64
+	WorkID         int64
+	Kind           string
+	Action         string
+	PlayID         *int64
+	PlayedAt       int64
+	Progress       *float64
+	Via            string
+	IsUncertain    int64
+	IsBackfill     int64
+	TraktHistoryID *int64
+	EntriesBefore  *string
 }
 
-// A person's next write to send: the oldest made.
+// A person's next write to send: the oldest made, with its title's kind and, for an add, when its
+// play was played here, the time a history add carries (D622 settled list).
 func (q *Queries) GetNextTraktWrite(ctx context.Context, userID int64) (GetNextTraktWriteRow, error) {
 	row := q.db.QueryRowContext(ctx, getNextTraktWrite, userID)
 	var i GetNextTraktWriteRow
 	err := row.Scan(
 		&i.ID,
 		&i.WorkID,
+		&i.Kind,
 		&i.Action,
 		&i.PlayID,
-		&i.At,
+		&i.PlayedAt,
 		&i.Progress,
 		&i.Via,
 		&i.IsUncertain,
 		&i.IsBackfill,
+		&i.TraktHistoryID,
+		&i.EntriesBefore,
 	)
 	return i, err
+}
+
+const getTraktPlayItemID = `-- name: GetTraktPlayItemID :one
+SELECT CAST(trakt_item_id AS INTEGER) AS trakt_item_id
+FROM trakt_play
+WHERE user_id = ?1 AND kind = ?2 AND trakt_item_id IS NOT NULL
+  AND (tmdb = ?3 OR imdb = ?4 OR tvdb = ?5)
+LIMIT 1
+`
+
+type GetTraktPlayItemIDParams struct {
+	UserID int64
+	Kind   string
+	Tmdb   *string
+	Imdb   *string
+	Tvdb   *string
+}
+
+// Trakt's own id of a title, from the history last read of the person's Trakt, matched by any of the
+// title's ids: what a title's entries are read by, learnt with no request.
+func (q *Queries) GetTraktPlayItemID(ctx context.Context, arg GetTraktPlayItemIDParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, getTraktPlayItemID,
+		arg.UserID,
+		arg.Kind,
+		arg.Tmdb,
+		arg.Imdb,
+		arg.Tvdb,
+	)
+	var trakt_item_id int64
+	err := row.Scan(&trakt_item_id)
+	return trakt_item_id, err
 }
 
 const getTraktWork = `-- name: GetTraktWork :one
@@ -95,6 +163,7 @@ type GetTraktWorkRow struct {
 	IsRefused   int64
 }
 
+// What Orpheum keeps of a title at a person's Trakt.
 func (q *Queries) GetTraktWork(ctx context.Context, arg GetTraktWorkParams) (GetTraktWorkRow, error) {
 	row := q.db.QueryRowContext(ctx, getTraktWork, arg.UserID, arg.WorkID)
 	var i GetTraktWorkRow
@@ -105,6 +174,40 @@ func (q *Queries) GetTraktWork(ctx context.Context, arg GetTraktWorkParams) (Get
 		&i.IsRefused,
 	)
 	return i, err
+}
+
+const getTraktWriteDue = `-- name: GetTraktWriteDue :one
+SELECT CAST(EXISTS (
+  SELECT 1
+  FROM trakt_link
+  CROSS JOIN work ON work.id = ?1 AND work.kind IN ('movie', 'episode')
+  WHERE trakt_link.user_id = ?2
+    AND (EXISTS (
+        SELECT 1 FROM item
+        WHERE item.id = work.id AND item.followed_source IN ('tmdb', 'imdb', 'tvdb')
+          AND item.followed_source_id IS NOT NULL)
+      OR EXISTS (
+        SELECT 1 FROM item_provider_id
+        WHERE item_provider_id.item_id = work.id AND item_provider_id.provider IN ('tmdb', 'imdb', 'tvdb')))
+    AND NOT EXISTS (
+      SELECT 1 FROM trakt_work
+      WHERE trakt_work.user_id = trakt_link.user_id AND trakt_work.work_id = work.id
+        AND trakt_work.is_refused = 1)) AS INTEGER) AS is_due
+`
+
+type GetTraktWriteDueParams struct {
+	WorkID int64
+	UserID int64
+}
+
+// Whether a change of a title by a person is a write to their Trakt (D622 section 2): they have a
+// link, the title is a film or an episode with an id Trakt accepts (rule 4), and Trakt has not
+// refused it for good (section 8).
+func (q *Queries) GetTraktWriteDue(ctx context.Context, arg GetTraktWriteDueParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, getTraktWriteDue, arg.WorkID, arg.UserID)
+	var is_due int64
+	err := row.Scan(&is_due)
+	return is_due, err
 }
 
 const getTraktWritesWaitingOfTitle = `-- name: GetTraktWritesWaitingOfTitle :one
@@ -133,30 +236,77 @@ func (q *Queries) GetTraktWritesWaitingOfTitle(ctx context.Context, arg GetTrakt
 	return i, err
 }
 
+const insertTraktRemoveOfUncertainAdd = `-- name: InsertTraktRemoveOfUncertainAdd :exec
+INSERT INTO trakt_write (user_id, work_id, action, at, via, entries_before)
+SELECT added.user_id, added.work_id, 'remove', CAST(?1 AS INTEGER), 'history', added.entries_before
+FROM trakt_write AS added
+WHERE added.play_id = CAST(?2 AS INTEGER) AND added.action = 'add' AND added.is_uncertain = 1
+  AND added.entries_before IS NOT NULL
+`
+
+type InsertTraktRemoveOfUncertainAddParams struct {
+	At     int64
+	PlayID int64
+}
+
+// The Undo of a mark watched whose add was tried with no answer (D622, stage 3): Trakt may hold
+// the entry, so a removal waits carrying the entries read before the add's first try, and removes
+// the entry not among them that no play references.
+func (q *Queries) InsertTraktRemoveOfUncertainAdd(ctx context.Context, arg InsertTraktRemoveOfUncertainAddParams) error {
+	_, err := q.db.ExecContext(ctx, insertTraktRemoveOfUncertainAdd, arg.At, arg.PlayID)
+	return err
+}
+
+const insertTraktTitleRemove = `-- name: InsertTraktTitleRemove :exec
+INSERT INTO trakt_write (user_id, work_id, action, at, via)
+SELECT CAST(?1 AS INTEGER), CAST(?2 AS INTEGER), 'remove',
+  CAST(?3 AS INTEGER), 'history'
+WHERE NOT EXISTS (
+  SELECT 1 FROM trakt_write AS waiting
+  WHERE waiting.user_id = ?1 AND waiting.work_id = ?2
+    AND waiting.action = 'remove' AND waiting.trakt_history_id IS NULL
+    AND waiting.entries_before IS NULL)
+`
+
+type InsertTraktTitleRemoveParams struct {
+	UserID int64
+	WorkID int64
+	At     int64
+}
+
+// A mark unwatched removes every play of the title at Trakt (D622 section 3): one removal of the
+// title waits, none more while one does, the adds it follows having gone with their plays.
+func (q *Queries) InsertTraktTitleRemove(ctx context.Context, arg InsertTraktTitleRemoveParams) error {
+	_, err := q.db.ExecContext(ctx, insertTraktTitleRemove, arg.UserID, arg.WorkID, arg.At)
+	return err
+}
+
 const insertTraktWrite = `-- name: InsertTraktWrite :one
 
-INSERT INTO trakt_write (user_id, work_id, action, play_id, at, progress, via, is_backfill)
+INSERT INTO trakt_write (user_id, work_id, action, play_id, at, progress, via, is_backfill, trakt_history_id)
 VALUES (?1, ?2, ?3, ?4, ?5,
-  ?6, ?7, ?8)
+  ?6, ?7, ?8, ?9)
 RETURNING id
 `
 
 type InsertTraktWriteParams struct {
-	UserID     int64
-	WorkID     int64
-	Action     string
-	PlayID     *int64
-	At         int64
-	Progress   *float64
-	Via        string
-	IsBackfill int64
+	UserID         int64
+	WorkID         int64
+	Action         string
+	PlayID         *int64
+	At             int64
+	Progress       *float64
+	Via            string
+	IsBackfill     int64
+	TraktHistoryID *int64
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What is still to tell a person's Trakt, in the order it was made here (D622 section 8; schema.md,
-// trakt_write), and what Orpheum keeps of each title at their Trakt (trakt_work). Nothing calls these
-// yet but the store's tests (D622, stage 1B).
-// A change made here that Trakt is to be told: a play to add, or a title's plays to remove.
+// trakt_write), and what Orpheum keeps of each title at their Trakt (trakt_work). The playback package
+// writes the queue, in the transaction of the change it sends (D622, stage 3); the trakt package
+// sends it, and keeps trakt_work.
+// A change made here that Trakt is to be told: a play to add, a title's plays to remove, or one entry.
 func (q *Queries) InsertTraktWrite(ctx context.Context, arg InsertTraktWriteParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, insertTraktWrite,
 		arg.UserID,
@@ -167,10 +317,119 @@ func (q *Queries) InsertTraktWrite(ctx context.Context, arg InsertTraktWritePara
 		arg.Progress,
 		arg.Via,
 		arg.IsBackfill,
+		arg.TraktHistoryID,
 	)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const listTraktTitlesWaiting = `-- name: ListTraktTitlesWaiting :many
+SELECT work_id, CAST(max(action = 'add') AS INTEGER) AS has_add,
+  CAST(max(action = 'remove' AND trakt_history_id IS NULL) AS INTEGER) AS has_remove
+FROM trakt_write
+WHERE user_id = ?1
+GROUP BY work_id
+ORDER BY work_id
+`
+
+type ListTraktTitlesWaitingRow struct {
+	WorkID    int64
+	HasAdd    int64
+	HasRemove int64
+}
+
+// The titles of a person with a write waiting, each with whether an add and a removal of the whole
+// title wait: a history read of Trakt brings back no title a removal waits for, and takes no entry
+// of a title an add waits for that no play here references (D622, stage 3).
+func (q *Queries) ListTraktTitlesWaiting(ctx context.Context, userID int64) ([]ListTraktTitlesWaitingRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTraktTitlesWaiting, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTraktTitlesWaitingRow{}
+	for rows.Next() {
+		var i ListTraktTitlesWaitingRow
+		if err := rows.Scan(&i.WorkID, &i.HasAdd, &i.HasRemove); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTraktWriters = `-- name: ListTraktWriters :many
+SELECT DISTINCT trakt_write.user_id
+FROM trakt_link
+CROSS JOIN trakt_write ON trakt_write.user_id = trakt_link.user_id
+WHERE trakt_link.needs_link_again = 0
+ORDER BY trakt_write.user_id
+`
+
+// The people with a write waiting whose link works: a link that needs linking again keeps its
+// queue and sends nothing (D622 settled list).
+func (q *Queries) ListTraktWriters(ctx context.Context) ([]int64, error) {
+	rows, err := q.db.QueryContext(ctx, listTraktWriters)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var user_id int64
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateTraktWriteEntriesBefore = `-- name: UpdateTraktWriteEntriesBefore :exec
+UPDATE trakt_write SET entries_before = ?1
+WHERE id = ?2
+`
+
+type UpdateTraktWriteEntriesBeforeParams struct {
+	EntriesBefore *string
+	ID            int64
+}
+
+// The title's entries at Trakt as read before an add's first try (0111).
+func (q *Queries) UpdateTraktWriteEntriesBefore(ctx context.Context, arg UpdateTraktWriteEntriesBeforeParams) error {
+	_, err := q.db.ExecContext(ctx, updateTraktWriteEntriesBefore, arg.EntriesBefore, arg.ID)
+	return err
+}
+
+const updateTraktWriteTried = `-- name: UpdateTraktWriteTried :exec
+UPDATE trakt_write SET via = 'history', is_uncertain = max(is_uncertain, CAST(?1 AS INTEGER))
+WHERE id = ?2
+`
+
+type UpdateTraktWriteTriedParams struct {
+	IsUncertain int64
+	ID          int64
+}
+
+// A write tried and not answered as done: any later try of an add is a history add with Orpheum's
+// time for its play (D622 settled list), and one whose outcome is not known is uncertain until the
+// title's entries are read.
+func (q *Queries) UpdateTraktWriteTried(ctx context.Context, arg UpdateTraktWriteTriedParams) error {
+	_, err := q.db.ExecContext(ctx, updateTraktWriteTried, arg.IsUncertain, arg.ID)
+	return err
 }
 
 const updateTraktWriteUncertain = `-- name: UpdateTraktWriteUncertain :exec

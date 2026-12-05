@@ -1048,22 +1048,26 @@ CREATE TABLE trakt_play (                                   -- class A (D610)
   PRIMARY KEY (user_id, history_id)
 ) WITHOUT ROWID, STRICT;
 
--- What is still to tell a person's Trakt (0110; D622 section 8): each change made here, in the order
--- made (id), sent at most one a second for a person; a write sent whose outcome is unknown is
--- uncertain, and the title's entries are read before it is sent again; a play from before linking
--- is a backfill (section 9). A play is deleted only after the writes naming it (RESTRICT, sql.md
--- section 6). Unlinking, and a person's removal, which unlinks first, delete a person's rows.
+-- What is still to tell a person's Trakt (0110, 0111; D622 section 8): each change made here, in the
+-- order made (id), sent at most one a second for a person; a write sent whose outcome is unknown is
+-- uncertain, and the title's entries are read before it is sent again, against those read before its
+-- first try (entries_before, JSON [history id, Trakt's time] pairs); a play from before linking is a
+-- backfill (section 9). An add names its play and goes with it (CASCADE, sql.md section 6); a
+-- removal names one entry (an Undo of a mark watched) or none (the whole title, a mark unwatched).
+-- Unlinking, a person's removal and the admin's switch turned off delete rows.
 CREATE TABLE trakt_write (                                  -- class A (D622)
-  id           INTEGER PRIMARY KEY AUTOINCREMENT,
-  user_id      INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
-  work_id      INTEGER NOT NULL REFERENCES "work"(id) ON DELETE RESTRICT,
-  action       TEXT NOT NULL CHECK (action IN ('add', 'remove')),
-  play_id      INTEGER REFERENCES work_play(id) ON DELETE RESTRICT,
-  at           INTEGER NOT NULL,
-  progress     REAL,
-  via          TEXT NOT NULL CHECK (via IN ('scrobble', 'history')),
-  is_uncertain INTEGER NOT NULL DEFAULT 0 CHECK (is_uncertain IN (0, 1)),
-  is_backfill  INTEGER NOT NULL DEFAULT 0 CHECK (is_backfill IN (0, 1))
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id          INTEGER NOT NULL REFERENCES user(id) ON DELETE RESTRICT,
+  work_id          INTEGER NOT NULL REFERENCES "work"(id) ON DELETE RESTRICT,
+  action           TEXT NOT NULL CHECK (action IN ('add', 'remove')),
+  play_id          INTEGER REFERENCES work_play(id) ON DELETE CASCADE,
+  at               INTEGER NOT NULL,
+  progress         REAL,
+  via              TEXT NOT NULL CHECK (via IN ('scrobble', 'history')),
+  is_uncertain     INTEGER NOT NULL DEFAULT 0 CHECK (is_uncertain IN (0, 1)),
+  is_backfill      INTEGER NOT NULL DEFAULT 0 CHECK (is_backfill IN (0, 1)),
+  trakt_history_id INTEGER,
+  entries_before   TEXT
 ) STRICT;
 CREATE INDEX trakt_write_title ON trakt_write(user_id, work_id);
 CREATE INDEX trakt_write_play ON trakt_write(play_id);
@@ -1683,7 +1687,8 @@ second writer, or on a writer this table does not name. A table no package write
 | `trakt_link` | persistent.db | `internal/core/providers/trakt` | |
 | `trakt_sent` | persistent.db | `internal/core/providers/trakt` | |
 | `trakt_play` | persistent.db | `internal/core/providers/trakt` | |
-| `trakt_write`, `trakt_work` | persistent.db | `internal/core/providers/trakt` | the queue to Trakt and what is kept of each title there (D622); written only by a person's unlinking and removal yet |
+| `trakt_write` | persistent.db | `internal/core/playback` | the queue to Trakt (D622): written in the transaction of the play it sends; the trakt package sends it through playback's functions |
+| `trakt_work` | persistent.db | `internal/core/providers/trakt` | what is kept of each title at a person's Trakt (D622) |
 | `guessed_match` | persistent.db | `internal/core/identify` | |
 | `group_text` | persistent.db | `internal/core/identify` | a provider's episode group's parts' names (episode-orderings.md) |
 | `item` | persistent.db | `internal/core/identify` | |

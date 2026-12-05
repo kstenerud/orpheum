@@ -1,22 +1,93 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 -- What is still to tell a person's Trakt, in the order it was made here (D622 section 8; schema.md,
--- trakt_write), and what Orpheum keeps of each title at their Trakt (trakt_work). Nothing calls these
--- yet but the store's tests (D622, stage 1B).
+-- trakt_write), and what Orpheum keeps of each title at their Trakt (trakt_work). The playback package
+-- writes the queue, in the transaction of the change it sends (D622, stage 3); the trakt package
+-- sends it, and keeps trakt_work.
 
 -- name: InsertTraktWrite :one
--- A change made here that Trakt is to be told: a play to add, or a title's plays to remove.
-INSERT INTO trakt_write (user_id, work_id, action, play_id, at, progress, via, is_backfill)
+-- A change made here that Trakt is to be told: a play to add, a title's plays to remove, or one entry.
+INSERT INTO trakt_write (user_id, work_id, action, play_id, at, progress, via, is_backfill, trakt_history_id)
 VALUES (sqlc.arg(user_id), sqlc.arg(work_id), sqlc.arg(action), sqlc.narg(play_id), sqlc.arg(at),
-  sqlc.narg(progress), sqlc.arg(via), sqlc.arg(is_backfill))
+  sqlc.narg(progress), sqlc.arg(via), sqlc.arg(is_backfill), sqlc.narg(trakt_history_id))
 RETURNING id;
 
+-- name: InsertTraktTitleRemove :exec
+-- A mark unwatched removes every play of the title at Trakt (D622 section 3): one removal of the
+-- title waits, none more while one does, the adds it follows having gone with their plays.
+INSERT INTO trakt_write (user_id, work_id, action, at, via)
+SELECT CAST(sqlc.arg(user_id) AS INTEGER), CAST(sqlc.arg(work_id) AS INTEGER), 'remove',
+  CAST(sqlc.arg(at) AS INTEGER), 'history'
+WHERE NOT EXISTS (
+  SELECT 1 FROM trakt_write AS waiting
+  WHERE waiting.user_id = sqlc.arg(user_id) AND waiting.work_id = sqlc.arg(work_id)
+    AND waiting.action = 'remove' AND waiting.trakt_history_id IS NULL
+    AND waiting.entries_before IS NULL);
+
+-- name: InsertTraktRemoveOfUncertainAdd :exec
+-- The Undo of a mark watched whose add was tried with no answer (D622, stage 3): Trakt may hold
+-- the entry, so a removal waits carrying the entries read before the add's first try, and removes
+-- the entry not among them that no play references.
+INSERT INTO trakt_write (user_id, work_id, action, at, via, entries_before)
+SELECT added.user_id, added.work_id, 'remove', CAST(sqlc.arg(at) AS INTEGER), 'history', added.entries_before
+FROM trakt_write AS added
+WHERE added.play_id = CAST(sqlc.arg(play_id) AS INTEGER) AND added.action = 'add' AND added.is_uncertain = 1
+  AND added.entries_before IS NOT NULL;
+
+-- name: GetTraktWriteDue :one
+-- Whether a change of a title by a person is a write to their Trakt (D622 section 2): they have a
+-- link, the title is a film or an episode with an id Trakt accepts (rule 4), and Trakt has not
+-- refused it for good (section 8).
+SELECT CAST(EXISTS (
+  SELECT 1
+  FROM trakt_link
+  CROSS JOIN work ON work.id = sqlc.arg(work_id) AND work.kind IN ('movie', 'episode')
+  WHERE trakt_link.user_id = sqlc.arg(user_id)
+    AND (EXISTS (
+        SELECT 1 FROM item
+        WHERE item.id = work.id AND item.followed_source IN ('tmdb', 'imdb', 'tvdb')
+          AND item.followed_source_id IS NOT NULL)
+      OR EXISTS (
+        SELECT 1 FROM item_provider_id
+        WHERE item_provider_id.item_id = work.id AND item_provider_id.provider IN ('tmdb', 'imdb', 'tvdb')))
+    AND NOT EXISTS (
+      SELECT 1 FROM trakt_work
+      WHERE trakt_work.user_id = trakt_link.user_id AND trakt_work.work_id = work.id
+        AND trakt_work.is_refused = 1)) AS INTEGER) AS is_due;
+
 -- name: GetNextTraktWrite :one
--- A person's next write to send: the oldest made.
-SELECT id, work_id, action, play_id, at, progress, via, is_uncertain, is_backfill
+-- A person's next write to send: the oldest made, with its title's kind and, for an add, when its
+-- play was played here, the time a history add carries (D622 settled list).
+SELECT trakt_write.id, trakt_write.work_id, work.kind, trakt_write.action, trakt_write.play_id,
+  CAST(coalesce(work_play.played_at, trakt_write.at) AS INTEGER) AS played_at,
+  trakt_write.progress, trakt_write.via, trakt_write.is_uncertain, trakt_write.is_backfill,
+  trakt_write.trakt_history_id, trakt_write.entries_before
 FROM trakt_write
-WHERE user_id = sqlc.arg(user_id)
-ORDER BY id
+CROSS JOIN work ON work.id = trakt_write.work_id
+LEFT JOIN work_play ON work_play.id = trakt_write.play_id
+WHERE trakt_write.user_id = sqlc.arg(user_id)
+ORDER BY trakt_write.id
 LIMIT 1;
+
+-- name: ListTraktWriters :many
+-- The people with a write waiting whose link works: a link that needs linking again keeps its
+-- queue and sends nothing (D622 settled list).
+SELECT DISTINCT trakt_write.user_id
+FROM trakt_link
+CROSS JOIN trakt_write ON trakt_write.user_id = trakt_link.user_id
+WHERE trakt_link.needs_link_again = 0
+ORDER BY trakt_write.user_id;
+
+-- name: UpdateTraktWriteTried :exec
+-- A write tried and not answered as done: any later try of an add is a history add with Orpheum's
+-- time for its play (D622 settled list), and one whose outcome is not known is uncertain until the
+-- title's entries are read.
+UPDATE trakt_write SET via = 'history', is_uncertain = max(is_uncertain, CAST(sqlc.arg(is_uncertain) AS INTEGER))
+WHERE id = sqlc.arg(id);
+
+-- name: UpdateTraktWriteEntriesBefore :exec
+-- The title's entries at Trakt as read before an add's first try (0111).
+UPDATE trakt_write SET entries_before = sqlc.arg(entries_before)
+WHERE id = sqlc.arg(id);
 
 -- name: UpdateTraktWriteUncertain :exec
 -- A write sent whose outcome is unknown: the title's entries are read before it is sent again.
@@ -26,6 +97,14 @@ UPDATE trakt_write SET is_uncertain = 1 WHERE id = sqlc.arg(id) AND is_uncertain
 -- A write Trakt answered, or one found already held, or refused for good.
 DELETE FROM trakt_write WHERE id = sqlc.arg(id);
 
+-- name: DeleteTraktWritesOfTitle :exec
+-- A title Trakt refused for good: nothing of it is sent for the person again (D622 section 8).
+DELETE FROM trakt_write WHERE user_id = sqlc.arg(user_id) AND work_id = sqlc.arg(work_id);
+
+-- name: DeleteEveryTraktWrite :exec
+-- The admin's switch turned off: what waits is dropped, not kept (D622 settled list).
+DELETE FROM trakt_write WHERE user_id IN (SELECT id FROM user);
+
 -- name: GetTraktWritesWaitingOfTitle :one
 -- Whether a title has an add or a remove waiting for a person: their plays are shown with the unsent
 -- writes laid over them (D622 section 8), and a play waiting to be sent is not taken by section 5.
@@ -33,6 +112,17 @@ SELECT CAST(coalesce(max(action = 'add'), 0) AS INTEGER) AS has_add,
   CAST(coalesce(max(action = 'remove'), 0) AS INTEGER) AS has_remove
 FROM trakt_write
 WHERE user_id = sqlc.arg(user_id) AND work_id = sqlc.arg(work_id);
+
+-- name: ListTraktTitlesWaiting :many
+-- The titles of a person with a write waiting, each with whether an add and a removal of the whole
+-- title wait: a history read of Trakt brings back no title a removal waits for, and takes no entry
+-- of a title an add waits for that no play here references (D622, stage 3).
+SELECT work_id, CAST(max(action = 'add') AS INTEGER) AS has_add,
+  CAST(max(action = 'remove' AND trakt_history_id IS NULL) AS INTEGER) AS has_remove
+FROM trakt_write
+WHERE user_id = sqlc.arg(user_id)
+GROUP BY work_id
+ORDER BY work_id;
 
 -- name: DeleteTraktWritesOfUser :exec
 -- Unlinking drops the unsent writes (D622 section 12), and a person's removal, which unlinks first.
@@ -50,6 +140,7 @@ WHERE (trakt_work.trakt_item_id, trakt_work.line, trakt_work.sent_trakt_at, trak
   IS NOT (excluded.trakt_item_id, excluded.line, excluded.sent_trakt_at, excluded.is_refused);
 
 -- name: GetTraktWork :one
+-- What Orpheum keeps of a title at a person's Trakt.
 SELECT trakt_item_id, line, sent_trakt_at, is_refused
 FROM trakt_work
 WHERE user_id = sqlc.arg(user_id) AND work_id = sqlc.arg(work_id);
@@ -57,3 +148,12 @@ WHERE user_id = sqlc.arg(user_id) AND work_id = sqlc.arg(work_id);
 -- name: DeleteTraktWorksOfUser :exec
 -- Unlinking drops what was kept of the titles at Trakt (D622 section 12), and a person's removal.
 DELETE FROM trakt_work WHERE user_id = sqlc.arg(user_id);
+
+-- name: GetTraktPlayItemID :one
+-- Trakt's own id of a title, from the history last read of the person's Trakt, matched by any of the
+-- title's ids: what a title's entries are read by, learnt with no request.
+SELECT CAST(trakt_item_id AS INTEGER) AS trakt_item_id
+FROM trakt_play
+WHERE user_id = sqlc.arg(user_id) AND kind = sqlc.arg(kind) AND trakt_item_id IS NOT NULL
+  AND (tmdb = sqlc.narg(tmdb) OR imdb = sqlc.narg(imdb) OR tvdb = sqlc.narg(tvdb))
+LIMIT 1;

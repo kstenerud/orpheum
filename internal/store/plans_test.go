@@ -249,6 +249,8 @@ func wholeReadsAllowed() map[string]string {
 			"person (D610)",
 		"ListTraktLinksToRead": few + "people with a Trakt link; whose watching is read, a tick at a time " +
 			"(D610, stage c)",
+		"ListTraktWriters": few + "people with a Trakt link; whose writes are sent, one each a second " +
+			"(D622 section 8)",
 		"ListTraktLinkedPeople": few + "people with a Trakt link; their history is matched every quarter " +
 			"of an hour (D610, stage c)",
 		"ListRoles":         few + "roles and people; the admin lists them (D243 section 4)",
