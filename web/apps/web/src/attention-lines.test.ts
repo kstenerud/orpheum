@@ -59,6 +59,15 @@ describe("Trakt down for the whole server", () => {
     expect(line?.to.screen).toBe("system");
   });
 
+  it("says how far this server's clock is off Trakt's, in minutes, on System (D622)", () => {
+    const t = i18n.t.bind(i18n);
+    const line = attentionLine(t, { kind: "traktClockApart", isProblem: true, count: 600 }, "en");
+    expect(line?.text).toBe(
+      "This server's clock is about 10 minutes off Trakt's. A play sent to Trakt late carries this server's time, so set its clock right.",
+    );
+    expect(line?.to.screen).toBe("system");
+  });
+
   it("says since when Trakt has not answered, on System", () => {
     const t = i18n.t.bind(i18n);
     const line = attentionLine(

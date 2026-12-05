@@ -140,6 +140,13 @@
 //     TestResume_APauseAtTraktNewerThanOursMovesTheResumePoint, TestResume_OurOwnPauseReadBackChangesNothing,
 //     TestResume_AnOlderPauseAtTraktChangesNothing, TestResume_OrpheumsClockBeingWrongChangesNoOutcome,
 //     TestResume_ASentPauseIsReadBackOnce.
+//   - The Date of each answer of Trakt's, read in the client's one request path, is measured against
+//     this server's clock: more than clockApartWarned (two minutes, D622 settled list) apart is
+//     Links.ClockApart, the admin's traktClockApart problem on System, logged once as it begins
+//     (traktClockApart) and once as it ends (traktClockTogether) with the seconds apart; an answer
+//     with no readable Date changes nothing. No outcome depends on it.
+//     TestDrift_ADateHeaderMoreThanTwoMinutesOffWarnsAndClears, TestDrift_NoDateHeaderChangesNothing,
+//     TestTrakt_TheClockApartFromTraktsIsOneItemOnSystem (internal/core/api).
 //   - Trakt down for everyone (not reached, timed out, a 5xx, an answer too long or not its JSON,
 //     or this server's app refused) is learnt by asking Answers, which needs no person's token, so
 //     one person's refused token or one failed request stays theirs. While it lasts no person's

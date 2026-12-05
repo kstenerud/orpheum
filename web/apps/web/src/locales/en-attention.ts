@@ -76,5 +76,7 @@ export const enAttention = {
       "Trakt has not answered since {{since}}. What people finish watching is sent to it once it does.",
     traktAppRefused:
       "Trakt refuses this server's app, so no one can link to Trakt or sync with it until an update of Orpheum carries a new one. Nothing here is lost.",
+    traktClockApart:
+      "This server's clock is about {{minutes}} minutes off Trakt's. A play sent to Trakt late carries this server's time, so set its clock right.",
   },
 };

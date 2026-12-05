@@ -91,6 +91,14 @@ type Client struct {
 	base *url.URL
 	// signIn is where the OAuth routes are asked.
 	signIn *url.URL
+	// dated is told the Date of each answer that has one, nil for none (D622, the clock warning).
+	dated func(ctx context.Context, date time.Time)
+}
+
+// watchDates has dated told the Date of each answer of Trakt's that has one: set once, before the
+// client's first request.
+func (client *Client) watchDates(dated func(ctx context.Context, date time.Time)) {
+	client.dated = dated
 }
 
 // New is a Client of Trakt's API at base and of its OAuth routes at signIn: BaseURL and
@@ -430,6 +438,9 @@ func (client *Client) exchangeUpTo(request *http.Request, maxBytes int64) (outbo
 	answer, err := outbound.Exchange(client.http, request, maxBytes)
 	if err != nil {
 		return answer, fmt.Errorf("trakt: %w", err)
+	}
+	if date, dateErr := http.ParseTime(answer.Header.Get("Date")); dateErr == nil && client.dated != nil {
+		client.dated(request.Context(), date) // an answer with no Date, or none readable, says nothing
 	}
 	if answer.StatusCode == http.StatusForbidden {
 		return answer, ErrAppRefused

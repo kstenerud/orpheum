@@ -53,11 +53,12 @@ type AttentionPageBody struct {
 // fields its kind names, the rest absent.
 type AttentionItemBody struct {
 	// Kind is what it is; a later server may add kinds, which a client skips (D432 §2).
-	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,rekeyEquivocated,addressesExpired,removed,deadEnds,protocolEnding,homePortExposed,scansLimited,scansUnmatched,traktNotAnswering,traktAppRefused" json:"kind"` //nolint:lll // one struct tag
+	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,rekeyEquivocated,addressesExpired,removed,deadEnds,protocolEnding,homePortExposed,scansLimited,scansUnmatched,traktNotAnswering,traktAppRefused,traktClockApart" json:"kind"` //nolint:lll // one struct tag
 	IsProblem bool   `doc:"A problem, shown first and in the problem style; otherwise a notice" json:"isProblem"`
 	// Count is how many: files waiting removal (folderWaiting), files and folders unread (unread),
 	// titles (needsMatch, seriesReadWrongly, filmsWithoutSound), jobs failed (workFailing), kinds
-	// of work alerting (unknownFailures), dead ends (deadEnds).
+	// of work alerting (unknownFailures), dead ends (deadEnds), seconds this server's clock is from
+	// Trakt's (traktClockApart).
 	Count int64 `json:"count,omitempty"`
 	// Since is when it began, in Unix milliseconds: offline, waiting, given up, down, last heard,
 	// stood aside, refused, expired, removed, last refused for its limit (scansLimited).
@@ -133,6 +134,7 @@ const (
 	attentionScansUnmatched     = "scansUnmatched"
 	attentionTraktNotAnswering  = "traktNotAnswering"
 	attentionTraktAppRefused    = "traktAppRefused"
+	attentionTraktClockApart    = "traktClockApart"
 )
 
 // attentionPage is one page's items as they are gathered.
@@ -346,17 +348,26 @@ func traktAttention(dependencies *Dependencies) attentionPage {
 	if dependencies.Trakt == nil {
 		return nil
 	}
+	var page attentionPage
 	problem, since := dependencies.Trakt.Problem()
-	kind := ""
 	switch problem {
 	case trakt.ProblemAppRefused:
-		kind = attentionTraktAppRefused
+		page = append(page, AttentionItemBody{
+			Kind: attentionTraktAppRefused, IsProblem: true, Since: since.UnixMilli(),
+		})
 	case trakt.ProblemNotAnswering:
-		kind = attentionTraktNotAnswering
+		page = append(page, AttentionItemBody{
+			Kind: attentionTraktNotAnswering, IsProblem: true, Since: since.UnixMilli(),
+		})
 	case trakt.ProblemNone:
-		return nil
 	}
-	return attentionPage{{Kind: kind, IsProblem: true, Since: since.UnixMilli()}}
+	// This server's clock far from Trakt's dates a play sent late wrongly (D622, the clock warning).
+	if by, isApart := dependencies.Trakt.ClockApart(); isApart {
+		page = append(page, AttentionItemBody{
+			Kind: attentionTraktClockApart, IsProblem: true, Count: int64(by.Abs() / time.Second),
+		})
+	}
+	return page
 }
 
 // failureItems is the item of the failures of unknown cause alerting, a problem, and the item of the

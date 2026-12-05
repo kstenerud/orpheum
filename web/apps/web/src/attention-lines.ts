@@ -94,6 +94,10 @@ const kindLines: Readonly<Record<AttentionItem["kind"], KindLine>> = {
   scansUnmatched: { place: "library" },
   traktNotAnswering: { place: "system" },
   traktAppRefused: { place: "system" },
+  traktClockApart: {
+    place: "system",
+    values: (_t, item) => ({ minutes: Math.round((item.count ?? 0) / 60) }),
+  },
 };
 
 /**

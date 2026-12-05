@@ -133,6 +133,8 @@ type Links struct {
 	importing *importing
 	// health is whether Trakt answers this server at all (health.go).
 	health health
+	// clockApart is how far this server's clock is from Trakt's (clock_apart.go).
+	clockApart clockApart
 }
 
 // NewLinks is the links of the people of database, linked through client.
@@ -140,11 +142,13 @@ func NewLinks(
 	client *Client, database *store.Database, sealer Sealer, settingsReader Settings, clockSource clock.Clock,
 	logger *slog.Logger,
 ) *Links {
-	return &Links{
+	links := &Links{
 		client: client, database: database, sealer: sealer, settings: settingsReader, clock: clockSource,
 		logger: logger, pendingByUser: map[int64]*pending{}, endedByUser: map[int64]State{},
 		refreshRetryAt: map[int64]time.Time{}, sending: newSending(), importing: newImporting(),
 	}
+	client.watchDates(links.noteTraktDate)
+	return links
 }
 
 func (links *Links) isOn(ctx context.Context) (bool, error) {

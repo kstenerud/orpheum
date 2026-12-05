@@ -29,6 +29,8 @@ type fakeTrakt struct {
 	isEntered bool
 	// refusesApp is Trakt refusing this server's registration: 403 to everything.
 	refusesApp bool
+	// date is every answer's Date header, "" for none.
+	date string
 	// requests counts every request, revokes the revokes and asks those asking what changed.
 	requests, revokes, asks int
 	// scrobbles are the scrobbles' paths, each with the token it was sent with.
@@ -48,6 +50,11 @@ func (fake *fakeTrakt) answer(writer http.ResponseWriter, request *http.Request)
 	defer fake.mutex.Unlock()
 	fake.requests++
 	writer.Header().Set("Content-Type", "application/json")
+	// No Date but the one a test sets: the server's own is the real clock's (D622, the clock warning).
+	writer.Header()["Date"] = nil
+	if fake.date != "" {
+		writer.Header().Set("Date", fake.date)
+	}
 	if fake.refusesApp {
 		writer.WriteHeader(http.StatusForbidden)
 		return
@@ -400,6 +407,42 @@ func TestTrakt_AWatchTogetherViewersWatchingGoesToTheirOwnTrakt(t *testing.T) {
 	harness.sendToTrakt(t)
 	if sent := harness.traktFake.sent(); !strings.Contains(sent, "/scrobble/stop Bearer fake-access") {
 		t.Errorf("the viewer's Trakt was sent\n%s\nwant their film's stop", sent)
+	}
+}
+
+// This server's clock more than two minutes from the Date of Trakt's answers is one admin problem on
+// System, with the seconds apart; back within two minutes, it is gone (D622, the clock warning).
+func TestTrakt_TheClockApartFromTraktsIsOneItemOnSystem(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.linkTrakt(t, admin)
+	clockApart := func() []api.AttentionItemBody {
+		harness.clock.Advance(time.Hour)
+		harness.trakt.Tick(t.Context())
+		system := attentionPages(t, harness, admin).System
+		if system == nil {
+			return nil
+		}
+		var found []api.AttentionItemBody
+		for _, item := range system.Items {
+			if item.Kind == "traktClockApart" {
+				found = append(found, item)
+			}
+		}
+		return found
+	}
+	harness.traktFake.mutex.Lock()
+	harness.traktFake.date = harness.clock.Now().Add(time.Hour + 10*time.Minute).UTC().Format(http.TimeFormat)
+	harness.traktFake.mutex.Unlock()
+	if found := clockApart(); len(found) != 1 || !found[0].IsProblem || found[0].Count != 600 {
+		t.Errorf("Trakt's clock ten minutes ahead lists %+v on System; want one problem, 600 seconds apart", found)
+	}
+	harness.traktFake.mutex.Lock()
+	harness.traktFake.date = harness.clock.Now().Add(time.Hour).UTC().Format(http.TimeFormat)
+	harness.traktFake.mutex.Unlock()
+	if found := clockApart(); len(found) != 0 {
+		t.Errorf("back on Trakt's time, System lists %+v; want no clock apart", found)
 	}
 }
 

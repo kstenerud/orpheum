@@ -312,7 +312,8 @@
               "scansLimited",
               "scansUnmatched",
               "traktNotAnswering",
-              "traktAppRefused"
+              "traktAppRefused",
+              "traktClockApart"
             ],
             "type": "string",
             "x-extensible-enum": [
@@ -354,7 +355,8 @@
               "scansLimited",
               "scansUnmatched",
               "traktNotAnswering",
-              "traktAppRefused"
+              "traktAppRefused",
+              "traktClockApart"
             ]
           },
           "libraryId": {
