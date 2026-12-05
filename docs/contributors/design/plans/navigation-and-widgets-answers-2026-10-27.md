@@ -6351,3 +6351,8 @@ recorded; a guest with no account leaving no row). All passed.
   put away by the player's own Back, the film playing on, whose next press leaves the film" failed
   once in `make check` on Firefox (a click timed out waiting for its element to be stable, 35 s)
   and passed in the next run of the same tree. Not diagnosed.
+
+**The lead's look at Simple's amended rule on the Fire TV stick (2026-12-05, file 3131, staging).**
+With no canvas on the page, the lines that only fade (at 309, 442, 456, 520 and 837 s) are each
+drawn at the foot, still, in their own italics; before the amendment each was left out. Looked at
+paused; the fade itself is not drawn, as D616 §3 now says. VQ473's steps 3 to 6 are not walked.
