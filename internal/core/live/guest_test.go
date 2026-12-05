@@ -14,10 +14,10 @@ import (
 func guestOfThePhone() (*Registry, *inbox) {
 	registry := NewRegistry(minted(), newClock(), quietLogger())
 	phoneBox := &inbox{}
-	registry.Connect(owner, phone, inFront, phoneBox.send)
-	registry.Connect(owner, laptop, inFront, (&inbox{}).send)
+	registry.Connect(owner, phone, anySession, inFront, phoneBox.send)
+	registry.Connect(owner, laptop, anySession, inFront, (&inbox{}).send)
 	registry.ExpectGuest(owner, television, phone, "TV")
-	registry.Connect(owner, television, inFront, (&inbox{}).send)
+	registry.Connect(owner, television, anySession, inFront, (&inbox{}).send)
 	return registry, phoneBox
 }
 
@@ -95,10 +95,10 @@ func TestRegistry_AGuestReceiverEndsWithItsCastOrUnusedAfterUnansweredAfter(t *t
 	t.Parallel()
 	fake := newClock()
 	registry := NewRegistry(minted(), fake, quietLogger())
-	registry.Connect(owner, phone, inFront, (&inbox{}).send)
+	registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)
 	registry.ExpectGuest(owner, television, phone, "TV")
 	guestBox := &inbox{}
-	registry.Connect(owner, television, inFront, guestBox.send)
+	registry.Connect(owner, television, anySession, inFront, guestBox.send)
 	registry.ExpectGuest(owner, laptop, phone, "Laptop")
 	if _, _, err := registry.Cast(Cast{ID: 2, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television},
 		opened(2, "secret")); err != nil {
@@ -146,9 +146,9 @@ func TestRegistry_AGuestReceiverThatLeftEndsAtOnceAndAReplacedOneSaysGoodbye(t *
 	t.Parallel()
 	fake := newClock()
 	registry := NewRegistry(minted(), fake, quietLogger())
-	registry.Connect(owner, phone, inFront, (&inbox{}).send)
+	registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)
 	registry.ExpectGuest(owner, television, phone, "TV")
-	page := registry.Connect(owner, television, inFront, (&inbox{}).send)
+	page := registry.Connect(owner, television, anySession, inFront, (&inbox{}).send)
 	if _, _, err := registry.Cast(Cast{ID: 2, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television},
 		opened(2, "secret")); err != nil {
 		t.Fatal(err)
@@ -161,14 +161,14 @@ func TestRegistry_AGuestReceiverThatLeftEndsAtOnceAndAReplacedOneSaysGoodbye(t *
 		t.Fatalf("a guest that left after its cast ended: the guests ended were %+v; want the TV at once", ended)
 	}
 	registry.ExpectGuest(owner, laptop, phone, "Laptop")
-	registry.Connect(owner, laptop, inFront, (&inbox{}).send)
+	registry.Connect(owner, laptop, anySession, inFront, (&inbox{}).send)
 	if _, _, err := registry.Cast(Cast{ID: 3, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: laptop},
 		opened(3, "secret")); err != nil {
 		t.Fatal(err)
 	}
 	const chromecast = int64(13)
 	registry.ExpectGuest(owner, chromecast, phone, "Chromecast")
-	registry.Connect(owner, chromecast, inFront, (&inbox{}).send)
+	registry.Connect(owner, chromecast, anySession, inFront, (&inbox{}).send)
 	if _, _, err := registry.Cast(Cast{ID: 4, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: chromecast},
 		opened(4, "secret")); err != nil {
 		t.Fatal(err)
@@ -189,14 +189,14 @@ func TestRegistry_AGuestReceiverByCodeWaitsLongerAndItsCastEndsIdle(t *testing.T
 	t.Parallel()
 	fake := newClock()
 	registry := NewRegistry(minted(), fake, quietLogger())
-	registry.Connect(owner, phone, inFront, (&inbox{}).send)
+	registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)
 	registry.ExpectGuestByCode(owner, television, phone, "TV")
 	registry.ExpectGuestByCode(owner, laptop, phone, "Laptop")
 	fake.Advance(GuestByCodeWaitsAfter - time.Second)
 	if ended := registry.EndGuests(); len(ended) != 0 {
 		t.Fatalf("guests by code ended before GuestByCodeWaitsAfter: %+v", ended)
 	}
-	registry.Connect(owner, television, inFront, (&inbox{}).send)
+	registry.Connect(owner, television, anySession, inFront, (&inbox{}).send)
 	if _, _, err := registry.Cast(Cast{ID: 2, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television},
 		opened(2, "secret")); err != nil {
 		t.Fatal(err)
@@ -206,9 +206,9 @@ func TestRegistry_AGuestReceiverByCodeWaitsLongerAndItsCastEndsIdle(t *testing.T
 		t.Fatalf("after GuestByCodeWaitsAfter the guests ended were %+v; want the one never cast to", ended)
 	}
 	const chromecast, tablet = int64(13), int64(14)
-	registry.Connect(owner, tablet, inFront, (&inbox{}).send)
+	registry.Connect(owner, tablet, anySession, inFront, (&inbox{}).send)
 	registry.ExpectGuest(owner, chromecast, tablet, "Chromecast")
-	registry.Connect(owner, chromecast, inFront, (&inbox{}).send)
+	registry.Connect(owner, chromecast, anySession, inFront, (&inbox{}).send)
 	if _, _, err := registry.Cast(Cast{ID: 3, UserID: owner, SenderDeviceID: tablet, ReceiverDeviceID: chromecast},
 		opened(3, "secret")); err != nil {
 		t.Fatal(err)

@@ -41,14 +41,40 @@ func (q *Queries) DeleteGrantsDerivedFromRemovedUser(ctx context.Context, userID
 	return err
 }
 
-const deleteGrantsOfRemovedUser = `-- name: DeleteGrantsOfRemovedUser :exec
+const deleteGrantsOfRemovedUser = `-- name: DeleteGrantsOfRemovedUser :many
 DELETE FROM "grant" WHERE user_id = ?1
+RETURNING kind, secret_sha256, revoked_at
 `
 
-// Every credential of theirs, live or ended: sessions, links, device codes (D154).
-func (q *Queries) DeleteGrantsOfRemovedUser(ctx context.Context, userID *int64) error {
-	_, err := q.db.ExecContext(ctx, deleteGrantsOfRemovedUser, userID)
-	return err
+type DeleteGrantsOfRemovedUserRow struct {
+	Kind         string
+	SecretSha256 []byte
+	RevokedAt    *int64
+}
+
+// Every credential of theirs, live or ended: sessions, links, device codes (D154). It names each
+// session that was live, so its live sockets can be told (D621).
+func (q *Queries) DeleteGrantsOfRemovedUser(ctx context.Context, userID *int64) ([]DeleteGrantsOfRemovedUserRow, error) {
+	rows, err := q.db.QueryContext(ctx, deleteGrantsOfRemovedUser, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DeleteGrantsOfRemovedUserRow{}
+	for rows.Next() {
+		var i DeleteGrantsOfRemovedUserRow
+		if err := rows.Scan(&i.Kind, &i.SecretSha256, &i.RevokedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const deleteInvitationLinksOfRemovedUser = `-- name: DeleteInvitationLinksOfRemovedUser :exec

@@ -99,7 +99,9 @@ func (server *Server) serveLiveSocket(
 			closing.Do(cancel) // too far behind: it reads nothing
 		}
 	}
-	registered := dependencies.Live.Connect(principal.UserID, principal.DeviceID, !hello.IsBehind, send)
+	registered := dependencies.Live.Connect(
+		principal.UserID, principal.DeviceID, principal.SessionKey, !hello.IsBehind, send,
+	)
 	device := []any{
 		logKeyUserID, principal.UserID, logKeyDeviceID, principal.DeviceID, "client", clientScriptOf(hello.Client),
 	}
@@ -160,10 +162,15 @@ func readLive(
 	}
 }
 
-// writeLive writes the registry's messages to the device until the outbox closes.
+// writeLive writes the registry's messages to the device until the outbox closes. Once it has written
+// that the device's sign-in ended, it ends the connection: the session it was opened by is over, and
+// a socket left open would go on telling a signed-out page its person's devices and casts (D621).
 func writeLive(ctx context.Context, connection togetherSocket, outbox <-chan live.Outbound, cancel context.CancelFunc) {
 	for message := range outbox {
 		if err := connection.writeJSON(ctx, message); err != nil {
+			cancel()
+		}
+		if message.Type == live.MessageSignedOut {
 			cancel()
 		}
 	}

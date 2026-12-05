@@ -12,10 +12,10 @@ func TestRegistry_AReceiverIsHandedTheSessionItsPersonHosts(t *testing.T) {
 	sessions := map[int64]int64{owner: 1}
 	registry := NewRegistry(partsIn(sessions, true).hands, newClock(), quietLogger())
 	receiver, partnerReceiver := &inbox{}, &inbox{}
-	registry.Connect(owner, phone, inFront, (&inbox{}).send)
-	registry.Connect(owner, television, inFront, receiver.send)
-	registry.Connect(partner, 20, inFront, (&inbox{}).send)
-	registry.Connect(partner, 21, inFront, partnerReceiver.send)
+	registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)
+	registry.Connect(owner, television, anySession, inFront, receiver.send)
+	registry.Connect(partner, 20, anySession, inFront, (&inbox{}).send)
+	registry.Connect(partner, 21, anySession, inFront, partnerReceiver.send)
 	ownCast := Cast{ID: 5, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television}
 	if _, _, err := registry.Cast(ownCast, Hand{Credential: "a", Session: Session{ID: 1}}); err != nil {
 		t.Fatal(err)
@@ -41,8 +41,8 @@ func TestRegistry_AGuestsReceiverIsHandedTheirPartToFollow(t *testing.T) {
 	t.Parallel()
 	registry := NewRegistry(partsIn(map[int64]int64{owner: 1}, false).hands, newClock(), quietLogger())
 	receiver := &inbox{}
-	registry.Connect(owner, phone, inFront, (&inbox{}).send)
-	registry.Connect(owner, television, inFront, receiver.send)
+	registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)
+	registry.Connect(owner, television, anySession, inFront, receiver.send)
 	cast := Cast{ID: 5, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television}
 	if _, _, err := registry.Cast(cast, Hand{Credential: "a", Session: Session{ID: 1}}); err != nil {
 		t.Fatal(err)
@@ -62,10 +62,10 @@ func TestRegistry_StartingWatchTogetherWhileCastingHandsTheReceiverItsPart(t *te
 	sessions := map[int64]int64{}
 	registry := NewRegistry(partsIn(sessions, true).hands, newClock(), quietLogger())
 	receiver, partnerReceiver := &inbox{}, &inbox{}
-	registry.Connect(owner, phone, inFront, (&inbox{}).send)
-	registry.Connect(owner, television, inFront, receiver.send)
-	registry.Connect(partner, 20, inFront, (&inbox{}).send)
-	registry.Connect(partner, 21, inFront, partnerReceiver.send)
+	registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)
+	registry.Connect(owner, television, anySession, inFront, receiver.send)
+	registry.Connect(partner, 20, anySession, inFront, (&inbox{}).send)
+	registry.Connect(partner, 21, anySession, inFront, partnerReceiver.send)
 	facts := handsFrom(registry)
 	sevenSeconds, fiftySeconds := int64(7_000), int64(50_000)
 	facts[5] = Handed{FileID: 3, ItemName: "synthetic film", PositionMs: &sevenSeconds}
@@ -110,9 +110,9 @@ func TestRegistry_AReceiverIsHandedTheSessionItsCastIsIn(t *testing.T) {
 	registry := NewRegistry(partsIn(sessions, true).hands, newClock(), quietLogger())
 	facts := handsFrom(registry)
 	facts[5] = Handed{FileID: 3}
-	registry.Connect(owner, phone, inFront, (&inbox{}).send)
+	registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)
 	first := &inbox{}
-	held := registry.Connect(owner, television, inFront, first.send)
+	held := registry.Connect(owner, television, anySession, inFront, first.send)
 	cast := Cast{ID: 5, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television}
 	if _, _, err := registry.Cast(cast, opened(cast.ID, "a")); err != nil {
 		t.Fatal(err)
@@ -126,7 +126,7 @@ func TestRegistry_AReceiverIsHandedTheSessionItsCastIsIn(t *testing.T) {
 	sessionOf(first, "cast alone,", 905)
 	registry.Disconnect(held)
 	again := &inbox{}
-	registry.Connect(owner, television, inFront, again.send)
+	registry.Connect(owner, television, anySession, inFront, again.send)
 	sessionOf(again, "its connection come back,", 905)
 	facts[5] = Handed{FileID: 4}
 	if _, err := registry.Play(owner, phone, 5); err != nil {

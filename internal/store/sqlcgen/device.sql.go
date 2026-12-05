@@ -293,7 +293,7 @@ const revokeCredentialsOfDevice = `-- name: RevokeCredentialsOfDevice :many
 UPDATE "grant" SET revoked_at = ?1
 WHERE device_id = ?2 AND revoked_at IS NULL
   AND (kind = 'session' OR (kind = 'issued_secret' AND scope = 'deviceSecret'))
-RETURNING kind
+RETURNING kind, secret_sha256
 `
 
 type RevokeCredentialsOfDeviceParams struct {
@@ -301,21 +301,26 @@ type RevokeCredentialsOfDeviceParams struct {
 	DeviceID  *int64
 }
 
+type RevokeCredentialsOfDeviceRow struct {
+	Kind         string
+	SecretSha256 []byte
+}
+
 // A removed device's sessions and its device secret: it is neither signed in nor resumed again.
-// Each one ended says its kind, so the sessions ended can be counted.
-func (q *Queries) RevokeCredentialsOfDevice(ctx context.Context, arg RevokeCredentialsOfDeviceParams) ([]string, error) {
+// Each one ended says its kind and its hash, so the sessions ended can be counted and named (D621).
+func (q *Queries) RevokeCredentialsOfDevice(ctx context.Context, arg RevokeCredentialsOfDeviceParams) ([]RevokeCredentialsOfDeviceRow, error) {
 	rows, err := q.db.QueryContext(ctx, revokeCredentialsOfDevice, arg.RevokedAt, arg.DeviceID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []string{}
+	items := []RevokeCredentialsOfDeviceRow{}
 	for rows.Next() {
-		var kind string
-		if err := rows.Scan(&kind); err != nil {
+		var i RevokeCredentialsOfDeviceRow
+		if err := rows.Scan(&i.Kind, &i.SecretSha256); err != nil {
 			return nil, err
 		}
-		items = append(items, kind)
+		items = append(items, i)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

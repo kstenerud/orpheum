@@ -16,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/auth"
 	"github.com/kstenerud/orpheum/internal/core/backup"
 	"github.com/kstenerud/orpheum/internal/core/chunks"
+	"github.com/kstenerud/orpheum/internal/core/events"
 	"github.com/kstenerud/orpheum/internal/core/failedfiles"
 	"github.com/kstenerud/orpheum/internal/core/identify"
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
@@ -112,6 +113,9 @@ type Parts struct {
 // runs: the node channel it listens with, the job queue's runners and sweeps (Runners, Sweeps), and
 // the loops beside them.
 type Services struct {
+	// events is the one bus the core's notices go through, its listeners subscribed here alone and
+	// sealed as Build ends (D621).
+	events *events.Bus
 	// API is what the API answers with. Its caller adds what the config alone makes: the discovery,
 	// the port mapping, the reachability check, the voice relay, the System page's facts and the
 	// config file's keys.
@@ -207,8 +211,10 @@ const nodeWorkMaxSilence = 5 * time.Minute
 // a stop left running to the queue. It starts nothing: the composition root runs the node channel,
 // the runners and the loops.
 func Build(ctx context.Context, parts Parts) (*Services, error) {
-	services := &Services{clock: parts.Clock, settings: parts.Settings}
-	services.API = buildAccounts(ctx, parts)
+	services := &Services{
+		clock: parts.Clock, settings: parts.Settings, events: events.New(parts.Logger, events.InSubscriptionOrder),
+	}
+	services.API = buildAccounts(ctx, parts, services.events)
 	strangersFolder, strangersErr := parts.Directories.OpenStrangerReports()
 	if strangersErr != nil {
 		return nil, fmt.Errorf("strangers' reports: %w", strangersErr)
@@ -262,9 +268,8 @@ func Build(ctx context.Context, parts Parts) (*Services, error) {
 			failedfiles.DiscardPlayerFailuresOfFiles,
 		},
 	})
-	dependencies.Playback, dependencies.Subtitles, dependencies.Artwork, dependencies.Chunks =
-		services.playback, services.subtitles, services.artwork, services.chunks
-	dependencies.Trickplay = services.Trickplay
+	dependencies.Playback, dependencies.Subtitles, dependencies.Artwork, dependencies.Chunks, dependencies.Trickplay =
+		services.playback, services.subtitles, services.artwork, services.chunks, services.Trickplay
 	if err := services.wireJobsInto(ctx, parts); err != nil {
 		return nil, err
 	}
@@ -282,12 +287,14 @@ func Build(ctx context.Context, parts Parts) (*Services, error) {
 	// Every kind's retry is registered: the failures an earlier start gave up for an unknown cause
 	// are tried once more, before any runner or sweep starts (D511 §4).
 	services.UnknownFailures.RetryEarlierStarts(ctx)
+	// Every listener is subscribed: none may be added once the server runs (D621 §3).
+	services.events.Seal()
 	return services, nil
 }
 
 // buildAccounts is the accounts and what is kept beside them: the secrets, sealed by the secret key,
 // the sign-ins, a person's preferences, the backups and the filing reports.
-func buildAccounts(ctx context.Context, parts Parts) api.Dependencies {
+func buildAccounts(ctx context.Context, parts Parts, bus *events.Bus) api.Dependencies {
 	secretStore := secrets.NewStore(parts.Database, parts.SecretKey, parts.Clock, parts.Random, parts.Settings)
 	authService := auth.NewService(parts.Database, parts.Clock, parts.Random, parts.Settings)
 	// Each link keeps its secret sealed, so a person's own link can be shown to them again (K7).
@@ -296,6 +303,8 @@ func buildAccounts(ctx context.Context, parts Parts) api.Dependencies {
 	authService.SetKeySalt(parts.KeySalt)
 	// A removed device's choices go with it, however it is removed.
 	authService.ForgetWithEachDevice(preferences.ForgetPreferencesOfDevice)
+	// However a session ends, auth tells it once it is committed (D621).
+	authService.TellsSessionsEndedTo(bus.SessionsEnded)
 	backups := backup.NewService(parts.Database, parts.Directories, parts.Clock)
 	if parts.BackupCopies != nil {
 		backups.KeepCopiesIn(parts.BackupCopies, func(ctx context.Context) (bool, error) {
@@ -627,6 +636,14 @@ func (services *Services) wireJobsInto(ctx context.Context, parts Parts) error {
 	dependencies.Together.OnCastMovedAlong(castMovedAlong(ctx, dependencies, parts.Logger))
 	// Each page of a person whose Watch Together part changed reads it again, whatever changed it.
 	dependencies.Together.OnPartChanged(dependencies.Live.TellTogetherChanged)
+	// Each live socket a session that ended was signed in by is told so and closes, however it ended:
+	// a removed device, a sign-out here or elsewhere, a changed password, a removed person (D621).
+	registry := dependencies.Live
+	if err := services.events.SessionsEnded.Subscribe(func(_ context.Context, ended events.SessionsEnded) {
+		registry.SignedOut(ended.UserID, ended.SessionKeys)
+	}); err != nil {
+		return err
+	}
 	// The last resort when the server's upload cannot carry its players at their lowest (D286 §5).
 	dependencies.Playback.SendAwayBy(func() (int64, int64, bool) {
 		return dependencies.Together.SendAwayNewest(playback.UploadFullReason)

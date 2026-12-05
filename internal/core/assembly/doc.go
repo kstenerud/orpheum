@@ -37,6 +37,11 @@
 //     TestBuild_TriesOnceMoreTheFetchesAnEarlierStartGaveUpForAnUnknownCause.
 //   - The problem reports the API makes hold the files that failed: Build gives the keeper the API's
 //     list of them (D583 §5). TestProblemReports_AReportMadeByTheAssembledServerHoldsTheFilesThatFailed.
+//   - The one event bus (internal/core/events) is made here, its listeners subscribed here alone, and
+//     sealed as Build ends, so none is added while the server runs (D621 §3): sessions ended, told by
+//     auth, closes the live sockets of the sessions that ended. Enforced through the API by
+//     TestLive_AChangedPasswordSignsTheOtherSessionsLiveSocketsOut in internal/core/api, whose harness
+//     is made by Build, and the seal by TestTopic_ASubscribeAfterSealIsRefused in internal/core/events.
 //   - A cast leaving its caster's Watch Together part ends for its film only where its caster is
 //     found not to reach it, never for a read of their rights that failed, which plays it on alone
 //     with a warning (D555 §7). TestCastMoved_ACastWhoseCastersRightsCannotBeReadPlaysOnAlone and
@@ -45,6 +50,7 @@
 // # Read before changing
 //
 //   - D351: why the assembly is a package of its own, and what stays in cmd/orpheum.
+//   - D621: the event bus, and what it does not replace: the hooks wired here stay hooks.
 //   - D231 §3, §4: the sweeps and the runners.
 //   - D234 §7: the exchanges, which give the nodes their work.
 //   - D212: the artwork service and identify never import each other; the wiring here joins them.

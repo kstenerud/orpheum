@@ -200,20 +200,24 @@ func (service *Service) Register(
 	}
 	// A new password from a registration link ends every session the person had: the link is how
 	// someone who lost their password, or had it taken, gets back in (the second audit's K1).
+	var ended [][]byte
 	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		if updateErr := queries.UpdateUserPasswordHash(ctx, sqlcgen.UpdateUserPasswordHashParams{
 			ID: userID, PasswordHash: hash,
 		}); updateErr != nil {
 			return updateErr
 		}
-		_, revokeErr := queries.RevokeSessionsOfUserExceptSession(ctx, sqlcgen.RevokeSessionsOfUserExceptSessionParams{
-			RevokedAt: new(service.clock.Now().UnixMilli()), UserID: &userID,
-		})
+		var revokeErr error
+		ended, revokeErr = queries.RevokeSessionsOfUserExceptSession(ctx,
+			sqlcgen.RevokeSessionsOfUserExceptSessionParams{
+				RevokedAt: new(service.clock.Now().UnixMilli()), UserID: &userID,
+			})
 		return revokeErr
 	})
 	if err != nil {
 		return Issued{}, fmt.Errorf("set the password: %w", err)
 	}
+	service.tellSessionsEnded(ctx, userID, ended)
 	if keepErr := service.keepRealmKeyOfUser(ctx, userID, password); keepErr != nil {
 		return Issued{}, keepErr
 	}
@@ -266,20 +270,25 @@ func (service *Service) ChangePassword(
 	if err != nil {
 		return err
 	}
+	var ended [][]byte
 	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		if updateErr := queries.UpdateUserPasswordHash(ctx, sqlcgen.UpdateUserPasswordHashParams{
 			ID: userID, PasswordHash: hash,
 		}); updateErr != nil {
 			return updateErr
 		}
-		_, revokeErr := queries.RevokeSessionsOfUserExceptSession(ctx, sqlcgen.RevokeSessionsOfUserExceptSessionParams{
-			RevokedAt: new(service.clock.Now().UnixMilli()), UserID: &userID, KeepSecretSha256: tokenHash(keepToken),
-		})
+		var revokeErr error
+		ended, revokeErr = queries.RevokeSessionsOfUserExceptSession(ctx,
+			sqlcgen.RevokeSessionsOfUserExceptSessionParams{
+				RevokedAt: new(service.clock.Now().UnixMilli()), UserID: &userID,
+				KeepSecretSha256: tokenHash(keepToken),
+			})
 		return revokeErr
 	})
 	if err != nil {
 		return err
 	}
+	service.tellSessionsEnded(ctx, userID, ended)
 	return service.keepRealmKey(ctx, userID, user.Name, newPassword, true)
 }
 
@@ -356,13 +365,15 @@ type Forget func(ctx context.Context, queries *sqlcgen.Queries, userID int64) er
 // §1): each of forgets deletes what was theirs alone, or forgets that they set what everyone
 // shares, from the tables another package writes, in the same transaction; then their credentials,
 // whose next request is refused, their devices and their realm key go, and their row stays only as
-// a nameless tombstone, so ids are never reused and their name is free for someone new.
+// a nameless tombstone, so ids are never reused and their name is free for someone new. Their sessions
+// that were live are told ended once it is committed (TellsSessionsEndedTo).
 func (service *Service) RemoveUser(ctx context.Context, byUserID, userID int64, forgets ...Forget) error {
 	if byUserID == userID {
 		return ErrRemoveSelf
 	}
 	now := service.clock.Now().UnixMilli()
-	return service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	var ended [][]byte
+	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		removed, err := queries.RemoveUser(ctx, sqlcgen.RemoveUserParams{RemovedAt: &now, ID: userID})
 		if err != nil {
 			return fmt.Errorf("remove user %d: %w", userID, err)
@@ -386,7 +397,7 @@ func (service *Service) RemoveUser(ctx context.Context, byUserID, userID int64, 
 			{"invitations' links", queries.DeleteInvitationLinksOfRemovedUser},
 			{"invitations", queries.DeleteInvitationsOfRemovedUser},
 			{"derived credentials", queries.DeleteGrantsDerivedFromRemovedUser},
-			{"credentials", queries.DeleteGrantsOfRemovedUser},
+			{"credentials", deleteGrantsNotingSessionsEnded(queries, &ended)},
 			{"devices", queries.DeleteDevicesOfRemovedUser},
 		} {
 			if err = step.deleteOf(ctx, &userID); err != nil {
@@ -401,6 +412,11 @@ func (service *Service) RemoveUser(ctx context.Context, byUserID, userID int64, 
 		}
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	service.tellSessionsEnded(ctx, userID, ended)
+	return nil
 }
 
 // ErrNotAnAdminAway is a setting for administering from away that is none of D302's values.
@@ -415,4 +431,20 @@ func (service *Service) SetAdminAway(ctx context.Context, userID int64, adminAwa
 	return service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		return queries.SetAdminAway(ctx, sqlcgen.SetAdminAwayParams{AdminAway: adminAway, ID: userID})
 	})
+}
+
+// deleteGrantsNotingSessionsEnded deletes a removed person's credentials, adding to ended the hash of
+// each of their sessions that was live, to be told ended once the removal is committed.
+func deleteGrantsNotingSessionsEnded(
+	queries *sqlcgen.Queries, ended *[][]byte,
+) func(context.Context, *int64) error {
+	return func(ctx context.Context, userID *int64) error {
+		deleted, err := queries.DeleteGrantsOfRemovedUser(ctx, userID)
+		for _, each := range deleted {
+			if each.Kind == grantKindSession && each.RevokedAt == nil {
+				*ended = append(*ended, each.SecretSha256)
+			}
+		}
+		return err
+	}
 }

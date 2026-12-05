@@ -194,6 +194,15 @@
 //     TestSetDataCaps_AreKeptOnTheDeviceAndOnlyItsOwnerSetsThem and
 //     TestSignOutElsewhere_EndsEverySessionButTheAskingOneAndKeepsTheDevicesListed.
 //
+//   - Every change that ends a person's live sessions tells the sessions-ended topic which, by their
+//     keys and never their tokens, once it is committed and outside any lock: a removed device, a
+//     sign-out, signing out elsewhere, a changed password, a registration link's new password, a
+//     reset of the admin and a removed person (D621 §1, §2). This package alone publishes it (§4).
+//     Enforced by TestRemoveDevice_PublishesTheSessionsEndedAfterTheirCommit,
+//     TestSessionsEnded_EveryWayASessionEndsTellsTheSessionsItEnded and
+//     TestSessionsEnded_ARemovedPersonsSessionsAreToldAndAnEndedOneIsNot; the one publisher by review
+//     until its architecture test is in internal/archtest.
+//
 //   - An admin removes a person, never themselves (so an admin remains), deleting what was theirs
 //     (D305 §1): their watching, positions and preferences, their credentials, live or ended, with
 //     what names them, their devices and their away-from-home keys; who set what everyone shares is

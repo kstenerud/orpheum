@@ -136,7 +136,10 @@ type person struct {
 type connection struct {
 	id       int64
 	deviceID int64
-	send     Sender
+	// sessionKey is the session the connection was signed in by (auth's Principal.SessionKey), whose
+	// end tells it its sign-in ended (SignedOut).
+	sessionKey string
+	send       Sender
 	// frontSince orders the connections in front: the registry's count as this one last came to the
 	// front, or 0 while its tab is behind another (D338 §2).
 	frontSince int64
@@ -179,11 +182,11 @@ func (registry *Registry) handed(held *heldCast) Handed {
 	return registry.handedOf(held.ID, held.UserID)
 }
 
-// Connect registers a connection of userID's device deviceID, its tab in front or behind (isInFront),
-// sending to send: it is told the person's devices connected now and those in front, and so is every
-// other connection of theirs when that changes; a cast to the device that no connection holds is
-// handed to it if it is in front (D338 §2).
-func (registry *Registry) Connect(userID, deviceID int64, isInFront bool, send Sender) Connection {
+// Connect registers a connection of userID's device deviceID, signed in by the session sessionKey
+// names, its tab in front or behind (isInFront), sending to send: it is told the person's devices
+// connected now and those in front, and so is every other connection of theirs when that changes; a
+// cast to the device that no connection holds is handed to it if it is in front (D338 §2).
+func (registry *Registry) Connect(userID, deviceID int64, sessionKey string, isInFront bool, send Sender) Connection {
 	registry.mutex.Lock()
 	defer registry.mutex.Unlock()
 	owner := registry.people[userID]
@@ -193,7 +196,7 @@ func (registry *Registry) Connect(userID, deviceID int64, isInFront bool, send S
 	}
 	wasConnected, wasInFront := owner.isConnected(deviceID), owner.isInFront(deviceID)
 	registry.lastID++
-	opened := &connection{id: registry.lastID, deviceID: deviceID, send: send}
+	opened := &connection{id: registry.lastID, deviceID: deviceID, sessionKey: sessionKey, send: send}
 	if isInFront {
 		registry.fronts++
 		opened.frontSince = registry.fronts
@@ -265,9 +268,11 @@ func (registry *Registry) Disconnect(gone Connection) {
 	}
 }
 
-// SignedOut tells every connection of userID's device deviceID that its sign-in ended: the device
-// was removed, and a page left showing would learn it only at its next request.
-func (registry *Registry) SignedOut(userID, deviceID int64) {
+// SignedOut tells every connection of userID's signed in by one of the sessions sessionKeys names
+// that its sign-in ended, however it ended (D621): a page left showing would learn it only at its next
+// request. The socket closes on the message (internal/core/api's live socket), and its closing
+// disconnects it.
+func (registry *Registry) SignedOut(userID int64, sessionKeys []string) {
 	registry.mutex.Lock()
 	defer registry.mutex.Unlock()
 	owner := registry.people[userID]
@@ -275,7 +280,7 @@ func (registry *Registry) SignedOut(userID, deviceID int64) {
 		return
 	}
 	for _, each := range owner.connections {
-		if each.deviceID == deviceID {
+		if slices.Contains(sessionKeys, each.sessionKey) {
 			each.send(Outbound{Type: MessageSignedOut})
 		}
 	}

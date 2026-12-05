@@ -292,7 +292,6 @@ func (server *Server) removeDevice(
 	if err != nil {
 		return server.deviceAnswer(ctx, action, err)
 	}
-	dependencies.Live.SignedOut(userID, deviceID)
 	server.logger.InfoContext(ctx, "a device was removed",
 		slogx.EventKey, "deviceRemoved",
 		"byUserId", remover.UserID, "userId", userID, "deviceId", deviceID, "sessionsEnded", sessionsEnded)

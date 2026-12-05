@@ -5206,3 +5206,18 @@ item, and the owner is given only the steps that table says the lead cannot do (
      item "Trakt refuses this server's app…", and whether the card's Link is greyed out while
      Unlink still works.
   (`internal/core/providers/trakt/health.go`)
+- [ ] **VQ472** — A page left open on another device goes to sign in at once when its session ends
+  some other way than removing its device (D621). The socket's close is tested; only a real page
+  shows that it leaves for sign in, and nothing it showed stays. On staging, signed in as `admin`
+  on a laptop and on a phone, both on the Home page:
+  1. On the laptop, open Your account, and use Change password. Within five seconds, report
+     whether the phone left for the sign-in page by itself, without a tap, and whether the laptop
+     stayed signed in.
+  2. Sign the phone in again with the new password. On the laptop, under Your devices, use "Sign out
+     everywhere else".
+     Report whether the phone left for the sign-in page by itself within five seconds.
+  3. Sign the phone in again, then on the laptop sign out. Report whether the laptop's page went to
+     sign in, and whether the phone stayed signed in.
+  4. Change the password back on either device.
+  5. If any step shows an error, report its words and the time, for the core's log.
+  (`internal/core/auth/sessions_ended_test.go`, `internal/core/api/live_signed_out_test.go`)

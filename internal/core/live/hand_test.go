@@ -22,8 +22,8 @@ func newHandStage(t *testing.T) *handStage {
 	stage := &handStage{sessions: map[int64]int64{}, box: &inbox{}}
 	stage.hub = partsIn(stage.sessions, true)
 	stage.registry = NewRegistry(stage.hub.hands, newClock(), quietLogger())
-	stage.registry.Connect(owner, phone, inFront, (&inbox{}).send)
-	stage.held = stage.registry.Connect(owner, television, inFront, stage.box.send)
+	stage.registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)
+	stage.held = stage.registry.Connect(owner, television, anySession, inFront, stage.box.send)
 	cast := Cast{ID: 5, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television}
 	if _, _, err := stage.registry.Cast(cast, opened(cast.ID, "a")); err != nil {
 		t.Fatal(err)
@@ -35,7 +35,7 @@ func newHandStage(t *testing.T) *handStage {
 func (stage *handStage) reconnect() {
 	stage.registry.Disconnect(stage.held)
 	stage.box = &inbox{}
-	stage.held = stage.registry.Connect(owner, television, inFront, stage.box.send)
+	stage.held = stage.registry.Connect(owner, television, anySession, inFront, stage.box.send)
 }
 
 // isHanded fails the test unless the TV was last handed credential in session.

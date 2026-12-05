@@ -86,10 +86,16 @@
 //     keeps no session a cast took a part in. Enforced through the API by
 //     TestCast_AGuestsCastOfTheHostsFilmEndsWithTheSession in internal/core/api and, at the hub, by
 //     TestHub_EveryWayASessionEndsIsToldWithThePartsCastsEndWith in internal/core/together.
-//   - A device removed (D218 §4) is told its sign-in ended on each of its connections, and no other
-//     device is, so its page goes to sign in at once. Enforced by
-//     TestRegistry_ARemovedDeviceIsToldItsSignInEnded and, through the socket,
-//     TestLive_ARemovedDeviceIsToldItsSignInEnded in internal/core/api.
+//   - Each connection signed in by a session that ended, however it ended (a removed device, D218
+//     §4; a sign-out here or elsewhere; a changed password; a removed person), is told its sign-in
+//     ended and its socket closes, and no connection of another session is, so its page goes to sign
+//     in at once (D621). A connection is matched by its session's key, never by its token. Enforced
+//     by TestRegistry_ARemovedDeviceIsToldItsSignInEnded and, through the socket,
+//     TestLive_ARemovedDeviceIsToldItsSignInEnded,
+//     TestLive_AChangedPasswordSignsTheOtherSessionsLiveSocketsOut,
+//     TestLive_SigningOutElsewhereSignsTheOtherSessionsLiveSocketsOut,
+//     TestLive_ASignOutSignsItsOwnLiveSocketOut and TestLive_ARemovedPersonsLiveSocketsAreSignedOut
+//     in internal/core/api.
 //   - Every connection of a person whose Watch Together part changed, by any path, is told so
 //     (MessageTogether), and no other is, so each page of theirs left open reads it again rather
 //     than offering what is no longer so. Enforced by

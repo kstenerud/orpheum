@@ -90,11 +90,11 @@ func (service *Service) ForgetWithEachDevice(forgets ...ForgetDevice) {
 }
 
 // RemoveDevice revokes one of a person's devices (D218 §4): it leaves their list, and its
-// sessions end at their next request; what each of ForgetWithEachDevice's forgets keeps of it goes
-// with it. It says how many sessions it ended.
+// sessions end at their next request, their live sockets told at once (TellsSessionsEndedTo); what
+// each of ForgetWithEachDevice's forgets keeps of it goes with it. It says how many sessions it ended.
 func (service *Service) RemoveDevice(ctx context.Context, userID, deviceID int64) (int64, error) {
 	now := service.clock.Now().UnixMilli()
-	var sessionsEnded int64
+	var sessionsEnded [][]byte
 	err := service.onOwnDevice(ctx, userID, deviceID, func(queries *sqlcgen.Queries) error {
 		ended, err := queries.RevokeCredentialsOfDevice(ctx, sqlcgen.RevokeCredentialsOfDeviceParams{
 			RevokedAt: &now, DeviceID: &deviceID,
@@ -102,9 +102,9 @@ func (service *Service) RemoveDevice(ctx context.Context, userID, deviceID int64
 		if err != nil {
 			return fmt.Errorf("end the device's sessions: %w", err)
 		}
-		for _, kind := range ended {
-			if kind == grantKindSession {
-				sessionsEnded++
+		for _, each := range ended {
+			if each.Kind == grantKindSession {
+				sessionsEnded = append(sessionsEnded, each.SecretSha256)
 			}
 		}
 		for _, forget := range service.deviceForgets {
@@ -117,7 +117,8 @@ func (service *Service) RemoveDevice(ctx context.Context, userID, deviceID int64
 	if err != nil {
 		return 0, err
 	}
-	return sessionsEnded, nil
+	service.tellSessionsEnded(ctx, userID, sessionsEnded)
+	return int64(len(sessionsEnded)), nil
 }
 
 // SignOutHere signs out the asking session on its own device, and removes the device (D320 §1): every
@@ -146,7 +147,7 @@ func (service *Service) SignOutHere(ctx context.Context, principal Principal, to
 // audit's K1).
 // It says how many sessions it ended.
 func (service *Service) SignOutElsewhere(ctx context.Context, userID int64, keepToken string) (int64, error) {
-	var sessionsEnded int64
+	var sessionsEnded [][]byte
 	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		var revokeErr error
 		sessionsEnded, revokeErr = queries.RevokeSessionsOfUserExceptSession(ctx,
@@ -159,7 +160,8 @@ func (service *Service) SignOutElsewhere(ctx context.Context, userID int64, keep
 	if err != nil {
 		return 0, fmt.Errorf("sign user %d out elsewhere: %w", userID, err)
 	}
-	return sessionsEnded, nil
+	service.tellSessionsEnded(ctx, userID, sessionsEnded)
+	return int64(len(sessionsEnded)), nil
 }
 
 // onOwnDevice runs change on a device of the person's, or answers ErrNoDevice.

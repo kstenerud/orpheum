@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/clientnet"
+	"github.com/kstenerud/orpheum/internal/core/events"
 	"github.com/kstenerud/orpheum/internal/core/textindex"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
@@ -207,6 +208,29 @@ type Service struct {
 	// deviceForgets delete what another package keeps of a device as it is removed
 	// (ForgetWithEachDevice); none deletes nothing.
 	deviceForgets []ForgetDevice
+	// sessionsEnded is told of the sessions each change ends, after its commit (TellsSessionsEndedTo);
+	// nil tells no one.
+	sessionsEnded *events.Topic[events.SessionsEnded]
+}
+
+// TellsSessionsEndedTo has every change that ends sessions tell topic which, once it is committed:
+// a removed device, a sign-out here or elsewhere, a changed or reset password, a reset of the admin
+// and a removed person alike (D621). Set at assembly; without it, nothing is told.
+func (service *Service) TellsSessionsEndedTo(topic *events.Topic[events.SessionsEnded]) {
+	service.sessionsEnded = topic
+}
+
+// tellSessionsEnded tells the sessions-ended topic of userID's sessions whose grants' hashes are
+// ended, named by their keys; none ended tells nothing. The caller has committed, and holds no lock.
+func (service *Service) tellSessionsEnded(ctx context.Context, userID int64, ended [][]byte) {
+	if len(ended) == 0 {
+		return
+	}
+	keys := make([]string, 0, len(ended))
+	for _, hash := range ended {
+		keys = append(keys, hex.EncodeToString(hash))
+	}
+	service.sessionsEnded.Publish(ctx, events.SessionsEnded{UserID: userID, SessionKeys: keys})
 }
 
 // OnSignInLimitFull has onFull told when the failed-sign-in limit holds all the keys it may and
@@ -712,13 +736,30 @@ func whyNotLive(ctx context.Context, queries *sqlcgen.Queries, hash []byte) erro
 	return ErrSessionExpired
 }
 
-// SignOut revokes a session; revoking one already gone is not an error.
+// SignOut revokes a session; revoking one already gone is not an error. A live session's person is
+// told it ended (TellsSessionsEndedTo).
 func (service *Service) SignOut(ctx context.Context, token string) error {
-	return service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
-		return queries.MarkGrantRevoked(ctx, sqlcgen.MarkGrantRevokedParams{
-			SecretSha256: tokenHash(token), RevokedAt: new(service.clock.Now().UnixMilli()),
-		})
+	hash, now := tokenHash(token), service.clock.Now().UnixMilli()
+	var endedOf *int64
+	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+		live, lookErr := store.OrNotFound(queries.GetLiveGrant(ctx, sqlcgen.GetLiveGrantParams{
+			SecretSha256: hash, Now: &now,
+		}))
+		if lookErr != nil && !errors.Is(lookErr, store.ErrNotFound) {
+			return lookErr
+		}
+		if lookErr == nil && live.Kind == grantKindSession {
+			endedOf = live.UserID
+		}
+		return queries.MarkGrantRevoked(ctx, sqlcgen.MarkGrantRevokedParams{SecretSha256: hash, RevokedAt: &now})
 	})
+	if err != nil {
+		return err
+	}
+	if endedOf != nil {
+		service.tellSessionsEnded(ctx, *endedOf, [][]byte{hash})
+	}
+	return nil
 }
 
 func tokenHash(token string) []byte {

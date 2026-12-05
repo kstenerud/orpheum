@@ -32,6 +32,8 @@ func (service *Service) ResetAdmin(ctx context.Context, name, password string) (
 		return AdminReset{}, err
 	}
 	var reset AdminReset
+	var promoted int64
+	var ended [][]byte
 	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		demoted, demoteErr := queries.DemoteAdministrators(ctx)
 		if demoteErr != nil {
@@ -53,11 +55,15 @@ func (service *Service) ResetAdmin(ctx context.Context, name, password string) (
 		if lookErr != nil {
 			return fmt.Errorf("find %q: %w", name, lookErr)
 		}
-		return promote(ctx, queries, user.ID, admin.ID, hash, service.clock.Now().UnixMilli())
+		promoted = user.ID
+		var promoteErr error
+		ended, promoteErr = promote(ctx, queries, user.ID, admin.ID, hash, service.clock.Now().UnixMilli())
+		return promoteErr
 	})
 	if err != nil {
 		return AdminReset{}, err
 	}
+	service.tellSessionsEnded(ctx, promoted, ended)
 	// The new password's away-from-home key, linked or not: an old password's key left standing would
 	// let the old password in from away once the core is linked (D527 §2.2).
 	user, err := service.database.Read().GetLiveUserByName(ctx, name)
@@ -70,18 +76,20 @@ func (service *Service) ResetAdmin(ctx context.Context, name, password string) (
 	return reset, nil
 }
 
-// promote gives a person the admin role and a new password, and ends their sessions.
-func promote(ctx context.Context, queries *sqlcgen.Queries, userID, adminRoleID int64, hash []byte, now int64) error {
+// promote gives a person the admin role and a new password, and ends their sessions, the hashes of
+// which it returns.
+func promote(
+	ctx context.Context, queries *sqlcgen.Queries, userID, adminRoleID int64, hash []byte, now int64,
+) ([][]byte, error) {
 	if err := queries.UpdateUserRole(ctx, sqlcgen.UpdateUserRoleParams{ID: userID, RoleID: adminRoleID}); err != nil {
-		return fmt.Errorf("make person %d the admin: %w", userID, err)
+		return nil, fmt.Errorf("make person %d the admin: %w", userID, err)
 	}
 	if err := queries.UpdateUserPasswordHash(ctx, sqlcgen.UpdateUserPasswordHashParams{
 		ID: userID, PasswordHash: hash,
 	}); err != nil {
-		return fmt.Errorf("set person %d's password: %w", userID, err)
+		return nil, fmt.Errorf("set person %d's password: %w", userID, err)
 	}
-	_, err := queries.RevokeSessionsOfUserExceptSession(ctx, sqlcgen.RevokeSessionsOfUserExceptSessionParams{
+	return queries.RevokeSessionsOfUserExceptSession(ctx, sqlcgen.RevokeSessionsOfUserExceptSessionParams{
 		RevokedAt: &now, UserID: &userID,
 	})
-	return err
 }

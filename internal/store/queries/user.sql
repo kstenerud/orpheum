@@ -115,9 +115,11 @@ DELETE FROM invitation WHERE made_user_id = sqlc.arg(user_id);
 DELETE FROM "grant"
 WHERE parent_secret_sha256 IN (SELECT owned.secret_sha256 FROM "grant" AS owned WHERE owned.user_id = sqlc.arg(user_id));
 
--- name: DeleteGrantsOfRemovedUser :exec
--- Every credential of theirs, live or ended: sessions, links, device codes (D154).
-DELETE FROM "grant" WHERE user_id = sqlc.arg(user_id);
+-- name: DeleteGrantsOfRemovedUser :many
+-- Every credential of theirs, live or ended: sessions, links, device codes (D154). It names each
+-- session that was live, so its live sockets can be told (D621).
+DELETE FROM "grant" WHERE user_id = sqlc.arg(user_id)
+RETURNING kind, secret_sha256, revoked_at;
 
 -- name: DeleteDevicesOfRemovedUser :exec
 -- Their devices, once their plays, which name them, are deleted.

@@ -46,12 +46,13 @@ LIMIT 1;
 SELECT kind, revoked_at, expires_at, last_used_at, issued_at FROM "grant" WHERE secret_sha256 = sqlc.arg(secret_sha256);
 
 
--- name: RevokeSessionsOfUserExceptSession :execrows
+-- name: RevokeSessionsOfUserExceptSession :many
 -- Every live session of the person's but one, the one asking: signing out everywhere else, and a
--- changed password. It says how many it ended.
+-- changed password. It names each it ended, so their live sockets can be told (D621).
 UPDATE "grant" SET revoked_at = sqlc.arg(revoked_at)
 WHERE user_id = sqlc.arg(user_id) AND kind = 'session' AND revoked_at IS NULL
-  AND secret_sha256 IS NOT sqlc.arg(keep_secret_sha256);
+  AND secret_sha256 IS NOT sqlc.arg(keep_secret_sha256)
+RETURNING secret_sha256;
 
 -- name: BecomeOwnLink :exec
 -- A used registration link, or invitation, becomes its person's own link: it locates the core for

@@ -222,7 +222,7 @@ func TestLive_ARemovedDeviceIsToldItsSignInEnded(t *testing.T) {
 		http.StatusNoContent && removed.status != http.StatusOK {
 		t.Fatalf("DELETE /me/devices/%d = %d %s", tv, removed.status, removed.body)
 	}
-	tvSocket.await(live.MessageSignedOut, func(live.Outbound) bool { return true })
+	tvSocket.awaitSignedOut()
 }
 
 // A cast started from a film paused hands its receiver the film paused there, so the TV opens it

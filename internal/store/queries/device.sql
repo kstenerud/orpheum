@@ -79,11 +79,11 @@ UPDATE device SET removed_at = sqlc.arg(removed_at) WHERE id = sqlc.arg(id);
 
 -- name: RevokeCredentialsOfDevice :many
 -- A removed device's sessions and its device secret: it is neither signed in nor resumed again.
--- Each one ended says its kind, so the sessions ended can be counted.
+-- Each one ended says its kind and its hash, so the sessions ended can be counted and named (D621).
 UPDATE "grant" SET revoked_at = sqlc.arg(revoked_at)
 WHERE device_id = sqlc.arg(device_id) AND revoked_at IS NULL
   AND (kind = 'session' OR (kind = 'issued_secret' AND scope = 'deviceSecret'))
-RETURNING kind;
+RETURNING kind, secret_sha256;
 
 -- name: RevokeDeviceSecretsOfDevice :exec
 -- The device secrets a device held before a sign-in issued it a new one (the third audit's A8).
