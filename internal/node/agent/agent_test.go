@@ -203,15 +203,7 @@ func startFakeCore(t *testing.T) (*fakeCore, string) {
 		if err := json.NewDecoder(request.Body).Decode(&changed); isMalformed(err) {
 			t.Error(err)
 		}
-		core.mutex.Lock()
-		isRefused := core.changesToRefuse > 0
-		core.changesToRefuse--
-		core.mutex.Unlock()
-		if isRefused {
-			http.Error(writer, "the change is not one the core takes", http.StatusBadRequest)
-		} else if handOn(core, core.changes, changed) {
-			_, _ = writer.Write([]byte("{}")) //nolint:errcheck // a node that went away has no use for it
-		}
+		core.takeChanged(writer, changed)
 	})
 	socket := core.serve(t, mux)
 	return core, socket

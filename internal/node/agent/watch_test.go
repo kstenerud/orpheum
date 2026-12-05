@@ -4,6 +4,7 @@ package agent
 
 import (
 	"log/slog"
+	"net/http"
 	"slices"
 	"testing"
 	"time"
@@ -96,4 +97,18 @@ func TestAgent_ANoticeTheCoreDoesNotTakeIsWarnedOfByItsRootsID(t *testing.T) {
 	logged.AwaitEvent(t, "watchedChangeNotTaken", "level=WARN", "rootId=9 ")
 	logged.AwaitEvent(t, "watchedChangeNotTaken", "level=DEBUG", "path=Shows/Dag")
 	testutil.RequirePathOnlyAtDebug(t, logged.String(), "watchedChangeNotTaken", "Shows/Dag", "rootId=9 ")
+}
+
+// takeChanged answers a watcher's notice the node posted: the first changesToRefuse are refused, and
+// each other is handed to the test.
+func (core *fakeCore) takeChanged(writer http.ResponseWriter, changed nodeproto.Changed) {
+	core.mutex.Lock()
+	isRefused := core.changesToRefuse > 0
+	core.changesToRefuse--
+	core.mutex.Unlock()
+	if isRefused {
+		http.Error(writer, "the change is not one the core takes", http.StatusBadRequest)
+	} else if handOn(core, core.changes, changed) {
+		_, _ = writer.Write([]byte("{}")) //nolint:errcheck // a node that went away has no use for it
+	}
 }
