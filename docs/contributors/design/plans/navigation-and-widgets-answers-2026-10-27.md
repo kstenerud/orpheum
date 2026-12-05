@@ -6378,3 +6378,31 @@ Trakt (VQ466 steps 1 to 3, VQ468), which wants a sign-in at trakt.tv; the pause 
 which only the account itself can read; an episode. The owner's first try showed nothing because
 the pause was under 1 % of the film (the commit "fix(trakt): a pause in a title's first
 hundredth is not sent, and a scrobble Trakt ignores holds back nothing").
+
+**The owner's walk of what is taken from Trakt, and of unlinking (2026-12-05, staging, `admin`
+and their test Trakt account).** A film added to the history at trakt.tv was watched here after
+the next read (VQ466 step 1). The play removed at trakt.tv, the film stayed watched here, as
+rule 5 of plans/trakt.md has it. Added at trakt.tv again and marked unwatched here, it stayed
+unwatched after the next read (VQ466 step 3). A title marked watched by hand was not sent (VQ465
+step 4). An episode finished while Use Trakt was off was not sent once it was on again (VQ465
+step 5). Not walked: VQ466 step 2, since trakt.tv's pages offer no second play of a title the
+history already has; VQ468 and every step wanting another app that scrobbles, since the owner
+has none, so resume points from Trakt rest on the tests alone. Two faults: after Unlink the
+card offered Link Trakt and the marks stayed, but Orpheum was still among the account's
+connected apps at trakt.tv, though Trakt answered the revoke with 200 (its documentation asks a
+client secret with the token, and a server anyone hosts has none); and a link refused with No at
+trakt.tv left the card on its code until a reload (the commit "fix(trakt): a link refused at
+trakt.tv shows on the card as its tab comes back, and an unlink is logged"). The first is open:
+what unlinking says is the owner's to word, and whether Trakt revokes without the secret is
+being looked up.
+
+**The owner on the design (2026-12-05): "Our current design tries to support two sources of
+truth and then reconcile them with data that can't resolve."** The walk showed it: a play
+removed at Trakt stays watched here, a mark unwatched here stays watched at Trakt, a mark by
+hand and a play made while Trakt was off never reach Trakt, and the counts part. The owner's
+direction: for a linked person Trakt is the source of truth and Orpheum holds a copy, since a
+person with a Trakt account watches in several places and takes Trakt as the record; a mark
+unwatched removes every play of the title wherever it is done. To be written as a decision
+amending D610 and rules 5 and 6 of plans/trakt.md, for the owner's approval before any code,
+after a look at how other servers' Trakt syncs decide truth, removals, counts, resume points and
+clocks.
