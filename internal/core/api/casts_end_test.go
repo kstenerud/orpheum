@@ -18,6 +18,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/live"
 	"github.com/kstenerud/orpheum/internal/core/together"
+	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
 // A remote whose hello reaches its cast just after the receiver took control back is told why, as
@@ -128,7 +129,7 @@ func TestCast_OfTwoStopsAtOnceTheFirstEndsItAndTheSecondFindsItGone(t *testing.T
 	}
 	statuses := map[int]int{}
 	for range 2 {
-		answer := <-answers
+		answer := testutil.Receive(t, answers, "a Stop's answer")
 		statuses[answer.status]++
 	}
 	if statuses[http.StatusOK] != 1 || statuses[http.StatusNotFound] != 1 {
