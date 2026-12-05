@@ -6356,3 +6356,11 @@ recorded; a guest with no account leaving no row). All passed.
 With no canvas on the page, the lines that only fade (at 309, 442, 456, 520 and 837 s) are each
 drawn at the foot, still, in their own italics; before the amendment each was left out. Looked at
 paused; the fade itself is not drawn, as D616 §3 now says. VQ473's steps 3 to 6 are not walked.
+
+**The lead's walk of VQ472 on the Fire TV stick (2026-12-05, staging, a test account).** The
+stick's page on Home, and the other session an API session of the same account. A change of
+password sent the stick's page to sign in within about five seconds, without a press, and the
+session that changed it stayed signed in (step 1). "Sign out everywhere else" did the same within
+about four seconds (step 2). Another session's own sign-out left the stick signed in (step 3's
+second half). Not walked: a page going to sign in on its own sign-out (step 3's first half), and
+any of it on a phone. No error showed. The owner's walk still stands open.

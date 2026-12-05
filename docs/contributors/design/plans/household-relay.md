@@ -7,6 +7,7 @@
 
 # A Household's Own Relay
 
+- **State against the code (2026-12-05):** decided as D604; how much of it is built was not checked. The Status below is from before the decision.
 - **Status:** PROPOSED. Written 2026-11-30 by an agent at the owner's request: research and an
   initial design for a household's own discovery and its own relay. Every choice that no decision
   already makes is a proposal, marked as one, with its alternatives; §10 asks the owner. Its

@@ -7,6 +7,7 @@
 
 # Work scheduling
 
+- **State against the code (2026-12-05):** only phase 0 (the bench) and phase 1's decider are built, and the node does not use the decider; phases 2 to 9 are not started. Production runs the design this plan replaces (D240, D255, D324), extended since by D572, D573 and D580 to D582.
 - **Status:** PLANNED — decided as
   [D329](../../decisions/working-notes.md#d329--work-is-scheduled-from-wants-each-resource-is-decided-next-to-it-playback-is-admitted-and-long-work-is-cut-into-pieces)
   on 2026-10-22, and §8.1 (FFmpeg reading through the node's byte path) on its test the same day.

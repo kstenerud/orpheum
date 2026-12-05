@@ -3,7 +3,7 @@
 For the owner's go. D407 is in
 [working-notes.md](../../decisions/working-notes.md); the research behind it is
 [player-controls-2026-11-02.md](../research/player-controls-2026-11-02.md). Paths are under
-`web/apps/web/src/` unless given in full. Nothing here is built. The owner answered §5's questions on 2026-11-02; D407 records the answers.
+`web/apps/web/src/` unless given in full. Nothing here was built when this was written; it is built since (state against the code, 2026-12-05: D407, `player-overlay-state.ts` and what uses it). The owner answered §5's questions on 2026-11-02; D407 records the answers.
 
 ## 1. Today vs D407, per device
 

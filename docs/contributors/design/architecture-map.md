@@ -119,7 +119,7 @@ is the evidence. The first column names each package by its path; the check read
 | `internal/node/namedfile` | R2 (identity-checked open) | — |
 | `internal/node/diskwatch` | R8 | — (D233 §10: one stuck operation at most on each root; a disk that does not answer is a stall, and its root is read no more until the stuck operation returns) |
 | `internal/node/chunks` | R3 | — (its encoder and mix filters are `internal/node/encode`'s; its stores are `internal/node/prepared`'s, D247 §10) |
-| `internal/node/diskschedule` | R8 | — (D329 §3, work-scheduling.md §8: for one device, which read goes next, by tier, deadline and arrival, with background reads held to a rate a slow playback read halves; a pure decider the node and `internal/schedtest` both drive; not yet wired into the node) |
+| `internal/node/diskschedule` | R8 | — (D329 §3, work-scheduling.md §8: for one device, which read goes next, by tier, deadline and arrival, with background reads held to a rate a slow playback read halves; a pure decider that `internal/schedtest` alone drives; not wired into the node) |
 | `internal/node/prepared` | R3 (custody of the stores of chunks) | — |
 | `internal/node/speedtrial` | start-quality-by-node-speed.md §1 (how fast the node makes each kind of film, from clips of its own FFmpeg) | — (idle FFmpeg runs with a run of chunks' arguments (`internal/node/chunks`), one at a time, never beside a run of chunks) |
 | `internal/node/probe` | R2 | — |
@@ -169,7 +169,7 @@ is the evidence. The first column names each package by its path; the check read
 | `web/packages/sdk` | R9 (client API access) | Also the client's sensing (playable-formats.ts), which is the client-side analogue of "nodes sense, the core decides"; and Watch Together's client (together*.ts: the connection, following the group, voice), a second responsibility the M4 audit flags for a package of its own |
 | `web/packages/player` | R4 (client end of streaming: hls.ts, chunked.ts, link.ts, stalls.ts, step-up.ts, subtitles.ts, gain.ts) | R6b capture: report.ts. Its `PlayReport` was a hand copy of the generated `ReportInputBody` until 2026-09-30, and is now derived from it (F10) |
 | `web/apps/web` | R9 | — |
-| `web/apps/cast-receiver` | R9 (stub until M6, after Cut A) | — |
+| `web/apps/cast-receiver` | R9 | — |
 | `web/apps/web`: session.ts, accounts.ts, device.ts, signed-out-watch.ts, browser-storage.ts, sign-in/register/code-sign-in/device-code | R5 (client side) | browser storage holds the session, and for Watch Together each tab's memberships and a viewer's speakers (together-storage.ts) |
 | `web/apps/web`: play-state.ts | R6b capture | sends reports |
 | `web/apps/web`: settings.tsx | R6a | — |

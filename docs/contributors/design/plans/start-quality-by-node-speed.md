@@ -4,6 +4,7 @@
 
 # A playback starts at a quality its node makes fast
 
+- **State against the code (2026-12-05):** S1 and S2 are built, as this plan's own text and D572 and D573 say; the Status label below is behind them.
 - **Status:** PROPOSED — written 2026-11-27 by the lead from the owner's direction the same day:
   *"We may still need to start a cast at a lower quality if no suitable hardware codec exists"*
   and *"We'd likely need to have the core choose based on what the hardware can actually provide

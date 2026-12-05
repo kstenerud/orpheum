@@ -17649,7 +17649,7 @@ alone."*
 
 > **§8's extension lists revised by [D360](#d360--the-extensions-a-scan-reads-are-the-codes-each-container-proven-to-play-and-realmedia-is-one)** (2026-10-27): they are constants in the core's code, not settings, each container proven to play.
 
-> **§5 and §6 revised by [D329](#d329--work-is-scheduled-from-wants-each-resource-is-decided-next-to-it-playback-is-admitted-and-long-work-is-cut-into-pieces)** (2026-10-22): the node decides its disks and encoders from the wants the core sends, and play is admitted rather than exempted from limits.
+> **§5 and §6 revised by [D329](#d329--work-is-scheduled-from-wants-each-resource-is-decided-next-to-it-playback-is-admitted-and-long-work-is-cut-into-pieces)** (2026-10-22): the node decides its disks and encoders from the wants the core sends, and play is admitted rather than exempted from limits. **Not built as of 2026-12-05:** D329 is decided, but only its bench and a disk decider nothing in the node uses exist. This entry's sections still run as written here, and D572, D573 and D580 to D582 were built on them.
 
 > **§5 revised by [D255](#d255--work-has-three-priorities-a-persons-a-fast-operations-and-a-slow-ones-and-a-higher-one-bumps-the-lowest-when-nothing-is-free)** (2026-10-07): work has three priorities, a person's, a fast operation's and a slow one's, and a higher one bumps a running job of the lowest when nothing is free.
 
@@ -18558,7 +18558,7 @@ fullscreen, show the `<video>` element by itself, and the layer is left behind.
 
 > **§2 revised by [D582](#d582--work-in-the-way-of-a-playback-or-of-quicker-work-is-paused-and-goes-on-from-where-it-was-a-look-gives-its-films-work-its-place-and-no-more)** (2026-11-29).
 
-> **§2 and §3 revised by [D329](#d329--work-is-scheduled-from-wants-each-resource-is-decided-next-to-it-playback-is-admitted-and-long-work-is-cut-into-pieces)** (2026-10-22): tiers replace the three priorities; preemption happens at a piece boundary and throws no work away; the quick pass goes.
+> **§2 and §3 revised by [D329](#d329--work-is-scheduled-from-wants-each-resource-is-decided-next-to-it-playback-is-admitted-and-long-work-is-cut-into-pieces)** (2026-10-22): tiers replace the three priorities; preemption happens at a piece boundary and throws no work away; the quick pass goes. **Not built as of 2026-12-05:** D329 is decided, but only its bench and a disk decider nothing in the node uses exist. This entry's sections still run as written here, and D572, D573 and D580 to D582 were built on them.
 
 **Decided** (2026-10-07), by the project owner, watching a new library of films on the NAS take
 minutes to list a dozen: *"It should be doing a quick scan first and then fill in with the more
@@ -21291,7 +21291,7 @@ stream and so moves a twin's players too.
 
 > **§4 and §5 revised by [D582](#d582--work-in-the-way-of-a-playback-or-of-quicker-work-is-paused-and-goes-on-from-where-it-was-a-look-gives-its-films-work-its-place-and-no-more)** (2026-11-29).
 
-> **§2 and §4 revised by [D329](#d329--work-is-scheduled-from-wants-each-resource-is-decided-next-to-it-playback-is-admitted-and-long-work-is-cut-into-pieces)** (2026-10-22): interest is a source of wants whose tier the core gives; numbers are no longer raised, and work in the way yields at its next piece.
+> **§2 and §4 revised by [D329](#d329--work-is-scheduled-from-wants-each-resource-is-decided-next-to-it-playback-is-admitted-and-long-work-is-cut-into-pieces)** (2026-10-22): interest is a source of wants whose tier the core gives; numbers are no longer raised, and work in the way yields at its next piece. **Not built as of 2026-12-05:** D329 is decided, but only its bench and a disk decider nothing in the node uses exist. This entry's sections still run as written here, and D572, D573 and D580 to D582 were built on them.
 
 **Decided** (2026-10-21), by the project owner: *"When a user opens a film or series page, he
 expresses interest in it, which should shift all priorities for that item. For a series, it starts
@@ -21459,6 +21459,8 @@ D326 and D327.
 
 
 ## D329 — Work is scheduled from wants, each resource is decided next to it, playback is admitted, and long work is cut into pieces
+
+> **State against the code (2026-12-05):** decided, and built only as far as phase 0 (the bench, `internal/schedtest`) and phase 1's decider (`internal/node/diskschedule`), which the bench alone imports. Phases 2 to 9 are not built. Production runs D240, D255 and D324 as they stood before this decision: numeric priorities, the play-driven flag, the core's window, bump and quick pass. D572, D573 and D580 to D582 were built on those and do not name this decision. Whether this is still where scheduling goes is the owner's to say, with the architectural work after the next release.
 
 **Decided** (2026-10-22), by the project owner, on the design
 [work-scheduling.md](../design/plans/work-scheduling.md), which answers the scenarios of

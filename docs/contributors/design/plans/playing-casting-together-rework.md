@@ -1,5 +1,7 @@
 # The rework: playing, casting and Watch Together as one (D555)
 
+**State against the code (2026-12-05):** built. D555's entry says phases 0 to 5 are on main; the Status below was not brought up to date. The guests' separate pages, which D555 §12 says go, are still in the web app.
+
 **Status:** agreed by the owner (2026-11-25); not built. It plans D555,
 from maps of the server, the web client and the Google Cast receiver read on 2026-11-25.
 

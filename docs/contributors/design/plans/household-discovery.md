@@ -6,6 +6,7 @@
 
 # A Household's Own Discovery
 
+- **State against the code (2026-12-05):** decided (D603, D608) and its command built (`orpheum discovery`, `cmd/orpheum/own_discovery.go`); the Status below is from before both.
 - **Status:** PROPOSED. Written 2026-11-30 by an agent at the owner's request: research and an
   initial design for a household's own discovery and its own relay. Every choice that no decision
   already makes is a proposal, marked as one, with its alternatives; §9 asks the owner. Its

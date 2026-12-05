@@ -9,8 +9,11 @@
 //
 // Scheduler decides and does nothing else: no goroutines, no clock of its own, no disk. The caller
 // says what happened and when, and asks what to send. So the scheduling bench (internal/schedtest)
-// runs the same code in virtual time that the node runs in real time, through Device, which waits
-// each read's turn on the node's clock.
+// runs in virtual time the code the node is to run in real time, through Device, which waits each
+// read's turn on the node's clock.
+//
+// Not wired into the node (2026-12-05): the bench alone imports this package, and the node's reads
+// go through diskwatch.Gate. D329's phases after this decider are not built.
 //
 // # Invariants
 //
