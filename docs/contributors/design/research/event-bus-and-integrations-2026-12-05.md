@@ -103,13 +103,16 @@ the Trakt items and the two webhook lists against them. "Paid" is Plex Pass or E
 - Its draft API Use Policy (trakt-api pull request 941) at first forbade continuously
   synchronising account data into another tracking platform; the revision after the objections
   forbids harvesting, resale and redistribution, and adds explicit allowed examples for
-  self-hosted tools. Not merged when read.
+  self-hosted tools. Merged 2026-09-29; the page as it stands (updated 2026-10-20, read
+  2026-12-05 in Trakt's repository) lists "a self-hosted tool syncs a user's media server
+  activity with their own Trakt account" as permitted with the user's authorization. (This
+  note first said "not merged", which was wrong.)
 - Kometa removed all its Trakt support that month, and says Simkl was blocked as well (Kometa's
   word only).
 
 Orpheum's link (a household's own server, a person's own account) is the kind the revision names
-as allowed. Recommended: read the policy again when it is final, before the release that carries
-Trakt. Simkl is the field's usual second tracker.
+as allowed. What the policy asks of such a tool, and where Orpheum stands on each, is still
+to be set against the build before the release that carries Trakt. Simkl is the field's usual second tracker.
 
 ### What they connect to, by kind
 
