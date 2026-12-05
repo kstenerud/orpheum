@@ -293,3 +293,58 @@ What stays a risk, none of it about the kind of use:
 
 Removing a person's account here forgets their link and token but does not revoke the token at
 Trakt; it lapses there by its own expiry. Noted, not changed.
+
+## The rework of D622: Trakt as the truth (2026-12-05)
+
+D622 replaces rules 5 and 6 above and the play count's section: for a linked person a play here
+references the entry at Trakt that holds it, and what Trakt does to the entry is done to the play.
+
+**Measured against the real Trakt (the owner's free test account, 2026-12-05).** A time sent is
+kept as sent, cut to the whole minute, and never checked. The account held one entry a title, a
+film and an episode alike: a second mark watched answered "updated 1" with the same history id
+and the date moved, whoever made the first. A finished play answers the entry's history id; inside
+the title's length of the last watch it answers 409 with the held entry's time and no id. A mark
+watched answers counts alone. A read straight after a write shows the write. `last_activities`
+moves on every change, a removal too. A revoke at the sign-in host shows within a minute. Other
+accounts are reported to hold several plays a title; nothing tells an app which kind it has.
+
+**Stages**, each committed with the gate green:
+
+1. **The client and the store, side by side.** The client answers what Trakt said (a stop's
+   history id, a held stop's entry, an add's added and updated) and gains the calls to add,
+   remove, list what is watched and read one title's entries; the fake Trakt holds state in both
+   kinds of account. Migration 0110 adds `work_play` (a play a person holds, with Orpheum's time,
+   and Trakt's history id and time once referenced), `trakt_write` (the queue of §8) and
+   `trakt_work` (per title: Trakt's id, its line in the watched list as last read, Trakt's time
+   of what was last sent), and carries each mark as its plays.
+2. **Plays are written, for everyone**: a play per playback to its finish, a mark by hand, an
+   unwatch that removes them; the count shown is the plays held (§6).
+3. **Writes go out through the queue** (§2–§5, §8): supersede, held, read back, refused for good.
+4. **Reads come in** (§5, §7): `last_activities`, the watched list, the changed titles' entries.
+5. **Resume by Trakt's own times** (§11).
+6. **Linking and unlinking** (§9, §12, §13) and the web: the offer to send earlier plays, the
+   unwatch confirmation, a waiting write, the privacy wording.
+7. **Migration 0111** drops `trakt_sent` and the four columns 0108 added to `work_watched`; both
+   packages' invariants; the walk against the real Trakt (VQ466 step 2 and VQ468 rewritten).
+
+**Asked of the owner (2026-12-05), with the lead's recommendation for each; none decided yet:**
+
+1. A held stop (409) names its entry by time alone, so the play is tied to the entry of that
+   time among the title's entries: Trakt's time against Trakt's time, which §10 allows though §4
+   says "never by a time". *Recommended: allow it, §4 amended to "never by Orpheum's time".*
+2. Which sends carry Orpheum's time. *Recommended: the first try of a finished play is a stop,
+   which Trakt dates itself; any later try is a history add with Orpheum's time for the play.*
+3. While the admin's switch is off. *Recommended: writes wait in the queue and go when it is
+   back on, as in an outage.*
+4. Undo. *Recommended: a mark watched keeps Undo (its play is removed, at Trakt too); a linked
+   person's mark unwatched has the confirmation and no Undo; an unlinked person's keeps Undo and
+   has no confirmation.*
+5. The Orpheum time of a play first seen at Trakt. *Recommended: when Orpheum read it; dates
+   shown to the person are Trakt's.*
+6. Trakt's time of a pause Orpheum sent (§11) is not in the answer. *Recommended: read the saved
+   pauses once after sending one.*
+7. Opening Home asks Trakt at most once a minute a person; marking a season is one request.
+   *Recommended as written.*
+8. Migration 0111 raises the compatible version: after it, a server cannot go back to v0.8.28
+   without a restored backup. *Recommended: drop the columns.*
+9. Wording: the unwatch confirmation, the offer at linking, a write that is waiting.
