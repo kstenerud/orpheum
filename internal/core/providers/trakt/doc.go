@@ -61,6 +61,10 @@
 //     leaves the person's Trakt a minute, doubling to an hour, drops their starts and pauses, and
 //     keeps their stops to send after. TestScrobble_ARefusedTokenEndsTheLink,
 //     TestScrobble_AStopWaitsOutTraktFailingAndIsSentAfter.
+//   - A pause under 1 % of a title is not sent, Trakt ignoring one with a 422; and a scrobble Trakt
+//     ignores is that scrobble's answer, no failure: nothing waits after it.
+//     TestScrobble_APauseInTheFirstHundredthIsNotSent,
+//     TestScrobble_AScrobbleTraktIgnoresHoldsBackNothingAfterIt.
 //   - A refresh keeps when the person linked; unlinking deletes what was sent with the link.
 //     TestScrobble_ARefreshKeepsWhenThePersonLinked, TestScrobble_UnlinkingForgetsWhatWasSent.
 //   - What a person watched at Trakt is read to each history's last page, kept whole, and marks

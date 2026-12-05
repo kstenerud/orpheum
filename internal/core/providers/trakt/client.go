@@ -289,10 +289,15 @@ const (
 // ErrUnknownTitle is a title Trakt finds by none of its ids (404).
 var ErrUnknownTitle = errors.New("trakt knows no title by its ids")
 
+// ErrScrobbleIgnored is a scrobble Trakt says it ignored (422): a progress under 1 % is one. It is
+// that scrobble's answer and no failure of Trakt's.
+var ErrScrobbleIgnored = errors.New("trakt ignored the scrobble")
+
 // Scrobble tells Trakt, as the access token's person, that a title's play started, paused or
 // stopped at progress, a percentage of it. A stop Trakt already took within its window answers 409,
 // which is that stop taken: nil. ErrRefused when Trakt no longer takes the token, ErrUnknownTitle
-// when it finds no title by the ids, an outbound.RateLimitedError when it asks to wait.
+// when it finds no title by the ids, ErrScrobbleIgnored when it ignores this scrobble, an
+// outbound.RateLimitedError when it asks to wait.
 func (client *Client) Scrobble(
 	ctx context.Context, access secrets.Value, action ScrobbleAction, title Title, progress float64,
 ) error {
@@ -330,6 +335,8 @@ func (client *Client) Scrobble(
 		return ErrRefused
 	case http.StatusNotFound:
 		return ErrUnknownTitle
+	case http.StatusUnprocessableEntity:
+		return ErrScrobbleIgnored
 	}
 	return fmt.Errorf("trakt: %w", outbound.StatusError(providerName, answer))
 }

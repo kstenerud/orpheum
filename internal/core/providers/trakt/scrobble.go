@@ -49,6 +49,10 @@ const (
 // least 80)").
 const stopProgressLeast = 80.0
 
+// pauseProgressLeast is the least progress a pause is sent with: Trakt ignores one under 1 % with a
+// 422, so none is sent, and Trakt's own watching status of the start runs out by itself.
+const pauseProgressLeast = 1.0
+
 // sending is what is still to send of what was played: the play log read so far, the starts and
 // pauses not yet sent, and when each person's Trakt may next be sent anything. Only the watched
 // marks outlast a restart (trakt_sent); a start or a pause is sent once, as it happens, or not at
@@ -189,7 +193,8 @@ func (links *Links) readPlays(ctx context.Context) {
 }
 
 // scrobbleOf is what event sends: a start for a start, else a pause, for the one film or episode
-// its file is, at its position's share of the file's length. A file of several titles, of another
+// its file is, at its position's share of the file's length; a pause under pauseProgressLeast
+// sends nothing. A file of several titles, of another
 // kind or of unknown length sends nothing. A rewatch is sent as any play: with the play count, its
 // finish here is another watch, sent as another stop (the owner, 2026-12-04).
 func (links *Links) scrobbleOf(
@@ -213,6 +218,9 @@ func (links *Links) scrobbleOf(
 		action = ScrobbleStart
 	}
 	progress := min(max(float64(event.PositionMs)*100/float64(titles[0].DurationMs), 0), 100)
+	if action == ScrobblePause && progress < pauseProgressLeast {
+		return scrobble{}, false, nil
+	}
 	return scrobble{action: action, titleID: titleID, title: title, progress: progress}, true, nil
 }
 
@@ -311,10 +319,15 @@ func (links *Links) afterSend(
 		return
 	}
 	switch {
-	case err == nil || errors.Is(err, ErrUnknownTitle):
-		if err != nil {
+	case err == nil || errors.Is(err, ErrUnknownTitle) || errors.Is(err, ErrScrobbleIgnored):
+		switch {
+		case errors.Is(err, ErrUnknownTitle):
 			links.logger.DebugContext(ctx, "Trakt knows no title by its ids",
 				slogx.EventKey, "traktTitleUnknown", "userId", userID, "titleId", next.titleID)
+		case err != nil:
+			links.logger.InfoContext(ctx, "Trakt ignored a scrobble; the next is sent as any",
+				slogx.EventKey, "traktScrobbleIgnored", "userId", userID, "titleId", next.titleID,
+				"action", string(next.action))
 		}
 		links.answered(ctx, userID)
 		if len(queue) > 0 {

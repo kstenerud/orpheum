@@ -196,7 +196,33 @@ func TestScrobble_AFilmsPlayIsSentAsItStartsAndPausesByItsIDs(t *testing.T) {
 	}
 }
 
-// Below the point where Orpheum calls a title watched, a pause is sent and never a stop, though
+// Trakt ignores a pause under 1 % of a title with a 422, so none is sent.
+func TestScrobble_APauseInTheFirstHundredthIsNotSent(t *testing.T) {
+	t.Parallel()
+	fixture := newScrobbleFixture(t)
+	fixture.play(t, "started", filmFile, 0)
+	fixture.play(t, "paused", filmFile, 9_000)
+	fixture.ticks(t, 5)
+	fixture.wantScrobbles(t, "start movie map[imdb:tt0000101 tmdb:101] at 0")
+}
+
+// A scrobble Trakt ignores (422) is that scrobble's answer, no failure of Trakt's: the person's
+// next start is sent a second on, with no wait.
+func TestScrobble_AScrobbleTraktIgnoresHoldsBackNothingAfterIt(t *testing.T) {
+	t.Parallel()
+	fixture := newScrobbleFixture(t)
+	fixture.fake.answer("/scrobble/pause", http.StatusUnprocessableEntity)
+	fixture.play(t, "started", filmFile, 0)
+	fixture.play(t, "paused", filmFile, 500_000)
+	fixture.ticks(t, 3)
+	fixture.play(t, "started", filmFile, 500_000)
+	fixture.ticks(t, 3)
+	fixture.wantScrobbles(t,
+		"start movie map[imdb:tt0000101 tmdb:101] at 0",
+		"pause movie map[imdb:tt0000101 tmdb:101] at 50",
+		"start movie map[imdb:tt0000101 tmdb:101] at 50")
+}
+
 // Trakt would call 85 a play; once the title became watched here, one stop at the person's
 // position is sent, once (D615 §3).
 func TestScrobble_AStopIsSentOnceTheTitleBecameWatchedHereAndNeverBelowIt(t *testing.T) {
