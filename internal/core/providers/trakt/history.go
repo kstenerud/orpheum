@@ -56,12 +56,12 @@ func (client *Client) WatchedChanges(ctx context.Context, access secrets.Value) 
 		Episodes json.RawMessage `json:"episodes"`
 	}
 	if err := traktAnswers.Unmarshal(answer.Body, &activities); err != nil {
-		return "", fmt.Errorf("trakt's last activities: %w", err)
+		return "", fmt.Errorf("trakt's last activities: %w: %w", errGarbled, err)
 	}
 	var stamp bytes.Buffer
 	for _, part := range []json.RawMessage{activities.Movies, activities.Episodes} {
 		if err := json.Compact(&stamp, append(json.RawMessage(nil), orNull(part)...)); err != nil {
-			return "", fmt.Errorf("trakt's last activities: %w", err)
+			return "", fmt.Errorf("trakt's last activities: %w: %w", errGarbled, err)
 		}
 		stamp.WriteByte('\n')
 	}
@@ -97,7 +97,7 @@ func (client *Client) HistoryPage(
 		WatchedAt time.Time `json:"watched_at"`
 	}
 	if err := traktAnswers.Unmarshal(answer.Body, &entries); err != nil {
-		return nil, false, fmt.Errorf("trakt's history: %w", err)
+		return nil, false, fmt.Errorf("trakt's history: %w: %w", errGarbled, err)
 	}
 	plays := make([]Play, 0, len(entries))
 	for _, entry := range entries {
@@ -175,9 +175,9 @@ func (client *Client) get(
 	}
 	request.URL.RawQuery = values.Encode()
 	request.Header.Set("Authorization", "Bearer "+access.Reveal())
-	answer, err := outbound.Exchange(client.http, request, maxResponseBytes)
+	answer, err := client.exchange(request)
 	if err != nil {
-		return answer, err //nolint:wrapcheck // its callers say which request
+		return answer, err
 	}
 	switch answer.StatusCode {
 	case http.StatusOK:

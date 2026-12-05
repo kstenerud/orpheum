@@ -310,7 +310,9 @@
               "protocolEnding",
               "homePortExposed",
               "scansLimited",
-              "scansUnmatched"
+              "scansUnmatched",
+              "traktNotAnswering",
+              "traktAppRefused"
             ],
             "type": "string",
             "x-extensible-enum": [
@@ -350,7 +352,9 @@
               "protocolEnding",
               "homePortExposed",
               "scansLimited",
-              "scansUnmatched"
+              "scansUnmatched",
+              "traktNotAnswering",
+              "traktAppRefused"
             ]
           },
           "libraryId": {
@@ -10736,6 +10740,13 @@
               "denied",
               "accountLimit",
               "trakt"
+            ],
+            "type": "string"
+          },
+          "problem": {
+            "enum": [
+              "notAnswering",
+              "appRefused"
             ],
             "type": "string"
           },

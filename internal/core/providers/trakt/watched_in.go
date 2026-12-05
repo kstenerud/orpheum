@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/secrets"
-	"github.com/kstenerud/orpheum/internal/platform/outbound"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
@@ -84,7 +83,7 @@ func (links *Links) importDue(ctx context.Context) {
 	made := 0
 	for _, row := range rows {
 		linked[row.UserID] = true
-		if made >= readsPerTick || now.Before(links.sending.nextAt[row.UserID]) {
+		if made >= readsPerTick || links.problem() != ProblemNone || now.Before(links.sending.nextAt[row.UserID]) {
 			continue
 		}
 		read := links.importing.reads[row.UserID]
@@ -275,23 +274,20 @@ func (links *Links) matchAll(ctx context.Context) {
 // the link ended for a refused token, Trakt's own wait for a 429, and a doubling wait for any other
 // failure. A history being read is kept, to go on from its page.
 func (links *Links) afterRead(ctx context.Context, userID int64, err error) {
-	now := links.clock.Now()
-	var limited *outbound.RateLimitedError
+	if links.noteAnswer(ctx, err) {
+		return // Trakt down for everyone: the read goes on from its page once it answers
+	}
 	switch {
 	case err == nil:
-		delete(links.sending.backoff, userID)
-		links.sending.nextAt[userID] = now.Add(sendInterval)
+		links.answered(ctx, userID)
 	case errors.Is(err, ErrRefused), errors.Is(err, secrets.ErrBoundUnopened):
 		delete(links.importing.reads, userID)
 		links.markNeedsLinkingAgain(ctx, userID, err)
-	case errors.As(err, &limited):
-		links.sending.nextAt[userID] = now.Add(max(limited.RetryAfter, sendInterval))
 	default:
-		wait := min(max(2*links.sending.backoff[userID], firstBackoff), longestBackoff)
-		links.sending.backoff[userID] = wait
-		links.sending.nextAt[userID] = now.Add(wait)
-		links.logger.WarnContext(ctx, "a read from Trakt failed",
-			slogx.EventKey, "traktReadFailed", "userId", userID, "retryIn", wait.String(), "err", err)
+		if wait, isFirst := links.failed(userID, err); isFirst {
+			links.logger.WarnContext(ctx, "a read from Trakt failed",
+				slogx.EventKey, "traktReadFailed", "userId", userID, "retryIn", wait.String(), "err", err)
+		}
 	}
 }
 

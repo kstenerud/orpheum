@@ -61,6 +61,14 @@ var (
 	// ErrRefused is tokens Trakt no longer takes: revoked at trakt.tv, or a refresh token already
 	// spent (401, or a refresh's 400). The person links again (finding 10).
 	ErrRefused = errors.New("trakt refused the link's tokens")
+	// ErrAppRefused is Trakt refusing this server's app itself, its client id, whatever a person's
+	// tokens: 403 to any request (Trakt's status codes: "invalid API key or unapproved app"), 401
+	// to one that carries no token, or a refresh's invalid_client. A deleted or blocked
+	// registration answers so to every person at once; only a release with a new client id ends it.
+	ErrAppRefused = errors.New("trakt refuses this server's app")
+	// A garbled answer (errGarbled) is a 200 whose body is not the JSON Trakt's contract gives: a proxy's page, a
+	// truncated answer. It is Trakt not answering, as a 5xx is, not a person's problem.
+	errGarbled = errors.New("not trakt's answer")
 )
 
 // kindMovie and kindEpisode are a title's kind, as the library and Trakt both name it.
@@ -108,6 +116,9 @@ func (client *Client) StartDevice(ctx context.Context) (DeviceCode, error) {
 	if err != nil {
 		return DeviceCode{}, err
 	}
+	if answer.StatusCode == http.StatusUnauthorized {
+		return DeviceCode{}, ErrAppRefused // the request carries no token: the client id is refused
+	}
 	if answer.StatusCode != http.StatusOK {
 		return DeviceCode{}, fmt.Errorf("trakt: %w", outbound.StatusError(providerName, answer))
 	}
@@ -120,10 +131,10 @@ func (client *Client) StartDevice(ctx context.Context) (DeviceCode, error) {
 		Interval        int64  `json:"interval"`
 	}
 	if err := traktAnswers.Unmarshal(answer.Body, &started); err != nil {
-		return DeviceCode{}, fmt.Errorf("trakt's device code: %w", err)
+		return DeviceCode{}, fmt.Errorf("trakt's device code: %w: %w", errGarbled, err)
 	}
 	if started.DeviceCode == "" || started.UserCode == "" || started.ExpiresIn <= 0 {
-		return DeviceCode{}, errors.New("trakt's device code: an answer without its codes")
+		return DeviceCode{}, fmt.Errorf("trakt's device code: %w: an answer without its codes", errGarbled)
 	}
 	return DeviceCode{
 		Device: secrets.NewValue(started.DeviceCode), UserCode: started.UserCode,
@@ -158,6 +169,8 @@ func (client *Client) PollToken(ctx context.Context, device secrets.Value) (Toke
 		return Tokens{}, ErrDenied
 	case statusAccountLimit:
 		return Tokens{}, ErrAccountLimit
+	case http.StatusUnauthorized:
+		return Tokens{}, ErrAppRefused // the poll carries the client id and secret, no token
 	case http.StatusTooManyRequests:
 		return Tokens{}, ErrSlowDown
 	}
@@ -181,9 +194,24 @@ func (client *Client) Refresh(ctx context.Context, refresh secrets.Value) (Token
 	case http.StatusOK:
 		return readTokens(answer)
 	case http.StatusBadRequest, http.StatusUnauthorized:
+		if isClientRefusal(answer.Body) {
+			return Tokens{}, ErrAppRefused
+		}
 		return Tokens{}, ErrRefused
 	}
 	return Tokens{}, fmt.Errorf("trakt: %w", outbound.StatusError(providerName, answer))
+}
+
+// isClientRefusal is a token exchange's error saying the client id itself is refused (RFC 6749
+// §5.2: invalid_client and its kin), not the person's refresh token (invalid_grant).
+func isClientRefusal(body []byte) bool {
+	var refusal struct {
+		Error string `json:"error"`
+	}
+	if traktAnswers.Unmarshal(body, &refusal) != nil {
+		return false
+	}
+	return refusal.Error == "invalid_client" || refusal.Error == "unauthorized_client"
 }
 
 // Revoke ends the access token at Trakt, as unlinking does.
@@ -207,7 +235,7 @@ func (client *Client) AccountName(ctx context.Context, access secrets.Value) (st
 		return "", fmt.Errorf("trakt: the account: %w", err)
 	}
 	request.Header.Set("Authorization", "Bearer "+access.Reveal())
-	answer, err := outbound.Exchange(client.http, request, maxResponseBytes)
+	answer, err := client.exchange(request)
 	if err != nil {
 		return "", fmt.Errorf("trakt: the account: %w", err)
 	}
@@ -223,11 +251,11 @@ func (client *Client) AccountName(ctx context.Context, access secrets.Value) (st
 		} `json:"user"`
 	}
 	if err := traktAnswers.Unmarshal(answer.Body, &settings); err != nil {
-		return "", fmt.Errorf("trakt's account: %w", err)
+		return "", fmt.Errorf("trakt's account: %w: %w", errGarbled, err)
 	}
 	name := textindex.Line(settings.User.Username)
 	if name == "" {
-		return "", errors.New("trakt's account: an answer without its name")
+		return "", fmt.Errorf("trakt's account: %w: an answer without its name", errGarbled)
 	}
 	return name, nil
 }
@@ -291,7 +319,7 @@ func (client *Client) Scrobble(
 		return fmt.Errorf("trakt: a scrobble: %w", err)
 	}
 	request.Header.Set("Authorization", "Bearer "+access.Reveal())
-	answer, err := outbound.Exchange(client.http, request, maxResponseBytes)
+	answer, err := client.exchange(request)
 	if err != nil {
 		return fmt.Errorf("trakt: a scrobble: %w", err)
 	}
@@ -315,15 +343,45 @@ func readTokens(answer outbound.Answer) (Tokens, error) {
 	}
 	if err := traktAnswers.Unmarshal(answer.Body, &tokens); err != nil {
 		// The answer holds the tokens: its error never quotes it.
-		return Tokens{}, errors.New("trakt's tokens: an answer that is not its JSON")
+		return Tokens{}, fmt.Errorf("trakt's tokens: %w: an answer that is not its JSON", errGarbled)
 	}
 	if tokens.AccessToken == "" || tokens.RefreshToken == "" || tokens.ExpiresIn <= 0 {
-		return Tokens{}, errors.New("trakt's tokens: an answer without its tokens")
+		return Tokens{}, fmt.Errorf("trakt's tokens: %w: an answer without its tokens", errGarbled)
 	}
 	return Tokens{
 		Access: secrets.NewValue(tokens.AccessToken), Refresh: secrets.NewValue(tokens.RefreshToken),
 		ExpiresIn: time.Duration(tokens.ExpiresIn) * time.Second,
 	}, nil
+}
+
+// exchange sends request and reads its answer, ErrAppRefused for a 403 whatever was asked.
+func (client *Client) exchange(request *http.Request) (outbound.Answer, error) {
+	answer, err := outbound.Exchange(client.http, request, maxResponseBytes)
+	if err != nil {
+		return answer, fmt.Errorf("trakt: %w", err)
+	}
+	if answer.StatusCode == http.StatusForbidden {
+		return answer, ErrAppRefused
+	}
+	return answer, nil
+}
+
+// Answers asks whether Trakt answers this server and takes its app, by a request that needs the
+// client id alone (GET /genres/movies, no person's token): nil for a 200, ErrAppRefused for a 401
+// or a 403, else why it did not answer.
+func (client *Client) Answers(ctx context.Context) error {
+	request, err := client.request(ctx, http.MethodGet, "/genres/movies", nil)
+	if err != nil {
+		return err
+	}
+	answer, err := client.exchange(request)
+	if err != nil {
+		return err
+	}
+	if answer.StatusCode == http.StatusUnauthorized {
+		return ErrAppRefused
+	}
+	return outbound.StatusError(providerName, answer) //nolint:wrapcheck // Trakt's status, said by name
 }
 
 func (client *Client) post(ctx context.Context, path string, body map[string]string) (outbound.Answer, error) {
@@ -335,11 +393,7 @@ func (client *Client) post(ctx context.Context, path string, body map[string]str
 	if err != nil {
 		return outbound.Answer{}, err
 	}
-	answer, err := outbound.Exchange(client.http, request, maxResponseBytes)
-	if err != nil {
-		return answer, fmt.Errorf("trakt: %w", err)
-	}
-	return answer, nil
+	return client.exchange(request)
 }
 
 // request is a request to Trakt's API, with the headers every one carries (plans/trakt.md, rule 4);

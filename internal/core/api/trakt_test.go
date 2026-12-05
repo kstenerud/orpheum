@@ -27,6 +27,8 @@ type fakeTrakt struct {
 	*httptest.Server
 	mutex     sync.Mutex
 	isEntered bool
+	// refusesApp is Trakt refusing this server's registration: 403 to everything.
+	refusesApp bool
 	// requests counts every request, and revokes the revokes.
 	requests, revokes int
 	// scrobbles are the scrobbles' paths, each with the token it was sent with.
@@ -46,6 +48,10 @@ func (fake *fakeTrakt) answer(writer http.ResponseWriter, request *http.Request)
 	defer fake.mutex.Unlock()
 	fake.requests++
 	writer.Header().Set("Content-Type", "application/json")
+	if fake.refusesApp {
+		writer.WriteHeader(http.StatusForbidden)
+		return
+	}
 	var body string
 	switch request.URL.Path {
 	case "/oauth/device/code":
@@ -346,5 +352,49 @@ func TestTrakt_AWatchTogetherViewersWatchingGoesToTheirOwnTrakt(t *testing.T) {
 	harness.sendToTrakt(t)
 	if sent := harness.traktFake.sent(); !strings.Contains(sent, "/scrobble/stop Bearer fake-access") {
 		t.Errorf("the viewer's Trakt was sent\n%s\nwant their film's stop", sent)
+	}
+}
+
+// Trakt refusing this server's app is one admin item on System and the person's card says it; a
+// start is refused without asking Trakt, the person stays linked, and Unlink ends the link here.
+func TestTrakt_ARefusedAppIsOneItemAndTheLinkStays(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.linkTrakt(t, admin)
+	harness.traktFake.mutex.Lock()
+	harness.traktFake.refusesApp = true
+	harness.traktFake.mutex.Unlock()
+	harness.clock.Advance(time.Hour)
+	harness.trakt.Tick(t.Context())
+	if link := harness.traktLink(t, admin); link.State != "linked" || link.Problem != "appRefused" {
+		t.Fatalf("with the app refused the link is %+v; want linked, appRefused", link)
+	}
+	system := attentionPages(t, harness, admin).System
+	if system == nil {
+		t.Fatal("System lists nothing; want one traktAppRefused")
+	}
+	refused := 0
+	for _, item := range system.Items {
+		if item.Kind == "traktAppRefused" {
+			refused++
+		}
+	}
+	if refused != 1 {
+		t.Errorf("System lists %+v; want one traktAppRefused", system)
+	}
+	before, _ := harness.traktFake.counts()
+	if started := harness.do(t, http.MethodPost, "/me/trakt/link", admin, nil); started.status != http.StatusConflict {
+		t.Errorf("POST /me/trakt/link = %d %s; want 409", started.status, started.body)
+	}
+	if after, _ := harness.traktFake.counts(); after != before {
+		t.Errorf("a start asked Trakt %d times while it refuses the app; want 0", after-before)
+	}
+	unlinked := harness.do(t, http.MethodDelete, "/me/trakt", admin, nil)
+	if unlinked.status != http.StatusOK || !strings.Contains(unlinked.body, `"isRevoked":false`) {
+		t.Errorf("DELETE /me/trakt = %d %s; want unlinked, not revoked", unlinked.status, unlinked.body)
+	}
+	if link := harness.traktLink(t, admin); link.State != "none" {
+		t.Errorf("after Unlink the link is %+v; want none", link)
 	}
 }

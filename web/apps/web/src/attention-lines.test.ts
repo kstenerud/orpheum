@@ -50,6 +50,29 @@ describe("an outside tool's requests for scans (D619 §6)", () => {
   });
 });
 
+describe("Trakt down for the whole server", () => {
+  it("says Trakt refuses this server's app once, on System", () => {
+    const t = i18n.t.bind(i18n);
+    const line = attentionLine(t, { kind: "traktAppRefused", isProblem: true, since: 5000 }, "en");
+    expect(line?.text).toContain("Trakt refuses this server's app");
+    expect(line?.text).toContain("until an update of Orpheum carries a new one");
+    expect(line?.to.screen).toBe("system");
+  });
+
+  it("says since when Trakt has not answered, on System", () => {
+    const t = i18n.t.bind(i18n);
+    const line = attentionLine(
+      t,
+      { kind: "traktNotAnswering", isProblem: true, since: 5000 },
+      "en",
+    );
+    expect(line?.text).toMatch(
+      /^Trakt has not answered since .+\. What people finish watching is sent/u,
+    );
+    expect(line?.to.screen).toBe("system");
+  });
+});
+
 describe("a machine's disk too full to prepare videos (D543)", () => {
   it("says the free space against the floor it keeps, or how full against its limit, on System", () => {
     const t = i18n.t.bind(i18n);

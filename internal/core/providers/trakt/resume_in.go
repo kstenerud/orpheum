@@ -43,7 +43,7 @@ func (client *Client) PausedPage(ctx context.Context, access secrets.Value, page
 		PausedAt time.Time `json:"paused_at"`
 	}
 	if err := traktAnswers.Unmarshal(answer.Body, &entries); err != nil {
-		return nil, false, fmt.Errorf("trakt's resume points: %w", err)
+		return nil, false, fmt.Errorf("trakt's resume points: %w: %w", errGarbled, err)
 	}
 	pauses := make([]Pause, 0, len(entries))
 	for _, entry := range entries {

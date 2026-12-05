@@ -5,6 +5,7 @@ package trakt
 import (
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -29,8 +30,16 @@ const (
 type fakeTrakt struct {
 	server *httptest.Server
 
-	mutex           sync.Mutex
-	statusByPath    map[string]int
+	mutex        sync.Mutex
+	statusByPath map[string]int
+	// bodyByPath is a path's body in place of its own, whatever its status; headerByPath its
+	// headers.
+	bodyByPath   map[string]string
+	headerByPath map[string]http.Header
+	// statusForAll, when set, is every path's status, as a registration Trakt deleted answers.
+	statusForAll int
+	// fault, when set, is every request's failure before it reaches the fake: Trakt not reached.
+	fault           error
 	verificationURL string
 	// activities is what /sync/last_activities says of the person's films and episodes, history
 	// their plays by "movies" and "episodes", newest first, and pauses their resume points, each
@@ -55,6 +64,7 @@ func newFakeTrakt(t *testing.T) *fakeTrakt {
 	t.Helper()
 	fake := &fakeTrakt{
 		statusByPath: map[string]int{}, verificationURL: "https://auth.trakt.tv/activate",
+		bodyByPath: map[string]string{}, headerByPath: map[string]http.Header{},
 		activities: "2026-01-01T00:00:00.000Z", history: map[string][]map[string]any{},
 	}
 	fake.server = httptest.NewServer(http.HandlerFunc(fake.serve))
@@ -73,11 +83,61 @@ func (fake *fakeTrakt) client(t *testing.T) *Client {
 	if err != nil {
 		t.Fatal(err)
 	}
+	httpClient.Transport = faultTransport{base: httpClient.Transport, fake: fake}
 	client, err := New(httpClient, fake.server.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return client
+}
+
+// faultTransport fails every request with the fake's fault while one is set, recording it as a
+// request made: Trakt not reached, at once, with no real time passing.
+type faultTransport struct {
+	base http.RoundTripper
+	fake *fakeTrakt
+}
+
+func (transport faultTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	transport.fake.mutex.Lock()
+	fault := transport.fake.fault
+	transport.fake.mutex.Unlock()
+	if fault == nil {
+		return transport.base.RoundTrip(request) //nolint:wrapcheck // the transport's own error
+	}
+	var raw []byte
+	if request.Body != nil {
+		raw, _ = io.ReadAll(request.Body) //nolint:errcheck // a request the test reads as it can
+	}
+	transport.fake.mutex.Lock()
+	transport.fake.requests = append(transport.fake.requests, fakeRequest{
+		Path: request.URL.Path, Header: request.Header.Clone(), Body: map[string]string{}, Raw: raw,
+	})
+	transport.fake.mutex.Unlock()
+	return nil, fault
+}
+
+// fail makes every request fail with fault before it reaches the fake; nil ends it.
+func (fake *fakeTrakt) fail(fault error) {
+	fake.mutex.Lock()
+	defer fake.mutex.Unlock()
+	fake.fault = fault
+}
+
+// answerAll makes every path answer status; 0 ends it.
+func (fake *fakeTrakt) answerAll(status int) {
+	fake.mutex.Lock()
+	defer fake.mutex.Unlock()
+	fake.statusForAll = status
+}
+
+// answerWith makes path answer status with body and header in place of its own.
+func (fake *fakeTrakt) answerWith(path string, status int, body string, header http.Header) {
+	fake.mutex.Lock()
+	defer fake.mutex.Unlock()
+	fake.statusByPath[path] = status
+	fake.bodyByPath[path] = body
+	fake.headerByPath[path] = header
 }
 
 func (fake *fakeTrakt) answer(path string, status int) {
@@ -128,6 +188,23 @@ func (fake *fakeTrakt) requestsTo(path string) []fakeRequest {
 	return to
 }
 
+// override is what a test set path to answer in place of its own: its status (200 unless set), and
+// a body when a test set one or the status is not 200. Called with the mutex held.
+func (fake *fakeTrakt) override(path string) (status int, body string, hasBody bool) {
+	status, isSet := fake.statusByPath[path]
+	if fake.statusForAll != 0 {
+		status, isSet = fake.statusForAll, true
+	}
+	if !isSet {
+		status = http.StatusOK
+	}
+	body, hasBody = fake.bodyByPath[path]
+	if !hasBody && status != http.StatusOK {
+		body, hasBody = `{"error":"refused"}`, true
+	}
+	return status, body, hasBody
+}
+
 func (fake *fakeTrakt) serve(writer http.ResponseWriter, request *http.Request) {
 	body := map[string]string{}
 	text, err := io.ReadAll(request.Body)
@@ -138,7 +215,8 @@ func (fake *fakeTrakt) serve(writer http.ResponseWriter, request *http.Request) 
 	fake.requests = append(fake.requests, fakeRequest{
 		Path: request.URL.Path, Header: request.Header.Clone(), Body: body, Raw: text,
 	})
-	status, isSet := fake.statusByPath[request.URL.Path]
+	status, ownBody, hasOwnBody := fake.override(request.URL.Path)
+	maps.Copy(writer.Header(), fake.headerByPath[request.URL.Path])
 	verificationURL := fake.verificationURL
 	activities := fake.activities
 	lists := map[string][]map[string]any{
@@ -146,13 +224,10 @@ func (fake *fakeTrakt) serve(writer http.ResponseWriter, request *http.Request) 
 		"/sync/playback": fake.pauses,
 	}
 	fake.mutex.Unlock()
-	if !isSet {
-		status = http.StatusOK
-	}
 	writer.Header().Set("Content-Type", "application/json")
 	writer.WriteHeader(status)
-	if status != http.StatusOK {
-		if _, writeErr := io.WriteString(writer, `{"error":"refused"}`); writeErr != nil {
+	if hasOwnBody {
+		if _, writeErr := io.WriteString(writer, ownBody); writeErr != nil {
 			fake.failures = append(fake.failures, writeErr)
 		}
 		return

@@ -14,6 +14,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/core/providers"
+	"github.com/kstenerud/orpheum/internal/core/providers/trakt"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
@@ -52,7 +53,7 @@ type AttentionPageBody struct {
 // fields its kind names, the rest absent.
 type AttentionItemBody struct {
 	// Kind is what it is; a later server may add kinds, which a client skips (D432 §2).
-	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,rekeyEquivocated,addressesExpired,removed,deadEnds,protocolEnding,homePortExposed,scansLimited,scansUnmatched" json:"kind"` //nolint:lll // one struct tag
+	Kind      string `enum:"folderOffline,diskOffline,folderWaiting,unread,rescanGaveUp,needsMatch,seriesReadWrongly,filmsWithoutSound,finding,workFailing,destinationDown,diskFull,certificateMissing,unknownFailures,failedFiles,machineLocked,machineOutdated,machineSilent,keyRefused,keyMissing,secretNeedsReentry,updateAvailable,updateWaitsOnDiscovery,securityFix,updateCheckFailed,composePinned,composeNewer,stoodAside,copyRefused,rekeyEquivocated,addressesExpired,removed,deadEnds,protocolEnding,homePortExposed,scansLimited,scansUnmatched,traktNotAnswering,traktAppRefused" json:"kind"` //nolint:lll // one struct tag
 	IsProblem bool   `doc:"A problem, shown first and in the problem style; otherwise a notice" json:"isProblem"`
 	// Count is how many: files waiting removal (folderWaiting), files and folders unread (unread),
 	// titles (needsMatch, seriesReadWrongly, filmsWithoutSound), jobs failed (workFailing), kinds
@@ -130,6 +131,8 @@ const (
 	attentionHomePortExposed    = "homePortExposed"
 	attentionScansLimited       = "scansLimited"
 	attentionScansUnmatched     = "scansUnmatched"
+	attentionTraktNotAnswering  = "traktNotAnswering"
+	attentionTraktAppRefused    = "traktAppRefused"
 )
 
 // attentionPage is one page's items as they are gathered.
@@ -328,11 +331,32 @@ func (server *Server) systemAttention(
 		}
 	}
 	page = append(page, failureItems(body)...)
+	page = append(page, traktAttention(dependencies)...)
 	machines, err := machinesAttention(ctx, dependencies)
 	if err != nil {
 		return nil, err
 	}
 	return append(page, machines...), nil
+}
+
+// traktAttention is Trakt's one item for the whole server, whoever linked: Trakt refusing this
+// server's app, which only a release with a new one ends, or Trakt not answering for a quarter of an
+// hour or more; both problems.
+func traktAttention(dependencies *Dependencies) attentionPage {
+	if dependencies.Trakt == nil {
+		return nil
+	}
+	problem, since := dependencies.Trakt.Problem()
+	kind := ""
+	switch problem {
+	case trakt.ProblemAppRefused:
+		kind = attentionTraktAppRefused
+	case trakt.ProblemNotAnswering:
+		kind = attentionTraktNotAnswering
+	case trakt.ProblemNone:
+		return nil
+	}
+	return attentionPage{{Kind: kind, IsProblem: true, Since: since.UnixMilli()}}
 }
 
 // failureItems is the item of the failures of unknown cause alerting, a problem, and the item of the

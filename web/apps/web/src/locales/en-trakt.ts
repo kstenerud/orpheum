@@ -35,6 +35,10 @@ export const enTrakt = {
       "Your Trakt account has as many connected apps as it may. Remove one at trakt.tv, then start again.",
     failedTrakt: "Trakt did not finish the link. Start again.",
     startFailed: "Trakt did not start the link. Try again.",
+    notAnswering:
+      "Trakt is not answering. What you finish watching here is sent to it once it answers again.",
+    appRefused:
+      "Trakt refuses this server's app, so linking and syncing with Trakt are unavailable until an update of Orpheum carries a new one. Nothing here is lost.",
     attribution: "Orpheum uses Trakt but is not endorsed or certified by Trakt.",
   },
 } as const;

@@ -114,4 +114,28 @@ describe("the Trakt card (D610, stage a)", () => {
     expect(card.textContent).toContain(said);
     expect(card.querySelectorAll("button").length).toBe(1);
   });
+
+  it("says Trakt refuses this server's app and offers no Link while it does", async () => {
+    const card = await cardOf([200, { state: "none", problem: "appRefused" }]);
+    expect(card.textContent).toContain("Trakt refuses this server's app");
+    expect(buttonWithText(card, "Link Trakt")?.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("offers Unlink while Trakt refuses this server's app", async () => {
+    const card = await cardOf([
+      200,
+      { state: "linked", accountName: "someone", problem: "appRefused" },
+    ]);
+    expect(card.textContent).toContain("Trakt refuses this server's app");
+    expect(buttonWithText(card, "Unlink")?.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("says Trakt is not answering while the link stays", async () => {
+    const card = await cardOf([
+      200,
+      { state: "linked", accountName: "someone", problem: "notAnswering" },
+    ]);
+    expect(card.textContent).toContain("Trakt is not answering.");
+    expect(card.textContent).toContain("Linked to Trakt as someone.");
+  });
 });

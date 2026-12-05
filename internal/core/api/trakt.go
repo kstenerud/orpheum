@@ -34,6 +34,11 @@ type TraktLinkBody struct {
 	// Failure is why a link failed: denied at trakt.tv, accountLimit (the account has as many
 	// connected apps as it may), or trakt (Trakt failed).
 	Failure string `enum:"denied,accountLimit,trakt" json:"failure,omitempty"`
+	// Problem is what is wrong with Trakt for everyone on this server, whatever the person's link:
+	// notAnswering (for a quarter of an hour or more; what becomes watched is sent once it answers)
+	// or appRefused (Trakt refuses this server's app: no link can start until a release carries a
+	// new one). Absent when nothing is.
+	Problem string `enum:"notAnswering,appRefused" json:"problem,omitempty"`
 }
 
 // TraktLinkOutput is a person's link.
@@ -114,6 +119,10 @@ func (server *Server) startTraktLink(ctx context.Context, input *AuthorizationHe
 	if errors.Is(err, trakt.ErrOff) {
 		return nil, newError(http.StatusConflict, CodeConflict, "Trakt is turned off on this server")
 	}
+	if errors.Is(err, trakt.ErrAppRefused) {
+		return nil, newError(http.StatusConflict, CodeConflict,
+			"Trakt refuses this server's app; linking is unavailable until an update carries a new one")
+	}
 	if err != nil {
 		server.logger.WarnContext(ctx, "a Trakt link could not be started",
 			slogx.EventKey, "traktStartFailed", "err", err)
@@ -148,7 +157,7 @@ func (server *Server) unlinkTrakt(ctx context.Context, input *AuthorizationHeade
 func traktLinkBody(state trakt.State) TraktLinkBody {
 	body := TraktLinkBody{
 		State: string(state.Kind), UserCode: state.UserCode, VerificationURL: state.VerificationURL,
-		AccountName: state.AccountName, Failure: state.Failure,
+		AccountName: state.AccountName, Failure: state.Failure, Problem: string(state.Problem),
 	}
 	if !state.ExpiresAt.IsZero() {
 		expiresAt := state.ExpiresAt.UTC()

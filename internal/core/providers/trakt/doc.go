@@ -83,6 +83,22 @@
 //     TestResume_APositionHereWatchedAfterThePauseStaysAndAnOlderOneMoves,
 //     TestResume_APositionHereAfterThePauseInAnotherFileOfTheTitleKeepsItFromTakingIt,
 //     TestResume_AWatchedTitleTakesOnlyAPauseAfterItsLastWatchHere.
+//   - Trakt down for everyone (not reached, timed out, a 5xx, an answer too long or not its JSON,
+//     or this server's app refused) is learnt by asking Answers, which needs no person's token, so
+//     one person's refused token or one failed request stays theirs. While it lasts no person's
+//     request is made: Answers alone is asked, at a wait doubling from a minute to an hour, longer
+//     for Trakt's Retry-After; it is logged once as it begins and once as it ends; no link ends;
+//     stops wait in work_watched and are sent after; Unlink ends the link here without a revoke;
+//     a start fails (asking nothing while the app is refused); the admin's Needs attention and
+//     each card say it, Trakt not answering only after a quarter of an hour.
+//     TestOutage_TraktNotAnsweringIsAskedAloneAndWhatWasWatchedIsSentAfter,
+//     TestOutage_ABlipIsNotSaid, TestOutage_ARateLimitDoublesItsWaitAndHonoursRetryAfter,
+//     TestOutage_ARateLimitedRefreshWaitsRetryAfter, TestOutage_ARefusedAppEndsNoLinkAndIsSaidOnce,
+//     TestOutage_OnePersonsRefusedTokenEndsOnlyTheirLink,
+//     TestOutage_ARefreshRefusingTheClientIsTheAppRefused,
+//     TestOutage_UnlinkWhileTraktIsDownUnlinksHere,
+//     TestOutage_AGarbledOrOverlongAnswerIsAFailureSaidOnce,
+//     TestOutage_StartingWhileTraktIsNotAnsweringFails, TestTrakt_ARefusedAppIsOneItemAndTheLinkStays.
 //   - Imports nothing from internal/node; only this package writes trakt_link, trakt_sent and
 //     trakt_play.
 //     TestArch_CoreNeverImportsNode, TestArch_EachTableHasOneWritingPackage.

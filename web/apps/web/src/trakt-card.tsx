@@ -87,13 +87,27 @@ export function TraktCard(): JSX.Element {
   );
 }
 
-function TraktState(props: {
+interface TraktStateProps {
   readonly link: TraktLink;
   readonly isStarting: boolean;
   readonly onStart: () => void;
   readonly onCancel: () => void;
   readonly onUnlink: () => void;
-}): JSX.Element {
+}
+
+/** The link's state, after what is wrong with Trakt for the whole server, if anything. */
+function TraktState(props: TraktStateProps): JSX.Element {
+  const { t } = useTranslation();
+  const { problem, state } = props.link;
+  return (
+    <>
+      {problem === undefined || state === "off" ? null : <output>{t(`trakt.${problem}`)}</output>}
+      <LinkState {...props} />
+    </>
+  );
+}
+
+function LinkState(props: TraktStateProps): JSX.Element {
   const { t } = useTranslation();
   const { link } = props;
   const linkButton = (label: string): JSX.Element => <LinkButton label={label} {...props} />;
@@ -151,12 +165,15 @@ function TraktState(props: {
 /** Starts a link, and says so while Trakt is asked for a code. */
 function LinkButton(props: {
   readonly label: string;
+  readonly link: TraktLink;
   readonly isStarting: boolean;
   readonly onStart: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
+  // While Trakt refuses this server's app no link can start: the card says why.
+  const isRefused = props.link.problem === "appRefused";
   return (
-    <button type="button" disabled={props.isStarting} onClick={props.onStart}>
+    <button type="button" disabled={props.isStarting || isRefused} onClick={props.onStart}>
       {props.isStarting ? t("trakt.starting") : props.label}
     </button>
   );

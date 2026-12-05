@@ -72,5 +72,9 @@ export const enAttention = {
       "A program at {{name}} asked for more scans than the server takes, last at {{since}}. The server ignored those requests.",
     scansUnmatched:
       "A program at {{name}} asked to scan folders that are in no library, 3 times in a row. Check that it names the folders as the server's machine sees them.",
+    traktNotAnswering:
+      "Trakt has not answered since {{since}}. What people finish watching is sent to it once it does.",
+    traktAppRefused:
+      "Trakt refuses this server's app, so no one can link to Trakt or sync with it until an update of Orpheum carries a new one. Nothing here is lost.",
   },
 };

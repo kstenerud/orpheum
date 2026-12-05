@@ -16,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/platform/outbound"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
@@ -69,6 +70,8 @@ type State struct {
 	ExpiresAt       time.Time
 	AccountName     string
 	Failure         string
+	// Problem is what is wrong with Trakt for everyone, as Problem says it.
+	Problem Problem
 }
 
 // ErrOff is a link asked of a server whose admin turned Trakt off.
@@ -94,6 +97,8 @@ type pending struct {
 	expiresAt       time.Time
 	nextPoll        time.Time
 	interval        time.Duration
+	// hasFailed is whether a poll of it failed, said once (guarded by ticking).
+	hasFailed bool
 }
 
 // Links is every person's link to their own Trakt account: started, polled, refreshed and ended
@@ -122,6 +127,8 @@ type Links struct {
 	sending *sending
 	// importing is what is read from each person's Trakt, held under ticking (watched_in.go).
 	importing *importing
+	// health is whether Trakt answers this server at all (health.go).
+	health health
 }
 
 // NewLinks is the links of the people of database, linked through client.
@@ -150,7 +157,15 @@ func (links *Links) Start(ctx context.Context, userID int64) (State, error) {
 	if on, err := links.isOn(ctx); err != nil || !on {
 		return State{}, errors.Join(err, ErrOff)
 	}
+	if links.problem() == ProblemAppRefused {
+		return State{}, ErrAppRefused // asked again by Tick alone, at its wait
+	}
 	started, err := links.client.StartDevice(ctx)
+	if err == nil || errors.Is(err, ErrAppRefused) {
+		// Learnt at once, so the card and Needs attention say it; Trakt not answering is not asked
+		// again here, on the person's request, but by Tick.
+		links.noteAnswer(ctx, err)
+	}
 	if err != nil {
 		return State{}, fmt.Errorf("start a Trakt link: %w", err)
 	}
@@ -195,6 +210,13 @@ func (links *Links) State(ctx context.Context, userID int64) (State, error) {
 	if !on {
 		return State{Kind: KindOff}, nil
 	}
+	state, err := links.linkState(ctx, userID)
+	state.Problem, _ = links.Problem()
+	return state, err
+}
+
+// linkState is a person's link while Trakt is on, without what is wrong with Trakt.
+func (links *Links) linkState(ctx context.Context, userID int64) (State, error) {
 	links.mutex.Lock()
 	link, isPending := links.pendingByUser[userID]
 	ended, hasEnded := links.endedByUser[userID]
@@ -244,7 +266,8 @@ func (links *Links) Unlink(ctx context.Context, userID int64) (isRevoked bool, e
 	if err != nil {
 		return false, err
 	}
-	if on {
+	if on && links.problem() == ProblemNone {
+		// Trakt down: unlinked here at once, the token left to expire at Trakt.
 		isRevoked = links.revoke(ctx, userID, row.AccessToken)
 	}
 	if err := links.database.Write(ctx, func(queries *sqlcgen.Queries) error {
@@ -304,7 +327,15 @@ func (links *Links) Tick(ctx context.Context) {
 		links.passOver(ctx)
 		return
 	}
-	links.pollDue(ctx)
+	if links.isDown(ctx) {
+		// No person's request while Trakt is down: started links run out, starts and pauses
+		// played meanwhile are dropped, and what became watched waits in the database.
+		links.pollDue(ctx, false)
+		links.readPlays(ctx)
+		clear(links.sending.queued)
+		return
+	}
+	links.pollDue(ctx, true)
 	links.refreshDue(ctx)
 	links.scrobbleDue(ctx)
 	links.importDue(ctx)
@@ -322,7 +353,8 @@ func (links *Links) Run(ctx context.Context, ticks <-chan time.Time) {
 	}
 }
 
-func (links *Links) pollDue(ctx context.Context) {
+// pollDue ends every started link whose code expired, and polls those due when canPoll.
+func (links *Links) pollDue(ctx context.Context, canPoll bool) {
 	now := links.clock.Now()
 	due := map[int64]*pending{}
 	links.mutex.Lock()
@@ -331,12 +363,15 @@ func (links *Links) pollDue(ctx context.Context) {
 		case !now.Before(link.expiresAt):
 			delete(links.pendingByUser, userID)
 			links.endedByUser[userID] = State{Kind: KindExpired}
-		case !now.Before(link.nextPoll):
+		case canPoll && !now.Before(link.nextPoll):
 			due[userID] = link
 		}
 	}
 	links.mutex.Unlock()
 	for userID, link := range due {
+		if links.problem() != ProblemNone {
+			return
+		}
 		links.poll(ctx, userID, link)
 	}
 }
@@ -345,7 +380,14 @@ func (links *Links) poll(ctx context.Context, userID int64, link *pending) {
 	tokens, err := links.client.PollToken(ctx, link.device)
 	now := links.clock.Now()
 	var ended State
+	isDown := links.noteAnswer(ctx, err)
 	switch {
+	case isDown && links.problem() == ProblemAppRefused:
+		ended = State{Kind: KindFailed, Failure: FailureTrakt}
+	case isDown:
+		// Polled again once Trakt answers, until the code expires; said once, by health.
+		links.reschedule(userID, link, now.Add(link.interval))
+		return
 	case err == nil:
 		ended = links.keep(ctx, userID, link, tokens)
 	case errors.Is(err, ErrPending):
@@ -364,9 +406,13 @@ func (links *Links) poll(ctx context.Context, userID int64, link *pending) {
 	case errors.Is(err, ErrInvalidCode), errors.Is(err, ErrCodeUsed):
 		ended = State{Kind: KindFailed, Failure: FailureTrakt}
 	default:
-		// Trakt unreachable or failing: polled again after the interval, until the code expires.
-		links.logger.WarnContext(ctx, "a Trakt link's poll failed",
-			slogx.EventKey, "traktPollFailed", "userId", userID, "err", err)
+		// Trakt failing this poll alone: polled again after the interval, until the code expires,
+		// said once a link.
+		if !link.hasFailed {
+			link.hasFailed = true
+			links.logger.WarnContext(ctx, "a Trakt link's poll failed",
+				slogx.EventKey, "traktPollFailed", "userId", userID, "err", err)
+		}
 		links.reschedule(userID, link, now.Add(link.interval))
 		return
 	}
@@ -404,6 +450,7 @@ func (links *Links) keep(ctx context.Context, userID int64, link *pending, token
 		return State{Kind: KindNone}
 	}
 	name, err := links.client.AccountName(ctx, tokens.Access)
+	links.noteAnswer(ctx, err)
 	if err != nil {
 		links.logger.WarnContext(ctx, "Trakt did not name a linked account",
 			slogx.EventKey, "traktAccountNameFailed", "userId", userID, "err", err)
@@ -459,8 +506,10 @@ func (links *Links) refreshDue(ctx context.Context) {
 		if retryAt, isWaiting := links.refreshRetryAt[userID]; isWaiting && now.Before(retryAt) {
 			continue
 		}
-		delete(links.refreshRetryAt, userID)
 		links.refresh(ctx, userID)
+		if links.problem() != ProblemNone {
+			return // Trakt went down: the rest wait until it answers
+		}
 	}
 }
 
@@ -477,7 +526,11 @@ func (links *Links) refresh(ctx context.Context, userID int64) {
 	if err == nil {
 		var tokens Tokens
 		tokens, err = links.client.Refresh(ctx, refreshToken)
+		if links.noteAnswer(ctx, err) {
+			return // tried again once Trakt answers; said once, by health
+		}
 		if err == nil {
+			delete(links.refreshRetryAt, userID)
 			if storeErr := links.store(
 				ctx, userID, tokens, row.AccountName, time.UnixMilli(row.LinkedAt),
 			); storeErr != nil {
@@ -490,11 +543,18 @@ func (links *Links) refresh(ctx context.Context, userID int64) {
 		}
 	}
 	if !errors.Is(err, ErrRefused) && !errors.Is(err, secrets.ErrBoundUnopened) {
-		links.logger.WarnContext(ctx, "a Trakt link's refresh failed",
-			slogx.EventKey, "traktRefreshFailed", "userId", userID, "err", err)
-		links.refreshRetryAt[userID] = links.clock.Now().Add(refreshRetry)
+		wait := refreshRetry
+		if limited := (*outbound.RateLimitedError)(nil); errors.As(err, &limited) {
+			wait = max(wait, limited.RetryAfter)
+		}
+		if _, isFailing := links.refreshRetryAt[userID]; !isFailing {
+			links.logger.WarnContext(ctx, "a Trakt link's refresh failed",
+				slogx.EventKey, "traktRefreshFailed", "userId", userID, "retryIn", wait.String(), "err", err)
+		}
+		links.refreshRetryAt[userID] = links.clock.Now().Add(wait)
 		return
 	}
+	delete(links.refreshRetryAt, userID)
 	links.markNeedsLinkingAgain(ctx, userID, err)
 }
 

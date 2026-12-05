@@ -3131,7 +3131,7 @@ export interface components {
             /** @description A problem, shown first and in the problem style; otherwise a notice */
             isProblem: boolean;
             /** @enum {string} */
-            kind: "folderOffline" | "diskOffline" | "folderWaiting" | "unread" | "rescanGaveUp" | "needsMatch" | "seriesReadWrongly" | "filmsWithoutSound" | "finding" | "workFailing" | "destinationDown" | "diskFull" | "certificateMissing" | "unknownFailures" | "failedFiles" | "machineLocked" | "machineOutdated" | "machineSilent" | "keyRefused" | "keyMissing" | "secretNeedsReentry" | "updateAvailable" | "updateWaitsOnDiscovery" | "securityFix" | "updateCheckFailed" | "composePinned" | "composeNewer" | "stoodAside" | "copyRefused" | "rekeyEquivocated" | "addressesExpired" | "removed" | "deadEnds" | "protocolEnding" | "homePortExposed" | "scansLimited" | "scansUnmatched";
+            kind: "folderOffline" | "diskOffline" | "folderWaiting" | "unread" | "rescanGaveUp" | "needsMatch" | "seriesReadWrongly" | "filmsWithoutSound" | "finding" | "workFailing" | "destinationDown" | "diskFull" | "certificateMissing" | "unknownFailures" | "failedFiles" | "machineLocked" | "machineOutdated" | "machineSilent" | "keyRefused" | "keyMissing" | "secretNeedsReentry" | "updateAvailable" | "updateWaitsOnDiscovery" | "securityFix" | "updateCheckFailed" | "composePinned" | "composeNewer" | "stoodAside" | "copyRefused" | "rekeyEquivocated" | "addressesExpired" | "removed" | "deadEnds" | "protocolEnding" | "homePortExposed" | "scansLimited" | "scansUnmatched" | "traktNotAnswering" | "traktAppRefused";
             /** Format: int64 */
             libraryId?: number;
             libraryName?: string;
@@ -6765,6 +6765,8 @@ export interface components {
             expiresAt?: string;
             /** @enum {string} */
             failure?: "denied" | "accountLimit" | "trakt";
+            /** @enum {string} */
+            problem?: "notAnswering" | "appRefused";
             /** @enum {string} */
             state: "off" | "none" | "pending" | "linked" | "needsLinkingAgain" | "expired" | "failed";
             userCode?: string;

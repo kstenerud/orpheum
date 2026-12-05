@@ -5189,3 +5189,20 @@ item, and the owner is given only the steps that table says the lead cannot do (
      whether the two answers are the same `404`.
   7. If any step shows an error, report its words and the time, for the core's log.
   (`internal/core/api/scan_paths.go`, `internal/core/library/scan_paths.go`)
+- [ ] **VQ471** — Trakt not answering, and Trakt refusing this server's app, are each said once and
+  end no one's link. The tests fake Trakt's answers from its documentation (403 for an app it
+  refuses); only the real Trakt shows what it answers. On staging, with `admin` linked to Trakt:
+  1. On the machine running staging's core, block Trakt for twenty minutes (for example
+     `iptables -I OUTPUT -d api.trakt.tv -j REJECT`), play a film to its end, and remove the block.
+     Report whether the core's log shows one `traktNotAnswering` and, after the block ends, one
+     `traktAnswersAgain`; whether System, Needs attention said "Trakt has not answered since…"
+     after a quarter of an hour; and whether the film shows as watched at trakt.tv within a few
+     minutes of the block ending.
+  2. While the block is on, open your account page. Report whether the Trakt card says "Trakt is
+     not answering." and still says you are linked, and whether playback, Home and watched marks
+     behaved as usual.
+  3. Only if Trakt ever refuses the app (its registration deleted, or a test app deleted for the
+     purpose): report the core's log line `traktAppRefused` and its `err`, whether System lists one
+     item "Trakt refuses this server's app…", and whether the card's Link is greyed out while
+     Unlink still works.
+  (`internal/core/providers/trakt/health.go`)

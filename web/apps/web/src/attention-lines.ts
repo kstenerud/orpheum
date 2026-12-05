@@ -92,6 +92,8 @@ const kindLines: Readonly<Record<AttentionItem["kind"], KindLine>> = {
   homePortExposed: { place: "network" },
   scansLimited: { place: "library" },
   scansUnmatched: { place: "library" },
+  traktNotAnswering: { place: "system" },
+  traktAppRefused: { place: "system" },
 };
 
 /**

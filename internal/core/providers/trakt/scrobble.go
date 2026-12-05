@@ -132,7 +132,7 @@ func (links *Links) scrobbleDue(ctx context.Context) {
 	now := links.clock.Now()
 	sent := 0
 	for _, userID := range people {
-		if sent >= sendsPerTick {
+		if sent >= sendsPerTick || links.problem() != ProblemNone {
 			return
 		}
 		if now.Before(links.sending.nextAt[userID]) {
@@ -305,16 +305,18 @@ func (links *Links) afterSend(
 	ctx context.Context, userID int64, next scrobble, stop sqlcgen.ListTraktWatchedToSendRow, err error,
 ) {
 	queue := links.sending.queued[userID]
-	now := links.clock.Now()
-	var limited *outbound.RateLimitedError
+	if links.noteAnswer(ctx, err) {
+		// Trakt down for everyone: the stop waits in the database, the starts and pauses go.
+		delete(links.sending.queued, userID)
+		return
+	}
 	switch {
 	case err == nil || errors.Is(err, ErrUnknownTitle):
 		if err != nil {
 			links.logger.DebugContext(ctx, "Trakt knows no title by its ids",
 				slogx.EventKey, "traktTitleUnknown", "userId", userID, "titleId", next.titleID)
 		}
-		delete(links.sending.backoff, userID)
-		links.sending.nextAt[userID] = now.Add(sendInterval)
+		links.answered(ctx, userID)
 		if len(queue) > 0 {
 			links.sending.queued[userID] = queue[1:]
 		} else {
@@ -323,17 +325,45 @@ func (links *Links) afterSend(
 	case errors.Is(err, ErrRefused), errors.Is(err, secrets.ErrBoundUnopened):
 		delete(links.sending.queued, userID)
 		links.markNeedsLinkingAgain(ctx, userID, err)
-	case errors.As(err, &limited):
-		links.sending.nextAt[userID] = now.Add(max(limited.RetryAfter, sendInterval))
 	default:
-		wait := min(max(2*links.sending.backoff[userID], firstBackoff), longestBackoff)
-		links.sending.backoff[userID] = wait
-		links.sending.nextAt[userID] = now.Add(wait)
 		delete(links.sending.queued, userID)
-		links.logger.WarnContext(ctx, "a scrobble to Trakt failed",
-			slogx.EventKey, "traktScrobbleFailed", "userId", userID, "titleId", next.titleID,
-			"action", string(next.action), "retryIn", wait.String(), "err", err)
+		if wait, isFirst := links.failed(userID, err); isFirst {
+			links.logger.WarnContext(ctx, "a scrobble to Trakt failed",
+				slogx.EventKey, "traktScrobbleFailed", "userId", userID, "titleId", next.titleID,
+				"action", string(next.action), "retryIn", wait.String(), "err", err)
+		}
 	}
+}
+
+// answered ends a person's run of failures at Trakt, said once if there was one; their next
+// request a second on.
+func (links *Links) answered(ctx context.Context, userID int64) {
+	if links.sending.backoff[userID] > 0 {
+		links.logger.InfoContext(ctx, "Trakt takes a person's requests again",
+			slogx.EventKey, "traktPersonAnswered", "userId", userID)
+	}
+	delete(links.sending.backoff, userID)
+	links.sending.nextAt[userID] = links.clock.Now().Add(sendInterval)
+}
+
+// failed leaves a person's Trakt for a wait that doubles to longestBackoff: from sendInterval for a
+// 429, and at least its Retry-After; from firstBackoff for any other failure. It is the wait, and
+// whether it began a run of failures, the one that is logged.
+func (links *Links) failed(userID int64, err error) (time.Duration, bool) {
+	last := links.sending.backoff[userID]
+	least := firstBackoff
+	var limited *outbound.RateLimitedError
+	isLimited := errors.As(err, &limited)
+	if isLimited {
+		least = sendInterval
+	}
+	wait := min(max(2*last, least), longestBackoff)
+	links.sending.backoff[userID] = wait
+	if isLimited {
+		wait = max(wait, limited.RetryAfter)
+	}
+	links.sending.nextAt[userID] = links.clock.Now().Add(wait)
+	return wait, last == 0
 }
 
 // keepStopSent keeps a watched mark as told, so it is not sent again.
