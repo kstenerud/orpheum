@@ -19,22 +19,22 @@ func TestMine_IsEverySessionAPersonIsInAsHostOrSignedInMember(t *testing.T) {
 		t.Fatal(err)
 	}
 	partner := Person{UserID: 2, Name: "partner"}
-	joined, err := stage.hub.Join(made.Secret, "Pat", &partner, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "Pat", &partner, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	stage.join(t) // another guest, signed out
-	hosted, err := stage.hub.Mine(stage.owner.UserID)
+	hosted, err := stage.hub.Mine(t.Context(), stage.owner.UserID)
 	if err != nil || len(hosted) != 1 || !hosted[0].IsHost || hosted[0].SessionID != stage.opened.SessionID {
 		t.Fatalf("the host's sessions are %+v, %v; want theirs, as host", hosted, err)
 	}
-	guest, err := stage.hub.Mine(partner.UserID)
+	guest, err := stage.hub.Mine(t.Context(), partner.UserID)
 	if err != nil || len(guest) != 1 || guest[0].IsHost || guest[0].MemberID != joined.MemberID ||
 		guest[0].MembershipCredential != "" {
 		t.Fatalf("the signed-in guest's sessions are %+v, %v; want the one they joined, as member %d, "+
 			"with no credential: their part is on the device that joined", guest, err, joined.MemberID)
 	}
-	if none, err := stage.hub.Mine(99); err != nil || len(none) != 0 {
+	if none, err := stage.hub.Mine(t.Context(), 99); err != nil || len(none) != 0 {
 		t.Errorf("someone in no session is in %+v, %v; want none", none, err)
 	}
 }
@@ -46,7 +46,7 @@ func (stage sessionStage) joinSignedIn(t *testing.T, partner *Person) Joined {
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := stage.hub.Join(made.Secret, partner.Name, partner, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, partner.Name, partner, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,12 +62,13 @@ func TestMine_AGuestsPartStaysOnTheDeviceItIsOn(t *testing.T) {
 	stage := newStage(t)
 	partner := Person{UserID: 2, Name: "partner"}
 	laptop := stage.joinSignedIn(t, &partner).MembershipCredential
-	if _, err := stage.hub.Attach(laptop, RoleBoth, false, &SignedIn{Person: partner, DeviceID: 7}, testTuning,
-		(&inbox{}).send); err != nil {
+	if _, err := stage.hub.Attach(t.Context(),
+		Inbound{Credential: laptop, Role: RoleBoth, CanSetRate: false},
+		&SignedIn{Person: partner, DeviceID: 7}, testTuning, (&inbox{}).send); err != nil {
 		t.Fatal(err)
 	}
 	for range credentialsKeptPerMember + 1 {
-		phone, err := stage.hub.Mine(partner.UserID)
+		phone, err := stage.hub.Mine(t.Context(), partner.UserID)
 		if err != nil || len(phone) != 1 || phone[0].MembershipCredential != "" ||
 			!slices.Equal(phone[0].Devices, []int64{7}) {
 			t.Fatalf("the phone asked and had %+v, %v; want the session, on device 7, with no credential",
@@ -89,7 +90,7 @@ func TestMine_AGuestsPartOnNoDeviceIsHadBackByTheDeviceThatAsks(t *testing.T) {
 	stage.hub.mutex.Lock()
 	stage.hub.sessions[stage.opened.SessionID].members[joined.MemberID].credentials = nil
 	stage.hub.mutex.Unlock()
-	phone, err := stage.hub.Mine(partner.UserID)
+	phone, err := stage.hub.Mine(t.Context(), partner.UserID)
 	if err != nil || len(phone) != 1 || phone[0].MembershipCredential == "" || phone[0].Locator == "" {
 		t.Fatalf("the phone asked and had %+v, %v; want a credential and a locator", phone, err)
 	}
@@ -114,13 +115,14 @@ func TestGuestHere_MakesTheAskingDeviceTheGuestsOneAndEndsTheirCast(t *testing.T
 		t.Fatal(err)
 	}
 	_, castee := stage.attach(t, cast.ReceiverCredential, RoleVideo)
-	if _, _, err = stage.hub.GuestHere(stage.opened.SessionID, 99); !errors.Is(err, ErrNoMember) {
+	if _, _, err = stage.hub.GuestHere(t.Context(), stage.opened.SessionID, 99); !errors.Is(err, ErrNoMember) {
 		t.Errorf("someone not in the session taking the part = %v; want ErrNoMember", err)
 	}
-	if _, _, err = stage.hub.GuestHere(stage.opened.SessionID, stage.owner.UserID); !errors.Is(err, ErrNoMember) {
+	if _, _, err = stage.hub.GuestHere(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID); !errors.Is(err, ErrNoMember) {
 		t.Errorf("the host taking a guest's part = %v; want ErrNoMember", err)
 	}
-	phone, ended, err := stage.hub.GuestHere(stage.opened.SessionID, partner.UserID)
+	phone, ended, err := stage.hub.GuestHere(t.Context(), stage.opened.SessionID, partner.UserID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,12 +164,13 @@ func TestMine_TheHostsSessionStaysOnTheDeviceThatStartedIt(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	signedIn := &SignedIn{Person: stage.owner, DeviceID: 7}
-	if _, err := stage.hub.Attach(stage.opened.MembershipCredential, RoleBoth, true, signedIn, testTuning,
-		(&inbox{}).send); err != nil {
+	if _, err := stage.hub.Attach(t.Context(),
+		Inbound{Credential: stage.opened.MembershipCredential, Role: RoleBoth, CanSetRate: true},
+		signedIn, testTuning, (&inbox{}).send); err != nil {
 		t.Fatal(err)
 	}
 	for range credentialsKeptPerMember + 1 {
-		hosted, err := stage.hub.Mine(stage.owner.UserID)
+		hosted, err := stage.hub.Mine(t.Context(), stage.owner.UserID)
 		if err != nil || len(hosted) != 1 || !hosted[0].IsHost || hosted[0].MembershipCredential != "" ||
 			!slices.Equal(hosted[0].Devices, []int64{7}) {
 			t.Fatalf("another device of the host's asked and had %+v, %v; want the session, on device 7, "+
@@ -175,8 +178,9 @@ func TestMine_TheHostsSessionStaysOnTheDeviceThatStartedIt(t *testing.T) {
 		}
 	}
 	reloaded := &SignedIn{Person: stage.owner, DeviceID: 7}
-	if _, err := stage.hub.Attach(stage.opened.MembershipCredential, RoleBoth, true, reloaded, testTuning,
-		(&inbox{}).send); err != nil {
+	if _, err := stage.hub.Attach(t.Context(),
+		Inbound{Credential: stage.opened.MembershipCredential, Role: RoleBoth, CanSetRate: true},
+		reloaded, testTuning, (&inbox{}).send); err != nil {
 		t.Errorf("the starting device's page reloaded = %v; want its credential still to admit it", err)
 	}
 }
@@ -191,10 +195,10 @@ func TestHostHere_MakesTheAskingDeviceTheHostsOne(t *testing.T) {
 	_, laptop := stage.attach(t, stage.opened.MembershipCredential, RoleBoth)
 	guest := stage.join(t)
 	_, guestsBox := stage.attach(t, guest.MembershipCredential, RoleVideo)
-	if _, _, err := stage.hub.HostHere(stage.opened.SessionID, 99); !errors.Is(err, ErrNotHost) {
+	if _, _, err := stage.hub.HostHere(t.Context(), stage.opened.SessionID, 99); !errors.Is(err, ErrNotHost) {
 		t.Errorf("someone else moving the session = %v; want ErrNotHost", err)
 	}
-	phone, _, err := stage.hub.HostHere(stage.opened.SessionID, stage.owner.UserID)
+	phone, _, err := stage.hub.HostHere(t.Context(), stage.opened.SessionID, stage.owner.UserID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -225,7 +229,7 @@ func TestHostHere_EndsTheHostsCast(t *testing.T) {
 	}
 	_, castee := stage.attach(t, cast.ReceiverCredential, RoleVideo)
 	_, laptop := stage.attach(t, stage.opened.MembershipCredential, RoleBoth)
-	_, ended, err := stage.hub.HostHere(stage.opened.SessionID, stage.owner.UserID)
+	_, ended, err := stage.hub.HostHere(t.Context(), stage.opened.SessionID, stage.owner.UserID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -254,7 +258,7 @@ func TestDetailsOf_ShowsTheHostEachLinkToPassOnAgain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = stage.hub.Join(used.Secret, "Gran", nil, Leaving{}); err != nil {
+	if _, err = stage.hub.Join(t.Context(), used.Secret, "Gran", nil, Leaving{}); err != nil {
 		t.Fatal(err)
 	}
 	details, err := stage.hub.DetailsOf(stage.opened.SessionID, stage.owner.UserID)

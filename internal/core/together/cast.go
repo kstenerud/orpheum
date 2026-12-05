@@ -3,12 +3,14 @@
 package together
 
 import (
+	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"fmt"
 	"slices"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/core/events"
 	"github.com/kstenerud/orpheum/internal/platform/randbytes"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
@@ -177,9 +179,9 @@ func (hub *Hub) heardFrom(sender *member, from *device, now time.Time) {
 // deadline, each of its devices told receiverGone, and returns them for their casters' pages to be
 // told (D555 §3). A castee whose socket only closed is silent too: a page loaded again says hello
 // within the wait and keeps its cast.
-func (hub *Hub) EndSilentCasts() []EndedCast {
+func (hub *Hub) EndSilentCasts(ctx context.Context) []EndedCast {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockTelling(ctx)
 	now := hub.clock.Now()
 	ended := []EndedCast{}
 	for _, each := range hub.casts {
@@ -197,9 +199,9 @@ func (hub *Hub) EndSilentCasts() []EndedCast {
 // nothing for idleAfter, as idle (D469 §3): each by the one end a cast has, its devices told why and
 // its credentials taken back, as its silence ends it by EndSilentCasts (D555 §3, §5). It returns
 // them, whose casters are known by membership alone, for the ends to be logged.
-func (hub *Hub) EndGuestCasts(unansweredAfter, idleAfter time.Duration) []EndedCast {
+func (hub *Hub) EndGuestCasts(ctx context.Context, unansweredAfter, idleAfter time.Duration) []EndedCast {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockTelling(ctx)
 	now := hub.clock.Now()
 	ended := []EndedCast{}
 	for _, each := range hub.casts {
@@ -459,9 +461,9 @@ func (hub *Hub) letMovedGo(alone *session, caster *member, now time.Time) {
 // credentials admit nothing more, its own session of one ended with it; a device saying hello with
 // one within endedCastKept is told why too (Attach's *CastEndedError). In a Watch Together session
 // the session goes on, with the caster's other devices in it (D555 §2).
-func (hub *Hub) EndCast(castID, userID int64, reason string) error {
+func (hub *Hub) EndCast(ctx context.Context, castID, userID int64, reason string) error {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockTelling(ctx)
 	ended, found := hub.casts[castID]
 	if !found || ended.userID != userID || ended.isGuests() {
 		return ErrNoSession
@@ -470,9 +472,12 @@ func (hub *Hub) EndCast(castID, userID int64, reason string) error {
 	return nil
 }
 
-// endCast ends the cast ended for reason (EndCast). The caller holds the mutex.
+// endCast ends the cast ended for reason (EndCast), the one end a cast has (D555 §2): castEnded is
+// told it as the lock is let go (unlockTelling). The caller holds the mutex.
 func (hub *Hub) endCast(ended *casting, reason string) {
 	delete(hub.casts, ended.id)
+	hub.castsEndedToTell = append(hub.castsEndedToTell,
+		events.CastEnded{CastID: ended.id, UserID: ended.userID, Reason: reason})
 	where, caster := hub.castersPart(ended)
 	if where == nil {
 		return
@@ -536,7 +541,7 @@ func (hub *Hub) castsLeave(from *session, gone *member, reason string) {
 func (hub *Hub) moveCastAlone(cast *casting) {
 	where, caster := hub.castersPart(cast)
 	if where == nil {
-		delete(hub.casts, cast.id)
+		hub.endCast(cast, CastSessionEnded)
 		return
 	}
 	now := hub.clock.Now()

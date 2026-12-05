@@ -62,7 +62,9 @@ func TestHub_ALongJumpIsSnappedBackToItsKeyframeAndAShortSkipIsNot(t *testing.T)
 		tuning.SnapSeeksBeyondMs = jump.snapMs
 		leader, _ := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 		box := &inbox{}
-		host, err := stage.hub.Attach(stage.opened.MembershipCredential, RolePanel, true, nil, tuning, box.send)
+		host, err := stage.hub.Attach(t.Context(),
+			Inbound{Credential: stage.opened.MembershipCredential, Role: RolePanel, CanSetRate: true},
+			nil, tuning, box.send)
 		if err != nil {
 			t.Fatal(err)
 		}

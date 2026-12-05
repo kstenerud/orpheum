@@ -4,13 +4,16 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"log/slog"
 	"strconv"
 	"testing"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/core/events"
 	"github.com/kstenerud/orpheum/internal/core/live"
 	"github.com/kstenerud/orpheum/internal/core/together"
+	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
@@ -21,10 +24,8 @@ type goneOnce struct {
 	liveGuest int64
 	// idleable are the casts to guest receivers by code, and endedIdle the ones End ended, their
 	// senders told.
-	idleable []live.Cast
-	// endedByHub are the ids of the casts the hub ended, silent or unanswered, their senders told.
-	endedByHub []int64
-	endedIdle  []int64
+	idleable  []live.Cast
+	endedIdle []int64
 }
 
 func (gone *goneOnce) GuestCastsEndingIdle() []live.Cast {
@@ -33,11 +34,6 @@ func (gone *goneOnce) GuestCastsEndingIdle() []live.Cast {
 
 func (gone *goneOnce) End(_, _, castID int64) (live.Cast, error) {
 	gone.endedIdle = append(gone.endedIdle, castID)
-	return live.Cast{ID: castID}, nil
-}
-
-func (gone *goneOnce) EndHubEnded(_, castID int64) (live.Cast, error) {
-	gone.endedByHub = append(gone.endedByHub, castID)
 	return live.Cast{ID: castID}, nil
 }
 
@@ -90,7 +86,7 @@ type endings struct {
 	guestWaits chan [2]time.Duration
 }
 
-func (ender endings) EndGuestCasts(unansweredAfter, idleAfter time.Duration) []together.EndedCast {
+func (ender endings) EndGuestCasts(_ context.Context, unansweredAfter, idleAfter time.Duration) []together.EndedCast {
 	if ender.guestWaits != nil {
 		ender.guestWaits <- [2]time.Duration{unansweredAfter, idleAfter}
 	}
@@ -101,11 +97,11 @@ func (ender endings) CastIdleFor(sessionID, _ int64) (time.Duration, error) {
 	return ender.idleFor[sessionID], nil
 }
 
-func (ender endings) EndSilentCasts() []together.EndedCast {
+func (ender endings) EndSilentCasts(context.Context) []together.EndedCast {
 	return drained(ender.silent)
 }
 
-func (ender endings) EndUnansweredCasts() []together.EndedCast {
+func (ender endings) EndUnansweredCasts(context.Context) []together.EndedCast {
 	return drained(ender.unanswered)
 }
 
@@ -122,46 +118,137 @@ func drained(casts chan together.EndedCast) []together.EndedCast {
 	}
 }
 
-func (ender endings) EndCast(sessionID, _ int64, reason string) error {
+func (ender endings) EndCast(_ context.Context, sessionID, _ int64, reason string) error {
 	ender.ended <- reason + " " + strconv.FormatInt(sessionID, 10)
 	return nil
 }
 
-// Each tick tells the senders of the casts the hub ended, their castee silent, each by the registry's
-// EndSilent (D555 §3).
-func TestEndGoneCasts_TellsTheSenderOfEachCastTheHubEndedSilent(t *testing.T) {
-	t.Parallel()
-	registry := &goneOnce{}
-	ender := endings{ended: make(chan string, 1), silent: make(chan together.EndedCast, 1)}
-	ender.silent <- together.EndedCast{CastID: 7, UserID: 1}
-	tick := make(chan time.Time)
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	go endGoneCasts(ctx, registry, ender, noRemovals(), tick, slog.New(slog.DiscardHandler))
-	tick <- time.Time{}
-	tick <- time.Time{} // the first tick's work is done once the second is taken
-	if len(registry.endedByHub) != 1 || registry.endedByHub[0] != 7 {
-		t.Errorf("the registry ended casts %v; want the silent cast 7, its sender told", registry.endedByHub)
+// castStage is a real hub, live registry and event bus, wired as the core wires them (D621 step 2),
+// with a cast from the owner's phone to their TV, which the phone's page is told it sends.
+type castStage struct {
+	clock    *clocktest.Fake
+	hub      *together.Hub
+	registry *live.Registry
+	castID   int64
+	// told are the messages the phone's page is sent.
+	told chan live.Outbound
+}
+
+const (
+	castingUser  = 1
+	castingPhone = 10
+	castTV       = 11
+)
+
+func newCastStage(t *testing.T) castStage {
+	t.Helper()
+	stage := newWiredStage(t)
+	stage.castFrom(t, "")
+	return stage
+}
+
+// newWiredStage is a castStage with no cast yet.
+func newWiredStage(t *testing.T) castStage {
+	t.Helper()
+	quiet := slog.New(slog.DiscardHandler)
+	stage := castStage{
+		clock: clocktest.NewFake(time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)),
+		told:  make(chan live.Outbound, 64),
+	}
+	stage.hub = together.NewHub(stage.clock, rand.Reader, func(context.Context, int64, int64) bool { return true },
+		quiet)
+	stage.registry = live.NewRegistry(func(_, _ int64, kept live.Hand) (live.Hand, error) { return kept, nil },
+		stage.clock, quiet)
+	bus := events.New(quiet, events.InSubscriptionOrder)
+	stage.hub.TellsCastsEndedTo(bus.CastEnded)
+	if err := stage.registry.EndsCastsToldBy(bus.CastEnded); err != nil {
+		t.Fatal(err)
+	}
+	bus.Seal()
+	return stage
+}
+
+// castFrom casts from the owner's phone to their TV, the phone holding the membership held, or ""
+// for their own part.
+func (stage *castStage) castFrom(t *testing.T, held string) {
+	t.Helper()
+	opened, err := stage.hub.OpenCast(together.Person{UserID: castingUser, Name: "owner"}, held)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stage.castID = opened.CastID
+	stage.registry.Connect(castingUser, castingPhone, "phone", true, func(message live.Outbound) {
+		stage.told <- message
+	})
+	stage.registry.Connect(castingUser, castTV, "tv", true, func(live.Outbound) {})
+	cast := live.Cast{ID: opened.CastID, UserID: castingUser, SenderDeviceID: castingPhone, ReceiverDeviceID: castTV}
+	if _, _, err = stage.registry.Cast(cast, live.Hand{Credential: opened.ReceiverCredential}); err != nil {
+		t.Fatal(err)
 	}
 }
 
-// Each tick tells the senders of the casts the hub ended never answered too, each by the registry's
-// EndHubEnded, so a sender asking a receiver that was never handed the question is told (D358 §4,
-// principles §28; the hub's wait, D555 §2).
-func TestEndGoneCasts_TellsTheSenderOfEachCastTheHubEndedUnanswered(t *testing.T) {
-	t.Parallel()
-	registry := &goneOnce{}
-	ender := endings{ended: make(chan string, 1), unanswered: make(chan together.EndedCast, 1)}
-	ender.unanswered <- together.EndedCast{CastID: 8, UserID: 1}
+// sweepOnce runs endGoneCasts for one tick, its work done.
+func (stage *castStage) sweepOnce(t *testing.T) {
+	t.Helper()
 	tick := make(chan time.Time)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	go endGoneCasts(ctx, registry, ender, noRemovals(), tick, slog.New(slog.DiscardHandler))
+	go endGoneCasts(ctx, stage.registry, stage.hub, noRemovals(), tick, slog.New(slog.DiscardHandler))
 	tick <- time.Time{}
 	tick <- time.Time{} // the first tick's work is done once the second is taken
-	if len(registry.endedByHub) != 1 || registry.endedByHub[0] != 8 {
-		t.Errorf("the registry ended casts %v; want the unanswered cast 8, its sender told", registry.endedByHub)
+}
+
+// isToldItSendsNone fails the test unless the cast is gone from the registry and the phone's page was
+// last told it sends nothing.
+func (stage *castStage) isToldItSendsNone(t *testing.T, why string) {
+	t.Helper()
+	if held := stage.registry.CastsOf(castingUser, castingPhone); len(held) != 0 {
+		t.Errorf("the phone still sends %+v after its cast ended %s; want none", held, why)
 	}
+	var last *live.Outbound
+	for {
+		select {
+		case message := <-stage.told:
+			if message.Type == live.MessageSending {
+				last = &message
+			}
+			continue
+		default:
+		}
+		break
+	}
+	if last == nil || last.Sending != nil {
+		t.Errorf("the phone's page was last told it sends %+v after its cast ended %s; want nothing", last, why)
+	}
+}
+
+// A cast whose castee the hub hears nothing from for together.CastSilentAfter is ended by the sweep,
+// and its sender's pages are told it sends no more, by the hub's CastEnded, which the registry hears
+// (D621 step 2, D555 §3): no hand pairs the hub's end with the registry's.
+func TestEndGoneCasts_ACastWhoseCasteeIsSilentEndsAndItsSendersPagesAreTold(t *testing.T) {
+	t.Parallel()
+	stage := newCastStage(t)
+	stage.hub.CastHeard(stage.castID, castingUser)
+	stage.clock.Advance(together.CastSilentAfter)
+	stage.sweepOnce(t)
+	if _, err := stage.hub.CastCredential(stage.castID, castingUser); err == nil {
+		t.Error("the hub still holds the silent cast; want the sweep to have ended it")
+	}
+	stage.isToldItSendsNone(t, "silent")
+}
+
+// A cast whose receiver never took it within together.CastUnansweredAfter is ended by the sweep, and
+// its sender's pages are told, by the hub's CastEnded too, so a sender asking a receiver that was
+// never handed the question is told (D358 §4, principles §28; D621 step 2).
+func TestEndGoneCasts_ACastNeverAnsweredEndsAndItsSendersPagesAreTold(t *testing.T) {
+	t.Parallel()
+	stage := newCastStage(t)
+	stage.clock.Advance(together.CastUnansweredAfter)
+	stage.sweepOnce(t)
+	if _, err := stage.hub.CastCredential(stage.castID, castingUser); err == nil {
+		t.Error("the hub still holds the unanswered cast; want the sweep to have ended it")
+	}
+	stage.isToldItSendsNone(t, "unanswered")
 }
 
 // As it starts, the loop removes the guest receivers a stopped core left, but not one live now; each

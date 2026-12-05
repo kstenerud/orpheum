@@ -50,12 +50,13 @@ func TestOnPartChanged_TellsEachPersonWhosePartChangedByAnyPath(t *testing.T) {
 	heard := newPartsHeard()
 	hub := heard.hub
 	owner, partner := Person{UserID: 1, Name: "owner"}, Person{UserID: 2, Name: "partner"}
-	opened, err := hub.Open(owner)
+	opened, err := hub.Open(t.Context(), owner)
 	if err != nil {
 		t.Fatal(err)
 	}
 	heard.expect(t, "the owner's start", owner.UserID)
-	laptop, err := hub.Attach(opened.MembershipCredential, RoleBoth, false,
+	laptop, err := hub.Attach(t.Context(),
+		Inbound{Credential: opened.MembershipCredential, Role: RoleBoth, CanSetRate: false},
 		&SignedIn{Person: owner, DeviceID: 10}, testTuning, (&inbox{}).send)
 	if err != nil {
 		t.Fatal(err)
@@ -65,41 +66,43 @@ func TestOnPartChanged_TellsEachPersonWhosePartChangedByAnyPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := hub.Join(made.Secret, partner.Name, &partner, Leaving{})
+	joined, err := hub.Join(t.Context(), made.Secret, partner.Name, &partner, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	heard.expect(t, "the partner's join, signed in", partner.UserID)
-	if _, err = hub.Attach(joined.MembershipCredential, RoleVideo, false,
+	if _, err = hub.Attach(t.Context(),
+		Inbound{Credential: joined.MembershipCredential, Role: RoleVideo, CanSetRate: false},
 		&SignedIn{Person: partner, DeviceID: 20}, testTuning, (&inbox{}).send); err != nil {
 		t.Fatal(err)
 	}
 	heard.expect(t, "the partner's phone attached", partner.UserID)
-	moved, _, err := hub.GuestHere(opened.SessionID, partner.UserID)
+	moved, _, err := hub.GuestHere(t.Context(), opened.SessionID, partner.UserID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	heard.expect(t, "the partner's part moved to another device", partner.UserID)
-	if err = hub.Leave(moved.MembershipCredential); err != nil {
+	if err = hub.Leave(t.Context(), moved.MembershipCredential); err != nil {
 		t.Fatal(err)
 	}
 	heard.expect(t, "the partner's leave", partner.UserID)
-	phone, _, err := hub.HostHere(opened.SessionID, owner.UserID)
+	phone, _, err := hub.HostHere(t.Context(), opened.SessionID, owner.UserID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	heard.expect(t, "the owner's session moved from the laptop", owner.UserID)
-	hub.Detach(laptop, GoneClosed)
+	hub.Detach(t.Context(), laptop, GoneClosed)
 	heard.expect(t, "the laptop, cut off, closing")
-	attached, err := hub.Attach(phone, RoleBoth, false, &SignedIn{Person: owner, DeviceID: 11}, testTuning,
-		(&inbox{}).send)
+	attached, err := hub.Attach(t.Context(),
+		Inbound{Credential: phone, Role: RoleBoth, CanSetRate: false},
+		&SignedIn{Person: owner, DeviceID: 11}, testTuning, (&inbox{}).send)
 	if err != nil {
 		t.Fatal(err)
 	}
 	heard.expect(t, "the owner's phone attached", owner.UserID)
-	hub.Detach(attached, GoneSilent)
+	hub.Detach(t.Context(), attached, GoneSilent)
 	heard.expect(t, "the owner's phone gone silent", owner.UserID)
-	if err := hub.End(opened.SessionID, owner.UserID); err != nil {
+	if err := hub.End(t.Context(), opened.SessionID, owner.UserID); err != nil {
 		t.Fatal(err)
 	}
 	heard.expect(t, "the host's end", owner.UserID)
@@ -113,7 +116,7 @@ func TestOnPartChanged_TellsEveryoneInASessionAsItEnds(t *testing.T) {
 	heard := newPartsHeard()
 	hub := heard.hub
 	owner, partner := Person{UserID: 1, Name: "owner"}, Person{UserID: 2, Name: "partner"}
-	first, err := hub.Open(owner)
+	first, err := hub.Open(t.Context(), owner)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,12 +125,12 @@ func TestOnPartChanged_TellsEveryoneInASessionAsItEnds(t *testing.T) {
 		if linkErr != nil {
 			t.Fatal(linkErr)
 		}
-		if _, joinErr := hub.Join(made.Secret, "a guest", person, Leaving{}); joinErr != nil {
+		if _, joinErr := hub.Join(t.Context(), made.Secret, "a guest", person, Leaving{}); joinErr != nil {
 			t.Fatal(joinErr)
 		}
 	}
 	heard.expect(t, "the start and the joins", owner.UserID, partner.UserID)
-	second, err := hub.Open(owner)
+	second, err := hub.Open(t.Context(), owner)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,12 +139,12 @@ func TestOnPartChanged_TellsEveryoneInASessionAsItEnds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := hub.Join(made.Secret, "a guest", &partner, Leaving{}); err != nil {
+	if _, err := hub.Join(t.Context(), made.Secret, "a guest", &partner, Leaving{}); err != nil {
 		t.Fatal(err)
 	}
 	heard.expect(t, "the partner's join of the second", partner.UserID)
 	heard.clock.Advance(StartingIdleEnd)
-	if ended := hub.EndStale(startingLifetimes()); len(ended) != 1 {
+	if ended := hub.EndStale(t.Context(), startingLifetimes()); len(ended) != 1 {
 		t.Fatalf("the idle end ended %v; want the second session", ended)
 	}
 	heard.expect(t, "the idle end", owner.UserID, partner.UserID)

@@ -31,8 +31,9 @@ func TestHub_SendAwayNewestTellsTheNewestPlayerAndKeepsTheirMembership(t *testin
 	if ended := voicePhone.last(MessageEnded); ended.Type != "" {
 		t.Errorf("the member with voice alone was told %+v; want nothing", ended)
 	}
-	if _, err := stage.hub.Attach(newer.MembershipCredential, RoleVideo, true, nil, testTuning,
-		(&inbox{}).send); err != nil {
+	if _, err := stage.hub.Attach(t.Context(),
+		Inbound{Credential: newer.MembershipCredential, Role: RoleVideo, CanSetRate: true},
+		nil, testTuning, (&inbox{}).send); err != nil {
 		t.Errorf("the member sent away, coming back: %v; want admitted", err)
 	}
 }

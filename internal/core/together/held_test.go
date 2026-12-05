@@ -14,7 +14,7 @@ import (
 func (stage guestsStage) everyoneGoes(t *testing.T) {
 	t.Helper()
 	stage.hide(t, stage.guests[0], true)
-	stage.hub.Detach(stage.host, GoneClosed)
+	stage.hub.Detach(t.Context(), stage.host, GoneClosed)
 }
 
 // A playing group whose last contender goes is held where it stood, its clock still for however long
@@ -115,14 +115,14 @@ func TestHub_AGroupHeldForWantOfAPlayerEndsIdle(t *testing.T) {
 	t.Parallel()
 	stage := withGuests(t, 1)
 	stage.clock.Advance(4 * time.Second)
-	stage.hub.EndStale(startingLifetimes()) // played until now
+	stage.hub.EndStale(t.Context(), startingLifetimes()) // played until now
 	stage.everyoneGoes(t)
 	stage.clock.Advance(StartingIdleEnd - time.Second)
-	if ended := stage.hub.EndStale(startingLifetimes()); len(ended) != 0 {
+	if ended := stage.hub.EndStale(t.Context(), startingLifetimes()); len(ended) != 0 {
 		t.Errorf("held a second short of the idle end: EndStale ended %v; want none", ended)
 	}
 	stage.clock.Advance(time.Second)
-	if ended := stage.hub.EndStale(startingLifetimes()); len(ended) != 1 {
+	if ended := stage.hub.EndStale(t.Context(), startingLifetimes()); len(ended) != 1 {
 		t.Errorf("held for the idle end: EndStale ended %v; want the session", ended)
 	}
 }

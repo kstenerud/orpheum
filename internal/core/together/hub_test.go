@@ -78,7 +78,7 @@ func newStage(t *testing.T) sessionStage {
 	hub := NewHub(fakeClock, rand.Reader, func(_ context.Context, _, fileID int64) bool { return fileID != 13 },
 		slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	owner := Person{UserID: 1, Name: "owner"}
-	opened, err := hub.Open(owner)
+	opened, err := hub.Open(t.Context(), owner)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +89,9 @@ func newStage(t *testing.T) sessionStage {
 func (stage sessionStage) attach(t *testing.T, credential string, role DeviceRole) (Attachment, *inbox) {
 	t.Helper()
 	box := &inbox{}
-	attachment, err := stage.hub.Attach(credential, role, true, nil, testTuning, box.send)
+	attachment, err := stage.hub.Attach(t.Context(),
+		Inbound{Credential: credential, Role: role, CanSetRate: true},
+		nil, testTuning, box.send)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +105,7 @@ func (stage sessionStage) join(t *testing.T) Joined {
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := stage.hub.Join(made.Secret, "partner", nil, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "partner", nil, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -231,7 +233,7 @@ func TestHub_ADroppedPlayerStopsNoOne(t *testing.T) {
 	stage := playing(t)
 	host, hostBox, guestDevice := stage.host, stage.hostBox, stage.guestDevice
 	seq := hostBox.last(MessageGroup).Seq
-	stage.hub.Detach(guestDevice, GoneClosed)
+	stage.hub.Detach(t.Context(), guestDevice, GoneClosed)
 	if hostBox.last(MessageGroup).Seq != seq || hostBox.last(MessageGroup).Group.State != GroupPlaying {
 		t.Errorf("the guest's device dropped: %+v; want the group playing on, unchanged", hostBox.last(MessageGroup))
 	}
@@ -262,7 +264,7 @@ func TestHub_TheRosterListsTheMembersInTheOrderTheyJoined(t *testing.T) {
 			!slices.IsSortedFunc(roster, func(one, other MemberView) int { return cmp.Compare(one.ID, other.ID) }) {
 			t.Fatalf("the roster %+v; want the host and then each member in the order they joined", roster)
 		}
-		stage.hub.Detach(attached, GoneClosed)
+		stage.hub.Detach(t.Context(), attached, GoneClosed)
 	}
 }
 
@@ -297,7 +299,7 @@ func TestHub_AGuestDoesToPlaybackWhatTheirLinkAllows(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		joined, err := stage.hub.Join(made.Secret, "Gran", nil, Leaving{})
+		joined, err := stage.hub.Join(t.Context(), made.Secret, "Gran", nil, Leaving{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -417,7 +419,7 @@ func (stage sessionStage) guestWith(t *testing.T, rights Rights) (Attachment, *i
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := stage.hub.Join(made.Secret, "Cousin", nil, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "Cousin", nil, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -514,7 +516,7 @@ func TestHub_ACommandAboutTheFilmBeforeIsRefusedAsStale(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := stage.hub.Join(made.Secret, "Gran", nil, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "Gran", nil, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -561,11 +563,11 @@ func TestHub_EachLinkAdmitsOnePersonOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	guest, err := stage.hub.Join(made.Secret, "Gran", nil, Leaving{})
+	guest, err := stage.hub.Join(t.Context(), made.Secret, "Gran", nil, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = stage.hub.Join(made.Secret, "stranger", nil, Leaving{}); !errors.Is(err, ErrNoSession) {
+	if _, err = stage.hub.Join(t.Context(), made.Secret, "stranger", nil, Leaving{}); !errors.Is(err, ErrNoSession) {
 		t.Errorf("a second join by one link = %v; want ErrNoSession", err)
 	}
 	for _, member := range hostBox.last(MessageRoster).Roster {
@@ -585,7 +587,7 @@ func TestHub_EachLinkAdmitsOnePersonOnce(t *testing.T) {
 	if err = stage.hub.RemoveLink(stage.opened.SessionID, stage.owner.UserID, unused.LinkID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = stage.hub.Join(unused.Secret, "cousin", nil, Leaving{}); !errors.Is(err, ErrNoSession) {
+	if _, err = stage.hub.Join(t.Context(), unused.Secret, "cousin", nil, Leaving{}); !errors.Is(err, ErrNoSession) {
 		t.Errorf("a join by a withdrawn link = %v; want ErrNoSession", err)
 	}
 }

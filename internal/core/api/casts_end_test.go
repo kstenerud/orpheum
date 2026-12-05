@@ -105,3 +105,34 @@ func TestCast_NoSenderEndsACastAsItsReceiverGone(t *testing.T) {
 			stopped.status, stopped.body)
 	}
 }
+
+// Of two Stops of one cast at once, its sender's and its receiver's, the first ends it and is told
+// where it stood, and the second is told the cast is gone, as before the hub told the registry of
+// each end (D621 step 2): the registry's lock orders them, and the hub's end, told after, finds the
+// cast ended there already.
+func TestCast_OfTwoStopsAtOnceTheFirstEndsItAndTheSecondFindsItGone(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	phoneToken := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	tvToken := harness.signIn(t, "owner", "owner-password")
+	television := harness.thisDevice(t, tvToken)
+	harness.dialLive(t, tvToken).awaitDevices(television)
+	started := startedCast(t, harness.startCast(t, phoneToken, television, 0))
+	endPath := fmt.Sprintf("/me/casts/%d/end", started.CastID)
+	answers := make(chan response, 2)
+	for _, token := range []string{phoneToken, tvToken} {
+		go func() {
+			answers <- harness.do(t, http.MethodPost, endPath, token, map[string]string{"reason": together.CastStopped})
+		}()
+	}
+	statuses := map[int]int{}
+	for range 2 {
+		answer := <-answers
+		statuses[answer.status]++
+	}
+	if statuses[http.StatusOK] != 1 || statuses[http.StatusNotFound] != 1 {
+		t.Errorf("the two Stops were answered %v; want one 200 and one 404", statuses)
+	}
+	startedCast(t, harness.startCast(t, phoneToken, television, 0)) // the TV is free again
+}

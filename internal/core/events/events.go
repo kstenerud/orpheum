@@ -32,6 +32,8 @@ type Bus struct {
 	shared *shared
 	// SessionsEnded is told each time sessions end, however they end: auth publishes it.
 	SessionsEnded *Topic[SessionsEnded]
+	// CastEnded is told each time a cast ends, however it ends: Watch Together's hub publishes it.
+	CastEnded *Topic[CastEnded]
 }
 
 // shared is what every topic of one bus shares: the logger a panicking listener is reported by, the
@@ -46,7 +48,9 @@ type shared struct {
 // by logger.
 func New(logger *slog.Logger, order Order) *Bus {
 	shared := &shared{logger: logger, order: order}
-	return &Bus{shared: shared, SessionsEnded: newTopic[SessionsEnded](shared)}
+	return &Bus{
+		shared: shared, SessionsEnded: newTopic[SessionsEnded](shared), CastEnded: newTopic[CastEnded](shared),
+	}
 }
 
 // Seal ends subscribing: assembly calls it once it has wired every listener, and a Subscribe after it

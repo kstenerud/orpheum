@@ -342,16 +342,16 @@ func warnSignInLimitFull(ctx context.Context, logger *slog.Logger) func() {
 // kept: there is no film to weigh. One whose caster's rights cannot be read now (the store busy, the
 // core stopping) plays on alone too, said in a warning: a cast is ended only for a film found not
 // theirs, never for a read that failed.
-// It reads the store by ctx, the core's.
+// It reads the store by ctx, the core's, and ends a cast by told, the context the hub told it by, so
+// the cast's end is told its sender's pages (CastEnded) after whatever told it (D621 §6).
 func castMoved(
 	ctx context.Context, casts *live.Registry, hub *together.Hub, mayPlay mayPlayFunc, logger *slog.Logger,
-) func(together.EndedCast) {
-	return func(moved together.EndedCast) {
+) func(context.Context, together.EndedCast) {
+	return func(told context.Context, moved together.EndedCast) {
 		if film := hub.CastPlays(moved.CastID, moved.UserID); film.FileID != 0 &&
 			!castersFilm(ctx, mayPlay, moved, film.FileID, logger) {
 			//nolint:errcheck // ended either way
-			_ = hub.EndCast(moved.CastID, moved.UserID, together.CastSessionEnded)
-			_, _ = casts.EndHubEnded(moved.UserID, moved.CastID) //nolint:errcheck // ended either way
+			_ = hub.EndCast(told, moved.CastID, moved.UserID, together.CastSessionEnded)
 			logger.InfoContext(ctx, "cast: a cast ended, its film not its caster's without the session",
 				slogx.EventKey, "castEndedFilmNotCasters",
 				"castId", moved.CastID, "userId", moved.UserID, "reason", together.CastSessionEnded)
@@ -646,6 +646,12 @@ func (services *Services) wireJobsInto(ctx context.Context, parts Parts) error {
 	if err := services.events.SessionsEnded.Subscribe(func(_ context.Context, ended events.SessionsEnded) {
 		registry.SignedOut(ended.UserID, ended.SessionKeys)
 	}); err != nil {
+		return err
+	}
+	// Each cast's sender's pages are told it ended, however it ended: its Stop, its castee silent or
+	// never answering, its caster's seat moved, its session ended (D621 step 2, D555 §2).
+	dependencies.Together.TellsCastsEndedTo(services.events.CastEnded)
+	if err := registry.EndsCastsToldBy(services.events.CastEnded); err != nil {
 		return err
 	}
 	// The last resort when the server's upload cannot carry its players at their lowest (D286 §5).

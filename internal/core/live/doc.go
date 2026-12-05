@@ -65,9 +65,11 @@
 //     TestRegistry_ACastIsASessionTheSenderIsToldOf.
 //   - A cast's receiver with no connection keeps its cast for its next one: the registry ends none
 //     for it; the hub ends a cast whose castee is silent (D555 §3), or never took it (D358 §4), each
-//     by its own deadline, and EndHubEnded tells its sender. Enforced by
-//     TestRegistry_AReceiverComingBackKeepsItsCast and
-//     TestRegistry_EndSilentEndsTheCastByItsIDItsSenderTold.
+//     by its own deadline, and its CastEnded tells the registry, which tells its sender (D621 step 2).
+//     Enforced by TestRegistry_AReceiverComingBackKeepsItsCast and
+//     TestRegistry_EndSilentEndsTheCastByItsIDItsSenderTold, and with a real hub and bus by
+//     TestEndGoneCasts_ACastWhoseCasteeIsSilentEndsAndItsSendersPagesAreTold and
+//     TestEndGoneCasts_ACastNeverAnsweredEndsAndItsSendersPagesAreTold in cmd/orpheum.
 //   - A receiver whose cast is its person's part in a Watch Together session (the hub's CastPart,
 //     D555 §2) is handed that part by the cast's own credential, the one membership: their host's,
 //     to play it as their player (D364 §11), or their guest's, to follow it as just another follower
@@ -80,10 +82,14 @@
 //     cast stands, to lead it.
 //     Enforced by TestRegistry_StartingWatchTogetherWhileCastingHandsTheReceiverItsPart and, through
 //     the API, TestCast_AHostStartingWatchTogetherWhileCastingHasTheReceiverLeadIt in internal/core/api.
-//   - A cast ends only as the registry is told: by its sender or receiver (End), or as the hub ended it
-//     (EndHubEnded), which alone weighs a Watch Together session's end, moving each cast that took a
-//     part in it to play on alone, handed again (HandAgain), or ending it (D555 §2, §7). The registry
-//     keeps no session a cast took a part in. Enforced through the API by
+//   - A cast ends only as the registry is told: by its sender or receiver (End), or as the hub ended it,
+//     however it did, told by the hub's one CastEnded topic (EndsCastsToldBy, D621 step 2), the hub
+//     alone weighing a Watch Together session's end, moving each cast that took a part in it to play
+//     on alone, handed again (HandAgain), or ending it (D555 §2, §7). Of two ends at once, the first
+//     ends it and the second finds it gone: the registry's lock orders them (End). The one end the
+//     registry makes without the hub is a sender casting to another receiver, whose old cast it drops
+//     itself (Cast's left). The registry keeps no session a cast took a part in. Enforced, through
+//     the API, by TestCast_OfTwoStopsAtOnceTheFirstEndsItAndTheSecondFindsItGone and
 //     TestCast_AGuestsCastOfTheHostsFilmEndsWithTheSession in internal/core/api and, at the hub, by
 //     TestHub_EveryWayASessionEndsIsToldWithThePartsCastsEndWith in internal/core/together.
 //   - Each connection signed in by a session that ended, however it ended (a removed device, D218

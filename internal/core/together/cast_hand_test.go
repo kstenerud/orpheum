@@ -84,7 +84,7 @@ func TestCast_HandCastMakesANewCredentialAsTheCastMovesToAnotherSession(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := stage.hub.Join(made.Secret, "friend", &friend, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "friend", &friend, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ func TestCast_HandCastMakesANewCredentialAsTheCastMovesToAnotherSession(t *testi
 	if again := handsAgain(t, stage.hub, opened.CastID, friend.UserID, inPart); again != inPart {
 		t.Error("a cast handed again in its person's part was handed another credential; want the one it holds")
 	}
-	if err = stage.hub.Leave(joined.MembershipCredential); err != nil {
+	if err = stage.hub.Leave(t.Context(), joined.MembershipCredential); err != nil {
 		t.Fatal(err)
 	}
 	outAlone := handsAgain(t, stage.hub, opened.CastID, friend.UserID, inPart)

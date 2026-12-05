@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/core/events"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/randbytes"
 )
@@ -93,7 +94,7 @@ type Hub struct {
 	onSessionEnded func(sessionID int64)
 	// onCastMoved is told each cast that moved to a session of one as its caster's part ended, after
 	// the hub's lock is let go (OnCastMoved); nil tells nothing.
-	onCastMoved func(moved EndedCast)
+	onCastMoved func(ctx context.Context, moved EndedCast)
 	// onCastMovedAlong is told each cast moved along with its session's film by another member's
 	// next or previous, after the hub's lock is let go (OnCastMovedAlong); nil tells nothing.
 	onCastMovedAlong func(moved EndedCast)
@@ -117,6 +118,12 @@ type Hub struct {
 	// movedToTell are the casts moved to a session of one since the lock was taken (moveCastAlone),
 	// which onCastMoved is told as it is let go; guarded by mutex.
 	movedToTell []EndedCast
+	// castsEndedToTell are the casts ended since the lock was taken (endCast), which castEnded is
+	// told as it is let go (unlockTelling); guarded by mutex.
+	castsEndedToTell []events.CastEnded
+	// castEnded is told each cast that ends, however it ends, after the hub's lock is let go
+	// (TellsCastsEndedTo, D621); nil tells no one.
+	castEnded *events.Topic[events.CastEnded]
 	// partsEnded are the people whose part ended with a session since the lock was taken
 	// (endSession), which onPartChanged is told as it is let go (partsChanged); guarded by mutex.
 	partsEnded []int64
@@ -322,13 +329,13 @@ type Opened struct {
 // §8): starting one ends the one they host, its devices told the host ended it, and takes them out
 // of one they joined, its devices told they left (the owner: starting a new session "signals an
 // intent to end the old one"). A page reloaded has its session back by Mine.
-func (hub *Hub) Open(host Person) (Opened, error) {
+func (hub *Hub) Open(ctx context.Context, host Person) (Opened, error) {
 	credential, err := randbytes.Base64URLSecret(hub.random, secretBytes)
 	if err != nil {
 		return Opened{}, fmt.Errorf("make a membership credential: %w", err)
 	}
 	hub.mutex.Lock()
-	defer hub.unlockTelling()
+	defer hub.unlockTelling(ctx)
 	for _, held := range hub.placesOf(&host, "", 0) {
 		hub.leavePlace(held)
 	}
@@ -430,9 +437,9 @@ type Joined struct {
 
 // Eject removes a member: each of their devices is told the session ended for them, and their
 // credential admits nothing more (D119). Only the host ejects, and never themselves.
-func (hub *Hub) Eject(sessionID, hostUserID, memberID int64) error {
+func (hub *Hub) Eject(ctx context.Context, sessionID, hostUserID, memberID int64) error {
 	hub.mutex.Lock()
-	defer hub.unlockTelling()
+	defer hub.unlockTelling(ctx)
 	hosted, err := hub.hostedSession(sessionID, hostUserID)
 	if err != nil {
 		return err
@@ -447,9 +454,9 @@ func (hub *Hub) Eject(sessionID, hostUserID, memberID int64) error {
 }
 
 // Leave takes a member out of the session at their own asking (D246 §5); the host ends it instead.
-func (hub *Hub) Leave(credential string) error {
+func (hub *Hub) Leave(ctx context.Context, credential string) error {
 	hub.mutex.Lock()
-	defer hub.unlockTelling()
+	defer hub.unlockTelling(ctx)
 	left, leaving := hub.memberByCredential(credential)
 	if leaving == nil {
 		return ErrNoSession
@@ -463,9 +470,9 @@ func (hub *Hub) Leave(credential string) error {
 }
 
 // End ends the session: every device is told, and every credential and link admits nothing more.
-func (hub *Hub) End(sessionID, hostUserID int64) error {
+func (hub *Hub) End(ctx context.Context, sessionID, hostUserID int64) error {
 	hub.mutex.Lock()
-	defer hub.unlockTelling()
+	defer hub.unlockTelling(ctx)
 	hosted, err := hub.hostedSession(sessionID, hostUserID)
 	if err != nil {
 		return err
@@ -487,9 +494,20 @@ func (hub *Hub) OnSessionEnded(ended func(sessionID int64)) {
 // in a Watch Together session ended, the session ended or the caster gone from it (D555 §7): its
 // castee is to be handed its new part, or the cast ended where its caster has no right to the film
 // without the session. Called before the hub is used; moved is called once the hub's lock is let go,
-// before any session's end is told, so it may call the hub.
-func (hub *Hub) OnCastMoved(moved func(EndedCast)) {
+// before any session's end is told, so it may call the hub, by the context it is given, that of the
+// call that moved it.
+func (hub *Hub) OnCastMoved(moved func(context.Context, EndedCast)) {
 	hub.onCastMoved = moved
+}
+
+// TellsCastsEndedTo has castEnded told each cast that ends, however it ends (D621 step 2, D555 §2):
+// its remote's Stop, its castee silent or never answering, its caster's seat moved, the session it
+// was a part in ending, and every other route, each by the one end a cast has (endCast). Called
+// before the hub is used. It is published once the hub's lock is let go, by the context of the call
+// that ended the cast: a listener may call the hub with the context it is given, and a cast that call
+// ends is told after the one under way, not within it (D621 §6).
+func (hub *Hub) TellsCastsEndedTo(castEnded *events.Topic[events.CastEnded]) {
+	hub.castEnded = castEnded
 }
 
 // OnCastMovedAlong has moved called with each cast that is its host's playing device in a Watch
@@ -563,19 +581,20 @@ type Attachment struct {
 	Person *Person
 }
 
-// Attach attaches a device to the member its credential names, with a role, its messages going to
-// send, and welcomes it: the session, its member, the group, the roster and how to follow the group,
+// Attach attaches the device that said hello to the member its credential names, with its role, its
+// messages going to send, and welcomes it: the session, its member, the group, the roster and how to follow the group,
 // tuning. A device of a person signed in makes the membership theirs (D243 §2), and is known as
 // that person's device (SignedInDevicesWith). A credential that names no member is ErrNoSession, a
 // *CastEndedError saying why where a cast's just ended.
 func (hub *Hub) Attach(
-	credential string, role DeviceRole, canSetRate bool, signedIn *SignedIn, tuning Tuning, send Sender,
+	ctx context.Context, hello Inbound, signedIn *SignedIn, tuning Tuning, send Sender,
 ) (Attachment, error) {
+	credential, role, canSetRate := hello.Credential, hello.Role, hello.CanSetRate
 	if !role.plays() && role != RolePanel {
 		return Attachment{}, fmt.Errorf("role %q: want video, panel or both", role)
 	}
 	hub.mutex.Lock()
-	defer hub.unlockTelling()
+	defer hub.unlockTelling(ctx)
 	attached, attachedMember := hub.memberByCredential(credential)
 	if attachedMember == nil {
 		return Attachment{}, hub.noSessionFor(credential)
@@ -610,9 +629,9 @@ func (hub *Hub) Attach(
 // Detach removes a device whose connection ended, because it closed or went silent. The group never
 // stops for it (D371 §2): its member stays, and it catches up once it is back, its run ended (D377 §2).
 // The leader leaving hands the lead on at once (leaderGone, D372 §5).
-func (hub *Hub) Detach(attachment Attachment, because GoneBecause) {
+func (hub *Hub) Detach(ctx context.Context, attachment Attachment, because GoneBecause) {
 	hub.mutex.Lock()
-	defer hub.unlockTelling()
+	defer hub.unlockTelling(ctx)
 	hub.forgetMoved(attachment)
 	detached, found := hub.sessions[attachment.SessionID]
 	if !found {

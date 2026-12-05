@@ -22,11 +22,12 @@ func TestGuestCastPart_IsAnotherDeviceOfTheGuestsWithTheirRights(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	guest, err := stage.hub.Join(made.Secret, "Pat", nil, Leaving{})
+	guest, err := stage.hub.Join(t.Context(), made.Secret, "Pat", nil, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	part, err := stage.hub.GuestCastPart(guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
+	part, err := stage.hub.GuestCastPart(t.Context(),
+		guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +40,7 @@ func TestGuestCastPart_IsAnotherDeviceOfTheGuestsWithTheirRights(t *testing.T) {
 		t.Errorf("the Cast device views as %+v (%v); want the guest's member with their rights", viewer, isViewer)
 	}
 	_, hostMemberID, _ := stage.hub.MemberOf(stage.opened.MembershipCredential)
-	_, err = stage.hub.GuestCastPart(guest.SessionID, hostMemberID, senderOf(guest.MembershipCredential))
+	_, err = stage.hub.GuestCastPart(t.Context(), guest.SessionID, hostMemberID, senderOf(guest.MembershipCredential))
 	if !errors.Is(err, ErrNoMember) {
 		t.Errorf("a part for the host = %v; want ErrNoMember, the host casting as themselves", err)
 	}
@@ -62,7 +63,8 @@ func TestGuestCastPart_ItsLocatorFindsTheGuestsMember(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	guest := stage.join(t)
-	part, err := stage.hub.GuestCastPart(guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
+	part, err := stage.hub.GuestCastPart(t.Context(),
+		guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,12 +85,13 @@ func TestGuestCastPart_EndsAsTheMembershipEnds(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	guest := stage.join(t)
-	part, err := stage.hub.GuestCastPart(guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
+	part, err := stage.hub.GuestCastPart(t.Context(),
+		guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
 	if err != nil {
 		t.Fatal(err)
 	}
 	_, castBox := stage.attach(t, part.MembershipCredential, RoleVideo)
-	if err = stage.hub.Eject(stage.opened.SessionID, stage.owner.UserID, guest.MemberID); err != nil {
+	if err = stage.hub.Eject(t.Context(), stage.opened.SessionID, stage.owner.UserID, guest.MemberID); err != nil {
 		t.Fatal(err)
 	}
 	if ended := castBox.last(MessageEnded); ended.Reason != "ejected" {
@@ -100,15 +103,15 @@ func TestGuestCastPart_EndsAsTheMembershipEnds(t *testing.T) {
 	if _, _, isFound := stage.hub.MemberOfLocator(discoverylink.LocatorHash(part.Locator)); isFound {
 		t.Error("the removed guest's Cast device's locator still finds them")
 	}
-	_, err = stage.hub.GuestCastPart(guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
+	_, err = stage.hub.GuestCastPart(t.Context(), guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
 	if !errors.Is(err, ErrNoMember) {
 		t.Errorf("a part for a removed guest = %v; want ErrNoMember", err)
 	}
 	other := stage.join(t)
-	if err = stage.hub.End(stage.opened.SessionID, stage.owner.UserID); err != nil {
+	if err = stage.hub.End(t.Context(), stage.opened.SessionID, stage.owner.UserID); err != nil {
 		t.Fatal(err)
 	}
-	_, err = stage.hub.GuestCastPart(other.SessionID, other.MemberID, senderOf(other.MembershipCredential))
+	_, err = stage.hub.GuestCastPart(t.Context(), other.SessionID, other.MemberID, senderOf(other.MembershipCredential))
 	if !errors.Is(err, ErrNoSession) {
 		t.Errorf("a part in an ended session = %v; want ErrNoSession", err)
 	}
@@ -130,12 +133,12 @@ func TestGuestCastPart_ADevicesNewCastReplacesThatDevicesLastCastAlone(t *testin
 	guest := stage.joinSignedIn(t, &partner)
 	phone := guest.MembershipCredential
 	_, phoneBox := stage.attach(t, phone, RoleVideo)
-	first, err := stage.hub.GuestCastPart(guest.SessionID, guest.MemberID, senderOf(phone))
+	first, err := stage.hub.GuestCastPart(t.Context(), guest.SessionID, guest.MemberID, senderOf(phone))
 	if err != nil {
 		t.Fatal(err)
 	}
 	firstReceiver, firstBox := stage.attach(t, first.MembershipCredential, RoleVideo)
-	second, err := stage.hub.GuestCastPart(guest.SessionID, guest.MemberID, senderOf(phone))
+	second, err := stage.hub.GuestCastPart(t.Context(), guest.SessionID, guest.MemberID, senderOf(phone))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +159,7 @@ func TestGuestCastPart_ADevicesNewCastReplacesThatDevicesLastCastAlone(t *testin
 	})
 	wantPlayingOn(t, map[string]*inbox{"the phone": phoneBox})
 	for range credentialsKeptPerMember + 4 {
-		if _, err = stage.hub.GuestCastPart(guest.SessionID, guest.MemberID, senderOf(phone)); err != nil {
+		if _, err = stage.hub.GuestCastPart(t.Context(), guest.SessionID, guest.MemberID, senderOf(phone)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -203,7 +206,8 @@ func TestGuestCastPart_ADeviceBeingCastToCastsNothing(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	guest := stage.join(t)
-	part, err := stage.hub.GuestCastPart(guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
+	part, err := stage.hub.GuestCastPart(t.Context(),
+		guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -214,16 +218,18 @@ func TestGuestCastPart_ADeviceBeingCastToCastsNothing(t *testing.T) {
 		t.Error("the guest's browser's credential, or no one's, is known to be cast to")
 	}
 	receiver := senderOf(part.MembershipCredential)
-	if _, err = stage.hub.GuestCastPart(guest.SessionID, guest.MemberID, receiver); !errors.Is(err, ErrBeingCastTo) {
+	if _, err = stage.hub.GuestCastPart(t.Context(),
+		guest.SessionID, guest.MemberID, receiver); !errors.Is(err, ErrBeingCastTo) {
 		t.Errorf("a Chromecast's part asked for by a Chromecast cast to = %v; want ErrBeingCastTo", err)
 	}
-	if _, err = stage.hub.GuestAirPlayHold(guest.SessionID, guest.MemberID, receiver); !errors.Is(err, ErrBeingCastTo) {
+	if _, err = stage.hub.GuestAirPlayHold(t.Context(),
+		guest.SessionID, guest.MemberID, receiver); !errors.Is(err, ErrBeingCastTo) {
 		t.Errorf("an AirPlay hold asked for by a Chromecast cast to = %v; want ErrBeingCastTo", err)
 	}
 	if _, isViewer := stage.hub.ViewerOf(part.MembershipCredential); !isViewer {
 		t.Error("the refused asks ended the Chromecast's own part")
 	}
-	_, err = stage.hub.GuestCastPart(guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
+	_, err = stage.hub.GuestCastPart(t.Context(), guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
 	if err != nil {
 		t.Errorf("the guest's browser cast again = %v; want a part", err)
 	}
@@ -237,13 +243,14 @@ func TestGuestCastPart_EndsAsItsSendingDevicesCredentialGoes(t *testing.T) {
 	stage := newStage(t)
 	partner := Person{UserID: 2, Name: "partner"}
 	guest := stage.joinSignedIn(t, &partner)
-	part, err := stage.hub.GuestCastPart(guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
+	part, err := stage.hub.GuestCastPart(t.Context(),
+		guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
 	if err != nil {
 		t.Fatal(err)
 	}
 	_, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 	receiver, castBox := stage.attach(t, part.MembershipCredential, RoleVideo)
-	if _, _, err = stage.hub.GuestHere(guest.SessionID, partner.UserID); err != nil {
+	if _, _, err = stage.hub.GuestHere(t.Context(), guest.SessionID, partner.UserID); err != nil {
 		t.Fatal(err)
 	}
 	if _, isViewer := stage.hub.ViewerOf(guest.MembershipCredential); isViewer {
@@ -258,7 +265,7 @@ func TestGuestCastPart_EndsAsItsSendingDevicesCredentialGoes(t *testing.T) {
 	if rosterLists(hostBox, receiver.DeviceID) {
 		t.Error("the roster still lists the receiver of a device whose credential went")
 	}
-	_, err = stage.hub.GuestCastPart(guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
+	_, err = stage.hub.GuestCastPart(t.Context(), guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
 	if !errors.Is(err, ErrNoMember) {
 		t.Errorf("a part asked for by a credential gone = %v; want ErrNoMember", err)
 	}
@@ -273,12 +280,14 @@ func TestGuestAirPlayHold_HoldsTheGuestsMembershipAsTheirOneCast(t *testing.T) {
 	stage := newStage(t)
 	guest := stage.join(t)
 	locatorsBefore := len(stage.hub.LiveLocators())
-	part, err := stage.hub.GuestCastPart(guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
+	part, err := stage.hub.GuestCastPart(t.Context(),
+		guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
 	if err != nil {
 		t.Fatal(err)
 	}
 	_, castBox := stage.attach(t, part.MembershipCredential, RoleVideo)
-	hold, err := stage.hub.GuestAirPlayHold(guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
+	hold, err := stage.hub.GuestAirPlayHold(t.Context(),
+		guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -292,7 +301,8 @@ func TestGuestAirPlayHold_HoldsTheGuestsMembershipAsTheirOneCast(t *testing.T) {
 	if locators := len(stage.hub.LiveLocators()); locators != locatorsBefore {
 		t.Errorf("the hold left %d locators; want the %d before the casts, it adding none", locators, locatorsBefore)
 	}
-	_, err = stage.hub.GuestAirPlayHold(guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
+	_, err = stage.hub.GuestAirPlayHold(t.Context(),
+		guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -300,15 +310,17 @@ func TestGuestAirPlayHold_HoldsTheGuestsMembershipAsTheirOneCast(t *testing.T) {
 		t.Error("the hold the guest's next cast replaced still admits them")
 	}
 	_, hostMemberID, _ := stage.hub.MemberOf(stage.opened.MembershipCredential)
-	_, err = stage.hub.GuestAirPlayHold(guest.SessionID, hostMemberID, senderOf(guest.MembershipCredential))
+	_, err = stage.hub.GuestAirPlayHold(t.Context(),
+		guest.SessionID, hostMemberID, senderOf(guest.MembershipCredential))
 	if !errors.Is(err, ErrNoMember) {
 		t.Errorf("a hold for the host = %v; want ErrNoMember, the host AirPlaying as themselves", err)
 	}
-	last, err := stage.hub.GuestAirPlayHold(guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
+	last, err := stage.hub.GuestAirPlayHold(t.Context(),
+		guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = stage.hub.Eject(stage.opened.SessionID, stage.owner.UserID, guest.MemberID); err != nil {
+	if err = stage.hub.Eject(t.Context(), stage.opened.SessionID, stage.owner.UserID, guest.MemberID); err != nil {
 		t.Fatal(err)
 	}
 	if _, isViewer = stage.hub.ViewerHeldBy(last); isViewer {
@@ -326,31 +338,31 @@ func TestGuestCastPart_EndsAsEveryCastEnds(t *testing.T) {
 	stage := newStage(t)
 	guest := stage.join(t)
 	sender := senderOf(guest.MembershipCredential)
-	silent, err := stage.hub.GuestCastPart(guest.SessionID, guest.MemberID, sender)
+	silent, err := stage.hub.GuestCastPart(t.Context(), guest.SessionID, guest.MemberID, sender)
 	if err != nil {
 		t.Fatal(err)
 	}
 	_, silentBox := stage.attach(t, silent.MembershipCredential, RoleVideo)
 	stage.clock.Advance(CastSilentAfter)
-	if ended := stage.hub.EndSilentCasts(); len(ended) != 1 {
+	if ended := stage.hub.EndSilentCasts(t.Context()); len(ended) != 1 {
 		t.Errorf("a guest's castee silent for %s ended %+v; want its cast", CastSilentAfter, ended)
 	}
 	if told := silentBox.last(MessageEnded).Reason; told != CastReceiverGone {
 		t.Errorf("the guest's silent castee was told %q; want %s", told, CastReceiverGone)
 	}
-	unanswered, err := stage.hub.GuestCastPart(guest.SessionID, guest.MemberID, sender)
+	unanswered, err := stage.hub.GuestCastPart(t.Context(), guest.SessionID, guest.MemberID, sender)
 	if err != nil {
 		t.Fatal(err)
 	}
 	stage.clock.Advance(unansweredAfter - time.Second)
-	if ended := stage.hub.EndGuestCasts(unansweredAfter, idleAfter); len(ended) != 0 {
+	if ended := stage.hub.EndGuestCasts(t.Context(), unansweredAfter, idleAfter); len(ended) != 0 {
 		t.Errorf("a guest's cast %s old ended %+v; want it waiting on its hello", unansweredAfter-time.Second, ended)
 	}
 	stage.clock.Advance(time.Second)
-	if ended := stage.hub.EndGuestCasts(unansweredAfter, idleAfter); len(ended) != 1 {
+	if ended := stage.hub.EndGuestCasts(t.Context(), unansweredAfter, idleAfter); len(ended) != 1 {
 		t.Errorf("a guest's castee that never said hello in %s ended %+v; want its cast", unansweredAfter, ended)
 	}
-	idle, err := stage.hub.GuestCastPart(guest.SessionID, guest.MemberID, sender)
+	idle, err := stage.hub.GuestCastPart(t.Context(), guest.SessionID, guest.MemberID, sender)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -358,7 +370,7 @@ func TestGuestCastPart_EndsAsEveryCastEnds(t *testing.T) {
 	stage.clock.Advance(idleAfter - CastSilentAfter/2)
 	stage.report(t, idleAt, 0, false, false)
 	stage.clock.Advance(CastSilentAfter / 2)
-	if ended := stage.hub.EndGuestCasts(unansweredAfter, idleAfter); len(ended) != 1 {
+	if ended := stage.hub.EndGuestCasts(t.Context(), unansweredAfter, idleAfter); len(ended) != 1 {
 		t.Errorf("a guest's cast in a session idle for %s ended %+v; want it", idleAfter, ended)
 	}
 	if told := idleBox.last(MessageEnded).Reason; told != CastIdle {

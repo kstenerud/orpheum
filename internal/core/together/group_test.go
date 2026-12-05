@@ -80,7 +80,7 @@ func TestHub_AFilmPutOnStandsForItsLeaderAloneAndPlaysAsTheLeaderPlays(t *testin
 		t.Errorf("a second on, the group is at %d ms; want 31.52 s, moving at once with no lead", moving.PositionMs)
 	}
 	stage.report(t, guestDevice, 30_000, true, true)
-	stage.hub.Detach(guestDevice, GoneClosed)
+	stage.hub.Detach(t.Context(), guestDevice, GoneClosed)
 	if changed := hostBox.last(MessageGroup).Group; changed.Event != EventLeaderPlays {
 		t.Errorf("the guest stalled and dropped: %+v; want the group as it was, waiting for no follower", changed)
 	}
@@ -230,11 +230,11 @@ func TestHub_TheHostsPlayerLeadsAndAnotherTakesTheLeadAsItLeaves(t *testing.T) {
 		t.Errorf("the roster's leader is device %d; want the newest of the host's players, %d",
 			leaderOf(), newer.DeviceID)
 	}
-	stage.hub.Detach(newer, GoneClosed)
+	stage.hub.Detach(t.Context(), newer, GoneClosed)
 	if leaderOf() != older.DeviceID {
 		t.Errorf("the roster's leader is device %d; want the host's other player, %d", leaderOf(), older.DeviceID)
 	}
-	stage.hub.Detach(older, GoneSilent)
+	stage.hub.Detach(t.Context(), older, GoneSilent)
 	if leaderOf() != guestDevice.DeviceID {
 		t.Errorf("the roster's leader is device %d; want the guest's player, the one left, %d",
 			leaderOf(), guestDevice.DeviceID)

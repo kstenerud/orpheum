@@ -49,7 +49,7 @@ func TestHub_TheLeadPassesToThePlayerPresentLongest(t *testing.T) {
 	stage.ready(t, sameSecond, false)
 	stage.ready(t, sameFirst, false)
 	stage.clock.Advance(90 * time.Second)
-	stage.hub.Detach(stage.host, GoneClosed)
+	stage.hub.Detach(t.Context(), stage.host, GoneClosed)
 	_, watchBox := stage.attach(t, stage.opened.MembershipCredential, RolePanel)
 	if leader := rosterLeader(watchBox); leader != stage.guests[0].DeviceID {
 		t.Errorf("device %d leads, the host's player gone; want the first guest's, %d, present longest",
@@ -60,13 +60,13 @@ func TestHub_TheLeadPassesToThePlayerPresentLongest(t *testing.T) {
 		!strings.Contains(line, "goneBecause=closed goneLeaderWasHost=true") {
 		t.Errorf("the lead's passing logged as %q; want the start of the new leader's run and why", line)
 	}
-	stage.hub.Detach(stage.guests[0], GoneClosed)
-	stage.hub.Detach(stage.guests[1], GoneClosed)
+	stage.hub.Detach(t.Context(), stage.guests[0], GoneClosed)
+	stage.hub.Detach(t.Context(), stage.guests[1], GoneClosed)
 	if leader := rosterLeader(watchBox); leader != sameFirst.DeviceID {
 		t.Errorf("device %d leads; want %d, the lower id of two arrived the same microsecond",
 			leader, sameFirst.DeviceID)
 	}
-	stage.hub.Detach(sameFirst, GoneClosed)
+	stage.hub.Detach(t.Context(), sameFirst, GoneClosed)
 	if leader := rosterLeader(watchBox); leader != sameSecond.DeviceID {
 		t.Errorf("device %d leads; want %d, the one left", leader, sameSecond.DeviceID)
 	}
@@ -80,15 +80,15 @@ func TestHub_ADeviceThatComesBackIsPresentOnlySinceItCameBack(t *testing.T) {
 	stage.hide(t, stage.guests[0], true)
 	stage.clock.Advance(time.Second)
 	stage.hide(t, stage.guests[0], false)
-	stage.hub.Detach(stage.guests[1], GoneClosed)
+	stage.hub.Detach(t.Context(), stage.guests[1], GoneClosed)
 	again, _ := stage.attach(t, stage.join(t).MembershipCredential, RoleVideo)
-	stage.hub.Detach(stage.host, GoneClosed)
+	stage.hub.Detach(t.Context(), stage.host, GoneClosed)
 	_, watchBox := stage.attach(t, stage.opened.MembershipCredential, RolePanel)
 	if leader := rosterLeader(watchBox); leader != stage.guests[2].DeviceID {
 		t.Errorf("device %d leads; want the third guest's, %d: the first's page came back after it, "+
 			"the second's connection too", leader, stage.guests[2].DeviceID)
 	}
-	stage.hub.Detach(stage.guests[2], GoneClosed)
+	stage.hub.Detach(t.Context(), stage.guests[2], GoneClosed)
 	if leader := rosterLeader(watchBox); leader != stage.guests[0].DeviceID {
 		t.Errorf("device %d leads; want the first guest's, %d, back before %d", leader,
 			stage.guests[0].DeviceID, again.DeviceID)
@@ -101,7 +101,7 @@ func TestHub_ADeviceThatComesBackIsPresentOnlySinceItCameBack(t *testing.T) {
 func TestHub_TheHostsPlayerComingBackFollowsUntilInStepThenLeads(t *testing.T) {
 	t.Parallel()
 	stage := withGuests(t, 1)
-	stage.hub.Detach(stage.host, GoneClosed)
+	stage.hub.Detach(t.Context(), stage.host, GoneClosed)
 	stage.clock.Advance(10 * time.Second)
 	back, backBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 	if leader := rosterLeader(backBox); leader != stage.guests[0].DeviceID {
@@ -133,7 +133,7 @@ func TestHub_AGuestsLeadingPlayerCarriesTheClockOnly(t *testing.T) {
 	t.Parallel()
 	stage := withGuests(t, 1)
 	guest := stage.guests[0]
-	stage.hub.Detach(stage.host, GoneClosed)
+	stage.hub.Detach(t.Context(), stage.host, GoneClosed)
 	watchAttachment, watchBox := stage.attach(t, stage.opened.MembershipCredential, RolePanel)
 	stage.clock.Advance(5 * time.Second)
 	stage.report(t, guest, 3_000, true, false)
@@ -142,8 +142,9 @@ func TestHub_AGuestsLeadingPlayerCarriesTheClockOnly(t *testing.T) {
 	}
 	for _, command := range []CommandKind{CommandPause, CommandSeek, CommandStop, CommandChangeItem} {
 		box := &inbox{}
-		attachment, err := stage.hub.Attach(stage.guestCredential(t, guest), RolePanel, false, nil, testTuning,
-			box.send)
+		attachment, err := stage.hub.Attach(t.Context(),
+			Inbound{Credential: stage.guestCredential(t, guest), Role: RolePanel, CanSetRate: false},
+			nil, testTuning, box.send)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -183,7 +184,7 @@ func (stage sessionStage) guestCredential(t *testing.T, attachment Attachment) s
 func TestHub_ALeaderHiddenOrSilentIsGoneAndAStalledOneIsNot(t *testing.T) {
 	t.Parallel()
 	stage := withGuests(t, 3)
-	stage.hub.Detach(stage.host, GoneClosed)
+	stage.hub.Detach(t.Context(), stage.host, GoneClosed)
 	watchAttachment, watchBox := stage.attach(t, stage.opened.MembershipCredential, RolePanel)
 	first, second, third := stage.guests[0], stage.guests[1], stage.guests[2]
 	stage.report(t, first, stage.groupPositionMs(stage.opened.SessionID), true, true)
@@ -203,7 +204,7 @@ func TestHub_ALeaderHiddenOrSilentIsGoneAndAStalledOneIsNot(t *testing.T) {
 		t.Errorf("the hidden leader's passing logged as %q", line)
 	}
 	stage.hide(t, second, false)
-	stage.hub.Detach(third, GoneSilent)
+	stage.hub.Detach(t.Context(), third, GoneSilent)
 	if leader := rosterLeader(watchBox); leader != second.DeviceID {
 		t.Errorf("device %d leads, the leader silent; want the one shown again, %d", leader, second.DeviceID)
 	}
@@ -350,7 +351,7 @@ func TestHub_AHostsSeekStillWaitsForItsLeaderAndPassesNoLead(t *testing.T) {
 	if group := stage.hostBox.last(MessageGroup).Group; group.State != GroupPlaying || group.Event != EventLeaderPlays {
 		t.Errorf("the group as its leader plays: %+v; want Playing, the leader playing", group)
 	}
-	stage.hub.Detach(stage.host, GoneClosed)
+	stage.hub.Detach(t.Context(), stage.host, GoneClosed)
 	stage.clock.Advance(time.Second)
 	stage.report(t, loading, 600_000, true, true)
 	if leader := rosterLeader(watchBox); leader != loading.DeviceID {
@@ -387,7 +388,7 @@ func TestHub_TheHostsStalledPlayerTakesTheLeadBackInStepAndAGuestsFollows(t *tes
 		t.Error("no log line says the host's player took the lead back in step")
 	}
 
-	stage.hub.Detach(stage.host, GoneClosed)
+	stage.hub.Detach(t.Context(), stage.host, GoneClosed)
 	guest := stage.guests[0]
 	stage.stall(t, guest)
 	stage.clock.Advance(stalledLeaderGrace)
@@ -412,13 +413,13 @@ func TestHub_WithEveryoneGoneTheGroupPausesWhereItStandsThenEndsIdle(t *testing.
 	stage.clock.Advance(4 * time.Second)
 	at := stage.groupPositionMs(stage.opened.SessionID)
 	stage.hide(t, stage.guests[0], true)
-	stage.hub.Detach(stage.host, GoneClosed)
+	stage.hub.Detach(t.Context(), stage.host, GoneClosed)
 	group := watchBox.last(MessageGroup).Group
 	if group.State != GroupPaused || group.Event != EventEveryoneLeft || group.PositionMs != at {
 		t.Errorf("the group as everyone went: %+v; want Paused where it stood, %d ms, everyone gone", group, at)
 	}
 	stage.clock.Advance(StartingIdleEnd)
-	if ended := stage.hub.EndStale(startingLifetimes()); len(ended) != 1 {
+	if ended := stage.hub.EndStale(t.Context(), startingLifetimes()); len(ended) != 1 {
 		t.Errorf("everyone gone for the idle end: EndStale ended %v; want the session", ended)
 	}
 
@@ -430,7 +431,7 @@ func TestHub_WithEveryoneGoneTheGroupPausesWhereItStandsThenEndsIdle(t *testing.
 	_, remoteBox := stage.attach(t, cast.SenderCredential, RolePanel)
 	stage.command(t, receiver, CommandChangeItem, 12)
 	stage.report(t, receiver, 0, true, false)
-	stage.hub.Detach(receiver, GoneClosed)
+	stage.hub.Detach(t.Context(), receiver, GoneClosed)
 	if group := remoteBox.last(MessageGroup).Group; group.State != GroupPlaying {
 		t.Errorf("a cast as its receiver went: %+v; want Playing on, for its return", group)
 	}
@@ -441,10 +442,11 @@ func TestHub_WithEveryoneGoneTheGroupPausesWhereItStandsThenEndsIdle(t *testing.
 func TestHub_LogsALeadingGuestsUndoneMove(t *testing.T) {
 	t.Parallel()
 	stage := withGuests(t, 1)
-	stage.hub.Detach(stage.host, GoneClosed)
+	stage.hub.Detach(t.Context(), stage.host, GoneClosed)
 	guestBox := &inbox{}
-	guest, err := stage.hub.Attach(stage.guestCredential(t, stage.guests[0]), RoleVideo, true, nil, testTuning,
-		guestBox.send)
+	guest, err := stage.hub.Attach(t.Context(),
+		Inbound{Credential: stage.guestCredential(t, stage.guests[0]), Role: RoleVideo, CanSetRate: true},
+		nil, testTuning, guestBox.send)
 	if err != nil {
 		t.Fatal(err)
 	}

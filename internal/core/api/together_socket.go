@@ -140,7 +140,7 @@ func (server *Server) serveTogetherSocket(writer http.ResponseWriter, request *h
 	if errors.Is(ended, errSilent) {
 		gone = together.GoneSilent
 	}
-	dependencies.Together.Detach(attachment, gone) // nothing is sent to it after this
+	dependencies.Together.Detach(ctx, attachment, gone) // nothing is sent to it after this
 	server.logger.InfoContext(ctx, "watch together: a device disconnected",
 		append(device, slogx.EventKey, "deviceDisconnected", "why", ended.Error())...)
 	close(outbox)
@@ -160,8 +160,7 @@ func (server *Server) attachDevice(
 		_ = connection.closeWith(websocket.StatusInternalError, why) //nolint:errcheck // closing
 		return together.Attachment{}, false
 	}
-	attachment, err := dependencies.Together.Attach(
-		hello.Credential, hello.Role, hello.CanSetRate, signedIn, tuning, send)
+	attachment, err := dependencies.Together.Attach(ctx, hello, signedIn, tuning, send)
 	if err != nil {
 		server.logger.InfoContext(ctx, "watch together: a device's hello named no session or member",
 			slogx.EventKey, "togetherHelloUnmatched",

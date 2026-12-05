@@ -15,7 +15,7 @@ func TestHub_StartingASessionEndsTheOneThePersonHostsAndLeavesTheOneTheyJoined(t
 	stage := newStage(t)
 	_, guestBox := stage.attach(t, stage.join(t).MembershipCredential, RoleVideo)
 	friend := Person{UserID: 2, Name: "friend"}
-	friends, err := stage.hub.Open(friend)
+	friends, err := stage.hub.Open(t.Context(), friend)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +23,7 @@ func TestHub_StartingASessionEndsTheOneThePersonHostsAndLeavesTheOneTheyJoined(t
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := stage.hub.Join(made.Secret, "owner", &stage.owner, Leaving{ShouldLeave: true})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "owner", &stage.owner, Leaving{ShouldLeave: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +32,7 @@ func TestHub_StartingASessionEndsTheOneThePersonHostsAndLeavesTheOneTheyJoined(t
 			"want hostEnded", told)
 	}
 	_, joinedBox := stage.attach(t, joined.MembershipCredential, RoleVideo)
-	again, err := stage.hub.Open(stage.owner)
+	again, err := stage.hub.Open(t.Context(), stage.owner)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,15 +45,18 @@ func TestHub_StartingASessionEndsTheOneThePersonHostsAndLeavesTheOneTheyJoined(t
 	if _, found := stage.hub.ViewerOf(joined.MembershipCredential); found {
 		t.Error("the owner is still a guest in the friend's session")
 	}
-	_, err = stage.hub.Attach(again.MembershipCredential, RoleVideo, true, nil, testTuning, (&inbox{}).send)
+	_, err = stage.hub.Attach(t.Context(),
+		Inbound{Credential: again.MembershipCredential, Role: RoleVideo, CanSetRate: true},
+		nil, testTuning, (&inbox{}).send)
 	if err != nil {
 		t.Errorf("the new credential = %v; want it to admit the host", err)
 	}
 	if _, isViewer := stage.hub.ViewerOf(again.MembershipCredential); isViewer {
 		t.Error("the host's credential reads as a viewer's; the host plays as themselves")
 	}
-	if _, err = stage.hub.Attach(stage.opened.MembershipCredential, RoleVideo, true, nil, testTuning,
-		(&inbox{}).send); !errors.Is(err, ErrNoSession) {
+	if _, err = stage.hub.Attach(t.Context(),
+		Inbound{Credential: stage.opened.MembershipCredential, Role: RoleVideo, CanSetRate: true},
+		nil, testTuning, (&inbox{}).send); !errors.Is(err, ErrNoSession) {
 		t.Errorf("the old session's credential = %v; want ErrNoSession, it ended", err)
 	}
 }
@@ -64,7 +67,7 @@ func TestHub_JoiningAnotherSessionIsRefusedUntilThePersonSaysToLeaveTheirs(t *te
 	t.Parallel()
 	stage := newStage(t)
 	friend := Person{UserID: 2, Name: "friend"}
-	friends, err := stage.hub.Open(friend)
+	friends, err := stage.hub.Open(t.Context(), friend)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,13 +78,13 @@ func TestHub_JoiningAnotherSessionIsRefusedUntilThePersonSaysToLeaveTheirs(t *te
 		}
 		return made.Secret
 	}
-	_, err = stage.hub.Join(link("the owner"), "owner", &stage.owner, Leaving{})
+	_, err = stage.hub.Join(t.Context(), link("the owner"), "owner", &stage.owner, Leaving{})
 	if refused, isRefused := errors.AsType[*InAnotherSessionError](err); !isRefused || !refused.IsHost {
 		t.Errorf("the owner, hosting, joining the friend's = %v; want refused, their own session", err)
 	}
 	byLink := stage.join(t)
 	secret := link("a cousin")
-	_, err = stage.hub.Join(secret, "cousin", nil, Leaving{HeldCredential: byLink.MembershipCredential})
+	_, err = stage.hub.Join(t.Context(), secret, "cousin", nil, Leaving{HeldCredential: byLink.MembershipCredential})
 	if refused, isRefused := errors.AsType[*InAnotherSessionError](err); !isRefused || refused.IsHost ||
 		refused.HostName != "owner" {
 		t.Errorf("a guest by link alone joining another = %v; want refused, the owner's session", err)
@@ -89,7 +92,7 @@ func TestHub_JoiningAnotherSessionIsRefusedUntilThePersonSaysToLeaveTheirs(t *te
 	if _, found := stage.hub.ViewerOf(byLink.MembershipCredential); !found {
 		t.Error("a refused join took the guest out of their session")
 	}
-	if _, err = stage.hub.Join(secret, "cousin", nil, Leaving{
+	if _, err = stage.hub.Join(t.Context(), secret, "cousin", nil, Leaving{
 		HeldCredential: byLink.MembershipCredential, ShouldLeave: true,
 	}); err != nil {
 		t.Fatalf("joining, saying to leave = %v", err)
@@ -97,7 +100,7 @@ func TestHub_JoiningAnotherSessionIsRefusedUntilThePersonSaysToLeaveTheirs(t *te
 	if _, found := stage.hub.ViewerOf(byLink.MembershipCredential); found {
 		t.Error("the guest is still in the session they said to leave")
 	}
-	if _, err = stage.hub.Join(link("someone"), "someone", nil, Leaving{}); err != nil {
+	if _, err = stage.hub.Join(t.Context(), link("someone"), "someone", nil, Leaving{}); err != nil {
 		t.Errorf("someone in no session joining = %v; want admitted", err)
 	}
 }

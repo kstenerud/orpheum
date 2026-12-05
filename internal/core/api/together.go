@@ -340,7 +340,7 @@ func (server *Server) openTogether(ctx context.Context, input *AuthorizationHead
 	if err != nil {
 		return nil, err
 	}
-	opened, err := dependencies.Together.Open(together.Person{UserID: principal.UserID, Name: principal.Name})
+	opened, err := dependencies.Together.Open(ctx, together.Person{UserID: principal.UserID, Name: principal.Name})
 	if err != nil {
 		return nil, server.togetherError(ctx, "start a session", err)
 	}
@@ -533,7 +533,7 @@ func (server *Server) joinTogether(ctx context.Context, input *JoinTogetherInput
 	if signedIn != nil {
 		person = &signedIn.Person
 	}
-	joined, err := dependencies.Together.Join(input.Body.Secret, name, person, together.Leaving{
+	joined, err := dependencies.Together.Join(ctx, input.Body.Secret, name, person, together.Leaving{
 		HeldCredential: input.Body.HeldCredential, ShouldLeave: input.Body.ShouldLeaveOther,
 	})
 	if err != nil {
@@ -663,7 +663,7 @@ func (server *Server) leaveTogether(ctx context.Context, input *LeaveTogetherInp
 	}
 	credential := bearerToken(input.Authorization)
 	sessionID, memberID, _ := dependencies.Together.MemberOf(credential)
-	if err = dependencies.Together.Leave(credential); err != nil {
+	if err = dependencies.Together.Leave(ctx, credential); err != nil {
 		server.logger.InfoContext(ctx, "watch together: a leave was refused",
 			slogx.EventKey, "togetherLeaveRefused", "err", err)
 		return nil, server.togetherError(ctx, "leave a session", err)
@@ -679,7 +679,7 @@ func (server *Server) ejectFromTogether(ctx context.Context, input *TogetherMemb
 	if err != nil {
 		return nil, err
 	}
-	if err = dependencies.Together.Eject(input.SessionID, principal.UserID, input.MemberID); err != nil {
+	if err = dependencies.Together.Eject(ctx, input.SessionID, principal.UserID, input.MemberID); err != nil {
 		return nil, server.togetherError(ctx, "eject a member", err)
 	}
 	server.logger.InfoContext(ctx, "watch together: the host removed a member",
@@ -693,7 +693,7 @@ func (server *Server) endTogether(ctx context.Context, input *TogetherInput) (*s
 	if err != nil {
 		return nil, err
 	}
-	if err = dependencies.Together.End(input.SessionID, principal.UserID); err != nil {
+	if err = dependencies.Together.End(ctx, input.SessionID, principal.UserID); err != nil {
 		return nil, server.togetherError(ctx, "end a session", err)
 	}
 	server.logger.InfoContext(ctx, "watch together: the host ended the session",
@@ -708,11 +708,11 @@ func (server *Server) hostTogetherHere(ctx context.Context, input *TogetherInput
 	if err != nil {
 		return nil, err
 	}
-	credential, ended, err := dependencies.Together.HostHere(input.SessionID, principal.UserID)
+	credential, ended, err := dependencies.Together.HostHere(ctx, input.SessionID, principal.UserID)
 	if err != nil {
 		return nil, server.togetherError(ctx, "move a session here", err)
 	}
-	server.endCastsOfSeatMoved(ctx, dependencies, ended)
+	server.logCastsOfSeatMoved(ctx, ended)
 	server.logger.InfoContext(ctx, "watch together: the host moved the session to another device",
 		slogx.EventKey, "togetherSessionMoved",
 		"sessionId", input.SessionID, "hostUserId", principal.UserID, "deviceId", principal.DeviceID)
@@ -729,11 +729,11 @@ func (server *Server) takeTogetherPartHere(ctx context.Context, input *TogetherI
 	if err != nil {
 		return nil, err
 	}
-	joined, ended, err := dependencies.Together.GuestHere(input.SessionID, principal.UserID)
+	joined, ended, err := dependencies.Together.GuestHere(ctx, input.SessionID, principal.UserID)
 	if err != nil {
 		return nil, server.togetherError(ctx, "move a part here", err)
 	}
-	server.endCastsOfSeatMoved(ctx, dependencies, ended)
+	server.logCastsOfSeatMoved(ctx, ended)
 	server.logger.InfoContext(ctx, "watch together: a guest moved their part to another device",
 		slogx.EventKey, "togetherGuestMoved",
 		"sessionId", input.SessionID, "memberId", joined.MemberID, "deviceId", principal.DeviceID)
@@ -743,11 +743,10 @@ func (server *Server) takeTogetherPartHere(ctx context.Context, input *TogetherI
 	return output, nil
 }
 
-// endCastsOfSeatMoved tells the live registry of each cast the hub ended as its caster's seat moved to
-// another device (the owner, 2026-11-25), so their pages are told it sends no more.
-func (server *Server) endCastsOfSeatMoved(ctx context.Context, dependencies *Dependencies, ended []together.EndedCast) {
+// logCastsOfSeatMoved logs each cast the hub ended as its caster's seat moved to another device (the
+// owner, 2026-11-25); their sender's pages are told by the hub's CastEnded (D621).
+func (server *Server) logCastsOfSeatMoved(ctx context.Context, ended []together.EndedCast) {
 	for _, each := range ended {
-		_, _ = dependencies.Live.EndHubEnded(each.UserID, each.CastID) //nolint:errcheck // ended either way
 		server.logger.InfoContext(ctx, "cast: a cast ended, its caster's seat moved to another device",
 			slogx.EventKey, "castEndedSeatMoved",
 			"castId", each.CastID, "userId", each.UserID, "reason", together.CastMovedAway)

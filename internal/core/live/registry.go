@@ -4,12 +4,14 @@ package live
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"log/slog"
 	"slices"
 	"sync"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/core/events"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
@@ -379,7 +381,9 @@ func (registry *Registry) CastsOf(userID, deviceID int64) []Cast {
 }
 
 // End ends the cast castID, at the asking of userID's device deviceID, its sender or its receiver,
-// and returns it for its session to be ended.
+// and returns it for its session to be ended. Of two devices ending it at once, the first ends it and
+// the second is told ErrNoCast, the cast gone: the registry's lock orders them; the hub's end told
+// after (EndsCastsToldBy) finds it ended already.
 func (registry *Registry) End(userID, deviceID, castID int64) (Cast, error) {
 	registry.mutex.Lock()
 	defer registry.mutex.Unlock()
@@ -387,10 +391,20 @@ func (registry *Registry) End(userID, deviceID, castID int64) (Cast, error) {
 	return registry.endHeld(userID, owner.castByEither(castID, deviceID))
 }
 
-// EndHubEnded ends userID's cast castID, which the hub ended: its castee went silent (D555 §3), it
-// left its caster's part for a film they have no right to without it (§7), or its caster's seat in a
-// session moved to another device (the owner, 2026-11-25). It returns it, its sender
-// told it sends no more.
+// EndsCastsToldBy has each cast castEnded tells of ended here, its sender's pages told it sends no
+// more (EndHubEnded), however the hub ended it (D621 step 2): its castee silent (D555 §3) or never
+// answering (D358 §4), its film not its caster's without the session it left (§7), its caster's seat
+// moved to another device (the owner, 2026-11-25), its session ended. One ended here first, by its
+// Stop (End) or as its sender cast to another receiver (Cast), is let be. Called as the core is
+// built, before the bus is sealed.
+func (registry *Registry) EndsCastsToldBy(castEnded *events.Topic[events.CastEnded]) error {
+	return castEnded.Subscribe(func(_ context.Context, ended events.CastEnded) {
+		_, _ = registry.EndHubEnded(ended.UserID, ended.CastID) //nolint:errcheck // ended here first
+	})
+}
+
+// EndHubEnded ends userID's cast castID, which the hub ended (EndsCastsToldBy). It returns it, its
+// sender told it sends no more; ErrNoCast where it is ended here already.
 func (registry *Registry) EndHubEnded(userID, castID int64) (Cast, error) {
 	registry.mutex.Lock()
 	defer registry.mutex.Unlock()

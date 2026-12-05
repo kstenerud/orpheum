@@ -39,7 +39,7 @@ func TestLinksOf_TheDiscoveryFindsTheCoreByWatchTogethersLinksAndLocators(t *tes
 	fakeClock := clocktest.NewFake(time.Date(2026, 10, 14, 12, 0, 0, 0, time.UTC))
 	accounts := auth.NewService(database, fakeClock, rand.Reader, settingstest.Seeded(t, database))
 	sessions := together.NewHub(fakeClock, rand.Reader, nil, slog.New(slog.DiscardHandler))
-	opened, err := sessions.Open(together.Person{UserID: 1, Name: "host"})
+	opened, err := sessions.Open(t.Context(), together.Person{UserID: 1, Name: "host"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestLinksOf_TheDiscoveryFindsTheCoreByWatchTogethersLinksAndLocators(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := sessions.Join(used.Secret, "Pat", nil, together.Leaving{})
+	joined, err := sessions.Join(t.Context(), used.Secret, "Pat", nil, together.Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestFurtherOfferKeysOf_AWatchTogetherGuestsGrantIsProvenUnderTheirDevicesLo
 	fakeClock := clocktest.NewFake(time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC))
 	accounts := auth.NewService(database, fakeClock, rand.Reader, settingstest.Seeded(t, database))
 	sessions := together.NewHub(fakeClock, rand.Reader, nil, slog.New(slog.DiscardHandler))
-	opened, err := sessions.Open(together.Person{UserID: 1, Name: "host"})
+	opened, err := sessions.Open(t.Context(), together.Person{UserID: 1, Name: "host"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestFurtherOfferKeysOf_AWatchTogetherGuestsGrantIsProvenUnderTheirDevicesLo
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := sessions.Join(made.Secret, "Pat", nil, together.Leaving{})
+	joined, err := sessions.Join(t.Context(), made.Secret, "Pat", nil, together.Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestFurtherOfferKeysOf_AWatchTogetherGuestsGrantIsProvenUnderTheirDevicesLo
 	if keys, err = further(t.Context(), link.LocatorHash("no one's")); err != nil || len(keys) != 0 {
 		t.Errorf("under no member's locator the further keys are %x, %v; want none", keys, err)
 	}
-	if err = sessions.Eject(joined.SessionID, 1, joined.MemberID); err != nil {
+	if err = sessions.Eject(t.Context(), joined.SessionID, 1, joined.MemberID); err != nil {
 		t.Fatal(err)
 	}
 	if keys, err = further(t.Context(), link.LocatorHash(joined.Locator)); err != nil || len(keys) != 0 {

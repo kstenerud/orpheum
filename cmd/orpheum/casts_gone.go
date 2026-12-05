@@ -17,14 +17,14 @@ import (
 // its sender is told (D555 §3, D358 §4); a look reads memory alone.
 const castsGoneEvery = time.Second
 
-// goneReceivers is what knows which guest receivers' casts are over, and tells a cast's sender it
-// ended: live.Registry.
+// goneReceivers is what knows which guest receivers' casts are over, and ends a cast to one, its
+// sender told: live.Registry. The casts the hub ends of itself its senders are told by the hub's
+// CastEnded (D621).
 type goneReceivers interface {
 	EndGuests() []live.Guest
 	IsGuest(userID, deviceID int64) bool
 	GuestCastsEndingIdle() []live.Cast
 	End(userID, deviceID, castID int64) (live.Cast, error)
-	EndHubEnded(userID, castID int64) (live.Cast, error)
 }
 
 // guestRemover removes a guest receiver's device, its sign-in with it: auth.Service.
@@ -36,10 +36,10 @@ type guestRemover interface {
 // castEnder ends a cast, each of its devices told why, and those whose castee is silent of itself:
 // together.Hub.
 type castEnder interface {
-	EndCast(sessionID, userID int64, reason string) error
-	EndSilentCasts() []together.EndedCast
-	EndUnansweredCasts() []together.EndedCast
-	EndGuestCasts(unansweredAfter, idleAfter time.Duration) []together.EndedCast
+	EndCast(ctx context.Context, sessionID, userID int64, reason string) error
+	EndSilentCasts(ctx context.Context) []together.EndedCast
+	EndUnansweredCasts(ctx context.Context) []together.EndedCast
+	EndGuestCasts(ctx context.Context, unansweredAfter, idleAfter time.Duration) []together.EndedCast
 	CastIdleFor(sessionID, userID int64) (time.Duration, error)
 }
 
@@ -64,9 +64,9 @@ func endGoneCasts(
 			return
 		case <-tick:
 		}
-		tellHubEnded(ctx, casts, hub.EndSilentCasts(), together.CastReceiverGone, logger)
-		tellHubEnded(ctx, casts, hub.EndUnansweredCasts(), together.CastUnanswered, logger)
-		for _, ended := range hub.EndGuestCasts(together.CastUnansweredAfter, live.GuestIdleAfter) {
+		logHubEnded(ctx, hub.EndSilentCasts(ctx), together.CastReceiverGone, logger)
+		logHubEnded(ctx, hub.EndUnansweredCasts(ctx), together.CastUnanswered, logger)
+		for _, ended := range hub.EndGuestCasts(ctx, together.CastUnansweredAfter, live.GuestIdleAfter) {
 			logger.InfoContext(ctx, "cast: a guest's cast by link ended, never answered or idle",
 				slogx.EventKey, "guestLinkCastEnded",
 				"castId", ended.CastID)
@@ -86,18 +86,12 @@ func endGoneCasts(
 	}
 }
 
-// tellHubEnded tells the senders of the casts the hub ended, each by the registry's EndHubEnded, and
-// logs each with why the hub ended it: its castee silent, or never answered.
-func tellHubEnded(
-	ctx context.Context, casts goneReceivers, ended []together.EndedCast, why string, logger *slog.Logger,
-) {
+// logHubEnded logs each cast the hub ended with why: its castee silent, or never answered. Its
+// sender's pages were told by the hub's CastEnded as it ended (D621).
+func logHubEnded(ctx context.Context, ended []together.EndedCast, why string, logger *slog.Logger) {
 	for _, each := range ended {
-		gone, err := casts.EndHubEnded(each.UserID, each.CastID)
-		if err != nil {
-			continue // ended meanwhile
-		}
 		logger.InfoContext(ctx, "cast: the hub ended a cast", slogx.EventKey, "hubCastEnded", "why", why,
-			"castId", gone.ID, "userId", gone.UserID, "to", gone.ReceiverDeviceID)
+			"castId", each.CastID, "userId", each.UserID)
 	}
 }
 
@@ -113,7 +107,7 @@ func endIdleGuestCasts(ctx context.Context, casts goneReceivers, hub castEnder, 
 		if _, err = casts.End(each.UserID, each.ReceiverDeviceID, each.ID); err != nil {
 			continue // ended meanwhile
 		}
-		_ = hub.EndCast(each.ID, each.UserID, together.CastIdle) //nolint:errcheck // each is ended
+		_ = hub.EndCast(ctx, each.ID, each.UserID, together.CastIdle) //nolint:errcheck // each is ended
 		logger.InfoContext(ctx, "cast: a cast to a guest receiver ended, idle",
 			slogx.EventKey, "guestCastIdleEnded", "castId", each.ID,
 			"userId", each.UserID, "to", each.ReceiverDeviceID, "idleForMs", idle.Milliseconds())

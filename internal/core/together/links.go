@@ -3,6 +3,7 @@
 package together
 
 import (
+	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"fmt"
@@ -118,13 +119,13 @@ func (hub *Hub) RemoveLink(sessionID, hostUserID, linkID int64) error {
 // (D267 §2). Not signed in, person is nil. A person is in one session at most (D372 §8): one in
 // another, signed in or by the membership their browser keeps, leaving.HeldCredential, is refused
 // with InAnotherSessionError until they say to leave it, leaving.ShouldLeave, and then leaves it.
-func (hub *Hub) Join(secret, name string, person *Person, leaving Leaving) (Joined, error) {
+func (hub *Hub) Join(ctx context.Context, secret, name string, person *Person, leaving Leaving) (Joined, error) {
 	made, err := newCredential(hub.random)
 	if err != nil {
 		return Joined{}, err
 	}
 	hub.mutex.Lock()
-	defer hub.unlockTelling()
+	defer hub.unlockTelling(ctx)
 	now := hub.clock.Now()
 	joined, used := hub.admittingLink(secret, now)
 	if used == nil {

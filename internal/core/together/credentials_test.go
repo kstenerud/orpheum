@@ -32,14 +32,14 @@ func TestHub_NoCredentialButTheLiveOneItIsAdmitsAnyone(t *testing.T) {
 		t.Fatal(err)
 	}
 	ejected := stage.join(t)
-	if err = stage.hub.Eject(stage.opened.SessionID, stage.owner.UserID, ejected.MemberID); err != nil {
+	if err = stage.hub.Eject(t.Context(), stage.opened.SessionID, stage.owner.UserID, ejected.MemberID); err != nil {
 		t.Fatal(err)
 	}
-	other, err := stage.hub.Open(Person{UserID: 2, Name: "neighbour"})
+	other, err := stage.hub.Open(t.Context(), Person{UserID: 2, Name: "neighbour"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = stage.hub.End(other.SessionID, 2); err != nil {
+	if err = stage.hub.End(t.Context(), other.SessionID, 2); err != nil {
 		t.Fatal(err)
 	}
 	wrongMemberships := map[string]string{
@@ -60,10 +60,12 @@ func TestHub_NoCredentialButTheLiveOneItIsAdmitsAnyone(t *testing.T) {
 			t.Errorf("%s: MemberOf named a member", name)
 		}
 		box := &inbox{}
-		if _, err := stage.hub.Attach(credential, RoleVideo, true, nil, testTuning, box.send); err == nil {
+		if _, err := stage.hub.Attach(t.Context(),
+			Inbound{Credential: credential, Role: RoleVideo, CanSetRate: true},
+			nil, testTuning, box.send); err == nil {
 			t.Errorf("%s: a device attached", name)
 		}
-		if err := stage.hub.Leave(credential); !errors.Is(err, ErrNoSession) {
+		if err := stage.hub.Leave(t.Context(), credential); !errors.Is(err, ErrNoSession) {
 			t.Errorf("%s: Leave = %v, want ErrNoSession", name, err)
 		}
 	}
@@ -75,7 +77,7 @@ func TestHub_NoCredentialButTheLiveOneItIsAdmitsAnyone(t *testing.T) {
 		"the host's credential":       stage.opened.MembershipCredential,
 	}
 	for name, secret := range wrongLinks {
-		if _, err := stage.hub.Join(secret, "stranger", nil, Leaving{}); !errors.Is(err, ErrNoSession) {
+		if _, err := stage.hub.Join(t.Context(), secret, "stranger", nil, Leaving{}); !errors.Is(err, ErrNoSession) {
 			t.Errorf("%s: Join = %v, want ErrNoSession", name, err)
 		}
 	}
@@ -84,7 +86,7 @@ func TestHub_NoCredentialButTheLiveOneItIsAdmitsAnyone(t *testing.T) {
 	if !isViewer || viewer.MemberID != guest.MemberID {
 		t.Errorf("the guest's own credential = %+v, %v; want them", viewer, isViewer)
 	}
-	if _, err := stage.hub.Join(waiting.Secret, "cousin", nil, Leaving{}); err != nil {
+	if _, err := stage.hub.Join(t.Context(), waiting.Secret, "cousin", nil, Leaving{}); err != nil {
 		t.Errorf("the waiting link's own secret: %v", err)
 	}
 }
@@ -96,7 +98,7 @@ func TestHub_OnlyItsHostManagesASessionByItsID(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	guest := stage.join(t)
-	other, err := stage.hub.Open(Person{UserID: 2, Name: "neighbour"})
+	other, err := stage.hub.Open(t.Context(), Person{UserID: 2, Name: "neighbour"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,10 +121,10 @@ func TestHub_OnlyItsHostManagesASessionByItsID(t *testing.T) {
 		if _, err := stage.hub.AnotherLinkFor(ask.sessionID, ask.userID, guest.MemberID); err == nil {
 			t.Errorf("%s: AnotherLinkFor made a link", name)
 		}
-		if err := stage.hub.Eject(ask.sessionID, ask.userID, guest.MemberID); err == nil {
+		if err := stage.hub.Eject(t.Context(), ask.sessionID, ask.userID, guest.MemberID); err == nil {
 			t.Errorf("%s: Eject ejected the guest", name)
 		}
-		if err := stage.hub.End(ask.sessionID, ask.userID); err == nil {
+		if err := stage.hub.End(t.Context(), ask.sessionID, ask.userID); err == nil {
 			t.Errorf("%s: End ended a session", name)
 		}
 	}
@@ -150,12 +152,14 @@ func TestCast_OnlyItsSenderHasACredentialForItOrEndsIt(t *testing.T) {
 		if credential, err := stage.hub.CastCredential(ask.sessionID, ask.userID); err == nil {
 			t.Errorf("%s: CastCredential gave %q", name, credential)
 		}
-		if err := stage.hub.EndCast(ask.sessionID, ask.userID, "ended"); err == nil {
+		if err := stage.hub.EndCast(t.Context(), ask.sessionID, ask.userID, "ended"); err == nil {
 			t.Errorf("%s: EndCast ended it", name)
 		}
 	}
 	box := &inbox{}
-	if _, err := stage.hub.Attach(cast.ReceiverCredential, RoleVideo, true, nil, testTuning, box.send); err != nil {
+	if _, err := stage.hub.Attach(t.Context(),
+		Inbound{Credential: cast.ReceiverCredential, Role: RoleVideo, CanSetRate: true},
+		nil, testTuning, box.send); err != nil {
 		t.Errorf("the cast was ended by a refused ask: %v", err)
 	}
 }

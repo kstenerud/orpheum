@@ -3,6 +3,7 @@
 package together
 
 import (
+	"context"
 	"errors"
 	"reflect"
 	"testing"
@@ -25,11 +26,11 @@ func TestCast_AloneIsASessionOfOneAndAPartyTakesItIn(t *testing.T) {
 	if cast.TogetherSessionID != 0 {
 		t.Fatalf("a cast alone is in session %d; want its own", cast.TogetherSessionID)
 	}
-	if mine, mineErr := stage.hub.Mine(alone.UserID); mineErr != nil || len(mine) != 0 {
+	if mine, mineErr := stage.hub.Mine(t.Context(), alone.UserID); mineErr != nil || len(mine) != 0 {
 		t.Errorf("the person's sessions are %+v; want none, the cast found by no one", mine)
 	}
 	stage.isFoundAsNoSession(t, cast.CastID)
-	party, err := stage.hub.Open(alone)
+	party, err := stage.hub.Open(t.Context(), alone)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +56,7 @@ func TestCast_MovingIntoAPartTellsTheOwnSessionsDevicesTheCastMoved(t *testing.T
 	t.Parallel()
 	moves := map[string]func(stage sessionStage, castID int64){
 		"a party started": func(stage sessionStage, castID int64) {
-			if _, err := stage.hub.Open(alone); err != nil {
+			if _, err := stage.hub.Open(t.Context(), alone); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := stage.hub.CastCredential(castID, alone.UserID); err != nil {
@@ -67,7 +68,7 @@ func TestCast_MovingIntoAPartTellsTheOwnSessionsDevicesTheCastMoved(t *testing.T
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err = stage.hub.Join(made.Secret, "Friend", &alone, Leaving{}); err != nil {
+			if _, err = stage.hub.Join(t.Context(), made.Secret, "Friend", &alone, Leaving{}); err != nil {
 				t.Fatal(err)
 			}
 		},
@@ -84,7 +85,9 @@ func TestCast_MovingIntoAPartTellsTheOwnSessionsDevicesTheCastMoved(t *testing.T
 		for device, box := range map[string]*inbox{"receiver": receiverBox, "remote": remoteBox} {
 			wantToldMoved(t, name+": the "+device, box)
 		}
-		_, err = stage.hub.Attach(cast.SenderCredential, RolePanel, false, nil, testTuning, (&inbox{}).send)
+		_, err = stage.hub.Attach(t.Context(),
+			Inbound{Credential: cast.SenderCredential, Role: RolePanel, CanSetRate: false},
+			nil, testTuning, (&inbox{}).send)
 		if moved, isMoved := errors.AsType[*CastEndedError](err); !isMoved || moved.Reason != CastMoved {
 			t.Errorf("%s: a hello by the own session's credential after the move = %v; want told %q", name, err,
 				CastMoved)
@@ -111,7 +114,7 @@ func (stage sessionStage) isFoundAsNoSession(t *testing.T, castID int64) {
 	if _, err = stage.hub.DetailsOf(castID, alone.UserID); !errors.Is(err, ErrNoSession) {
 		t.Errorf("the cast's details were %v, want ErrNoSession", err)
 	}
-	if err = stage.hub.End(castID, alone.UserID); !errors.Is(err, ErrNoSession) {
+	if err = stage.hub.End(t.Context(), castID, alone.UserID); !errors.Is(err, ErrNoSession) {
 		t.Errorf("ending the cast as a party was %v, want ErrNoSession", err)
 	}
 	_, err = stage.hub.CastCredential(stage.opened.SessionID, stage.owner.UserID)
@@ -146,7 +149,7 @@ func TestCast_TheRemoteCommandsTheReceiverAndEndingTellsBothWhy(t *testing.T) {
 	if group := remoteBox.last(MessageGroup).Group; group.State != GroupPaused || group.FileID != 12 {
 		t.Errorf("the remote sees %+v, want file 12 paused", group)
 	}
-	if err = stage.hub.EndCast(cast.CastID, stage.owner.UserID, CastTakenBack); err != nil {
+	if err = stage.hub.EndCast(t.Context(), cast.CastID, stage.owner.UserID, CastTakenBack); err != nil {
 		t.Fatal(err)
 	}
 	for name, box := range map[string]*inbox{"receiver": receiverBox, "remote": remoteBox} {
@@ -154,7 +157,9 @@ func TestCast_TheRemoteCommandsTheReceiverAndEndingTellsBothWhy(t *testing.T) {
 			t.Errorf("the %s was told the cast ended for %q, want %q", name, reason, CastTakenBack)
 		}
 	}
-	_, err = stage.hub.Attach(cast.SenderCredential, RolePanel, false, nil, testTuning, (&inbox{}).send)
+	_, err = stage.hub.Attach(t.Context(),
+		Inbound{Credential: cast.SenderCredential, Role: RolePanel, CanSetRate: false},
+		nil, testTuning, (&inbox{}).send)
 	if !errors.Is(err, ErrNoSession) {
 		t.Errorf("the ended cast's credential attached: %v", err)
 	}
@@ -175,11 +180,13 @@ func TestCast_AHelloJustAfterTheEndIsToldWhyForAMinute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = stage.hub.EndCast(cast.CastID, stage.owner.UserID, CastTakenBack); err != nil {
+	if err = stage.hub.EndCast(t.Context(), cast.CastID, stage.owner.UserID, CastTakenBack); err != nil {
 		t.Fatal(err)
 	}
 	attach := func(credential string) error {
-		_, err := stage.hub.Attach(credential, RolePanel, false, nil, testTuning, (&inbox{}).send)
+		_, err := stage.hub.Attach(t.Context(),
+			Inbound{Credential: credential, Role: RolePanel, CanSetRate: false},
+			nil, testTuning, (&inbox{}).send)
 		return err
 	}
 	isOnlyNoSession := func(err error) bool {
@@ -292,7 +299,7 @@ func TestHub_EveryWayASessionEndsIsToldWithThePartsCastsEndWith(t *testing.T) {
 	stage := newStage(t)
 	var told []int64
 	stage.hub.OnSessionEnded(func(sessionID int64) {
-		if _, err := stage.hub.Mine(stage.owner.UserID); err != nil { // the lock is let go, or this waits
+		if _, err := stage.hub.Mine(t.Context(), stage.owner.UserID); err != nil { // the lock is let go, or this waits
 			t.Error(err)
 		}
 		told = append(told, sessionID)
@@ -305,15 +312,15 @@ func TestHub_EveryWayASessionEndsIsToldWithThePartsCastsEndWith(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = stage.hub.EndCast(cast.CastID, stage.owner.UserID, CastStopped); err != nil {
+	if err = stage.hub.EndCast(t.Context(), cast.CastID, stage.owner.UserID, CastStopped); err != nil {
 		t.Fatal(err)
 	}
-	again, err := stage.hub.Open(stage.owner)
+	again, err := stage.hub.Open(t.Context(), stage.owner)
 	if err != nil {
 		t.Fatal(err)
 	}
 	friend := Person{UserID: 2, Name: "friend"}
-	friends, err := stage.hub.Open(friend)
+	friends, err := stage.hub.Open(t.Context(), friend)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -321,18 +328,19 @@ func TestHub_EveryWayASessionEndsIsToldWithThePartsCastsEndWith(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = stage.hub.Join(made.Secret, "owner", &stage.owner, Leaving{ShouldLeave: true}); err != nil {
+	if _, err = stage.hub.Join(t.Context(),
+		made.Secret, "owner", &stage.owner, Leaving{ShouldLeave: true}); err != nil {
 		t.Fatal(err)
 	}
-	if err = stage.hub.End(friends.SessionID, friend.UserID); err != nil {
+	if err = stage.hub.End(t.Context(), friends.SessionID, friend.UserID); err != nil {
 		t.Fatal(err)
 	}
-	idle, err := stage.hub.Open(stage.owner)
+	idle, err := stage.hub.Open(t.Context(), stage.owner)
 	if err != nil {
 		t.Fatal(err)
 	}
 	stage.clock.Advance(StartingIdleEnd)
-	stage.hub.EndStale(Lifetimes{Link: StartingLinkLifetime, Idle: StartingIdleEnd})
+	stage.hub.EndStale(t.Context(), Lifetimes{Link: StartingLinkLifetime, Idle: StartingIdleEnd})
 	want := []int64{stage.opened.SessionID, again.SessionID, friends.SessionID, idle.SessionID}
 	if !reflect.DeepEqual(told, want) {
 		t.Errorf("the sessions told ended = %v; want %v", told, want)
@@ -351,7 +359,7 @@ func TestCast_AGuestsReceiverTakesTheirPartAsAFollower(t *testing.T) {
 		t.Fatal(err)
 	}
 	guestPerson := Person{UserID: 42, Name: "Anna"}
-	joined, err := stage.hub.Join(made.Secret, "Anna", &guestPerson, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "Anna", &guestPerson, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -389,7 +397,7 @@ func TestCast_AHostsGuestDeviceCastsAsTheirGuest(t *testing.T) {
 		t.Fatal(err)
 	}
 	owner := stage.owner
-	joined, err := stage.hub.Join(made.Secret, "Phone", &owner, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "Phone", &owner, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -616,8 +624,8 @@ func TestHub_LeavingASessionMovesTheGuestsCastToPlayAlone(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	var moved []EndedCast
-	stage.hub.OnCastMoved(func(each EndedCast) {
-		if _, err := stage.hub.Mine(stage.owner.UserID); err != nil { // the lock is let go, or this waits
+	stage.hub.OnCastMoved(func(told context.Context, each EndedCast) {
+		if _, err := stage.hub.Mine(told, stage.owner.UserID); err != nil { // the lock is let go, or this waits
 			t.Error(err)
 		}
 		moved = append(moved, each)
@@ -627,7 +635,7 @@ func TestHub_LeavingASessionMovesTheGuestsCastToPlayAlone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := stage.hub.Join(made.Secret, "friend", &friend, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "friend", &friend, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -638,7 +646,7 @@ func TestHub_LeavingASessionMovesTheGuestsCastToPlayAlone(t *testing.T) {
 	if sessionID, _ := stage.hub.CastPart(cast.CastID, friend.UserID); sessionID != stage.opened.SessionID {
 		t.Fatalf("the friend's cast is a part in session %d; want %d", sessionID, stage.opened.SessionID)
 	}
-	if err = stage.hub.Leave(joined.MembershipCredential); err != nil {
+	if err = stage.hub.Leave(t.Context(), joined.MembershipCredential); err != nil {
 		t.Fatal(err)
 	}
 	if want := []EndedCast{{CastID: cast.CastID, UserID: friend.UserID}}; !reflect.DeepEqual(moved, want) {
@@ -659,8 +667,8 @@ func TestHub_StartingASessionMovesTheCastOfTheOneTheGuestLeavesToPlayAlone(t *te
 	t.Parallel()
 	stage := newStage(t)
 	var moved []EndedCast
-	stage.hub.OnCastMoved(func(each EndedCast) {
-		if _, err := stage.hub.Mine(stage.owner.UserID); err != nil { // the lock is let go, or this waits
+	stage.hub.OnCastMoved(func(told context.Context, each EndedCast) {
+		if _, err := stage.hub.Mine(told, stage.owner.UserID); err != nil { // the lock is let go, or this waits
 			t.Error(err)
 		}
 		moved = append(moved, each)
@@ -670,7 +678,7 @@ func TestHub_StartingASessionMovesTheCastOfTheOneTheGuestLeavesToPlayAlone(t *te
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := stage.hub.Join(made.Secret, "friend", &friend, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "friend", &friend, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -681,7 +689,7 @@ func TestHub_StartingASessionMovesTheCastOfTheOneTheGuestLeavesToPlayAlone(t *te
 	if sessionID, _ := stage.hub.CastPart(cast.CastID, friend.UserID); sessionID != stage.opened.SessionID {
 		t.Fatalf("the friend's cast is a part in session %d; want %d", sessionID, stage.opened.SessionID)
 	}
-	if _, err = stage.hub.Open(friend); err != nil {
+	if _, err = stage.hub.Open(t.Context(), friend); err != nil {
 		t.Fatal(err)
 	}
 	if want := []EndedCast{{CastID: cast.CastID, UserID: friend.UserID}}; !reflect.DeepEqual(moved, want) {

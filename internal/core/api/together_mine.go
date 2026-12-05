@@ -33,7 +33,7 @@ func (server *Server) listMyTogether(ctx context.Context, input *AuthorizationHe
 	if err != nil {
 		return nil, err
 	}
-	mine, err := dependencies.Together.Mine(principal.UserID)
+	mine, err := dependencies.Together.Mine(ctx, principal.UserID)
 	if err != nil {
 		return nil, server.togetherError(ctx, "list your sessions", err)
 	}

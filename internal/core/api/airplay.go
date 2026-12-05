@@ -222,7 +222,7 @@ func (server *Server) makeTogetherAirPlayGrant(
 		return nil, server.playbackError(ctx, "find the Watch Together guest's playback to AirPlay", err)
 	}
 	sessionID, memberID, _ := dependencies.Together.MemberOf(credential)
-	hold, err := dependencies.Together.GuestAirPlayHold(sessionID, memberID, sha256.Sum256([]byte(credential)))
+	hold, err := dependencies.Together.GuestAirPlayHold(ctx, sessionID, memberID, sha256.Sum256([]byte(credential)))
 	if errors.Is(err, together.ErrBeingCastTo) {
 		return nil, beingCastTo()
 	}

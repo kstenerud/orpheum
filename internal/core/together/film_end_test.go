@@ -54,7 +54,7 @@ func TestHub_AFilmEndingOnItsLeadersPlayerWithNothingNextStopsTheGroup(t *testin
 		stage := filmEndStage(t, 20)
 		leader := stage.host
 		if isGuestLeading {
-			stage.hub.Detach(stage.host, GoneClosed) // the host left the player before the end
+			stage.hub.Detach(t.Context(), stage.host, GoneClosed) // the host left the player before the end
 			leader = stage.guest
 		} else {
 			stage.command(t, stage.host, CommandPause, 0) // its end paused its group first
@@ -72,7 +72,7 @@ func TestHub_AFilmEndingOnItsLeadersPlayerWithNothingNextStopsTheGroup(t *testin
 		}
 	}
 	stage := filmEndStage(t, 7) // film 8 plays after it
-	stage.hub.Detach(stage.host, GoneClosed)
+	stage.hub.Detach(t.Context(), stage.host, GoneClosed)
 	stage.atTheEnd(t, stage.guest)
 	if film := stage.filmOn(stage.opened.SessionID); film != 7 {
 		t.Errorf("the film on after its leader's end with film 8 next: %d; want 7 still on", film)

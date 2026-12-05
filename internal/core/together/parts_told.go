@@ -3,6 +3,7 @@
 package together
 
 import (
+	"context"
 	"maps"
 	"slices"
 )
@@ -93,17 +94,22 @@ func samePart(was, is part) bool {
 		slices.Equal(was.devices, is.devices)
 }
 
-// unlockTelling lets the mutex go, then tells onCastMoved each cast moved, onSessionEnded each
-// session ended while it was held (endSession), and onPartChanged each person whose part in a
-// session changed (partsChanged): every method that may end a session, or change a person's part in
-// one, lets its lock go here.
-func (hub *Hub) unlockTelling() {
-	ended, moved, changed := hub.endedToTell, hub.movedToTell, hub.partsChanged()
-	hub.endedToTell, hub.movedToTell = nil, nil
+// unlockTelling lets the mutex go, then publishes to castEnded each cast ended while it was held
+// (endCast), by ctx, the context of the call that ended it (D621 step 2), and tells onCastMoved each
+// cast moved, onSessionEnded each session ended (endSession), and onPartChanged each person whose
+// part in a session changed (partsChanged): every method that may end a cast or a session, or change
+// a person's part in one, lets its lock go here, so a listener may call the hub.
+func (hub *Hub) unlockTelling(ctx context.Context) {
+	castsEnded, ended, moved := hub.castsEndedToTell, hub.endedToTell, hub.movedToTell
+	changed := hub.partsChanged()
+	hub.castsEndedToTell, hub.endedToTell, hub.movedToTell = nil, nil, nil
 	hub.mutex.Unlock()
+	for _, each := range castsEnded {
+		hub.castEnded.Publish(ctx, each)
+	}
 	if hub.onCastMoved != nil {
 		for _, each := range moved {
-			hub.onCastMoved(each)
+			hub.onCastMoved(ctx, each)
 		}
 	}
 	if hub.onSessionEnded != nil {

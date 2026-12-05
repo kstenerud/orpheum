@@ -10,3 +10,16 @@ type SessionsEnded struct {
 	UserID      int64
 	SessionKeys []string
 }
+
+// CastEnded is a cast that ended in Watch Together's hub, by whichever route ended it: its remote's
+// Stop, its receiver taking control back or declining, its castee silent or never answering, its
+// caster's seat moved to another device, the session it was a part in ending or its caster leaving
+// it, a film its caster has no right to without that session, or nothing played in a guest's cast
+// for its idle end (D555 §2). Named by the hub's terms: the cast's id, the person who cast it (0 for
+// a guest's cast by link, known by membership alone) and why it ended, one of the hub's Cast…
+// reasons. Never a cast's credential, which is a secret.
+type CastEnded struct {
+	CastID int64
+	UserID int64
+	Reason string
+}

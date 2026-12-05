@@ -17,7 +17,7 @@ type recordingEnder struct {
 	looks chan together.Lifetimes
 }
 
-func (ender recordingEnder) EndStale(lifetimes together.Lifetimes) []int64 {
+func (ender recordingEnder) EndStale(_ context.Context, lifetimes together.Lifetimes) []int64 {
 	ender.looks <- lifetimes
 	return nil
 }

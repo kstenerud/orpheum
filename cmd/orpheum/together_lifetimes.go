@@ -18,7 +18,7 @@ const togetherStaleEvery = time.Minute
 
 // staleEnder ends what has outlived its lifetime: together.Hub.
 type staleEnder interface {
-	EndStale(lifetimes together.Lifetimes) []int64
+	EndStale(ctx context.Context, lifetimes together.Lifetimes) []int64
 }
 
 // endStaleTogether ends, at each tick until ctx ends, the Watch Together links and sessions that have
@@ -32,7 +32,7 @@ func endStaleTogether(
 			return
 		case <-tick:
 		}
-		hub.EndStale(together.Lifetimes{
+		hub.EndStale(ctx, together.Lifetimes{
 			Link: lengthOrStarting(ctx, config, settings.TogetherLinkLifetimeSeconds, logger),
 			Idle: lengthOrStarting(ctx, config, settings.TogetherIdleSessionEndHours, logger),
 		})

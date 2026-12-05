@@ -180,6 +180,7 @@ func (server *Server) takeGuestsPart(
 	ctx context.Context, dependencies *Dependencies, traded auth.GuestReceiver,
 ) (*TradeGuestGrantOutput, error) {
 	part, err := dependencies.Together.GuestCastPart(
+		ctx,
 		traded.Membership.SessionID, traded.Membership.MemberID, traded.Membership.Sender)
 	if err != nil {
 		server.logger.InfoContext(ctx, "cast: a Watch Together guest's grant was traded after their membership ended",

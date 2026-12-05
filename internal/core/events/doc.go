@@ -12,7 +12,9 @@
 //   - Delivery is synchronous: every listener has been told before Publish returns, so a test on a
 //     held clock stays deterministic (D621 §2). TestTopic_TellsEveryListenerBeforePublishReturns.
 //     The publisher publishes after its commit and outside its own lock: review, and for sessions
-//     ended TestRemoveDevice_PublishesTheSessionsEndedAfterTheirCommit in internal/core/auth.
+//     ended TestRemoveDevice_PublishesTheSessionsEndedAfterTheirCommit in internal/core/auth; for a
+//     cast ended TestCastEnded_AListenerEndingAnotherCastHasItsEndToldAfterTheOneUnderWay in
+//     internal/core/together.
 //   - Listeners subscribe at assembly alone: a Subscribe after Seal adds nothing and returns
 //     ErrSealed (§3). TestTopic_ASubscribeAfterSealIsRefused.
 //   - A listener that publishes, to its own topic or another, has its value queued and told after the
@@ -23,8 +25,9 @@
 //     with, and the others are told all the same (§6). TestTopic_APanickingListenerDoesNotStopTheOthers.
 //   - A topic with no listener, and a nil topic (a service made without a bus), is legal and tells no
 //     one. TestTopic_ATopicWithNoListenerAndANilTopicTellNoOne.
-//   - One package publishes each topic (§4): sessions ended, internal/core/auth. Review until its
-//     architecture test is added to internal/archtest.
+//   - One package publishes each topic (§4): sessions ended, internal/core/auth; a cast ended,
+//     internal/core/together. TestArch_EachEventTopicHasOnePublisher in internal/archtest, for each
+//     topic its publishers list names.
 //   - A topic's value carries no secret (§1): a session is named by its key, the hash its grant row
 //     keeps, never its token. Review.
 //

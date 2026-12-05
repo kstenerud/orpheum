@@ -3,6 +3,7 @@
 package together
 
 import (
+	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"fmt"
@@ -161,9 +162,9 @@ type Membership struct {
 // and offers to take it over there (HostHere, GuestHere), and loading a page on a second device takes
 // nothing from the first. A joined session whose part holds no credential of the member's own, on no
 // device, has one made for the device that asks, which takes it from none (D267 §2).
-func (hub *Hub) Mine(userID int64) ([]Membership, error) {
+func (hub *Hub) Mine(ctx context.Context, userID int64) ([]Membership, error) {
 	hub.mutex.Lock()
-	defer hub.unlockTelling()
+	defer hub.unlockTelling(ctx)
 	mine := []Membership{}
 	isMade := false
 	for _, each := range hub.sessions {
@@ -223,13 +224,13 @@ func (each *member) signedInDevices() []int64 {
 // on the one end path, its castee told and its credentials taken back: a castee carried over could be
 // left with no remote that works it, as a Chromecast cast from Chrome is from Firefox (the owner,
 // 2026-11-25). It returns the credential and the casts it ended, for their casters' pages to be told.
-func (hub *Hub) HostHere(sessionID, hostUserID int64) (string, []EndedCast, error) {
+func (hub *Hub) HostHere(ctx context.Context, sessionID, hostUserID int64) (string, []EndedCast, error) {
 	made, err := newCredential(hub.random)
 	if err != nil {
 		return "", nil, err
 	}
 	hub.mutex.Lock()
-	defer hub.unlockTelling()
+	defer hub.unlockTelling(ctx)
 	hosted, err := hub.hostedSession(sessionID, hostUserID)
 	if err != nil {
 		return "", nil, err
@@ -248,13 +249,13 @@ func (hub *Hub) HostHere(sessionID, hostUserID int64) (string, []EndedCast, erro
 // place): a new credential and locator for it, every other device of theirs told their place moved
 // away and cut off, a cast of theirs ended as HostHere ends one. It returns the casts it ended too.
 // ErrNoMember for one not their guest.
-func (hub *Hub) GuestHere(sessionID, userID int64) (Joined, []EndedCast, error) {
+func (hub *Hub) GuestHere(ctx context.Context, sessionID, userID int64) (Joined, []EndedCast, error) {
 	made, err := newCredential(hub.random)
 	if err != nil {
 		return Joined{}, nil, err
 	}
 	hub.mutex.Lock()
-	defer hub.unlockTelling()
+	defer hub.unlockTelling(ctx)
 	joined, found := hub.sessions[sessionID]
 	if !found || joined.isCast {
 		return Joined{}, nil, ErrNoSession

@@ -57,7 +57,7 @@ func TestHub_ACastingSenderNeverLeadsAndItsReceiverDoes(t *testing.T) {
 				leader, receiver.DeviceID, sender.DeviceID)
 		}
 	}
-	stage.hub.Detach(receiver, GoneClosed)
+	stage.hub.Detach(t.Context(), receiver, GoneClosed)
 	if leader := rosterLeader(watchBox); leader != guest.DeviceID {
 		t.Errorf("device %d leads, the receiver gone; want the guest's, %d, the host's sender passed over",
 			leader, guest.DeviceID)
@@ -80,7 +80,7 @@ func TestHub_APlayerNotPlayingTheFilmIsPassedOverForTheLead(t *testing.T) {
 		t.Errorf("device %d leads as players attach that play no film yet; want the host's, %d",
 			leader, stage.host.DeviceID)
 	}
-	stage.hub.Detach(stage.host, GoneClosed)
+	stage.hub.Detach(t.Context(), stage.host, GoneClosed)
 	if leader := rosterLeader(watchBox); leader != playingGuest.DeviceID {
 		t.Errorf("device %d leads, the host's player gone; want the guest's playing the film, %d, the host's "+
 			"other player and the rest playing none of it", leader, playingGuest.DeviceID)

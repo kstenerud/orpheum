@@ -16,17 +16,19 @@ func TestHub_AnEjectedMemberIsGone(t *testing.T) {
 	stage := newStage(t)
 	guest := stage.join(t)
 	_, guestPhone := stage.attach(t, guest.MembershipCredential, RolePanel)
-	err := stage.hub.Eject(stage.opened.SessionID, guest.MemberID+100, guest.MemberID)
+	err := stage.hub.Eject(t.Context(), stage.opened.SessionID, guest.MemberID+100, guest.MemberID)
 	if !errors.Is(err, ErrNotHost) {
 		t.Errorf("an ejection by someone not the host = %v; want ErrNotHost", err)
 	}
-	if err = stage.hub.Eject(stage.opened.SessionID, stage.owner.UserID, guest.MemberID); err != nil {
+	if err = stage.hub.Eject(t.Context(), stage.opened.SessionID, stage.owner.UserID, guest.MemberID); err != nil {
 		t.Fatal(err)
 	}
 	if ended := guestPhone.last(MessageEnded); ended.Reason != "ejected" {
 		t.Errorf("the ejected member's phone was told %+v; want ended, ejected", ended)
 	}
-	_, err = stage.hub.Attach(guest.MembershipCredential, RoleVideo, true, nil, testTuning, (&inbox{}).send)
+	_, err = stage.hub.Attach(t.Context(),
+		Inbound{Credential: guest.MembershipCredential, Role: RoleVideo, CanSetRate: true},
+		nil, testTuning, (&inbox{}).send)
 	if !errors.Is(err, ErrNoSession) {
 		t.Errorf("the ejected member's credential = %v; want it to admit nothing", err)
 	}
@@ -44,7 +46,7 @@ func TestHub_ANewLinkForAGuestMovesTheirPlaceOnlyOnceItIsUsed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	guest, err := stage.hub.Join(first.Secret, "partner", nil, Leaving{})
+	guest, err := stage.hub.Join(t.Context(), first.Secret, "partner", nil, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,11 +56,13 @@ func TestHub_ANewLinkForAGuestMovesTheirPlaceOnlyOnceItIsUsed(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Until the new link is used, the guest is still in on the browser they came in on.
-	_, err = stage.hub.Attach(guest.MembershipCredential, RolePanel, true, nil, testTuning, (&inbox{}).send)
+	_, err = stage.hub.Attach(t.Context(),
+		Inbound{Credential: guest.MembershipCredential, Role: RolePanel, CanSetRate: true},
+		nil, testTuning, (&inbox{}).send)
 	if err != nil {
 		t.Errorf("the guest's credential before the new link is used = %v; want it still to admit them", err)
 	}
-	chrome, err := stage.hub.Join(moved.Secret, "partner on chrome", nil, Leaving{})
+	chrome, err := stage.hub.Join(t.Context(), moved.Secret, "partner on chrome", nil, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,10 +74,10 @@ func TestHub_ANewLinkForAGuestMovesTheirPlaceOnlyOnceItIsUsed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = stage.hub.Eject(session, host, guest.MemberID); err != nil {
+	if err = stage.hub.Eject(t.Context(), session, host, guest.MemberID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = stage.hub.Join(again.Secret, "someone", nil, Leaving{}); !errors.Is(err, ErrNoSession) {
+	if _, err = stage.hub.Join(t.Context(), again.Secret, "someone", nil, Leaving{}); !errors.Is(err, ErrNoSession) {
 		t.Errorf("a new link for a guest since removed = %v; want it to admit no one", err)
 	}
 }
@@ -86,7 +90,9 @@ func (stage sessionStage) wantMovedAway(t *testing.T, credential string, old *in
 	if ended := old.last(MessageEnded); ended.Reason != "movedAway" {
 		t.Errorf("the old browser was told %+v; want ended, movedAway", ended)
 	}
-	_, err := stage.hub.Attach(credential, RoleVideo, true, nil, testTuning, (&inbox{}).send)
+	_, err := stage.hub.Attach(t.Context(),
+		Inbound{Credential: credential, Role: RoleVideo, CanSetRate: true},
+		nil, testTuning, (&inbox{}).send)
 	if !errors.Is(err, ErrNoSession) {
 		t.Errorf("the old browser's credential = %v; want it to admit nothing", err)
 	}
@@ -114,7 +120,7 @@ func TestHub_AViewerPlaysWhatTheSessionPlaysWhileTheyAreIn(t *testing.T) {
 	if !isViewer || viewer.FileID != 7 || viewer.HostUserID != stage.owner.UserID || viewer.MemberID != guest.MemberID {
 		t.Errorf("the viewer = %+v (%v); want film 7, the owner's", viewer, isViewer)
 	}
-	if err := stage.hub.Leave(guest.MembershipCredential); err != nil {
+	if err := stage.hub.Leave(t.Context(), guest.MembershipCredential); err != nil {
 		t.Fatal(err)
 	}
 	if _, isViewer = stage.hub.ViewerOf(guest.MembershipCredential); isViewer {

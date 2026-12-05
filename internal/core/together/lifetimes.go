@@ -3,6 +3,7 @@
 package together
 
 import (
+	"context"
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
@@ -41,10 +42,10 @@ func startingLifetimes() Lifetimes {
 // opening their session. What a device's page sends by itself (its state, pings, notes, voice
 // signalling) is not something a member does. A cast is not a party and is left to its own end. It
 // returns the sessions it ended.
-func (hub *Hub) EndStale(lifetimes Lifetimes) []int64 {
+func (hub *Hub) EndStale(ctx context.Context, lifetimes Lifetimes) []int64 {
 	now := hub.clock.Now()
 	hub.mutex.Lock()
-	defer hub.unlockTelling()
+	defer hub.unlockTelling(ctx)
 	hub.lifetimes = lifetimes
 	var ended []int64
 	for id, each := range hub.sessions {
@@ -57,7 +58,7 @@ func (hub *Hub) EndStale(lifetimes Lifetimes) []int64 {
 			continue
 		}
 		if idle := now.Sub(each.lastActiveAt); idle >= lifetimes.Idle {
-			each.logger.Info("watch together: a session ended, idle", slogx.EventKey, "sessionEndedIdle",
+			each.logger.InfoContext(ctx, "watch together: a session ended, idle", slogx.EventKey, "sessionEndedIdle",
 				sessionIDAttribute, id, "idleForMs", idle.Milliseconds())
 			hub.endSession(each, "idle")
 			ended = append(ended, id)

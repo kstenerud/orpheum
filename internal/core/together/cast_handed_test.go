@@ -3,6 +3,7 @@
 package together
 
 import (
+	"context"
 	"testing"
 	"time"
 )
@@ -75,7 +76,7 @@ func TestCast_ACastMovingIntoItsCastersPartPlaysOnFromWhereItStood(t *testing.T)
 	stage.ready(t, castee, false)
 	stage.clock.Advance(30 * time.Second)
 	stoodMs := stage.groupPositionMs(castee.SessionID)
-	if _, err = stage.hub.Open(alone); err != nil {
+	if _, err = stage.hub.Open(t.Context(), alone); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = stage.hub.CastCredential(cast.CastID, alone.UserID); err != nil {
@@ -102,7 +103,7 @@ func TestCast_ACastJoiningASessionByLinkFollowsTheSessionAndLeavesWithItsFilm(t 
 	t.Parallel()
 	stage := newStage(t)
 	var moved []EndedCast
-	stage.hub.OnCastMoved(func(each EndedCast) { moved = append(moved, each) })
+	stage.hub.OnCastMoved(func(_ context.Context, each EndedCast) { moved = append(moved, each) })
 	host, _ := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 	stage.command(t, host, CommandChangeItem, 9)
 	stage.ready(t, host, false)
@@ -123,7 +124,7 @@ func TestCast_ACastJoiningASessionByLinkFollowsTheSessionAndLeavesWithItsFilm(t 
 	if err != nil {
 		t.Fatal(err)
 	}
-	joined, err := stage.hub.Join(made.Secret, "Friend", &alone, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "Friend", &alone, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +140,7 @@ func TestCast_ACastJoiningASessionByLinkFollowsTheSessionAndLeavesWithItsFilm(t 
 	stage.wantPlaying(t, cast.CastID, "a cast that joined a session", 9, sessionMs)
 	stage.clock.Advance(20 * time.Second)
 	leftMs := stage.groupPositionMs(stage.opened.SessionID)
-	if err = stage.hub.Leave(joined.MembershipCredential); err != nil {
+	if err = stage.hub.Leave(t.Context(), joined.MembershipCredential); err != nil {
 		t.Fatal(err)
 	}
 	if sessionID, _ := stage.hub.CastPart(cast.CastID, alone.UserID); sessionID != 0 {
@@ -165,7 +166,7 @@ func TestCast_ACastThatWasItsSessionsOnlyPlayerPlaysOnAsTheSessionEnds(t *testin
 	if err = stage.hub.CastPuts(cast.CastID, alone.UserID, film, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	party, err := stage.hub.Open(alone)
+	party, err := stage.hub.Open(t.Context(), alone)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,7 +179,7 @@ func TestCast_ACastThatWasItsSessionsOnlyPlayerPlaysOnAsTheSessionEnds(t *testin
 	stage.ready(t, castee, false)
 	stage.clock.Advance(30 * time.Second)
 	stoodMs := stage.groupPositionMs(party.SessionID)
-	if err = stage.hub.End(party.SessionID, alone.UserID); err != nil {
+	if err = stage.hub.End(t.Context(), party.SessionID, alone.UserID); err != nil {
 		t.Fatal(err)
 	}
 	stage.wantPlaying(t, cast.CastID, "a cast whose host ended the session it alone played in", film.FileID, stoodMs)
@@ -195,7 +196,7 @@ func TestCast_ADeviceGoneSinceItsCastLeftTheSessionIsSentNothingAtTheCastsEnd(t 
 	if err != nil {
 		t.Fatal(err)
 	}
-	party, err := stage.hub.Open(alone)
+	party, err := stage.hub.Open(t.Context(), alone)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -204,12 +205,12 @@ func TestCast_ADeviceGoneSinceItsCastLeftTheSessionIsSentNothingAtTheCastsEnd(t 
 		t.Fatal(err)
 	}
 	castee, sent := stage.attach(t, inParty, RoleVideo)
-	if err = stage.hub.End(party.SessionID, alone.UserID); err != nil {
+	if err = stage.hub.End(t.Context(), party.SessionID, alone.UserID); err != nil {
 		t.Fatal(err)
 	}
-	stage.hub.Detach(castee, GoneClosed)
+	stage.hub.Detach(t.Context(), castee, GoneClosed)
 	before := len(sent.messages)
-	if err = stage.hub.EndCast(cast.CastID, alone.UserID, CastStopped); err != nil {
+	if err = stage.hub.EndCast(t.Context(), cast.CastID, alone.UserID, CastStopped); err != nil {
 		t.Fatal(err)
 	}
 	if after := len(sent.messages); after != before {
@@ -250,11 +251,11 @@ func TestCast_ACastNeverAnsweredEndsAndOneAcceptedGoesOn(t *testing.T) {
 	_, castee := stage.attach(t, unanswered.ReceiverCredential, RoleVideo)
 	stage.hub.CastHeard(accepted.CastID, alone.UserID)
 	stage.clock.Advance(CastUnansweredAfter - time.Second)
-	if ended := stage.hub.EndUnansweredCasts(); len(ended) != 0 {
+	if ended := stage.hub.EndUnansweredCasts(t.Context()); len(ended) != 0 {
 		t.Fatalf("a cast asked %s ago was ended: %+v", CastUnansweredAfter-time.Second, ended)
 	}
 	stage.clock.Advance(time.Second)
-	ended := stage.hub.EndUnansweredCasts()
+	ended := stage.hub.EndUnansweredCasts(t.Context())
 	if len(ended) != 1 || ended[0] != (EndedCast{CastID: unanswered.CastID, UserID: stage.owner.UserID}) {
 		t.Fatalf("after %s the hub ended %+v; want cast %d alone, %d taken", CastUnansweredAfter, ended,
 			unanswered.CastID, accepted.CastID)

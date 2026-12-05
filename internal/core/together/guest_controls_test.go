@@ -16,7 +16,8 @@ func TestHub_AGuestWhoseLinkGivesNoControlsChangesNothing(t *testing.T) {
 	host, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 	stage.command(t, host, CommandChangeItem, 7)
 	guest := stage.join(t)
-	part, err := stage.hub.GuestCastPart(guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
+	part, err := stage.hub.GuestCastPart(t.Context(),
+		guest.SessionID, guest.MemberID, senderOf(guest.MembershipCredential))
 	if err != nil {
 		t.Fatal(err)
 	}

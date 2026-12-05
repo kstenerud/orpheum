@@ -3,6 +3,7 @@
 package together
 
 import (
+	"context"
 	"crypto/sha256"
 )
 
@@ -30,13 +31,15 @@ import (
 // session ended, or a cast; ErrNoMember for a member gone, removed or left, or the host, whose cast
 // is a signed-in person's (OpenCast), and for a sender whose credential no longer admits them;
 // ErrBeingCastTo for a sender that is itself a cast's receiver.
-func (hub *Hub) GuestCastPart(sessionID, memberID int64, sender [sha256.Size]byte) (Joined, error) {
+func (hub *Hub) GuestCastPart(
+	ctx context.Context, sessionID, memberID int64, sender [sha256.Size]byte,
+) (Joined, error) {
 	made, err := newCredential(hub.random)
 	if err != nil {
 		return Joined{}, err
 	}
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockTelling(ctx)
 	if replaceErr := hub.replaceGuestsCastLocked(sessionID, memberID, sender, made, true); replaceErr != nil {
 		return Joined{}, replaceErr
 	}
@@ -51,14 +54,16 @@ func (hub *Hub) GuestCastPart(sessionID, memberID int64, sender [sha256.Size]byt
 // membership by while they are in (D519 §1): it is held by the core alone, never handed to a device,
 // and has no locator, as no device finds the core by it. As a Chromecast's part does, it replaces that
 // device's last cast's credential (D520 §1). Errors as GuestCastPart's.
-func (hub *Hub) GuestAirPlayHold(sessionID, memberID int64, sender [sha256.Size]byte) (string, error) {
+func (hub *Hub) GuestAirPlayHold(
+	ctx context.Context, sessionID, memberID int64, sender [sha256.Size]byte,
+) (string, error) {
 	made, err := newCredential(hub.random)
 	if err != nil {
 		return "", err
 	}
 	made.locator = ""
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockTelling(ctx)
 	if replaceErr := hub.replaceGuestsCastLocked(sessionID, memberID, sender, made, false); replaceErr != nil {
 		return "", replaceErr
 	}

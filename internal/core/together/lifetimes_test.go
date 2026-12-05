@@ -25,7 +25,7 @@ func TestHub_ALinkAdmitsNoOneOnceItsLifetimeHasPassed(t *testing.T) {
 		t.Fatal(err)
 	}
 	stage.clock.Advance(StartingLinkLifetime - time.Minute)
-	cousin, err := stage.hub.Join(inTime.Secret, "Cousin", nil, Leaving{})
+	cousin, err := stage.hub.Join(t.Context(), inTime.Secret, "Cousin", nil, Leaving{})
 	if err != nil {
 		t.Fatalf("a join within the link's hour = %v; want admitted", err)
 	}
@@ -33,7 +33,7 @@ func TestHub_ALinkAdmitsNoOneOnceItsLifetimeHasPassed(t *testing.T) {
 		t.Errorf("before its hour is up the discovery finds %d links; want the aunt's", len(live))
 	}
 	stage.clock.Advance(time.Minute)
-	if _, err = stage.hub.Join(late.Secret, "Aunt", nil, Leaving{}); !errors.Is(err, ErrNoSession) {
+	if _, err = stage.hub.Join(t.Context(), late.Secret, "Aunt", nil, Leaving{}); !errors.Is(err, ErrNoSession) {
 		t.Errorf("a join an hour after the link was made = %v; want ErrNoSession", err)
 	}
 	details, err := stage.hub.DetailsOf(stage.opened.SessionID, stage.owner.UserID)
@@ -46,13 +46,13 @@ func TestHub_ALinkAdmitsNoOneOnceItsLifetimeHasPassed(t *testing.T) {
 	if _, found := stage.hub.ViewerOf(cousin.MembershipCredential); !found {
 		t.Error("the cousin, who joined in time, is no longer in")
 	}
-	stage.hub.EndStale(Lifetimes{Link: 10 * time.Minute, Idle: StartingIdleEnd})
+	stage.hub.EndStale(t.Context(), Lifetimes{Link: 10 * time.Minute, Idle: StartingIdleEnd})
 	short, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "a neighbour", Rights{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	stage.clock.Advance(10 * time.Minute)
-	if _, err = stage.hub.Join(short.Secret, "Neighbour", nil, Leaving{}); !errors.Is(err, ErrNoSession) {
+	if _, err = stage.hub.Join(t.Context(), short.Secret, "Neighbour", nil, Leaving{}); !errors.Is(err, ErrNoSession) {
 		t.Errorf("a join past the lifetime the setting gave = %v; want ErrNoSession", err)
 	}
 }
@@ -66,14 +66,14 @@ func TestHub_ASessionIdleForItsIdleEndIsEnded(t *testing.T) {
 	stage := playing(t)
 	lifetimes := Lifetimes{Link: time.Hour, Idle: 6 * time.Hour}
 	stage.clock.Advance(7 * time.Hour)
-	if ended := stage.hub.EndStale(lifetimes); len(ended) != 0 {
+	if ended := stage.hub.EndStale(t.Context(), lifetimes); len(ended) != 0 {
 		t.Fatalf("a session playing for 7 hours was ended: %v", ended)
 	}
 	stage.command(t, stage.host, CommandPause, 0)
 	stage.clock.Advance(5 * time.Hour)
 	stage.ready(t, stage.guestDevice, false)
 	stage.hub.Handle(t.Context(), stage.host, Inbound{Type: MessagePing})
-	if ended := stage.hub.EndStale(lifetimes); len(ended) != 0 {
+	if ended := stage.hub.EndStale(t.Context(), lifetimes); len(ended) != 0 {
 		t.Fatalf("a session paused for 5 hours was ended: %v", ended)
 	}
 	waiting, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "a friend", Rights{})
@@ -82,7 +82,7 @@ func TestHub_ASessionIdleForItsIdleEndIsEnded(t *testing.T) {
 	}
 	stage.clock.Advance(6 * time.Hour)
 	stage.ready(t, stage.guestDevice, false)
-	if ended := stage.hub.EndStale(lifetimes); !slices.Equal(ended, []int64{stage.opened.SessionID}) {
+	if ended := stage.hub.EndStale(t.Context(), lifetimes); !slices.Equal(ended, []int64{stage.opened.SessionID}) {
 		t.Fatalf("after 6 hours with only the pages' own reports, EndStale ended %v; want the session", ended)
 	}
 	// Said with its event and how long it stood idle, in milliseconds (the logging drill of 2026-12-01).
@@ -96,7 +96,7 @@ func TestHub_ASessionIdleForItsIdleEndIsEnded(t *testing.T) {
 	if _, found := stage.hub.ViewerOf(stage.guest.MembershipCredential); found {
 		t.Error("the guest's credential still admits them to an ended session")
 	}
-	if _, err = stage.hub.Join(waiting.Secret, "Friend", nil, Leaving{}); !errors.Is(err, ErrNoSession) {
+	if _, err = stage.hub.Join(t.Context(), waiting.Secret, "Friend", nil, Leaving{}); !errors.Is(err, ErrNoSession) {
 		t.Errorf("a join by the ended session's link = %v; want ErrNoSession", err)
 	}
 }
@@ -106,10 +106,10 @@ func TestHub_ASessionIdleForItsIdleEndIsEnded(t *testing.T) {
 func TestHub_AGroupPlayingToNoPlayerIsIdle(t *testing.T) {
 	t.Parallel()
 	stage := playing(t)
-	stage.hub.Detach(stage.host, GoneClosed)
-	stage.hub.Detach(stage.guestDevice, GoneClosed)
+	stage.hub.Detach(t.Context(), stage.host, GoneClosed)
+	stage.hub.Detach(t.Context(), stage.guestDevice, GoneClosed)
 	stage.clock.Advance(StartingIdleEnd)
-	if ended := stage.hub.EndStale(startingLifetimes()); len(ended) != 1 {
+	if ended := stage.hub.EndStale(t.Context(), startingLifetimes()); len(ended) != 1 {
 		t.Errorf("a group with every player gone for the idle end: EndStale ended %v; want it", ended)
 	}
 }

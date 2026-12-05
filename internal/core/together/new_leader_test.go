@@ -30,7 +30,7 @@ func TestHub_AFollowerTakingOverFromALiveLeaderMovesNoOne(t *testing.T) {
 	stage.tellPlace(t, guest, stage.groupPositionMs(stage.opened.SessionID)+800, true, true)
 	stage.clock.Advance(2 * time.Second)
 	coreMs := stage.groupPositionMs(stage.opened.SessionID)
-	stage.hub.Detach(stage.host, GoneClosed)
+	stage.hub.Detach(t.Context(), stage.host, GoneClosed)
 	if now := stage.groupPositionMs(stage.opened.SessionID); now != coreMs {
 		t.Errorf("the group as the guest's player took over is at %d ms; want the core's, %d ms", now, coreMs)
 	}
@@ -91,7 +91,7 @@ func TestHub_TheLineForTheLeadIsByRunNotByArrival(t *testing.T) {
 	stage.hide(t, late, false)
 	stage.ready(t, late, false) // a new run, behind the others
 	_, watchBox := stage.attach(t, stage.opened.MembershipCredential, RolePanel)
-	stage.hub.Detach(host, GoneClosed)
+	stage.hub.Detach(t.Context(), host, GoneClosed)
 	if leader := rosterLeader(watchBox); leader != third.DeviceID {
 		t.Errorf("device %d leads, the host's player gone; want %d, whose run started first and lasts",
 			leader, third.DeviceID)
@@ -110,7 +110,7 @@ func TestHub_TheLineForTheLeadIsByRunNotByArrival(t *testing.T) {
 	stage.clock.Advance(stalledLeaderGrace)
 	stage.pongGroup(t, early, watchBox) // the next message from anyone finds the stall past the grace
 	stage.report(t, third, stage.groupPositionMs(stage.opened.SessionID), true, false)
-	stage.hub.Detach(early, GoneClosed)
+	stage.hub.Detach(t.Context(), early, GoneClosed)
 	if leader := rosterLeader(watchBox); leader != late.DeviceID {
 		t.Errorf("device %d leads; want %d, ahead in line of the one whose stall outlasted the grace",
 			leader, late.DeviceID)

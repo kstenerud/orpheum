@@ -32,7 +32,7 @@ func TestCastMoved_ACastWhoseCastersRightsCannotBeReadPlaysOnAlone(t *testing.T)
 	stop()
 	moved := castMoved(stopped, stage.registry, stage.hub,
 		mayPlayBy(stage.dependencies), slog.New(slog.NewJSONHandler(&logged, nil)))
-	moved(together.EndedCast{CastID: stage.castID, UserID: stage.userID})
+	moved(t.Context(), together.EndedCast{CastID: stage.castID, UserID: stage.userID})
 	if plays := stage.hub.CastPlays(stage.castID, stage.userID); plays.FileID != stage.fileID {
 		t.Errorf("the cast plays %+v after a failed read of its caster's rights; want file %d, the cast going on",
 			plays, stage.fileID)
@@ -50,7 +50,7 @@ func TestCastMoved_ACastWhoseFilmIsNotItsCastersEndsWithTheSession(t *testing.T)
 	var logged bytes.Buffer
 	moved := castMoved(t.Context(), stage.registry, stage.hub,
 		mayPlayBy(stage.dependencies), slog.New(slog.NewJSONHandler(&logged, nil)))
-	moved(together.EndedCast{CastID: stage.castID, UserID: stage.userID})
+	moved(t.Context(), together.EndedCast{CastID: stage.castID, UserID: stage.userID})
 	if plays := stage.hub.CastPlays(stage.castID, stage.userID); plays.FileID != 0 {
 		t.Errorf("the cast plays %+v, its film not its caster's; want it ended", plays)
 	}
@@ -108,8 +108,9 @@ func newCastStage(t *testing.T) castStage {
 		t.Fatal(err)
 	}
 	stage.castID = opened.CastID
-	receiver, err := stage.hub.Attach(opened.ReceiverCredential, together.RoleVideo, false, nil, together.Tuning{},
-		func(together.Outbound) {})
+	receiver, err := stage.hub.Attach(t.Context(),
+		together.Inbound{Credential: opened.ReceiverCredential, Role: together.RoleVideo, CanSetRate: false},
+		nil, together.Tuning{}, func(together.Outbound) {})
 	if err != nil {
 		t.Fatal(err)
 	}

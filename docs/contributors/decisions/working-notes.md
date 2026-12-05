@@ -34863,6 +34863,22 @@ D231), and that stays.
 tell the listener. A topic makes the telling the producer's one line and the listening
 assembly's.
 
+**Step 2, a cast's end: built (2026-12-05).** The hub publishes `CastEnded` (cast, person,
+reason; never a credential) from its one end of a cast, `endCast`, and the live registry, subscribed
+at assembly (`EndsCastsToldBy`), tells the cast's sender. The hand pairings of the hub's end with
+the registry's (the sweep's silent and unanswered casts, a caster's seat moved, a cast moved to
+play alone where the film is not its caster's) are gone. The owner decided, the same day:
+
+- **The hub's methods that may end a cast take the context of their caller, and publish by it**,
+  rather than a context captured at assembly: a listener calling the hub with the context it was
+  given has its publish queued (§6), and every call site passes its own. *"I'd prefer we do a
+  correct implementation now, while we're in beta... Once the product is built, almost all
+  development time will be maintenance, and I want to keep that as easy as possible."*
+- Two Stops of one cast at once keep their answers: the first is told it stopped, the second that
+  the cast is gone. The registry's lock orders them, and the hub's end, told after, finds the cast
+  ended there already, so no claim step is needed while the Stop removes the cast in the registry.
+- A sender casting to a new receiver still has the registry drop its old cast itself.
+
 **Not decided.** The web client's 37 hand-written listener sets (one small helper, a separate
 change).
 

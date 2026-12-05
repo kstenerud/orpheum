@@ -301,12 +301,12 @@ func (server *Server) startCast(ctx context.Context, input *StartCastInput) (*St
 	})
 	if err != nil {
 		//nolint:errcheck // just opened, it ends
-		_ = dependencies.Together.EndCast(opened.CastID, principal.UserID, together.CastStopped)
+		_ = dependencies.Together.EndCast(ctx, opened.CastID, principal.UserID, together.CastStopped)
 		return nil, server.castRefused(ctx, principal, "start", err, "to", input.Body.ToDeviceID)
 	}
 	for _, each := range left { // the sender went on to another receiver
 		//nolint:errcheck // gone is ended
-		_ = dependencies.Together.EndCast(each.ID, principal.UserID, together.CastStopped)
+		_ = dependencies.Together.EndCast(ctx, each.ID, principal.UserID, together.CastStopped)
 	}
 	server.logger.InfoContext(ctx, "cast: a device cast to another",
 		slogx.EventKey, "castStarted", "castId", cast.ID, logKeyUserID, cast.UserID,
@@ -556,7 +556,7 @@ func (server *Server) endCast(ctx context.Context, input *EndCastInput) (*EndCas
 	positionMs, isPlaying, err := dependencies.Together.CastPosition(cast.ID, principal.UserID)
 	if err == nil {
 		output.Body.PositionMs, output.Body.IsPlaying = positionMs, isPlaying
-		err = dependencies.Together.EndCast(cast.ID, principal.UserID, input.Body.Reason)
+		err = dependencies.Together.EndCast(ctx, cast.ID, principal.UserID, input.Body.Reason)
 	}
 	if err != nil && !errors.Is(err, together.ErrNoSession) {
 		return nil, server.logInternalError(ctx, "end a cast", err)

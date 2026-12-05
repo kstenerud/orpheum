@@ -4,6 +4,7 @@ package together
 
 import (
 	"cmp"
+	"context"
 	"slices"
 	"time"
 )
@@ -164,9 +165,9 @@ const CastUnansweredAfter = 90 * time.Second
 // CastUnansweredAfter of its start, as unanswered (D358 §4), each of its devices told why, by the
 // cast's own deadline beside its silence's (D555 §3), and returns them for their casters' pages to be
 // told. A cast taken goes on however long; a guest's cast by link ends by EndGuestCasts.
-func (hub *Hub) EndUnansweredCasts() []EndedCast {
+func (hub *Hub) EndUnansweredCasts(ctx context.Context) []EndedCast {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockTelling(ctx)
 	now := hub.clock.Now()
 	ended := []EndedCast{}
 	for _, each := range hub.casts {

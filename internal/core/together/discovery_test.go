@@ -35,7 +35,7 @@ func TestLiveLinks_AreTheUnusedLinksAndEachMembershipDeviceIsFoundByItsLocator(t
 	if locators := stage.hub.LiveLocators(); len(locators) != 0 {
 		t.Errorf("before anyone joined the locators are %v; want none, the host's device having its own", locators)
 	}
-	joined, err := stage.hub.Join(made.Secret, "Pat", nil, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "Pat", nil, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func TestLiveLocators_GoWithAMemberWhoLeaves(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	joined := stage.join(t)
-	if err := stage.hub.Leave(joined.MembershipCredential); err != nil {
+	if err := stage.hub.Leave(t.Context(), joined.MembershipCredential); err != nil {
 		t.Fatal(err)
 	}
 	if locators := stage.hub.LiveLocators(); len(locators) != 0 {
@@ -85,24 +85,24 @@ func TestLiveLocators_EndWithTheSessionAndEachDeviceHasItsOwn(t *testing.T) {
 		t.Fatal(err)
 	}
 	partner := Person{UserID: 2, Name: "partner"}
-	joined, err := stage.hub.Join(made.Secret, "Pat", &partner, Leaving{})
+	joined, err := stage.hub.Join(t.Context(), made.Secret, "Pat", &partner, Leaving{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err = stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "a friend", Rights{}); err != nil {
 		t.Fatal(err)
 	}
-	other, _, err := stage.hub.GuestHere(stage.opened.SessionID, partner.UserID)
+	other, _, err := stage.hub.GuestHere(t.Context(), stage.opened.SessionID, partner.UserID)
 	if err != nil || other.Locator == "" || other.Locator == joined.Locator {
 		t.Fatalf("the member's other device has %+v, %v; want a locator of its own", other, err)
 	}
-	if hosted, mineErr := stage.hub.Mine(stage.owner.UserID); mineErr != nil || hosted[0].Locator != "" {
+	if hosted, mineErr := stage.hub.Mine(t.Context(), stage.owner.UserID); mineErr != nil || hosted[0].Locator != "" {
 		t.Errorf("the host's device was handed a locator, %+v, %v; want none, it has its session's", hosted, mineErr)
 	}
 	if locators := stage.hub.LiveLocators(); len(locators) != 1 {
 		t.Errorf("the locators are %v; want the member's one device's", locators)
 	}
-	if err = stage.hub.End(stage.opened.SessionID, stage.owner.UserID); err != nil {
+	if err = stage.hub.End(t.Context(), stage.opened.SessionID, stage.owner.UserID); err != nil {
 		t.Fatal(err)
 	}
 	if live, locators := stage.hub.LiveLinks(), stage.hub.LiveLocators(); len(live) != 0 || len(locators) != 0 {
