@@ -135,16 +135,17 @@ export type SimpleLine =
 
 /**
  * The lines of a track Simple draws otherwise than at the foot (D616 §3), by `simpleLineKey`: those
- * placed by `\pos`, drawn at their place, and those that move or animate, left out.
+ * placed by `\pos`, drawn at their place, and those that move, or are drawings, left out.
  */
 export type SimpleLines = ReadonlyMap<string, SimpleLine>;
 
 /**
- * The override tags by which Simple leaves a line out (D616 §3): those that move or animate it,
- * `\move`, `\t(…)`, `\fad(…)` and `\fade(…)`; the karaoke tags `\k`, `\K`, `\kf` and `\ko`, which
- * colour it syllable by syllable as it shows; and a drawing, `\p` above 0, which is shapes, not words.
+ * The override tags by which Simple leaves a line out (D616 §3): `\move`, which slides it, and a
+ * drawing, `\p` above 0, which is shapes, not words. A line that only fades (`\fad`, `\fade`),
+ * changes as it shows (`\t`) or is coloured syllable by syllable (the karaoke tags) is drawn still,
+ * its words being what a person reads (the owner, 2026-12-05).
  */
-const movingTag = /^(?:move\s*\(|t\s*\(|fade?\s*\(|(?:kf|ko|k|K)\s*\d|p\s*[1-9])/;
+const leftOutTag = /^(?:move\s*\(|p\s*[1-9])/;
 
 /** `\pos(x,y)`, a line's place in the track's frame. */
 const posTag = /^pos\s*\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)/;
@@ -199,8 +200,8 @@ function tagsOf(text: string): string[] {
 }
 
 /**
- * How Simple draws one Dialogue (D616 §3), or undefined for at the foot: left out when it moves or
- * animates (`movingTag`, or an effect of its own, a banner or a scroll); at its place when placed by
+ * How Simple draws one Dialogue (D616 §3), or undefined for at the foot: left out when it moves or is
+ * a drawing (`leftOutTag`, or an effect of its own, a banner or a scroll); at its place when placed by
  * `\pos`, its first, as libass takes it; otherwise at the foot, an alignment tag such as `\an8` on a
  * line not placed changing nothing.
  */
@@ -211,7 +212,7 @@ function simpleLineOf(fields: ReadonlyMap<string, string>, frame: Frame): Simple
   let place: { x: number; y: number } | undefined;
   let alignment = 2;
   for (const tag of tagsOf(fields.get("text") ?? "")) {
-    if (movingTag.test(tag)) {
+    if (leftOutTag.test(tag)) {
       return { kind: "leftOut" };
     }
     const pos = posTag.exec(tag);
@@ -260,7 +261,7 @@ function frameOf(assText: string): Frame {
 
 /**
  * The lines of an ASS track Simple draws otherwise than at the foot (D616 §3): each placed by `\pos`
- * at its place, as a share of the picture, and each that moves or animates left out. Every other line
+ * at its place, as a share of the picture, and each that moves or is a drawing left out. Every other line
  * is drawn as the page's caption draws a plain track's, as is a line this cannot read.
  */
 export function simpleLinesOf(assText: string): SimpleLines {

@@ -5228,8 +5228,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   anime release's ASS track is the usual kind), and one with a plain SubRip track:
   1. On the Fire TV stick, play the placed-signs film, open 💬, choose its track, then
      "Subtitle style" and "Simple". Report whether spoken lines stand at the foot, whether signs
-     stand near the things they label, whether any sign that slides or fades is missing (it
-     should be), and whether the picture stutters while signs show.
+     stand near the things they label, whether any sign that slides is missing (it
+     should be) and one that only fades shows without its fade, and whether the picture stutters while signs show.
   2. Open "Subtitle style" again and choose "Full". Report whether the subtitles now look as the
      author styled them (fonts, colours, moving signs).
   3. Stop, play the next episode of the same series (or the same film again). Report which style

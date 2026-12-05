@@ -399,11 +399,12 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   `isPageCaption`): Full is always JASSUB, Simple always the page's caption where the browser has
   text tracks (JASSUB where it has none). `subtitles-shown.test.ts`.
 - **Simple draws a line placed by `\pos` at its place, at most four at once, and leaves out a line
-  that moves or animates** (`simpleLinesOf` in `src/subtitle-styling.ts`, `CaptionLook`'s
+  that moves, or is a drawing** (`simpleLinesOf` in `src/subtitle-styling.ts`, `CaptionLook`'s
   `simple` in `src/page-caption.ts`, D616 §3): the WebVTT cue keeps no place, so each cue is found
   in the ASS by its length in centiseconds and its words (`simpleLineKey`), which the subtitle
-  offset does not change. A Dialogue with `\move(`, `\t(`, `\fad(`, `\fade(`, a karaoke tag (`\k`,
-  `\K`, `\kf`, `\ko`), a drawing (`\p` above 0) or an effect of its own is left out; one with
+  offset does not change. A Dialogue with `\move(`, a drawing (`\p` above 0) or an effect of its own is left out; one that
+  only fades (`\fad(`, `\fade(`), changes as it shows (`\t(`) or is karaoke (`\k`, `\K`, `\kf`,
+  `\ko`) is drawn still, at the foot or at its place (the owner, 2026-12-05); one with
   `\pos` is an element of its own, `<class>--placed`, its `\an` point (2 unless named) at its share
   of the script's frame (PlayResX by PlayResY, libass's defaults where unnamed) on the picture, the
   caption's size, where it stays while the controls show; a fifth placed at once is left out; every

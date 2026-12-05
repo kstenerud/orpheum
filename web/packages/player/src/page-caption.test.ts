@@ -261,7 +261,7 @@ describe("Simple draws placed lines at their places (D616 §3)", () => {
     expect(captionBeside(video).hidden).toBe(true);
   });
 
-  it("leaves out a cue that moves or animates", () => {
+  it("leaves out a cue that moves", () => {
     const video = videoOnPage();
     const track = trackOf();
     drawPageCaption(video, track, simplyDrawn({ "Moving sign": { kind: "leftOut" } }));

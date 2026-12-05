@@ -124,22 +124,44 @@ describe("the lines Simple draws otherwise than at the foot (D616 §3)", () => {
     });
   });
 
-  it("leaves out each line that moves or animates, placed or not, and a drawing", () => {
+  it("leaves out each line that moves, placed or not, and a drawing", () => {
     const moving = [
       "{\\move(0,0,100,100)}Moving",
-      "{\\pos(10,10)\\t(0,500,\\fs30)}Growing",
-      "{\\fad(200,200)}Fading",
-      "{\\fade(255,0,255,0,100,200,300)}Fading more",
-      "{\\k20}Ka{\\k30}ra",
-      "{\\K20}Ki{\\K30}ra",
-      "{\\kf20}Ka",
-      "{\\ko20}Ko",
+      "{\\pos(10,10)\\move(0,0,100,100)}Placed and moving",
       "{\\p1}m 0 0 l 100 0 100 100{\\p0}",
     ];
     const track = convertedWith(...moving.map((text) => said(text)));
     const lines = simpleLinesOf(track);
     expect([...lines.values()]).toHaveLength(moving.length);
     expect([...lines.values()].every((line) => line.kind === "leftOut")).toBe(true);
+  });
+
+  it("draws at the foot, still, a line that only fades, changes as it shows or is karaoke", () => {
+    const track = convertedWith(
+      said("{\\fad(200,200)}Fading"),
+      said("{\\fade(255,0,255,0,100,200,300)}Fading more"),
+      said("{\\t(0,500,\\fs30)}Growing"),
+      said("{\\k20}Ka{\\k30}ra"),
+      said("{\\K20}Ki{\\K30}ra"),
+      said("{\\kf20}Ka"),
+      said("{\\ko20}Ko"),
+    );
+    expect(simpleLinesOf(track).size).toBe(0);
+  });
+
+  it("draws at its place, still, a placed line that fades or changes as it shows", () => {
+    const track = convertedWith(
+      said("{\\pos(192,144)\\fad(200,200)}Fading sign"),
+      said("{\\pos(96,72)\\t(0,500,\\fs30)}Growing sign"),
+    );
+    expect(simpleOf(track, "Fading sign")).toEqual({
+      kind: "placed",
+      at: { x: 0.5, y: 0.5, alignment: 2 },
+    });
+    expect(simpleOf(track, "Growing sign")).toEqual({
+      kind: "placed",
+      at: { x: 0.25, y: 0.25, alignment: 2 },
+    });
   });
 
   it("leaves out a line with an effect of its own, which scrolls it", () => {

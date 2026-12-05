@@ -164,7 +164,7 @@ function isDrawn(drawn: SimpleLine | undefined, placedSoFar: number): boolean {
  * The lines of the page's caption, made in page: the words of each cue active on track, a line of
  * its own, in the order the track has them; none while no cue is. With simple, Simple's lines
  * (D616 §3): a cue placed by `\pos` is a line at its place, the first mostPlacedLines of them, and a
- * cue that moves or animates, or a placed one past those, is left out.
+ * cue that moves or is a drawing, or a placed one past those, is left out.
  */
 function cueLinesOf(
   page: Document,
@@ -316,7 +316,7 @@ export interface PageCaption {
  * With look.simple, a track drawn Simple (D616 §3): a cue placed by `\pos` is an element of its own, of
  * the same class and `<class>--placed`, its point at its place on the picture, at most
  * mostPlacedLines at once, the caption's size and look; it stays where it is put while the controls
- * show. A cue that moves or animates is left out. Every other cue is a line at the foot, as without.
+ * show. A cue that moves or is a drawing is left out. Every other cue is a line at the foot, as without.
  */
 export function drawPageCaption(
   video: HTMLVideoElement,

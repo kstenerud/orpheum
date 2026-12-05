@@ -34390,7 +34390,10 @@ and no JASSUB, so the style does not reach it: not built there.
    subtitle choice does.
 3. **Simple and placed lines.** A line placed by `\pos` is drawn at its place, up to four at
    once; a fifth at the same moment, and a line that moves or animates (`\move` and the like), is
-   left out. The owner: "Can we allow basic placement in simple mode? Say, up to 4 items with
+   left out. **Amended 2026-12-05** (the owner, to the lead's recommendation after the walk of
+   VQ473, where 19 spoken lines of one episode vanished for their fades): only a line that moves
+   (`\move`, or an effect of its own) or is a drawing is left out; one that only fades, changes
+   as it shows (`\t`) or is karaoke is drawn still, at the foot or at its place. The owner: "Can we allow basic placement in simple mode? Say, up to 4 items with
    specific positions? Since they don't animate, this shouldn't negatively affect performance,
    right?" The Fire TV stick is measured with four placed lines before this is taken as free, as
    D612 was.
