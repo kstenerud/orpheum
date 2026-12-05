@@ -6347,3 +6347,7 @@ recorded; a guest with no account leaving no row). All passed.
   across a placed line, and the "Paused" notice across another; nothing moves a placed line away.
   Frames: one reading of 31 dropped in about 330 while Full drew signs straight after a seek,
   against none added in Simple; too short to say Full costs frames. Steps 3 to 6 not walked.
+- **Next batch (a flaky test, 2026-12-05):** in `apps/web/src/up-next-place.browser.test.tsx`, "is
+  put away by the player's own Back, the film playing on, whose next press leaves the film" failed
+  once in `make check` on Firefox (a click timed out waiting for its element to be stable, 35 s)
+  and passed in the next run of the same tree. Not diagnosed.
