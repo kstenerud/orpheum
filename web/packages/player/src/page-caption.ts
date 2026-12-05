@@ -203,14 +203,39 @@ export function placedLineIn(
   shown: Rectangle,
   at: PlacedLine,
 ): { readonly left: number; readonly top: number; readonly translate: string } {
-  const column = (at.alignment - 1) % 3; // 0 left, 1 centre, 2 right
-  const row = Math.floor((at.alignment - 1) / 3); // 0 bottom, 1 middle, 2 top
-  const across = ["0%", "-50%", "-100%"][column] ?? "-50%";
-  const down = ["-100%", "-50%", "0%"][row] ?? "-100%";
+  const moved = movedFromPoint(at.alignment);
   return {
     left: shown.left + at.x * shown.width,
     top: shown.top + at.y * shown.height,
-    translate: `${across} ${down}`,
+    translate: `${String(moved.across * 100)}% ${String(moved.down * 100)}%`,
+  };
+}
+
+/**
+ * How far a line of an alignment is moved from its point, as shares of its own width and height:
+ * `\an`'s numbering, a numeric keypad's.
+ */
+function movedFromPoint(alignment: number): { readonly across: number; readonly down: number } {
+  const column = (alignment - 1) % 3; // 0 left, 1 centre, 2 right
+  const row = Math.floor((alignment - 1) / 3); // 0 bottom, 1 middle, 2 top
+  return { across: [0, -0.5, -1][column] ?? -0.5, down: [-1, -0.5, 0][row] ?? -1 };
+}
+
+/**
+ * How far a placed line's box is moved to lie on the picture shown (D616 §3): the page's caption is
+ * larger than most signs' own lettering, so a line at its author's point can run past an edge, where
+ * nobody reads it. A box wider or taller than the picture keeps its left or top edge on it.
+ */
+export function movedOntoPicture(
+  shown: Rectangle,
+  box: Rectangle,
+): { readonly across: number; readonly down: number } {
+  // How far a span of a length starting at start moves to lie in the room from an edge.
+  const within = (start: number, length: number, edge: { from: number; room: number }): number =>
+    Math.max(edge.from, Math.min(start, edge.from + edge.room - length)) - start;
+  return {
+    across: within(box.left, box.width, { from: shown.left, room: shown.width }),
+    down: within(box.top, box.height, { from: shown.top, room: shown.height }),
   };
 }
 
@@ -222,12 +247,22 @@ function placeLines(
 ): void {
   for (const line of placed) {
     const point = placedLineIn(shown, line.at);
-    line.element.style.left = `${String(video.offsetLeft + point.left)}px`;
-    line.element.style.top = `${String(video.offsetTop + point.top)}px`;
     line.element.style.translate = point.translate;
     line.element.style.width = "max-content";
     line.element.style.maxWidth = `${String(shown.width)}px`;
     line.element.style.fontSize = `${String(shown.fontSize)}px`;
+    // Measured once it has its size: its box by its point, then moved onto the picture.
+    const width = line.element.offsetWidth;
+    const height = line.element.offsetHeight;
+    const moved = movedFromPoint(line.at.alignment);
+    const onto = movedOntoPicture(shown, {
+      left: point.left + moved.across * width,
+      top: point.top + moved.down * height,
+      width,
+      height,
+    });
+    line.element.style.left = `${String(video.offsetLeft + point.left + onto.across)}px`;
+    line.element.style.top = `${String(video.offsetTop + point.top + onto.down)}px`;
   }
 }
 

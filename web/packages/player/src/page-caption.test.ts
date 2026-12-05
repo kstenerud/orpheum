@@ -7,6 +7,7 @@ import {
   captionPlaceIn,
   drawPageCaption,
   pictureIn,
+  movedOntoPicture,
   placedLineIn,
   type CaptionLook,
 } from "./page-caption.ts";
@@ -300,5 +301,36 @@ describe("where a placed line stands (D616 §3)", () => {
       "0% 0%",
       "-100% 0%",
     ]);
+  });
+});
+
+describe("a placed line kept on the picture (D616 §3)", () => {
+  const shown = { left: 100, top: 50, width: 800, height: 450 };
+
+  it("leaves a line that lies on the picture where its author put it", () => {
+    expect(movedOntoPicture(shown, { left: 300, top: 200, width: 200, height: 30 })).toEqual({
+      across: 0,
+      down: 0,
+    });
+  });
+
+  it("moves a line running past the right or the bottom edge back onto the picture", () => {
+    expect(movedOntoPicture(shown, { left: 600, top: 490, width: 400, height: 30 })).toEqual({
+      across: -100,
+      down: -20,
+    });
+  });
+
+  it("moves a line running past the left or the top edge back onto the picture", () => {
+    expect(movedOntoPicture(shown, { left: 40, top: 20, width: 200, height: 30 })).toEqual({
+      across: 60,
+      down: 30,
+    });
+  });
+
+  it("keeps the left edge of a line wider than the picture on it", () => {
+    expect(movedOntoPicture(shown, { left: 300, top: 200, width: 900, height: 30 }).across).toBe(
+      -200,
+    );
   });
 });
