@@ -112,21 +112,52 @@ Bazarr are read from beside the video; what to set for a library on a network fi
 
 ### Level 1: a door for tools
 
-1. **Keys for tools** (D154's `api_key`): made and revoked by an admin or a person, each with a
-   named subset of capabilities, a new capability for "ask for a scan" that is less than
-   administering. Medium: no schema change, but every route's check must honour the subset.
-2. **A scan of a path**, and a route that takes Sonarr's and Radarr's own webhook as they send
-   it, so they need no change. Small; the one design question is turning a path as the tool sees
-   it into a node and root (roots are each node's own, D107).
-3. **A title by its outside id**, and the ids listed on an item. Small.
+The owner's direction (2026-12-05): the tools integrate with Orpheum, not Orpheum with them;
+start restricted and relax as a need shows; a scan request may be open to the home network
+behind a generous limit; reading takes a key, so that a rogue reader on the home network gets
+nothing and the exposure is the devices a key was copied to.
 
-- Effort: medium in all.
-- Payback: a new file shows at once everywhere, where today a library on a network filesystem
-  waits up to a day; no tool holds an admin's password; Homepage and Home Assistant's generic
-  sensors can read the server; and everything in the later levels needs the keys.
-- Risk: every route a key reaches becomes something a tester's set-up depends on. D313 §7 would
-  be amended to promise these few routes and no others.
-- To decide: the capability names; whether a person may make keys or an admin alone.
+What the tools need, from their own sources:
+
+| Tool | Needs to send | Needs to read |
+| --- | --- | --- |
+| Sonarr, Radarr | the paths that changed | nothing |
+| Bazarr | nothing (it writes beside the video) | nothing |
+| Homepage, a dashboard | nothing | what is playing now; counts of films, series, episodes |
+| Home Assistant, by its generic sensors | nothing at first (pause and stop later, if asked) | what is playing now, on which device, in what state |
+| A request tool | nothing | whether the title with a given outside id is here, and which seasons |
+| A statistics tool | nothing | every person's play history, the people, the devices |
+
+So three steps, each wider than the last, built in this order and only as asked for:
+
+1. **A scan of paths, open to the home network.** One route taking a list of paths, and
+   Sonarr's and Radarr's own webhook body as they send it, since neither will add a connection
+   for a new server. "Home" is the rule the core has (`internal/core/home`), which already
+   excepts a tunnel's and a relay's private addresses. A scan looks only under a library's
+   folders and removes nothing outside the path. The answer does not say whether a path exists.
+   A generous limit per calling address; tripping it raises a Needs attention item naming the
+   address. Small. The design question: turning a path as the tool sees it into a node and root
+   (roots are each node's own, D107).
+2. **A key for local clients, and the reads that name no person.** The key is D154's `api_key`:
+   made and revoked by an admin, shown once, sent in a header, good from the home network
+   alone, each with a named scope. First scope, "library": counts, a title by its outside id
+   with the seasons held, what was added lately. Medium, most of it the key: no schema change,
+   but each route's check must honour the scope, and the same limit and alert apply per key.
+3. **A second scope, "activity"**: what is playing now, then the play history. It names people
+   and devices, so it is its own scope, off unless the admin grants it, and the Privacy page
+   says what a key so scoped can read. Medium with the history route (whether a play was direct
+   or transcoded is not stored today).
+
+Not offered at this level: control of playback, any write but the scan, a key that works from
+away.
+
+- Payback: step 1 alone makes a new file show at once everywhere, where today a library on a
+  network filesystem waits up to a day. Steps 2 and 3 serve the generic consumers at once
+  (Homepage, Home Assistant's sensors, Grafana); the named statistics and request tools read
+  Plex's or Jellyfin's API and will not read ours until someone writes that.
+- Risk: each route opened is one a household's set-up comes to depend on. D313 §7 would be
+  amended to promise these routes and no others.
+- To decide: step 1 as written; the scopes' names and contents when step 2 is wanted.
 
 ### Level 2: one way to feed a listener
 
@@ -172,16 +203,18 @@ with their outside ids, sessions, "media updated". No playback.
 
 ### Beside the levels: features the evidence puts above any integration
 
-Not outside systems, but what section 1 ranks highest among what Orpheum lacks: automatic
-subtitle fetching (small to medium, D217 §9), sign-in by OIDC (large, a dependency, D20), and
-the history page above.
+Not outside systems, but what section 1 ranks highest among what Orpheum lacks: sign-in by OIDC
+(large, a dependency, D20) and the history page above. Automatic subtitle fetching is not
+proposed (the owner, 2026-12-05): it would spend the server's one OpenSubtitles allowance on
+files nobody asked subtitles for, to save a couple of presses.
 
 ## 4. Effort against payback
 
 | | Effort | Who gains | When worth it |
 | --- | --- | --- | --- |
 | Level 0 | small | every tester with Sonarr or Bazarr | now |
-| Level 1 | medium | the same, and it carries every later level | before the beta widens |
+| Level 1, step 1 | small | every household with Sonarr or Radarr | now |
+| Level 1, steps 2 and 3 | medium each | households with a dashboard or Home Assistant | on a tester's ask |
 | Level 2 groundwork | medium, twice | nobody directly | when the second listener is asked for; item 1 sooner, for the bug |
 | A second tracker | medium | few | if Trakt's policy turns, or on a tester's ask |
 | Webhooks | medium to large | enthusiasts with Home Assistant or Discord | on a tester's ask |
@@ -191,12 +224,12 @@ the history page above.
 ## 5. Recommendation
 
 1. Level 0 with the release that carries Trakt.
-2. Level 1 as the next groundwork batch after it: it is the one piece every later choice needs,
-   and it fixes a real wait.
+2. Level 1's step 1 (the open scan of paths) with it or straight after: small, and it fixes a
+   real wait. Steps 2 and 3 when a household wants a tool to read.
 3. From level 2, only item 1 now (one way to tell listeners, with the sign-out fix). The rest
    when a second listener is asked for.
-4. The history page and automatic subtitles weighed as features in their own right, ahead of
-   webhooks or a second tracker.
+4. The history page weighed as a feature in its own right, ahead of webhooks or a second
+   tracker.
 5. Level 3 not now. Ask the two beta households what they run beside their server; that answer
    is better evidence than any count here.
 
