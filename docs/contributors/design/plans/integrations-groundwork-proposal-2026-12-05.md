@@ -208,6 +208,10 @@ Not outside systems, but what section 1 ranks highest among what Orpheum lacks: 
 proposed (the owner, 2026-12-05): it would spend the server's one OpenSubtitles allowance on
 files nobody asked subtitles for, to save a couple of presses.
 
+**Decided since (D620, 2026-12-05):** no history page. What a person watched shows on the title's
+own page; figures naming no one may come if people want them. The history rows below are kept as
+written, and are not to be built.
+
 ## 4. Effort against payback
 
 | | Effort | Who gains | When worth it |

@@ -625,6 +625,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D617](working-notes.md#d617--a-cores-identity-key-of-any-algorithm-but-ed25519-travels-typed-and-a-core-changes-its-key-by-a-statement-its-old-key-and-its-new-key-both-sign) A core's identity key of any algorithm but Ed25519 travels typed, and a core changes its key by a statement its old key and its new key both sign — *revisited by D618*
 - [D618](working-notes.md#d618--an-admin-changes-the-servers-key-from-the-network-page-and-what-the-old-key-made-is-renewed) An admin changes the server's key from the Network page, and what the old key made is renewed
 - [D619](working-notes.md#d619--an-outside-tool-asks-for-a-scan-of-paths-from-the-home-network-with-no-credential) An outside tool asks for a scan of paths, from the home network, with no credential
+- [D620](working-notes.md#d620--no-page-of-a-persons-watching-history-what-a-person-watched-shows-on-the-title-itself) No page of a person's watching history; what a person watched shows on the title itself
 
 ## Archived
 

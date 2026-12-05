@@ -12,6 +12,10 @@ The lead's notes on it:
 - **Question 1 is already answered.** The owner decided the scan route is open at home behind
   limits (D619), with the reasoning recorded there, so `scan` is not a scope now. It can become
   one later by the setting §2 describes.
+- **The `activity` scope is not approved as written.** The owner decided the same day that
+  Orpheum keeps no browsable history of a person's watching (D620), and a play history by
+  person and device over a key is that history by another door. §3.5 to §3.8 stand as the
+  agent wrote them, for the owner to cut down.
 - The agent's own list of what it did not check is §12. The lead has not yet checked its
   file-and-line claims one by one; that happens before any part is built, each against the code
   as it then stands.

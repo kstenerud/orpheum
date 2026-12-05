@@ -34736,3 +34736,37 @@ the tools integrate with Orpheum, starting restricted and relaxing as a need sho
 **Why not a key from the start.** A key is the answer for anything that reads (the proposal's
 steps 2 and 3), and the route may later take one. For a scan it would cost every household a
 key pasted into each tool to guard something that grants no reading and no control.
+
+## D620 — No page of a person's watching history; what a person watched shows on the title itself
+
+**Date:** 2026-12-05. **Status:** Decided 2026-12-05 (the owner: *"I find a data mined history to
+be a little too creepy. I was thinking more along the lines of showing on the info page 'you have
+watched this x times' and that sort of thing, rather than a full history of what they've done
+(which opens up possibilities for coercive controllers). Anonymized data and analysis would be
+alright, if people want it."*). Nothing to build now.
+
+**Context.** The groundwork proposal of 2026-12-05 listed a watched-history page among what
+Orpheum lacks, and its level 1 step 3 an `activity` scope whose play history names people and
+devices to a key's holder.
+
+**Decision.**
+
+1. **Orpheum has no page listing what a person watched, when and on which device**, for the
+   person or for an admin. A list like that in a household is a tool for one member to watch
+   another.
+2. **What a person watched is shown where the title is**: its page says how many times they
+   watched it (it does, "Watched {{count}} times"), with the watched mark and the resume point.
+   More of the same kind (when last watched, say) is welcome there.
+3. **Figures that name no one may be built if people want them**: counts and analysis over the
+   household's playing with no person, and no device that stands for one, in them.
+4. **This binds the reads offered to outside tools too.** A play history by person and device
+   over a key is the same list by another door, so the `activity` scope as specified
+   (app-keys-read-api-spec-2026-12-05.md §3.5 to §3.8) is not approved as written: what it may
+   name is the owner's to decide with that specification.
+
+**Why.** The play log exists for the watched marks, the resume points and Trakt, each a thing the
+person asked for. Turning it into a browsable record serves the reader more than the watcher.
+
+**Not decided.** Whether now playing (who is watching at this moment, which the admin's page
+shows today) is offered to a keyed tool; whether Trakt's own history, which a person chose, is
+ever shown here.
