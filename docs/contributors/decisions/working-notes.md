@@ -34803,3 +34803,48 @@ person asked for. Turning it into a browsable record serves the reader more than
 **Not decided.** Whether now playing (who is watching at this moment, which the admin's page
 shows today) is offered to a keyed tool; whether Trakt's own history, which a person chose, is
 ever shown here.
+
+## D621 — One way to tell listeners inside the server: a typed topic per fact
+
+**Date:** 2026-12-05. **Status:** Decided 2026-12-05 (the owner, of the lead's recommendation in
+[the event-bus note](../design/research/event-bus-and-integrations-2026-12-05.md), part 1: *"yes
+build it now."*); being built.
+
+**Context.** The core tells listeners that something happened in three ways where rule 11 allows
+one: a hook with one slot, a hook field in a package's `Parts`, and a list of subscribers
+(`settings.OnChange`, `secrets.OnChange`). The one-slot kind is where the faults are: sessions
+ended by a change of password, by "sign out elsewhere", by a reset of the admin and by a
+registration tell the live socket nothing (only a removed device does); a cast's end is paired by
+hand at four sites though D555 gives a cast one end; links changed has two producers wired by hand
+to one consumer. Not an event bus as the architecture: playback's bus is the database (D81, D165,
+D231), and that stays.
+
+**Decision.**
+
+1. **One package, `internal/core/events`, holds a typed topic per fact.** The first topics are
+   those with more than one producer or listener, or a fault: sessions ended, a cast ended, links
+   changed, a setting changed, a secret changed, the server's key changed. A topic's value says
+   what happened in the terms of its publisher; it carries no secret.
+2. **Delivery is synchronous, after the commit, and never under the publisher's lock**, so the
+   held clock's tests stay deterministic and a listener may read what was written.
+3. **Listeners subscribe only at assembly**, so the wiring stays in the one place a reader can
+   search. A topic with no subscriber is legal.
+4. **One package publishes each topic**, held by an architecture test as a table's one writer is.
+5. **It replaces the three mechanisms for notices only.** An ask (a hook whose answer the caller
+   uses), a wake of a sweep, and anything that runs inside a write stay what they are.
+6. **Designed against:** reentrancy (a listener that publishes during delivery: the publish is
+   queued and delivered after the one under way, never nested); the order of listeners, which is
+   the order of subscription at assembly and which no listener may depend on (a test delivers in
+   more than one order); a panic in a listener, which is that listener's failure and does not
+   stop the others.
+7. **The moves go in steps, each its own commit with its tests**: the package and sessions ended
+   first (which fixes the unsaid sign-outs), then a cast's end, then links changed, then the two
+   subscriber lists. The one-slot hooks that are notices and have one producer and one listener
+   move last, or stay until next changed; none is added.
+
+**Why.** The faults found are all of one kind: a producer that did not know a second site had to
+tell the listener. A topic makes the telling the producer's one line and the listening
+assembly's.
+
+**Not decided.** The web client's 37 hand-written listener sets (one small helper, a separate
+change).

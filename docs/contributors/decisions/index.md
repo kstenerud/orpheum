@@ -626,6 +626,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D618](working-notes.md#d618--an-admin-changes-the-servers-key-from-the-network-page-and-what-the-old-key-made-is-renewed) An admin changes the server's key from the Network page, and what the old key made is renewed
 - [D619](working-notes.md#d619--an-outside-tool-asks-for-a-scan-of-paths-from-the-home-network-with-no-credential) An outside tool asks for a scan of paths, from the home network, with no credential
 - [D620](working-notes.md#d620--no-page-of-a-persons-watching-history-what-a-person-watched-shows-on-the-title-itself) No page of a person's watching history; what a person watched shows on the title itself
+- [D621](working-notes.md#d621--one-way-to-tell-listeners-inside-the-server-a-typed-topic-per-fact) One way to tell listeners inside the server: a typed topic per fact
 
 ## Archived
 
