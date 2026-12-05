@@ -355,7 +355,21 @@ func TestScrobble_ATitleWithNoIDIsNotSentAndSaysSoByItsID(t *testing.T) {
 	}
 }
 
-// A token Trakt refuses ends the link until the person links again, and nothing more is sent.
+// A scrobble Trakt took is said at DEBUG by its title's id and its action, so a walk can be read
+// from the log.
+func TestScrobble_AScrobbleTraktTookIsSaidAtDebug(t *testing.T) {
+	t.Parallel()
+	fixture := newScrobbleFixture(t)
+	fixture.play(t, "started", filmFile, 0)
+	fixture.ticks(t, 3)
+	fixture.wantScrobbles(t, "start movie map[imdb:tt0000101 tmdb:101] at 0")
+	said := fixture.log.String()
+	if !strings.Contains(said, "logEvent=traktScrobbleSent") || !strings.Contains(said, "action=start") ||
+		!strings.Contains(said, fmt.Sprintf("titleId=%d", film)) {
+		t.Errorf("the log does not say the start of title %d was taken:\n%s", film, said)
+	}
+}
+
 func TestScrobble_ARefusedTokenEndsTheLink(t *testing.T) {
 	t.Parallel()
 	fixture := newScrobbleFixture(t)

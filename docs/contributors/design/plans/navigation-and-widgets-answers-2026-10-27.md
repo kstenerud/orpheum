@@ -6364,3 +6364,17 @@ session that changed it stayed signed in (step 1). "Sign out everywhere else" di
 about four seconds (step 2). Another session's own sign-out left the stick signed in (step 3's
 second half). Not walked: a page going to sign in on its own sign-out (step 3's first half), and
 any of it on a phone. No error showed. The owner's walk still stands open.
+
+**The lead's walk of Trakt's sending on the Fire TV stick (2026-12-05, staging, the owner's
+`admin` and their test Trakt account, at the owner's word).** Read from Trakt's public API by the
+account's slug. A film's start showed as watching at Trakt within ten seconds, and a pause cleared
+it (VQ465 step 1). Sought to four minutes before its end and played, the film became watched
+here, and Trakt's history of films had it once, dated that minute (VQ465 step 3, VQ466 step 4;
+the history gives no progress). Played again from the start and sought to the end two minutes
+later, staging counted two plays and sent a second stop, and Trakt's history still had it once:
+Trakt answers a second stop so soon with 409 (idiosyncrasies.md), so step 5 of VQ466 wants a
+real second watch, or a wait of the film's length, to show. Not walked: anything taken from
+Trakt (VQ466 steps 1 to 3, VQ468), which wants a sign-in at trakt.tv; the pause Trakt saved,
+which only the account itself can read; an episode. The owner's first try showed nothing because
+the pause was under 1 % of the film (the commit "fix(trakt): a pause in a title's first
+hundredth is not sent, and a scrobble Trakt ignores holds back nothing").

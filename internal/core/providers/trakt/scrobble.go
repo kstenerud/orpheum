@@ -328,6 +328,10 @@ func (links *Links) afterSend(
 			links.logger.InfoContext(ctx, "Trakt ignored a scrobble; the next is sent as any",
 				slogx.EventKey, "traktScrobbleIgnored", "userId", userID, "titleId", next.titleID,
 				"action", string(next.action))
+		default:
+			links.logger.DebugContext(ctx, "Trakt took a scrobble",
+				slogx.EventKey, "traktScrobbleSent", "userId", userID, "titleId", next.titleID,
+				"action", string(next.action), "progress", int(next.progress))
 		}
 		links.answered(ctx, userID)
 		if len(queue) > 0 {

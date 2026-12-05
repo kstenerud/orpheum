@@ -65,6 +65,8 @@
 //     ignores is that scrobble's answer, no failure: nothing waits after it.
 //     TestScrobble_APauseInTheFirstHundredthIsNotSent,
 //     TestScrobble_AScrobbleTraktIgnoresHoldsBackNothingAfterIt.
+//   - A scrobble Trakt took is said at DEBUG by its title's id, action and progress.
+//     TestScrobble_AScrobbleTraktTookIsSaidAtDebug.
 //   - A refresh keeps when the person linked; unlinking deletes what was sent with the link.
 //     TestScrobble_ARefreshKeepsWhenThePersonLinked, TestScrobble_UnlinkingForgetsWhatWasSent.
 //   - What a person watched at Trakt is read to each history's last page, kept whole, and marks

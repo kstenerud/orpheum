@@ -5860,6 +5860,32 @@ miss was our own bug (Appendix B).*
   [Jellyfin forum thread](https://forum.jellyfin.org/t-jellyfin-can-not-download-poster-from-tmdb) has
   poster downloads from TMDB failing on a read of the image's type.
 
+### Trakt ignores a scrobble under 1 % with a 422, and answers for a user who does not exist
+
+- **Technology:** Trakt's API v2 (`api.trakt.tv`).
+- **Symptom:** the owner linked staging to Trakt, played a film for a minute and paused, and saw
+  nothing at trakt.tv. The log said `a scrobble to Trakt failed … err="trakt: status 422:
+  {"error":"progress_too_low"}"`. Reading the account's public pages to check then showed nothing
+  either, while a film was playing.
+- **Cause:** two things. Trakt ignores a scrobble whose progress is under 1 % and answers it 422
+  (its documentation says so); the pause was 64 s into a film of nearly two hours. And
+  `/users/<name>/watching` answers 204 and `/users/<name>/history` 200 with an empty list for a
+  name no user has, so a wrong name reads as an account with nothing in it. The name in the path
+  is the account's slug, which has a dash where the user name (`/users/settings`' `username`)
+  has an underscore; only `/users/<name>` itself answers 404 for a wrong one.
+- **What we do:** a pause under 1 % is not sent, and a 422 is that scrobble's answer and no failure
+  of Trakt's (`internal/core/providers/trakt/scrobble.go`,
+  `TestScrobble_APauseInTheFirstHundredthIsNotSent`,
+  `TestScrobble_AScrobbleTraktIgnoresHoldsBackNothingAfterIt`). Reading an account from outside,
+  ask `/users/<slug>` first and trust the rest only after its 200. Also: a title's history entry
+  shows at `/users/<slug>/history/movies` some seconds before the untyped `/history` has it, and
+  a second stop of a title soon after the first answers 409 and is not a second play, so a
+  rewatch made by seeking is not counted at Trakt.
+- **Evidence:** observed on staging, 2026-12-05, with the owner's test account; Trakt's API
+  documentation, "Scrobble" ("If the progress is less than 1%, you'll get a 422 HTTP status
+  code response and the scrobble will be ignored" and "If the same item was just scrobbled, a
+  409 HTTP status code will returned"). [web] not searched: the documentation states both.
+
 ## Google's consoles
 
 ### Google's Cast developer console in Chrome loses a sender's details, and publishing refuses
