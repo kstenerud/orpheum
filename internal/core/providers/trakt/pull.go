@@ -31,6 +31,10 @@ type pullPass struct {
 	isPaused    bool
 	seenPaused  map[int64]bool
 	pauses      []Pause
+	// isReadBack is a pass that reads the saved pauses alone, once after a pause was sent, and keeps
+	// no stamps; sentPauses the titles whose pause was sent before they were read (D622 §11).
+	isReadBack bool
+	sentPauses map[int64]bool
 }
 
 // pullTitle is a film or a show at Trakt whose line in the watched list differs from the one kept:
@@ -59,6 +63,15 @@ func newPullPass(row sqlcgen.ListTraktLinksToReadRow, read Activities) *pullPass
 			kept.EpisodesWatched != read.EpisodesWatched,
 		needsPauses: !hasKept || kept.FilmsPaused != read.FilmsPaused || kept.EpisodesPaused != read.EpisodesPaused,
 		pausePage:   1, seenPaused: map[int64]bool{},
+	}
+}
+
+// newReadBackPass is a pass that reads the person's saved pauses alone, once after a pause of theirs
+// was sent, for Trakt's time of it (D622 settled list): no last activities are asked for it.
+func newReadBackPass(row sqlcgen.ListTraktLinksToReadRow) *pullPass {
+	return &pullPass{
+		userID: row.UserID, linkedAt: row.LinkedAt, needsPauses: true, isReadBack: true,
+		pausePage: 1, seenPaused: map[int64]bool{},
 	}
 }
 
@@ -119,6 +132,7 @@ func (pass *pullPass) readPauses(ctx context.Context, links *Links, access secre
 		return nil
 	}
 	pass.isPaused = true
+	pass.sentPauses = links.importing.takeSentPauses(pass.userID)
 	return nil
 }
 

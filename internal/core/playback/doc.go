@@ -226,9 +226,11 @@
 //     TestUnlink_KeepsThePlaysAndClearsTheirEntries (internal/core/providers/trakt).
 //
 //   - A resume point from Trakt (KeepResumeFromTrakt) moves a position only through the same guard
-//     as a play report, as of when it was paused at Trakt, and logs no play: nothing marks a title
-//     watched by it, and nothing of it is sent back to Trakt. Enforced by
-//     TestResume_APositionHereWatchedAfterThePauseStaysAndAnOlderOneMoves and
+//     as a play report, as of this server's taking it (Trakt's time is compared only with Trakt's,
+//     D622 §10), and logs no play: nothing marks a title watched by it, and nothing of it is sent
+//     back to Trakt. Enforced by
+//     TestResume_APositionHereWatchedAfterThePauseStaysAndAnOlderOneMoves,
+//     TestResume_OrpheumsClockBeingWrongChangesNoOutcome and
 //     TestResume_APauseAtTraktIsTakenWhereThereIsNoPositionHereAtItsShareOfTheLength
 //     (internal/core/providers/trakt).
 //

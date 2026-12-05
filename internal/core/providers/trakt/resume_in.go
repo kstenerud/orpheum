@@ -85,39 +85,37 @@ func matchTitles(ctx context.Context, queries *sqlcgen.Queries, named []Named) (
 }
 
 // takeResumePoints takes the resume points read from userID's Trakt into the titles they match, as
-// of now, and answers how many it took (the owner, 2026-12-04: "A Trakt resume point is taken only
-// where there is no position here, or the one here is older"). A title takes its latest pause, at
-// its share of the length of the file it takes it in: the one of its files the person played last,
-// else its first, of those known in length, of one part and filed as this title alone. None is
-// taken into a title with a position watched at or after the pause, in any of its files, nor one
-// watched or marked here at or after it: a pause from before its last watch is not where it
-// resumes, and one after is a rewatch, as a play here would make it. A pause dated later than now
-// is taken as now, so a play here after it moves it again.
+// of now, and answers how many it took (D622 §11): where to resume is Orpheum's for playing here,
+// and a title takes Trakt's pause only when it is newer, by Trakt's time, than Trakt's time for the
+// last pause or play Orpheum sent of it, or when Orpheum sent none. Both values are Trakt's: no time
+// of Orpheum's is compared with them (§10), so a clock here hours off changes nothing. A title of
+// sentPauses had its pause sent since its pauses were last read: its pause read now is that one, and
+// Trakt's time of it is kept, not taken (the settled list). A title takes its latest pause, at its
+// share of the length of the file it takes it in: the one of its files the person played last, else
+// its first, of those known in length, of one part and filed as this title alone.
 func takeResumePoints(
-	ctx context.Context, queries *sqlcgen.Queries, userID int64, pauses []Pause, now int64,
+	ctx context.Context, queries *sqlcgen.Queries, userID int64, pauses []Pause, sentPauses map[int64]bool,
+	now int64,
 ) (int, error) {
-	named := make([]Named, 0, len(pauses))
-	for _, pause := range pauses {
-		named = append(named, pause.Named)
-	}
-	matched, err := matchTitles(ctx, queries, named)
+	latest, err := latestPauses(ctx, queries, pauses)
 	if err != nil {
 		return 0, err
 	}
-	latest := map[int64]Pause{}
-	for index, pause := range pauses {
-		for _, title := range matched[index] {
-			if taken, isTaken := latest[title]; !isTaken || pause.PausedAt.After(taken.PausedAt) {
-				latest[title] = pause
-			}
+	titles := make([]int64, 0, len(latest))
+	for title, pause := range latest {
+		if !sentPauses[title] {
+			titles = append(titles, title)
+			continue
+		}
+		sentAt := pause.PausedAt.UnixMilli()
+		if keepErr := queries.KeepTraktPauseSent(ctx, sqlcgen.KeepTraktPauseSentParams{
+			UserID: userID, WorkID: title, SentTraktAt: &sentAt,
+		}); keepErr != nil {
+			return 0, fmt.Errorf("keep Trakt's time of the pause sent of title %d: %w", title, keepErr)
 		}
 	}
-	if len(latest) == 0 {
+	if len(titles) == 0 {
 		return 0, nil
-	}
-	titles := make([]int64, 0, len(latest))
-	for title := range latest {
-		titles = append(titles, title)
 	}
 	slices.Sort(titles)
 	encoded, err := json.Marshal(titles)
@@ -136,8 +134,7 @@ func takeResumePoints(
 	}
 	var points []playback.TraktResume
 	for _, title := range titles {
-		pause := latest[title]
-		if point, isTaken := resumePoint(filesOf[title], pause, min(pause.PausedAt.UnixMilli(), now)); isTaken {
+		if point, isTaken := resumePoint(filesOf[title], latest[title]); isTaken {
 			points = append(points, point)
 		}
 	}
@@ -147,12 +144,34 @@ func takeResumePoints(
 	return len(points), nil
 }
 
-// resumePoint is where a title of files takes a pause at Trakt at pausedAt, and whether it takes it.
-func resumePoint(files []sqlcgen.ListTraktResumeFilesRow, pause Pause, pausedAt int64) (playback.TraktResume, bool) {
+// latestPauses is the latest of the pauses each title here matches, by Trakt's own times.
+func latestPauses(ctx context.Context, queries *sqlcgen.Queries, pauses []Pause) (map[int64]Pause, error) {
+	named := make([]Named, 0, len(pauses))
+	for _, pause := range pauses {
+		named = append(named, pause.Named)
+	}
+	matched, err := matchTitles(ctx, queries, named)
+	if err != nil {
+		return nil, err
+	}
+	latest := map[int64]Pause{}
+	for index, pause := range pauses {
+		for _, title := range matched[index] {
+			if taken, isTaken := latest[title]; !isTaken || pause.PausedAt.After(taken.PausedAt) {
+				latest[title] = pause
+			}
+		}
+	}
+	return latest, nil
+}
+
+// resumePoint is where a title of files takes a pause at Trakt, and whether it takes it: not when
+// the pause is no newer than Trakt's time of what Orpheum last sent of the title (each row says it).
+func resumePoint(files []sqlcgen.ListTraktResumeFilesRow, pause Pause) (playback.TraktResume, bool) {
 	var into *sqlcgen.ListTraktResumeFilesRow
 	for index := range files {
 		file := &files[index]
-		if file.PositionReadAt >= pausedAt || file.MarkedAt >= pausedAt {
+		if pause.PausedAt.UnixMilli() <= file.SentTraktAt {
 			return playback.TraktResume{}, false
 		}
 		if file.DurationMs <= 0 || file.TitleCount != 1 || file.PartCount != 1 {
@@ -168,6 +187,5 @@ func resumePoint(files []sqlcgen.ListTraktResumeFilesRow, pause Pause, pausedAt 
 	return playback.TraktResume{
 		FileID:     into.FileID,
 		PositionMs: int64(math.Round(pause.Progress / 100 * float64(into.DurationMs))),
-		PausedAt:   pausedAt,
 	}, true
 }

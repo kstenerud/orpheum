@@ -368,6 +368,27 @@ func (q *Queries) InsertTraktWrite(ctx context.Context, arg InsertTraktWritePara
 	return id, err
 }
 
+const keepTraktPauseSent = `-- name: KeepTraktPauseSent :exec
+INSERT INTO trakt_work (user_id, work_id, sent_trakt_at)
+VALUES (?1, ?2, ?3)
+ON CONFLICT (user_id, work_id) DO UPDATE SET sent_trakt_at = excluded.sent_trakt_at
+WHERE trakt_work.sent_trakt_at IS NOT excluded.sent_trakt_at
+`
+
+type KeepTraktPauseSentParams struct {
+	UserID      int64
+	WorkID      int64
+	SentTraktAt *int64
+}
+
+// Trakt's time of a pause Orpheum sent of a title, as Trakt's saved pauses said it when read back
+// once after sending (D622 section 11 and its settled list), the rest of what is kept unchanged.
+// Only when it changes something (D303, DL9).
+func (q *Queries) KeepTraktPauseSent(ctx context.Context, arg KeepTraktPauseSentParams) error {
+	_, err := q.db.ExecContext(ctx, keepTraktPauseSent, arg.UserID, arg.WorkID, arg.SentTraktAt)
+	return err
+}
+
 const keepTraktWorkListed = `-- name: KeepTraktWorkListed :exec
 INSERT INTO trakt_work (user_id, work_id, trakt_item_id, trakt_show_id, line)
 VALUES (?1, ?2, ?3, ?4, ?5)

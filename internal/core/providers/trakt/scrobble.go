@@ -275,6 +275,9 @@ func (links *Links) afterSend(ctx context.Context, userID int64, next scrobble, 
 			links.logger.DebugContext(ctx, "Trakt took a scrobble",
 				slogx.EventKey, "traktScrobbleSent", "userId", userID, "titleId", next.titleID,
 				"action", string(next.action), "progress", int(next.progress))
+			if next.action == ScrobblePause {
+				links.importing.pauseSent(userID, next.titleID)
+			}
 		}
 		links.answered(ctx, userID)
 		links.sending.queued[userID] = queue[1:]

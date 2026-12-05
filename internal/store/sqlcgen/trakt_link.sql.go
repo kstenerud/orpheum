@@ -261,21 +261,22 @@ SELECT version.work_id, file_filing.file_id,
     WHERE other.file_id = file_filing.file_id) AS INTEGER) AS title_count,
   CAST((SELECT count(*) FROM file_filing AS part WHERE part.version_id = version.id) AS INTEGER) AS part_count,
   CAST(coalesce(play_position.position_read_at, 0) AS INTEGER) AS position_read_at,
-  CAST(max(coalesce(work_watched.watched_at, 0), coalesce(work_watched.last_watched_at, 0),
-    coalesce(work_watched.marked_at, 0)) AS INTEGER) AS marked_at
-FROM json_each(CAST(?1 AS TEXT)) AS listed
+  CAST(max(coalesce(trakt_work.sent_trakt_at, 0), coalesce((SELECT max(sent.trakt_watched_at) FROM work_play AS sent
+    WHERE sent.user_id = ?1 AND sent.work_id = version.work_id AND sent.how != 'trakt'), 0))
+    AS INTEGER) AS sent_trakt_at
+FROM json_each(CAST(?2 AS TEXT)) AS listed
 CROSS JOIN version ON version.work_id = listed.value AND version.removed_at IS NULL
 CROSS JOIN file_filing ON file_filing.version_id = version.id
 CROSS JOIN file_place AS own ON own.file_id = file_filing.file_id
 LEFT JOIN file_probe ON file_probe.file_id = file_filing.file_id
-LEFT JOIN play_position ON play_position.user_id = ?2 AND play_position.file_id = file_filing.file_id
-LEFT JOIN work_watched ON work_watched.user_id = ?2 AND work_watched.work_id = version.work_id
+LEFT JOIN play_position ON play_position.user_id = ?1 AND play_position.file_id = file_filing.file_id
+LEFT JOIN trakt_work ON trakt_work.user_id = ?1 AND trakt_work.work_id = version.work_id
 ORDER BY version.work_id, version.id, file_filing.file_id
 `
 
 type ListTraktResumeFilesParams struct {
-	WorkIdsJSON string
 	UserID      int64
+	WorkIdsJSON string
 }
 
 type ListTraktResumeFilesRow struct {
@@ -285,15 +286,17 @@ type ListTraktResumeFilesRow struct {
 	TitleCount     int64
 	PartCount      int64
 	PositionReadAt int64
-	MarkedAt       int64
+	SentTraktAt    int64
 }
 
 // The files of some titles a resume point from the person's Trakt may be taken into: each live file
 // of a title's live versions, with its length where its probe knows it, how many titles it is filed
 // as and how many files its version has, when the person's position in it was watched (0 for none),
-// and the latest of the title's watches and marks here (0 for none).
+// and Trakt's time of the last pause or play Orpheum sent of the title (0 for none): the pause's as
+// Trakt said it when read back, a play's as the entry Trakt holds it by (D622 section 11). Trakt's
+// times alone: none of Orpheum's is compared with them (section 10).
 func (q *Queries) ListTraktResumeFiles(ctx context.Context, arg ListTraktResumeFilesParams) ([]ListTraktResumeFilesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listTraktResumeFiles, arg.WorkIdsJSON, arg.UserID)
+	rows, err := q.db.QueryContext(ctx, listTraktResumeFiles, arg.UserID, arg.WorkIdsJSON)
 	if err != nil {
 		return nil, err
 	}
@@ -308,7 +311,7 @@ func (q *Queries) ListTraktResumeFiles(ctx context.Context, arg ListTraktResumeF
 			&i.TitleCount,
 			&i.PartCount,
 			&i.PositionReadAt,
-			&i.MarkedAt,
+			&i.SentTraktAt,
 		); err != nil {
 			return nil, err
 		}

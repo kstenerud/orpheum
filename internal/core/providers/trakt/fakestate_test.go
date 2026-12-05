@@ -178,6 +178,8 @@ func (fake *fakeTrakt) serveState(request *http.Request, raw []byte) (fakeAnswer
 	switch {
 	case path == "/scrobble/stop":
 		return fake.stop(token, raw), true
+	case path == "/scrobble/pause":
+		return fake.pause(raw), true
 	case path == "/sync/history":
 		return fake.add(token, raw), true
 	case path == "/sync/history/remove":
@@ -547,5 +549,43 @@ func (fake *fakeTrakt) titleEntries(token string, request *http.Request) fakeAns
 	return fakeAnswer{
 		status: http.StatusOK, body: pageOf(entries, request),
 		header: http.Header{paginationPageCount: {strconv.Itoa(pages)}},
+	}
+}
+
+// pause keeps a pause sent as the person's saved pause of its title, at the fake's own time to the
+// second, in place of any of the same title, with a playback id of its own, and says the pauses
+// changed, as Trakt does: /sync/playback then gives it with Trakt's paused_at. Called with the
+// mutex held.
+func (fake *fakeTrakt) pause(raw []byte) fakeAnswer {
+	var sent struct {
+		Movie    map[string]any `json:"movie"`
+		Episode  map[string]any `json:"episode"`
+		Progress float64        `json:"progress"`
+	}
+	if err := json.Unmarshal(raw, &sent); err != nil {
+		fake.failures = append(fake.failures, fmt.Errorf("a pause: %w", err))
+		return fakeAnswer{status: http.StatusBadRequest, body: map[string]any{}}
+	}
+	kind, item, key := "movie", sent.Movie, "tmdb"
+	if sent.Episode != nil {
+		kind, item, key = "episode", sent.Episode, "tvdb"
+	}
+	ids, _ := item["ids"].(map[string]any) //nolint:errcheck // a pause names its title by its ids
+	fake.state.lastID++
+	saved := map[string]any{
+		"id": fake.state.lastID, "type": kind, "progress": sent.Progress,
+		"paused_at": fake.state.clock.Now().UTC().Truncate(time.Second).Format(time.RFC3339),
+		kind:        map[string]any{"ids": ids},
+	}
+	fake.pauses = slices.DeleteFunc(slices.Clone(fake.pauses), func(held map[string]any) bool {
+		heldItem, _ := held[kind].(map[string]any)     //nolint:errcheck // another kind's has none
+		heldIDs, _ := heldItem["ids"].(map[string]any) //nolint:errcheck // as above
+		return heldIDs != nil && fmt.Sprint(heldIDs[key]) == fmt.Sprint(ids[key])
+	})
+	fake.pauses = append(fake.pauses, saved)
+	fake.pausedAt = time.Unix(int64(len(fake.pausedAt)), 0).UTC().Format(time.RFC3339) + fake.pausedAt
+	return fakeAnswer{
+		status: http.StatusCreated,
+		body:   map[string]any{"id": fake.state.lastID, "action": "pause", "progress": sent.Progress},
 	}
 }

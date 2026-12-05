@@ -125,14 +125,21 @@
 //   - Unlinking forgets what was read; what it marked watched stays; a refused token on a read
 //     ends the link. TestImport_UnlinkingForgetsWhatWasReadAndARefusedReadEndsTheLink.
 //   - A resume point at Trakt is read with the history it changes with, matched by the same one
-//     matcher (MatchTraktTitles), and taken only into a title with no position here watched at or
-//     after it, in any of its files, and not watched or marked here at or after it: at its
-//     percentage of the length of a file known in length, of one part and one title, the latest
-//     pause of the title; never sent back; what it moved stays on unlink (the owner, 2026-12-04).
+//     matcher (MatchTraktTitles), and taken only when Trakt's paused_at is newer than Trakt's time
+//     of the last play or pause this server sent of the title (trakt_work.sent_trakt_at, a sent
+//     play's trakt_watched_at), or none was sent; no time of this server's is compared with one of
+//     Trakt's (D622 §10, §11). A pause sent is read back from /sync/playback once, on the next
+//     pass, inside the one pacing, and Trakt's time of it kept: it is this server's own, never
+//     taken. Taken, it moves the position at its percentage of the length of a file known in
+//     length, of one part and one title, the latest pause of the title, watched as of its taking;
+//     never sent back; what it moved stays on unlink (the owner, 2026-12-04).
 //     TestResume_APauseAtTraktIsTakenWhereThereIsNoPositionHereAtItsShareOfTheLength,
 //     TestResume_APositionHereWatchedAfterThePauseStaysAndAnOlderOneMoves,
 //     TestResume_APositionHereAfterThePauseInAnotherFileOfTheTitleKeepsItFromTakingIt,
-//     TestResume_AWatchedTitleTakesOnlyAPauseAfterItsLastWatchHere.
+//     TestResume_AWatchedTitleTakesOnlyAPauseAfterItsLastWatchHere,
+//     TestResume_APauseAtTraktNewerThanOursMovesTheResumePoint, TestResume_OurOwnPauseReadBackChangesNothing,
+//     TestResume_AnOlderPauseAtTraktChangesNothing, TestResume_OrpheumsClockBeingWrongChangesNoOutcome,
+//     TestResume_ASentPauseIsReadBackOnce.
 //   - Trakt down for everyone (not reached, timed out, a 5xx, an answer too long or not its JSON,
 //     or this server's app refused) is learnt by asking Answers, which needs no person's token, so
 //     one person's refused token or one failed request stays theirs. While it lasts no person's

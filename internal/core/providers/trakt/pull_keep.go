@@ -44,9 +44,13 @@ func (links *Links) keepPass(
 		return passKept{}, fmt.Errorf("hold the plays read from Trakt: %w", keepErr)
 	}
 	if pass.needsPauses {
-		if kept.resumePoints, err = takeResumePoints(ctx, queries, userID, pass.pauses, now); err != nil {
+		kept.resumePoints, err = takeResumePoints(ctx, queries, userID, pass.pauses, pass.sentPauses, now)
+		if err != nil {
 			return passKept{}, err
 		}
+	}
+	if pass.isReadBack {
+		return kept, nil
 	}
 	stamp, err := pass.read.encoded()
 	if err != nil {

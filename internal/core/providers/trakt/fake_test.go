@@ -59,7 +59,9 @@ type fakeTrakt struct {
 }
 
 type fakeRequest struct {
-	Path   string
+	Path string
+	// Page is the page asked for, "" where none is.
+	Page   string
 	Header http.Header
 	Body   map[string]string
 	// Raw is the body as sent: a scrobble's is nested.
@@ -243,9 +245,13 @@ func (fake *fakeTrakt) serve(writer http.ResponseWriter, request *http.Request) 
 	}
 	fake.mutex.Lock()
 	fake.requests = append(fake.requests, fakeRequest{
-		Path: request.URL.Path, Header: request.Header.Clone(), Body: body, Raw: text,
+		Path: request.URL.Path, Page: request.URL.Query().Get("page"), Header: request.Header.Clone(), Body: body,
+		Raw: text,
 	})
 	overridden, isOverridden := fake.override(request.URL.Path)
+	// No Date but one a test sets: the server's own would be the real clock's (D622, the clock
+	// warning).
+	writer.Header()["Date"] = nil
 	maps.Copy(writer.Header(), fake.headerByPath[request.URL.Path])
 	if !isOverridden {
 		if stated, isStated := fake.serveState(request, text); isStated {

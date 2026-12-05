@@ -39,12 +39,16 @@ const readsPerTick = 4
 const pausedPagesMost = 2000
 
 // importing is what the pull holds between ticks, under ticking: when each person's Trakt is next
-// asked whether anything changed, and each pass being made. A restart forgets it, and each linked
-// person's Trakt is asked again at once.
+// asked whether anything changed, each pass being made, and the titles each person's pause was sent
+// of since their saved pauses were last read. A restart forgets it, and each linked person's Trakt is
+// asked again at once.
 type importing struct {
 	checks map[int64]check
 	passes map[int64]*pullPass
 	home   *homeAsks
+	// sentPauses is, by person, the titles a pause was sent of whose time at Trakt is still to read
+	// (D622 §11 and its settled list): their saved pauses are read once, at their next request.
+	sentPauses map[int64]map[int64]bool
 }
 
 // check is when a person's Trakt is next asked, for the link made at linkedAt: a new link is asked
@@ -65,7 +69,31 @@ type homeAsks struct {
 func newImporting() *importing {
 	return &importing{
 		checks: map[int64]check{}, passes: map[int64]*pullPass{},
-		home: &homeAsks{askedAt: map[int64]time.Time{}, due: map[int64]bool{}},
+		home:       &homeAsks{askedAt: map[int64]time.Time{}, due: map[int64]bool{}},
+		sentPauses: map[int64]map[int64]bool{},
+	}
+}
+
+// pauseSent notes that a pause of title was sent to userID's Trakt: their saved pauses are read once
+// at their next request, and Trakt's time of it kept (D622 settled list).
+func (importing *importing) pauseSent(userID, title int64) {
+	if importing.sentPauses[userID] == nil {
+		importing.sentPauses[userID] = map[int64]bool{}
+	}
+	importing.sentPauses[userID][title] = true
+}
+
+// takeSentPauses is the titles userID's pause was sent of since they were last taken.
+func (importing *importing) takeSentPauses(userID int64) map[int64]bool {
+	sent := importing.sentPauses[userID]
+	delete(importing.sentPauses, userID)
+	return sent
+}
+
+// keepSentPauses puts back titles taken, of a pass that could not be applied.
+func (importing *importing) keepSentPauses(userID int64, titles map[int64]bool) {
+	for title := range titles {
+		importing.pauseSent(userID, title)
 	}
 }
 
@@ -118,16 +146,33 @@ func (links *Links) importDue(ctx context.Context) {
 			pass = nil // linked anew since: its Trakt is read afresh
 			delete(links.importing.passes, row.UserID)
 		}
-		last := links.importing.checks[row.UserID]
-		if pass == nil && !asked[row.UserID] && last.linkedAt == row.LinkedAt && now.Before(last.at) {
+		if pass == nil && !asked[row.UserID] && !links.importing.isDue(row, now) {
 			continue
 		}
 		links.pullNext(ctx, row, pass)
 		made++
 	}
-	for userID := range links.importing.passes {
+	links.importing.forgetUnlinked(linked)
+}
+
+// isDue is whether a person with no pass is due a request: a pause sent to read back, linked anew,
+// or their hour since Trakt was last asked passed.
+func (importing *importing) isDue(row sqlcgen.ListTraktLinksToReadRow, now time.Time) bool {
+	last := importing.checks[row.UserID]
+	return len(importing.sentPauses[row.UserID]) > 0 || last.linkedAt != row.LinkedAt || !now.Before(last.at)
+}
+
+// forgetUnlinked drops the passes and the pauses to read back of the people not linked: unlinked,
+// broken or expired.
+func (importing *importing) forgetUnlinked(linked map[int64]bool) {
+	for userID := range importing.passes {
 		if !linked[userID] {
-			delete(links.importing.passes, userID) // unlinked, broken or expired: dropped
+			delete(importing.passes, userID)
+		}
+	}
+	for userID := range importing.sentPauses {
+		if !linked[userID] {
+			delete(importing.sentPauses, userID)
 		}
 	}
 }
@@ -144,6 +189,10 @@ func (links *Links) pullNext(ctx context.Context, row sqlcgen.ListTraktLinksToRe
 	if err != nil {
 		links.afterRead(ctx, userID, err)
 		return
+	}
+	if pass == nil && len(links.importing.sentPauses[userID]) > 0 {
+		pass = newReadBackPass(row)
+		links.importing.passes[userID] = pass
 	}
 	if pass == nil {
 		links.askWhatChanged(ctx, row, access)
@@ -200,6 +249,7 @@ func (links *Links) applyPass(ctx context.Context, userID int64, pass *pullPass)
 		return err
 	})
 	if err != nil {
+		links.importing.keepSentPauses(userID, pass.sentPauses)
 		links.dropPass(userID)
 		links.failed(userID, err)
 		links.logger.ErrorContext(ctx, "what was read of a person's Trakt cannot be kept",

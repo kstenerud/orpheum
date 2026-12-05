@@ -74,22 +74,25 @@ ORDER BY 1, 2;
 -- The files of some titles a resume point from the person's Trakt may be taken into: each live file
 -- of a title's live versions, with its length where its probe knows it, how many titles it is filed
 -- as and how many files its version has, when the person's position in it was watched (0 for none),
--- and the latest of the title's watches and marks here (0 for none).
+-- and Trakt's time of the last pause or play Orpheum sent of the title (0 for none): the pause's as
+-- Trakt said it when read back, a play's as the entry Trakt holds it by (D622 section 11). Trakt's
+-- times alone: none of Orpheum's is compared with them (section 10).
 SELECT version.work_id, file_filing.file_id,
   CAST(coalesce(file_probe.duration_ms, 0) AS INTEGER) AS duration_ms,
   CAST((SELECT count(DISTINCT other.version_id) FROM file_filing AS other
     WHERE other.file_id = file_filing.file_id) AS INTEGER) AS title_count,
   CAST((SELECT count(*) FROM file_filing AS part WHERE part.version_id = version.id) AS INTEGER) AS part_count,
   CAST(coalesce(play_position.position_read_at, 0) AS INTEGER) AS position_read_at,
-  CAST(max(coalesce(work_watched.watched_at, 0), coalesce(work_watched.last_watched_at, 0),
-    coalesce(work_watched.marked_at, 0)) AS INTEGER) AS marked_at
+  CAST(max(coalesce(trakt_work.sent_trakt_at, 0), coalesce((SELECT max(sent.trakt_watched_at) FROM work_play AS sent
+    WHERE sent.user_id = sqlc.arg(user_id) AND sent.work_id = version.work_id AND sent.how != 'trakt'), 0))
+    AS INTEGER) AS sent_trakt_at
 FROM json_each(CAST(sqlc.arg(work_ids_json) AS TEXT)) AS listed
 CROSS JOIN version ON version.work_id = listed.value AND version.removed_at IS NULL
 CROSS JOIN file_filing ON file_filing.version_id = version.id
 CROSS JOIN file_place AS own ON own.file_id = file_filing.file_id
 LEFT JOIN file_probe ON file_probe.file_id = file_filing.file_id
 LEFT JOIN play_position ON play_position.user_id = sqlc.arg(user_id) AND play_position.file_id = file_filing.file_id
-LEFT JOIN work_watched ON work_watched.user_id = sqlc.arg(user_id) AND work_watched.work_id = version.work_id
+LEFT JOIN trakt_work ON trakt_work.user_id = sqlc.arg(user_id) AND trakt_work.work_id = version.work_id
 ORDER BY version.work_id, version.id, file_filing.file_id;
 
 -- name: ListTraktLinksDueForRefresh :many
