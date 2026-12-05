@@ -627,7 +627,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D619](working-notes.md#d619--an-outside-tool-asks-for-a-scan-of-paths-from-the-home-network-with-no-credential) An outside tool asks for a scan of paths, from the home network, with no credential
 - [D620](working-notes.md#d620--no-page-of-a-persons-watching-history-what-a-person-watched-shows-on-the-title-itself) No page of a person's watching history; what a person watched shows on the title itself
 - [D621](working-notes.md#d621--one-way-to-tell-listeners-inside-the-server-a-typed-topic-per-fact) One way to tell listeners inside the server: a typed topic per fact
-- [D622](working-notes.md#d622--for-a-linked-person-trakt-is-the-truth-of-what-is-watched-and-orpheum-holds-a-copy) For a linked person Trakt is the truth of what is watched, and Orpheum holds a copy
+- [D622](working-notes.md#d622--for-a-linked-person-trakt-is-the-truth-of-what-is-watched-orpheums-plays-reference-trakts-entries) For a linked person Trakt is the truth of what is watched; Orpheum's plays reference Trakt's entries
 
 ## Archived
 
