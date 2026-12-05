@@ -320,6 +320,9 @@ accounts are reported to hold several plays a title; nothing tells an app which 
 2. **Plays are written, for everyone**: a play per playback to its finish, a mark by hand, an
    unwatch that removes them; the count shown is the plays held (§6).
 3. **Writes go out through the queue** (§2–§5, §8): supersede, held, read back, refused for good.
+3b. **Plays are retired, not deleted** (D622's settled list): a retired-at time and a reason on
+   `work_play` in the step after the queue's, readers over the live plays alone, Undo that
+   un-retires, the 30-day removal of plays an unwatch retired.
 4. **Reads come in** (§5, §7): `last_activities`, the watched list, the changed titles' entries.
 5. **Resume by Trakt's own times** (§11).
 6. **Linking and unlinking** (§9, §12, §13) and the web: the offer to send earlier plays, the

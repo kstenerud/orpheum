@@ -34971,6 +34971,16 @@ or the account's age, and nothing found tells an app which; the scheme works wit
   of deleting in a kept order. [sql.md](../standards/sql.md) §6 says so; the step after 0110
   remakes the queue's table with it, and the dropped columns follow in the step after that.
 
+- **A play that goes is retired, not deleted** (the owner, 2026-12-05: *"Considering the timing
+  issues between us and trakt, I wonder if we might be better off retiring records rather than
+  deleting them?"*). Wherever §3 and §5 say a play goes, is replaced or is removed, it is marked
+  retired with when and why (unwatched here, gone at Trakt, superseded) and no longer counts or
+  shows. An entry that shows again at Trakt under an id a retired play references brings that
+  play back as it was; Undo brings back what the mark retired; a problem report can say why a
+  play went. Plays retired by an unwatch, here or at Trakt, are deleted for good after 30 days;
+  superseded plays are kept, being watches their person never asked to remove; removing a person
+  deletes all of theirs at once.
+
 **Not decided here:** the wording of the confirmations (unwatching, sending at linking) and of a
 write that is waiting; whether a free Trakt account's limit on connected apps stops some people
 linking (reported, not verified).
