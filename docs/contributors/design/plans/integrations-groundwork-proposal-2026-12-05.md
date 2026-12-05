@@ -64,8 +64,9 @@ Two facts found on the way bear on the levels below:
   players and Trakt's own sync know Plex, Jellyfin and Emby by name; Tautulli knows Plex alone.
   Only some tools have a generic door: Sonarr and Radarr (a webhook they send, a custom script),
   Homepage (any JSON address), Home Assistant (webhooks, REST sensors, MQTT; not read in source).
-  Bazarr needs nothing from a server that reads subtitle files beside the video, which Orpheum
-  does.
+  Bazarr writes subtitles beside the video, which Orpheum reads, but in a library whose folder
+  is not watched one shows only after a scan; Bazarr can send the path of the video whose
+  subtitle arrived by its post-processing command (its own webhook is a GET).
 - **Speaking part of Jellyfin's API is a known way round that.** At least four newer servers do
   it (by their own account), and since 2026-11-16 Trakt syncs a Jellyfin server itself
   (*checked* in Trakt's changelog). Which calls Trakt makes is not known.
@@ -122,7 +123,7 @@ What the tools need, from their own sources:
 | Tool | Needs to send | Needs to read |
 | --- | --- | --- |
 | Sonarr, Radarr | the paths that changed | nothing |
-| Bazarr | nothing (it writes beside the video) | nothing |
+| Bazarr | the path of the video whose subtitle arrived | nothing |
 | Homepage, a dashboard | nothing | what is playing now; counts of films, series, episodes |
 | Home Assistant, by its generic sensors | nothing at first (pause and stop later, if asked) | what is playing now, on which device, in what state |
 | A request tool | nothing | whether the title with a given outside id is here, and which seasons |
