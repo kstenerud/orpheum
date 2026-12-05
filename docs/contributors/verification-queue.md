@@ -5099,15 +5099,21 @@ item, and the owner is given only the steps that table says the lead cannot do (
   and a stop carries the real progress (D610, stage c and the owner's answers). Only the real
   Trakt shows it. On staging, linked to a Trakt account of your own (VQ464), in a browser:
   1. At trakt.tv, add to your history a film the staging library has, one you have not watched on
-     staging. Within the hour, open it on staging. Report whether it shows watched.
-  2. At trakt.tv, add a second play of that film. Within the hour, report whether its page on
-     staging says "Watched 2 times".
-  3. On staging, open the film's ⋯ menu, press Mark unwatched, and wait an hour. Report whether it
-     stays unwatched.
+     staging. Open Home on staging, wait two minutes and open the film (Home asks Trakt what
+     changed, at most once a minute; otherwise it is read within the hour). Report whether it
+     shows watched.
+  2. At trakt.tv, remove that film from your history. Open Home on staging, wait two minutes and
+     open the film. Report whether it shows unwatched (D622 §5: the play whose entry is gone is
+     retired).
+  3. At trakt.tv, add it to your history again, and open it on staging as in step 1. Then open its
+     ⋯ menu and press Mark unwatched. Report whether it asks first, saying the plays are removed
+     at Trakt too, whether no Undo shows after, and whether trakt.tv's history has lost the film
+     within a few seconds.
   4. Play another film to its credits and stop. Report the progress trakt.tv's history shows for
      it, if it shows one, and whether staging says nothing of a count (watched once).
-  5. Play the same film again to its credits. Report whether trakt.tv's history has it twice and
-     staging says "Watched 2 times".
+  5. Play the same film again to its credits. Report how many entries trakt.tv's history has for
+     it and what count staging's page shows: the two should agree (D622 §3: where Trakt replaces
+     the earlier entry, staging holds one play too).
   6. In Settings, Trakt, press Unlink and confirm. Report whether the films above stay watched.
   (`internal/core/providers/trakt/watched_in.go`)
 - [ ] **VQ467** — The core's certificate on a P-384 key is taken by the Fire TV and the Chromecast
@@ -5129,16 +5135,17 @@ item, and the owner is given only the steps that table says the lead cannot do (
   **The lead's part and walk, 2026-12-04:** staging's certificate is on `secp384r1`; steps 1 to 3
   passed on the lead's Fire TV (Silk), Pixel and Chromecast. The owner's own television and
   Chromecast are the walk still owed.
-- [ ] **VQ468** — Where a person paused at Trakt is where a title resumes here, unless it was
-  played or marked here since (the owner, 2026-12-04). Only the real Trakt's `/sync/playback`
-  shows it. On staging, linked to a Trakt account of your own (VQ464), in a browser:
+- [ ] **VQ468** — Where a person paused at Trakt is where a title resumes here, when that pause
+  is newer, by Trakt's own time, than the last pause or play Orpheum sent of it (D622 §11, which
+  replaces the rule of 2026-12-04). "Within the hour" below is sooner after opening Home. Only the
+  real Trakt's `/sync/playback` shows it. On staging, linked to a Trakt account of your own (VQ464), in a browser:
   1. In another app that scrobbles to Trakt, play a film the staging library has, one you have not
      played on staging, to about a third, and stop. Within the hour, open it on staging. Report
      whether it offers to resume, and at about what time against the app's.
   2. Do the same with an episode. Report the same for it.
   3. On staging, play that film to about two thirds and stop. Then, in the other app, play it to
      about a tenth and stop. Within the hour, report where staging resumes it (it should be about a
-     tenth: Trakt's pause is newer).
+     tenth: Trakt's pause is newer than the one staging sent).
   4. On staging, play the episode to about half and stop, and wait an hour without touching it at
      Trakt. Report whether it still resumes at about half.
   5. Report whether trakt.tv's history shows any new play or pause from staging for steps 1 and 2

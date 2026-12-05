@@ -503,7 +503,6 @@ func fullScansAllowed() map[string]string {
 			"problem report lists each with its id",
 		"ListTraktLinksToRead": "a household has a handful of people, each with at most one Trakt link; the " +
 			"read of their history goes through every link that works (D610)",
-		"ListTraktLinkedPeople": "a household has a handful of people, each with at most one Trakt link",
 		"ListFailedFileFacts": "an admin's count of what needs them reads the four tables keeping a file's " +
 			"failures as facts, each row's header alone telling a NULL, for the few with one: 0.01 s on a " +
 			"library of 18,500 files, against 3.5 s driven from every live place (measured 2026-11-30); a " +

@@ -6443,3 +6443,9 @@ In that order, after the Trakt rework:
    node sending it in pieces, hls.js feeding each piece on), only where the session's measured
    throughput is above the stream's rate; if the node's preparation is the larger part, the answer
    is there instead.
+
+**A title Trakt refuses is logged with no reason (found walking D622 on staging, 2026-12-05).** In
+the send of a person's earlier plays, two episodes of one season (works 3701 and 3702) were
+refused for good; neither holds a provider id of its own. The line `traktTitleRefused` names the
+work alone, so the log cannot tell "Trakt knows no such title" from "nothing here to name it by".
+To do: the line says which, and why the two episodes had no id is looked at.

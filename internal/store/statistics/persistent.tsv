@@ -49,7 +49,7 @@ position	sqlite_autoindex_position_1	10000 50 1
 provider_response	sqlite_autoindex_provider_response_1	3500 1 1 1
 role	sqlite_autoindex_role_1	2 1
 schema_meta		1
-schema_step		25
+schema_step		30
 sequence	sequence_files_ordering	200 200
 sort_key	sort_key	3700 1 1
 sort_key	sort_key_item	3700 1 1
@@ -60,4 +60,8 @@ user		2
 user	user_live_name	2 1
 version	version_work	13850 1
 work		13500
+work_play	work_play_live_entry	977 489 489
+work_play	work_play_retired	0 0
+work_play	work_play_retired_entry	0 0 0
+work_play	work_play_title	977 489 1
 work_watched	work_watched	977 489 1

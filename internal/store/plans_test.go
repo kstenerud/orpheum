@@ -441,6 +441,12 @@ func weakSearchesAllowed() map[string]string {
 		snapshot = "the identification pass's snapshot"
 	)
 	return map[string]string{
+		"ListTraktBackfillPlays": person + "the plays from before they linked, which the offer at linking " +
+			"sends (D622 section 9)",
+		"DeleteWorkPlaysOfUser":    person + "a person's removal takes every play of theirs (D173 section 4.6)",
+		"ForgetTraktEntriesOfUser": person + "unlinking forgets the entry of every play of theirs (D622 section 12)",
+		"GetWorkPlayByTraktHistoryID": "the reference library links no one to Trakt, so every play's entry " +
+			"is null there; the index is unique, and an entry's id names one live play of a person",
 		"ListSystemVideos": library + "the system library's folder, which holds only the few videos the " +
 			"server made for itself (D435)",
 		"DeleteDevicesOfRemovedUser": person + "the check that no play names a device deleted, whose plays " +
