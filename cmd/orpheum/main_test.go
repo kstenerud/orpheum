@@ -178,7 +178,8 @@ func TestReleaseWiring_ReachesTheProvidersRealAddresses(t *testing.T) {
 	t.Parallel()
 	outside := releaseWiring()
 	if outside.tmdbBaseURL != tmdb.BaseURL || outside.tmdbImagesBaseURL != tmdb.ImageBaseURL ||
-		outside.openSubtitlesBaseURL != opensubtitles.BaseURL || outside.traktBaseURL != trakt.BaseURL {
+		outside.openSubtitlesBaseURL != opensubtitles.BaseURL || outside.traktBaseURL != trakt.BaseURL ||
+		outside.traktSignInBaseURL != trakt.SignInBaseURL {
 		t.Errorf("a release is wired to %+v; want TMDB's, OpenSubtitles' and Trakt's real addresses", outside)
 	}
 }

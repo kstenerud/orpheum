@@ -84,7 +84,7 @@ func (fake *fakeTrakt) client(t *testing.T) *Client {
 		t.Fatal(err)
 	}
 	httpClient.Transport = faultTransport{base: httpClient.Transport, fake: fake}
-	client, err := New(httpClient, fake.server.URL)
+	client, err := New(httpClient, fake.server.URL, fake.server.URL)
 	if err != nil {
 		t.Fatal(err)
 	}

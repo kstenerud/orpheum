@@ -69,6 +69,9 @@
 //     TestScrobble_AScrobbleTraktTookIsSaidAtDebug.
 //   - A refresh keeps when the person linked; unlinking deletes what was sent with the link.
 //     TestScrobble_ARefreshKeepsWhenThePersonLinked, TestScrobble_UnlinkingForgetsWhatWasSent.
+//   - The OAuth routes (the device link's, a refresh, a revoke) are asked at Trakt's sign-in host,
+//     and everything else at its API's.
+//     TestClient_TheOAuthRoutesAreAskedAtTraktsSignInHostAndTheRestAtItsAPI.
 //   - What a person watched at Trakt is read to each history's last page, kept whole, and marks
 //     the titles it names by their own ids watched: counted the higher of here and Trakt, its last
 //     watch the later, never against a mark unwatched here after the play.

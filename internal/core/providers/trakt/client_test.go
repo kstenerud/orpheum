@@ -152,3 +152,35 @@ func TestIsTraktAddress_IsHTTPSAtTraktTVAlone(t *testing.T) {
 		}
 	}
 }
+
+// Trakt's OAuth routes are asked at its sign-in host and everything else at its API's: each client
+// here has one of the two at an address nothing answers at.
+func TestClient_TheOAuthRoutesAreAskedAtTraktsSignInHostAndTheRestAtItsAPI(t *testing.T) {
+	t.Parallel()
+	const nowhere = "http://127.0.0.1:1"
+	fake := newFakeTrakt(t)
+	httpClient := fake.client(t).http
+	signInOnly, err := New(httpClient, nowhere, fake.server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = signInOnly.StartDevice(t.Context()); err != nil {
+		t.Errorf("a device link's start, with only the sign-in host answering: %v", err)
+	}
+	if err = signInOnly.Revoke(t.Context(), secrets.NewValue(fakeAccessToken)); err != nil {
+		t.Errorf("a revoke, with only the sign-in host answering: %v", err)
+	}
+	if _, err = signInOnly.AccountName(t.Context(), secrets.NewValue(fakeAccessToken)); err == nil {
+		t.Error("the account's name was read with only the sign-in host answering; want it asked at the API")
+	}
+	apiOnly, err := New(httpClient, fake.server.URL, nowhere)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = apiOnly.AccountName(t.Context(), secrets.NewValue(fakeAccessToken)); err != nil {
+		t.Errorf("the account's name, with only the API answering: %v", err)
+	}
+	if err = apiOnly.Revoke(t.Context(), secrets.NewValue(fakeAccessToken)); err == nil {
+		t.Error("a revoke was taken with only the API answering; want it asked at the sign-in host")
+	}
+}

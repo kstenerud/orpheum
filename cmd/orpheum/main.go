@@ -267,8 +267,9 @@ func releaseWiringFor(opened processLog, zone localtime.Zone) wiring {
 func releaseWiring() wiring {
 	return wiring{
 		tmdbBaseURL: tmdb.BaseURL, tmdbImagesBaseURL: tmdb.ImageBaseURL, openSubtitlesBaseURL: opensubtitles.BaseURL,
-		traktBaseURL:      trakt.BaseURL,
-		cloudflareBaseURL: cloudflare.BaseURL,
-		waitsForDNS:       true,
+		traktBaseURL:       trakt.BaseURL,
+		traktSignInBaseURL: trakt.SignInBaseURL,
+		cloudflareBaseURL:  cloudflare.BaseURL,
+		waitsForDNS:        true,
 	}
 }

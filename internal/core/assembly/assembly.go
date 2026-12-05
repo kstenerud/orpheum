@@ -86,8 +86,9 @@ type Parts struct {
 	StartID string
 	// TMDBBaseURL and TMDBImagesBaseURL are where TMDB answers and serves its images
 	// (tmdb.BaseURL and tmdb.ImageBaseURL, or a test's fake); OpenSubtitlesBaseURL is where
-	// OpenSubtitles answers; TraktBaseURL is where Trakt does (trakt.BaseURL, or a test's fake).
-	TMDBBaseURL, TMDBImagesBaseURL, OpenSubtitlesBaseURL, TraktBaseURL string
+	// OpenSubtitles answers; TraktBaseURL is where Trakt does (trakt.BaseURL, or a test's fake) and
+	// TraktSignInBaseURL where its OAuth routes are (trakt.SignInBaseURL, or the fake).
+	TMDBBaseURL, TMDBImagesBaseURL, OpenSubtitlesBaseURL, TraktBaseURL, TraktSignInBaseURL string
 
 	// Nodes is a test's fake of the node channel; nil is the core's own, nodes.Service, which a node
 	// dials (NodeChannel).
@@ -565,7 +566,7 @@ func (services *Services) openJobs(ctx context.Context, parts Parts) error {
 			return err
 		}
 	}
-	traktClient, err := trakt.New(services.OutboundClient, parts.TraktBaseURL)
+	traktClient, err := trakt.New(services.OutboundClient, parts.TraktBaseURL, parts.TraktSignInBaseURL)
 	if err != nil {
 		return err
 	}

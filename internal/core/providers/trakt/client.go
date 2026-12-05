@@ -25,6 +25,12 @@ const traktAnswers = strictjson.LastWins
 // BaseURL is Trakt's API.
 const BaseURL = "https://api.trakt.tv"
 
+// SignInBaseURL is where Trakt answers every OAuth route, the device link's, a refresh and a
+// revoke: its guide says "Do not use the API hostname for these requests". A revoke sent to the
+// API's host was answered 200 and Orpheum stayed among the account's connected apps (the owner on
+// staging, 2026-12-05).
+const SignInBaseURL = "https://auth.trakt.tv"
+
 // clientID is Orpheum's id, as Trakt registered the application (D610). It ships with the program,
 // as every published client's does; the application has no secret, as a device's has none.
 const clientID = "DsIhvdxQxhgQbkXcU7gpxvnL--ehNiF7hY4i-EG2v4Y"
@@ -82,15 +88,22 @@ const (
 type Client struct {
 	http *http.Client
 	base *url.URL
+	// signIn is where the OAuth routes are asked.
+	signIn *url.URL
 }
 
-// New is a Client of Trakt's API at base, BaseURL but in tests.
-func New(httpClient *http.Client, base string) (*Client, error) {
+// New is a Client of Trakt's API at base and of its OAuth routes at signIn: BaseURL and
+// SignInBaseURL but in tests.
+func New(httpClient *http.Client, base, signIn string) (*Client, error) {
 	parsed, err := url.Parse(base)
 	if err != nil {
 		return nil, fmt.Errorf("trakt's address: %w", err)
 	}
-	return &Client{http: httpClient, base: parsed}, nil
+	parsedSignIn, err := url.Parse(signIn)
+	if err != nil {
+		return nil, fmt.Errorf("trakt's sign-in address: %w", err)
+	}
+	return &Client{http: httpClient, base: parsed, signIn: parsedSignIn}, nil
 }
 
 // DeviceCode is a started link: the code its person enters at the address, and the device's own
@@ -396,7 +409,7 @@ func (client *Client) post(ctx context.Context, path string, body map[string]str
 	if err != nil {
 		return outbound.Answer{}, fmt.Errorf("a request to Trakt: %w", err)
 	}
-	request, err := client.request(ctx, http.MethodPost, path, encoded)
+	request, err := client.requestAt(ctx, client.signIn, http.MethodPost, path, encoded)
 	if err != nil {
 		return outbound.Answer{}, err
 	}
@@ -406,7 +419,14 @@ func (client *Client) post(ctx context.Context, path string, body map[string]str
 // request is a request to Trakt's API, with the headers every one carries (plans/trakt.md, rule 4);
 // the User-Agent is the outbound client's.
 func (client *Client) request(ctx context.Context, method, path string, body []byte) (*http.Request, error) {
-	address := client.base.JoinPath(path)
+	return client.requestAt(ctx, client.base, method, path, body)
+}
+
+// requestAt is request at host: the API's, or the sign-in host for an OAuth route.
+func (client *Client) requestAt(
+	ctx context.Context, host *url.URL, method, path string, body []byte,
+) (*http.Request, error) {
+	address := host.JoinPath(path)
 	request, err := http.NewRequestWithContext(ctx, method, address.String(), bytes.NewReader(body))
 	if err != nil {
 		return nil, fmt.Errorf("trakt's request: %w", err)

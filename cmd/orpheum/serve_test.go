@@ -286,7 +286,7 @@ func serveWithOn(
 	go func() {
 		outside := wiring{
 			tmdbBaseURL: unreachableURL, tmdbImagesBaseURL: unreachableURL, openSubtitlesBaseURL: unreachableURL,
-			traktBaseURL:   traktBaseURL,
+			traktBaseURL: traktBaseURL, traktSignInBaseURL: traktBaseURL,
 			setupCodeShown: shown, recent: alongside.recent,
 			interfaces: interfaces,
 		}

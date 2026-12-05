@@ -203,6 +203,8 @@ type wiring struct {
 	openSubtitlesBaseURL string
 	// traktBaseURL is where Trakt answers (trakt.BaseURL, or a test's fake).
 	traktBaseURL string
+	// traktSignInBaseURL is where Trakt's OAuth routes answer (trakt.SignInBaseURL, or the fake).
+	traktSignInBaseURL string
 	// cloudflareBaseURL is the DNS provider's API (cloudflare.BaseURL, or a fake).
 	cloudflareBaseURL string
 	// waitsForDNS is whether a challenge's record is given certificateDnsWaitSeconds to reach the
@@ -388,6 +390,7 @@ func wireCore(
 		Build:       thisBuild(),
 		TMDBBaseURL: outside.tmdbBaseURL, TMDBImagesBaseURL: outside.tmdbImagesBaseURL,
 		OpenSubtitlesBaseURL: outside.openSubtitlesBaseURL, TraktBaseURL: outside.traktBaseURL,
+		TraktSignInBaseURL: outside.traktSignInBaseURL,
 	})
 	if err != nil {
 		return opened, api.Dependencies{}, err

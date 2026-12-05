@@ -5860,6 +5860,22 @@ miss was our own bug (Appendix B).*
   [Jellyfin forum thread](https://forum.jellyfin.org/t-jellyfin-can-not-download-poster-from-tmdb) has
   poster downloads from TMDB failing on a read of the image's type.
 
+### Trakt answers a revoke 200 at its API's host and revokes nothing
+
+- **Technology:** Trakt's OAuth routes (`auth.trakt.tv`), 2026-12.
+- **Symptom:** the owner unlinked Trakt on staging; the revoke was answered 200, and Orpheum was
+  still among the account's connected apps at trakt.tv, with its own Revoke button.
+- **Cause:** not proven. The revoke went to `api.trakt.tv/oauth/revoke`, where the device link's
+  routes and a refresh do work. Trakt's developer guide (api-url, read 2026-12-05) sends every
+  OAuth route to `auth.trakt.tv` and says not to use the API's host for them; its contract
+  answers every revoke 200, a token it does not know included, so the answer says nothing. The
+  client secret the older documentation asked with a revoke is now optional and deprecated.
+  Each link made is its own token, and one not revoked may keep the app listed.
+- **What we do:** every OAuth route is asked at `auth.trakt.tv`
+  (`internal/core/providers/trakt/client.go`, `SignInBaseURL`,
+  `TestClient_TheOAuthRoutesAreAskedAtTraktsSignInHostAndTheRestAtItsAPI`). Whether the app then
+  leaves the connected apps is the owner's to see at trakt.tv: no API reads that list.
+
 ### Trakt ignores a scrobble under 1 % with a 422, and answers for a user who does not exist
 
 - **Technology:** Trakt's API v2 (`api.trakt.tv`).
