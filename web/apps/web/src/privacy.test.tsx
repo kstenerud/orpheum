@@ -39,4 +39,13 @@ describe("Privacy", () => {
     );
     expect(text).not.toContain("<issues>");
   });
+
+  it("says why Trakt's data is used, how long it is kept and how it is deleted (Trakt's API policy)", () => {
+    const text = privacyMarkdown(en.privacy);
+    expect(text).toContain("is the same here and at Trakt, and for nothing else");
+    expect(text).toContain(
+      "kept on your server until that person unlinks or their account on this server is removed",
+    );
+    expect(text).toContain("nothing to ask the project to delete");
+  });
 });

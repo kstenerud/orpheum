@@ -262,3 +262,33 @@ app; its client id, which ships in the source as the TMDB key does, is
 5. The play count as proposed, with finding 5's changes?
 6. The audit's proposed changes 1 to 4, which the build waits for.
 7. Which batch.
+
+## Trakt's API Use Policy, set against the build (2026-12-05)
+
+Trakt's policy (merged 2026-09-29, its page updated 2026-10-20; read 2026-12-05 in Trakt's
+`trakt-api` repository, `projects/developer/src/lib/guides/api-use-policy.md`) lists "a self-hosted
+tool syncs a user's media server activity with their own Trakt account" as permitted with the
+user's authorization. What it asks of a permitted app, and where Orpheum stands:
+
+| Asked | Orpheum |
+| --- | --- |
+| OAuth for a person's data, never their password | the device-code link, a token per person |
+| Only what the chosen features need | sign-in, scrobble, history, playback progress, last activities, the person's settings; none is marked Limited Access in Trakt's contracts |
+| Stop when authorization is withdrawn | unlinking revokes the token and forgets what was read |
+| Privacy information of our own: what, why, how long, how to disconnect and delete | the Privacy page's Trakt part; "why", "how long" and "delete" added 2026-12-05 (`traktKept`) |
+| "[App] uses Trakt but is not endorsed or certified by Trakt" on an About or Settings page | on the Trakt card |
+| No harvesting, resale, feeds to other services, shared credentials, evading limits | none is done |
+
+What stays a risk, none of it about the kind of use:
+
+- **An unused registration is deleted**: after 30 days with no usage, and one "only used for
+  testing during their first 30 days". The app was registered 2026-12-04, so real use, not walks
+  alone, should begin before 2027-01-03. A deleted registration breaks every household's link
+  until a release carries a new client id.
+- **One registration serves every household** (D610): a block on it, as MDBList met with no
+  warning, falls on all of them.
+- **A person's "Community Apps limit"**: a Standard app counts toward it. The number was not
+  found in Trakt's repository.
+
+Removing a person's account here forgets their link and token but does not revoke the token at
+Trakt; it lapses there by its own expiry. Noted, not changed.

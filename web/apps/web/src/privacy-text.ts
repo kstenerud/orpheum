@@ -27,6 +27,7 @@ export interface PrivacyWords {
   readonly traktOff: string;
   readonly traktSends: string;
   readonly traktToken: string;
+  readonly traktKept: string;
   readonly traktAdmin: string;
   readonly traktPolicy: string;
   readonly questionsHeading: string;
@@ -48,7 +49,7 @@ export const privacySections: readonly PrivacySection[] = [
   },
   {
     heading: "traktHeading",
-    points: ["traktOff", "traktSends", "traktToken", "traktAdmin", "traktPolicy"],
+    points: ["traktOff", "traktSends", "traktToken", "traktKept", "traktAdmin", "traktPolicy"],
   },
 ];
 

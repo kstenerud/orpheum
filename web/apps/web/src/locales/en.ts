@@ -328,6 +328,8 @@ const enOwn = {
       "Once linked, your server sends Trakt the films and episodes that person plays, as they play and when they finish, and reads from Trakt what that person has watched elsewhere and where they stopped partway. It goes directly from your server to Trakt; the project never sees it.",
     traktToken:
       "The person's Trakt token is stored encrypted on your server and nowhere else. Unlinking deletes it and what was read from Trakt, and revokes the token at Trakt; what was already marked watched, or set to resume, from Trakt stays.",
+    traktKept:
+      "This is done so that what a person has watched, and where they stopped, is the same here and at Trakt, and for nothing else. What was read from Trakt is kept on your server until that person unlinks or their account on this server is removed; either deletes it. The project holds none of it, so there is nothing to ask the project to delete.",
     traktAdmin: "An administrator can turn Trakt off for the whole server.",
     traktPolicy: "Trakt's own privacy policy covers what Trakt does with what it receives.",
     questionsHeading: "Questions",
