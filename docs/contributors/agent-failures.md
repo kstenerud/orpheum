@@ -49,6 +49,18 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A114 — Reported a test device's unlock as a credential incident, and asked the owner about it (2026-12-05)
+
+- **What happened:** a walk agent typed the Pixel's lock PIN into Chrome, and the lead listed
+  "the Pixel's PIN and Chrome autofill" among the owner's open items as a possible leak. The
+  PIN is 0000, set so on purpose so the lead can always unlock the phone; there was nothing to
+  decide. The belief came from the lead's own handling rule ("only read into a shell
+  variable"), which treated the value as a secret without the inventory saying what it was.
+- **Caught by:** the owner: "What is the issue here? The pixel's pin is deliberately set to
+  0000 so that you can always access it. This should be in your inventory doc."
+- **Gate:** none can check it; the fact is now in the inventory ("Devices for testing" in the
+  operations repository's machines file), which A111 already makes the lead read before a walk.
+
 ### A113 — Passed on a research agent's "idea worth taking" that the product already had (2026-12-04)
 
 - **What happened:** a competitor analysis was briefed to read the README and the install guide
