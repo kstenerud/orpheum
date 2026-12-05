@@ -34392,6 +34392,11 @@ default, 50 to 100).
    specific positions? Since they don't animate, this shouldn't negatively affect performance,
    right?" The Fire TV stick is measured with four placed lines before this is taken as free, as
    D612 was.
+   **Measured** (2026-12-05, the lead's Fire TV stick, the same model as the owner's, Silk, a
+   1080p film on staging, the same minute replayed, about 1440 frames a run): with nothing drawn
+   0 and 1 frames dropped; with one placed line 0; with four placed two-row lines whose text
+   changed every 2.5 s, 0, 0 and 0. The lines were plain page text with a shadow, as the page's
+   caption is, not the built renderer. So four placed lines are taken as free.
 
 ## D617 — A core's identity key of any algorithm but Ed25519 travels typed, and a core changes its key by a statement its old key and its new key both sign
 
