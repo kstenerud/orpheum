@@ -6450,7 +6450,10 @@ refused for good; neither holds a provider id of its own. The line `traktTitleRe
 work alone, so the log cannot tell "Trakt knows no such title" from "nothing here to name it by".
 To do: the line says which, and why the two episodes had no id is looked at.
 
-**A pause is sent to Trakt after a film's end, and Trakt ignores it (found walking D622 on staging,
-2026-12-06).** A play to its end is written to Trakt's history, and then the player's end and the
-leaving of the page each send a pause scrobble, which Trakt answers 422: two `traktScrobbleIgnored`
-lines at INFO for every finished play. Nothing is lost. Send no pause for a play already written.
+**Trakt ignores a pause late in a film (found walking D622 on staging, 2026-12-06).** A pause
+scrobble at 30 % was taken; one at 85 %, and the two that follow a film's end (the player's end and
+the leaving of the page), were answered 422, each a `traktScrobbleIgnored` line at INFO. After a
+finished play nothing is lost, as the play is already written. After a leaving at 85 % Trakt was
+last told "start", so it may show the person as watching until its own timer ends: not seen, as the
+lead holds no token to read it. Find from Trakt's documentation what it takes late in a title, send
+no pause for a play already written, and decide what a late pause should send.

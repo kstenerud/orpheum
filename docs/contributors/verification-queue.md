@@ -5267,3 +5267,13 @@ item, and the owner is given only the steps that table says the lead cannot do (
      sent. Link again and report whether the card asks the question of step 1 again.
   (`internal/core/providers/trakt/offer_test.go`, `web/apps/web/src/watched-mark.test.tsx`,
   `web/apps/web/src/trakt-card.test.tsx`)
+  **Walked 2026-12-06 (the lead, staging as `admin`, headless Chromium, the real Trakt; A115), with
+  VQ464, VQ465 and VQ466's parts a browser and the server's own record show:** a film played to its
+  end is one play holding Trakt's entry and time; played again, Trakt answers with the same entry
+  and one live play stands; a pause at 30 % and a leaving at 85 % send no history entry; a linked
+  mark unwatched asks first, shows no Undo and is sent in seconds; unlinking keeps every play and
+  leaves none referencing Trakt; a new link asks the offer once, and "Don't send" leaves "Send it
+  now"; Use Trakt off shows "Trakt is turned off on this server." and on shows the link again. An
+  add, a removal and a pause made at Trakt from outside were walked on 2026-12-05 with a token.
+  **Not seen:** trakt.tv's own pages (its history, watching now, the connected apps), step 5 here,
+  and VQ464's step 5 (No at trakt.tv).
