@@ -124,6 +124,9 @@ describe("isAppendRefused", () => {
       expect(isAppendRefused(refusal(picture, ErrorDetails.BUFFER_APPEND_ERROR, name))).toBe(false);
     }
     expect(isAppendRefused(refusal(picture, ErrorDetails.BUFFER_FULL_ERROR))).toBe(false);
+    const init = chunkOf(3);
+    init.sn = "initSegment";
+    expect(isAppendRefused(refusal(init, ErrorDetails.MEDIA_SOURCE_REQUIRES_RESET))).toBe(true);
     const sound = chunkOf(0, PlaylistLevelType.AUDIO);
     expect(isAppendRefused(refusal(sound, ErrorDetails.BUFFER_APPEND_ERROR))).toBe(false);
     const { details, error } = refusal(picture, ErrorDetails.MEDIA_SOURCE_REQUIRES_RESET);

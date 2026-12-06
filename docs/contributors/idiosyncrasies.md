@@ -1446,6 +1446,10 @@ peer connection is not frozen on the desktop, which is why a desktop browser doe
   `recoverMediaError`) and [#8208](https://github.com/video-dev/hls.js/issues/8208) (a switch to a
   quality of another codec set, its sound's first chunk refused, the browser ending the media source).
   No report of Silk or a Fire TV refusing an append was found (searched 2026-12-06).
+  **[measured]** the stick refuses at the picture's init, before any chunk: counting only a chunk's
+  refusal, the player stepped back up at 44 s and 84 s of film 219; counting the init's too, it noted
+  "ceiling 3 to 2: refused by the browser" once and played 126 s at 480p with no further ask for the
+  own picture (staging, 2026-12-06).
 
 ### No browser tried places a caption by its bottom edge
 

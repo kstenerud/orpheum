@@ -146,7 +146,8 @@ function isPicture(frag: Fragment): boolean {
  */
 export function isAppendRefused(data: Pick<ErrorData, "details" | "frag" | "error">): boolean {
   const { frag, details } = data;
-  if (frag === undefined || !isPicture(frag)) {
+  // Its init too: the stick may refuse a picture at the init that names its codec, before any chunk.
+  if (frag?.type !== PlaylistLevelType.MAIN) {
     return false;
   }
   return (
