@@ -6482,3 +6482,26 @@ exposed.
 on the same address; the address lies in the range the relays of tests running beside it take
 their relay ports from (40000 to 49999), and the start failed with "address already in use". It
 passed three times alone. Not fixed: the test wants an address nothing else can take.
+
+**Found measuring a Fire TV's starts after D627 (the lead, 2026-12-06). None fixed; each awaits
+the owner.**
+
+- **A start's player loads the chunk before the one its start is in, on some films.** Film 1284
+  (a picture played as it is, cut into chunks) resumed at a chunk's start as D626 has it, and its
+  chunk was asked ahead; hls.js still loaded the chunk before it, and the video's own seek then
+  took 3.5 s (three starts of three, playing 5.3 to 5.7 s after the press, where films 3131 and
+  12186 played 2.1 to 2.9 s after it). Unproved cause: the chunk's first frame comes after the
+  start the playlist gives it, so the point lies in the chunk before, and the stick's decoder works
+  through that whole chunk. D626 §4 met the same hole on another film.
+- **Film 219 starts its player twice**: a second start of the video some 250 ms after the first
+  loads another quality's and another sound's playlists, which the answer did not carry. About 1 s.
+- **Under a discovery's loader every chunk hls.js loads waits for the page's code twice**: the
+  worker asks the page for it, and the page sends it by its own path (D308). A load asked for while
+  the page draws leaves only as the drawing ends. D627 §4 took the start's first chunks past the
+  worker; the player's own loader could send every load that way.
+- **The built `watching` chunk imports hls.js's whole chunk** (717 KB) for the start gate's and the
+  step-down's helpers, and a title's page imports `watching`, so a title's page loads hls.js.
+- **Home froze 1.7 to 2.8 s on the stick as the player was left** (the page's own freeze line,
+  `screen=home`, 560 to 900 ms of it drawing).
+- **Smaller costs in a start's drawing, from a profile**: moving focus to the picture 67 ms
+  (`focusThePicture`), the history's two writes at the press 41 ms, translations about 75 ms.
