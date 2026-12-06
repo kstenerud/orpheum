@@ -90,8 +90,20 @@ export async function requestPlayback(
     ...(asksForTheOriginal(asked.cause) ? { preferredDelivery: "direct" as const } : {}),
     ...(asked.startsAtMs === undefined ? {} : { startsAtMs: Math.round(asked.startsAtMs) }),
   });
-  noteDecisionTimes(decision.mediaToken, { askedMs, decidedMs: performance.now() });
+  noteDecisionTimes(
+    decision.mediaToken,
+    { askedMs, decidedMs: performance.now() },
+    { isWarmUp: isWarmUpCause(asked.cause) },
+  );
   return decision;
+}
+
+/**
+ * Whether a playback asked for cause is a warm-up, asked ahead of a start it may become: a film
+ * page's or a press's (Watching.warmUp), or the next episode's as Up next shows (warmUpNext).
+ */
+function isWarmUpCause(cause: StartCause): boolean {
+  return cause === "filmPage" || cause === "upNext";
 }
 
 // How long a film page's decision may wait for its Play page before a new one is asked for: the

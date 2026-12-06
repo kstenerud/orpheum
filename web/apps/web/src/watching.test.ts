@@ -14,6 +14,7 @@ import {
   type Heard,
 } from "./test-dom.tsx";
 import { soundLatencyKey } from "./sound-latency.ts";
+import { noteStartEntered, noteStartMounted } from "./start-marks.ts";
 import { testServices } from "./test-services.tsx";
 import {
   isStartThePages,
@@ -231,6 +232,22 @@ describe("the film being watched (D258)", () => {
     expect(await settled(heard)).toEqual(["POST /playback"]);
     // Its start is timed from Play, not from opening the page.
     expect(decisionTimesOf("a")?.askedMs).toBeGreaterThanOrEqual(pressedMs);
+  });
+
+  it("tells a press's warm-up's start its way to the Play page, up to the page's taking of it (staging, 2026-12-06)", async () => {
+    const heard: Heard[] = [];
+    const { watching } = watchingServed(heard);
+    // A Continue Watching tile's press: the route's change begins the way, then its warm-up asks.
+    noteStartEntered(performance.now());
+    watching.warmUp(7, playableFormats, { pressedMs: 0 });
+    await settled(heard);
+    noteStartMounted(performance.now());
+    const decision = await watching.decide(7, playableFormats);
+    expect(decision.mediaToken).toBe("a");
+    const beforeAsk = decisionTimesOf("a")?.beforeAsk;
+    expect(beforeAsk?.pressedBeforeAskMs).toBeGreaterThanOrEqual(0);
+    expect(beforeAsk?.screenCodeMs).toBe(0);
+    expect(beforeAsk?.mountedBeforeAskMs).toBeGreaterThanOrEqual(0);
   });
 
   it("keeps its playbacks when the person goes back to its page, and lets go of them only for another film", async () => {

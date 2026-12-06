@@ -34,10 +34,20 @@ const decisionTimesByToken = new Map<string, DecisionTimes>();
  * Keeps when a playback's player asked how its file plays and was answered, askedMs and decidedMs
  * from performance.now(), so its reports can say how long it took to start playing; and what the
  * film page's preload did before it, where one did; and the marks of the way to its Play page
- * before it asked, which it takes (takeStartMarks).
+ * before it asked, which it takes (takeStartMarks), unless asked says it is a warm-up's.
+ *
+ * A warm-up's decision is asked ahead of the start it may become, and takes none: a Continue
+ * Watching tile's press warms its film up (warm-on-press.ts) once the route's change has begun the
+ * way, so its decision took the way's marks, and the Play page's taking of it (Watching.decide),
+ * noted again from that taking, found none: the commonest start told nothing of its time before its
+ * ask (staging, 2026-12-06). They are left for that taking, the played start's ask.
  */
-export function noteDecisionTimes(mediaToken: string, times: DecisionTimes): void {
-  const beforeAsk = takeStartMarks(times.askedMs);
+export function noteDecisionTimes(
+  mediaToken: string,
+  times: DecisionTimes,
+  asked: { readonly isWarmUp?: boolean } = {},
+): void {
+  const beforeAsk = asked.isWarmUp === true ? undefined : takeStartMarks(times.askedMs);
   decisionTimesByToken.set(mediaToken, beforeAsk === undefined ? times : { ...times, beforeAsk });
   // A film page's warm-up that is never played is never told: the oldest are let go of, so the
   // tab keeps a few at most (the M4 closing audit, 2026-10-08).
