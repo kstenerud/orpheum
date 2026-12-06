@@ -94,6 +94,19 @@ class ClaimedBrowserRun(unittest.TestCase):
             outcome = rr.probe(str(self.repo.root), self.base, "HEAD", rr.Change(CODE, "M"), 60, rr.BROWSER_INLINE)
         self.assertEqual(outcome.verdict, "RED_TEST", "the nightly run probes it whole")
 
+    def test_a_claimed_file_takes_no_run_of_every_test_that_reaches_it(self):
+        # check-pr, 2026-12-06: a loader's file, claimed Refactor-Only, took `vitest related` in jsdom
+        # (142 s) and in the browsers (218 s), and was the whole step's critical path (378 s of 380).
+        self.repo.commit(f"refactor(web): a is two\n\nOne name for it.\n\nRefactor-Only: {CODE} — renamed",
+                         {CODE: "export const a = 2;\n"})
+        related = rr.Attempt(["sh", "-c", NOTICES, "related"], "")
+        in_browsers = rr.Attempt(["sh", "-c", NOTICES, "related"], ", found by the browser-mode tests")
+        with self.repo.cwd(), mock.patch.object(rr, "attempts_for", return_value=[CHEAP_PASSES, related, in_browsers]):
+            outcome = rr.probe(str(self.repo.root), self.base, "HEAD", rr.Change(CODE, "M"), 60, rr.BROWSER_INLINE)
+        self.assertEqual(outcome.verdict, "CLAIMED")
+        self.assertTrue(rr.follows_every_import(rr.Attempt([*rr.BROWSER_MODE_RELATED, "a.ts"], "")))
+        self.assertFalse(rr.follows_every_import(rr.Attempt([*rr.VITEST_RUN, "a.test.ts"], "")))
+
 
 class OwedRecord(unittest.TestCase):
     def test_a_targeted_code_run_replaces_only_the_rows_it_probed(self):

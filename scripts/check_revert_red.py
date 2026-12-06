@@ -85,7 +85,7 @@ from revert_red_queries import callers_of_change, users_of_change
 from revert_red_report import OWED, failure_advice, report
 from revert_red_parts import (BROWSER_DEFERRED, BROWSER_INLINE, BROWSER_ONLY, CSS_SOURCE, PARTS,  # noqa: F401 (tests reach them here)
                               browser_mode, is_in_part)
-from revert_red_attempts import (BROWSER_MODE_RELATED, FIRST_RED_GO, FIRST_RED_VITEST, TS_SOURCE, Attempt,  # noqa: F401 (tests reach them here)
+from revert_red_attempts import (BROWSER_MODE_RELATED, FIRST_RED_GO, FIRST_RED_VITEST, TS_SOURCE, Attempt, follows_every_import,  # noqa: F401 (tests reach them here)
                                  browser_mode_tests, browser_tier, browser_tier_command, is_browser_run,
                                  compiled_only_elsewhere, other_platforms)
 import revert_red_commands
@@ -375,7 +375,7 @@ def probe_unclaimed(tree: str, base: str, head: str, change: Change, timeout: in
             # The browser runs the same JavaScript either way, so no browser run can notice it (emitted_js.py).
             attempts = [a for a in attempts if not is_browser_run(a)]
         if cheap:
-            attempts = [a for a in attempts if not is_browser_run(a) and a.label != WIDE_LABEL]
+            attempts = [a for a in attempts if not (is_browser_run(a) or a.label == WIDE_LABEL or follows_every_import(a))]
         deferred = [a for a in attempts if is_browser_run(a)] if browser == BROWSER_DEFERRED else []
         if browser == BROWSER_ONLY and not CSS_SOURCE.search(change.path):
             attempts = [a for a in attempts if is_browser_run(a)]

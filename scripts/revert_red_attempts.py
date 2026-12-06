@@ -34,6 +34,14 @@ class Attempt:
 
 # Each run stops at its first failure (revert_red_commands); the browser tier's is FIRST_FAILURE_ENDS_IT.
 
+
+def follows_every_import(attempt: Attempt) -> bool:
+    """Whether a run is `vitest related`, every test that reaches a file by any chain of imports. For a
+    file many import that is most of the suite, in jsdom and again in the browsers: 142 s and 218 s
+    for a loader's file whose Refactor-Only claim had settled it already (check-pr, 2026-12-06). A
+    claimed file's cheap probe leaves such runs out, as it leaves the wide one (check_revert_red.probe)."""
+    return "related" in attempt.command
+
 # The browser-mode tests that import a file, by vitest's import graph, in Chromium and Firefox with no
 # server (web/vitest.browser.config.ts): seconds, where the browser tier takes minutes, so a probe
 # makes this run among its cheap ones and a red here settles it (the owner, 2026-10-18).
