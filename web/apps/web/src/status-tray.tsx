@@ -160,7 +160,7 @@ function CastSign(props: {
 
 /**
  * The way to the remote of the cast this device sends, the Play page of the film on its receiver,
- * which is the cast's remote (cast-to.tsx's PlayOrSendOn), true where it went there; false where the
+ * which is the cast's remote (play-or-send-on.tsx's PlayOrSendOn), true where it went there; false where the
  * page shown is it already, whose Cast is the dialog, Stop casting in it. Undefined while nothing
  * plays there, or this device sends no cast.
  */

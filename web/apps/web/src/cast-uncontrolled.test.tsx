@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { resumes } from "./router.ts";
 import { tabStorage } from "./browser-storage.ts";
 import { castReceivingKey } from "./cast-receiving-mark.ts";
-import { PlayOrSendOn } from "./cast-to.tsx";
+import { PlayOrSendOn } from "./play-or-send-on.tsx";
 import { LiveProvider, useLive } from "./live.tsx";
 import { createNavigation, type Navigation } from "./navigation.ts";
 import {

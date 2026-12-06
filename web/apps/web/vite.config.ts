@@ -173,6 +173,10 @@ const config: UserConfigFnObject = defineConfig(({ command, mode }) => {
                 name: "start-gate",
                 test: /packages\/sdk\/src\/(start-gate|step-down-foresight)\.ts$/,
               },
+              // So is the player's AirPlay offer, which Cast's dialog reads through airplay.ts to
+              // offer AirPlay: left to Rolldown it joined the player's chunk, and the dialog loaded
+              // hls.js before anything played.
+              { name: "airplay-offer", test: /packages\/player\/src\/airplay\.ts$/ },
             ],
           },
         },

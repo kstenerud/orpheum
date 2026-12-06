@@ -10,7 +10,8 @@ import { resumes, startAt, startPositionMsOf, type PlayStart } from "./router.ts
 import { myDevicesKey } from "./accounts.ts";
 import { OpenedAsContext } from "./around-file.ts";
 import { castTakenWithinMs, endCast, type CastFilm } from "./cast.ts";
-import { CastTargets, PlayOrSendOn, sendingKnownWithinMs } from "./cast-to.tsx";
+import { CastTargets } from "./cast-to.tsx";
+import { PlayOrSendOn, sendingKnownWithinMs } from "./play-or-send-on.tsx";
 import { LiveProvider } from "./live.tsx";
 import {
   buttonWithText,

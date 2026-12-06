@@ -7,6 +7,7 @@ import { reportFailure, type Api } from "@orpheum/sdk";
 import { use, useEffect, useState, useSyncExternalStore, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
+import { setEveryonesSoundOffset } from "./everyones-sound-offset.ts";
 import { useIsGuest } from "./guest-page.ts";
 import { latestWrite } from "./latest-write.ts";
 import { KeptOpen } from "./over-video-menu.tsx";
@@ -54,23 +55,6 @@ export function forgetFileSoundOffsetFailure(): void {
 async function keepOwnFileOffset(api: Api, fileId: number, soundOffsetMs: number): Promise<void> {
   throwIfRefused(
     await api.PUT("/files/{id}/preferences", {
-      params: { path: { id: fileId } },
-      body: { soundOffsetMs },
-    }),
-  );
-}
-
-/**
- * Sets a file's sound offset for every person, an admin's (D537 §2): the one way to, for the Sound
- * menu's Make it everyone's and a report's Apply to everyone alike (system-problem-reports.tsx).
- */
-export async function setEveryonesSoundOffset(
-  api: Api,
-  fileId: number,
-  soundOffsetMs: number,
-): Promise<void> {
-  throwIfRefused(
-    await api.PUT("/files/{id}/sound-offset", {
       params: { path: { id: fileId } },
       body: { soundOffsetMs },
     }),

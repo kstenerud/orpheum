@@ -8,7 +8,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { startAt } from "./router.ts";
 import { ChromecastConnectingOverTheFilm } from "./chromecast-connecting.tsx";
-import { CastTargets, PlayOrSendOn } from "./cast-to.tsx";
+import { CastTargets } from "./cast-to.tsx";
+import { PlayOrSendOn } from "./play-or-send-on.tsx";
 import { useEndsTheConnectingOnceTaken } from "./google-cast.ts";
 import { useChromecastConnecting } from "./google-cast-connecting.ts";
 import { LiveProvider } from "./live.tsx";

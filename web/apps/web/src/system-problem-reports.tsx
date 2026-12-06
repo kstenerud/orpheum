@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { CopyButton } from "./copy-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
-import { setEveryonesSoundOffset } from "./file-sound-offset.tsx";
+import { setEveryonesSoundOffset } from "./everyones-sound-offset.ts";
 import { i18n } from "./i18n.ts";
 import { Loaded } from "./loaded.tsx";
 import { SystemSectionsContext, useSectionGiven } from "./page-sections.ts";

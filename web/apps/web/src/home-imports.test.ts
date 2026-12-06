@@ -227,13 +227,7 @@ describe("what a film's and a series' page load before they draw", () => {
   });
 
   it("finds the player's heard-volume.ts and the SDK's start gate chunks of their own in the build", async () => {
-    const { default: config } = await import("../vite.config.ts");
-    const resolved = await Promise.resolve(
-      config({ command: "build", mode: "production", isSsrBuild: false, isPreview: false }),
-    );
-    const output = resolved.build?.rolldownOptions?.output;
-    const splitting = Array.isArray(output) ? undefined : output?.codeSplitting;
-    const groups = typeof splitting === "object" ? (splitting.groups ?? []) : [];
+    const groups = await buildGroups();
     // The SDK's start gate and step-down foresight, which watching.ts's interest.ts and
     // film-waits.tsx read and the player imports too, joined the player's chunk unasked, and a
     // film's page loaded hls.js through them (a Fire TV profile, 2026-12-06).
@@ -245,11 +239,81 @@ describe("what a film's and a series' page load before they draw", () => {
       "sdk/src/step-down-foresight.ts",
     ];
     for (const name of early) {
-      const path = `/repo/web/packages/${name}`;
-      expect(
-        groups.filter((group) => group.test instanceof RegExp && group.test.test(path)),
-      ).toHaveLength(1);
+      expect(groupsHolding(groups, name)).toHaveLength(1);
     }
+  });
+});
+
+/** The named groups the client's build splits its chunks by (vite.config.ts). */
+async function buildGroups(): Promise<readonly { readonly test?: unknown }[]> {
+  const { default: config } = await import("../vite.config.ts");
+  const resolved = await Promise.resolve(
+    config({ command: "build", mode: "production", isSsrBuild: false, isPreview: false }),
+  );
+  const output = resolved.build?.rolldownOptions?.output;
+  const splitting = Array.isArray(output) ? undefined : output?.codeSplitting;
+  return typeof splitting === "object" ? (splitting.groups ?? []) : [];
+}
+
+/** Which of groups take the package module name, a path under web/packages/. */
+function groupsHolding(
+  groups: readonly { readonly test?: unknown }[],
+  name: string,
+): readonly unknown[] {
+  const path = `/repo/web/packages/${name}`;
+  return groups.filter((group) => group.test instanceof RegExp && group.test.test(path));
+}
+
+// The System page set a file's sound offset for everyone through file-sound-offset.tsx, which the
+// Sound menu draws and which reached the player for the sound's timing: the page loaded hls.js, and
+// 1640 KB of script, to show a list of reports (2026-12-06). It sets it through
+// everyones-sound-offset.ts, which reaches no player.
+describe("what the System page loads before it draws", () => {
+  it("is no player and no hls.js", () => {
+    const loadedBy = loadedAtStart("./system.tsx");
+    expect(loadedBy.has("./system-problem-reports.tsx")).toBe(true);
+    expect(loadedBy.has("./everyones-sound-offset.ts")).toBe(true);
+    const unwanted = [...loadedBy.keys()].filter(
+      (path) => path === "@orpheum/player" || path === "hls.js",
+    );
+    expect(unwanted.map((path) => chainTo(loadedBy, path))).toEqual([]);
+  });
+});
+
+// Cast's dialog read its list of devices from cast-to.tsx, which also held the Play page's choice of
+// where its film plays and so imported the castee's controls, Up next's code and the player with
+// them: the dialog loaded hls.js, 1713 KB of script in all (2026-12-06). The Play page's choice is
+// play-or-send-on.tsx's. Of the player the dialog reads only its AirPlay offer, airplay.ts, which
+// imports nothing and which the build keeps a chunk of its own.
+const airPlayOffer: Record<string, string> = import.meta.glob(
+  "../../../packages/player/src/airplay.ts",
+  { query: "?raw", import: "default", eager: true },
+);
+
+describe("what Cast's dialog loads before it draws", () => {
+  const offerSource = Object.values(airPlayOffer)[0] ?? "";
+
+  it("is of the player only what its airplay.ts holds, which imports nothing, and nothing that plays", () => {
+    expect(offerSource).toContain("export function isAirPlayOffered(");
+    expect(offerSource).not.toMatch(/^import\s/mu);
+    const loadedBy = loadedAtStart("./cast-dialog.tsx");
+    expect(loadedBy.has("./cast-to.tsx")).toBe(true);
+    const outside = [...loadedBy.keys()]
+      .filter((path) => path.startsWith("./"))
+      .flatMap((path) =>
+        playerNamesOf(sources[path] ?? "")
+          .filter((name) => !offerSource.includes(`export function ${name}(`))
+          .map((name) => `${name}: ${chainTo(loadedBy, path)}`),
+      );
+    expect(outside).toEqual([]);
+    const playing = ["./play-castee.tsx", "./up-next.tsx", "./watching.ts", "hls.js"];
+    expect(
+      playing.filter((path) => loadedBy.has(path)).map((path) => chainTo(loadedBy, path)),
+    ).toEqual([]);
+  });
+
+  it("finds the player's airplay.ts a chunk of its own in the build", async () => {
+    expect(groupsHolding(await buildGroups(), "player/src/airplay.ts")).toHaveLength(1);
   });
 });
 
