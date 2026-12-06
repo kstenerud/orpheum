@@ -14,6 +14,7 @@ import (
 // eventPublishers names, for each topic of internal/core/events, the one package that publishes it
 // (D621 §4): a listener reading who tells a topic finds one place.
 var eventPublishers = map[string]string{
+	"CastEnded":     "internal/core/together",
 	"SessionsEnded": "internal/core/auth",
 }
 
