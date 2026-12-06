@@ -51,7 +51,13 @@ function storageOfItsOwn(): StringStorage {
  */
 function GroupFilm(props: { readonly sound?: GuestSoundKeeper }): JSX.Element {
   const [sound] = useState(() => props.sound ?? browserKeptSound(storageOfItsOwn));
-  const decision = useGroupFilmDecision({ fileId: 2, credential: "membership", sound, round: 0 });
+  const decision = useGroupFilmDecision({
+    fileId: 2,
+    credential: "membership",
+    sound,
+    round: 0,
+    start: {},
+  });
   return (
     <output>{decision.state === "loaded" ? decision.value.mediaToken : decision.state}</output>
   );

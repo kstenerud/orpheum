@@ -29,14 +29,26 @@ export type ViewersSound = Pick<
 >;
 
 /**
+ * Where a Watch Together viewer's start asks to begin (D628 §4): a point, and how far behind and
+ * ahead of it the core may begin it, on a chunk's start; the core answers the place it chose.
+ */
+export type ViewersStartAsked = Pick<
+  components["schemas"]["ViewerPlaybackInputBody"],
+  "startPointMs" | "startBehindMs" | "startAheadMs"
+>;
+
+/**
  * Asks how the film a Watch Together session has on plays for a viewer, by their membership's
  * credential (D246 §3): the same decision as POST /playback, its sound made as the viewer's sound
- * asked with the formats says, else as the film is. The one way a guest's page and a Chromecast taking a guest's part ask (D555 §3, D518 §1).
+ * asked with the formats says, else as the film is, and starting where its start asked, else where
+ * the core holds it was left. The one way a guest's page and a Chromecast taking a guest's part ask (D555 §3, D518 §1).
  */
 export async function requestTogetherPlayback(
   api: Api,
   credential: string,
-  asked: PlayableFormats | ({ readonly playableFormats: PlayableFormats } & ViewersSound),
+  asked:
+    | PlayableFormats
+    | ({ readonly playableFormats: PlayableFormats } & ViewersSound & ViewersStartAsked),
 ): Promise<PlaybackDecision> {
   const body = "playableFormats" in asked ? asked : { playableFormats: asked };
   return dataOrThrow(

@@ -35190,8 +35190,9 @@ of each stream.
 ## D628 — A start asks for a window, and the core chooses the chunk in it
 
 **Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06, below); §1–3 and §6 **built** for
-a person alone (3 s behind, 0.5 s ahead: `soloStartWindow`); §4, a Watch Together viewer's start, and
-§5 **not built**. Amends
+a person alone (3 s behind, 0.5 s ahead: `soloStartWindow`); §4, a Watch Together viewer's start,
+**built** (`viewersStartOf`; a start ahead of its playing group waits there through the follower's
+`startsAheadAtMs`); §5 **not built**. Amends
 D626, whose one rule (back to the start of the chunk holding the place) becomes the solo window's
 outcome, and D247 §4, whose aim ahead of the group becomes the point a viewer's start asks for.
 

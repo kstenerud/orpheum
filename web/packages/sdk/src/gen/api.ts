@@ -7128,6 +7128,21 @@ export interface components {
              * @enum {string}
              */
             soundRange?: "full" | "light" | "night";
+            /**
+             * Format: int64
+             * @description How far after where it resumes, in ms, a start on a ladder may begin: on a chunk's start, which a device seeks to fastest; absent for none
+             */
+            startAheadMs?: number;
+            /**
+             * Format: int64
+             * @description How far before where it resumes, in ms, a start on a ladder may begin: on a chunk's start, which a device seeks to fastest; absent for none
+             */
+            startBehindMs?: number;
+            /**
+             * Format: int64
+             * @description Where this start asks to begin, in ms, which its player alone knows; the window chooses the chunk around it; absent for where the film was left
+             */
+            startPointMs?: number;
         };
         WaitBody: {
             /** @description Whether it is being done now, rather than waiting its turn */

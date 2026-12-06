@@ -112,6 +112,12 @@ export interface FollowOptions {
    * (OwnMoves, D522 §2). Absent where it never does.
    */
   readonly isOnWirelessTarget?: (() => boolean) | undefined;
+  /**
+   * Where the player's start began, at the place the core answered, where it asked a point ahead of
+   * its playing group (D628 §4): it waits there, paused and loading, for the group to arrive, as a
+   * catch-up seek's jump does. Absent where its start asked no point ahead.
+   */
+  readonly startsAheadAtMs?: number | undefined;
 }
 
 /** The events a following player tells the group of, and is moved by. */

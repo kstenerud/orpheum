@@ -28,7 +28,7 @@ import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts"
 import { hideTheDocument, playingVideo } from "./test-hidden.ts";
 import { cornerNoteShownMs } from "./corner-notes.tsx";
 import { TogetherViewer } from "./together-viewer.tsx";
-import type { PlaybackDecision } from "./watching.ts";
+import { soloStartWindow, type PlaybackDecision } from "./watching.ts";
 
 const joined = {
   sessionId: 1,
@@ -270,9 +270,9 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
         methodAndPath: "POST /together/playback",
         body: {
           playableFormats: services.playableFormats(),
-          // As the film is: a guest by link who kept no sound of their own (D598 §2).
-          soundRange: "full",
-          isDialogueBoostOn: false,
+          // A guest who kept no sound of their own (D598 §2), at its paused group (D628 §4).
+          ...{ soundRange: "full", isDialogueBoostOn: false, startPointMs: 2_472_000 },
+          ...soloStartWindow,
         },
       },
     ]);

@@ -183,9 +183,7 @@ func putOn(host, viewer socket, fileID int64) {
 // viewerPlayback starts a viewer's playback with their credential, and returns the answer.
 func (harness testHarness) viewerPlayback(t *testing.T, credential string) response {
 	t.Helper()
-	body := chrome(0)
-	delete(body, "fileId")
-	return harness.do(t, http.MethodPost, "/together/playback", credential, body)
+	return harness.viewerPlaybackAsking(t, credential, nil)
 }
 
 // viewerBytes asks for a playback's bytes with only a viewer's cookie, as their player does.

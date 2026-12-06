@@ -179,6 +179,9 @@ type Request struct {
 	// ladder may begin, the window its player asks for (D628 §1); 0 for both, as a page before D628
 	// and a cast's receiver send, starts on the chunk holding the point (D626).
 	StartBehindMs, StartAheadMs int64
+	// StartPointMs is where the start asks to begin where its player alone knows it (D628 §6): a Watch
+	// Together viewer's, ahead of its group (D628 §4); nil starts where the person left the file.
+	StartPointMs *int64
 }
 
 // Started is a playback: its media token and the decision.
@@ -294,7 +297,7 @@ func (service *Service) Start(ctx context.Context, holder Holder, request Reques
 	}
 	// The starting sound's levelling is read before the decision, which a raise the device leaves to
 	// the server changes (D436).
-	err = service.startingPoint(ctx, userID, file, probe, &started)
+	err = service.startingPoint(ctx, userID, file, probe, request.StartPointMs, &started)
 	if err != nil {
 		return Started{}, err
 	}
@@ -387,13 +390,14 @@ func (service *Service) issueToken(playback tokenPlayback, idle time.Duration) (
 	return token, nil
 }
 
-// startingPoint is where a playback of file starts, in started, its resume position and the
-// levelling of its starting track played as it is.
+// startingPoint is where a playback of file starts, in started, its resume position (pointMs, where
+// its player asked one) and the levelling of its starting track played as it is.
 func (service *Service) startingPoint(
-	ctx context.Context, userID int64, file sqlcgen.GetPlayableFileRow, probe nodeproto.Probe, started *Started,
+	ctx context.Context, userID int64, file sqlcgen.GetPlayableFileRow, probe nodeproto.Probe, pointMs *int64,
+	started *Started,
 ) error {
 	var err error
-	started.ResumePositionMs, err = service.resumePositionMs(ctx, userID, file.ID, probe.Format.DurationMs)
+	started.ResumePositionMs, err = service.startPositionMs(ctx, userID, file.ID, probe.Format.DurationMs, pointMs)
 	if err != nil {
 		return err
 	}

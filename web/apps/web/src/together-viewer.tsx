@@ -3,11 +3,8 @@
 import "./together-viewer.css";
 import "./cast-words.ts";
 
-import { isOnWirelessTarget } from "@orpheum/player";
 import {
-  followGroup,
-  playedMutedEvent,
-  soundOnAtTap,
+  catchUpLeadKept,
   tellsNoFilmHere,
   type CannotKeepUp,
   type Standing,
@@ -33,7 +30,6 @@ import { secretFromHash } from "./accounts.ts";
 import { AirPlayGrantsContext, sessionAirPlayGrants } from "./airplay.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { GuestsMenusContext, IsGuestContext } from "./guest-page.ts";
-import { pageThatPausesWhenHidden } from "./handheld.ts";
 import { JoinForm } from "./together-join.tsx";
 import { useStageFillingFromTheVideo } from "./film-fullscreen.ts";
 import { isOnTelevision } from "./input-mode.ts";
@@ -52,7 +48,6 @@ import type { LadderOffer } from "./moving-down.ts";
 import { CommandRightsContext } from "./player-controls.tsx";
 import { useViewerReports } from "./play-state.ts";
 import { GuestTracksProvider } from "./together-guest-tracks.tsx";
-import { useDiagnosisNotes } from "./together-diagnosis.ts";
 import { useShowsAFilm } from "./film-showing.ts";
 import { useMembership } from "./together-membership.ts";
 import { SoundOnPill } from "./sound-on-pill.tsx";
@@ -64,6 +59,8 @@ import { TogetherDebug } from "./together-debug.tsx";
 import { TogetherNews } from "./together-news.tsx";
 import { useNotesTheGroupsFilmShown } from "./playing-here.ts";
 import { useGroupFilmDecision } from "./together-playback.ts";
+import { type ViewersStart, viewersStartOf, viewersStartPlace } from "./together-start.ts";
+import { useFollowing, type Following } from "./together-viewer-following.ts";
 import { useGuestSound, type GuestSoundOf } from "./together-sound.ts";
 import { creditsStartOf } from "./segments.tsx";
 import {
@@ -440,14 +437,6 @@ function NothingPlays(props: {
 }
 
 /**
- * What a viewer's video follows: the session's connection. Its volume is the video's own, which the
- * player's 🔈 sets (D440 §2).
- */
-interface Following {
-  readonly connection: TogetherConnection & TellsCannotKeepUp;
-}
-
-/**
  * The group's film, asked for afresh each time it changes, playing as the server decided, in the one
  * player every page composes: following the group, with the Play page's controls as far as the
  * guest's rights give them (D271 §4, D555 §8), when it ends under its name as the Play page's is
@@ -472,17 +461,31 @@ interface GroupFilmOf {
   readonly isOfferedToAirPlay?: boolean | undefined;
 }
 
-/** The group's film as asked for with the guest's sound, round counting the asks (GroupFilm). */
+/** The viewer's start, taken once per ask from the group as it is then (D628 §4). */
+function useViewersStart(connection: GroupFilmOf["following"]["connection"]): ViewersStart {
+  const [start] = useState(() =>
+    viewersStartOf(connection.snapshot(), monotonicMs(), catchUpLeadKept()),
+  );
+  return start;
+}
+
+/**
+ * The group's film as asked for with the guest's sound, round counting the asks (GroupFilm), each ask
+ * starting a point ahead of a playing group, or where a paused one is (viewersStartOf, D628 §4).
+ */
 function GroupFilmAsked(
   props: GroupFilmOf & { readonly sound: GuestFilm["sound"]; readonly round: number },
 ): JSX.Element {
-  const decision = useGroupFilmDecision({ ...props, sound: props.sound.keeper });
+  const { connection } = props.following;
+  const start = useViewersStart(connection);
+  const decision = useGroupFilmDecision({
+    ...props,
+    sound: props.sound.keeper,
+    start: start.asked,
+  });
   const headers = useMemo(() => membershipHeaders(props.credential), [props.credential]);
   // An update waits while the film shows, and reloads the page as soon as it stops.
   useShowsAFilm();
-  const { connection } = props.following;
-  // A film on its ladder starts where the group is; following it moves it on from there.
-  const [ladderStartMs] = useState(() => connection.snapshot().group?.positionMs ?? 0);
   // The lower quality the viewer's player moved to once it was ready (D253), per playback.
   const [moved, setMoved] = useState<MovedDown | undefined>(undefined);
   const composition = guestsComposition(props.keptVideo, connection, props.isOfferedToAirPlay);
@@ -490,6 +493,7 @@ function GroupFilmAsked(
     <Loaded
       resource={decision}
       render={(value) => {
+        const place = viewersStartPlace(start, value.resumePositionMs);
         const onLowerQuality: GuestFilm["onLowerQuality"] = (offer, audioTrackIndex) => {
           const positionMs = connection.snapshot().group?.positionMs ?? 0;
           const { mediaToken } = value;
@@ -503,6 +507,7 @@ function GroupFilmAsked(
               following: props.following,
               isVoiceWaiting: props.isVoiceWaiting,
               decision: value,
+              startsAheadAtMs: place.startsAheadAtMs,
               headers,
               onLowerQuality,
               sound: props.sound,
@@ -518,7 +523,7 @@ function GroupFilmAsked(
                 <FilmPlayer
                   decision={value}
                   moved={moved}
-                  ladderStartMs={ladderStartMs}
+                  ladderStartMs={place.ladderStartMs}
                   composition={composition}
                 />
               </GuestsCommands>
@@ -586,6 +591,8 @@ interface GuestFilm {
   /** Whether the voices wait for a tap, which is asked for over the film with its own. */
   readonly isVoiceWaiting: boolean;
   readonly decision: PlaybackDecision;
+  /** Where its start began ahead of the playing group, to wait there for it (D628 §4). */
+  readonly startsAheadAtMs: number | undefined;
   /** The membership's authorization, by which the viewer's player reports its play. */
   readonly headers: Readonly<Record<string, string>>;
   /** Moves the player to offer, its original having played audioTrackIndex (MovedDown). */
@@ -648,8 +655,9 @@ const staysOnTheLadder: GuestFilm["onLowerQuality"] = () => undefined;
  * top bar out of it (D555 §9).
  */
 function FollowingGroup(props: FilmParts): JSX.Element {
-  const { fileId, following, isVoiceWaiting, keptVideo } = useGuestFilm();
-  const muted = useFollowing(props.videoRef, fileId, following);
+  const film = useGuestFilm();
+  const { isVoiceWaiting, keptVideo } = film;
+  const muted = useFollowing(props.videoRef, film);
   const isTv = isOnTelevision();
   useStageFillingFromTheVideo(props.videoRef, isTv);
   const { canPlayPause } = use(CommandRightsContext);
@@ -731,70 +739,4 @@ function useReportedPlay(
       onLowerQuality(lowerQuality, ownTrackPlaying(videoRef.current));
     }
   }, [lowerQuality, onLowerQuality, videoRef]);
-}
-
-/** Whether the film plays muted, the browser having refused its sound, and the tap that turns it on. */
-interface MutedFilm {
-  readonly isMuted: boolean;
-  readonly turnSoundOn: () => void;
-}
-
-/**
- * Makes the video follow the group while it plays fileId, and says when it plays
- * muted: a browser refuses a film's sound that no recent tap started, and a guest's starts
- * long after their Join (playedMutedEvent).
- */
-function useFollowing(
-  videoRef: RefObject<HTMLVideoElement | null>,
-  fileId: number,
-  following: Following,
-): MutedFilm {
-  const { connection } = following;
-  const [isMuted, setIsMuted] = useState(false);
-  // The rights the welcome gave, known by the time a film is on: a link's never change.
-  const { canPlayPause, canSeek } = connection.snapshot().rights;
-  useDiagnosisNotes(videoRef, connection);
-  useEffect(() => {
-    const video = videoRef.current;
-    if (video === null) {
-      return undefined;
-    }
-    const onPlayedMuted = (): void => {
-      setIsMuted(true);
-    };
-    video.addEventListener(playedMutedEvent, onPlayedMuted);
-    const stopFollowing = followGroup(video, connection, {
-      fileId,
-      // A player's own presses never move to another episode: that is the Up next offer's.
-      leads: { canPlayPause, canSeek, canNext: false },
-      monotonicMs,
-      page: pageThatPausesWhenHidden(),
-      // On an AirPlay receiver its sync gives the receiver room (D522 §2).
-      isOnWirelessTarget: () => isOnWirelessTarget(video),
-    });
-    return () => {
-      stopFollowing();
-      video.removeEventListener(playedMutedEvent, onPlayedMuted);
-    };
-  }, [videoRef, connection, fileId, canPlayPause, canSeek]);
-  const turnSoundOn = useCallback(() => {
-    const video = videoRef.current;
-    if (video !== null) {
-      soundOnAtTap(video, connection);
-    }
-    setIsMuted(false);
-  }, [videoRef, connection]);
-  // While the film plays muted, any tap on the page turns its sound on, as any tap plays the voices
-  // the browser refused: an iPhone guest tapped once for the film and again for the voices (the
-  // owner, 2026-10-13: "only needs to tap once to hear both video and voice").
-  useEffect(() => {
-    if (!isMuted) {
-      return undefined;
-    }
-    document.addEventListener("click", turnSoundOn, true);
-    return () => {
-      document.removeEventListener("click", turnSoundOn, true);
-    };
-  }, [isMuted, turnSoundOn]);
-  return { isMuted, turnSoundOn };
 }

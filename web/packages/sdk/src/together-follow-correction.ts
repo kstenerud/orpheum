@@ -9,7 +9,12 @@ import {
   type LearnedLoss,
 } from "./together-drift.ts";
 import { catchUpSeekEvent, fellBehindEvent } from "./together-player-events.ts";
-import { catchUpTargetMs, waitAheadAtMostMs, type LoadSpeed } from "./together-load-speed.ts";
+import {
+  catchUpTargetMs,
+  keepCatchUpLead,
+  waitAheadAtMostMs,
+  type LoadSpeed,
+} from "./together-load-speed.ts";
 import type { CatchUpAimNote } from "./together-notes.ts";
 import type { Refill } from "./together-refill.ts";
 import { playOrPlayMuted, type ShownAgain } from "./together-sound.ts";
@@ -34,6 +39,8 @@ export interface DriftCorrectorInit {
   readonly refill: Refill;
   readonly loadSpeed: LoadSpeed;
   readonly shownAgain: ShownAgain;
+  /** Where its start began ahead of its playing group, to wait there for it (D628 §4); else undefined. */
+  readonly startsAheadAtMs?: number | undefined;
 }
 
 /**
@@ -81,6 +88,10 @@ export class DriftCorrector {
     this.#refill = init.refill;
     this.#loadSpeed = init.loadSpeed;
     this.#shownAgain = init.shownAgain;
+    // A start ahead of its group waits there for it, as a catch-up seek's jump does (D628 §4).
+    if (init.startsAheadAtMs !== undefined) {
+      this.#phase = { kind: "waitingAhead", atMs: init.startsAheadAtMs };
+    }
   }
 
   /** When it last changed its rate itself; undefined before it has (for a buffering note). */
@@ -323,9 +334,9 @@ export class DriftCorrector {
     if (hasCaughtUp) {
       this.#media.dispatchEvent(new Event(fellBehindEvent));
     }
-    const aim = catchUpTargetMs(this.#media, { toMs, rate: where.group.rate }, () =>
-      this.#loadSpeed.catchUpLeadMs(this.#lastLoadMs, where.group.rate, where.tuning),
-    );
+    const lead = this.#loadSpeed.catchUpLeadMs(this.#lastLoadMs, where.group.rate, where.tuning);
+    keepCatchUpLead(lead); // the lead a later start of this viewer asks by (D628 §4)
+    const aim = catchUpTargetMs(this.#media, { toMs, rate: where.group.rate }, () => lead);
     const { targetMs } = aim;
     const ratio = this.#loadSpeed.ratio();
     this.#media.dispatchEvent(new Event(catchUpSeekEvent));

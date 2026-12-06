@@ -11633,6 +11633,26 @@
               "night"
             ],
             "type": "string"
+          },
+          "startAheadMs": {
+            "description": "How far after where it resumes, in ms, a start on a ladder may begin: on a chunk's start, which a device seeks to fastest; absent for none",
+            "format": "int64",
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "startBehindMs": {
+            "description": "How far before where it resumes, in ms, a start on a ladder may begin: on a chunk's start, which a device seeks to fastest; absent for none",
+            "format": "int64",
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "startPointMs": {
+            "description": "Where this start asks to begin, in ms, which its player alone knows; the window chooses the chunk around it; absent for where the film was left",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "required": [

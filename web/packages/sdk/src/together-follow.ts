@@ -133,6 +133,7 @@ export class GroupFollower {
       refill: this.#refill,
       loadSpeed: this.#loadSpeed,
       shownAgain: this.#shownAgain,
+      startsAheadAtMs: options.startsAheadAtMs,
     });
     const startGate = startGateOf(media);
     this.#startGate = startGate;

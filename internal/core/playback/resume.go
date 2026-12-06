@@ -36,6 +36,18 @@ func (service *Service) resumePositionMs(ctx context.Context, userID, fileID, du
 		credits.EndOf(fileID, durationMs)), nil
 }
 
+// startPositionMs is where a playback starts before its ladder chooses its chunk: pointMs, where its
+// player asked a point it alone knows (D628 §6), a Watch Together viewer's ahead of its group (D628
+// §4); else where the person left the file.
+func (service *Service) startPositionMs(ctx context.Context, userID, fileID, durationMs int64, pointMs *int64) (
+	int64, error,
+) {
+	if pointMs != nil {
+		return *pointMs, nil
+	}
+	return service.resumePositionMs(ctx, userID, fileID, durationMs)
+}
+
 // startOnLadderInto starts the playback on its film's ladder where startOnLadder does, and says so in
 // started: on a ladder it resumes at the start of the chunk the request's window chose around where it
 // was left, on the chunk's keyframe, as a device decodes every frame from there to a later point

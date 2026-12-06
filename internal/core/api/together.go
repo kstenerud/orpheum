@@ -169,6 +169,10 @@ type ViewerPlaybackInput struct {
 		PlayableFormats   PlayableFormatsBody `json:"playableFormats"`
 		SoundRange        string              `doc:"The range the viewer plays sound at: full, or narrowed by light compression or night mode; full where left out (D598 §2)" enum:"full,light,night" json:"soundRange,omitempty" required:"false"` //nolint:lll // one struct tag
 		IsDialogueBoostOn bool                `doc:"Whether the viewer plays with the dialogue boost; off where left out (D598 §2)" json:"isDialogueBoostOn,omitempty" required:"false"`                                                            //nolint:lll // one struct tag
+
+		// A viewer's start asks a point ahead of its group and a window around it (D628 §4).
+		StartPointBody
+		StartWindowBody
 	}
 	ClientFacts
 }
@@ -587,10 +591,15 @@ func (server *Server) playTogether(ctx context.Context, input *ViewerPlaybackInp
 	started, err := dependencies.Playback.Start(ctx, holder, playback.Request{
 		FileID: holder.OnlyFileID, PlayableFormats: playableFormatsOf(input.Body.PlayableFormats),
 		ClientAddress: input.clientAddress, ViewersSound: input.viewersSound(),
+		StartPointMs: input.Body.StartPointMs, StartBehindMs: input.Body.StartBehindMs,
+		StartAheadMs: input.Body.StartAheadMs,
 	})
 	sessionID, memberID, _ := dependencies.Together.MemberOf(credential)
 	who := []any{
 		"sessionId", sessionID, "memberId", memberID, logKeyFileID, holder.OnlyFileID, "userAgent", input.userAgent,
+	}
+	if input.Body.StartPointMs != nil {
+		who = append(who, "startPointMs", *input.Body.StartPointMs)
 	}
 	if unreadable, isUnreadable := errors.AsType[*library.UnreadableError](err); isUnreadable {
 		server.logPlaybackRefused(ctx, who, err)

@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import { isOnWirelessTarget } from "@orpheum/player";
+import {
+  followGroup,
+  playedMutedEvent,
+  soundOnAtTap,
+  type TellsCannotKeepUp,
+  type TogetherConnection,
+} from "@orpheum/sdk";
+import { useCallback, useEffect, useState, type RefObject } from "react";
+
+import { pageThatPausesWhenHidden } from "./handheld.ts";
+import { useDiagnosisNotes } from "./together-diagnosis.ts";
+import { monotonicMs } from "./use-together.ts";
+
+/**
+ * What a viewer's video follows: the session's connection. Its volume is the video's own, which the
+ * player's 🔈 sets (D440 §2).
+ */
+export interface Following {
+  readonly connection: TogetherConnection & TellsCannotKeepUp;
+}
+
+/** Whether the film plays muted, the browser having refused its sound, and the tap that turns it on. */
+export interface MutedFilm {
+  readonly isMuted: boolean;
+  readonly turnSoundOn: () => void;
+}
+
+/**
+ * Makes the video follow the group while it plays fileId, waiting at startsAheadAtMs where its start
+ * began ahead of the playing group (D628 §4), and says when it plays
+ * muted: a browser refuses a film's sound that no recent tap started, and a guest's starts
+ * long after their Join (playedMutedEvent).
+ */
+export function useFollowing(
+  videoRef: RefObject<HTMLVideoElement | null>,
+  film: {
+    readonly fileId: number;
+    readonly following: Following;
+    readonly startsAheadAtMs: number | undefined;
+  },
+): MutedFilm {
+  const { fileId, startsAheadAtMs } = film;
+  const { connection } = film.following;
+  const [isMuted, setIsMuted] = useState(false);
+  // The rights the welcome gave, known by the time a film is on: a link's never change.
+  const { canPlayPause, canSeek } = connection.snapshot().rights;
+  useDiagnosisNotes(videoRef, connection);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video === null) {
+      return undefined;
+    }
+    const onPlayedMuted = (): void => {
+      setIsMuted(true);
+    };
+    video.addEventListener(playedMutedEvent, onPlayedMuted);
+    const stopFollowing = followGroup(video, connection, {
+      fileId,
+      // A player's own presses never move to another episode: that is the Up next offer's.
+      leads: { canPlayPause, canSeek, canNext: false },
+      monotonicMs,
+      page: pageThatPausesWhenHidden(),
+      // On an AirPlay receiver its sync gives the receiver room (D522 §2).
+      isOnWirelessTarget: () => isOnWirelessTarget(video),
+      // A start ahead of its playing group waits where it began for the group (D628 §4).
+      startsAheadAtMs,
+    });
+    return () => {
+      stopFollowing();
+      video.removeEventListener(playedMutedEvent, onPlayedMuted);
+    };
+  }, [videoRef, connection, fileId, canPlayPause, canSeek, startsAheadAtMs]);
+  const turnSoundOn = useCallback(() => {
+    const video = videoRef.current;
+    if (video !== null) {
+      soundOnAtTap(video, connection);
+    }
+    setIsMuted(false);
+  }, [videoRef, connection]);
+  // While the film plays muted, any tap on the page turns its sound on, as any tap plays the voices
+  // the browser refused: an iPhone guest tapped once for the film and again for the voices (the
+  // owner, 2026-10-13: "only needs to tap once to hear both video and voice").
+  useEffect(() => {
+    if (!isMuted) {
+      return undefined;
+    }
+    document.addEventListener("click", turnSoundOn, true);
+    return () => {
+      document.removeEventListener("click", turnSoundOn, true);
+    };
+  }, [isMuted, turnSoundOn]);
+  return { isMuted, turnSoundOn };
+}
