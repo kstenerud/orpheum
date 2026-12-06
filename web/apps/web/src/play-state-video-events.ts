@@ -2,6 +2,7 @@
 
 import {
   eventContextOf,
+  isStartedByItsPlayback,
   seekTo,
   skippedByOf,
   type MediaSessionAction,
@@ -295,6 +296,16 @@ export interface EventContexts {
   readonly started: () => PlayEventContext;
 }
 
+/**
+ * Seeks video to where its playback resumes, unless its playback starts it there itself: a chunked
+ * playback's hls.js does, on its chunk's first frame, and leaves a seek made before its own be (D626).
+ */
+function seekWhereItResumes(video: HTMLVideoElement, resumePositionMs: number): void {
+  if (!isStartedByItsPlayback(video)) {
+    seekTo(video, resumePositionMs);
+  }
+}
+
 /** What reportVideoEvents hands back: where the video last was while it held media, and how to stop. */
 export interface VideoEventReporting {
   readonly lastPositionMs: () => number;
@@ -303,7 +314,7 @@ export interface VideoEventReporting {
 
 /**
  * Tells the reporter what the video does, and how long it took to start (startupListeners), and
- * starts it at the playback's resumePositionMs. Events from a video with no media are ignored, and
+ * starts it at the playback's resumePositionMs where its playback does not itself. Events from a video with no media are ignored, and
  * where it was when it last held some is kept: an emptied video is at 0:00, which the person did not
  * watch. A position told while seeking is not kept: Firefox tells of a seek's new position before
  * its seeking event, and every seek was logged as from where it went.
@@ -321,7 +332,7 @@ export function reportVideoEvents(
   const listeners: Record<string, () => void> = {
     loadedmetadata: () => {
       if (isResuming) {
-        seekTo(video, resumePositionMs);
+        seekWhereItResumes(video, resumePositionMs);
       }
     },
     pause: whileItHoldsMedia(() => {
@@ -360,7 +371,7 @@ export function reportVideoEvents(
     video.addEventListener(event, listener);
   }
   if (isResuming && video.readyState >= HTMLMediaElement.HAVE_METADATA) {
-    seekTo(video, resumePositionMs);
+    seekWhereItResumes(video, resumePositionMs);
   }
   return {
     lastPositionMs: () => lastHeldPositionMs,

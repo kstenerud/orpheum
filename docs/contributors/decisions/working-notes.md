@@ -35139,3 +35139,9 @@ start 0.2 s.
 3. **Nothing else moves.** A file played as it is starts where it was left (its browser seeks by
    the file's own keyframes); a player's own moves between ways of playing, a stall's restart, a
    seek and a session's position (D285) keep their points.
+4. **A chunked playback's video is put at its start by hls.js alone.** A picture's first frame comes
+   a frame after its chunk's start, and hls.js starts on that frame where its own seek is the first;
+   the page's seek at the video's metadata came before it, hls.js left it be, and the video waited
+   before the frame until hls.js skipped the hole: 1.2 s of the first start measured on §1 (playing
+   4.1 s after the press). The page now seeks only a video its playback does not start itself
+   (`isStartedByItsPlayback`): a file played as it is, and a playlist its browser plays alone.

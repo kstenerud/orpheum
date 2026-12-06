@@ -63,6 +63,7 @@ import {
 import { tellNextChunkLoad } from "./next-chunk.ts";
 import { skipChunksNotMade } from "./skip-unmade.ts";
 import { watchStalls, type WatchedMedia } from "./stalls.ts";
+import { attachedStartingItself } from "./starts-itself.ts";
 import { endAtTheLastFrame } from "./end-of-stream.ts";
 import { stepOverHoles } from "./holes.ts";
 import { tellOfferedRungs } from "./offered-rungs.ts";
@@ -778,12 +779,12 @@ export function playChunked(
   );
   const stopListening = stopsAsAirPlayTakesOver({ hls, video }, options, stops);
   hls.loadSource(url);
-  hls.attachMedia(video);
+  const detach = attachedStartingItself(hls, video);
   return {
     ...soundChoice,
     destroy: () => {
       stopListening();
-      hls.destroy();
+      detach();
     },
     ...qualitiesOf(hls, linkKbps),
     estimateKbps: linkKbps,
