@@ -49,6 +49,20 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A115 — Handed the owner Trakt walk steps the lead could walk itself (2026-12-06)
+
+- **What happened:** after D622 was built, the lead walked the steps it could reach through the
+  API and listed the rest ("a real play to its finish", unlink and relink, the look of the card
+  and the confirmation in a browser) as "still yours to walk". The lead has a browser that plays
+  staging's films, staging's `admin` to sign in as, and the Trakt account of the owner to test with
+  freely; only a new link needs the owner, for its code. A103 already says to walk on the lead's
+  own means before handing a walk over.
+- **Caught by:** the owner: "The trakt VQs look like things you could do yourself. You can play
+  movies and watch trakt."
+- **Gate:** none can check it. Before a step is listed for the owner, the lead names what in it
+  only the owner has (a device, a sign-in, a judgement of the look); with nothing to name, the
+  step is the lead's.
+
 ### A114 — Reported a test device's unlock as a credential incident, and asked the owner about it (2026-12-05)
 
 - **What happened:** a walk agent typed the Pixel's lock PIN into Chrome, and the lead listed
