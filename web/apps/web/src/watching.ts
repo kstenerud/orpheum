@@ -69,7 +69,9 @@ function asksForTheOriginal(cause: StartCause): boolean {
  * to. A device seeks to a chunk's start, its one keyframe, fastest; the core starts on the chunk start
  * closest to the point within the window, else on the start of the chunk holding the point (D626).
  */
-export const soloStartWindow = { startBehindMs: 3000, startAheadMs: 500 } as const;
+export const soloStartWindow: Required<
+  Pick<components["schemas"]["StartPlaybackInputBody"], "startBehindMs" | "startAheadMs">
+> = { startBehindMs: 3000, startAheadMs: 500 };
 
 /** How many playbacks this page has asked for since it loaded, which the server logs beside each. */
 const pageStarts = { count: 0 };
