@@ -6476,3 +6476,9 @@ the client's files is renewed only as a page loads, so it still named the file. 
 the owner as `TestCrossOrigin…` pins the header as unexposed: expose it, so such a page reloads at
 the first safe moment as elsewhere. **Done** (the owner, 2026-12-06: *"1: yes"*): the header is
 exposed.
+
+**A relay test fails where its port is taken again (the gate, 2026-12-06, once).**
+`TestService_LeavesAFailingRelayOutAndTakesItBackAtThePass` closes its relay and starts another
+on the same address; the address lies in the range the relays of tests running beside it take
+their relay ports from (40000 to 49999), and the start failed with "address already in use". It
+passed three times alone. Not fixed: the test wants an address nothing else can take.
