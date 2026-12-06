@@ -118,7 +118,7 @@ type StartPlaybackOutputBody struct {
 	// Preferences are the person's choices for this file, which the player starts with.
 	Preferences PlaybackPreferencesBody `json:"preferences"`
 	// ResumePositionMs is where the player starts, without asking (D188): where the person
-	// left the file, or 0.
+	// left the file, on a ladder the start of the chunk holding that (D626), or 0.
 	ResumePositionMs int64 `json:"resumePositionMs"`
 	// MediaToken names this playback in its reports; it grants nothing alone (D217 §2).
 	MediaToken string `json:"mediaToken"`

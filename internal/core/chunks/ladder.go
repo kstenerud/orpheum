@@ -40,12 +40,18 @@ func (service *Service) StartOnLadder(
 	chosen, isBelowTheLowest := film.startingPicture(offered.pictures, linkKbps, sharePercent)
 	held := film.heldByUpload(offered, playback, chosen)
 	fast, expectedSpeedPercent, expectedSpeedFrom := service.heldByNodeSpeed(ctx, film, offered, held)
-	return service.startAt(ctx, playback, film, offered, chosenPicture{
-		stream: offered.pictures[fast], isBelowTheLowest: isBelowTheLowest, chunk: film.grid.chunkAt(positionMs),
+	chunk := film.grid.chunkAt(positionMs)
+	offer, err := service.startAt(ctx, playback, film, offered, chosenPicture{
+		stream: offered.pictures[fast], isBelowTheLowest: isBelowTheLowest, chunk: chunk,
 		isHeldByUpload: held != chosen, sharePercent: sharePercent,
 		uploadCeiling: offered.pictures[held], bound: startBoundOf(linkKbps, chosen, held, fast),
 		expectedSpeedPercent: expectedSpeedPercent, expectedSpeedFrom: expectedSpeedFrom,
 	})
+	if err != nil {
+		return Offer{}, err
+	}
+	offer.StartsEarlierMs = film.grid.earlierToChunkStartMs(chunk, positionMs)
+	return offer, nil
 }
 
 // StartBound is what bounded the quality a playback starts on its ladder at, as its log line says it.

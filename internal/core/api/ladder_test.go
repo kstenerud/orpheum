@@ -3,6 +3,8 @@
 package api_test
 
 import (
+	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -48,5 +50,37 @@ func TestPlayback_AFilmItsDeviceCannotPlayStartsOnItsLadderAtItsMasterPlaylist(t
 	// The start says the share of the link its player chooses within (the constants sweep, 2026-10-20).
 	if after.OnLadder != nil && after.OnLadder.LinkSharePercent != 70 {
 		t.Errorf("the start's share of the link is %d%%; want the setting's 70", after.OnLadder.LinkSharePercent)
+	}
+}
+
+// A playback resuming on its ladder starts where the chunk holding its saved point starts, on the
+// chunk's keyframe, as a device decodes every frame from it to a later point before it shows one;
+// what is saved is not moved (D626). Film 2, 20 minutes long, is cut every 10 s.
+func TestPlayback_AResumeOnItsLadderStartsWhereItsChunkStarts(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	keyframes := make([]string, 120)
+	for n := range keyframes {
+		keyframes[n] = strconv.Itoa(n * 10_000)
+	}
+	err := harness.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
+		return queries.UpsertVideoTimeline(t.Context(), sqlcgen.UpsertVideoTimelineParams{
+			PayloadHash: []byte{0x0c, 0x0d}, KeyframesMsJSON: "[" + strings.Join(keyframes, ",") + "]",
+			BytesInEachSecondJSON: "[" + strings.Repeat("300000,", 1199) + "300000]",
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := harness.play(t, user, chrome(2))
+	if sent := harness.report(t, user, first, reportBody(1, 617_000, 0)); sent.status != http.StatusOK {
+		t.Fatalf("the report: %d %s", sent.status, sent.body)
+	}
+	resumed := harness.play(t, user, chrome(2))
+	if resumed.OnLadder == nil || resumed.ResumePositionMs != 610_000 {
+		t.Errorf("film 2, left at 10:17, resumes at %d ms (on its ladder: %t); want 610000, its chunk's start",
+			resumed.ResumePositionMs, resumed.OnLadder != nil)
 	}
 }

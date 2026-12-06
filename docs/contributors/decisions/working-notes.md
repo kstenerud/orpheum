@@ -35053,7 +35053,7 @@ chunk made.
 ## D624 — A start makes the sound its player starts on; a resume stays where it was left; a file is not opened on focus
 
 **Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06); §1 **built**; §2 and §3 decide
-that nothing is built.
+that nothing is built. §2 is amended by D626: a resume on a ladder starts at its chunk's start.
 
 **Context.** After D623 a cold start's second stream's first chunk still came up to 650 ms after
 its first's, and hls.js appends nothing until both are in. The lead proposed making the first
@@ -35112,3 +35112,30 @@ quarter second regardless.
    `chunkHoldLongest` (30 s), answered with the chunk's head once made and 425 at the hold's end;
    the player's stream controllers (`madeWaitingControllers`) send it by the SDK's `chunkMade`,
    apart from hls.js's loader, and give it up after `chunkMadeWaitAtMostMs` (35 s).
+
+## D626 — A resume on a ladder starts at its chunk's start
+
+**Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06: *"Let's just do option 1."*);
+**built**. Amends D624 §2, which left a resume where it was saved.
+
+**Context.** D624 §2 did not build a start at the chunk's boundary because a desktop browser
+gained nothing from it, and said a Fire TV was not measured. Measured since (the lead's Fire TV
+Stick of 2020, Silk, staging, six resumes started with the remote, 2026-12-06): playing came 2.7 to
+7.5 s after the press, and the seek to the saved point alone took 0.2 to 4.8 s. A chunk has one
+keyframe, at its start (the encoder forces keyframes only there, and the grid cuts a copied
+picture on its own), so the stick's decoder works through every frame from the chunk's start to
+the point before it shows one: a point 7 s into its chunk took over 4 s, one near its chunk's
+start 0.2 s.
+
+**Decision.**
+
+1. **A playback that starts on a ladder resumes at the start of the chunk that holds the saved
+   point**, up to one chunk earlier, for every device: the core answers `resumePositionMs` at the
+   chunk's start (`chunks.Offer.StartsEarlierMs`). The owner, of D624 §2: *"Nobody's going to
+   notice if it resumes a tiny bit earlier."*
+2. **What is saved is not moved by the start.** A title's page and a row's progress show the saved
+   point; once the playback plays, its reports save where it is, as ever. A person who leaves at
+   once resumes at the same chunk's start, never earlier with each start.
+3. **Nothing else moves.** A file played as it is starts where it was left (its browser seeks by
+   the file's own keyframes); a player's own moves between ways of playing, a stall's restart, a
+   seek and a session's position (D285) keep their points.

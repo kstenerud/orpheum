@@ -195,7 +195,8 @@ type Started struct {
 	// SoundRange is the range the device asking plays sound at (D336 §2, §5), kept for its device:
 	// the full range, or narrowed, which the server makes. A change re-asks for the film.
 	SoundRange preferences.SoundRange
-	// ResumePositionMs is where the player starts: where the person left the file, or 0.
+	// ResumePositionMs is where the player starts: where the person left the file, on a ladder the
+	// start of the chunk holding that (D626), or 0.
 	ResumePositionMs int64
 	// SoundOffsetMs is how far the device asking moves its sound from its picture, later when
 	// positive and earlier when negative; 0 for none, and for a viewer with no device.
@@ -310,12 +311,9 @@ func (service *Service) Start(ctx context.Context, holder Holder, request Reques
 		isSoundUnlevelled: !started.Preferences.IsLevellingOn,
 	}
 	playback.used, playback.startingAudio = used, started.StartingAudio
-	started.OnLadder, started.NotOnLadderBecause, err = service.startOnLadder(ctx, holder, request, playback,
-		started.ResumePositionMs, started.FileBitRateBps/1000)
-	if err != nil {
-		return Started{}, err
+	if ladderErr := service.startOnLadderInto(ctx, holder, request, playback, &started); ladderErr != nil {
+		return Started{}, ladderErr
 	}
-	started.IsOriginalWaitingForTheLink = isOriginalWaiting(request, started.OnLadder)
 	decision = playback.settleWishes(&started)
 	service.keepStart(&playback, started.OnLadder)
 	timing := service.timingNow()

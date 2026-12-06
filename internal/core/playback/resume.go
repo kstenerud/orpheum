@@ -35,3 +35,22 @@ func (service *Service) resumePositionMs(ctx context.Context, userID, fileID, du
 	return thresholds.ResumeAtMs(stored.PositionMs, stored.PositionReadAt, stored.MarkedAt,
 		credits.EndOf(fileID, durationMs)), nil
 }
+
+// startOnLadderInto starts the playback on its film's ladder where startOnLadder does, and says so in
+// started: on a ladder it resumes at the start of the chunk holding where it was left, on the chunk's
+// keyframe, as a device decodes every frame from there to a later point before it shows one (D626).
+func (service *Service) startOnLadderInto(
+	ctx context.Context, holder Holder, request Request, playback tokenPlayback, started *Started,
+) error {
+	var err error
+	started.OnLadder, started.NotOnLadderBecause, err = service.startOnLadder(ctx, holder, request, playback,
+		started.ResumePositionMs, started.FileBitRateBps/1000)
+	if err != nil {
+		return err
+	}
+	if started.OnLadder != nil {
+		started.ResumePositionMs -= started.OnLadder.StartsEarlierMs
+	}
+	started.IsOriginalWaitingForTheLink = isOriginalWaiting(request, started.OnLadder)
+	return nil
+}

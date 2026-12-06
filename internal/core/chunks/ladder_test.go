@@ -41,6 +41,10 @@ func TestStartOnLadder_StartsAtTheFilmsOwnPictureWithNoLinkRemembered(t *testing
 	if runs := queue.runs(t, service); !slices.Equal(runs, want) {
 		t.Errorf("the runs asked for = %+v; want the picture's and the sound's, from chunk 9", runs)
 	}
+	// Chunk 9 starts at 90 s: the offer says how far before the 95 s asked for (D626).
+	if offer.StartsEarlierMs != 5000 {
+		t.Errorf("the start is %d ms earlier than asked; want 5000, to chunk 9's start", offer.StartsEarlierMs)
+	}
 }
 
 // A link remembered starts the playback at the highest picture within its share: the film's own on

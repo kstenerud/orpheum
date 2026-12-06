@@ -629,8 +629,9 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D621](working-notes.md#d621--one-way-to-tell-listeners-inside-the-server-a-typed-topic-per-fact) One way to tell listeners inside the server: a typed topic per fact
 - [D622](working-notes.md#d622--for-a-linked-person-trakt-is-the-truth-of-what-is-watched-orpheums-plays-reference-trakts-entries) For a linked person Trakt is the truth of what is watched; Orpheum's plays reference Trakt's entries
 - [D623](working-notes.md#d623--a-chunk-being-made-is-asked-for-again-on-a-flat-quarter-second-taken-by-the-node-as-it-is-made-and-a-list-loads-plays-code-ahead) A chunk being made is asked for again on a flat quarter second, taken by the node as it is made, and a list loads Play's code ahead
-- [D624](working-notes.md#d624--a-start-makes-the-sound-its-player-starts-on-a-resume-stays-where-it-was-left-a-file-is-not-opened-on-focus) A start makes the sound its player starts on; a resume stays where it was left; a file is not opened on focus
+- [D624](working-notes.md#d624--a-start-makes-the-sound-its-player-starts-on-a-resume-stays-where-it-was-left-a-file-is-not-opened-on-focus) A start makes the sound its player starts on; a resume stays where it was left; a file is not opened on focus — *revisited by D626*
 - [D625](working-notes.md#d625--a-chunk-being-made-is-waited-for-not-asked-for-on-a-clock-the-cores-held-request-wakes-at-the-nodes-word) A chunk being made is waited for, not asked for on a clock: the core's held request wakes at the node's word
+- [D626](working-notes.md#d626--a-resume-on-a-ladder-starts-at-its-chunks-start) A resume on a ladder starts at its chunk's start
 
 ## Archived
 

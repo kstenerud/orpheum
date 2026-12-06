@@ -312,3 +312,12 @@ func (grid Grid) chunkAt(positionMs int64) int {
 	}
 	return n - 1
 }
+
+// earlierToChunkStartMs is how far before positionMs chunk n starts: what a playback from positionMs
+// starts earlier by, to start on the chunk's keyframe (D626); 0 for a chunk starting at or after it.
+func (grid Grid) earlierToChunkStartMs(n int, positionMs int64) int64 {
+	if n < 0 || n >= len(grid.StartsMs) {
+		return 0
+	}
+	return max(0, positionMs-grid.StartsMs[n])
+}
