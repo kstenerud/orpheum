@@ -73,6 +73,20 @@ describe("where a start's time went after it asked (the owner, 2026-12-06)", () 
     });
   });
 
+  it("says when its first media chunk was first asked for, and when its last stream's first came", () => {
+    expect(
+      startStepFields(
+        { askedMs: 1000, decidedMs: 1100 },
+        { firstFragmentAskedMs: 1140.2, firstFragmentMs: 2450, lastFirstFragmentMs: 3690.6 },
+        undefined,
+      ),
+    ).toEqual({
+      firstFragmentAskedAfterMs: 140,
+      firstFragmentAfterMs: 1450,
+      lastFirstFragmentAfterMs: 2691,
+    });
+  });
+
   it("says a direct start's metadata, and no step it did not reach", () => {
     expect(startStepFields({ askedMs: 1000, decidedMs: 1100 }, undefined, 1450)).toEqual({
       metadataAfterMs: 450,

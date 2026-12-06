@@ -9652,6 +9652,11 @@
             "minimum": 0,
             "type": "integer"
           },
+          "firstFragmentAskedAfterMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
           "firstFragmentLoadMs": {
             "format": "int64",
             "minimum": 0,
@@ -9664,6 +9669,11 @@
           },
           "isPictureWatched": {
             "type": "boolean"
+          },
+          "lastFirstFragmentAfterMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
           },
           "loadedAheadMs": {
             "format": "int64",

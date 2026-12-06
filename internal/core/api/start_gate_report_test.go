@@ -108,3 +108,28 @@ func TestReport_AStartSaysWhereItsTimeWent(t *testing.T) {
 		t.Errorf("the log has no direct start's metadata time:\n%s", logged)
 	}
 }
+
+// TestReport_AStartSaysItsAsksAgainAndItsLastStream: a chunked start's first media fragment first
+// asked for, and the last of its streams' first fragment loaded, are logged in their place among its
+// steps, so the time spent asking again after the core's 425 and waiting on the other stream shows.
+func TestReport_AStartSaysItsAsksAgainAndItsLastStream(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	playing := harness.play(t, user, chrome(1))
+	body := reportBody(1, 10_000, 0)
+	body["startup"] = map[string]any{
+		"decidedAfterMs": 110, "firstDataAfterMs": 2737, "playingAfterMs": 2737,
+		"manifestAfterMs": 130, "firstFragmentAskedAfterMs": 140, "firstFragmentAfterMs": 1450,
+		"firstFragmentLoadMs": 23, "lastFirstFragmentAfterMs": 2690, "firstAppendAfterMs": 2728,
+	}
+	if answer := harness.report(t, user, playing, body); answer.status != http.StatusOK {
+		t.Fatalf("the report: %d %s", answer.status, answer.body)
+	}
+	want := `"manifestAfterMs":130,"firstFragmentAskedAfterMs":140,"firstFragmentAfterMs":1450,` +
+		`"firstFragmentLoadMs":23,"lastFirstFragmentAfterMs":2690,"firstAppendAfterMs":2728`
+	if logged := harness.logs.String(); !strings.Contains(logged, want) {
+		t.Errorf("the log has no %s:\n%s", want, logged)
+	}
+}

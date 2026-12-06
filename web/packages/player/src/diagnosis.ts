@@ -64,6 +64,8 @@ interface Kept {
   codecs: Map<string, string>;
   /** When its start's steps were reached (StartSteps). */
   start: StartSteps;
+  /** The streams ("main", "audio") that have loaded a media chunk, for StartSteps' lastFirstFragmentMs. */
+  fragmentTypesLoaded: Set<string>;
 }
 
 /**
@@ -76,6 +78,16 @@ export interface StartSteps {
   manifestMs?: number;
   firstFragmentMs?: number;
   firstFragmentLoadMs?: number;
+  /**
+   * When hls.js first began a media chunk's load: from it to firstFragmentMs, less that chunk's own
+   * load, it asked again after the core's 425, "being made".
+   */
+  firstFragmentAskedMs?: number;
+  /**
+   * When the last of its streams, picture and sound, to load a first media chunk loaded it: hls.js
+   * makes no buffer, and so appends nothing, until each has (its buffer controller's tracksReady).
+   */
+  lastFirstFragmentMs?: number;
   firstAppendMs?: number;
 }
 
@@ -178,31 +190,55 @@ function keepSteps(hls: DiagnosedHls, diagnosis: Kept, nowMs: () => number): voi
   for (const event of stepEvents) {
     hls.on(event, (_event, data) => {
       keepStep(diagnosis, stepText(event, data));
-      Object.assign(diagnosis.start, startStepOf(diagnosis.start, { event, data }, nowMs));
+      const told = { event, data };
+      Object.assign(diagnosis.start, startStepOf(diagnosis, told, nowMs));
     });
   }
 }
 
 /**
- * The start's steps a step hls.js told reaches, at nowMs: its first playlist loaded, or its first
- * media chunk loaded and that chunk's own load; none for any other.
+ * The start's steps a step hls.js told reaches, at nowMs: its first playlist loaded, its first media
+ * chunk's load begun, or a stream's first media chunk loaded, the first of all with its own load;
+ * none for any other. A subtitle's chunk is none: nothing waits on it to play.
  */
 function startStepOf(
-  start: Readonly<StartSteps>,
+  diagnosis: Pick<Kept, "start" | "fragmentTypesLoaded">,
   told: { readonly event: string; readonly data: StepData },
   nowMs: () => number,
 ): StartSteps {
   const levelLoaded: string = Hls.Events.LEVEL_LOADED;
-  const fragLoaded: string = Hls.Events.FRAG_LOADED;
+  const { start } = diagnosis;
   const { event, data } = told;
   if (event === levelLoaded) {
     return start.manifestMs === undefined ? { manifestMs: nowMs() } : {};
   }
-  const isFirstMediaChunk =
-    event === fragLoaded && data.frag !== undefined && data.frag.sn !== "initSegment";
-  return isFirstMediaChunk && start.firstFragmentMs === undefined
-    ? { firstFragmentMs: nowMs(), ...loadOf(data.frag.stats?.loading) }
-    : {};
+  const chunk = data.frag;
+  return chunk === undefined || chunk.sn === "initSegment" || chunk.type === "subtitle"
+    ? {}
+    : chunkStepOf(diagnosis, { event, chunk }, nowMs);
+}
+
+/** The start's steps a media chunk's load begun or ended reaches (startStepOf). */
+function chunkStepOf(
+  diagnosis: Pick<Kept, "start" | "fragmentTypesLoaded">,
+  told: { readonly event: string; readonly chunk: NonNullable<StepData["frag"]> },
+  nowMs: () => number,
+): StartSteps {
+  const fragLoading: string = Hls.Events.FRAG_LOADING;
+  const fragLoaded: string = Hls.Events.FRAG_LOADED;
+  const { start, fragmentTypesLoaded } = diagnosis;
+  const { event, chunk } = told;
+  if (event === fragLoading) {
+    return start.firstFragmentAskedMs === undefined ? { firstFragmentAskedMs: nowMs() } : {};
+  }
+  if (event !== fragLoaded || fragmentTypesLoaded.has(chunk.type)) {
+    return {};
+  }
+  fragmentTypesLoaded.add(chunk.type);
+  const atMs = nowMs();
+  return start.firstFragmentMs === undefined
+    ? { firstFragmentMs: atMs, lastFirstFragmentMs: atMs, ...loadOf(chunk.stats?.loading) }
+    : { lastFirstFragmentMs: atMs };
 }
 
 /** A chunk's own load, from when hls.js began it to when it ended, where it tells both. */
@@ -392,6 +428,7 @@ function newKept(): Kept {
     samples: "",
     codecs: new Map(),
     start: {},
+    fragmentTypesLoaded: new Set(),
   };
 }
 

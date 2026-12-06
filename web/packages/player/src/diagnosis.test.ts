@@ -275,8 +275,44 @@ describe("where a chunked start's time went (the owner, 2026-12-06)", () => {
       manifestMs: 100,
       firstFragmentMs: 400,
       firstFragmentLoadMs: 140,
+      lastFirstFragmentMs: 400,
       firstAppendMs: 450,
     });
     expect(startStepsOf(new EventTarget())).toBeUndefined();
+  });
+
+  it("keeps when its first media chunk was first asked for, and when the last stream's first chunk came", () => {
+    const listeners = new Map<string, (event: string, data: unknown) => void>();
+    const hls = {
+      on: (event: string, listener: (event: string, data: unknown) => void) => {
+        listeners.set(event, listener);
+      },
+    } as unknown as DiagnosedHls;
+    const video = new EventTarget();
+    let nowMs = 100;
+    diagnose(hls, video, () => nowMs);
+    const tell = (event: string, data: unknown): void => {
+      listeners.get(event)?.("", data);
+    };
+    tell(Hls.Events.FRAG_LOADING, { frag: { level: 0, sn: "initSegment", type: "main" } });
+    nowMs = 120;
+    tell(Hls.Events.FRAG_LOADING, { frag: { level: 0, sn: 1, type: "main" } });
+    // Asked again after the core's 425: the first ask is the one kept.
+    nowMs = 370;
+    tell(Hls.Events.FRAG_LOADING, { frag: { level: 0, sn: 1, type: "main" } });
+    nowMs = 900;
+    tell(Hls.Events.FRAG_LOADED, { frag: { level: 0, sn: 1, type: "main" } });
+    nowMs = 1000;
+    tell(Hls.Events.FRAG_LOADED, { frag: { level: 0, sn: 2, type: "main" } });
+    tell(Hls.Events.FRAG_LOADED, { frag: { level: 0, sn: 1, type: "subtitle" } });
+    nowMs = 1900;
+    tell(Hls.Events.FRAG_LOADED, { frag: { level: 0, sn: 1, type: "audio" } });
+    nowMs = 2500;
+    tell(Hls.Events.FRAG_LOADED, { frag: { level: 0, sn: 2, type: "audio" } });
+    expect(startStepsOf(video)).toEqual({
+      firstFragmentAskedMs: 120,
+      firstFragmentMs: 900,
+      lastFirstFragmentMs: 1900,
+    });
   });
 });

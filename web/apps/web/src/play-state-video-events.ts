@@ -106,8 +106,10 @@ export function startStepFields(
     keep("metadataAfterMs", metadataAtMs);
   } else {
     keep("manifestAfterMs", steps.manifestMs);
+    keep("firstFragmentAskedAfterMs", steps.firstFragmentAskedMs);
     keep("firstFragmentAfterMs", steps.firstFragmentMs);
     keep("firstFragmentLoadMs", steps.firstFragmentLoadMs, 0);
+    keep("lastFirstFragmentAfterMs", steps.lastFirstFragmentMs);
     keep("firstAppendAfterMs", steps.firstAppendMs);
   }
   return fields;
@@ -117,8 +119,10 @@ export function startStepFields(
 type AfterAskField =
   | "manifestAfterMs"
   | "metadataAfterMs"
+  | "firstFragmentAskedAfterMs"
   | "firstFragmentAfterMs"
   | "firstFragmentLoadMs"
+  | "lastFirstFragmentAfterMs"
   | "firstAppendAfterMs";
 
 /** The fields of a start's report that say where its time went (startStepFields). */

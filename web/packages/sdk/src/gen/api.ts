@@ -6404,10 +6404,14 @@ export interface components {
             /** Format: int64 */
             firstFragmentAfterMs?: number;
             /** Format: int64 */
+            firstFragmentAskedAfterMs?: number;
+            /** Format: int64 */
             firstFragmentLoadMs?: number;
             /** Format: int64 */
             hardwareConcurrency?: number;
             isPictureWatched?: boolean;
+            /** Format: int64 */
+            lastFirstFragmentAfterMs?: number;
             /** Format: int64 */
             loadedAheadMs?: number;
             /** Format: int64 */
