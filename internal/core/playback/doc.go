@@ -321,7 +321,10 @@
 //     its own position, apart from the one it reports and resumes from.
 //   - D165: the log records state changes and spans; an offline device must not rewind.
 //   - D180: a prepared rendition's play state is its source's.
-//   - D81: play state is an append-only event log plus a guarded position.
+//   - D81: play state is an event log plus a guarded position. The log is not append-only: a report
+//     appends to it (playLog.appendEvent, appendSpan), but FoldWatchingOfPurgedFiles deletes a purged
+//     file's events and spans (D306 §8), MoveWatchingToCopysFile re-keys a copy's onto the file it
+//     is confirmed to be (D363 §2), and ForgetWatchingOf deletes a removed person's (D173 §4.6).
 //   - D191: signed-in Watch Together viewing is also recorded.
 //   - D83, D222: the dialogue boost is a person's. D336: it alone of how a person hears a film needs
 //     the sound made; how a device makes sound is asked of no one.

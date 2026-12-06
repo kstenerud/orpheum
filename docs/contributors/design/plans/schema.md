@@ -1704,9 +1704,9 @@ second writer, or on a writer this table does not name. A table no package write
 | `ordering` | persistent.db | `internal/core/identify` | |
 | `other_video` | persistent.db | `internal/core/identify` | |
 | `person` | persistent.db | `internal/core/identify` | the pass, as a credit first names each, and renames them as TMDB does (step 0067) |
-| `play_event` | persistent.db | `internal/core/playback` | |
+| `play_event` | persistent.db | `internal/core/playback` | each report's changes of play state, appended as reports come (D81) but not append-only: deleted with a purged file (`FoldWatchingOfPurgedFiles`, D306 §8), moved onto the file a copy is confirmed to be (`MoveWatchingToCopysFile`, D363 §2), deleted with a removed person (`ForgetWatchingOf`, D173 §4.6) |
 | `play_position` | persistent.db | `internal/core/playback` | |
-| `play_span` | persistent.db | `internal/core/playback` | |
+| `play_span` | persistent.db | `internal/core/playback` | the spans watched, kept, moved and deleted as `play_event`'s rows are |
 | `purged_watching` | persistent.db | `internal/core/playback` | what deleted files left of each person's watching on their versions, folded as library's purge deletes the files (D306 §8) |
 | `position` | persistent.db | `internal/core/identify` | |
 | `preference` | persistent.db | `internal/core/preferences` | |
