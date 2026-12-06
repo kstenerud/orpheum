@@ -36,7 +36,12 @@ import {
 } from "./chunked.ts";
 import { SoundShift } from "./audio-shift.ts";
 import { chunkLoader } from "./chunk-hls.ts";
-import { chunkLoadPolicy, unansweredAskAgainCount } from "./chunk-load-policy.ts";
+import {
+  beingMadeRetry,
+  ChunkErrorController,
+  chunkLoadPolicy,
+  unansweredAskAgainCount,
+} from "./chunk-load-policy.ts";
 import { FirstPieces } from "./first-piece.ts";
 import { loadsAheadBelowTopS } from "./forward-buffer.ts";
 import { markSeeks, soughtHeader, type LoadingHls } from "./hls.ts";
@@ -95,11 +100,12 @@ describe("whether a playback loads its lowest quality (D506 §3)", () => {
 describe("loading a chunk the core is making (D250 §5)", () => {
   // D514: a sought chunk is made in a quarter to three fifths of a second, and the second's wait
   // before it was asked for again was most of a seek's (staging, 2026-11-17).
-  it("asks again a quarter second after a 425, then doubling the wait, two seconds at most", () => {
-    const retry = chunkLoadPolicy.default.errorRetry;
-    expect(retry === null ? [] : [0, 1, 2, 3, 4].map((count) => delayOf(retry, count))).toEqual([
-      250, 500, 1000, 2000, 2000,
+  // D623: the back-off after a 425 is the wrong shape (the owner, 2026-12-06).
+  it("asks again a quarter second after each 425, the wait never growing (D623)", () => {
+    expect([0, 1, 2, 3, 4].map((count) => delayOf(beingMadeRetry, count))).toEqual([
+      250, 250, 250, 250, 250,
     ]);
+    expect(chunkedHlsConfig({ startPositionS: 0 }).errorController).toBe(ChunkErrorController);
   });
 
   // D514 §2: a chunk lost with its connection waits as long in all as before the quarter second, the
@@ -119,6 +125,7 @@ describe("loading a chunk the core is making (D250 §5)", () => {
       true,
     );
     expect(askingAgainForMs(retry)).toBeGreaterThan(waitAheadAtMostMs);
+    expect(askingAgainForMs(beingMadeRetry)).toBeGreaterThan(waitAheadAtMostMs);
     // A 429, the core having no room to make it, is not asked for again (D250 §6).
     expect(retry?.shouldRetry?.(retry, 0, false, { url: "00001.m4s", code: 429 }, true)).toBe(
       false,

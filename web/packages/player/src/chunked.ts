@@ -18,7 +18,7 @@ import { fromCacheBy } from "./cache-hit.ts";
 import { FirstPieces } from "./first-piece.ts";
 import { recoverFromDecodingErrors } from "./decode-recovery.ts";
 import type { PlaybackFailed } from "./failure.ts";
-import { chunkLoadPolicy } from "./chunk-load-policy.ts";
+import { ChunkErrorController, chunkLoadPolicy } from "./chunk-load-policy.ts";
 import { orpheumAbr, type OrpheumAbr } from "./abr-controller.ts";
 import type { ChoiceWhy, ChoosingOptions } from "./abr-options.ts";
 import { diagnose, diagnosisOf, samplesNoter, stepAndLinkNoter } from "./diagnosis.ts";
@@ -334,6 +334,7 @@ export function chunkedHlsConfig(options: {
     startPosition: options.startPositionS,
     backBufferLength: keptBehindS,
     fragLoadPolicy: chunkLoadPolicy,
+    errorController: ChunkErrorController, // a 425's chunk asked again on a flat wait (D623)
     maxBufferSize: 0,
     maxBufferLength: aheadAtStartS,
     maxMaxBufferLength: aheadAtStartS,

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { LoaderResponse, LoadPolicy } from "hls.js";
+import Hls, { ErrorDetails, Events } from "hls.js";
+import type { ErrorData, LoaderResponse, LoadPolicy, RetryConfig } from "hls.js";
 
 import {
   diskFullStatus,
@@ -19,20 +20,26 @@ import {
 export const chunkFirstByteWaitMs = 30_000;
 
 /**
- * How long after the core's 425, "being made", a chunk is first asked for again, hls.js doubling the
- * wait each time after, to two seconds at most: a quarter second, where it was a second, as a sought
- * chunk is made in a quarter to three fifths of one and the second's wait was most of a seek's
- * (staging, 2026-11-17; D514).
+ * How long after the core's 425, "being made", a chunk is asked for again, each time, the wait never
+ * growing (D623): a quarter second, as a sought chunk is made in a quarter to three fifths of one
+ * (staging, 2026-11-17; D514). The 425 tells the player at once what the core is doing (D250 §5);
+ * hls.js's back-off after it, doubling the wait to two seconds, its count shared by the picture's
+ * and the sound's chunks, put the second stream's first chunk at 1.4–3.4 s on cold starts whose node
+ * had it at 0.6–1.2 s (staging, 2026-12-06).
  */
 export const chunkAskAgainFirstMs = 250;
 
 /**
- * How many times a chunk the core says is being made (425) is asked for again, two seconds apart
- * after the first few: over a minute and a half, longer than a player catching up waits for the run
- * already making its quality to reach where it jumped to, at most a minute of film ahead (D250 §4,
- * §5).
+ * How long, in all, a chunk the core says is being made (425) is asked for again: longer than a
+ * player catching up waits for the run already making its quality to reach where it jumped to, at
+ * most a minute of film ahead (D250 §4, §5). hls.js counts the asks of the picture's and the sound's
+ * chunks together, so it is three minutes while one stream's chunk is being made and a minute and a
+ * half while both are, as the 90 asks two seconds apart were before D623.
  */
-export const chunkAskAgainCount = 90;
+export const chunkBeingMadeWaitMs = 180_000;
+
+/** How many times a chunk the core says is being made (425) is asked for again: chunkBeingMadeWaitMs's. */
+export const chunkAskAgainCount: number = chunkBeingMadeWaitMs / chunkAskAgainFirstMs;
 
 /**
  * How many times in a row a chunk's load that nothing answered (unansweredStatus) is asked for again
@@ -83,23 +90,79 @@ function isChunkAskedAgain(
 }
 
 /**
+ * How a chunk is asked for again after a load that failed otherwise than by a 425: hls.js's
+ * errorRetry, a quarter second after it, the wait doubling each time after, to two seconds at most,
+ * 90 times; a load nothing answered among them (unansweredAskAgainCount).
+ */
+const failedRetry: RetryConfig = {
+  maxNumRetry: 90,
+  retryDelayMs: chunkAskAgainFirstMs,
+  maxRetryDelayMs: 2000,
+  shouldRetry: isChunkAskedAgain,
+};
+
+/**
+ * How a chunk the core answered 425, "being made", is asked for again: every chunkAskAgainFirstMs,
+ * the wait never growing, chunkAskAgainCount times (D623). hls.js has one errorRetry for every failed
+ * load, so ChunkErrorController hands it this one for a 425's.
+ */
+export const beingMadeRetry: RetryConfig = {
+  ...failedRetry,
+  maxNumRetry: chunkAskAgainCount,
+  backoff: "linear",
+};
+
+/**
  * How a chunked playback loads its chunks: waiting as long as the core may hold one being made,
- * and asking again after the core's 425, "being made", a quarter second after it and then up to every
- * two seconds for chunkAskAgainCount
- * times, and after a load nothing answered unansweredAskAgainCount times in a row, at its quality
- * (isChunkAskedAgain); hls.js's own defaults give up after ten seconds, and never ask again after a
- * 425.
+ * asking again after the core's 425, "being made", every quarter second for chunkBeingMadeWaitMs
+ * (beingMadeRetry, by ChunkErrorController), and after a load nothing answered
+ * unansweredAskAgainCount times in a row, at its quality, the wait doubling (isChunkAskedAgain);
+ * hls.js's own defaults give up after ten seconds, and never ask again after a 425.
  */
 export const chunkLoadPolicy: LoadPolicy = {
   default: {
     maxTimeToFirstByteMs: chunkFirstByteWaitMs,
     maxLoadTimeMs: 120_000,
     timeoutRetry: { maxNumRetry: 2, retryDelayMs: 0, maxRetryDelayMs: 0 },
-    errorRetry: {
-      maxNumRetry: chunkAskAgainCount,
-      retryDelayMs: chunkAskAgainFirstMs,
-      maxRetryDelayMs: 2000,
-      shouldRetry: isChunkAskedAgain,
-    },
+    errorRetry: failedRetry,
   },
 };
+
+/**
+ * Has hls.js ask a chunk (or an init) the core answered 425 for again by beingMadeRetry, its wait
+ * flat, where its error controller chose to ask again by the policy's errorRetry, whose wait doubles
+ * with the count of the playback's failed loads, the other stream's 425s among them (D623).
+ */
+function asksBeingMadeAgainFlat(_event: Events.ERROR, data: ErrorData): void {
+  const action = data.errorAction;
+  if (
+    data.details === ErrorDetails.FRAG_LOAD_ERROR &&
+    data.response?.code === tooEarlyStatus &&
+    action?.retryConfig !== undefined
+  ) {
+    action.retryConfig = beingMadeRetry;
+  }
+}
+
+/**
+ * hls.js's error controller, a chunk the core answered 425 asked for again by beingMadeRetry
+ * (D623): hls.js builds it before its stream controllers, so its listener, added after the error
+ * controller's own, changes the action hls.js chose before the controller of the chunk's stream
+ * reads it and sets when to ask again. The load itself still fails with its 425, for every reader
+ * of it (link-wait.ts, the bitrate controller, the diagnosis), and the wait is hls.js's own, which
+ * a seek, a quality's change or destroy ends.
+ */
+export class ChunkErrorController extends Hls.DefaultConfig.errorController {
+  readonly #hls: Hls;
+
+  constructor(hls: Hls) {
+    super(hls);
+    this.#hls = hls;
+    hls.on(Events.ERROR, asksBeingMadeAgainFlat);
+  }
+
+  override destroy(): void {
+    this.#hls.off(Events.ERROR, asksBeingMadeAgainFlat);
+    super.destroy();
+  }
+}

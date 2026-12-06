@@ -165,12 +165,20 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   unthrottled, for good (staging, 2026-10-29; VQ125). `abr-stuck.test.ts`.
 - **A chunk lost with its connection is asked for again at its quality**: a load nothing answered
   (`unansweredStatus`, 0) while the browser is online is asked again by hls.js `unansweredAskAgainCount`
-  (2) times in a row, 1 s and then 2 s later, before hls.js takes it for its quality's failure and
+  (4) times in a row, 250 ms, 500 ms, 1 s and then 2 s later, before hls.js takes it for its quality's failure and
   tries a lower one (`chunkLoadPolicy`); the transport holds it until a connection is up, so it goes
   on the one that replaced the lost. The core's own words, its 404, 422, 429 and 503, fail as before.
   Taken for its quality's failure, a chunk lost with its WebRTC connection forced the owner's Firefox
   from level 5 to 4 for a minute and left a 0.17 s hole (staging, 2026-11-12; idiosyncrasies.md).
-  `load-again.test.ts`.
+  `load-again.test.ts`, `chunk-load-policy.test.ts`.
+- **A chunk the core is making is asked for again on a flat wait**: after the core's 425, a chunk
+  (or an init) is asked again every `chunkAskAgainFirstMs` (250 ms), the wait never growing and
+  never lengthened by the other stream's 425s, for `chunkBeingMadeWaitMs` in all (`beingMadeRetry`,
+  handed to hls.js by `ChunkErrorController`, the error controller `chunkedHlsConfig` gives it). The
+  load still fails with its 425, for link-wait, the bitrate controller and the diagnosis. hls.js's
+  back-off after it, doubling to 2 s with a count the picture's and the sound's chunks share, put a
+  cold start's second stream's first chunk at 1.4–3.4 s, its node having it at 0.6–1.2 s (staging,
+  2026-12-06; the owner, 2026-12-06). `chunk-load-policy.test.ts`, `chunked.test.ts`.
 - **A chunked playback never ends at a load that failed**: a fatal hls.js error that only stopped its
   loading, any but the media's own (MEDIA_ERROR, MUX_ERROR) and the core's 429 and 503, which have
   their own answers (`isLoadStopped`, `src/failure.ts`), is marked recovered, so it is no failure,
