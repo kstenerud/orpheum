@@ -6449,3 +6449,8 @@ the send of a person's earlier plays, two episodes of one season (works 3701 and
 refused for good; neither holds a provider id of its own. The line `traktTitleRefused` names the
 work alone, so the log cannot tell "Trakt knows no such title" from "nothing here to name it by".
 To do: the line says which, and why the two episodes had no id is looked at.
+
+**A pause is sent to Trakt after a film's end, and Trakt ignores it (found walking D622 on staging,
+2026-12-06).** A play to its end is written to Trakt's history, and then the player's end and the
+leaving of the page each send a pause scrobble, which Trakt answers 422: two `traktScrobbleIgnored`
+lines at INFO for every finished play. Nothing is lost. Send no pause for a play already written.
