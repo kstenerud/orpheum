@@ -228,6 +228,9 @@ export class GuestPart {
     this.stopFollowing = followGroup(video, together, {
       fileId,
       leads: leadsNothing,
+      // A receiver's page has no controls of its own: a pause or play its device's remote makes
+      // cannot be marked, so stays its person's, as on any wireless receiver (D630 §1).
+      hasControlsBeyondThePage: () => true,
       monotonicMs: () => performance.now(),
       // Said for its remote's Dynamic range (D598 §3): the roster carries a report with a delivery.
       delivery:

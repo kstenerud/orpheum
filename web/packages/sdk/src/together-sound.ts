@@ -180,6 +180,25 @@ export function pageActivation(): string | undefined {
 }
 
 /**
+ * What was true of the page as its player fired a pause or play nothing said its person made, for the
+ * server's log (D630 §2): whether it was hidden and had focus, and its activation (pageActivation),
+ * whose isActive is told and never decides, as it stays true for seconds after any press; undefined
+ * where the page says nothing.
+ */
+export function pageAtMove(): string | undefined {
+  const words =
+    typeof document === "undefined"
+      ? []
+      : [
+          `hidden=${String(document.visibilityState === "hidden")}`,
+          `hasFocus=${String(document.hasFocus())}`,
+        ];
+  const activation = pageActivation();
+  const all = activation === undefined ? words : [...words, activation];
+  return all.length === 0 ? undefined : all.join(" ");
+}
+
+/**
  * From a tap: lets a video not yet playing play its films with sound for as long as it lives, by
  * turning its sound off and on again, which no one hears. iPhone Safari lifts its need of a tap for a
  * video's sound when that video's muting is changed during one, and for that one video only, across

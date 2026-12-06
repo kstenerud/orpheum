@@ -151,6 +151,15 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   sits at its end and follows the group on (the owner, 2026-11-27).
   `src/together-follow.test.ts`, `src/together-own-moves.test.ts`,
   `src/together-follow-receiver.test.ts`, `src/together-lead.test.ts`.
+- **A pause or a play is its person's only when something says so** (D630): a command of the page's
+  marks it as it acts (`personsMovesOf`, one `OwnMoves` kept for each video, its mark lasting
+  `ownMarkLastsMs` and noted `personsMarkExpired` when unused), or the film is shown where the page's
+  controls are not (`FollowOptions.hasControlsBeyondThePage`: a wireless receiver, an iPhone's
+  full-screen player, picture in picture), where an unmarked one stays its person's. Any other that
+  would have been the group's command is its device's, on a follower and a leader alike: sent to
+  nobody, the player put back where its group is at once (a leader's undone, unless its page is
+  hidden), and noted `devicesMove` with the page's hidden, focus and activation. Seeks are as before.
+  `src/together-devices-move.test.ts`.
 - **After a stall a following player is ready again only with `refillAheadMs` loaded ahead, and after
   a seek once what it loaded outlasts its next chunk's expected load by `readyAheadOfNextChunkPercent`**
   (`readyAheadOf`, `src/ready-ahead.ts`: the one rule every player starts by, its player telling the

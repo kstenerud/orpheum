@@ -680,6 +680,9 @@ export class CastDevice {
     this.stopFollowing = followGroup(this.options.video, together, {
       fileId,
       leads: everyRight, // the person's own playing device, its remote's every move theirs
+      // A receiver's page has no controls of its own: a pause or play its device's remote makes
+      // cannot be marked, so stays its person's, as on any wireless receiver (D630 §1).
+      hasControlsBeyondThePage: () => true,
       monotonicMs: () => performance.now(),
       // Its file as it is only where the core gave it so, as the Play page says it (playsOwnFile).
       delivery:

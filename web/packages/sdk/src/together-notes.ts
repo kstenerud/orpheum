@@ -112,6 +112,12 @@ export function stateFlagsOf(state: PlayerState): Readonly<Record<string, true>>
  *   residuals of a placing kept for minutes are the two clocks' skew (D264, D268 §1);
  * - ownMarkExpired: a seek or pause the follower made fired no event within ownMarkLastsMs, and its
  *   mark was given up (D268 §4);
+ * - personsMarkExpired: a pause or play a command of the page's made fired no event within
+ *   ownMarkLastsMs, and its person's mark was given up (D630 §1);
+ * - devicesMove: the player's element fired a pause or play, why, that would have been a command of
+ *   the group's but that nothing said its person made, at positionMs: sent to nobody, the player was
+ *   put back where its group is; page what was true of the page then (pageAtMove: hidden, focused,
+ *   its person active), recentEvents the player's last events (D630 §2);
  * - groupFollowed: the player moved as the group's change seq asks, heldMs after the change reached
  *   it, why what held it that long (GroupHeldBy): a cast's receiver played on seven seconds after
  *   its remote paused it, and nothing said where those seconds went (the owner, 2026-10-28);
@@ -274,6 +280,16 @@ export type PlayerNote =
       readonly by?: Press;
     }
   | { readonly kind: "ownMarkExpired"; readonly why: "seek" | "pause" }
+  | { readonly kind: "personsMarkExpired"; readonly why: "pause" | "play" }
+  | {
+      readonly kind: "devicesMove";
+      readonly why: "pause" | "play";
+      readonly positionMs: number;
+      /** What was true of the page (pageAtMove); absent where nothing says. */
+      readonly page?: string;
+      /** The player's last events, as "<event>[(own)]@<monotonic ms>", oldest first. */
+      readonly recentEvents: string;
+    }
   | {
       readonly kind: "groupFollowed";
       /** The change of the group the player moved for, by its number (TogetherSnapshot's groupSeq). */

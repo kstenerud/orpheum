@@ -198,6 +198,20 @@ describe("a Chromecast plays its cast's film along with the session as every pla
     stop();
   });
 
+  it("sends a pause its device's own remote made as its person's, its page having no controls to mark it (D630 §1)", async () => {
+    const { session, video, sent, stop } = await leadingFilm7();
+    session.onMessage(groupText(2, { state: "playing", positionMs: 30_000, event: "played" }));
+    sent.length = 0;
+    video.pause();
+    video.dispatchEvent(new Event("pause"));
+    await vi.waitFor(() => {
+      expect(sent.map((text) => JSON.parse(text) as unknown)).toContainEqual(
+        expect.objectContaining({ type: "command", command: "pause" }),
+      );
+    });
+    stop();
+  });
+
   it("tells its session each chunk its player loaded, as the Play page's player does", async () => {
     const { video, sent, stop } = await leadingFilm7();
     video.dispatchEvent(

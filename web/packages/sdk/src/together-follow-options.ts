@@ -113,6 +113,14 @@ export interface FollowOptions {
    */
   readonly isOnWirelessTarget?: (() => boolean) | undefined;
   /**
+   * Whether the film is shown now where the page's controls are not (the player's
+   * hasControlsBeyondThePage): a wireless receiver, an iPhone's full-screen player, picture in
+   * picture. There a pause or play nothing marked is its person's, as the page cannot mark it; on the
+   * page, only one a command of the page's marked is (personsMovesOf), any other being its device's
+   * (D630 §1). Absent where the film is never shown elsewhere.
+   */
+  readonly hasControlsBeyondThePage?: (() => boolean) | undefined;
+  /**
    * Where the player's start began, at the place the core answered, where it asked a point ahead of
    * its playing group (D628 §4): it waits there, paused and loading, for the group to arrive, as a
    * catch-up seek's jump does. Absent where its start asked no point ahead.

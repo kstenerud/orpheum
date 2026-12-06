@@ -379,3 +379,41 @@ func TestHub_LogsACatchUpsAim(t *testing.T) {
 		t.Error("a catch-up aimed by an unknown word is known")
 	}
 }
+
+// A pause or play a player's device made, which nothing said its person made, is logged with where it
+// was, what was true of the page and the player's last events, and a person's mark that waited in vain
+// is logged with its move: a phone's pause no one made paused a whole group, and nothing said why
+// (D630). An unknown move is refused.
+func TestHub_LogsADevicesMoveAndAPersonsMarkGivenUp(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	device, box := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
+	page := "hidden=false hasFocus=false hasBeenActive=true isActive=false loadedMsAgo=9000 navigation=navigate"
+	for _, note := range []PlayerNote{
+		{Kind: NoteDevicesMove, Why: "pause", PositionMs: 61000, Page: page, RecentEvents: "pause@1200"},
+		{Kind: NotePersonsMarkExpired, Why: "play"},
+	} {
+		stage.hub.Handle(t.Context(), device, Inbound{Type: MessageNote, Note: &note})
+	}
+	logged := stage.logs.String()
+	if line := testutil.LineWith(t, logged, "devicesMove"); !strings.Contains(line, "level=INFO") ||
+		!strings.Contains(line, "move=pause") || !strings.Contains(line, "positionMs=61000") ||
+		!strings.Contains(line, `page="`+page+`"`) || !strings.Contains(line, "recentEvents=pause@1200") {
+		t.Errorf("the log does not say the device's pause, where, the page and the events:\n%s", logged)
+	}
+	if line := testutil.LineWith(t, logged, "personsMarkExpired"); !strings.Contains(line, "move=play") {
+		t.Errorf("the log does not say the person's play fired nothing:\n%s", logged)
+	}
+	for _, unknown := range []PlayerNote{
+		{Kind: NoteDevicesMove, Why: "seek"},
+		{Kind: NoteDevicesMove, Why: "pause", PositionMs: -1},
+		{Kind: NotePersonsMarkExpired, Why: "seek"},
+	} {
+		stage.logs.Reset()
+		stage.hub.Handle(t.Context(), device, Inbound{Type: MessageNote, Note: &unknown})
+		logged := stage.logs.String()
+		if box.last(MessageRejected).Code != codeInvalid || strings.Contains(logged, string(unknown.Kind)) {
+			t.Errorf("note %+v: logged or not refused:\n%s", unknown, stage.logs)
+		}
+	}
+}

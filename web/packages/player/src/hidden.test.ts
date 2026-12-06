@@ -2,7 +2,12 @@
 
 import { describe, expect, it } from "vitest";
 
-import { isHandheld, pauseWhenHidden, type HiddenPage } from "./hidden.ts";
+import {
+  hasControlsBeyondThePage,
+  isHandheld,
+  pauseWhenHidden,
+  type HiddenPage,
+} from "./hidden.ts";
 
 /** A page a test hides and shows, telling its listeners. */
 class FakePage implements HiddenPage {
@@ -102,6 +107,27 @@ describe("a film whose page is hidden (D287)", () => {
     pauseWhenHidden(film, page, false);
     page.show("hidden");
     expect(film.pauses).toBe(0);
+  });
+});
+
+describe("whether a film's controls are beyond its page (D630 §1)", () => {
+  it("is so on an AirPlay receiver, in an iPhone's full-screen player and in picture in picture", () => {
+    const page = new FakePage();
+    expect(hasControlsBeyondThePage({ webkitCurrentPlaybackTargetIsWireless: true }, page)).toBe(
+      true,
+    );
+    expect(hasControlsBeyondThePage({ webkitDisplayingFullscreen: true }, page)).toBe(true);
+    expect(hasControlsBeyondThePage({ webkitPresentationMode: "picture-in-picture" }, page)).toBe(
+      true,
+    );
+  });
+
+  it("is not so for a film shown on its page", () => {
+    const film = new FakeFilm();
+    expect(hasControlsBeyondThePage(film, new FakePage())).toBe(false);
+    expect(hasControlsBeyondThePage({ webkitDisplayingFullscreen: false }, new FakePage())).toBe(
+      false,
+    );
   });
 });
 

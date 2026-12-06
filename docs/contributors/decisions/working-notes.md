@@ -35271,7 +35271,13 @@ refusal, hls.js's recovery being the one rebuild.
 
 ## D630 — A pause or a play in a session is its person's only when its person made it
 
-**Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06, below); **not built**. Amends
+**Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06, below); **built**: the page's
+play/pause command marks its person's move (`personsMovesOf`, an `OwnMoves` kept for each video,
+its mark lasting `ownMarkLastsMs` and noted `personsMarkExpired` when unused), which every control,
+key, remote's key, controller's button and media-session action passes through; the follower and
+the leader undo any other pause or play that would have been the group's and note it
+(`devicesMove`, with the page's hidden, focus and activation); a wireless receiver, an iPhone's
+full-screen player and picture in picture (`hasControlsBeyondThePage`) keep the old rule. Amends
 D268 §4, whose marks on a player's own moves stay but no longer decide alone, and D372 §2, whose
 hidden page becomes one case of this rule.
 

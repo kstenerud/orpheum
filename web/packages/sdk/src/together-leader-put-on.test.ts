@@ -11,6 +11,7 @@ import {
   followGroup,
   stopEveryFollower,
 } from "./test-follow.ts";
+import { personsMovesOf } from "./together-own-moves.ts";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -70,6 +71,7 @@ describe("a host's film put on paused (the owner, 2026-11-23)", () => {
       monotonicMs: () => 0,
     });
     media.paused = false;
+    personsMovesOf(media).mark("play", 0); // its person's, D630
     media.fire("play");
     expect(fake.commands).toEqual([{ command: "play" }]);
   });

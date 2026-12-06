@@ -12,38 +12,40 @@ import (
 
 // slogx.EventKey's values, one per log line that carries it.
 const (
-	eventPlayerChanged     = "playerChanged"
-	eventPlayerNoted       = "playerNoted"
-	eventVoiceMeasured     = "voiceMeasured"
-	eventVoiceCallStep     = "voiceCallStep"
-	eventPongResidual      = "pongResidual"
-	eventVoiceOff          = "voiceOff"
-	eventMicrophoneChanged = "microphoneChanged"
-	eventLoadHeldChanged   = "loadHeldChanged"
-	eventCorrectsBySeeks   = "correctsBySeeks"
-	eventOwnMarkExpired    = "ownMarkExpired"
-	eventLeaderCommand     = "leaderCommand"
-	eventPlayerDiagnosis   = "playerDiagnosis"
-	eventPlayedMuted       = "playedMuted"
-	eventUnmutedTap        = "unmutedTap"
-	eventContinueAsked     = "continueAsked"
-	eventFullScreen        = "fullScreen"
-	eventTakenBack         = "takenBack"
-	eventPlayedWithSound   = "playedWithSound"
-	eventGroupChanged      = "groupChanged"
-	eventGroupFollowed     = "groupFollowed"
-	eventFollowedLeader    = "followedLeader"
-	eventLeaderChanged     = "leaderChanged"
-	eventFollowerCaughtUp  = "followerCaughtUp"
-	eventLeaderCaughtUp    = "leaderCaughtUp"
-	eventPlayerBuffering   = "playerBuffering"
-	eventStallNotWaitedFor = "stallNotWaitedFor"
-	eventSoundMoved        = "soundMoved"
-	eventPlayedWhileHeld   = "playedWhileHeld"
-	eventShownAgain        = "shownAgain"
-	eventPlayRefused       = "playRefused"
-	eventRunStarted        = "runStarted"
-	eventRunEnded          = "runEnded"
+	eventPlayerChanged      = "playerChanged"
+	eventPlayerNoted        = "playerNoted"
+	eventVoiceMeasured      = "voiceMeasured"
+	eventVoiceCallStep      = "voiceCallStep"
+	eventPongResidual       = "pongResidual"
+	eventVoiceOff           = "voiceOff"
+	eventMicrophoneChanged  = "microphoneChanged"
+	eventLoadHeldChanged    = "loadHeldChanged"
+	eventCorrectsBySeeks    = "correctsBySeeks"
+	eventOwnMarkExpired     = "ownMarkExpired"
+	eventLeaderCommand      = "leaderCommand"
+	eventPlayerDiagnosis    = "playerDiagnosis"
+	eventPlayedMuted        = "playedMuted"
+	eventUnmutedTap         = "unmutedTap"
+	eventContinueAsked      = "continueAsked"
+	eventFullScreen         = "fullScreen"
+	eventTakenBack          = "takenBack"
+	eventPlayedWithSound    = "playedWithSound"
+	eventGroupChanged       = "groupChanged"
+	eventGroupFollowed      = "groupFollowed"
+	eventFollowedLeader     = "followedLeader"
+	eventLeaderChanged      = "leaderChanged"
+	eventFollowerCaughtUp   = "followerCaughtUp"
+	eventLeaderCaughtUp     = "leaderCaughtUp"
+	eventPlayerBuffering    = "playerBuffering"
+	eventStallNotWaitedFor  = "stallNotWaitedFor"
+	eventSoundMoved         = "soundMoved"
+	eventPlayedWhileHeld    = "playedWhileHeld"
+	eventShownAgain         = "shownAgain"
+	eventPlayRefused        = "playRefused"
+	eventPersonsMarkExpired = "personsMarkExpired"
+	eventDevicesMove        = "devicesMove"
+	eventRunStarted         = "runStarted"
+	eventRunEnded           = "runEnded"
 )
 
 // deviceAttributes name a device in a log line: its session, its member and itself, the hub's device
@@ -236,7 +238,8 @@ func (current *session) logAtInfo(ctx context.Context, who *member, from *device
 		current.logSoundMoved(ctx, who, from, note)
 		return true
 	case NotePlayedMuted, NoteUnmuted, NotePlayedWithSound, NoteFullScreen, NoteContinueAsked,
-		NotePlayedWhileHeld, NotePlayRefused, NoteShownAgain, NoteTakenBack:
+		NotePlayedWhileHeld, NotePlayRefused, NoteShownAgain, NoteTakenBack, NotePersonsMarkExpired,
+		NoteDevicesMove:
 		current.logSound(ctx, who, from, note)
 		return true
 	case NoteNudged, NoteSought, NoteChunkLoaded, NoteQualitySwitched, NoteReconnected,
@@ -288,7 +291,8 @@ func (current *session) logSoundMoved(ctx context.Context, who *member, from *de
 // or playing it, the film played while its group held it, a press turning it on, full screen
 // entered, refused or left, a guest's page asking for a tap to continue, each with the page's
 // presses where it says them (D358), and a page shown again: whether its socket answered, and a play
-// the browser refused then (the owner's VQ105, 2026-10-29).
+// the browser refused then (the owner's VQ105, 2026-10-29); and a pause or play whose person's mark
+// waited in vain, or one of its device's it undid, with what was true of the page (D630).
 func (current *session) logSound(ctx context.Context, who *member, from *device, note *PlayerNote) {
 	attributes := current.deviceAttributes(who, from)
 	switch note.Kind {
@@ -329,6 +333,15 @@ func (current *session) logSound(ctx context.Context, who *member, from *device,
 			"watch together: the browser refused a player's play as its page was shown again; it offers a tap",
 			append(attributes, slogx.EventKey, eventPlayRefused, "refusal", note.Why,
 				positionMsAttribute, note.PositionMs, "page", note.Page)...)
+	case NotePersonsMarkExpired:
+		current.logger.InfoContext(ctx, "watch together: a person's move fired no event; its mark was given up",
+			append(attributes, slogx.EventKey, eventPersonsMarkExpired, "move", note.Why)...)
+	case NoteDevicesMove:
+		current.logger.InfoContext(ctx,
+			"watch together: a player's device paused or played it unasked; it was put back where its group is",
+			append(attributes, slogx.EventKey, eventDevicesMove, "move", note.Why,
+				"groupState", string(current.group.state), positionMsAttribute, note.PositionMs,
+				"page", note.Page, "recentEvents", note.RecentEvents)...)
 	case NoteNudged, NoteSought, NoteChunkLoaded, NoteQualitySwitched, NoteReconnected, NoteVoiceStats,
 		NoteVoiceCall, NoteVoiceOff, NoteVoiceTalk, NotePonged, NoteOwnMarkExpired, NoteCorrectsBySeeks,
 		NoteLoadHeld, NoteDiagnosis, NoteLeaderCommand, NoteGroupFollowed, NoteBuffering,

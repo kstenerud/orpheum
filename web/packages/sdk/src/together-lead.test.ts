@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { everyRight } from "./together.ts";
 import { browserPauseWindowMs, checkDriftEveryMs, scrubPauseWindowMs } from "./together-follow.ts";
 import { playerMovedItselfEvent } from "./together-player-events.ts";
-import { ownMarkLastsMs } from "./together-own-moves.ts";
+import { ownMarkLastsMs, personsMovesOf } from "./together-own-moves.ts";
 import { mayLead } from "./together-lead.ts";
 import {
   FakeMedia,
@@ -65,10 +65,12 @@ describe("a leading player's person's moves", () => {
     media.fire("seeked");
     expect(commands).toEqual([]);
     media.paused = false;
+    personsMovesOf(media).mark("play", monotonicNowMs); // its person's, D630
     media.fire("play");
     expect(commands).toEqual([{ command: "play" }]);
     setGroup({ ...paused, state: "playing" }, 0);
     media.paused = true;
+    personsMovesOf(media).mark("pause", monotonicNowMs); // its person's, D630
     media.fire("pause");
     vi.advanceTimersByTime(browserPauseWindowMs);
     expect(commands.at(-1)).toEqual({ command: "pause" });
@@ -89,6 +91,7 @@ describe("a leading player's person's moves", () => {
     });
     pausingGuest.fire("seeked"); // the follower's own seek to the group's position
     pausingGuest.paused = false;
+    personsMovesOf(pausingGuest).mark("play", monotonicNowMs); // its person's, D630
     pausingGuest.fire("play");
     expect(pausing.commands).toEqual([{ command: "play" }]);
     pausing.setGroup({ ...paused, state: "paused" }, 0);
@@ -193,6 +196,7 @@ describe("a leading player's person's moves", () => {
     media.fire("seeked");
     vi.advanceTimersByTime(scrubPauseWindowMs);
     media.paused = true;
+    personsMovesOf(media).mark("pause", monotonicNowMs); // its person's, D630
     media.fire("pause");
     vi.advanceTimersByTime(browserPauseWindowMs);
     expect(commands).toEqual([{ command: "pause" }]);
@@ -218,6 +222,7 @@ describe("a leading player's person's moves", () => {
         media.ended = true; // a browser says it ended before its pause's event, then fires ended
       }
       media.paused = true;
+      personsMovesOf(media).mark("pause", monotonicNowMs); // its person's, D630
       media.fire("pause");
       if (isAtTheEnd) {
         media.fire("ended");
@@ -356,6 +361,7 @@ describe("a leading player's own moves", () => {
     setGroup({ ...paused, state: "playing" }, monotonicNowMs);
     expect(media.paused).toBe(false);
     media.paused = true;
+    personsMovesOf(media).mark("pause", monotonicNowMs); // its person's, D630
     media.fire("pause"); // its person's pause, a minute later
     vi.advanceTimersByTime(scrubPauseWindowMs * 2);
     expect(commands).toEqual([{ command: "pause" }]);
@@ -370,6 +376,7 @@ describe("a leading player awaiting the answer to its command", () => {
     media.fire("seeked"); // the follower's own seek to the group's position
     // The host presses play: its command is sent, and its video plays.
     media.paused = false;
+    personsMovesOf(media).mark("play", monotonicNowMs); // its person's, D630
     media.fire("play");
     expect(commands).toEqual([{ command: "play" }]);
     heardNoAnswer(); // a pong arrives before the server's answer
@@ -386,6 +393,7 @@ describe("a leading player's command", () => {
     followGroup(media, connection, { fileId: 5, leads: everyRight, monotonicMs });
     media.paused = false;
     monotonicNowMs = 500;
+    personsMovesOf(media).mark("pause", monotonicNowMs); // its person's, D630
     media.fire("pause"); // its person's pause
     vi.advanceTimersByTime(scrubPauseWindowMs * 2);
     expect(notes.filter((note) => note.kind === "leaderCommand")).toEqual([

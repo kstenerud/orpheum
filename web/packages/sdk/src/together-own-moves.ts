@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * A following player's marks on the moves it makes itself, so their events are not taken for its
- * person's: a seek it made, or that hls.js made over a gap, and a pause it made to hold or wait; and,
- * while its film plays on a wireless receiver, the pauses and plays its element fires in answer to
- * them (D522 §2).
+ * Marks on the moves a player's element is about to fire the events of, by who makes them. A following
+ * player's own, so their events are not taken for its person's: a seek it made, or that hls.js made
+ * over a gap, and a pause it made to hold or wait; and, while its film plays on a wireless receiver,
+ * the pauses and plays its element fires in answer to them (D522 §2). And, kept for each element
+ * (personsMovesOf), its person's: the pause or play a command of the page's makes, by which a
+ * session takes it for its person's, any other being its device's (D630 §1).
  */
 
 /**
  * How long a mark waits for its event: the seeking or pause a move fires follows it within
  * milliseconds, and a mark left waiting would take a person's later move for the follower's own
- * (D268 §4, until the M5 controls send a person's moves as commands).
+ * (D268 §4), or its device's later move for its person's (D630 §1).
  */
 export const ownMarkLastsMs = 2000;
 
@@ -26,7 +28,7 @@ export const receiverAnswersWithinMs = 1000;
 /** Which of its own moves a mark waits for. */
 export type OwnMove = "seek" | "pause" | "play";
 
-/** The marks of one player's own moves, on its monotonic clock. */
+/** The marks of one maker's moves on one element, on its monotonic clock. */
 export class OwnMoves {
   /** Until when each mark waits for its event; undefined when none waits. */
   #seekUntilMs: number | undefined = undefined;
@@ -110,8 +112,8 @@ export class OwnMoves {
   }
 
   /** The marks whose event never came by nowMs, given up: each is a move that fired nothing. */
-  expired(nowMs: number): Exclude<OwnMove, "play">[] {
-    const moves: Exclude<OwnMove, "play">[] = [];
+  expired(nowMs: number): OwnMove[] {
+    const moves: OwnMove[] = [];
     if (this.#seekUntilMs !== undefined && !isWaiting(this.#seekUntilMs, nowMs)) {
       this.#seekUntilMs = undefined;
       moves.push("seek");
@@ -121,10 +123,31 @@ export class OwnMoves {
       moves.push("pause");
     }
     if (this.#playUntilMs !== undefined && !isWaiting(this.#playUntilMs, nowMs)) {
-      this.#playUntilMs = undefined; // a play that fired no event leaves nothing to answer
+      this.#playUntilMs = undefined;
+      moves.push("play");
     }
     return moves;
   }
+}
+
+/** Each element's marks on its person's moves, made as they are first asked for. */
+const personsMoves = new WeakMap<object, OwnMoves>();
+
+/**
+ * The marks on the moves media's person makes (D630 §1): a command of the page's (a control, a key, a
+ * remote's key, a controller's button, a media-session action, each of which passes through the
+ * page's commands, D369) marks the pause or play it is about to make, and a session's player takes
+ * the event that answers the mark for its person's. A pause or a play nothing marked is its device's,
+ * unless the film is shown where the page's controls are not (FollowOptions' hasControlsBeyondThePage).
+ */
+export function personsMovesOf(media: object): OwnMoves {
+  const known = personsMoves.get(media);
+  if (known !== undefined) {
+    return known;
+  }
+  const made = new OwnMoves();
+  personsMoves.set(media, made);
+  return made;
 }
 
 /** Whether a mark waiting until untilMs still waits at nowMs. */

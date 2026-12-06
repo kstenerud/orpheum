@@ -23,13 +23,13 @@ import {
 } from "./together-leader.ts";
 import { commandOfEvent, mayLead, sendAfterMs, type GroupNow } from "./together-lead.ts";
 import { FollowedChanges, heldByOf, notePlayedWhileHeld } from "./together-followed.ts";
-import { OwnMoves } from "./together-own-moves.ts";
+import { OwnMoves, personsMovesOf } from "./together-own-moves.ts";
 import { DriftCorrector } from "./together-follow-correction.ts";
 import { haveFutureData, isInStep, positionMsOf, type FollowedMedia } from "./together-media.ts";
 import { LoadSpeed } from "./together-load-speed.ts";
 import { GroupLoading } from "./together-loading.ts";
 import { Refill } from "./together-refill.ts";
-import { ShownAgain } from "./together-sound.ts";
+import { pageAtMove, ShownAgain } from "./together-sound.ts";
 import { startGateOf, type StartGate } from "./start-gate.ts";
 import { bufferingCauseOf, bufferingNote, HoldingNotes } from "./together-buffering.ts";
 import { followedTuning, RecentEvents, type FollowOptions } from "./together-follow-options.ts";
@@ -343,25 +343,77 @@ export class GroupFollower {
       return;
     }
     const isOwn = this.#isOwnMove(event);
+    const isDevices = !isOwn && !this.#isPersonsMove(event);
     const where = this.#whereNow();
-    // A player not yet once in step with its group moves as it loads, not as its person says: an
-    // iPhone joining late jumped to where it would start, and as it may seek, sent that jump to the
-    // group, which waited for everyone again (the owner's test, 2026-10-12).
-    const command =
-      where !== undefined && !isOwn && this.#hasCaughtUp
-        ? commandOfEvent(
-            event,
-            { media: this.#media, isHost: this.#connection.snapshot().isHost },
-            where,
-          )
-        : undefined;
-    this.#takePersonsMove(event, command, where);
+    const command = this.#commandOf(event, isOwn, where);
+    if (isDevices && command !== undefined && where !== undefined) {
+      this.#undoDevicesMove(event, where);
+    } else {
+      this.#takePersonsMove(event, command, where);
+    }
     // While its person's command waits to be sent, the player's loading is of a place the group
     // has not been told of, and would be taken for a stall: it is told once the command is sent.
     if (this.#pendingCommand === undefined) {
       this.#connection.reportState();
     }
   };
+
+  /**
+   * The group's command event makes, where it is one: none of the follower's own move, and none of a
+   * player not yet once in step with its group, which moves as it loads, not as its person says: an
+   * iPhone joining late jumped to where it would start, and as it may seek, sent that jump to the
+   * group, which waited for everyone again (the owner's test, 2026-10-12).
+   */
+  #commandOf(event: string, isOwn: boolean, where: GroupNow | undefined): GroupCommand | undefined {
+    return where !== undefined && !isOwn && this.#hasCaughtUp
+      ? commandOfEvent(
+          event,
+          { media: this.#media, isHost: this.#connection.snapshot().isHost },
+          where,
+        )
+      : undefined;
+  }
+
+  /**
+   * Whether event, not the follower's own, is its person's (D630 §1): a seek or any other event is,
+   * as before; a pause or a play is where a command of the page's marked it (personsMovesOf, its mark
+   * used up), or where the film is shown where the page's controls are not, which cannot mark it.
+   */
+  #isPersonsMove(event: string): boolean {
+    // The pause a film's end makes is the film's, which pauses a group from its host (the owner, 2026-11-27).
+    if ((event !== "pause" && event !== "play") || (event === "pause" && this.#media.ended)) {
+      return true;
+    }
+    const isMarked = personsMovesOf(this.#media).heard(event, this.#options.monotonicMs());
+    return isMarked || this.#hasControlsBeyondThePage();
+  }
+
+  /** Whether the film is shown now where the page's controls are not (FollowOptions). */
+  #hasControlsBeyondThePage(): boolean {
+    return this.#options.hasControlsBeyondThePage?.() === true || this.#isOnReceiver();
+  }
+
+  /**
+   * Undoes a pause or play of its device's, event, that would have been the group's command (D630 §2):
+   * sent to nobody, noted with what was true of the page, and the player put back where its group is
+   * at once, a leading one by undoing it (as leading is not hosting, D372 §4), unless its page is
+   * hidden, where nothing moves it till it is shown again, a follower by applying the group.
+   */
+  #undoDevicesMove(event: string, where: GroupNow): void {
+    const page = pageAtMove();
+    this.#connection.note({
+      kind: "devicesMove",
+      why: event === "play" ? "play" : "pause",
+      positionMs: positionMsOf(this.#media),
+      ...(page === undefined ? {} : { page }),
+      recentEvents: this.#recentEvents.text(),
+    });
+    if (this.#isLeading() && this.#options.page?.visibilityState !== "hidden") {
+      this.#leader.undo(where);
+    } else {
+      this.apply();
+    }
+  }
 
   /**
    * Takes its person's move, event, the group's command when it is one: sent when their rights let
@@ -416,12 +468,16 @@ export class GroupFollower {
   /**
    * The browser paused the video itself, not its person: iOS as its full-screen player closes, a
    * pause sent for everyone each time a guest left full screen (the owner's test, 2026-10-11), and
-   * as its page is hidden (2026-10-12). A pause waiting to be sent is dropped, one to come is the
-   * player's own, and the video is put back where the group is.
+   * as its page is hidden (2026-10-12). A pause waiting to be sent is dropped and the video is put
+   * back where the group is; a pause to come is its device's, undone and noted as any other (D630 §2),
+   * except where the film is shown where the page's controls are not, whose unmarked pauses are its
+   * person's (D630 §1): there it is the player's own.
    */
   readonly browserPaused = (): void => {
     this.#dropPendingPause();
-    this.#ownMoves.mark("pause", this.#options.monotonicMs());
+    if (this.#hasControlsBeyondThePage()) {
+      this.#ownMoves.mark("pause", this.#options.monotonicMs());
+    }
     this.apply();
   };
 
@@ -465,9 +521,7 @@ export class GroupFollower {
    * catching up, to be seen in step (D374).
    */
   readonly tick = (): void => {
-    for (const move of this.#ownMoves.expired(this.#options.monotonicMs())) {
-      this.#connection.note({ kind: "ownMarkExpired", why: move });
-    }
+    this.#noteMarksExpired();
     this.#loadSpeed.sample(this.#media, this.#options.monotonicMs());
     this.apply();
     const snapshot = this.#connection.snapshot();
@@ -477,6 +531,25 @@ export class GroupFollower {
       this.#connection.reportState();
     }
   };
+
+  /**
+   * Notes each mark given up, its move having fired no event: the follower's own seeks and pauses
+   * (D268 §4; its plays, which a playing group's play need not fire, are dropped unsaid), and its
+   * person's pauses and plays (D630 §1).
+   */
+  #noteMarksExpired(): void {
+    const nowMs = this.#options.monotonicMs();
+    for (const move of this.#ownMoves.expired(nowMs)) {
+      if (move !== "play") {
+        this.#connection.note({ kind: "ownMarkExpired", why: move });
+      }
+    }
+    for (const move of personsMovesOf(this.#media).expired(nowMs)) {
+      if (move !== "seek") {
+        this.#connection.note({ kind: "personsMarkExpired", why: move });
+      }
+    }
+  }
 
   /** The browser loaded more: it moves nothing, and tells the group only if it made it ready. */
   readonly loaded = (): void => {

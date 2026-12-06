@@ -32,7 +32,8 @@ func (note PlayerNote) isKnown() bool {
 		return note.Track == "" && len(note.Why) <= diagnosisTextMost && len(note.LinkSamples) <= diagnosisTextMost
 	case NoteVoiceStats, NoteVoiceOff, NoteVoiceCall, NoteVoiceTalk:
 		return note.isKnownVoice()
-	case NotePonged, NoteOwnMarkExpired, NoteCorrectsBySeeks, NoteLoadHeld, NoteGroupFollowed:
+	case NotePonged, NoteOwnMarkExpired, NoteCorrectsBySeeks, NoteLoadHeld, NoteGroupFollowed,
+		NotePersonsMarkExpired, NoteDevicesMove:
 		return note.isKnownFollowing()
 	case NoteBuffering:
 		return note.isKnownBuffering()
@@ -101,7 +102,7 @@ func (note PlayerNote) isKnownSound() bool {
 		NoteVoiceStats, NoteVoiceCall, NoteVoiceOff, NoteVoiceTalk, NoteDiagnosis, NoteLeaderCommand,
 		NoteOwnMarkExpired, NoteCorrectsBySeeks, NoteLoadHeld, NoteFullScreen, NoteTakenBack,
 		NoteGroupFollowed, NoteBuffering, NoteSoundMoved, NotePlayedWhileHeld,
-		NoteShownAgain, NotePlayRefused: // isKnown reads them
+		NoteShownAgain, NotePlayRefused, NotePersonsMarkExpired, NoteDevicesMove: // isKnown reads them
 	}
 	return false
 }
@@ -134,9 +135,23 @@ func (note PlayerNote) isKnownSoundMoved() bool {
 		isShift(note.LatencyMs) && isShift(note.RememberedMs)
 }
 
+// isKnownMove is whether a note of a move nobody's event or command answered is one the server
+// logs: a player's own mark given up on a seek or a pause (D268 §4), its person's given up on a pause
+// or a play, or a pause or play of its device's undone, with where and what was true of its page (D630).
+func (note PlayerNote) isKnownMove() bool {
+	if note.Kind == NoteOwnMarkExpired {
+		return note.Why == "seek" || note.Why == string(CommandPause)
+	}
+	if note.Why != string(CommandPause) && note.Why != string(CommandPlay) {
+		return false
+	}
+	return note.Kind == NotePersonsMarkExpired || (note.PositionMs >= 0 &&
+		len(note.Page) <= diagnosisTextMost && len(note.RecentEvents) <= diagnosisTextMost)
+}
+
 // isKnownFollowing is whether a note of how a follower follows its group is one the server logs: a
-// pong that placed the group or not, a mark given up on a seek or a pause, or a player that
-// corrects by seeks alone.
+// pong that placed the group or not, a mark given up, a player that corrects by seeks alone, or a
+// pause or play of its device's it undid.
 func (note PlayerNote) isKnownFollowing() bool {
 	if note.Track != "" {
 		return false
@@ -144,8 +159,8 @@ func (note PlayerNote) isKnownFollowing() bool {
 	switch note.Kind {
 	case NotePonged:
 		return note.RoundTripMs >= 0 && (note.Why == "placed" || note.Why == "kept")
-	case NoteOwnMarkExpired:
-		return note.Why == "seek" || note.Why == "pause"
+	case NoteOwnMarkExpired, NotePersonsMarkExpired, NoteDevicesMove:
+		return note.isKnownMove()
 	case NoteCorrectsBySeeks:
 		return note.ReturnCostMs >= 0 && note.Why == ""
 	case NoteLoadHeld:
@@ -177,7 +192,8 @@ func (note PlayerNote) isKnownVoice() bool {
 		NotePlayedMuted, NoteUnmuted, NoteDiagnosis, NoteLeaderCommand, NoteOwnMarkExpired,
 		NoteCorrectsBySeeks, NoteLoadHeld, NoteContinueAsked, NoteFullScreen, NoteTakenBack,
 		NotePlayedWithSound, NoteGroupFollowed, NoteBuffering,
-		NoteSoundMoved, NotePlayedWhileHeld, NoteShownAgain, NotePlayRefused: // not voice's: isKnown reads them
+		NoteSoundMoved, NotePlayedWhileHeld, NoteShownAgain, NotePlayRefused, NotePersonsMarkExpired,
+		NoteDevicesMove: // not voice's: isKnown reads them
 	}
 	return false
 }

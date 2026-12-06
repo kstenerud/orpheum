@@ -3,6 +3,7 @@
 
 import "./i18n.ts";
 
+import { personsMovesOf } from "@orpheum/sdk";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -15,6 +16,7 @@ import {
   usePlayerCommands,
 } from "./player-commands.ts";
 import { seekRestMs, seekStepMs } from "./seek-ahead.ts";
+import { monotonicMs } from "./use-together.ts";
 import { mount } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { tellFilmLength } from "./video-standing.ts";
@@ -44,6 +46,7 @@ describe("the player's answers to a remote's commands", () => {
     Object.defineProperty(video, "paused", { configurable: true, value: true });
     expect(answerPlayerCommand(video, "playPause")).toBe(true);
     expect(play).toHaveBeenCalledOnce();
+    expect(personsMovesOf(video).heard("play", monotonicMs())).toBe(true); // the group's, D630 §1
     const elsewhere = document.createElement("button");
     document.body.append(elsewhere);
     elsewhere.focus();
@@ -52,6 +55,7 @@ describe("the player's answers to a remote's commands", () => {
     Object.defineProperty(video, "paused", { configurable: true, value: false });
     expect(answerPlayerCommand(video, "select")).toBe(true);
     expect(pause).toHaveBeenCalledOnce();
+    expect(personsMovesOf(video).heard("pause", monotonicMs())).toBe(true); // the group's, D630 §1
   });
 
   it("seeks a step by the seeking buttons, and by Left and Right while the video or nothing has focus", () => {
@@ -443,6 +447,7 @@ describe("the browser's media controls in the player (D268 §4)", () => {
       handlers.get("pause")?.({ action: "pause" });
     });
     expect(pause).toHaveBeenCalledOnce();
+    expect(personsMovesOf(video).heard("pause", monotonicMs())).toBe(true); // the group's, D630 §1
     act(() => {
       handlers.get("play")?.({ action: "play" }); // play while it plays asks nothing
     });
@@ -452,6 +457,7 @@ describe("the browser's media controls in the player (D268 §4)", () => {
       handlers.get("play")?.({ action: "play" });
     });
     expect(play).toHaveBeenCalledOnce();
+    expect(personsMovesOf(video).heard("play", monotonicMs())).toBe(true); // the group's, D630 §1
     expect(heard.map((detail) => [detail.command, detail.source])).toEqual([
       ["playPause", "media"],
       ["playPause", "media"],

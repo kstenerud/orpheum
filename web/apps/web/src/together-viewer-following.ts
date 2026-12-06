@@ -10,7 +10,7 @@ import {
 } from "@orpheum/sdk";
 import { useCallback, useEffect, useState, type RefObject } from "react";
 
-import { pageThatPausesWhenHidden } from "./handheld.ts";
+import { controlsBeyondThePageOf, pageThatPausesWhenHidden } from "./handheld.ts";
 import { useDiagnosisNotes } from "./together-diagnosis.ts";
 import { monotonicMs } from "./use-together.ts";
 
@@ -65,6 +65,9 @@ export function useFollowing(
       page: pageThatPausesWhenHidden(),
       // On an AirPlay receiver its sync gives the receiver room (D522 §2).
       isOnWirelessTarget: () => isOnWirelessTarget(video),
+      // There, in an iPhone's full-screen player and in picture in picture, an unmarked pause or play
+      // is its person's; on the page only a command's is (D630 §1).
+      hasControlsBeyondThePage: controlsBeyondThePageOf(video),
       // A start ahead of its playing group waits where it began for the group (D628 §4).
       startsAheadAtMs,
     });

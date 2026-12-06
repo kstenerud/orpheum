@@ -118,7 +118,7 @@ export type { PageCaption } from "./page-caption.ts";
 export type { SubtitleLayer, SubtitleStyle } from "./subtitles.ts";
 export type { CaptionSource } from "./fullscreen-captions.ts";
 export { keepScreenAwake } from "./wake.ts";
-export { isHandheld, pauseWhenHidden } from "./hidden.ts";
+export { hasControlsBeyondThePage, isHandheld, pauseWhenHidden } from "./hidden.ts";
 export {
   airPlayOffSettlesMs,
   followAirPlay,

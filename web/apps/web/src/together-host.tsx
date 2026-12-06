@@ -19,7 +19,7 @@ import { useTranslation } from "react-i18next";
 
 import { OpenedAsContext } from "./around-file.ts";
 import { tabStorage } from "./browser-storage.ts";
-import { pageThatPausesWhenHidden } from "./handheld.ts";
+import { controlsBeyondThePageOf, pageThatPausesWhenHidden } from "./handheld.ts";
 import { useServices, useToken } from "./services.tsx";
 import { TogetherNews } from "./together-news.tsx";
 import { useMembership } from "./together-membership.ts";
@@ -139,6 +139,7 @@ export function useLeadingPlayer(leading: LeadingPlayer): void {
             leads: everyRight,
             monotonicMs,
             page: pageThatPausesWhenHidden(),
+            hasControlsBeyondThePage: controlsBeyondThePageOf(video),
             delivery,
             readSound,
             readPicture,

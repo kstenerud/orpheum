@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { isHandheld, type HandheldSigns, type HiddenPage } from "@orpheum/player";
+import {
+  hasControlsBeyondThePage,
+  isHandheld,
+  type HandheldSigns,
+  type HiddenPage,
+} from "@orpheum/player";
 
 /** This browser's signs of a handheld: its touch points and its main pointer. */
 function browserSigns(): HandheldSigns {
@@ -30,4 +35,16 @@ export function pageThatPausesWhenHidden(
   signs: HandheldSigns = browserSigns(),
 ): HiddenPage | undefined {
   return isThisHandheld(signs) ? page : undefined;
+}
+
+/**
+ * Whether video is shown now where this page's controls are not (followGroup's
+ * hasControlsBeyondThePage): on an AirPlay receiver, in an iPhone's full-screen player, or in picture
+ * in picture, where a pause or a play no command of the page's marked is its person's (D630 §1).
+ */
+export function controlsBeyondThePageOf(
+  video: object,
+  page: Pick<HiddenPage, "pictureInPictureElement"> = document,
+): () => boolean {
+  return () => hasControlsBeyondThePage(video, page);
 }

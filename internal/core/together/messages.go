@@ -296,6 +296,15 @@ const (
 	// muted and its page offers a tap (the owner, 2026-10-29: a phone unlocked may not let its film
 	// play on).
 	NotePlayRefused NoteKind = "playRefused"
+	// NotePersonsMarkExpired is a pause or play a command of the page's made, Why, firing no event
+	// within the time its mark lasts: its person's mark is given up, so a later move of the device's is
+	// not taken for the person's (D630 §1).
+	NotePersonsMarkExpired NoteKind = "personsMarkExpired"
+	// NoteDevicesMove is a player's element firing a pause or play, Why, that would have changed its
+	// group but that nothing said its person made, at PositionMs, Page what was true of the page then
+	// (hidden, focused, its person active), RecentEvents its last events: sent to nobody, the player
+	// was put back where its group is (D630 §2).
+	NoteDevicesMove NoteKind = "devicesMove"
 )
 
 // PlayerNote is one thing a device's player did, which the server logs and keeps nowhere: why a

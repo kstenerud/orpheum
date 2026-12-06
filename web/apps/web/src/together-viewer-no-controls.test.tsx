@@ -68,7 +68,12 @@ async function playedFromOutside(rights: {
   const isPaused = playingVideo(video, 0);
   video.pause();
   await fire(video, new Event("seeked"));
-  // The AirPlay device's remote, the lock screen or Safari's own controls: a play the page did not make.
+  // The AirPlay device's remote: a play the page did not make and cannot mark, its person's there
+  // (D630 §1); on the page itself an unmarked play is its device's, and is undone.
+  Object.defineProperty(video, "webkitCurrentPlaybackTargetIsWireless", {
+    value: true,
+    configurable: true,
+  });
   await video.play();
   await fire(video, new Event("play"));
   const commands = server.heard.filter((message) => message["type"] === "command");

@@ -24,6 +24,7 @@ import {
   followGroup,
   stopEveryFollower,
 } from "./test-follow.ts";
+import { personsMovesOf } from "./together-own-moves.ts";
 
 let monotonicNowMs = 0;
 const monotonicMs = (): number => monotonicNowMs;
@@ -250,6 +251,7 @@ describe("a player that leads its session (D371 §1)", () => {
       { mediaAtS: 60, isPlaying: true },
     );
     media.paused = true;
+    personsMovesOf(media).mark("pause", monotonicNowMs); // its person's, D630
     media.fire("pause");
     vi.advanceTimersByTime(1000);
     expect(commands).toEqual([{ command: "pause" }]);

@@ -17,7 +17,7 @@ import {
   watchMediaSession,
   type MediaSessionAction,
 } from "@orpheum/player";
-import { startGateOf } from "@orpheum/sdk";
+import { personsMovesOf, startGateOf } from "@orpheum/sdk";
 import { useCallback, useEffect, useMemo, type RefObject } from "react";
 
 import { leaveFullScreenAsked, toggleFullScreen } from "./film-fullscreen.ts";
@@ -38,15 +38,20 @@ import { monotonicMs } from "./use-together.ts";
 /**
  * Plays video where it is paused as asked (isPausedAsAsked in film-waits.tsx), else pauses it, making
  * a seek being chosen first. A film meant to play that waits for enough to be loaded shows Pause, and
- * a press pauses it for good: its start gate's play is given up (the owner, 2026-11-15).
+ * a press pauses it for good: its start gate's play is given up (the owner, 2026-11-15). The play or
+ * pause is marked its person's (personsMovesOf) as it is made, every press, key, remote's key,
+ * controller's button and media-session action passing through here (D369): in Watch Together, a
+ * pause or play nothing marked is its device's, and is undone (D630).
  */
 function playOrPause(video: HTMLVideoElement): void {
   seekAheadOf(video).land();
   if (isMeantToPlay(video)) {
     startGateOf(video).cancel();
   } else if (video.paused) {
+    personsMovesOf(video).mark("play", monotonicMs());
     video.play().catch(() => undefined);
   } else {
+    personsMovesOf(video).mark("pause", monotonicMs());
     video.pause();
   }
 }

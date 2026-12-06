@@ -358,6 +358,7 @@ export { isFollowingAGroup } from "./following-a-group.ts";
 export { driftCorrection, expectedPositionMs } from "./together-drift.ts";
 export { followGroup, tellsNoFilmHere } from "./together-follow-group.ts";
 export { waitAheadAtMostMs } from "./together-follow.ts";
+export { personsMovesOf } from "./together-own-moves.ts";
 export type { FollowedMedia } from "./together-media.ts";
 export {
   isAskedToPlay,

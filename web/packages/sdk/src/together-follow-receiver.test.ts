@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { everyRight, noRight, type PlaybackRights } from "./together.ts";
 import { browserPauseWindowMs, checkDriftEveryMs } from "./together-follow.ts";
 import { receiverLeavesDriftUpToMs } from "./together-follow-options.ts";
-import { OwnMoves, receiverAnswersWithinMs } from "./together-own-moves.ts";
+import { OwnMoves, personsMovesOf, receiverAnswersWithinMs } from "./together-own-moves.ts";
 import {
   FakeMedia,
   fakeConnection,
@@ -122,6 +122,9 @@ describe("a guest's sync while its film plays on an AirPlay receiver (D522 §2, 
       const { media, commands } = playingAlong(isOnReceiver, everyRight);
       // The Mac's bar, well after the follower's own play: pause, then play 0.2 s later 19 s on.
       monotonicNowMs = 1000 + receiverAnswersWithinMs + 100;
+      if (!isOnReceiver) {
+        personsMovesOf(media).mark("pause", monotonicNowMs); // its person's, on the page's bar (D630)
+      }
       media.paused = true;
       media.fire("pause");
       vi.advanceTimersByTime(200);

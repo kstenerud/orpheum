@@ -34,6 +34,37 @@ export type PausedFilm = Pick<HTMLMediaElement, "paused" | "pause" | "play"> &
     readonly webkitPresentationMode?: string;
   };
 
+/**
+ * Whether media, any element, typed as WebKit's or not, is shown in picture-in-picture now: the
+ * page's, or Safari's presentation mode.
+ */
+function isInPictureInPicture(
+  media: object,
+  page: Pick<HiddenPage, "pictureInPictureElement">,
+): boolean {
+  return (
+    Object.is(page.pictureInPictureElement, media) ||
+    ("webkitPresentationMode" in media && media.webkitPresentationMode === "picture-in-picture")
+  );
+}
+
+/**
+ * Whether media, any element, is shown now where its page's controls are not, so a pause or a play
+ * there is made by controls the page cannot mark (D630 §1): on a wireless receiver (AirPlay, D522
+ * §2), in an iPhone's full-screen player (WebKit's webkitDisplayingFullscreen), or in picture in
+ * picture.
+ */
+export function hasControlsBeyondThePage(
+  media: object,
+  page: Pick<HiddenPage, "pictureInPictureElement">,
+): boolean {
+  return (
+    isOnWirelessTarget(media) ||
+    ("webkitDisplayingFullscreen" in media && media.webkitDisplayingFullscreen === true) ||
+    isInPictureInPicture(media, page)
+  );
+}
+
 /** What says whether the browser is a handheld's: its pointer, and its touch points. */
 export interface HandheldSigns {
   readonly maxTouchPoints: number;
@@ -74,10 +105,7 @@ export function pauseWhenHidden(
     }
     const isOnTarget = isOnWirelessTarget(media);
     wasPlayingOnTarget = isOnTarget && !media.paused;
-    const isPictureInPicture =
-      Object.is(page.pictureInPictureElement, media) ||
-      media.webkitPresentationMode === "picture-in-picture";
-    if (!media.paused && !isPictureInPicture && !isOnTarget) {
+    if (!media.paused && !isInPictureInPicture(media, page) && !isOnTarget) {
       media.pause();
     }
   };
