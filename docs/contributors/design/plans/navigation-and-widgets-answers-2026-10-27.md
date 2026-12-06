@@ -6566,3 +6566,9 @@ a promise in the README), which allows it as an opt-in. To be written up as a de
 anything is built: what a row holds (a device type, a browser, the measures: D631's start time, a
 refused picture, D629), who sends it and where, what the admin is shown before agreeing, and how
 a server with the switch off still gets the defaults (shipped with a release).
+
+The owner, the same day, of how it would work: *"have the core record whenever it encounters a new
+device, and how it fared. Then if it's not in the registry, ask the admin if it can send an update
+(how is not determined yet)"*. So: the core keeps the record by itself, sending nothing; the
+registry ships with a release; and the question is put to the admin only when the core holds a
+device type the registry lacks, about that one update. How the update travels is open.
