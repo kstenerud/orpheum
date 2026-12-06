@@ -5,6 +5,7 @@ import "./i18n.ts";
 
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { resumes, startAt } from "./router.ts";
 import { endCast } from "./cast.ts";
 import { tellCastSessionLinked, tellCastSessionLost } from "./cast-session-lost.ts";
 import { CasteePlay } from "./play-castee.tsx";
@@ -73,7 +74,7 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
     expect(services.navigation.route()).toEqual({
       screen: "play",
       fileId: 5,
-      atMs: 61_000,
+      start: startAt(61_000),
       shouldPlayHere: true,
       isPaused: true,
     });
@@ -161,7 +162,7 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
     // part: as a local play leaves, the cast going on, ready.
     const { services, sockets, onPlayHere } = await casting({}, [], { upward: filmsPage });
     services.navigation.go({ screen: "title", itemId: 40 });
-    services.navigation.go({ screen: "play", fileId: 4 });
+    services.navigation.go({ screen: "play", fileId: 4, start: resumes });
     await sockets.live.say({ type: "sending", sending: { ...sending, fileId: 0, itemName: "" } });
     expect(services.navigation.route()).toEqual({ screen: "title", itemId: 40 });
     expect(onPlayHere).not.toHaveBeenCalled();
@@ -183,7 +184,7 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
       { upward: filmsPage },
     );
     services.navigation.go({ screen: "title", itemId: 40 });
-    services.navigation.go({ screen: "play", fileId: 4 });
+    services.navigation.go({ screen: "play", fileId: 4, start: resumes });
     await settleUntil(() => heard.some((each) => each.methodAndPath === "GET /files/4/up-next"));
     await sockets.live.say({
       type: "sending",
@@ -206,13 +207,18 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
       { upward: filmsPage },
     );
     services.navigation.go({ screen: "title", itemId: 40 });
-    services.navigation.go({ screen: "play", fileId: 4 });
+    services.navigation.go({ screen: "play", fileId: 4, start: resumes });
     await settleUntil(() => heard.some((each) => each.methodAndPath === "GET /files/4/up-next"));
     await sockets.live.say({
       type: "sending",
       sending: { ...sending, fileId: 5, itemName: "Cat" },
     });
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5, itemId: 3 });
+    expect(services.navigation.route()).toEqual({
+      screen: "play",
+      fileId: 5,
+      itemId: 3,
+      start: resumes,
+    });
     services.navigation.back();
     expect(services.navigation.route()).toEqual({ screen: "title", itemId: 40 });
   });
@@ -222,9 +228,9 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
       upward: filmsPage,
       sent: { ...sending, fileId: 0, itemName: "" },
     });
-    services.navigation.go({ screen: "play", fileId: 4 });
+    services.navigation.go({ screen: "play", fileId: 4, start: resumes });
     await sockets.live.say({ type: "sending", sending: { ...sending, fileId: 0, itemName: "" } });
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4 });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4, start: resumes });
   });
 
   it("goes home, playing nothing here, as a cast with nothing on is stopped (D446 §2)", async () => {

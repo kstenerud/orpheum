@@ -6,9 +6,10 @@ import "./i18n.ts";
 import { act, useState, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { resumes, startAt, startPositionMsOf, type PlayStart } from "./router.ts";
 import { myDevicesKey } from "./accounts.ts";
 import { OpenedAsContext } from "./around-file.ts";
-import { castTakenWithinMs, endCast } from "./cast.ts";
+import { castTakenWithinMs, endCast, type CastFilm } from "./cast.ts";
 import { CastTargets, PlayOrSendOn, sendingKnownWithinMs } from "./cast-to.tsx";
 import { LiveProvider } from "./live.tsx";
 import {
@@ -85,10 +86,12 @@ function OpenedLater(): JSX.Element {
   );
 }
 
-const playingHere = (): { fileId: number; positionMs: number } => ({
+const playingHere = (): CastFilm => ({
   fileId: 4,
-  positionMs: 61_000,
+  start: startAt(61_000),
 });
+const placeOf = (start: PlayStart): string => String(startPositionMsOf(start));
+const playsHere = (): JSX.Element => <p>playing here</p>;
 
 /** The button with text in container, and the element first in it, its mark; throws without them. */
 function markedButton(
@@ -661,9 +664,9 @@ describe("a film played on a device that casts (D364 §3, §4; D384 §2)", () =>
           <LiveProvider>
             <PlayOrSendOn
               fileId={8}
-              atMs={30_000}
+              start={startAt(30_000)}
               shouldPlayHere={shouldPlayHere}
-              playHere={(from) => <p>{`playing here from ${String(from.atMs)}`}</p>}
+              playHere={(from) => <p>{`playing here from ${placeOf(from.start)}`}</p>}
             />
           </LiveProvider>
         </OpenedAsContext>,
@@ -763,7 +766,7 @@ describe("a film played on a device that casts (D364 §3, §4; D384 §2)", () =>
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <PlayOrSendOn fileId={8} shouldPlayHere={false} playHere={() => <p>playing here</p>} />
+          <PlayOrSendOn fileId={8} start={resumes} shouldPlayHere={false} playHere={playsHere} />
         </LiveProvider>,
         servedBy({}, [], "token"),
       ),
@@ -778,7 +781,7 @@ describe("a film played on a device that casts (D364 §3, §4; D384 §2)", () =>
       mounted = await mount(
         withServices(
           <LiveProvider>
-            <PlayOrSendOn fileId={8} shouldPlayHere={false} playHere={() => <p>playing here</p>} />
+            <PlayOrSendOn fileId={8} start={resumes} shouldPlayHere={false} playHere={playsHere} />
           </LiveProvider>,
           { ...servedBy({}, [], "token"), openTogetherSocket: server.openSocket },
         ),

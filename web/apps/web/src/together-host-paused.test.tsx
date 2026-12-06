@@ -6,6 +6,7 @@ import "./i18n.ts";
 import { startGateOf } from "@orpheum/sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { resumes } from "./router.ts";
 import { mount, servedBy } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
@@ -130,7 +131,7 @@ describe("a film a guest puts on for the group (the owner, 2026-11-26; D471 §2)
     await server.say({ type: "group", seq: 2, group: { ...playing, fileId: 5 } });
     expect(shown()).not.toMatchObject({ screen: "play" });
     await server.say({ type: "group", seq: 3, group: { ...playing, fileId: 6, itemId: 60 } });
-    expect(shown()).toMatchObject({ screen: "play", fileId: 6, itemId: 60 });
+    expect(shown()).toMatchObject({ screen: "play", fileId: 6, itemId: 60, start: resumes });
   });
 
   it("leaves the host's page where it is while the group still plays the film before its own", async () => {

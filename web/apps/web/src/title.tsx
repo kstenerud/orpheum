@@ -32,7 +32,7 @@ import { StatusNotes } from "./status-cues.tsx";
 import { isPictureAlone, Poster, WideArt } from "./poster.tsx";
 import { GenreLinks, TitleHead } from "./title-head.tsx";
 import { Link } from "./link.tsx";
-import type { Route } from "./router.ts";
+import { fromTheStart, resumes, type Route } from "./router.ts";
 import { noteEpisodeReached } from "./episode-reached.ts";
 import { i18n } from "./i18n.ts";
 import { UpTrail, useLibraryContext } from "./up-trail.tsx";
@@ -277,14 +277,17 @@ function PlayActions(props: {
   const isResuming = resumeMs > 0;
   return (
     <>
-      <Link to={{ screen: "play", fileId, itemId }} className="title__play">
+      <Link to={{ screen: "play", fileId, itemId, start: resumes }} className="title__play">
         <PlayIcon className="title__play-icon" />
         {isResuming
           ? t("title.resumeFrom", { at: clockText(resumeMs, i18n.language) })
           : t("title.play")}
       </Link>
       {isResuming ? (
-        <Link to={{ screen: "play", fileId, itemId, atMs: 0 }} className="title__action">
+        <Link
+          to={{ screen: "play", fileId, itemId, start: fromTheStart }}
+          className="title__action"
+        >
           {t("play.startOver")}
         </Link>
       ) : null}
@@ -353,7 +356,7 @@ function versionChoices(
       key: String(file.id),
       label: t("title.playVersion", { index: index + 1 }),
       // The title the page shows, which each file plays as (B0 question 20).
-      to: { screen: "play", fileId: file.id, itemId },
+      to: { screen: "play", fileId: file.id, itemId, start: resumes },
     })),
   );
   return { value: t("title.versionCount", { count: choices.length }), choices };

@@ -17,6 +17,7 @@ import {
 import { use, useEffect, useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { resumes } from "./router.ts";
 import { OpenedAsContext } from "./around-file.ts";
 import { tabStorage } from "./browser-storage.ts";
 import { controlsBeyondThePageOf, pageThatPausesWhenHidden } from "./handheld.ts";
@@ -207,6 +208,7 @@ function useGoesToAFilmPutOnForTheGroup(
       navigation.replace({
         screen: "play",
         fileId: groupsFileId,
+        start: resumes,
         ...(groupsItemId === undefined ? {} : { itemId: groupsItemId }),
       });
     }

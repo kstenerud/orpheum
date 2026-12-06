@@ -12,6 +12,7 @@ import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { ApiProblem, dataOrThrow } from "./problem.ts";
 import type { ReopenAt } from "./reopen.ts";
+import { startPositionMsOf, type PlayStart } from "./router.ts";
 import {
   forgetCastMemberships,
   keepCastMembership,
@@ -77,12 +78,12 @@ export const castTakenWithinMs = 65_000;
 /** Where a cast stood as it ended. */
 export type CastEnded = components["schemas"]["EndCastOutputBody"];
 
-/** What a cast plays: a film from a position, or, from undefined, where the person left it. */
+/** What a cast plays: a film, from where start says (PlayStart). */
 export interface CastFilm {
   readonly fileId: number;
   /** The title it was opened from, which it plays as (B0 question 20); undefined for the first. */
   readonly itemId?: number | undefined;
-  readonly positionMs?: number | undefined;
+  readonly start: PlayStart;
   /** Whether it stands paused here, so a cast started from it opens it paused (the owner, 2026-11-08). */
   readonly isPaused?: boolean | undefined;
 }
@@ -96,12 +97,11 @@ function filmFields(film: CastFilm | undefined): {
   if (film === undefined) {
     return {};
   }
+  const positionMs = startPositionMsOf(film.start);
   return {
     fileId: film.fileId,
     ...(film.itemId === undefined ? {} : { itemId: film.itemId }),
-    ...(film.positionMs === undefined
-      ? {}
-      : { positionMs: Math.max(0, Math.round(film.positionMs)) }),
+    ...(positionMs === undefined ? {} : { positionMs: Math.max(0, Math.round(positionMs)) }),
   };
 }
 

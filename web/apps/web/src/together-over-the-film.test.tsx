@@ -5,6 +5,7 @@ import "./i18n.ts";
 import { act, useState, type JSX } from "react";
 import { afterEach, expect, it } from "vitest";
 
+import { resumes } from "./router.ts";
 import type { Services } from "./services.tsx";
 import {
   buttonNamed,
@@ -57,7 +58,7 @@ function hosting(heard: Heard[] = []): Services {
     heard,
     "token",
   );
-  services.navigation.go({ screen: "play", fileId: 9 });
+  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
   return services;
 }
 
@@ -310,7 +311,7 @@ it("starts a session from the sign over the film, as the tray does, the dialog s
     heard,
     "token",
   );
-  services.navigation.go({ screen: "play", fileId: 9 });
+  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
   mounted = await mount(withServices(<PlayerToStartFrom canStart />, services));
   await settleUntil(() => startSign() !== null);
   await act(async () => {
@@ -380,7 +381,7 @@ it("says over the film that the session the person hosts is on another device, b
     heard,
     "token",
   );
-  services.navigation.go({ screen: "play", fileId: 9 });
+  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
   noteHostedElsewhere({ sessionId: 3, deviceName: "the Mac" });
   mounted = await mount(withServices(<PlayerToStartFrom canStart />, services));
   await settleUntil(() => elsewhereSign() !== null);
@@ -418,7 +419,7 @@ it("says over the film that the part the person has as a guest is on another dev
     heard,
     "token",
   );
-  services.navigation.go({ screen: "play", fileId: 9 });
+  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
   noteHostedElsewhere({ sessionId: 3, deviceName: "the Mac", isGuest: true });
   mounted = await mount(withServices(<PlayerToStartFrom canStart />, services));
   await settleUntil(() => elsewhereSign() !== null);
@@ -492,7 +493,7 @@ it("offers to move here the part the person took on another device while this pa
     [],
     "token",
   );
-  services.navigation.go({ screen: "play", fileId: 9 });
+  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
   const sockets = liveAndSession();
   mounted = await mount(
     withServices(
@@ -519,7 +520,7 @@ it("offers to move here the part the person took on another device while this pa
 
 it("stops offering to move a session here once the server says the person's part changed and lists it no more, its session ended, with no reload", async () => {
   const services = servedBy({ "GET /me/together": [200, { sessions: [] }] }, [], "token");
-  services.navigation.go({ screen: "play", fileId: 9 });
+  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
   noteHostedElsewhere({ sessionId: 3, deviceName: "the Mac", isGuest: true });
   const sockets = liveAndSession();
   mounted = await mount(

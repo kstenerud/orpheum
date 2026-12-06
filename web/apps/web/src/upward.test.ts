@@ -12,7 +12,7 @@ import { i18n } from "./i18n.ts";
 import { folderUpward } from "./library-browse.tsx";
 import { createNavigation, type Navigation } from "./navigation.ts";
 import { playUpward } from "./play-up.tsx";
-import { routeHref, type Route } from "./router.ts";
+import { resumes, routeHref, type Route } from "./router.ts";
 import { fakePlace, type FakePlace } from "./test-services.tsx";
 import { titleUpward, type TitleDetail } from "./title.tsx";
 import { libraryCrumb, parentOf, type LibraryName, type Upward } from "./upward.ts";
@@ -45,7 +45,7 @@ const showsList: Route = { screen: "browse", library: 7 };
 const series: Route = { screen: "series-page", collectionId: 5 };
 const seasonTwo: Route = { screen: "series-page", collectionId: 5, season: 2 };
 const episodePage: Route = { screen: "title", itemId: 23 };
-const playing: Route = { screen: "play", fileId: 30 };
+const playing: Route = { screen: "play", fileId: 30, start: resumes };
 const filmPage: Route = { screen: "title", itemId: 10 };
 
 /** The series' own page's place: under the library it is listed in. */
@@ -144,7 +144,10 @@ describe("Up over the history (D367 §7; navigation-back-up-2026-10-27.md §3)",
   });
 
   it("§3.7: a binge into season 2, Up next replacing the player: Up is its page, then the series behind, Back Home", () => {
-    const { place, navigation } = walked({ ...series, season: 1 }, { screen: "play", fileId: 29 });
+    const { place, navigation } = walked(
+      { ...series, season: 1 },
+      { screen: "play", fileId: 29, start: resumes },
+    );
     navigation.replace(playing); // Up next plays S2E1 in the player's place
     up(navigation, playingUpward(playsEpisode));
     expect(historyOf(place, navigation)).toBe("/ /series/5?season=1 [/titles/23]");
@@ -275,8 +278,8 @@ describe("a list's choices kept for the way back (D470)", () => {
     const { place, navigation } = walked(seriesList, series);
     navigation.replace(seasonTwo);
     navigation.go(episodePage);
-    navigation.go({ screen: "play", fileId: 28 });
-    navigation.replace({ screen: "play", fileId: 29 }); // Up next, in the player's place
+    navigation.go({ screen: "play", fileId: 28, start: resumes });
+    navigation.replace({ screen: "play", fileId: 29, start: resumes }); // Up next, in the player's place
     navigation.replace(playing);
     const seriesUnderList = (at: Navigation): Upward => ({
       crumbs: [libraryCrumb("series", [shows], { t: i18n.t, behind: at.behind() })],

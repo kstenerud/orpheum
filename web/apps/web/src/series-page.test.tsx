@@ -12,6 +12,7 @@ import "./i18n.ts";
 import { act, useEffect, useState, type JSX, type ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { resumes } from "./router.ts";
 import {
   episodeReachedOf,
   noteEpisodeReached,
@@ -202,7 +203,7 @@ describe("a series' next episode pressed", () => {
     const { navigation, play } = await seriesWithItsNext(heard);
     expect(heard.some((each) => each.methodAndPath === "POST /playback")).toBe(false);
     await click(play);
-    expect(navigation.route()).toEqual({ screen: "play", fileId: 7, itemId: 41 });
+    expect(navigation.route()).toEqual({ screen: "play", fileId: 7, itemId: 41, start: resumes });
     // No Play page is drawn here: the press itself asked how the episode plays.
     await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /playback"));
     expect(heard.filter((each) => each.methodAndPath === "POST /playback")).toHaveLength(1);

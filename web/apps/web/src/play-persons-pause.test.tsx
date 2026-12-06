@@ -6,6 +6,7 @@ import "./i18n.ts";
 import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { resumes, startAt } from "./router.ts";
 import { Play } from "./play.tsx";
 import { isPausedHere } from "./playing-here.ts";
 import { mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
@@ -33,11 +34,15 @@ async function filmPlayedHere(
     "DELETE /playback/t": [204, null],
   });
   services.session.signIn("token", { deviceId: 5 });
-  services.navigation.go({ screen: "play", fileId: 2 });
+  services.navigation.go({ screen: "play", fileId: 2, start: resumes });
   const isPaused = opened.isPaused === true;
   mounted = await mount(
     withServices(
-      isPaused ? <Play fileId={2} atMs={61_000} isPaused shouldPlayHere /> : <Play fileId={2} />,
+      isPaused ? (
+        <Play fileId={2} start={startAt(61_000)} isPaused shouldPlayHere />
+      ) : (
+        <Play fileId={2} start={resumes} />
+      ),
       services,
     ),
   );

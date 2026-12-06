@@ -5,6 +5,7 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { resumes } from "./router.ts";
 import { tabStorage } from "./browser-storage.ts";
 import { castReceivingKey } from "./cast-receiving-mark.ts";
 import { PlayOrSendOn } from "./cast-to.tsx";
@@ -66,7 +67,12 @@ describe("a page loaded again while its tab received a cast (D383 §2, D384 §1)
       withServices(
         <LiveProvider>
           <Receiving />
-          <PlayOrSendOn fileId={7} shouldPlayHere={false} playHere={() => <p>the film plays</p>} />
+          <PlayOrSendOn
+            fileId={7}
+            start={resumes}
+            shouldPlayHere={false}
+            playHere={() => <p>the film plays</p>}
+          />
         </LiveProvider>,
         { ...services, openTogetherSocket: sockets.openSocket },
       ),
@@ -103,6 +109,6 @@ describe("a page loaded again while its tab received a cast (D383 §2, D384 §1)
     await handedNothing(live);
     expect(shown.container.textContent).toContain("receiving cast 5");
     expect(shown.container.textContent).toContain("the film plays");
-    expect(navigation.route()).toEqual({ screen: "play", fileId: 7 });
+    expect(navigation.route()).toEqual({ screen: "play", fileId: 7, start: resumes });
   });
 });

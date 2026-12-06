@@ -17,7 +17,7 @@ import { page, userEvent } from "vitest/browser";
 
 import { fillsWindowClass, toggleFullScreen } from "./film-fullscreen.ts";
 import { focusTargetsIn } from "./focus-engine.ts";
-import { routeHref } from "./router.ts";
+import { fromTheStart, routeHref } from "./router.ts";
 import { seekStepMs } from "./seek-ahead.ts";
 import { directDecision } from "./test-fixtures.ts";
 import {
@@ -773,7 +773,7 @@ describe("the media keys' next and previous on a Play page, in a computer's brow
     );
     await expect
       .poll(() => routeHref(services.navigation.route()))
-      .toBe(routeHref({ screen: "play", fileId: 1040, itemId: 104, atMs: 0 }));
+      .toBe(routeHref({ screen: "play", fileId: 1040, itemId: 104, start: fromTheStart }));
   });
 });
 

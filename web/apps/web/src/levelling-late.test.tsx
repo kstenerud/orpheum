@@ -5,6 +5,7 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { resumes } from "./router.ts";
 import { Play } from "./play.tsx";
 import { soundLatencyKey } from "./sound-latency.ts";
 import { mount, playbackCauses, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
@@ -58,7 +59,7 @@ async function playedCauses(fileId: number, decision: PlaybackDecision): Promise
     heard,
   );
   services.session.signIn("token", { deviceId: 5 });
-  mounted = await mount(withServices(<Play fileId={fileId} />, services));
+  mounted = await mount(withServices(<Play fileId={fileId} start={resumes} />, services));
   return playbackCauses(heard);
 }
 

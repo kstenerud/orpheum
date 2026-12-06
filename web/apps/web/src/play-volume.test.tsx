@@ -7,6 +7,7 @@ import { act, Profiler } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { resumes } from "./router.ts";
 import { forgetFilmVolumeRead, setFilmVolume } from "./film-volume.ts";
 import { Play } from "./play.tsx";
 import { mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
@@ -34,8 +35,8 @@ async function videoOfFilePlayedAlone(fileId: number): Promise<HTMLVideoElement>
     "DELETE /playback/t": [204, null],
   });
   services.session.signIn("token", { deviceId: 5 });
-  services.navigation.go({ screen: "play", fileId });
-  mounted = await mount(withServices(<Play fileId={fileId} />, services));
+  services.navigation.go({ screen: "play", fileId, start: resumes });
+  mounted = await mount(withServices(<Play fileId={fileId} start={resumes} />, services));
   const shown = mounted;
   await settleUntil(() => shown.container.querySelector("video") !== null);
   const video = shown.container.querySelector("video");
@@ -79,7 +80,7 @@ describe("the video, handed up to the page that follows it (the UI audit of 2026
       "DELETE /playback/t": [204, null],
     });
     services.session.signIn("token", { deviceId: 5 });
-    services.navigation.go({ screen: "play", fileId: 2 });
+    services.navigation.go({ screen: "play", fileId: 2, start: resumes });
     const volumesAsFirstSeen: number[] = [];
     const container = document.createElement("div");
     document.body.append(container);
@@ -98,7 +99,7 @@ describe("the video, handed up to the page that follows it (the UI audit of 2026
     try {
       root.render(
         <Profiler id="play" onRender={onCommit}>
-          {withServices(<Play fileId={2} />, services)}
+          {withServices(<Play fileId={2} start={resumes} />, services)}
         </Profiler>,
       );
       await vi.waitFor(() => {

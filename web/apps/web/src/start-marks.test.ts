@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
+import { resumes, startAt } from "./router.ts";
 import { entersPlay } from "./navigation.ts";
 import { startStepFields } from "./play-state-video-events.ts";
 import {
@@ -36,10 +37,10 @@ describe("where a start's time went before it asked (the owner, 2026-12-06)", ()
   });
 
   it("begins a way at a route's change to a Play page, or to another film's", () => {
-    const play = (fileId: number) => ({ screen: "play" as const, fileId });
+    const play = (fileId: number) => ({ screen: "play" as const, fileId, start: resumes });
     expect(entersPlay({ screen: "home" }, play(1))).toBe(true);
     expect(entersPlay(play(1), play(2))).toBe(true);
-    expect(entersPlay(play(1), { ...play(1), atMs: 5000 })).toBe(false);
+    expect(entersPlay(play(1), { ...play(1), start: startAt(5000) })).toBe(false);
     expect(entersPlay(play(1), { screen: "home" })).toBe(false);
   });
 });

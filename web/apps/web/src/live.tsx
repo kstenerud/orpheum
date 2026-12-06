@@ -31,7 +31,7 @@ import { acceptCast } from "./cast.ts";
 import type { Navigation } from "./navigation.ts";
 import { showNotice } from "./notice.ts";
 import { problemText } from "./problem.ts";
-import type { Route } from "./router.ts";
+import { resumes, type Route } from "./router.ts";
 import { useServices, useToken } from "./services.tsx";
 import { hasPageBeenPressed } from "./start-refused.ts";
 import { haveBackMySessions } from "./together-mine.ts";
@@ -507,7 +507,9 @@ function receivedRoute(handed: CastToReceive): Route {
   }
   // It plays as the title it was opened from (B0 question 20).
   const { fileId, itemId } = handed;
-  return itemId === undefined ? { screen: "play", fileId } : { screen: "play", fileId, itemId };
+  return itemId === undefined
+    ? { screen: "play", fileId, start: resumes }
+    : { screen: "play", fileId, itemId, start: resumes };
 }
 
 const subscribeToNothing = (): (() => void) => () => undefined;

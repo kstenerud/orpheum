@@ -17,6 +17,7 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
+import { resumes } from "./router.ts";
 import { followFillsWindow, toggleFullScreen } from "./film-fullscreen.ts";
 import { directDecision } from "./test-fixtures.ts";
 import {
@@ -84,7 +85,7 @@ describe("the Play page in full screen, as Next or Previous plays another file",
     fullScreen()?.click();
     await expect.poll(() => asked.length).toBe(1);
     // Next's own move (up-next.tsx): the Play page drawn again, for the other file.
-    services.navigation.replace({ screen: "play", fileId: 1040 });
+    services.navigation.replace({ screen: "play", fileId: 1040, start: resumes });
     await expect.poll(() => document.querySelector(".film-player__stage")).not.toBe(stage);
     await expect.poll(() => isDrawn("video")).toBe(true);
     expect(stage?.isConnected).toBe(false);
@@ -148,7 +149,7 @@ describe("the Play page in full screen, as Next or Previous plays another file",
     stopFollowing = followFillsWindow(() => {
       bannerShown.push(isBannerShown());
     });
-    services.navigation.replace({ screen: "play", fileId: 1040 });
+    services.navigation.replace({ screen: "play", fileId: 1040, start: resumes });
     await expect.poll(() => stage?.isConnected).toBe(false);
     await expect.poll(() => walking?.isVideoFailureHeard()).toBe(true);
     expect(document.querySelector("video")?.error?.code).toBeDefined();

@@ -6,6 +6,7 @@ import "./i18n.ts";
 import { act } from "react";
 import { afterEach, expect, it } from "vitest";
 
+import { resumes } from "./router.ts";
 import type { AttentionItem, AttentionPageKey } from "./attention-pages.ts";
 import { hostedDetailsKey } from "./hosted-details.ts";
 import { heldAnswer } from "./use-resource.ts";
@@ -141,7 +142,7 @@ it("has Cast's sign open its dialog over the page, which stays where it is, offe
     ...servedBy({ "GET /me/devices": [200, { devices: [] }] }, [], "token"),
     openTogetherSocket: server.openSocket,
   };
-  services.navigation.go({ screen: "play", fileId: 9 });
+  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
   mounted = await mount(
     withServices(
       <LiveProvider>
@@ -155,12 +156,12 @@ it("has Cast's sign open its dialog over the page, which stays where it is, offe
   const dialog = await openDialogOf("Cast to a device");
   await settleUntil(() => dialog.textContent.includes("None of your other devices"));
   expect(dialog.textContent).toContain("Cast to");
-  expect(services.navigation.route()).toEqual({ screen: "play", fileId: 9 });
+  expect(services.navigation.route()).toEqual({ screen: "play", fileId: 9, start: resumes });
   // No Done (the owner, 2026-11-23: "The cast menu doesn't need a 'Done' button"): Escape closes it.
   expect(buttonNamed(dialog, "Done")).toBeUndefined();
   await fire(dialog, new Event("cancel", { cancelable: true }));
   expect(document.querySelector("dialog[open]")).toBeNull();
-  expect(services.navigation.route()).toEqual({ screen: "play", fileId: 9 });
+  expect(services.navigation.route()).toEqual({ screen: "play", fileId: 9, start: resumes });
 });
 
 // The owner, 2026-11-04: the film fills the window over the tray (D418 §1), so Cast's sign shows over
@@ -171,7 +172,7 @@ it("has Cast's sign over the film open its dialog in the player, telling the ove
     ...servedBy({ "GET /me/devices": [200, { devices: [] }] }, [], "token"),
     openTogetherSocket: server.openSocket,
   };
-  services.navigation.go({ screen: "play", fileId: 9 });
+  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
   const opens: boolean[] = [];
   mounted = await mount(
     withServices(
@@ -206,7 +207,7 @@ it("has Cast's sign over the film open its dialog in the player, telling the ove
   await fire(dialog, new Event("cancel", { cancelable: true }));
   expect(document.querySelector("dialog[open]")).toBeNull();
   expect(opens).toEqual([true, false]);
-  expect(services.navigation.route()).toEqual({ screen: "play", fileId: 9 });
+  expect(services.navigation.route()).toEqual({ screen: "play", fileId: 9, start: resumes });
 });
 
 /** The page's text but any dialog's: what shows in place of a sign while its dialog's code loads. */
@@ -260,17 +261,17 @@ it("turns Watch Together's sign blue for the host and for a signed-in guest, a b
     JSON.stringify({ sessionId: 7, credential: "host-credential" }),
   );
   const services = servedBy({ "GET /together/7": [200, hostedSession] });
-  services.navigation.go({ screen: "play", fileId: 9 });
+  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
   mounted = await mount(
     withServices(<StatusTray isAdmin={false} canHostWatchTogether />, services),
   );
   expect(sign("Watch Together is on: its controls")).toEqual({ isOn: true, href: null });
   const dialog = await openDialogOf("Watch Together is on: its controls");
   expect(dialog.textContent).toContain("Your session is on.");
-  expect(services.navigation.route()).toEqual({ screen: "play", fileId: 9 });
+  expect(services.navigation.route()).toEqual({ screen: "play", fileId: 9, start: resumes });
   // Its way back to the film moves the page, and the dialog closes with it.
   await act(async () => {
-    services.navigation.go({ screen: "play", fileId: 4 });
+    services.navigation.go({ screen: "play", fileId: 4, start: resumes });
     await Promise.resolve();
   });
   expect(document.querySelector("dialog[open]")).toBeNull();
@@ -301,7 +302,7 @@ it("closes Watch Together's dialog as the session is ended from it, nothing open
     heard,
     "token",
   );
-  services.navigation.go({ screen: "play", fileId: 9 });
+  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
   mounted = await mount(
     withServices(<StatusTray isAdmin={false} canHostWatchTogether />, services),
   );
@@ -332,7 +333,7 @@ it("takes a session the server no longer has as ended, as its end is tried again
     heard,
     "token",
   );
-  services.navigation.go({ screen: "play", fileId: 9 });
+  services.navigation.go({ screen: "play", fileId: 9, start: resumes });
   mounted = await mount(
     withServices(<StatusTray isAdmin={false} canHostWatchTogether />, services),
   );
@@ -426,11 +427,11 @@ it("turns Cast's sign blue while this device casts, naming the receiver and what
       ?.click();
     await Promise.resolve();
   });
-  expect(services.navigation.route()).toEqual({ screen: "play", fileId: 3 });
+  expect(services.navigation.route()).toEqual({ screen: "play", fileId: 3, start: resumes });
   expect(document.querySelector("dialog[open]")).toBeNull();
   // On its page already, the sign opens the dialog.
   const again = await openDialogOf("Casting Metropolis to Fire TV");
-  expect(services.navigation.route()).toEqual({ screen: "play", fileId: 3 });
+  expect(services.navigation.route()).toEqual({ screen: "play", fileId: 3, start: resumes });
   // Its dialog says only where the film plays (the owner, 2026-11-23: "only where we're casting to").
   expect(again.querySelector("#cast-on-heading")?.textContent).toBe("Playing on Fire TV");
   expect(again.textContent).not.toContain("Metropolis");

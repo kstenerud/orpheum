@@ -47,7 +47,7 @@ function playedOnPress(
   event: MouseEvent<HTMLElement>,
 ): { readonly fileId: number; readonly itemId: number | undefined } | undefined {
   const route = routeOnPress(event);
-  return route?.screen === "play" && route.atMs === undefined
+  return route?.screen === "play" && route.start.kind === "resume"
     ? { fileId: route.fileId, itemId: route.itemId }
     : undefined;
 }

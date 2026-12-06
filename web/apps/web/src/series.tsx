@@ -10,7 +10,7 @@ import type { TFunction } from "i18next";
 import { episodeReachedOf, letGoOfEpisodeReached, type EpisodeReached } from "./episode-reached.ts";
 import { restoreWhenDrawn } from "./focus-memory.ts";
 import { focusAndShow } from "./focus-navigation.ts";
-import { routeHref } from "./router.ts";
+import { resumes, routeHref } from "./router.ts";
 import { UpTrail, useLibraryContext } from "./up-trail.tsx";
 import { libraryCrumb } from "./upward.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
@@ -358,7 +358,7 @@ export function NextUpPlay(props: {
   }
   return (
     <Link
-      to={{ screen: "play", fileId: nextUp.fileId, itemId: nextUp.itemId }}
+      to={{ screen: "play", fileId: nextUp.fileId, itemId: nextUp.itemId, start: resumes }}
       className="title__play"
     >
       {nextUp.isPartway

@@ -50,6 +50,52 @@ export interface ListState extends ListFilters {
   readonly query?: string;
 }
 
+/**
+ * Where a film's playback starts, which every way to it says, so none starts at the person's place
+ * by leaving a position out (architecture audit 2026-12-05, item 6): where its person left it, which
+ * the server answers by its resume thresholds; from 0:00 (an episode reached from the one beside it,
+ * Play from the start); or at a given place (a cast's film taken over from where its receiver stood,
+ * a place known to the page that opens it, an address's `at`). startPositionMsOf resolves it.
+ */
+export type PlayStart =
+  | { readonly kind: "resume" }
+  | { readonly kind: "fromStart" }
+  | { readonly kind: "at"; readonly atMs: number };
+
+/** A start where the person left the film: the server's resume position. */
+export const resumes: PlayStart = { kind: "resume" };
+
+/** A start from the film's beginning, 0:00, wherever its person left it. */
+export const fromTheStart: PlayStart = { kind: "fromStart" };
+
+/** A start at atMs, a place given; at 0, from the start, which an address says the same way. */
+export function startAt(atMs: number): PlayStart {
+  return atMs === 0 ? fromTheStart : { kind: "at", atMs };
+}
+
+/**
+ * A start at atMs where a place is known, else where the person left the film: a cast's receiver
+ * that said nothing of where it stood, a list that knows no resume position (D549 §3).
+ */
+export function startAtOrResume(atMs: number | undefined): PlayStart {
+  return atMs === undefined ? resumes : startAt(atMs);
+}
+
+/**
+ * The position a start asks for, in ms: undefined for where the person left the film, which the
+ * server's answer gives (its resumePositionMs), the one start the page cannot know before it asks.
+ */
+export function startPositionMsOf(start: PlayStart): number | undefined {
+  switch (start.kind) {
+    case "resume":
+      return undefined;
+    case "fromStart":
+      return 0;
+    case "at":
+      return start.atMs;
+  }
+}
+
 /** Every screen the client shows, and what it needs from the address to show it. */
 export type Route =
   | { readonly screen: "home" }
@@ -64,10 +110,11 @@ export type Route =
   /** A series' page: its seasons, or one season's episodes (the owner, 2026-10-07: drill down). */
   | { readonly screen: "series-page"; readonly collectionId: number; readonly season?: number }
   /**
-   * A file's Play page; with atMs, starting there in place of where the person last left the file:
-   * a cast's remote playing here from where its receiver stood (D337's §9 answers, Q5). With
+   * A file's Play page, starting where start says (PlayStart): at a place given, in place of where
+   * the person last left the file, as a cast's remote playing here from where its receiver stood
+   * (D337's §9 answers, Q5). With
    * shouldPlayHere, it plays on this device while it casts, not on the receiver: the remote's "Play on this
-   * device instead" (D364 §4). With isPaused, it waits paused at atMs: a cast's film taken over
+   * device instead" (D364 §4). With isPaused, it waits paused at its start: a cast's film taken over
    * from a receiver that had it paused (D385 §2). With itemId, the file plays as that title, the
    * one it was opened from: one file's bytes filed both as a film and as an episode play as the
    * episode from its series, with its Up next (B0 question 20).
@@ -76,7 +123,7 @@ export type Route =
       readonly screen: "play";
       readonly fileId: number;
       readonly itemId?: number;
-      readonly atMs?: number;
+      readonly start: PlayStart;
       readonly shouldPlayHere?: true;
       readonly isPaused?: true;
     }
@@ -249,7 +296,7 @@ const shapes: readonly Shape[] = [
 
 /**
  * The Play page's route, with the title it plays as (`item`, a positive whole number), where it
- * starts, `at` in ms, where the address says a whole number, whether it plays here while the device
+ * starts, `at` in ms, where the address says a whole number, else where the person left it, whether it plays here while the device
  * casts (`here`), and whether it waits paused there (`paused`).
  */
 function playRoute(fileId: number, search: URLSearchParams): Route {
@@ -259,7 +306,7 @@ function playRoute(fileId: number, search: URLSearchParams): Route {
     screen: "play",
     fileId,
     ...(/^[1-9]\d{0,15}$/u.test(item) ? { itemId: Number(item) } : {}),
-    ...(/^\d{1,12}$/u.test(at) ? { atMs: Number(at) } : {}),
+    start: /^\d{1,12}$/u.test(at) ? startAt(Number(at)) : resumes,
     ...(search.get("here") === "1" ? { shouldPlayHere: true } : {}),
     ...(search.get("paused") === "1" ? { isPaused: true } : {}),
   };
@@ -377,8 +424,9 @@ function playRouteHref(route: Extract<Route, { screen: "play" }>): string {
   if (route.itemId !== undefined) {
     query.set("item", String(route.itemId));
   }
-  if (route.atMs !== undefined) {
-    query.set("at", String(Math.round(route.atMs)));
+  const atMs = startPositionMsOf(route.start);
+  if (atMs !== undefined) {
+    query.set("at", String(Math.round(atMs)));
   }
   if (route.shouldPlayHere === true) {
     query.set("here", "1");

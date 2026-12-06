@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { act } from "react";
 
+import { resumes } from "./router.ts";
 import { App, Screen } from "./app.tsx";
 import { tabStorage } from "./browser-storage.ts";
 import { dataCapsKey, deviceDataCaps } from "./data-cap.ts";
@@ -761,7 +762,10 @@ describe("the play route's title", () => {
     );
     services.session.signIn("token", { deviceId: 5 });
     const mounted = await mount(
-      withServices(<Screen route={{ screen: "play", fileId: 2, itemId: 20 }} />, services),
+      withServices(
+        <Screen route={{ screen: "play", fileId: 2, itemId: 20, start: resumes }} />,
+        services,
+      ),
     );
     await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /playback"));
     const playback = heard.find((each) => each.methodAndPath === "POST /playback");

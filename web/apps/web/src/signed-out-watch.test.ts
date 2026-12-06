@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createNavigation, type Navigation, type Place } from "./navigation.ts";
-import type { Route } from "./router.ts";
+import { resumes, type Route } from "./router.ts";
 import {
   checkSessionWhileShown,
   createLiveOpenMark,
@@ -21,7 +21,7 @@ afterEach(failOnUnexpectedRequests);
 /** A navigation that keeps where it was told to go. */
 function recordingNavigation(went: Route[]): Navigation {
   return {
-    route: () => ({ screen: "play", fileId: 2 }),
+    route: () => ({ screen: "play", fileId: 2, start: resumes }),
     go: (route) => {
       went.push(route);
     },

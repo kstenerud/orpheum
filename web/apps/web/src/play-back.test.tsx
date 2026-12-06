@@ -5,6 +5,7 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { resumes } from "./router.ts";
 import { Play } from "./play.tsx";
 import { mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
@@ -37,8 +38,8 @@ describe("a Play page the browser's Back returns to (D383 §1)", () => {
     });
     services.session.signIn("token", { deviceId: 5 });
     const { navigation } = services;
-    navigation.go({ screen: "play", fileId: 2 });
-    mounted = await mount(withServices(<Play fileId={2} />, services));
+    navigation.go({ screen: "play", fileId: 2, start: resumes });
+    mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     const shown = mounted;
     await settleUntil(() => shown.container.querySelector("video") !== null);
     expect(navigation.notedInPlace()).toEqual({ screen: "title", itemId: 10 });

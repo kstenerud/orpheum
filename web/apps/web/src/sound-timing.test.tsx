@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { SoundTiming } from "./sound-timing.tsx";
 import { BackgroundChangesContext, type Ask, type Poller } from "./polling.ts";
-import { routeHref } from "./router.ts";
+import { resumes, routeHref } from "./router.ts";
 import {
   mount,
   mountToRevisit,
@@ -78,7 +78,7 @@ describe("the sound timing test (D435 §6)", () => {
     });
     await settleUntil(() => page.container.querySelector('a[href^="/play/"]') !== null);
     expect(page.container.querySelector('a[href^="/play/"]')?.getAttribute("href")).toBe(
-      routeHref({ screen: "play", fileId: 77 }),
+      routeHref({ screen: "play", fileId: 77, start: resumes }),
     );
     expect(heard.map((each) => each.methodAndPath)).toEqual([
       "GET /system-videos/soundTiming/h264-aac",

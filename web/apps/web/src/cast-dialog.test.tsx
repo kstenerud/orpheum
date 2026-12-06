@@ -6,6 +6,7 @@ import "./i18n.ts";
 import type { JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { resumes } from "./router.ts";
 import { sessionAirPlayGrants } from "./airplay.ts";
 import { offerAirPlayHere } from "./airplay-here.ts";
 import { CastDialog } from "./cast-dialog.tsx";
@@ -54,7 +55,7 @@ describe("Cast's dialog (D384 §2)", () => {
       [],
       "token",
     );
-    services.navigation.go({ screen: "play", fileId: 4 });
+    services.navigation.go({ screen: "play", fileId: 4, start: resumes });
     const onClose = vi.fn();
     mounted = await mount(
       withServices(
@@ -112,7 +113,7 @@ describe("Cast's dialog (D384 §2)", () => {
       heard,
       "token",
     );
-    services.navigation.go({ screen: "play", fileId: 4, itemId: 40 });
+    services.navigation.go({ screen: "play", fileId: 4, itemId: 40, start: resumes });
     mounted = await mount(
       withServices(
         <LiveProvider>
@@ -310,7 +311,7 @@ describe("an old address of the casting page (D384 §2)", () => {
 
   it("goes to the Play page of the film the cast plays, its remote, in its place", async () => {
     const services = await leftAt({ type: "sending", sending });
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4 });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4, start: resumes });
     expect(services.navigation.behind()).toEqual([{ screen: "films" }]);
   });
 

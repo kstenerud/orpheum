@@ -446,7 +446,7 @@ function viewerScreen(route: Route): JSX.Element | undefined {
       <OpenedAsContext key={`${String(route.fileId)}/${String(route.itemId)}`} value={route.itemId}>
         <Play
           fileId={route.fileId}
-          atMs={route.atMs}
+          start={route.start}
           isPaused={route.isPaused === true}
           shouldPlayHere={route.shouldPlayHere === true}
         />

@@ -5,6 +5,7 @@ import "./devices-words.ts";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { resumes } from "./router.ts";
 import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
@@ -46,7 +47,7 @@ export function SoundTiming(): JSX.Element {
         render={(video) =>
           video.isReady ? (
             <p>
-              <Link to={{ screen: "play", fileId: video.fileId }}>
+              <Link to={{ screen: "play", fileId: video.fileId, start: resumes }}>
                 {t("thisDevice.soundTiming.play")}
               </Link>
             </p>

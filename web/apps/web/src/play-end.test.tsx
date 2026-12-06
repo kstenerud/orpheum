@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { UpNext } from "./around-file.ts";
 import { Play } from "./play.tsx";
-import type { Route } from "./router.ts";
+import { resumes, type Route } from "./router.ts";
 import {
   mount,
   servedBy,
@@ -87,8 +87,8 @@ async function playedToItsEnd(
   for (const route of before) {
     services.navigation.go(route);
   }
-  services.navigation.go({ screen: "play", fileId: 2 });
-  mounted = await mount(withServices(<Play fileId={2} />, services));
+  services.navigation.go({ screen: "play", fileId: 2, start: resumes });
+  mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
   const shown = mounted;
   await settleUntil(() => shown.container.querySelector("video") !== null);
   const video = shown.container.querySelector("video");
@@ -145,7 +145,7 @@ describe("a video played to its end with nothing next (the owner, 2026-11-17)", 
   it("stays on the player where an episode plays next, its Up next offered there", async () => {
     const { services, end } = await playedToItsEnd(episode, [200, { upNext: nextEpisode }], []);
     end();
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 2 });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 2, start: resumes });
     expect(mounted?.container.textContent).toContain("High Water");
   });
 });

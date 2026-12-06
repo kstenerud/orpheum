@@ -13,6 +13,7 @@ import { startGateOf } from "@orpheum/sdk";
 import { act, createElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { resumes } from "./router.ts";
 import { Play, PlayView } from "./play.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { sendReport, tellUnplayable, whenCopyGivenUp } from "./play-state.ts";
@@ -284,7 +285,7 @@ describe("play state", () => {
     const heard: Heard[] = [];
     mounted = await mount(
       withServices(
-        createElement(Play, { fileId: 2 }),
+        createElement(Play, { fileId: 2, start: resumes }),
         servedBy(
           {
             "POST /playback": [
@@ -358,7 +359,7 @@ describe("play state", () => {
     };
     mounted = await mount(
       withServices(
-        createElement(Play, { fileId: 2 }),
+        createElement(Play, { fileId: 2, start: resumes }),
         servedBy(
           {
             "POST /playback": playback,

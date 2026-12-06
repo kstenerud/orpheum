@@ -68,6 +68,7 @@ import { newSoundPanel, SoundPanelContext } from "./sound-panel.ts";
 import { Loaded } from "./title.tsx";
 import { PlaysAlong, useReceiving, type Receiving } from "./cast-receiver.tsx";
 import { PlayOrSendOn, type PlayedHereFrom } from "./cast-to.tsx";
+import { startPositionMsOf, type PlayStart } from "./router.ts";
 import { WhoseFilm } from "./together-guest-play.tsx";
 import { useIsOpenedOverAFilm, WindowHeldForTheFilm } from "./play-window-held.tsx";
 import { useNotesPlayingHere } from "./playing-here.ts";
@@ -702,19 +703,19 @@ function LadderHeard(
 
 /**
  * The player's screen for one file, playing at once: nothing is asked of how the device makes sound
- * (D336 §4). A playback the server lost, as when it restarted, is opened again where it was, playing
- * or paused as it was, while the server answers within about a minute (askUntilAnswered); one lost
- * again within reopenAtMostEveryMs is told. On a device that casts, the film goes on to its receiver
- * instead (D364 §3), unless shouldPlayHere, the page staying where it is, its video's area the
- * cast's remote, until the cast is stopped and the film plays here again (D384 §2). Given atMs, it
- * starts there in place of where the person last left the file: a cast's film played here from where
- * its receiver stood. For a signed-in guest in a Watch Together session that plays the film, the page
- * is the group's film, followed (WhoseFilm): the one page every film plays on (D384 §2).
+ * (D336 §4). A playback the server lost, as when it restarted, is opened again where it was,
+ * playing or paused as it was, while the server answers within about a minute (askUntilAnswered);
+ * one lost again within reopenAtMostEveryMs is told. On a device that casts, the film goes on to
+ * its receiver instead (D364 §3), unless shouldPlayHere, the page staying where it is, its video's
+ * area the cast's remote, until the cast is stopped and the film plays here again (D384 §2). It
+ * starts where start says (PlayStart), as a cast's film played here from where its receiver stood.
+ * For a signed-in guest in a Watch Together session that plays the film, the page is the group's
+ * film, followed (WhoseFilm): the one page every film plays on (D384 §2).
  */
 export function Play(props: {
   readonly fileId: number;
-  readonly atMs?: number | undefined;
-  /** Whether the film waits paused at atMs, as a cast's receiver had it (D385 §2). */
+  readonly start: PlayStart;
+  /** Whether the film waits paused at its start, as a cast's receiver had it (D385 §2). */
   readonly isPaused?: boolean | undefined;
   readonly shouldPlayHere?: boolean | undefined;
 }): ReactNode {
@@ -724,7 +725,7 @@ export function Play(props: {
       own={
         <PlayOrSendOn
           fileId={props.fileId}
-          atMs={props.atMs}
+          start={props.start}
           isPaused={props.isPaused}
           shouldPlayHere={props.shouldPlayHere === true}
           playHere={(from) => <PlayHere key={from.round} fileId={props.fileId} from={from} />}
@@ -779,10 +780,9 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
 }
 
 /**
- * Where the Play page's first playback starts in place of the resume position, and why it is asked
- * for: a cast received, from where its sender stood; a cast's film played here again, from where its
- * receiver stood (a Play here mid-film played from 0:00, staging 2026-10-27), paused there where the
- * receiver had it paused (D385 §2); else nowhere given.
+ * Where the Play page's first playback starts in place of the resume position, and why: a cast
+ * received, from where its sender stood; else where its start says, as a cast's film played here
+ * again from where its receiver stood, paused there as it had it (D385 §2; staging 2026-10-27).
  */
 export function firstAskOf(
   receiving: Receiving | undefined,
@@ -794,6 +794,7 @@ export function firstAskOf(
       ? undefined
       : { cause: "playPage", atMs: positionMs, isPaused: isPaused === true };
   }
-  const { atMs, isPaused } = from;
-  return atMs === undefined ? undefined : { cause: "castOver", atMs, isPaused: isPaused === true };
+  const atMs = startPositionMsOf(from.start);
+  const isPaused = from.isPaused === true;
+  return atMs === undefined ? undefined : { cause: "castOver", atMs, isPaused };
 }

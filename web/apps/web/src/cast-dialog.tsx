@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { CastTargets } from "./cast-to.tsx";
 import { arrivalMark } from "./focus-navigation.ts";
 import type { CastFilm } from "./cast.ts";
+import { resumes, startAtOrResume } from "./router.ts";
 import { useLatest } from "./latest.ts";
 import { useLive } from "./live.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
@@ -35,7 +36,12 @@ export function CastDialog(props: { readonly onClose: () => void }): JSX.Element
   const film = (): CastFilm | undefined =>
     fileId === undefined || isTheGroupsFilmShown()
       ? undefined
-      : { fileId, itemId, positionMs: positionPlayedHere(fileId), isPaused: isPausedHere(fileId) };
+      : {
+          fileId,
+          itemId,
+          start: startAtOrResume(positionPlayedHere(fileId)),
+          isPaused: isPausedHere(fileId),
+        };
   const taken = sending?.isAccepted === true ? sending : undefined;
   useClosesOnceTaken(taken?.castId, props.onClose);
   if (taken !== undefined) {
@@ -114,7 +120,7 @@ function CastOn(props: {
               className="title__play"
               onClick={() => {
                 onClose();
-                navigation.go({ screen: "play", fileId: sent.fileId });
+                navigation.go({ screen: "play", fileId: sent.fileId, start: resumes });
               }}
             >
               {t("cast.backToTheFilm")}

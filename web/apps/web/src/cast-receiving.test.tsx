@@ -6,6 +6,7 @@ import "./i18n.ts";
 import { act, createRef, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { resumes } from "./router.ts";
 import { tabStorage } from "./browser-storage.ts";
 import { useReceiving } from "./cast-receiver.tsx";
 import { castReceivingKey } from "./cast-receiving-mark.ts";
@@ -118,7 +119,7 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
       await server.say({ type: "receive", receive: { ...handed, positionMs: 61_000 } });
       await settleUntil(() => container.textContent.includes("receiving cast 5"));
       expect(accepts()).toBe(1);
-      expect(services.navigation.route()).toEqual({ screen: "play", fileId: 7 });
+      expect(services.navigation.route()).toEqual({ screen: "play", fileId: 7, start: resumes });
       expect(document.body.querySelector("button")).toBeNull();
     } finally {
       Reflect.deleteProperty(navigator, "userActivation");
@@ -136,7 +137,12 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
       const { services, server, container } = await receiver();
       await server.say({ type: "receive", receive: { ...handed, itemId: 70, positionMs: 0 } });
       await settleUntil(() => container.textContent.includes("receiving cast 5"));
-      expect(services.navigation.route()).toEqual({ screen: "play", fileId: 7, itemId: 70 });
+      expect(services.navigation.route()).toEqual({
+        screen: "play",
+        fileId: 7,
+        itemId: 70,
+        start: resumes,
+      });
     } finally {
       Reflect.deleteProperty(navigator, "userActivation");
     }
@@ -153,7 +159,7 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
     await pressToStartTheCast();
     expect(accepts()).toBe(1);
     expect(container.textContent).toContain("receiving cast 5");
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 7 });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 7, start: resumes });
     expect(buttonWithText(document.body, "Click to start")).toBeUndefined();
   });
 
@@ -211,7 +217,7 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
     expect(services.navigation.route()).toEqual({ screen: "cast-ready" });
     await sockets.live.say({ type: "receive", receive: { ...handed, fileId: 8 } });
     expect(buttonWithText(document.body, "Click to start")).toBeUndefined();
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 8 });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 8, start: resumes });
     await sockets.live.say({ type: "receive", receive: { ...handed, fileId: 0 } });
     expect(services.navigation.route()).toEqual({ screen: "cast-ready" });
     expect(mounted.container.textContent).toContain("receiving file 0");
@@ -237,10 +243,14 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
     // The cast handed again with another film is received at once: its device is asked no more.
     await server.say({ type: "receive", receive: { ...handed, fileId: 9 } });
     expect(buttonWithText(document.body, "Click to start")).toBeUndefined();
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 9 });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 9, start: resumes });
     await click(buttonWithText(mounted.container, "leave"));
     expect(services.navigation.route()).toEqual({ screen: "home" });
-    expect(services.navigation.behind().at(-1)).toEqual({ screen: "play", fileId: 7 });
+    expect(services.navigation.behind().at(-1)).toEqual({
+      screen: "play",
+      fileId: 7,
+      start: resumes,
+    });
     expect(mounted.container.textContent).not.toContain("receiving");
     expect(tabStorage().getItem(castReceivingKey)).toBeNull();
   });
@@ -279,7 +289,7 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
       receive: { ...handed, membershipCredential: "cast-2", togetherCredential: "hosted" },
     });
     expect(mounted.container.textContent).toContain("part hosted");
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 7 });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 7, start: resumes });
     await sockets.live.say({
       type: "receive",
       receive: { ...handed, membershipCredential: "cast-3", togetherCredential: "hosted-again" },
@@ -293,7 +303,7 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
   it("goes home as casting ends, and Back from there never plays the cast's film (D384 §1, D383 §1)", async () => {
     const place = fakePlace("/titles/3");
     const navigation = createNavigation(place, false);
-    navigation.go({ screen: "play", fileId: 4 });
+    navigation.go({ screen: "play", fileId: 4, start: resumes });
     const services = {
       ...servedBy({ "POST /me/casts/5/accept": [200, { castId: 5 }] }, [], "token"),
       navigation,
@@ -310,7 +320,7 @@ describe("the page's live connection, receiving (D364 §2, §3, §5; D337 §4; D
     await sockets.live.accept();
     await sockets.live.say({ type: "receive", receive: handed });
     await pressToStartTheCast();
-    expect(navigation.route()).toEqual({ screen: "play", fileId: 7 });
+    expect(navigation.route()).toEqual({ screen: "play", fileId: 7, start: resumes });
     // The receiver's own entry, which a Fire TV's Back steps off to take control back.
     act(() => {
       navigation.go(navigation.route());

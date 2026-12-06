@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { audioTrackLabel } from "./audio-tracks.tsx";
 import { useReportFromTheRemote, type RemoteReport } from "./cast-remote-report.tsx";
 import { playInCast } from "./cast.ts";
+import { fromTheStart } from "./router.ts";
 import { HowItPlays } from "./how-it-plays.tsx";
 import { ListEntry } from "./list-box.tsx";
 import { PlayOriginal } from "./play-original.tsx";
@@ -474,7 +475,7 @@ export function useRemotePrevious(
   const { fileId, itemId } = previous;
   return {
     previous: () => {
-      playInCast(api, sent.castId, { fileId, itemId, positionMs: 0 }).catch(() => undefined); // the cast goes on as it was
+      playInCast(api, sent.castId, { fileId, itemId, start: fromTheStart }).catch(() => undefined); // the cast goes on as it was
     },
   };
 }

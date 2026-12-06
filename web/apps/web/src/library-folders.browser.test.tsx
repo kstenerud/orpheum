@@ -15,6 +15,7 @@ import "./i18n.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { fromTheStart, startAt } from "./router.ts";
 import { startInput, type Input } from "./input-commands.ts";
 import { titleKey } from "./item-detail.ts";
 import { LibraryBrowse } from "./library-browse.tsx";
@@ -140,7 +141,12 @@ describe("a library's Folders view, by every way of pressing it", () => {
   it("plays a video at a click where it was left, and opens a folder at a tap", async () => {
     await browseAt("2024/Summer");
     await userEvent.click(row("picnic.mp4"));
-    expect(route()).toMatchObject({ screen: "play", fileId: 7, itemId: 90, atMs: 150_000 });
+    expect(route()).toMatchObject({
+      screen: "play",
+      fileId: 7,
+      itemId: 90,
+      start: startAt(150_000),
+    });
     tapOn(row("Beach"));
     await expect.poll(route).toMatchObject({ screen: "browse", folder: "2024/Summer/Beach" });
   });
@@ -152,7 +158,7 @@ describe("a library's Folders view, by every way of pressing it", () => {
     expect(focusedName()).toBe("picnic.mp4");
     expect(isRingShown()).toBe(true);
     await userEvent.keyboard("{Enter}");
-    expect(route()).toMatchObject({ screen: "play", fileId: 7, atMs: 150_000 });
+    expect(route()).toMatchObject({ screen: "play", fileId: 7, start: startAt(150_000) });
   });
 
   it("offers in a video's More its three entries, and plays it from the start by the first", async () => {
@@ -163,7 +169,7 @@ describe("a library's Folders view, by every way of pressing it", () => {
       .poll(() => menuEntries().map((each) => each.textContent.trim()))
       .toEqual(["Play from the start", "Open its title page", "Show in Files"]);
     await userEvent.keyboard("{Enter}");
-    expect(route()).toMatchObject({ screen: "play", fileId: 7, atMs: 0 });
+    expect(route()).toMatchObject({ screen: "play", fileId: 7, start: fromTheStart });
   });
 
   it("goes up one folder by Back, the page staying, and leaves only at the library's top", async () => {

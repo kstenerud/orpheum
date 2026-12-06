@@ -6,6 +6,7 @@ import "./i18n.ts";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { resumes } from "./router.ts";
 import { CastReceiver, ControlledMode, moveOnOrReady } from "./cast-receiver.tsx";
 import { cornerNoteShownMs } from "./corner-notes.tsx";
 import { playedMutedEvent, type CastToReceive } from "@orpheum/sdk";
@@ -75,7 +76,7 @@ describe("the receiver's controlled mode (D338 §6; the owner, 2026-11-07)", () 
     stop();
     expect(back.defaultPrevented).toBe(true);
     expect(heard).not.toHaveBeenCalled();
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 3 });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 3, start: resumes });
   });
 
   it("leaves full screen at Back where the page is in it, as the page's own asking", async () => {

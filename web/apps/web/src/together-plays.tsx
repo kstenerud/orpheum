@@ -6,6 +6,7 @@ import type { TogetherSnapshot } from "@orpheum/sdk";
 import { useEffect, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { resumes } from "./router.ts";
 import { endCast } from "./cast.ts";
 import { Link } from "./link.tsx";
 import { useLive } from "./live.tsx";
@@ -78,7 +79,7 @@ function FilmPlaying(props: {
       <div className="together-plays__buttons">
         {/* The page's one primary action, styled as the title page's Play: the host and guests come
             back to watching here by it (the owner missed it as a plain link, 2026-10-29). */}
-        <Link to={{ screen: "play", fileId: props.fileId }} className="title__play">
+        <Link to={{ screen: "play", fileId: props.fileId, start: resumes }} className="title__play">
           {t("watchTogether.backToTheFilm")}
         </Link>
         {/* A Stop pressed while the connection is down would be dropped unsaid, so it waits. */}

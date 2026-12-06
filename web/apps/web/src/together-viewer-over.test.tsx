@@ -6,6 +6,7 @@ import "./i18n.ts";
 import type { TogetherEndReason } from "@orpheum/sdk";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { resumes } from "./router.ts";
 import { createNavigation } from "./navigation.ts";
 import { currentNotice, dismissNotice } from "./notice.ts";
 import {
@@ -161,7 +162,7 @@ describe("a Watch Together guest's page as their session ends", () => {
 
   it("keeps a signed-in guest sent away for the host's connection on the page, with Join again (D286 §5)", async () => {
     const { mounted, services } = await endedFor("uploadFull", "signed-in-token");
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5 });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5, start: resumes });
     expect(currentNotice()).toBeUndefined();
     expect(buttonWithText(mounted.container, "Join again")).toBeDefined();
     expect(window.localStorage.getItem("orpheum.together.viewer")).not.toBeNull();

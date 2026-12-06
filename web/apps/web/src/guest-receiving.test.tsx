@@ -10,6 +10,7 @@ import { apiPrefix } from "@orpheum/sdk";
 import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { resumes } from "./router.ts";
 import { App } from "./app.tsx";
 import { tabStorage } from "./browser-storage.ts";
 import { castReceivingKey } from "./cast-receiving-mark.ts";
@@ -176,7 +177,7 @@ describe("a guest receiver's page (D469 §4)", () => {
     await sockets.live.say({ type: "sending" });
     await sockets.live.say({ type: "receive", receive: handed });
     await pressToStartTheCast();
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 7 });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 7, start: resumes });
     await settleUntil(() => container.querySelector("video") !== null);
     await sockets.session.accept();
     await sockets.session.say({

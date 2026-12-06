@@ -5,6 +5,7 @@ import "./watch-together.css";
 import { useEffect, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { resumes } from "./router.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { problemText } from "./problem.ts";
@@ -135,7 +136,7 @@ function GuestsSession(props: {
         type="button"
         className="title__play"
         onClick={() => {
-          navigation.go({ screen: "play", fileId });
+          navigation.go({ screen: "play", fileId, start: resumes });
         }}
       >
         {t("watchTogether.backToTheFilm")}

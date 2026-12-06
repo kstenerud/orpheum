@@ -14,7 +14,7 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { routeHref } from "./router.ts";
+import { resumes, routeHref } from "./router.ts";
 import { directDecision } from "./test-fixtures.ts";
 import {
   filmDetail,
@@ -196,7 +196,7 @@ describe.each(screens.filter((screen) => !screen.isTelevision))(
       walking = await mountApp(walkServices(episodeToPlay, "/titles/23"));
       const { navigation } = walking.services;
       await expect.poll(() => isDrawn(".title-head__body")).toBe(true);
-      navigation.go({ screen: "play", fileId: 230 });
+      navigation.go({ screen: "play", fileId: 230, start: resumes });
       // The Play page's own trail, not the title page's left showing while Play's code loads.
       await expect
         .poll(() => document.querySelector('.up-trail [aria-current="page"]')?.textContent)

@@ -10,6 +10,7 @@ import { apiPrefix, createApi } from "@orpheum/sdk";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { startAt } from "./router.ts";
 import { castSenderScript, type CastChannel } from "./cast-sdk.ts";
 import { isCastSessionLost } from "./cast-session-lost.ts";
 import { CastTargets } from "./cast-to.tsx";
@@ -193,7 +194,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <CastTargets film={() => ({ fileId: 4, positionMs: 61_000 })} />
+          <CastTargets film={() => ({ fileId: 4, start: startAt(61_000) })} />
         </LiveProvider>,
         services,
       ),
@@ -267,7 +268,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     givenHints(chromeHints);
     const device = givenCastSdk(vi.stubGlobal);
     // Still loading at the press: its video stands paused at the film's start.
-    const here = { positionMs: 85_403, isPaused: true };
+    const here = { start: startAt(85_403), isPaused: true };
     mounted = await mount(
       withServices(
         <LiveProvider>
@@ -283,7 +284,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     );
     await click(buttonWithText(mounted.container, "Chromecast"));
     await settleUntil(() => device.sent.length === 1);
-    here.positionMs = 89_477; // it started, and played on as the device launched
+    here.start = startAt(89_477); // it started, and played on as the device launched
     here.isPaused = false;
     await act(async () => {
       device.say({ type: "ready", deviceId: 12 });
@@ -313,7 +314,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <CastTargets film={() => ({ fileId: 4, positionMs: 61_000 })} />
+          <CastTargets film={() => ({ fileId: 4, start: startAt(61_000) })} />
         </LiveProvider>,
         services,
       ),
@@ -357,7 +358,7 @@ describe("the Cast menu's Chromecast (D465 §3)", () => {
     mounted = await mount(
       withServices(
         <LiveProvider>
-          <CastTargets film={() => ({ fileId: 4, positionMs: 61_000 })} />
+          <CastTargets film={() => ({ fileId: 4, start: startAt(61_000) })} />
         </LiveProvider>,
         services,
       ),

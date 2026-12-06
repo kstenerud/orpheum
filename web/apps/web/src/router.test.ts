@@ -2,7 +2,17 @@
 
 import { describe, expect, it } from "vitest";
 
-import { parseRoute, routeHref, type Route } from "./router.ts";
+import {
+  fromTheStart,
+  parseRoute,
+  resumes,
+  routeHref,
+  startAt,
+  startAtOrResume,
+  startPositionMsOf,
+  type PlayStart,
+  type Route,
+} from "./router.ts";
 
 describe("parseRoute and routeHref", () => {
   it("read back every route they write", () => {
@@ -17,13 +27,13 @@ describe("parseRoute and routeHref", () => {
       { screen: "series-page", collectionId: 7 },
       { screen: "series-page", collectionId: 7, season: 2 },
       { screen: "series-page", collectionId: 7, season: 0 },
-      { screen: "play", fileId: 9 },
-      { screen: "play", fileId: 9, atMs: 982_680 },
-      { screen: "play", fileId: 9, atMs: 982_680, shouldPlayHere: true },
-      { screen: "play", fileId: 9, shouldPlayHere: true },
-      { screen: "play", fileId: 9, atMs: 982_680, shouldPlayHere: true, isPaused: true },
-      { screen: "play", fileId: 9, itemId: 31 },
-      { screen: "play", fileId: 9, itemId: 31, atMs: 0 },
+      { screen: "play", fileId: 9, start: resumes },
+      { screen: "play", fileId: 9, start: startAt(982_680) },
+      { screen: "play", fileId: 9, start: startAt(982_680), shouldPlayHere: true },
+      { screen: "play", fileId: 9, shouldPlayHere: true, start: resumes },
+      { screen: "play", fileId: 9, start: startAt(982_680), shouldPlayHere: true, isPaused: true },
+      { screen: "play", fileId: 9, itemId: 31, start: resumes },
+      { screen: "play", fileId: 9, itemId: 31, start: fromTheStart },
       { screen: "browse" },
       { screen: "browse", library: "all" },
       { screen: "browse", library: 3 },
@@ -99,7 +109,7 @@ describe("parseRoute and routeHref", () => {
       expect(parseRoute("/films", chips)).toEqual({ screen: "films" });
     }
     for (const at of ["?at=-5", "?at=1.5", "?at=soon", "?at=", "?item=0", "?item=-3", "?item=x"]) {
-      expect(parseRoute("/play/9", at)).toEqual({ screen: "play", fileId: 9 });
+      expect(parseRoute("/play/9", at)).toEqual({ screen: "play", fileId: 9, start: resumes });
     }
   });
 
@@ -111,5 +121,33 @@ describe("parseRoute and routeHref", () => {
     expect(parseRoute("/lab", "")).toEqual({ screen: "not-found" });
     expect(parseRoute("/lab/sound", "")).toEqual({ screen: "not-found" });
     expect(parseRoute("/lab/extend/player", "")).toEqual({ screen: "not-found" });
+  });
+});
+
+describe("a Play page's start (PlayStart)", () => {
+  it("resolves each cause to the position it asks for", () => {
+    const cases: readonly (readonly [string, PlayStart, number | undefined])[] = [
+      ["where the person left it: the server's answer", resumes, undefined],
+      ["from the start", fromTheStart, 0],
+      ["at a place given", startAt(982_680), 982_680],
+      ["at a place known", startAtOrResume(61_000), 61_000],
+      ["no place known: where the person left it", startAtOrResume(undefined), undefined],
+    ];
+    for (const [cause, start, positionMs] of cases) {
+      expect(startPositionMsOf(start), cause).toBe(positionMs);
+    }
+  });
+
+  it("says a start at 0:00 the one way, so an address reads it back as written", () => {
+    expect(startAt(0)).toEqual(fromTheStart);
+    expect(startAtOrResume(0)).toEqual(fromTheStart);
+    expect(parseRoute("/play/9", "?at=0")).toEqual({
+      screen: "play",
+      fileId: 9,
+      start: fromTheStart,
+    });
+    expect(routeHref({ screen: "play", fileId: 9, start: startAt(61_000.4) })).toBe(
+      "/play/9?at=61000",
+    );
   });
 });

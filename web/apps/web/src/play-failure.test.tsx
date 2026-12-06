@@ -8,6 +8,7 @@ import { reportFailure, reportsSentMost, sendFailuresTo, type FailureFacts } fro
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { resumes } from "./router.ts";
 import {
   mediaBackAfterFailureMs,
   mediaBackAskAgainMs,
@@ -365,7 +366,7 @@ describe("a playback its film's being unreachable stopped (the owner, 2026-10-21
         heard,
       );
       services.session.signIn("token");
-      mounted = await mount(withServices(<Play fileId={2} />, services));
+      mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
       await fire(mounted.container.querySelector("video"), new Event("error"));
       const asks = (): Heard[] =>
         heard.filter((each) => each.methodAndPath.endsWith("/availability"));

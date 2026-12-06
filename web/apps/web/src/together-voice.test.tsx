@@ -15,6 +15,7 @@ import {
 import { act, useEffect, useLayoutEffect, useState, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { resumes } from "./router.ts";
 import { currentNotice, dismissNotice } from "./notice.ts";
 import type { PlayerSound } from "./playback-target.ts";
 import { VolumeMenu } from "./player-menus.tsx";
@@ -546,7 +547,7 @@ describe("the host's page as the session it hosts ends (D389 §1)", () => {
   }> {
     window.sessionStorage.setItem("orpheum.together.host", JSON.stringify(hostMembership));
     const { services, server } = voiceServices(fakeDevices());
-    services.navigation.go({ screen: "play", fileId: 9 });
+    services.navigation.go({ screen: "play", fileId: 9, start: resumes });
     shown = await mount(
       withServices(
         <SessionVoiceProvider hosting={hostMembership}>

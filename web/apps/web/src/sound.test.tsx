@@ -4,6 +4,7 @@
 import "./i18n.ts";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resumes } from "./router.ts";
 import { heldUpright } from "./test-castee.tsx";
 import { choosing, opened, openedSubmenu } from "./test-player-menus.tsx";
 
@@ -94,7 +95,7 @@ describe("how a device makes sound, asked of no one (D336 §4)", () => {
       heard,
     );
     services.session.signIn("token", { deviceId: 5 });
-    mounted = await mount(withServices(<Play fileId={2} />, services));
+    mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     expect(mounted.container.querySelector("video")).not.toBeNull();
     expect(mounted.container.textContent).not.toContain("How does this device play sound?");
     expect(mounted.container.textContent).not.toContain("Built-in speakers");
@@ -231,7 +232,7 @@ describe("the dialogue boost over the original (D336 §3)", () => {
       heard,
     );
     services.session.signIn("token", { deviceId: 5 });
-    mounted = await mount(withServices(<Play fileId={2} />, services));
+    mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     await soundMenu();
     await click(boostBox());
     const order = heard
@@ -484,7 +485,7 @@ describe("another audio track, chosen mid-film (D230 §5)", () => {
       heard,
     );
     services.session.signIn("token", { deviceId: 5 });
-    mounted = await mount(withServices(<Play fileId={2} />, services));
+    mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     standVideoAt(166.502);
     await audioChosen("French");
     const asks = heard.filter((each) => each.methodAndPath === "POST /playback");
@@ -601,7 +602,7 @@ describe("the dynamic range, kept for the device (D336 §2, §5)", () => {
       heard,
     );
     services.session.signIn("token", { deviceId: 5 });
-    mounted = await mount(withServices(<Play fileId={2} />, services));
+    mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     await rangeChosen("Full range", "Night mode");
     await rangeChosen("Night mode", "Full range");
     expect(playbackCauses(heard)).toEqual(["playPage", "soundRangeChosen", "soundRangeChosen"]);

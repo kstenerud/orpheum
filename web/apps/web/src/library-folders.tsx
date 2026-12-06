@@ -19,7 +19,7 @@ import { readTitle, titleKey } from "./item-detail.ts";
 import type { MoreAction } from "./more-actions.tsx";
 import { Still } from "./poster.tsx";
 import { dataOrThrow } from "./problem.ts";
-import { itemRoute, type Route } from "./router.ts";
+import { itemRoute, startAtOrResume, type Route } from "./router.ts";
 import { useServices } from "./services.tsx";
 import { orderQuery, type SortChoice } from "./sort-choices.ts";
 import type { Upward } from "./upward.ts";
@@ -99,7 +99,7 @@ function videoRow(video: FolderVideo, at: FolderAt): FileRow {
       screen: "play",
       fileId: video.fileId,
       ...(title === undefined ? {} : { itemId: title.id }),
-      ...(atMs === undefined ? {} : { atMs }),
+      start: startAtOrResume(atMs),
     });
   };
   const percent = percentWatched(video);

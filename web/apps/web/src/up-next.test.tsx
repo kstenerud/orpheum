@@ -7,6 +7,7 @@ import type { CastToReceive } from "@orpheum/sdk";
 import { act, createRef, Profiler, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { fromTheStart } from "./router.ts";
 import type { OfferPlace } from "./convenience-area.tsx";
 import type { Command } from "./input-buttons.ts";
 import { commandEventName } from "./input-commands.ts";
@@ -211,8 +212,8 @@ describe("previous and next in a sequence (D407 §2, §10)", () => {
     // its start, never where the person left it (the owner, 2026-12-04: "It should have started at
     // the beginning").
     expect(replace.mock.calls).toEqual([
-      [{ screen: "play", fileId: 4, itemId: 23, atMs: 0 }],
-      [{ screen: "play", fileId: 2, itemId: 21, atMs: 0 }],
+      [{ screen: "play", fileId: 4, itemId: 23, start: fromTheStart }],
+      [{ screen: "play", fileId: 2, itemId: 21, start: fromTheStart }],
     ]);
   });
 
@@ -750,7 +751,9 @@ describe("the next episode warmed up as Up next shows (the owner's request, 2026
       vi.advanceTimersByTime(upNextCountdownMs);
     });
     vi.useRealTimers();
-    expect(replace.mock.calls).toEqual([[{ screen: "play", fileId: 4, itemId: 23, atMs: 0 }]]);
+    expect(replace.mock.calls).toEqual([
+      [{ screen: "play", fileId: 4, itemId: 23, start: fromTheStart }],
+    ]);
     // The Play page opened at 0:00 (firstAskOf) asks saying so, and plays on the warm-up's decision.
     const decision = await watchingOf(services.api).decide(4, services.playableFormats(), {
       cause: "castOver",

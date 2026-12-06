@@ -25,6 +25,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 
+import { resumes } from "./router.ts";
 import { secretFromHash } from "./accounts.ts";
 import { AirPlayGrantsContext, sessionAirPlayGrants } from "./airplay.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
@@ -213,7 +214,7 @@ export function GroupFilmPage(props: { readonly membership: Membership }): JSX.E
         return;
       }
       if (shown.screen === "together" || (shown.screen === "play" && shown.fileId !== fileId)) {
-        navigation.replace({ screen: "play", fileId });
+        navigation.replace({ screen: "play", fileId, start: resumes });
       }
     },
     [navigation],
@@ -252,7 +253,7 @@ function ToTheGroupsFilm(props: { readonly membership: Membership }): JSX.Elemen
   const fileId = plays?.kind === "film" ? plays.fileId : 0;
   useEffect(() => {
     if (fileId !== 0) {
-      navigation.replace({ screen: "play", fileId });
+      navigation.replace({ screen: "play", fileId, start: resumes });
     }
   }, [fileId, navigation]);
   if (plays?.kind === "nothing") {

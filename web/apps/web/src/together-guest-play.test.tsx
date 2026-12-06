@@ -6,6 +6,7 @@ import "./i18n.ts";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { resumes } from "./router.ts";
 import { tabStorage } from "./browser-storage.ts";
 import { createNavigation } from "./navigation.ts";
 import { currentNotice, dismissNotice } from "./notice.ts";
@@ -168,13 +169,13 @@ describe("the group's film on a guest's Play page (D384 §2)", () => {
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await server.accept();
     await server.say(welcomePlaying(0));
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5 });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5, start: resumes });
     await server.say({
       type: "group",
       seq: 2,
       group: { state: "idle", positionMs: 0, rate: 1, fileId: 6 },
     });
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 6 });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 6, start: resumes });
     mounted.unmount();
   });
 });
@@ -200,7 +201,7 @@ describe("an old address of Watch Together's page (D384 §2)", () => {
 
   it("goes to the Play page of the group's film in its place", async () => {
     const services = await leftAt(4);
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4 });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4, start: resumes });
     expect(services.navigation.behind()).toEqual([{ screen: "films" }]);
     expect(currentTrayDialog()).toBeUndefined();
   });

@@ -23,6 +23,7 @@ import {
   type OfferChoice,
 } from "@orpheum/sdk";
 
+import { fromTheStart } from "./router.ts";
 import { CasteeUpNext } from "./castee-up-next.tsx";
 import type { PlaybackTarget } from "./playback-target.ts";
 import { useAroundFile, type Previous, type UpNext } from "./around-file.ts";
@@ -217,7 +218,7 @@ export function useSequenceMoves(offered: UpNextOffered | undefined): SequenceMo
       }
       return () => {
         const { fileId, itemId } = episode;
-        navigation.replace({ screen: "play", fileId, itemId, atMs: 0 });
+        navigation.replace({ screen: "play", fileId, itemId, start: fromTheStart });
       };
     };
     if (receiving === undefined) {

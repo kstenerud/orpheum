@@ -6,6 +6,7 @@ import "./i18n.ts";
 import { sendFailuresTo, SilentRequestError } from "@orpheum/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { resumes } from "./router.ts";
 import { Play } from "./play.tsx";
 import {
   mount,
@@ -62,7 +63,7 @@ describe("a Play page whose playback the core answered nothing for", () => {
         return undefined;
       },
     });
-    mounted = await mount(withServices(<Play fileId={2} />, services));
+    mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     const shown = mounted;
     await settleUntil(() => shown.container.querySelector("video") !== null);
     expect(playbackCauses(heard)).toEqual(["playPage"]);
@@ -98,7 +99,7 @@ describe("the Play page's playback, timed from the first ask", () => {
         }
       },
     });
-    const mountPromise = mount(withServices(<Play fileId={2} />, services));
+    const mountPromise = mount(withServices(<Play fileId={2} start={resumes} />, services));
     // Advanced in steps, not one jump: a single big advance let settleAnswers call the page quiet
     // before the delayed request ever reached the stand-in server (sinon's fake clock fires each
     // due timer in turn either way, but a step at a time keeps this test's intent legible).
@@ -127,7 +128,7 @@ describe("the Play page's playback, timed from the first ask", () => {
       heard,
     );
     services.session.signIn("token", { deviceId: 5 });
-    mounted = await mount(withServices(<Play fileId={2} />, services));
+    mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     await settleUntil(() => mounted?.container.querySelector("video") !== null);
     expect(sent).toEqual([]);
   });
@@ -147,7 +148,7 @@ describe("a Play page come back to in the same tab", () => {
       heard,
     );
     services.session.signIn("token", { deviceId: 5 });
-    const page = await mountToRevisit(withServices(<Play fileId={2} />, services));
+    const page = await mountToRevisit(withServices(<Play fileId={2} start={resumes} />, services));
     mounted = page;
     await settleUntil(() => page.container.querySelector("video") !== null);
     await page.leave();

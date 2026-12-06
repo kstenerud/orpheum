@@ -5,6 +5,7 @@ import "./i18n.ts";
 
 import { describe, expect, it } from "vitest";
 
+import { resumes } from "./router.ts";
 import { OpenedAsContext } from "./around-file.ts";
 import { titleKey } from "./item-detail.ts";
 import { Play } from "./play.tsx";
@@ -27,7 +28,7 @@ describe("the Play page while its playback opens (the owner, 2026-11-28)", () =>
       withServices(
         <OpenedAsContext value={31}>
           <HeldByItsPage />
-          <Play fileId={2} />
+          <Play fileId={2} start={resumes} />
         </OpenedAsContext>,
         services,
       ),
@@ -44,7 +45,7 @@ describe("the Play page while its playback opens (the owner, 2026-11-28)", () =>
 
   it("draws Loading… alone where the tab holds no title it was opened from", async () => {
     const services = servedBy({ "POST /playback": [unanswered] });
-    const page = await mount(withServices(<Play fileId={2} />, services));
+    const page = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     expect(page.container.textContent).toContain("Loading");
     expect(page.container.querySelector("h1.play__title")).toBeNull();
     page.unmount();

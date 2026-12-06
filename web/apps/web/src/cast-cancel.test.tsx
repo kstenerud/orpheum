@@ -5,7 +5,9 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { startAt } from "./router.ts";
 import { CastTargets } from "./cast-to.tsx";
+import type { CastFilm } from "./cast.ts";
 import { LiveProvider } from "./live.tsx";
 import {
   buttonWithText,
@@ -46,9 +48,9 @@ function device(id: number, name: string, isThisDevice = false): Record<string, 
 }
 
 /** Film 4 playing here at 61 s. */
-const playingHere = (): { fileId: number; positionMs: number } => ({
+const playingHere = (): CastFilm => ({
   fileId: 4,
-  positionMs: 61_000,
+  start: startAt(61_000),
 });
 
 // Principles §28; the owner, 2026-11-03: Cast's dialog closed while it asked, the phone stayed asking

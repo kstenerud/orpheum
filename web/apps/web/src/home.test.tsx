@@ -7,6 +7,7 @@ import { ChannelClosedError } from "@orpheum/sdk";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { resumes } from "./router.ts";
 import { AppShell } from "./app-shell.tsx";
 import { Home } from "./home.tsx";
 import { LibrariesReachedContext } from "./libraries-reached.ts";
@@ -105,7 +106,12 @@ describe("home (the owner, 2026-10-25)", () => {
     // It plays from the start: no part of it is watched.
     expect(card?.querySelector("progress")).toBeNull();
     await click(nextUp?.querySelector('a[href="/play/4?item=23"]') ?? null);
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 4, itemId: 23 });
+    expect(services.navigation.route()).toEqual({
+      screen: "play",
+      fileId: 4,
+      itemId: 23,
+      start: resumes,
+    });
   });
 
   it("hides a Next up card with PUT, says until when, and undoes it with DELETE (D188)", async () => {
@@ -196,7 +202,12 @@ describe("home (the owner, 2026-10-25)", () => {
     expect(tile).not.toBeNull();
     expect(heard.some((each) => each.methodAndPath === "POST /playback")).toBe(false);
     await click(tile);
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 70, itemId: 7 });
+    expect(services.navigation.route()).toEqual({
+      screen: "play",
+      fileId: 70,
+      itemId: 7,
+      start: resumes,
+    });
     // No Play page is drawn here: the press itself asked how the film plays.
     await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /playback"));
     expect(heard.filter((each) => each.methodAndPath === "POST /playback")).toHaveLength(1);

@@ -25,6 +25,7 @@ import {
   type RefObject,
 } from "react";
 
+import { resumes, startAtOrResume } from "./router.ts";
 import { tabStorage } from "./browser-storage.ts";
 import { useRemotePrevious } from "./cast-remote-choices.tsx";
 import { listMyCasts, moveCastOn, myCastsKey, type Cast } from "./cast.ts";
@@ -140,7 +141,7 @@ export function usePlaysHere(
       navigation.replace({
         screen: "play",
         fileId: sent.fileId,
-        ...(atMs === undefined ? {} : { atMs }), // none known: the film's own start, never 0 (D549 §3)
+        start: startAtOrResume(atMs), // none known: the film's own start, never 0 (D549 §3)
         shouldPlayHere: true,
         ...(isPaused ? { isPaused: true } : {}),
       });
@@ -206,7 +207,12 @@ export function useAddressFollowsTheCast(
       return;
     }
     const itemId = episodeOfRef.current(fileId);
-    navigation.replace({ screen: "play", fileId, ...(itemId === undefined ? {} : { itemId }) });
+    navigation.replace({
+      screen: "play",
+      fileId,
+      ...(itemId === undefined ? {} : { itemId }),
+      start: resumes,
+    });
   }, [fileId, pageFileId, episodeOfRef, navigation]);
 }
 

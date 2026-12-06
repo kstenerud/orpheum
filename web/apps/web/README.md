@@ -871,8 +871,15 @@ The web client: the browser and phone interface, served embedded by the core. MP
   skip, and a Watch Together guest neither skips nor sees one: the host's player leads (D246 §8).
   `src/segments.test.tsx`, `src/segments.browser.test.tsx`, `src/up-next.test.tsx`,
   `src/together-viewer.test.tsx`.
+- **Every way into a film says where it starts** (architecture audit 2026-12-05, item 6): the Play
+  route's `start`, the Play page's and a cast's film's, is a `PlayStart` (`src/router.ts`), required,
+  so no way in starts at the person's place by leaving a position out: `resumes` (where the person
+  left it, which the server's answer gives), `fromTheStart` (0:00), or `startAt(ms)` (a place given:
+  a cast's film taken over, a place the page knows, an address's `at`); `startAtOrResume` takes a
+  place that may be unknown. One resolver, `startPositionMsOf`, turns it into the position asked
+  for, and the address's `at` is written and read through it. `src/router.test.ts`.
 - **An episode reached from the one beside it starts at 0:00** (the owner, 2026-12-04): Up next,
-  pressed or run out, and the player's next and previous open it at `atMs: 0`, wherever its person
+  pressed or run out, and the player's next and previous open it `fromTheStart`, wherever its person
   left it, nearly finished too, and a Watch Together host puts its group on it there; a cast's remote's
   ⏮ hands its receiver the episode before at `positionMs: 0` (its ⏭, Up next and the receiver's own
   moves are the server's, which starts them at 0:00 too); a title's Play and Continue watching resume. The next episode's warm-up is asked from 0:00 and kept for that start.

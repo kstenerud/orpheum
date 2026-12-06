@@ -6,6 +6,7 @@ import "./i18n.ts";
 import { act } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { resumes } from "./router.ts";
 import { PlaysAlong } from "./cast-receiver.tsx";
 import { createNavigation } from "./navigation.ts";
 import { buttonWithText, click, mount, servedBy } from "./test-dom.tsx";
@@ -117,7 +118,7 @@ describe("a Watch Together film played to its end with nothing next (the owner, 
         { id: 2, name: "Gran", devices: [{ id: 8, role: "panel" }] },
       ],
     });
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5 });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5, start: resumes });
     await server.say({
       type: "group",
       seq: 2,

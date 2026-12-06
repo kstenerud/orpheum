@@ -6,6 +6,7 @@ import "./i18n.ts";
 import { act, useLayoutEffect, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { startAt } from "./router.ts";
 import { ChromecastConnectingOverTheFilm } from "./chromecast-connecting.tsx";
 import { CastTargets, PlayOrSendOn } from "./cast-to.tsx";
 import { useEndsTheConnectingOnceTaken } from "./google-cast.ts";
@@ -110,12 +111,12 @@ describe("a Chromecast being connected, on the film's page (D570)", () => {
           <EndsTheConnect />
           <PlayOrSendOn
             fileId={4}
-            atMs={61_000}
+            start={startAt(61_000)}
             shouldPlayHere
             playHere={() => <FilmHere seen={seen} />}
           />
           <CastTargets
-            film={() => ({ fileId: 4, positionMs: 61_000 })}
+            film={() => ({ fileId: 4, start: startAt(61_000) })}
             onChromecastPicked={onChromecastPicked}
           />
         </LiveProvider>,

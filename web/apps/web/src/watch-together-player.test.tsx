@@ -8,6 +8,7 @@ import { stallAfterMs } from "@orpheum/player";
 import { playedMutedEvent } from "@orpheum/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { resumes } from "./router.ts";
 import { OpenedAsContext } from "./around-file.ts";
 import { Screen } from "./app.tsx";
 import { commandEventName } from "./input-commands.ts";
@@ -171,7 +172,7 @@ describe("the host's player in a session (D246 §5)", () => {
     hostSession();
     const server = fakeTogetherServer();
     const services = { ...servedBy({}, [], "token"), openTogetherSocket: server.openSocket };
-    services.navigation.go({ screen: "play", fileId: 5 });
+    services.navigation.go({ screen: "play", fileId: 5, start: resumes });
     const mounted = await mount(
       withServices(
         <HostPlaysTogether fileId={5} video={null} startPositionMs={0} cannotKeepUp={undefined} />,

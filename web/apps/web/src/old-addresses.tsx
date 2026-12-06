@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 
+import { resumes } from "./router.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { useLive } from "./live.tsx";
 import { useServices, useToken } from "./services.tsx";
@@ -20,7 +21,9 @@ export function CastingLeft(): null {
   const fileId = sending?.isAccepted === true ? sending.fileId : 0;
   useEffect(() => {
     if (isSendingKnown) {
-      navigation.replace(fileId === 0 ? { screen: "home" } : { screen: "play", fileId });
+      navigation.replace(
+        fileId === 0 ? { screen: "home" } : { screen: "play", fileId, start: resumes },
+      );
     }
   }, [isSendingKnown, fileId, navigation]);
   return null;
@@ -48,7 +51,7 @@ export function TogetherLeft(): null {
   const hasNone = membership === undefined;
   useEffect(() => {
     if (fileId !== undefined && fileId !== 0) {
-      navigation.replace({ screen: "play", fileId });
+      navigation.replace({ screen: "play", fileId, start: resumes });
     } else if (hasNone || fileId === 0 || isEnded) {
       navigation.replace({ screen: "home" });
       openTrayDialog("together");

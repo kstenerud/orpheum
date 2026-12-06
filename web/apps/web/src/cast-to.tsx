@@ -27,6 +27,7 @@ import {
 import { ChromecastEntry, startsCastsToChromecast, useGuestCast } from "./chromecast-entry.tsx";
 import { endCastSessionOf, GuestCastFailure, type GuestCastWays } from "./google-cast.ts";
 import { useLatest } from "./latest.ts";
+import { startAtOrResume, startPositionMsOf, type PlayStart } from "./router.ts";
 import { useLive } from "./live.tsx";
 import { problemText } from "./problem.ts";
 import { useServices, useToken } from "./services.tsx";
@@ -501,11 +502,11 @@ function TargetList(props: {
 export const sendingKnownWithinMs = 3000;
 
 /**
- * Where the Play page's film plays here from: atMs, or where the person left it where undefined;
- * paused there where isPaused, as a cast's receiver had it as its sender took the film over (D385 §2).
+ * Where the Play page's film plays here from (PlayStart); paused there where isPaused, as a cast's
+ * receiver had it as its sender took the film over (D385 §2).
  */
 export interface PlayedHereFrom {
-  readonly atMs: number | undefined;
+  readonly start: PlayStart;
   readonly isPaused?: boolean;
   /** Which time the page plays it here, so playing it again here starts its playback afresh. */
   readonly round: number;
@@ -513,7 +514,7 @@ export interface PlayedHereFrom {
 
 /**
  * Where a Play page's film plays, the page keeping its place throughout (D364 §3, D384 §2): on a
- * device that casts, it goes on to the receiver, from atMs or, undefined, where the person left it,
+ * device that casts, it goes on to the receiver, from where start says (PlayStart),
  * and the Play page draws its controls over the castee (CasteePlay, D555 §8); a cast started from
  * Cast's dialog over the page, moving its film, does the same. One played here on purpose
  * (shouldPlayHere), once the server says the device casts nothing, or not within
@@ -523,8 +524,8 @@ export interface PlayedHereFrom {
  */
 export function PlayOrSendOn(props: {
   readonly fileId: number;
-  readonly atMs?: number | undefined;
-  /** Whether the film played here waits paused at atMs (PlayedHereFrom). */
+  readonly start: PlayStart;
+  /** Whether the film played here waits paused at its start (PlayedHereFrom). */
   readonly isPaused?: boolean | undefined;
   readonly shouldPlayHere: boolean;
   readonly playHere: (from: PlayedHereFrom) => ReactNode;
@@ -570,7 +571,7 @@ type PlaysWhere =
  * remote; playHereFrom plays it here again, as the cast ends.
  */
 function useWhereItPlays(props: {
-  readonly atMs?: number | undefined;
+  readonly start: PlayStart;
   readonly isPaused?: boolean | undefined;
   readonly fileId: number;
   readonly shouldPlayHere: boolean;
@@ -582,7 +583,7 @@ function useWhereItPlays(props: {
 } {
   const { sending, isSendingKnown } = useLive();
   const [where, setWhere] = useState<PlaysWhere>(() =>
-    props.shouldPlayHere ? hereFrom(props.atMs, 0, props.isPaused) : { kind: "unknown" },
+    props.shouldPlayHere ? hereFrom(props.start, 0, props.isPaused) : { kind: "unknown" },
   );
   const isTimedOut = useTimesOut(where.kind === "unknown" && !isSendingKnown);
   const taken = sending?.isAccepted === true ? sending : undefined;
@@ -593,7 +594,8 @@ function useWhereItPlays(props: {
   }
   const playHereFrom = useCallback((atMs: number | undefined, isPaused?: boolean) => {
     setWhere((now) => ({
-      ...hereFrom(atMs, now.kind === "here" ? now.from.round + 1 : 1, isPaused),
+      // A receiver that said nothing of where it stood: where the person left it (D549 §3).
+      ...hereFrom(startAtOrResume(atMs), now.kind === "here" ? now.from.round + 1 : 1, isPaused),
       ...(now.kind === "remote" || now.kind === "sending" ? { leftCastId: now.castId } : {}),
     }));
   }, []);
@@ -619,22 +621,22 @@ function isTakenOn(
   return taken?.fileId === fileId && taken.castId !== leftCastId;
 }
 
-/** Playing here from atMs, the round-th time, paused there where isPaused. */
-function hereFrom(atMs: number | undefined, round: number, isPaused?: boolean): PlaysWhere {
-  return { kind: "here", from: { atMs, round, ...(isPaused === true ? { isPaused } : {}) } };
+/** Playing here from start, the round-th time, paused there where isPaused. */
+function hereFrom(start: PlayStart, round: number, isPaused?: boolean): PlaysWhere {
+  return { kind: "here", from: { start, round, ...(isPaused === true ? { isPaused } : {}) } };
 }
 
 /** Where the page's film plays first, given the cast taken, if any, its receiver having taken it. */
 function firstWhere(
   taken: CastSending | undefined,
   page: {
-    readonly atMs?: number | undefined;
+    readonly start: PlayStart;
     readonly isPaused?: boolean | undefined;
     readonly fileId: number;
   },
 ): PlaysWhere {
   if (taken === undefined) {
-    return hereFrom(page.atMs, 0, page.isPaused);
+    return hereFrom(page.start, 0, page.isPaused);
   }
   return taken.fileId === page.fileId
     ? { kind: "remote", castId: taken.castId }
@@ -672,20 +674,20 @@ function useHasWaited(isWaiting: boolean, waitMs: number): boolean {
 }
 
 /**
- * Sends the film on to the cast's receiver, from atMs, once where says it is sent, telling onSent, the
+ * Sends the film on to the cast's receiver, from its start, once where says it is sent, telling onSent, the
  * page then its remote; a send that fails plays it here (onFailed). The film's warm-up, preload and
  * playback here are let go of while the page is a remote (watching.ts's sentAway).
  */
 function useSendsOn(
   where: PlaysWhere,
-  film: { readonly fileId: number; readonly atMs?: number | undefined },
+  film: { readonly fileId: number; readonly start: PlayStart },
   ways: {
     readonly onSent: (castId: number) => void;
     readonly onFailed: (atMs: number | undefined) => void;
   },
 ): void {
   const { api } = useServices();
-  const { fileId, atMs } = film;
+  const { fileId, start } = film;
   const itemId = useOpenedAs(); // the title it plays as (B0 question 20)
   const castId = where.kind === "sending" ? where.castId : undefined;
   const sentRef = useRef<number | undefined>(undefined);
@@ -695,15 +697,15 @@ function useSendsOn(
       return;
     }
     sentRef.current = castId;
-    playInCast(api, castId, { fileId, itemId, positionMs: atMs }).then(
+    playInCast(api, castId, { fileId, itemId, start }).then(
       () => {
         waysRef.current.onSent(castId);
       },
       () => {
-        waysRef.current.onFailed(atMs);
+        waysRef.current.onFailed(startPositionMsOf(start));
       },
     );
-  }, [api, castId, fileId, itemId, atMs, waysRef]);
+  }, [api, castId, fileId, itemId, start, waysRef]);
   const isRemote = where.kind === "remote";
   useEffect(() => {
     if (isRemote) {

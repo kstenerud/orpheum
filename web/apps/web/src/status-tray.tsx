@@ -21,7 +21,7 @@ import {
 import { useLive } from "./live.tsx";
 import { readNeedsAttention, needsAttentionKey } from "./needs-attention-read.ts";
 import { isAnythingNeeded } from "./attention-pages.ts";
-import { routeHref } from "./router.ts";
+import { resumes, routeHref } from "./router.ts";
 import { useServices } from "./services.tsx";
 import { useShellPart } from "./shell-read.ts";
 import { closeTrayDialog, openTrayDialog, useTrayDialog } from "./tray-dialog.ts";
@@ -175,7 +175,7 @@ function useToTheRemote(sending: CastSending | undefined): (() => boolean) | und
     if (shown.screen === "play" && shown.fileId === fileId) {
       return false;
     }
-    navigation.go({ screen: "play", fileId });
+    navigation.go({ screen: "play", fileId, start: resumes });
     return true;
   };
 }

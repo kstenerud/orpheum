@@ -6,6 +6,7 @@ import "./i18n.ts";
 import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { resumes } from "./router.ts";
 import { DataCaps, dataCapsKey, deviceDataCaps } from "./data-cap.ts";
 import { Play } from "./play.tsx";
 import { mount, playbackCauses, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
@@ -81,7 +82,7 @@ describe("a cap starting to hold (D489)", () => {
       heard,
     );
     services.session.signIn("token", { deviceId: 5 });
-    mounted = await mount(withServices(<Play fileId={41} />, services));
+    mounted = await mount(withServices(<Play fileId={41} start={resumes} />, services));
     expect(playbackCauses(heard)).toEqual(["playPage"]);
     await act(async () => {
       deviceDataCaps().choose(796);
@@ -112,7 +113,7 @@ describe("a cap starting to hold (D489)", () => {
       heard,
     );
     services.session.signIn("token", { deviceId: 5 });
-    mounted = await mount(withServices(<Play fileId={41} />, services));
+    mounted = await mount(withServices(<Play fileId={41} start={resumes} />, services));
     await act(async () => {
       deviceDataCaps().choose(2400); // the file's own 2400 kb/s
       await Promise.resolve();

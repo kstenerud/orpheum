@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { resumes } from "./router.ts";
 import { i18n } from "./i18n.ts";
 
 import { act, useEffect, type JSX } from "react";
@@ -617,7 +618,7 @@ describe("what plays, in the host's Watch Together dialog (D364 §13, §15; D384
     );
     const { showsDebugTools = false, isOnTheFilmsPage = false } = shown;
     if (isOnTheFilmsPage) {
-      services.navigation.go({ screen: "play", fileId: 4 });
+      services.navigation.go({ screen: "play", fileId: 4, start: resumes });
     }
     const sockets = liveAndSession();
     const mounted = await mount(

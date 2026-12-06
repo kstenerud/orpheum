@@ -7,6 +7,7 @@ import type { OpenTogetherSocket, RosterMember, TogetherSnapshot } from "@orpheu
 import { act } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { resumes } from "./router.ts";
 import { App } from "./app.tsx";
 import { createNavigation } from "./navigation.ts";
 import { dismissNotice, currentNotice } from "./notice.ts";
@@ -158,7 +159,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
       group: { state: "playing", positionMs: 0, rate: 1, fileId: 5 },
     });
     await settleUntil(() => services.navigation.route().screen === "play");
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5 });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5, start: resumes });
     expect(currentTrayDialog()).toBeUndefined();
     mounted.unmount();
   });
@@ -185,7 +186,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
       group: { state: "playing", positionMs: 0, rate: 1, fileId: 5 },
     });
     await settleUntil(() => services.navigation.route().screen === "play");
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5 });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5, start: resumes });
     expect(container.querySelector("dialog")).toBeNull();
     expect(currentTrayDialog()).toBeUndefined();
     expect(window.localStorage.getItem("orpheum.together.viewer")).toContain("viewer-credential");
@@ -215,7 +216,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
     });
     expect(services.navigation.route()).toEqual({ screen: "about" });
     await click(buttonWithText(mounted.container, "Back to the film"));
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5 });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 5, start: resumes });
     expect(mounted.container.querySelector("dialog[open]")).toBeNull();
     expect(window.localStorage.getItem("orpheum.together.viewer")).toContain("viewer-credential");
     mounted.unmount();
@@ -355,7 +356,7 @@ describe("a signed-in guest in a Watch Together session (D372 §9, D384 §2)", (
       const route = services.navigation.route();
       return route.screen === "play" && route.fileId === 6;
     });
-    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 6 });
+    expect(services.navigation.route()).toEqual({ screen: "play", fileId: 6, start: resumes });
     expect(open.every((socket) => !socket.isClosed)).toBe(true);
     expect(opened).toHaveLength(before);
     // The next film's page, new: no press here is the browser's yet, so it asks for its tap.

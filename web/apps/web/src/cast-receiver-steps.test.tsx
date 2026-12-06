@@ -6,6 +6,7 @@ import "./i18n.ts";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { resumes } from "./router.ts";
 import { ControlledMode } from "./cast-receiver.tsx";
 import { createNavigation, type Place } from "./navigation.ts";
 import type { Services } from "./services.tsx";
@@ -80,7 +81,11 @@ describe("the receiver's controlled mode at a step through the history", () => {
         browser.place.history.back();
         browser.settle();
       });
-      expect(browser.services.navigation.route(), step).toEqual({ screen: "play", fileId: 3 });
+      expect(browser.services.navigation.route(), step).toEqual({
+        screen: "play",
+        fileId: 3,
+        start: resumes,
+      });
       expect(heldDepth(browser.place), step).toBe(1);
     }
     expect(pushed).not.toHaveBeenCalled();
@@ -97,13 +102,21 @@ describe("the receiver's controlled mode at a step through the history", () => {
     act(() => {
       browser.settle();
     });
-    expect(browser.services.navigation.route()).toEqual({ screen: "play", fileId: 3 });
+    expect(browser.services.navigation.route()).toEqual({
+      screen: "play",
+      fileId: 3,
+      start: resumes,
+    });
     expect(heldDepth(browser.place)).toBe(1);
     act(() => {
       browser.place.history.back();
       browser.settle();
     });
-    expect(browser.services.navigation.route()).toEqual({ screen: "play", fileId: 3 });
+    expect(browser.services.navigation.route()).toEqual({
+      screen: "play",
+      fileId: 3,
+      start: resumes,
+    });
     expect(heldDepth(browser.place)).toBe(1);
   });
 });

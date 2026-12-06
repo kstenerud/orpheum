@@ -4,6 +4,7 @@
 import "./i18n.ts";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { resumes } from "./router.ts";
 import { endCast } from "./cast.ts";
 import { CasteePlay } from "./play-castee.tsx";
 import { castingRemote, catReads, sending, welcome, type RemoteShown } from "./test-castee.tsx";
@@ -94,6 +95,7 @@ describe("the cast remote's Stop, where the film resumes (D549)", () => {
     expect(services.navigation.route()).toEqual({
       screen: "play",
       fileId: 5,
+      start: resumes,
       shouldPlayHere: true,
       isPaused: true,
     });

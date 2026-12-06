@@ -7,6 +7,7 @@ import { tellNextChunkLoadMs } from "@orpheum/sdk";
 import { act, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { resumes, startAt } from "./router.ts";
 import { Screen } from "./app.tsx";
 import { firstAskOf, Play } from "./play.tsx";
 import {
@@ -72,8 +73,8 @@ describe("playing here from where a cast stood (§9 Q5)", () => {
   }
 
   it("waits paused there where the receiver had the film paused as its sender took it over, and plays at once where it played (D385 §2)", async () => {
-    expect(await playsOf(<Play fileId={2} atMs={982_680} isPaused />)).toBe(0);
-    expect(await playsOf(<Play fileId={2} atMs={982_680} />)).toBeGreaterThan(0);
+    expect(await playsOf(<Play fileId={2} start={startAt(982_680)} isPaused />)).toBe(0);
+    expect(await playsOf(<Play fileId={2} start={startAt(982_680)} />)).toBeGreaterThan(0);
   });
 
   it("opens a cast received paused there where its sender had the film paused, and playing where it played (the owner, 2026-11-08)", () => {
@@ -86,7 +87,7 @@ describe("playing here from where a cast stood (§9 Q5)", () => {
       fromDeviceId: 1,
       fromDeviceName: "Pixel",
     };
-    const nothingGiven = { atMs: undefined, round: 0 };
+    const nothingGiven = { start: resumes, round: 0 };
     const receiving = (isPaused?: boolean) => ({
       cast: isPaused === undefined ? cast : { ...cast, isPaused },
       onLeave: () => undefined,
@@ -104,7 +105,12 @@ describe("playing here from where a cast stood (§9 Q5)", () => {
   });
 
   it("waits paused there from its address, as on another film's page the cast had moved on to (D385 §2)", async () => {
-    const route = { screen: "play", fileId: 2, atMs: 982_680, shouldPlayHere: true } as const;
+    const route = {
+      screen: "play",
+      fileId: 2,
+      start: startAt(982_680),
+      shouldPlayHere: true,
+    } as const;
     expect(await playsOf(<Screen route={{ ...route, isPaused: true }} />)).toBe(0);
     expect(await playsOf(<Screen route={route} />)).toBeGreaterThan(0);
   });
@@ -124,7 +130,7 @@ describe("playing here from where a cast stood (§9 Q5)", () => {
     );
     services.session.signIn("token", { deviceId: 5 });
     // A Play here mid-film played from 0:00 (staging, 2026-10-27).
-    mounted = await mount(withServices(<Play fileId={2} atMs={982_680} />, services));
+    mounted = await mount(withServices(<Play fileId={2} start={startAt(982_680)} />, services));
     const video = mounted.container.querySelector("video");
     if (video === null) {
       throw new Error("no video");

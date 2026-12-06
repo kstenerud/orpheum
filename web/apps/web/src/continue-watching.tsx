@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { resumes } from "./router.ts";
 import { BusyGroup } from "./busy-group.tsx";
 import { useRequest } from "./use-request.ts";
 import { idempotent } from "./idempotent.ts";
@@ -222,7 +223,7 @@ function ContinueWatchingRowView(props: {
     <PosterCard
       to={
         row.unavailable === undefined
-          ? { screen: "play", fileId: row.fileId, itemId: row.id }
+          ? { screen: "play", fileId: row.fileId, itemId: row.id, start: resumes }
           : { screen: "title", itemId: row.id }
       }
       posterSha256={row.posterSha256}

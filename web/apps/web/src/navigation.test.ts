@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createNavigation, type Navigation } from "./navigation.ts";
-import { routeHref, type Route } from "./router.ts";
+import { resumes, routeHref, type Route } from "./router.ts";
 import { fakePlace, steppingLater, testOrigin, type FakePlace } from "./test-services.tsx";
 
 describe("a page that moved (D538 §11)", () => {
@@ -38,7 +38,7 @@ describe("navigation's Up (D367 §7)", () => {
     const navigation = createNavigation(place, false);
     navigation.go({ screen: "series-page", collectionId: 5 });
     navigation.go({ screen: "title", itemId: 12 });
-    navigation.go({ screen: "play", fileId: 30 });
+    navigation.go({ screen: "play", fileId: 30, start: resumes });
     navigation.up({ screen: "series-page", collectionId: 5, season: 2 }, isSeries);
     expect(navigation.route()).toEqual({ screen: "series-page", collectionId: 5 });
     expect(navigation.behind()).toEqual([{ screen: "home" }]);
@@ -49,7 +49,7 @@ describe("navigation's Up (D367 §7)", () => {
   it("puts the parent in place of the page where none is behind, adding no entry", () => {
     const place = fakePlace("/");
     const navigation = createNavigation(place, false);
-    navigation.go({ screen: "play", fileId: 30 });
+    navigation.go({ screen: "play", fileId: 30, start: resumes });
     navigation.up({ screen: "series-page", collectionId: 5, season: 2 }, isSeries);
     expect(place.addresses).toEqual(["/", "/series/5?season=2"]);
     expect(navigation.behind()).toEqual([{ screen: "home" }]);
@@ -140,9 +140,9 @@ describe("a Play page the browser's Back or Forward returns to (D383 §1)", () =
   function watchedTwo(): { readonly place: FakePlace; readonly navigation: Navigation } {
     const place = fakePlace("/");
     const navigation = createNavigation(place, false, false);
-    navigation.go({ screen: "play", fileId: 30 });
+    navigation.go({ screen: "play", fileId: 30, start: resumes });
     navigation.noteInPlace({ screen: "title", itemId: 12 });
-    navigation.go({ screen: "play", fileId: 31 });
+    navigation.go({ screen: "play", fileId: 31, start: resumes });
     navigation.noteInPlace({ screen: "title", itemId: 13 });
     navigation.go({ screen: "home" });
     return { place, navigation };
@@ -165,7 +165,7 @@ describe("a Play page the browser's Back or Forward returns to (D383 §1)", () =
   it("goes home in its place where it noted no title, as a playback that never answered", () => {
     const place = fakePlace("/titles/4");
     const navigation = createNavigation(place, false, false);
-    navigation.go({ screen: "play", fileId: 30 });
+    navigation.go({ screen: "play", fileId: 30, start: resumes });
     navigation.go({ screen: "title", itemId: 5 });
     place.history.back();
     expect(navigation.route()).toEqual({ screen: "home" });
@@ -175,7 +175,7 @@ describe("a Play page the browser's Back or Forward returns to (D383 §1)", () =
   it("is the Play page itself where Up goes back to it, the app's own step, as a stopped cast's return", () => {
     const { place, navigation } = watchedTwo();
     navigation.up({ screen: "home" }, (route) => route.screen === "play" && route.fileId === 31);
-    expect(navigation.route()).toEqual({ screen: "play", fileId: 31 });
+    expect(navigation.route()).toEqual({ screen: "play", fileId: 31, start: resumes });
     // The person's Back after it still never plays the film before.
     place.history.back();
     expect(navigation.route()).toEqual({ screen: "title", itemId: 12 });
@@ -184,12 +184,12 @@ describe("a Play page the browser's Back or Forward returns to (D383 §1)", () =
   it("stays the Play page as Back closes something open over it, the page's own entry stepped back to", () => {
     const place = fakePlace("/");
     const navigation = createNavigation(place, false, false);
-    navigation.go({ screen: "play", fileId: 30 });
+    navigation.go({ screen: "play", fileId: 30, start: resumes });
     const closed: string[] = [];
     navigation.holdBack(() => closed.push("menu"));
     place.history.back();
     expect(closed).toEqual(["menu"]);
-    expect(navigation.route()).toEqual({ screen: "play", fileId: 30 });
+    expect(navigation.route()).toEqual({ screen: "play", fileId: 30, start: resumes });
   });
 
   it("shows the title in its place where the page was loaded by Back, but plays on at a reload", () => {
@@ -203,6 +203,7 @@ describe("a Play page the browser's Back or Forward returns to (D383 §1)", () =
     expect(createNavigation(reloaded, false, false).route()).toEqual({
       screen: "play",
       fileId: 31,
+      start: resumes,
     });
   });
 });
@@ -368,7 +369,7 @@ describe("the person's own steps through the history", () => {
       steps += 1;
     });
     navigation.holdBack(() => undefined)();
-    navigation.go({ screen: "play", fileId: 3 });
+    navigation.go({ screen: "play", fileId: 3, start: resumes });
     later.settle();
     navigation.up({ screen: "films" }, (route) => route.screen === "films");
     later.settle();
