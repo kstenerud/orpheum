@@ -6572,3 +6572,9 @@ device, and how it fared. Then if it's not in the registry, ask the admin if it 
 (how is not determined yet)"*. So: the core keeps the record by itself, sending nothing; the
 registry ships with a release; and the question is put to the admin only when the core holds a
 device type the registry lacks, about that one update. How the update travels is open.
+
+And of when the admin is asked: *"There would be motivation to say yes, because one of their users
+are having issues. We could do the same if the core records a device type behaving very
+differently from what the device registry says"*. So two occasions: a device type the registry
+lacks, and a known one faring far from its row. The question is best put where the trouble shows
+(a user of theirs is having it), and says so.
