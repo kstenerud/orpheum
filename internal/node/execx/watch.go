@@ -95,6 +95,9 @@ type Watch struct {
 	// OnProgress, when set, is told each progress FFmpeg reports, from another goroutine, and never
 	// after the run has returned.
 	OnProgress func(Progress)
+	// ProgressEvery, when set, is how often FFmpeg reports its progress (-stats_period), in place of
+	// its default half second: for a run whose OnProgress acts on what FFmpeg has just finished.
+	ProgressEvery time.Duration
 }
 
 // StallCause is why the watchdog stopped a run.

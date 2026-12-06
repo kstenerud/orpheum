@@ -221,6 +221,12 @@ func IsDecodeFailure(ctx context.Context, err error) bool {
 	return ctx.Err() == nil && errors.As(err, &failure) && failure.ExitStatus > 0 && !errors.As(err, &stalled)
 }
 
+// takeEvery is how often a run's FFmpeg reports its progress, at which its finished chunks are taken
+// (rawTaker.takeFinished): at FFmpeg's default half second a playback's first chunk, listed finished
+// 105 to 420 ms into its run, was taken at 320 to 650 ms (staging, 2026-12-06). It is asked of
+// execx, not in Arguments, which the chunks' recipes are raised with: no chunk is made otherwise.
+const takeEvery = 50 * time.Millisecond
+
 // makeRun runs FFmpeg once for the run, its picture decoded as decoding says, in a raw directory of
 // its own, and makes what it finishes into chunks.
 func (maker *Maker) makeRun(
@@ -243,7 +249,7 @@ func (maker *Maker) makeRun(
 		trace.Shaped(shapeOf(command, maker.encoder, decoding))
 	}
 	watch := execx.Watch{
-		StartGrace: runStartGrace, StallWindow: runStallWindow,
+		StartGrace: runStartGrace, StallWindow: runStallWindow, ProgressEvery: takeEvery,
 		Deadline: execx.DeadlineFor(time.Duration(float64(span) / unmeasuredRealtimeFactor)),
 		OnProgress: func(progress execx.Progress) {
 			if trace.Progressed != nil {

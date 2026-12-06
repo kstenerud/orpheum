@@ -274,3 +274,27 @@ func TestRun_AConfinedRunnerStartsTheShimWithTheToolItsArgumentsAndItsAccess(t *
 		t.Error("a relative shim path was accepted")
 	}
 }
+
+// A run that acts on what FFmpeg has just finished asks for its progress more often than FFmpeg's
+// half second (Watch.ProgressEvery); any other run leaves FFmpeg its own.
+func TestRunWatched_AsksFFmpegForItsProgressAsOftenAsTheWatchSays(t *testing.T) {
+	t.Parallel()
+	for _, asked := range []struct {
+		every time.Duration
+		want  string
+	}{{50 * time.Millisecond, "-stats_period 0.05"}, {0, ""}} {
+		every, want := asked.every, asked.want
+		fake := testutil.InstallFakeFFmpeg(t, testutil.FakeReply{})
+		_, err := newRunner(t, fake).RunWatched(t.Context(), WatchedRun{
+			Arguments: []string{"-f", "null", "-"},
+			Watch:     Watch{StartGrace: time.Hour, StallWindow: time.Hour, Deadline: time.Hour, ProgressEvery: every},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ran := strings.Join(fake.OnlyCall(t).Arguments, " ")
+		if want == "" && strings.Contains(ran, "-stats_period") || !strings.Contains(ran, want) {
+			t.Errorf("a run watched with progress every %v ran with %q; want %q", every, ran, want)
+		}
+	}
+}

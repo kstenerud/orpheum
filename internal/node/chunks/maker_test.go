@@ -551,3 +551,16 @@ func TestMake_NeverMakesAChunkOfAFileNotCutAtItsBounds(t *testing.T) {
 		}
 	}
 }
+
+// A finished chunk is taken at FFmpeg's progress report: at FFmpeg's own half second a playback's
+// first chunk lay finished for up to that long (staging, 2026-12-06).
+func TestMake_AsksFFmpegForItsProgressOftenEnoughToTakeAChunkAsItIsMade(t *testing.T) {
+	t.Parallel()
+	fake := &fakeFFmpeg{raw: map[int][]byte{10: rawOf(24000, fragmentOf(0, 240, 2002))}, numbers: []int{10}}
+	maker, _, _ := makerOver(t, fake)
+	_, _ = lastOf(maker.Make(t.Context(), execx.Film{Path: "/films/a.mp4"}, //nolint:errcheck // only what was asked
+		run(nodeproto.ChunkStream{Kind: nodeproto.StreamPicture}), func(int) {}))
+	if every := fake.ran.Watch.ProgressEvery; every <= 0 || every > 100*time.Millisecond {
+		t.Errorf("the run's FFmpeg reports its progress every %v, want every tenth of a second or oftener", every)
+	}
+}

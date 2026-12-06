@@ -23,8 +23,8 @@ import (
 //
 //   - Run, its FFmpeg's process starting and its film opened and read (execx.Trace).
 //   - Shaped, at each FFmpeg run's start, what it was asked (Shape).
-//   - Progressed, each progress FFmpeg reports: every half second of its own clock, its default
-//     -stats_period, the first once its output is opened.
+//   - Progressed, each progress FFmpeg reports: every takeEvery of its own clock, the first once its
+//     output is opened.
 //   - OutputOpened, OutputWritten and RawListed, the first time a look at the run's raw directory,
 //     every rawLookEvery of Clock, sees a raw file made, a raw file holding bytes, and the run's list
 //     naming a raw file FFmpeg has finished (a led-in run's lead-in, before its first chunk). With no

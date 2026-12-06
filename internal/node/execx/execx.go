@@ -356,6 +356,15 @@ func (runner *Runner) startOf(command *exec.Cmd, isIdle bool) func() error {
 	return func() error { return runner.idle.start(command.Start) }
 }
 
+// progressFlags has a watched FFmpeg report its progress on its own pipe, as often as watch says.
+func progressFlags(watch Watch) []string {
+	flags := []string{"-progress", "pipe:" + strconv.Itoa(progressFD)}
+	if watch.ProgressEvery > 0 {
+		flags = append(flags, "-stats_period", strconv.FormatFloat(watch.ProgressEvery.Seconds(), 'f', -1, 64))
+	}
+	return flags
+}
+
 // runToExit runs tool to its end, with its streams as streams says, and returns the end of its stderr.
 func (runner *Runner) runToExit(
 	ctx context.Context, tool Tool, access confine.Access, arguments []string, streams pipes,
@@ -365,7 +374,7 @@ func (runner *Runner) runToExit(
 		return nil, fmt.Errorf("execx runs only ffmpeg and ffprobe, not %q", tool)
 	}
 	if streams.watch != nil {
-		hardened = append(hardened, "-progress", "pipe:"+strconv.Itoa(progressFD))
+		hardened = append(hardened, progressFlags(*streams.watch)...)
 	}
 	path, argv := filepath.Join(runner.directory, string(tool)), slices.Concat(hardened, arguments)
 	if runner.shim != "" {
