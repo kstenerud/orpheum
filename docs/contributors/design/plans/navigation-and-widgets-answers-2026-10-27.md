@@ -6536,3 +6536,7 @@ the owner.**
   `screen=home`, 560 to 900 ms of it drawing).
 - **Smaller costs in a start's drawing, from a profile**: moving focus to the picture 67 ms
   (`focusThePicture`), the history's two writes at the press 41 ms, translations about 75 ms.
+
+**D629 walked on the stick (staging, 2026-12-06).** Film 219 started twice on the Fire TV stick
+after the build: the first start asked its own picture, was refused and told the core; the second
+asked its own picture not at all and played the 720p quality from its first chunk.
