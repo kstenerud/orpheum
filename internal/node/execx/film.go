@@ -181,14 +181,14 @@ func (runner *Runner) FilmOf(ctx context.Context, path string, opened OpenedFilm
 
 // openFilm makes a run's film channel and hands FFmpeg its ends at filmReadFD and filmWriteFD:
 // after a watched run's progress pipe, and after a closed descriptor 3 for a run with none.
-func openFilm(command *exec.Cmd, film *fdproxy.Config) (*fdproxy.Channel, error) {
+func openFilm(command *exec.Cmd, film fdproxy.Config) (*fdproxy.Channel, error) {
 	if len(command.ExtraFiles) == 0 {
 		command.ExtraFiles = []*os.File{nil}
 	}
 	if len(command.ExtraFiles) != filmReadFD-3 {
 		return nil, errors.New("a streamed film's descriptors follow the progress pipe alone")
 	}
-	channel, err := fdproxy.Open(*film)
+	channel, err := fdproxy.Open(film)
 	if err != nil {
 		return nil, fmt.Errorf("open the film's channel: %w", err)
 	}
@@ -198,15 +198,16 @@ func openFilm(command *exec.Cmd, film *fdproxy.Config) (*fdproxy.Channel, error)
 
 // startCommand starts command by start, its Start or that on an idle thread (startIdle), with its
 // film's channel when the run reads one, and serves the film once it has started; on failure it
-// abandons the progress pipe and the channel.
+// abandons the progress pipe and the channel. It tells ctx's trace (WithTrace) of the start and the film.
 func (runner *Runner) startCommand(
 	ctx context.Context, tool Tool, command *exec.Cmd, start func() error, progress *progressPipe,
 	film *fdproxy.Config,
 ) (*fdproxy.Channel, error) {
 	var channel *fdproxy.Channel
+	trace := traceOf(ctx)
 	if film != nil {
 		var err error
-		if channel, err = openFilm(command, film); err != nil {
+		if channel, err = openFilm(command, tracedFilm(*film, trace)); err != nil {
 			progress.abandon()
 			return nil, &RunError{Tool: tool, ExitStatus: -1, Err: err}
 		}
@@ -217,6 +218,10 @@ func (runner *Runner) startCommand(
 			channel.Abandon()
 		}
 		return nil, &RunError{Tool: tool, ExitStatus: -1, Err: err}
+	}
+	// Told before the film is served, so a trace hears of the start before FFmpeg's opening of it.
+	if trace.Started != nil {
+		trace.Started()
 	}
 	if channel != nil {
 		runner.tellPipeSizeRefused(ctx, channel.PipeSizeRefused())

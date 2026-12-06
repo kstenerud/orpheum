@@ -32,6 +32,11 @@ type Config struct {
 	BudgetBytes int64
 	// DataPipeBytes is the size asked for the pipe that carries the bytes (Pipe Sizes); zero leaves it.
 	DataPipeBytes int
+	// OnOpened, when set, is told once FFmpeg has opened the film: its opening exchange done, before
+	// it reads any of it. OnServed, when set, is told the length of each READ's DATA once written to
+	// FFmpeg. Each is told from the channel's own goroutines, to time a run's start by (execx.Trace).
+	OnOpened func()
+	OnServed func(bytes int64)
 }
 
 // The channel's errors: why the node killed a run.
@@ -257,6 +262,9 @@ func (channel *Channel) read(ctx context.Context) {
 		}
 		return
 	}
+	if channel.config.OnOpened != nil {
+		channel.config.OnOpened()
+	}
 	isWriting = true
 	go channel.write(ctx, terms)
 	expected := int8(2)
@@ -397,6 +405,9 @@ func (channel *Channel) write(ctx context.Context, terms Terms) {
 		}
 		if err := writeAll(channel.data, buffer[:headerBytes+int(read.length)]); err != nil {
 			return // FFmpeg has gone, or Finish closed the pipe
+		}
+		if channel.config.OnServed != nil {
+			channel.config.OnServed(int64(read.length))
 		}
 	}
 }

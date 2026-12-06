@@ -238,12 +238,23 @@ func (maker *Maker) makeRun(
 	storePath := filepath.Join(maker.directory, filepath.FromSlash(command.StoreDir))
 	isOnGPU := command.Stream.Kind == nodeproto.StreamQuality && maker.encoder.UsesGPU()
 	span := time.Duration(command.BoundsMs[len(command.BoundsMs)-1]-runStartMs(command)) * time.Millisecond
+	trace := TraceOf(ctx)
+	if trace.Shaped != nil {
+		trace.Shaped(shapeOf(command, maker.encoder, decoding))
+	}
 	watch := execx.Watch{
 		StartGrace: runStartGrace, StallWindow: runStallWindow,
 		Deadline: execx.DeadlineFor(time.Duration(float64(span) / unmeasuredRealtimeFactor)),
-		// A failure taking a raw file is kept, and said when the run ends.
-		OnProgress: func(execx.Progress) { _ = taker.takeFinished() }, //nolint:errcheck // see above
+		OnProgress: func(progress execx.Progress) {
+			if trace.Progressed != nil {
+				trace.Progressed(progress)
+			}
+			_ = taker.takeFinished() //nolint:errcheck // a failed take is kept, and said when the run ends
+		},
 	}
+	ended := make(chan struct{})
+	looked := lookAtRaw(trace, rawPath, ended)
+	defer func() { close(ended); <-looked }()
 	_, runErr := maker.runner.RunWatched(ctx, execx.WatchedRun{
 		Access:    confine.Access{Read: source.Readable(), Write: []string{storePath}, UsesGPU: isOnGPU},
 		Arguments: Arguments(source, rawPath, command, maker.encoder, decoding),

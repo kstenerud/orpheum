@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/node/chunks"
 	"github.com/kstenerud/orpheum/internal/node/encode"
 	"github.com/kstenerud/orpheum/internal/node/execx"
 	"github.com/kstenerud/orpheum/internal/node/namedfile"
@@ -605,3 +606,74 @@ func (releasedChunkMaker) StretchOf(nodeproto.MakeChunks) execx.Stretch { return
 func (releasedChunkMaker) DecodingOf(nodeproto.MakeChunks) encode.Decoding {
 	return encode.DecodedOnCPU
 }
+
+// tracingChunkMaker makes its run's one chunk telling the run's trace each milestone 100 ms of clock
+// apart, as FFmpeg's run would: started, its film opened, two reads of 300 bytes, its raw file made,
+// written, a third read after the output, a progress report, the raw file listed, then the chunk.
+type tracingChunkMaker struct {
+	clock *clocktest.Fake
+}
+
+func (maker tracingChunkMaker) Make(
+	ctx context.Context, _ execx.Film, command nodeproto.MakeChunks, onChunk func(n int),
+) (int, encode.Decoding, error) {
+	trace := chunks.TraceOf(ctx)
+	step := func(milestone func()) {
+		maker.clock.Advance(100 * time.Millisecond)
+		milestone()
+	}
+	trace.Shaped(chunks.Shape{
+		Encoder: encode.EncoderX264, Decoding: encode.DecodedOnCPU, SeekMs: 7_500, IsSeeking: true,
+	})
+	step(trace.Run.Started)
+	step(trace.Run.FilmOpened)
+	trace.Run.FilmServed(300)
+	trace.Run.FilmServed(300)
+	step(trace.OutputOpened)
+	step(trace.OutputWritten)
+	trace.Run.FilmServed(300)
+	step(func() { trace.Progressed(execx.Progress{}) })
+	step(func() { trace.Progressed(execx.Progress{Position: time.Second, FrameCount: 24}) })
+	step(trace.RawListed)
+	step(trace.OutputOpened)
+	step(func() { onChunk(command.FirstChunk) })
+	return command.FirstChunk, encode.DecodedOnCPU, nil
+}
+
+// A run of chunks' line says where its time to the first chunk went, each moment the first time its
+// trace was told it, in ms from the run's start: its FFmpeg started, its film opened, its raw file made
+// and first written, its first progress with a frame made, its raw file listed; the reads served before
+// the first output; the film its first chunk spans; and its encoder and seek.
+func TestAgent_ARunOfChunksIsLoggedWithWhereItsTimeToTheFirstChunkWent(t *testing.T) {
+	t.Parallel()
+	core, socket := startFakeCore(t)
+	clock := clocktest.NewFake(time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC))
+	logs := &testutil.Log{}
+	root, _ := startAgentWithWorkers(t, socket, Workers{
+		Scanner: fakeScanner{}, Artworker: fakeArtworker{}, Subtitler: fakeSubtitler{},
+		ThroughReader: fakeThroughReader{}, ChunkMaker: tracingChunkMaker{clock: clock},
+	}, func(node *Agent) {
+		node.clock = clock
+		node.logger = slog.New(slog.NewJSONHandler(logs, nil))
+	})
+	if err := os.WriteFile(filepath.Join(root.Path(), "film.mkv"), []byte("a film"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	core.sendMakeChunks(1, nodeproto.MakeChunks{
+		Video: nodeproto.BytesFile{
+			RootPath: root.Path(), Path: []byte("film.mkv"), PayloadHash: nodetest.PayloadHashHex(t, "a film"),
+		},
+		StoreDir: "1/chunks-q/0123456789abcdef", FirstChunk: 4, BoundsMs: []int64{8000, 9500},
+		Stream: nodeproto.ChunkStream{Kind: nodeproto.StreamQuality},
+	})
+	receiveChunksReport(t, core)
+	checkLogLine(t, logs.AwaitEvent(t, "chunkRunFinished"), `"firstChunkAfterMs":900,`,
+		`"ffmpegStartedAfterMs":100,`, `"inputOpenedAfterMs":200,`, `"outputOpenedAfterMs":300,`,
+		`"firstOutputAfterMs":400,`, `"firstFrameAfterMs":600,`, `"firstRawListedAfterMs":700,`,
+		`"readsBeforeFirstOutput":2,`, `"readBytesBeforeFirstOutput":600,`, `"firstChunkFilmMs":1500,`,
+		`"encoder":"x264",`, `"seekMs":7500`)
+}
+
+func (tracingChunkMaker) StretchOf(nodeproto.MakeChunks) execx.Stretch { return execx.Stretch{} }
+
+func (tracingChunkMaker) DecodingOf(nodeproto.MakeChunks) encode.Decoding { return encode.DecodedOnCPU }

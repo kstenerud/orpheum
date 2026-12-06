@@ -219,6 +219,35 @@ func TestChannel_ServesAFilmWholeAndAccountsForItsDone(t *testing.T) {
 	}
 }
 
+// A channel tells its run's tracer when FFmpeg has opened the film, before any READ, and the length
+// of each READ it served, so a run's start can be timed and its reads counted (execx.Trace).
+func TestChannel_TellsWhenTheFilmIsOpenedAndEachReadServed(t *testing.T) {
+	t.Parallel()
+	source := newFilm(1000)
+	config := testConfig(source)
+	var opened, reads, served, readsBeforeOpened atomic.Int64
+	config.OnOpened = func() {
+		opened.Add(1)
+		readsBeforeOpened.Store(reads.Load())
+	}
+	config.OnServed = func(bytes int64) {
+		reads.Add(1)
+		served.Add(bytes)
+	}
+	channel, fake := startFake(t, config)
+	fake.open(256, 4)
+	fake.readWhole(1000, 256)
+	fake.send(typeDone, doneOK())
+	fake.exit()
+	channel.Finish()
+	if opened.Load() != 1 || readsBeforeOpened.Load() != 0 {
+		t.Errorf("told opened %d times, after %d reads; want once, before any", opened.Load(), readsBeforeOpened.Load())
+	}
+	if reads.Load() != 4 || served.Load() != 1000 {
+		t.Errorf("told %d reads of %d bytes; want 4 of 1000", reads.Load(), served.Load())
+	}
+}
+
 // sizedFilm is a film that says it is of size bytes, and is never read.
 type sizedFilm int64
 

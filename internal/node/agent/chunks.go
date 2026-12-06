@@ -9,12 +9,15 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/node/chunks"
 	"github.com/kstenerud/orpheum/internal/node/encode"
 	"github.com/kstenerud/orpheum/internal/node/execx"
 	"github.com/kstenerud/orpheum/internal/node/prepared"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
@@ -52,7 +55,10 @@ func (agent *Agent) chunksWork(
 		}
 		going := agent.runStarts(jobCtx, command.Stream.Kind)
 		defer going.ends() // a run that panics is beside no later one
-		times := chunksRunTimes{startedAt: agent.clock.Now(), going: going}
+		startedAt := agent.clock.Now()
+		times := chunksRunTimes{
+			startedAt: startedAt, going: going, readings: &startReadings{clock: agent.clock, startedAt: startedAt},
+		}
 		report := agent.runChunks(jobCtx, nodeID, held, command, &times)
 		going.ends()
 		made := agent.madeIn(command, report, times)
@@ -61,6 +67,7 @@ func (agent *Agent) chunksWork(
 			"storeDir", command.StoreDir, "firstChunk", command.FirstChunk, "lastChunk", report.LastChunk,
 			"waitedForSlotMs", waitedForSlot.Milliseconds())
 		run = append(run, chunksRunFigures(made, times)...)
+		run = append(run, times.readings.figures(command)...)
 		run = append(run, speedWindowFigures(command, times)...)
 		switch {
 		case jobCtx.Err() != nil && ctx.Err() == nil:
@@ -120,6 +127,115 @@ type chunksRunTimes struct {
 	// beside it; window is its speed window, once the chunk that closed it was made.
 	going  *runGoing
 	window speedWindow
+	// readings are where the time to its first chunk went, as its trace was told (startReadings).
+	readings *startReadings
+}
+
+// startReadings are where a run's time to its first chunk went, each moment as the run's trace is
+// first told it (chunks.Trace) and logged from the run's start, beside its filmOpenedAfterMs and
+// firstChunkAfterMs: a start's 0.5 to 1.7 s from its run's start to its first chunk was one number (the
+// owner, 2026-12-06, "let's get better readings of this"). Its FFmpeg's process started (exec
+// returned); FFmpeg opened its streamed film, before reading any of it; FFmpeg's first progress
+// report saying a frame or a position made, which comes at its half-second report ticks; the run's
+// first raw file made, as the muxer opens its output once its encoder has its first picture; that
+// file first holding bytes; and FFmpeg listing its first raw file finished, which the node takes as a
+// chunk only at FFmpeg's next progress report. With them, the reads of its film served before its
+// first output, their count and bytes, and what its FFmpeg was asked (chunks.Shape). Guarded by mutex:
+// the trace is told from FFmpeg's goroutines.
+type startReadings struct {
+	clock     clock.Clock
+	startedAt time.Time
+
+	mutex                                        sync.Mutex
+	ffmpegStartedAt, inputOpenedAt, firstFrameAt time.Time
+	outputOpenedAt, firstOutputAt, rawListedAt   time.Time
+	readsBeforeOutput, readBytesBeforeOutput     int64
+	shape                                        *chunks.Shape
+}
+
+// trace is the run's trace, which notes each moment in readings the first time it is told.
+func (readings *startReadings) trace() chunks.Trace {
+	return chunks.Trace{
+		Run: execx.Trace{
+			Started:    func() { readings.mark(&readings.ffmpegStartedAt) },
+			FilmOpened: func() { readings.mark(&readings.inputOpenedAt) },
+			FilmServed: readings.served,
+		},
+		Clock: readings.clock,
+		Shaped: func(shape chunks.Shape) {
+			readings.mutex.Lock()
+			defer readings.mutex.Unlock()
+			readings.shape = &shape
+		},
+		Progressed: func(progress execx.Progress) {
+			if progress.FrameCount > 0 || progress.Position > 0 {
+				readings.mark(&readings.firstFrameAt)
+			}
+		},
+		OutputOpened:  func() { readings.mark(&readings.outputOpenedAt) },
+		OutputWritten: func() { readings.mark(&readings.firstOutputAt) },
+		RawListed:     func() { readings.mark(&readings.rawListedAt) },
+	}
+}
+
+// mark notes now at moment, unless it is noted.
+func (readings *startReadings) mark(moment *time.Time) {
+	now := readings.clock.Now()
+	readings.mutex.Lock()
+	defer readings.mutex.Unlock()
+	if moment.IsZero() {
+		*moment = now
+	}
+}
+
+// served counts a read of bytes of the film, until the run's first output.
+func (readings *startReadings) served(bytes int64) {
+	readings.mutex.Lock()
+	defer readings.mutex.Unlock()
+	if readings.firstOutputAt.IsZero() {
+		readings.readsBeforeOutput++
+		readings.readBytesBeforeOutput += bytes
+	}
+}
+
+// figures are the readings for the run of command's log line, each present only when it is known:
+// the moments, in ms from the run's start; the reads before the first output; the film its first
+// chunk spans; and, as its FFmpeg was asked, the encoder of a quality and the seek into the file.
+func (readings *startReadings) figures(command nodeproto.MakeChunks) []any {
+	readings.mutex.Lock()
+	defer readings.mutex.Unlock()
+	var figures []any
+	for _, moment := range []struct {
+		name string
+		at   time.Time
+	}{
+		{"ffmpegStartedAfterMs", readings.ffmpegStartedAt},
+		{"inputOpenedAfterMs", readings.inputOpenedAt},
+		{"outputOpenedAfterMs", readings.outputOpenedAt},
+		{"firstOutputAfterMs", readings.firstOutputAt},
+		{"firstFrameAfterMs", readings.firstFrameAt},
+		{"firstRawListedAfterMs", readings.rawListedAt},
+	} {
+		if !moment.at.IsZero() {
+			figures = append(figures, moment.name, moment.at.Sub(readings.startedAt).Milliseconds())
+		}
+	}
+	if readings.readsBeforeOutput > 0 && !readings.firstOutputAt.IsZero() {
+		figures = append(figures, "readsBeforeFirstOutput", readings.readsBeforeOutput,
+			"readBytesBeforeFirstOutput", readings.readBytesBeforeOutput)
+	}
+	if len(command.BoundsMs) > 1 {
+		figures = append(figures, "firstChunkFilmMs", command.BoundsMs[1]-command.BoundsMs[0])
+	}
+	if shape := readings.shape; shape != nil {
+		if shape.Encoder != "" {
+			figures = append(figures, "encoder", string(shape.Encoder))
+		}
+		if shape.IsSeeking {
+			figures = append(figures, "seekMs", shape.SeekMs)
+		}
+	}
+	return figures
 }
 
 // speedWindow is a run's speed window, its first nodeproto.SpeedWindowFilmMs of film (D572): the film
@@ -301,7 +417,8 @@ func (agent *Agent) runChunks(
 		}
 		agent.sayProgress(ctx, nodeID, running)
 	}
-	last, decodedOn, err := agent.workers.ChunkMaker.Make(ctx, source, command, onChunk)
+	traced := chunks.WithTrace(ctx, times.readings.trace())
+	last, decodedOn, err := agent.workers.ChunkMaker.Make(traced, source, command, onChunk)
 	times.decodedOn = decodedOn
 	switch stall := stallOf(err); {
 	case errors.Is(err, prepared.ErrNoRoom):

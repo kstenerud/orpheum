@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"testing"
@@ -285,5 +286,39 @@ func TestRunner_SaysOnceThatAStreamedFilmsPipeKeptItsDefaultSize(t *testing.T) {
 	}
 	if got := strings.Count(logged.String(), "fs.pipe-user-pages-soft"); got != 1 {
 		t.Errorf("logged %d times; want once:\n%s", got, logged.String())
+	}
+}
+
+// A watched run tells the trace its ctx carries that its process started, that FFmpeg opened its
+// streamed film, and each read of it served, in that order, so a run's start can be timed (Trace).
+func TestRunWatched_TellsItsTraceItStartedOpenedItsFilmAndEachRead(t *testing.T) {
+	t.Parallel()
+	var mutex sync.Mutex
+	var told []string
+	var served int64
+	tell := func(what string) {
+		mutex.Lock()
+		defer mutex.Unlock()
+		if len(told) == 0 || told[len(told)-1] != what {
+			told = append(told, what)
+		}
+	}
+	ctx := WithTrace(t.Context(), Trace{
+		Started:    func() { tell("started") },
+		FilmOpened: func() { tell("opened") },
+		FilmServed: func(bytes int64) {
+			tell("read")
+			mutex.Lock()
+			served += bytes
+			mutex.Unlock()
+		},
+	})
+	if _, err := runFilm(t, ctx, newMemoryFilm(), "read-all"); err != nil {
+		t.Fatal(err)
+	}
+	mutex.Lock()
+	defer mutex.Unlock()
+	if !slices.Equal(told, []string{"started", "opened", "read"}) || served != 1000 {
+		t.Errorf("the trace was told %v and %d bytes; want started, opened, then reads of 1000", told, served)
 	}
 }
