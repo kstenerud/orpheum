@@ -36,12 +36,16 @@ type ChunkMaker interface {
 // chunksWork is a run of chunks held until a slot of its kind is free, an encode's for a quality
 // and a remux's for a copied picture or a sound, which tells the core each chunk it makes and how
 // it ended (D247 §10). However it ends, it is logged with how much film it made and how fast
-// (chunksRunFigures).
+// (chunksRunFigures), and how long it waited for its slot, from the core's command reaching the node
+// (waitedForSlotMs): a start's first chunk waited behind other work, and nothing said so (the owner,
+// 2026-12-06, "measure where the time goes").
 func (agent *Agent) chunksWork(
 	ctx context.Context, nodeID int64, held attempt, command nodeproto.MakeChunks,
 ) heldWork {
 	jobID := held.jobID
+	askedAt := agent.clock.Now()
 	return heldWork{saysHowFar: true, run: func(jobCtx context.Context) {
+		waitedForSlot := agent.clock.Now().Sub(askedAt)
 		if agent.workers.SpeedTrials != nil {
 			ends := agent.workers.SpeedTrials.ChunksRunStarts()
 			defer ends()
@@ -54,7 +58,8 @@ func (agent *Agent) chunksWork(
 		made := agent.madeIn(command, report, times)
 		withSpeedFigures(&report, command, times)
 		run := append(append([]any{"jobId", jobID}, storeNames(command.StoreDir)...),
-			"storeDir", command.StoreDir, "firstChunk", command.FirstChunk, "lastChunk", report.LastChunk)
+			"storeDir", command.StoreDir, "firstChunk", command.FirstChunk, "lastChunk", report.LastChunk,
+			"waitedForSlotMs", waitedForSlot.Milliseconds())
 		run = append(run, chunksRunFigures(made, times)...)
 		run = append(run, speedWindowFigures(command, times)...)
 		switch {
