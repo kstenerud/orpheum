@@ -35049,3 +35049,62 @@ quarter second today; kept as a refinement, not built.
 **Not decided here:** the first sound chunk made alongside the first picture chunk; a resume
 started at a chunk's boundary; a file opened as interest is shown; the node telling the core of a
 chunk made.
+
+## D624 — A start makes the sound its player starts on; a resume stays where it was left; a file is not opened on focus
+
+**Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06); §1 **built**; §2 and §3 decide
+that nothing is built.
+
+**Context.** After D623 a cold start's second stream's first chunk still came up to 650 ms after
+its first's, and hls.js appends nothing until both are in. The lead proposed making the first
+sound chunk alongside the first picture chunk, on the premise that the sound's run began late.
+The premise was wrong: staging's logs show both runs queued within about 10 ms of each other at
+the start, neither waiting for a slot. The gap has three causes: the picture's first chunk takes
+longer to make; each stream asks again on its own quarter second (D625 addresses it); and, for a
+person who plays with the dialogue boost, the core warmed the track's standard mix where the
+player starts on the boosted one, whose run was queued only at the player's first 425 and the
+standard run then stopped.
+
+**Decision.**
+
+1. **A playback's start makes the mix its player starts on**: the boosted mix of the starting
+   track where the person plays with the boost and the film has one, else the standard. The
+   playback carries the person's boost from its start. The owner: *"1, 2: yes"*, of the first sound
+   chunk beside the first picture chunk.
+2. **A resume starts where it was left, not at its chunk's boundary.** The node already begins a
+   resume's run at the boundary of the chunk that holds the point; what a boundary start would
+   save is the browser's decode from the chunk's keyframe to the point. Measured (staging, headless
+   Chromium, ten resumes about 12 s in, chunks made): 6 to 55 ms from the first append to playing,
+   as a start at 0:00 (6 to 46 ms). The owner: *"Nobody's going to notice if it resumes a tiny bit
+   earlier. If this helps us, then go ahead."* It did not help there, so it is not built; a Fire TV
+   is not measured.
+3. **A file is not opened as focus or a pointer rests on it.** A title's page warms its film as it
+   opens (D258 §1) and a Play pressed elsewhere warms on the press, so only the time from resting
+   to pressing was to gain, against a remote's walk along a row deciding every film it passes
+   (D258 §2 stands). The owner dropped it (*"3: yes"*).
+
+## D625 — A chunk being made is waited for, not asked for on a clock: the core's held request wakes at the node's word
+
+**Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06: *"4: yes"*); the core's part
+**built**, the player's part **not built**.
+
+**Context.** The owner (2026-12-06), of the player asking again every quarter second (D623 §1):
+*"What if instead of polling, the client first sent two requests: One to kick off the machinery
+and get a quick response (to make sure the server is reachable and responsive), and a second one
+in parallel that just waits for a server response, with a timeout, and then fall back to polling
+if it times out."* The lead answered that the core itself learned of a chunk only by asking its
+node every quarter second. That was half wrong: the node already posts its progress as it makes
+each chunk (`ChunksMadeThrough`), and the core took it; only a request the core held slept its
+quarter second regardless.
+
+**Decision.**
+
+1. **The core has a per-chunk notice of "made"** (`chunks.MadeWatch`), fired by the node's
+   progress, by a run's end and by the chunk being served to another player. A request the core
+   holds for a chunk wakes on it and asks the node at once; the quarter second stays only for a
+   notice lost, the node's progress being best effort (D234 §5). No message is added and the node
+   protocol does not move.
+2. **The player waits for a chunk being made on a request of its own beside the quick 425**, and
+   asks for the chunk again as that request answers; where it fails or outlasts its time, the
+   player asks again every quarter second as in D623 §1. The 425 stays, answered at once (D250 §5):
+   the wait is never a chunk's download, so hls.js never takes it for a slow link. **Not built.**
