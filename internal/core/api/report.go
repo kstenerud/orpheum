@@ -684,7 +684,8 @@ func (server *Server) logDroppedFrames(
 }
 
 // linkNoteMostRunes is how much of each of a report's notes on its link the log keeps: the player's
-// own bound (linkNoteMost in link-estimate.ts), so a report written past it logs no more.
+// own bound (linkNoteMost in link-estimate.ts), so a report written past it logs no more. Both sides
+// cut the notes of testdata/link-note-cut.json, so neither bound changes alone.
 const linkNoteMostRunes = 200
 
 // linkNotesKept are a report's notes on its link, each cut to what the log keeps of it.

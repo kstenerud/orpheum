@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   estimateText,
@@ -12,7 +12,46 @@ import {
   samplesAgreeWithinError,
   samplesText,
   trimsErrorFromSamples,
+  linkNoter,
+  takeLinkNotes,
 } from "./link-estimate.ts";
+
+/** What the test reads of node:fs: the player's own types know no Node, as it runs in a browser. */
+interface FileReading {
+  readonly readFileSync: (file: URL, encoding: "utf8") => string;
+}
+
+/**
+ * The cuts Go's internal/core/api makes of the same notes too (linkNotesKept): each note its letter
+ * so many times, kept as so many. Notes outside the Basic Multilingual Plane are not among them: this
+ * side cuts UTF-16 code units and the server runes, and the two disagree there.
+ */
+interface LinkNoteVectors {
+  readonly notes: readonly {
+    readonly name: string;
+    readonly letter: string;
+    readonly times: number;
+    readonly kept: number;
+  }[];
+}
+
+const linkNoteCuts = JSON.parse(
+  (await vi.importActual<FileReading>("node:fs")).readFileSync(
+    new URL("../../../../internal/core/api/testdata/link-note-cut.json", import.meta.url),
+    "utf8",
+  ),
+) as LinkNoteVectors;
+
+describe("a note on the link, cut as the server cuts it", () => {
+  it("keeps of each note what the vectors the server's linkNotesKept reads say", () => {
+    expect(linkNoteCuts.notes.length).toBeGreaterThan(0);
+    for (const vector of linkNoteCuts.notes) {
+      const video = {};
+      linkNoter(video)(vector.letter.repeat(vector.times));
+      expect(takeLinkNotes(video), vector.name).toEqual([vector.letter.repeat(vector.kept)]);
+    }
+  });
+});
 
 /** A chunk of level that arrived at mbps: a megabyte's bits over the time they took. */
 function sampleAt(mbps: number, level = 3): Parameters<LinkEstimate["add"]>[0] {

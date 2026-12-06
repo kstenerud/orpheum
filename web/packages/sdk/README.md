@@ -111,7 +111,10 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   `upNextLeadMs` of the end (`isNearItsEnd`, D139, D339); whether it shows and counts down, by the
   person's dismissal and stop and autoplay (`offerState`); and whether an episode before or after
   can be played (`isPlayableNext`): the Play page's, the cast's remote's and a Chromecast's Up next
-  all choose by these. `src/up-next-offer.test.ts`.
+  all choose by these. `src/up-next-offer.test.ts`. Where a file's credits start
+  (`creditsStartOf`) and whether they are believed (`believedCreditsStartMs`) are twins of the
+  server's, and both sides read one set of vectors,
+  `internal/core/library/testdata/credits-rule.json`. `src/up-next-lead.test.ts`.
 - **One way to say an episode's place and a subtitle track's name, in words handed in**: an
   episode's place in its ordering and its group's name (`placeCode`, `groupName`,
   episode-orderings.md §7 Q8), and a subtitle track's key and name (`subtitleTrackKey`,

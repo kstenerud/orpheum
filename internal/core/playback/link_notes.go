@@ -11,7 +11,8 @@ import (
 // its kind, so a note's kind is read from its fixed leading words. The one kind told apart is a chunk
 // the page's long task excused (busyText in web/packages/player/src/abr-busy.ts: "excused a chunk of
 // 4 … , the page busy: a long task of 812 ms"): one Fire TV playback logged 302 notes, most of them
-// that, each with its own numbers (the owner, 2026-12-01).
+// that, each with its own numbers (the owner, 2026-12-01). The player's busyText writes, and longTaskOf
+// reads, the notes of testdata/busy-note.json, so the words change on both sides together.
 const (
 	excusedChunkWords = "excused a chunk of "
 	longTaskWords     = ", the page busy: a long task of "

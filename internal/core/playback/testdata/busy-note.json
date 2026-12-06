@@ -1,0 +1,29 @@
+{
+  "about": "A chunked player's note of a chunk a long task excused: web/packages/player's busyText writes it (abr-busy.test.ts) and internal/core/playback's longTaskOf reads its task back (link_notes_vectors_test.go), so a change to the note's words on either side alone fails its test. Numbers are made up.",
+  "notes": [
+    {
+      "name": "a chunk on its way",
+      "level": 4,
+      "how": "on its way (131072 B in 2000 ms)",
+      "longestMs": 812,
+      "text": "excused a chunk of 4 on its way (131072 B in 2000 ms), the page busy: a long task of 812 ms",
+      "taskMs": 812
+    },
+    {
+      "name": "the lowest quality, a task of a fraction of a millisecond rounded up",
+      "level": 0,
+      "how": "loaded (2048 B in 90 ms)",
+      "longestMs": 51.5,
+      "text": "excused a chunk of 0 loaded (2048 B in 90 ms), the page busy: a long task of 52 ms",
+      "taskMs": 52
+    },
+    {
+      "name": "a long task of seconds, rounded down",
+      "level": 7,
+      "how": "on its way (0 B in 4000 ms)",
+      "longestMs": 2040.4,
+      "text": "excused a chunk of 7 on its way (0 B in 4000 ms), the page busy: a long task of 2040 ms",
+      "taskMs": 2040
+    }
+  ]
+}

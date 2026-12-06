@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BusyPage, longTasksKeptForMs } from "./abr-busy.ts";
+import { BusyPage, busyText, longTasksKeptForMs } from "./abr-busy.ts";
 import {
   chunkAt,
   choosingFrom,
@@ -13,6 +13,39 @@ import {
 } from "./test-choosing.ts";
 
 useScene({ beforeEach, afterEach, vi });
+
+/** What the test reads of node:fs: the player's own types know no Node, as it runs in a browser. */
+interface FileReading {
+  readonly readFileSync: (file: URL, encoding: "utf8") => string;
+}
+
+/** The notes Go's internal/core/playback reads back too (longTaskOf), with what busyText is given. */
+interface BusyNoteVectors {
+  readonly notes: readonly {
+    readonly name: string;
+    readonly level: number;
+    readonly how: string;
+    readonly longestMs: number;
+    readonly text: string;
+  }[];
+}
+
+const busyNotes = JSON.parse(
+  (await vi.importActual<FileReading>("node:fs")).readFileSync(
+    new URL("../../../../internal/core/playback/testdata/busy-note.json", import.meta.url),
+    "utf8",
+  ),
+) as BusyNoteVectors;
+
+describe("the note of a chunk excused, twin of the server's reading", () => {
+  it("is written as the vectors the server's longTaskOf reads back say", () => {
+    expect(busyNotes.notes.length).toBeGreaterThan(0);
+    for (const vector of busyNotes.notes) {
+      const text = busyText({ level: vector.level, how: vector.how }, vector.longestMs);
+      expect(text, vector.name).toBe(vector.text);
+    }
+  });
+});
 
 describe("a busy page measures nothing of the link (D382 §3)", () => {
   it("does not give up a chunk whose arrival a long task overlapped, and notes it with the task's length", () => {

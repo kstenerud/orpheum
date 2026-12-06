@@ -481,7 +481,10 @@
 //     TestWatched_KnownCreditsPastThePercentageFinishAFilmOnlyAtTheirStart (internal/core/api).
 //     Credits said to start before half of a file are not believed, there or by Up next (D615 §4;
 //     FileEnd.believesItsCredits, twin of the SDK's believedCreditsStartMs): enforced by
-//     TestWatched_CreditsBeforeHalfOfAFilmAreNotBelievedAndThePercentageFinishesIt.
+//     TestWatched_CreditsBeforeHalfOfAFilmAreNotBelievedAndThePercentageFinishesIt. The twins read
+//     one set of vectors, testdata/credits-rule.json, as the SDK's up-next-lead.test.ts does, so
+//     neither side's rule changes alone: TestCreditsStartOf_IsTheSharedVectors and
+//     TestFileEndBelievesItsCredits_IsTheSharedVectors.
 //
 //   - Next Up is a query over a collection's named ordering, never over "a series" (D159, D160): the
 //     member its person is partway through, the latest watched of several; else the one after the

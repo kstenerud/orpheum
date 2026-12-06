@@ -1,0 +1,76 @@
+{
+  "about": "Where a file's credits start and whether they are believed (D615 §1, §4), read by internal/core/library's credits_vectors_test.go (CreditsStartOf, FileEnd.believesItsCredits) and the SDK's up-next-lead.test.ts (creditsStartOf, believedCreditsStartMs) alike: a change to either side's rule alone fails its test. Times are made up.",
+  "creditsStart": [
+    { "name": "no segments: none known", "segments": [] },
+    {
+      "name": "segments but no credits: none known",
+      "segments": [
+        { "type": "intro", "startMs": 0, "endMs": 60000 },
+        { "type": "recap", "startMs": 60000, "endMs": 90000 }
+      ]
+    },
+    {
+      "name": "one credits segment: its start",
+      "segments": [{ "type": "credits", "startMs": 1500000, "endMs": 1600000 }],
+      "creditsStartMs": 1500000
+    },
+    {
+      "name": "a credits segment at the very start: known, at 0",
+      "segments": [{ "type": "credits", "startMs": 0, "endMs": 10000 }],
+      "creditsStartMs": 0
+    },
+    {
+      "name": "two credits segments, the later first: the later's start",
+      "segments": [
+        { "type": "credits", "startMs": 2400000, "endMs": 2500000 },
+        { "type": "credits", "startMs": 30000, "endMs": 90000 }
+      ],
+      "creditsStartMs": 2400000
+    },
+    {
+      "name": "two credits segments, the later last: the later's start",
+      "segments": [
+        { "type": "credits", "startMs": 30000, "endMs": 90000 },
+        { "type": "credits", "startMs": 2400000, "endMs": 2500000 }
+      ],
+      "creditsStartMs": 2400000
+    },
+    {
+      "name": "a preview after the credits: the credits' start, not the preview's",
+      "segments": [
+        { "type": "intro", "startMs": 0, "endMs": 60000 },
+        { "type": "credits", "startMs": 2000000, "endMs": 2100000 },
+        { "type": "preview", "startMs": 2100000, "endMs": 2200000 }
+      ],
+      "creditsStartMs": 2000000
+    }
+  ],
+  "believed": [
+    { "name": "no credits known: none believed", "durationMs": 2400000 },
+    {
+      "name": "credits in the second half: believed",
+      "durationMs": 2400000,
+      "creditsStartMs": 2300000,
+      "believedCreditsStartMs": 2300000
+    },
+    {
+      "name": "credits exactly at half: believed",
+      "durationMs": 2400000,
+      "creditsStartMs": 1200000,
+      "believedCreditsStartMs": 1200000
+    },
+    {
+      "name": "credits a millisecond before half: not believed",
+      "durationMs": 2400000,
+      "creditsStartMs": 1199999
+    },
+    { "name": "credits at the start: not believed", "durationMs": 2400000, "creditsStartMs": 0 },
+    {
+      "name": "credits of a file of unknown length: believed",
+      "durationMs": 0,
+      "creditsStartMs": 5000,
+      "believedCreditsStartMs": 5000
+    },
+    { "name": "no credits and unknown length: none believed", "durationMs": 0 }
+  ]
+}
