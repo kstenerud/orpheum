@@ -15,7 +15,7 @@ import { SoundShift } from "./audio-shift.ts";
 import { LinkWaits } from "./link-wait.ts";
 import type { LoaderClass } from "./link-shaping.ts";
 import { freshStats } from "./loaded-playlists.ts";
-import { askStartAhead, firstLoadsOf, startAsksOf } from "./start-asks.ts";
+import { askStartAhead, firstLoadsOf } from "./start-asks.ts";
 import { StartReadAhead } from "./start-read-ahead.ts";
 
 vi.stubGlobal("location", new URL("https://core.test/play/1"));
@@ -76,7 +76,7 @@ async function loadedBy(
       soundShift: new SoundShift(),
       readAhead: new StartReadAhead(),
       linkWaits: new LinkWaits(() => 0),
-      startAsks: startAsksOf(playlists),
+      startPlaylists: playlists,
     },
     carrier,
   );
@@ -144,6 +144,20 @@ describe("a start's first chunks, asked as it is answered (D627)", () => {
     // Taken once: hls.js's next ask for it is its carrier's.
     await loadedBy(playlists, carrier, `${base}/picture/00001.m4s`);
     expect(asked).toEqual(["picture/00001.m4s"]);
+  });
+
+  it("are taken by a player made before the page asked for them", async () => {
+    const playlists = { picture: playlistOf("picture") };
+    const { carrier, asked } = standInCarrier();
+    await loadedBy(playlists, carrier, `${base}/picture/init.mp4`);
+    expect(asked).toEqual(["picture/init.mp4"]);
+    askStartAhead(
+      playlists,
+      0,
+      fetchAnswering({ [`${base}/picture/00000.m4s`]: new Response(new Uint8Array(7)) }),
+    );
+    expect((await loadedBy(playlists, carrier, `${base}/picture/00000.m4s`)).bytes).toBe(7);
+    expect(asked).toEqual(["picture/init.mp4"]);
   });
 
   it("leaves a chunk not answered 200, one being made among them, and one never asked ahead, to hls.js's own ask", async () => {

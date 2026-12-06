@@ -157,7 +157,15 @@ const config: UserConfigFnObject = defineConfig(({ command, mode }) => {
             // is a chunk of its own. Left to Rolldown it joins the chunk of the player the page
             // imports only as Play nears, and the page would wait on hls.js for it (the web
             // client's architecture audit of 2026-11-10, Playback 2).
-            groups: [{ name: "heard-volume", test: /packages\/player\/src\/heard-volume\.ts$/ }],
+            // So is what asks for a playback's first chunks as its start is answered (D627): the
+            // asks leave before the player's code has loaded.
+            groups: [
+              { name: "heard-volume", test: /packages\/player\/src\/heard-volume\.ts$/ },
+              {
+                name: "start-asks",
+                test: /packages\/player\/src\/(start-asks|response-body)\.ts$/,
+              },
+            ],
           },
         },
       },

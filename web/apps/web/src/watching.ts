@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import {
+  askStartAhead,
   isWebAudioLate,
-  type askStartAhead,
   type ChunkedPlayback,
   type playChunked,
 } from "@orpheum/player";
@@ -107,16 +107,6 @@ const msPerSecond = 1000;
 
 /** Asks for the chunks a playback answered with playlists loads first from positionS (askStartAhead). */
 export type AskAhead = typeof askStartAhead;
-
-/**
- * Asks ahead by the player's code, loaded as Play nears (warm-play.ts): the player's entry holds
- * hls.js, which no title's page waits on before it draws (home-imports.test.ts).
- */
-const askAheadByThePlayer: AskAhead = (playlists, positionS) => {
-  void import("@orpheum/player").then((player) => {
-    player.askStartAhead(playlists, positionS);
-  });
-};
 
 /**
  * Whether a playback asked for cause is a warm-up, asked ahead of a start it may become: a film
@@ -476,7 +466,7 @@ export class Watching {
   private askFirstChunksAhead(decision: PlaybackDecision, startsAtMs: number | undefined): void {
     const playlists = decision.onLadder?.playlists;
     if (playlists !== undefined) {
-      (this.starting.askAhead ?? askAheadByThePlayer)(
+      (this.starting.askAhead ?? askStartAhead)(
         playlists,
         (startsAtMs ?? decision.resumePositionMs) / msPerSecond,
       );

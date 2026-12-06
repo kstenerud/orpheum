@@ -19,7 +19,6 @@ import { LinkWaits } from "./link-wait.ts";
 import { loadedPlaylistLoader, type StartingPlaylists } from "./loaded-playlists.ts";
 import { loadsNoChunkAgain } from "./no-chunk-again.ts";
 import { askedAheadLoader } from "./start-asks-loader.ts";
-import { startAsksOf, type StartAsks } from "./start-asks.ts";
 import { StartReadAhead } from "./start-read-ahead.ts";
 
 /**
@@ -33,15 +32,15 @@ export function chunkLoader(
     readonly soundShift: SoundShift;
     readonly readAhead: StartReadAhead;
     readonly linkWaits: LinkWaits;
-    /** The start's chunks asked as it was answered, which their loads take (D627); none, none were. */
-    readonly startAsks?: StartAsks | undefined;
+    /** The start's playlists, whose chunks asked as it was answered their loads take (D627). */
+    readonly startPlaylists?: object | undefined;
   },
   carrier: LoaderClass = Hls.DefaultConfig.loader,
 ): ReturnType<typeof shiftingFragmentLoader> {
   const { soundShift, readAhead, linkWaits } = parts;
   return shiftingFragmentLoader(
     readAhead.loaderOf(
-      askedAheadLoader(parts.startAsks, linkWaits.loaderOf(shapedLoader(carrier))),
+      askedAheadLoader(parts.startPlaylists, linkWaits.loaderOf(shapedLoader(carrier))),
     ),
     () => soundShift.earlierMs,
   );
@@ -70,7 +69,6 @@ export function chunkedHls(
 ): { readonly hls: Hls; readonly readAhead: StartReadAhead; readonly linkWaits: LinkWaits } {
   const readAhead = new StartReadAhead();
   const linkWaits = new LinkWaits(() => performance.now()); // hls.js's clock for its loads
-  const startAsks = startAsksOf(options.loadedPlaylists);
   const waitForMade = parts.requests && madeWaitBy(parts.requests.headersOf, options.fetch);
   const hls = new Hls({
     ...config,
@@ -80,7 +78,12 @@ export function chunkedHls(
           linkWaits.heldByTheCore(url, waitForMade(url, signal)),
         )),
     fLoader: chunkLoader(
-      { soundShift: parts.soundShift, readAhead, linkWaits, startAsks },
+      {
+        soundShift: parts.soundShift,
+        readAhead,
+        linkWaits,
+        startPlaylists: options.loadedPlaylists,
+      },
       config.loader,
     ),
     pLoader: loadedPlaylistLoader(

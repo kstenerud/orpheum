@@ -279,7 +279,8 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   drawn and hls.js made. The chunk loader takes each for hls.js's own ask of it
   (`src/start-asks-loader.ts`), the load under way or its answer; one that failed, a chunk still
   being made (425) among them, is hls.js's to ask, and one never taken is given up after 15 s.
-  `start-asks.test.ts`; the app's `watching.test.ts` ("a playback's first chunks").
+  The build keeps the asks a chunk of their own, loaded before the player's (the app's
+  `home-imports.test.ts`). `start-asks.test.ts`; the app's `watching.test.ts` ("a playback's first chunks").
 - **Every play report carries the frames the video showed and dropped since the last**, as its
   browser counts them (`src/frames.ts`), none where it counts none; the core logs a report that
   dropped more than 1% of them. `frames.test.ts`.

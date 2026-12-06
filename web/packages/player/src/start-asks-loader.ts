@@ -18,7 +18,7 @@ import type {
 
 import type { LoaderClass } from "./link-shaping.ts";
 import { freshStats } from "./loaded-playlists.ts";
-import { absoluteOf, type AskedAhead, type StartAsks } from "./start-asks.ts";
+import { absoluteOf, startAsksOf, type AskedAhead } from "./start-asks.ts";
 
 /** A load's context, as hls.js's fragment loader gives it: with the chunk it loads. */
 type ChunkContext = LoaderContext & { frag?: Fragment };
@@ -61,7 +61,7 @@ class AskedAheadLoader implements Loader<LoaderContext> {
 
   constructor(
     config: HlsConfig,
-    private readonly asks: StartAsks,
+    private readonly playlists: object,
     carrier: LoaderClass,
   ) {
     this.inner = new carrier(config);
@@ -105,7 +105,9 @@ class AskedAheadLoader implements Loader<LoaderContext> {
   ): void {
     this.context = context;
     this.takenStats = undefined;
-    const asked = isRange(context) ? undefined : this.asks.take(absoluteOf(context.url));
+    // Found as each load is asked: the page's asks may come once this player is made.
+    const asks = isRange(context) ? undefined : startAsksOf(this.playlists);
+    const asked = asks?.take(absoluteOf(context.url));
     if (asked === undefined || asked.ended === "failed") {
       this.inner.load(context, config, callbacks);
       return;
@@ -170,17 +172,17 @@ class AskedAheadLoader implements Loader<LoaderContext> {
 }
 
 /**
- * The class of loader that loads by carrier, but a chunk asks holds, which it takes; carrier itself
- * where no chunk was asked ahead.
+ * The class of loader that loads by carrier, but a chunk asked ahead by playlists, the start's own
+ * (askStartAhead), which it takes; carrier itself for a start answered with no playlists.
  */
-export function askedAheadLoader(asks: StartAsks | undefined, carrier: LoaderClass): LoaderClass {
-  if (asks === undefined) {
+export function askedAheadLoader(playlists: object | undefined, carrier: LoaderClass): LoaderClass {
+  if (playlists === undefined) {
     return carrier;
   }
-  const held = asks;
+  const starting = playlists;
   return class extends AskedAheadLoader {
     constructor(config: HlsConfig) {
-      super(config, held, carrier);
+      super(config, starting, carrier);
     }
   };
 }

@@ -176,6 +176,13 @@ const heardVolume: Record<string, string> = import.meta.glob(
   { query: "?raw", import: "default", eager: true },
 );
 
+// So do the asks for a playback's first chunks, made as its start is answered, before the player's
+// code has loaded (D627): start-asks.ts and the body reader it reads by, a chunk of their own.
+const startAsks: Record<string, string> = import.meta.glob(
+  ["../../../packages/player/src/start-asks.ts", "../../../packages/player/src/response-body.ts"],
+  { query: "?raw", import: "default", eager: true },
+);
+
 /** The names a source imports at load from the player's entry, types left out. */
 function playerNamesOf(source: string): string[] {
   const imports = source.matchAll(/^import\s+\{([^}]*)\}\s+from\s+"@orpheum\/player";/gmsu);
@@ -187,12 +194,20 @@ function playerNamesOf(source: string): string[] {
   );
 }
 
+// Each test below holds start-asks.ts to the same as heard-volume.ts (D627).
 describe("what a film's and a series' page load before they draw", () => {
   const heardVolumeSource = Object.values(heardVolume)[0] ?? "";
 
   it("is of the player only what its heard-volume.ts holds, which imports nothing", () => {
     expect(heardVolumeSource).toContain("export function isWebAudioLate(");
     expect(heardVolumeSource).not.toMatch(/^import\s/mu);
+    const asksSources = Object.values(startAsks);
+    expect(asksSources).toHaveLength(2);
+    const asksImports = asksSources.flatMap((source) =>
+      [...source.matchAll(/^import\s[^;]*from\s+"([^"]+)";/gmsu)].map((each) => each[1]),
+    );
+    expect(asksImports.toSorted()).toEqual(["./response-body.ts", "@orpheum/sdk"]);
+    const early = [heardVolumeSource, ...asksSources].join("\n");
     for (const entry of ["./title.tsx", "./series.tsx"]) {
       const loadedBy = loadedAtStart(entry);
       expect(loadedBy.has("./watching.ts")).toBe(true);
@@ -200,7 +215,7 @@ describe("what a film's and a series' page load before they draw", () => {
         .filter((path) => path.startsWith("./"))
         .flatMap((path) =>
           playerNamesOf(sources[path] ?? "")
-            .filter((name) => !heardVolumeSource.includes(`export function ${name}(`))
+            .filter((name) => !early.includes(`export function ${name}(`))
             .map((name) => `${name}: ${chainTo(loadedBy, path)}`),
         );
       expect(outside).toEqual([]);
@@ -219,10 +234,12 @@ describe("what a film's and a series' page load before they draw", () => {
     const output = resolved.build?.rolldownOptions?.output;
     const splitting = Array.isArray(output) ? undefined : output?.codeSplitting;
     const groups = typeof splitting === "object" ? (splitting.groups ?? []) : [];
-    const path = "/repo/web/packages/player/src/heard-volume.ts";
-    expect(
-      groups.filter((group) => group.test instanceof RegExp && group.test.test(path)),
-    ).toHaveLength(1);
+    for (const name of ["heard-volume.ts", "start-asks.ts", "response-body.ts"]) {
+      const path = `/repo/web/packages/player/src/${name}`;
+      expect(
+        groups.filter((group) => group.test instanceof RegExp && group.test.test(path)),
+      ).toHaveLength(1);
+    }
   });
 });
 
