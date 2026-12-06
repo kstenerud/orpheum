@@ -122,20 +122,14 @@ func (hub *Hub) unlockTelling(ctx context.Context) {
 	for _, each := range castsEnded {
 		hub.castEnded.Publish(ctx, each)
 	}
-	if hub.onCastMoved != nil {
-		for _, each := range moved {
-			hub.onCastMoved(ctx, each)
-		}
+	for _, each := range moved {
+		hub.onCastMoved(ctx, each)
 	}
-	if hub.onSessionEnded != nil {
-		for _, id := range ended {
-			hub.onSessionEnded(id)
-		}
+	for _, id := range ended {
+		hub.onSessionEnded(id)
 	}
-	if hub.onPartChanged != nil {
-		for _, userID := range changed {
-			hub.onPartChanged(userID)
-		}
+	for _, userID := range changed {
+		hub.onPartChanged(userID)
 	}
 }
 

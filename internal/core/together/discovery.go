@@ -99,7 +99,5 @@ func (hub *Hub) OnLinksChanged(changed func()) {
 
 // linksChanged tells whoever registers the core's links with its discovery that they changed.
 func (hub *Hub) linksChanged() {
-	if hub.onLinksChanged != nil {
-		hub.onLinksChanged()
-	}
+	hub.onLinksChanged()
 }

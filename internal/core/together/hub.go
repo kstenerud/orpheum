@@ -80,26 +80,26 @@ type Hub struct {
 	clock   clock.Clock
 	random  io.Reader
 	mayPlay MayPlay
-	// keyframeAtOrBefore, when set, snaps a long seek back to a keyframe (SnapSeeksBy).
+	// keyframeAtOrBefore snaps a long seek back to a keyframe (SnapSeeksBy); unset, snapToNoKeyframe.
 	keyframeAtOrBefore KeyframeAtOrBefore
-	// neighbour, when set, finds the film a next or a previous puts on (MovesAlongBy); unset, none
-	// is found.
+	// neighbour finds the film a next or a previous puts on (MovesAlongBy); unset, findNoNeighbour.
 	neighbour Neighbour
 	// logger hears every change of each session's group (the owner, 2026-10-06).
 	logger *slog.Logger
-	// onLinksChanged is told when a link or a locator is made (OnLinksChanged); nil tells nothing.
+	// onLinksChanged is told when a link or a locator is made (OnLinksChanged); unset,
+	// tellNoLinksChanged.
 	onLinksChanged func()
 	// onSessionEnded is told each Watch Together session that ends, after the hub's lock is let go
-	// (OnSessionEnded); nil tells nothing.
+	// (OnSessionEnded); unset, tellNoSessionEnded.
 	onSessionEnded func(sessionID int64)
 	// onCastMoved is told each cast that moved to a session of one as its caster's part ended, after
-	// the hub's lock is let go (OnCastMoved); nil tells nothing.
+	// the hub's lock is let go (OnCastMoved); unset, tellNoCastMoved.
 	onCastMoved func(ctx context.Context, moved EndedCast)
 	// onCastMovedAlong is told each cast moved along with its session's film by another member's
-	// next or previous, after the hub's lock is let go (OnCastMovedAlong); nil tells nothing.
+	// next or previous, after the hub's lock is let go (OnCastMovedAlong); unset, tellNoCastMovedAlong.
 	onCastMovedAlong func(moved EndedCast)
 	// onPartChanged is told each signed-in person whose part in a Watch Together session changed,
-	// after the hub's lock is let go (OnPartChanged); nil tells nothing.
+	// after the hub's lock is let go (OnPartChanged); unset, tellNoPartChanged.
 	onPartChanged func(userID int64)
 
 	mutex sync.Mutex
@@ -122,7 +122,7 @@ type Hub struct {
 	// told as it is let go (unlockTelling); guarded by mutex.
 	castsEndedToTell []events.CastEnded
 	// castEnded is told each cast that ends, however it ends, after the hub's lock is let go
-	// (TellsCastsEndedTo, D621); nil tells no one.
+	// (TellsCastsEndedTo, D621); nil, until it is set, tells no one (events.Topic.Publish).
 	castEnded *events.Topic[events.CastEnded]
 	// partsEnded are the people whose part ended with a session since the lock was taken
 	// (endSession), which onPartChanged is told as it is let go (partsChanged); guarded by mutex.
@@ -136,6 +136,9 @@ func NewHub(clockSource clock.Clock, random io.Reader, mayPlay MayPlay, logger *
 	return &Hub{
 		clock: clockSource, random: random, mayPlay: mayPlay, logger: logger, sessions: map[int64]*session{},
 		casts: map[int64]*casting{}, lifetimes: startingLifetimes(),
+		keyframeAtOrBefore: snapToNoKeyframe, neighbour: findNoNeighbour, onLinksChanged: tellNoLinksChanged,
+		onSessionEnded: tellNoSessionEnded, onCastMoved: tellNoCastMoved, onCastMovedAlong: tellNoCastMovedAlong,
+		onPartChanged: tellNoPartChanged,
 	}
 }
 

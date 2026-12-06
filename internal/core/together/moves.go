@@ -19,7 +19,7 @@ func (hub *Hub) MovesAlongBy(neighbour Neighbour) {
 
 // findKeyframe finds, for a seek, the keyframe at or before where it asks, when the hub snaps seeks.
 func (hub *Hub) findKeyframe(ctx context.Context, attachment Attachment, message *Inbound) {
-	if message.Type != MessageCommand || message.Command != CommandSeek || hub.keyframeAtOrBefore == nil {
+	if message.Type != MessageCommand || message.Command != CommandSeek {
 		return
 	}
 	if fileID := hub.playedOf(attachment.SessionID).FileID; fileID != 0 {
@@ -50,9 +50,6 @@ func (hub *Hub) findNeighbour(ctx context.Context, attachment Attachment, messag
 // the title from plays as, one the host may play; false where there is none, or no ordering is known
 // (MovesAlongBy).
 func (hub *Hub) neighbourOf(ctx context.Context, sessionID int64, from Played, isNext bool) (Played, bool) {
-	if hub.neighbour == nil {
-		return Played{}, false
-	}
 	host := hub.hostOf(sessionID)
 	neighbour, found := hub.neighbour(ctx, host, from, isNext)
 	if !found || !hub.mayPlay(ctx, host, neighbour.FileID) {

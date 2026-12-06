@@ -23,10 +23,8 @@ func (hub *Hub) Handle(ctx context.Context, attachment Attachment, message Inbou
 	hub.findNothingNext(ctx, attachment, &message)
 	hub.findKeyframe(ctx, attachment, &message)
 	movedAlong := hub.handleHeld(ctx, attachment, message)
-	if hub.onCastMovedAlong != nil {
-		for _, each := range movedAlong {
-			hub.onCastMovedAlong(each)
-		}
+	for _, each := range movedAlong {
+		hub.onCastMovedAlong(each)
 	}
 }
 

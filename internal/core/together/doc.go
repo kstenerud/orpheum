@@ -191,6 +191,13 @@
 //     change one lets its lock go (unlockTelling), rather than each path saying so. Enforced by
 //     TestOnPartChanged_TellsEachPersonWhosePartChangedByAnyPath and
 //     TestOnPartChanged_TellsEveryoneInASessionAsItEnds.
+//   - Every hook the hub asks or tells outside it is set by a setter, since what it calls is made after
+//     the hub, and starts as a named no-op (hooks.go), so no call site checks for an unset one. Those
+//     the server needs, SnapSeeksBy, MovesAlongBy, OnCastMoved, OnCastMovedAlong, OnPartChanged and
+//     TellsCastsEndedTo, are named by Unwired while unset, and the server's wiring leaves none: enforced
+//     by TestBuild_WiresEveryHookTheServerNeeds in internal/core/assembly. Two are optional:
+//     OnLinksChanged, set only where the core runs a discovery (cmd/orpheum), and OnSessionEnded, which
+//     only tests set since a session's end reaches its casts through the hub (D555 §7).
 //   - The hub's mutex is let go in one place, no method choosing its unlock: a method with a ctx
 //     lets it go telling (unlockTelling), and one without, which may end, move or change nothing it
 //     would have to tell, by unlockNothingToTell, which logs anything it finds left untold
