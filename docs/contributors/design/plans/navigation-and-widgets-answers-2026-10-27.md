@@ -6513,6 +6513,19 @@ the owner.**
   next chunks, and drawing; after playing, translations 155 ms of 1.2 s and the player's menus
   drawn again (`SoundMenu`, `TracksNote`, `OverlayOver`). Whether the seek waits on the decoder
   alone or also on the busy thread is not separated.
+  **Measured again before building the thinning the owner approved (2026-12-06): not built, for the
+  owner to confirm.** Of the seek's 984 sampled ms in that profile, hls.js's own start chain (the
+  playlists handed over, its first loads and appends) is 321 ms and the browser's native work 354 ms;
+  the page's drawing of the player's controls and menus is about 60 ms, translations 25 ms. Both
+  playlists parsed there are the ones the start plays, so none can wait. Putting the drawing off
+  until playing would save under 0.1 s of a 2 to 3 s start.
+- **Film 219's refused picture is dropped for the playback (2026-12-06).** The stick refuses at the
+  picture's init, which the first fix did not count; with the init counted the player notes
+  "ceiling 3 to 2: refused by the browser" once and plays on at 480p (126 s walked). Each later
+  start of the film still tries its own picture first and is refused once: whether the core should
+  remember the refusal for the device (D266 §4's report) is the owner's to decide.
+- **D628's solo start walked on the stick (2026-12-06)**: film 453 left 0.3 s before chunk 223's
+  start began on chunk 223.
 - **Under a discovery's loader every chunk hls.js loads waits for the page's code twice**: the
   worker asks the page for it, and the page sends it by its own path (D308). A load asked for while
   the page draws leaves only as the drawing ends. D627 §4 took the start's first chunks past the
