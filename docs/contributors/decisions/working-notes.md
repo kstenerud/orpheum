@@ -34812,6 +34812,11 @@ devices to a key's holder.
 **Why.** The play log exists for the watched marks, the resume points and Trakt, each a thing the
 person asked for. Turning it into a browsable record serves the reader more than the watcher.
 
+**Found building it.** Under the reading of §2 below, a person alone gets the same start whatever
+they ask behind: the chunk holding the point is the nearest start behind and the fallback too. Only
+the half second ahead changes a solo start, to the next chunk where it begins that soon after the
+point. Behind decides a Watch Together viewer's start alone.
+
 **Not decided.** Whether now playing (who is watching at this moment, which the admin's page
 shows today) is offered to a keyed tool; whether Trakt's own history, which a person chose, is
 ever shown here.
@@ -35184,7 +35189,9 @@ of each stream.
 
 ## D628 — A start asks for a window, and the core chooses the chunk in it
 
-**Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06, below); **not built**. Amends
+**Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06, below); §1–3 and §6 **built** for
+a person alone (3 s behind, 0.5 s ahead: `soloStartWindow`); §4, a Watch Together viewer's start, and
+§5 **not built**. Amends
 D626, whose one rule (back to the start of the chunk holding the place) becomes the solo window's
 outcome, and D247 §4, whose aim ahead of the group becomes the point a viewer's start asks for.
 
