@@ -716,18 +716,6 @@ describe("the code loaded ahead of its screen (the architecture audit of 2026-11
     mounted.unmount();
   });
 
-  // A Play pressed on a list drew its page at once and asked for its playback 290 ms later: React
-  // shows a page that waited on its code no sooner than 300 ms after its placeholder (2026-12-06).
-  it("loads Play's code from a list too, after its pages', so a Play pressed there asks at once", async () => {
-    const mounted = await mount(
-      withServices(<Screen route={{ screen: "films" }} />, testServices("token")),
-    );
-    await settleUntil(isFilmAndSeriesLoaded);
-    expect(isPlayLoaded()).toBe(false); // after the list's posters, not with its pages' code
-    await settleUntil(isPlayLoaded);
-    mounted.unmount();
-  });
-
   it("loads Sign in's code on a signed-out page that shows something else first (Startup 3)", async () => {
     // Register never draws Sign in: only its code asked for ahead loads it.
     const mounted = await mount(withServices(<App />, testServices(undefined, "/register")));

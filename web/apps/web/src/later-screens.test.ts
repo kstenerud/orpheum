@@ -2,10 +2,17 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { createElement } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as laterScreens from "./later-screens.tsx";
-import { resetLazyScreensForTests } from "./later-screens.tsx";
+import {
+  aheadSteps,
+  isFilmAndSeriesLoaded,
+  isPlayLoaded,
+  loadsWhenIdle,
+  playAheadOfAListAfterMs,
+  resetLazyScreensForTests,
+} from "./later-screens.tsx";
 import { mount } from "./test-dom.tsx";
 
 /** Every screen's exported name, read fresh each time so a snapshot is the reference at that call. */
@@ -26,5 +33,44 @@ describe("resetLazyScreensForTests (the shared module state note, test-architect
     const mounted = await mount(createElement("div"));
     expect(laterScreens.Title).not.toBe(before);
     mounted.unmount();
+  });
+});
+
+// A Play pressed on a list drew its page at once and asked for its playback 290 ms later: React
+// shows a page that waited on its code no sooner than 300 ms after its placeholder (2026-12-06).
+describe("the code a list of films and series loads ahead (D623 §3)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("is its pages' first, then Play's once its posters have had their time", async () => {
+    resetLazyScreensForTests();
+    const [pages, playLater, ...more] = aheadSteps("film-and-series");
+    expect(more).toEqual([]);
+    expect(pages?.afterMs).toBeLessThan(playAheadOfAListAfterMs);
+    expect(playLater?.afterMs).toBe(playAheadOfAListAfterMs);
+    await Promise.all(pages?.screens.map((screen) => screen.preload()) ?? []);
+    expect([isFilmAndSeriesLoaded(), isPlayLoaded()]).toEqual([true, false]);
+    await Promise.all(playLater?.screens.map((screen) => screen.preload()) ?? []);
+    expect(isPlayLoaded()).toBe(true);
+  });
+
+  it("asks for a step's code once its time has passed, and never for a page left before", () => {
+    vi.useFakeTimers();
+    const preload = vi.fn(() => Promise.resolve());
+    const step = {
+      screens: [{ isLoaded: () => false, preload }],
+      afterMs: playAheadOfAListAfterMs,
+    };
+    loadsWhenIdle(step);
+    vi.advanceTimersByTime(playAheadOfAListAfterMs - 1);
+    expect(preload).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(60_000);
+    expect(preload).toHaveBeenCalledTimes(1);
+
+    const stop = loadsWhenIdle(step);
+    stop();
+    vi.advanceTimersByTime(60_000);
+    expect(preload).toHaveBeenCalledTimes(1);
   });
 });

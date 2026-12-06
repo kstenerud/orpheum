@@ -278,13 +278,13 @@ export const playAheadOfAListAfterMs = 5000;
 export type LoadedAhead = "play" | "film-and-series";
 
 /** Code loaded ahead: its screens, and how long the page shows before they are asked for, in ms. */
-interface AheadStep {
+export interface AheadStep {
   readonly screens: readonly { isLoaded(): boolean; preload(): Promise<unknown> }[];
   readonly afterMs: number;
 }
 
 /** What loads ahead on a page, in steps: a list's Play code after its pages' code and its posters. */
-function aheadSteps(ahead: LoadedAhead | undefined): readonly AheadStep[] {
+export function aheadSteps(ahead: LoadedAhead | undefined): readonly AheadStep[] {
   switch (ahead) {
     case undefined:
       return [];
@@ -321,7 +321,7 @@ export function useLoadsAhead(ahead: LoadedAhead | undefined): void {
 }
 
 /** Asks for a step's code not loaded yet once its time has passed and the browser is idle; returns the stop. */
-function loadsWhenIdle({ screens, afterMs }: AheadStep): () => void {
+export function loadsWhenIdle({ screens, afterMs }: AheadStep): () => void {
   const toLoad = screens.filter((screen) => !screen.isLoaded());
   if (toLoad.length === 0) {
     return () => undefined;
