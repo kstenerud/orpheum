@@ -42,9 +42,10 @@ type ChunkFileInput struct {
 const streamPlaylistName = "stream.m3u8"
 
 // chunkAskEvery is how often a request held for a chunk its node has not made asks the node again
-// (chunks.md §3): under a tenth of a chunk, so a chunk is relayed soon after it is made. How long it
-// is held is chunkHoldMs, by default not at all: hls.js counts a hold as the chunk's download,
-// and on a held chunk took a link of megabits for one of kilobits (D250 §5).
+// when the node says nothing of making it (chunks.md §3; the owner, 2026-12-06): under a tenth of a chunk, so a chunk
+// whose notice was lost is relayed soon after it is made. How long it is held is chunkHoldMs, by
+// default not at all: hls.js counts a hold as the chunk's download, and on a held chunk took a link
+// of megabits for one of kilobits (D250 §5).
 const chunkAskEvery = 250 * time.Millisecond
 
 func (server *Server) registerChunks() {
@@ -233,11 +234,12 @@ type chunkRelay struct {
 var errNotMadeYet = errors.New("the node has not made it yet")
 
 // relayChunkFile relays a store's init or chunk from its node. One the node has not made is asked
-// for (chunks.Service.Want), and the node asked again every chunkAskEvery until it has it, for up to
-// chunkHoldMs or holdAtLeast, whichever is longer, after which the player is told to ask again
-// (425). It is asked for again on each
-// look: a run asked for while another of its store waits queued, after a seek, is folded into that
-// one, which makes other chunks, and only a later ask queues it once that one has started. A file
+// for (chunks.Service.Want), and the node asked again as soon as it says it made it (chunks.MadeWatch,
+// the owner, 2026-12-06), or after chunkAskEvery when no word of it comes, a notice being best effort, until it has it,
+// for up to chunkHoldMs or holdAtLeast, whichever is longer, after which the player is told to ask
+// again (425). It is asked for again on each look: a run asked for while another of its store waits
+// queued, after a seek, is folded into that one, which makes other chunks, and only a later ask
+// queues it once that one has started. A file
 // the node served is known made. Neither ever changes once made, so it is cached for a day. A file
 // waited for is logged (logChunkWait); one the node had at once is not, but for the first of its kind
 // its playback asked for, which its start waits on. A byteRange, when not empty, asks the node for
@@ -266,6 +268,10 @@ func (server *Server) relayChunkFile(
 		// Logged however it ends, from now: its start waited on it.
 		wait = &chunkWait{askedAt: askedAt, isFirstOfPlayback: true}
 	}
+	// Watched from before each ask of the node, so a chunk made while it is asked wakes the wait at
+	// once: the node says it made one as it does (the owner, 2026-12-06).
+	watch := dependencies.Chunks.WatchMade(file)
+	defer func() { watch.Stop() }()
 	for {
 		answer, err := server.relay(ctx, dependencies, request, func(int) error { return errNotMadeYet })
 		if !errors.Is(err, errNotMadeYet) {
@@ -293,7 +299,10 @@ func (server *Server) relayChunkFile(
 			server.logChunkWait(ctx, dependencies, file, wait, chunkWaitAskAgain)
 			return nil, tooEarly()
 		}
-		if err = dependencies.Clock.Sleep(ctx, chunkAskEvery); err != nil {
+		err = watch.Sleep(ctx, chunkAskEvery)
+		watch.Stop()
+		watch = dependencies.Chunks.WatchMade(file)
+		if err != nil {
 			// The player went away while the request was held: it cancelled it, as AVPlayer does a chunk
 			// it no longer wants, so nothing reaches it and its wait did not run out. A request under an
 			// AirPlay grant held so is logged as gone (loggingAirPlay), never as answered 425.

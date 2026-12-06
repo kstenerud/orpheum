@@ -394,6 +394,13 @@
 //     logging drill of 2026-12-01).
 //     TestStopUnwanted_ARunStoppedIsLoggedByItsStoreNotItsDirectoryAboveDebug.
 //
+//   - A watch on a store's file being made (MadeWatch) is told as the node says a run made its chunk,
+//     any chunk of the store for an init, or as the chunk is served, and not before; a wait on it ends
+//     then, not when its time has passed (the owner, 2026-12-06). Enforced by
+//     TestMadeWatch_IsToldWhenItsChunkIsMadeAndNotBefore,
+//     TestMadeWatch_AnInitIsToldByAnyChunkAndAChunkByItsServing and
+//     TestMadeWatch_ASleepEndsWhenItsChunkIsMade.
+//
 // # Read before changing
 //
 //   - D247 §6 and §10: the qualities, and chunks cut at the source's keyframes, made on request.
@@ -409,7 +416,8 @@
 //   - offer.go and playlists.go: what a playback is offered, and its playlists. ownsound.go: the
 //     sounds each picture plays, the top's own copied (D368).
 //   - files.go: a store's file a player asks for. ensure.go and runs.go: the runs a player's asks
-//     queue, and the chunks known made. job.go: the make_chunks job. interest.go: which runs the
+//     queue, and the chunks known made; made.go: a watch on a file being made (the owner, 2026-12-06). job.go: the
+//     make_chunks job. interest.go: which runs the
 //     players want; jump.go: when a player jumped away from a run (D353).
 //   - qualities/: the setting chunkQualities, read and checked by one function.
 package chunks

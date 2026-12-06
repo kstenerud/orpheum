@@ -18,6 +18,7 @@
 //     TestCrossOrigin_TheLoadersOriginCallsTheAPIAsACastReceiverThere,
 //     TestCrossOrigin_TheClientOriginReadsTheCoresClientAndTheLoadersDoesNot and
 //     TestCrossOrigin_TheSessionSocketOpensFromTheDiscoverysClientAlone.
+//
 //   - The one question that never changes, compat.Path, is answered from the server's start to
 //     anyone, signed in or not, any origin, in words naming which side is too old (D586 §3, §6); the
 //     API's major it says is the one Prefix names, and the loader interface beside it the one its
@@ -25,32 +26,42 @@
 //     TestCompat_TheCoreSaysWhichSideIsTooOldInWordsNamingItsRelease,
 //     TestCompat_TheCoreSpeaksTheAPIItsPrefixNames,
 //     TestCompat_TheCoreStatesTheLoaderInterfaceItsClientSpeaks.
+//
 //   - The plain-HTTP listener answers only the names a household reaches it by (its addresses,
 //     localhost, names public DNS never answers, the configured names and the core's names at its
 //     discovery) and refuses any other with 421, against DNS rebinding (S15). Enforced by
 //     TestLANHandler_AnswersTheHousesNamesAndRefusesAnyOther.
+//
 //   - Imports nothing from internal/node, never os/exec, and no image or media parser. Enforced by
 //     the depguard rule core-boundary, and transitively by TestArch_CoreNeverImportsNode and
 //     TestArch_CoreNeverExecs.
+//
 //   - A POST carrying an Idempotency-Key is done once and its answer kept for repeats, at most
 //     idempotentAnswersAtMost answers, idempotentAnswersSignedOutAtMost of them for requests no one
 //     signed in made; past a bound it is done without keeping its answer (D244 §4). Enforced by
 //     TestIdempotentAnswers_AreBounded and
 //     TestIdempotentAnswers_PastTheirTimeAreSweptOut.
+//
 //   - Opens no file and walks no directory; files are internal/core/instancedir's. Enforced by the
 //     forbidigo rule tagged [core-fs].
+//
 //   - A direct read whose node has no file at the place read, or not the one named, goes on to the
 //     next place its holder reaches, which the reads after it go to first; with none left the file
 //     is no longer there (D363 §8). TestPlayback_ADirectReadOfAFileGoneFromItsPlaceReadsItsCopy.
+//
 //   - Imports no database/sql or SQLite driver; it calls internal/store. Enforced by the depguard
 //     rule sql-only-in-store and TestArch_OnlyStoreImportsDatabaseSQL.
+//
 //   - Every JSON field on the wire is camelCase and every marshalled struct has explicit tags.
 //     Enforced by tagliatelle (json: camel) and musttag.
+//
 //   - Never branches on the User-Agent. Enforced by the forbidigo rule tagged [client-identity].
+//
 //   - Being at home, or on the port only the server's own machine reaches, is a condition on a
 //     signed-in session, never one: every function asking isFromHome takes an auth.Principal or
 //     authenticates first (the log's pathOf alone excepted). Enforced by
 //     TestArch_HomeIsNeverACredential.
+//
 //   - The one exception is the outside tools' request for scans, POST /libraries/scan-paths
 //     (takeScanPaths, D619): answered from home alone, and from away or with an Origin header as a
 //     route that does not exist; 202 whatever its paths matched; 429 with Retry-After past 60
@@ -59,8 +70,10 @@
 //     TestScanPaths_AnsweredFromHomeAloneAndNeverToABrowser,
 //     TestScanPaths_RefusesAnAddressPastItsLimitsAndSaysSo,
 //     TestScanPaths_SaysWhenAnAddressAsksOnlyForFoldersInNoLibrary.
+//
 //   - Every handler is the Server method its operation's OperationID names, so the API document
 //     and the code say one name. Enforced by TestArch_APIHandlersAreNamedForTheirOperations.
+//
 //   - Every operation declares who may call it where it is registered (callableBy, access.go): its
 //     capability as x-orpheum-capability (signedIn, admin, accountSecurity, editMetadata,
 //     hostTogether, member, media, or none for a secret in the request itself) and
@@ -69,51 +82,63 @@
 //     documented by the security alone (D425 §6). Each handler checks its caller as its operation
 //     declares, and one declaring none names the secret it checks itself. Enforced by
 //     TestArch_EveryHandlerChecksTheCallersItsOperationDeclares.
+//
 //   - Every error, huma's own included, leaves as {"error": {...}} with a code from the
 //     enumeration, and never echoes a submitted value. Enforced by the tests' wantError and
 //     TestSecrets_AreWriteOnly.
+//
 //   - Responses are open and requests closed: no schema only a response uses refuses a field it
 //     does not name, its kind enumerations and the error codes are marked x-extensible-enum, and
 //     the document says a client ignores what it does not know; a request body still refuses an
 //     unknown field (D432 §2; openResponses). Enforced by
 //     TestDocument_ResponsesAreOpenAndRequestsClosed.
+//
 //   - Every error the API answers with, huma's own included, is logged at debug with its operation,
 //     method, path, status, code and message, never the submitted value, since a client shows only
 //     words chosen by the code. Enforced by TestErrorAnswers_AreLoggedWithTheirOperationAndCode.
+//
 //   - A request's path reaches a log line only through rtcapi.LoggedPath, over HTTP as over WebRTC,
 //     which puts out a playback token and an AirPlay grant, bearer credentials (D194), wherever the
 //     route table carries one in a path. Enforced by
 //     TestLoggedPath_HidesTheSecretOfEveryRouteThatCarriesOne.
+//
 //   - A read of a node's bytes the node refused, for its status or for its root's disk that does not
 //     answer, is said at warn with the node's answer, the node, the file and the playback; one that
 //     broke off on the node's side as it was relayed is said at info with the bytes sent and how long
 //     it took, and a player that stopped reading is no failure (the logging drill of 2026-12-01).
 //     Enforced by TestPlaybackLog_SaysADirectReadTheNodeRefusedOrThatBrokeOff.
+//
 //   - A reachability check is logged at info when a hop's outcome changed since the last, with whether
 //     the server is reached from outside and by which way, and at debug when it repeats (the logging
 //     drill of 2026-12-01). Enforced by TestReachability_LogsAChangedOutcomeAtInfoAndARepeatAtDebug.
+//
 //   - A refused sign-in, and a presented session that is not accepted, are said at info with a
 //     closed outcome, never the name, password or token presented; a request presenting no session
 //     is not said. Enforced by
 //     TestRefusals_ARefusedSignInAndARefusedSessionAreSaidWithoutTheirSecrets.
+//
 //   - An error's detail is typed by its code, and the document gives every code its form, so a
 //     client that narrows by code reads typed detail (cut-a §5.2). An error takes its code from its
 //     detail's type (newDetailedError). Enforced by
 //     TestProblemBody_TheDocumentNamesEveryCodeOnceAndTypesItsDetail and
 //     TestInvalidRequest_NamesEachProblemByWhereItIsInTheDetail.
+//
 //   - Every invalid_request names where each problem is: a field (body.rootPaths, query.cursor,
 //     body.valuesByKey.<key>) or body for the request as a whole, so a form names the field in its
 //     own words (D188 §1). A handler builds one only with invalidRequestAt. Enforced by
 //     TestArch_EveryInvalidRequestSaysWhere and by the tests' wantError, which fails an
 //     invalid_request without a location.
+//
 //   - A credential is read from the Authorization header only, never the URL; the byte paths
 //     (under /bytes/, D216) also take the media cookie, HttpOnly and SameSite Strict, which the API
 //     never does (D154). Enforced by TestSession_TheTokenWorksInTheHeaderOnlyUntilSignOut and
 //     TestMediaCookie_SignInSetsItOnlyTheBytePathsTakeItAndSignOutClearsIt.
+//
 //   - A byte path takes a cookie only on a load from the core's own pages, and over TLS only by its
 //     host-only name, so no other core, all being one site, can use or set one (the D308 audit's
 //     F-6). Enforced by TestMediaCookie_ALoadFromAnotherSitesPageIsNotSignedInByIt and
 //     TestMediaCookie_OverTLSItIsHostOnlyAndThePlainNameNoLongerCounts.
+//
 //   - An admin administers only from the house's network: at home a sign-in from any origin carries
 //     the whole role, directly or over a WebRTC connection whose selected pair is direct and reaches
 //     the core from the house, which rtcapi alone judges (rtcapi.IsDirectlyFromHome, D439); from any
@@ -129,12 +154,15 @@
 //     the one rtcapi judges a pair by: any private address but the tunnel's and the core's own
 //     interfaces' (Docker's bridge), and the core's own public IPv6 /64, never a typed /24 alone, so a
 //     new lease locks no admin out (D452 §1, §2). TestMarkingHome_ADirectRequestIsHomeByTheSharedRule.
+//
 //   - A request on the away port (SetAwayPort), the HTTPS port the router forwards to, is away
 //     whatever its address, and so administers nothing from home and logs "direct from away", as
 //     Docker's VM on a Mac hands the core every request from one address; on the home port, it is
 //     judged by its address as before (D593 §2). TestMarkingHome_TheAwayPortIsAwayFromAnyAddress.
+//
 //   - Nor does it teach the address at home (D593 §2).
 //     TestMarkingHome_TheAwayPortNeverTeachesTheAddressAtHome.
+//
 //   - On a deployment with an away port, the door the discovery's outside probe came in by is where
 //     the router forwards the internet: its nonce recognised on the house's HTTPS or plain port marks
 //     every direct request away, whatever its address, until a probe comes in by the away port again;
@@ -142,45 +170,57 @@
 //     (homePortExposed, homePortNoLongerExposed), and the Network page's report and Needs you say it
 //     (D593 §5). TestEchoReachability_AProbeOnTheHomePortMarksEveryAddressAway,
 //     TestStandingBody_SaysTheHomePortIsExposedAndWhereToForward.
+//
 //   - The core's own check's nonce on the home port, which a public name resolving to the house's
 //     address rightly brings there, judges nothing; nor does any probe with no away port (D593 §5).
 //     TestEchoReachability_TheCoresOwnCheckOnTheHomePortExposesNothing,
 //     TestEchoReachability_WithNoAwayPortNothingIsExposed.
+//
 //   - While the home port is exposed, nothing teaches the address at home (D593 §5).
 //     TestMarkingHome_NothingTeachesTheAddressAtHomeWhileTheHomePortIsExposed.
+//
 //   - While setup is required, a request from home is offered the address at home known (learned or
 //     set); else the private IPv4 address it named the server by on a port that teaches, though a core
 //     that cannot hold it to its own interfaces (Docker in a VM) learns nothing from it; else the guess,
 //     each offered as unknown, for the admin to confirm (D452 §4, D588 §1). A request from away is
 //     offered none. TestHomeAddress_TheSetupPageIsOfferedTheGuessFromHome,
 //     TestHomeAddress_TheSetupPageIsOfferedTheAddressTheBrowserReachedItAt.
+//
 //   - The System page is told a guessed address at home may be wrong once a direct request from home
 //     named the server by a private IPv4 address no interface of it holds (D588 §2).
 //     TestHomeAddress_TheSystemPageIsToldTheGuessMayBeWrong.
+//
 //   - The System page is told the house's IPv6 networks, how each was had, and for a learnt one by
 //     which device and when (D356 §10). TestDiscoveryStatusBody_CarriesTheHouseNetworks.
+//
 //   - Doctor warns while devices reach the server through the provider and back, naming the UDP port
 //     and the house's address a device at home could not reach (D354 §2).
 //     TestHairpinFinding_WarnsThatDevicesAtHomeReachTheServerThroughTheProvider.
+//
 //   - A page's choice of its path to the core, with its reasons and its WebRTC pairs as the browser sees
 //     them, is logged in one bounded line from a signed-in page (D354 §5).
 //     TestClientPaths_APagesChoiceOfPathIsLoggedWithItsReasonsAndItsPairs.
+//
 //   - Only an admin rescans: every library, one of any kind, or one film, series, episode or other
 //     video; the Libraries page shows an admin each library's rescan as it runs (D357 §1, §5, D535
 //     §3, §4). A rescan is of one kind, every file in its scope read again first (D392, D535 §5).
 //     TestRescan_IsForAnAdminOnly.
+//
 //   - Only an admin sees doctor's findings; its artwork finding warns at high water with the ceiling to set
 //     (D212 §7). TestDoctor_AnAdminSeesTheArtworkCacheAgainstItsCeiling.
+//
 //   - Only an admin reads and keeps the house's network settings, a wrong one refused naming its
 //     setting, kept ones pending until the next start, and a port that would not bind at the start
 //     said to have fallen back; only an admin restarts a server a compose file started (D462 §2,
 //     §10.11). TestNetwork_AnAdminKeepsTheSettingsForTheNextStartAndIsToldWhatIsWrong,
 //     TestNetwork_APortThatWouldNotBindAtTheStartIsSaidToHaveFallenBack,
 //     TestNetwork_AnAdminRestartsAServerItsComposeFileStarted.
+//
 //   - Only an admin's Check now has the server read the release record at once, one under a minute
 //     after the last refused as too soon; a compose file pinning a version is said (D462 §8, §10.7).
 //     TestUpdate_AnAdminChecksNowAndIsToldWhatTheServerFound,
 //     TestUpdate_SaysWhenTheComposeFilePinsAVersion.
+//
 //   - Only an admin sees /system, the System page: the server's facts, doctor's findings and each
 //     node's, with the encoder trials each node made (D225).
 //     TestSystem_ShowsTheServersFactsEachNodesAndDoctorsFindings. Doctor warns when a node has a
@@ -189,12 +229,14 @@
 //     TestNodeBuildFinding_WarnsWhenANodeRunsAnotherBuildThanTheServer. Doctor warns when a node's
 //     FFmpeg reads films by their paths, without the dead-share protection (D330).
 //     TestFilmReadingFinding_WarnsOfANodeWhoseFFmpegReadsFilmsByTheirPaths.
+//
 //   - The System page lists what is down, each with why, since when and its next check, and each
 //     outside host's provider: its rate, its background share, its quota and its credentials
 //     (D231 §5, §12). Each node says whether it is connected, silent or awaiting its hello
 //     (D231 §11). TestSystem_ListsWhatIsDownAndEachOutsideHostsProvider. It lists each root
 //     and disk a scan found missing with since when (D41, D231 §7).
 //     TestSystem_SaysSinceWhenEachRootAndDiskHasBeenOffline.
+//
 //   - An admin is told how many folders and disks are offline, wait for them or could not be read,
 //     which the status tray's warning sign shows (D280). TestNeedsAttention_CountsTheFoldersAndDisksOffline.
 //     Beside the counts, never in their place, the same read lists everything that needs an admin
@@ -206,49 +248,65 @@
 //     TestAttentionPage_ListsItsProblemsFirstAndAHundredAtMost,
 //     TestAttentionPages_NetworkListsWhatTheDiscoverySaysNeedsTheAdmin,
 //     TestAttentionPages_UpdateNoticesAPinnedTag.
+//
 //   - The Jobs view counts the jobs failed within the job health window, and says the window
 //     (D538 §12, D233 §8). TestJobs_TheViewCountsTheJobsFailedWithinTheHealthWindow.
+//
 //   - The people list says when each person last watched, as their own page does (D538 §12,
 //     D306 §8). TestPeople_TheListSaysWhenEachLastWatched.
+//
 //   - A library checks for changes every 1 to 168 hours, a week at most; more is refused (D538 §12).
 //     TestLibraries_TheHoursBetweenChecksAreAWeekAtMost.
+//
 //   - An admin alone reads the files that failed, each with a text to copy that names the file by
 //     its id and holds no path; what needs an admin counts those failed since that admin's own last
 //     look, as a notice, and looking clears it for them alone (D583). Enforced by
 //     TestFailedFiles_AnAdminReadsTheListWithATextToCopyThatHoldsNoPathAndNoOneElseDoes and
 //     TestFailedFiles_WhatNeedsAnAdminCountsThoseFailedSinceTheirOwnLastLook.
+//
 //   - An admin alone reads which kinds of work raise the alert of failures of unknown cause, and
 //     every such failure by kind with all it said, for the page and the export (D509, D511).
 //     TestUnknownFailures_AnAdminReadsTheAlertAndEveryFailureInFullAndNoOneElseDoes.
+//
 //   - A job waiting on a destination that is down says which, as a person reads it, why, since
 //     when, and when it is looked at next, if a check brings it back (D231 §12).
 //     TestJobs_AJobWaitingOnADestinationThatIsDownSaysWhatWhySinceWhenAndTheNextCheck.
+//
 //   - A queued job that waits on something that is none of its own failures (a snooze, a bump, a
 //     give-back) says what as `waitingOn` and still says its `lastFailure`; the wait does not write
 //     over the failure. TestJobs_AQueuedJobThatWaitsSaysWhatItWaitsOnAndStillItsLastFailure.
+//
 //   - Why a subtitle could not be listed or fetched is said in OpenSubtitles' terms: no login, a
 //     refused login, or a spent quota with its reset time (D224).
 //     TestSubtitleCandidates_SayWhyInTheProvidersTerms.
+//
 //   - A provider that is not answering (a refused connection, a timeout, a 502, 503 or 504) is 503
 //     providerError with detail.reason unavailable and failedHop provider, whichever provider,
 //     never internal (cut-a §5.2). TestSubtitleCandidates_SayWhyInTheProvidersTerms,
 //     TestIdentification_AMissingOrRefusedKeySaysWhyWithTheProviderAsTheFailingLeg.
+//
 //   - A provider's rate limit leaves the same way whichever provider it is and whatever asked it:
 //     rate_limited, naming the provider, with detail.retryAfterMs and failedHop provider (cut-a
 //     §5.2). TestIdentification_AProvidersRateLimitSaysWhichAndHowLongAsSubtitlesDo.
+//
 //   - A person with editMetadata may refresh a title or series whenever they like (D213 §2).
 //     TestIdentification_APersonMayRefreshATitleWheneverTheyLike.
+//
 //   - /health answers before the database is ready, and the rest answers "migrating" until then.
 //     Enforced by TestHealth_AnswersBeforeTheDatabaseIsReady.
+//
 //   - Secrets are write-only. Enforced by TestSecrets_AreWriteOnly.
+//
 //   - /config shows every setting beside its starting value, filters to the changed ones, seeds
 //     and resets, and only an admin changes it (D200). Enforced by
 //     TestConfig_ShowsEverySettingAndTheFileAndResets, TestConfig_ListsAndDeletesOnlyUnusedRows,
 //     TestConfig_FiltersToWhatDiffersFromTheStartingValue
 //     and TestSettings_OnlyAnAdminChangesTheServersAndABadValueChangesNothing.
+//
 //   - Any signed-in user sees which titles and series are ambiguous; only a role with editMetadata sees
 //     candidates, chooses a match or sets an override. Enforced by
 //     TestIdentification_OnlyARoleThatEditsMetadataMayChange.
+//
 //   - An admin creates a library only over roots its node configured, lists roots and filings,
 //     asks for scans and pages the scanner's view; a user sees only the libraries. Enforced by
 //     TestLibraries_AnAdminCreatesOneOverTheNodesRoots,
@@ -266,21 +324,26 @@
 //     one and adds one to a library, which is scanned (D359).
 //     TestLibraries_AnAdminBrowsesTheFoldersInsideANodesRoots,
 //     TestLibraries_AnAdminAddsAFolderInsideANodesRootToALibrary.
+//
 //   - Any signed-in user browses films and series, a title's detail, a series and search; a
 //     file's path is shown to an admin only. Enforced by TestBrowse_ListsDetailsSeriesAndSearch.
 //     A list of one library is of one the user reaches, and a search finds only what they reach
 //     (D349). Enforced by TestBrowse_OneLibrarysListAndALibraryNotReached.
+//
 //   - Home's rows, Continue Watching and the newest films and series (GET /home, D476 §6), draw on
 //     every library the person reaches less those they left out of Home, apart from those left out
 //     of Films and Series; an item two libraries reach is on Home while either is left in (D366
 //     §5). Enforced by TestHome_ALibraryLeftOutOfHomeAddsNothingToItsRows.
+//
 //   - A chosen match is confirmed, and an override is set and removed, through the identify
 //     package (D172, D183). Enforced by TestIdentification_APersonChoosesAnAmbiguousTitlesMatch and
 //     TestIdentification_OverridesAreSetAndRemoved.
+//
 //   - A chunk route's init or chunk asked for with a Range is answered with that part, 206, and the
 //     whole's length in Content-Range, relayed from its node, which serves a store's file only once
 //     it is whole: a client over WebRTC fetches a large chunk in parts over several of its
 //     connections (D613). Enforced by TestChunks_AChunkIsAnsweredInThePartItsRangeAsksFor.
+//
 //   - An AirPlay grant (GET /bytes/media/g/{grant}/..., D473) is made only for a playback the
 //     caller's session holds (POST /airplay/grants) and serves that playback's film alone, with no
 //     credential, its playlists' URIs relative so the grant carries on; it signs no one in, and is
@@ -316,10 +379,12 @@
 //     casts nothing itself (D520 §1): a Google Cast device's credential of a guest's part is refused
 //     POST /together/cast-grants and POST /together/airplay-grants, enforced by
 //     TestGuestReceiver_AWatchTogetherGuestsCastDeviceIsRefusedACastOfItsOwn.
+//
 //   - The presence socket is the session socket's address with a live hello (live_socket.go): a
 //     signed-in page's device is listed to its person while it is open and gone after the silence
 //     limit, and a hello of no sign-in is closed for policy (D337 §2). Enforced by
 //     TestLive_ADeviceIsListedWhileItsSocketIsOpenAndGoneAfterTheSilenceLimit.
+//
 //   - A device casts only to another of its person's devices connected now; the receiver is handed
 //     the cast on its live socket and leads the cast's session of one, the sender commands it, and
 //     either may end it, the other told why (D337). A device receiving a cast is no device's target
@@ -328,6 +393,7 @@
 //     TestCast_ADeviceCastsOnlyToAnotherOfItsPersonsConnectedNow,
 //     TestCast_ADeviceReceivingIsNoOnesTargetUntilItTakesControlBack and
 //     TestCast_AReceiversCastBackToItsSenderIsRefused.
+//
 //   - A cast's answer (its list, play, Use and moves along its sequence) hands the asking device the
 //     credential its page sends back for that cast, with the session it was made for, in the
 //     Orpheum-Cast-Memberships header, never the URL, while the cast stays in that session and the hub
@@ -338,27 +404,33 @@
 //     TestCast_AListHandsANewCredentialForAPairItCannotKeep,
 //     TestCast_AListHandsANewCredentialForOneTheHubLetGo and
 //     TestCast_PlayHandsBackTheCredentialItsPageKeeps.
+//
 //   - Every operation checks the caller's reach, is an admin's, or holds no library content
 //     (D243 §4). TestReach_EveryOperationChecksReachIsAnAdminsOrHoldsNoLibraryContent.
+//
 //   - Every answer names its request's ID, the core's own, in X-Request-ID (RequestIDHeader), and every
 //     line the request causes, logged with its context, carries it as requestId (D347). Enforced by
 //     TestRequestID_EveryAnswerNamesItAndTheLinesItCausedCarryIt.
+//
 //   - The answers of compressedOperations alone (lists, titles, search, the admin's views) are sent
 //     gzipped to a client that accepts it, varying by Accept-Encoding; none of them holds a
 //     credential, so no answer carrying a token, a session's, a device's, a pairing's or a link's
 //     is ever compressed beside text a request chose (BREACH, D342).
 //     TestCompress_AListIsGzippedToAClientThatAcceptsIt, TestCompress_ASignInIsNeverGzipped and
 //     TestArch_NoCompressedOperationAnswersWithACredential.
+//
 //   - Every operation answers a wrong credential, in its header, its media or viewer cookie or its
 //     viewer header, no better than none: a token no one was given, one off a live one, a signed-out,
 //     lapsed or removed person's session, or a device secret.
 //     TestCredentials_EveryOperationAnswersAWrongCredentialNoBetterThanNone.
+//
 //   - The session socket acts on no message whose v is not together.ProtocolVersion: it is
 //     answered rejected, versionMismatch (together.VersionRefusal), and a hello of another version
 //     attaches the device to nothing (cut-a §5.1). The core's version is the web client's.
 //     TestTogether_AHelloOfAnotherVersionIsRefusedAndAttachesNothing,
 //     TestTogether_AMessageOfAnotherVersionIsRefusedAndActedOnNot and
 //     TestTogether_TheCoreAndTheClientSpeakVersion3.
+//
 //   - A guest receiver's session (D465 §2) is refused at every route requireSignedIn guards; only
 //     its cast's routes (accept, end, playing nothing in it at its film's end, playback of its cast's
 //     films, the byte paths, reports, the failures it meets (D590 §4) and the sockets) take it,
@@ -369,19 +441,23 @@
 //     TestGuestReceiver_PlaysNothingInItsOwnCastAlone,
 //     TestGuestReceiver_IsSignedInByAGrantTradedOnceAndCastToByItsSenderAlone and
 //     TestClientProblems_ACastReceiversGuestSessionReportsItsFailures.
+//
 //   - Cast to this device (D469 §1, §4) signs the device that showed a code its person scanned in as
 //     a guest receiver the answering device alone casts to; GET /me and its session's body say it is
 //     one and nothing of the person.
 //     TestGuestReceiver_ByCodeIsCastToByTheDeviceThatAnsweredTheCodeAlone.
+//
 //   - A guest receiver's session outlives its cast while its page is connected, for
 //     live.GuestLeavesWithin at most, so the leaving and last report it sends as it is told the cast
 //     ended are taken; it starts no film and reads no segments then, its cast gone, and is refused
 //     after. TestGuestReceiver_ItsLeavingAndLastReportAreTakenAfterStopCasting.
+//
 //   - A Google Cast device's sound range, chosen from its sender's remote, is kept by its person and
 //     its name, and the guest receiver their next grant to a Cast device of that name makes starts at
 //     it: each cast's receiver is a device made for that cast alone (D602 §1; D465 §1). Two Cast
 //     devices of one name share it.
 //     TestGuestReceiver_ACastDevicesRangeIsKeptForThePersonsNextCastToItsName.
+//
 //   - A page with no grant reports a failure as a stranger (D590 §3), and every answer is the same
 //     empty one, whether its report was kept, dropped or refused: only a code off a closed list, a
 //     message of one line of at most 120 characters, one of the client's routes, a release's version
@@ -389,24 +465,32 @@
 //     before it is read as JSON.
 //     TestStrangerProblems_OnlyAReportKeepingEveryRuleIsKeptAndEveryAnswerIsTheSame,
 //     TestStrangerProblems_ABodyPastTwoKilobytesIsDropped and TestStrangerRoutes_AreTheClientsRoutes.
+//
 //   - A stranger's reports are taken under one limit for all and one for each site beside it, kept
 //     apart from a signed-in page's and from the log, in a capped file of their own in the cache's
 //     stranger-reports directory (D591 §2); the log holds one line a period counting the kept and
 //     the dropped. TestStrangerProblems_EachSiteAndAllTogetherAreLimited and
 //     TestStrangerProblems_DropsAreLoggedAsOneLineAPeriod; discovery/strangerreport takes them, by the
 //     rules Connect takes them by too (D591 §1), and keeps them (TestTaker_OnlyTheNewestAreKept).
+//
 //   - A page's report, signed in or not, holds one line of plain text in each text, and its trace
 //     holds only entries of a function, one of the client's own scripts, a line and a column; others
 //     are dropped (D590 §3). TestClientProblems_ItsTextsAreOneLineAndItsTraceIsOfTheClientsOwnScripts
 //     and TestStrangerProblems_ATracesEntriesNotOfTheFormAreDropped.
+//
 //   - A signed-in page's, or a guest receiver's, report of a player's failure with its code and file
 //     is handed to the list of files that failed, which keeps those that are the file's fault
 //     (D590 §1, internal/core/failedfiles); a stranger's never is.
 //     TestClientProblems_APlayersFailureThatIsTheFilesFaultListsTheFileAndAStrangersNever.
+//
 //   - Every server in a process after the first shares the first's schemas, which nothing writes
 //     to once it is built, and serves the document a server built on new schemas serves, byte for
 //     byte. TestNewServer_ALaterServerSharesTheFirstsSchemas and
 //     TestNewServer_ALaterServerServesTheDocumentOfOneBuiltAnew.
+//
+//   - A chunk held for while its node makes it is asked of the node again as soon as the node says it
+//     made it (chunks.MadeWatch), and every chunkAskEvery only when no word comes, a notice being best
+//     effort (the owner, 2026-12-06). TestChunks_AHeldChunkIsAskedAgainAsSoonAsItsNodeSaysItMadeIt.
 //
 // # Read before changing
 //

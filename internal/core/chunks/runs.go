@@ -33,6 +33,9 @@ type runTracker struct {
 	// 2026-10-18). A mark is never dropped at the run's end: a progress that found its attempt held
 	// before the cancel forgot it comes after (the queue audit, 2026-11-23). Guarded by mutex.
 	cancelledAtByJob map[int64]time.Time
+	// watchesByDir are the watches on a store's file being made (MadeWatch), by its directory; apart
+	// from storeByDir, whose stores are forgotten with a run's watcher still waiting. Guarded by mutex.
+	watchesByDir map[string]map[*MadeWatch]struct{}
 	// timing is how far ahead and how long runs are made, and their speed measured, as last read
 	// (chunkTiming); guarded by mutex.
 	timing chunkTiming
@@ -84,8 +87,8 @@ func (each *run) willMake(n int) bool { return n > each.madeThrough && n <= each
 func newRunTracker() *runTracker {
 	return &runTracker{
 		storeByDir: map[string]*storeRuns{}, evictedOnAt: map[int64]time.Time{}, heldBackOnAt: map[int64]time.Time{},
-		cancelledAtByJob: map[int64]time.Time{},
-		timing:           startingChunkTiming(),
+		cancelledAtByJob: map[int64]time.Time{}, watchesByDir: map[string]map[*MadeWatch]struct{}{},
+		timing: startingChunkTiming(),
 	}
 }
 
@@ -325,6 +328,7 @@ func (tracker *runTracker) madeThrough(dir string, first, last int) {
 	if each, found := known.runByFirst[first]; found && last > each.madeThrough {
 		each.madeThrough = last
 	}
+	tracker.tellMadeLocked(dir, first, last)
 }
 
 // forget forgets the run of the store from first: it ended, or was never queued.
@@ -365,6 +369,7 @@ func (tracker *runTracker) served(dir string, n int) {
 	tracker.mutex.Lock()
 	defer tracker.mutex.Unlock()
 	tracker.storeLocked(dir).isMade[n] = true
+	tracker.tellMadeLocked(dir, n, n)
 }
 
 // unmade forgets that a chunk of the store is made, its node having answered that it does not have
