@@ -232,7 +232,8 @@ Notes on the shape:
   no inbound surface to spoof.
 - **Play state is a log, not a cell** ([D81](../decisions/working-notes.md)). A guarded position
   per user and edition, with a monotonic sequence so a stale device cannot rewind a newer one,
-  plus an append-only event log. Jellyfin keeps one mutable row and its tracker carries *"Most
+  plus an event log reports only append to (a purged file's rows, a confirmed copy's and a removed
+  person's are deleted or moved: D306 §8, D363 §2, D173 §4.6). Jellyfin keeps one mutable row and its tracker carries *"Most
   movies now appear to be 75% watched"* and *"Media playback randomly starts over again or jumps
   back — STILL"*; Tautulli (6,590★) exists because the history is nowhere.
 - **We are the ones doing the downmix, so the quiet dialogue is ours**

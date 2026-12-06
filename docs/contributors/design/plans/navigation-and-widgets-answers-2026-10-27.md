@@ -6620,3 +6620,40 @@ again with no render: its effects stop while hidden and its state, scroll and fo
 changes beyond speed: Home's rows are then as old as the film is long until they refresh, so
 Continue watching must take the watched film's new place as the page shows again; and the page's
 memory holds both trees. Smaller and separate: keep the two date formatters as `timeText` does.
+
+### The night of 2026-12-06: walks, and what the builds found (the lead; none of the findings started)
+
+**Walked on staging.** A join to a paused session on the Fire TV stick (D630): the host paused at
+608.8 s by its Pause button, the stick joined, stood paused at 609.3 s and never played. A walk's
+script must press Pause: a script's `video.pause()` is not a person's pause under D630, and the
+first run, which called it, left the host playing. Watch Together's voice under pion v4.2.29, two
+headless browsers: both peers connected and about 33 audio packets a second went each way for 60 s,
+with no page error.
+
+**Next batch, found by "every way into a film says where it starts" (audit item 6):**
+
+- `firstAskOf` (`play.tsx`) logs every given place with the cause `castOver`: Start over's 0, Up
+  next's 0, a folder's place and an address's `at`. The cause names one of five.
+- A library's folders pass the list's own `resumePositionMs` as a given place, where every other
+  list lets the server resume.
+- An address's `paused=1` without `at` is ignored.
+- A castee's move to a new episode opens it with `resumes`; Up next opens one `fromTheStart`.
+- A navigation Watch Together or a cast makes says `resumes`, and the session's own place then
+  governs: the word is nominal there.
+
+**Next batch, found by "rules twinned between Go and TypeScript read one set of vectors" (item 9):**
+
+- A link's note is cut by UTF-16 units in the player and by characters on the server, so the two
+  differ past the Basic Multilingual Plane.
+- Not twinned yet: `highestSteadiness` (Go drops a negative, TypeScript clamps and rounds), the
+  skip-unmade rule against `notGivenUpFrom`, and the schema's length bounds.
+- Seven aliases D425 §3 kept from v0.3.0 have no caller left; removing them removes their own
+  tests, which is the owner's word to give (the change is kept outside the repository).
+
+**Found by "the hub's mutex is let go in one place" (item 8), and fixed in it:** a session's parts
+were keyed by person, so a host who joined their own session by a link held two parts under one key,
+map order chose between them, and a part's change was sometimes told that nobody made.
+
+**Next batch, focus (item 11):** every focus now goes through `focus-navigation.ts`, as it went
+before. Which of the 34 moved calls should show a ring on a television (a control) and which never
+(a dialog's own box, a heading) is a question for a device and the owner, one call at a time.
