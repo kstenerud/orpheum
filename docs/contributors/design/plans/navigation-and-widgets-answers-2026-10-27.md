@@ -6657,3 +6657,14 @@ map order chose between them, and a part's change was sometimes told that nobody
 **Next batch, focus (item 11):** every focus now goes through `focus-navigation.ts`, as it went
 before. Which of the 34 moved calls should show a ring on a television (a control) and which never
 (a dialog's own box, a heading) is a question for a device and the owner, one call at a time.
+
+**Walked, every hls.js load by the page's own path (D627 §4, extended):** on the Fire TV stick under
+the discovery's loader, four starts from Home reached a playable picture in 2.0, 1.5, 1.0 and 1.1 s;
+a film played 55 s in 55 s, and a seek 15 minutes ahead had 40 s loaded there within 8 s, with no
+error in the page or the core's log. Headless, a Watch Together host played through the same build.
+
+**Seen once, not diagnosed:** the stick, opened at staging's client address after the redeploy, was
+sent to the sign-in list with its household called gone (the discovery's lookup answered not found
+to a core that was connected, or the page held nothing to ask with). Signing in again by the
+household's name worked at once and the address has opened since. Next batch: what the stick held,
+and whether a page with a household kept but no sign-in should be told "gone" at all.

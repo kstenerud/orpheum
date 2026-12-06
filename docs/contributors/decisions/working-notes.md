@@ -35197,6 +35197,15 @@ hls.js, hls.js read the playlists it was handed, and only then asked. The chunks
    500 ms after they were asked for, as the drawing ended (staging, 2026-12-06). Sent by the page's
    own path, they leave at once and are loaded while the page draws.
 
+**Extended, 2026-12-06** (the lead, on the owner's night order; walked on the Fire TV stick that
+night): §4 holds for every load hls.js makes under a discovery's loader, not the start's first asks
+alone. The app hands the player the page's own sender as its `fetch` (`ownMediaLoadsSender`), and
+the player's loader (`fetchLoader`) makes each playlist, init and chunk by it, retrying, timing and
+reporting as hls.js's own loader does. At the core's own address the page carries no media, so
+hls.js loads as before; images, the video element's own bytes and subtitle tracks stay on the
+worker's relay. Four starts on the stick reached a playable picture in 1.0 to 2.0 s (2.1 to 2.9 s
+before it).
+
 **Accepted.** A start that hls.js makes on another quality than the answer's (the remembered link,
 D381; the film's own picture chosen for debugging) leaves the picture's ask untaken: one chunk and
 an init loaded for nothing. A chunk asked ahead is not watched for a link wait, shaped for debugging
