@@ -72,3 +72,39 @@ func TestReport_DroppedFramesBeyondASmallShareAreLogged(t *testing.T) {
 		t.Errorf("the log has no %s with where and how many:\n%s", want, logged)
 	}
 }
+
+// A start says where its time went, each step its player knew, beside its decision and its first
+// data, so one start is attributed end to end from the core's log alone (the owner, 2026-12-06).
+func TestReport_AStartSaysWhereItsTimeWent(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	playing := harness.play(t, user, chrome(1))
+	body := reportBody(1, 10_000, 0)
+	body["startup"] = map[string]any{
+		"decidedAfterMs": 180, "firstDataAfterMs": 2400, "playingAfterMs": 4700,
+		"pressedBeforeAskMs": 950, "screenCodeMs": 610, "mountedBeforeAskMs": 40,
+		"manifestAfterMs": 420, "firstFragmentAfterMs": 1900, "firstFragmentLoadMs": 1300,
+		"firstAppendAfterMs": 2100,
+	}
+	if answer := harness.report(t, user, playing, body); answer.status != http.StatusOK {
+		t.Fatalf("the report: %d %s", answer.status, answer.body)
+	}
+	want := `"pressedBeforeAskMs":950,"screenCodeMs":610,"mountedBeforeAskMs":40,"manifestAfterMs":420,` +
+		`"firstFragmentAfterMs":1900,"firstFragmentLoadMs":1300,"firstAppendAfterMs":2100`
+	if logged := harness.logs.String(); len(testutil.LinesWith(logged, "playbackPlaying")) == 0 ||
+		!strings.Contains(logged, want) {
+		t.Errorf("the log has no %s:\n%s", want, logged)
+	}
+	direct := reportBody(2, 20_000, 0)
+	direct["startup"] = map[string]any{
+		"decidedAfterMs": 90, "firstDataAfterMs": 800, "playingAfterMs": 900, "metadataAfterMs": 650,
+	}
+	if answer := harness.report(t, user, playing, direct); answer.status != http.StatusOK {
+		t.Fatalf("the report: %d %s", answer.status, answer.body)
+	}
+	if logged := harness.logs.String(); !strings.Contains(logged, `"metadataAfterMs":650`) {
+		t.Errorf("the log has no direct start's metadata time:\n%s", logged)
+	}
+}

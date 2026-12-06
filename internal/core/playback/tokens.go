@@ -133,6 +133,12 @@ type tokenPlayback struct {
 	// (D286 §5).
 	picturesNeed, soundsNeed streamNeed
 	sentBytes                int64
+	// firstsFetched are the kinds of file its player has asked for at least once (fetchedKind): its
+	// picture's and its sound's init and first chunk, which its start waits for (Fetched).
+	firstsFetched fetchedKinds
+	// hasDirectAnswered is a direct playback whose node has answered a read of its bytes with them
+	// (FirstDirectAnswer).
+	hasDirectAnswered bool
 	// ladder is every picture it is offered, lowest first, pictureStream the one its player last
 	// asked for, and ceilingKbps the highest rate the server lets it load, zero for none, since
 	// loweredAt (D286 §5).

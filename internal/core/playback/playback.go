@@ -648,6 +648,20 @@ func (service *Service) NotThere(ctx context.Context, source Source, why string)
 	service.absences.Note(ctx, source.Playback.FileID, source.NodeID, source.PlacePath, why)
 }
 
+// FirstDirectAnswer says whether a direct playback's read its node answered with bytes is the first
+// that was, and notes it was: its start waited on that first byte, which the core's log says once (the
+// owner, 2026-12-06, "measure where the time goes"). False for a token no playback holds.
+func (service *Service) FirstDirectAnswer(token string) bool {
+	service.tokens.mutex.Lock()
+	defer service.tokens.mutex.Unlock()
+	known, found := service.tokens.playbackByToken[token]
+	if !found || known.hasDirectAnswered {
+		return false
+	}
+	known.hasDirectAnswered = true
+	return true
+}
+
 // Unreadable is why a file cannot be read now, or nil when it can (D241 §7); library.ErrNoFile for
 // a file that is not a live one to play.
 func (service *Service) Unreadable(ctx context.Context, fileID int64) (*library.Unreadable, error) {

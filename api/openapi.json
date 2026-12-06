@@ -9637,7 +9637,22 @@
             "minimum": 0,
             "type": "number"
           },
+          "firstAppendAfterMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
           "firstDataAfterMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "firstFragmentAfterMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "firstFragmentLoadMs": {
             "format": "int64",
             "minimum": 0,
             "type": "integer"
@@ -9651,6 +9666,21 @@
             "type": "boolean"
           },
           "loadedAheadMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "manifestAfterMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "metadataAfterMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "mountedBeforeAskMs": {
             "format": "int64",
             "minimum": 0,
             "type": "integer"
@@ -9677,6 +9707,16 @@
           "preloadSteps": {
             "maxLength": 400,
             "type": "string"
+          },
+          "pressedBeforeAskMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "screenCodeMs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
           },
           "sound": {
             "$ref": "#/components/schemas/StartupSoundBody"

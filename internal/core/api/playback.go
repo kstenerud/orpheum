@@ -280,6 +280,7 @@ func (server *Server) startPlayback(ctx context.Context, input *StartPlaybackInp
 	if err != nil {
 		return nil, err
 	}
+	times := startTimes{begun: dependencies.Clock.Now()}
 	holder := playback.HolderOf(principal)
 	if principal.IsGuestReceiver() {
 		// A guest receiver plays its cast's film alone (D465 §2): the one handed it or played in the
@@ -297,6 +298,7 @@ func (server *Server) startPlayback(ctx context.Context, input *StartPlaybackInp
 		NetworkKind: auth.NetworkKind(input.Body.NetworkKind), IsAheadForUpNext: input.Body.Cause == causeUpNext,
 	}
 	started, err := dependencies.Playback.Start(ctx, holder, request)
+	times.decided = dependencies.Clock.Now()
 	who := []any{
 		logKeyUserID, principal.UserID, logKeyDeviceID, principal.DeviceID, logKeyFileID, input.Body.FileID,
 		logKeyUserAgent, input.userAgent, "over", input.over, "host", input.host, "clientAddress", input.clientAddress,
@@ -316,19 +318,47 @@ func (server *Server) startPlayback(ctx context.Context, input *StartPlaybackInp
 		// the chunk's player would be: the film cannot be converted here, not a 500.
 		return nil, server.chunksError(ctx, "start a playback", err)
 	}
-	server.logPlaybackStarted(ctx, who, started)
+	// Said as the start's answer is ready, or fails, with how long its parts took.
+	defer func() {
+		server.logPlaybackStarted(ctx, append(who, times.attributes(dependencies.Clock.Now())...), started)
+	}()
 	output, work, err := server.namedOutput(ctx, dependencies, principal.Reach,
 		library.Opened{FileID: input.Body.FileID, TitleID: input.Body.ItemID}, started)
 	if err != nil {
 		return nil, err
 	}
 	if output.Body.OnLadder != nil {
+		playlistsBegun := dependencies.Clock.Now()
 		output.Body.OnLadder.Playlists = startingPlaylists(ctx, dependencies, holder, started)
+		times.playlists = dependencies.Clock.Now().Sub(playlistsBegun)
+		times.hasPlaylists = true
 	}
 	if output.Body.Plays, err = server.playsBody(ctx, dependencies, principal.UserID, work); err != nil {
 		return nil, err
 	}
 	return output, nil
+}
+
+// startTimes are when a start's handler began, by the sanctioned clock, once its caller was known,
+// and when its decision was made, and how long its starting playlists took to write, where it
+// wrote them: a start's wait was told only by its player (the owner, 2026-12-06, "measure where the
+// time goes").
+type startTimes struct {
+	begun, decided time.Time
+	playlists      time.Duration
+	hasPlaylists   bool
+}
+
+// attributes are a start's times for its log line, at now: the whole handler's (tookMs), its
+// decision's (decideMs) and, on a film's ladder, its starting playlists' (playlistsMs).
+func (times startTimes) attributes(now time.Time) []any {
+	attributes := []any{
+		"tookMs", now.Sub(times.begun).Milliseconds(), "decideMs", times.decided.Sub(times.begun).Milliseconds(),
+	}
+	if times.hasPlaylists {
+		attributes = append(attributes, "playlistsMs", times.playlists.Milliseconds())
+	}
+	return attributes
 }
 
 // startingPlaylists are the playlists a playback started on its film's ladder loads first (D502 §3):
@@ -549,7 +579,10 @@ func startedOutput(started playback.Started) *StartPlaybackOutput {
 // relayDirect relays a file's bytes from its node: the core never opens a media file (D193 §1). A
 // node that answers that the file is not at the place read, or is not the one named (D100), has the
 // read go on to the next place its holder reaches, which the plays after it read first, until a scan
-// sees it there again (D363 §8); with no other place, the file is no longer there as it was.
+// sees it there again (D363 §8); with no other place, the file is no longer there as it was. The
+// first read of a playback its node answers with bytes is logged, with how long the node took to
+// answer and where the read started (directFirstByte): a direct start's wait was told only by its
+// player (the owner, 2026-12-06, "measure where the time goes").
 func (server *Server) relayDirect(
 	ctx context.Context, method string, input *DirectInput,
 ) (*huma.StreamResponse, error) {
@@ -575,6 +608,7 @@ func (server *Server) relayDirect(
 			return nil, fileNotThere()
 		}
 		tried[place] = true
+		askedAt := dependencies.Clock.Now()
 		answer, err := server.relay(ctx, dependencies, relayRequest{method, source, header, cacheNeverPrivately},
 			func(status int) error {
 				if status == http.StatusNotFound || status == http.StatusConflict {
@@ -587,6 +621,9 @@ func (server *Server) relayDirect(
 			})
 		notThere, isNotThere := errors.AsType[*notThereError](err)
 		if !isNotThere {
+			if err == nil && dependencies.Playback.FirstDirectAnswer(input.Token) {
+				server.logDirectFirstByte(ctx, source, input.Range, dependencies.Clock.Now().Sub(askedAt))
+			}
 			return answer, err
 		}
 		dependencies.Playback.NotThere(ctx, source, notThere.Error())
@@ -599,6 +636,21 @@ func (server *Server) relayDirect(
 			logKeyPlaybackID, source.Playback.PlaybackID, logKeyFileID, source.Playback.FileID, "nodeId", source.NodeID,
 			"path", string(source.PlacePath))
 	}
+}
+
+// logDirectFirstByte says a direct playback's node answered its first read with bytes, after took,
+// and the byte the read's Range started at, where it named one.
+func (server *Server) logDirectFirstByte(ctx context.Context, source playback.Source, byteRange string,
+	took time.Duration,
+) {
+	attributes := []any{
+		slogx.EventKey, "directFirstByte", logKeyPlaybackID, source.Playback.PlaybackID,
+		logKeyFileID, source.Playback.FileID, "nodeId", source.NodeID, "tookMs", took.Milliseconds(),
+	}
+	if offset, isRanged := rangeOffset(byteRange); isRanged {
+		attributes = append(attributes, "rangeStart", offset)
+	}
+	server.logger.InfoContext(ctx, "a direct playback's node answered its first read", attributes...)
 }
 
 // relayRequest is one request a relay makes of a node's byte socket, and how its answer is cached.

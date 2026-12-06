@@ -147,3 +147,43 @@ func TestPlaybackLog_TheChunksQueuedAsAPlaybackStartsCarryItsNumber(t *testing.T
 		t.Errorf("the run queued as the playback started does not carry %s:\n%s", number, queued)
 	}
 }
+
+// A start's line says how long its handler took, its decision and, on a film's ladder, its starting
+// playlists, so a start's wait in the core is told beside its player's (the owner, 2026-12-06).
+func TestPlaybackLog_AStartSaysHowLongItsPartsTook(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	harness.setSetting(t, "playLadderWaitMs", "1500")
+	// The film is not cut yet: its decision waits playLadderWaitMs for its keyframes, on the fake clock.
+	harness.play(t, user, chrome(1))
+	line := testutil.LineWith(t, harness.logs.String(), "playbackStarted")
+	for _, want := range []string{`"tookMs":1500,"decideMs":1500,`} {
+		if !strings.Contains(line, want) {
+			t.Errorf("the start's line has no %s: %s", want, line)
+		}
+	}
+}
+
+// A direct playback's first read its node answers with bytes is logged once, with how long the node
+// took and where the read started; the reads after it are not (the owner, 2026-12-06).
+func TestPlaybackLog_ADirectPlaybacksFirstByteIsLoggedOnce(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	decided := harness.play(t, user, chrome(1))
+	playbackID := `"playbackId":` + loggedPlaybackID(t, harness.logs.String())
+	for range 2 {
+		read := harness.getBytePath(t, decided.URL, user, false, "bytes=2-")
+		if read.status != http.StatusPartialContent && read.status != http.StatusOK {
+			t.Fatalf("a direct read = %d %s, want its bytes", read.status, read.body)
+		}
+	}
+	harness.logs.AwaitEvent(t, "directFirstByte", `"level":"INFO"`, playbackID, `"fileId":1,`, `"nodeId":1,`,
+		`"tookMs":0,`, `"rangeStart":2`)
+	if count := strings.Count(harness.logs.String(), "directFirstByte"); count != 1 {
+		t.Errorf("%d first bytes logged; want 1, for the first read alone:\n%s", count, harness.logs.String())
+	}
+}

@@ -237,7 +237,15 @@ func TestChunks_AChunkTheNodeHasNotMadeIsAskedForAndRelayedOnceItIs(t *testing.T
 	harness.nodeBytes.mutex.Lock()
 	harness.nodeBytes.files[store+"00001.m4s"] = "chunk one"
 	harness.nodeBytes.asksBeforeFound = map[string]int{store + "00001.m4s": 3}
+	harness.nodeBytes.files[store+"00000.m4s"] = "chunk zero"
 	harness.nodeBytes.mutex.Unlock()
+	// The playback's first chunk asked for is logged at info whatever its wait, here none, its node
+	// having it: its start waited on it (the owner, 2026-12-06).
+	if first := harness.getBytePath(t, base+"q700k432p/00000.m4s", user, true, ""); first.status != http.StatusOK {
+		t.Fatalf("a chunk the node has: %d %s", first.status, first.body)
+	}
+	harness.logs.AwaitEvent(t, "chunkWaited", `"level":"INFO"`, `"wantedChunk":0,`, `"outcome":"served"`,
+		`"heldMs":0,`, `"isFirstOfPlayback":true`)
 	harness.setSetting(t, "chunkHoldMs", "20000") // a hold, where one is set
 	chunk := harness.getBytePath(t, base+"q700k432p/00001.m4s", user, true, "")
 	if chunk.status != http.StatusOK || chunk.body != "chunk one" ||
@@ -272,8 +280,9 @@ func TestChunks_AChunkTheNodeHasNotMadeIsAskedForAndRelayedOnceItIs(t *testing.T
 	if again := harness.getBytePath(t, base+"q700k432p/00001.m4s", user, true, ""); again.status != http.StatusOK {
 		t.Errorf("a chunk made, asked for again: %d, want it", again.status)
 	}
-	if count := strings.Count(harness.logs.String(), waited); count != 2 {
-		t.Errorf("%d waits logged; want 2, none for a chunk the node had at once:\n%s", count, harness.logs.String())
+	if count := strings.Count(harness.logs.String(), waited); count != 3 {
+		t.Errorf("%d waits logged; want 3, the first chunk's and two, none for a chunk the node had at once:\n%s",
+			count, harness.logs.String())
 	}
 }
 

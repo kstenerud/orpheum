@@ -57,17 +57,39 @@ func chunksPlaybackOf(playback tokenPlayback) chunks.Playback {
 	return chunked
 }
 
+// fetchedKinds are the kinds of a playback's files its player has asked for, a bit for each of
+// fetchedKindOf's.
+type fetchedKinds uint8
+
+// fetchedKindOf is the bit of fetchedKinds a file is: a picture's or a sound's, init or chunk.
+func fetchedKindOf(file chunks.StoreFile) fetchedKinds {
+	kind := fetchedKinds(1)
+	if file.IsInit() {
+		kind <<= 1
+	}
+	if file.IsSound() {
+		kind <<= 2
+	}
+	return kind
+}
+
 // Fetched records a file of its film's chunks a token's playback asked for: what its player wants
 // (wantFetched, D309, D355), its stream's rate, what the playback needs of the server's upload (D286
-// §5), and of a sound, the sound it plays, which a jump's picture is made alongside (SoundOf).
-func (service *Service) Fetched(token string, file chunks.StoreFile) {
+// §5), and of a sound, the sound it plays, which a jump's picture is made alongside (SoundOf). It
+// says whether the file is the first of its kind the playback asked for, its picture's or its
+// sound's init or chunk, which its start waits for: the core's log says those whatever their wait
+// (the owner, 2026-12-06, "measure where the time goes").
+func (service *Service) Fetched(token string, file chunks.StoreFile) (isFirstOfPlayback bool) {
 	now := service.clock.Now()
 	service.tokens.mutex.Lock()
 	defer service.tokens.mutex.Unlock()
 	known, found := service.tokens.playbackByToken[token]
 	if !found {
-		return
+		return false
 	}
+	kind := fetchedKindOf(file)
+	isFirstOfPlayback = known.firstsFetched&kind == 0
+	known.firstsFetched |= kind
 	known.wantFetched(askedFileOf(file), now)
 	need := streamNeed{kbps: file.AverageKbps(), at: now}
 	if file.IsSound() {
@@ -75,6 +97,7 @@ func (service *Service) Fetched(token string, file chunks.StoreFile) {
 	} else {
 		known.picturesNeed, known.pictureStream = need, file.StreamName()
 	}
+	return isFirstOfPlayback
 }
 
 // KeepLadder keeps every picture a token's playback is offered, lowest first, along which the

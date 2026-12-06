@@ -209,13 +209,24 @@ func (server *Server) chunkFileOf(
 	if asked.isSought {
 		file = file.AsSought()
 	}
-	dependencies.Playback.Fetched(token, file)
+	isFirstOfPlayback := dependencies.Playback.Fetched(token, file)
 	if sound, hasSound := dependencies.Playback.SoundOf(token); hasSound && !file.IsSound() {
 		if err = dependencies.Chunks.WantAlongside(ctx, file, sound); err != nil {
 			return nil, server.chunksError(ctx, "have a jump's sound made with its picture", err)
 		}
 	}
-	return server.relayChunkFile(ctx, dependencies, file, asked.byteRange, holdAtLeast)
+	return server.relayChunkFile(ctx, dependencies, file, chunkRelay{
+		byteRange: asked.byteRange, holdAtLeast: holdAtLeast, isFirstOfPlayback: isFirstOfPlayback,
+	})
+}
+
+// chunkRelay is how a store's file is relayed: the part of it asked for, none for all of it; how long
+// it is held at least while it is not made yet; and whether it is the first of its kind its playback
+// asked for (playback.Service.Fetched), whose wait is logged whatever it was.
+type chunkRelay struct {
+	byteRange         string
+	holdAtLeast       time.Duration
+	isFirstOfPlayback bool
 }
 
 // errNotMadeYet is a store's file its node does not have: not made yet.
@@ -228,12 +239,13 @@ var errNotMadeYet = errors.New("the node has not made it yet")
 // look: a run asked for while another of its store waits queued, after a seek, is folded into that
 // one, which makes other chunks, and only a later ask queues it once that one has started. A file
 // the node served is known made. Neither ever changes once made, so it is cached for a day. A file
-// waited for is logged (logChunkWait); one the node had at once is not. A byteRange, when not empty,
-// asks the node for that part of it, which the node serves only once the file is whole (D613).
+// waited for is logged (logChunkWait); one the node had at once is not, but for the first of its kind
+// its playback asked for, which its start waits on. A byteRange, when not empty, asks the node for
+// that part of it, which the node serves only once the file is whole (D613).
 func (server *Server) relayChunkFile(
-	ctx context.Context, dependencies *Dependencies, file chunks.StoreFile, byteRange string,
-	holdAtLeast time.Duration,
+	ctx context.Context, dependencies *Dependencies, file chunks.StoreFile, relaying chunkRelay,
 ) (*huma.StreamResponse, error) {
+	byteRange, holdAtLeast := relaying.byteRange, relaying.holdAtLeast
 	source := playback.Source{
 		NodeID: file.NodeID, Target: file.Target, ContentType: file.ContentType,
 		Playback: playback.Identity{PlaybackID: file.PlaybackID(), FileID: file.FileID()},
@@ -250,6 +262,10 @@ func (server *Server) relayChunkFile(
 	askedAt := dependencies.Clock.Now()
 	giveUpAt := askedAt.Add(max(time.Duration(hold)*time.Millisecond, holdAtLeast))
 	var wait *chunkWait
+	if relaying.isFirstOfPlayback {
+		// Logged however it ends, from now: its start waited on it.
+		wait = &chunkWait{askedAt: askedAt, isFirstOfPlayback: true}
+	}
 	for {
 		answer, err := server.relay(ctx, dependencies, request, func(int) error { return errNotMadeYet })
 		if !errors.Is(err, errNotMadeYet) {
@@ -264,12 +280,13 @@ func (server *Server) relayChunkFile(
 			server.logChunkWait(ctx, dependencies, file, wait, chunkWaitFailed)
 			return nil, server.chunksError(ctx, "have a chunk made", err)
 		}
-		if wait == nil {
+		if wait == nil || !wait.hasLooked {
 			if unreachable := server.unreachableFilm(ctx, dependencies, file.FileID()); unreachable != nil {
-				server.logChunkWait(ctx, dependencies, file, &chunkWait{askedAt: askedAt}, chunkWaitFailed)
+				server.logChunkWait(ctx, dependencies, file,
+					&chunkWait{askedAt: askedAt, isFirstOfPlayback: relaying.isFirstOfPlayback}, chunkWaitFailed)
 				return nil, unreachable
 			}
-			wait = &chunkWait{askedAt: askedAt}
+			wait = &chunkWait{askedAt: askedAt, isFirstOfPlayback: relaying.isFirstOfPlayback, hasLooked: true}
 			wait.run, wait.isCovered = dependencies.Chunks.CoveringRun(file)
 		}
 		if !dependencies.Clock.Now().Before(giveUpAt) {
@@ -320,6 +337,10 @@ type chunkWait struct {
 	askedAt   time.Time
 	run       chunks.RunSpan
 	isCovered bool
+	// isFirstOfPlayback is whether the file is the first of its kind its playback asked for, logged at
+	// info whatever its wait; hasLooked, whether the run covering it was looked for, once it was not
+	// made at the first ask.
+	isFirstOfPlayback, hasLooked bool
 }
 
 // How a wait for a file not made yet ended: relayed once made; the player told to ask again after
@@ -351,7 +372,9 @@ const chunkWaitLongMs = 2000
 // past what its run had made shows: hls.js counts a hold as transfer time and switches down, and a
 // viewer on a slow link found playback unwatchable and the log could not say why
 // (playback-in-practice.md §3, 2026-10-06). A wait under chunkWaitLongMs is said at debug, a longer
-// one at info; its store's directory, which may hold a path, only at debug.
+// one at info; its store's directory, which may hold a path, only at debug. The first file of its kind
+// a playback asked for is said at info whatever its wait, made or not, marked isFirstOfPlayback: its
+// start waited on it (the owner, 2026-12-06, "measure where the time goes").
 func (server *Server) logChunkWait(
 	ctx context.Context, dependencies *Dependencies, file chunks.StoreFile, wait *chunkWait, outcome string,
 ) {
@@ -364,11 +387,14 @@ func (server *Server) logChunkWait(
 		"wantedChunk", file.WantedChunk(), "isInit", file.IsInit(), "isSought", file.IsSought(),
 		"outcome", outcome, "heldMs", heldMs, "isCovered", wait.isCovered,
 	}
+	if wait.isFirstOfPlayback {
+		attributes = append(attributes, "isFirstOfPlayback", true)
+	}
 	if wait.isCovered {
 		attributes = append(attributes, "runFirstChunk", wait.run.First, "runLastChunk", wait.run.Last,
 			"runMadeThrough", wait.run.MadeThrough)
 	}
-	if heldMs >= chunkWaitLongMs {
+	if heldMs >= chunkWaitLongMs || wait.isFirstOfPlayback {
 		server.logger.InfoContext(ctx, "waited for a chunk not made yet", attributes...)
 		return
 	}
