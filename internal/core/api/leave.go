@@ -45,8 +45,10 @@ func (server *Server) leavePlayback(ctx context.Context, input *LeaveInput) (*st
 	}
 	// The playback goes on until it idles out, its page's player taking it over or its last report
 	// still to come: its "a playback ended" line says it ended, left or replaced.
+	// It says the frames its reports counted so far, which its ended line says hours on.
 	reporter.playback = left
+	attributes := append(reporter.logAttributes(), slogx.EventKey, "playerLeft", "reason", input.Reason)
 	server.logger.InfoContext(ctx, "a player left its playback",
-		append(reporter.logAttributes(), slogx.EventKey, "playerLeft", "reason", input.Reason)...)
+		append(attributes, reporter.dependencies.Playback.FramesLogged(input.Token)...)...)
 	return &struct{}{}, nil
 }

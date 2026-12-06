@@ -56,3 +56,16 @@ func (all *tokens) countFrames(token string, frames *FramesShown) {
 		known.frames.count(frames)
 	}
 }
+
+// FramesLogged are the frames the token's playback's reports have counted so far, as its ended line
+// says them (frameTally), for the line that says its player left: its ended line comes only once it
+// idles out, hours on (the owner, 2026-12-06). Nothing where the token is not known.
+func (service *Service) FramesLogged(token string) []any {
+	service.tokens.mutex.Lock()
+	defer service.tokens.mutex.Unlock()
+	known, found := service.tokens.playbackByToken[token]
+	if !found {
+		return nil
+	}
+	return known.frames.logAttributes()
+}

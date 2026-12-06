@@ -78,6 +78,13 @@ func TestReport_DroppedFramesBeyondASmallShareAreLogged(t *testing.T) {
 		!strings.Contains(logged, `"positionMs":20000,"droppedFrames":31,"totalFrames":240`) {
 		t.Errorf("the log has no %s with where and how many:\n%s", want, logged)
 	}
+	// Its player leaving says what its reports counted so far: its ended line comes hours on.
+	left := harness.do(t, http.MethodDelete, "/playback/"+playing.MediaToken+"?reason=left", user, nil)
+	if left.status != http.StatusNoContent {
+		t.Fatalf("the leave: %d %s", left.status, left.body)
+	}
+	harness.logs.AwaitEvent(t, "playerLeft", `"frameReports":2,"totalFrames":480,"droppedFrames":33,`+
+		`"reportsWithDroppedFrames":2,"mostDroppedInAReport":31`)
 }
 
 // A start says where its time went, each step its player knew, beside its decision and its first
