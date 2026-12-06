@@ -6460,5 +6460,18 @@ no pause for a play already written, and decide what a late pause should send.
 
 **CI's race detector failed `internal/core/rtcapi` once (the run of 2026-12-05, 11:21Z). Done:**
 pion/webrtc is moved from v4.2.23 to v4.2.29, which locks both sides of the race (the owner's go,
-2026-12-06; `idiosyncrasies.md`). Owed: a walk of the direct path and of Watch Together's voice on
-staging under it.
+2026-12-06; `idiosyncrasies.md`). Walked on staging, 2026-12-06: the Pixel's Chrome through the
+discovery connected over WebRTC (`directIpv4`, 159 ms), had a request answered and moved to the
+core's own name. Watch Together's voice is not walked: the relay's modules (pion/turn/v4 and its
+stun and transport) did not move, only the dtls they share.
+
+**A page under the loader, open across an update, never learns of it over the core's own name
+(the owner's Chrome, production, 2026-12-06 05:30Z).** The account screen's code was the older
+client's, gone from the core, and the page said it could not load; a reload mended it. The page
+reloads itself when the core's answers name another client (`X-Orpheum-Client`, app-update.ts), and
+the loader's page runs the core's client (D308), but the core does not expose that header to the
+client's origin (`cross_origin.go`, from when a discovery's page ran the discovery's own client),
+so over the core's name the page never reads it; over WebRTC it does. The worker's kept list of
+the client's files is renewed only as a page loads, so it still named the file. Proposed, awaiting
+the owner as `TestCrossOrigin…` pins the header as unexposed: expose it, so such a page reloads at
+the first safe moment as elsewhere.
