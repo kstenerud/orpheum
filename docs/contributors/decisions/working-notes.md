@@ -35181,3 +35181,45 @@ D381; the film's own picture chosen for debugging) leaves the picture's ask unta
 an init loaded for nothing. A chunk asked ahead is not watched for a link wait, shaped for debugging
 or followed for its first piece, and carries no pace header; these are the start's first loads, one
 of each stream.
+
+## D628 — A start asks for a window, and the core chooses the chunk in it
+
+**Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06, below); **not built**. Amends
+D626, whose one rule (back to the start of the chunk holding the place) becomes the solo window's
+outcome, and D247 §4, whose aim ahead of the group becomes the point a viewer's start asks for.
+
+**Context.** A device decodes from a chunk's keyframe to wherever it is asked to start, so a start
+on a chunk's start seeks in under a second on a Fire TV Stick and one inside a chunk in several
+(D626). The core chose the place by one rule for everyone. A person resuming alone does not notice
+a start a few seconds early. A Watch Together viewer is the opposite: by the time their start has
+loaded the group has moved on, so the viewer's catch-up seek aims ahead of the group (D247 §4),
+while the start before it asks for the film at the group's place as last read: a start, then a
+seek, where one start ahead of the group would do.
+
+**Decision.** The owner: *"making the first request 'give me data at the nearest convenient at or
+before this point'"*; *"we could make the window during solo play a few seconds back, half a second
+ahead. For watch together … a point in the future, with a small tolerance behind and a larger
+tolerance ahead"*; *"The client should endeavor to choose a range that would fit up to a 10 second
+window unless we're in a situation where that would make things worse than a [slower] seek. On the
+server side, it either finds the closest boundary within the window, or sends a chunk as close to
+the requested offset as possible."*
+
+1. **A start on a ladder says a point and how far behind and ahead of it is acceptable.** The
+   player chooses the window; the core chooses the place.
+2. **The core answers the chunk start closest to the point within the window.** Where the window
+   holds no chunk start, it answers the chunk holding the point, as D626 did. The answer says the
+   place chosen, as now (`resumePositionMs`).
+3. **A person alone asks a few seconds behind and half a second ahead**, the window up to 10 s wide
+   in all, a chunk being at most about that long.
+4. **A Watch Together viewer asks a point ahead of the group**, by the lead its catch-up would aim
+   (D247 §4), a little behind and more ahead, the window again up to 10 s. They start where they
+   would have sought to, and wait there for the group.
+5. **The player narrows the window where a wide one would cost more than the slower seek it
+   saves**: a start further from the point than the person, or the group, can be asked to accept.
+
+**The lead's readings, for the owner to correct.** "Closest" in §2 is by distance from the point,
+either side, inside the window. §2's fallback is the chunk holding the point, its start then lying
+behind the window, not the nearest boundary outside it on either side. §5's cases are not listed by
+the owner; the build proposes them.
+
+**Not decided.** The numbers of each window, and a first join's lead before a load is measured.

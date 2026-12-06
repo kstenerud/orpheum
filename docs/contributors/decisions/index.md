@@ -631,8 +631,9 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D623](working-notes.md#d623--a-chunk-being-made-is-asked-for-again-on-a-flat-quarter-second-taken-by-the-node-as-it-is-made-and-a-list-loads-plays-code-ahead) A chunk being made is asked for again on a flat quarter second, taken by the node as it is made, and a list loads Play's code ahead
 - [D624](working-notes.md#d624--a-start-makes-the-sound-its-player-starts-on-a-resume-stays-where-it-was-left-a-file-is-not-opened-on-focus) A start makes the sound its player starts on; a resume stays where it was left; a file is not opened on focus — *revisited by D626*
 - [D625](working-notes.md#d625--a-chunk-being-made-is-waited-for-not-asked-for-on-a-clock-the-cores-held-request-wakes-at-the-nodes-word) A chunk being made is waited for, not asked for on a clock: the core's held request wakes at the node's word
-- [D626](working-notes.md#d626--a-resume-on-a-ladder-starts-at-its-chunks-start) A resume on a ladder starts at its chunk's start
+- [D626](working-notes.md#d626--a-resume-on-a-ladder-starts-at-its-chunks-start) A resume on a ladder starts at its chunk's start — *revisited by D628*
 - [D627](working-notes.md#d627--a-playbacks-first-chunks-are-asked-for-as-its-start-is-answered) A playback's first chunks are asked for as its start is answered
+- [D628](working-notes.md#d628--a-start-asks-for-a-window-and-the-core-chooses-the-chunk-in-it) A start asks for a window, and the core chooses the chunk in it
 
 ## Archived
 
