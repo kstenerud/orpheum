@@ -84,7 +84,8 @@ func (offered offer) soundOf(picture Stream, sound Sound) Stream {
 
 // playingSoundOf is the stream of the sound the playback plays on picture, as picture plays it
 // (soundOf): the sound its player last asked for or said it plays (Playback.PlayingSound), where it
-// is one the offer has; else its starting track's standard sound. A track chosen as the film plays
+// is one the offer has; else its starting track's, its boosted mix where its person plays with the
+// boost and the film has one, as its player starts on it (D624 §1), else its standard. A track chosen as the film plays
 // is switched in place, so a stall's offer, and the master playlist a player moving to it reads,
 // start the sound playing, not the one the playback started with
 // (audio-switch-and-retiming-2026-11-01.md §1.2).
@@ -92,13 +93,22 @@ func (offered offer) playingSoundOf(playback Playback, picture Stream) Stream {
 	if stream, isStream := StreamNamed(playback.PlayingSound); isStream {
 		playing := Sound{AudioTrackIndex: stream.AudioTrackIndex, IsBoosted: stream.IsBoosted}
 		isSound := stream.Kind == nodeproto.StreamSound || stream.Kind == nodeproto.StreamSoundCopied
-		if isSound && slices.ContainsFunc(offered.sounds, func(sound Sound) bool {
-			return sound.AudioTrackIndex == playing.AudioTrackIndex && sound.IsBoosted == playing.IsBoosted
-		}) {
+		if isSound && hasMix(offered.sounds, playing) {
 			return offered.soundOf(picture, playing)
 		}
 	}
+	boosted := Sound{AudioTrackIndex: playback.StartingAudioTrackIndex, IsBoosted: true}
+	if playback.IsDialogueBoostOn && hasMix(offered.sounds, boosted) {
+		return offered.soundOf(picture, boosted)
+	}
 	return offered.soundOf(picture, Sound{AudioTrackIndex: playback.StartingAudioTrackIndex})
+}
+
+// hasMix is whether sounds has mix: its track's mix, standard or boosted as mix is.
+func hasMix(sounds []Sound, mix Sound) bool {
+	return slices.ContainsFunc(sounds, func(sound Sound) bool {
+		return sound.AudioTrackIndex == mix.AudioTrackIndex && sound.IsBoosted == mix.IsBoosted
+	})
 }
 
 // PlayingTrack is the playback as a player that plays the film's audio track audioTrackIndex, by its

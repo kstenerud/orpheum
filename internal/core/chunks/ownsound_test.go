@@ -148,6 +148,38 @@ func TestStartOnLadder_StartsTheTopOnTheFilmsOwnSoundCopied(t *testing.T) {
 	}
 }
 
+// A person playing with the dialogue boost starts on their track's boosted mix, as their player does
+// where the film offers one: the start makes that beside the picture, at the top and below it, not
+// the standard sound the player never asks for. Started on the standard, the boosted run was queued
+// only at the player's first ask, the standard one stopped as unwanted (staging, 2026-12-06, playbacks
+// of films 1646 and 451; D624 §1).
+func TestStartOnLadder_ABoostedPersonStartsOnTheTracksBoostedMix(t *testing.T) {
+	t.Parallel()
+	boosted := playsOwnSound()
+	boosted.IsDialogueBoostOn = true
+	queue := newFakeQueue()
+	service, _ := chunksFixture(t, queue, fakeNode{})
+	offer, err := service.StartOnLadder(t.Context(), boosted, 95_000, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if offer.StreamName != "picture" || offer.SoundStreamName != "sound0-boost-96k-ownlevel" {
+		t.Errorf("the offer = %+v; want the picture with the boosted mix, at the copy's level", offer)
+	}
+	want := []askedRun{{"picture", 9, 38}, {"sound0-boost-96k-ownlevel", 9, 38}}
+	if runs := queue.runs(t, service); !slices.Equal(runs, want) {
+		t.Errorf("the runs asked for = %+v; want the picture's and the boosted mix's, from chunk 9", runs)
+	}
+	lower, _ := chunksFixture(t, newFakeQueue(), fakeNode{})
+	offer, err = lower.StartOnLadder(t.Context(), boosted, 95_000, 2000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if offer.StreamName != "q1200k480p" || offer.SoundStreamName != "sound0-boost-96k-ownlevel" {
+		t.Errorf("the offer on a slow link = %+v; want 1200k with the boosted mix", offer)
+	}
+}
+
 // A track whose copy FFmpeg failed on twice at one chunk is offered no more copied: a playback started
 // anew plays the top with the sound the server makes, as the lower qualities do, and its master
 // playlist names no copy, so the film plays rather than every start being refused for the copy (A

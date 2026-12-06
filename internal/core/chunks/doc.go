@@ -208,6 +208,11 @@
 //     TestHandleMakeChunks_ACopiedSoundIsSentAsItsTrackAndAMixAtItsLevelCarriesTheDifference and
 //     TestStreamNamed_ReadsTheSoundsCopiedAndAtTheirOwnLevelBack.
 //
+//   - A start makes beside its picture the sound its player starts on: the one it last played, else
+//     its starting track's boosted mix where its person plays with the boost and the film has one,
+//     else its standard sound (Playback.IsDialogueBoostOn; D624 §1). Enforced by
+//     TestStartOnLadder_ABoostedPersonStartsOnTheTracksBoostedMix.
+//
 //   - A stall is offered the highest quality within 70% of its link, the lowest when the link is not
 //     measured or too slow for any (said so), or the one below whose chunks another stall is already
 //     making there; the quality's run and the starting sound's are started from the stall's chunk

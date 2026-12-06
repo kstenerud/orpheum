@@ -476,9 +476,7 @@ func hasSound(sounds []Sound, stream Stream) bool {
 	if stream.Kind != nodeproto.StreamSound || stream.IsUnlevelled && stream.IsAtOwnLevel {
 		return false
 	}
-	return slices.ContainsFunc(sounds, func(sound Sound) bool {
-		return sound.AudioTrackIndex == stream.AudioTrackIndex && sound.IsBoosted == stream.IsBoosted
-	})
+	return hasMix(sounds, Sound{AudioTrackIndex: stream.AudioTrackIndex, IsBoosted: stream.IsBoosted})
 }
 
 // readElsewhere answers a run its node refused because its film is not at the place it read, or is

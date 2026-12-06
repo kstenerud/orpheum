@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/core/api"
@@ -102,6 +103,31 @@ func TestPlayback_ASurroundSoundPlaysAsItIsUntilThePersonTurnsTheBoostOn(t *test
 	if stereo := harness.playFor(t, user, chrome(1)); stereo.Delivery != "direct" {
 		t.Errorf("a stereo film with the boost on: %s, want direct: there is no centre to raise", stereo.Delivery)
 	}
+}
+
+// A person playing with the dialogue boost starts on their track's boosted mix, which their player
+// starts on: the start makes it beside the picture and carries its playlist, not the standard
+// sound's, which their player never asks for (staging, 2026-12-06; D624 §1).
+func TestPlayback_ABoostedStartMakesTheBoostedMixBesideItsPicture(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	harness.shelveSurroundFilm(t)
+	librarytest.Stream(t, harness.database,
+		librarytest.StreamSpec{BytesFile: 4, StreamIndex: 1, Kind: "audio", Codec: "aac", ChannelCount: 6})
+	turnOn := map[string]bool{"isDialogueBoostOn": true}
+	if status := harness.do(t, http.MethodPut, "/me/preferences", user, turnOn).status; status != http.StatusNoContent {
+		t.Fatalf("PUT the boost: %d", status)
+	}
+	started := harness.playFor(t, user, surroundFormats())
+	if started.OnLadder == nil || started.OnLadder.Playlists == nil || started.OnLadder.Playlists.Sound == nil {
+		t.Fatalf("a boosted start of film 4 was offered %+v; want its ladder's first playlists", started.OnLadder)
+	}
+	if sound := started.OnLadder.Playlists.Sound.URL; !strings.Contains(sound, "/sound0-boost-") {
+		t.Errorf("a boosted start's sound is %s; want the boosted mix its player starts on", sound)
+	}
+	harness.logs.AwaitEvent(t, "chunkRunQueued", `"stream":"sound0-boost-`)
 }
 
 func TestFilePreferences_TheDialogueBoostIsThePersonsInEveryFile(t *testing.T) {

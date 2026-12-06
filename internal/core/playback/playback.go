@@ -303,7 +303,7 @@ func (service *Service) Start(ctx context.Context, holder Holder, request Reques
 		deviceID: request.DeviceID, decision: decision, dataCapKbps: started.DataCapKbps,
 		isOwnPictureUnplayable: isOwnPictureUnplayable, playbackID: service.tokens.nextPlaybackID(),
 		ownSoundTracks: ownSoundTracksAt(probe, request.PlayableFormats, started.SoundRange),
-		soundRange:     nodeSoundRange(started.SoundRange),
+		soundRange:     nodeSoundRange(started.SoundRange), isDialogueBoostOn: started.Preferences.IsDialogueBoostOn,
 		// A person who plays without levelling hears the film's sound unlevelled, carrying no gain
 		// for the player to take back out through Web Audio, whose latency, half a second on an
 		// Android TV, plays the sound that much later (the owner's TCL TV, 2026-10-24).

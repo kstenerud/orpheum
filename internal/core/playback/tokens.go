@@ -92,6 +92,10 @@ type tokenPlayback struct {
 	// startingAudio is the audio track the playback started with, nil for a file with no sound: its
 	// chunks' master playlist starts with that track's standard mix (D247 §10).
 	startingAudio *AudioTrack
+	// isDialogueBoostOn is whether its person played with the dialogue boost as it started: its player
+	// starts on its starting track's boosted mix where its ladder has one, which its start makes
+	// beside its picture (chunks.Playback.IsDialogueBoostOn; D624 §1).
+	isDialogueBoostOn bool
 	// isOnLadder is whether it started on its film's ladder, along which its player moves by itself
 	// (D260): its stalls start nothing.
 	isOnLadder bool

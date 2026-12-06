@@ -49,7 +49,8 @@ func chunksPlaybackOf(playback tokenPlayback) chunks.Playback {
 		SoundRange:               playback.soundRange,
 		// The sound its player plays now, which a track chosen as it plays changes in place: a stall's
 		// offer starts it (chunks' playingSoundOf).
-		PlayingSound: playback.interest.sound,
+		PlayingSound:      playback.interest.sound,
+		IsDialogueBoostOn: playback.isDialogueBoostOn,
 	}
 	if playback.startingAudio != nil {
 		chunked.HasStartingAudio, chunked.StartingAudioTrackIndex = true, playback.startingAudio.AudioTrackIndex

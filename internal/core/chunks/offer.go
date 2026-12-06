@@ -35,6 +35,10 @@ type Playback struct {
 	// StartingAudioTrackIndex is that track's place among the film's audio tracks.
 	HasStartingAudio        bool
 	StartingAudioTrackIndex int
+	// IsDialogueBoostOn is whether its person plays with the dialogue boost (D83): its player starts
+	// on its starting track's boosted mix where the film offers one, so that is the sound its start
+	// makes beside its picture (playingSoundOf; D624 §1).
+	IsDialogueBoostOn bool
 	// PlayingSound is the sound its player last asked for or said it plays, by its stream's name, a
 	// file's own track off the ladder named as its sound copied; empty for none yet: a stall's offer
 	// starts it in place of the starting track's (playingSoundOf).

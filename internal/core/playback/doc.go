@@ -138,7 +138,9 @@
 //     TestDevices_NothingTheAPIDocumentsAsksHowADeviceMakesSound.
 //
 //   - The dialogue boost is the person's, in every file, off until they turn it on (D83, D222).
-//     Enforced by TestFilePreferences_TheDialogueBoostIsThePersonsInEveryFile.
+//     Enforced by TestFilePreferences_TheDialogueBoostIsThePersonsInEveryFile. A start with it on makes
+//     the boosted mix its player starts on beside its picture (D624 §1). Enforced by
+//     TestPlayback_ABoostedStartMakesTheBoostedMixBesideItsPicture.
 //
 //   - A Watch Together viewer's sound range and dialogue boost are the ones their ask says
 //     (Request.ViewersSound), not a person's or a device's kept on the server: a guest by link has
