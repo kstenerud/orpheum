@@ -6458,14 +6458,7 @@ last told "start", so it may show the person as watching until its own timer end
 lead holds no token to read it. Find from Trakt's documentation what it takes late in a title, send
 no pause for a play already written, and decide what a late pause should send.
 
-**CI's race detector failed `internal/core/rtcapi` once (the run of 2026-12-05, 11:21Z).** One data
-race, inside pion/webrtc v4.2.23: `PeerConnection.GetStats` reads its `statsGetter` field outside
-the connection's lock while `close` clears it. Here the reader is the connected callback's
-`GetStats` (`rtcapi.go`, `open`) and the writer is `Server.Close` in a test's cleanup; the six tests
-named are the ones running when the detector spoke, and the race is one. It needs a connection to
-connect just as the server closes, so it is rare: the same tests passed the race detector in every
-`make check-pr` here. pion locks both sides from v4.2.28 (v4.2.29 is its newest release). To do, on
-the owner's word, as a dependency's version is the owner's: move pion/webrtc to v4.2.29, read its
-changes since v4.2.23, walk the direct path and Watch Together's voice on staging, and record the
-race in `idiosyncrasies.md` with the move. The other way, a lock of our own around our `GetStats`
-and `Close` calls, mends our calls only and is dropped again at the move.
+**CI's race detector failed `internal/core/rtcapi` once (the run of 2026-12-05, 11:21Z). Done:**
+pion/webrtc is moved from v4.2.23 to v4.2.29, which locks both sides of the race (the owner's go,
+2026-12-06; `idiosyncrasies.md`). Owed: a walk of the direct path and of Watch Together's voice on
+staging under it.

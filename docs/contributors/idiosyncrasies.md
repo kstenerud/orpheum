@@ -169,6 +169,7 @@ User-Agent (D263; the User-Agent is logged only).
 | Two pages in the test container cannot call each other. | [mDNS-obfuscated host candidates cannot be resolved inside a container](#mdns-obfuscated-host-candidates-cannot-be-resolved-inside-a-container) |
 | A phone on Wi-Fi cannot connect over WebRTC; the discovery logs "… 11 candidates; at most 10". | [A phone on Wi-Fi gathers more than ten ICE candidates](#a-phone-on-wi-fi-gathers-more-than-ten-ice-candidates) |
 | Every offer refused: "gather the core's candidates: context deadline exceeded". | [pion waits 5 s for each STUN server while gathering, and a family with no way out never answers](#pion-waits-5-s-for-each-stun-server-while-gathering-and-a-family-with-no-way-out-never-answers) |
+| The race detector fails `internal/core/rtcapi`, naming pion's `GetStats` and `close`. | [pion/webrtc before v4.2.28 races `GetStats` against `Close`](#pionwebrtc-before-v4228-races-getstats-against-close) |
 | A sign-in through a discovery takes 25 s or more; each WebRTC offer goes 10 s after the last. | [A browser's ICE gathering completes some forty seconds after its useful candidates](#a-browsers-ice-gathering-completes-some-forty-seconds-after-its-useful-candidates) |
 | A WebRTC connection to Chrome carries 50–80 Mb/s on a fast link; Chrome's socket drops packets (`UdpRcvbufErrors`). | [Chrome reads a WebRTC connection through a 64 KiB socket buffer unless it has a video m-line](#chrome-reads-a-webrtc-connection-through-a-64-kib-socket-buffer-unless-it-has-a-video-m-line) |
 | Chrome cannot connect through a discovery; the core logs "the core refused the offer: 2 fingerprints". | [Chrome writes a=fingerprint in every m-line, Firefox once for the session](#chrome-writes-afingerprint-in-every-m-line-firefox-once-for-the-session) |
@@ -3303,6 +3304,21 @@ All except 5.9-5.13 are from reading hls.js 1.7.3's source (`research/abr-contro
   out. The core's container had an IPv6 default route to Docker's bridge and no IPv6 beyond its
   host, so the IPv6 binding to the STUN server never came back, and gathering took the answer's
   whole 5 s. pion's `SettingEngine.SetSTUNGatherTimeout` is the knob.
+
+### pion/webrtc before v4.2.28 races `GetStats` against `Close`
+
+- **Technology:** pion/webrtc v4 (seen in v4.2.23).
+- **Symptom:** CI's race detector failed six `rtcapi` tests at once, each "race detected during
+  execution of test", with one race reported: a write in `PeerConnection.close` and a read in
+  `PeerConnection.GetStats`.
+- **Cause:** `GetStats` read the connection's `statsGetter` field after letting its lock go, and
+  `close` cleared the field under no lock. Here the reader is the connected callback's `GetStats`
+  (`rtcapi.go`, `open`), on pion's own goroutine, and the writer `Server.Close`. It needs a
+  connection to connect just as the server closes, so it is rare.
+- **What we do:** pion/webrtc is v4.2.29; from v4.2.28 both sides hold the lock ("Synchronize
+  access to the stats getter"). No lock of our own: it would cover our calls alone.
+- **Evidence:** **[measured]** CI's `make check-everything`, 2026-12-05 11:21 UTC. **[source]**
+  pion/webrtc `peerconnection.go`, v4.2.23 against v4.2.28.
 
 ### A browser's ICE gathering completes some forty seconds after its useful candidates
 
