@@ -35145,3 +35145,34 @@ start 0.2 s.
    before the frame until hls.js skipped the hole: 1.2 s of the first start measured on §1 (playing
    4.1 s after the press). The page now seeks only a video its playback does not start itself
    (`isStartedByItsPlayback`): a file played as it is, and a playlist its browser plays alone.
+
+## D627 — A playback's first chunks are asked for as its start is answered
+
+**Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06: *"OK, start with 1 and 3 and
+then measure again."*, of the lead's four proposals after profiling a Fire TV's starts); **built**.
+Extends D502 §2–3, which took the playlists out of a start's chain and read one chunk ahead.
+
+**Context.** A start on a ladder is answered with its playlists (D502 §3), so nothing is asked of
+the core between the answer and the first chunks. A Fire TV Stick still asked for those chunks 385
+to 765 ms after the answer (staging, profiled 2026-12-06): the page drew the player, an effect made
+hls.js, hls.js read the playlists it was handed, and only then asked. The chunks then took 0.2 to
+0.9 s to come. The link and the core were idle through the page's own work.
+
+**Decision.**
+
+1. **The page asks for a start's first chunks the moment it knows the playback plays**: each
+   stream's init and the chunk holding the start, read from the answer's picture and sound
+   playlists (`askStartAhead`). The chunk loader takes each for hls.js's own ask of it, the load
+   under way or its answer, with the ask's own times, so the link is measured by the load it was.
+2. **Only a playback that plays asks.** The Play page's ask and a press's warm-up ask as they are
+   answered; a title's page's warm-up asks when its Play page takes it, where it preloaded nothing;
+   Up next's warm-up asks nothing, as it preloads nothing.
+3. **An ask that fails is hls.js's as before.** A chunk still being made (425, D625), another
+   status or a lost load leaves the chunk to hls.js's ask, which waits and retries as it always
+   did. An ask no load takes in 15 s is given up and its bytes let go.
+
+**Accepted.** A start that hls.js makes on another quality than the answer's (the remembered link,
+D381; the film's own picture chosen for debugging) leaves the picture's ask untaken: one chunk and
+an init loaded for nothing. A chunk asked ahead is not watched for a link wait, shaped for debugging
+or followed for its first piece, and carries no pace header; these are the start's first loads, one
+of each stream.

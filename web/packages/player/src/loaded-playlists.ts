@@ -22,6 +22,7 @@ import type {
 
 import { forItsContext } from "./audio-shift.ts";
 import type { LoaderClass } from "./link-shaping.ts";
+import { absoluteOf } from "./start-asks.ts";
 
 /** A playlist as the path it names answers it. */
 export interface LoadedPlaylist {
@@ -36,13 +37,8 @@ export interface StartingPlaylists {
   readonly sound?: LoadedPlaylist | undefined;
 }
 
-/** The address url names, as hls.js asks for it: whole, against the page's own. */
-function absoluteOf(url: string): string {
-  return new URL(url, globalThis.location.href).href;
-}
-
 /** A load's stats, as hls.js's own loaders begin them. */
-function freshStats(): LoaderStats {
+export function freshStats(): LoaderStats {
   return {
     aborted: false,
     loaded: 0,

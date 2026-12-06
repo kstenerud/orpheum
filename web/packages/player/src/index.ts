@@ -134,3 +134,4 @@ export type { AwakeMedia, AwakePage, ScreenLock, ScreenLocks } from "./wake.ts";
 
 /** The npm name of this package, exported so the workspace wiring has something to resolve. */
 export const playerPackageName = "@orpheum/player";
+export { askStartAhead } from "./start-asks.ts";

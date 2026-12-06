@@ -45,6 +45,7 @@ function decided(mediaToken: string, isCut = true, fileBitRateKbps?: number): An
     soundCarriedGainDb: 0,
     isReady: false,
     filmPictureKbps: 2400,
+    playlists: startingPlaylists(mediaToken),
   };
   return [
     200,
@@ -58,6 +59,18 @@ function decided(mediaToken: string, isCut = true, fileBitRateKbps?: number): An
       ...(fileBitRateKbps === undefined ? {} : { fileBitRateKbps }),
     },
   ];
+}
+
+/** The playlists a start on mediaToken's ladder is answered with: its master and its quality's. */
+function startingPlaylists(mediaToken: string): {
+  master: { url: string; text: string };
+  picture: { url: string; text: string };
+} {
+  const base = `/api/v1/bytes/media/chunks/${mediaToken}`;
+  return {
+    master: { url: `${base}/master.m3u8`, text: "#EXTM3U" },
+    picture: { url: `${base}/picture/index.m3u8`, text: "#EXTM3U" },
+  };
 }
 
 /** The requests heard, by method and path, once every one sent so far has been answered. */
@@ -110,8 +123,51 @@ function watchingServed(
     heard,
   );
   const clock = { ms: 0 };
-  return { watching: new Watching(api, () => clock.ms, preloads.start), clock };
+  return {
+    watching: new Watching(api, () => clock.ms, {
+      preload: preloads.start,
+      askAhead: (playlists, positionS) => {
+        askedAhead.push(`${playlists.picture.url} from ${String(positionS)}`);
+      },
+    }),
+    clock,
+  };
 }
+
+/** The first chunks asked ahead of the Watchings served, each by its picture's playlist and its start. */
+const askedAhead: string[] = [];
+afterEach(() => {
+  askedAhead.length = 0;
+});
+
+describe("a playback's first chunks (D627)", () => {
+  const picture = (token: string): string =>
+    `/api/v1/bytes/media/chunks/${token}/picture/index.m3u8`;
+
+  it("are asked for as the Play page's ask is answered, from where it resumes or where the page starts it", async () => {
+    const heard: Heard[] = [];
+    const { watching } = watchingServed(heard);
+    await watching.decide(7, playableFormats);
+    expect(askedAhead).toEqual([`${picture("a")} from 40`]);
+    await watching.decide(7, playableFormats, { cause: "audioChosen", startsAtMs: 90_500 });
+    expect(askedAhead[1]).toBe(`${picture("b")} from 90.5`);
+  });
+
+  it("are asked for as a press's warm-up is answered, and a page's only once its Play page takes it", async () => {
+    const heard: Heard[] = [];
+    const pressed = watchingServed(heard);
+    pressed.watching.warmUp(7, playableFormats, { isOverWebrtc: () => true, pressedMs: 0 });
+    await settled(heard);
+    expect(askedAhead).toEqual([`${picture("a")} from 40`]);
+    askedAhead.length = 0;
+    const paged = watchingServed(heard);
+    paged.watching.warmUp(7, playableFormats, { isOverWebrtc: () => true });
+    await settled(heard);
+    expect(askedAhead).toEqual([]);
+    await paged.watching.decide(7, playableFormats);
+    expect(askedAhead).toEqual([`${picture("a")} from 40`]);
+  });
+});
 
 describe("a playback asked for again because its player gave the film's own picture up (D323 §2)", () => {
   it("tells the core so, which no other start does", async () => {
@@ -287,7 +343,7 @@ describe("the film being watched (D258)", () => {
       },
       heard,
     );
-    const watching = new Watching(api, () => 0, standInPreloads().start);
+    const watching = new Watching(api, () => 0, { preload: standInPreloads().start });
     watching.warmUp(7, playableFormats);
     const decision = await watching.decide(7, playableFormats);
     expect(decision.mediaToken).toBe("b");
@@ -306,7 +362,7 @@ describe("the film being watched (D258)", () => {
       },
       heard,
     );
-    const watching = new Watching(api, () => 0, preloads.start);
+    const watching = new Watching(api, () => 0, { preload: preloads.start });
     watching.warmUp(7, playableFormats);
     await settled(heard);
     const decision = await watching.decide(7, playableFormats, {
@@ -378,7 +434,7 @@ describe("the film being watched (D258)", () => {
       },
       heard,
     );
-    const watching = new Watching(api, () => 0, standInPreloads().start);
+    const watching = new Watching(api, () => 0, { preload: standInPreloads().start });
     watching.warmUp(7, playableFormats);
     expect((await watching.decide(7, playableFormats)).mediaToken).toBe("b");
     expect(await settled(heard)).toContain("DELETE /playback/a");
@@ -401,7 +457,7 @@ describe("the film being watched (D258)", () => {
       },
       offLadder,
     );
-    const other = new Watching(api, () => 0, standInPreloads().start);
+    const other = new Watching(api, () => 0, { preload: standInPreloads().start });
     other.warmUp(8, playableFormats);
     await other.decide(8, playableFormats);
     other.warmUp(8, playableFormats); // the server fails this warm-up
@@ -479,7 +535,7 @@ describe("the film being watched (D258)", () => {
       "POST /playback": [decided("a"), decided("b", false)],
       "DELETE /playback/a": [204, undefined],
     });
-    const watching = new Watching(api, () => 0, preloads.start);
+    const watching = new Watching(api, () => 0, { preload: preloads.start });
     watching.warmUp(7, playableFormats);
     await settled([]);
     watching.warmUp(9, playableFormats);
@@ -512,7 +568,7 @@ describe("the next episode warmed up as Up next shows (the owner's request, 2026
       },
       heard,
     );
-    const watching = new Watching(api, () => 0, preloads.start);
+    const watching = new Watching(api, () => 0, { preload: preloads.start });
     await watching.decide(7, playableFormats);
     watching.warmUpNext(8, playableFormats);
     // Up next shown again, as the person moves back and forward over the end: asked once.

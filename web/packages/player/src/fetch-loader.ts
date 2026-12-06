@@ -18,6 +18,7 @@ import type {
 import type { FetchRequest } from "@orpheum/sdk";
 
 import type { ProgressingRequest } from "./first-piece.ts";
+import { bodyOf } from "./response-body.ts";
 import type { LoaderClass } from "./link-shaping.ts";
 
 /** What each of a playback's requests carries, and who hears of its answer and its arrival. */
@@ -39,34 +40,6 @@ function isLimit(ms: number): boolean {
 function lengthSaid(header: string | null): number | undefined {
   const said = header?.trim() ?? "";
   return /^\d+$/u.test(said) ? Number(said) : undefined;
-}
-
-/** The body of answer, its bytes counted to onBytes as each piece arrives. */
-async function bodyOf(answer: Response, onBytes: (loaded: number) => void): Promise<Uint8Array> {
-  if (answer.body === null) {
-    const whole = new Uint8Array(await answer.arrayBuffer());
-    onBytes(whole.byteLength);
-    return whole;
-  }
-  const reader = answer.body.getReader();
-  const pieces: Uint8Array[] = [];
-  let loaded = 0;
-  for (;;) {
-    const { done: isDone, value } = await reader.read();
-    if (isDone) {
-      break;
-    }
-    pieces.push(value);
-    loaded += value.byteLength;
-    onBytes(loaded);
-  }
-  const whole = new Uint8Array(loaded);
-  let at = 0;
-  for (const piece of pieces) {
-    whole.set(piece, at);
-    at += piece.byteLength;
-  }
-  return whole;
 }
 
 /**

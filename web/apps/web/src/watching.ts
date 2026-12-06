@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { isWebAudioLate, type ChunkedPlayback, type playChunked } from "@orpheum/player";
+import {
+  isWebAudioLate,
+  type askStartAhead,
+  type ChunkedPlayback,
+  type playChunked,
+} from "@orpheum/player";
 import {
   NextWarmUp,
   playOnWarmUp,
@@ -97,6 +102,21 @@ export async function requestPlayback(
   );
   return decision;
 }
+
+const msPerSecond = 1000;
+
+/** Asks for the chunks a playback answered with playlists loads first from positionS (askStartAhead). */
+export type AskAhead = typeof askStartAhead;
+
+/**
+ * Asks ahead by the player's code, loaded as Play nears (warm-play.ts): the player's entry holds
+ * hls.js, which no title's page waits on before it draws (home-imports.test.ts).
+ */
+const askAheadByThePlayer: AskAhead = (playlists, positionS) => {
+  void import("@orpheum/player").then((player) => {
+    player.askStartAhead(playlists, positionS);
+  });
+};
 
 /**
  * Whether a playback asked for cause is a warm-up, asked ahead of a start it may become: a film
@@ -262,7 +282,11 @@ export class Watching {
   constructor(
     private readonly api: Api,
     private readonly nowMs: () => number = () => performance.now(),
-    private readonly startPreload: StartPreload = preloadInHiddenVideo,
+    private readonly starting: {
+      readonly preload?: StartPreload;
+      /** Asks for a playback's first chunks as it is answered (D627). */
+      readonly askAhead?: AskAhead;
+    } = {},
   ) {
     this.next = new NextWarmUp({
       leave: (token) => {
@@ -306,7 +330,12 @@ export class Watching {
     if (this.warm !== undefined) {
       return;
     }
-    const decision = this.ask(fileId, { playableFormats, cause: "filmPage", itemId });
+    // A press's warm-up plays: its first chunks are asked as it is answered (D627). A page's may not.
+    const decision = this.ask(
+      fileId,
+      { playableFormats, cause: "filmPage", itemId },
+      pressedMs !== undefined,
+    );
     const warm: Warm = { decision, askedMs: this.nowMs(), preload: undefined, itemId };
     this.warm = warm;
     decision.then(
@@ -318,7 +347,10 @@ export class Watching {
           !startsOnFilmsPicture() &&
           !isOverWebrtc()
         ) {
-          warm.preload = this.startPreload(decided.onLadder, decided.resumePositionMs);
+          warm.preload = (this.starting.preload ?? preloadInHiddenVideo)(
+            decided.onLadder,
+            decided.resumePositionMs,
+          );
         }
       },
       // A warm-up that fails is the Play page's to ask again; nothing waits on it here.
@@ -396,6 +428,9 @@ export class Watching {
       played: (decision) => {
         const settledAtBps = warm.preload?.settledAtBps();
         const preloadSteps = warm.preload?.steps();
+        if (warm.preload === undefined) {
+          this.askFirstChunksAhead(decision, startsAtMs); // a page's warm-up, played now
+        }
         warm.preload?.stop();
         noteDecisionTimes(decision.mediaToken, {
           askedMs: pressedMs,
@@ -433,13 +468,36 @@ export class Watching {
     );
   }
 
+  /**
+   * Asks for the chunks a playback answered on its film's ladder loads first, the moment its page
+   * knows it plays, for its player to take (D627): from where the page starts it, where it said,
+   * else where it resumes.
+   */
+  private askFirstChunksAhead(decision: PlaybackDecision, startsAtMs: number | undefined): void {
+    const playlists = decision.onLadder?.playlists;
+    if (playlists !== undefined) {
+      (this.starting.askAhead ?? askAheadByThePlayer)(
+        playlists,
+        (startsAtMs ?? decision.resumePositionMs) / msPerSecond,
+      );
+    }
+  }
+
+  /**
+   * Asks how fileId plays, and for its first chunks as it is answered where isPlayed: every ask but
+   * a page's warm-up, which its person may not play.
+   */
   private async ask(
     fileId: number,
     asked: StartAsked & { readonly playableFormats: PlayableFormats },
+    isPlayed = true,
   ): Promise<PlaybackDecision> {
     const decision = startedAsThisBrowserStarts(await requestPlayback(this.api, fileId, asked));
     if (this.fileId === fileId) {
       this.tokens.add(decision.mediaToken);
+      if (isPlayed) {
+        this.askFirstChunksAhead(decision, asked.startsAtMs);
+      }
     } else {
       // Another film was chosen while this one was asked for.
       this.leave(decision.mediaToken);

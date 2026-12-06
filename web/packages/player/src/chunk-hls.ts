@@ -3,7 +3,7 @@
 /**
  * A chunked playback's hls.js and the loaders of its chunks and playlists (chunked.ts plays by it):
  * its start's playlists answered as loaded (D502 §3), its start's second picture chunk asked beside
- * its first (D502 §2), each chunk's load followed for a wait watched (link-wait.ts), shaped by the
+ * its first (D502 §2), the chunks asked as the start was answered taken (D627), each chunk's load followed for a wait watched (link-wait.ts), shaped by the
  * tab's debug cap and drop (D380 §2), its sound moved earlier.
  */
 
@@ -18,6 +18,8 @@ import type { RequestSetup } from "./fetch-loader.ts";
 import { LinkWaits } from "./link-wait.ts";
 import { loadedPlaylistLoader, type StartingPlaylists } from "./loaded-playlists.ts";
 import { loadsNoChunkAgain } from "./no-chunk-again.ts";
+import { askedAheadLoader } from "./start-asks-loader.ts";
+import { startAsksOf, type StartAsks } from "./start-asks.ts";
 import { StartReadAhead } from "./start-read-ahead.ts";
 
 /**
@@ -31,12 +33,16 @@ export function chunkLoader(
     readonly soundShift: SoundShift;
     readonly readAhead: StartReadAhead;
     readonly linkWaits: LinkWaits;
+    /** The start's chunks asked as it was answered, which their loads take (D627); none, none were. */
+    readonly startAsks?: StartAsks | undefined;
   },
   carrier: LoaderClass = Hls.DefaultConfig.loader,
 ): ReturnType<typeof shiftingFragmentLoader> {
   const { soundShift, readAhead, linkWaits } = parts;
   return shiftingFragmentLoader(
-    readAhead.loaderOf(linkWaits.loaderOf(shapedLoader(carrier))),
+    readAhead.loaderOf(
+      askedAheadLoader(parts.startAsks, linkWaits.loaderOf(shapedLoader(carrier))),
+    ),
     () => soundShift.earlierMs,
   );
 }
@@ -64,6 +70,7 @@ export function chunkedHls(
 ): { readonly hls: Hls; readonly readAhead: StartReadAhead; readonly linkWaits: LinkWaits } {
   const readAhead = new StartReadAhead();
   const linkWaits = new LinkWaits(() => performance.now()); // hls.js's clock for its loads
+  const startAsks = startAsksOf(options.loadedPlaylists);
   const waitForMade = parts.requests && madeWaitBy(parts.requests.headersOf, options.fetch);
   const hls = new Hls({
     ...config,
@@ -72,7 +79,10 @@ export function chunkedHls(
       : madeWaitingControllers((url, signal) =>
           linkWaits.heldByTheCore(url, waitForMade(url, signal)),
         )),
-    fLoader: chunkLoader({ soundShift: parts.soundShift, readAhead, linkWaits }, config.loader),
+    fLoader: chunkLoader(
+      { soundShift: parts.soundShift, readAhead, linkWaits, startAsks },
+      config.loader,
+    ),
     pLoader: loadedPlaylistLoader(
       options.loadedPlaylists,
       config.loader ?? Hls.DefaultConfig.loader,
