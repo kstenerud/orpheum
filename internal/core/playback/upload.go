@@ -174,13 +174,16 @@ func (service *Service) uploadMbps(ctx context.Context) (int64, error) {
 // connection cannot carry everyone (D286 §5).
 const UploadFullReason = "uploadFull"
 
-// SendAway sends away the Watch Together member who joined most recently of those with a player,
-// never a host, saying whom, and whether there was anyone: together.Hub.SendAwayNewest.
-type SendAway func() (sessionID, memberID int64, isSent bool)
-
-// SendAwayBy is the last resort when the upload cannot carry every player at its lowest quality
-// (D286 §5). Set once, before the server serves.
-func (service *Service) SendAwayBy(sendAway SendAway) { service.sendAway = sendAway }
+// Groups are the Watch Together sessions whose players share the upload (D286 §5): together.Hub.
+type Groups interface {
+	// PlayersHostedBy is how many devices play in the session hostUserID hosts, zero for none: how
+	// a start in a group learns how many players share the upload with it.
+	PlayersHostedBy(hostUserID int64) int
+	// SendAwayNewest sends away the member who joined most recently of those with a player, never a
+	// host, saying why (reason), whom, and whether there was anyone: the last resort when the upload
+	// cannot carry every player at its lowest quality.
+	SendAwayNewest(reason string) (sessionID, memberID int64, isSent bool)
+}
 
 // lastResort is when the need has been over the share with every quality at its lowest since, and
 // when a member was last sent away for it.
@@ -207,7 +210,7 @@ func (resort *lastResort) isDue(isOverAtLowest bool, now time.Time, tuning uploa
 // each player with its next chunk (CeilingOf). Unanswered, it lifts every ceiling. Each change is
 // logged, and the need still over the share with every quality at its lowest, once each time it
 // comes to be; staying so for uploadSendAwayAfterSeconds, the newest member is sent away
-// (SendAwayBy). Its tuning, and the playbacks' timing (playbackTiming), are read at each look.
+// (Groups.SendAwayNewest). Its tuning, and the playbacks' timing (playbackTiming), are read at each look.
 func (service *Service) KeepUnderShare(ctx context.Context, tick <-chan time.Time, logger *slog.Logger) {
 	control := &uploadControl{}
 	crowded := &crowding{}
@@ -239,8 +242,8 @@ func (service *Service) KeepUnderShare(ctx context.Context, tick <-chan time.Tim
 				"shareKbps", shareKbps)
 		}
 		wasOverAtLowest = isOverAtLowest
-		if resort.isDue(isOverAtLowest, service.clock.Now(), tuning) && service.sendAway != nil {
-			if sessionID, memberID, isSent := service.sendAway(); isSent {
+		if resort.isDue(isOverAtLowest, service.clock.Now(), tuning) {
+			if sessionID, memberID, isSent := service.groups.SendAwayNewest(UploadFullReason); isSent {
 				resort.sentAwayAt = service.clock.Now()
 				logger.WarnContext(ctx, "sent away the newest member: the server's upload cannot carry everyone",
 					slogx.EventKey, "newestMemberSentAway",
@@ -354,14 +357,6 @@ func (service *Service) liftCeilingsLocked() []ceilingChange {
 	return changes
 }
 
-// GroupPlayers is how many devices play in the Watch Together session a user hosts, zero for none:
-// together.Hub.PlayersHostedBy.
-type GroupPlayers func(hostUserID int64) int
-
-// GroupPlayersBy is how a start in a group learns how many players share the upload with it (D286
-// §5). Set once, before the server serves.
-func (service *Service) GroupPlayersBy(players GroupPlayers) { service.groupPlayers = players }
-
 // startAtMostKbps is the most a playback of fileID starting now for holder may take of the films'
 // share of serverUploadMbps (D286 §5): what is left of it, and in a Watch Together group of more
 // than one player, at most an even part of what the playbacks of other films leave, so every player
@@ -376,10 +371,7 @@ func (service *Service) startAtMostKbps(ctx context.Context, holder Holder, file
 	if err != nil {
 		return 0, fmt.Errorf("read %s: %w", settings.UploadFilmsSharePercent, err)
 	}
-	players := 0
-	if service.groupPlayers != nil {
-		players = service.groupPlayers(cmp.Or(holder.HostUserID, holder.UserID))
-	}
+	players := service.groups.PlayersHostedBy(cmp.Or(holder.HostUserID, holder.UserID))
 	now := service.clock.Now()
 	service.tokens.mutex.Lock()
 	defer service.tokens.mutex.Unlock()

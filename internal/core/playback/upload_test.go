@@ -41,10 +41,20 @@ func (uploadSettings) Bool(context.Context, settings.Key) (bool, error) {
 
 // uploadService is a service whose players are playbacks, by token, at the fake clock's now.
 func uploadService(clock *clocktest.Fake, mbps int64, playbacks map[string]*tokenPlayback) *Service {
-	service := &Service{tokens: newTokens(), clock: clock, settings: uploadSettings{mbps: mbps}}
+	service := &Service{
+		tokens: newTokens(), clock: clock, settings: uploadSettings{mbps: mbps},
+		groups: groupsOf(func(int64) int { return 0 }),
+	}
 	service.tokens.playbackByToken = playbacks
 	return service
 }
+
+// groupsOf is a fake hub whose sessions have the players it says, from which no one is sent away.
+type groupsOf func(hostUserID int64) int
+
+func (players groupsOf) PlayersHostedBy(hostUserID int64) int { return players(hostUserID) }
+
+func (groupsOf) SendAwayNewest(string) (sessionID, memberID int64, isSent bool) { return 0, 0, false }
 
 // A playback of chunks needs the rates of the picture and sound it asked for within askedWithin, one
 // that asked nothing lately needs nothing, and a playback of a file as it is needs what it was sent
@@ -160,7 +170,7 @@ func TestStartAtMostKbps_IsAnEvenPartForAGroupsPlayers(t *testing.T) {
 	clock := clocktest.NewFake(time.Date(2026, 10, 12, 16, 0, 0, 0, time.UTC))
 	other := &tokenPlayback{fileID: 7, picturesNeed: streamNeed{kbps: 1000, at: clock.Now()}}
 	service := uploadService(clock, 4, map[string]*tokenPlayback{"other": other}) // a share of 3400
-	service.GroupPlayersBy(func(hostUserID int64) int {
+	service.groups = groupsOf(func(hostUserID int64) int {
 		if hostUserID == 1 {
 			return 3
 		}

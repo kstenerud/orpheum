@@ -77,6 +77,8 @@ type Parts struct {
 	Absences *library.Absences
 	// Logger says each playback ended (logEnded); nil says nothing.
 	Logger *slog.Logger
+	// Groups are the Watch Together sessions, whose players share the upload (D286 §5); required.
+	Groups Groups
 }
 
 // RootProbes asks a root's node whether it can be read now, and brings it back when it can:
@@ -113,12 +115,9 @@ type Service struct {
 	absences    *library.Absences
 	// speeds are the link speeds players measured, by player and network (D257 §1).
 	speeds *linkSpeeds
-	// sendAway sends away the newest Watch Together member with a player (SendAwayBy); nil sends
-	// no one.
-	sendAway SendAway
-	// groupPlayers counts the players of a host's Watch Together session (GroupPlayersBy); nil
-	// counts none.
-	groupPlayers GroupPlayers
+	// groups count the players of a host's Watch Together session, and send away the newest member
+	// with a player when the upload cannot carry them all (D286 §5).
+	groups Groups
 	// crowdedShareKbps is the films' share while other traffic crowds the house's upload, zero while
 	// it is the setting's whole share (KeepUnderShare).
 	crowdedShareKbps atomic.Int64
@@ -134,7 +133,7 @@ func NewService(parts Parts) *Service {
 		tokens:    newTokens(),
 		subtitles: parts.Subtitles, preferences: parts.Preferences, loudness: parts.Loudness,
 		chunks: parts.Chunks, offers: parts.Offers, reads: parts.Reads, roots: parts.Roots, absences: parts.Absences,
-		speeds: newLinkSpeeds(parts.Database),
+		speeds: newLinkSpeeds(parts.Database), groups: parts.Groups,
 	}
 	if parts.Logger != nil {
 		service.tokens.onEnded = endedLogger(parts.Logger)

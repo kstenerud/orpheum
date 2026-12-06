@@ -50,6 +50,9 @@ func (services *Services) openPlayback(parts Parts) {
 		Random: parts.Random, Subtitles: services.subtitles,
 		Preferences: services.API.Preferences, Loudness: levels, Chunks: services.chunks, Offers: services.chunks,
 		Reads: reads, Roots: services.Scans, Absences: services.ingester.Absences(), Logger: parts.Logger,
+		// A group's players, put on at once, share the upload evenly from their start, and the newest
+		// member is sent away when it cannot carry them at their lowest (D286 §5).
+		Groups: services.API.Together,
 	})
 	// A run its node cannot make fast enough moves its players down a quality, before it is evicted
 	// (D286 §4, D309 §6).

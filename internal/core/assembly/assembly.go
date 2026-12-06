@@ -654,12 +654,6 @@ func (services *Services) wireJobsInto(ctx context.Context, parts Parts) error {
 	if err := registry.EndsCastsToldBy(services.events.CastEnded); err != nil {
 		return err
 	}
-	// The last resort when the server's upload cannot carry its players at their lowest (D286 §5).
-	dependencies.Playback.SendAwayBy(func() (int64, int64, bool) {
-		return dependencies.Together.SendAwayNewest(playback.UploadFullReason)
-	})
-	// A group's players, put on at once, share the upload evenly from their start (D286 §5).
-	dependencies.Playback.GroupPlayersBy(dependencies.Together.PlayersHostedBy)
 	dependencies.Jobs, dependencies.Providers = services.Queue, services.providerServices.all()
 	dependencies.Backups.UseQueue(services.Queue, parts.Settings)
 	services.backups = dependencies.Backups

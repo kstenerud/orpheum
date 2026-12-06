@@ -127,7 +127,7 @@ address is on the server's network is left out of it (the owner, 2026-10-12). Op
 | U2 | The ceiling: kept per playback, sent as `Orpheum-Ceiling-Kbps` on every chunk, obeyed by the player's controller | BUILT 2026-10-12: `CeilingHeader`, `Choosing.obeyServer`, `chunks.Service.Ladder` |
 | U3 | Lowering and raising (§4), as a pure function of the playbacks, their needs and the share, and the 5 s watch that applies it | BUILT 2026-10-12: `internal/core/playback/lowering.go`, `KeepUnderShare` every 5 s |
 | U4 | D286 §4: a node too slow lowers onto a quality already made before evicting | BUILT 2026-10-12: `chunks.Service.MovePlayersBy`, `playback.Service.MoveOffStream`, a ceiling of 2 minutes |
-| U5 | Removing the newest member (§5): the hub's removal, the `uploadFull` close, the page's words | BUILT 2026-10-12: `together.Hub.SendAwayNewest`, `playback.Service.SendAwayBy`, the guest page's Join again |
+| U5 | Removing the newest member (§5): the hub's removal, the `uploadFull` close, the page's words | BUILT 2026-10-12: `together.Hub.SendAwayNewest`, `playback.Groups` (the playback service's `Parts.Groups`), the guest page's Join again |
 | U6 | A VQ item: the owner's devices on a setting set low on purpose, watching qualities fall, merge and rise, and the newest member removed | device |
 
 ## The owner's answers
