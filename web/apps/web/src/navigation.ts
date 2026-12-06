@@ -2,6 +2,7 @@
 
 import { isOnTelevision as isThisATelevision } from "./input-mode.ts";
 import { movedPath, parseRoute, routeHref, routeOfHref, type Route } from "./router.ts";
+import { noteStartEntered } from "./start-marks.ts";
 
 /** What navigation reads and writes: the browser's location and history, or a test's. */
 export interface Place {
@@ -256,17 +257,36 @@ function showMovedAtItsPlace(place: Place): void {
   }
 }
 
+/**
+ * Whether a route's change from before to after enters a Play page, or another film's: a start's
+ * way to its page begins there (start-marks.ts).
+ */
+export function entersPlay(before: Route, after: Route): boolean {
+  return after.screen === "play" && (before.screen !== "play" || before.fileId !== after.fileId);
+}
+
+/**
+ * The route after, noting a start's way to its Play page as beginning when after enters one
+ * (entersPlay); or, with no route before, a page loaded at it, at the page's own start.
+ */
+function notingWayToPlay(before: Route | undefined, after: Route): Route {
+  if (before === undefined ? after.screen === "play" : entersPlay(before, after)) {
+    noteStartEntered(before === undefined ? 0 : performance.now());
+  }
+  return after;
+}
+
 /** Navigation among the pages' own entries, over a place whose held entries are kept apart. */
 function createPageNavigation(place: Place, isOnTelevision: boolean): PageNavigation {
   const readRoute = (): Route => parseRoute(place.location.pathname, place.location.search);
   showMovedAtItsPlace(place);
-  let current = readRoute();
+  let current = notingWayToPlay(undefined, readRoute());
   let depth = isOnTelevision ? layBase(place, current) : depthOf(place.history.state);
   const listeners = new Set<() => void>();
   const leavingListeners = new Set<() => void>();
   const baseListeners = new Set<() => void>();
   const rereadRoute = (): void => {
-    current = readRoute();
+    current = notingWayToPlay(current, readRoute());
     depth = depthOf(place.history.state);
     for (const listener of listeners) {
       listener();

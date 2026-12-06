@@ -7,6 +7,8 @@
  * architecture audit of 2026-11-10, Playback 2).
  */
 
+import { takeStartMarks, type BeforeAsk } from "./start-marks.ts";
+
 /**
  * When a playback's player asked how its file plays, and was answered, on the page's clock; and the
  * last steps of the film page's preload that loaded its first buffer, where one did (D260 §3).
@@ -15,6 +17,8 @@ export interface DecisionTimes {
   readonly askedMs: number;
   readonly decidedMs: number;
   readonly preloadSteps?: string | undefined;
+  /** Where its start's time went before it asked, where its way to the Play page was noted (start-marks.ts). */
+  readonly beforeAsk?: BeforeAsk | undefined;
 }
 
 /** How many playbacks' decision times a tab keeps, the newest: more than a person starts at once. */
@@ -29,10 +33,12 @@ const decisionTimesByToken = new Map<string, DecisionTimes>();
 /**
  * Keeps when a playback's player asked how its file plays and was answered, askedMs and decidedMs
  * from performance.now(), so its reports can say how long it took to start playing; and what the
- * film page's preload did before it, where one did.
+ * film page's preload did before it, where one did; and the marks of the way to its Play page
+ * before it asked, which it takes (takeStartMarks).
  */
 export function noteDecisionTimes(mediaToken: string, times: DecisionTimes): void {
-  decisionTimesByToken.set(mediaToken, times);
+  const beforeAsk = takeStartMarks(times.askedMs);
+  decisionTimesByToken.set(mediaToken, beforeAsk === undefined ? times : { ...times, beforeAsk });
   // A film page's warm-up that is never played is never told: the oldest are let go of, so the
   // tab keeps a few at most (the M4 closing audit, 2026-10-08).
   for (const oldest of decisionTimesByToken.keys()) {

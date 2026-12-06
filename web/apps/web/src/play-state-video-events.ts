@@ -8,11 +8,12 @@ import {
   type PlayEventContext,
   type PlayReporter,
   type SkippedBy,
+  startStepsOf,
   startupDeviceOf,
 } from "@orpheum/player";
 import { playerMovedItselfEvent, startGateOf, type components } from "@orpheum/sdk";
 
-import { decisionTimesOf, forgetDecisionTimes } from "./decision-times.ts";
+import { decisionTimesOf, forgetDecisionTimes, type DecisionTimes } from "./decision-times.ts";
 import { seekAskedEvent, soughtByOf } from "./seek-ahead.ts";
 import { startGateFieldsOf, timeSeeks } from "./seek-timing.ts";
 import { soundOf } from "./startup-sound.ts";
@@ -48,9 +49,13 @@ function startupListeners(
     return {};
   }
   let firstDataAtMs: number | undefined;
+  let metadataAtMs: number | undefined;
   let isTold = false;
   const sinceAsked = (ms: number): number => Math.max(0, Math.round(ms - times.askedMs));
   return {
+    loadedmetadata: () => {
+      metadataAtMs ??= performance.now();
+    },
     loadeddata: () => {
       firstDataAtMs ??= performance.now();
     },
@@ -71,6 +76,7 @@ function startupListeners(
         firstDataAfterMs: sinceAsked(firstDataAtMs ?? playingAtMs),
         playingAfterMs: sinceAsked(playingAtMs),
         ...preload,
+        ...startStepFields(times, startStepsOf(video), metadataAtMs),
         sound: soundOf(video),
         ...startGateFieldsOf(video),
         ...startupDeviceOf(globalThis.navigator, video),
@@ -78,6 +84,48 @@ function startupListeners(
     },
   };
 }
+
+/**
+ * Where a start's time went, for its report, each in whole ms: before its ask (DecisionTimes'
+ * beforeAsk), and after it, of a chunked player hls.js's first playlist, first media chunk and its
+ * own load, and first append (steps), or of a file played as it is, its metadata (metadataAtMs). A
+ * step not reached is absent (the owner, 2026-12-06, "measure where the time goes").
+ */
+export function startStepFields(
+  times: DecisionTimes,
+  steps: ReturnType<typeof startStepsOf>,
+  metadataAtMs: number | undefined,
+): StartStepFields {
+  const fields: StartStepFields = { ...times.beforeAsk };
+  const keep = (name: AfterAskField, ms: number | undefined, from = times.askedMs): void => {
+    if (ms !== undefined) {
+      fields[name] = Math.max(0, Math.round(ms - from));
+    }
+  };
+  if (steps === undefined) {
+    keep("metadataAfterMs", metadataAtMs);
+  } else {
+    keep("manifestAfterMs", steps.manifestMs);
+    keep("firstFragmentAfterMs", steps.firstFragmentMs);
+    keep("firstFragmentLoadMs", steps.firstFragmentLoadMs, 0);
+    keep("firstAppendAfterMs", steps.firstAppendMs);
+  }
+  return fields;
+}
+
+/** The fields of a start's report that say where its time went after it asked. */
+type AfterAskField =
+  | "manifestAfterMs"
+  | "metadataAfterMs"
+  | "firstFragmentAfterMs"
+  | "firstFragmentLoadMs"
+  | "firstAppendAfterMs";
+
+/** The fields of a start's report that say where its time went (startStepFields). */
+type StartStepFields = Pick<
+  components["schemas"]["StartupBody"],
+  "pressedBeforeAskMs" | "screenCodeMs" | "mountedBeforeAskMs" | AfterAskField
+>;
 
 /** Wraps a video's listener to hear only events from a video that holds media. */
 function whileHoldingMedia(video: HTMLVideoElement): (listener: () => void) => () => void {

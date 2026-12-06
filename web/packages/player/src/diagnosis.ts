@@ -62,6 +62,21 @@ interface Kept {
   samples: string;
   /** The codecs each buffer took, by its track ("video avc1.64001f"), the latest for each. */
   codecs: Map<string, string>;
+  /** When its start's steps were reached (StartSteps). */
+  start: StartSteps;
+}
+
+/**
+ * When a chunked playback's start reached each step, from its diagnosis's clock, performance.now():
+ * hls.js's first media playlist loaded, its first media chunk (not an init) loaded and how long that
+ * chunk's own load took, and its first append to a buffer; each undefined until it is (the owner,
+ * 2026-12-06, "measure where the time goes").
+ */
+export interface StartSteps {
+  manifestMs?: number;
+  firstFragmentMs?: number;
+  firstFragmentLoadMs?: number;
+  firstAppendMs?: number;
 }
 
 /** The longest a diagnosis's mapping may be, as the server takes it. */
@@ -110,6 +125,8 @@ interface StepData {
     readonly level: number;
     readonly sn: number | "initSegment";
     readonly type: string;
+    /** When its load began and ended, from performance.now(), as hls.js tells a loaded chunk. */
+    readonly stats?: { readonly loading: { readonly start: number; readonly end: number } };
   };
 }
 
@@ -153,13 +170,48 @@ function flushText(data: StepData): string {
   return `${data.type ?? "all"} flushed ${(data.startOffset ?? 0).toFixed(2)}-${endText}`;
 }
 
-/** Keeps each of stepEvents hls.js tells as the diagnosis's latest step. */
-function keepSteps(hls: DiagnosedHls, diagnosis: Kept): void {
+/**
+ * Keeps each of stepEvents hls.js tells as the diagnosis's latest step, and the first playlist and
+ * media chunk loaded as its start's (StartSteps), at nowMs.
+ */
+function keepSteps(hls: DiagnosedHls, diagnosis: Kept, nowMs: () => number): void {
   for (const event of stepEvents) {
     hls.on(event, (_event, data) => {
       keepStep(diagnosis, stepText(event, data));
+      Object.assign(diagnosis.start, startStepOf(diagnosis.start, { event, data }, nowMs));
     });
   }
+}
+
+/**
+ * The start's steps a step hls.js told reaches, at nowMs: its first playlist loaded, or its first
+ * media chunk loaded and that chunk's own load; none for any other.
+ */
+function startStepOf(
+  start: Readonly<StartSteps>,
+  told: { readonly event: string; readonly data: StepData },
+  nowMs: () => number,
+): StartSteps {
+  const levelLoaded: string = Hls.Events.LEVEL_LOADED;
+  const fragLoaded: string = Hls.Events.FRAG_LOADED;
+  const { event, data } = told;
+  if (event === levelLoaded) {
+    return start.manifestMs === undefined ? { manifestMs: nowMs() } : {};
+  }
+  const isFirstMediaChunk =
+    event === fragLoaded && data.frag !== undefined && data.frag.sn !== "initSegment";
+  return isFirstMediaChunk && start.firstFragmentMs === undefined
+    ? { firstFragmentMs: nowMs(), ...loadOf(data.frag.stats?.loading) }
+    : {};
+}
+
+/** A chunk's own load, from when hls.js began it to when it ended, where it tells both. */
+function loadOf(
+  loading: { readonly start: number; readonly end: number } | undefined,
+): Pick<StartSteps, "firstFragmentLoadMs"> {
+  return loading !== undefined && loading.start > 0 && loading.end >= loading.start
+    ? { firstFragmentLoadMs: loading.end - loading.start }
+    : {};
 }
 
 /** Keeps step as the diagnosis's latest, the stepsKept latest at most. */
@@ -262,13 +314,19 @@ export interface DiagnosedHls {
 
 /**
  * Keeps video's diagnosis as hls.js appends to its buffers and reports errors, and tells video by
- * playerBufferedFirstEvent as each playlist's first chunk is buffered.
+ * playerBufferedFirstEvent as each playlist's first chunk is buffered. Its start's steps are timed by
+ * nowMs (startStepsOf).
  */
-export function diagnose(hls: DiagnosedHls, video: EventTarget): void {
+export function diagnose(
+  hls: DiagnosedHls,
+  video: EventTarget,
+  nowMs: () => number = () => performance.now(),
+): void {
   const diagnosis = newKept();
   diagnoses.set(video, diagnosis);
-  keepSteps(hls, diagnosis);
+  keepSteps(hls, diagnosis, nowMs);
   hls.on(Hls.Events.BUFFER_APPENDED, (_event, data) => {
+    diagnosis.start.firstAppendMs ??= nowMs();
     const { video: picture, audio, audiovideo } = data.timeRanges;
     if (picture !== undefined) {
       diagnosis.video = rangesText(picture);
@@ -333,7 +391,13 @@ function newKept(): Kept {
     choicesClock: undefined,
     samples: "",
     codecs: new Map(),
+    start: {},
   };
+}
+
+/** When video's chunked start reached each of its steps, or undefined for a video not diagnosed. */
+export function startStepsOf(video: object): Readonly<StartSteps> | undefined {
+  return diagnoses.get(video)?.start;
 }
 
 /** Keeps the codecs each of hls.js's buffers takes in diagnosis, the latest for each track. */

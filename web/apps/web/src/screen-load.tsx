@@ -27,6 +27,7 @@ import { clientAssetsPrefix } from "./client-files.ts";
 import { copyToClipboard } from "./clipboard.ts";
 import { loaderOf } from "./loader-interface.ts";
 import { reloadsForNewerClient } from "./newer-client.ts";
+import { noteScreenCodeLoaded } from "./start-marks.ts";
 import { CopyWhatHappened } from "./what-happened.tsx";
 import { StatusNote } from "./status-note.tsx";
 
@@ -202,6 +203,7 @@ export async function loadScreenCode<T>(
   };
   try {
     const result = await timedLoad(load, nowMs, attempts);
+    noteScreenCodeLoaded(screen, startedMs, nowMs());
     reportIfSlow();
     return result;
   } catch {
@@ -209,6 +211,7 @@ export async function loadScreenCode<T>(
   }
   try {
     const result = await timedLoad(load, nowMs, attempts);
+    noteScreenCodeLoaded(screen, startedMs, nowMs());
     reportIfSlow();
     return result;
   } catch (cause: unknown) {

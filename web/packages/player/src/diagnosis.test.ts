@@ -13,6 +13,7 @@ import {
   rangesText,
   linkSamplesTextMost,
   samplesNoter,
+  startStepsOf,
   stepNoter,
   type DiagnosedHls,
 } from "./diagnosis.ts";
@@ -238,5 +239,44 @@ describe("what a stalled video held, for its report (D266)", () => {
     });
     mediaSource.dispatchEvent(new Event("endstreaming"));
     expect(diagnosisOf(video)?.mediaSourceState).toBe("stopped");
+  });
+});
+
+describe("where a chunked start's time went (the owner, 2026-12-06)", () => {
+  it("keeps when its first playlist, first media chunk and first append came, and the chunk's own load", () => {
+    const listeners = new Map<string, (event: string, data: unknown) => void>();
+    const hls = {
+      on: (event: string, listener: (event: string, data: unknown) => void) => {
+        listeners.set(event, listener);
+      },
+    } as unknown as DiagnosedHls;
+    const video = new EventTarget();
+    let nowMs = 100;
+    diagnose(hls, video, () => nowMs);
+    const tell = (event: string, data: unknown): void => {
+      listeners.get(event)?.("", data);
+    };
+    tell(Hls.Events.LEVEL_LOADED, { level: 0 });
+    nowMs = 300;
+    const loading = { start: 150, end: 290 };
+    tell(Hls.Events.FRAG_LOADED, {
+      frag: { level: 0, sn: "initSegment", type: "main", stats: { loading } },
+    });
+    expect(startStepsOf(video)?.firstFragmentMs).toBeUndefined();
+    nowMs = 400;
+    tell(Hls.Events.FRAG_LOADED, { frag: { level: 0, sn: 1, type: "main", stats: { loading } } });
+    nowMs = 450;
+    tell(Hls.Events.BUFFER_APPENDED, { timeRanges: {} });
+    nowMs = 900;
+    tell(Hls.Events.LEVEL_LOADED, { level: 1 });
+    tell(Hls.Events.FRAG_LOADED, { frag: { level: 1, sn: 2, type: "main" } });
+    tell(Hls.Events.BUFFER_APPENDED, { timeRanges: {} });
+    expect(startStepsOf(video)).toEqual({
+      manifestMs: 100,
+      firstFragmentMs: 400,
+      firstFragmentLoadMs: 140,
+      firstAppendMs: 450,
+    });
+    expect(startStepsOf(new EventTarget())).toBeUndefined();
   });
 });

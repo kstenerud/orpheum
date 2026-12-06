@@ -7,6 +7,7 @@ import { useMembership } from "./together-membership.ts";
 import { GroupFilmPage } from "./together-viewer.tsx";
 import { useHeldGuestSession } from "./together-voice.tsx";
 import { AsksWhatPlays, groupPlaysOf, type GroupPlays } from "./together-what-plays.tsx";
+import { useStartMounted } from "./start-marks.ts";
 
 /**
  * Whose a Play page's film is (D384 §2, D372 §9): for a signed-in guest in a Watch Together session
@@ -22,6 +23,7 @@ import { AsksWhatPlays, groupPlaysOf, type GroupPlays } from "./together-what-pl
  * on with the session's connection and voice, never asking again.
  */
 export function WhoseFilm(props: { readonly fileId: number; readonly own: ReactNode }): ReactNode {
+  useStartMounted(); // the Play page mounted, for its start's report
   const isHosting = useMembership(tabStorage, "host") !== undefined;
   const viewing = useMembership(browserStorage, "viewer");
   const { fileId } = props;
