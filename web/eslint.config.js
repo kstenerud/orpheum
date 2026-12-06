@@ -343,9 +343,10 @@ export default tseslint.config(
     },
   },
 
-  // The one module that calls .focus(): the helpers every other focus goes through.
+  // The one module that calls .focus(): the helpers every other focus goes through. A walk's own
+  // script (e2e) focuses as a test does, outside the app.
   {
-    files: ["apps/web/src/focus-navigation.ts"],
+    files: ["apps/web/src/focus-navigation.ts", "e2e/**"],
     rules: { "no-restricted-syntax": ["error", noDefaultExport, noEnum, noImportMetaEnv] },
   },
 
