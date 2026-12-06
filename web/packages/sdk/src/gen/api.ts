@@ -70,7 +70,8 @@ export interface paths {
         post?: never;
         delete?: never;
         options?: never;
-        head?: never;
+        /** What a GET of one stream's init or chunk would send, without it, held while its node makes it, for up to 30 s, then 425: a player's wait beside the quick 425 of its GET (D625 §2) */
+        head: operations["headChunkFile"];
         patch?: never;
         trace?: never;
     };
@@ -7364,6 +7365,81 @@ export interface operations {
         };
     };
     getChunkFile: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The player loads where a seek took it (D284 §2) */
+                "Orpheum-Sought"?: boolean;
+                /** @description A Watch Together viewer's membership, from a page on the discovery's origin */
+                "Orpheum-Viewer"?: string;
+                /** @description Part of an init or a chunk, bytes=N-M (D613) */
+                Range?: string;
+                /** @description The browser's Sec-Fetch-Site */
+                "Sec-Fetch-Site"?: string;
+            };
+            path: {
+                /** @description stream.m3u8, init.mp4 or a chunk, NNNNN.m4s */
+                fileName: string;
+                /** @description picture, a quality such as q1200k480p, or a sound such as sound0-96k or sound0-boost-96k */
+                streamName: string;
+                /** @description The playback's media token */
+                token: string;
+            };
+            cookie?: {
+                /** @description The media cookie sign-in sets over TLS, for an <img> */
+                "__Host-orpheum_media"?: string;
+                /** @description A Watch Together viewer's over TLS, set as their playback starts */
+                "__Host-orpheum_viewer"?: string;
+                /** @description The media cookie sign-in sets over plain HTTP, for an <img> */
+                orpheum_media?: string;
+                /** @description A Watch Together viewer's over plain HTTP, set as their playback starts */
+                orpheum_viewer?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A playlist, an init or a chunk */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.apple.mpegurl": unknown;
+                    "video/iso.segment": unknown;
+                    "video/mp4": unknown;
+                };
+            };
+            /** @description The part of an init or a chunk its Range asked for (D613) */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A stream the playback is not offered, or a file a stream has no place for */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not made yet: the film is being read for where it can be cut, or the chunk is being made; ask again after Retry-After */
+            425: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description diskFull: the machine's disk is too full to prepare the chunk, and an admin is told (D543); an ask after it has room again is made */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    headChunkFile: {
         parameters: {
             query?: never;
             header?: {

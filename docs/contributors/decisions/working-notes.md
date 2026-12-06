@@ -35085,8 +35085,8 @@ standard run then stopped.
 
 ## D625 — A chunk being made is waited for, not asked for on a clock: the core's held request wakes at the node's word
 
-**Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06: *"4: yes"*); the core's part
-**built**, the player's part **not built**.
+**Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06: *"4: yes"*); both parts
+**built** (§2 on 2026-12-06).
 
 **Context.** The owner (2026-12-06), of the player asking again every quarter second (D623 §1):
 *"What if instead of polling, the client first sent two requests: One to kick off the machinery
@@ -35107,4 +35107,8 @@ quarter second regardless.
 2. **The player waits for a chunk being made on a request of its own beside the quick 425**, and
    asks for the chunk again as that request answers; where it fails or outlasts its time, the
    player asks again every quarter second as in D623 §1. The 425 stays, answered at once (D250 §5):
-   the wait is never a chunk's download, so hls.js never takes it for a slow link. **Not built.**
+   the wait is never a chunk's download, so hls.js never takes it for a slow link. **Built:** the
+   wait is a HEAD of the chunk (`headChunkFile`), held by the core as a GET under AirPlay is, up to
+   `chunkHoldLongest` (30 s), answered with the chunk's head once made and 425 at the hold's end;
+   the player's stream controllers (`madeWaitingControllers`) send it by the SDK's `chunkMade`,
+   apart from hls.js's loader, and give it up after `chunkMadeWaitAtMostMs` (35 s).

@@ -11,6 +11,10 @@ import Hls, { type HlsConfig } from "hls.js";
 
 import { shiftingFragmentLoader, type SoundShift } from "./audio-shift.ts";
 import { shapedLoader, type LoaderClass } from "./link-shaping.ts";
+import type { FetchRequest } from "@orpheum/sdk";
+
+import { madeWaitBy, madeWaitingControllers } from "./chunk-made-wait.ts";
+import type { RequestSetup } from "./fetch-loader.ts";
 import { LinkWaits } from "./link-wait.ts";
 import { loadedPlaylistLoader, type StartingPlaylists } from "./loaded-playlists.ts";
 import { loadsNoChunkAgain } from "./no-chunk-again.ts";
@@ -43,16 +47,31 @@ export function chunkLoader(
  */
 export function chunkedHls(
   config: Partial<HlsConfig>,
-  options: { readonly loadedPlaylists?: StartingPlaylists | undefined },
+  options: {
+    readonly loadedPlaylists?: StartingPlaylists | undefined;
+    /** The fetch every load is made by, where the page gives one (chunkedHlsConfig). */
+    readonly fetch?: FetchRequest | undefined;
+  },
   parts: {
     readonly soundShift: SoundShift;
     readonly abr: { readonly controller: HlsConfig["abrController"] };
+    /**
+     * What each request carries, which the wait beside a chunk's 425 for the core to make it carries
+     * too (madeWaitBy, D625 §2); none, a chunk being made is asked for again every 250 ms.
+     */
+    readonly requests?: Pick<RequestSetup, "headersOf">;
   },
 ): { readonly hls: Hls; readonly readAhead: StartReadAhead; readonly linkWaits: LinkWaits } {
   const readAhead = new StartReadAhead();
   const linkWaits = new LinkWaits(() => performance.now()); // hls.js's clock for its loads
+  const waitForMade = parts.requests && madeWaitBy(parts.requests.headersOf, options.fetch);
   const hls = new Hls({
     ...config,
+    ...(waitForMade === undefined
+      ? {}
+      : madeWaitingControllers((url, signal) =>
+          linkWaits.heldByTheCore(url, waitForMade(url, signal)),
+        )),
     fLoader: chunkLoader({ soundShift: parts.soundShift, readAhead, linkWaits }, config.loader),
     pLoader: loadedPlaylistLoader(
       options.loadedPlaylists,

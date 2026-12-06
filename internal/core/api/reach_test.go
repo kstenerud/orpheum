@@ -190,7 +190,7 @@ func TestReach_EveryOperationChecksReachIsAnAdminsOrHoldsNoLibraryContent(t *tes
 		"listLibraries",
 		"getFileAvailability", "getFileWaits", "getSubtitleCandidates", "fetchFileSubtitle", "startPlayback",
 		"getDirect",
-		"headDirect", "getChunksMasterPlaylist", "getChunkFile",
+		"headDirect", "getChunksMasterPlaylist", "getChunkFile", "headChunkFile",
 		// An AirPlay grant serves a playback's chunks as the token does, its holder's reach read
 		// again at each request (airPlayPlayback), and its film alone.
 		"getAirPlayMasterPlaylist", "getAirPlayFile",

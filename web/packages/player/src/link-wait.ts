@@ -8,7 +8,9 @@
  * and the link's otherwise, a request no answer of which has come yet among it: that answer is small
  * and immediate, so one not come is the network's trouble (the owner, 2026-11-17; D506 §4). A chunk
  * answered 425 is the server's until its head comes, or until makingLapsesAfterMs passes with no 425
- * again: hls.js asks again every second or two, and a chunk not asked again was given up. A wait is
+ * again and no wait for it held by the core (heldByTheCore, D625 §2): hls.js asks again at the
+ * latest a quarter second after a 425 or a held wait's answer, and a chunk not asked again was given
+ * up. A wait is
  * watched from when the page's spinner shows: the picture and sound chunks then on their way and each
  * asked for after, a start's second picture chunk among them (D502 §2), each kept once it has come,
  * until the wait ends; one that failed, timed out or was given up is waited on no more, and the
@@ -184,6 +186,8 @@ export class LinkWaits {
   readonly #heads = new Map<string, Head>();
   /** The chunks the server makes, by URL: when it last answered one 425. */
   readonly #making = new Map<string, number>();
+  /** The chunks a wait held by the core is on its way for, by URL: how many such waits. */
+  readonly #held = new Map<string, number>();
   /** When the server last made a chunk it was making: its head came, or its 425 lapsed. */
   #madeAtMs = Number.NEGATIVE_INFINITY;
   readonly #nowMs: () => number;
@@ -211,6 +215,26 @@ export class LinkWaits {
         this.#watched.delete(loads);
       },
     };
+  }
+
+  /**
+   * The core holds held, a wait for the chunk at url, which it makes (D625 §2): the chunk is the
+   * server's to make while it is held, its 425 lapsing only from its answer, as the core may hold it
+   * 30 s. Returns held, followed.
+   */
+  heldByTheCore<Answer>(url: string, held: Promise<Answer>): Promise<Answer> {
+    this.#held.set(url, (this.#held.get(url) ?? 0) + 1);
+    return held.finally(() => {
+      const count = (this.#held.get(url) ?? 1) - 1;
+      if (count > 0) {
+        this.#held.set(url, count);
+      } else {
+        this.#held.delete(url);
+      }
+      if (this.#making.has(url)) {
+        this.#making.set(url, this.#nowMs());
+      }
+    });
   }
 
   /** The class of loader that loads by carrier, each chunk's load followed for the waits watched. */
@@ -256,11 +280,11 @@ export class LinkWaits {
 
   /**
    * Whether the server makes a chunk at nowMs: one answered 425 whose head has not come since, on its
-   * load asked again, and whose 425 has not lapsed (makingLapsesAfterMs).
+   * load asked again, and whose 425 has not lapsed (makingLapsesAfterMs) nor its wait is held.
    */
   #isMaking(nowMs: number): boolean {
     for (const [url, atMs] of this.#making) {
-      if (nowMs - atMs >= makingLapsesAfterMs) {
+      if (nowMs - atMs >= makingLapsesAfterMs && !this.#held.has(url)) {
         this.#made(url, atMs + makingLapsesAfterMs);
       }
     }

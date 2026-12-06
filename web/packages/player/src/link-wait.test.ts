@@ -201,6 +201,30 @@ describe("a wait for data, its chunks as they come over the link", () => {
     expect(watch.read()).toEqual({ arrivedBytes: 0, neededBytes: 0, linksForMs: 1000 });
   });
 
+  // D625 §2: the player waits for a chunk being made on a request the core holds up to 30 s; the 425
+  // is the core's all that while, not the link's after five seconds.
+  it("is the server's while the core holds a wait for its chunk, its 425 lapsing from the answer", async () => {
+    const { waits, ask, clock } = waitsOnADrivenLink();
+    const watch = waits.watch();
+    clock.nowMs = 100;
+    ask("/c/0.m4s", "main").tooEarly(100);
+    let answer = (): void => undefined;
+    const held = waits.heldByTheCore(
+      "/c/0.m4s",
+      new Promise<void>((resolve) => {
+        answer = resolve;
+      }),
+    );
+    clock.nowMs = 30_000;
+    expect(watch.read()).toBeUndefined();
+    answer();
+    await held;
+    clock.nowMs = 30_000 + makingLapsesAfterMs - 1;
+    expect(watch.read()).toBeUndefined();
+    clock.nowMs = 30_000 + makingLapsesAfterMs + 1000;
+    expect(watch.read()).toEqual({ arrivedBytes: 0, neededBytes: 0, linksForMs: 1000 });
+  });
+
   it("takes no 425's head for its chunk's length", () => {
     const { waits, ask, clock } = waitsOnADrivenLink();
     const watch = waits.watch();

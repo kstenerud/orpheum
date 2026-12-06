@@ -12361,6 +12361,151 @@
           "Playback"
         ],
         "x-orpheum-capability": "media"
+      },
+      "head": {
+        "operationId": "headChunkFile",
+        "parameters": [
+          {
+            "description": "The media cookie sign-in sets over plain HTTP, for an \u003cimg\u003e",
+            "in": "cookie",
+            "name": "orpheum_media",
+            "schema": {
+              "description": "The media cookie sign-in sets over plain HTTP, for an \u003cimg\u003e",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The media cookie sign-in sets over TLS, for an \u003cimg\u003e",
+            "in": "cookie",
+            "name": "__Host-orpheum_media",
+            "schema": {
+              "description": "The media cookie sign-in sets over TLS, for an \u003cimg\u003e",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A Watch Together viewer's over plain HTTP, set as their playback starts",
+            "in": "cookie",
+            "name": "orpheum_viewer",
+            "schema": {
+              "description": "A Watch Together viewer's over plain HTTP, set as their playback starts",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A Watch Together viewer's over TLS, set as their playback starts",
+            "in": "cookie",
+            "name": "__Host-orpheum_viewer",
+            "schema": {
+              "description": "A Watch Together viewer's over TLS, set as their playback starts",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The browser's Sec-Fetch-Site",
+            "in": "header",
+            "name": "Sec-Fetch-Site",
+            "schema": {
+              "description": "The browser's Sec-Fetch-Site",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A Watch Together viewer's membership, from a page on the discovery's origin",
+            "in": "header",
+            "name": "Orpheum-Viewer",
+            "schema": {
+              "description": "A Watch Together viewer's membership, from a page on the discovery's origin",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The playback's media token",
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "description": "The playback's media token",
+              "type": "string"
+            }
+          },
+          {
+            "description": "picture, a quality such as q1200k480p, or a sound such as sound0-96k or sound0-boost-96k",
+            "in": "path",
+            "name": "streamName",
+            "required": true,
+            "schema": {
+              "description": "picture, a quality such as q1200k480p, or a sound such as sound0-96k or sound0-boost-96k",
+              "type": "string"
+            }
+          },
+          {
+            "description": "stream.m3u8, init.mp4 or a chunk, NNNNN.m4s",
+            "in": "path",
+            "name": "fileName",
+            "required": true,
+            "schema": {
+              "description": "stream.m3u8, init.mp4 or a chunk, NNNNN.m4s",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The player loads where a seek took it (D284 §2)",
+            "in": "header",
+            "name": "Orpheum-Sought",
+            "schema": {
+              "description": "The player loads where a seek took it (D284 §2)",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Part of an init or a chunk, bytes=N-M (D613)",
+            "in": "header",
+            "name": "Range",
+            "schema": {
+              "description": "Part of an init or a chunk, bytes=N-M (D613)",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.apple.mpegurl": {},
+              "video/iso.segment": {},
+              "video/mp4": {}
+            },
+            "description": "A playlist, an init or a chunk"
+          },
+          "206": {
+            "description": "The part of an init or a chunk its Range asked for (D613)"
+          },
+          "404": {
+            "description": "A stream the playback is not offered, or a file a stream has no place for"
+          },
+          "425": {
+            "description": "Not made yet: the film is being read for where it can be cut, or the chunk is being made; ask again after Retry-After"
+          },
+          "507": {
+            "description": "diskFull: the machine's disk is too full to prepare the chunk, and an admin is told (D543); an ask after it has room again is made"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "media": []
+          },
+          {
+            "membership": []
+          }
+        ],
+        "summary": "What a GET of one stream's init or chunk would send, without it, held while its node makes it, for up to 30 s, then 425: a player's wait beside the quick 425 of its GET (D625 §2)",
+        "tags": [
+          "Playback"
+        ],
+        "x-orpheum-capability": "media"
       }
     },
     "/bytes/media/direct/{token}": {

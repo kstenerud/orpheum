@@ -762,15 +762,15 @@ export function playChunked(
     room,
   );
   const seeks = markSeeks(video);
-  const soundShift = new SoundShift();
-  const config = chunkedHlsConfig({ ...options, ...requestsFollowing(abr, seeks), firstPieces });
-  const { hls, readAhead, linkWaits } = chunkedHls(config, options, { soundShift, abr });
+  const requests = { ...options, ...requestsFollowing(abr, seeks), firstPieces };
+  const parts = { soundShift: new SoundShift(), abr, requests: requestSetupOf(requests) };
+  const { hls, readAhead, linkWaits } = chunkedHls(chunkedHlsConfig(requests), options, parts);
   const stopLoadingOn = failOrLoadOn(hls, video, { abr, onFailed: options.onFailed });
   diagnose(hls, video);
   const soundChoice = switchingSoundInPlace(hls, options.startAudioRenditionIndex, video);
   tellOwnMoves(hls, video);
   const linkKbps = tellChunkedLoading(hls, video, () => choosingOf(abr));
-  const follow = { abr, room, soundShift, ...aheadOptionsOf(options) };
+  const follow = { abr, room, soundShift: parts.soundShift, ...aheadOptionsOf(options) };
   const followed = followAheadGroupSoundAndStalls(hls, video, follow);
   const stops = [...followed.stops, seeks.stop, stopLoadingOn, readAhead.stop];
   stops.push(

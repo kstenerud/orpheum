@@ -201,7 +201,15 @@ type byteAnswer struct {
 // getBytePath GETs a byte path, by the header or the media cookie, with a Range when one is given.
 func (harness testHarness) getBytePath(t *testing.T, url, token string, byCookie bool, byteRange string) byteAnswer {
 	t.Helper()
-	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, harness.httpServer.URL+url, http.NoBody)
+	return harness.askBytePath(t, http.MethodGet, url, token, byCookie, byteRange)
+}
+
+// askBytePath asks a byte path by method, as getBytePath does.
+func (harness testHarness) askBytePath(
+	t *testing.T, method, url, token string, byCookie bool, byteRange string,
+) byteAnswer {
+	t.Helper()
+	request, err := http.NewRequestWithContext(t.Context(), method, harness.httpServer.URL+url, http.NoBody)
 	if err != nil {
 		t.Fatal(err)
 	}

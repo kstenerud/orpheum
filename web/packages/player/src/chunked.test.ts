@@ -620,6 +620,35 @@ describe("a chunked playback's picture chunks, as a freeze of its picture reads 
   });
 });
 
+// D625 §2: a chunk the core answered 425 is waited for on a HEAD the core holds, by stream
+// controllers of the playback's own (madeWaitingControllers).
+describe("a chunked playback's chunks the core is making", () => {
+  it("are waited for by its picture's and its sound's stream controllers", () => {
+    vi.spyOn(Hls, "isSupported").mockReturnValue(true);
+    vi.spyOn(Hls.prototype, "loadSource").mockImplementation(() => undefined);
+    const attached = vi.spyOn(Hls.prototype, "attachMedia").mockImplementation(() => undefined);
+    const video = Object.assign(new EventTarget(), {
+      currentTime: 0,
+      paused: true,
+      readyState: 0,
+      canPlayType: () => "",
+    }) as unknown as HTMLVideoElement;
+    const playback = playChunked(video, "/api/v1/chunks/token/master.m3u8", {
+      onFailed: () => undefined,
+      startAtBps: 1_992_000,
+      startPositionS: 0,
+      monotonicMs: () => 0,
+      fetch: () => new Promise<Response>(() => undefined),
+    });
+    const config = (attached.mock.contexts[0] as Hls | undefined)?.config;
+    playback.destroy();
+    vi.restoreAllMocks();
+    expect(config?.streamController).not.toBe(Hls.DefaultConfig.streamController);
+    expect(config?.audioStreamController).not.toBe(Hls.DefaultConfig.audioStreamController);
+    expect(config?.streamController.prototype).toBeInstanceOf(Hls.DefaultConfig.streamController);
+  });
+});
+
 describe("a playback's chunk loader", () => {
   it("asks for the start's second picture chunk as it asks for the first", () => {
     const urls: string[] = [];

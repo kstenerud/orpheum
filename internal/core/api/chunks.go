@@ -48,6 +48,11 @@ const streamPlaylistName = "stream.m3u8"
 // of megabits for one of kilobits (D250 §5).
 const chunkAskEvery = 250 * time.Millisecond
 
+// chunkHoldLongest is the longest a request is held for a chunk not made yet: chunkHoldMs's most,
+// an AirPlay grant's hold (airPlayHold), and a player's wait for a chunk being made (headChunkFile,
+// D625 §2). A player over WebRTC hears from a request at least this often (silentAtMostMs).
+const chunkHoldLongest = 30 * time.Second
+
 func (server *Server) registerChunks() {
 	responses := map[string]*huma.Response{
 		"200": {Description: "A playlist, an init or a chunk", Content: map[string]*huma.MediaType{
@@ -75,6 +80,14 @@ func (server *Server) registerChunks() {
 		Tags: []string{tagPlayback}, Responses: responses,
 		Extensions: callableBy(capabilityMedia, schemeSession, schemeMedia, schemeMembership),
 	}, server.getChunkFile)
+	huma.Register(server.humaAPI, huma.Operation{
+		OperationID: "headChunkFile", Method: http.MethodHead,
+		Path: "/bytes/media/chunks/{token}/{streamName}/{fileName}",
+		Summary: "What a GET of one stream's init or chunk would send, without it, held while its node makes " +
+			"it, for up to 30 s, then 425: a player's wait beside the quick 425 of its GET (D625 §2)",
+		Tags: []string{tagPlayback}, Responses: responses,
+		Extensions: callableBy(capabilityMedia, schemeSession, schemeMedia, schemeMembership),
+	}, server.headChunkFile)
 }
 
 // chunksPlayback is the playback a media token refers to, for its film's chunks: the holder the HLS
@@ -180,12 +193,29 @@ func (server *Server) getChunkFile(ctx context.Context, input *ChunkFileInput) (
 	return server.chunkFileOf(ctx, dependencies, input.Token, chunked, asked, 0)
 }
 
+// headChunkFile answers HEAD /bytes/media/chunks/{token}/{streamName}/{fileName}: the head a GET would
+// send, held while the init or chunk is made, for up to chunkHoldLongest, then 425. It is a player's
+// wait for a chunk its GET was answered 425 for, so it asks again as soon as the chunk is made, not on
+// a timer, and the wait is apart from the GET, which hls.js would count as the chunk's download
+// (D625 §2, D250 §5).
+func (server *Server) headChunkFile(ctx context.Context, input *ChunkFileInput) (*huma.StreamResponse, error) {
+	dependencies, chunked, err := server.chunksPlayback(ctx, input.MediaCredentials, input.Token)
+	if err != nil {
+		return nil, err
+	}
+	asked := chunkFileAsked{
+		streamName: input.StreamName, fileName: input.FileName, isSought: input.IsSought, byteRange: input.Range,
+		isHead: true,
+	}
+	return server.chunkFileOf(ctx, dependencies, input.Token, chunked, asked, chunkHoldLongest)
+}
+
 // chunkFileAsked is the file of a playback's chunks a request asks for: its stream, its name,
-// whether the player loads where a seek took it, and the part of it asked for, its Range, empty for
-// the whole (D613).
+// whether the player loads where a seek took it, the part of it asked for, its Range, empty for
+// the whole (D613), and whether only its head is, a wait for it being made (D625 §2).
 type chunkFileAsked struct {
 	streamName, fileName string
-	isSought             bool
+	isSought, isHead     bool
 	byteRange            string
 }
 
@@ -210,7 +240,8 @@ func (server *Server) chunkFileOf(
 	if asked.isSought {
 		file = file.AsSought()
 	}
-	isFirstOfPlayback := dependencies.Playback.Fetched(token, file)
+	// A head is no fetch of it: the GET that follows its wait is (playback.Service.Fetched).
+	isFirstOfPlayback := !asked.isHead && dependencies.Playback.Fetched(token, file)
 	if sound, hasSound := dependencies.Playback.SoundOf(token); hasSound && !file.IsSound() {
 		if err = dependencies.Chunks.WantAlongside(ctx, file, sound); err != nil {
 			return nil, server.chunksError(ctx, "have a jump's sound made with its picture", err)
@@ -218,16 +249,34 @@ func (server *Server) chunkFileOf(
 	}
 	return server.relayChunkFile(ctx, dependencies, file, chunkRelay{
 		byteRange: asked.byteRange, holdAtLeast: holdAtLeast, isFirstOfPlayback: isFirstOfPlayback,
+		isHead: asked.isHead,
 	})
 }
 
 // chunkRelay is how a store's file is relayed: the part of it asked for, none for all of it; how long
 // it is held at least while it is not made yet; and whether it is the first of its kind its playback
-// asked for (playback.Service.Fetched), whose wait is logged whatever it was.
+// asked for (playback.Service.Fetched), whose wait is logged whatever it was; and whether only its
+// head is relayed, a player's wait for it being made (headChunkFile).
 type chunkRelay struct {
-	byteRange         string
-	holdAtLeast       time.Duration
-	isFirstOfPlayback bool
+	byteRange                 string
+	holdAtLeast               time.Duration
+	isFirstOfPlayback, isHead bool
+}
+
+// method is the method its node is asked by: a head's for a head, the file's otherwise.
+func (relaying chunkRelay) method() string {
+	if relaying.isHead {
+		return http.MethodHead
+	}
+	return http.MethodGet
+}
+
+// waitFrom is the relay's wait, begun at askedAt, to log; hasLooked, whether its run was looked for.
+func (relaying chunkRelay) waitFrom(askedAt time.Time, hasLooked bool) *chunkWait {
+	return &chunkWait{
+		askedAt: askedAt, isFirstOfPlayback: relaying.isFirstOfPlayback, hasLooked: hasLooked,
+		isHead: relaying.isHead,
+	}
 }
 
 // errNotMadeYet is a store's file its node does not have: not made yet.
@@ -256,7 +305,7 @@ func (server *Server) relayChunkFile(
 	if byteRange != "" {
 		header.Set("Range", byteRange)
 	}
-	request := relayRequest{http.MethodGet, source, header, cacheForADay}
+	request := relayRequest{relaying.method(), source, header, cacheForADay}
 	hold, err := dependencies.Settings.Int(ctx, settings.ChunkHoldMs)
 	if err != nil {
 		return nil, server.settingsError(ctx, "read "+string(settings.ChunkHoldMs), err)
@@ -266,7 +315,7 @@ func (server *Server) relayChunkFile(
 	var wait *chunkWait
 	if relaying.isFirstOfPlayback {
 		// Logged however it ends, from now: its start waited on it.
-		wait = &chunkWait{askedAt: askedAt, isFirstOfPlayback: true}
+		wait = relaying.waitFrom(askedAt, false)
 	}
 	// Watched from before each ask of the node, so a chunk made while it is asked wakes the wait at
 	// once: the node says it made one as it does (the owner, 2026-12-06).
@@ -288,11 +337,10 @@ func (server *Server) relayChunkFile(
 		}
 		if wait == nil || !wait.hasLooked {
 			if unreachable := server.unreachableFilm(ctx, dependencies, file.FileID()); unreachable != nil {
-				server.logChunkWait(ctx, dependencies, file,
-					&chunkWait{askedAt: askedAt, isFirstOfPlayback: relaying.isFirstOfPlayback}, chunkWaitFailed)
+				server.logChunkWait(ctx, dependencies, file, relaying.waitFrom(askedAt, false), chunkWaitFailed)
 				return nil, unreachable
 			}
-			wait = &chunkWait{askedAt: askedAt, isFirstOfPlayback: relaying.isFirstOfPlayback, hasLooked: true}
+			wait = relaying.waitFrom(askedAt, true)
 			wait.run, wait.isCovered = dependencies.Chunks.CoveringRun(file)
 		}
 		if !dependencies.Clock.Now().Before(giveUpAt) {
@@ -348,8 +396,9 @@ type chunkWait struct {
 	isCovered bool
 	// isFirstOfPlayback is whether the file is the first of its kind its playback asked for, logged at
 	// info whatever its wait; hasLooked, whether the run covering it was looked for, once it was not
-	// made at the first ask.
-	isFirstOfPlayback, hasLooked bool
+	// made at the first ask; isHead, whether it is a player's wait for it being made (headChunkFile),
+	// logged so, apart from the GETs that fetch it.
+	isFirstOfPlayback, hasLooked, isHead bool
 }
 
 // How a wait for a file not made yet ended: relayed once made; the player told to ask again after
@@ -398,6 +447,9 @@ func (server *Server) logChunkWait(
 	}
 	if wait.isFirstOfPlayback {
 		attributes = append(attributes, "isFirstOfPlayback", true)
+	}
+	if wait.isHead {
+		attributes = append(attributes, "isHead", true)
 	}
 	if wait.isCovered {
 		attributes = append(attributes, "runFirstChunk", wait.run.First, "runLastChunk", wait.run.Last,
