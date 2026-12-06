@@ -268,38 +268,76 @@ const loadAheadAfterMs = 1000;
 /** How long the browser's idle is waited for once loadAheadAfterMs has passed, at most, in ms. */
 const loadAheadIdleWithinMs = 2000;
 
+/**
+ * How long a list of films and series shows before the Play page's code is asked for too, in ms: past
+ * its posters, which a Fire TV fetches over the same link (warm-play.ts's wait, for the same reason).
+ */
+export const playAheadOfAListAfterMs = 5000;
+
 /** The screens whose code loads ahead on a page, by what the page leads to. */
 export type LoadedAhead = "play" | "film-and-series";
 
+/** Code loaded ahead: its screens, and how long the page shows before they are asked for, in ms. */
+interface AheadStep {
+  readonly screens: readonly { isLoaded(): boolean; preload(): Promise<unknown> }[];
+  readonly afterMs: number;
+}
+
+/** What loads ahead on a page, in steps: a list's Play code after its pages' code and its posters. */
+function aheadSteps(ahead: LoadedAhead | undefined): readonly AheadStep[] {
+  switch (ahead) {
+    case undefined:
+      return [];
+    case "play":
+      return [{ screens: [play], afterMs: loadAheadAfterMs }];
+    case "film-and-series":
+      return [
+        { screens: [title, series], afterMs: loadAheadAfterMs },
+        { screens: [play], afterMs: playAheadOfAListAfterMs },
+      ];
+  }
+}
+
 /**
  * Loads ahead the code of the pages this one leads to (Play from a film's or a series' page; a film's
- * and a series' page from a list of them), once it has shown for loadAheadAfterMs and the browser is
+ * and a series' page from a list of them, and Play too, which a list's Play links lead to, after
+ * playAheadOfAListAfterMs), once it has shown for loadAheadAfterMs and the browser is
  * idle, so the next page draws at once and asks for its answer, never waiting on its code first: a
  * lazy screen suspends once even when its module is in (the web client's architecture audit of
- * 2026-11-10, Playback 3; the client-server audit of 2026-11-13, finding 11). A page left before then
- * loads nothing; undefined loads nothing ahead.
+ * 2026-11-10, Playback 3; the client-server audit of 2026-11-13, finding 11), and React shows a page
+ * that suspended no sooner than 300 ms after its placeholder: every Play pressed on Home asked for
+ * its playback 290 ms after its page drew (staging, 2026-12-06; the owner chose loading ahead). A
+ * page left before then loads nothing; undefined loads nothing ahead.
  */
 export function useLoadsAhead(ahead: LoadedAhead | undefined): void {
   useEffect(() => {
-    const screens =
-      ahead === undefined ? [] : { play: [play], "film-and-series": [title, series] }[ahead];
-    const toLoad = screens.filter((screen) => !screen.isLoaded());
-    if (toLoad.length === 0) {
-      return undefined;
-    }
-    let stopIdle: (() => void) | undefined = undefined;
-    const timer = setTimeout(() => {
-      stopIdle = whenIdle(() => {
-        for (const screen of toLoad) {
-          void screen.preload();
-        }
-      }, loadAheadIdleWithinMs);
-    }, loadAheadAfterMs);
+    const stops = aheadSteps(ahead).map(loadsWhenIdle);
     return () => {
-      clearTimeout(timer);
-      stopIdle?.();
+      for (const stop of stops) {
+        stop();
+      }
     };
   }, [ahead]);
+}
+
+/** Asks for a step's code not loaded yet once its time has passed and the browser is idle; returns the stop. */
+function loadsWhenIdle({ screens, afterMs }: AheadStep): () => void {
+  const toLoad = screens.filter((screen) => !screen.isLoaded());
+  if (toLoad.length === 0) {
+    return () => undefined;
+  }
+  let stopIdle: (() => void) | undefined = undefined;
+  const timer = setTimeout(() => {
+    stopIdle = whenIdle(() => {
+      for (const screen of toLoad) {
+        void screen.preload();
+      }
+    }, loadAheadIdleWithinMs);
+  }, afterMs);
+  return () => {
+    clearTimeout(timer);
+    stopIdle?.();
+  };
 }
 
 /** Whether a film's and a series' pages' code has loaded, ahead or as they were shown. */
