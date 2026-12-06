@@ -379,8 +379,8 @@ export class Choosing<Chunk extends FollowedChunk> {
   }
 
   /** A chunk of level the browser refused to append: it and every quality above are chosen no more. */
-  appendRefused(level: number): void {
-    this.#ceiling.appendRefused(level);
+  appendRefused(level: number, positionS: number): void {
+    this.#ceiling.appendRefused(level, positionS);
   }
 
   /**

@@ -35244,3 +35244,23 @@ place with the solo window, and then seeks to the group's place exactly, inside 
 loaded.
 
 **Not decided.** §5's cases.
+
+## D629 — A picture the browser refused to append is reported as one given up
+
+**Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06, *"Yes to your recommendations"*,
+of the lead's proposal); **built**. Extends D266 §4 and D493, whose report and whose keeping it
+uses.
+
+**Context.** A Fire TV Stick refuses film 219's own picture at its init as it is appended. The
+player drops that quality for the playback (`appendRefused`) and hls.js rebuilds the media one
+quality down, but the core was not told: every later start of the film on that device offered its
+own picture again, to be refused once and rebuilt, some seconds of each start.
+
+**Decision.** A quality the browser refused to append is reported to the core as a quality the
+player gave up is (`onUnplayable`). Where it is the film's own picture the core keeps it by device
+and file (`own_picture_given_up`, D493) and offers that device the picture no more, until the
+device or the file goes or a rescan discards what the app made of the file (D535 §10).
+
+**Consequences.** A refusal that was of the moment and not of the picture stays with the device as
+a lasting one does; nothing tells them apart. The player loads nothing again of its own on a
+refusal, hls.js's recovery being the one rebuild.

@@ -218,10 +218,10 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   no case for it either. Each attempt and its outcome is noted (the owner, 2026-10-29).
   `decode-recovery.test.ts`. A chunk of picture the browser refuses to append, which hls.js does not
   make fatal but recovers itself, switching down and rebuilding the media, leaves its quality, with
-  every one above it, never chosen again in that playback (`isAppendRefused`, `appendRefused`), but
-  is not reported, so the next start is offered it again: a Fire TV stick refused film 219's own
-  picture and stepped back up to it 42 s later, to be refused again (staging, 2026-12-06;
-  `abr-refused.test.ts`).
+  every one above it, never chosen again in that playback (`isAppendRefused`, `appendRefused`), and
+  is reported as a quality given up is, so a film's own picture refused is not offered that device
+  again (D629): a Fire TV stick refused film 219's own picture and stepped back up to it 42 s later,
+  to be refused again (staging, 2026-12-06; `abr-refused.test.ts`).
 - **A chunked playback keeps its sound's place as its quality moves between audio groups**: the
   top of a film's ladder plays its own sound in a group of its own, every group in one order
   (D368 §3), and the rendition playing, or chosen, is set again in each new group before hls.js

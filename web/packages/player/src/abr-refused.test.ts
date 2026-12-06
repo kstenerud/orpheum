@@ -86,7 +86,7 @@ function refusal(
 // the media, and its choosing stepped back up to the refused picture 42 s later, to be refused again
 // (the lead, staging, 2026-12-06).
 describe("a quality whose chunk the browser refused to append (failing-files.md, film 219)", () => {
-  it("is chosen no more in the playback, the core not told and hls.js's own recovery the one rebuild", () => {
+  it("is chosen no more in the playback, the core told and hls.js's own recovery the one rebuild", () => {
     const { hls, abr, unplayable, rebuilds } = playingTheTop();
     const choosing = abr.choosing();
     expect(choosing?.topLevel()).toBe(3);
@@ -95,7 +95,8 @@ describe("a quality whose chunk the browser refused to append (failing-files.md,
     expect(hls.nextAutoLevel).toBeLessThanOrEqual(2);
     hls.nextAutoLevel = 3; // hls.js forcing it again, as after another error, is not obeyed
     expect(choosing?.forcedLevel()).not.toBe(3);
-    expect(unplayable).toEqual([]);
+    expect(unplayable).toHaveLength(1);
+    expect(unplayable[0]).toMatchObject({ positionMs: 40800 });
     expect(rebuilds).toEqual([3]);
     hls.destroy();
   });

@@ -439,30 +439,27 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
   }
 
   /**
-   * A chunk of level the browser refused to append (isAppendRefused, abr-controller.ts): level, with
-   * every quality above it, is never chosen again in this playback (D266), as a quality given up is,
-   * but hls.js's own recovery loads again and the core is not told. A Fire TV refused film 219's own
-   * picture, and stepped back up to it 42 s later, to be refused again (staging, 2026-12-06).
+   * A chunk of level the browser refused to append at positionS (isAppendRefused): level, with every
+   * quality above it, is never chosen again in this playback (D266), and the core is told (D629);
+   * hls.js's own recovery loads again. A Fire TV refused film 219's own picture so (2026-12-06).
    */
-  appendRefused(level: number): void {
+  appendRefused(level: number, positionS: number): void {
     if (level > this.#hls.minAutoLevel) {
-      this.#dropFrom(level, "refused by the browser");
+      this.#dropFrom(level, positionS, "refused by the browser");
     }
   }
 
   /** Gives level up, with every quality above it, and loads again from positionS below it (D266). */
   #giveUpUnplayable(level: number, positionS: number): void {
-    this.#dropFrom(level, "unplayable here");
-    this.#options.onUnplayable?.({
-      qualityKbps: Math.round((this.#hls.levels[level]?.bitrate ?? 0) / 1000),
-      positionMs: Math.round(positionS * 1000),
-      isFilmsOwnPicture: level === ownPictureLevel(this.#hls.levels),
-    });
+    this.#dropFrom(level, positionS, "unplayable here");
     this.#link.loadAgain(positionS);
   }
 
-  /** Never chooses level, nor any quality above it, again, the ceiling lowered under it for why. */
-  #dropFrom(level: number, why: string): void {
+  /**
+   * Never chooses level, nor any quality above it, again, the ceiling lowered under it for why, and
+   * tells the core it proved unplayable on this device at positionS (D266 §4).
+   */
+  #dropFrom(level: number, positionS: number, why: string): void {
     this.#unplayableFrom = Math.min(level, this.#unplayableFrom ?? level);
     if (this.#forced !== undefined && this.#forced >= this.#unplayableFrom) {
       this.#forced = undefined; // obeyed, it would load the quality given up
@@ -472,6 +469,11 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
     this.#fallBack(`${String(level)} ${why}`);
     this.#lower(level - 1, () => why);
     this.#lastChosen = -1;
+    this.#options.onUnplayable?.({
+      qualityKbps: Math.round((this.#hls.levels[level]?.bitrate ?? 0) / 1000),
+      positionMs: Math.round(positionS * 1000),
+      isFilmsOwnPicture: level === ownPictureLevel(this.#hls.levels),
+    });
   }
 
   /**
