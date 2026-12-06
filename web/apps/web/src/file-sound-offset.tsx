@@ -63,7 +63,8 @@ async function keepOwnFileOffset(api: Api, fileId: number, soundOffsetMs: number
 
 /**
  * Makes ms the file's offset for every person, an admin's (D537 §3), then forgets the admin's own,
- * which now says the same, so a later change for everyone reaches them too.
+ * which now says the same, so a later change for everyone reaches them too. The setting itself is
+ * everyones-sound-offset.ts's, a module the System page reaches without this one's player.
  */
 async function makeEveryones(api: Api, fileId: number, soundOffsetMs: number): Promise<void> {
   await setEveryonesSoundOffset(api, fileId, soundOffsetMs);

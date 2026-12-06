@@ -77,8 +77,9 @@ export function startChromecastConnecting(name: string, cancel: () => void): Con
 }
 
 /**
- * Ends the connect whose cast the live connection says its receiver took (the cast's page takes over
- * in the same render, play-or-send-on.tsx's PlayOrSendOn), or which it said sent and no longer does.
+ * Ends the connect whose cast the live connection says its receiver took (the cast's page, the Play
+ * page's PlayOrSendOn in play-or-send-on.tsx, takes over in the same render), or which it said sent
+ * and no longer does.
  */
 function heardSending(): void {
   if (now?.castId === undefined) {
