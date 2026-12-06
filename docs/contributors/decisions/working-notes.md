@@ -35170,6 +35170,11 @@ hls.js, hls.js read the playlists it was handed, and only then asked. The chunks
 3. **An ask that fails is hls.js's as before.** A chunk still being made (425, D625), another
    status or a lost load leaves the chunk to hls.js's ask, which waits and retries as it always
    did. An ask no load takes in 15 s is given up and its bytes let go.
+4. **The asks go by the page's own path where it carries its media, past the service worker**
+   (`sendOwnMediaLoadsBy`). A load the worker takes is asked of the page again, which sends it only
+   once its code runs: asked for just before the Play page drew, the chunks left a Fire TV 400 to
+   500 ms after they were asked for, as the drawing ended (staging, 2026-12-06). Sent by the page's
+   own path, they leave at once and are loaded while the page draws.
 
 **Accepted.** A start that hls.js makes on another quality than the answer's (the remembered link,
 D381; the film's own picture chosen for debugging) leaves the picture's ask untaken: one chunk and

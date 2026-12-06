@@ -221,12 +221,16 @@ export { forgetSteps, noteStep, stepsSoFar } from "./steps.ts";
 export type {
   ClaimMessage,
   FetchMessage,
-  MediaCredentials,
   PathMessage,
   PathNoteMessage,
   PathQueryMessage,
   PortLike,
 } from "./rtc-media.ts";
+export {
+  ownMediaLoadsSender,
+  sendOwnMediaLoadsBy,
+  type MediaCredentials,
+} from "./media-credentials.ts";
 export type { Description, Signaller } from "./rtc-connect.ts";
 export type { CarrierSeen, FetchRequest } from "./rtc-transport.ts";
 export { candidatePairsOf, pairsReportedMost, type CandidatePairSeen } from "./rtc-pairs.ts";

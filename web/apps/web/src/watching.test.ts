@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { ownMediaLoadsSender, sendOwnMediaLoadsBy } from "@orpheum/sdk";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { dataCapsKey, deviceDataCaps } from "./data-cap.ts";
@@ -126,8 +127,9 @@ function watchingServed(
   return {
     watching: new Watching(api, () => clock.ms, {
       preload: preloads.start,
-      askAhead: (playlists, positionS) => {
+      askAhead: (playlists, positionS, options) => {
         askedAhead.push(`${playlists.picture.url} from ${String(positionS)}`);
+        askedAheadBy.push(options?.fetch);
       },
     }),
     clock,
@@ -136,8 +138,11 @@ function watchingServed(
 
 /** The first chunks asked ahead of the Watchings served, each by its picture's playlist and its start. */
 const askedAhead: string[] = [];
+/** What each of them was to be sent by: the page's own path, or undefined for the browser's fetch. */
+const askedAheadBy: unknown[] = [];
 afterEach(() => {
   askedAhead.length = 0;
+  askedAheadBy.length = 0;
 });
 
 describe("a playback's first chunks (D627)", () => {
@@ -166,6 +171,18 @@ describe("a playback's first chunks (D627)", () => {
     expect(askedAhead).toEqual([]);
     await paged.watching.decide(7, playableFormats);
     expect(askedAhead).toEqual([`${picture("a")} from 40`]);
+  });
+
+  it("go by the page's own path where it carries its media, and by the browser's fetch where it carries none", async () => {
+    const heard: Heard[] = [];
+    await watchingServed(heard).watching.decide(7, playableFormats);
+    sendOwnMediaLoadsBy(
+      () => Promise.resolve(new Response("bytes")),
+      () => ({ token: undefined, viewer: undefined }),
+    );
+    await watchingServed(heard).watching.decide(7, playableFormats);
+    expect(askedAheadBy).toEqual([undefined, ownMediaLoadsSender()]);
+    expect(askedAheadBy[1]).toBeTypeOf("function");
   });
 });
 

@@ -647,6 +647,25 @@ describe("the page's side of its path, to its service worker", () => {
     expect(registered).toEqual(["/sw.js?build=v0.8.9-61-g44ebca1%2Bx"]);
   });
 
+  it("has the page's own media loads go by its path, signed, past the worker (D627)", async () => {
+    const media = await import("./rtc-media.ts");
+    const { ownMediaLoadsSender } = await import("./media-credentials.ts");
+    const { container, worker } = fakeWorkers();
+    container.controller = worker("before");
+    vi.stubGlobal("navigator", { serviceWorker: container });
+    const sent: string[] = [];
+    const send = (request: Request): Promise<Response> => {
+      sent.push(`${request.url} as ${String(request.headers.get("Authorization"))}`);
+      return Promise.resolve(new Response("bytes"));
+    };
+    await media.carryMediaOver(send, () => ({ token: "t1", viewer: undefined }), webrtc);
+    const answer = await ownMediaLoadsSender()?.(
+      new Request("https://app.example/api/v1/chunks/x"),
+    );
+    expect(await answer?.text()).toBe("bytes");
+    expect(sent).toEqual(["https://app.example/api/v1/chunks/x as Bearer t1"]);
+  });
+
   it("says its path again to each worker that takes it over", async () => {
     const media = await import("./rtc-media.ts");
     const { container, told, worker } = fakeWorkers();

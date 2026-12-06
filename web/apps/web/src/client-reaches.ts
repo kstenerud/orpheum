@@ -5,7 +5,12 @@
  * (D308), the loader's, whose every part the app takes from it here.
  */
 
-import { readMediaCarrierFrom, type OpenTogetherSocket } from "@orpheum/sdk";
+import {
+  readMediaCarrierFrom,
+  sendOwnMediaLoadsBy,
+  type MediaCredentials,
+  type OpenTogetherSocket,
+} from "@orpheum/sdk";
 
 import { builtScriptOf } from "./app-update.ts";
 import { castReceiverAppIdOf, discoveryClientApiOf } from "./discovery-page.ts";
@@ -115,6 +120,20 @@ export function takeMediaCarriers(loader: Pick<OrpheumLoader, "mediaCarrierOf">)
   if (loader.mediaCarrierOf !== undefined) {
     readMediaCarrierFrom(loader.mediaCarrierOf);
   }
+}
+
+/**
+ * Names what the media under loader are signed with, credentials at the time of each load: those the
+ * loader carries for the service worker, and those the page's own code asks for, which go the
+ * loader's way past the worker (the SDK's sendOwnMediaLoadsBy, D627): the loader's copy of the SDK
+ * carries the media, and this one would otherwise know no way of its own.
+ */
+export function signMediaUnder(
+  loader: Pick<OrpheumLoader, "fetch" | "setMediaCredentials">,
+  credentials: () => MediaCredentials,
+): void {
+  loader.setMediaCredentials(credentials);
+  sendOwnMediaLoadsBy(loader.fetch, credentials);
 }
 
 /**

@@ -8,6 +8,7 @@ import {
 } from "@orpheum/player";
 import {
   NextWarmUp,
+  ownMediaLoadsSender,
   playOnWarmUp,
   requestPlayback as requestPlaybackOfTheCore,
   type Api,
@@ -466,9 +467,12 @@ export class Watching {
   private askFirstChunksAhead(decision: PlaybackDecision, startsAtMs: number | undefined): void {
     const playlists = decision.onLadder?.playlists;
     if (playlists !== undefined) {
+      // By the page's own path where it carries its media: past the service worker, which asks the
+      // page for each load again, and is answered only once the Play page has drawn.
       (this.starting.askAhead ?? askStartAhead)(
         playlists,
         (startsAtMs ?? decision.resumePositionMs) / msPerSecond,
+        { fetch: ownMediaLoadsSender() },
       );
     }
   }

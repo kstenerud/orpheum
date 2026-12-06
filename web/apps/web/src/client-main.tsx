@@ -36,6 +36,7 @@ import {
 import {
   ownOriginPathBack,
   reachesUnderLoader,
+  signMediaUnder,
   takeMediaCarriers,
   type Reaches,
 } from "./client-reaches.ts";
@@ -270,7 +271,7 @@ function mountOnOwnOrigin(parts: PageParts): void {
  */
 function mountUnderLoader(parts: PageParts, loader: OrpheumLoader): void {
   const session = sessionUnderLoader(loader);
-  loader.setMediaCredentials(mediaCredentialsOf(session));
+  signMediaUnder(loader, mediaCredentialsOf(session));
   // The loader's WebRTC transport paces its tries while the page is hidden unless it needs them (D482).
   loader.setNeededHidden?.(parts.hiddenNeed.isNeeded);
   takeMediaCarriers(loader);

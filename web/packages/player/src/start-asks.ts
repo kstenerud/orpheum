@@ -64,12 +64,15 @@ export function absoluteOf(url: string, base: string = globalThis.location.href)
   return new URL(url, base).href;
 }
 
-/** A playlist's chunks, each by its address and where it starts, and its init's address where it names one. */
+/**
+ * A playlist's chunks, each by its address as the playlist writes it and where it starts, and its
+ * init's where it names one. No address is made whole here: one made for each chunk of a film took
+ * a Fire TV some 60 ms as its Play page drew (staging, 2026-12-06).
+ */
 function chunksOf(playlist: Playlist): {
   readonly init: string | undefined;
   readonly chunks: readonly { readonly url: string; readonly startsAtS: number }[];
 } {
-  const base = absoluteOf(playlist.url);
   const chunks: { url: string; startsAtS: number }[] = [];
   let init: string | undefined = undefined;
   let startsAtS = 0;
@@ -80,17 +83,18 @@ function chunksOf(playlist: Playlist): {
     if (length !== undefined) {
       lengthS = Number(length);
     } else if (line !== "" && !line.startsWith("#") && lengthS !== undefined) {
-      chunks.push({ url: absoluteOf(line, base), startsAtS });
+      chunks.push({ url: line, startsAtS });
       startsAtS += lengthS;
       lengthS = undefined;
     }
   }
-  return { init: init === undefined ? undefined : absoluteOf(init, base), chunks };
+  return { init, chunks };
 }
 
 /**
- * The addresses a playlist's player loads first from positionS: its init, where it names one, and
- * the chunk holding positionS, the last where it is past them all; none for a playlist of no chunks.
+ * The addresses a playlist's player loads first from positionS, each whole: its init, where it names
+ * one, and the chunk holding positionS, the last where it is past them all; none for a playlist of
+ * no chunks.
  */
 export function firstLoadsOf(playlist: Playlist, positionS: number): readonly string[] {
   const { init, chunks } = chunksOf(playlist);
@@ -99,7 +103,8 @@ export function firstLoadsOf(playlist: Playlist, positionS: number): readonly st
   if (chunk === undefined) {
     return [];
   }
-  return init === undefined ? [chunk.url] : [init, chunk.url];
+  const base = absoluteOf(playlist.url);
+  return (init === undefined ? [chunk.url] : [init, chunk.url]).map((url) => absoluteOf(url, base));
 }
 
 /** How far before a chunk's start a point still counts as that chunk's: a rounding's worth. */

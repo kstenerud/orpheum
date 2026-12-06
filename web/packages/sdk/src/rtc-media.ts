@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { operations } from "./gen/api.ts";
 import { carriesMediaOver, mediaPathNow } from "./media-carrier.ts";
+import { sendOwnMediaLoadsBy, signMediaLoad, type MediaCredentials } from "./media-credentials.ts";
 import { noteStep } from "./steps.ts";
 import {
   controlledWithin,
@@ -135,25 +135,6 @@ function isCredit(message: unknown): message is { kind: "credit"; bytes: number 
 export const mediaPathPrefix = "/api/v1/";
 
 /** A port as the bridge uses it; a MessagePort, or a test's. */
-/**
- * What a page's media loads are signed with: its own session's token, and a Watch Together viewer's
- * membership, which the core's viewer cookie carries on its own origin and no cookie reaches from
- * another (discovery-core.md K10).
- */
-export interface MediaCredentials {
-  readonly token: string | undefined;
-  readonly viewer: string | undefined;
-}
-
-/** The headers a film's chunk is asked for with, as the API declares them. */
-type ChunkHeaders = NonNullable<operations["getChunkFile"]["parameters"]["header"]>;
-
-/**
- * The header a viewer's membership goes in (internal/core/api.ViewerHeaderName), checked against the
- * API's declaration, so a rename on the server fails the type check rather than the guest's film.
- */
-export const viewerHeaderName: "Orpheum-Viewer" = "Orpheum-Viewer" satisfies keyof ChunkHeaders;
-
 export interface PortLike {
   postMessage(message: unknown, transfer?: Transferable[]): void;
   addEventListener(type: "message", listener: (event: MessageEvent<unknown>) => void): void;
@@ -325,12 +306,7 @@ export async function answerLoad(
   load: { readonly send: (request: Request) => Promise<Response> } & MediaCredentials,
 ): Promise<void> {
   const headers = new Headers(message.headers.map(([name, value]) => [name, value]));
-  if (load.token !== undefined && !headers.has("Authorization")) {
-    headers.set("Authorization", `Bearer ${load.token}`);
-  }
-  if (load.viewer !== undefined && !headers.has(viewerHeaderName)) {
-    headers.set(viewerHeaderName, load.viewer);
-  }
+  signMediaLoad(headers, load);
   // A cancel before the head aborts the load: hls.js giving a chunk up before its head came left the
   // page's request holding its connection's room until its answer, which a stuck connection never sent.
   const asked = new AbortController();
@@ -745,6 +721,7 @@ export async function carryMediaOver(
 ): Promise<void> {
   const { name, build } = path;
   carriesMediaOver(name);
+  sendOwnMediaLoadsBy(send, credentials);
   if (!("serviceWorker" in navigator)) {
     noteStep("service worker: the browser has none");
     throw new NoServiceWorker();

@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // @vitest-environment happy-dom
-import { mediaCarrierOf } from "@orpheum/sdk";
+import { mediaCarrierOf, ownMediaLoadsSender } from "@orpheum/sdk";
 import { describe, expect, it } from "vitest";
 
-import { ownOriginPathBack, reachesUnderLoader, takeMediaCarriers } from "./client-reaches.ts";
+import {
+  ownOriginPathBack,
+  reachesUnderLoader,
+  signMediaUnder,
+  takeMediaCarriers,
+} from "./client-reaches.ts";
 import { loaderMajor, loaderMinor, type OrpheumLoader } from "./loader-interface.ts";
 import { createSession } from "./session.ts";
 
@@ -164,6 +169,25 @@ describe("how the app reaches its core under a discovery's loader (D308)", () =>
       coreId: "k7xq2",
       fingerprint: "a-fingerprint",
     });
+  });
+
+  it("names the media's credentials to the loader, and sends the page's own media loads the loader's way with them (D627)", async () => {
+    const sent: string[] = [];
+    const named: unknown[] = [];
+    const loader: OrpheumLoader = {
+      ...loaderWith(),
+      fetch: (request) => {
+        sent.push(`${request.url} as ${String(request.headers.get("Authorization"))}`);
+        return Promise.resolve(new Response("bytes"));
+      },
+      setMediaCredentials: (credentials) => {
+        named.push(credentials());
+      },
+    };
+    signMediaUnder(loader, () => ({ token: "t1", viewer: undefined }));
+    expect(named).toEqual([{ token: "t1", viewer: undefined }]);
+    await ownMediaLoadsSender()?.(new Request("https://app.example/api/v1/chunks/x"));
+    expect(sent).toEqual(["https://app.example/api/v1/chunks/x as Bearer t1"]);
   });
 
   it("sends the app's requests the loader's way, and names the realm it reached", async () => {
