@@ -33,7 +33,7 @@ func (hub *Hub) HandCast(castID, userID int64, kept CastHand) (CastHand, error) 
 		return CastHand{}, fmt.Errorf("make a cast's credential: %w", err)
 	}
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	place, err := hub.castOf(castID, userID)
 	if err != nil {
 		return CastHand{}, err

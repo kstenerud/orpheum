@@ -34,7 +34,7 @@ func (hub *Hub) LiveLinks() []LiveLink {
 	now := hub.clock.Now()
 	expiresAt := now.Truncate(locateDay).Add(2 * locateDay)
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	live := []LiveLink{}
 	for _, each := range hub.sessions {
 		for _, candidate := range each.links {
@@ -50,7 +50,7 @@ func (hub *Hub) LiveLinks() []LiveLink {
 // LiveLocators are every membership device's locator, as their hashes (link.LocatorHash), sorted.
 func (hub *Hub) LiveLocators() []string {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	hashes := []string{}
 	for _, each := range hub.sessions {
 		for _, candidate := range each.members {
@@ -72,7 +72,7 @@ func (hub *Hub) LiveLocators() []string {
 func (hub *Hub) OfferKey(hash string) ([]byte, bool) {
 	now := hub.clock.Now()
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	for _, each := range hub.sessions {
 		for _, candidate := range each.links {
 			if candidate.waits(now) && candidate.locateHash == hash {

@@ -44,9 +44,11 @@ type handed struct {
 // CastPuts has the cast castID that userID cast hand its castee video, from positionMs, nil for where
 // the person left it, paused there or not (D364 §3; the owner, 2026-11-08): what the person plays on
 // the caster while the cast lasts. The castee is to be handed it again (the live registry's hand-off).
-func (hub *Hub) CastPuts(castID, userID int64, video CastFilm, positionMs *int64, isPaused bool) error {
+func (hub *Hub) CastPuts(
+	ctx context.Context, castID, userID int64, video CastFilm, positionMs *int64, isPaused bool,
+) error {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockTelling(ctx)
 	place, err := hub.castOf(castID, userID)
 	if err != nil {
 		return err
@@ -64,7 +66,7 @@ func (hub *Hub) CastPuts(castID, userID int64, video CastFilm, positionMs *int64
 // put, so a castee loaded again picks it up there.
 func (hub *Hub) CastHandedOf(castID, userID int64) (CastHanded, error) {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	place, err := hub.castOf(castID, userID)
 	if err != nil {
 		return CastHanded{}, err

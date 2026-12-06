@@ -22,7 +22,7 @@ func handsAgain(t *testing.T, hub *Hub, castID, userID int64, kept CastHand) Cas
 func TestCast_HandCastKeepsTheCredentialWhileTheCastStaysInItsSession(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	opened, err := stage.hub.OpenCast(alone, "")
+	opened, err := stage.hub.OpenCast(t.Context(), alone, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +49,7 @@ func TestCast_HandCastKeepsTheCredentialWhileTheCastStaysInItsSession(t *testing
 func TestCast_HandCastMakesANewCredentialOnceTheKeptOneIsNoLongerAdmitted(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	opened, err := stage.hub.OpenCast(alone, "")
+	opened, err := stage.hub.OpenCast(t.Context(), alone, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,11 +76,11 @@ func TestCast_HandCastMakesANewCredentialAsTheCastMovesToAnotherSession(t *testi
 	t.Parallel()
 	stage := newStage(t)
 	friend := Person{UserID: 2, Name: "friend"}
-	opened, err := stage.hub.OpenCast(friend, "")
+	opened, err := stage.hub.OpenCast(t.Context(), friend, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	made, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "a friend", Rights{})
+	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a friend", Rights{})
 	if err != nil {
 		t.Fatal(err)
 	}

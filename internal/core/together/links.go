@@ -40,7 +40,9 @@ type link struct {
 
 // AddLink makes a link for one person to join by, once, with the host's note of who it is for,
 // which only the host sees (D246 §3), and what they may do to playback (D271 §4).
-func (hub *Hub) AddLink(sessionID, hostUserID int64, hostNote string, rights Rights) (LinkMade, error) {
+func (hub *Hub) AddLink(
+	ctx context.Context, sessionID, hostUserID int64, hostNote string, rights Rights,
+) (LinkMade, error) {
 	if hostNote == "" {
 		return LinkMade{}, ErrNoNote
 	}
@@ -49,7 +51,7 @@ func (hub *Hub) AddLink(sessionID, hostUserID int64, hostNote string, rights Rig
 		return LinkMade{}, fmt.Errorf("make a link: %w", err)
 	}
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockTelling(ctx)
 	hosted, err := hub.hostedSession(sessionID, hostUserID)
 	if err != nil {
 		return LinkMade{}, err
@@ -71,13 +73,13 @@ func (hub *Hub) AddLink(sessionID, hostUserID int64, hostNote string, rights Rig
 // place, on every device they came in on, until it is used, and whoever joins by it then takes the
 // place over, those devices cut off (D311 §5, D312 §3; the owner, 2026-10-19). Only the host makes
 // one, never for themselves.
-func (hub *Hub) AnotherLinkFor(sessionID, hostUserID, memberID int64) (LinkMade, error) {
+func (hub *Hub) AnotherLinkFor(ctx context.Context, sessionID, hostUserID, memberID int64) (LinkMade, error) {
 	secret, err := randbytes.Base64URLSecret(hub.random, secretBytes)
 	if err != nil {
 		return LinkMade{}, fmt.Errorf("make a link: %w", err)
 	}
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockTelling(ctx)
 	hosted, err := hub.hostedSession(sessionID, hostUserID)
 	if err != nil {
 		return LinkMade{}, err
@@ -99,9 +101,9 @@ func (hub *Hub) AnotherLinkFor(sessionID, hostUserID, memberID int64) (LinkMade,
 }
 
 // RemoveLink withdraws a link: it admits no one from now on, and a member who joined by it stays.
-func (hub *Hub) RemoveLink(sessionID, hostUserID, linkID int64) error {
+func (hub *Hub) RemoveLink(ctx context.Context, sessionID, hostUserID, linkID int64) error {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockTelling(ctx)
 	hosted, err := hub.hostedSession(sessionID, hostUserID)
 	if err != nil {
 		return err
@@ -220,7 +222,7 @@ func (current *session) endLinksOf(gone *member) {
 // session, and nothing Join's refusal would not.
 func (hub *Hub) LinkAdmits(secret string) bool {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	_, admitting := hub.admittingLink(secret, hub.clock.Now())
 	return admitting != nil
 }

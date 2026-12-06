@@ -14,7 +14,7 @@ import (
 func TestMine_IsEverySessionAPersonIsInAsHostOrSignedInMember(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	made, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "my partner", Rights{})
+	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "my partner", Rights{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ func TestMine_IsEverySessionAPersonIsInAsHostOrSignedInMember(t *testing.T) {
 // joinSignedIn admits partner, signed in, by a link of their own.
 func (stage sessionStage) joinSignedIn(t *testing.T, partner *Person) Joined {
 	t.Helper()
-	made, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "my partner", Rights{})
+	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "my partner", Rights{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestGuestHere_MakesTheAskingDeviceTheGuestsOneAndEndsTheirCast(t *testing.T
 	partner := Person{UserID: 2, Name: "partner"}
 	joined := stage.joinSignedIn(t, &partner)
 	_, laptop := stage.attach(t, joined.MembershipCredential, RoleBoth)
-	cast, err := stage.hub.OpenCast(partner, joined.MembershipCredential)
+	cast, err := stage.hub.OpenCast(t.Context(), partner, joined.MembershipCredential)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,7 +223,7 @@ func TestHostHere_MakesTheAskingDeviceTheHostsOne(t *testing.T) {
 func TestHostHere_EndsTheHostsCast(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(stage.owner, "")
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,11 +250,11 @@ func TestHostHere_EndsTheHostsCast(t *testing.T) {
 func TestDetailsOf_ShowsTheHostEachLinkToPassOnAgain(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	waiting, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "a cousin", Rights{})
+	waiting, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a cousin", Rights{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	used, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "Grandma", Rights{})
+	used, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "Grandma", Rights{})
 	if err != nil {
 		t.Fatal(err)
 	}

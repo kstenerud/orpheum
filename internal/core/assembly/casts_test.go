@@ -103,7 +103,7 @@ func newCastStage(t *testing.T) castStage {
 		userID: 1, fileID: 1,
 	}
 	stage.registry = live.NewRegistry(handsBy(stage.hub), fakeClock, slog.New(slog.DiscardHandler))
-	opened, err := stage.hub.OpenCast(together.Person{UserID: stage.userID, Name: "owner"}, "")
+	opened, err := stage.hub.OpenCast(t.Context(), together.Person{UserID: stage.userID, Name: "owner"}, "")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -148,9 +148,9 @@ type EndedCast struct {
 // CastHeard notes that the castee of the cast castID that userID cast took it now (its OK, or a cast
 // taken asking nothing, D468 §1): it is accepted, asked no more, and its deadline runs from now (D555
 // §3).
-func (hub *Hub) CastHeard(castID, userID int64) {
+func (hub *Hub) CastHeard(ctx context.Context, castID, userID int64) {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockTelling(ctx)
 	if heard, found := hub.casts[castID]; found && heard.userID == userID && !heard.isGuests() {
 		heard.heardAt = hub.clock.Now()
 		heard.handed.isAccepted = true
@@ -273,7 +273,7 @@ type CastOpened struct {
 // the person's own part (D555 §2): in the Watch Together session they are in, the caster's part in
 // it, the castee to attach as their playing device and the remote as their panel, no session opened
 // beside it; else a hidden session of one with nothing playing (D88, D337), beside any party.
-func (hub *Hub) OpenCast(host Person, held string) (CastOpened, error) {
+func (hub *Hub) OpenCast(ctx context.Context, host Person, held string) (CastOpened, error) {
 	sender, err := randbytes.Base64URLSecret(hub.random, secretBytes)
 	if err != nil {
 		return CastOpened{}, fmt.Errorf("make a cast's credential: %w", err)
@@ -283,7 +283,7 @@ func (hub *Hub) OpenCast(host Person, held string) (CastOpened, error) {
 		return CastOpened{}, fmt.Errorf("make a cast's credential: %w", err)
 	}
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockTelling(ctx)
 	opened := &casting{userID: host.UserID, held: held, openedAt: hub.clock.Now()}
 	if hub.castIntoPart(opened) {
 		hub.lastID++
@@ -402,7 +402,7 @@ type CastSession struct {
 // the hub does not hold, or not theirs.
 func (hub *Hub) CastIn(castID, userID int64) CastSession {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	place, err := hub.castOf(castID, userID)
 	if err != nil {
 		return CastSession{}
@@ -642,7 +642,7 @@ func (hub *Hub) noSessionFor(credential string) error {
 // a Chromecast, 2026-11-27).
 func (hub *Hub) CastPosition(castID, userID int64) (positionMs int64, isPlaying bool, err error) {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	place, err := hub.castOf(castID, userID)
 	if err != nil {
 		return 0, false, err
@@ -657,7 +657,7 @@ func (hub *Hub) CastPosition(castID, userID int64) (positionMs int64, isPlaying 
 // theirs or ended.
 func (hub *Hub) CastStateOf(castID, userID int64) CastState {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	place, err := hub.castOf(castID, userID)
 	switch {
 	case err != nil:
@@ -671,7 +671,7 @@ func (hub *Hub) CastStateOf(castID, userID int64) CastState {
 // CastPlays is the film the cast castID that userID cast plays in its session now; FileID 0 for none.
 func (hub *Hub) CastPlays(castID, userID int64) Played {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	place, err := hub.castOf(castID, userID)
 	if err != nil {
 		return Played{}
@@ -683,7 +683,7 @@ func (hub *Hub) CastPlays(castID, userID int64) Played {
 // plays, else since its group last changed, a film stopped, paused or put on (D469 §3).
 func (hub *Hub) CastIdleFor(castID, userID int64) (time.Duration, error) {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	place, err := hub.castOf(castID, userID)
 	if err != nil {
 		return 0, err
@@ -699,7 +699,7 @@ func (hub *Hub) CastIdleFor(castID, userID int64) (time.Duration, error) {
 // played before. A cast in a Watch Together session leaves the session's film to the session.
 func (hub *Hub) CastReady(castID, userID int64) error {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	place, err := hub.castOf(castID, userID)
 	if err != nil {
 		return err

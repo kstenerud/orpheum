@@ -16,7 +16,7 @@ import (
 // D516). Another device's end is not looked up. A file filed both as a film and as an episode,
 // played as the episode, plays on to the episode after it (B0 question 20).
 func (hub *Hub) findNothingNext(ctx context.Context, attachment Attachment, message *Inbound) {
-	if message.Type != MessageState || !message.IsAtTheEnd || !hub.isLeadersEnd(attachment, *message) {
+	if message.Type != MessageState || !message.IsAtTheEnd || !hub.isLeadersEnd(ctx, attachment, *message) {
 		return
 	}
 	played := hub.playedOf(attachment.SessionID)
@@ -29,9 +29,9 @@ func (hub *Hub) findNothingNext(ctx context.Context, attachment Attachment, mess
 
 // isLeadersEnd is whether message is the state of attachment's device, its session's leader, whose
 // player played the group's film to its end (atItsLeadersEnd).
-func (hub *Hub) isLeadersEnd(attachment Attachment, message Inbound) bool {
+func (hub *Hub) isLeadersEnd(ctx context.Context, attachment Attachment, message Inbound) bool {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockTelling(ctx)
 	held, found := hub.sessions[attachment.SessionID]
 	return found && held.atItsLeadersEnd(attachment.DeviceID, message)
 }

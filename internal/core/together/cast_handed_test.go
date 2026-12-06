@@ -15,16 +15,16 @@ import (
 func TestCast_ACastHandsItsCasteeTheFilmFromWhereItsGroupStands(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(stage.owner, "")
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	film := CastFilm{FileID: 7, ItemID: 70, ItemName: "synthetic film", DurationMs: 3_600_000}
 	startMs := int64(5_000)
-	if err = stage.hub.CastPuts(cast.CastID, stage.owner.UserID, film, &startMs, true); err != nil {
+	if err = stage.hub.CastPuts(t.Context(), cast.CastID, stage.owner.UserID, film, &startMs, true); err != nil {
 		t.Fatal(err)
 	}
-	stage.hub.CastHeard(cast.CastID, stage.owner.UserID)
+	stage.hub.CastHeard(t.Context(), cast.CastID, stage.owner.UserID)
 	stage.wantHanded(t, cast.CastID, "a cast just put", CastHanded{
 		Film: film, PositionMs: &startMs, IsPaused: true, IsAccepted: true,
 	})
@@ -37,7 +37,7 @@ func TestCast_ACastHandsItsCasteeTheFilmFromWhereItsGroupStands(t *testing.T) {
 		Film: film, PositionMs: &wantMs, IsAccepted: true,
 	})
 	other := CastFilm{FileID: 8, ItemID: 80, ItemName: "movie name", DurationMs: 1_000}
-	if err = stage.hub.CastPuts(cast.CastID, stage.owner.UserID, other, nil, false); err != nil {
+	if err = stage.hub.CastPuts(t.Context(), cast.CastID, stage.owner.UserID, other, nil, false); err != nil {
 		t.Fatal(err)
 	}
 	stage.wantHanded(t, cast.CastID, "another film put", CastHanded{Film: other, IsAccepted: true})
@@ -63,12 +63,12 @@ func (stage sessionStage) wantHanded(t *testing.T, castID int64, what string, wa
 func TestCast_ACastMovingIntoItsCastersPartPlaysOnFromWhereItStood(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(alone, "")
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	film := CastFilm{FileID: 7, ItemID: 70, ItemName: "synthetic film", DurationMs: 3_600_000}
-	if err = stage.hub.CastPuts(cast.CastID, alone.UserID, film, nil, false); err != nil {
+	if err = stage.hub.CastPuts(t.Context(), cast.CastID, alone.UserID, film, nil, false); err != nil {
 		t.Fatal(err)
 	}
 	castee, _ := stage.attach(t, cast.ReceiverCredential, RoleVideo)
@@ -108,19 +108,19 @@ func TestCast_ACastJoiningASessionByLinkFollowsTheSessionAndLeavesWithItsFilm(t 
 	stage.command(t, host, CommandChangeItem, 9)
 	stage.ready(t, host, false)
 	stage.clock.Advance(40 * time.Second)
-	cast, err := stage.hub.OpenCast(alone, "")
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	own := CastFilm{FileID: 7, ItemID: 70, ItemName: "synthetic film", DurationMs: 3_600_000}
-	if err = stage.hub.CastPuts(cast.CastID, alone.UserID, own, nil, false); err != nil {
+	if err = stage.hub.CastPuts(t.Context(), cast.CastID, alone.UserID, own, nil, false); err != nil {
 		t.Fatal(err)
 	}
 	castee, _ := stage.attach(t, cast.ReceiverCredential, RoleVideo)
 	stage.command(t, castee, CommandChangeItem, own.FileID)
 	stage.ready(t, castee, false)
 	stage.clock.Advance(30 * time.Second)
-	made, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "a friend", Rights{})
+	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a friend", Rights{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -158,12 +158,12 @@ func TestCast_ACastJoiningASessionByLinkFollowsTheSessionAndLeavesWithItsFilm(t 
 func TestCast_ACastThatWasItsSessionsOnlyPlayerPlaysOnAsTheSessionEnds(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(alone, "")
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	film := CastFilm{FileID: 7, ItemID: 70, ItemName: "synthetic film", DurationMs: 3_600_000}
-	if err = stage.hub.CastPuts(cast.CastID, alone.UserID, film, nil, false); err != nil {
+	if err = stage.hub.CastPuts(t.Context(), cast.CastID, alone.UserID, film, nil, false); err != nil {
 		t.Fatal(err)
 	}
 	party, err := stage.hub.Open(t.Context(), alone)
@@ -192,7 +192,7 @@ func TestCast_ACastThatWasItsSessionsOnlyPlayerPlaysOnAsTheSessionEnds(t *testin
 func TestCast_ADeviceGoneSinceItsCastLeftTheSessionIsSentNothingAtTheCastsEnd(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(alone, "")
+	cast, err := stage.hub.OpenCast(t.Context(), alone, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -240,16 +240,16 @@ func (stage sessionStage) wantPlaying(t *testing.T, castID int64, what string, f
 func TestCast_ACastNeverAnsweredEndsAndOneAcceptedGoesOn(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	unanswered, err := stage.hub.OpenCast(stage.owner, "")
+	unanswered, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	accepted, err := stage.hub.OpenCast(alone, "")
+	accepted, err := stage.hub.OpenCast(t.Context(), alone, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	_, castee := stage.attach(t, unanswered.ReceiverCredential, RoleVideo)
-	stage.hub.CastHeard(accepted.CastID, alone.UserID)
+	stage.hub.CastHeard(t.Context(), accepted.CastID, alone.UserID)
 	stage.clock.Advance(CastUnansweredAfter - time.Second)
 	if ended := stage.hub.EndUnansweredCasts(t.Context()); len(ended) != 0 {
 		t.Fatalf("a cast asked %s ago was ended: %+v", CastUnansweredAfter-time.Second, ended)
@@ -290,12 +290,12 @@ func TestCast_AGuestsNextMovesTheHostsCastAlongWithTheSession(t *testing.T) {
 		}
 		moved = append(moved, each)
 	})
-	cast, err := stage.hub.OpenCast(stage.owner, "")
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	film := CastFilm{FileID: 7, ItemName: "synthetic film", DurationMs: 3_600_000}
-	if err = stage.hub.CastPuts(cast.CastID, stage.owner.UserID, film, nil, false); err != nil {
+	if err = stage.hub.CastPuts(t.Context(), cast.CastID, stage.owner.UserID, film, nil, false); err != nil {
 		t.Fatal(err)
 	}
 	castee, _ := stage.attach(t, cast.ReceiverCredential, RoleVideo)

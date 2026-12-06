@@ -75,7 +75,7 @@ func (hub *Hub) GuestAirPlayHold(
 // it (GuestCastPart), which casts nothing itself (D520 §1).
 func (hub *Hub) IsBeingCastTo(credential string) bool {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	_, holder := hub.memberByCredential(credential)
 	if holder == nil {
 		return false
@@ -154,7 +154,7 @@ func (hub *Hub) MemberOfLocator(hash string) (sessionID, memberID int64, isFound
 		return 0, 0, false
 	}
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	for _, each := range hub.sessions {
 		for _, candidate := range each.members {
 			for _, held := range candidate.credentials {

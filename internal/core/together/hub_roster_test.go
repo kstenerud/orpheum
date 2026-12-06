@@ -42,7 +42,7 @@ func TestHub_ANewLinkForAGuestMovesTheirPlaceOnlyOnceItIsUsed(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	session, host := stage.opened.SessionID, stage.owner.UserID
-	first, err := stage.hub.AddLink(session, host, "my partner", Rights{CanSeek: true})
+	first, err := stage.hub.AddLink(t.Context(), session, host, "my partner", Rights{CanSeek: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestHub_ANewLinkForAGuestMovesTheirPlaceOnlyOnceItIsUsed(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, brave := stage.attach(t, guest.MembershipCredential, RoleVideo)
-	moved, err := stage.hub.AnotherLinkFor(session, host, guest.MemberID)
+	moved, err := stage.hub.AnotherLinkFor(t.Context(), session, host, guest.MemberID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ func TestHub_ANewLinkForAGuestMovesTheirPlaceOnlyOnceItIsUsed(t *testing.T) {
 		t.Errorf("the new link joined as member %d; want the guest's place, %d", chrome.MemberID, guest.MemberID)
 	}
 	stage.wantMovedAway(t, guest.MembershipCredential, brave, moved.LinkID)
-	again, err := stage.hub.AnotherLinkFor(session, host, guest.MemberID)
+	again, err := stage.hub.AnotherLinkFor(t.Context(), session, host, guest.MemberID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -334,7 +334,7 @@ func TestHub_TheRosterSaysWhereEachPlayerStands(t *testing.T) {
 func TestHub_TheRosterSaysHowEachPlayerPlaysTheFilm(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(stage.owner, "")
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
 	if err != nil {
 		t.Fatal(err)
 	}

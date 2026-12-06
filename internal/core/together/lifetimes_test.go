@@ -16,11 +16,11 @@ import (
 func TestHub_ALinkAdmitsNoOneOnceItsLifetimeHasPassed(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	inTime, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "a cousin", Rights{})
+	inTime, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a cousin", Rights{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	late, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "an aunt", Rights{})
+	late, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "an aunt", Rights{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +47,7 @@ func TestHub_ALinkAdmitsNoOneOnceItsLifetimeHasPassed(t *testing.T) {
 		t.Error("the cousin, who joined in time, is no longer in")
 	}
 	stage.hub.EndStale(t.Context(), Lifetimes{Link: 10 * time.Minute, Idle: StartingIdleEnd})
-	short, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "a neighbour", Rights{})
+	short, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a neighbour", Rights{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func TestHub_ASessionIdleForItsIdleEndIsEnded(t *testing.T) {
 	if ended := stage.hub.EndStale(t.Context(), lifetimes); len(ended) != 0 {
 		t.Fatalf("a session paused for 5 hours was ended: %v", ended)
 	}
-	waiting, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "a friend", Rights{})
+	waiting, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a friend", Rights{})
 	if err != nil {
 		t.Fatal(err)
 	}

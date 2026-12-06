@@ -18,7 +18,8 @@ func TestGuestCastPart_IsAnotherDeviceOfTheGuestsWithTheirRights(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	host, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
-	made, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "a friend", Rights{CanSeek: true})
+	made, err := stage.hub.AddLink(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, "a friend", Rights{CanSeek: true})
 	if err != nil {
 		t.Fatal(err)
 	}

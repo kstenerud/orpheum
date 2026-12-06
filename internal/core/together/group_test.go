@@ -167,7 +167,7 @@ func TestHub_ALeaderReportPlacedLateIsCorrectedByTheNextPlacedBetter(t *testing.
 func TestHub_ACommandOfAnotherDeviceStandsForTheLeaderToCarryItOut(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(stage.owner, "")
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -77,6 +77,13 @@ func newStage(t *testing.T) sessionStage {
 	logs := &bytes.Buffer{}
 	hub := NewHub(fakeClock, rand.Reader, func(_ context.Context, _, fileID int64) bool { return fileID != 13 },
 		slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	// A method without a ctx to tell by that left something to tell (unlockNothingToTell) is a fault
+	// whichever test drove it.
+	t.Cleanup(func() {
+		if strings.Contains(logs.String(), "togetherUntold") {
+			t.Errorf("the hub let its lock go with something untold:\n%s", logs.String())
+		}
+	})
 	owner := Person{UserID: 1, Name: "owner"}
 	opened, err := hub.Open(t.Context(), owner)
 	if err != nil {
@@ -101,7 +108,7 @@ func (stage sessionStage) attach(t *testing.T, credential string, role DeviceRol
 // join admits the guest, "partner", by a link of their own.
 func (stage sessionStage) join(t *testing.T) Joined {
 	t.Helper()
-	made, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "my partner", Rights{})
+	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "my partner", Rights{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -295,7 +302,7 @@ func TestHub_AGuestDoesToPlaybackWhatTheirLinkAllows(t *testing.T) {
 		stage := newStage(t)
 		host, _ := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 		stage.command(t, host, CommandChangeItem, 7)
-		made, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "Grandma", rights)
+		made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "Grandma", rights)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -415,7 +422,7 @@ const (
 // guestWith is a guest joined by a link giving rights, attached with its video.
 func (stage sessionStage) guestWith(t *testing.T, rights Rights) (Attachment, *inbox) {
 	t.Helper()
-	made, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "a cousin", rights)
+	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a cousin", rights)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -447,7 +454,8 @@ func TestHub_ANewLinkStartsWithTheLastOnesRights(t *testing.T) {
 	if details.NextRights != everyRight() {
 		t.Errorf("the first link starts with %+v; want every right", details.NextRights)
 	}
-	_, err = stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "a cousin", Rights{CanSeek: true})
+	_, err = stage.hub.AddLink(t.Context(),
+		stage.opened.SessionID, stage.owner.UserID, "a cousin", Rights{CanSeek: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -511,7 +519,7 @@ func TestHub_ACommandAboutTheFilmBeforeIsRefusedAsStale(t *testing.T) {
 	host, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
 	stage.command(t, host, CommandChangeItem, 7)
 	stage.ready(t, host, false)
-	made, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "Grandma",
+	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "Grandma",
 		Rights{CanPlayPause: true, CanSeek: true})
 	if err != nil {
 		t.Fatal(err)
@@ -555,11 +563,11 @@ func TestHub_EachLinkAdmitsOnePersonOnce(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	_, hostBox := stage.attach(t, stage.opened.MembershipCredential, RoleVideo)
-	_, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "", Rights{})
+	_, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "", Rights{})
 	if !errors.Is(err, ErrNoNote) {
 		t.Errorf("a link with no note = %v; want ErrNoNote", err)
 	}
-	made, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "Grandma", Rights{})
+	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "Grandma", Rights{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -580,11 +588,11 @@ func TestHub_EachLinkAdmitsOnePersonOnce(t *testing.T) {
 		!slices.ContainsFunc(details.Members, func(each MemberDetail) bool { return each.HostNote == "Grandma" }) {
 		t.Errorf("the host's view = %+v (%v); want the link used by Gran, noted Grandma", details, err)
 	}
-	unused, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "a cousin", Rights{})
+	unused, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a cousin", Rights{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = stage.hub.RemoveLink(stage.opened.SessionID, stage.owner.UserID, unused.LinkID); err != nil {
+	if err = stage.hub.RemoveLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, unused.LinkID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = stage.hub.Join(t.Context(), unused.Secret, "cousin", nil, Leaving{}); !errors.Is(err, ErrNoSession) {

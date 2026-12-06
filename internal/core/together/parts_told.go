@@ -4,8 +4,9 @@ package together
 
 import (
 	"context"
-	"maps"
 	"slices"
+
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // A signed-in person's part in a Watch Together session is what Mine lists of it; each page of
@@ -15,8 +16,9 @@ import (
 // finds what changed by comparing each session's parts with those last told, rather than by each
 // path saying so.
 
-// part is a signed-in person's part in a session as Mine lists it.
+// part is a signed-in person's part in a session, one of their memberships there, as Mine lists it.
 type part struct {
+	userID   int64
 	memberID int64
 	isHost   bool
 	// isOnADevice is whether it holds a credential of a device of the person's own (holdsOwnCredential).
@@ -34,16 +36,17 @@ func (hub *Hub) OnPartChanged(changed func(userID int64)) {
 	hub.onPartChanged = changed
 }
 
-// parts are the session's signed-in people's parts now, by user.
+// parts are the session's signed-in people's parts now, by member: a person may hold two, a host who
+// joined their own session by a link as its guest too.
 func (current *session) parts() map[int64]part {
 	parts := map[int64]part{}
 	for _, each := range current.members {
 		if each.person == nil {
 			continue
 		}
-		parts[each.person.UserID] = part{
-			memberID: each.id, isHost: each.isHost, isOnADevice: each.holdsOwnCredential(),
-			devices: each.signedInDevices(),
+		parts[each.id] = part{
+			userID: each.person.UserID, memberID: each.id, isHost: each.isHost,
+			isOnADevice: each.holdsOwnCredential(), devices: each.signedInDevices(),
 		}
 	}
 	return parts
@@ -52,13 +55,15 @@ func (current *session) parts() map[int64]part {
 // partsGone are the people whose part ends with the session: those in it now, and those last told
 // of it.
 func (current *session) partsGone() []int64 {
-	gone := slices.Collect(maps.Keys(current.parts()))
-	for userID := range current.toldParts {
-		if !slices.Contains(gone, userID) {
-			gone = append(gone, userID)
-		}
+	var gone []int64
+	for _, each := range current.parts() {
+		gone = append(gone, each.userID)
 	}
-	return gone
+	for _, each := range current.toldParts {
+		gone = append(gone, each.userID)
+	}
+	slices.Sort(gone)
+	return slices.Compact(gone)
 }
 
 // partsChanged are the people, each once, whose part in a session changed since onPartChanged was
@@ -72,20 +77,28 @@ func (hub *Hub) partsChanged() []int64 {
 			continue
 		}
 		now := each.parts()
-		for userID, was := range each.toldParts {
-			if is, found := now[userID]; !found || !samePart(was, is) {
-				changed = append(changed, userID)
-			}
-		}
-		for userID := range now {
-			if _, found := each.toldParts[userID]; !found {
-				changed = append(changed, userID)
-			}
-		}
+		changed = append(changed, each.partsNotTold(now)...)
 		each.toldParts = now
 	}
 	slices.Sort(changed)
 	return slices.Compact(changed)
+}
+
+// partsNotTold are the people whose part in the session, now, is not as onPartChanged was last told
+// it (toldParts).
+func (current *session) partsNotTold(now map[int64]part) []int64 {
+	var changed []int64
+	for memberID, was := range current.toldParts {
+		if is, found := now[memberID]; !found || !samePart(was, is) {
+			changed = append(changed, was.userID)
+		}
+	}
+	for memberID, is := range now {
+		if _, found := current.toldParts[memberID]; !found {
+			changed = append(changed, is.userID)
+		}
+	}
+	return changed
 }
 
 // samePart is whether two parts are the same, as Mine lists them.
@@ -97,8 +110,10 @@ func samePart(was, is part) bool {
 // unlockTelling lets the mutex go, then publishes to castEnded each cast ended while it was held
 // (endCast), by ctx, the context of the call that ended it (D621 step 2), and tells onCastMoved each
 // cast moved, onSessionEnded each session ended (endSession), and onPartChanged each person whose
-// part in a session changed (partsChanged): every method that may end a cast or a session, or change
-// a person's part in one, lets its lock go here, so a listener may call the hub.
+// part in a session changed (partsChanged), so a listener may call the hub. It is one of the two
+// places the mutex is let go, with unlockNothingToTell, which a method without a ctx uses
+// (TestArch_TheHubsMutexIsLetGoInOnePlace): every method that takes the lock and has a ctx lets it
+// go here, so none can end a cast or a session, or change a person's part, and leave it untold.
 func (hub *Hub) unlockTelling(ctx context.Context) {
 	castsEnded, ended, moved := hub.castsEndedToTell, hub.endedToTell, hub.movedToTell
 	changed := hub.partsChanged()
@@ -122,4 +137,39 @@ func (hub *Hub) unlockTelling(ctx context.Context) {
 			hub.onPartChanged(userID)
 		}
 	}
+}
+
+// unlockNothingToTell lets the mutex go for a method that has no ctx to tell by, so may end no cast
+// or session, move no cast and change no person's part: a reading, or a change to a cast's or a
+// link's own state. Where it finds one all the same, it logs it (togetherUntold) and leaves it to be
+// told as the next unlockTelling lets the lock go, as before; the package's tests fail on that line.
+// The caller holds the mutex.
+func (hub *Hub) unlockNothingToTell() {
+	untold := hub.untold()
+	hub.mutex.Unlock()
+	if untold != "" {
+		hub.logger.Error("watch together: a method without a context to tell by left something to tell",
+			slogx.EventKey, "togetherUntold", "untold", untold)
+	}
+}
+
+// untold names what is waiting to be told as the lock is let go, else "". The caller holds the
+// mutex.
+func (hub *Hub) untold() string {
+	switch {
+	case len(hub.castsEndedToTell) > 0:
+		return "castEnded"
+	case len(hub.movedToTell) > 0:
+		return "castMoved"
+	case len(hub.endedToTell) > 0:
+		return "sessionEnded"
+	case len(hub.partsEnded) > 0:
+		return "partEnded"
+	}
+	for _, each := range hub.sessions {
+		if !each.isCast && len(each.partsNotTold(each.parts())) > 0 {
+			return "partChanged"
+		}
+	}
+	return ""
 }

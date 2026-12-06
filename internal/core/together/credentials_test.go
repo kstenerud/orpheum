@@ -27,7 +27,7 @@ func TestHub_NoCredentialButTheLiveOneItIsAdmitsAnyone(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
 	guest := stage.join(t)
-	waiting, err := stage.hub.AddLink(stage.opened.SessionID, stage.owner.UserID, "a cousin", Rights{})
+	waiting, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "a cousin", Rights{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,10 +115,10 @@ func TestHub_OnlyItsHostManagesASessionByItsID(t *testing.T) {
 		if _, err := stage.hub.DetailsOf(ask.sessionID, ask.userID); err == nil {
 			t.Errorf("%s: DetailsOf answered", name)
 		}
-		if _, err := stage.hub.AddLink(ask.sessionID, ask.userID, "a note", Rights{}); err == nil {
+		if _, err := stage.hub.AddLink(t.Context(), ask.sessionID, ask.userID, "a note", Rights{}); err == nil {
 			t.Errorf("%s: AddLink made a link", name)
 		}
-		if _, err := stage.hub.AnotherLinkFor(ask.sessionID, ask.userID, guest.MemberID); err == nil {
+		if _, err := stage.hub.AnotherLinkFor(t.Context(), ask.sessionID, ask.userID, guest.MemberID); err == nil {
 			t.Errorf("%s: AnotherLinkFor made a link", name)
 		}
 		if err := stage.hub.Eject(t.Context(), ask.sessionID, ask.userID, guest.MemberID); err == nil {
@@ -140,7 +140,7 @@ func TestHub_OnlyItsHostManagesASessionByItsID(t *testing.T) {
 func TestCast_OnlyItsSenderHasACredentialForItOrEndsIt(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	cast, err := stage.hub.OpenCast(stage.owner, "")
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
 	if err != nil {
 		t.Fatal(err)
 	}

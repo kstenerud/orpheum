@@ -172,7 +172,8 @@ type session struct {
 	logger *slog.Logger
 	// lastActiveAt is when a member last did something in it, or it last played (EndStale, D346).
 	lastActiveAt time.Time
-	// toldParts are its signed-in people's parts as onPartChanged was last told them (partsChanged).
+	// toldParts are its signed-in people's parts, by member, as onPartChanged was last told them
+	// (partsChanged).
 	toldParts map[int64]part
 	// leaderReports are its leader's recent reports of where it plays, by which the group is placed
 	// (placeByLeader, D587).
@@ -398,7 +399,7 @@ type Details struct {
 // DetailsOf is the session sessionID, for its host.
 func (hub *Hub) DetailsOf(sessionID, hostUserID int64) (Details, error) {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	hosted, err := hub.hostedSession(sessionID, hostUserID)
 	if err != nil {
 		return Details{}, err
@@ -557,7 +558,7 @@ func (hub *Hub) ViewerOf(credential string) (Viewer, bool) {
 // viewerByCredential is the viewer a membership credential names, for ViewerOf and ViewerHeldBy.
 func (hub *Hub) viewerByCredential(credential string) (Viewer, bool) {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	viewed, viewing := hub.memberByCredential(credential)
 	if viewing == nil || viewing.isHost {
 		return Viewer{}, false
@@ -670,7 +671,7 @@ func (hub *Hub) memberByCredential(credential string) (*session, *member) {
 // membership lasts: whose relay credentials a device asks for (D243 §8).
 func (hub *Hub) MemberOf(credential string) (sessionID, memberID int64, isMember bool) {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	held, holder := hub.memberByCredential(credential)
 	if holder == nil {
 		return 0, 0, false
@@ -682,7 +683,7 @@ func (hub *Hub) MemberOf(credential string) (sessionID, memberID int64, isMember
 // credentials are good for, which end with the membership (D243 §8).
 func (hub *Hub) IsMember(sessionID, memberID int64) bool {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	if live, found := hub.sessions[sessionID]; found {
 		_, isMember := live.members[memberID]
 		return isMember
@@ -693,7 +694,7 @@ func (hub *Hub) IsMember(sessionID, memberID int64) bool {
 // playedOf is the file a session plays, as the title it plays as; FileID 0 for none.
 func (hub *Hub) playedOf(sessionID int64) Played {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	if playing, found := hub.sessions[sessionID]; found {
 		return Played{FileID: playing.group.fileID, ItemID: playing.group.itemID}
 	}
@@ -703,7 +704,7 @@ func (hub *Hub) playedOf(sessionID int64) Played {
 // hostOf is the user who hosts a session, or 0.
 func (hub *Hub) hostOf(sessionID int64) int64 {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	if hosted, found := hub.sessions[sessionID]; found {
 		return hosted.hostUserID
 	}

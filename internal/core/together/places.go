@@ -103,7 +103,7 @@ func (each *member) takeSignedIn(signedIn *SignedIn) int64 {
 // that hosted the session, ended it, 2026-10-30). Empty when they are in none.
 func (hub *Hub) SignedInDevicesWith(userID int64) []int64 {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	var devices []int64
 	for _, place := range hub.placesOf(&Person{UserID: userID}, "", 0) {
 		for _, each := range place.in.members {

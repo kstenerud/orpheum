@@ -62,7 +62,7 @@ func TestOnPartChanged_TellsEachPersonWhosePartChangedByAnyPath(t *testing.T) {
 		t.Fatal(err)
 	}
 	heard.expect(t, "the owner's laptop attached", owner.UserID)
-	made, err := hub.AddLink(opened.SessionID, owner.UserID, "my partner", Rights{})
+	made, err := hub.AddLink(t.Context(), opened.SessionID, owner.UserID, "my partner", Rights{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestOnPartChanged_TellsEveryoneInASessionAsItEnds(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, person := range []*Person{&partner, nil} {
-		made, linkErr := hub.AddLink(first.SessionID, owner.UserID, "a link", Rights{})
+		made, linkErr := hub.AddLink(t.Context(), first.SessionID, owner.UserID, "a link", Rights{})
 		if linkErr != nil {
 			t.Fatal(linkErr)
 		}
@@ -135,7 +135,7 @@ func TestOnPartChanged_TellsEveryoneInASessionAsItEnds(t *testing.T) {
 		t.Fatal(err)
 	}
 	heard.expect(t, "the host starting another session", owner.UserID, partner.UserID)
-	made, err := hub.AddLink(second.SessionID, owner.UserID, "a link", Rights{})
+	made, err := hub.AddLink(t.Context(), second.SessionID, owner.UserID, "a link", Rights{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,4 +148,27 @@ func TestOnPartChanged_TellsEveryoneInASessionAsItEnds(t *testing.T) {
 		t.Fatalf("the idle end ended %v; want the second session", ended)
 	}
 	heard.expect(t, "the idle end", owner.UserID, partner.UserID)
+}
+
+// A host who joined their own session by a link holds two parts in it, the host's and the guest's:
+// nothing changing, neither is told changed. Keyed by person, the two took turns as theirs by the
+// order the members were read in, and the person was told a change no one made.
+func TestOnPartChanged_TellsNothingOfAPersonWithTwoPartsThatStayAsTheyAre(t *testing.T) {
+	t.Parallel()
+	stage := newStage(t)
+	made, err := stage.hub.AddLink(t.Context(), stage.opened.SessionID, stage.owner.UserID, "my phone", Rights{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner := stage.owner
+	if _, err = stage.hub.Join(t.Context(), made.Secret, "Phone", &owner, Leaving{}); err != nil {
+		t.Fatal(err)
+	}
+	stage.hub.mutex.Lock()
+	defer stage.hub.unlockTelling(t.Context())
+	for range 64 {
+		if changed := stage.hub.partsChanged(); len(changed) != 0 {
+			t.Fatalf("the people told their part changed are %v, with nothing changed; want none", changed)
+		}
+	}
 }

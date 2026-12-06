@@ -214,7 +214,7 @@ func (server *Server) moveCast(ctx context.Context, input *MoveCastOnInput, way 
 		FileID: member.FileID, ItemID: work.TitleID, ItemName: work.Name, DurationMs: work.DurationMs,
 	}
 	startMs := int64(0) // at 0:00, wherever the person left it (the owner, 2026-12-04)
-	if err = dependencies.Together.CastPuts(cast.ID, principal.UserID, film, &startMs, false); err != nil {
+	if err = dependencies.Together.CastPuts(ctx, cast.ID, principal.UserID, film, &startMs, false); err != nil {
 		// ended as it moved
 		return nil, server.castRefused(ctx, principal, request, live.ErrNoCast, "castId", input.CastID)
 	}
@@ -279,7 +279,7 @@ func (server *Server) startCast(ctx context.Context, input *StartCastInput) (*St
 	if err != nil {
 		return nil, err
 	}
-	opened, err := dependencies.Together.OpenCast(
+	opened, err := dependencies.Together.OpenCast(ctx,
 		together.Person{UserID: principal.UserID, Name: principal.Name}, input.Body.TogetherCredential)
 	if err != nil {
 		return nil, server.logInternalError(ctx, "open a cast", err)
@@ -288,7 +288,7 @@ func (server *Server) startCast(ctx context.Context, input *StartCastInput) (*St
 		film = server.sessionsFilm(ctx, dependencies, principal, opened.CastID)
 	}
 	//nolint:errcheck // just opened: one ended meanwhile is gone from the hub, its body empty
-	_ = dependencies.Together.CastPuts(opened.CastID, principal.UserID, film, input.Body.PositionMs,
+	_ = dependencies.Together.CastPuts(ctx, opened.CastID, principal.UserID, film, input.Body.PositionMs,
 		input.Body.IsPaused)
 	cast := live.Cast{
 		ID: opened.CastID, UserID: principal.UserID, SenderDeviceID: principal.DeviceID,
@@ -404,7 +404,7 @@ func (server *Server) playInCast(ctx context.Context, input *PlayInCastInput) (*
 			return nil, server.castRefused(ctx, principal, "play", live.ErrNoCast, "castId", input.CastID)
 		}
 	}
-	err = dependencies.Together.CastPuts(input.CastID, principal.UserID, film, input.Body.PositionMs, false)
+	err = dependencies.Together.CastPuts(ctx, input.CastID, principal.UserID, film, input.Body.PositionMs, false)
 	if err != nil {
 		return nil, server.castRefused(ctx, principal, "play", live.ErrNoCast, "castId", input.CastID)
 	}
@@ -456,7 +456,7 @@ func (server *Server) acceptCast(ctx context.Context, input *AcceptCastInput) (*
 	}
 	// Taken in the hub first, so the sender's pages are told it taken (D468 §1); its deadline runs
 	// (D555 §3).
-	dependencies.Together.CastHeard(input.CastID, principal.UserID)
+	dependencies.Together.CastHeard(ctx, input.CastID, principal.UserID)
 	accepted, err := dependencies.Live.Accept(principal.UserID, principal.DeviceID, input.CastID)
 	if err != nil {
 		return nil, server.castRefused(ctx, principal, "accept", err, "castId", input.CastID)

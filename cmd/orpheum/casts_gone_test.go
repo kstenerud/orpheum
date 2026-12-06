@@ -172,7 +172,7 @@ func newWiredStage(t *testing.T) castStage {
 // for their own part.
 func (stage *castStage) castFrom(t *testing.T, held string) {
 	t.Helper()
-	opened, err := stage.hub.OpenCast(together.Person{UserID: castingUser, Name: "owner"}, held)
+	opened, err := stage.hub.OpenCast(t.Context(), together.Person{UserID: castingUser, Name: "owner"}, held)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -228,7 +228,7 @@ func (stage *castStage) isToldItSendsNone(t *testing.T, why string) {
 func TestEndGoneCasts_ACastWhoseCasteeIsSilentEndsAndItsSendersPagesAreTold(t *testing.T) {
 	t.Parallel()
 	stage := newCastStage(t)
-	stage.hub.CastHeard(stage.castID, castingUser)
+	stage.hub.CastHeard(t.Context(), stage.castID, castingUser)
 	stage.clock.Advance(together.CastSilentAfter)
 	stage.sweepOnce(t)
 	if _, err := stage.hub.CastCredential(stage.castID, castingUser); err == nil {
@@ -262,7 +262,7 @@ func TestEndGoneCasts_ACastFromAPlaceTakenOverEndsAndItsSendersPagesAreTold(t *t
 		t.Fatal(err)
 	}
 	rights := together.Rights{CanPlayPause: true, CanSeek: true, CanNext: true}
-	link, err := stage.hub.AddLink(hosted.SessionID, 2, "for the owner", rights)
+	link, err := stage.hub.AddLink(t.Context(), hosted.SessionID, 2, "for the owner", rights)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -272,7 +272,7 @@ func TestEndGoneCasts_ACastFromAPlaceTakenOverEndsAndItsSendersPagesAreTold(t *t
 		t.Fatal(err)
 	}
 	stage.castFrom(t, joined.MembershipCredential)
-	another, err := stage.hub.AnotherLinkFor(hosted.SessionID, 2, joined.MemberID)
+	another, err := stage.hub.AnotherLinkFor(t.Context(), hosted.SessionID, 2, joined.MemberID)
 	if err != nil {
 		t.Fatal(err)
 	}

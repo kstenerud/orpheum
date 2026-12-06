@@ -402,7 +402,7 @@ func castMovedAlong(ctx context.Context, dependencies *api.Dependencies, logger 
 				"fileId", handed.Film.FileID, "err", err)
 		} else {
 			// A cast ended meanwhile is handed nothing, and moved nowhere.
-			isPut = hub.CastPuts(moved.CastID, moved.UserID, film, handed.PositionMs, handed.IsPaused) == nil
+			isPut = hub.CastPuts(ctx, moved.CastID, moved.UserID, film, handed.PositionMs, handed.IsPaused) == nil
 		}
 		dependencies.Live.HandAgain(moved.UserID, moved.CastID)
 		if isPut {

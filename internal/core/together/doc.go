@@ -191,6 +191,12 @@
 //     change one lets its lock go (unlockTelling), rather than each path saying so. Enforced by
 //     TestOnPartChanged_TellsEachPersonWhosePartChangedByAnyPath and
 //     TestOnPartChanged_TellsEveryoneInASessionAsItEnds.
+//   - The hub's mutex is let go in one place, no method choosing its unlock: a method with a ctx
+//     lets it go telling (unlockTelling), and one without, which may end, move or change nothing it
+//     would have to tell, by unlockNothingToTell, which logs anything it finds left untold
+//     (togetherUntold) and leaves it for the next to tell. Enforced by
+//     TestArch_TheHubsMutexIsLetGoInOnePlace, and, for each test whose hub newStage made, by its
+//     check of the log.
 //   - The castee goes where its member goes (D555 §7): a signed-in person's cast that is a part in a
 //     session plays on alone, in a session of one, as the session ends or they leave it (castsLeave),
 //     whoever registered (OnCastMoved) told once the lock is let go, to hand it again or end it where

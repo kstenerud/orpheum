@@ -11,7 +11,7 @@ package together
 // every player at the lowest qualities). It says whom, and whether there was anyone.
 func (hub *Hub) SendAwayNewest(reason string) (sessionID, memberID int64, isSent bool) {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	var newest *member
 	for _, each := range hub.sessions {
 		for _, candidate := range each.members {
@@ -37,7 +37,7 @@ func (hub *Hub) SendAwayNewest(reason string) (sessionID, memberID int64, isSent
 // owner's test, 2026-10-12).
 func (hub *Hub) PlayersHostedBy(hostUserID int64) int {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockNothingToTell()
 	players, members := 0, 0
 	for _, each := range hub.sessions {
 		if each.hostUserID != hostUserID {

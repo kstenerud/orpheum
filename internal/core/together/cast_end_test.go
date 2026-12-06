@@ -15,7 +15,7 @@ func TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn(t *testing.T) {
 	t.Parallel()
 	for _, reason := range []string{CastTakenBack, CastStopped, CastReceiverGone} {
 		stage := newStage(t)
-		cast, err := stage.hub.OpenCast(stage.owner, "")
+		cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -52,11 +52,11 @@ func TestCast_AnEndedCastLeavesTheWatchTogetherSessionGoingOn(t *testing.T) {
 func TestCast_ACastWhoseCasteeIsSilentForItsWaitEnds(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	waiting, err := stage.hub.OpenCast(alone, "")
+	waiting, err := stage.hub.OpenCast(t.Context(), alone, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	cast, err := stage.hub.OpenCast(stage.owner, "")
+	cast, err := stage.hub.OpenCast(t.Context(), stage.owner, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ func TestCast_ACastWhoseCasteeIsSilentForItsWaitEnds(t *testing.T) {
 	if _, err = stage.hub.CastCredential(waiting.CastID, alone.UserID); err != nil {
 		t.Errorf("a cast whose castee has not said hello: %v; want it waiting on", err)
 	}
-	stage.hub.CastHeard(waiting.CastID, alone.UserID)
+	stage.hub.CastHeard(t.Context(), waiting.CastID, alone.UserID)
 	stage.clock.Advance(CastSilentAfter)
 	if ended = stage.hub.EndSilentCasts(t.Context()); len(ended) != 1 || ended[0].CastID != waiting.CastID {
 		t.Errorf("a cast taken %s ago, its castee silent since, ended %+v; want it", CastSilentAfter, ended)

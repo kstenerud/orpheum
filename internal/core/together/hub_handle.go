@@ -34,7 +34,7 @@ func (hub *Hub) Handle(ctx context.Context, attachment Attachment, message Inbou
 // session, a next's or a previous's film put on (castsMoveAlong).
 func (hub *Hub) handleHeld(ctx context.Context, attachment Attachment, message Inbound) []EndedCast {
 	hub.mutex.Lock()
-	defer hub.mutex.Unlock()
+	defer hub.unlockTelling(ctx)
 	handled, found := hub.sessions[attachment.SessionID]
 	if !found {
 		return nil

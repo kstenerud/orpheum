@@ -431,7 +431,7 @@ func (server *Server) addTogetherLink(ctx context.Context, input *TogetherLinkIn
 	} else {
 		rights = together.Rights(*input.Body.Rights)
 	}
-	made, err := dependencies.Together.AddLink(
+	made, err := dependencies.Together.AddLink(ctx,
 		input.SessionID, principal.UserID, textindex.Line(input.Body.HostNote), rights)
 	if err != nil {
 		return nil, server.togetherError(ctx, "make a link", err)
@@ -450,7 +450,7 @@ func (server *Server) addTogetherLinkFor(ctx context.Context, input *TogetherMem
 	if err != nil {
 		return nil, err
 	}
-	made, err := dependencies.Together.AnotherLinkFor(input.SessionID, principal.UserID, input.MemberID)
+	made, err := dependencies.Together.AnotherLinkFor(ctx, input.SessionID, principal.UserID, input.MemberID)
 	if err != nil {
 		return nil, server.togetherError(ctx, "make a new link for a guest", err)
 	}
@@ -468,7 +468,7 @@ func (server *Server) removeTogetherLink(ctx context.Context, input *RemoveToget
 	if err != nil {
 		return nil, err
 	}
-	if err = dependencies.Together.RemoveLink(input.SessionID, principal.UserID, input.LinkID); err != nil {
+	if err = dependencies.Together.RemoveLink(ctx, input.SessionID, principal.UserID, input.LinkID); err != nil {
 		return nil, server.togetherError(ctx, "withdraw a link", err)
 	}
 	server.logger.InfoContext(ctx, "watch together: the host withdrew a link", slogx.EventKey, "togetherLinkWithdrawn",
@@ -512,7 +512,7 @@ func (server *Server) castsFollowIn(
 		}
 		film := server.sessionsFilm(ctx, dependencies, principal, castID)
 		//nolint:errcheck // a cast ended meanwhile is handed nothing
-		_ = dependencies.Together.CastPuts(castID, principal.UserID, film, handed.PositionMs, handed.IsPaused)
+		_ = dependencies.Together.CastPuts(ctx, castID, principal.UserID, film, handed.PositionMs, handed.IsPaused)
 	}
 }
 
