@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { timeText } from "./date-time-text.ts";
 import type { FilmParts } from "./film-player.tsx";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /** What the overlay tells the offer it draws in its convenience area (D407 §3, §5). */
 export interface OfferPlace {
@@ -109,7 +110,7 @@ export function useFocusAsItShows(
     const isFree =
       focused === null || focused === document.body || focused instanceof HTMLVideoElement;
     if (isShown && (isTaken || isFree)) {
-      buttonRef.current?.focus();
+      focusWithTheBrowsersRing(buttonRef.current);
     }
   }, [isShown, isTaken, buttonRef]);
 }

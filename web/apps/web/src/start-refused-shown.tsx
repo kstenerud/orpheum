@@ -9,6 +9,7 @@ import { useLatest } from "./latest.ts";
 import { CentreNote } from "./centre-note.tsx";
 import { Pill } from "./pill.tsx";
 import { startRefusedEvent } from "./start-refused.ts";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /**
  * Whether the browser refused to start the film (startRefusedEvent) and it has not played since. As
@@ -50,7 +51,7 @@ export function useStartRefused(
   }, [videoRef, onRefusedRef]);
   useEffect(() => {
     if (refusals > 0) {
-      playRef.current?.focus();
+      focusWithTheBrowsersRing(playRef.current);
     }
   }, [refusals, playRef]);
   return isRefused;

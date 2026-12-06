@@ -16,6 +16,7 @@ import { Loaded } from "./loaded.tsx";
 import { useRequest } from "./use-request.ts";
 import type { Resource } from "./use-resource.ts";
 import { StatusNote } from "./status-note.tsx";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /**
  * How many of a person's devices their account shows before "All devices (N)": the five most
@@ -206,7 +207,7 @@ export function DeviceName(props: {
   useEffect(() => {
     if (!isOpen && isRefocusingRef.current) {
       isRefocusingRef.current = false;
-      renameRef.current?.focus();
+      focusWithTheBrowsersRing(renameRef.current);
     }
   }, [isOpen]);
   if (isOpen) {
@@ -252,7 +253,7 @@ function NameField(props: {
   const fieldRef = useRef<HTMLInputElement>(null);
   const isClosedRef = useRef(false);
   useEffect(() => {
-    fieldRef.current?.focus();
+    focusWithTheBrowsersRing(fieldRef.current);
   }, []);
   const close = (isByEnter: boolean): void => {
     if (!isClosedRef.current) {

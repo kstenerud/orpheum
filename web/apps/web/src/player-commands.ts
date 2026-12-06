@@ -34,6 +34,7 @@ import type { CommandHold, CommandSource, MediaTracks } from "./input-commands.t
 import { askedByOf, seekAheadOf, seekStepMs } from "./seek-ahead.ts";
 import { keepMediaActionsOf } from "./play-state-video-events.ts";
 import { monotonicMs } from "./use-together.ts";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /**
  * Plays video where it is paused as asked (isPausedAsAsked in film-waits.tsx), else pauses it, making
@@ -475,7 +476,7 @@ function useFocusStaysOnTheVideo(video: HTMLVideoElement | null): void {
     };
     const takeFocusBack = (): void => {
       soon(() => {
-        video.focus({ preventScroll: true });
+        focusWithTheBrowsersRing(video, { preventScroll: true });
       });
     };
     // Leaving full screen, the bar under the film may move focus to its play first (D407 §7):
@@ -484,7 +485,7 @@ function useFocusStaysOnTheVideo(video: HTMLVideoElement | null): void {
       if (document.activeElement === video) {
         soon(() => {
           if (document.activeElement === video || document.activeElement === document.body) {
-            video.focus({ preventScroll: true });
+            focusWithTheBrowsersRing(video, { preventScroll: true });
           }
         });
       }

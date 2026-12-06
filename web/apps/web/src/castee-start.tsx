@@ -15,6 +15,7 @@ import { ActionPill } from "./pill.tsx";
 import type { PlaybackTarget } from "./playback-target.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useCastEnding } from "./stop-casting-here.tsx";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /**
  * What the castee keeps the remote waiting on (D569 §1, §6), read from the cast's session: "forOK"
@@ -145,7 +146,7 @@ function useCastStart(
   }
   useEffect(() => {
     if (start === "pausedOn") {
-      playRef.current?.focus(); // a TV ready paused waits for Play (D569 §3)
+      focusWithTheBrowsersRing(playRef.current); // a TV ready paused waits for Play (D569 §3)
     }
   }, [start, playRef]);
   const shownWait = start === "starting" && wait === undefined ? "loading" : wait;

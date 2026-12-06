@@ -4,7 +4,12 @@ import "./modal-layer.css";
 
 import { use, useEffect, useLayoutEffect, useState, type RefObject } from "react";
 
-import { arriveWhenDrawn, choiceArrivalIn, scrollIntoViewGently } from "./focus-navigation.ts";
+import {
+  arriveWhenDrawn,
+  choiceArrivalIn,
+  focusWithTheBrowsersRing,
+  scrollIntoViewGently,
+} from "./focus-navigation.ts";
 import { useCommands } from "./input-layer.tsx";
 import { ServicesContext } from "./services.tsx";
 
@@ -40,14 +45,14 @@ function openModal(
     ? dialog.querySelector<HTMLElement>(firstFieldSelector)
     : null;
   if (field !== null) {
-    field.focus();
+    focusWithTheBrowsersRing(field);
     return () => undefined;
   }
-  (arrivalOf(dialog) ?? dialog).focus();
+  focusWithTheBrowsersRing(arrivalOf(dialog) ?? dialog);
   return arriveWhenDrawn(
     () => dialog,
     (element) => {
-      element.focus();
+      focusWithTheBrowsersRing(element);
     },
     arrivalOf,
   );
@@ -94,7 +99,7 @@ function giveFocusBack(
       each.isConnected && !dialog.contains(each) && each.closest("dialog:not([open])") === null,
   );
   if (isLost && to instanceof HTMLElement) {
-    to.focus({ preventScroll: true });
+    focusWithTheBrowsersRing(to, { preventScroll: true });
     scrollIntoViewGently(to, true);
   }
 }

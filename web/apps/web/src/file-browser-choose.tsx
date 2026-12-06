@@ -26,6 +26,7 @@ import { useServices } from "./services.tsx";
 import { StatusNote } from "./status-note.tsx";
 import type { Resource } from "./resource.ts";
 import { useResource } from "./use-resource.ts";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /** Where Choose is: inside one of the places, at a folder in it; undefined at the places. */
 interface ChooseAt {
@@ -429,7 +430,7 @@ function GoToField(props: {
   // It opens filled with where Choose is, selected, so typing replaces it.
   useLayoutEffect(() => {
     const field = formRef.current?.querySelector("input");
-    field?.focus();
+    focusWithTheBrowsersRing(field);
     field?.select();
   }, []);
   const typed = moves.goTo ?? "";

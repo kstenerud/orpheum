@@ -33,7 +33,7 @@ import { ButtonByRole } from "./button-by-role.tsx";
 import { PosterClock } from "./icons.tsx";
 import { useLatest } from "./latest.ts";
 import { focusableSelector, growsAttribute } from "./focus-engine.ts";
-import { arrivalMark } from "./focus-navigation.ts";
+import { arrivalMark, focusWithTheBrowsersRing } from "./focus-navigation.ts";
 import { dateText } from "./date-time-text.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow, unavailableText } from "./problem.ts";
@@ -262,7 +262,9 @@ function useFocusedToComeKept(
     }
     focusedPlaceRef.current = undefined;
     const item = grid.children[Math.min(place, grid.children.length - 1)];
-    item?.querySelector<HTMLElement>(focusableSelector)?.focus({ preventScroll: true });
+    focusWithTheBrowsersRing(item?.querySelector<HTMLElement>(focusableSelector), {
+      preventScroll: true,
+    });
   }, [gridRef, entries]);
 }
 

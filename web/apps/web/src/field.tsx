@@ -7,6 +7,7 @@ import { useCallback, useId, useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { WarningIcon } from "./icons.tsx";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /**
  * What a field carries while the failure shown is about what was typed in it: marked invalid, and
@@ -227,7 +228,7 @@ export function useFormFields(failure: unknown, failed: readonly string[]): Form
       setErrors(Object.fromEntries(found));
       const first = found[0];
       if (first !== undefined) {
-        document.getElementById(idOf(first[0]))?.focus();
+        focusWithTheBrowsersRing(document.getElementById(idOf(first[0])));
       }
       return first === undefined;
     },

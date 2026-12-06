@@ -61,6 +61,7 @@ import { noteSteppedElsewhere } from "./timeline.tsx";
 import { TogetherSignOverTheFilm } from "./together-over-the-film.tsx";
 import { peopleOf, useSessionVoice } from "./together-voice.tsx";
 import { isOnTelevision, isTouchPointer } from "./input-mode.ts";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /**
  * The player's full-screen overlay (D407 §1–§7; plans/player-overlay.md): over the film inside its
@@ -670,12 +671,12 @@ function useFocusOnceDrawn(
   const [asked, setAsked] = useState(isAskedAtOnce ? 1 : 0);
   useEffect(() => {
     if (asked > 0) {
-      scrubRef.current?.focus();
+      focusWithTheBrowsersRing(scrubRef.current);
     }
   }, [asked, scrubRef]);
   return (isAtOnce = false) => {
     if (isAtOnce) {
-      scrubRef.current?.focus(); // drawn already, the press then moving it on (D411)
+      focusWithTheBrowsersRing(scrubRef.current); // drawn already, the press then moving it on (D411)
     } else {
       setAsked((count) => count + 1);
     }
@@ -776,7 +777,7 @@ function useFocusLeavesWhatHides(
       if (offer === null) {
         focusThePicture(picture);
       } else {
-        offer.focus();
+        focusWithTheBrowsersRing(offer);
       }
     }
   }, [state.shown, overlayRef, pictureRef, convenienceRef]);

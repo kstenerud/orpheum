@@ -20,6 +20,7 @@ import { askedByOf, seekAheadOf } from "./seek-ahead.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { OfferCard } from "./offer-card.tsx";
 import { hearStanding, useVideoStanding, type StandingTaken } from "./video-standing.ts";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /** A typed range of the file playing (plans/media-segments.md), as POST /playback gives it. */
 export type MediaSegment = components["schemas"]["SegmentBody"];
@@ -178,7 +179,7 @@ function useFocusAsItIsDrawn(
       if (button === null || !isFree) {
         return;
       }
-      button.focus();
+      focusWithTheBrowsersRing(button);
       tries += 1;
       if (document.activeElement !== button && tries < focusTriesFrames) {
         frame = requestAnimationFrame(tryFocus);

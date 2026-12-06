@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { commandEventName } from "./input-commands.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { OfferCard } from "./offer-card.tsx";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /**
  * After how many episodes autoplay has played in a row, with no press between, the next one waits
@@ -99,7 +100,7 @@ export function StillWatching(props: {
   const { t } = useTranslation();
   const continueRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    continueRef.current?.focus();
+    focusWithTheBrowsersRing(continueRef.current);
   }, []);
   return (
     <section className="still-watching" aria-label={t("upNext.stillWatching")}>

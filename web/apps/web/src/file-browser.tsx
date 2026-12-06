@@ -18,7 +18,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { DropDown } from "./drop-down.tsx";
-import { arrivalMark } from "./focus-navigation.ts";
+import { arrivalMark, focusWithTheBrowsersRing } from "./focus-navigation.ts";
 import { FolderIcon, MachineIcon, VideoFileIcon, WatchedIcon } from "./icons.tsx";
 import { ListOption } from "./list-box.tsx";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
@@ -233,7 +233,7 @@ function useArrival(
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (root !== null && isFocusOurs(root)) {
-      arrivalIn(root, arrivalRef.current)?.focus();
+      focusWithTheBrowsersRing(arrivalIn(root, arrivalRef.current));
     }
   }, [rootRef, shownKey]);
 }

@@ -434,6 +434,24 @@ export function focusAfterNoPress(element: HTMLElement, options: FocusOptions = 
 }
 
 /**
+ * Focuses element by script, its ring left to the browser's own rule (shown after a key, not after a
+ * pointer), and nothing where there is no element. Every focus the app gives goes through this
+ * module, by this or one of its neighbours, so what a focus shows is decided in one place (the
+ * architecture audit of 2026-12-05, item 11; the lint refuses `.focus()` anywhere else).
+ */
+export function focusWithTheBrowsersRing(
+  element: HTMLElement | null | undefined,
+  options: FocusOptions = {},
+): void {
+  element?.focus(options);
+}
+
+/** Focuses element by script with no ring, whatever pressed: what is no place a press would land. */
+export function focusWithNoRing(element: HTMLElement): void {
+  element.focus({ focusVisible: false });
+}
+
+/**
  * Focuses element and scrolls it into view gently. Where a controller moved it, the focus is shown as
  * a key's is: a browser draws :focus-visible only after a key, and a gamepad's press is none (the
  * owner, Firefox on a Mac, 2026-10-25: the D-pad moved focus, the log said, and the page showed

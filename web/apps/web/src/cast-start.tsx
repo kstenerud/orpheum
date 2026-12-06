@@ -12,6 +12,7 @@ import { useLatest } from "./latest.ts";
 import { useToken } from "./services.tsx";
 import { inputModeNow } from "./input-mode.ts";
 import { useTogether } from "./use-together.ts";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /** What a browser answered a request to put the page full screen. */
 export type FullScreenAnswer = "entered" | "refused";
@@ -113,10 +114,10 @@ export function CastStartPress(props: {
     // it, so OK always answers it. Taken back once the focus has moved, as a focus() in the blur
     // itself is not kept everywhere.
     const button = buttonRef.current;
-    button?.focus();
+    focusWithTheBrowsersRing(button);
     const takeBack = (event: FocusEvent): void => {
       if (button !== null && event.target !== button) {
-        button.focus();
+        focusWithTheBrowsersRing(button);
       }
     };
     document.addEventListener("focusin", takeBack);

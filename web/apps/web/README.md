@@ -1179,7 +1179,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/focus-navigation.ts`; a dialog's by `src/modal-layer.tsx`), shown with a ring after a key or
   a controller and none after a pointer or before any press (`focusAfterNoPress`; but on a
   television, whose remote is its only input; the picture, which holds focus for the player's keys,
-  never shows one: `focusThePicture`), and taken only from nothing or from what opened it, never
+  never shows one: `focusThePicture`), every focus the app gives going through
+  `src/focus-navigation.ts` (the lint's `noDirectFocus` refuses `.focus()` elsewhere,
+  `eslint.config.js`), and taken only from nothing or from what opened it, never
   once the person has moved on; `src/arrival.browser.test.tsx`, its "focus a script gives before any
   key or controller has pressed" for the ring. As the app opens, before any press, focus goes in
   the page's arrival's place to the top bar's Home mark (`openingMark`, `openingArrivalIn`; the

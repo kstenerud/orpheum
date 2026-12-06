@@ -13,6 +13,7 @@ import { useServices } from "./services.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { useRequest } from "./use-request.ts";
 import { useResource } from "./use-resource.ts";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /** A setting this release does not read, as GET /config/unused lists it. */
 export type UnreadSetting = components["schemas"]["UnusedBody"];
@@ -63,7 +64,7 @@ function openFold(event: MouseEvent<HTMLAnchorElement>): void {
   }
   event.preventDefault();
   fold.open = true;
-  fold.querySelector("summary")?.focus();
+  focusWithTheBrowsersRing(fold.querySelector("summary"));
 }
 
 /**

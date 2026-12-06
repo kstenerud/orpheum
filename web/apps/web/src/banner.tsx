@@ -9,6 +9,7 @@ import { focusTargetsIn } from "./focus-engine.ts";
 import { IconButton } from "./icon-button.tsx";
 import { AboutIcon, WarningIcon } from "./icons.tsx";
 import { CloseIcon } from "./player-icons.tsx";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /** A banner's tone (D538): information, in the status blue, or a warning, the triangle's yellow. */
 export type BannerTone = "information" | "warning";
@@ -146,5 +147,5 @@ function focusPastBanner(banner: HTMLElement | null): void {
       !banner.contains(target) &&
       (banner.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
   );
-  after?.focus();
+  focusWithTheBrowsersRing(after);
 }

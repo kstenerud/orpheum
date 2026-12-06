@@ -6,6 +6,7 @@ import "./system.css";
 
 import type { JSX, MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /** One section the contents row leads to: its heading's id, and its name as the heading says it. */
 export interface ContentsEntry {
@@ -52,5 +53,5 @@ function goToHeading(event: MouseEvent<HTMLAnchorElement>, headingId: string): v
   }
   event.preventDefault();
   heading.tabIndex = -1;
-  heading.focus();
+  focusWithTheBrowsersRing(heading);
 }

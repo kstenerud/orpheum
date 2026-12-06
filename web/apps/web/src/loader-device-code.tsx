@@ -35,6 +35,7 @@ import { thisDevice } from "./device.ts";
 import { handOffFragment } from "./discovery-start.ts";
 import { QrCode } from "./qr-code.tsx";
 import { StatusNote } from "./status-note.tsx";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /** How often the page asks how its code stands: the person is entering it now, so every 2 s. */
 const pollMs = 2000;
@@ -316,7 +317,7 @@ function Confirm(props: { readonly shown: Extract<Shown, { kind: "confirm" }> })
   const { shown } = props;
   const notMineRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    notMineRef.current?.focus();
+    focusWithTheBrowsersRing(notMineRef.current);
   }, []);
   return (
     <fieldset className="loader-code__confirm">

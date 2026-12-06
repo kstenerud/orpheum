@@ -25,6 +25,7 @@ import { Link } from "./link.tsx";
 import { keepsOpenAttribute, tellPopoverContentChanged } from "./popover.tsx";
 import type { Route } from "./router.ts";
 import { ServicesContext } from "./services.tsx";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /**
  * Brings a focused entry of the list into its view with the context its scroll padding keeps, an
@@ -91,7 +92,7 @@ function focusCurrentEntryIn(list: HTMLElement, isFromItsTop: boolean): void {
   const current = isFromItsTop ? null : list.querySelector<HTMLElement>(currentSelector);
   const onCurrent =
     current === null || isFocusTarget(current) ? current : firstFocusTargetIn(current);
-  (onCurrent ?? firstFocusTargetIn(list))?.focus({ preventScroll: true });
+  focusWithTheBrowsersRing(onCurrent ?? firstFocusTargetIn(list), { preventScroll: true });
 }
 
 /**
@@ -316,7 +317,7 @@ export function ListSubmenu(props: {
     }
     wasOpenRef.current = isOpen;
     if (!isOpen) {
-      entryRef.current?.focus({ preventScroll: true });
+      focusWithTheBrowsersRing(entryRef.current, { preventScroll: true });
     }
     tellPopoverContentChanged(entryRef.current);
   }, [isOpen]);

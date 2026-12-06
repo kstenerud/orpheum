@@ -106,6 +106,14 @@ const noImportMetaEnv = {
   message:
     "The web client reads no environment (D204); take the value from the server through @orpheum/sdk.",
 };
+// Every focus the app gives goes through focus-navigation.ts, which decides what a focus shows (the
+// architecture audit of 2026-12-05, item 11: 36 direct calls went round the helpers, each a place a
+// ring fix was missed).
+const noDirectFocus = {
+  selector: 'CallExpression[callee.type="MemberExpression"][callee.property.name="focus"]',
+  message:
+    "Give focus through focus-navigation.ts (focusWithTheBrowsersRing, focusAfterNoPress, focusAndShow), never by .focus() directly.",
+};
 // Until react-i18next lands (D51), user-visible text may not be written inline in JSX.
 const noInlineUserText = {
   selector: String.raw`JSXText[value=/\p{L}/u]`,
@@ -278,7 +286,7 @@ export default tseslint.config(
             "Talk to the server through @orpheum/sdk; fetch is allowed only in packages/sdk.",
         })),
       ],
-      "no-restricted-syntax": ["error", noDefaultExport, noEnum, noImportMetaEnv],
+      "no-restricted-syntax": ["error", noDefaultExport, noEnum, noImportMetaEnv, noDirectFocus],
       "no-console": "error",
       "no-alert": "error",
       eqeqeq: ["error", "always"],
@@ -307,6 +315,7 @@ export default tseslint.config(
         noDefaultExport,
         noEnum,
         noImportMetaEnv,
+        noDirectFocus,
         noInlineUserText,
         noInlineAccessibleText,
         noInlineExpressionText,
@@ -332,6 +341,12 @@ export default tseslint.config(
       "jsx-a11y-x/prefer-tag-over-role": "error",
       "jsx-a11y-x/anchor-ambiguous-text": "error",
     },
+  },
+
+  // The one module that calls .focus(): the helpers every other focus goes through.
+  {
+    files: ["apps/web/src/focus-navigation.ts"],
+    rules: { "no-restricted-syntax": ["error", noDefaultExport, noEnum, noImportMetaEnv] },
   },
 
   // The SDK is the one place that may speak to the network, and it never imports React.

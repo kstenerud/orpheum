@@ -23,6 +23,7 @@ import { useBackgroundChangesPoller } from "./polling.ts";
 import { useResource } from "./use-resource.ts";
 import { StatusNote } from "./status-note.tsx";
 import { ValueChooser } from "./route-chooser.tsx";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /** One job, as the job view shows it (cut-a §5.3). */
 export type Job = components["schemas"]["JobBody"];
@@ -218,7 +219,7 @@ export function JobsView(props: {
   const endedRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (isFailedOnly) {
-      endedRef.current?.focus();
+      focusWithTheBrowsersRing(endedRef.current);
     }
   }, [isFailedOnly]);
   if (props.jobs.length === 0) {

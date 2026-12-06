@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { focusWithNoRing } from "./focus-navigation.ts";
 import { useLatest } from "./latest.ts";
 import {
   stageOfTarget,
@@ -62,5 +63,5 @@ export function focusThePicture(picture: HTMLElement): void {
   if (!picture.hasAttribute("tabindex")) {
     picture.setAttribute("tabindex", "-1");
   }
-  picture.focus({ focusVisible: false });
+  focusWithNoRing(picture);
 }

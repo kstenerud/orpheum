@@ -24,6 +24,7 @@ import { SkippedPopUp, SkippedSign, useSkippedStretches } from "./skipped-parts.
 import { PadMenus, PadTimeline, RemotePad } from "./remote-pad.tsx";
 import { isOnTelevision } from "./input-mode.ts";
 import { useHasControlsOverThePicture } from "./upright.ts";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /** What the player's controls draw beside the film's own parts: the offer, previous and next. */
 interface ControlsGiven {
@@ -91,7 +92,7 @@ function usePlayFocusedAsFullScreenEnds(
   const wasFullScreenRef = useRef(isFullScreen);
   useEffect(() => {
     if (wasFullScreenRef.current && !isFullScreen) {
-      playRef.current?.focus();
+      focusWithTheBrowsersRing(playRef.current);
     }
     wasFullScreenRef.current = isFullScreen;
   }, [isFullScreen, playRef]);
@@ -246,7 +247,7 @@ function useDownFromTheFilm(
     (detail, event) => {
       if (detail.command === "down" && document.activeElement === videoRef.current) {
         event.preventDefault();
-        playRef.current?.focus();
+        focusWithTheBrowsersRing(playRef.current);
       }
     },
     { isCapture: true },

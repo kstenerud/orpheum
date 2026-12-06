@@ -12,7 +12,7 @@ import { camelKey } from "./catalogue-key.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { Field } from "./field.tsx";
 import { firstFocusTargetIn } from "./focus-engine.ts";
-import { arrivalMark } from "./focus-navigation.ts";
+import { arrivalMark, focusWithTheBrowsersRing } from "./focus-navigation.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { dataOrThrow, fieldProblemText } from "./problem.ts";
 import { useServices } from "./services.tsx";
@@ -345,7 +345,7 @@ function useFocusKeptAtTheDefault(
     wasModifiedRef.current = isModified;
     const isFocusLost = document.activeElement === null || document.activeElement === document.body;
     if (isNowAtTheDefault && isFocusLost && rowRef.current !== null) {
-      firstFocusTargetIn(rowRef.current)?.focus();
+      focusWithTheBrowsersRing(firstFocusTargetIn(rowRef.current));
     }
   }, [rowRef, isModified]);
 }

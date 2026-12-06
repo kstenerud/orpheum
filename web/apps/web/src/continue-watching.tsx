@@ -18,6 +18,7 @@ import { useServices } from "./services.tsx";
 import type { Resource } from "./use-resource.ts";
 import { useWarmsUpOnPress } from "./warm-on-press.ts";
 import { placeCode } from "./episode-place.ts";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /** One row of Continue Watching or Next Up, as the server sends it. */
 export type ContinueWatchingRow = components["schemas"]["InProgressBody"];
@@ -139,7 +140,7 @@ function useFocusAfterHide(
       nextIndex < 0
         ? undefined
         : sectionRef.current?.querySelectorAll<HTMLElement>(".poster-card__link")[nextIndex];
-    (card ?? undoRef.current)?.focus();
+    focusWithTheBrowsersRing(card ?? undoRef.current);
   }, [rows]);
   const hide = (row: ContinueWatchingRow): void => {
     const index = rows.indexOf(row);

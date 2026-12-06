@@ -26,6 +26,7 @@ import {
   sortFieldLabel,
   type SortChoice,
 } from "./sort-choices.ts";
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /**
  * A listing page's tools, at the right of its top line beside its name (the owner, 2026-10-30): its
@@ -290,7 +291,7 @@ function CriteriaControls(props: {
           onClick={() => {
             change(clearedCriteria(shown));
             // Clear goes as it clears: focus to the field, the pop-up's first control.
-            fieldRef.current?.focus();
+            focusWithTheBrowsersRing(fieldRef.current);
           }}
         >
           {t("criteria.clear")}
