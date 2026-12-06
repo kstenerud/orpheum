@@ -35217,6 +35217,12 @@ the requested offset as possible."*
 5. **The player narrows the window where a wide one would cost more than the slower seek it
    saves**: a start further from the point than the person, or the group, can be asked to accept.
 
+6. **The point is the player's to send only where it alone knows it** (the owner, 2026-12-06,
+   *"Ok that sounds good"*, of the lead's proposal): a Watch Together viewer's, and later a start
+   from a place a person picked. A person resuming alone sends the window and no point, and the
+   core starts from the place it holds. Home's cards and a title's page carry that place too, but
+   theirs is as old as the page: after a watch on another device it is behind the core's.
+
 **The lead's readings, for the owner to correct.** "Closest" in §2 is by distance from the point,
 either side, inside the window. §2's fallback is the chunk holding the point, its start then lying
 behind the window, not the nearest boundary outside it on either side. §5's cases are not listed by
