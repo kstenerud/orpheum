@@ -35265,3 +35265,84 @@ device or the file goes or a rescan discards what the app made of the file (D535
 **Consequences.** A refusal that was of the moment and not of the picture stays with the device as
 a lasting one does; nothing tells them apart. The player loads nothing again of its own on a
 refusal, hls.js's recovery being the one rebuild.
+
+---
+
+## D630 — A pause or a play in a session is its person's only when its person made it
+
+**Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06, below); **not built**. Amends
+D268 §4, whose marks on a player's own moves stay but no longer decide alone, and D372 §2, whose
+hidden page becomes one case of this rule.
+
+**Context.** A player in a Watch Together session hears its video's `pause` and `play` and takes
+each for its person's command unless the player had marked the move as its own (`OwnMoves`), with
+the causes found so far listed one by one: a hidden page, an iPhone's full-screen player closing,
+an AirPlay receiver's answers (D522 §2, D523 §5). A cause nobody listed pauses everyone: a Fire TV
+Stick's video fired a `play` and, 150 ms later, a `pause` neither the follower nor its person had
+made, and the whole group paused (staging, 2026-12-06; the stick's screen saver started soon
+after). The owner: *"We should be careful not to count pauses when they're not from user actions.
+For example a device going to sleep."*
+
+**Decision.** The rule turns round: a `pause` or a `play` is its person's when something says so,
+and the device's otherwise.
+
+1. **Its person made it** when one of these holds:
+   - a command of the page's own made it: a control, a key, a remote's key, a controller's button,
+     all of which pass through the page's commands (D369), which say so as they act;
+   - the page answered a media-session action just before it (a media key, the desktop's or the
+     lock screen's controls; `mediaSessionActionLastsMs`);
+   - the film is shown where the controls are not the page's: on a wireless receiver, in an
+     iPhone's own full-screen player, or picture in picture. There the rule stays as it was, a
+     move the player did not mark being its person's, with the cases already found (D522 §2,
+     D523 §5, the full-screen player's closing).
+2. **Any other pause or play is the device's.** It is sent to nobody. The player is put back where
+   its group is at once, as a hidden page's is, and the core's log says so, with what was true of
+   the page (hidden, focused, its person active).
+3. **The leader's player follows the same rule**: a pause its device made is no pause of the
+   group's, and it plays on.
+4. **Seeks stay as they are.** A seek is the group's past the jump threshold only (D268), and a
+   wrong one moves a group where a wrong pause stops it; they change if one is seen.
+
+The owner, of the proposal: *"Yes that sounds good."*
+
+**Consequences.** A pause from a source the page does not hear as a command or a media-session
+action (a headset's button on a browser that reports none) is undone on that device, not obeyed
+by the group: one person's film plays on where everyone's would have stopped. Each such source,
+once seen in the log, is added to §1 by name.
+
+---
+
+## D631 — A viewer's start asks ahead by what its device's last starts needed
+
+**Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06, below); **not built**. Amends
+D628 §4, whose lead of a first join (2 s) becomes the lead of a device that has measured nothing,
+and whose lead of a later start (the tab's last catch-up) becomes the device's own measure.
+
+**Context.** A viewer joining a playing group asks its start a lead ahead of the group (D628 §4):
+2 s on its first join, later what its tab's last catch-up seek aimed by. The catch-up's lead is the
+link's, read from how fast chunks load, and is lost with the tab. A Fire TV Stick needs 2.0 to
+4.3 s from asking a start to being able to play it, most of it the device's, not the link's: in
+four of five joins it began 1.4 to 2.3 s behind its group (staging, 2026-12-06). The owner: *"Maybe
+weaker devices should request further into the future for watch together in anticipation of how
+long it would take?"*
+
+**Decision.**
+
+1. **Every start measures what it needed**: the time from the page asking the core for the
+   playback to the video being able to play at its start, a person's start alone and a viewer's
+   alike, as they are one measure of the device and its link.
+2. **The device keeps the measure**, in the browser's storage, past the tab and the session: the
+   larger of its last two starts' times.
+3. **A viewer's start asks ahead by the kept measure plus 0.5 s**, never under 1 s nor over 8 s;
+   a device that has measured nothing asks 2 s ahead, as before. The window about the point is
+   D628 §4's.
+4. **The catch-up seek's lead stays the link's** (D247 §4): it is a seek, not a start, and is no
+   longer kept for starts.
+
+The owner, of the proposal (keep the lead on the device; seed it from the device's starts alone):
+*"Yes that sounds good."* The numbers of §2 and §3 are the lead's, to be changed by what the
+devices show.
+
+**Consequences.** A fast device asks nearer its group than 2 s and waits less; a slow one is
+ready about as its group arrives. A device whose last start was slow for a passing reason asks
+too far ahead once, and waits paused that much longer.

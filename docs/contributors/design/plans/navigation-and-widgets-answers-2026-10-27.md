@@ -6557,3 +6557,12 @@ four joins of a playing group:
   the join was made by a scripted click, not a key. Filed here as a sighting; what made the two
   events is not known.
 - Not walked on the stick: a join of a paused group.
+
+**Proposed by the owner, not designed (2026-12-06): a registry of device types and how they cope.**
+*"We could also make a registry of device types and how they tend to cope, so that we can start
+from better defaults. We could ask admins to allow sending this kind of anonymized data (default
+off) to help us build a db."* It touches D13 (zero telemetry by default, opt-in only when added;
+a promise in the README), which allows it as an opt-in. To be written up as a decision before
+anything is built: what a row holds (a device type, a browser, the measures: D631's start time, a
+refused picture, D629), who sends it and where, what the admin is shown before agreeing, and how
+a server with the switch off still gets the defaults (shipped with a release).
