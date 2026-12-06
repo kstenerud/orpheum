@@ -6474,4 +6474,5 @@ client's origin (`cross_origin.go`, from when a discovery's page ran the discove
 so over the core's name the page never reads it; over WebRTC it does. The worker's kept list of
 the client's files is renewed only as a page loads, so it still named the file. Proposed, awaiting
 the owner as `TestCrossOrigin…` pins the header as unexposed: expose it, so such a page reloads at
-the first safe moment as elsewhere.
+the first safe moment as elsewhere. **Done** (the owner, 2026-12-06: *"1: yes"*): the header is
+exposed.

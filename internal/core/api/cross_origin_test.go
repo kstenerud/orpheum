@@ -45,9 +45,9 @@ func TestCrossOrigin_LetsTheDiscoverysClientCallTheAPIByHeaderAlone(t *testing.T
 	exposed := fromClient.header.Get("Access-Control-Expose-Headers")
 	if fromClient.status != http.StatusOK || fromClient.header.Get("Access-Control-Allow-Origin") != client ||
 		!strings.Contains(exposed, "Content-Range") || !strings.Contains(exposed, api.RequestIDHeader) ||
-		strings.Contains(exposed, api.ClientScriptHeader) {
+		!strings.Contains(exposed, api.ClientScriptHeader) {
 		t.Errorf("GET /me from the client's origin = %d, allowing %q and exposing %q; want it allowed, the "+
-			"range and the request's ID exposed and the core's own client script not", fromClient.status,
+			"range, the request's ID and the core's client's script exposed", fromClient.status,
 			fromClient.header.Get("Access-Control-Allow-Origin"), exposed)
 	}
 	nobody := ""

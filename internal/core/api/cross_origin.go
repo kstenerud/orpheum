@@ -13,13 +13,15 @@ import (
 // credentials mode; a Watch Together viewer's membership, and a cast remote's kept credentials, by
 // header beside it; the click's key; a byte
 // path's range and the player's pacing; and back, a wait,
-// the player's ceiling, a range's extent and the request's ID. X-Orpheum-Client is not exposed: it names the core's
-// own client, which a page the discovery serves is not, and would take for an update.
+// the player's ceiling, a range's extent, the request's ID and the core's client's script: a page under
+// the loader runs the core's own client (D308), and one left open across an update never learned of it
+// over the core's name, so its account screen asked for code the core no longer had (the owner's
+// page, production, 2026-12-06). It was hidden while a discovery's page ran the discovery's client.
 const (
 	crossOriginAllowedHeaders = "Authorization, Content-Type, Idempotency-Key, Range, Orpheum-Pace-Kbps, " +
 		"Orpheum-Sought, " + ViewerHeaderName + ", " + CastMembershipsHeaderName
 	crossOriginExposedHeaders = "Retry-After, Orpheum-Ceiling-Kbps, Content-Range, Accept-Ranges, " +
-		RequestIDHeader
+		RequestIDHeader + ", " + ClientScriptHeader
 	crossOriginMethods       = "GET, HEAD, POST, PUT, PATCH, DELETE"
 	crossOriginMaxAgeSeconds = "600"
 )
