@@ -6578,3 +6578,22 @@ are having issues. We could do the same if the core records a device type behavi
 differently from what the device registry says"*. So two occasions: a device type the registry
 lacks, and a known one faring far from its row. The question is best put where the trouble shows
 (a user of theirs is having it), and says so.
+
+**D630 and D631 built and walked on staging (2026-12-06), on the stick (Silk) and the Pixel
+(Chrome), a headless Chrome hosting film 453.**
+
+- **D631, the stick, three joins of a playing group.** The first, with nothing kept, asked 2 s
+  ahead, was 3.9 s behind as it could play and caught up by a seek; it kept its start as 7.2 s (the
+  new build's first load). The second asked that and 0.5 s ahead, was able to play about 6 s before
+  its group arrived, waited paused, and played within 0.2 s of the host from the first sample. The
+  third, the device's measure still the larger of 7.2 and 3.1 s, began 0.4 s behind and closed it
+  by rate. Kept after: 3.1 and 3.4 s, so the next asks about 3.9 s ahead.
+- **D630, the stick.** A pause no control made (the video's own `pause()`, called from outside the
+  page's commands) was undone: the stick played on, the host played on, and the core logged
+  `devicesMove move=pause` with the page's state. The remote's play/pause key paused the host and
+  the stick together, and played them again.
+- **D630, the Pixel.** Its screen locked while the group played: the Pixel's video paused, its page
+  hidden, and the host played on (`devicesMove move=pause`, `hidden=true`). Unlocked, it was back
+  with the group, 0.3 s off, within 6 s. The media play/pause key paused and played the group.
+- Not walked: a Chromecast's own remote, AirPlay, an iPhone's full-screen player, picture in
+  picture (their rule is the old one, by tests alone), and a join of a paused group on the stick.
