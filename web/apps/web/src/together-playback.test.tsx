@@ -18,6 +18,7 @@ import {
 import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 import type { StringStorage } from "./browser-storage.ts";
+import { decisionTimesOf } from "./decision-times.ts";
 import { useGroupFilmDecision } from "./together-playback.ts";
 import {
   browserKeptSound,
@@ -164,5 +165,21 @@ describe("a Watch Together guest's sound (D598 §2)", () => {
     await keeper.keep({ soundRange: "night" });
     const kept = heard.filter((one) => one.methodAndPath === "PUT /me/preferences");
     expect(kept.map((one) => one.body)).toEqual([{ soundRange: "night" }]);
+  });
+});
+
+// A viewer's start is timed from its ask, as a person's alone is, so its device measures what its
+// starts need (D631 §1).
+describe("a Watch Together guest's ask for the group's film", () => {
+  it("notes when it was asked and answered, for its start's measure", async () => {
+    const services = servedBy(
+      { "POST /together/playback": [[200, directDecision({ mediaToken: "timed viewer" })]] },
+      [],
+    );
+    mounted = await mount(withServices(<GroupFilm />, services));
+    await settleUntil(() => mounted?.container.textContent === "timed viewer");
+    const times = decisionTimesOf("timed viewer");
+    expect(times).toBeDefined();
+    expect(times?.decidedMs).toBeGreaterThanOrEqual(times?.askedMs ?? Number.POSITIVE_INFINITY);
   });
 });

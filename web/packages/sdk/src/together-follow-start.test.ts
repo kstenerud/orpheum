@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { noRight } from "./together.ts";
 import { checkDriftEveryMs } from "./together-follow.ts";
-import { catchUpLeadKept } from "./together-load-speed.ts";
 import {
   FakeMedia,
   fakeConnection,
@@ -26,8 +25,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-// A Watch Together viewer's start asks a point ahead of its playing group, by the lead its last
-// catch-up measured, and waits where it began for the group to arrive (D628 §4).
+// A Watch Together viewer's start asks a point ahead of its playing group, by what its device's last
+// starts needed (D631 §3), and waits where it began for the group to arrive (D628 §4). A catch-up
+// seek's lead is its link's, kept for no start (D631 §4).
 describe("a viewer's start ahead of its group", () => {
   it("waits paused where it began for the group, and plays on from there as the group arrives", () => {
     const media = new FakeMedia();
@@ -49,11 +49,11 @@ describe("a viewer's start ahead of its group", () => {
     expect(media.currentTime).toBe(62);
   });
 
-  it("keeps the lead its catch-up measured for the next start to ask by, none before one measured", () => {
+  it("aims its catch-up seek ahead by how long the seek took to load, a later start by none of it (D631 §4)", () => {
     const media = new FakeMedia();
     const { connection } = fakeConnection({ ...paused, state: "playing" });
     followGroup(media, connection, { fileId: 5, leads: noRight, monotonicMs });
-    expect(catchUpLeadKept()).toBeUndefined(); // its first seek, with no load timed yet
+    expect(media.currentTime).toBe(60); // its first seek, with no load timed yet, aims by none
     media.loaded = [[0, 1]];
     media.readyState = 2;
     media.fire("seeking");
@@ -62,6 +62,13 @@ describe("a viewer's start ahead of its group", () => {
     media.readyState = 4;
     media.fire("canplay");
     expect(media.currentTime).toBe(62 + 2);
-    expect(catchUpLeadKept()).toBe(2000);
+    stopEveryFollower();
+    const later = new FakeMedia();
+    followGroup(later, fakeConnection({ ...paused, state: "playing" }).connection, {
+      fileId: 5,
+      leads: noRight,
+      monotonicMs,
+    });
+    expect(later.currentTime).toBe(62); // the 2 s it measured is kept for no later start (D631 §4)
   });
 });

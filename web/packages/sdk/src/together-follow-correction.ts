@@ -9,12 +9,7 @@ import {
   type LearnedLoss,
 } from "./together-drift.ts";
 import { catchUpSeekEvent, fellBehindEvent } from "./together-player-events.ts";
-import {
-  catchUpTargetMs,
-  keepCatchUpLead,
-  waitAheadAtMostMs,
-  type LoadSpeed,
-} from "./together-load-speed.ts";
+import { catchUpTargetMs, waitAheadAtMostMs, type LoadSpeed } from "./together-load-speed.ts";
 import type { CatchUpAimNote } from "./together-notes.ts";
 import type { Refill } from "./together-refill.ts";
 import { playOrPlayMuted, type ShownAgain } from "./together-sound.ts";
@@ -335,7 +330,6 @@ export class DriftCorrector {
       this.#media.dispatchEvent(new Event(fellBehindEvent));
     }
     const lead = this.#loadSpeed.catchUpLeadMs(this.#lastLoadMs, where.group.rate, where.tuning);
-    keepCatchUpLead(lead); // the lead a later start of this viewer asks by (D628 §4)
     const aim = catchUpTargetMs(this.#media, { toMs, rate: where.group.rate }, () => lead);
     const { targetMs } = aim;
     const ratio = this.#loadSpeed.ratio();

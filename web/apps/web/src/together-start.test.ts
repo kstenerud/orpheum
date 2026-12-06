@@ -6,6 +6,10 @@ import { describe, expect, it } from "vitest";
 import {
   firstJoinLeadMs,
   startAheadOfPointMs,
+  startLeadAtLeastMs,
+  startLeadAtMostMs,
+  startLeadMarginMs,
+  startLeadOf,
   startWindowAtMostMs,
   viewersStartOf,
   viewersStartPlace,
@@ -51,16 +55,24 @@ describe("a Watch Together viewer's start (D628 §4)", () => {
     expect(firstJoinLeadMs + startAheadOfPointMs).toBe(startWindowAtMostMs);
   });
 
-  it("starting again, asks ahead by the lead its catch-up measured, its window at most 10 s wide", () => {
-    expect(viewersStartOf(groupAt600s("playing"), 0, 4200).asked).toEqual({
+  it("asks ahead by what its device's last starts needed and half a second, its window at most 10 s wide (D631 §3)", () => {
+    expect(viewersStartOf(groupAt600s("playing"), 0, 3700).asked).toEqual({
       startPointMs: 604_200,
       startBehindMs: 4200,
       startAheadMs: 5800,
     });
     expect(viewersStartOf(groupAt600s("playing"), 0, 12_000).asked).toEqual({
-      startPointMs: 612_000,
-      startBehindMs: startWindowAtMostMs,
-      startAheadMs: 0,
+      startPointMs: 608_000,
+      startBehindMs: startLeadAtMostMs,
+      startAheadMs: startWindowAtMostMs - startLeadAtMostMs,
+    });
+  });
+
+  it("asks at least 1 s ahead however fast its device's starts were (D631 §3)", () => {
+    expect(viewersStartOf(groupAt600s("playing"), 0, 200).asked).toEqual({
+      startPointMs: 601_000,
+      startBehindMs: startLeadAtLeastMs,
+      startAheadMs: startAheadOfPointMs,
     });
   });
 
@@ -82,5 +94,21 @@ describe("a Watch Together viewer's start (D628 §4)", () => {
       ladderStartMs: 590_000,
       startsAheadAtMs: undefined,
     });
+  });
+});
+
+describe("how far ahead of its playing group a viewer's start asks (D631 §3)", () => {
+  it("is what the device's starts needed and the margin, between 1 s and 8 s", () => {
+    expect(startLeadMarginMs).toBe(500);
+    expect(startLeadOf(2000)).toBe(2500);
+    expect(startLeadOf(0)).toBe(startLeadAtLeastMs);
+    expect(startLeadOf(499)).toBe(startLeadAtLeastMs);
+    expect(startLeadOf(7500)).toBe(startLeadAtMostMs);
+    expect(startLeadOf(30_000)).toBe(startLeadAtMostMs);
+  });
+
+  it("is 2 s on a device that has measured no start", () => {
+    expect(startLeadOf(undefined)).toBe(firstJoinLeadMs);
+    expect(firstJoinLeadMs).toBe(2000);
   });
 });

@@ -1355,6 +1355,16 @@ The web client: the browser and phone interface, served embedded by the core. MP
   interface rule 14). `src/sign-in.test.tsx`, `src/register.test.tsx`,
   `src/device-activation.test.tsx`, `src/together-join.test.tsx`, `src/people-dialogs.test.tsx`,
   `src/library-pages.test.tsx`, `src/account.test.tsx`.
+- **A Watch Together viewer's start asks ahead of its playing group by what this device's starts
+  needed** (D631). Every start, a person's alone and a viewer's alike, is timed from its ask for the
+  playback (`noteDecisionTimes`, the one timing its start report reads) to the video's first `canplay`
+  or `playing` at its start, not while it seeks there; a start that never gets there keeps nothing.
+  The browser's storage (`src/start-needed.ts`, `orpheum.start.neededMs`) keeps the last two, and the
+  larger is the measure; a value that is no start's reads as none, and a storage the browser refuses
+  keeps nothing and fails no start. A viewer's start asks the measure and 500 ms ahead, between 1 s
+  and 8 s, and 2 s where nothing is kept (`startLeadOf`, `src/together-start.ts`); a catch-up seek's
+  lead is its link's and no start's. `src/start-needed.test.ts`, `src/together-start.test.ts`,
+  `src/together-viewer-start.test.tsx`, `src/together-playback.test.tsx`.
 
 ## Read before changing
 

@@ -9,11 +9,36 @@ import {
 import { soloStartWindow } from "./watching.ts";
 
 /**
- * How far ahead of its playing group a viewer's first start asks to begin, before any catch-up of
- * its tab measured its link (D628 §4): about what a start takes to load, so it begins where the group
+ * How far ahead of its playing group a viewer's start asks to begin on a device that has measured no
+ * start of its own (D631 §3, D628 §4): about what a start takes to load, so it begins where the group
  * will be as it is ready, not behind it.
  */
-export const firstJoinLeadMs = 2000;
+export const firstJoinLeadMs: number = 2000;
+
+/**
+ * What a viewer's start asks ahead of its playing group beyond what the device's last starts needed
+ * (D631 §3): it is ready a little before its group arrives, not as it passes.
+ */
+export const startLeadMarginMs: number = 500;
+
+/** The least a viewer's start asks ahead of its playing group, however fast its device (D631 §3). */
+export const startLeadAtLeastMs: number = 1000;
+
+/** The most a viewer's start asks ahead of its playing group, however slow its device (D631 §3). */
+export const startLeadAtMostMs: number = 8000;
+
+/**
+ * How far ahead of its playing group a viewer's start asks to begin, given what its device's last
+ * starts needed (startNeededMemory, D631 §2): that and startLeadMarginMs, never under
+ * startLeadAtLeastMs nor over startLeadAtMostMs; firstJoinLeadMs where the device measured none.
+ */
+export function startLeadOf(neededMs: number | undefined): number {
+  if (neededMs === undefined) {
+    return firstJoinLeadMs;
+  }
+  const leadMs = Math.round(neededMs + startLeadMarginMs);
+  return Math.min(startLeadAtMostMs, Math.max(startLeadAtLeastMs, leadMs));
+}
 
 /**
  * How far ahead of its point a viewer's start lets the core begin it, on a chunk's start (D628 §4):
@@ -36,8 +61,8 @@ export interface ViewersStart {
 
 /**
  * Where a Watch Together viewer's start asks to begin (D628 §4). With its group playing: the group's
- * position now plus a lead, keptLeadMs, the one its tab's last catch-up measured (catchUpLeadKept),
- * else firstJoinLeadMs; its window reaching back to the group's own position and never further, and
+ * position now plus a lead by what its device's last starts needed, neededMs (startLeadOf, D631 §3);
+ * its window reaching back to the group's own position and never further, and
  * startAheadOfPointMs ahead, the two at most startWindowAtMostMs together. With its group paused: the
  * group's position, in a person's own window (soloStartWindow), the follower then seeking to the
  * group's position exactly as it holds.
@@ -45,13 +70,13 @@ export interface ViewersStart {
 export function viewersStartOf(
   snapshot: TogetherSnapshot,
   nowMs: number,
-  keptLeadMs: number | undefined,
+  neededMs: number | undefined,
 ): ViewersStart {
   const groupMs = Math.max(0, Math.round(expectedGroupPositionMs(snapshot, nowMs) ?? 0));
   if (snapshot.group?.state !== "playing") {
     return { asked: { startPointMs: groupMs, ...soloStartWindow }, isAheadOfPlayingGroup: false };
   }
-  const leadMs = Math.round(keptLeadMs ?? firstJoinLeadMs);
+  const leadMs = startLeadOf(neededMs);
   const startBehindMs = Math.min(leadMs, startWindowAtMostMs);
   const startAheadMs = Math.min(startAheadOfPointMs, startWindowAtMostMs - startBehindMs);
   return {

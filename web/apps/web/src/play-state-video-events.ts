@@ -17,6 +17,7 @@ import { playerMovedItselfEvent, startGateOf, type components } from "@orpheum/s
 import { decisionTimesOf, forgetDecisionTimes, type DecisionTimes } from "./decision-times.ts";
 import { seekAskedEvent, soughtByOf } from "./seek-ahead.ts";
 import { startGateFieldsOf, timeSeeks } from "./seek-timing.ts";
+import { keepStartNeeded } from "./start-needed.ts";
 import { soundOf } from "./startup-sound.ts";
 import type { PathMoves } from "./services.tsx";
 
@@ -35,7 +36,8 @@ export function hasMedia(video: HTMLVideoElement): boolean {
 
 /**
  * Tells the reporter, at the video's first playing, how long the playback mediaToken names took to
- * start: from asking how the file plays to the answer, to the first frame's data, and to playing.
+ * start: from asking how the file plays to the answer, to the first frame's data, and to playing;
+ * and keeps, as it can first play at its start, what the start needed (keepStartNeeded, D631 §1).
  * Its decision times are forgotten once told, so a player made again for it, as a move to a lower
  * quality makes one, tells nothing more; one whose times are not known tells nothing. It returns the
  * listeners to add to the video.
@@ -53,6 +55,13 @@ function startupListeners(
   let metadataAtMs: number | undefined;
   let isTold = false;
   const sinceAsked = (ms: number): number => Math.max(0, Math.round(ms - times.askedMs));
+  // The device's measure of its start, as it can play there: a viewer's start ahead of its group
+  // waits paused for it after, and a seek to where a start resumes is not yet its start (D631 §1).
+  const canPlay = (): void => {
+    if (hasMedia(video) && !video.seeking) {
+      keepStartNeeded(mediaToken, sinceAsked(performance.now()));
+    }
+  };
   return {
     loadedmetadata: () => {
       metadataAtMs ??= performance.now();
@@ -60,7 +69,9 @@ function startupListeners(
     loadeddata: () => {
       firstDataAtMs ??= performance.now();
     },
+    canplay: canPlay,
     playing: () => {
+      canPlay();
       if (isTold || !hasMedia(video)) {
         return;
       }

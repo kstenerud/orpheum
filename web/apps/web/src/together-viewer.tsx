@@ -4,7 +4,6 @@ import "./together-viewer.css";
 import "./cast-words.ts";
 
 import {
-  catchUpLeadKept,
   tellsNoFilmHere,
   type CannotKeepUp,
   type Standing,
@@ -60,6 +59,7 @@ import { TogetherNews } from "./together-news.tsx";
 import { useNotesTheGroupsFilmShown } from "./playing-here.ts";
 import { useGroupFilmDecision } from "./together-playback.ts";
 import { type ViewersStart, viewersStartOf, viewersStartPlace } from "./together-start.ts";
+import { startNeededMemory } from "./start-needed.ts";
 import { useFollowing, type Following } from "./together-viewer-following.ts";
 import { useGuestSound, type GuestSoundOf } from "./together-sound.ts";
 import { creditsStartOf } from "./segments.tsx";
@@ -461,10 +461,13 @@ interface GroupFilmOf {
   readonly isOfferedToAirPlay?: boolean | undefined;
 }
 
-/** The viewer's start, taken once per ask from the group as it is then (D628 §4). */
+/**
+ * The viewer's start, taken once per ask from the group as it is then (D628 §4), ahead of a playing
+ * group by what this device's last starts needed (D631 §3).
+ */
 function useViewersStart(connection: GroupFilmOf["following"]["connection"]): ViewersStart {
   const [start] = useState(() =>
-    viewersStartOf(connection.snapshot(), monotonicMs(), catchUpLeadKept()),
+    viewersStartOf(connection.snapshot(), monotonicMs(), startNeededMemory().recall()),
   );
   return start;
 }

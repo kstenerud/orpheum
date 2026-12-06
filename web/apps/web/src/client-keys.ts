@@ -60,6 +60,8 @@ const clientKeys = new Set([
   "orpheum.cast.receiving",
   // The latency of this device's sound through Web Audio, as last measured (sound-latency.ts).
   "orpheum.sound.latencyMs",
+  // What this device's last starts needed, a viewer's start asking ahead by it (start-needed.ts, D631).
+  "orpheum.start.neededMs",
   // The film's volume on this device, which every film plays at (film-volume.ts).
   "orpheum.sound.filmVolume",
   // Which of Home's rows this device last showed, by kind alone (home-rows-shown.ts).

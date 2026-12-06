@@ -100,25 +100,6 @@ export const chunksMeasuredAtMost = 3;
  */
 export const fromCacheUnderMs = 10;
 
-/**
- * The lead this tab's last catch-up seek aimed by, as its link measured it: a later start of its
- * viewer asks its point that far ahead of the group (D628 §4). Undefined until a catch-up measured
- * one; kept for the tab, as a viewer's next start plays in another follower than the one that measured.
- */
-const keptLead: { leadMs: number | undefined } = { leadMs: undefined };
-
-/** Keeps the lead a catch-up seek aims by, where it measured one: a lead of 0 measured nothing. */
-export function keepCatchUpLead(lead: CatchUpLead): void {
-  if (lead.leadMs > 0) {
-    keptLead.leadMs = lead.leadMs;
-  }
-}
-
-/** The lead this tab's last catch-up seek aimed by, as measured; undefined before one measured it. */
-export function catchUpLeadKept(): number | undefined {
-  return keptLead.leadMs;
-}
-
 /** How far ahead of the group a catch-up seek aims, and what that rests on. */
 export interface CatchUpLead {
   readonly leadMs: number;

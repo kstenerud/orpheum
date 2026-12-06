@@ -35192,7 +35192,8 @@ of each stream.
 **Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06, below); §1–3 and §6 **built** for
 a person alone (3 s behind, 0.5 s ahead: `soloStartWindow`); §4, a Watch Together viewer's start,
 **built** (`viewersStartOf`; a start ahead of its playing group waits there through the follower's
-`startsAheadAtMs`); §5 **not built**. Amends
+`startsAheadAtMs`), its lead now by D631 (`startLeadOf`), not by its tab's last catch-up; §5 **not
+built**. Amends
 D626, whose one rule (back to the start of the chunk holding the place) becomes the solo window's
 outcome, and D247 §4, whose aim ahead of the group becomes the point a viewer's start asks for.
 
@@ -35314,7 +35315,11 @@ once seen in the log, is added to §1 by name.
 
 ## D631 — A viewer's start asks ahead by what its device's last starts needed
 
-**Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06, below); **not built**. Amends
+**Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06, below); **built**: each start
+timed from its ask (`noteDecisionTimes`, a viewer's ask now too) to its first `canplay` or `playing`
+at its start, kept by `keepStartNeeded` in `startNeededMemory` (`orpheum.start.neededMs`); the lead
+`startLeadOf` (`startLeadMarginMs`, `startLeadAtLeastMs`, `startLeadAtMostMs`, `firstJoinLeadMs`);
+the catch-up's kept lead (`catchUpLeadKept`) removed. Amends
 D628 §4, whose lead of a first join (2 s) becomes the lead of a device that has measured nothing,
 and whose lead of a later start (the tab's last catch-up) becomes the device's own measure.
 

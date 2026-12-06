@@ -10,6 +10,7 @@ import {
 } from "@orpheum/sdk";
 
 import type { AroundFile } from "./around-file.ts";
+import { noteDecisionTimes } from "./decision-times.ts";
 import type { PlaybackDecision } from "./watching.ts";
 import { dataOrThrow } from "./problem.ts";
 import type { Session } from "./session.ts";
@@ -33,11 +34,16 @@ export async function requestTogetherPlayback(
   },
 ): Promise<PlaybackDecision> {
   mediaViewer.credential = credential;
-  return await requestTogetherPlaybackOfTheCore(api, credential, {
+  const askedMs = performance.now();
+  const decision = await requestTogetherPlaybackOfTheCore(api, credential, {
     playableFormats: asked.playableFormats,
     ...asked.sound,
     ...asked.start,
   });
+  // Its start is timed from this ask as a person's alone is, its report and the device's measure of
+  // what a start needs (D631 §1).
+  noteDecisionTimes(decision.mediaToken, { askedMs, decidedMs: performance.now() });
+  return decision;
 }
 
 /**
