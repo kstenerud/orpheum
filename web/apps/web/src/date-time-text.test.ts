@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { clockText, dateText, dateTimeText, timeText } from "./date-time-text.ts";
 
@@ -23,6 +23,20 @@ describe("dateTimeText", () => {
     expect(time).not.toContain("2026");
     expect(dateTimeText(moment, "en-GB")).toContain(date);
     expect(dateTimeText(moment, "en-GB")).toContain(time);
+  });
+
+  it("builds a locale's formatter once, however often a date is asked for", () => {
+    const built = vi.spyOn(Intl, "DateTimeFormat");
+    try {
+      for (let asked = 0; asked < 5; asked += 1) {
+        dateText(moment, "nb-NO");
+        dateTimeText(moment, "nb-NO");
+        timeText(moment, "nb-NO");
+      }
+      expect(built).toHaveBeenCalledTimes(3);
+    } finally {
+      built.mockRestore();
+    }
   });
 });
 

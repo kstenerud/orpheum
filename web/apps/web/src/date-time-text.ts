@@ -6,14 +6,26 @@
  * says it this way, or by one of the parts below when only a part is meant.
  */
 export function dateTimeText(epochMs: number, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(
-    new Date(epochMs),
+  const format = keptFormat(
+    mediumDateTimes,
+    locale,
+    () => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }),
   );
+  return format.format(new Date(epochMs));
 }
 
-/** A moment's date alone, as dateTimeText says it ("29 Sept 2026"): for a day, not a time. */
+/**
+ * A moment's date alone, as dateTimeText says it ("29 Sept 2026"): for a day, not a time. Its
+ * formatter is kept as timeText's is: Home asks once for each card with a date, and a formatter
+ * built at each call was 44 ms of Home's drawing on a Fire TV stick (profiled 2026-12-06).
+ */
 export function dateText(epochMs: number, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(epochMs));
+  const format = keptFormat(
+    mediumDates,
+    locale,
+    () => new Intl.DateTimeFormat(locale, { dateStyle: "medium" }),
+  );
+  return format.format(new Date(epochMs));
 }
 
 /**
@@ -48,6 +60,12 @@ export function clockText(ms: number, locale: string): string {
     ? `${plain.format(minutes)}:${seconds}`
     : `${plain.format(hours)}:${twoDigits.format(minutes)}:${seconds}`;
 }
+
+/** The date and time's formatter of each locale asked for, dateTimeText's. */
+const mediumDateTimes = new Map<string, Intl.DateTimeFormat>();
+
+/** The date's formatter of each locale asked for, dateText's. */
+const mediumDates = new Map<string, Intl.DateTimeFormat>();
 
 /** The short time's formatter of each locale asked for, timeText's. */
 const shortTimes = new Map<string, Intl.DateTimeFormat>();
