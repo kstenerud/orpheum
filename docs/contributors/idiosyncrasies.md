@@ -92,6 +92,7 @@ User-Agent (D263; the User-Agent is logged only).
 | After a jump, the sound's first chunk is asked for only once the picture's has come. | [hls.js asks for a jump's sound only after its picture](#hlsjs-asks-for-a-jumps-sound-only-after-its-picture) |
 | A 2 s busy loop typed into Chrome's console froze the page, and the page's freeze report said nothing. | [Chrome reports no long task for code run from DevTools' console](#chrome-reports-no-long-task-for-code-run-from-devtools-console) |
 | After a jump onto a chunk's very start, the players asked for the chunk before it, which no run made, for good. | [hls.js steps back to the chunk before the one a seek landed on](#hlsjs-steps-back-to-the-chunk-before-the-one-a-seek-landed-on) |
+| A resume on a chunk's very start took 3.3 to 4.5 s to seek on a Fire TV: the chunk before it was loaded and decoded through. | [hls.js starts in the chunk before a start on a chunk's very start](#hlsjs-starts-in-the-chunk-before-a-start-on-a-chunks-very-start) |
 | The browser takes a fragment's append without error but adds nothing to the buffer. | [hls.js reports a fragment the browser held nothing of, then does nothing about it](#hlsjs-reports-a-fragment-the-browser-held-nothing-of-then-does-nothing-about-it) |
 | An init's 422 read as its chunk's; after a step-over the picture's init showed "loading" and never came. | [hls.js reports an init's failed load with the chunk it was loading, and an aborted init's late failure aborts the next chunk](#hlsjs-reports-an-inits-failed-load-with-the-chunk-it-was-loading-and-an-aborted-inits-late-failure-aborts-the-next-chunk) |
 | After a quality is given up at 0:00, only the sound loads again: the picture's loader asks for nothing. | [hls.js leaves its picture loader idle after `recoverMediaError` when a chunk was loading](#hlsjs-leaves-its-picture-loader-idle-after-recovermediaerror-when-a-chunk-was-loading) |
@@ -3070,6 +3071,26 @@ All except 5.9-5.13 are from reading hls.js 1.7.3's source (`research/abr-contro
   behind it. `internal/core/playback/interest.go` (`wantFetched`).
 - **Evidence:** [owner] 2026-10-30, the core's log: `wantedChunk=204 isSought=true`, `planned no run of chunks:
   no player wants one from there` with each player `stopped at` chunk 205's start.
+
+### hls.js starts in the chunk before a start on a chunk's very start
+
+- **Technology:** hls.js 1.7.4, `base-stream-controller` (`getNextFragment`'s `lookupTolerance`), the level
+  playlist's parser.
+- **Symptom:** a film resumed on its chunk's start (D626) played 5.3 to 5.7 s after the press on a Fire TV
+  Stick, three starts of three, where others played in 2.1 to 2.9 s: hls.js loaded the chunk before the
+  resume's, and the video's seek took 3.3 to 4.5 s as the decoder worked through all of it.
+- **Cause:** hls.js gives each fragment its start by adding the playlist's `EXTINF` lengths up as floats, and
+  until a playback's first fragment is asked for it allows the lookup no tolerance (`lookupTolerance` is 0
+  while `!startFragRequested`). Where the sum for a chunk lands a hair above its start as the core has it
+  (910.6590000000002 against 910.659), a start at that place lies in the chunk before. Which chunks do is
+  the sum's accident: 276 of one film's 1255, 2 of another's 682 [measured on staging's playlists].
+- **What we do:** hls.js is told to start 20 ms past the place, under half a frame and far over the sum's
+  error: `web/packages/player/src/starts-itself.ts` (`insideItsChunkS`). A start at 0 stays 0, the first
+  chunk's sum being exactly 0.
+- **Evidence:** [measured] 2026-12-06, the lead's Fire TV Stick on staging with hls.js's own log on: a film
+  whose resume chunk sums above loaded the chunk before; one whose chunk sums below logged "adjusting start
+  position by 0.0834 to match buffer start" and sought in under a second. With the 20 ms, a chunk known to
+  sum above started in its own chunk three times of three, playing 2.0 to 3.0 s after the press.
 
 ### hls.js reports a fragment the browser held nothing of, then does nothing about it
 

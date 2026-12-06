@@ -36,3 +36,20 @@ export function attachedStartingItself<Video extends object>(
 export function isStartedByItsPlayback(video: object): boolean {
   return startedByHls.has(video);
 }
+
+/**
+ * How far past the place a playback starts hls.js is told to start, in seconds: under half a frame of
+ * any film, and far over what adding a playlist's lengths up as floats is ever out by.
+ */
+const startsInsideChunkByS = 0.02;
+
+/**
+ * Where hls.js is told to start a playback from positionS: a moment past it, as a resume starts on its
+ * chunk's very start (D626) and hls.js, adding the playlist's lengths up as floats and allowing a start
+ * no tolerance, finds a start a hair above the place in the chunk before it; the device then decodes
+ * that whole chunk before showing a frame (idiosyncrasies.md, "hls.js starts in the chunk before a
+ * start on a chunk's very start"). A start at 0 is the first chunk's whatever is added, and stays 0.
+ */
+export function insideItsChunkS(positionS: number): number {
+  return positionS > 0 ? positionS + startsInsideChunkByS : positionS;
+}

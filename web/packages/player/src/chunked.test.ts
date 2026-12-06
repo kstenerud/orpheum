@@ -182,10 +182,19 @@ describe("how far a chunked playback loads ahead (forward-buffer-2026-10-29.md P
     expect(loadsAheadBelowTopS).toBe(30);
   });
 
+  it("starts a moment inside the chunk its place begins, and a start at 0 at 0", () => {
+    // 910.659 is where a film's chunk starts and its lengths, added as floats, come to 910.6590000000002
+    expect(chunkedHlsConfig({ startPositionS: 910.659 }).startPosition).toBeGreaterThan(910.66);
+    expect(chunkedHlsConfig({ startPositionS: 910.659 }).startPosition).toBeLessThan(
+      910.659 + 1 / 48,
+    );
+    expect(chunkedHlsConfig({ startPositionS: 0 }).startPosition).toBe(0);
+  });
+
   it("is at most what it is told (D260 §3's film page)", () => {
     expect(chunkedHlsConfig({ startPositionS: 40 })).toHaveProperty("maxBufferLength", 30);
     expect(chunkedHlsConfig({ startPositionS: 40, loadsAheadAtMostS: 10 })).toMatchObject({
-      startPosition: 40,
+      startPosition: 40.02,
       maxBufferLength: 10,
       maxMaxBufferLength: 10,
     });

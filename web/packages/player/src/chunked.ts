@@ -63,7 +63,7 @@ import {
 import { tellNextChunkLoad } from "./next-chunk.ts";
 import { skipChunksNotMade } from "./skip-unmade.ts";
 import { watchStalls, type WatchedMedia } from "./stalls.ts";
-import { attachedStartingItself } from "./starts-itself.ts";
+import { attachedStartingItself, insideItsChunkS } from "./starts-itself.ts";
 import { endAtTheLastFrame } from "./end-of-stream.ts";
 import { stepOverHoles } from "./holes.ts";
 import { tellOfferedRungs } from "./offered-rungs.ts";
@@ -332,7 +332,7 @@ export function chunkedHlsConfig(options: {
     ...carried,
     testBandwidth: false,
     capLevelToPlayerSize: false,
-    startPosition: options.startPositionS,
+    startPosition: insideItsChunkS(options.startPositionS),
     backBufferLength: keptBehindS,
     fragLoadPolicy: chunkLoadPolicy,
     errorController: ChunkErrorController, // a 425's chunk asked again on a flat wait (D623)

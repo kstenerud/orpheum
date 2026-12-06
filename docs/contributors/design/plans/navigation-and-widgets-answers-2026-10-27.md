@@ -6487,7 +6487,7 @@ passed three times alone. Not fixed: the test wants an address nothing else can 
 the owner.**
 
 - **A start's player loads the chunk before the one its start is in, on some chunks. Cause found
-  (2026-12-06), not fixed.** hls.js gives each chunk its start by adding the playlist's lengths up
+  and fixed (2026-12-06): hls.js is told to start 20 ms inside the chunk.** hls.js gives each chunk its start by adding the playlist's lengths up
   as floating-point numbers, and at a start it allows no tolerance in choosing the chunk
   (`lookupTolerance` is 0 until the first chunk is asked for). Where the sum for the resume's chunk
   lands a hair above the resume point (film 453's chunk 206: 910.6590000000002 against 910.659),
