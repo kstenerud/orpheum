@@ -6597,3 +6597,26 @@ lacks, and a known one faring far from its row. The question is best put where t
   with the group, 0.3 s off, within 6 s. The media play/pause key paused and played the group.
 - Not walked: a Chromecast's own remote, AirPlay, an iPhone's full-screen player, picture in
   picture (their rule is the old one, by tests alone), and a join of a paused group on the stick.
+
+**Home's freeze as the player is left, profiled on the stick (staging, 2026-12-06 night).** Back from a
+playing film, twice, by the remote, with the sampling profiler and the built sources' maps. The page
+was busy for about 2.8 s around the route's change, and none of it is the player's leaving:
+
+| What | Time |
+| --- | --- |
+| The player's own teardown (hls.js's destroy, the playback's stop) | under 0.1 s |
+| React rendering Home again from nothing (57 cards, 1,028 elements) | about 1.1 s |
+| The browser's first layout of it, forced by the focus memory's first look (it would come at the frame anyway) | about 0.6 s |
+| Style and paint after it, and a second render as the lists' answers come | about 0.5 s |
+
+Inside the render: i18next's `t` 0.24 s (each card asks for several texts), a card's poster and
+details 0.18 s and 0.14 s, a date formatter built at each call 0.04 s (`dateTimeText`, `dateText`;
+`timeText` keeps its own already). No single call is the freeze: Home is built again whole each
+time, at about 20 ms a card on this device.
+
+**Proposed, for the owner (not built):** the screen under the player stays mounted and hidden while
+the film plays (React's `Activity`, which the app's React has), so leaving the player shows it
+again with no render: its effects stop while hidden and its state, scroll and focus stay. What it
+changes beyond speed: Home's rows are then as old as the film is long until they refresh, so
+Continue watching must take the watched film's new place as the page shows again; and the page's
+memory holds both trees. Smaller and separate: keep the two date formatters as `timeText` does.
