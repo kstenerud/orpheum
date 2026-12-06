@@ -519,7 +519,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D511](working-notes.md#d511--a-failure-of-unknown-cause-keeps-everything-it-said-makes-its-thing-unavailable-and-is-tried-once-at-each-start) A failure of unknown cause keeps everything it said, makes its thing unavailable, and is tried once at each start
 - [D512](working-notes.md#d512--a-chunk-run-of-an-mp4-with-a-long-index-is-served-the-index-cut-down-to-its-stretch) A chunk run of an MP4 with a long index is served the index cut down to its stretch
 - [D513](working-notes.md#d513--a-search-that-finds-nothing-tries-the-series-order-its-year-beneath-no-year-no-movie-and-its-folder-and-is-made-again-when-the-rules-change) A search that finds nothing tries the series' order, its year beneath, no year, no "Movie" and its folder, and is made again when the rules change
-- [D514](working-notes.md#d514--a-chunk-the-core-is-making-is-asked-for-again-a-quarter-second-after-its-425) A chunk the core is making is asked for again a quarter second after its 425
+- [D514](working-notes.md#d514--a-chunk-the-core-is-making-is-asked-for-again-a-quarter-second-after-its-425) A chunk the core is making is asked for again a quarter second after its 425 — *revisited by D623*
 - [D515](working-notes.md#d515--a-guest-casts-to-a-chromecast-or-airplay-device-without-signing-in-only-an-orpheum-device-needs-a-sign-in) A guest casts to a Chromecast or AirPlay device without signing in; only an Orpheum device needs a sign-in — *revisited by D518*
 - [D516](working-notes.md#d516--a-groups-film-that-ends-on-its-leaders-player-with-nothing-next-stops-for-the-group-whoever-leads) A group's film that ends on its leader's player with nothing next stops for the group, whoever leads
 - [D517](working-notes.md#d517--failures-of-unknown-cause-piling-up-light-the-warning-sign-with-no-banner) Failures of unknown cause piling up light the warning sign, with no banner
@@ -628,6 +628,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D620](working-notes.md#d620--no-page-of-a-persons-watching-history-what-a-person-watched-shows-on-the-title-itself) No page of a person's watching history; what a person watched shows on the title itself
 - [D621](working-notes.md#d621--one-way-to-tell-listeners-inside-the-server-a-typed-topic-per-fact) One way to tell listeners inside the server: a typed topic per fact
 - [D622](working-notes.md#d622--for-a-linked-person-trakt-is-the-truth-of-what-is-watched-orpheums-plays-reference-trakts-entries) For a linked person Trakt is the truth of what is watched; Orpheum's plays reference Trakt's entries
+- [D623](working-notes.md#d623--a-chunk-being-made-is-asked-for-again-on-a-flat-quarter-second-taken-by-the-node-as-it-is-made-and-a-list-loads-plays-code-ahead) A chunk being made is asked for again on a flat quarter second, taken by the node as it is made, and a list loads Play's code ahead
 
 ## Archived
 

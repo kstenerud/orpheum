@@ -35002,3 +35002,50 @@ or the account's age, and nothing found tells an app which; the scheme works wit
 **Not decided here:** the wording of the confirmations (unwatching, sending at linking) and of a
 write that is waiting; whether a free Trakt account's limit on connected apps stops some people
 linking (reported, not verified).
+
+## D623 — A chunk being made is asked for again on a flat quarter second, taken by the node as it is made, and a list loads Play's code ahead
+
+**Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06, each part below in their
+words); **built**. **Amends** D514 (the wait after a 425 no longer doubles) and clarifies D250 §5.
+
+**Context.** The owner asked where a playback's start spends its time. Measured on staging in a
+headless Chromium over the chunked path, with the readings added for it (the start's report, the
+core's `playbackStarted` and `chunkWaited`, the node's run line): a cold start played 1.4 to 3.5 s
+after its ask, and the server, its playlist and the node's first chunk accounted for about a
+second of that. Three waits were nobody's work:
+
+1. D250 §5 answers a chunk not made yet at once with 425, so the player knows what the server is
+   doing and hls.js does not take a held request for a slow link. hls.js then asked again by its
+   one `errorRetry`: 250 ms doubling to 2 s (D514), counted across the picture's and the sound's
+   loads together. The node had the first chunk at 0.6 to 1.2 s; the first stream's came at 0.8 to
+   1.4 s and the second's at 1.4 to 3.4 s, and hls.js appends nothing until both are in.
+2. The node took a finished chunk only at FFmpeg's progress report, every half second by default:
+   listed finished 105 to 420 ms into its run, a first chunk was taken at 320 to 650 ms.
+3. A Play pressed on Home drew its page 15 ms after the press and asked for its playback 290 ms
+   after that, every time: the Play screen suspended on its code and showed its placeholder, and
+   React shows such a page no sooner than 300 ms after the placeholder.
+
+**Decision.**
+
+1. **A chunk the core answered 425 is asked for again every quarter second, the wait never
+   growing**, for three minutes in all as before. The owner: *"D250 was about keeping the client
+   informed about what's going on with the server. I didn't know that it was triggering a backoff,
+   which is definitely the wrong shape."* The 425 stays, answered at once (D250 §5 stands); a load
+   nothing answered keeps its doubling wait (250 ms, 500 ms, 1 s, 2 s), which is for a connection
+   lost, not a chunk being made.
+2. **The node takes a chunk within 50 ms of FFmpeg finishing it**: a run of chunks has FFmpeg
+   report twenty times a second. Asked of the runner, not in the run's arguments, so no recipe is
+   raised and no chunk made again. The owner: *"yes"*, of the lead's proposal.
+3. **A list of films and series loads Play's code ahead**, five seconds after it shows and when the
+   browser is idle, as a film's page did. The owner chose it (*"option 1 sounds good"*) over
+   keeping the old page up until Play is ready.
+
+**Considered, not chosen.** The core holding a playback's first request until its chunk exists:
+no polling, but a hold is what D250 §5 removed. The owner's own idea, a second request that only
+waits beside the quick answer and falls back to asking again: it would save at most the quarter
+second, and only once the node tells the core a chunk is made, where the core asks the node every
+quarter second today; kept as a refinement, not built.
+
+**Not decided here:** the first sound chunk made alongside the first picture chunk; a resume
+started at a chunk's boundary; a file opened as interest is shown; the node telling the core of a
+chunk made.
