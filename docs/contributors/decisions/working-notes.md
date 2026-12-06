@@ -34987,6 +34987,17 @@ or the account's age, and nothing found tells an app which; the scheme works wit
   unwatched here: Orpheum's time against Trakt's, which §10 ends. A mark unwatched made while
   linked removes the title's entries at Trakt, so the rule only held for a mark made before
   linking; from linking on Trakt is the truth (§1), and such a title is watched by its entry.
+- **Four choices of the build, where the points above were silent** (the lead's, accepted by the
+  owner, 2026-12-06). Once Trakt has replaced a play, only the last waiting play of each title is
+  sent, for all of the person's waiting plays and not the offer's alone. Linking again offers the
+  earlier plays again, those sent under an earlier link among them. Undo of a mark watched deletes
+  the play it added, which was never a watch; every other play that goes is retired. The pauses
+  sent and awaiting their read back, and the clock warning, are held in memory: a restart loses at
+  most one read back, and clears the warning until Trakt next answers.
+- **The wording is approved as built** (the owner, 2026-12-06): the offer at linking and its
+  buttons, the lines while sending and after declining, the failure line, the unlinking and
+  unwatching confirmations, "Not at Trakt yet." and the clock warning. It was the first item of
+  "Not decided here" below.
 
 **Not decided here:** the wording of the confirmations (unwatching, sending at linking) and of a
 write that is waiting; whether a free Trakt account's limit on connected apps stops some people

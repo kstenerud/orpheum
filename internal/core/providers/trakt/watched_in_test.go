@@ -120,7 +120,7 @@ func TestImport_AnUnchangedTraktIsAskedHourlyAndItsHistoryNotReadAgain(t *testin
 
 // A title added to the library after its play was read is watched once the person's watching at
 // Trakt next changes: its line was never kept, so it is read then (D622 §7).
-func TestImport_ATitleAddedLaterIsMatchedWithoutAskingTrakt(t *testing.T) {
+func TestImport_ATitleAddedLaterIsWatchedWhenTraktNextChanges(t *testing.T) {
 	t.Parallel()
 	fixture := newImportFixture(t)
 	fixture.fake.watched("movies", filmPlay(1, fixture.clock.Now().Add(-time.Hour), 104))

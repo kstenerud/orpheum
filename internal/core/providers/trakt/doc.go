@@ -123,7 +123,7 @@
 //     TestPull_ATitleGoneFromTraktRetiresItsReferencedPlaysAlone, TestPull_APlayWaitingToBeSentIsLeftAlone,
 //     TestImport_WhatThePersonWatchedAtTraktIsMarkedWatchedHereAndNotSentBack,
 //     TestImport_AnEntryAtTraktWatchesATitleMarkedUnwatchedHereSince,
-//     TestImport_ATitleAddedLaterIsMatchedWithoutAskingTrakt.
+//     TestImport_ATitleAddedLaterIsWatchedWhenTraktNextChanges.
 //   - Unlinking forgets what was read (the lines and entries kept); what it marked watched stays; a
 //     refused token on a read ends the link. TestImport_UnlinkingForgetsWhatWasReadAndARefusedReadEndsTheLink.
 //   - A resume point at Trakt is read with the history it changes with, matched by the same one
