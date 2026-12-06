@@ -178,7 +178,7 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   load still fails with its 425, for link-wait, the bitrate controller and the diagnosis. hls.js's
   back-off after it, doubling to 2 s with a count the picture's and the sound's chunks share, put a
   cold start's second stream's first chunk at 1.4–3.4 s, its node having it at 0.6–1.2 s (staging,
-  2026-12-06; the owner, 2026-12-06). `chunk-load-policy.test.ts`, `chunked.test.ts`.
+  2026-12-06; the owner, 2026-12-06; D623). `chunk-load-policy.test.ts`, `chunked.test.ts`.
 - **A chunked playback never ends at a load that failed**: a fatal hls.js error that only stopped its
   loading, any but the media's own (MEDIA_ERROR, MUX_ERROR) and the core's 429 and 503, which have
   their own answers (`isLoadStopped`, `src/failure.ts`), is marked recovered, so it is no failure,
