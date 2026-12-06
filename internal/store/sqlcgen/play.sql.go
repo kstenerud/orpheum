@@ -741,12 +741,7 @@ func (q *Queries) ListWorksPlayPositions(ctx context.Context, arg ListWorksPlayP
 }
 
 const listWorksWatched = `-- name: ListWorksWatched :many
-SELECT work_watched.work_id, work_watched.watched_at, work_watched.marked_at,
-  CAST(max(
-    CASE WHEN work_watched.watched_at IS NULL THEN coalesce(work_watched.marked_at, 0) ELSE 0 END,
-    coalesce((SELECT max(unwatched.removed_at) FROM work_play AS unwatched
-      WHERE unwatched.user_id = work_watched.user_id AND unwatched.work_id = work_watched.work_id
-        AND unwatched.removed_why = 'unwatched'), 0)) AS INTEGER) AS unmarked_at
+SELECT work_watched.work_id, work_watched.watched_at, work_watched.marked_at
 FROM json_each(CAST(?1 AS TEXT)) AS listed
 CROSS JOIN work_watched ON work_watched.user_id = ?2 AND work_watched.work_id = listed.value
 ORDER BY work_watched.work_id
@@ -758,17 +753,13 @@ type ListWorksWatchedParams struct {
 }
 
 type ListWorksWatchedRow struct {
-	WorkID     int64
-	WatchedAt  *int64
-	MarkedAt   *int64
-	UnmarkedAt int64
+	WorkID    int64
+	WatchedAt *int64
+	MarkedAt  *int64
 }
 
 // A person's marks of some titles, those that have one: when each became watched, NULL while it is
-// not, and when they last marked it by hand; and when they last marked it unwatched by hand, 0 for
-// none known, before which a watch at Trakt is not counted: its mark's while it stands unwatched by
-// hand, else the latest retirement of its plays by a mark unwatched, kept 30 days (D622 settled
-// list). The titles drive, by CROSS JOIN.
+// not, and when they last marked it by hand. The titles drive, by CROSS JOIN.
 func (q *Queries) ListWorksWatched(ctx context.Context, arg ListWorksWatchedParams) ([]ListWorksWatchedRow, error) {
 	rows, err := q.db.QueryContext(ctx, listWorksWatched, arg.WorkIdsJSON, arg.UserID)
 	if err != nil {
@@ -778,12 +769,7 @@ func (q *Queries) ListWorksWatched(ctx context.Context, arg ListWorksWatchedPara
 	items := []ListWorksWatchedRow{}
 	for rows.Next() {
 		var i ListWorksWatchedRow
-		if err := rows.Scan(
-			&i.WorkID,
-			&i.WatchedAt,
-			&i.MarkedAt,
-			&i.UnmarkedAt,
-		); err != nil {
+		if err := rows.Scan(&i.WorkID, &i.WatchedAt, &i.MarkedAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -874,8 +860,7 @@ type MarkWorksUnwatchedParams struct {
 
 // A person marks titles unwatched by hand (D370 section 4): as never watched, and the positions
 // watched before it no longer where they resume. The caller retires its plays
-// (RetireWorkPlaysOfWorks); a watch at Trakt before it is then not counted (ListWorksWatched's
-// unmarked_at).
+// (RetireWorkPlaysOfWorks).
 // Only when it changes something (D303, DL9).
 func (q *Queries) MarkWorksUnwatched(ctx context.Context, arg MarkWorksUnwatchedParams) error {
 	_, err := q.db.ExecContext(ctx, markWorksUnwatched, arg.UserID, arg.MarkedAt, arg.WorkIdsJSON)

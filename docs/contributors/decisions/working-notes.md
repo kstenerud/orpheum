@@ -34981,6 +34981,13 @@ or the account's age, and nothing found tells an app which; the scheme works wit
   superseded plays are kept, being watches their person never asked to remove; removing a person
   deletes all of theirs at once.
 
+- **A mark unwatched here does not stand against an entry at Trakt** (the lead's recommendation,
+  the owner's yes, 2026-12-06: *"go ahead with your recommendations"*). The read from Trakt had
+  kept the rule of D610's stage c, passing over an entry older than the title's last mark
+  unwatched here: Orpheum's time against Trakt's, which §10 ends. A mark unwatched made while
+  linked removes the title's entries at Trakt, so the rule only held for a mark made before
+  linking; from linking on Trakt is the truth (§1), and such a title is watched by its entry.
+
 **Not decided here:** the wording of the confirmations (unwatching, sending at linking) and of a
 write that is waiting; whether a free Trakt account's limit on connected apps stops some people
 linking (reported, not verified).

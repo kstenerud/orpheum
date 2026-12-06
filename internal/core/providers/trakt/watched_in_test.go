@@ -139,9 +139,11 @@ func TestImport_ATitleAddedLaterIsMatchedWithoutAskingTrakt(t *testing.T) {
 	}
 }
 
-// A title marked unwatched here stays unwatched against the plays at Trakt before the mark, and a
-// play at Trakt after it watches it again (plans/trakt.md, What a person meets 4).
-func TestImport_AnUnmarkHereBeatsOlderPlaysAtTrakt(t *testing.T) {
+// A title marked unwatched here is watched by an entry at Trakt, though the entry is the older: for
+// a linked person Trakt is the truth, and no time here is compared with one of Trakt's (D622 §1,
+// §10; the owner, 2026-12-06). It is the mark made before linking; one made while linked removes
+// the entries at Trakt (TestWrites_AnUnmarkRemovesEveryPlayAtTrakt).
+func TestImport_AnEntryAtTraktWatchesATitleMarkedUnwatchedHereSince(t *testing.T) {
 	t.Parallel()
 	fixture := newImportFixture(t)
 	now := fixture.clock.Now().UnixMilli()
@@ -149,15 +151,8 @@ func TestImport_AnUnmarkHereBeatsOlderPlaysAtTrakt(t *testing.T) {
 		`INSERT INTO work_watched (user_id, work_id, marked_at) VALUES (%d, %d, %d)`, person, film, now))
 	fixture.fake.watched("movies", filmPlay(1, fixture.clock.Now().Add(-time.Hour), 101))
 	fixture.ticks(t, 8)
-	if got := fixture.watchedHere(t, film); got != "none" {
-		t.Fatalf("marked unwatched here after its play at Trakt, the film is %s; want none", got)
-	}
-	fixture.fake.watched("movies",
-		filmPlay(2, fixture.clock.Now(), 101), filmPlay(1, fixture.clock.Now().Add(-time.Hour), 101))
-	fixture.clock.Advance(time.Hour)
-	fixture.ticks(t, 8)
 	if got := fixture.watchedHere(t, film); !strings.HasPrefix(got, "1 by trak") {
-		t.Errorf("watched at Trakt after it was marked unwatched here, the film is %s; want counted 1", got)
+		t.Errorf("marked unwatched here after its entry at Trakt, the film is %s; want watched by the entry", got)
 	}
 }
 

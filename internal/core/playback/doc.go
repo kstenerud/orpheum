@@ -171,11 +171,11 @@
 //     watched and when it was last marked by hand, 0114): each playback that reaches its watched
 //     point counts once, however many of its reports pass it, by the plays it made since it started
 //     (MarkWatchedByPlay, Orpheum's clock alone, §10); a mark by hand counts one only for a title not
-//     watched; a mark unwatched retires them all, its Undo brings them back. A play at Trakt at or
-//     before a title's last mark unwatched here (ListWorksWatched's unmarked_at: the standing mark, or
-//     the plays it retired while they are kept) is not counted (KeepWatchedFromTrakt). Enforced by
+//     watched; a mark unwatched retires them all, its Undo brings them back. An entry at Trakt
+//     watches a title whenever it was marked unwatched here: no time here is compared with one of
+//     Trakt's (KeepWatchedFromTrakt; D622 §10). Enforced by
 //     TestPlayCount_EachPlaybackToItsFinishCountsOnceAndAMarkByHandOnlyWhenNotWatched
-//     (internal/core/api) and TestImport_AnUnmarkHereBeatsOlderPlaysAtTrakt
+//     (internal/core/api) and TestImport_AnEntryAtTraktWatchesATitleMarkedUnwatchedHereSince
 //     (internal/core/providers/trakt).
 //
 //   - A person holds a title's plays (D622 §6, stage 2), for everyone, linked to Trakt or not: each

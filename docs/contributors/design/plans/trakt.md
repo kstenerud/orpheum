@@ -106,7 +106,8 @@ the plan, or was chosen where it is silent, each the owner's to change:
   episode of the same kind with one of its own TMDB, IMDb or TVDB ids (rule 4).
 - What a match does (rule 5, 6): a title not watched here becomes watched, from its first play at
   Trakt; its count is the higher of here and Trakt's plays; its last watch the later of the two.
-  A play at Trakt from before a mark unwatched here is not counted: the unmark stays (rule 5). A
+  A play at Trakt from before a mark unwatched here was not counted (rule 5) until D622's settled
+  list ended that: an entry at Trakt watches the title whenever it was unmarked here. A
   mark from Trakt is never sent back (rule 7): its source is `trakt`.
 - D615's watched rule cannot apply to a play at Trakt: Trakt's history is plays it already counts.
 - A refused token on a read ends the link, as a refused send does; a 429 waits what Trakt says.

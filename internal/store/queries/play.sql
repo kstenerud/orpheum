@@ -274,8 +274,7 @@ WHERE work_watched.watched_at IS NULL OR work_watched.marked_at IS NOT excluded.
 -- name: MarkWorksUnwatched :exec
 -- A person marks titles unwatched by hand (D370 section 4): as never watched, and the positions
 -- watched before it no longer where they resume. The caller retires its plays
--- (RetireWorkPlaysOfWorks); a watch at Trakt before it is then not counted (ListWorksWatched's
--- unmarked_at).
+-- (RetireWorkPlaysOfWorks).
 INSERT INTO work_watched (user_id, work_id, watched_at, marked_at)
 SELECT CAST(sqlc.arg(user_id) AS INTEGER), work.id, NULL, CAST(sqlc.arg(marked_at) AS INTEGER)
 FROM json_each(CAST(sqlc.arg(work_ids_json) AS TEXT)) AS marked
@@ -321,16 +320,8 @@ WHERE user_id = sqlc.arg(user_id)
 
 -- name: ListWorksWatched :many
 -- A person's marks of some titles, those that have one: when each became watched, NULL while it is
--- not, and when they last marked it by hand; and when they last marked it unwatched by hand, 0 for
--- none known, before which a watch at Trakt is not counted: its mark's while it stands unwatched by
--- hand, else the latest retirement of its plays by a mark unwatched, kept 30 days (D622 settled
--- list). The titles drive, by CROSS JOIN.
-SELECT work_watched.work_id, work_watched.watched_at, work_watched.marked_at,
-  CAST(max(
-    CASE WHEN work_watched.watched_at IS NULL THEN coalesce(work_watched.marked_at, 0) ELSE 0 END,
-    coalesce((SELECT max(unwatched.removed_at) FROM work_play AS unwatched
-      WHERE unwatched.user_id = work_watched.user_id AND unwatched.work_id = work_watched.work_id
-        AND unwatched.removed_why = 'unwatched'), 0)) AS INTEGER) AS unmarked_at
+-- not, and when they last marked it by hand. The titles drive, by CROSS JOIN.
+SELECT work_watched.work_id, work_watched.watched_at, work_watched.marked_at
 FROM json_each(CAST(sqlc.arg(work_ids_json) AS TEXT)) AS listed
 CROSS JOIN work_watched ON work_watched.user_id = sqlc.arg(user_id) AND work_watched.work_id = listed.value
 ORDER BY work_watched.work_id;
