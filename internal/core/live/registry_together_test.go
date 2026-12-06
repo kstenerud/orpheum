@@ -10,7 +10,7 @@ import "testing"
 func TestRegistry_AReceiverIsHandedTheSessionItsPersonHosts(t *testing.T) {
 	t.Parallel()
 	sessions := map[int64]int64{owner: 1}
-	registry := NewRegistry(partsIn(sessions, true).hands, newClock(), quietLogger())
+	registry := NewRegistry(handedNothing, partsIn(sessions, true).hands, newClock(), quietLogger())
 	receiver, partnerReceiver := &inbox{}, &inbox{}
 	registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)
 	registry.Connect(owner, television, anySession, inFront, receiver.send)
@@ -39,7 +39,7 @@ func TestRegistry_AReceiverIsHandedTheSessionItsPersonHosts(t *testing.T) {
 // another follower (D371 §4, D555 §2).
 func TestRegistry_AGuestsReceiverIsHandedTheirPartToFollow(t *testing.T) {
 	t.Parallel()
-	registry := NewRegistry(partsIn(map[int64]int64{owner: 1}, false).hands, newClock(), quietLogger())
+	registry := NewRegistry(handedNothing, partsIn(map[int64]int64{owner: 1}, false).hands, newClock(), quietLogger())
 	receiver := &inbox{}
 	registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)
 	registry.Connect(owner, television, anySession, inFront, receiver.send)
@@ -60,7 +60,7 @@ func TestRegistry_AGuestsReceiverIsHandedTheirPartToFollow(t *testing.T) {
 func TestRegistry_StartingWatchTogetherWhileCastingHandsTheReceiverItsPart(t *testing.T) {
 	t.Parallel()
 	sessions := map[int64]int64{}
-	registry := NewRegistry(partsIn(sessions, true).hands, newClock(), quietLogger())
+	registry := NewRegistry(handedNothing, partsIn(sessions, true).hands, newClock(), quietLogger())
 	receiver, partnerReceiver := &inbox{}, &inbox{}
 	registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)
 	registry.Connect(owner, television, anySession, inFront, receiver.send)
@@ -107,7 +107,7 @@ func TestRegistry_StartingWatchTogetherWhileCastingHandsTheReceiverItsPart(t *te
 func TestRegistry_AReceiverIsHandedTheSessionItsCastIsIn(t *testing.T) {
 	t.Parallel()
 	sessions := map[int64]int64{}
-	registry := NewRegistry(partsIn(sessions, true).hands, newClock(), quietLogger())
+	registry := NewRegistry(handedNothing, partsIn(sessions, true).hands, newClock(), quietLogger())
 	facts := handsFrom(registry)
 	facts[5] = Handed{FileID: 3}
 	registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)

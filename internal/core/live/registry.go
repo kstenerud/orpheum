@@ -81,7 +81,7 @@ type Cast struct {
 }
 
 // Handed is what a cast hands its receiver, and its sender's pages show: the hub's alone (D555 §2),
-// read at each hand-off (HandsBy).
+// read at each hand-off (NewRegistry's handedOf).
 type Handed struct {
 	// FileID is what the receiver plays; 0 while it plays nothing, ready between videos (D364 §5).
 	FileID int64
@@ -115,7 +115,7 @@ type Registry struct {
 	hands  Hands
 	clock  clock.Clock
 	logger *slog.Logger
-	// handedOf, when set, is what each cast hands its receiver and its sender's pages show (HandsBy).
+	// handedOf is what each cast hands its receiver and its sender's pages show: the hub's (D555 §2).
 	handedOf HandedOf
 
 	mutex  sync.Mutex
@@ -156,10 +156,12 @@ type heldCast struct {
 	hand   Hand
 }
 
-// NewRegistry is an empty registry, handing each cast's receiver its credential and session by hands,
-// keeping time by clockSource, and saying by logger what it could not do.
-func NewRegistry(hands Hands, clockSource clock.Clock, logger *slog.Logger) *Registry {
-	return &Registry{hands: hands, clock: clockSource, logger: logger, people: map[int64]*person{}}
+// NewRegistry is an empty registry, handing each cast's receiver, and telling its sender's pages, what
+// handedOf says the cast plays, from where, and whether its receiver took it, the hub's, which the
+// registry keeps none of (D555 §2); handing the receiver its credential and session by hands; keeping
+// time by clockSource; and saying by logger what it could not do.
+func NewRegistry(handedOf HandedOf, hands Hands, clockSource clock.Clock, logger *slog.Logger) *Registry {
+	return &Registry{handedOf: handedOf, hands: hands, clock: clockSource, logger: logger, people: map[int64]*person{}}
 }
 
 // newPerson is a person with no connections, casts or guests.
@@ -167,20 +169,8 @@ func newPerson() *person {
 	return &person{connections: map[int64]*connection{}, casts: map[int64]*heldCast{}, guests: map[int64]*guest{}}
 }
 
-// HandsBy has each cast's receiver handed, and its sender's pages told, what handedOf says the cast
-// plays, from where, and whether its receiver took it: the hub's, which the registry keeps none of
-// (D555 §2).
-func (registry *Registry) HandsBy(handedOf HandedOf) {
-	registry.mutex.Lock()
-	defer registry.mutex.Unlock()
-	registry.handedOf = handedOf
-}
-
-// handed is what held hands its receiver now (HandsBy). The caller holds the mutex.
+// handed is what held hands its receiver now (handedOf). The caller holds the mutex.
 func (registry *Registry) handed(held *heldCast) Handed {
-	if registry.handedOf == nil {
-		return Handed{}
-	}
 	return registry.handedOf(held.ID, held.UserID)
 }
 
@@ -562,7 +552,7 @@ func (registry *Registry) handOff(held *heldCast, receiver *connection) {
 // receiveOf is the receive message of held, by the hand it was handed last: its credential, the
 // same one for the Watch Together session its person is in, if any, and whether the receiver follows
 // it, and the session the cast is in, read as the hand was made (which may move it, the hub's
-// HandCast); and handed what the hub says it plays (HandsBy).
+// HandCast); and handed what the hub says it plays (handedOf).
 func (registry *Registry) receiveOf(held *heldCast) *Receive {
 	hand := held.hand
 	partCredential := ""
@@ -593,7 +583,7 @@ func (owner *person) castByEither(castID, deviceID int64) *heldCast {
 }
 
 // sendingMessage is the sending message of the cast owner's device deviceID sends, what it plays the
-// hub's (HandsBy), without one when it sends none. The caller holds the mutex.
+// hub's (handedOf), without one when it sends none. The caller holds the mutex.
 func (registry *Registry) sendingMessage(owner *person, deviceID int64) Outbound {
 	held := owner.sentBy(deviceID)
 	if held == nil {

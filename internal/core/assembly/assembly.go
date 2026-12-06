@@ -630,9 +630,9 @@ func (services *Services) wireJobsInto(ctx context.Context, parts Parts) error {
 	// Which of each person's devices are open now, and the casts between them (D337).
 	// A cast's receiver keeps its credential while its cast stays in its session, and plays the Watch
 	// Together session its person is in, if any (D364 §11, D555 §7).
-	dependencies.Live = live.NewRegistry(handsBy(dependencies.Together), parts.Clock, parts.Logger)
 	// What a cast plays, from where, and whether its receiver took it, are the hub's alone (D555 §2).
-	dependencies.Live.HandsBy(handedBy(dependencies.Together))
+	dependencies.Live = live.NewRegistry(handedBy(dependencies.Together), handsBy(dependencies.Together),
+		parts.Clock, parts.Logger)
 	// A cast whose caster's part ended plays on alone where its film is theirs by right (D555 §7).
 	dependencies.Together.OnCastMoved(castMoved(ctx, dependencies.Live, dependencies.Together, mayPlayBy(dependencies),
 		parts.Logger))

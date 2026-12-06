@@ -58,7 +58,7 @@
 //     only the receiver takes it, once, asking nothing (D468 §1); and the sender's every page is
 //     told the cast it sends, as a page opens before its devices, and at each change and its end
 //     (plans/up-next.md). What it plays, from where, and whether it was taken are the hub's alone
-//     (D555 §2): the registry keeps none of them, reading each at every hand-off (HandsBy, the
+//     (D555 §2): the registry keeps none of them, reading each at every hand-off (NewRegistry's handedOf, the
 //     assembly's wiring of the hub's CastHandedOf).
 //     Enforced by TestRegistry_ACastMovesOnToTheNextFilmAndItsReceiverIsHandedIt,
 //     TestRegistry_EachFilmPlayedInACastIsHandedToItsReceiver and

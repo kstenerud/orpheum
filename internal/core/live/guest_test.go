@@ -12,7 +12,7 @@ import (
 // guestOfThePhone is a registry with the owner's phone and laptop connected, and a guest receiver of
 // the phone's, the television, connected too; and the phone's inbox.
 func guestOfThePhone() (*Registry, *inbox) {
-	registry := NewRegistry(minted(), newClock(), quietLogger())
+	registry := NewRegistry(handedNothing, minted(), newClock(), quietLogger())
 	phoneBox := &inbox{}
 	registry.Connect(owner, phone, anySession, inFront, phoneBox.send)
 	registry.Connect(owner, laptop, anySession, inFront, (&inbox{}).send)
@@ -94,7 +94,7 @@ func TestRegistry_AGuestReceiverTakesOneCastFromItsSenderAlone(t *testing.T) {
 func TestRegistry_AGuestReceiverEndsWithItsCastOrUnusedAfterUnansweredAfter(t *testing.T) {
 	t.Parallel()
 	fake := newClock()
-	registry := NewRegistry(minted(), fake, quietLogger())
+	registry := NewRegistry(handedNothing, minted(), fake, quietLogger())
 	registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)
 	registry.ExpectGuest(owner, television, phone, "TV")
 	guestBox := &inbox{}
@@ -145,7 +145,7 @@ func TestRegistry_AGuestReceiverEndsWithItsCastOrUnusedAfterUnansweredAfter(t *t
 func TestRegistry_AGuestReceiverThatLeftEndsAtOnceAndAReplacedOneSaysGoodbye(t *testing.T) {
 	t.Parallel()
 	fake := newClock()
-	registry := NewRegistry(minted(), fake, quietLogger())
+	registry := NewRegistry(handedNothing, minted(), fake, quietLogger())
 	registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)
 	registry.ExpectGuest(owner, television, phone, "TV")
 	page := registry.Connect(owner, television, anySession, inFront, (&inbox{}).send)
@@ -188,7 +188,7 @@ func TestRegistry_AGuestReceiverThatLeftEndsAtOnceAndAReplacedOneSaysGoodbye(t *
 func TestRegistry_AGuestReceiverByCodeWaitsLongerAndItsCastEndsIdle(t *testing.T) {
 	t.Parallel()
 	fake := newClock()
-	registry := NewRegistry(minted(), fake, quietLogger())
+	registry := NewRegistry(handedNothing, minted(), fake, quietLogger())
 	registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)
 	registry.ExpectGuestByCode(owner, television, phone, "TV")
 	registry.ExpectGuestByCode(owner, laptop, phone, "Laptop")

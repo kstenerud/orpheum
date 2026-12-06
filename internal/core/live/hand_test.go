@@ -21,7 +21,7 @@ func newHandStage(t *testing.T) *handStage {
 	t.Helper()
 	stage := &handStage{sessions: map[int64]int64{}, box: &inbox{}}
 	stage.hub = partsIn(stage.sessions, true)
-	stage.registry = NewRegistry(stage.hub.hands, newClock(), quietLogger())
+	stage.registry = NewRegistry(handedNothing, stage.hub.hands, newClock(), quietLogger())
 	stage.registry.Connect(owner, phone, anySession, inFront, (&inbox{}).send)
 	stage.held = stage.registry.Connect(owner, television, anySession, inFront, stage.box.send)
 	cast := Cast{ID: 5, UserID: owner, SenderDeviceID: phone, ReceiverDeviceID: television}
