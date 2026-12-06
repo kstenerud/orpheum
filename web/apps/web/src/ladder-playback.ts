@@ -14,7 +14,12 @@ import {
   type PlaybackFailed,
   type PlayedLevel,
 } from "@orpheum/player";
-import { playerSwitchedQualityEvent, startGateOf, type CannotKeepUp } from "@orpheum/sdk";
+import {
+  ownMediaLoadsSender,
+  playerSwitchedQualityEvent,
+  startGateOf,
+  type CannotKeepUp,
+} from "@orpheum/sdk";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { useOffersAirPlay, type AirPlayHandOff } from "./airplay.ts";
@@ -149,6 +154,9 @@ export function useChunkedPlayback(
       ...startAudioOf(startAudioRef),
       ...startOn({ startAtBps, linkSharePercent, steadiness, ...remembered }, startMs),
       loadedPlaylists: playlists, // the start's playlists, which hls.js need not ask for (D502 §3)
+      // Every load by the page's own path where it carries its media, past the service worker,
+      // which asks the page for each again and is answered only as the page's code runs (D627 §4).
+      fetch: ownMediaLoadsSender(),
       monotonicMs,
       outages: pageLinkOutages, // loads deeper after its link was out, in this film or the next (D487)
       dataCapKbps: deviceDataCapKbps, // within this device's cap, read at each chunk (D488)

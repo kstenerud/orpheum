@@ -8,9 +8,10 @@ import Hls, {
   type LoaderContext,
   type LoaderResponse,
   type LoaderStats,
+  type RetryConfig,
 } from "hls.js";
 
-import { fetchLoader, type RequestSetup } from "./fetch-loader.ts";
+import { fetchLoader, retryWaitMs, type RequestSetup } from "./fetch-loader.ts";
 import type { ProgressingRequest } from "./first-piece.ts";
 
 const noSetup: RequestSetup = {
@@ -22,6 +23,26 @@ const noSetup: RequestSetup = {
 function contextOf(url: string, rest: Partial<LoaderContext> = {}): LoaderContext {
   const context: Partial<LoaderContext> = { url, responseType: "arraybuffer", ...rest };
   return context as LoaderContext;
+}
+
+/** A retry by hls.js's policy: up to times retries, waits doubling from 1 s to at most 8 s. */
+function retryOf(times: number): RetryConfig {
+  return { maxNumRetry: times, retryDelayMs: 1000, maxRetryDelayMs: 8000 };
+}
+
+/** A load's config whose policy retries a failed answer by errorRetry and a late one by timeoutRetry. */
+function retryingConfigOf(retries: {
+  readonly errorRetry?: RetryConfig;
+  readonly timeoutRetry?: RetryConfig;
+}): LoaderConfiguration {
+  return {
+    loadPolicy: {
+      maxTimeToFirstByteMs: 5000,
+      maxLoadTimeMs: 20_000,
+      timeoutRetry: retries.timeoutRetry ?? null,
+      errorRetry: retries.errorRetry ?? null,
+    },
+  } as unknown as LoaderConfiguration;
 }
 
 function configOf(maxTimeToFirstByteMs: number, maxLoadTimeMs: number): LoaderConfiguration {
@@ -209,5 +230,117 @@ describe("hls.js's loads made by a given fetch (the cast receiver over WebRTC)",
     answer(new Response(new Uint8Array(1), { status: 200 }));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(said).toEqual(["abort"]);
+  });
+
+  it("says the answer's headers that hold a number, as hls.js's own loader does: a 425's Retry-After, its age", async () => {
+    const loader = loaderOf(() =>
+      Promise.resolve(
+        new Response("being made", {
+          status: 425,
+          headers: [
+            ["Retry-After", "1"],
+            ["Age", "12"],
+            ["Content-Type", "text/plain"],
+          ],
+        }),
+      ),
+    );
+    const { callbacks, told } = heard();
+    loader.load(contextOf("https://core.example/c/1.m4s"), configOf(0, 0), callbacks);
+    expect(await told).toMatchObject({ what: "error", code: 425 });
+    expect(loader.getResponseHeader?.("Retry-After")).toBe("1");
+    expect(loader.getResponseHeader?.("Content-Type")).toBeNull();
+    expect(loader.getCacheAge?.()).toBe(12);
+  });
+
+  it("ends its stats as hls.js's own loader does, with the bandwidth its bytes came at", async () => {
+    const loader = loaderOf(() =>
+      Promise.resolve(new Response(new Uint8Array(1000), { status: 200 })),
+    );
+    const { callbacks, told } = heard();
+    loader.load(contextOf("https://core.example/c/1.m4s"), configOf(0, 0), callbacks);
+    const { stats } = await told;
+    expect(stats?.loading.end).toBeGreaterThanOrEqual(stats?.loading.first ?? Number.NaN);
+    expect(stats?.loading.first).toBeGreaterThanOrEqual(stats?.loading.start ?? Number.NaN);
+    const { first, end } = stats?.loading ?? { first: 0, end: 0 };
+    expect(stats?.bwEstimate).toBe((1000 * 8000) / (end - first));
+  });
+
+  it("asks again, by its policy, a load the server failed, as hls.js's own loader does", async () => {
+    vi.useFakeTimers();
+    try {
+      const answers = [503, 200];
+      const loader = loaderOf(() =>
+        Promise.resolve(new Response("x", { status: answers.shift() ?? 500 })),
+      );
+      const { callbacks, told } = heard();
+      const config = retryingConfigOf({ errorRetry: retryOf(1) });
+      loader.load(contextOf("https://core.example/c/master.m3u8"), config, callbacks);
+      await vi.advanceTimersByTimeAsync(999);
+      expect(answers).toEqual([200]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await told).toMatchObject({ what: "success", response: { code: 200 } });
+      expect(loader.stats.retry).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("asks a refusal (4xx) no more, nor a load past its policy's retries", async () => {
+    let sent = 0;
+    const loader = loaderOf(() => {
+      sent += 1;
+      return Promise.resolve(new Response("no", { status: 404 }));
+    });
+    const { callbacks, told } = heard();
+    const config = retryingConfigOf({ errorRetry: retryOf(3) });
+    loader.load(contextOf("https://core.example/c/master.m3u8"), config, callbacks);
+    expect(await told).toMatchObject({ what: "error", code: 404 });
+    expect(sent).toBe(1);
+    expect(retryWaitMs(retryOf(2), 2, { isTimeout: true })).toBeUndefined();
+    expect(retryWaitMs(retryOf(4), 3, { isTimeout: true })).toBe(8000);
+  });
+
+  it("asks again, by its policy, a load whose first byte is late, and stops the late one", async () => {
+    vi.useFakeTimers();
+    try {
+      const signals: AbortSignal[] = [];
+      const loader = loaderOf((request) => {
+        signals.push(request.signal);
+        return signals.length === 1
+          ? new Promise(() => undefined)
+          : Promise.resolve(new Response("x", { status: 200 }));
+      });
+      const { callbacks, told } = heard();
+      const config = retryingConfigOf({ timeoutRetry: retryOf(1) });
+      loader.load(contextOf("https://core.example/c/master.m3u8"), config, callbacks);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(signals.map((signal) => signal.aborted)).toEqual([true]);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(await told).toMatchObject({ what: "success" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("tells an abort while a failed load waits to be asked again, and asks it no more", async () => {
+    vi.useFakeTimers();
+    try {
+      let sent = 0;
+      const loader = loaderOf(() => {
+        sent += 1;
+        return Promise.resolve(new Response("x", { status: 503 }));
+      });
+      const { callbacks, told } = heard();
+      const config = retryingConfigOf({ errorRetry: retryOf(1) });
+      loader.load(contextOf("https://core.example/c/master.m3u8"), config, callbacks);
+      await vi.advanceTimersByTimeAsync(500);
+      loader.abort();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect((await told).what).toBe("abort");
+      expect(sent).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

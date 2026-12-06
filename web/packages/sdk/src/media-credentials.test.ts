@@ -40,4 +40,22 @@ describe("the page's own media loads (D627)", () => {
       "https://app.example/api/v1/chunks/y as Bearer t2",
     ]);
   });
+
+  it("go by the path the page names as each is sent, not as its sender was taken", async () => {
+    const sent: string[] = [];
+    const pathNamed = (name: string) => (request: Request) => {
+      sent.push(`${name}: ${request.url}`);
+      return Promise.resolve(new Response("bytes"));
+    };
+    const noCredentials = () => ({ token: undefined, viewer: undefined });
+    sendOwnMediaLoadsBy(pathNamed("webrtc"), noCredentials);
+    const send = ownMediaLoadsSender(); // a playback takes it as it starts
+    await send?.(new Request("https://app.example/api/v1/chunks/x"));
+    sendOwnMediaLoadsBy(pathNamed("https"), noCredentials); // the page's path moved
+    await send?.(new Request("https://app.example/api/v1/chunks/y"));
+    expect(sent).toEqual([
+      "webrtc: https://app.example/api/v1/chunks/x",
+      "https: https://app.example/api/v1/chunks/y",
+    ]);
+  });
 });

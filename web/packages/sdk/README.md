@@ -408,10 +408,13 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   as it would. The body is relayed ahead of the worker's reader, in order, up to
   `relayedAheadBytes` (1 MiB) in flight and queued, the worker granting room a quarter of it at a
   time, each piece's buffer moved rather than copied; one piece for each round trip through a busy
-  page carried a Fire TV's chunks at 15–18 Mb/s (staging, 2026-10-28). The relay stays, rather than
-  hls.js loading its chunks through the transport in the page, because the worker is the one way
-  every load the browser makes by itself (images, a video's bytes, subtitle tracks, the client's
-  files under a discovery's loader) reaches the core over the page's path. A reader that gives the
+  page carried a Fire TV's chunks at 15–18 Mb/s (staging, 2026-10-28). The relay stays because the
+  worker is the one way every load the browser makes by itself (images, a video's bytes, subtitle
+  tracks, the client's files under a discovery's loader) reaches the core over the page's path.
+  What the page's own code loads, hls.js's playlists and chunks among them, goes by the page's path
+  directly (`sendOwnMediaLoadsBy`, `ownMediaLoadsSender`, which follows the path the page names at
+  each load, D627 §4), signed as the relay signs: through the worker it was sent only once the
+  page's code ran, 400–500 ms late on a Fire TV as the Play page drew (staging, 2026-12-06). A reader that gives the
   body up, as a seek does, cancels the page's load, and so does a load the browser aborts before its
   head came, as hls.js's of a chunk it gave up, where the browser tells the worker (its request's
   signal). `src/rtc-media.test.ts`, `web/apps/web/src/sw.test.ts`; through the real

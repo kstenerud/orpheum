@@ -7,6 +7,7 @@ import {
   type PlaybackFailed,
   type playChunked,
 } from "@orpheum/player";
+import { ownMediaLoadsSender, sendOwnMediaLoadsBy } from "@orpheum/sdk";
 import { act, useEffect, useRef, useState, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -22,6 +23,7 @@ const played = {
   outages: [] as unknown[],
   dataCaps: [] as ((() => number | undefined) | undefined)[],
   loadedPlaylists: [] as unknown[],
+  fetches: [] as unknown[],
   alternatives: [] as (string | undefined)[],
   destroyed: 0,
 };
@@ -32,6 +34,7 @@ const fakePlayChunked = ((_video, _url, options): ChunkedPlayback => {
   played.outages.push(options.outages);
   played.dataCaps.push(options.dataCapKbps);
   played.loadedPlaylists.push(options.loadedPlaylists);
+  played.fetches.push(options.fetch);
   played.alternatives.push(options.airPlayAlternativeUrl);
   return {
     setAudioRendition: () => undefined,
@@ -115,6 +118,7 @@ describe("a film on its ladder handed to AirPlay and back (D473, D523)", () => {
     played.outages.length = 0;
     played.dataCaps.length = 0;
     played.loadedPlaylists.length = 0;
+    played.fetches.length = 0;
     played.alternatives.length = 0;
     played.destroyed = 0;
     vi.stubGlobal("WebKitPlaybackTargetAvailabilityEvent", Event);
@@ -165,6 +169,18 @@ describe("a film on its ladder handed to AirPlay and back (D473, D523)", () => {
   it("hands hls.js the playlists its start was answered with, so it need not ask for them (D502 §3)", async () => {
     await mountLadder();
     expect(played.loadedPlaylists).toEqual([offer.playlists]);
+  });
+
+  it("loads by the page's own path where it carries its media, past the service worker (D627 §4)", async () => {
+    await mountLadder();
+    mounted?.unmount();
+    sendOwnMediaLoadsBy(
+      () => Promise.resolve(new Response("bytes")),
+      () => ({ token: undefined, viewer: undefined }),
+    );
+    await mountLadder();
+    expect(played.fetches).toEqual([undefined, ownMediaLoadsSender()]);
+    expect(played.fetches[1]).toBeTypeOf("function");
   });
 
   it("chooses each chunk under the device's data cap as it is then, chosen or lifted mid-film (D488)", async () => {

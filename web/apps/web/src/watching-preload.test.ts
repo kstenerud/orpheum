@@ -5,6 +5,7 @@
  * the start was answered with (preloadOptionsOf).
  */
 
+import { ownMediaLoadsSender, sendOwnMediaLoadsBy } from "@orpheum/sdk";
 import { describe, expect, it } from "vitest";
 
 import { startOn, type LadderOffer } from "./moving-down.ts";
@@ -33,5 +34,15 @@ const offer: LadderOffer = {
 describe("the hidden preload of a film's start", () => {
   it("hands hls.js the playlists the start was answered with, so it need not ask for them (D502 §3)", () => {
     expect(preloadOptionsOf(offer, 0, startOn).loadedPlaylists).toEqual(playlists);
+  });
+
+  it("loads by the page's own path where it carries its media, past the service worker (D627 §4)", () => {
+    sendOwnMediaLoadsBy(
+      () => Promise.resolve(new Response("bytes")),
+      () => ({ token: undefined, viewer: undefined }),
+    );
+    const { fetch } = preloadOptionsOf(offer, 0, startOn);
+    expect(fetch).toBeTypeOf("function");
+    expect(fetch).toBe(ownMediaLoadsSender());
   });
 });

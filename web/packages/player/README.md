@@ -286,6 +286,15 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   being made (425) among them, is hls.js's to ask, and one never taken is given up after 15 s.
   The build keeps the asks a chunk of their own, loaded before the player's (the app's
   `home-imports.test.ts`). `start-asks.test.ts`; the app's `watching.test.ts` ("a playback's first chunks").
+- **Where the page carries its media, every load hls.js makes goes by the page's own path** (D627
+  §4): the app hands the player the SDK's `ownMediaLoadsSender()` as its `fetch`, and
+  `src/fetch-loader.ts` makes each playlist, init and chunk load by it, past the service worker,
+  which would only ask the page for it again and be answered once the page's code runs. Its loads
+  are timed out, retried by their policy, measured (first byte, bytes come, end, bandwidth) and
+  their numeric headers read (a 425's `Retry-After`) as hls.js's own `XMLHttpRequest` loader does,
+  so stalls, give-ups and the choice of quality read them alike. Where the page carries none, at
+  its core's own address, hls.js loads by `XMLHttpRequest` as before. `fetch-loader.test.ts`; the
+  app's `ladder-playback.test.tsx` and `watching-preload.test.ts`.
 - **Every play report carries the frames the video showed and dropped since the last**, as its
   browser counts them (`src/frames.ts`), none where it counts none; the core logs a report that
   dropped more than 1% of them. `frames.test.ts`.

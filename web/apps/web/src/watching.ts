@@ -215,6 +215,7 @@ export function preloadOptionsOf(
     monotonicMs,
     loadsAheadAtMostS: preloadAheadS,
     loadedPlaylists: offer.playlists, // the start's playlists, which hls.js need not ask for (D502 §3)
+    fetch: ownMediaLoadsSender(), // by the page's own path, past the service worker (D627 §4)
     dataCapKbps: deviceDataCapKbps, // its first chunks within this device's cap (D488)
   };
 }

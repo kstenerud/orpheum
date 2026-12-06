@@ -304,8 +304,9 @@ export function chunkedHlsConfig(options: {
   /** Each load's first piece, followed on its request for the bitrate controller (D382 §2). */
   readonly firstPieces?: FirstPieces;
   /**
-   * The fetch every load is made by, for a page that reaches its core over a transport of its own:
-   * the lab's cast receiver over WebRTC (fetchLoader); the browser's XMLHttpRequest when absent.
+   * The fetch every load is made by (fetchLoader), for a page that reaches its core over a path of
+   * its own: the lab's cast receiver over WebRTC, and a page under a discovery's loader, by its own
+   * path past the service worker (D627 §4); the browser's XMLHttpRequest when absent.
    */
   readonly fetch?: FetchRequest | undefined;
 }): Partial<HlsConfig> {

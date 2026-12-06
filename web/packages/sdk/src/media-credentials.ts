@@ -52,9 +52,19 @@ export function sendOwnMediaLoadsBy(send: FetchRequest, credentials: () => Media
 }
 
 /**
+ * Sends request by the path the page names at the time it is sent: a playback outlives a move of its
+ * page's path (the kept path's, D627), and each of its loads goes the way the page's media goes then.
+ */
+const sendingOwnMediaLoad: FetchRequest = (request) =>
+  ownMediaLoads === undefined
+    ? Promise.reject(new Error("the page names no path"))
+    : ownMediaLoads(request);
+
+/**
  * What sends a media load the page asks for and reads itself: its path to the core where it carries
- * its media, undefined where it carries none and the browser's own fetch reaches the core.
+ * its media, as the page names it at each load; undefined where it carries none and the browser's
+ * own fetch reaches the core.
  */
 export function ownMediaLoadsSender(): FetchRequest | undefined {
-  return ownMediaLoads;
+  return ownMediaLoads === undefined ? undefined : sendingOwnMediaLoad;
 }
