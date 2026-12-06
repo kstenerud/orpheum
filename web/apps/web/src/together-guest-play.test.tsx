@@ -10,6 +10,7 @@ import { tabStorage } from "./browser-storage.ts";
 import { createNavigation } from "./navigation.ts";
 import { currentNotice, dismissNotice } from "./notice.ts";
 import { TogetherLeft } from "./old-addresses.tsx";
+import { noteStartEntered, takeStartMarks } from "./start-marks.ts";
 import { buttonWithText, click, mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
@@ -127,6 +128,12 @@ describe("whose a Play page's film is (D384 §2)", () => {
     expect(currentNotice()?.text).toBe("The host ended the Watch Together session.");
     expect(window.localStorage.getItem("orpheum.together.viewer")).toBeNull();
     expect(mounted?.container.textContent).not.toContain("own film");
+  });
+
+  it("notes its mounting for its start's report (D623)", async () => {
+    noteStartEntered(0);
+    await playPage(5);
+    expect(takeStartMarks(performance.now())?.mountedBeforeAskMs).toBeGreaterThanOrEqual(0);
   });
 
   it("is the person's own at once outside a session", async () => {

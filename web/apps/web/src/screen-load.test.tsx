@@ -16,6 +16,7 @@ import {
   screenNotLoadedText,
   workerAnswerOf,
 } from "./screen-load.tsx";
+import { noteStartEntered, takeStartMarks } from "./start-marks.ts";
 import { buttonWithText, mount, settleUntil, type Mounted } from "./test-dom.tsx";
 
 let mounted: Mounted | undefined;
@@ -127,6 +128,21 @@ it("tells the core's log where the time went when a screen's code is slow, thoug
   expect(sent).toHaveLength(1);
   expect(sent[0]).toContain("the play screen's code took 3500 ms to load");
   expect(sent[0]).toContain("attempt 1: 3500 ms (ok)");
+});
+
+it("notes the Play screen's code's load for its start's report", async () => {
+  vi.useFakeTimers({ toFake: ["performance", "setTimeout", "clearTimeout"] });
+  const load = (): Promise<{ default: typeof AScreen }> =>
+    new Promise((resolve) => {
+      setTimeout(() => {
+        resolve({ default: AScreen });
+      }, 400);
+    });
+  noteStartEntered(performance.now());
+  const loaded = loadScreenCode("play", load, 0);
+  await vi.advanceTimersByTimeAsync(400);
+  await loaded;
+  expect(takeStartMarks(performance.now())?.screenCodeMs).toBe(400);
 });
 
 it("tells the core's log nothing for an ordinary, fast load", async () => {

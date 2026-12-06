@@ -471,7 +471,7 @@ func (service *Service) takeEnd(
 
 // hasSound is whether a film whose sounds are those of its audio tracks (SoundsOf) has the made sound
 // stream, at whatever bit rate, levelled, unlevelled or as loud as its track's own: a track it has,
-// and a boosted mix only of a track with a centre to raise.
+// and a boosted mix only of a track with a centre to raise (hasMix).
 func hasSound(sounds []Sound, stream Stream) bool {
 	if stream.Kind != nodeproto.StreamSound || stream.IsUnlevelled && stream.IsAtOwnLevel {
 		return false

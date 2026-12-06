@@ -29,7 +29,7 @@ const airPlayPathPrefix = "/bytes/media/g/"
 // airPlayHold is how long a request under an AirPlay grant is held for a chunk not made yet, or a
 // master playlist for its film's grid: AVPlayer does not honour the 425 and Retry-After hls.js is
 // told to ask again by, so the core holds it until the chunk is made (airplay.md, the 2026-11-12
-// findings). It is the longest a chunk is held (chunkHoldLongest).
+// findings). It is the longest a chunk is held (chunkHoldLongest), as a player's wait for one is.
 const airPlayHold = chunkHoldLongest
 
 // AirPlayGrantInput asks for an AirPlay grant for one playback the caller holds.
