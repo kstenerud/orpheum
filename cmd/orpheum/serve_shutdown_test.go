@@ -24,6 +24,11 @@ import (
 // server's "100 Continue" says its handler is running and reading the body. The listener refusing a
 // new connection then says the server has begun to close its doors; only then is the body sent.
 // Closing them last, the databases were closed by then.
+//
+// The request carries an Idempotency-Key, so the body is read by the idempotency step, which
+// sets no deadline, before the operation's own read. That read times out 5 s after it asks for the
+// body (huma's BodyReadTimeout). Without the key, a stop that took that long under load had the
+// sign-in answer 408 "request body read timeout" (2026-12-06).
 func TestServe_FinishesARequestInFlightBeforeItClosesTheDatabases(t *testing.T) {
 	t.Parallel()
 	config, path := testConfig(t)
@@ -43,7 +48,8 @@ func TestServe_FinishesARequestInFlightBeforeItClosesTheDatabases(t *testing.T) 
 	body := fmt.Sprintf(`{"name":"owner","password":%q,"device":{"name":"Shutdown test","platform":"web"}}`,
 		ownerPassword)
 	head := fmt.Sprintf("POST %s/session HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\n"+
-		"Content-Length: %d\r\nExpect: 100-continue\r\n\r\n", api.Prefix, len(body))
+		"Content-Length: %d\r\n%s: shutdown-test\r\nExpect: 100-continue\r\n\r\n",
+		api.Prefix, len(body), api.IdempotencyKeyHeader)
 	if _, writeErr := io.WriteString(conn, head); writeErr != nil {
 		t.Fatal(writeErr)
 	}
