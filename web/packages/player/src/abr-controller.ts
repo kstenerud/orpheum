@@ -136,6 +136,28 @@ function isPicture(frag: Fragment): boolean {
 }
 
 /**
+ * Whether hls.js's error is the browser refusing to append a chunk of picture: an append error, or
+ * the one hls.js makes of it when the MediaSource has ended or the video errored
+ * (MEDIA_SOURCE_REQUIRES_RESET, its frag kept), never a full buffer's nor a SourceBuffer's state
+ * (QuotaExceededError, InvalidStateError), which hls.js too takes for no fault of the quality
+ * (error-controller.ts, isCodecRelated). hls.js switches to another quality and rebuilds the media
+ * itself, but forgets the refusal: a Fire TV stepped back up to film 219's own picture 42 s after
+ * refusing it, to refuse it again (staging, 2026-12-06).
+ */
+export function isAppendRefused(data: Pick<ErrorData, "details" | "frag" | "error">): boolean {
+  const { frag, details } = data;
+  if (frag === undefined || !isPicture(frag)) {
+    return false;
+  }
+  return (
+    details === ErrorDetails.MEDIA_SOURCE_REQUIRES_RESET ||
+    (details === ErrorDetails.BUFFER_APPEND_ERROR &&
+      data.error.name !== "QuotaExceededError" &&
+      data.error.name !== "InvalidStateError")
+  );
+}
+
+/**
  * Each controller's listeners on hls.js, kept outside it: hls.js registers them from its own
  * constructor, before the controller's fields exist.
  */
@@ -229,6 +251,7 @@ class OrpheumAbrController extends AbrController {
           this.choosing.failed(frag, data.details);
         }
         this.#refused(data);
+        this.#appendRefused(data);
         if (
           data.details === ErrorDetails.BUFFER_APPEND_NO_PROGRESS &&
           frag !== undefined &&
@@ -244,6 +267,13 @@ class OrpheumAbrController extends AbrController {
   #refused(data: ErrorData): void {
     if (data.details === ErrorDetails.BUFFER_FULL_ERROR && data.sourceBufferName === "video") {
       this.room?.picture.refused();
+    }
+  }
+
+  /** The browser refused to append a chunk of picture: its quality is chosen no more (isAppendRefused). */
+  #appendRefused(data: ErrorData): void {
+    if (data.frag !== undefined && isAppendRefused(data)) {
+      this.choosing.appendRefused(data.frag.level);
     }
   }
 

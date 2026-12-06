@@ -41,6 +41,11 @@ export interface ChoosingHls {
   > | null;
 }
 
+/** What is loaded ahead of hls's playhead, in seconds. */
+export function bufferAheadS(hls: ChoosingHls): number {
+  return hls.mainForwardBufferInfo?.len ?? 0;
+}
+
 /** What a playback tells its choosing. */
 export interface ChoosingOptions {
   /** The highest BANDWIDTH it starts within (D247 §6, D260 §3). */

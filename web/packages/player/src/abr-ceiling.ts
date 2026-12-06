@@ -19,12 +19,13 @@ import {
   underDataCap,
   voiceCeiling,
 } from "./abr-choice.ts";
-import type {
-  ChoiceWhy,
-  ChoosingHls,
-  ChoosingLink,
-  ChoosingOptions,
-  FollowedChunk,
+import {
+  bufferAheadS,
+  type ChoiceWhy,
+  type ChoosingHls,
+  type ChoosingLink,
+  type ChoosingOptions,
+  type FollowedChunk,
 } from "./abr-options.ts";
 import {
   estimateText,
@@ -37,26 +38,9 @@ import type { ChunkOnItsWay, JudgedChunk } from "./abr-on-its-way.ts";
 import { resumePositionOf } from "./resume-position.ts";
 import type { StandingStill } from "./abr-video.ts";
 import type { Steadiness } from "./steadiness.ts";
-import { nextCap, stepUpBufferMs, type StepUpShown } from "./step-up.ts";
+import { holdsQualityAheadS, nextCap, type StepUpShown } from "./step-up.ts";
 import type { BusyPage } from "./abr-busy.ts";
 import { StartJump } from "./start-jump.ts";
-
-/**
- * How much loaded ahead holds the quality loading, in seconds: while at least this much is loaded,
- * no reading of the link lowers it, neither the next chunk's choice nor the ceiling, at starting's
- * end or after; the link decides again once less is loaded, on the evidence then. A step down exists
- * so the player does not run dry, and with this much loaded it is not about to: a Fire TV with
- * 37.3 s loaded fell from its top quality to its second lowest on one slow sample, and the change
- * of sound with it threw its loaded sound away and stalled it (staging, a film, 2026-10-28). The
- * step-up's own (stepUpBufferMs): what is enough to climb on is enough to stay on, and a climb that
- * does not hold is followed down once the buffer it spent falls under it.
- */
-export const holdsQualityAheadS: number = stepUpBufferMs / 1000;
-
-/** What is loaded ahead of hls's playhead, in seconds. */
-export function bufferAheadS(hls: ChoosingHls): number {
-  return hls.mainForwardBufferInfo?.len ?? 0;
-}
 
 /**
  * What a QualityCeiling needs: the playback and link it chooses for, and the collaborators it
@@ -454,23 +438,40 @@ export class QualityCeiling<Chunk extends FollowedChunk> {
     }
   }
 
+  /**
+   * A chunk of level the browser refused to append (isAppendRefused, abr-controller.ts): level, with
+   * every quality above it, is never chosen again in this playback (D266), as a quality given up is,
+   * but hls.js's own recovery loads again and the core is not told. A Fire TV refused film 219's own
+   * picture, and stepped back up to it 42 s later, to be refused again (staging, 2026-12-06).
+   */
+  appendRefused(level: number): void {
+    if (level > this.#hls.minAutoLevel) {
+      this.#dropFrom(level, "refused by the browser");
+    }
+  }
+
   /** Gives level up, with every quality above it, and loads again from positionS below it (D266). */
   #giveUpUnplayable(level: number, positionS: number): void {
-    this.#unplayableFrom = Math.min(level, this.#unplayableFrom ?? level);
-    if (this.#forced !== undefined && this.#forced >= this.#unplayableFrom) {
-      this.#forced = undefined; // obeyed, it would load the quality given up
-    }
-    this.#still.forget();
-    this.#onItsWay.forget();
-    this.#fallBack(`${String(level)} unplayable here`);
-    this.#lower(level - 1, () => "unplayable here");
-    this.#lastChosen = -1;
+    this.#dropFrom(level, "unplayable here");
     this.#options.onUnplayable?.({
       qualityKbps: Math.round((this.#hls.levels[level]?.bitrate ?? 0) / 1000),
       positionMs: Math.round(positionS * 1000),
       isFilmsOwnPicture: level === ownPictureLevel(this.#hls.levels),
     });
     this.#link.loadAgain(positionS);
+  }
+
+  /** Never chooses level, nor any quality above it, again, the ceiling lowered under it for why. */
+  #dropFrom(level: number, why: string): void {
+    this.#unplayableFrom = Math.min(level, this.#unplayableFrom ?? level);
+    if (this.#forced !== undefined && this.#forced >= this.#unplayableFrom) {
+      this.#forced = undefined; // obeyed, it would load the quality given up
+    }
+    this.#still.forget();
+    this.#onItsWay.forget();
+    this.#fallBack(`${String(level)} ${why}`);
+    this.#lower(level - 1, () => why);
+    this.#lastChosen = -1;
   }
 
   /**

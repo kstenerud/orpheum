@@ -8,12 +8,13 @@ import {
   reportsLinkFromSamples,
   SmallChunkRun,
 } from "./abr-choice.ts";
-import type {
-  ChoiceWhy,
-  ChoosingHls,
-  ChoosingLink,
-  ChoosingOptions,
-  FollowedChunk,
+import {
+  bufferAheadS,
+  type ChoiceWhy,
+  type ChoosingHls,
+  type ChoosingLink,
+  type ChoosingOptions,
+  type FollowedChunk,
 } from "./abr-options.ts";
 import { LinkEstimate, priorNoteText, type LinkSample } from "./link-estimate.ts";
 import { ChunkOnItsWay, type AskingAgain } from "./abr-on-its-way.ts";
@@ -21,7 +22,7 @@ import type { NextChunkLink } from "./next-chunk.ts";
 import { PlayedTime, StandingStill } from "./abr-video.ts";
 import { Steadiness } from "./steadiness.ts";
 import { StepUpShown } from "./step-up.ts";
-import { bufferAheadS, QualityCeiling } from "./abr-ceiling.ts";
+import { QualityCeiling } from "./abr-ceiling.ts";
 import { BusyPage, busyText } from "./abr-busy.ts";
 
 /** How often the controller looks at a chunk on its way (D265 §3). */
@@ -37,7 +38,7 @@ export {
   startingSamples,
 } from "./abr-choice.ts";
 
-export { holdsQualityAheadS } from "./abr-ceiling.ts";
+export { holdsQualityAheadS } from "./step-up.ts";
 
 export type { ChoosingHls, ChoosingLink, ChoosingOptions, FollowedChunk } from "./abr-options.ts";
 
@@ -375,6 +376,11 @@ export class Choosing<Chunk extends FollowedChunk> {
   /** Gives the quality loading up as unplayable here, loading again from positionS below it (canGiveUpLoading). */
   giveUpLoading(positionS: number): void {
     this.#ceiling.giveUpLoading(positionS);
+  }
+
+  /** A chunk of level the browser refused to append: it and every quality above are chosen no more. */
+  appendRefused(level: number): void {
+    this.#ceiling.appendRefused(level);
   }
 
   /**

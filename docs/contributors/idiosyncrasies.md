@@ -74,6 +74,7 @@ User-Agent (D263; the User-Agent is logged only).
 | On a Fire TV in Silk, holding Up left the page for Silk's own address bar and menu. | [Silk on Fire TV takes a held Up for its own address bar and menu](#silk-on-fire-tv-takes-a-held-up-for-its-own-address-bar-and-menu) |
 | On a Fire TV in Silk, the remote's arrows moved a pointer and no arrow key reached the page; only play/pause did. | [Silk on Fire TV keeps the D-pad for its pointer unless its spatial navigation mode is on](#silk-on-fire-tv-keeps-the-d-pad-for-its-pointer-unless-its-spatial-navigation-mode-is-on) |
 | On a Fire TV in Silk, a film with subtitles on stuttered: the player counted 2 to 14 dropped frames a minute, 1 with them off. | [Silk on a Fire TV stick drops frames under a full-picture canvas over a playing video](#silk-on-a-fire-tv-stick-drops-frames-under-a-full-picture-canvas-over-a-playing-video) |
+| On a Fire TV in Silk, a film's own picture was refused as it was appended ("video SourceBuffer error. MediaSource readyState: ended"), and refused again when the player stepped back up to it 42 s later. | [Silk on a Fire TV stick refuses a film's own picture as it is appended, and hls.js keeps no memory of it the player's choosing reads](#silk-on-a-fire-tv-stick-refuses-a-films-own-picture-as-it-is-appended-and-hlsjs-keeps-no-memory-of-it-the-players-choosing-reads) |
 | A caption lifted above the play page's controls lay on the scrub bar in Chrome and Firefox. | [No browser tried places a caption by its bottom edge](#no-browser-tried-places-a-caption-by-its-bottom-edge) |
 | A TCL TV in TV Bro failed a film's HEVC picture: "Failed to execute 'appendBuffer' on 'SourceBuffer': The HTMLMediaElement.error attribute is not null". | [A TCL TV in TV Bro says it plays HEVC and fails to decode it](#a-tcl-tv-in-tv-bro-says-it-plays-hevc-and-fails-to-decode-it) |
 | A TCL TV in TV Bro plays every film's sound about half a second after its picture, whatever the codec; YouTube there is in time. | [A TCL TV in TV Bro plays a page's sound about half a second late, and the browser cannot tell](#a-tcl-tv-in-tv-bro-plays-a-pages-sound-about-half-a-second-late-and-the-browser-cannot-tell) |
@@ -1413,6 +1414,38 @@ peer connection is not frozen on the desktop, which is why a desktop browser doe
   dropped frames; half resolution was not taken, as it blurs the text and helped unevenly.
 - **Evidence:** [owner] 2026-12-03, the owner's Fire TV, the player's dropped-frame count over the
   same minute replayed per variant; VQ459.
+
+### Silk on a Fire TV stick refuses a film's own picture as it is appended, and hls.js keeps no memory of it the player's choosing reads
+
+- **Technology:** a Fire TV Stick's Silk, MSE through hls.js 1.7.4, film 219's own picture (H.264
+  Main, level 4.1, copied as it is) at the top of its ladder.
+- **Symptom:** hls.js logs "video SourceBuffer error. MediaSource readyState: ended" as a chunk of
+  the film's own picture is appended, "triggering recovery"; it switches to the 480p encode and
+  rebuilds the media, about a second lost. Some 42 s later the player steps back up to the film's
+  own picture, the same error comes, and the film is interrupted again.
+- **Cause:** why the stick refuses the picture is unverified (failing-files.md, film 219). hls.js
+  turns the SourceBuffer's `error` event into an append error and, the media source ended, into
+  `MEDIA_SOURCE_REQUIRES_RESET`, not fatal until the third (`appendErrorMaxRetry`); its error
+  controller counts a load error on the quality, switches below it and rebuilds the media
+  (`recoverMediaError`) itself. The count is read only by hls.js's own bitrate controller, which ours
+  replaces (D265), so nothing kept the refused quality out of the next choice; and the error is never
+  fatal, so the decoding recovery that gives a quality up (D266, `decode-recovery.ts`) never sees it.
+- **What we do:** a refused append of a chunk of picture (`isAppendRefused`, an append error or
+  `MEDIA_SOURCE_REQUIRES_RESET` with its chunk, not a full buffer nor a SourceBuffer's
+  `QuotaExceededError` or `InvalidStateError`) leaves its quality, with every one above it, never
+  chosen again in that playback (`appendRefused`, `web/packages/player/src/abr-ceiling.ts`), as a
+  quality given up is (D266), hls.js's own recovery the one rebuild. It is not reported to the core,
+  so the next start is offered the picture again.
+- **Evidence:** [lead] staging, 2026-12-06, the Fire TV stick, film 219; test "a quality whose chunk
+  the browser refused to append" (`abr-refused.test.ts`). **[source]** hls.js 1.7.4,
+  `buffer-controller.ts` (`onSBUpdateError`, the append's `onError` making `MEDIA_SOURCE_REQUIRES_RESET`
+  of a source ended) and `error-controller.ts` (`getLevelSwitchAction`, `onErrorOut`). **[web]** the
+  same message, on other devices, unresolved: hls.js
+  [#6337](https://github.com/video-dev/hls.js/issues/6337),
+  [#8035](https://github.com/video-dev/hls.js/issues/8035) (an append refused again after every
+  `recoverMediaError`) and [#8208](https://github.com/video-dev/hls.js/issues/8208) (a switch to a
+  quality of another codec set, its sound's first chunk refused, the browser ending the media source).
+  No report of Silk or a Fire TV refusing an append was found (searched 2026-12-06).
 
 ### No browser tried places a caption by its bottom edge
 

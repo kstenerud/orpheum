@@ -11,6 +11,18 @@ export const stepUpHeadroom = 1.5;
 export const stepUpBufferMs = 20_000;
 
 /**
+ * How much loaded ahead holds the quality loading, in seconds: while at least this much is loaded,
+ * no reading of the link lowers it, neither the next chunk's choice nor the ceiling, at starting's
+ * end or after; the link decides again once less is loaded, on the evidence then. A step down exists
+ * so the player does not run dry, and with this much loaded it is not about to: a Fire TV with
+ * 37.3 s loaded fell from its top quality to its second lowest on one slow sample, and the change
+ * of sound with it threw its loaded sound away and stalled it (staging, a film, 2026-10-28). The
+ * step-up's own (stepUpBufferMs): what is enough to climb on is enough to stay on, and a climb that
+ * does not hold is followed down once the buffer it spent falls under it.
+ */
+export const holdsQualityAheadS: number = stepUpBufferMs / 1000;
+
+/**
  * A quality the player may play: its average bit rate, as its playlist's AVERAGE-BANDWIDTH says, the
  * sound's included, which the step-up weighs against the link.
  */
