@@ -6486,15 +6486,33 @@ passed three times alone. Not fixed: the test wants an address nothing else can 
 **Found measuring a Fire TV's starts after D627 (the lead, 2026-12-06). None fixed; each awaits
 the owner.**
 
-- **A start's player loads the chunk before the one its start is in, on some films.** Film 1284
-  (a picture played as it is, cut into chunks) resumed at a chunk's start as D626 has it, and its
-  chunk was asked ahead; hls.js still loaded the chunk before it, and the video's own seek then
-  took 3.5 s (three starts of three, playing 5.3 to 5.7 s after the press, where films 3131 and
-  12186 played 2.1 to 2.9 s after it). Unproved cause: the chunk's first frame comes after the
-  start the playlist gives it, so the point lies in the chunk before, and the stick's decoder works
-  through that whole chunk. D626 §4 met the same hole on another film.
-- **Film 219 starts its player twice**: a second start of the video some 250 ms after the first
-  loads another quality's and another sound's playlists, which the answer did not carry. About 1 s.
+- **A start's player loads the chunk before the one its start is in, on some chunks. Cause found
+  (2026-12-06), not fixed.** hls.js gives each chunk its start by adding the playlist's lengths up
+  as floating-point numbers, and at a start it allows no tolerance in choosing the chunk
+  (`lookupTolerance` is 0 until the first chunk is asked for). Where the sum for the resume's chunk
+  lands a hair above the resume point (film 453's chunk 206: 910.6590000000002 against 910.659),
+  the point lies in the chunk before, hls.js loads that one, and the stick's decoder works through
+  all of it before the video's seek ends (3.3 to 4.5 s, where a right choice seeks in 0.65 to
+  0.95 s). Where the sum lands at or below it (film 12186's chunk 238), the right chunk is loaded.
+  It is the chunk that decides, not the film: 276 of film 453's 1255 chunk starts sum above
+  (22%), 2 of film 12186's 682. The chunk asked ahead (D627) is the right one, so its load is
+  wasted in the bad case. Proposed: hand hls.js a start a hair past the chunk's start (half a
+  frame), or the larger of the resume point and the playlist's own float sum.
+- **Film 219 starts its player twice. Cause found (2026-12-06), not fixed.** The stick refuses the
+  film's own picture as it is appended ("video SourceBuffer error"); hls.js recovers by stepping
+  down to the 480p encode and attaching the video again (the second start, and waits while that
+  encode's chunks are made). Some 42 s in it steps back up to the refused picture and is refused
+  again, interrupting the film. Nothing remembers that this device refused that picture.
+  failing-files.md has the file.
+- **What a clean start's 2.1 to 2.9 s is made of** (the stick, a resume, the right chunk chosen):
+  press to the start's request 0.15 s; the answer to the video element 0.35 to 0.45 s; the first
+  chunk appended to the seek's start under 0.1 s; the seek 0.65 to 0.95 s; the seek's end to
+  playing 0.3 to 0.5 s. A profile has the page's main thread busy without a break from the answer
+  until over a second after playing starts: during the seek, 139 ms handing hls.js the playlists the
+  answer carried (parsing each quality's, 55 ms of it), hls.js's own loading and appending of the
+  next chunks, and drawing; after playing, translations 155 ms of 1.2 s and the player's menus
+  drawn again (`SoundMenu`, `TracksNote`, `OverlayOver`). Whether the seek waits on the decoder
+  alone or also on the busy thread is not separated.
 - **Under a discovery's loader every chunk hls.js loads waits for the page's code twice**: the
   worker asks the page for it, and the page sends it by its own path (D308). A load asked for while
   the page draws leaves only as the drawing ends. D627 §4 took the start's first chunks past the
