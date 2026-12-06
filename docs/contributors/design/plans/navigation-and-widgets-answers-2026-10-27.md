@@ -6540,3 +6540,20 @@ the owner.**
 **D629 walked on the stick (staging, 2026-12-06).** Film 219 started twice on the Fire TV stick
 after the build: the first start asked its own picture, was refused and told the core; the second
 asked its own picture not at all and played the 720p quality from its first chunk.
+
+**D628 §4 walked (staging, 2026-12-06).** Two headless Chromium pages on film 453: a viewer joining
+a playing group asked a point 2 s ahead of it and was within 0.1 s of the host from the first
+sample; a viewer joining a paused group stopped at the group's own place. On the Fire TV stick,
+four joins of a playing group:
+
+- The stick asked a point 2.0 to 2.1 s ahead each time, and the core answered the chunk starting
+  there. In one join it was ready first and waited; in three the group had passed by the time it
+  could play, so it began 1.4 to 2.3 s behind and closed that at the 1.1 rate in 15 to 25 s, with
+  no seek. The 2 s lead of a first join is about what the stick needs and no more.
+- A host's pause after the join held the stick at the group's place (a seek of 1.7 s to it).
+- **Once, not repeated in three further joins:** 150 ms after the stick began playing, a `pause`
+  the follower had not made was sent as the stick's person's, and the whole group paused. The
+  `play` before it was not the follower's either, and the stick's screen saver started soon after;
+  the join was made by a scripted click, not a key. Filed here as a sighting; what made the two
+  events is not known.
+- Not walked on the stick: a join of a paused group.
