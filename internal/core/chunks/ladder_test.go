@@ -41,9 +41,9 @@ func TestStartOnLadder_StartsAtTheFilmsOwnPictureWithNoLinkRemembered(t *testing
 	if runs := queue.runs(t, service); !slices.Equal(runs, want) {
 		t.Errorf("the runs asked for = %+v; want the picture's and the sound's, from chunk 9", runs)
 	}
-	// Chunk 9 starts at 90 s: the offer says how far before the 95 s asked for (D626).
-	if offer.StartsEarlierMs != 5000 {
-		t.Errorf("the start is %d ms earlier than asked; want 5000, to chunk 9's start", offer.StartsEarlierMs)
+	// Chunk 9 starts at 90 s: the offer says it starts there, 5 s before the 95 s asked for (D626).
+	if offer.StartsAtMs != 90_000 {
+		t.Errorf("the start is at %d ms; want 90000, chunk 9's start", offer.StartsAtMs)
 	}
 }
 
@@ -324,5 +324,49 @@ func TestStartOnLadder_ANodeTooSlowToEncodeOffersOnlyThePictureCopied(t *testing
 	settingstest.Set(t, seeded, settings.ChunkRunSlowestSpeedPercent, "100")
 	if got := offeredBy(lowered); len(got) != 6 {
 		t.Errorf("with chunkRunSlowestSpeedPercent at 100, a node at 105%% offers %v; want every quality", got)
+	}
+}
+
+// A start says how far behind and ahead of its point it may begin, and starts on the chunk whose
+// start lies closest to the point within that window, the earlier where two lie as close; where the
+// window holds no chunk's start, on the chunk holding the point (D628 §2, D626). Film 1 is cut every
+// 10 s.
+func TestStartOnLadder_StartsOnTheChunkStartClosestToItsPointWithinItsWindow(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name                          string
+		positionMs, behindMs, aheadMs int64
+		wantStartsAtMs                int64
+		wantFromChunk                 int
+	}{
+		{"no window: the chunk holding the point", 95_000, 0, 0, 90_000, 9},
+		{"a start behind, in the window", 92_000, 3000, 500, 90_000, 9},
+		{"a start ahead, in the window", 99_700, 3000, 500, 100_000, 10},
+		{"none in the window: the chunk holding the point", 95_000, 3000, 500, 90_000, 9},
+		{"the closer of two, ahead", 98_000, 9000, 3000, 100_000, 10},
+		{"the closer of two, behind", 91_000, 9000, 9500, 90_000, 9},
+		{"two as close: the earlier", 95_000, 5000, 5000, 90_000, 9},
+	}
+	for _, each := range cases {
+		t.Run(each.name, func(t *testing.T) {
+			t.Parallel()
+			queue := newFakeQueue()
+			service, _ := chunksFixture(t, queue, fakeNode{})
+			offer, err := service.StartOnLadder(t.Context(), Playback{
+				FileID: 1, IsSourcePictureDecodable: true, HasStartingAudio: true,
+				StartBehindMs: each.behindMs, StartAheadMs: each.aheadMs,
+			}, each.positionMs, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if offer.StartsAtMs != each.wantStartsAtMs {
+				t.Errorf("from %d ms, %d behind and %d ahead, the start is at %d ms; want %d", each.positionMs,
+					each.behindMs, each.aheadMs, offer.StartsAtMs, each.wantStartsAtMs)
+			}
+			runs := queue.runs(t, service)
+			if len(runs) == 0 || runs[0].firstChunk != each.wantFromChunk {
+				t.Errorf("the runs asked for = %+v; want them from chunk %d", runs, each.wantFromChunk)
+			}
+		})
 	}
 }

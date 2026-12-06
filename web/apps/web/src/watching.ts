@@ -63,6 +63,14 @@ function asksForTheOriginal(cause: StartCause): boolean {
   return cause === "originalChosen" || cause === "linkCarriesOriginal";
 }
 
+/**
+ * The window a person's own start asks the core to start it in, around the point it resumes at
+ * (D628 §3): a few seconds behind and half a second ahead, well within the 10 s D628 bounds a window
+ * to. A device seeks to a chunk's start, its one keyframe, fastest; the core starts on the chunk start
+ * closest to the point within the window, else on the start of the chunk holding the point (D626).
+ */
+export const soloStartWindow = { startBehindMs: 3000, startAheadMs: 500 } as const;
+
 /** How many playbacks this page has asked for since it loaded, which the server logs beside each. */
 const pageStarts = { count: 0 };
 
@@ -92,6 +100,8 @@ export async function requestPlayback(
     // The core applies the device's data cap for this kind of network (D493): a rung of its ladder
     // (D488), or the film's own file its person chose where the cap is at or above its rate (D491).
     networkKind: caps.kind(),
+    // Where around its resume point a start on a ladder may begin, the core choosing (D628).
+    ...soloStartWindow,
     // The original chosen, and asked for again once a link short of it carries it (asksForTheOriginal).
     ...(asksForTheOriginal(asked.cause) ? { preferredDelivery: "direct" as const } : {}),
     ...(asked.startsAtMs === undefined ? {} : { startsAtMs: Math.round(asked.startsAtMs) }),

@@ -9,13 +9,13 @@ import (
 // StartOnLadder starts a playback on its film's ladder (D260 §1, §2): every picture it is offered,
 // its own copied first where its player decodes it, then each quality below. It starts at the top,
 // or, with its link remembered at linkKbps, at the highest within linkShareForQualityPercent of it, or the
-// lowest when none is; it starts that picture's run and the starting sound's from the chunk at
-// positionMs, and returns the offer. The start is held lower still, within the playback's
-// StartAtMostKbps (heldByUpload), and to a quality its node is expected to make at
-// startSpeedPercent (heldByNodeSpeed), and never raised by either. Its player moves along the
-// ladder by itself from there. A film with no grid yet is ErrNoGrid, and is read through; one that
-// offers no picture, ErrNoQualityOffered, or ErrTooSlowToEncode where it would offer one its node
-// encodes too slowly (D457).
+// lowest when none is; it starts that picture's run and the starting sound's from the chunk the
+// playback's start window chooses around positionMs (chunkStartingNear), and returns the offer. The
+// start is held lower still, within the playback's StartAtMostKbps (heldByUpload), and to a quality
+// its node is expected to make at startSpeedPercent (heldByNodeSpeed), and never raised by either.
+// Its player moves along the ladder by itself from there. A film with no grid yet is ErrNoGrid, and
+// is read through; one that offers no picture, ErrNoQualityOffered, or ErrTooSlowToEncode where it
+// would offer one its node encodes too slowly (D457).
 func (service *Service) StartOnLadder(
 	ctx context.Context, playback Playback, positionMs, linkKbps int64,
 ) (Offer, error) {
@@ -40,7 +40,7 @@ func (service *Service) StartOnLadder(
 	chosen, isBelowTheLowest := film.startingPicture(offered.pictures, linkKbps, sharePercent)
 	held := film.heldByUpload(offered, playback, chosen)
 	fast, expectedSpeedPercent, expectedSpeedFrom := service.heldByNodeSpeed(ctx, film, offered, held)
-	chunk := film.grid.chunkAt(positionMs)
+	chunk := film.grid.chunkStartingNear(positionMs, playback.StartBehindMs, playback.StartAheadMs)
 	offer, err := service.startAt(ctx, playback, film, offered, chosenPicture{
 		stream: offered.pictures[fast], isBelowTheLowest: isBelowTheLowest, chunk: chunk,
 		isHeldByUpload: held != chosen, sharePercent: sharePercent,
@@ -50,7 +50,7 @@ func (service *Service) StartOnLadder(
 	if err != nil {
 		return Offer{}, err
 	}
-	offer.StartsEarlierMs = film.grid.earlierToChunkStartMs(chunk, positionMs)
+	offer.StartsAtMs = film.grid.StartsMs[chunk]
 	return offer, nil
 }
 

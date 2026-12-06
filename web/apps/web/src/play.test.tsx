@@ -36,13 +36,16 @@ describe("playing a file", () => {
       {
         methodAndPath: "POST /playback",
         // Why it asked and how many times this page has, for the server's log alone; the kind of
-        // network, not where, for the device's data cap (D493).
+        // network, not where, for the device's data cap (D493); the window its start may begin in
+        // around its resume point (D628 §3).
         body: {
           fileId: 7,
           playableFormats,
           cause: "playPage",
           pageStarts: 1,
           networkKind: "unknown",
+          startBehindMs: 3000,
+          startAheadMs: 500,
         },
       },
     ]);

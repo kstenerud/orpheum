@@ -88,6 +88,7 @@ type StartPlaybackInput struct {
 		// minutes in started again from its beginning, and the log said only resumePositionMs=0
 		// (staging, 2026-10-26).
 		StartsAtMs *int64 `doc:"Where the page starts this playback, in ms, when it asks again from where its video stood, for the log; absent where it starts at the resume position" json:"startsAtMs,omitempty" minimum:"0" required:"false"` //nolint:lll // one struct tag
+		StartWindowBody
 	}
 	ClientFacts
 }
@@ -118,7 +119,7 @@ type StartPlaybackOutputBody struct {
 	// Preferences are the person's choices for this file, which the player starts with.
 	Preferences PlaybackPreferencesBody `json:"preferences"`
 	// ResumePositionMs is where the player starts, without asking (D188): where the person
-	// left the file, on a ladder the start of the chunk holding that (D626), or 0.
+	// left the file, on a ladder the start of the chunk its window chose around that (D626, D628), or 0.
 	ResumePositionMs int64 `json:"resumePositionMs"`
 	// MediaToken names this playback in its reports; it grants nothing alone (D217 §2).
 	MediaToken string `json:"mediaToken"`
@@ -296,6 +297,7 @@ func (server *Server) startPlayback(ctx context.Context, input *StartPlaybackInp
 		PreferredDelivery: decide.Delivery(input.Body.PreferredDelivery), ClientAddress: input.clientAddress,
 		HasGivenUpOwnPicture: input.Body.HasGivenUpOwnPicture, IsWebAudioLate: input.Body.IsWebAudioLate,
 		NetworkKind: auth.NetworkKind(input.Body.NetworkKind), IsAheadForUpNext: input.Body.Cause == causeUpNext,
+		StartBehindMs: input.Body.StartBehindMs, StartAheadMs: input.Body.StartAheadMs,
 	}
 	started, err := dependencies.Playback.Start(ctx, holder, request)
 	times.decided = dependencies.Clock.Now()

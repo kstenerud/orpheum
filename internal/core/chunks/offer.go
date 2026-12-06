@@ -65,6 +65,10 @@ type Playback struct {
 	// StartAtMostKbps is the highest rate, a picture's average with its sound's, its start on its
 	// ladder may take: what is left of the server's upload for films (D286 §5); zero for no bound.
 	StartAtMostKbps int64
+	// StartBehindMs and StartAheadMs are how far behind and ahead of its point its start on its ladder
+	// may begin, the window its player asks for (D628 §1); 0 for both, as a page before D628 and a
+	// cast's receiver ask, starts on the chunk holding the point (D626).
+	StartBehindMs, StartAheadMs int64
 	// OwnSoundTracks are the film's audio tracks, by their place among them, its player plays as they
 	// are (decide.PlaysAsItIs): the top of its ladder, the film's own picture copied, plays each of
 	// them copied (D368 §1).

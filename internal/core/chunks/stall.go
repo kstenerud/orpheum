@@ -61,10 +61,10 @@ type Offer struct {
 	// (start-quality-by-node-speed.md §2); ExpectedSpeedFrom whether it came from the trials or the
 	// node's fair runs of the film's kind and the quality (§3), empty with no speed.
 	StartBound StartBound
-	// StartsEarlierMs is how far before the position asked for the start's first chunk starts: a
-	// playback resumes that much earlier, on the chunk's keyframe, as a device decodes every frame
-	// from it to a later point before it shows one (D626); 0 for a stall's offer.
-	StartsEarlierMs      int64
+	// StartsAtMs is where in the film the start's first chunk starts, chosen in the window its player
+	// asked for (chunkStartingNear): a playback resumes there, on the chunk's keyframe, as a device
+	// decodes every frame from it to a later point before it shows one (D626, D628); 0 for a stall's.
+	StartsAtMs           int64
 	ExpectedSpeedPercent int
 	ExpectedSpeedFrom    SpeedFrom
 	// SoundStreamName is the stream of the sound playing (playingSoundOf), empty for a film with

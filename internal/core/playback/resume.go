@@ -37,8 +37,9 @@ func (service *Service) resumePositionMs(ctx context.Context, userID, fileID, du
 }
 
 // startOnLadderInto starts the playback on its film's ladder where startOnLadder does, and says so in
-// started: on a ladder it resumes at the start of the chunk holding where it was left, on the chunk's
-// keyframe, as a device decodes every frame from there to a later point before it shows one (D626).
+// started: on a ladder it resumes at the start of the chunk the request's window chose around where it
+// was left, on the chunk's keyframe, as a device decodes every frame from there to a later point
+// before it shows one (D626, D628 §2). What is saved is not moved.
 func (service *Service) startOnLadderInto(
 	ctx context.Context, holder Holder, request Request, playback tokenPlayback, started *Started,
 ) error {
@@ -49,7 +50,7 @@ func (service *Service) startOnLadderInto(
 		return err
 	}
 	if started.OnLadder != nil {
-		started.ResumePositionMs -= started.OnLadder.StartsEarlierMs
+		started.ResumePositionMs = started.OnLadder.StartsAtMs
 	}
 	started.IsOriginalWaitingForTheLink = isOriginalWaiting(request, started.OnLadder)
 	return nil

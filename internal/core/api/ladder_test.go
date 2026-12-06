@@ -84,3 +84,42 @@ func TestPlayback_AResumeOnItsLadderStartsWhereItsChunkStarts(t *testing.T) {
 			resumed.ResumePositionMs, resumed.OnLadder != nil)
 	}
 }
+
+// A start that says a window resumes on the chunk start closest to its saved point within it, ahead
+// of the point too, and one saying none on the chunk holding the point; what is saved is not moved
+// (D628 §1, §2). Film 2, 20 minutes long, is cut every 10 s.
+func TestPlayback_AResumeOnItsLadderStartsOnTheChunkStartClosestWithinItsWindow(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	keyframes := make([]string, 120)
+	for n := range keyframes {
+		keyframes[n] = strconv.Itoa(n * 10_000)
+	}
+	err := harness.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
+		return queries.UpsertVideoTimeline(t.Context(), sqlcgen.UpsertVideoTimelineParams{
+			PayloadHash: []byte{0x0c, 0x0d}, KeyframesMsJSON: "[" + strings.Join(keyframes, ",") + "]",
+			BytesInEachSecondJSON: "[" + strings.Repeat("300000,", 1199) + "300000]",
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := harness.play(t, user, chrome(2))
+	if sent := harness.report(t, user, first, reportBody(1, 619_700, 0)); sent.status != http.StatusOK {
+		t.Fatalf("the report: %d %s", sent.status, sent.body)
+	}
+	windowed := chrome(2)
+	windowed["startBehindMs"], windowed["startAheadMs"] = 3000, 500
+	ahead := harness.play(t, user, windowed)
+	if ahead.OnLadder == nil || ahead.ResumePositionMs != 620_000 {
+		t.Errorf("film 2, left at 10:19.7, 3 s behind and 0.5 s ahead, resumes at %d ms (on its ladder: %t); "+
+			"want 620000, the next chunk's start", ahead.ResumePositionMs, ahead.OnLadder != nil)
+	}
+	held := harness.play(t, user, chrome(2))
+	if held.OnLadder == nil || held.ResumePositionMs != 610_000 {
+		t.Errorf("film 2, left at 10:19.7, no window, resumes at %d ms (on its ladder: %t); "+
+			"want 610000, the start of the chunk holding it", held.ResumePositionMs, held.OnLadder != nil)
+	}
+}

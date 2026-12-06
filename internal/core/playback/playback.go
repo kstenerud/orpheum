@@ -175,6 +175,10 @@ type Request struct {
 	// ViewersSound is the sound a Watch Together viewer asks for with their playback (D598 §2); nil
 	// for a person's own, whose device and preferences keep theirs.
 	ViewersSound *ViewersSound
+	// StartBehindMs and StartAheadMs are how far behind and ahead of its resume point a start on a
+	// ladder may begin, the window its player asks for (D628 §1); 0 for both, as a page before D628
+	// and a cast's receiver send, starts on the chunk holding the point (D626).
+	StartBehindMs, StartAheadMs int64
 }
 
 // Started is a playback: its media token and the decision.
@@ -196,7 +200,7 @@ type Started struct {
 	// the full range, or narrowed, which the server makes. A change re-asks for the film.
 	SoundRange preferences.SoundRange
 	// ResumePositionMs is where the player starts: where the person left the file, on a ladder the
-	// start of the chunk holding that (D626), or 0.
+	// start of the chunk the request's window chose around that (D626, D628), or 0.
 	ResumePositionMs int64
 	// SoundOffsetMs is how far the device asking moves its sound from its picture, later when
 	// positive and earlier when negative; 0 for none, and for a viewer with no device.
@@ -463,6 +467,7 @@ func (service *Service) startOnLadder(
 		return nil, "", err
 	}
 	chunked.StartAtMostKbps = withinDataCap(chunked.StartAtMostKbps, playback.dataCapKbps)
+	chunked.StartBehindMs, chunked.StartAheadMs = request.StartBehindMs, request.StartAheadMs
 	isConverted := playback.decision.Delivery == decide.HLS
 	offer, startErr := service.startWaiting(ctx, chunked, positionMs, kbps, waitUntil, isConverted)
 	switch {

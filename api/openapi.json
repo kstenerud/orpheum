@@ -9450,6 +9450,20 @@
             ],
             "type": "string"
           },
+          "startAheadMs": {
+            "description": "How far after where it resumes, in ms, a start on a ladder may begin: on a chunk's start, which a device seeks to fastest; absent for none",
+            "format": "int64",
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "startBehindMs": {
+            "description": "How far before where it resumes, in ms, a start on a ladder may begin: on a chunk's start, which a device seeks to fastest; absent for none",
+            "format": "int64",
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer"
+          },
           "startsAtMs": {
             "description": "Where the page starts this playback, in ms, when it asks again from where its video stood, for the log; absent where it starts at the resume position",
             "format": "int64",

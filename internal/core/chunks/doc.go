@@ -21,6 +21,12 @@
 //     TestStartOnLadder_StartsAtTheHighestPictureTheRememberedLinkCarries and
 //     TestStartOnLadder_APlayerThatCannotDecodeThePictureStartsAtItsTwin.
 //
+//   - A start on a ladder begins on a chunk's start, its one keyframe: the one closest to its point,
+//     either side, within the window its player asked for, the earlier where two lie as close, or,
+//     where the window holds none, the start of the chunk holding the point (D628 §2, D626). Enforced
+//     by TestStartOnLadder_StartsOnTheChunkStartClosestToItsPointWithinItsWindow and, through the API,
+//     internal/core/api's TestPlayback_AResumeOnItsLadderStartsOnTheChunkStartClosestWithinItsWindow.
+//
 //   - The qualities below the top step down from the twin's rate where it plays, not the original's,
 //     and are chunkQualitiesHardware's where the film's node encodes on a GPU (D323 §1, §3).
 //     Enforced by TestOffered_BelowTheTwinTheQualitiesStepDownFromItsRate and

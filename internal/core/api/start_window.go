@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package api
+
+// StartWindowBody is the window a start on a ladder asks for around where it resumes: how far behind
+// and ahead of that point the start may begin. The core starts on the chunk whose start lies closest
+// to the point within it, or, where none does, on the chunk holding the point (D628 §1, §2). Absent,
+// as a page before D628 and a cast's receiver send, it is none: the chunk holding the point (D626).
+type StartWindowBody struct {
+	StartBehindMs int64 `doc:"How far before where it resumes, in ms, a start on a ladder may begin: on a chunk's start, which a device seeks to fastest; absent for none" json:"startBehindMs,omitempty" maximum:"10000" minimum:"0" required:"false"` //nolint:lll // one struct tag
+	StartAheadMs  int64 `doc:"How far after where it resumes, in ms, a start on a ladder may begin: on a chunk's start, which a device seeks to fastest; absent for none" json:"startAheadMs,omitempty" maximum:"10000" minimum:"0" required:"false"`   //nolint:lll // one struct tag
+}

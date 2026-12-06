@@ -313,11 +313,24 @@ func (grid Grid) chunkAt(positionMs int64) int {
 	return n - 1
 }
 
-// earlierToChunkStartMs is how far before positionMs chunk n starts: what a playback from positionMs
-// starts earlier by, to start on the chunk's keyframe (D626); 0 for a chunk starting at or after it.
-func (grid Grid) earlierToChunkStartMs(n int, positionMs int64) int64 {
-	if n < 0 || n >= len(grid.StartsMs) {
-		return 0
+// chunkStartingNear is the chunk a start from positionMs begins on, its player accepting a start up to
+// behindMs before the point and aheadMs after it: the chunk whose start lies closest to the point,
+// either side, within that window, the earlier where two lie as close; where the window holds no
+// chunk's start, the chunk holding the point, starting before the window (D628 §2, D626). A chunk
+// has one keyframe, at its start, from which a device decodes every frame to the point it shows.
+func (grid Grid) chunkStartingNear(positionMs, behindMs, aheadMs int64) int {
+	held := grid.chunkAt(positionMs)
+	chosen, chosenOffMs := held, int64(-1)
+	for _, chunk := range []int{held, held + 1} {
+		if chunk >= len(grid.StartsMs) {
+			continue
+		}
+		startMs := grid.StartsMs[chunk]
+		isInWindow := startMs >= positionMs-max(0, behindMs) && startMs <= positionMs+max(0, aheadMs)
+		offMs := max(startMs-positionMs, positionMs-startMs)
+		if isInWindow && (chosenOffMs < 0 || offMs < chosenOffMs) {
+			chosen, chosenOffMs = chunk, offMs
+		}
 	}
-	return max(0, positionMs-grid.StartsMs[n])
+	return chosen
 }

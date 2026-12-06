@@ -6355,6 +6355,16 @@ export interface components {
             preferredDelivery?: "direct" | "hls";
             /**
              * Format: int64
+             * @description How far after where it resumes, in ms, a start on a ladder may begin: on a chunk's start, which a device seeks to fastest; absent for none
+             */
+            startAheadMs?: number;
+            /**
+             * Format: int64
+             * @description How far before where it resumes, in ms, a start on a ladder may begin: on a chunk's start, which a device seeks to fastest; absent for none
+             */
+            startBehindMs?: number;
+            /**
+             * Format: int64
              * @description Where the page starts this playback, in ms, when it asks again from where its video stood, for the log; absent where it starts at the resume position
              */
             startsAtMs?: number;
