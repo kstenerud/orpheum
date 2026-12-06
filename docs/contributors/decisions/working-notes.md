@@ -35235,4 +35235,12 @@ either side, inside the window. §2's fallback is the chunk holding the point, i
 behind the window, not the nearest boundary outside it on either side. §5's cases are not listed by
 the owner; the build proposes them.
 
-**Not decided.** The numbers of each window, and a first join's lead before a load is measured.
+**The numbers, decided** (the owner, 2026-12-06, *"Agreed on your recommendations"*, of the lead's
+proposals). A person alone: 3 s behind, 0.5 s ahead, as built. A Watch Together viewer whose group
+plays: a first join, which has no load measured, asks a point 2 s ahead of the group, later starts
+the lead its catch-up would aim; the window is behind as far as the group's own place and never
+further (2 s on a first join), and 8 s ahead. A viewer whose group is paused asks the group's own
+place with the solo window, and then seeks to the group's place exactly, inside the chunk it has
+loaded.
+
+**Not decided.** §5's cases.

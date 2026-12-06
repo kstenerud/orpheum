@@ -6513,8 +6513,8 @@ the owner.**
   next chunks, and drawing; after playing, translations 155 ms of 1.2 s and the player's menus
   drawn again (`SoundMenu`, `TracksNote`, `OverlayOver`). Whether the seek waits on the decoder
   alone or also on the busy thread is not separated.
-  **Measured again before building the thinning the owner approved (2026-12-06): not built, for the
-  owner to confirm.** Of the seek's 984 sampled ms in that profile, hls.js's own start chain (the
+  **Measured again before building the thinning the owner approved (2026-12-06): dropped (the
+  owner, 2026-12-06, on this measurement).** Of the seek's 984 sampled ms in that profile, hls.js's own start chain (the
   playlists handed over, its first loads and appends) is 321 ms and the browser's native work 354 ms;
   the page's drawing of the player's controls and menus is about 60 ms, translations 25 ms. Both
   playlists parsed there are the ones the start plays, so none can wait. Putting the drawing off
