@@ -104,9 +104,15 @@ func (kept *memory) Int(_ context.Context, key settings.Key) (int64, error) {
 // port the relay listens on.
 func serviceFor(t *testing.T, started household, kept *memory) *Service {
 	t.Helper()
+	return serviceWithTURNAt(t, started, kept, turnPortOf(t, started.relay))
+}
+
+// serviceWithTURNAt is serviceFor with the relay's TURN at turnPort.
+func serviceWithTURNAt(t *testing.T, started household, kept *memory, turnPort uint16) *Service {
+	t.Helper()
 	service, err := New(t.Context(), Parts{
 		Files: kept, Secrets: kept, Rates: kept, Clock: started.clock, Logger: slog.New(slog.DiscardHandler),
-		CoreID: coreID, TURNPort: turnPortOf(t, started.relay),
+		CoreID: coreID, TURNPort: turnPort,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -182,12 +188,14 @@ func checkHandedOut(
 }
 
 // A relay whose test fails is left out of the clients' servers and the core's, and taken back at the
-// first test that passes.
+// first test that passes. The core reaches the relay's TURN through a forwarder, which keeps the
+// port while the relay is closed and started again on a port of its own.
 func TestService_LeavesAFailingRelayOutAndTakesItBackAtThePass(t *testing.T) {
 	t.Parallel()
 	started := startHousehold(t)
+	forwarding := startForwarder(t, started.relay.Address())
 	kept := newMemory()
-	service := serviceFor(t, started, kept)
+	service := serviceWithTURNAt(t, started, kept, forwarding.port())
 	pairService(t, service, started)
 	service.Test(t.Context())
 	if len(service.ForClients(t.Context())) != 1 {
@@ -195,7 +203,6 @@ func TestService_LeavesAFailingRelayOutAndTakesItBackAtThePass(t *testing.T) {
 	}
 
 	service.testWithin = time.Second
-	turnAddress := started.relay.Address().String()
 	if err := started.relay.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -209,12 +216,13 @@ func TestService_LeavesAFailingRelayOutAndTakesItBackAtThePass(t *testing.T) {
 
 	again, err := relay.Start(t.Context(), relay.Config{
 		Mode: relay.ModeHousehold, StateDir: started.stateDir, PublicAddress: net.IPv4(127, 0, 0, 1),
-		Listen: turnAddress, ListenTLS: "127.0.0.1:0", RelayPortMin: 40000, RelayPortMax: 49999,
+		Listen: "127.0.0.1:0", ListenTLS: "127.0.0.1:0", RelayPortMin: 40000, RelayPortMax: 49999,
 	}, relay.Parts{Clock: started.clock, Logger: slog.New(slog.DiscardHandler), Random: rand.Reader})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = again.Close() }) //nolint:errcheck // the test's end
+	forwarding.pointAt(again.Address())
 	service.Test(t.Context())
 	if standing := service.Standing(); standing.Test != TestPassed {
 		t.Fatalf("the relay back: %+v; want passed", standing)
