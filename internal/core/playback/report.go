@@ -59,6 +59,9 @@ type Report struct {
 	// LinkNotes are a chunked player's notes on its link since its last report, which the answer
 	// sorts for the log (Answer.LinkNotes).
 	LinkNotes []string
+	// Frames are the frames the player showed and dropped since its last report, which the
+	// playback's ended line counts; nil from a player whose browser counts none.
+	Frames *FramesShown
 }
 
 // Stall is one stall of a player: a wait for data, while it played, where it was.
@@ -177,6 +180,7 @@ func (service *Service) Report(
 	answer := Answer{StopMessage: playback.stopMessage, IsRepeat: !isNew, Playback: playback.identity()}
 	if isNew {
 		answer.LinkNotes = service.tokens.sortLinkNotes(token, report.LinkNotes)
+		service.tokens.countFrames(token, report.Frames)
 	}
 	if playback.stopMessage != nil {
 		service.tokens.end(token)

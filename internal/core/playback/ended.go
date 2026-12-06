@@ -46,6 +46,8 @@ type ended struct {
 	// longTasks is what its player's notes said of the chunks its page's long tasks excused, whose
 	// notes after the first were not listed at info (sortLinkNotes).
 	longTasks longTaskTally
+	// frames is what its reports said of the frames it showed and dropped.
+	frames frameTally
 }
 
 // endedOf is the playback known, forgotten now, which idled out at idledOutAt; one forgotten with a
@@ -68,6 +70,7 @@ func endedOf(known *tokenPlayback, idledOutAt time.Time) ended {
 		playbackID: known.playbackID, fileID: known.fileID, userID: known.userID, deviceID: known.deviceID,
 		outcome: outcome, durationMs: known.lastUsedAt.Sub(known.startedAt).Milliseconds(),
 		positionMs: known.positionMs, hasPlayed: known.hasPlayed, longTasks: known.longTasks,
+		frames: known.frames,
 	}
 }
 
@@ -81,7 +84,8 @@ func endedLogger(logger *slog.Logger) func(ended) {
 // logging audit of 2026-12-01, A1). Its position is said only once a report said it played; how long
 // before an idle one idled out its last report arrived, only where it had one; and the chunks its
 // page's long tasks excused, how many and the longest task, only where its notes told of any: their
-// notes after the first are not listed at info (the owner, 2026-12-01). It is no request's line: the
+// notes after the first are not listed at info (the owner, 2026-12-01); and, once it played, the
+// frames its reports counted, or that none did (frameTally). It is no request's line: the
 // request that found it idle is another's.
 func logEnded(logger *slog.Logger, playback ended) {
 	attributes := []any{
@@ -91,6 +95,7 @@ func logEnded(logger *slog.Logger, playback ended) {
 	}
 	if playback.hasPlayed {
 		attributes = append(attributes, "positionMs", playback.positionMs)
+		attributes = append(attributes, playback.frames.logAttributes()...)
 	}
 	if playback.hasReported {
 		attributes = append(attributes, "lastReportAgoMs", playback.lastReportAgoMs)

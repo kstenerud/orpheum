@@ -46,7 +46,7 @@ func TestReport_AStartAndASeekSayHowMuchWasLoadedAheadAndThatTheyWaitedForIt(t *
 
 // A report whose frames dropped since the last are more than a small share of those shown is logged
 // on a line of its own, where the player was, so a stutter shows near when it happened; one with a
-// frame or two dropped is not (the owner, 2026-10-28).
+// frame or two dropped is said at debug alone (the owner, 2026-10-28 and 2026-12-06).
 func TestReport_DroppedFramesBeyondASmallShareAreLogged(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -60,6 +60,13 @@ func TestReport_DroppedFramesBeyondASmallShareAreLogged(t *testing.T) {
 	}
 	if logged := harness.logs.String(); strings.Contains(logged, "a player dropped frames") {
 		t.Errorf("two frames of 240 dropped were logged:\n%s", logged)
+	}
+	// A frame or two is said at debug, where a stutter here and there can be timed (the owner,
+	// 2026-12-06).
+	fewLines := testutil.LinesWith(harness.logs.String(), "framesDroppedFew")
+	if len(fewLines) != 1 || !strings.Contains(fewLines[0], `"level":"DEBUG"`) ||
+		!strings.Contains(fewLines[0], `"positionMs":10000,"droppedFrames":2,"totalFrames":240`) {
+		t.Errorf("two frames of 240 dropped were not said once at debug, with where: %v", fewLines)
 	}
 	many := reportBody(2, 20_000, 0)
 	many["totalFrames"], many["droppedFrames"] = 240, 31

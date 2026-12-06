@@ -467,6 +467,7 @@ func (server *Server) reportPlayback(ctx context.Context, input *ReportInput) (*
 		LinkLogSpread: input.Body.LinkSpread,
 		Steadiness:    input.Body.Steadiness, ClientAddress: input.clientAddress,
 		LinkNotes: linkNotesKept(input.Body.LinkNotes),
+		Frames:    framesOf(input.Body.TotalFrames, input.Body.DroppedFrames),
 	}
 	for _, stall := range input.Body.Stalls {
 		report.Stalls = append(report.Stalls, playback.Stall{PositionMs: stall.PositionMs})
@@ -660,27 +661,6 @@ func (server *Server) logStandstills(
 		server.logger.InfoContext(ctx, "a playing player's position stood still",
 			append(attributes, slogx.EventKey, "positionStoodStill")...)
 	}
-}
-
-// droppedFramesLoggedAbove is the share of a report's frames that, dropped, is logged: a smooth
-// playback drops none, and one frame in a ten-second report of 24 fps film (240 frames) is 0.4%,
-// which no one sees, while three or more are a visible stutter. A justified constant: it chooses only
-// what the log says, nothing the player does.
-const droppedFramesLoggedAbove = 0.01
-
-// logDroppedFrames says where a player dropped more than droppedFramesLoggedAbove of the frames it
-// showed since its last report, with how many of how many, so a burst of stutter shows in the log
-// near when it happened (the owner, 2026-10-28).
-func (server *Server) logDroppedFrames(
-	ctx context.Context, reporter reporter, totalFrames, droppedFrames *int64, positionMs int64,
-) {
-	if totalFrames == nil || droppedFrames == nil || *totalFrames <= 0 ||
-		float64(*droppedFrames) <= droppedFramesLoggedAbove*float64(*totalFrames) {
-		return
-	}
-	server.logger.InfoContext(ctx, "a player dropped frames",
-		append(reporter.logAttributes(), slogx.EventKey, "framesDropped",
-			"positionMs", positionMs, "droppedFrames", *droppedFrames, "totalFrames", *totalFrames)...)
 }
 
 // linkNoteMostRunes is how much of each of a report's notes on its link the log keeps: the player's

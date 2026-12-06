@@ -166,6 +166,9 @@ type tokenPlayback struct {
 	// longTasks is what its player's notes on its link said of the chunks its page's long tasks
 	// excused, which its ended line counts (sortLinkNotes).
 	longTasks longTaskTally
+	// frames is what its reports said of the frames it showed and dropped, which its ended line
+	// counts (countFrames).
+	frames frameTally
 }
 
 // usedTracks are the subtitle and audio tracks a playback started with; audio is nil for a file

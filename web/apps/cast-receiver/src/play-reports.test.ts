@@ -28,6 +28,9 @@ interface Sent {
     readonly positionMs: number;
     readonly events: readonly { readonly kind: string; readonly positionMs: number }[];
     readonly stalls?: readonly { readonly positionMs: number }[];
+    readonly totalFrames?: number;
+    readonly droppedFrames?: number;
+    readonly linkNotes?: readonly string[];
   };
 }
 
@@ -149,6 +152,30 @@ describe("a Chromecast playing its cast's film", () => {
     });
     const abandoned = eventsOf(reports).find((event) => event.kind === "abandoned");
     expect(abandoned?.positionMs).toBe(90_000);
+  });
+
+  it("says the frames its video showed and dropped, where its browser counts them", async () => {
+    // Production, 2026-12-06: a Chromecast's film dropped frames here and there and the log held
+    // no line of it, the receiver's reports carrying no count.
+    const video = videoAt(60_000);
+    let counted = { totalVideoFrames: 0, droppedVideoFrames: 0 };
+    Object.defineProperty(video, "getVideoPlaybackQuality", { value: () => counted });
+    const { reports, stop } = receivingFilm7(video);
+    await vi.waitFor(() => {
+      video.dispatchEvent(new Event("playing"));
+      expect(reports.length).toBeGreaterThan(0);
+    });
+    counted = { totalVideoFrames: 240, droppedVideoFrames: 3 };
+    video.dispatchEvent(new Event("timeupdate"));
+    stop();
+    await vi.waitFor(() => {
+      expect(eventsOf(reports).map((event) => event.kind)).toContain("abandoned");
+    });
+    // Counted since the last report sent, so over the reports they add to what the video counted.
+    const sum = (read: (body: Sent["body"]) => number | undefined): number =>
+      reports.reduce((total, report) => total + (read(report.body) ?? 0), 0);
+    expect(sum((body) => body.totalFrames)).toBe(240);
+    expect(sum((body) => body.droppedFrames)).toBe(3);
   });
 
   it("reports a stall as it lasts, as the Play page's are (proposals-2026-12-02.md C)", async () => {

@@ -3,7 +3,9 @@
 import {
   PlayReporter,
   ReportRefused,
+  framesShownOf,
   reportEveryMs,
+  takeLinkNotes,
   watchStalls,
   type PlayReport,
 } from "@orpheum/player";
@@ -92,6 +94,9 @@ function reportStalls(
  * quality the core answers with is not moved to yet (its step 2). A playback whose player failed
  * (hasFailed) records no stall, as the Play page's (D533 §3): its standing still is no stall of the
  * link.
+ *
+ * Each report says the frames the video showed and dropped since the last, where its browser counts
+ * them, and its player's notes on its link, for the core's log.
  */
 export function reportPlaying(
   api: Api,
@@ -107,6 +112,11 @@ export function reportPlaying(
       return reportSeq;
     },
   );
+  // The frames its browser counts and its player's notes on its link go with each report, as the
+  // Play page's do: a Chromecast that dropped frames here and there showed in no log, which could
+  // not say whether it dropped none or counted none (the owner, 2026-12-06).
+  reporter.reportFramesWith(() => framesShownOf(video));
+  reporter.reportLinkNotesWith(() => takeLinkNotes(video));
   let lastHeldPositionMs = playback.startPositionMs;
   const whileItHoldsMedia = (listener: () => void) => (): void => {
     if (hasMedia(video)) {
