@@ -226,7 +226,7 @@ describe("what a film's and a series' page load before they draw", () => {
     }
   });
 
-  it("finds the player's heard-volume.ts a chunk of its own in the build", async () => {
+  it("finds the player's heard-volume.ts and the SDK's start gate chunks of their own in the build", async () => {
     const { default: config } = await import("../vite.config.ts");
     const resolved = await Promise.resolve(
       config({ command: "build", mode: "production", isSsrBuild: false, isPreview: false }),
@@ -234,8 +234,18 @@ describe("what a film's and a series' page load before they draw", () => {
     const output = resolved.build?.rolldownOptions?.output;
     const splitting = Array.isArray(output) ? undefined : output?.codeSplitting;
     const groups = typeof splitting === "object" ? (splitting.groups ?? []) : [];
-    for (const name of ["heard-volume.ts", "start-asks.ts", "response-body.ts"]) {
-      const path = `/repo/web/packages/player/src/${name}`;
+    // The SDK's start gate and step-down foresight, which watching.ts's interest.ts and
+    // film-waits.tsx read and the player imports too, joined the player's chunk unasked, and a
+    // film's page loaded hls.js through them (a Fire TV profile, 2026-12-06).
+    const early = [
+      "player/src/heard-volume.ts",
+      "player/src/start-asks.ts",
+      "player/src/response-body.ts",
+      "sdk/src/start-gate.ts",
+      "sdk/src/step-down-foresight.ts",
+    ];
+    for (const name of early) {
+      const path = `/repo/web/packages/${name}`;
       expect(
         groups.filter((group) => group.test instanceof RegExp && group.test.test(path)),
       ).toHaveLength(1);

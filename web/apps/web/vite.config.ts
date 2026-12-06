@@ -165,6 +165,14 @@ const config: UserConfigFnObject = defineConfig(({ command, mode }) => {
                 name: "start-asks",
                 test: /packages\/player\/src\/(start-asks|response-body)\.ts$/,
               },
+              // So are the SDK's start gate and step-down foresight, which a film's page reads
+              // through watching.ts and the player imports too: left to Rolldown they joined the
+              // player's chunk, and the page loaded hls.js, 717 KB, before Play (a Fire TV profile,
+              // 2026-12-06).
+              {
+                name: "start-gate",
+                test: /packages\/sdk\/src\/(start-gate|step-down-foresight)\.ts$/,
+              },
             ],
           },
         },
