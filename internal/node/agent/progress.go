@@ -28,7 +28,8 @@ func (agent *Agent) sayProgress(ctx context.Context, nodeID int64, progress node
 }
 
 // sayHeld tells the core, at a status tick, where each attempt the node holds is: waiting for a slot
-// or a reader, running, or paused. A running run of chunks says how far it is as it makes each instead, so
+// or a reader, running, with how far it is by its own measure when it measures one (execx.Measured,
+// node-work-design-2026-12-07 §3.6), or paused. A running run of chunks says how far it is as it makes each instead, so
 // the core's record of how far it is never goes back; a paused one says it is paused.
 func (agent *Agent) sayHeld(ctx context.Context, nodeID int64) {
 	for _, held := range agent.work.states() {
@@ -42,7 +43,11 @@ func (agent *Agent) sayHeld(ctx context.Context, nodeID int64) {
 		case held.isRunning:
 			state = nodeproto.ProgressRunning
 		}
-		agent.sayProgress(ctx, nodeID, held.progress(state))
+		progress := held.progress(state)
+		if state == nodeproto.ProgressRunning {
+			progress.Fraction = held.fraction
+		}
+		agent.sayProgress(ctx, nodeID, progress)
 	}
 }
 

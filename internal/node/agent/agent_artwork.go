@@ -11,6 +11,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/node/artwork"
 	"github.com/kstenerud/orpheum/internal/node/confine"
+	"github.com/kstenerud/orpheum/internal/node/execx"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
@@ -26,6 +27,7 @@ func (agent *Agent) artworkWork(
 		results := make([]nodeproto.ArtworkResult, 0, len(command.Images))
 		for _, image := range command.Images {
 			results = append(results, agent.reEncode(jobCtx, held.jobID, image))
+			execx.Measured(jobCtx, int64(len(results)), int64(len(command.Images)))
 			if jobCtx.Err() != nil {
 				break
 			}

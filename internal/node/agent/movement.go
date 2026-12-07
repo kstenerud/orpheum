@@ -19,6 +19,9 @@ type movement struct {
 	lastMovedAt time.Time     // guarded by mutex
 	pausedAt    time.Time     // guarded by mutex: zero while not paused
 	pausedFor   time.Duration // guarded by mutex: the paused time since it last moved
+	// fraction is how much of its whole its run last said it has done (execx.Measured), from 0 to
+	// 1; nil until it says. Guarded by mutex.
+	fraction *float64
 }
 
 func newMovement(clockSource clock.Clock) *movement {
@@ -34,6 +37,21 @@ func (motion *movement) moved() {
 	if !motion.pausedAt.IsZero() {
 		motion.pausedAt = now
 	}
+}
+
+// measured records how much of total the run has done, in its own unit (execx.WithMeasured).
+func (motion *movement) measured(done, total int64) {
+	fraction := min(max(float64(done)/float64(total), 0), 1)
+	motion.mutex.Lock()
+	defer motion.mutex.Unlock()
+	motion.fraction = &fraction
+}
+
+// measure is how much of its whole the run last said it has done, or nil.
+func (motion *movement) measure() *float64 {
+	motion.mutex.Lock()
+	defer motion.mutex.Unlock()
+	return motion.fraction
 }
 
 // pause stops counting time until resume.

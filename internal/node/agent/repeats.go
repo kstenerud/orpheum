@@ -57,6 +57,7 @@ func (agent *Agent) findRepeats(
 		if err := agent.work.waitWhilePaused(ctx, held.token); err != nil {
 			return nodeproto.Repeats{Refusal: err.Error()}
 		}
+		execx.Measured(ctx, int64(index), int64(len(command.Videos))) // the videos before it are done
 		ends, err := agent.fingerprintEnds(ctx, video, command)
 		if stall := stallOf(err); stall != nil {
 			return nodeproto.Repeats{Stall: stall}

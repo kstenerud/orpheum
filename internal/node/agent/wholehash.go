@@ -50,12 +50,15 @@ func (agent *Agent) hashWhole(ctx context.Context, held attempt, command nodepro
 	defer readonly.Close(file)
 	hash := sha256.New()
 	buffer := make([]byte, wholeHashReadBytes)
+	var readBytes int64
 	for {
 		if err := agent.work.waitWhilePaused(ctx, held.token); err != nil {
 			return nodeproto.WholeHash{Refusal: err.Error()}
 		}
 		read, readErr := file.Read(buffer)
 		execx.Moved(ctx)
+		readBytes += int64(read)
+		execx.Measured(ctx, readBytes, facts.Size())
 		_, _ = hash.Write(buffer[:read]) // a hash.Hash's Write never returns an error
 		if errors.Is(readErr, io.EOF) {
 			break

@@ -143,7 +143,8 @@ func (list *workList) hold(ctx context.Context, work heldWork) (isHeld, isWaitin
 	work.pausing, work.movement = &execx.Pausing{}, newMovement(list.clock)
 	added := &work
 	added.start = func() context.CancelFunc {
-		runCtx, stop := context.WithCancel(execx.WithMoved(execx.WithPausing(ctx, added.pausing), added.movement.moved))
+		runCtx, stop := context.WithCancel(execx.WithMeasured(
+			execx.WithMoved(execx.WithPausing(ctx, added.pausing), added.movement.moved), added.movement.measured))
 		go func() {
 			defer list.finish(added)
 			// A panic in one job's work, the node's own code reading what FFmpeg said or wrote, ends
@@ -400,6 +401,8 @@ type heldState struct {
 	attempt
 	isRunning, isPaused, saysHowFar bool
 	sinceMoved                      time.Duration
+	// fraction is how much of its whole a run has said it has done (execx.Measured), or nil.
+	fraction *float64
 }
 
 // states are where the attempts the node holds are, in no order. Waiting work moves when the work
@@ -426,7 +429,7 @@ func (list *workList) states() []heldState {
 		}
 		states = append(states, heldState{
 			attempt: work.attempt, isRunning: work.isRunning(), isPaused: work.isRunning() && work.pausing.IsPaused(),
-			saysHowFar: work.saysHowFar, sinceMoved: since,
+			saysHowFar: work.saysHowFar, sinceMoved: since, fraction: work.movement.measure(),
 		})
 	}
 	return states

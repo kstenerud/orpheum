@@ -172,6 +172,16 @@
 //     tuning says, instead of at the tick.
 //     TestAgent_EveryKindOfWorkSaysWhereItIsWhenItStartsAndAtEachTick,
 //     TestAgent_ARunWaitingForASlotSaysSoAtOnceAndAtEachTick.
+//   - A running attempt's progress at the tick says how far it is, from 0 to 1, by its command's own
+//     measure (execx.Measured; node-work-design-2026-12-07 §3.6): a whole-file read by the bytes it
+//     has read, a run of trickplay by its sheets of MakeTrickplay.SheetCount, a batch of artwork by
+//     its images, a search for repeats by its videos, an examining by its files. A listing, a
+//     subtitle extraction and the system videos say none: they have no total in hand.
+//     TestAgent_AWholeFileReadMeasuresItselfByTheBytesItHasRead,
+//     TestAgent_ABatchOfArtworkSaysAtATickTheImagesItHasDone,
+//     TestAgent_ARunOfTrickplayMeasuresItselfByItsSheets,
+//     TestAgent_ASearchForRepeatsMeasuresItselfByItsVideos,
+//     TestAgent_AnExaminingMeasuresItselfByItsFiles.
 //   - The node's log is written at the level the core's tuning names, set once at each change, so a
 //     level it cannot set is not tried at every poll; a tuning naming none leaves it (D525 §1).
 //     TestAgent_SetsTheLogLevelTheCoreNamesOnceAChange.

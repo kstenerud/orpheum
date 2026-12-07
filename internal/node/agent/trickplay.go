@@ -69,6 +69,7 @@ func (agent *Agent) makeTrickplay(
 		return refuse(err)
 	}
 	defer closeFilm()
+	sheetsDone := len(command.SheetsMade) // a run starts after the sheets the core holds
 	err = agent.workers.Trickplayer.Make(ctx, film, command, func(index int, webp []byte) error {
 		// A sheet whose size cannot be read is FFmpeg's output gone wrong: the run's failure.
 		pictureHeight, unread := trickplay.PictureHeight(webp, command.SheetRows)
@@ -80,6 +81,8 @@ func (agent *Agent) makeTrickplay(
 		}); posted != nil {
 			return sheetNotTakenError{err: posted}
 		}
+		sheetsDone++
+		execx.Measured(ctx, int64(sheetsDone), int64(command.SheetCount))
 		return nil
 	})
 	var notTaken sheetNotTakenError

@@ -10,6 +10,7 @@ import (
 	"os"
 
 	"github.com/kstenerud/orpheum/internal/node/confine"
+	"github.com/kstenerud/orpheum/internal/node/execx"
 	"github.com/kstenerud/orpheum/internal/node/scan"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
@@ -164,7 +165,12 @@ func (agent *Agent) examineWork(
 				return nodeproto.Result{Examined: &nodeproto.Examined{Refusal: err.Error()}}, err.Error()
 			}
 			defer done()
-			between := func() error { return agent.work.waitWhilePaused(jobCtx, held.token) }
+			examined := int64(-1) // between is called before each file
+			between := func() error {
+				examined++
+				execx.Measured(jobCtx, examined, int64(len(command.Files)))
+				return agent.work.waitWhilePaused(jobCtx, held.token)
+			}
 			records, err := agent.workers.Scanner.Examine(jobCtx, root, command.Files, between)
 			if err != nil && jobCtx.Err() == nil {
 				agent.logger.WarnContext(ctx, "an examining ended early",
@@ -174,6 +180,7 @@ func (agent *Agent) examineWork(
 					slogx.EventKey, "examiningEndedEarly", "rootPath", command.RootPath, "err", err)
 			}
 			if err == nil {
+				execx.Measured(jobCtx, int64(len(command.Files)), int64(len(command.Files)))
 				records = append(records, agent.checkChunksOf(jobCtx, command.Files)...)
 			}
 			return nodeproto.Result{Examined: &nodeproto.Examined{Records: records}}, ""
