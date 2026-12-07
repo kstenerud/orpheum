@@ -6824,3 +6824,14 @@ and whether a page with a household kept but no sign-in should be told "gone" at
     1 s before dimming; the focus-rings report stays out of the repository; the `Gate-Changed:`
     on the old-Chromecast build scan and the `Test-Weakened:` on the row-cards removal are
     accepted.
+- **The owner's second round of answers (2026-12-07, "Agreed" to each recommendation); to
+  build:** a resume's window allows nothing ahead of the place (amends D628 §3's half second);
+  Up next counts down and autoplays while picture-in-picture is open, and waits only when nothing
+  of the player shows (amends D341 §3); a cast received paused with no position opens paused; the
+  track and subtitle bounds are lowered until a playback at every bound fits the data channel's
+  64 KiB; the six web cuts that count UTF-16 units use the sdk's character helper; the player's
+  code and the kept Home get an error boundary each; the walk helper's "is it drawn" counts a
+  hidden element as not drawn; the core's 2 s close of a turned-away WebRTC connection runs on
+  the injectable clock; D345 is folded into the node-work design. The rail and Watch Together
+  design cycle waits until the architectural cycle is finished and released. v0.8.34 is released
+  and deployed (the owner).
