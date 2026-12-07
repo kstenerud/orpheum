@@ -6948,3 +6948,15 @@ rewatches from nine days ago. A third episode holds a position 2.6 % in, under
 is partway only short of both finishes, the credits' start and the percentage, so a rule that
 moves the finish later never turns a watched title into one stopped in the middle; one rule read
 by Next Up, Continue Watching and resume alike.
+
+### Next batch: a Chromecast's reports never carry a link speed (the phase 2 walk, 2026-12-07)
+
+**Seen** on staging, device 1232, film 9's file 214, a cast of four minutes: about 25 reports, the
+steadiness kept, no speed and no spread. **Cause, read from its notes:** every chunk stepped down
+to level 0 for the picture's room (D464), its chunks of about 170 kB are each under the 128 KiB a
+sample needs once the first piece is taken off, and the run that joins small chunks (D414 §3)
+takes only chunks asked for within 50 ms of the last one's end; a full buffer asks seconds apart,
+so no run ever fills. The notes hold 76 step-downs, no sample and no excused chunk. **Proposed,
+the owner's to decide (it amends D414 §3):** a run adds each chunk's bytes after its first piece
+and that chunk's own arriving time, whatever the rest between them, so the rest counts neither
+way; the 128 KiB floor and the two samples before a report stay. **Open.**
