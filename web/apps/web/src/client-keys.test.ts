@@ -6,6 +6,7 @@ import path from "node:path";
 import { expect, it } from "vitest";
 
 import { isClientKey } from "./client-keys.ts";
+import { createSession, ownOriginPrefix } from "./session.ts";
 
 /** The web's source folders: every app's and every package's, which all run on the client's origin. */
 function sourceFolders(): string[] {
@@ -42,6 +43,26 @@ it("keeps every key the client's source names, so a new one is never cleared at 
 
 it("keeps the picture buffer's limit a device learnt, which it learns only by a stall (D494)", () => {
   expect(isClientKey("orpheum.pictureBufferLimit")).toBe(true);
+});
+
+it("keeps every key a session on the core's own origin writes, its prefix joined to each in code", () => {
+  const items = new Map<string, string>();
+  const session = createSession(
+    {
+      getItem: (key) => items.get(key) ?? null,
+      setItem: (key, value) => {
+        items.set(key, value);
+      },
+      removeItem: (key) => {
+        items.delete(key);
+      },
+    },
+    ownOriginPrefix,
+  );
+  session.signIn("token", { deviceId: 3, deviceSecret: "proof", locator: "locator" });
+  session.noteKnownAs("person", true);
+  expect(items.size).toBeGreaterThan(4);
+  expect([...items.keys()].filter((key) => !isClientKey(key))).toEqual([]);
 });
 
 it("clears what an older release kept, and nothing of another's", () => {

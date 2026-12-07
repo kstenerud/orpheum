@@ -17,6 +17,8 @@ const clientKeys = new Set([
   "orpheum.deviceId",
   "orpheum.deviceProof",
   "orpheum.locator",
+  // Whose the session is, and whether its person is an admin, for a reload's first frame (D476).
+  "orpheum.kind",
   // Watch Together (together-storage.ts): a tab's hosting and a viewer's membership.
   "orpheum.together.host",
   "orpheum.together.viewer",
