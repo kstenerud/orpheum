@@ -21310,6 +21310,8 @@ loudness was not measured: 3,412 read-throughs waited in id order, and 41 of 324
 1. **Interest is what people play and look at, now.** The core keeps each session's playback and
    the film or series page it shows. A page says it is shown while it is, and a playback is shown
    by its reports; either lapses within seconds of the page left or the playing stopped.
+   *Amended by [D341](#d341--a-hidden-pages-interest) §1 (2026-12-07): a page whose tab is hidden
+   keeps its interest for 30 s, then drops it; a page left drops it at once.*
 2. **Interest orders the work.** Anything played comes first; then what is looked at, the latest
    look first; then a person's own request, such as Look again; then the work of anything anyone
    has shown interest in, played, looked at or partly watched, once that interest is past ("user
@@ -22030,8 +22032,14 @@ and its own read of the whole file, one at a time, so a film with N text tracks 
 **Date:** 2026-10-26 (the owner's rules), written 2026-12-07. **Status:** decided by the owner
 (2026-12-07, "yes", to the text proposed in
 [hidden-tab-interest-2026-12-07.md](../design/research/hidden-tab-interest-2026-12-07.md) §5, with
-the two answers below); **not yet built.** Amends D324 §1 ("lapses within seconds of the page
-left"). The number was reserved on 2026-10-26 for a branch that was never built.
+the two answers below); **built** (2026-12-07): §1 by `hiddenPageKeepsInterestMs` and
+`useShownWithin` (web/apps/web/src/page-interest.ts) over the SDK's `shownWithin`
+(web/packages/sdk/src/shown-page.ts), read by `usePageInterest` and `useTilesInterest`
+(`src/page-interest.test.tsx`, `src/tile-interest.test.tsx`); §3 by Up next's `useCountdown`
+(web/apps/web/src/up-next.tsx, `src/up-next-hidden.test.tsx`); §2 and §4 were already so and
+needed no change (a play's wants, `sayInterestOf`, read no visibility and no sound; a cast's sender
+says no wants). Amends D324 §1 ("lapses within seconds of the page left"). The number was reserved
+on 2026-10-26 for a branch that was never built.
 
 **Decision.**
 

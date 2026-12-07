@@ -717,9 +717,16 @@ The web client: the browser and phone interface, served embedded by the core. MP
   arrow stops on it (`data-focus-tab-only`, `src/focus-engine.ts`). `src/poster-card-menu.test.tsx`,
   `src/page-walk.browser.test.tsx`,
   `src/input-rows.browser.test.tsx`.
-- **A grid's tiles in view say so** (`PUT /tiles/interest`) once they settle, again while the tab is
-  visible, and that none is shown when the grid goes, so the work their pictures need comes first
+- **A grid's tiles in view say so** (`PUT /tiles/interest`) once they settle, again while the tab
+  shows, and that none is shown when the grid goes, so the work their pictures need comes first
   (D362 §4, `src/tile-interest.ts`). `src/tile-interest.test.tsx`.
+- **A page hidden keeps its interest for 30 s** (D341 §1): a film's or series' page
+  (`usePageInterest`, `src/page-interest.ts`) and a grid's tiles say themselves while the tab shows
+  and for `hiddenPageKeepsInterestMs` after it hides, so a phone locked for a moment keeps its
+  title's place in the node's queue; past that they are dropped, and said again as the tab shows.
+  Both read the tab through one reader, `useShownWithin` (`shownWithin`, the SDK's
+  `src/shown-page.ts`). A page left, or kept under Play (D637, its effects stopped), drops its
+  interest at once. `src/page-interest.test.tsx`, `src/tile-interest.test.tsx`.
 - **A screen showing what the server changes in the background asks again** — the lists, a title,
   *Needs a match*, the libraries, the System page, the jobs and the home rows — after 2 s, backing
   off while nothing changes to 30 s, and keeps what it shows meanwhile (D237); the waits are the
@@ -867,7 +874,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   screen, a button a mouse, a remote's OK or a controller presses; with autoplay on (the person's own
   switch, on until turned off, on their account) it counts `upNextCountdownMs` (10 s) down from the
   credits, else from the end, and plays it (a cast's receiver from its film's credits too, as its
-  remote and a Chromecast show it, D546; plans/up-next.md §9); any press stops the count. It has no ✕ (the owner, 2026-11-23): Back
+  remote and a Chromecast show it, D546; plans/up-next.md §9); any press stops the count. The count
+  stands while the tab is hidden, a film played on in picture-in-picture too, and runs on from where
+  it stood as the tab shows: nothing autoplays for a person not there (D341 §3,
+  `src/up-next-hidden.test.tsx`). It has no ✕ (the owner, 2026-11-23): Back
   or Escape puts it away, the film playing on (where all of the overlay shows, its first Back hides
   that, D407 §5), and so does the player's own Back's first press, for a device with no Back key;
   the next Back leaves the film. Its play is the card's one button, so Up reaches it first. It

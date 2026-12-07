@@ -35,6 +35,7 @@ import { useCommands } from "./input-layer.tsx";
 import { useAtTheEndWithNothingNext } from "./film-end.ts";
 import { useLatest } from "./latest.ts";
 import { OverTheFilm, PageControls } from "./page-controls.tsx";
+import { useShownWithin } from "./page-interest.ts";
 import { overlayUpClass, PlayUpwardContext } from "./play-up.tsx";
 import { isChromecastConnecting } from "./google-cast-connecting.ts";
 import { useVideoTarget, type SequenceMoves } from "./player-controls.tsx";
@@ -601,7 +602,9 @@ function useChoiceOfPresses(parts: {
 
 /**
  * The seconds autoplay has left while isCounting, one less each second from upNextCountdownMs, and
- * onPlay once they run out.
+ * onPlay once they run out. The count stands while the tab is hidden, and runs on from where it
+ * stood as the tab shows: nothing autoplays for a person not there, a film playing on hidden in
+ * picture-in-picture included (D341 §3). A count started again starts from the top.
  */
 function useCountdown(isCounting: boolean, onPlay: () => void): number {
   const allSeconds = Math.round(upNextCountdownMs / 1000);
@@ -612,12 +615,15 @@ function useCountdown(isCounting: boolean, onPlay: () => void): number {
     setWasCounting(isCounting);
     setSecondsLeft(allSeconds);
   }
+  const isTabShown = useShownWithin(0);
+  const isRunning = isCounting && isTabShown;
   const onPlayRef = useLatest(onPlay);
+  const secondsLeftRef = useLatest(secondsLeft);
   useEffect(() => {
-    if (!isCounting) {
+    if (!isRunning) {
       return undefined;
     }
-    let left = allSeconds;
+    let left = secondsLeftRef.current;
     const timer = setInterval(() => {
       left -= 1;
       setSecondsLeft(left);
@@ -629,7 +635,7 @@ function useCountdown(isCounting: boolean, onPlay: () => void): number {
     return () => {
       clearInterval(timer);
     };
-  }, [isCounting, allSeconds, onPlayRef]);
+  }, [isRunning, onPlayRef, secondsLeftRef]);
   return secondsLeft;
 }
 
