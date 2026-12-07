@@ -6692,3 +6692,9 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   in `make check` (2026-12-07) with "address already in use" on the port it had just found free,
   and passed on the next run: it picks a free port, lets it go and binds it again, and another
   test's listener can take it between.
+- **Why the cast icon stayed lit (found with D634, not fixed):** a page marked left at `pagehide`
+  reconnects its live connection only on a `pageshow` that says it was kept
+  (`web/packages/sdk/src/live-connection.ts`, `#leftPage`, `#returned`); `#shownAgain` does nothing
+  while it is marked left. A locked phone that returns with any other `pageshow`, or none, keeps
+  its connection closed, the tray shows the last `sending`, and D634 never acts there. Proposed: a
+  page marked left reconnects when it becomes visible, by `visibilitychange` or any `pageshow`.

@@ -5296,3 +5296,14 @@ item, and the owner is given only the steps that table says the lead cannot do (
      before that place, never after it.
   4. Choose "Start over" on a film part watched. Report whether it starts at 0:00.
   (`web/apps/web/src/start-window.test.ts`, `internal/core/api/ladder_test.go`)
+- [ ] **VQ477** — A phone's Chrome lets go of a Cast session whose cast has ended (D634). The rule
+  is tested against a fake Cast sender; only Chrome on a phone with a television shows its own
+  notification. On staging, from the phone's Chrome, to a Chromecast:
+  1. Cast a film, then lock the phone.
+  2. End the cast from elsewhere: stop it from another device, or turn the television off.
+  3. Wait 30 seconds, unlock, and bring the tab to the front. Report whether Chrome's casting
+     notification ends within a few seconds, and whether the app's cast icon is unlit. If the
+     icon stays lit, reload and report whether the notification ends then.
+  4. Start a new cast. Report whether it plays, not ended at once.
+  5. While it plays, reload the phone's page. Report whether the cast keeps playing.
+  (`web/apps/web/src/google-cast-rejoin.test.tsx`)
