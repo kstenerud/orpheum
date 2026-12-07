@@ -145,6 +145,7 @@ All of it was gathered **2026-09-17** unless a document says otherwise.
 | [device-registry-proposal-2026-12-06.md](device-registry-proposal-2026-12-06.md) | (2026-12-06) The proposal of a registry of device types and what each has needed. Decided as D635. |
 | [page-state-lifetimes-2026-12-07.md](page-state-lifetimes-2026-12-07.md) | (2026-12-07) Every place the web client keeps state that outlives a render and how long it lives, two defects (a learnt picture limit deleted at every load, a second account seeing the first's titles), R19's three findings, and the rule D636 §7 asks for: six lifetimes, one mechanism each |
 | [hidden-tab-interest-2026-12-07.md](hidden-tab-interest-2026-12-07.md) | (2026-12-07) A hidden page's interest: the owner's rules of 2026-10-26 against the code (interest dropped at once on hide, Up next autoplaying in a hidden tab), what it costs, a proposed text for the reserved D341, and R7's three disagreements on where a start begins checked after D633 |
+| [go-ts-twin-rules-2026-12-07.md](go-ts-twin-rules-2026-12-07.md) | (2026-12-07) Every rule written in both Go and TypeScript: where each copy is, the three that disagree (byte bounds counted in UTF-16 units, the skip-unmade cap), and the order to give them one source. Inventory R8. |
 
 ## Method and its limits
 
