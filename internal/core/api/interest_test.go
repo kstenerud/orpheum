@@ -165,31 +165,6 @@ func (harness testHarness) getSought(t *testing.T, path, user string) int {
 	return answer.StatusCode
 }
 
-// A player that started before the core's restart says its wants at the old path until its page
-// reloads, so the path is served for one release, outside the document (D425 §3); it goes in the
-// next batch.
-func TestPlaybackWants_TheOldPathIsServedOutsideTheDocumentForOneRelease(t *testing.T) {
-	t.Parallel()
-	harness := newHarness(t)
-	user := harness.createAdminAndSignIn(t)
-	harness.shelveFilms(t)
-	token := harness.play(t, user, chrome(1)).MediaToken
-	said := map[string]any{"pictureStream": "q400k360p", "positionMs": 10_000, "isPaused": true}
-	if answer := harness.do(t, http.MethodPut, "/playback/"+token+"/interest", user, said); answer.status !=
-		http.StatusNoContent {
-		t.Errorf("the player's word at the old path: %d %s; want 204", answer.status, answer.body)
-	}
-	if answer := harness.do(t, http.MethodPut, "/playback/not-a-token/interest", user, said); answer.status !=
-		http.StatusNotFound {
-		t.Errorf("a word at the old path on a playback not its own: %d %s; want 404", answer.status, answer.body)
-	}
-	for _, operation := range api.OperationsIn(harness.server.OpenAPI()) {
-		if operation.Path() == "/playback/{token}/interest" {
-			t.Errorf("the document lists the old path as %s; want it served outside the document", operation.ID())
-		}
-	}
-}
-
 // A paused player's own ask for the chunk before its place, not where a seek took it, starts a run
 // there. A cast receiver handed a film resumed on chunk 43's start (D626) said it paused there, as its
 // group waited, and hls.js asked for chunk 42 first; the ask moved nothing, so chunk 42 was behind

@@ -145,13 +145,13 @@ func TestRTCOffer_AWatchTogetherDeviceConnectsOverADataChannel(t *testing.T) {
 	opened := harness.openTogether(t, admin)
 	link := rtcapitest.Connect(t, rtc.Answer)
 
-	device, head := link.Upgrade(api.TogetherSocketPath)
+	device, head := link.Upgrade(api.SocketPath)
 	if head.Status != http.StatusSwitchingProtocols {
 		t.Fatalf("the upgrade was answered %d; want 101", head.Status)
 	}
 	//nolint:gosec // G117: a test's hello, with no session token in it
 	hello, err := json.Marshal(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageHello,
+		V: together.ProtocolVersion, Type: together.MessageHello, Channel: "together",
 		Credential: opened.Body.MembershipCredential, Role: together.RoleVideo,
 	})
 	if err != nil {
@@ -168,7 +168,7 @@ func TestRTCOffer_AWatchTogetherDeviceConnectsOverADataChannel(t *testing.T) {
 		}
 	}
 
-	stranger, _ := link.Upgrade(api.TogetherSocketPath)
+	stranger, _ := link.Upgrade(api.SocketPath)
 	stranger.Send(`{"type":"state"}`)
 	if closing := stranger.Closed(); closing.Code != int(websocket.StatusPolicyViolation) {
 		t.Errorf("a first message that is no hello closed with %d %q; want %d", closing.Code, closing.Reason,

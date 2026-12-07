@@ -37,23 +37,7 @@ func (server *Server) registerInterest() {
 		Tags:    []string{tagPlayback}, DefaultStatus: http.StatusNoContent,
 		Extensions: callableBy(capabilityMember, schemeSession, schemeMembership),
 	}, server.setPlaybackWants)
-	// The old path, kept outside the document for one release (D425 §3): a player that started
-	// before the core's restart keeps saying its wants there until its page reloads. It goes in the
-	// next batch.
-	huma.Register(server.humaAPI, huma.Operation{
-		OperationID: "setPlaybackWantsAtItsOldPath", Method: http.MethodPut, Path: "/playback/{token}/interest",
-		Hidden: true, DefaultStatus: http.StatusNoContent,
-		Extensions: callableBy(capabilityMember, schemeSession, schemeMembership),
-	}, server.setPlaybackWantsAtItsOldPath)
 	server.registerPageInterest()
-}
-
-// setPlaybackWantsAtItsOldPath is setPlaybackWants at the path it had before D425 §2, for one
-// release (D425 §3).
-func (server *Server) setPlaybackWantsAtItsOldPath(
-	ctx context.Context, input *PlaybackWantsInput,
-) (*struct{}, error) {
-	return server.setPlaybackWants(ctx, input)
 }
 
 func (server *Server) setPlaybackWants(ctx context.Context, input *PlaybackWantsInput) (*struct{}, error) {

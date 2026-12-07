@@ -4,7 +4,6 @@ package live
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -473,7 +472,7 @@ func TestRegistry_ACastMovesOnToTheNextFilmAndItsReceiverIsHandedIt(t *testing.T
 		t.Fatalf("moved on by its receiver: %+v (%v); want cast 5 going on", moved, err)
 	}
 	received, isTold := receiver.last(MessageReceive)
-	want := "true 2 &{CastID:5 Credential:a FileID:2 ItemName:Cat TitleName:Cat ItemID:22 " +
+	want := "true 2 &{CastID:5 Credential:a FileID:2 ItemName:Cat ItemID:22 " +
 		"PositionMs:<nil> IsPaused:false FromDeviceID:10 " +
 		"FromDeviceName: IsAccepted:false TogetherCredential: IsTogetherFollower:false SessionID:905}"
 	if got := fmt.Sprintf("%v %d %+v", isTold, receiver.count(MessageReceive), received.Receive); got != want {
@@ -676,28 +675,5 @@ func TestRegistry_AReceiverComingBackKeepsItsCast(t *testing.T) {
 	registry.Connect(owner, television, anySession, inFront, (&inbox{}).send)
 	if casts := registry.CastsOf(owner, phone); len(casts) != 1 || casts[0].ID != 5 {
 		t.Errorf("the sender has %+v after its receiver came back; want cast 5 on", casts)
-	}
-}
-
-// A receiver and a sender's pages are told the item's name as itemName and, for one release, as
-// titleName too, which a client of the last release reads (D425 §3, goes next batch).
-func TestRegistry_TheItemsNameIsSentByItsOldNameTooForOneRelease(t *testing.T) {
-	t.Parallel()
-	registry := NewRegistry(handedNothing, minted(), newClock(), quietLogger())
-	sender, receiver := castWithNothingOn(t, registry)
-	handsFrom(registry)[5] = Handed{FileID: 2, ItemName: "Cat"}
-	if _, err := registry.Play(owner, phone, 5); err != nil {
-		t.Fatal(err)
-	}
-	handed, _ := receiver.last(MessageReceive)
-	told, _ := sender.last(MessageSending)
-	for _, message := range []any{handed.Receive, told.Sending} {
-		wire, err := json.Marshal(message)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !strings.Contains(string(wire), `"itemName":"Cat"`) || !strings.Contains(string(wire), `"titleName":"Cat"`) {
-			t.Errorf("sent %s; want the name as itemName and titleName", wire)
-		}
 	}
 }

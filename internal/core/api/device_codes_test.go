@@ -9,7 +9,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
-	"strings"
 	"testing"
 
 	"github.com/kstenerud/orpheum/discovery/discoveryproto"
@@ -91,40 +90,5 @@ func TestActivation_AScannedCodeNeedsNoCheckCodeAndOnlyItsKeyIsActivated(t *test
 	wantError(t, other, http.StatusConflict, api.CodeConflict)
 	if len(codes.refused) != 1 {
 		t.Errorf("refused %v; want the code whose key the hash does not name ended", codes.refused)
-	}
-}
-
-// A web build Connect still serves enters a code at /activations and answers at /activations/answer,
-// which pair the device for one release beside /pairings/code and /pairings/check, outside the API
-// document (D425 §3).
-func TestActivation_TheOldPathsPairForOneReleaseOutsideTheDocument(t *testing.T) {
-	t.Parallel()
-	harness := newHarness(t)
-	admin := harness.createAdminAndSignIn(t)
-	asked := harness.do(t, http.MethodPost, "/pairings", "", map[string]any{"platform": "web"})
-	var pairing api.PairingOutput
-	if err := json.Unmarshal([]byte(asked.body), &pairing.Body); err != nil || pairing.Body.Code == "" {
-		t.Fatalf("POST /pairings = %d %s", asked.status, asked.body)
-	}
-	entered := harness.do(t, http.MethodPost, "/activations", admin,
-		map[string]any{"code": pairing.Body.Code, "deviceName": "TV"})
-	if entered.status != http.StatusOK || !strings.Contains(entered.body, `"checkCode":"`) {
-		t.Fatalf("POST /activations = %d %s; want the check code, as /pairings/code answers", entered.status,
-			entered.body)
-	}
-	if answered := harness.do(t, http.MethodPost, "/activations/answer", admin,
-		map[string]any{"code": pairing.Body.Code, "isMatch": true}); answered.status != http.StatusNoContent {
-		t.Fatalf("POST /activations/answer = %d %s", answered.status, answered.body)
-	}
-	secret := map[string]string{"secret": pairing.Body.Secret}
-	if state := harness.do(t, http.MethodPost, "/pairings/state", "", secret); !strings.Contains(state.body,
-		`"state":"activated"`) {
-		t.Errorf("the device's pairing answered at the old path = %s; want it activated", state.body)
-	}
-	for _, operation := range api.OperationsIn(harness.server.OpenAPI()) {
-		if strings.HasPrefix(operation.Path(), "/activations") {
-			t.Errorf("the API document names %s %s; want the old path outside it", operation.Method(),
-				operation.Path())
-		}
 	}
 }

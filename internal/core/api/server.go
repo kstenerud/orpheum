@@ -353,7 +353,6 @@ func newServer(logger *slog.Logger, schemas huma.Registry) *Server {
 	server.registerDiscovery()
 	server.registerRTC()
 	mux.HandleFunc("GET "+socketPath, server.serveTogetherSocket)
-	mux.HandleFunc("GET "+togetherSocketPath, server.serveTogetherSocket)
 	server.registerJobs()
 	openResponses(server.humaAPI.OpenAPI(), schemas == nil)
 	return server

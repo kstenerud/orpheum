@@ -10,9 +10,6 @@ const (
 	// MessageHello, with Channel ChannelLive, opens a live connection: the device's session token,
 	// never in the URL (D154). The socket's channels share one hello type (D416 §11, D425 §3).
 	MessageHello MessageType = "hello"
-	// MessageOldHello opens a live connection as a client of the last release does (D425 §3, goes next
-	// batch).
-	MessageOldHello MessageType = "live"
 	// MessagePing keeps it open, as the session socket's pings do (clientPingEvery).
 	MessagePing MessageType = "ping"
 	// MessageFront says the device's tab came to the front, or went behind (D338 §2).
@@ -90,9 +87,6 @@ type Receive struct {
 	Credential string `json:"membershipCredential"`
 	FileID     int64  `json:"fileId"`
 	ItemName   string `json:"itemName"`
-	// TitleName is ItemName by its old name, for a client of the last release (D425 §3, goes next
-	// batch).
-	TitleName string `json:"titleName"`
 	// ItemID is the title FileID plays as, the one it was opened from: one file filed both as a film
 	// and as an episode plays as the one opened, whose Up next is the cast's (B0 question 20).
 	ItemID int64 `json:"itemId,omitempty"`
@@ -127,11 +121,8 @@ type Sending struct {
 	ReceiverName     string `json:"receiverName"`
 	FileID           int64  `json:"fileId"`
 	ItemName         string `json:"itemName"`
-	// TitleName is ItemName by its old name, for a client of the last release (D425 §3, goes next
-	// batch).
-	TitleName  string `json:"titleName"`
-	DurationMs int64  `json:"durationMs"`
-	IsAccepted bool   `json:"isAccepted"`
+	DurationMs       int64  `json:"durationMs"`
+	IsAccepted       bool   `json:"isAccepted"`
 	// IsGuestReceiver says the receiver is a guest receiver (D465 §1), in no devices message: its
 	// sender hears it by its session alone (D550 §2, amended 2026-11-25).
 	IsGuestReceiver bool `json:"isGuestReceiver,omitempty"`

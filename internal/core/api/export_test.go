@@ -25,7 +25,6 @@ const (
 	SchemaRefPrefix          = schemaRefPrefix
 	SilenceLimit             = silenceLimit
 	SmallestCompressedAnswer = smallestCompressedAnswer
-	TogetherSocketPath       = togetherSocketPath
 	SocketPath               = socketPath
 )
 

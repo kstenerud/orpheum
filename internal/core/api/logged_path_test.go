@@ -15,11 +15,11 @@ import (
 // bearer credentials (D194), is logged without it: rtcapi.LoggedPath is the one way a request's path
 // reaches a log line, over HTTP and WebRTC alike (the logging audit of 2026-12-01, C2). The routes
 // are read from the table, so a new one carrying a token is held to it; the table must name some, so
-// the test cannot pass by finding none. The old interest path, kept out of the document, is added.
+// the test cannot pass by finding none.
 func TestLoggedPath_HidesTheSecretOfEveryRouteThatCarriesOne(t *testing.T) {
 	t.Parallel()
 	const secret = "Zx9SecretThatAdmitsAFilm"
-	paths := []string{"/playback/{token}/interest"}
+	var paths []string
 	for _, operation := range api.OperationsIn(api.NewServer(slog.New(slog.DiscardHandler)).OpenAPI()) {
 		paths = append(paths, operation.Path())
 	}

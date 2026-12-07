@@ -28,12 +28,8 @@ import (
 // together (D416 §11, D425 §3).
 const socketPath = Prefix + "/socket"
 
-// togetherSocketPath is the socket's old path, which a client of the last release opens (D425 §3, goes
-// next batch).
-const togetherSocketPath = Prefix + "/together/ws"
-
-// channelTogether is the channel a session's hello names; a hello naming none is taken for one, as a
-// client of the last release says it (D425 §3, goes next batch).
+// channelTogether is the channel a session's hello names. A hello naming none, as a client of the
+// release before D425 said it, is refused: the one release it was kept for has passed (D425 §3).
 const channelTogether = "together"
 
 // helloWait is how long a device has to say hello once its socket is open: a second's work on any
@@ -291,8 +287,7 @@ func togetherHelloOf(first json.RawMessage) (together.Inbound, error) {
 	var channel struct {
 		Channel string `json:"channel"`
 	}
-	if err := strictjson.Unmarshal(first, &channel); err != nil || channel.Channel != "" &&
-		channel.Channel != channelTogether {
+	if err := strictjson.Unmarshal(first, &channel); err != nil || channel.Channel != channelTogether {
 		return hello, errors.New("the first message names no channel the socket serves")
 	}
 	if hello.Type != together.MessageHello || hello.Credential == "" {

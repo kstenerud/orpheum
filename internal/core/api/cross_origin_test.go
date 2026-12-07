@@ -66,7 +66,7 @@ func TestCrossOrigin_TheSessionSocketOpensFromTheDiscoverysClientAlone(t *testin
 	client, loader := "https://app.example", "https://loader.example"
 	harness.server.NamedClientOrigin().Store(&client)
 	harness.server.NamedLoaderOrigin().Store(&loader)
-	address := "ws" + strings.TrimPrefix(harness.httpServer.URL, "http") + api.TogetherSocketPath
+	address := "ws" + strings.TrimPrefix(harness.httpServer.URL, "http") + api.SocketPath
 	for origin, isAllowed := range map[string]bool{client: true, loader: true, "https://evil.example": false} {
 		connection, answer, err := websocket.Dial(t.Context(), address, &websocket.DialOptions{
 			HTTPHeader: http.Header{"Origin": {origin}},

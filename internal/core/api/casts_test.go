@@ -137,7 +137,7 @@ func (harness testHarness) dialCast(t *testing.T, credential string, role togeth
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
-	address := "ws" + strings.TrimPrefix(harness.httpServer.URL, "http") + api.TogetherSocketPath
+	address := "ws" + strings.TrimPrefix(harness.httpServer.URL, "http") + api.SocketPath
 	connection, _, err := websocket.Dial(ctx, address, nil) //nolint:bodyclose // coder/websocket closes it
 	if err != nil {
 		t.Fatal(err)
@@ -145,7 +145,8 @@ func (harness testHarness) dialCast(t *testing.T, credential string, role togeth
 	t.Cleanup(func() { _ = connection.CloseNow() }) //nolint:errcheck // closing what may be closed
 	opened := socket{t: t, connection: connection}
 	opened.send(together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageHello, Credential: credential, Role: role,
+		V: together.ProtocolVersion, Type: together.MessageHello, Channel: "together", Credential: credential,
+		Role: role,
 	})
 	return opened
 }

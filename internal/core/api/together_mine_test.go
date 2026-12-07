@@ -141,15 +141,16 @@ func TestTogether_ADeviceWhoseSignInCannotBeCheckedIsClosed(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
-	address := "ws" + strings.TrimPrefix(harness.httpServer.URL, "http") + api.TogetherSocketPath
+	address := "ws" + strings.TrimPrefix(harness.httpServer.URL, "http") + api.SocketPath
 	connection, _, err := websocket.Dial(ctx, address, nil) //nolint:bodyclose // coder/websocket closes it
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = connection.CloseNow() }) //nolint:errcheck // closing what may be closed
 	if err = wsjson.Write(ctx, connection, together.Inbound{
-		V: together.ProtocolVersion, Type: together.MessageHello, Credential: opened.Body.MembershipCredential,
-		Role: together.RoleVideo, SessionToken: admin,
+		V: together.ProtocolVersion, Type: together.MessageHello, Channel: "together",
+		Credential: opened.Body.MembershipCredential,
+		Role:       together.RoleVideo, SessionToken: admin,
 	}); err != nil {
 		t.Fatal(err)
 	}

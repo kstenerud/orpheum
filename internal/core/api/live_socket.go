@@ -50,7 +50,7 @@ func isLiveHello(first json.RawMessage) bool {
 	if strictjson.Unmarshal(first, &hello) != nil {
 		return false
 	}
-	return hello.Type == live.MessageHello && hello.Channel == live.ChannelLive || hello.Type == live.MessageOldHello
+	return hello.Type == live.MessageHello && hello.Channel == live.ChannelLive
 }
 
 // serveLiveSocket is a device's live connection, after its hello: registered while it lasts, in front
@@ -153,7 +153,7 @@ func readLive(
 			showFront(!message.IsBehind)
 		// The server's own messages, never a page's: a cast's sending (D364; VQ90) and a removed
 		// device's signing out (VQ87) among them, and a Watch Together part's change.
-		case live.MessageHello, live.MessageOldHello, live.MessageDevices, live.MessageReceive,
+		case live.MessageHello, live.MessageDevices, live.MessageReceive,
 			live.MessageSending, live.MessagePong,
 			live.MessageSignedOut, live.MessageTogether:
 		default:

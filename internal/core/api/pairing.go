@@ -141,34 +141,6 @@ func (server *Server) registerPairing() {
 		Tags:    tags, DefaultStatus: http.StatusCreated,
 		Extensions: callableBy(capabilityAccountSecurity),
 	}, server.castToPairing)
-	// The old paths, kept outside the document for one release (D425 §3): Connect serves the web
-	// build it was last deployed with, which enters a code at /activations. They go in the next batch.
-	huma.Register(server.humaAPI, huma.Operation{
-		OperationID: "enterPairingCodeAtItsOldPath", Method: http.MethodPost, Path: "/activations",
-		Hidden:     true,
-		Extensions: callableBy(capabilityAccountSecurity),
-	}, server.enterPairingCodeAtItsOldPath)
-	huma.Register(server.humaAPI, huma.Operation{
-		OperationID: "answerPairingCheckAtItsOldPath", Method: http.MethodPost, Path: "/activations/answer",
-		Hidden: true, DefaultStatus: http.StatusNoContent,
-		Extensions: callableBy(capabilityAccountSecurity),
-	}, server.answerPairingCheckAtItsOldPath)
-}
-
-// enterPairingCodeAtItsOldPath is enterPairingCode at the path it had before D425 §4, for one
-// release (D425 §3).
-func (server *Server) enterPairingCodeAtItsOldPath(
-	ctx context.Context, input *ActivationInput,
-) (*ActivationOutput, error) {
-	return server.enterPairingCode(ctx, input)
-}
-
-// answerPairingCheckAtItsOldPath is answerPairingCheck at the path it had before D425 §4, for one
-// release (D425 §3).
-func (server *Server) answerPairingCheckAtItsOldPath(
-	ctx context.Context, input *ActivationAnswerInput,
-) (*struct{}, error) {
-	return server.answerPairingCheck(ctx, input)
 }
 
 func (server *Server) requestPairing(ctx context.Context, input *PairingRequestInput) (*PairingOutput, error) {

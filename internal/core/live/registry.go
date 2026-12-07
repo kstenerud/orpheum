@@ -562,7 +562,7 @@ func (registry *Registry) receiveOf(held *heldCast) *Receive {
 	cast, handed := held.Cast, registry.handed(held)
 	return &Receive{
 		CastID: cast.ID, Credential: hand.Credential, FileID: handed.FileID, ItemName: handed.ItemName,
-		TitleName: handed.ItemName, ItemID: handed.ItemID, PositionMs: handed.PositionMs, IsPaused: handed.IsPaused,
+		ItemID: handed.ItemID, PositionMs: handed.PositionMs, IsPaused: handed.IsPaused,
 		FromDeviceID: cast.SenderDeviceID, FromDeviceName: cast.SenderName,
 		IsAccepted: handed.IsAccepted, TogetherCredential: partCredential,
 		IsTogetherFollower: hand.Session.IsPart && !hand.Session.IsHost, SessionID: hand.Session.ID,
@@ -592,7 +592,7 @@ func (registry *Registry) sendingMessage(owner *person, deviceID int64) Outbound
 	handed := registry.handed(held)
 	return Outbound{Type: MessageSending, Sending: &Sending{
 		CastID: held.ID, ReceiverDeviceID: held.ReceiverDeviceID, ReceiverName: held.ReceiverName,
-		FileID: handed.FileID, ItemName: handed.ItemName, TitleName: handed.ItemName, DurationMs: handed.DurationMs,
+		FileID: handed.FileID, ItemName: handed.ItemName, DurationMs: handed.DurationMs,
 		IsAccepted: handed.IsAccepted, IsGuestReceiver: owner.guests[held.ReceiverDeviceID] != nil,
 	}}
 }
