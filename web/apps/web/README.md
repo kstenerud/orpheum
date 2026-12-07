@@ -816,8 +816,12 @@ The web client: the browser and phone interface, served embedded by the core. MP
   while the pointer is over the row or focus is in it; a press moves the row about its width less
   one poster, onto a poster's edge, at once under reduced motion. The arrows are out of Tab's order
   and a remote's (`IconButton`'s `isPointerOnly`), so a phone and a television are as they were.
-  Home's newest rows each lead by *See all* to Films or Series sorted by date added.
-  `src/poster-row.browser.test.tsx`, `src/home.test.tsx`; on devices, VQ258.
+  Home's newest rows each lead by *See all* to Films or Series sorted by date added. A row far
+  from the view is neither laid out nor painted until it nears it (`content-visibility: auto`),
+  keeping the height it last had, so Home kept under Play (D637) lays out only the rows near the
+  screen as it shows again; an arrow still reaches a skipped row's cards.
+  `src/poster-row.browser.test.tsx`, `src/home.test.tsx`, `src/kept-page-rows.browser.test.tsx`;
+  on devices, VQ258.
 - **A series' own page offers its person's next episode at once** (the owner, 2026-10-25): the
   server's `nextUp`, played by *Continue S1E3* where they are partway through it, which resumes, else
   *Play S1E4*; where it cannot be played now, why, and no Play, as a title's page does; at every

@@ -35629,3 +35629,13 @@ and listener running.
   page's own that keeps its place while hidden, since a box hidden by `display: none` keeps none and
   every page and the input layer scroll the window; and `history.scrollRestoration`, which the
   browser applies only on its own steps through the history, and lays the page out to apply too.
+- *2026-12-07, less to lay out on showing.* A row of posters far from the view is neither laid out
+  nor painted, its posters not decoded, until it nears the view (`content-visibility: auto`,
+  `poster-row.css`), as the lists' grids already were, so Home shown again lays out and paints only
+  the rows near the screen (`kept-page-rows.browser.test.tsx`: a far row is skipped, an arrow still
+  reaches its cards, Back finds the page as tall as it left it). A skipped row keeps the height it
+  last had (`contain-intrinsic-block-size: auto`), through the time its page is hidden too. Not
+  chosen: keeping the hidden page laid out, hidden by `content-visibility: hidden` or `visibility:
+  hidden` in place of `display: none`. Activity sets `display: none` on the page's own elements
+  itself and offers no other way to hide, so another hiding would have to work against React's, or
+  hide the page by hand and give up what Activity stops (no effect while hidden, above).

@@ -23,8 +23,16 @@
  * reads only how opaque each stop is: black is "all shown", no colour drawn. The row
  * scrolls a focused poster that far further in, its ring clear of the fade. So the fade never dims
  * the focused poster (D189), only the one partly out of view.
+ *
+ * A row far from the view is not laid out or painted, its posters not decoded, until it nears it
+ * (content-visibility): a kept page shown again (D637) lays out and paints only the rows on the
+ * screen. The row's box clips what leaves it already, so skipping clips nothing more. Skipped, it
+ * keeps the height it last had, through the time its page is hidden too, so the page keeps its
+ * height and the window its place; a row not yet drawn, a poster and two lines of its name.
  */
 .poster-row {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto calc(var(--size-poster-min) * 1.5 + 3rem);
   --poster-row-fade: var(--space-6);
   display: flex;
   gap: var(--space-3);

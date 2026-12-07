@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * Home's rows of posters, laid out and painted only near the screen (poster-row.css), so Home kept
+ * under Play (D637) lays out only the rows that show as it shows again: walked with a remote's keys
+ * in a real browser at a Fire TV's page in Silk. A row far below is skipped, an arrow still reaches
+ * its cards, and Back finds the page as tall as it left it, the window where it was.
+ */
+
+// Every page's ground, as the client's entry lays it (client-main.tsx): its tokens and base rules.
+import "./tokens.css";
+import "./base.css";
+import "./i18n.ts";
+
+import { afterEach, describe, expect, it } from "vitest";
+import { page, userEvent } from "vitest/browser";
+
+import { directDecision } from "./test-fixtures.ts";
+import {
+  films,
+  isDrawn,
+  isFocusIn,
+  mountApp,
+  pressesUntil,
+  viewer,
+  walkServices,
+  type Walking,
+} from "./test-walk.tsx";
+
+/** Home in four rows: film 7 partway, a series' next episode, and six newest films and series. */
+const fourRows = {
+  continueWatching: [
+    { id: 7, name: "Film 7", libraryId: 1, fileId: 70, positionMs: 250, durationMs: 1000 },
+  ],
+  nextUp: [
+    {
+      id: 23,
+      kind: "episode",
+      name: "Pilot",
+      fileId: 4,
+      positionMs: 0,
+      durationMs: 0,
+      episode: { seriesId: 9, seriesName: "Test Show", seasonNumber: 1, episodeNumber: 3 },
+    },
+  ],
+  newestFilms: films(6),
+  newestSeries: films(6),
+};
+
+/** What a walk on Home is answered, the Play page of Next up's episode among it. */
+const answers = {
+  "GET /me": viewer,
+  "GET /client-settings": {},
+  "GET /home": fourRows,
+  "POST /playback": directDecision({
+    titleName: "Pilot",
+    plays: { itemId: 23, kind: "episode", libraryId: 1 },
+    url: "/no-such-media",
+  }),
+};
+
+/** The last row, the newest series, and the first card of Continue watching and of Next up. */
+const LAST_ROW = '[aria-labelledby="home-newest-series"]';
+const FIRST_CARD = 'a[href^="/play/70"]';
+const NEXT_UP_CARD = 'a[href^="/play/4"]';
+
+/** Next up's row. */
+const NEXT_UP_ROW = '[aria-labelledby="next-up-heading"]';
+
+/** Once two frames have been drawn: what nears the view in one is laid out by the next. */
+function settled(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        resolve();
+      });
+    });
+  });
+}
+
+/** Whether the browser lays out and paints the cards of the row selector names now. */
+function isRowLaidOut(selector: string): boolean | undefined {
+  const card = document.querySelector(`${selector} .poster-row > li`);
+  return card?.checkVisibility({ contentVisibilityAuto: true });
+}
+
+describe("Home's rows, laid out only near the screen (D637)", () => {
+  let walking: Walking | undefined;
+  afterEach(() => {
+    walking?.unmount();
+    walking = undefined;
+    window.scrollTo({ top: 0, left: 0 });
+  });
+
+  it("skips the row far below the screen, and an arrow still reaches its cards", async () => {
+    await page.viewport(960, 480);
+    walking = await mountApp(walkServices(answers, "/"));
+    await expect.poll(() => isDrawn(`${LAST_ROW} a`)).toBe(true);
+    await expect.poll(() => isRowLaidOut(LAST_ROW)).toBe(false);
+    document.querySelector<HTMLElement>(FIRST_CARD)?.focus();
+    const pressUntil = pressesUntil((keys) => userEvent.keyboard(keys), 6);
+    expect(await pressUntil("{ArrowDown}", () => isFocusIn(LAST_ROW))).toBe(true);
+    await expect.poll(() => isRowLaidOut(LAST_ROW)).toBe(true);
+  });
+
+  // A skipped row keeps the height it last had while its page is hidden under Play: had it gone
+  // back to its guess, the page above the window's place would change its length, and Back would
+  // find the cards played from moved.
+  it("finds Home as tall as it left it on Back, the window where it was", async () => {
+    await page.viewport(960, 480);
+    walking = await mountApp(walkServices(answers, "/"));
+    await expect.poll(() => isDrawn(NEXT_UP_CARD)).toBe(true);
+    const card = document.querySelector<HTMLElement>(NEXT_UP_CARD);
+    card?.focus();
+    // Every row drawn once, then the window with Next up's row in its middle, clear of the banner.
+    window.scrollTo({ top: document.documentElement.scrollHeight, left: 0 });
+    await expect.poll(() => isRowLaidOut(LAST_ROW)).toBe(true);
+    card?.scrollIntoView({ block: "center" });
+    await expect.poll(() => isRowLaidOut(NEXT_UP_ROW)).toBe(true);
+    await settled();
+    expect(window.scrollY).toBeGreaterThan(0);
+    const left = { height: document.documentElement.scrollHeight, top: window.scrollY };
+    const cardTop = card?.getBoundingClientRect().top;
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => isDrawn("video")).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => document.activeElement).toBe(card);
+    expect({ height: document.documentElement.scrollHeight, top: window.scrollY }).toEqual(left);
+    expect(card?.getBoundingClientRect().top).toBe(cardTop);
+  });
+});
