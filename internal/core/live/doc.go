@@ -91,7 +91,7 @@
 //     itself (Cast's left). The registry keeps no session a cast took a part in. Enforced, through
 //     the API, by TestCast_OfTwoStopsAtOnceTheFirstEndsItAndTheSecondFindsItGone and
 //     TestCast_AGuestsCastOfTheHostsFilmEndsWithTheSession in internal/core/api and, at the hub, by
-//     TestHub_EveryWayASessionEndsIsToldWithThePartsCastsEndWith in internal/core/together.
+//     TestHub_EveryWayASessionEndsLeavesNoSessionAndEndsThePartsCastsEndWith in internal/core/together.
 //   - Each connection signed in by a session that ended, however it ended (a removed device, D218
 //     §4; a sign-out here or elsewhere; a changed password; a removed person), is told its sign-in
 //     ended and its socket closes, and no connection of another session is, so its page goes to sign

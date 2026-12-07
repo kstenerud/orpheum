@@ -292,19 +292,12 @@ func TestCast_AHostsReceiverHasACredentialForTheirSession(t *testing.T) {
 	}
 }
 
-// Every way a Watch Together session ends is told, once the hub's lock is let go, with the session
-// the casts that take a part in it end with (D389 §1): its host starting another, its host joining
-// another, its host's end and its idle end. A cast's own end is no Watch Together session's.
-func TestHub_EveryWayASessionEndsIsToldWithThePartsCastsEndWith(t *testing.T) {
+// Every way a Watch Together session ends leaves the hub with no such session, and the casts that take
+// a part in it end with it (D389 §1): its host starting another, its host joining another, its host's
+// end and its idle end. A cast's own end is no Watch Together session's.
+func TestHub_EveryWayASessionEndsLeavesNoSessionAndEndsThePartsCastsEndWith(t *testing.T) {
 	t.Parallel()
 	stage := newStage(t)
-	var told []int64
-	stage.hub.OnSessionEnded(func(sessionID int64) {
-		if _, err := stage.hub.Mine(t.Context(), stage.owner.UserID); err != nil { // the lock is let go, or this waits
-			t.Error(err)
-		}
-		told = append(told, sessionID)
-	})
 	_, _, partIn := stage.castPart(t, stage.owner.UserID, "")
 	if partIn != stage.opened.SessionID {
 		t.Fatalf("the host's part is in session %d; want %d", partIn, stage.opened.SessionID)
@@ -342,9 +335,13 @@ func TestHub_EveryWayASessionEndsIsToldWithThePartsCastsEndWith(t *testing.T) {
 	}
 	stage.clock.Advance(StartingIdleEnd)
 	stage.hub.EndStale(t.Context(), Lifetimes{Link: StartingLinkLifetime, Idle: StartingIdleEnd})
-	want := []int64{stage.opened.SessionID, again.SessionID, friends.SessionID, idle.SessionID}
-	if !reflect.DeepEqual(told, want) {
-		t.Errorf("the sessions told ended = %v; want %v", told, want)
+	for _, ended := range []int64{stage.opened.SessionID, again.SessionID, friends.SessionID} {
+		if host := stage.hub.hostOf(ended); host != 0 {
+			t.Errorf("session %d, ended, is still hosted by %d; want it gone", ended, host)
+		}
+	}
+	if host := stage.hub.hostOf(idle.SessionID); host != 0 {
+		t.Errorf("session %d, ended idle, is still hosted by %d; want it gone", idle.SessionID, host)
 	}
 }
 

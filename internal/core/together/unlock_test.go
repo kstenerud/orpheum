@@ -79,18 +79,18 @@ func namesTheHub(expression ast.Expr) bool {
 // that lets it go telling, not lose it.
 func TestUnlockNothingToTell_LogsWhatItLeftUntold(t *testing.T) {
 	stage := newStage(t)
-	var ended []int64
-	stage.hub.OnSessionEnded(func(sessionID int64) { ended = append(ended, sessionID) })
+	var told []int64
+	stage.hub.OnPartChanged(func(userID int64) { told = append(told, userID) })
 	stage.hub.mutex.Lock()
 	stage.hub.endSession(stage.hub.sessions[stage.opened.SessionID], "test")
 	stage.hub.unlockNothingToTell()
-	if !strings.Contains(stage.logs.String(), "togetherUntold") || len(ended) != 0 {
-		t.Fatalf("the end was told %v, logged:\n%s", ended, stage.logs.String())
+	if !strings.Contains(stage.logs.String(), "togetherUntold") || len(told) != 0 {
+		t.Fatalf("the end was told %v, logged:\n%s", told, stage.logs.String())
 	}
 	stage.hub.mutex.Lock()
 	stage.hub.unlockTelling(t.Context())
-	if !slices.Equal(ended, []int64{stage.opened.SessionID}) {
-		t.Fatalf("the sessions told ended are %v, want the one ended", ended)
+	if !slices.Equal(told, []int64{stage.owner.UserID}) {
+		t.Fatalf("the people told their part ended are %v, want the host", told)
 	}
 	stage.logs.Reset() // the line this test made, which newStage's check would take for a fault
 }

@@ -89,9 +89,6 @@ type Hub struct {
 	// onLinksChanged is told when a link or a locator is made (OnLinksChanged); unset,
 	// tellNoLinksChanged.
 	onLinksChanged func()
-	// onSessionEnded is told each Watch Together session that ends, after the hub's lock is let go
-	// (OnSessionEnded); unset, tellNoSessionEnded.
-	onSessionEnded func(sessionID int64)
 	// onCastMoved is told each cast that moved to a session of one as its caster's part ended, after
 	// the hub's lock is let go (OnCastMoved); unset, tellNoCastMoved.
 	onCastMoved func(ctx context.Context, moved EndedCast)
@@ -112,9 +109,6 @@ type Hub struct {
 	// endedCasts are the credentials of the casts that ended within endedCastKept, the oldest
 	// first, each with why (cast.go); guarded by mutex.
 	endedCasts []endedCast
-	// endedToTell are the sessions ended since the lock was taken, which onSessionEnded is told as
-	// it is let go (unlockTelling); guarded by mutex.
-	endedToTell []int64
 	// movedToTell are the casts moved to a session of one since the lock was taken (moveCastAlone),
 	// which onCastMoved is told as it is let go; guarded by mutex.
 	movedToTell []EndedCast
@@ -137,7 +131,7 @@ func NewHub(clockSource clock.Clock, random io.Reader, mayPlay MayPlay, logger *
 		clock: clockSource, random: random, mayPlay: mayPlay, logger: logger, sessions: map[int64]*session{},
 		casts: map[int64]*casting{}, lifetimes: startingLifetimes(),
 		keyframeAtOrBefore: snapToNoKeyframe, neighbour: findNoNeighbour, onLinksChanged: tellNoLinksChanged,
-		onSessionEnded: tellNoSessionEnded, onCastMoved: tellNoCastMoved, onCastMovedAlong: tellNoCastMovedAlong,
+		onCastMoved: tellNoCastMoved, onCastMovedAlong: tellNoCastMovedAlong,
 		onPartChanged: tellNoPartChanged,
 	}
 }
@@ -485,15 +479,6 @@ func (hub *Hub) End(ctx context.Context, sessionID, hostUserID int64) error {
 	return nil
 }
 
-// OnSessionEnded has ended called with each Watch Together session that ends, however it ends: its
-// host's end, its host starting another, or its idle end; a cast's own end is not one. A guest's
-// cast by link that was a part in it ended with it; a signed-in person's moved to a session of one
-// (OnCastMoved, D555 §7). Called before the hub is used; ended is called once the hub's lock is let
-// go, so it may call the hub.
-func (hub *Hub) OnSessionEnded(ended func(sessionID int64)) {
-	hub.onSessionEnded = ended
-}
-
 // OnCastMoved has moved called with each cast that moved to a session of one as its caster's part
 // in a Watch Together session ended, the session ended or the caster gone from it (D555 §7): its
 // castee is to be handed its new part, or the cast ended where its caster has no right to the film
@@ -525,13 +510,12 @@ func (hub *Hub) OnCastMovedAlong(moved func(EndedCast)) {
 }
 
 // endSession ends the Watch Together session ended: each of its devices is told why, every
-// credential and link admits nothing more, and onSessionEnded is told as the lock is let go
-// (unlockTelling). The one way a Watch Together session ends; the caller holds the mutex.
+// credential and link admits nothing more, and the parts that ended with it are told as the lock is
+// let go (unlockTelling). The one way a Watch Together session ends; the caller holds the mutex.
 func (hub *Hub) endSession(ended *session, reason string) {
 	hub.castsLeave(ended, nil, CastSessionEnded)
 	ended.broadcast(Outbound{V: ProtocolVersion, Type: MessageEnded, Reason: reason})
 	delete(hub.sessions, ended.id)
-	hub.endedToTell = append(hub.endedToTell, ended.id)
 	hub.partsEnded = append(hub.partsEnded, ended.partsGone()...)
 }
 

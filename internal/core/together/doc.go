@@ -170,10 +170,10 @@
 //     TestHub_JoiningAnotherSessionIsRefusedUntilThePersonSaysToLeaveTheirs and, through the API,
 //     TestTogether_JoiningAnotherSessionAsksToLeaveTheOneYouAreIn.
 //   - Every way a Watch Together session ends, its host's end, its host starting or joining another,
-//     or its idle end, goes through one (endSession): each device told why, and whoever registered
-//     (OnSessionEnded) told the session once the hub's lock is let go; CastPart says which session a
+//     or its idle end, goes through one (endSession): each device told why, and each person whose part
+//     ended with it told (OnPartChanged) once the hub's lock is let go; CastPart says which session a
 //     cast is a part in. A cast's own end is no Watch Together session's. Enforced by
-//     TestHub_EveryWayASessionEndsIsToldWithThePartsCastsEndWith.
+//     TestHub_EveryWayASessionEndsLeavesNoSessionAndEndsThePartsCastsEndWith.
 //   - Every way a cast ends, its remote's Stop, its castee silent or never answering, its caster's
 //     seat moved, the session it was a part in ending, its caster's place taken over by a new link
 //     (forgetGone), goes through one (forget), which the hub
@@ -195,9 +195,8 @@
 //     the hub, and starts as a named no-op (hooks.go), so no call site checks for an unset one. Those
 //     the server needs, SnapSeeksBy, MovesAlongBy, OnCastMoved, OnCastMovedAlong, OnPartChanged and
 //     TellsCastsEndedTo, are named by Unwired while unset, and the server's wiring leaves none: enforced
-//     by TestBuild_WiresEveryHookTheServerNeeds in internal/core/assembly. Two are optional:
-//     OnLinksChanged, set only where the core runs a discovery (cmd/orpheum), and OnSessionEnded, which
-//     only tests set since a session's end reaches its casts through the hub (D555 §7).
+//     by TestBuild_WiresEveryHookTheServerNeeds in internal/core/assembly. One is optional:
+//     OnLinksChanged, set only where the core runs a discovery (cmd/orpheum).
 //   - The hub's mutex is let go in one place, no method choosing its unlock: a method with a ctx
 //     lets it go telling (unlockTelling), and one without, which may end, move or change nothing it
 //     would have to tell, by unlockNothingToTell, which logs anything it finds left untold

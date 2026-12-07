@@ -22,9 +22,6 @@ func findNoNeighbour(context.Context, int64, Played, bool) (Played, bool) { retu
 // tellNoLinksChanged tells no one a link or a locator was made (OnLinksChanged).
 func tellNoLinksChanged() {}
 
-// tellNoSessionEnded tells no one a session ended (OnSessionEnded).
-func tellNoSessionEnded(int64) {}
-
 // tellNoCastMoved tells no one a cast moved to a session of one (OnCastMoved).
 func tellNoCastMoved(context.Context, EndedCast) {}
 
@@ -36,7 +33,7 @@ func tellNoPartChanged(int64) {}
 
 // Unwired names, by their setters, the hooks the server needs set that are still at the no-op NewHub
 // gave them: none once the server's wiring is whole. OnLinksChanged is set only where the core runs a
-// discovery, and OnSessionEnded only by tests, so neither is named.
+// discovery, so it is not named.
 func (hub *Hub) Unwired() []string {
 	var unwired []string
 	for _, hook := range []struct {
