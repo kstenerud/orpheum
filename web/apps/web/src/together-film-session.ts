@@ -5,7 +5,7 @@ import {
   type PlaybackRules,
   type PlaybackSession,
   type PlaybackState,
-  type ViewsPlayer,
+  PlayerSeen,
 } from "@orpheum/player";
 import type { LadderOffer, SoundChoice } from "@orpheum/sdk";
 import { useCallback, useEffect, useState } from "react";
@@ -39,6 +39,7 @@ export const guestPageRules: PlaybackRules = {
   shouldReopenWhenGone: true,
   shouldSendInterest: true,
   shouldLetGoAtEnd: false,
+  shouldReopenWhenCopyGivenUp: false,
 };
 
 /** The group's film as it plays for the guest: its decision, the start its ask asked, its move down. */
@@ -54,7 +55,7 @@ export interface GroupFilmShown {
 export interface GroupFilmPlayback {
   readonly shown: Resource<GroupFilmShown>;
   /** What the page's player tells the session: its link and its failure. */
-  readonly player: GuestsPlayerSeen;
+  readonly player: PlayerSeen;
   /** Carries out a sound the guest kept: anew where it needs a playback of its own (D598 §2). */
   readonly chooseSound: (choice: SoundChoice) => void;
 }
@@ -75,46 +76,13 @@ export interface GroupFilmOfTheGuest {
 }
 
 /**
- * What the guest's own player shows its session (ViewsPlayer): its link's speed, and whether it
- * failed, a failed player's page reporting no stall (D533 §3); told by the player's piece under the
- * film (FilmParts), and forgotten as another playback is attached.
- */
-export class GuestsPlayerSeen implements ViewsPlayer {
-  #readLinkKbps: () => number | undefined = noLink;
-  #failure: string | undefined;
-
-  readonly readLinkKbps = (): number | undefined => this.#readLinkKbps();
-  readonly hasFailed = (): boolean => this.#failure !== undefined;
-
-  /** The page's player as it is now. */
-  sees(player: {
-    readonly readLinkKbps: () => number | undefined;
-    readonly failure: string | undefined;
-  }): void {
-    this.#readLinkKbps = player.readLinkKbps;
-    this.#failure = player.failure;
-  }
-
-  /** Another playback is attached: nothing is known of its player yet. */
-  forget(): void {
-    this.#readLinkKbps = noLink;
-    this.#failure = undefined;
-  }
-}
-
-/** No measure of the link. */
-function noLink(): undefined {
-  return undefined;
-}
-
-/**
  * Plays the group's film for the guest in a playback session, opened as its sound is read and ended
  * as the page lets the film go: a playback opened is this guest's alone, kept for no other reader
  * (D478).
  */
 export function useGroupFilmPlayback(film: GroupFilmOfTheGuest): GroupFilmPlayback {
   const { api, playableFormats, pathMoves } = useServices();
-  const [player] = useState(() => new GuestsPlayerSeen());
+  const [player] = useState(() => new PlayerSeen());
   const [shown, setShown] = useState<Resource<GroupFilmShown>>({ state: "loading" });
   const [session, setSession] = useState<PlaybackSession | undefined>(undefined);
   const { credential, keptVideo, sound } = film;
@@ -165,7 +133,7 @@ function openGroupFilmSession(
     readonly credential: string;
     readonly keptVideo: HTMLVideoElement;
     readonly sound: GuestSound;
-    readonly player: GuestsPlayerSeen;
+    readonly player: PlayerSeen;
   },
   startOf: () => ViewersStart,
 ): { readonly session: PlaybackSession; readonly lastStart: () => ViewersStart | undefined } {
@@ -207,7 +175,7 @@ function openGroupFilmSession(
  */
 function showing(
   page: {
-    readonly player: GuestsPlayerSeen;
+    readonly player: PlayerSeen;
     readonly movedTo: { readonly current: GroupFilmOfTheGuest["movedTo"] };
     readonly setShown: (
       next: (before: Resource<GroupFilmShown>) => Resource<GroupFilmShown>,

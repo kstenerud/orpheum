@@ -16,12 +16,16 @@ import {
   type PlayerSoundRange,
   type FetchRequest,
   type LadderOffer,
+  type AskedAgain,
+  type ReopenAt,
   type SoundChoice,
   MovingDown,
 } from "@orpheum/sdk";
 
 import { playChunked, type ChunkedPlayback } from "./chunked.ts";
 import type { PlaybackFailure } from "./failure.ts";
+import { LoadFailedAsks } from "./load-failed-asks.ts";
+import { watchPersonsPause, whenCopyGivenUp, type CopyGivenUpCause } from "./persons-pause.ts";
 import { positionMs } from "./play-video-events.ts";
 import type { ReportContexts } from "./play-video-events.ts";
 import { startPlayReports, type PlayReports } from "./play-reports.ts";
@@ -53,6 +57,27 @@ export interface PlaybackRules {
   readonly shouldSendInterest: boolean;
   /** Whether its playback is let go of at its end (D258 §2, D309 §7). */
   readonly shouldLetGoAtEnd: boolean;
+  /**
+   * Whether a playback whose player gave the film's own picture or sound, copied, up is asked for
+   * again where it stood, at what the core makes in its place (D323 §2, D533 §2; whenCopyGivenUp).
+   */
+  readonly shouldReopenWhenCopyGivenUp: boolean;
+}
+
+/**
+ * An ask asked again (AskedAgain), and whether the video was paused there, a pause the playback
+ * asked for starts with.
+ */
+export type AskedFrom = AskedAgain & { readonly isPaused?: boolean | undefined };
+
+/**
+ * Why and from where a session asks for its playback: its first ask (again undefined, the ask's own
+ * cause and place), asked again (a sound chosen, a view's re-ask), or opened again where a playback
+ * stood (isReopen: lost, its copy given up, or its film readable again).
+ */
+export interface SessionAsk {
+  readonly again?: AskedFrom | undefined;
+  readonly isReopen: boolean;
 }
 
 /** What a session needs: the connection given, the video, what it asks, and its view's parts. */
@@ -67,8 +92,21 @@ export interface PlaybackSessionOptions {
   readonly reportContexts?: ReportContexts | undefined;
   readonly rules: PlaybackRules;
   readonly nowMs: () => number;
-  /** Where in the film the decided playback starts, in milliseconds: the view's to say. */
-  readonly startAtMs: (decision: PlaybackDecision) => number;
+  /** Where in the film the decided playback starts, in milliseconds, by why it was asked: the view's. */
+  readonly startAtMs: (decision: PlaybackDecision, asked: SessionAsk) => number;
+  /**
+   * Whether each start is told to the report assembly as a resume: its seek there is not the
+   * person's, and is made by the assembly where the player does not start there itself
+   * (seekWhereItResumes), as the web's page's own file played as it is. Else no start is.
+   */
+  readonly isStartAResume?: boolean | undefined;
+  /**
+   * How the view asks for its playback where it asks itself, each ask and its waits: the web's page,
+   * through its Watching, whose warm-ups and preload outlive a session (risk 2 of phase 3c). Where
+   * none, the session asks by askOnce, its first by firstDecision, and waits a reopen out itself
+   * (askUntilAnswered).
+   */
+  readonly asks?: ((asked: SessionAsk) => Promise<PlaybackDecision>) | undefined;
   /**
    * Called as each decided playback is about to start: what the player starts with that only the
    * view knows (its sound's rendition), where it has any.
@@ -147,6 +185,9 @@ interface Attached {
   readonly startPositionMs: number;
   readonly reports: PlayReports;
   readonly movingDown: MovingDown | undefined;
+  /** Whether the person paused it, as a lost one is opened again (watchPersonsPause). */
+  readonly isPaused: () => boolean;
+  /** Stops its interest, and its watches of the video. */
   readonly stopSaying: () => void;
 }
 
@@ -199,12 +240,17 @@ export class PlaybackSession {
   private hasMovedDown = false;
   private asking: Asking;
   private readonly firstStart: Promise<number | undefined>;
+  private readonly loadFailedAsks: LoadFailedAsks;
 
   constructor(private readonly options: PlaybackSessionOptions) {
     this.asking = { api: options.api, ask: options.ask, formats: options.formats };
+    this.loadFailedAsks = new LoadFailedAsks(options.nowMs, (at) => {
+      this.reopenAt(at, "mediaBack");
+    });
+    const first: SessionAsk = { isReopen: false };
     this.firstStart = this.askThenAttach(
-      () => firstDecision(this.asking, options.warmUps, options.nowMs),
-      options.startAtMs,
+      () => options.asks?.(first) ?? firstDecision(this.asking, options.warmUps, options.nowMs),
+      first,
     );
   }
 
@@ -249,7 +295,7 @@ export class PlaybackSession {
       this.asking = { ...this.asking, ask: { ...ask, soundRange: range } };
     }
     if (this.attached?.decision.preferences.soundRange !== range) {
-      this.askAgain();
+      this.askAgainFor({ cause: "soundRangeChosen", atMs: positionMs(this.options.video) });
     }
   }
 
@@ -263,21 +309,62 @@ export class PlaybackSession {
     const isOffItsLadder =
       attached !== undefined && attached.decision.onLadder === undefined && !this.hasMovedDown;
     if (isOn && isOffItsLadder) {
-      this.askAgain();
+      this.askAgainFor({ cause: "soundRangeChosen", atMs: positionMs(this.options.video) });
     }
   }
 
   /**
-   * Asks for the film again for a sound chosen, letting go of the playback it replaces: an own one
-   * where it plays, a group's where the view says, the core having started it where the group is.
+   * Asks for the film again, why and from where again says (a sound chosen, or a view's own cause:
+   * a subtitle fetched, another track, the original), letting go of the playback it replaces; it
+   * starts where the view says (startAtMs).
    */
-  private askAgain(): void {
-    const atMs = positionMs(this.options.video);
-    const startAtMs = this.asking.ask.kind === "group" ? this.options.startAtMs : () => atMs;
+  askAgainFor(again: AskedFrom): void {
+    if (this.endedFor !== undefined) {
+      return;
+    }
+    const asked: SessionAsk = { again, isReopen: false };
     this.detach("replaced");
+    void this.askThenAttach(() => this.options.asks?.(asked) ?? askOnce(this.asking, again), asked);
+  }
+
+  /**
+   * Opens the playback again where at says, for cause: its player gave the film's own picture or
+   * sound up (CopyGivenUpCause), or its film can be read again after it could not (mediaBack), the
+   * playback it replaces let go of. The view's film stays shown meanwhile (reopening).
+   */
+  reopenAt(at: ReopenAt, cause: CopyGivenUpCause | "mediaBack"): void {
+    if (this.endedFor !== undefined) {
+      return;
+    }
+    this.detach("replaced");
+    this.reopen({ cause, atMs: at.positionMs, isPaused: at.isPaused, durationMs: at.durationMs });
+  }
+
+  /**
+   * Its film can be read again, the video at at: after it could not (mediaBack), opened again at
+   * once; after a load of it failed for good while the core said it could be read (loadFailed), by
+   * the backstop's bound and waits (LoadFailedAsks).
+   */
+  mediaBack(at: ReopenAt, why: "mediaBack" | "loadFailed"): void {
+    if (why === "loadFailed") {
+      this.loadFailedAsks.failed(at);
+    } else {
+      this.reopenAt(at, "mediaBack");
+    }
+  }
+
+  /**
+   * Asks again for a playback taken off where again says, the view's film shown meanwhile: by the
+   * view's asks where given, else waited out until the core answers (askUntilAnswered).
+   */
+  private reopen(again: AskedFrom): void {
+    this.become({ phase: "reopening", positionMs: again.atMs ?? 0 });
+    const asked: SessionAsk = { again, isReopen: true };
+    const { waitMs } = this.options;
     void this.askThenAttach(
-      () => askOnce(this.asking, { cause: "soundRangeChosen", atMs }),
-      startAtMs,
+      () =>
+        this.options.asks?.(asked) ?? askUntilAnswered(() => askOnce(this.asking, again), waitMs),
+      asked,
     );
   }
 
@@ -305,6 +392,7 @@ export class PlaybackSession {
       return;
     }
     this.endedFor = leftFor;
+    this.loadFailedAsks.stop();
     this.detach(leftFor);
     this.become({ phase: "ended" });
   }
@@ -319,30 +407,32 @@ export class PlaybackSession {
   /** Asks by ask, then attaches its decision at where startAtMs says; where it started, if it did. */
   private async askThenAttach(
     ask: () => Promise<PlaybackDecision>,
-    startAtMs: (decision: PlaybackDecision) => number,
+    asked: SessionAsk,
   ): Promise<number | undefined> {
     this.asks += 1;
-    const asked = this.asks;
-    this.become({ phase: "asking" });
+    const askedAs = this.asks;
+    if (!asked.isReopen) {
+      this.become({ phase: "asking" });
+    }
     try {
       const askedMs = performance.now();
       const decision = await ask();
       this.options.decided?.(decision, { askedMs, decidedMs: performance.now() });
-      if (asked !== this.asks || this.endedFor !== undefined) {
+      if (askedAs !== this.asks || this.endedFor !== undefined) {
         // Overtaken by another ask, or the session ended while it asked: let go of.
         leavePlayback(this.options.api, decision.mediaToken, this.endedFor ?? "replaced");
         return undefined;
       }
-      return this.attach(decision, startAtMs(decision));
+      return this.attach(decision, this.options.startAtMs(decision, asked));
     } catch (cause) {
-      if (asked === this.asks && this.endedFor === undefined) {
+      if (askedAs === this.asks && this.endedFor === undefined) {
         this.become({ phase: "notStarted", cause });
       }
       return undefined;
     }
   }
 
-  /** Starts the player on decision at startPositionMs, and its reports and interest. */
+  /** Starts the player on decision at startPositionMs, and its reports, interest and watches. */
   private attach(decision: PlaybackDecision, startPositionMs: number): number {
     const { viewsPlayer } = this.options;
     let failure: { failure: PlaybackFailure; whatFailed?: string | undefined } | undefined;
@@ -370,16 +460,20 @@ export class PlaybackSession {
           })
         : undefined;
     const reports = this.reportsOf(decision, startPositionMs, { ...player, movingDown });
-    const stopSaying = this.sayInterest(decision.mediaToken);
-    this.attached = { decision, playback, startPositionMs, reports, movingDown, stopSaying };
+    const stopInterest = this.sayInterest(decision.mediaToken);
+    const pause = watchPersonsPause(this.options.video);
+    const stopCopy = this.watchCopyGivenUp();
+    const stopSaying = (): void => {
+      stopInterest();
+      pause.stop();
+      stopCopy();
+    };
+    const { isPaused } = pause;
+    const attached = { decision, playback, startPositionMs, reports, movingDown, isPaused };
+    this.attached = { ...attached, stopSaying };
     this.hasMovedDown = false;
-    this.become({
-      phase: "playing",
-      decision,
-      delivery: deliveryOf(decision),
-      playback,
-      startPositionMs,
-    });
+    const delivery = deliveryOf(decision);
+    this.become({ phase: "playing", decision, delivery, playback, startPositionMs });
     return startPositionMs;
   }
 
@@ -419,6 +513,16 @@ export class PlaybackSession {
     });
   }
 
+  /** Opens the playback again where its copy was given up, where the rules say (whenCopyGivenUp). */
+  private watchCopyGivenUp(): () => void {
+    if (!this.options.rules.shouldReopenWhenCopyGivenUp) {
+      return () => undefined;
+    }
+    return whenCopyGivenUp(this.options.video, (at, cause) => {
+      this.reopenAt(at, cause);
+    });
+  }
+
   /** Says what the player wants of the chunks, where the rules say it (D309). */
   private sayInterest(mediaToken: string): () => void {
     if (!this.options.rules.shouldSendInterest) {
@@ -451,7 +555,7 @@ export class PlaybackSession {
       video,
       {
         mediaToken,
-        resumePositionMs: 0,
+        resumePositionMs: this.options.isStartAResume === true ? startPositionMs : 0,
         startPositionMs,
         readLinkKbps: player.readLinkKbps,
         hasFailed: player.hasFailed,
@@ -498,15 +602,12 @@ export class PlaybackSession {
     }
     this.lastReopenMs = nowMs;
     const atMs = reports.lastPositionMs();
+    // Paused or playing as the person left it (the owner's test, 2026-10-18: "Press play to carry
+    // on" could not be done, the video still playing).
+    const isPaused = this.attached?.isPaused() ?? false;
     // Lost, so not let go of: the core has nothing to let go.
     this.detachAll(undefined);
-    this.become({ phase: "reopening", positionMs: atMs });
-    const { waitMs } = this.options;
-    // A group's is started where the view says, the core having started it where the group is.
-    void this.askThenAttach(
-      () => askUntilAnswered(() => askOnce(this.asking, { cause: gone, atMs }), waitMs),
-      this.asking.ask.kind === "group" ? this.options.startAtMs : () => atMs,
-    );
+    this.reopen({ cause: gone, atMs, isPaused });
   }
 
   /** Takes the playback off the video, letting go of it for leftFor. */

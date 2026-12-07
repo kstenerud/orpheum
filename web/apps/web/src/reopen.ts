@@ -1,17 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { ChannelClosedError, SilentRequestError, timedAsk, type AskTiming } from "@orpheum/sdk";
-
-/**
- * Where a playback the server lost was, and whether its person had it paused: where the one opened
- * in its place starts, and whether it plays at once.
- */
-export interface ReopenAt {
-  readonly positionMs: number;
-  readonly isPaused: boolean;
-  /** The film's length, where its video knows it: a start near its end asks nothing ahead (D633). */
-  readonly durationMs?: number | undefined;
-}
+import {
+  ChannelClosedError,
+  SilentRequestError,
+  timedAsk,
+  type AskTiming,
+  type ReopenAt,
+} from "@orpheum/sdk";
 
 /** Whether video is paused, and the film's length where it knows it, for a ReopenAt from it. */
 export function pausedAndLengthOf(
@@ -35,6 +30,7 @@ export {
   reopenWaitsMs,
   type AskAttempt,
   type AskTiming,
+  type ReopenAt,
 } from "@orpheum/sdk";
 
 /** The names a SilentRequestError and a ChannelClosedError of any copy of the SDK carry. */

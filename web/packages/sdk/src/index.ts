@@ -434,11 +434,13 @@ export {
 export {
   askUntilAnswered,
   isPlaybackGone,
+  mediaBackAfterFailureMs,
   reopenAtMostEveryMs,
   reopenWaitsMs,
   timedAsk,
   type AskAttempt,
   type AskTiming,
+  type ReopenAt,
 } from "./playback-reopen.ts";
 export {
   mayPass,

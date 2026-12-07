@@ -77,6 +77,7 @@ export const guestRules: PlaybackRules = {
   shouldReopenWhenGone: true,
   shouldSendInterest: true,
   shouldLetGoAtEnd: false,
+  shouldReopenWhenCopyGivenUp: false,
 };
 
 /** None of a person's own presses: the Chromecast has none, and only follows the group. */

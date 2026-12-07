@@ -49,12 +49,9 @@ import { NoSessionHere, SessionOver, usePastedLinks } from "./together-viewer-ou
 import { Loaded } from "./loaded.tsx";
 import { TogetherDebug } from "./together-debug.tsx";
 import { TogetherNews } from "./together-news.tsx";
+import type { PlayerSeen } from "@orpheum/player";
 import { useNotesTheGroupsFilmShown } from "./playing-here.ts";
-import {
-  useGroupFilmPlayback,
-  type GroupFilmShown,
-  type GuestsPlayerSeen,
-} from "./together-film-session.ts";
+import { useGroupFilmPlayback, type GroupFilmShown } from "./together-film-session.ts";
 import { viewersStartOf, viewersStartPlace } from "./together-start.ts";
 import { startNeededMemory } from "./start-needed.ts";
 import { useFollowing, type Following } from "./together-viewer-following.ts";
@@ -499,7 +496,7 @@ function GroupFilmPlays(
   props: GroupFilmOf & {
     readonly shown: GroupFilmShown;
     readonly sound: GuestFilm["sound"];
-    readonly player: GuestsPlayerSeen;
+    readonly player: PlayerSeen;
   },
 ): JSX.Element {
   const { connection } = props.following;
@@ -614,8 +611,8 @@ interface GuestFilm {
   readonly startsAheadAtMs: number | undefined;
   /** The membership's authorization, by which the guest's menus tell the playback its sound. */
   readonly headers: Readonly<Record<string, string>>;
-  /** What the player tells its playback session: its link and its failure (GuestsPlayerSeen). */
-  readonly player: GuestsPlayerSeen;
+  /** What the player tells its playback session: its link and its failure (PlayerSeen). */
+  readonly player: PlayerSeen;
   readonly sound: GuestSoundOf; // the guest's range and boost (D598 §2)
 }
 
@@ -663,7 +660,7 @@ function GuestStalls(props: FilmParts): JSX.Element {
  * failed player's page reporting no stall (D533 §3).
  */
 function ToldTheSession(
-  props: Pick<FilmParts, "readLinkKbps" | "failure"> & { readonly player: GuestsPlayerSeen },
+  props: Pick<FilmParts, "readLinkKbps" | "failure"> & { readonly player: PlayerSeen },
 ): null {
   const { player, readLinkKbps, failure } = props;
   useEffect(() => {

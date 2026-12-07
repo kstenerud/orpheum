@@ -76,6 +76,7 @@ export const castRules: PlaybackRules = {
   shouldReopenWhenGone: true,
   shouldSendInterest: true,
   shouldLetGoAtEnd: true,
+  shouldReopenWhenCopyGivenUp: false,
 };
 
 /** A film's sound and subtitles, as its remote works them. */
@@ -518,7 +519,7 @@ export class CastDevice {
       media: { authorization: `Bearer ${token}`, fetch: reached.fetch },
       rules: castRules,
       nowMs: () => this.nowMs(),
-      startAtMs: (decision) => atMs ?? decision.resumePositionMs,
+      startAtMs: (decision, asked) => asked.again?.atMs ?? atMs ?? decision.resumePositionMs,
       starting: (decision, startPositionMs) => this.starting(fileId, decision, startPositionMs),
       warmUps: this.nextWarm,
       startsFilm: this.options.startsFilm,

@@ -3,6 +3,7 @@
 import "./play.css";
 import "./play-words.ts";
 
+import { watchPersonsPause } from "@orpheum/player";
 import type { CannotKeepUp } from "@orpheum/sdk";
 import {
   createContext,
@@ -34,7 +35,7 @@ import { ReopeningNote } from "./reopening-note.tsx";
 import type { TellMediaBack } from "./playback-failure.ts";
 import { pausedAndLengthOf, type ReopenAt } from "./reopen.ts";
 import type { LadderOffer } from "./moving-down.ts";
-import { usePlayState, watchPersonsPause } from "./play-state.ts";
+import { usePlayState } from "./play-state.ts";
 import { usePlayerCommands } from "./player-commands.ts";
 import { fillTheScreen, useStageFillingAsTheDeviceHasIt } from "./film-fullscreen.ts";
 import { followFilmVolume } from "./film-volume.ts";

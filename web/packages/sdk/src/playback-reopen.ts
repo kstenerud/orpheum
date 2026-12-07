@@ -28,6 +28,23 @@ export const reopenWaitsMs: readonly number[] = [1000, 2000, 4000, 8000, 15_000,
 export const reopenAtMostEveryMs = 60_000;
 
 /**
+ * Where a playback the server lost was, and whether its person had it paused: where the one opened
+ * in its place starts, and whether it plays at once.
+ */
+export interface ReopenAt {
+  readonly positionMs: number;
+  readonly isPaused: boolean;
+  /** The film's length, where its video knows it: a start near its end asks nothing ahead (D633). */
+  readonly durationMs?: number | undefined;
+}
+
+/**
+ * How long after a failed ask whether a film can be read again a player asks again, and how long a
+ * playback whose load failed again within reopenAtMostEveryMs waits before it is asked for again.
+ */
+export const mediaBackAfterFailureMs = 10_000;
+
+/**
  * One attempt an ask makes to reach the server: how long it took, on the caller's clock, and what
  * happened, "ok" or a failure's words (failureText). For a playback's start timing (play.tsx,
  * play-start-timing.ts), which a slow one tells the core's log, each attempt and all (VQ137).

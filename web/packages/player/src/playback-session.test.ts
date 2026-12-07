@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
 // @vitest-environment happy-dom
 
-import { apiPrefix, createApi, NextWarmUp } from "@orpheum/sdk";
+import {
+  apiPrefix,
+  createApi,
+  NextWarmUp,
+  requestPlayback,
+  type PlaybackDecision,
+} from "@orpheum/sdk";
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { ChunkedPlayback } from "./chunked.ts";
+import { playerFoundUnplayableEvent, type ChunkedPlayback } from "./chunked.ts";
 import type { PlaybackAsk } from "./playback-ask.ts";
 import {
   openPlaybackSession,
@@ -24,6 +30,7 @@ const noneOfTheAnswers: PlaybackRules = {
   shouldReopenWhenGone: false,
   shouldSendInterest: false,
   shouldLetGoAtEnd: true,
+  shouldReopenWhenCopyGivenUp: false,
 };
 
 /** A video holding its film's media at one minute, playing. */
@@ -95,7 +102,12 @@ function sessionOf(
     media: {},
     rules: options.rules ?? noneOfTheAnswers,
     nowMs: () => 0,
-    startAtMs: (decision) => decision.resumePositionMs,
+    // As its page starts it: a guest's where the core says; a cast's receiver's own ask again where
+    // it was asked from, else where the core says.
+    startAtMs: (decision, asked) =>
+      ask.kind === "group"
+        ? decision.resumePositionMs
+        : (asked.again?.atMs ?? decision.resumePositionMs),
     startsFilm: (_video, url, player) => {
       started.push(`${new URL(url).pathname} at ${String(player.startPositionS)} s`);
       return {
@@ -110,6 +122,37 @@ function sessionOf(
 }
 
 const own: PlaybackAsk = { kind: "own", fileId: 7, itemId: 70, cause: "playPage" };
+
+/** The causes of the own asks, in order. */
+function ownCauses(asked: readonly Asked[]): unknown[] {
+  return asked.filter((each) => each.what === "POST /playback").map((each) => each.body["cause"]);
+}
+
+/** A page's own asking of file 7, the core deciding its nth ask at page-<n>, starting at 9 s. */
+function pageAsking(): () => Promise<PlaybackDecision> {
+  let n = 0;
+  const api = createApi({
+    origin: "https://core.example",
+    getToken: () => "token",
+    fetch: () => {
+      n += 1;
+      const url = `/media/page-${String(n)}.m3u8`;
+      return Promise.resolve(
+        Response.json({
+          url,
+          resumePositionMs: 9000,
+          mediaToken: `page-${String(n)}`,
+          delivery: "converted",
+          onLadder: { url, startAtBps: 0 },
+          preferences: { soundRange: "full" },
+          playbackId: n,
+        }),
+      );
+    },
+  });
+  const formats = { audioCodecs: [], containers: [], subtitleFormats: [], videoCodecs: [] };
+  return () => requestPlayback(api, { fileId: 7, playableFormats: formats, cause: "playPage" });
+}
 
 /** What was asked, by method, path and reason. */
 function whats(asked: readonly Asked[]): string[] {
@@ -191,6 +234,64 @@ describe("a playback session (playback-assembled-once.md §2)", () => {
     expect(
       asked.filter((each) => each.what === "POST /playback").map((each) => each.body["cause"]),
     ).toEqual(["playPage", "soundRangeChosen"]);
+  });
+
+  it("opens its own film again where its own picture was given up, at the twin, where its rules say so (D323 §2)", async () => {
+    const video = playingVideo();
+    const rules = { ...noneOfTheAnswers, shouldReopenWhenCopyGivenUp: true };
+    const { asked, started, session } = sessionOf(own, { rules, more: { video } });
+    await session.started;
+    video.dispatchEvent(
+      new CustomEvent(playerFoundUnplayableEvent, {
+        detail: { qualityKbps: 3096, positionMs: 420_500, isFilmsOwnPicture: true },
+      }),
+    );
+    await expect.poll(() => started).toHaveLength(2);
+    expect(started[1]).toBe("/media/7-2.m3u8 at 420.5 s");
+    expect(ownCauses(asked)).toEqual(["playPage", "ownPictureGivenUp"]);
+    expect(whats(asked)).toContain("DELETE /playback/media-1 replaced");
+  });
+
+  it("leaves a copy given up to its view where its rules do not open it again", async () => {
+    const video = playingVideo();
+    const { asked, session } = sessionOf(own, { more: { video } });
+    await session.started;
+    video.dispatchEvent(
+      new CustomEvent(playerFoundUnplayableEvent, {
+        detail: { qualityKbps: 3096, positionMs: 420_500, isFilmsOwnPicture: true },
+      }),
+    );
+    // Asked again for another cause, as a mark the given up copy would have been asked before.
+    session.mediaBack({ positionMs: 30_000, isPaused: false }, "mediaBack");
+    await expect.poll(() => ownCauses(asked)).toHaveLength(2);
+    expect(ownCauses(asked)).toEqual(["playPage", "mediaBack"]);
+  });
+
+  it("opens its film again where its media is back, saying so (D528)", async () => {
+    const { asked, started, session } = sessionOf(own);
+    await session.started;
+    session.mediaBack({ positionMs: 30_000, isPaused: false }, "mediaBack");
+    await expect.poll(() => started).toHaveLength(2);
+    expect(started[1]).toBe("/media/7-2.m3u8 at 30 s");
+    expect(ownCauses(asked)).toEqual(["playPage", "mediaBack"]);
+  });
+
+  it("asks by its page's asking where the page gives one, telling it whether it opens one again", async () => {
+    const seen: string[] = [];
+    const pageAsks = pageAsking();
+    const { started, session } = sessionOf(own, {
+      more: {
+        asks: (asked) => {
+          seen.push(`${asked.again?.cause ?? "first"} ${String(asked.isReopen)}`);
+          return pageAsks();
+        },
+      },
+    });
+    await session.started;
+    session.mediaBack({ positionMs: 30_000, isPaused: false }, "mediaBack");
+    await expect.poll(() => started).toHaveLength(2);
+    expect(seen).toEqual(["first false", "mediaBack true"]);
+    expect(started).toEqual(["/media/page-1.m3u8 at 9 s", "/media/page-2.m3u8 at 30 s"]);
   });
 
   it("asks nothing for the range it already plays at", async () => {

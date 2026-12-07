@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { PlaybackFailure } from "@orpheum/player";
-import { reportFailure, type Api, type components } from "@orpheum/sdk";
+import { mediaBackAfterFailureMs, reportFailure, type Api, type components } from "@orpheum/sdk";
 import { useCallback, useEffect, useEffectEvent, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -126,8 +126,9 @@ export const mediaBackWaitSeconds = 20;
 /** How long after an answer that it still cannot be read the player asks again. */
 export const mediaBackAskAgainMs = 2_000;
 
-/** How long after an ask that failed the player asks again. */
-export const mediaBackAfterFailureMs = 10_000;
+// How long after an ask that failed the player asks again: the SDK's, which the player's playback
+// session waits too before it asks again for a playback whose load failed again (LoadFailedAsks).
+export { mediaBackAfterFailureMs };
 
 /**
  * Asks whether the file can be read again while isUnreachable, each ask held by the server until it

@@ -157,13 +157,18 @@ export {
   deliveryOf,
   openPlaybackSession,
   PlaybackSession,
+  type AskedFrom,
   type PlaybackRules,
   type PlaybackSessionOptions,
   type DecisionTimes,
   type PlaybackState,
+  type SessionAsk,
   type StartingOptions,
   type ViewsPlayer,
 } from "./playback-session.ts";
+export { loadFailedAsksAtMost } from "./load-failed-asks.ts";
+export { watchPersonsPause, whenCopyGivenUp, type CopyGivenUpCause } from "./persons-pause.ts";
+export { PlayerSeen } from "./player-seen.ts";
 export type {
   AskedAgain,
   OwnAskAdded,
