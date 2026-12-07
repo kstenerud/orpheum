@@ -1,5 +1,5 @@
 {
-  "about": "The web client's transport bounds that must keep to the core's: internal/core/rtcapi's client_limits_internal_test.go holds the core's constants to them, and rtcapitest's grant_internal_test.go its test client's grant. web/packages/sdk/src/rtc-request.ts (maxMessageBytes, grantEvery), rtc-transport-link.ts (clientConnections, requestsPerConnection) and rtc-connect.ts (gatherAfterReflexiveMs) are to be held to it by their own tests reading this file, so a bound changed on one side alone fails a test (D642). Until those tests are written the client's side is not held.",
+  "about": "The web client's transport bounds that must keep to the core's: internal/core/rtcapi's client_limits_internal_test.go holds the core's constants to them, and rtcapitest's grant_internal_test.go its test client's grant. web/packages/sdk/src/rtc-request.ts (maxMessageBytes, grantEvery), rtc-transport-link.ts (clientConnections, requestsPerConnection) and rtc-connect.ts (gatherAfterReflexiveMs) are held to it by their own tests reading this file, so a bound changed on one side alone fails a test (D642).",
   "maxMessageBytes": 65536,
   "clientConnections": 2,
   "requestsPerConnection": 12,

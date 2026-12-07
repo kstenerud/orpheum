@@ -1,5 +1,5 @@
 {
-  "about": "What the web client and player use before they have read the settings, each the starting value of the setting it stands in for: internal/core/settings's tests hold each setting's start to it (start_test.go, settings_test.go). web/packages/sdk/src/ready-ahead.ts (readyAheadOfNextChunkPercent), web/apps/web/src/polling.ts (backgroundChangeWaits) and web/packages/player/src/abr-choice.ts (linkShareForQuality) are to be held to it by their own tests reading this file, so a start changed on one side alone fails a test (D642). Until those tests are written the client's side is not held.",
+  "about": "What the web client and player use before they have read the settings, each the starting value of the setting it stands in for: internal/core/settings's tests hold each setting's start to it (start_test.go, settings_test.go). web/packages/sdk/src/ready-ahead.ts (readyAheadOfNextChunkPercent), web/apps/web/src/polling.ts (backgroundChangeWaits) and web/packages/player/src/abr-choice.ts (linkShareForQuality) are held to it by their own tests reading this file, so a start changed on one side alone fails a test (D642).",
   "readyAheadOfNextChunkPercent": 150,
   "backgroundChangeWaits": {
     "firstMs": 2000,

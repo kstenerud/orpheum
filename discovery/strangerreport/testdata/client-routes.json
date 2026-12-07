@@ -1,5 +1,5 @@
 {
-  "about": "The web client's routes, the pages a stranger's problem report may name. discovery/strangerreport's ClientRoutes takes each pattern and each path (internal/core/api stranger_problems_internal_test.go); web/apps/web/src/router.ts is to route exactly these patterns and these paths, held by its own test reading this file, so a route added on one side alone fails a test (D642). Until that test is written the client's side is not held.",
+  "about": "The web client's routes, the pages a stranger's problem report may name. discovery/strangerreport's ClientRoutes takes each pattern and each path (internal/core/api stranger_problems_internal_test.go); web/apps/web/src/router.ts routes each of them, held by core-twins.test.ts beside it reading this file (D642). The reverse, a route the client adds that is not here, is held by no test: a report from such a page is refused until its pattern is added.",
   "patterns": [
     "^/$",
     "^/films/?$",
@@ -39,7 +39,7 @@
   ],
   "paths": [
     "/welcome/discovery",
-    "/settings/sound-timing",
+    "/settings/slow-links",
     "/play/17"
   ]
 }
