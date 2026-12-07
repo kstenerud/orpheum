@@ -15,12 +15,6 @@ type runTracker struct {
 	mutex sync.Mutex
 	// storeByDir is each store's chunks and runs, by its directory (StoreDir); guarded by mutex.
 	storeByDir map[string]*storeRuns
-	// evictedOnAt is when a run was last evicted from each node, by its id (capacity.go); guarded by
-	// mutex.
-	evictedOnAt map[int64]time.Time
-	// heldBackOnAt is when each node's other work was last held back for a played encode behind
-	// playback, by its id (capacity.go); guarded by the mutex.
-	heldBackOnAt map[int64]time.Time
 	// watchesByDir are the watches on a store's file being made (MadeWatch), by its directory; apart
 	// from storeByDir, whose stores are forgotten with a run's watcher still waiting. Guarded by mutex.
 	watchesByDir map[string]map[*MadeWatch]struct{}
@@ -76,7 +70,7 @@ func (each *run) willMake(n int) bool { return n > each.madeThrough && n <= each
 
 func newRunTracker() *runTracker {
 	return &runTracker{
-		storeByDir: map[string]*storeRuns{}, evictedOnAt: map[int64]time.Time{}, heldBackOnAt: map[int64]time.Time{},
+		storeByDir:   map[string]*storeRuns{},
 		watchesByDir: map[string]map[*MadeWatch]struct{}{},
 		timing:       startingChunkTiming(),
 	}

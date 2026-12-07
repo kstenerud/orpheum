@@ -219,6 +219,7 @@ func TestKeepRunSpeed_FiguresOutlastAReopenedCacheAndStartOverOnANewKey(t *testi
 // each, so a test sees a hold come before the run it is for is given, and how many times the hold
 // was ended. It holds nothing back for an encode behind playback.
 type measuringHold struct {
+	Preemptions
 	sent       chan nodeproto.Command
 	holds      []time.Time
 	sentAtEach []int
@@ -296,8 +297,8 @@ func TestHandleMakeChunks_APlayedRunNotYetMeasuredHoldsItsNodesOtherWorkBackForI
 		service.exchanges.Handle(jobs.KindMakeChunks, service.Assignee(nodestest.NewResolver().Of(nil)))
 		service.encoders = start.encoders
 		keepRuns(t, service, start.runs...)
-		hold := &measuringHold{sent: node.sent}
-		service.holdBack = hold
+		hold := &measuringHold{Preemptions: service.preemptions, sent: node.sent}
+		service.preemptions = hold
 		if start.isPictured {
 			openTrickplayOf(t, service, 1)
 		}
@@ -349,8 +350,8 @@ func givenToMeasure(t *testing.T) (*Service, *measuringHold, nodeproto.Command) 
 	service, _ := chunksFixture(t, newFakeQueue(), node)
 	service.exchanges.Handle(jobs.KindMakeChunks, service.Assignee(decidingResolver{}))
 	service.encoders = triedAt(kindTried("h264", 8, 1080, 200, 600))
-	hold := &measuringHold{sent: node.sent}
-	service.holdBack = hold
+	hold := &measuringHold{Preemptions: service.preemptions, sent: node.sent}
+	service.preemptions = hold
 	grid := mustGrid(t, service)
 	quality := Stream{Kind: nodeproto.StreamQuality, Quality: qualities.Quality{Kbps: 4000, Height: 1080}}
 	encoded, err := json.Marshal(runArgs{FirstChunk: 0, LastChunk: grid.chunkAt(2 * nodeproto.SpeedWindowFilmMs)})

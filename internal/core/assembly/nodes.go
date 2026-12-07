@@ -98,7 +98,7 @@ func (services *Services) openNodeWork(parts Parts) {
 		})
 		services.nodes = services.NodeChannel
 	}
-	services.Exchanges = openExchanges(services.nodes, parts)
+	services.Exchanges = openExchanges(services.nodes, services.Queue, parts)
 	services.Scans = openScans(services, parts)
 	services.scanSchedule = library.NewScanSchedule(
 		parts.Database, services.Scans, parts.Settings, parts.Clock, parts.Logger)
@@ -189,11 +189,12 @@ func askForAPassOnNewFiles(ingester *library.Ingester, passes passOwer) {
 }
 
 // openExchanges are how the server gives its nodes work and takes their word on it, wired to the
-// node channel and the job runners (D234 §7).
-func openExchanges(channel Nodes, parts Parts) *nodes.Exchanges {
+// node channel and the job runners (D234 §7), and cancelling a job cut for room through the queue
+// (D250 §6).
+func openExchanges(channel Nodes, queue *jobs.Queue, parts Parts) *nodes.Exchanges {
 	exchanges := nodes.NewExchanges(nodes.ExchangeParts{
 		Sender: channel, Clock: parts.Clock, Random: parts.Random, Logger: parts.Logger, Cache: parts.Cache,
-		Settings: parts.Settings, Rooms: channel,
+		Settings: parts.Settings, Rooms: channel, Jobs: queue,
 	})
 	channel.SetResultSink(exchanges)
 	channel.SetTrickplaySheets(exchanges)

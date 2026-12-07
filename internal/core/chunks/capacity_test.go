@@ -13,6 +13,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/chunks/qualities"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 )
 
@@ -226,15 +227,29 @@ func TestKeepRunsFast_EvictsARunASeekLeftThoughItsQualityIsStillPlayed(t *testin
 	}
 }
 
-// holding records the node's holds, each stopping stopped jobs.
+// holding records the node's holds, each stopping stopped jobs and, when it stops any, marking the
+// node held back at the clock's now, as the exchanges do. Its other preemptions are the exchanges'
+// (heldBy).
 type holding struct {
+	Preemptions
+	clock   clock.Clock
 	stopped int
 	holds   []time.Time
+	heldAt  time.Time
+}
+
+// heldBy has service's node 1 held back by hold, its other preemptions still the service's.
+func heldBy(service *Service, hold *holding) {
+	hold.Preemptions, hold.clock = service.preemptions, service.clock
+	service.preemptions = hold
 }
 
 func (hold *holding) HoldBackFor(_ context.Context, nodeID int64, until time.Time) int {
 	if nodeID == 1 {
 		hold.holds = append(hold.holds, until)
+	}
+	if hold.stopped > 0 {
+		hold.heldAt = hold.clock.Now()
 	}
 	return hold.stopped
 }
@@ -242,6 +257,15 @@ func (hold *holding) HoldBackFor(_ context.Context, nodeID int64, until time.Tim
 func (*holding) HoldBackToMeasure(context.Context, int64, time.Time) int { return 0 }
 
 func (*holding) EndHoldToMeasure(context.Context, int64) {}
+
+func (hold *holding) LastRoomGivenOn(nodeID int64) time.Time {
+	if cut := hold.Preemptions.LastRoomGivenOn(nodeID); cut.After(hold.heldAt) {
+		return cut
+	}
+	return hold.heldAt
+}
+
+func (hold *holding) LastHeldBackOn(int64) time.Time { return hold.heldAt }
 
 // gpuEncoders say node 1 encodes on a GPU.
 type gpuEncoders struct{}
@@ -261,7 +285,7 @@ func TestKeepRunsFast_APlayedEncodeBehindPlaybackHoldsItsNodeBackBeforeAnyRunIsE
 	t.Parallel()
 	stage := newCapacityStage(t)
 	hold := &holding{stopped: 1}
-	stage.service.holdBack = hold
+	heldBy(stage.service, hold)
 	stage.progress(t, 3, 1.05, func(string) bool { return true })
 	if want := stage.clock.Now().Add(speedWindow); len(hold.holds) != 1 || !hold.holds[0].Equal(want) {
 		t.Errorf("the holds = %v; want one, until %v", hold.holds, want)
@@ -284,7 +308,8 @@ func TestKeepRunsFast_HoldsBackANodeThatEncodesOnAGPUToo(t *testing.T) {
 	t.Parallel()
 	onGPU := newCapacityStage(t)
 	hold := &holding{stopped: 1}
-	onGPU.service.holdBack, onGPU.service.encoders = hold, gpuEncoders{}
+	onGPU.service.encoders = gpuEncoders{}
+	heldBy(onGPU.service, hold)
 	onGPU.progress(t, 3, 1.05, func(string) bool { return true })
 	if want := onGPU.clock.Now().Add(speedWindow); len(hold.holds) != 1 || !hold.holds[0].Equal(want) {
 		t.Errorf("on a GPU, the holds = %v; want one, until %v", hold.holds, want)
@@ -326,7 +351,7 @@ func TestKeepRunsFast_HoldsBackOnTheEvidenceAJumpIsJudgedOn(t *testing.T) {
 	}
 	stage := newCapacityStage(t)
 	hold := &holding{stopped: 1}
-	stage.service.holdBack = hold
+	heldBy(stage.service, hold)
 	stage.sampleTwoChunks(t, 3, 1.05)
 	if want := stage.clock.Now().Add(speedWindow); len(hold.holds) != 1 || !hold.holds[0].Equal(want) {
 		t.Errorf("behind over two chunks made, the holds = %v; want one, until %v", hold.holds, want)
@@ -336,7 +361,7 @@ func TestKeepRunsFast_HoldsBackOnTheEvidenceAJumpIsJudgedOn(t *testing.T) {
 	}
 
 	unheld := newCapacityStage(t)
-	unheld.service.holdBack = &holding{stopped: 0}
+	heldBy(unheld.service, &holding{stopped: 0})
 	unheld.sampleTwoChunks(t, 3, 1.05)
 	if len(unheld.queue.cancelledJobs) != 0 {
 		t.Errorf("with nothing to pause, behind over two chunks made, the jobs cancelled = %v; want none: "+
@@ -354,7 +379,7 @@ func TestKeepRunsFast_ARunNoOneWantsHoldsNothingBack(t *testing.T) {
 	t.Parallel()
 	stage := newCapacityStage(t)
 	hold := &holding{stopped: 1}
-	stage.service.holdBack = hold
+	heldBy(stage.service, hold)
 	stage.progress(t, 0.5, 0.5, func(string) bool { return false })
 	if len(hold.holds) != 0 {
 		t.Errorf("for runs no one wants, the holds = %v; want none", hold.holds)
@@ -366,11 +391,11 @@ func TestKeepRunsFast_ARunNoOneWantsHoldsNothingBack(t *testing.T) {
 func TestNewService_HoldsANodeBackThroughItsExchanges(t *testing.T) {
 	t.Parallel()
 	service, _ := chunksFixture(t, newFakeQueue(), fakeNode{})
-	if service.holdBack == nil || service.holdBack != HoldBack(service.exchanges) {
-		t.Errorf("the service holds back through %v; want its exchanges", service.holdBack)
+	if service.preemptions == nil || service.preemptions != Preemptions(service.exchanges) {
+		t.Errorf("the service holds back through %v; want its exchanges", service.preemptions)
 	}
-	if bare := NewService(Parts{}); bare.holdBack != nil {
-		t.Errorf("with no exchanges, the service holds back through %v; want nothing", bare.holdBack)
+	if bare := NewService(Parts{}); bare.preemptions != nil {
+		t.Errorf("with no exchanges, the service holds back through %v; want nothing", bare.preemptions)
 	}
 }
 
@@ -430,7 +455,7 @@ func TestKeepRunsFast_AHoldThatDidNotHelpIsNotTakenAgainAndARunIsEvicted(t *test
 	t.Parallel()
 	stage := newCapacityStage(t)
 	hold := &holding{stopped: 1}
-	stage.service.holdBack = hold
+	heldBy(stage.service, hold)
 	stage.progress(t, 3, 1.05, func(string) bool { return true })
 	// progress samples over 15 s before the watch looks: this look comes as the hold ends.
 	stage.clock.Advance(speedWindow - 15*time.Second)
@@ -445,7 +470,7 @@ func TestKeepRunsFast_AHoldThatDidNotHelpIsNotTakenAgainAndARunIsEvicted(t *test
 
 	helped := newCapacityStage(t)
 	again := &holding{stopped: 1}
-	helped.service.holdBack = again
+	heldBy(helped.service, again)
 	helped.progress(t, 3, 1.05, func(string) bool { return true })
 	helped.clock.Advance(2 * speedWindow)
 	helped.progress(t, 3, 1.05, func(string) bool { return true })

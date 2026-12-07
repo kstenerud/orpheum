@@ -173,7 +173,7 @@ const measuringHoldMost = 90 * time.Second
 // person's first play is worth more than a fair reading, and the start-up speed trials' estimate
 // serves until one comes. The run goes beside the film's trickplay, and is not kept.
 func (service *Service) holdBackToMeasure(ctx context.Context, job jobs.Job, film cutFilm, run storedRun) {
-	if service.holdBack == nil || service.encoders == nil || job.Priority < jobs.PriorityPlayNow ||
+	if service.preemptions == nil || service.encoders == nil || job.Priority < jobs.PriorityPlayNow ||
 		run.stream.Kind != nodeproto.StreamQuality ||
 		film.grid.endMs(run.LastChunk)-film.grid.StartsMs[run.FirstChunk] < nodeproto.SpeedWindowFilmMs {
 		return
@@ -199,7 +199,7 @@ func (service *Service) holdBackToMeasure(ctx context.Context, job jobs.Job, fil
 	}
 	until := service.clock.Now().Add(wait)
 	service.measuring.measure(nodeID, runAt{storeDir: run.dir(), firstChunk: run.FirstChunk})
-	stopped := service.holdBack.HoldBackToMeasure(ctx, nodeID, until)
+	stopped := service.preemptions.HoldBackToMeasure(ctx, nodeID, until)
 	service.logger.InfoContext(ctx, "held a node's other work back to measure a played run alone",
 		slogx.EventKey, "playedRunHoldStarted", "nodeId", nodeID,
 		"jobId", job.ID, "stream", run.stream.Name(), "stoppedCount", stopped, "heldBackUntil", until)
@@ -270,11 +270,11 @@ func (runs *measuredRuns) isMeasuredDone(nodeID int64, run runAt) bool {
 // endMeasuring lifts the hold to measure on nodeID when it was for the run of command, whose window
 // is made or which ended (D573): the work held is given again then, not at the hold's estimate.
 func (service *Service) endMeasuring(ctx context.Context, nodeID int64, command nodeproto.MakeChunks) {
-	if service.holdBack == nil ||
+	if service.preemptions == nil ||
 		!service.measuring.isMeasuredDone(nodeID, runAt{storeDir: command.StoreDir, firstChunk: command.FirstChunk}) {
 		return
 	}
-	service.holdBack.EndHoldToMeasure(ctx, nodeID)
+	service.preemptions.EndHoldToMeasure(ctx, nodeID)
 	service.logger.InfoContext(ctx, "ended the hold to measure a played run: its speed window is made or it ended",
 		slogx.EventKey, "playedRunHoldEnded",
 		"nodeId", nodeID, "storeDir", command.StoreDir)

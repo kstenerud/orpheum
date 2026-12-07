@@ -105,13 +105,15 @@ type Exchanges struct {
 	stopping    map[string]time.Time // guarded by mutex
 	disks       DiskStalls           // guarded by mutex
 	quickPasses QuickPasses          // guarded by mutex
-	// heldBackUntil is, by node, until when it is given only played work: its played encode, in
-	// software, fell behind playback (D324 §5, HoldBackFor).
-	heldBackUntil map[int64]time.Time // guarded by mutex
-	// measuringUntil is, by node, until when it is given only played work for a played run's speed
-	// window to be measured alone (D572, HoldBackToMeasure): apart from heldBackUntil, so the window's
-	// end lifts it (EndHoldToMeasure) and never shortens a hold for an encode behind playback (D573).
-	measuringUntil map[int64]time.Time // guarded by mutex
+	// heldUntil is, by node and by reason, until when it is given only played work: its played encode,
+	// in software, fell behind playback (D324 §5, HoldBackFor), or a played run's speed window is
+	// measured alone (D572, HoldBackToMeasure). Each reason's is kept apart, so a window's end lifts
+	// its own (EndHoldToMeasure) and never shortens a hold for an encode behind playback (D573).
+	heldUntil map[int64]map[holdReason]time.Time // guarded by mutex
+	// roomGiven is, by node, when it last gave room for the work it plays (preempt.go).
+	roomGiven map[int64]roomGiven // guarded by mutex
+	// jobs cancels a job for room (CancelForRoom); nil cancels none.
+	jobs JobCancelling
 	// fasterWorkAt is when work above the slow tier last came for each device of a node's, by
 	// deviceOfNode: until fasterWorkKeepsTheLastReader after, slow work leaves it the last reader.
 	fasterWorkAt map[string]time.Time // guarded by mutex
@@ -130,6 +132,8 @@ type ExchangeParts struct {
 	Settings Settings
 	// Rooms are what each node can run at once: Service.
 	Rooms Rooms
+	// Jobs cancel a job whose run is cut for room on its node (CancelForRoom, D250 §6): jobs.Queue.
+	Jobs JobCancelling
 }
 
 // Recorder records what a node's result on one kind of work establishes, by the content its echoed
@@ -203,10 +207,10 @@ var ErrNodeRestarted = fmt.Errorf("the node started again: %w", ErrWorkLost)
 func NewExchanges(parts ExchangeParts) *Exchanges {
 	return &Exchanges{
 		sender: parts.Sender, clock: parts.Clock, random: parts.Random, logger: parts.Logger, cache: parts.Cache,
-		settings: parts.Settings, rooms: parts.Rooms,
+		settings: parts.Settings, rooms: parts.Rooms, jobs: parts.Jobs,
 		recorders: make(map[nodeproto.CommandType]Recorder),
-		attempts:  map[string]*heldAttempt{}, assignees: map[jobs.Kind]Assignee{}, heldBackUntil: map[int64]time.Time{},
-		measuringUntil:   map[int64]time.Time{},
+		attempts:  map[string]*heldAttempt{}, assignees: map[jobs.Kind]Assignee{},
+		heldUntil: map[int64]map[holdReason]time.Time{}, roomGiven: map[int64]roomGiven{},
 		brokenInvariants: map[int64]int{}, stopping: map[string]time.Time{}, fasterWorkAt: map[string]time.Time{},
 	}
 }

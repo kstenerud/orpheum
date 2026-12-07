@@ -42,11 +42,9 @@ type Queue interface {
 	Cancelling
 }
 
-// Cancelling cancels one job and reads whether one was: jobs.Queue.
+// Cancelling reads whether a job was cancelled: jobs.Queue. A run cut for room is cancelled by the
+// exchanges (Preemptions.CancelForRoom), never through the queue here (TestArch_OnlyNodesPreemptsNodeWork).
 type Cancelling interface {
-	// Cancel cancels a queued or running job: a run evicted to keep its node's others faster than
-	// playback (D250 §6).
-	Cancel(ctx context.Context, id int64) error
 	// IsCancelled is whether a job was cancelled, read from its row: a run's progress after its cancel
 	// is not taken as the run on its way again (node-work-design-2026-12-07 phase 2).
 	IsCancelled(ctx context.Context, id int64) (bool, error)
@@ -112,15 +110,21 @@ type Parts struct {
 	Absences *library.Absences
 }
 
-// HoldBack pauses the work on a node no one plays, and gives it none until a time, reporting how
-// many attempts it holds there to pause (D582 §4): the Exchanges', which a test may stand in for.
-// HoldBackFor holds it while a played encode is behind playback (D324 §5); HoldBackToMeasure while a
-// played run's speed window
-// is made (D572), a hold EndHoldToMeasure lifts as soon as it is (D573).
-type HoldBack interface {
+// Preemptions are how a node's work is preempted for room, which the exchanges alone do
+// (node-work-design-2026-12-07 §3.4): the Exchanges', which a test may stand in for. HoldBackFor pauses
+// the work on a node no one plays, and gives it none until a time, while a played encode is behind
+// playback (D324 §5, D582 §4), reporting how many attempts it holds there to pause; HoldBackToMeasure
+// while a played run's speed window is made (D572), a hold EndHoldToMeasure lifts as soon as it is
+// (D573). CancelForRoom cancels a run's job so its node's other runs keep faster than playback (D250
+// §6). LastRoomGivenOn and LastHeldBackOn are when the node last gave room, either way, and last was
+// held back, which the watch leaves it to settle after.
+type Preemptions interface {
 	HoldBackFor(ctx context.Context, nodeID int64, until time.Time) int
 	HoldBackToMeasure(ctx context.Context, nodeID int64, until time.Time) int
 	EndHoldToMeasure(ctx context.Context, nodeID int64)
+	CancelForRoom(ctx context.Context, nodeID, jobID int64) error
+	LastRoomGivenOn(nodeID int64) time.Time
+	LastHeldBackOn(nodeID int64) time.Time
 }
 
 // Encoders say whether a node encodes on a GPU, how fast it encodes the lowest quality, in percent
@@ -151,9 +155,10 @@ type Service struct {
 	clock        clock.Clock
 	encoders     Encoders
 	absences     *library.Absences
-	// holdBack pauses a node's other work while a run players want, of a quality, is behind
-	// playback (D324 §5, D582 §4 and §6): the exchanges; nil holds nothing back.
-	holdBack HoldBack
+	// preemptions pause a node's other work while a run players want, of a quality, is behind
+	// playback (D324 §5, D582 §4 and §6), and cut a run for room (D250 §6): the exchanges; nil holds
+	// nothing back and cuts nothing.
+	preemptions Preemptions
 	// measuring is the run, by node, each node's work is held back to measure (D572, D573).
 	measuring *measuredRuns
 	// runs are the chunks known made and the runs making more, by store: in memory, since a node's
@@ -185,7 +190,7 @@ func NewService(parts Parts) *Service {
 		measuring: &measuredRuns{byNode: map[int64]runAt{}, windows: map[string]nodeproto.SpeedWindow{}},
 	}
 	if parts.Exchanges != nil {
-		service.holdBack = parts.Exchanges
+		service.preemptions = parts.Exchanges
 	}
 	return service
 }

@@ -329,8 +329,13 @@
 //     the lowest, evicted, its store refusing its players with ErrNoRoomToMake until a stall asks for
 //     it again: the chunks it was to make, not those made or another of its runs is making, and it
 //     starts no run, by TestEnsure_AnEvictedStoreGivesWhatIsMadeOrOnItsWayAndStartsNoRun. The node is
-//     then left chunkRunSpeedWindowSeconds to settle. A run cut whose job is no longer open fails
-//     nothing, and what the watch fails at is said, never the refusal of the progress that asked.
+//     then left chunkRunSpeedWindowSeconds to settle, a run cancelled for no player as an evicted one
+//     (TestKeepRunsFast_ARunCancelledForNoPlayerLeavesItsNodeToSettle). Which run is cut is judged
+//     here; the cut and the hold are the exchanges' (Preemptions: CancelForRoom, HoldBackFor), which
+//     keep when each node last gave room (node-work-design-2026-12-07 §3.4,
+//     TestArch_OnlyNodesPreemptsNodeWork in internal/core/nodes). A run cut whose job is no longer
+//     open fails nothing, and what the watch fails at is said, never the refusal of the progress that
+//     asked.
 //
 //   - While a node's prepared directory is parked for want of room, a player's ask for a chunk no
 //     run on the node is making is refused at once, ErrDiskFull, queuing nothing; once its status
@@ -342,7 +347,7 @@
 //     TestKeepRunsFast_EvictsARunASeekLeftThoughItsQualityIsStillPlayed and
 //     TestKeepRunsFast_EvictsNothingWhileEveryRunKeepsUpOrOneRunsAlone. Before any is evicted, a run
 //     players want of a quality that is behind holds its node back for a speed window, its other
-//     work paused (HoldBack, D324 §5, D582 §4), and the node settles; a node that encodes on a GPU
+//     work paused (Preemptions.HoldBackFor, D324 §5, D582 §4), and the node settles; a node that encodes on a GPU
 //     is held back as one in software is (D582 §6), and the hold is judged on two chunks made, the
 //     evidence a jump is judged on (D353), where an eviction still waits for half the window
 //     (D582 §7); a run still behind when measured under its hold is not held for again, and one is

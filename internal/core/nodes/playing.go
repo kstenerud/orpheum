@@ -30,10 +30,7 @@ var errBehindPlaying = errors.New("the film playing there is behind playback")
 func (all *Exchanges) parkBesidePlaying(nodeID int64, resources Resources, work nodeproto.Work) error {
 	now := all.clock.Now()
 	all.mutex.Lock()
-	heldBackUntil := all.heldBackUntil[nodeID]
-	if measuringUntil := all.measuringUntil[nodeID]; measuringUntil.After(heldBackUntil) {
-		heldBackUntil = measuringUntil
-	}
+	heldBackUntil := all.heldUntilLocked(nodeID)
 	isEncodePlayed := false
 	for _, held := range all.attempts {
 		if held.NodeID == nodeID && held.Priority >= jobs.PriorityPlayNow && held.Work.Slot() == nodeproto.SlotEncode {
@@ -59,16 +56,24 @@ func (all *Exchanges) parkBesidePlaying(nodeID int64, resources Resources, work 
 
 // HoldBackFor pauses the work on nodeID no one plays and gives it none before until (D324 §5): its
 // played encode fell behind playback. The node pauses the work, which goes on from where it was at
-// the hold's end, and is not stopped (D582 §4). It reports how many attempts it paused.
+// the hold's end, and is not stopped (D582 §4). It reports how many attempts it paused; a hold that
+// paused some marks the node as having given room (LastRoomGivenOn, LastHeldBackOn).
 func (all *Exchanges) HoldBackFor(_ context.Context, nodeID int64, until time.Time) int {
-	return all.holdBack(nodeID, until, all.heldBackUntil)
+	now := all.clock.Now()
+	paused := all.holdBack(nodeID, until, holdBehindPlayback)
+	if paused > 0 {
+		all.mutex.Lock()
+		all.roomGiven[nodeID] = roomGiven{at: now, heldBackAt: now}
+		all.mutex.Unlock()
+	}
+	return paused
 }
 
 // HoldBackToMeasure is HoldBackFor for a played run's speed window to be measured alone (D572): it
 // pauses and holds back the same work, to the time until at the latest, but on a hold of its own, which
 // EndHoldToMeasure lifts as soon as the window is made (D573).
 func (all *Exchanges) HoldBackToMeasure(_ context.Context, nodeID int64, until time.Time) int {
-	return all.holdBack(nodeID, until, all.measuringUntil)
+	return all.holdBack(nodeID, until, holdToMeasure)
 }
 
 // EndHoldToMeasure lifts nodeID's hold to measure a run, its window made or the run ended (D573), and
@@ -77,9 +82,9 @@ func (all *Exchanges) HoldBackToMeasure(_ context.Context, nodeID int64, until t
 func (all *Exchanges) EndHoldToMeasure(ctx context.Context, nodeID int64) {
 	now := all.clock.Now()
 	all.mutex.Lock()
-	wasHeld := now.Before(all.measuringUntil[nodeID])
-	delete(all.measuringUntil, nodeID)
-	isBehindPlayback := now.Before(all.heldBackUntil[nodeID])
+	wasHeld := now.Before(all.heldUntil[nodeID][holdToMeasure])
+	delete(all.heldUntil[nodeID], holdToMeasure)
+	isBehindPlayback := now.Before(all.heldUntil[nodeID][holdBehindPlayback])
 	all.mutex.Unlock()
 	if wasHeld {
 		all.tellHold(nodeID)
@@ -89,19 +94,24 @@ func (all *Exchanges) EndHoldToMeasure(ctx context.Context, nodeID int64) {
 	}
 }
 
-// holdBack holds back the work on nodeID no one plays to the time until in holds, one of the holds
-// guarded by the mutex, and tells the node the hold that stands, which pauses that work. It reports
-// how many attempts not played the node holds.
-func (all *Exchanges) holdBack(nodeID int64, until time.Time, holds map[int64]time.Time) int {
+// holdBack holds back the work on nodeID no one plays to the time until for reason, and tells the
+// node the hold that stands, which pauses that work. It reports how many attempts not played the node
+// holds.
+func (all *Exchanges) holdBack(nodeID int64, until time.Time, reason holdReason) int {
 	all.mutex.Lock()
-	if until.After(holds[nodeID]) {
-		holds[nodeID] = until
+	holds := all.heldUntil[nodeID]
+	if holds == nil {
+		holds = map[holdReason]time.Time{}
+		all.heldUntil[nodeID] = holds
+	}
+	if until.After(holds[reason]) {
+		holds[reason] = until
 	}
 	all.mutex.Unlock()
 	return all.tellHold(nodeID)
 }
 
-// tellHold tells nodeID the hold that stands for it, the later of the two, as how long it lasts from
+// tellHold tells nodeID the hold that stands for it, the latest of its reasons', as how long it lasts from
 // now: the node pauses its work below a play's priority for that long by its own clock, and a hold of
 // no length lifts the one it has (nodeproto.CommandHoldBack, D582 §4). A node holding no such work
 // is told nothing, having nothing to pause and being given none meanwhile. It reports how many
@@ -109,10 +119,7 @@ func (all *Exchanges) holdBack(nodeID int64, until time.Time, holds map[int64]ti
 func (all *Exchanges) tellHold(nodeID int64) int {
 	now := all.clock.Now()
 	all.mutex.Lock()
-	until := all.heldBackUntil[nodeID]
-	if measuringUntil := all.measuringUntil[nodeID]; measuringUntil.After(until) {
-		until = measuringUntil
-	}
+	until := all.heldUntilLocked(nodeID)
 	notPlayed := 0
 	for _, held := range all.attempts {
 		if held.NodeID == nodeID && held.Priority < jobs.PriorityPlayNow {

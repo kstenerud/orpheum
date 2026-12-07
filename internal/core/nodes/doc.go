@@ -259,6 +259,13 @@
 //     TestEndHoldToMeasure_LiftsItsHoldAtOnceButNeverAHoldForAnEncodeBehindPlayback; whether a node encodes in software
 //     is its last hello's, TestHello_TellsTheCoreWhetherEachNodeEncodesInSoftware.
 //
+//   - Node work is preempted for room here alone, in three verbs on the attempts a node holds
+//     (preempt.go, node-work-design-2026-12-07 §3.4): pause (TakesRoomOf, D582 §3), hold (one
+//     held-until per node and reason, HoldBackFor and HoldBackToMeasure, D324 §5, D572) and cancel
+//     for room (CancelForRoom, D250 §6), which internal/core/chunks asks for and never makes through
+//     the queue itself. When each node last gave room, by a cancel or a hold that paused work, is
+//     kept here (LastRoomGivenOn, LastHeldBackOn). TestArch_OnlyNodesPreemptsNodeWork.
+//
 //   - A job no one waits for any more is told to its node at its new priority, no longer
 //     play-driven (D234 §3). TestReprioritize_TellsTheNodeHoldingAJobsAttemptItsNewPriority.
 //

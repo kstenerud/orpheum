@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
@@ -117,48 +116,22 @@ func (tracker *runTracker) runningOn(
 	return running
 }
 
-// evict forgets the run of the store from first, evicted from nodeID at now, and marks its store
-// evicted, so its players are told (ErrNoRoomToMake).
-func (tracker *runTracker) evict(dir string, first int, nodeID int64, now time.Time) {
+// evict forgets the run of the store from first, evicted at now, and marks its store evicted, so its
+// players are told (ErrNoRoomToMake).
+func (tracker *runTracker) evict(dir string, first int, now time.Time) {
 	tracker.mutex.Lock()
 	defer tracker.mutex.Unlock()
 	known := tracker.storeLocked(dir)
 	tracker.cancelLocked(known, first)
 	known.evictedAt = now
-	tracker.evictedOnAt[nodeID] = now
 }
 
-// drop forgets the run of the store from first, cancelled at now on nodeID since its players moved
-// onto another quality: its store is not evicted, and the node is left to settle as after an
-// eviction.
-func (tracker *runTracker) drop(dir string, first int, nodeID int64, now time.Time) {
+// drop forgets the run of the store from first, cancelled since no player plays from it or its players
+// moved onto another quality: its store is not evicted.
+func (tracker *runTracker) drop(dir string, first int) {
 	tracker.mutex.Lock()
 	defer tracker.mutex.Unlock()
 	tracker.cancelLocked(tracker.storeLocked(dir), first)
-	tracker.evictedOnAt[nodeID] = now
-}
-
-// settle leaves nodeID's runs to settle from now, as after an eviction: its other work was paused,
-// which now is remembered as when the node was last held back.
-func (tracker *runTracker) settle(nodeID int64, now time.Time) {
-	tracker.mutex.Lock()
-	defer tracker.mutex.Unlock()
-	tracker.evictedOnAt[nodeID] = now
-	tracker.heldBackOnAt[nodeID] = now
-}
-
-// lastHoldOn is when nodeID's other work was last held back for a played encode; zero for never.
-func (tracker *runTracker) lastHoldOn(nodeID int64) time.Time {
-	tracker.mutex.Lock()
-	defer tracker.mutex.Unlock()
-	return tracker.heldBackOnAt[nodeID]
-}
-
-// lastEvictionOn is when a run was last evicted from nodeID; zero for never.
-func (tracker *runTracker) lastEvictionOn(nodeID int64) time.Time {
-	tracker.mutex.Lock()
-	defer tracker.mutex.Unlock()
-	return tracker.evictedOnAt[nodeID]
 }
 
 // isEvicted is whether a run of the store was evicted, and not asked for again by a stall since.
@@ -179,11 +152,16 @@ func (tracker *runTracker) unevict(dir string) {
 // more measures slower than chunkRunSlowestSpeedPercent of it, one run is cancelled: the oldest no
 // player wants, its store refusing no one; or, when players want every one, the newest, its players
 // moved down a quality (D309 §6), or, when one cannot move, evicted, and its players told why their
-// playback stops. After any the node's runs are left chunkRunSpeedWindowSeconds to settle.
+// playback stops. After any the node's runs are left chunkRunSpeedWindowSeconds to settle. The cut
+// and the hold are the exchanges' to make (Preemptions, node-work-design-2026-12-07 §3.4); with none,
+// nothing is cut.
 func (service *Service) keepRunsFast(ctx context.Context, nodeID int64) error {
+	if service.preemptions == nil {
+		return nil
+	}
 	now := service.clock.Now()
 	timing := service.refreshChunkTiming(ctx)
-	if last := service.runs.lastEvictionOn(nodeID); !last.IsZero() && now.Sub(last) < timing.speedWindow {
+	if last := service.preemptions.LastRoomGivenOn(nodeID); !last.IsZero() && now.Sub(last) < timing.speedWindow {
 		return nil
 	}
 	slowestPercent, err := service.settings.Int(ctx, settings.ChunkRunSlowestSpeedPercent)
@@ -200,7 +178,6 @@ func (service *Service) keepRunsFast(ctx context.Context, nodeID int64) error {
 		return each.isEarlyMeasured && each.earlySpeed*100 < float64(slowestPercent)
 	}
 	if service.holdBackFor(ctx, nodeID, running, isBehindEarly, now, timing.speedWindow) {
-		service.runs.settle(nodeID, now)
 		return nil
 	}
 	if len(running) < 2 || !slices.ContainsFunc(running, isTooSlow) {
@@ -216,39 +193,29 @@ func (service *Service) keepRunsFast(ctx context.Context, nodeID int64) error {
 		// them later starts a run of its own. Marked evicted, a quality a player went on to play was
 		// refused it for good, the run its own chunks needed being the one no one had asked for yet
 		// (the owner's friend, 2026-10-12).
-		service.runs.drop(victim.dir, victim.first, nodeID, now)
+		service.runs.drop(victim.dir, victim.first)
 		service.logger.WarnContext(ctx, "cancelled a run of chunks no one played from: its node could not "+
 			"keep every run faster than playback",
 			slogx.EventKey, "chunkRunCancelledTooSlow", "nodeId", nodeID, "storeDir", victim.dir,
 			"firstChunk", victim.first, "lastChunk", victim.last, "slowestPercent", slowestPercent,
 			"runSpeeds", speeds)
-		return service.cancelSlowed(ctx, victim.jobID)
+		return service.preemptions.CancelForRoom(ctx, nodeID, victim.jobID)
 	}
 	if service.isMovedOff(victim) {
-		service.runs.drop(victim.dir, victim.first, nodeID, now)
+		service.runs.drop(victim.dir, victim.first)
 		service.logger.WarnContext(ctx, "moved a run's players down a quality: its node could not "+
 			"keep every run faster than playback",
 			slogx.EventKey, "chunkRunPlayersMovedDown", "nodeId", nodeID, "storeDir", victim.dir,
 			"firstChunk", victim.first, "lastChunk", victim.last, "slowestPercent", slowestPercent,
 			"runSpeeds", speeds)
-		return service.cancelSlowed(ctx, victim.jobID)
+		return service.preemptions.CancelForRoom(ctx, nodeID, victim.jobID)
 	}
-	service.runs.evict(victim.dir, victim.first, nodeID, now)
+	service.runs.evict(victim.dir, victim.first, now)
 	service.logger.WarnContext(ctx, "evicted a run of chunks: its node could not keep every run faster than playback",
 		slogx.EventKey, "chunkRunEvictedTooSlow",
 		"nodeId", nodeID, "storeDir", victim.dir, "firstChunk", victim.first, "lastChunk", victim.last,
 		"wasInUse", victim.isInUse, "slowestPercent", slowestPercent, "runSpeeds", speeds)
-	return service.cancelSlowed(ctx, victim.jobID)
-}
-
-// cancelSlowed cancels the job of the run keepRunsFast cut. One no longer open, ended as the watch
-// looked or lost to the tracker, has nothing left to cancel: its run is cut all the same (the queue
-// audit, 2026-11-23).
-func (service *Service) cancelSlowed(ctx context.Context, jobID int64) error {
-	if err := service.queue.Cancel(ctx, jobID); err != nil && !errors.Is(err, jobs.ErrNotOpen) {
-		return fmt.Errorf("cancel job %d: %w", jobID, err)
-	}
-	return nil
+	return service.preemptions.CancelForRoom(ctx, nodeID, victim.jobID)
 }
 
 // holdBackFor holds back the node's other work, for a speed window from now, when a run players
@@ -264,21 +231,18 @@ func (service *Service) holdBackFor(
 	ctx context.Context, nodeID int64, running []runningRun, isTooSlow func(runningRun) bool,
 	now time.Time, window time.Duration,
 ) bool {
-	if service.holdBack == nil {
-		return false
-	}
 	isPlayedEncodeBehind := slices.ContainsFunc(running, func(each runningRun) bool {
 		return each.isInUse && isQualityStore(each.dir) && isTooSlow(each)
 	})
 	if !isPlayedEncodeBehind {
 		return false
 	}
-	if last := service.runs.lastHoldOn(nodeID); !last.IsZero() &&
+	if last := service.preemptions.LastHeldBackOn(nodeID); !last.IsZero() &&
 		now.Sub(last) < time.Duration(heldEvidenceWindows*float64(window)) {
 		return false
 	}
 	until := now.Add(window)
-	paused := service.holdBack.HoldBackFor(ctx, nodeID, until)
+	paused := service.preemptions.HoldBackFor(ctx, nodeID, until)
 	if paused > 0 {
 		service.logger.WarnContext(ctx, "paused a node's other work: the film it encodes for a player fell "+
 			"behind playback",

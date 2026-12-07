@@ -494,8 +494,8 @@ func TestTakeProgress_ARunEvictedIsNotTakenAsRunningAgainByItsJobsRow(t *testing
 	dir := testStoreDir(t, service, quality, grid.ID())
 	fixture.start(t, 7, testRun{"q1200k480p", grid.ID(), runArgs{FirstChunk: 3, LastChunk: 5}})
 	command := testutil.Receive(t, fixture.node.sent, "the run's command")
-	service.runs.evict(dir, 3, 1, service.clock.Now())
-	if err := service.cancelSlowed(t.Context(), 7); err != nil {
+	service.runs.evict(dir, 3, service.clock.Now())
+	if err := service.preemptions.CancelForRoom(t.Context(), 1, 7); err != nil {
 		t.Fatal(err)
 	}
 	madeThrough := 3
