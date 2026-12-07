@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 import { Settings } from "./settings.tsx";
 import {
@@ -52,9 +52,14 @@ it("says on Settings' index how many settings this release does not read, its li
   expect(line?.textContent).toBe("2 settings are not read by this release.");
   const fold = container.querySelector<HTMLDetailsElement>("details#settings-unread");
   expect(fold?.open).toBe(false);
+  const focus = vi.spyOn(HTMLElement.prototype, "focus");
   await click(line);
   expect(fold?.open).toBe(true);
   expect(document.activeElement).toBe(fold?.querySelector("summary"));
+  // The page opened the fold and moved focus to it, not the person's key: no ring (the owner,
+  // 2026-12-07).
+  expect(focus.mock.calls).toEqual([[{ focusVisible: false }]]);
+  focus.mockRestore();
 });
 
 it("lists the settings this release does not read with why, and deletes one only once confirmed (D202 §2)", async () => {

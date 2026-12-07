@@ -13,7 +13,7 @@ import { useServices } from "./services.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { useRequest } from "./use-request.ts";
 import { useResource } from "./use-resource.ts";
-import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
+import { focusWithNoRing } from "./focus-navigation.ts";
 
 /** A setting this release does not read, as GET /config/unused lists it. */
 export type UnreadSetting = components["schemas"]["UnusedBody"];
@@ -56,7 +56,11 @@ export function useUnreadSettings(): UnreadSettings {
   return { listed, isAnswered: unread.state !== "loading", isBusy, problem, remove };
 }
 
-/** Opens the fold in place of following the link, and puts focus on its summary. */
+/**
+ * Opens the fold in place of following the link, and puts focus on its summary with no ring: the page
+ * moved focus there, not the person's key, as its other moves of focus show none (the owner,
+ * 2026-12-07).
+ */
 function openFold(event: MouseEvent<HTMLAnchorElement>): void {
   const fold = document.getElementById(unreadFoldId);
   if (!(fold instanceof HTMLDetailsElement)) {
@@ -64,7 +68,10 @@ function openFold(event: MouseEvent<HTMLAnchorElement>): void {
   }
   event.preventDefault();
   fold.open = true;
-  focusWithTheBrowsersRing(fold.querySelector("summary"));
+  const summary = fold.querySelector("summary");
+  if (summary !== null) {
+    focusWithNoRing(summary);
+  }
 }
 
 /**
