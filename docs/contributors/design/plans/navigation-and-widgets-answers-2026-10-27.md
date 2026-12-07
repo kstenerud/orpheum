@@ -6961,6 +6961,29 @@ the owner's to decide (it amends D414 §3):** a run adds each chunk's bytes afte
 and that chunk's own arriving time, whatever the rest between them, so the rest counts neither
 way; the 128 KiB floor and the two samples before a report stay. **Open.**
 
+### Next batch: from the phase 3b walk on the Pixel (2026-12-08)
+
+- **Phase 3b's walk on the Pixel (2026-12-08, staging), what it found.** A guest by link passed: the
+  ask by the membership with its start, sound range and boost; reports from 1 for each playback, the
+  first with the start position; the interest said; a new sound range asked at the group's place;
+  the host's seek, pause and resume followed; stalls under a capped link reported and the lower
+  quality taken. Not shown: no stall report after a failed player (the capped player always
+  recovered), and B5 (a node's restart loses no playback in the core). Found, each **open**:
+  1. **After the node restarts, a film played as it is (direct) stands still for good**, host's and
+     guest's alike: the reads meanwhile answer 503 `nodeSilent`, the buffers run out, and neither
+     page asks again, reports a stall on `/report`, nor recovers at a seek. Being diagnosed
+     (2026-12-08); a release restarts every node, so it belongs to this cycle if it is as it looks.
+  2. Back to the full range, the guest's picture was black with the bar at 0:00 for about half a
+     second (the film is kept shown while asking; the player's own swap blanks it).
+  3. `playbackStarted` says `delivery=ladder` where the answer and `decidedDelivery` say direct.
+  4. A host's seek makes the guest say its interest twice or three times in one millisecond, paused
+     and not.
+  5. A paused guest sends no interval report (24 s between two).
+  6. The guest's own requests log `sessionRefused outcome=unknownSession` beside their
+     `playStateChanged userId=0`.
+  7. The walk left one signed-in session of `lead-admin` on staging (its browser closed before it
+     signed out).
+
 ### Next batch: from the phase 3a walk on the Chromecast (2026-12-08)
 
 Walked on staging, file 214: the cast's start, reports, seek, pause, its interest (a pause
