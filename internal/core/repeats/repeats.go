@@ -273,12 +273,12 @@ func (detector *Detector) HandleFindRepeats(ctx context.Context, job jobs.Job) e
 	}})
 }
 
-// Assignee is how a season's comparison given to a node is resolved: what each video shares with the
-// others becomes its intro and credits.
+// Assignee is how a season's comparison given to a node is resolved: a refusal or a stall is the job's
+// to try again. What each video shares with the others was kept before the job heard of it (Record).
 func (detector *Detector) Assignee(runner nodes.Resolver) nodes.Assignee {
 	return nodes.Assignee{
 		Runner: runner,
-		Answer: func(ctx context.Context, job jobs.Job, attempt nodes.Attempt, result nodeproto.Result) error {
+		Answer: func(_ context.Context, job jobs.Job, attempt nodes.Attempt, result nodeproto.Result) error {
 			about := fmt.Sprintf("finding the repeats of season group %d", job.GroupID)
 			if result.Repeats == nil {
 				return fmt.Errorf("node %d answered %s with something other than its repeats", attempt.NodeID, about)
@@ -291,7 +291,7 @@ func (detector *Detector) Assignee(runner nodes.Resolver) nodes.Assignee {
 				return nodes.StallOutcome(job, nodes.StallError(attempt.NodeID, about, *answer.Stall),
 					jobs.StalledTwice, nil)
 			}
-			return detector.keep(ctx, job, attempt.Work.FindRepeats, answer)
+			return nil // kept by Record, whether or not a job still waited for it
 		},
 		Unanswered: func(_ context.Context, job jobs.Job, _ nodes.Attempt, err error) error {
 			return nodes.UnansweredOutcome(job, err, nil)
@@ -299,22 +299,39 @@ func (detector *Detector) Assignee(runner nodes.Resolver) nodes.Assignee {
 	}
 }
 
+// Record keeps what a node found of a season's videos (keep), whether or not a job still waits for it
+// (nodes.Recorder, D238 §2, node-work-design-2026-12-07 D3): by the videos the echoed work names. The
+// season is the one most of them are in now, the work naming none: its job's, unless they moved since.
+// A refusal or a stall says nothing of their sound.
+func (detector *Detector) Record(ctx context.Context, _ int64, result nodeproto.Result) error {
+	answer, sent := result.Repeats, result.Work.FindRepeats
+	if answer == nil || sent == nil {
+		return fmt.Errorf("a season's comparison's result carries no repeats, or names no comparison: %w",
+			nodes.ErrMalformedResult)
+	}
+	if answer.Refusal != "" || answer.Stall != nil {
+		return nil
+	}
+	groupID, season, err := detector.seasonOfSent(ctx, sent)
+	if err != nil {
+		return err
+	}
+	return detector.keep(ctx, groupID, season, sent, *answer)
+}
+
 // keep keeps what the node found of each video of a season: its repeats as the fingerprint provider's
 // segments, an opening's an intro and a closing's the credits, and that its bytes were measured. A
 // video the node did not read is left for the next sweep, and so is one compared with no other; an
 // answer for a video no longer in the season, or whose bytes are not those sent, is not kept.
 func (detector *Detector) keep(
-	ctx context.Context, job jobs.Job, sent *nodeproto.FindRepeats, answer nodeproto.Repeats,
+	ctx context.Context, groupID int64, season map[int64]sqlcgen.ListSeasonVideosRow, sent *nodeproto.FindRepeats,
+	answer nodeproto.Repeats,
 ) error {
-	season, err := detector.seasonVideosByFile(ctx, job)
-	if err != nil {
-		return err
-	}
 	sentHashes := sentPayloads(sent)
 	compared := comparedVideos(answer)
 	now := detector.parts.Clock.Now().UnixMilli()
 	kept := 0
-	err = detector.parts.Database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err := detector.parts.Database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		for _, video := range answer.Videos {
 			row, isInSeason := season[video.FileID]
 			if sentHash, isSent := sentHashes[video.FileID]; !isInSeason ||
@@ -332,10 +349,10 @@ func (detector *Detector) keep(
 		return nil
 	})
 	if err != nil {
-		return fmt.Errorf("keep the repeats of season group %d: %w", job.GroupID, err)
+		return fmt.Errorf("keep the repeats of season group %d: %w", groupID, err)
 	}
 	detector.parts.Logger.InfoContext(ctx, "compared a season's videos by their sound", slogx.EventKey,
-		"seasonRepeatsFound", "groupId", job.GroupID, "videos", len(answer.Videos), "compared", compared, "kept", kept)
+		"seasonRepeatsFound", "groupId", groupID, "videos", len(answer.Videos), "compared", compared, "kept", kept)
 	return nil
 }
 
@@ -361,22 +378,35 @@ func comparedVideos(answer nodeproto.Repeats) int {
 	return compared
 }
 
-// seasonVideosByFile are a job's season's videos as they are now, of every node, by file id.
-func (detector *Detector) seasonVideosByFile(
-	ctx context.Context, job jobs.Job,
-) (map[int64]sqlcgen.ListSeasonVideosRow, error) {
-	if _, err := nodeOfJob(job); err != nil {
-		return nil, err
-	}
-	rows, err := detector.listSeasonVideos(ctx, job.GroupID)
+// seasonOfSent is the season most of the videos a comparison was sent are in now, the lowest of those
+// equally many, and that season's videos, of every node, by file id: none when no video sent is in one.
+func (detector *Detector) seasonOfSent(
+	ctx context.Context, sent *nodeproto.FindRepeats,
+) (int64, map[int64]sqlcgen.ListSeasonVideosRow, error) {
+	rows, err := detector.listSeasonVideos(ctx, 0)
 	if err != nil {
-		return nil, err
+		return 0, nil, err
 	}
-	byFile := make(map[int64]sqlcgen.ListSeasonVideosRow, len(rows))
+	sentHashes := sentPayloads(sent)
+	counts := make(map[int64]int)
 	for _, row := range rows {
-		byFile[row.FileID] = row
+		if _, isSent := sentHashes[row.FileID]; isSent {
+			counts[row.GroupID]++
+		}
 	}
-	return byFile, nil
+	var groupID int64
+	for each, count := range counts {
+		if count > counts[groupID] || (count == counts[groupID] && each < groupID) {
+			groupID = each
+		}
+	}
+	byFile := make(map[int64]sqlcgen.ListSeasonVideosRow)
+	for _, row := range rows {
+		if groupID != 0 && row.GroupID == groupID {
+			byFile[row.FileID] = row
+		}
+	}
+	return groupID, byFile, nil
 }
 
 // keepVideoRepeats keeps what the node found of one video of the season, and says whether it kept

@@ -16,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/library/librarytest"
 	"github.com/kstenerud/orpheum/internal/core/nodes"
+	"github.com/kstenerud/orpheum/internal/core/nodes/nodestest"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 	"github.com/kstenerud/orpheum/internal/store"
@@ -196,6 +197,10 @@ func (bench *repeatsBench) answer(job jobs.Job, sent *nodeproto.FindRepeats, vid
 	attempt := nodes.Attempt{
 		NodeID: bench.nodeID, Work: nodeproto.Work{Type: nodeproto.CommandFindRepeats, FindRepeats: sent},
 	}
+	result.Work = &attempt.Work
+	if err := bench.repeats.Record(bench.t.Context(), bench.nodeID, result); err != nil {
+		bench.t.Fatal(err)
+	}
 	if err := bench.repeats.Assignee(nil).Answer(bench.t.Context(), job, attempt, result); err != nil {
 		bench.t.Fatal(err)
 	}
@@ -365,5 +370,36 @@ func TestRepeats_AnswersForAVideoGoneFromTheSeasonAreIgnored(t *testing.T) {
 	if got, measured := bench.segments(files[2]), bench.measured(files[2]); got != "" || measured != "" {
 		t.Errorf("the video gone from the season has segments %q and was measured %q; want neither kept",
 			got, measured)
+	}
+}
+
+// A season's comparison that comes after the core lost the attempt it answers, its cache.db discarded at
+// a restart (node-work-design-2026-12-07 D3), is kept all the same, by the videos its work names: the
+// sweep does not ask for the season again.
+func TestRepeats_AComparisonTheCoreNoLongerHoldsIsKeptAndNotAskedAgain(t *testing.T) {
+	t.Parallel()
+	bench := newRepeatsBench(t)
+	files := bench.season(1, 3)
+	job := bench.sweep()[0]
+	sent := bench.run(job)
+	exchanges := nodestest.NewExchanges(t, nodes.ExchangeParts{Clock: bench.clock})
+	exchanges.Record(nodeproto.CommandFindRepeats, bench.repeats.Record)
+	var videos []nodeproto.VideoRepeats
+	for _, file := range files {
+		videos = append(videos, nodeproto.VideoRepeats{FileID: file, Opening: span(30_000, 120_000, 3, 3)})
+	}
+	err := exchanges.Deliver(t.Context(), bench.nodeID, nodeproto.Result{
+		JobID: job.ID, AttemptToken: "an attempt from before the restart",
+		Work:    &nodeproto.Work{Type: nodeproto.CommandFindRepeats, FindRepeats: sent},
+		Repeats: &nodeproto.Repeats{Videos: videos},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := bench.segments(files[1]), "intro fingerprint 30000-120000 1.0"; got != want {
+		t.Errorf("after a comparison the core no longer held, a video has segments %q; want %q", got, want)
+	}
+	if owed := bench.sweep(); len(owed) != 0 {
+		t.Errorf("the next sweep queued %v; want nothing, the season measured", owed)
 	}
 }

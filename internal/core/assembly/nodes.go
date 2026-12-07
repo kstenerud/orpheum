@@ -106,6 +106,7 @@ func (services *Services) openNodeWork(parts Parts) {
 		Database: parts.Database, Jobs: services.Queue, Assigner: services.Exchanges, Nodes: services.nodes,
 		Clock: parts.Clock, Logger: parts.Logger,
 	})
+	services.Exchanges.Record(nodeproto.CommandFindRepeats, services.repeats.Record)
 }
 
 // openCopies is the confirmation of the files found at a second place: what other packages hold of a
