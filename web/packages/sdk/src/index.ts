@@ -412,6 +412,17 @@ export {
   type SaidInterest,
 } from "./playback-interest.ts";
 export {
+  soloStartWindow,
+  startPlaceOf,
+  startWindowCauseOf,
+  startWindowOf,
+  windowAskedFor,
+  type StartCause,
+  type StartPlace,
+  type StartWindow,
+  type StartWindowCause,
+} from "./start-window.ts";
+export {
   askReadyEveryMs,
   linkShareForQuality,
   MovingDown,

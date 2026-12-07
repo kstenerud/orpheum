@@ -40,13 +40,22 @@ function said(body: unknown, key: string): unknown {
   return typeof body === "object" && body !== null ? Reflect.get(body, key) : undefined;
 }
 
+/** Where an ask's body asks its start, and the window around it (D633). */
+function startAskedOf(body: unknown): string {
+  const at = String(said(body, "startsAtMs"));
+  const behind = String(said(body, "startBehindMs"));
+  const ahead = String(said(body, "startAheadMs"));
+  return `${String(said(body, "cause"))} at ${at}, ${behind} behind, ${ahead} ahead`;
+}
+
 /**
  * A receiver playing cast 1's film 7, the core answering its first report with firstAnswer and every
- * later one with none: each playback asked for, by its cause, what it said it wants of the chunks,
- * what it noted, its video's pauses, the video, and its stop.
+ * later one with none: each playback asked for, by its cause and by where it asked to start, what it
+ * said it wants of the chunks, what it noted, its video's pauses, the video, and its stop.
  */
 function receivingFilm7(firstAnswer: () => Response): {
   readonly causes: string[];
+  readonly starts: string[];
   readonly wants: string[];
   readonly notes: string[];
   readonly pauses: () => number;
@@ -54,6 +63,7 @@ function receivingFilm7(firstAnswer: () => Response): {
   readonly stop: () => void;
 } {
   const causes: string[] = [];
+  const starts: string[] = [];
   const wants: string[] = [];
   const notes: string[] = [];
   let reports = 0;
@@ -64,8 +74,10 @@ function receivingFilm7(firstAnswer: () => Response): {
     fetch: async (request) => {
       const url = new URL(request.url);
       if (request.method === "POST" && url.pathname.endsWith("/playback")) {
-        const cause = said(await request.json(), "cause");
+        const body: unknown = await request.json();
+        const cause = said(body, "cause");
         causes.push(typeof cause === "string" ? cause : "");
+        starts.push(startAskedOf(body));
         decisions += 1;
         return Response.json({
           url: "https://core.example/media/7.m3u8",
@@ -115,7 +127,7 @@ function receivingFilm7(firstAnswer: () => Response): {
   const [live] = sockets;
   live?.onOpen();
   live?.onMessage(receiveFilm7);
-  return { causes, wants, notes, pauses, video, stop };
+  return { causes, starts, wants, notes, pauses, video, stop };
 }
 
 /** The film starts on the video once its playback is decided: its start reported at once. */
@@ -152,13 +164,28 @@ describe("a Chromecast's regular cast doing what the core's answers ask, as the 
       Response.json({ error: { code: "playbackGone", message: "gone" } }, { status: 404 }),
     );
     await startsPlaying(receiver);
-    await expect.poll(() => receiver.causes).toEqual(["playPage", "playbackGone"]);
+    await expect.poll(() => receiver.causes).toEqual(["castOver", "playbackGone"]);
     await expect
       .poll(() => receiver.notes.filter((line) => line.startsWith("playing file 7")))
       .toHaveLength(2);
     // Where its reports last said it was, as the Play page reopens.
     expect(receiver.notes).toContain("file 7's playback was lost: asking again at 60.0 s");
     expect(receiver.pauses()).toBe(0);
+    receiver.stop();
+  });
+
+  it("asks its first film's start window by its cause, as a person's start does (B7, D633)", async () => {
+    const receiver = receivingFilm7(() =>
+      Response.json({ error: { code: "playbackGone", message: "gone" } }, { status: 404 }),
+    );
+    await startsPlaying(receiver);
+    // Handed from 60 s in, a place picked; lost, asked again where its reports last said it was.
+    await expect
+      .poll(() => receiver.starts)
+      .toEqual([
+        "castOver at 60000, 3000 behind, 0 ahead",
+        "playbackGone at 60000, 3000 behind, 0 ahead",
+      ]);
     receiver.stop();
   });
 

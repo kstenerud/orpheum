@@ -69,7 +69,7 @@ export function firstAskOf(
     const { positionMs, isPaused } = receiving.cast;
     return positionMs === undefined
       ? resumeAskedOf(isPaused === true)
-      : { cause: "playPage", atMs: positionMs, isPaused: isPaused === true };
+      : { cause: "castOver", atMs: positionMs, isPaused: isPaused === true };
   }
   const atMs = startPositionMsOf(from.start);
   const isPaused = from.isPaused === true;

@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { noRight, startingTuning, type GroupView, type TogetherSnapshot } from "@orpheum/sdk";
+import {
+  noRight,
+  soloStartWindow,
+  startingTuning,
+  type GroupView,
+  type TogetherSnapshot,
+} from "@orpheum/sdk";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -14,7 +20,6 @@ import {
   viewersStartOf,
   viewersStartPlace,
 } from "./together-start.ts";
-import { soloStartWindow } from "./start-window.ts";
 
 /** A viewer's snapshot of its group, in state at 600 s as it arrived at 0 ms. */
 function groupAt600s(state: GroupView["state"]): TogetherSnapshot {

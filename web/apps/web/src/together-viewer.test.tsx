@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { playedMutedEvent } from "@orpheum/sdk";
+import { playedMutedEvent, soloStartWindow } from "@orpheum/sdk";
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -27,7 +27,6 @@ import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts"
 import { hideTheDocument, playingVideo } from "./test-hidden.ts";
 import { cornerNoteShownMs } from "./corner-notes.tsx";
 import { TogetherViewer } from "./together-viewer.tsx";
-import { soloStartWindow } from "./start-window.ts";
 
 const joined = {
   sessionId: 1,

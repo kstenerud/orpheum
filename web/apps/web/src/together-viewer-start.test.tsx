@@ -3,6 +3,7 @@
 
 import "./i18n.ts";
 
+import { soloStartWindow } from "@orpheum/sdk";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { createNavigation } from "./navigation.ts";
@@ -13,7 +14,6 @@ import { fakeTogetherServer } from "./test-together.ts";
 import { startNeededKey } from "./start-needed.ts";
 import { firstJoinLeadMs, startAheadOfPointMs } from "./together-start.ts";
 import { TogetherViewer } from "./together-viewer.tsx";
-import { soloStartWindow } from "./start-window.ts";
 
 const welcome = {
   type: "welcome",

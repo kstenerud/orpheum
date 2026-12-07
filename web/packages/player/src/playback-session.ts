@@ -274,7 +274,7 @@ export class PlaybackSession {
     const atMs = positionMs(this.options.video);
     const startAtMs = this.asking.ask.kind === "group" ? this.options.startAtMs : () => atMs;
     this.detach("replaced");
-    void this.askThenAttach(() => askOnce(this.asking, "soundRangeChosen"), startAtMs);
+    void this.askThenAttach(() => askOnce(this.asking, "soundRangeChosen", atMs), startAtMs);
   }
 
   /** Asks now for the next episode's playback, which a later session of it takes (NextWarmUp). */
@@ -497,7 +497,7 @@ export class PlaybackSession {
     const { waitMs } = this.options;
     // A group's is started where the view says, the core having started it where the group is.
     void this.askThenAttach(
-      () => askUntilAnswered(() => askOnce(this.asking, gone), waitMs),
+      () => askUntilAnswered(() => askOnce(this.asking, gone, atMs), waitMs),
       this.asking.ask.kind === "group" ? this.options.startAtMs : () => atMs,
     );
   }

@@ -94,12 +94,12 @@ describe("playing here from where a cast stood (§9 Q5)", () => {
       onLeave: () => undefined,
     });
     expect(firstAskOf(receiving(true), nothingGiven)).toEqual({
-      cause: "playPage",
+      cause: "castOver",
       atMs: 61_000,
       isPaused: true,
     });
     expect(firstAskOf(receiving(), nothingGiven)).toEqual({
-      cause: "playPage",
+      cause: "castOver",
       atMs: 61_000,
       isPaused: false,
     });

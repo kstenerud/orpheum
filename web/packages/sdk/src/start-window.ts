@@ -4,10 +4,10 @@
  * The window a person's own start asks the core to start it in, by what caused the start (D628 §5,
  * D633): how far behind and ahead of its point the core may begin it, on a chunk's start, which a
  * device seeks to fastest. One rule, startWindowOf, from one cause each start states by type
- * (startWindowCauseOf). A Watch Together viewer's start is not one of these (together-start.ts).
+ * (startWindowCauseOf). A Watch Together viewer's start is not one of these (the web's together-start.ts).
  */
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "./gen/api.ts";
 
 /**
  * Why a page asks the server for a playback: for the server's log (a phone's playback started over

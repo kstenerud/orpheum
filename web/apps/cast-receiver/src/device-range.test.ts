@@ -130,7 +130,7 @@ describe("a Chromecast's dynamic range, chosen on its cast's remote (D598 §3)",
     await vi.waitFor(() => {
       expect(started).toEqual(["/media/7-1.m3u8 at 30 s", "/media/7-2.m3u8 at 42 s"]);
     });
-    expect(causes).toEqual(["playPage", "soundRangeChosen"]);
+    expect(causes).toEqual(["castOver", "soundRangeChosen"]);
     stop();
   });
 });

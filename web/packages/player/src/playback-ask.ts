@@ -5,6 +5,7 @@ import {
   playOnWarmUp,
   requestPlayback,
   requestTogetherPlayback,
+  windowAskedFor,
   type Api,
   type NextWarmUp,
   type PlayableFormats,
@@ -32,6 +33,11 @@ export type PlaybackAsk =
       /** The title it plays as, where the player names one (B0 question 20). */
       readonly itemId?: number | undefined;
       readonly cause: OwnAskCause;
+      /**
+       * Where the person's start is put, in ms of the film, where the player knows the place (a cast
+       * handed from where its sender stood); where the core holds the film was left, where none.
+       */
+      readonly startsAtMs?: number | undefined;
     }
   | {
       readonly kind: "group";
@@ -57,18 +63,27 @@ export interface Asking {
 
 /**
  * Asks the core once how the asked file plays here. An own ask says cause where one is given, its
- * own else; a group's says no cause, the core taking none at POST /together/playback.
+ * own else, and asks the start window by it, as a person's start does (D633, B7): at atMs where
+ * given (the place a playback asked again stood), else at the ask's own place, else at the core's
+ * resume. A group's says no cause, the core taking none at POST /together/playback.
  */
-export async function askOnce(asking: Asking, cause?: OwnAskCause): Promise<PlaybackDecision> {
+export async function askOnce(
+  asking: Asking,
+  cause?: OwnAskCause,
+  atMs?: number,
+): Promise<PlaybackDecision> {
   const { api, ask, formats } = asking;
   if (ask.kind === "group") {
     return await requestTogetherPlayback(api, ask.credential, groupAsked(ask, formats));
   }
+  const asked = { cause: cause ?? ask.cause, startsAtMs: atMs ?? ask.startsAtMs };
   return await requestPlayback(api, {
     fileId: ask.fileId,
     ...(ask.itemId === undefined ? {} : { itemId: ask.itemId }),
     playableFormats: formats,
-    cause: cause ?? ask.cause,
+    cause: asked.cause,
+    ...(asked.startsAtMs === undefined ? {} : { startsAtMs: Math.round(asked.startsAtMs) }),
+    ...windowAskedFor(asked),
   });
 }
 

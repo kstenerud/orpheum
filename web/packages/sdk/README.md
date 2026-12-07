@@ -121,6 +121,15 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   (`linkShareForQuality`, the core setting's starting value, held to it by
   `internal/core/settings/testdata/client-starts.json`, which the core's test reads too, D642).
   `src/moving-down.test.ts`, `src/link-share-start.test.ts`.
+- **A start asks its window by what caused it, by one rule** (D633, D628 §5): `startWindowOf`
+  (`src/start-window.ts`) from the cause every ask states by type (`startWindowCauseOf`,
+  exhaustive over `StartCause`, so a new cause cannot compile without its window), and from the
+  start's place where it is known: a resume 3 s behind; a place picked 3 s behind, never behind a
+  skip's end it lands at; a restart in the middle of play 0.5 s behind; one after a stall 3 s
+  behind, nothing ahead; within 3 s of the film's start back to 0 and 0.5 s ahead; within 0.5 s of
+  its end nothing ahead. `windowAskedFor` is what a playback request sends, so the Play page and
+  the player's own asks (a cast receiver's first film from its sender's place, as `castOver`; a
+  reopen where the film plays) ask by the same rule. `src/start-window.test.ts`.
 - **One way to warm a film up and play on it** (D258 §1, D260 §1; the owner, 2026-11-27): the next
   episode's decision asked as Up next shows, at most one kept, a different next replacing it, the
   next played taking it and anything else played letting it go (`NextWarmUp`), the film playing's

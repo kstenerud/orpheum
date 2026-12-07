@@ -13,12 +13,13 @@ import {
   requestPlayback as requestPlaybackOfTheCore,
   type Api,
   type components,
+  windowAskedFor,
   type PlayableFormats,
+  type StartCause,
   type WarmUp,
 } from "@orpheum/sdk";
 
 import { browserStorage } from "./browser-storage.ts";
-import { windowAskedFor, type StartCause } from "./start-window.ts";
 import { deviceDataCapKbps, deviceDataCaps } from "./data-cap.ts";
 import { noteDecisionTimes } from "./decision-times.ts";
 import type { LadderOffer, startOn } from "./moving-down.ts";
@@ -34,7 +35,7 @@ export function playsOwnFile(decision: PlaybackDecision): boolean {
   return decision.delivery === "direct" && decision.onLadder === undefined;
 }
 
-export type { StartCause } from "./start-window.ts";
+export type { StartCause } from "@orpheum/sdk";
 
 /**
  * Why a page asks for a playback, and, where it knows the place, where it starts it in place of the

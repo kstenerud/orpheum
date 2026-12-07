@@ -3,6 +3,7 @@
 import {
   deliveryOf,
   openPlaybackSession,
+  type OwnAskCause,
   type PlaybackRules,
   type PlaybackSession,
   type PlaybackState,
@@ -192,6 +193,19 @@ export function handedWhat(
  */
 export function receiverFormats(): PlayableFormats {
   return { ...browserPlayableFormats(), containers: [] };
+}
+
+/**
+ * Why the receiver asks for a film, and where: a cast handed or followed at its sender's place is a
+ * place picked, taken over from the sender (castOver), asked at that place; one with no place is a
+ * resume where the person left it (playPage). The session asks the start window by the cause, as a
+ * person's start does (D633, playback-assembled-once.md B7).
+ */
+export function castStartOf(atMs: number | undefined): {
+  readonly cause: OwnAskCause;
+  readonly startsAtMs?: number;
+} {
+  return atMs === undefined ? { cause: "playPage" } : { cause: "castOver", startsAtMs: atMs };
 }
 
 /**
@@ -499,7 +513,7 @@ export class CastDevice {
     const session = openPlaybackSession({
       api,
       video,
-      ask: { kind: "own", fileId, itemId, cause: "playPage" },
+      ask: { kind: "own", fileId, itemId, ...castStartOf(atMs) },
       formats: receiverFormats(),
       media: { authorization: `Bearer ${token}`, fetch: reached.fetch },
       rules: castRules,
