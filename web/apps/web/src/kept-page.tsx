@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 /**
  * The page a film is played from, kept under its Play page (D637): drawn again from nothing on the
  * way back, Home's rows took 1.7–2.8 s on a Fire TV stick (about 20 ms a card). Kept hidden in an
