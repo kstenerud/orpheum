@@ -492,9 +492,10 @@ func (runner *Runner[T]) finish(
 }
 
 // lose answers a job whose machine lost its work (WorkLost, D640), losses the count in a row with
-// this one: it costs no attempt and is no tool's failure, and the job is tried again after the first
-// retry delay doubled for each loss before it in the run, jittered; the LossesInARowGivenUp-th in a
-// row gives it up.
+// this one: it costs no attempt and is no tool's failure. The first loss of a run is tried again at
+// once: a machine that says it lost work is there to take it again, and a player may wait for it. A
+// loss after it waits the first retry delay doubled for each loss between, jittered; the
+// LossesInARowGivenUp-th in a row gives the job up.
 func (runner *Runner[T]) lose(
 	ctx context.Context, job Job[T], destination Destination, losses int64, answer error, policy policyRead,
 ) error {
@@ -502,9 +503,12 @@ func (runner *Runner[T]) lose(
 	if losses >= LossesInARowGivenUp {
 		return runner.giveUpLost(ctx, job, losses, answer)
 	}
-	wait := queue.doubledDelay(ctx, policy.firstRetryDelay, losses-1)
+	var wait time.Duration
+	if losses > 1 {
+		wait = queue.jittered(ctx, queue.doubledDelay(ctx, policy.firstRetryDelay, losses-2))
+	}
 	_, err := runner.record(ctx, Outcome{
-		ID: job.ID, State: StateQueued, At: queue.clock.Now().Add(queue.jittered(ctx, wait)),
+		ID: job.ID, State: StateQueued, At: queue.clock.Now().Add(wait),
 		AttemptCount: job.AttemptNumber - 1, Destination: destination, LastFailure: answer.Error(),
 		Losses: LossesCounted,
 	})

@@ -97,7 +97,7 @@ func (q *Queries) CountJobsByKind(ctx context.Context, failedSince *int64) ([]Co
 }
 
 const deferJob = `-- name: DeferJob :execrows
-UPDATE job SET state = 'queued', runnable_at = ?1,
+UPDATE job SET state = 'queued', runnable_at = ?1, progress_fraction = NULL,
                last_failure = COALESCE(?2, last_failure), waiting_on = ?3,
                attempt_count = ?4, is_snoozed = ?5,
                last_attempt_tool_failed = ?6, destination = ?7,
@@ -121,7 +121,8 @@ type DeferJobParams struct {
 
 // Back to the queue until runnable_at: a snooze, a park, a retry's back-off (D170, D231). A wait
 // that is not the job's fault gives back the attempt StartJob counted. A wait (waiting_on) keeps the
-// last failure of the job's own, unless the attempt names a new one (last_failure).
+// last failure of the job's own, unless the attempt names a new one (last_failure). How far the
+// attempt was is forgotten: a job in the queue is nowhere.
 func (q *Queries) DeferJob(ctx context.Context, arg DeferJobParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, deferJob,
 		arg.RunnableAt,

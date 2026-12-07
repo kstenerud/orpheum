@@ -271,7 +271,7 @@ func (memory *Memory[T]) Record(_ context.Context, outcome jobqueue.Outcome) (bo
 	case jobqueue.StateQueued:
 		row.RunnableAt, row.Destination = outcome.At, outcome.Destination
 		row.IsSnoozed, row.LastAttemptToolFailed = outcome.IsSnoozed, outcome.ToolFailed
-		row.WaitingOn = outcome.WaitingOn
+		row.WaitingOn, row.ProgressFraction = outcome.WaitingOn, nil
 	case jobqueue.StateDone:
 		row.ProgressFraction, row.FinishedAt = new(1.0), &outcome.At
 	case jobqueue.StateFailed, jobqueue.StateRunning, jobqueue.StateCancelled:

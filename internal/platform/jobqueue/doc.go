@@ -109,8 +109,9 @@
 //     job's own failure the second in a row (D233 §6).
 //     TestRunDue_APanicIsTheToolsFailureFreeOnceAndTheJobsFailureTheSecondTimeInARow.
 //   - Work its machine lost (WorkLost) costs no attempt and is no tool's failure: it is tried again
-//     after the first retry delay, doubled for each loss in a row (D640).
-//     TestResolve_WorkLostCostsNoAttemptAndIsRetriedAfterADelayDoubledForEachLossInARow.
+//     at once after the first loss of a run, and after a later one the first retry delay doubled
+//     for each loss between (D640).
+//     TestResolve_WorkLostCostsNoAttemptIsRetriedAtOnceAndThenAfterADelayDoubledForEachLoss.
 //   - Losses in a row are kept on the job's row: any other end of an attempt that ran sets them
 //     back to none, and a wait that ran none keeps them.
 //     TestResolve_AnotherEndOfAnAttemptEndsTheLossesInARowAndAParkKeepsThem,

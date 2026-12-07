@@ -72,8 +72,9 @@ WHERE id = sqlc.arg(id) AND state <> 'cancelled';
 -- name: DeferJob :execrows
 -- Back to the queue until runnable_at: a snooze, a park, a retry's back-off (D170, D231). A wait
 -- that is not the job's fault gives back the attempt StartJob counted. A wait (waiting_on) keeps the
--- last failure of the job's own, unless the attempt names a new one (last_failure).
-UPDATE job SET state = 'queued', runnable_at = sqlc.arg(runnable_at),
+-- last failure of the job's own, unless the attempt names a new one (last_failure). How far the
+-- attempt was is forgotten: a job in the queue is nowhere.
+UPDATE job SET state = 'queued', runnable_at = sqlc.arg(runnable_at), progress_fraction = NULL,
                last_failure = COALESCE(sqlc.narg(last_failure), last_failure), waiting_on = sqlc.narg(waiting_on),
                attempt_count = sqlc.arg(attempt_count), is_snoozed = sqlc.arg(is_snoozed),
                last_attempt_tool_failed = sqlc.arg(last_attempt_tool_failed), destination = sqlc.arg(destination),

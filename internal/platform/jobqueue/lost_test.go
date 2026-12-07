@@ -39,7 +39,7 @@ func TestLossesInARowGivenUp_IsFive(t *testing.T) {
 
 // Work its machine lost costs a job no attempt and is no tool's failure: it is tried again after the
 // first retry delay, doubled for each loss in a row, saying the loss (D640).
-func TestResolve_WorkLostCostsNoAttemptAndIsRetriedAfterADelayDoubledForEachLossInARow(t *testing.T) {
+func TestResolve_WorkLostCostsNoAttemptIsRetriedAtOnceAndThenAfterADelayDoubledForEachLoss(t *testing.T) {
 	t.Parallel()
 	jobs := newFixture(t, jobqueuetest.Unjittered(), nil)
 	jobs.enqueue(t, jobqueue.Request[target]{Kind: kindFetch, Target: "a"})
@@ -55,11 +55,11 @@ func TestResolve_WorkLostCostsNoAttemptAndIsRetriedAfterADelayDoubledForEachLoss
 	lost := jobs.row(t, "a")
 	if lost.State != jobqueue.StateQueued || lost.AttemptCount != 0 || lost.LossesInARow != 1 ||
 		lost.LastAttemptToolFailed || lost.LastFailure != errRestarted.Error() ||
-		!lost.RunnableAt.Equal(now.Add(firstRetryDelay)) {
-		t.Errorf("after its node lost its work: %+v, want queued after %s, no attempt spent, one loss in a row, "+
-			"no tool's failure, saying the loss", lost, firstRetryDelay)
+		!lost.RunnableAt.Equal(now) {
+		t.Errorf("after its node lost its work: %+v, want queued at once, no attempt spent, one loss in a row, "+
+			"no tool's failure, saying the loss", lost)
 	}
-	wait := firstRetryDelay
+	wait := firstRetryDelay / 2
 	for losses := int64(2); losses < jobqueue.LossesInARowGivenUp; losses++ {
 		wait *= 2
 		lostAgain := jobs.loseAgain(t, runner)

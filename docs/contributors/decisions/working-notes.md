@@ -35906,9 +35906,11 @@ losses in a row, shown on System" (the owner).
 
 1. **A loss costs no attempt.** A node that no longer holds work it was given (`nodes.ErrWorkLost`,
    a restart among its causes) answers the job `WorkLost`: it returns to the queue with its attempt
-   given back, after the first retry delay doubled for each loss in a row, jittered, its last
-   failure saying the loss. It is no tool's failure, and never the file's (D248 §1 stands there).
-   `TestResolve_WorkLostCostsNoAttemptAndIsRetriedAfterADelayDoubledForEachLossInARow`,
+   given back, its last failure saying the loss: at once after the first loss of a run, since a
+   node that says it lost work is there to take it again and a player may wait for it (seen on
+   staging the day this was built: half a minute's wait for chunks), and after a later one the
+   first retry delay doubled for each loss between, jittered. It is no tool's failure, and never the file's (D248 §1 stands there).
+   `TestResolve_WorkLostCostsNoAttemptIsRetriedAtOnceAndThenAfterADelayDoubledForEachLoss`,
    `TestUnansweredOutcome_WorkARestartedNodeLostIsALossThatCostsNoAttempt`.
 2. **Losses are counted in a row,** on the job's row (`losses_in_a_row`, cache schema 62): one more
    on each loss, none again on any other end of an attempt that ran (done, its own failure, a
