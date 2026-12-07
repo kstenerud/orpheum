@@ -1101,7 +1101,7 @@ the core must act on (enrol again, another instance running) carries a code of i
 | `POST /challenge` | public key → nonce, for enrolling or a session; rate-limited | yes |
 | `POST /enrol` | public key + signed nonce → `coreId`, claim code, expiry; idempotent per key | yes |
 | `POST /session` | `coreId` + `instanceId` + signed nonce → token bound to the core, `expiresInSeconds` (1 h) | yes |
-| `GET /status` | claimed?, account state, zone, protocol support, `iceServers`, the client origin (`clientOrigin`, §3.4) and the loader's (`loaderOrigin`, D308), messages for the admin | yes, but for the account state |
+| `GET /status` | claimed?, account state, zone, protocol support, `iceServers`, the client origin (`clientOrigin`, §3.4) and the loader's (`loaderOrigin`, D308), messages for the admin, and `isHouseholdsOwnDiscovery`, a household's own discovery saying so of itself (D638) | yes, but for the account state; only `single` says `isHouseholdsOwnDiscovery` |
 | `PUT /addresses` | candidates, the owner's TURN → published names, probe results, `reachableFrom`, last week's failed connections (§3.6); the heartbeat's fallback | yes |
 | `GET /signal` (WebSocket) | offers (with proofs) in, answers (signed over the SDP) out; the heartbeat; pings | yes, without checks, signatures, heartbeat or pings |
 | `PUT /acme-challenge`, `DELETE /acme-challenge/{name}` | set or clear `_acme-challenge.<coreId>.<zone>`, claimed cores only; returns once served | yes, but for waiting until served |

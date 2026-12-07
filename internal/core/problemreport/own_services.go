@@ -31,8 +31,8 @@ const noOwnRelay = "no own relay is paired; a paid relay is never asked"
 // noDiscovery is why a core enrolled with no discovery has no discovery's log.
 const noDiscovery = "the core is enrolled with no discovery"
 
-// hostedDiscovery is why a core whose discovery serves many households has no discovery's log: it
-// is its operator's, and never asked (D524 §1).
+// hostedDiscovery is why a core whose discovery does not say it is a household's own has no
+// discovery's log: it is its operator's, and never asked (D524 §1, D638).
 const hostedDiscovery = "the core's discovery is a hosted service, never asked (D524 §1)"
 
 // OwnRelay is the household's own relay as a report asks it: ownrelay.Service, which asks the relay
@@ -42,7 +42,7 @@ type OwnRelay interface {
 }
 
 // OwnDiscovery is the core's discovery as a report asks it: discovery.Service. The keeper asks it
-// only while its Status is a household's own (Status.IsOwnDiscovery).
+// only while its Status is a household's own (Status.IsOwnDiscovery): the discovery said so (D638).
 type OwnDiscovery interface {
 	Status() discovery.Status
 	RecentLog(ctx context.Context) (nodeproto.RecentLog, error)

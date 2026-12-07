@@ -35781,3 +35781,42 @@ and listener running.
   hidden` in place of `display: none`. Activity sets `display: none` on the page's own elements
   itself and offers no other way to hide, so another hiding would have to work against React's, or
   hide the page by hand and give up what Activity stops (no effect while hidden, above).
+
+## D638 — A discovery is the household's own when it says so of itself
+
+**Date:** 2026-12-07. **Status:** decided by the owner (2026-12-07, answering the open question
+under E3 of `design/plans/proposals-2026-12-02.md`); **built**
+(`discoveryproto.StatusResponse.IsHouseholdsOwnDiscovery`, said by `discovery/single`;
+`discovery.Status.IsStatedHouseholdsOwn` and `Status.IsOwnDiscovery` in `internal/core/discovery`).
+Amends D524 §1's "the household's own discovery" as the core tells it, which the commit "feat(problemreport):
+a report asks the household's own relay and discovery for their recent logs" inferred: enrolled and
+claimed, the issuer not the suggested one, and no realm, account or account site.
+
+**Decision.** A discovery says in its status answer (`GET /status`, `isHouseholdsOwnDiscovery`)
+that it is a household's own single discovery; `orpheum discovery` says it, pending and claimed
+alike, and nothing else does. The core takes it from each status answer and keeps it with the rest
+of its discovery's standing in memory, nowhere on disk: no migration, and after a restart it is not
+the household's own until its discovery says so again. A core asks its discovery for its recent log
+only while it is claimed there and the discovery's last status answer said so; the marker alone
+decides, and the inference is gone. A discovery that says nothing, the hosted service and every
+discovery before this one, is not the household's own and is never asked. The field is optional and
+additive: the core reads unknown fields and absent ones alike (D456 §6), and the hosted discovery,
+which writes the status answer with keyed fields and decodes none, builds unchanged.
+
+**Why.** An inference from fields left out is passed by a set-up nobody meant: an operator's single
+discovery serving several households with no realm read as a household's own and would have been
+asked for its log, and an own discovery given a realm read as hosted and was not. A marker stated
+by the discovery is passed only by a discovery that says it.
+
+**What it does not protect.** The marker is a claim the core cannot check. It keeps a hosted
+discovery's log out of a household's report only while the hosted discovery does not say it. What
+still holds whatever a discovery says: the core asks only the discovery it enrolled with, at the
+core API that discovery's signed address document names, over the core's session; and a discovery
+tells its log only to the core it claimed (`single` refuses the route to a pending core, and a call
+with no session). So a hosted discovery that falsely said it was a household's own would only hand
+its own log, perhaps naming its other households, to a core whose report its admin may share: its
+operator's leak, which the core cannot prevent, not a log the core takes. The marker gives a
+discovery nothing over the core: the core sends nothing but the call, and reads the answer as a
+bounded log whose lines a report makes safe as it makes every component's. While a core stays
+claimed it does not ask its status again, so a discovery that stops saying it is still asked until
+the core restarts or its standing there changes.

@@ -301,12 +301,14 @@ d. Discovery and relay logs (L).
 - Ask the discovery and relay for their logs only when they are the household's own? Recommended: yes, never the hosted ones.
 - Keep the house's zone in the shareable form? Recommended: yes; it is needed to read times, and the device's is there already.
 - Build d after a, b and c? Recommended: yes; a to c are small and core-only.
-- Open (2026-12-07, from building d): nothing on the core says outright that its discovery is the
-  household's own. `discovery.Status.IsOwnDiscovery` infers it: enrolled and claimed, its issuer
-  not the suggested one, and no realm, account or account site. An operator's single discovery
-  that serves several households and gives no realm would pass, and be asked for its log. Record
-  that inference as a decision, or replace it with an explicit marker (the admin saying so when
-  enrolling, or the discovery saying so of itself)? Not changed by d.
+- Asked 2026-12-07, from building d: nothing on the core said outright that its discovery is the
+  household's own; `discovery.Status.IsOwnDiscovery` inferred it (enrolled and claimed, its issuer
+  not the suggested one, and no realm, account or account site), which an operator's single
+  discovery serving several households with no realm would pass. **Answered (the owner,
+  2026-12-07): the discovery says so of itself, D638.** Its status answer carries
+  `isHouseholdsOwnDiscovery`, which `orpheum discovery` alone says; the core asks only a claimed
+  discovery whose last status answer said it, and the inference is gone. A discovery that says
+  nothing, the hosted one and any older one, is never asked.
 
 **Built (2026-12-04, a and b).** A report has a "Clocks" section in both forms: the core's zone, the
 admin's setting or the machine's own, and its UTC offset when the report was made
@@ -327,7 +329,7 @@ reads the core's log after its database is closed.
 **Built (2026-12-07, d).** `orpheum relay` and `orpheum discovery` keep a recent log as the core
 does, and each tells it to its own core alone: the relay to the core it paired, by the household
 secret; the discovery to the core it claimed, and only when the core's status says the discovery
-is the household's own (`Status.IsOwnDiscovery`). The keeper asks both beside the nodes, all at
+is the household's own (`Status.IsOwnDiscovery`; since D638, the discovery saying so of itself). The keeper asks both beside the nodes, all at
 once, each within `NodeAnswerWithin` on the keeper's clock, and keeps their lines, and those from
 before each last started, as sections "own relay" and "own discovery", made safe by the path
 every component's lines take. Each that gave none is named absent with why: no own relay is

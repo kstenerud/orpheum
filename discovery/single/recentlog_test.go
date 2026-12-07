@@ -31,3 +31,26 @@ func TestDiscovery_TellsItsRecentLogToItsClaimedCoreAlone(t *testing.T) {
 		t.Errorf("a caller with no session was answered %d; want 401", status)
 	}
 }
+
+// The discovery says in its status that it is a household's own, pending and claimed alike, by
+// which alone the core asks it for its recent log (D638).
+func TestDiscovery_SaysItIsAHouseholdsOwnInItsStatus(t *testing.T) {
+	t.Parallel()
+	built := newStage(t)
+	signer := newKey(t)
+	_, enrolled := built.enrol(t, signer)
+	token := built.session(t, signer, enrolled.CoreID)
+	var pending discoveryproto.StatusResponse
+	built.call(t, http.MethodGet, discoveryproto.PathStatus, token, nil, &pending)
+	if pending.State != discoveryproto.StatePending || !pending.IsHouseholdsOwnDiscovery {
+		t.Errorf("the pending core's status is %+v; want it to say the discovery is a household's own", pending)
+	}
+	if err := built.discovery.Claim(enrolled.ClaimCode); err != nil {
+		t.Fatal(err)
+	}
+	var claimed discoveryproto.StatusResponse
+	built.call(t, http.MethodGet, discoveryproto.PathStatus, token, nil, &claimed)
+	if claimed.State != discoveryproto.StateClaimed || !claimed.IsHouseholdsOwnDiscovery {
+		t.Errorf("the claimed core's status is %+v; want it to say the discovery is a household's own", claimed)
+	}
+}

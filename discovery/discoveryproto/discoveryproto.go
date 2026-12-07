@@ -228,6 +228,11 @@ type StatusResponse struct {
 	// because another core was claimed for it (D312 §15), in Unix ms.
 	Account   string `json:"account,omitempty"`
 	RemovedAt int64  `json:"removedAt,omitempty"`
+	// IsHouseholdsOwnDiscovery is the discovery saying it is a household's own single discovery,
+	// holding this one core, which `orpheum discovery` alone says; absent, as from a hosted service
+	// and every discovery before D638, it is not, and the core never asks it for its recent log
+	// (D524 §1, D638). A claim by the discovery, which the core cannot check (D638).
+	IsHouseholdsOwnDiscovery bool `json:"isHouseholdsOwnDiscovery,omitempty"`
 	// ICEServers are the discovery's own STUN servers, for the core's WebRTC candidates (D274). Orpheum's
 	// core gathers through its configured STUN servers instead, and takes only TURN servers from here:
 	// an IPv6 address a STUN server finds names the house's network, which administers, so a

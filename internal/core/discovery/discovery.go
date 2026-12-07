@@ -611,6 +611,7 @@ func (service *Service) askStatus(ctx context.Context, status Status) time.Durat
 	was := service.status
 	service.status.State, service.status.Zone, service.status.Problem = answered.State, answered.Zone, ""
 	service.status.Realm, service.status.Account = answered.Realm, answered.Account
+	service.status.IsStatedHouseholdsOwn = answered.IsHouseholdsOwnDiscovery
 	service.status.RemovedAt = time.Time{}
 	if answered.RemovedAt != 0 {
 		service.status.RemovedAt = time.UnixMilli(answered.RemovedAt)

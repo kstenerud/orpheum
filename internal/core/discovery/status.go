@@ -28,9 +28,13 @@ type Status struct {
 	ClaimExpiresAt time.Time
 	// Account is the address of the account the core is the server of; RemovedAt when its identity
 	// key was removed from an account, another core claimed in its place (the protocol's §2.2).
-	Account       string
-	RemovedAt     time.Time
-	ReachableFrom string
+	Account   string
+	RemovedAt time.Time
+	// IsStatedHouseholdsOwn is whether the discovery's last status answer said it is a household's
+	// own single discovery (discoveryproto.StatusResponse.IsHouseholdsOwnDiscovery): re-read at every
+	// status ask and kept nowhere, so false after a restart until the discovery says it again (D638).
+	IsStatedHouseholdsOwn bool
+	ReachableFrom         string
 	// DeadEndsLastWeek is how many times a client found no path in the last week, as the discovery
 	// counted (D293 §7).
 	DeadEndsLastWeek int

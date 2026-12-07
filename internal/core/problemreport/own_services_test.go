@@ -64,6 +64,7 @@ func ownDiscoveryStatus() discovery.Status {
 	return discovery.Status{
 		Issuer: "https://discovery.example.invalid", BaseURL: "https://discovery.example.invalid/core",
 		State: discoveryproto.StateClaimed, SuggestedIssuer: "https://suggested.example.invalid",
+		IsStatedHouseholdsOwn: true,
 	}
 }
 
@@ -144,8 +145,9 @@ func TestMake_NamesEachHouseholdServiceAbsentWithWhy(t *testing.T) {
 	}
 }
 
-// At the keeper, a hosted discovery is never asked: the suggested one, or one that gave the core a
-// realm, an account or an account site; the report says it is hosted. Nor is a paid relay, which
+// At the keeper, a discovery that does not say it is a household's own is never asked, whatever
+// else it gave: the suggested one, one that gave the core a realm, an account or an account site,
+// and an operator's that gave none of those (D638); the report says it is hosted. Nor is a paid relay, which
 // the keeper is never handed: with no own relay the report says a paid one is never asked (D524 §1).
 func TestMake_NeverAsksAHostedDiscoveryOrThePaidRelay(t *testing.T) {
 	t.Parallel()
@@ -154,11 +156,16 @@ func TestMake_NeverAsksAHostedDiscoveryOrThePaidRelay(t *testing.T) {
 		"realm":        func(status *discovery.Status) { status.Realm = "a-realm" },
 		"account":      func(status *discovery.Status) { status.Account = "someone@example.invalid" },
 		"account site": func(status *discovery.Status) { status.AccountOrigin = "https://account.example.invalid" },
+		// An operator's discovery with no realm, no account and no account site, which an inference
+		// from those passed (D638).
+		"operator's with no realm": func(*discovery.Status) {},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			fixture := newKeeperFixture(t)
 			status := ownDiscoveryStatus()
+			// A hosted discovery says nothing of being a household's own (D638).
+			status.IsStatedHouseholdsOwn = false
 			hosted(&status)
 			found := &fakeOwn{status: status, lines: []slogx.Line{{
 				Time: keeperStart.Add(-time.Minute), Level: slog.LevelInfo, Message: "the operator's line",

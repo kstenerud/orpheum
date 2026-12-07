@@ -11,21 +11,19 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 )
 
-// ErrNotOwnDiscovery is a core whose discovery is not a household's own: the suggested service, or
-// one with a realm or an account, is a hosted one, whose log is its operator's and is never asked
-// for (D524 §1).
+// ErrNotOwnDiscovery is a core whose discovery does not say it is a household's own: a hosted
+// service, or any discovery before D638, whose log is its operator's and is never asked for (D524
+// §1).
 var ErrNotOwnDiscovery = errors.New("the core's discovery is a hosted service, not a household's own")
 
 // maxRecentLogBytes bounds a discovery's recent log, as the relay's answer is bounded.
 const maxRecentLogBytes = 64 << 20
 
-// IsOwnDiscovery is whether status is a core claimed by a household's own discovery: neither the
-// suggested service nor one with a realm or an account, which only a hosted service gives
-// (proposals-2026-12-02 E3d).
+// IsOwnDiscovery is whether status is a core claimed by a household's own discovery: one whose
+// last status answer said so (IsStatedHouseholdsOwn), and nothing else; what else the discovery
+// gave, a realm or none, does not count either way (D638).
 func (status Status) IsOwnDiscovery() bool {
-	return status.BaseURL != "" && status.State == discoveryproto.StateClaimed &&
-		status.Issuer != status.SuggestedIssuer && status.Realm == "" && status.Account == "" &&
-		status.AccountOrigin == ""
+	return status.BaseURL != "" && status.State == discoveryproto.StateClaimed && status.IsStatedHouseholdsOwn
 }
 
 // RecentLog is the household's own discovery's recent log, for the core's problem report, asked

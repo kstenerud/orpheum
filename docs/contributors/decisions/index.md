@@ -529,7 +529,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D521](working-notes.md#d521--stop-airplay-opens-airplays-picker-for-the-person-to-choose-this-device-and-airplay-plays-the-sound-the-page-plays) Stop AirPlay opens AirPlay's picker for the person to choose this device, and AirPlay plays the sound the page plays — *revisited by D522*
 - [D522](working-notes.md#d522--an-airplay-grants-master-offers-only-the-sound-the-page-plays-and-a-guests-sync-gives-airplay-room) An AirPlay grant's master offers only the sound the page plays, and a guest's sync gives AirPlay room
 - [D523](working-notes.md#d523--airplay-is-webkits-own-handover-followed-by-its-flag-alone-with-airplay-controls-in-place-of-stop-and-one-cast-at-a-time) AirPlay is WebKit's own handover, followed by its flag alone, with AirPlay controls in place of Stop and one cast at a time
-- [D524](working-notes.md#d524--a-problem-report-is-made-from-inside-the-app-kept-for-the-households-admin-alone-from-logs-every-process-keeps-in-memory-and-downloaded-shareable-or-full) A problem report is made from inside the app, kept for the household's admin alone, from logs every process keeps in memory, and downloaded shareable or full — *revisited by D609*
+- [D524](working-notes.md#d524--a-problem-report-is-made-from-inside-the-app-kept-for-the-households-admin-alone-from-logs-every-process-keeps-in-memory-and-downloaded-shareable-or-full) A problem report is made from inside the app, kept for the household's admin alone, from logs every process keeps in memory, and downloaded shareable or full — *revisited by D609, D638*
 - [D525](working-notes.md#d525--the-loglevel-setting-moves-the-nodes-too-and-connectds-level-is-an-operators-control-while-it-runs) The logLevel setting moves the nodes too, and connectd's level is an operator's control while it runs — *revisited by D529*
 - [D526](working-notes.md#d526--what-a-household-signs-in-by-is-called-its-household-not-its-realm) What a household signs in by is called its household, not its realm
 - [D527](working-notes.md#d527--setting-up-a-server-made-from-the-home-network-then-linked-to-a-discovery-by-one-button) Setting up: a server made from the home network, then linked to a discovery by one button — *revisited by D528*
@@ -643,6 +643,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D635](working-notes.md#d635--a-device-registry-what-a-kind-of-device-has-needed-shipped-with-the-release-as-versioned-json) A device registry: what a kind of device has needed, shipped with the release as versioned JSON
 - [D636](working-notes.md#d636--the-architecture-audits-design-items-what-is-mended-and-in-what-order) The architecture audit's design items: what is mended, and in what order
 - [D637](working-notes.md#d637--the-page-a-film-is-played-from-stays-under-its-play-page-hidden) The page a film is played from stays under its Play page, hidden
+- [D638](working-notes.md#d638--a-discovery-is-the-households-own-when-it-says-so-of-itself) A discovery is the household's own when it says so of itself
 
 ## Archived
 

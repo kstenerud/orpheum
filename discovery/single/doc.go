@@ -71,6 +71,10 @@
 //     under the offer's id; with no connection, the offer fails at once. Enforced by
 //     TestOffer_PassesTheOfferToTheCoreAndReturnsItsAnswer.
 //
+//   - Its status answer says it is a household's own discovery (isHouseholdsOwnDiscovery), pending
+//     and claimed alike, by which alone a core asks it for its recent log (D638). Enforced by
+//     TestDiscovery_SaysItIsAHouseholdsOwnInItsStatus.
+//
 //   - The core's real client enrols, is claimed and sends its addresses through it. Enforced by
 //     TestCore_ACoreEnrolsIsClaimedAndSendsItsAddresses.
 //

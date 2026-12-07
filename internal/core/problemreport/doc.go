@@ -126,8 +126,9 @@
 //     Enforced by TestMake_NamesEachHouseholdServiceAbsentWithWhy and
 //     TestProblemReports_AReportMadeByTheAssembledServerNamesTheHouseholdsOwnServices
 //     (internal/core/assembly).
-//   - A hosted discovery is never asked for its log, nor the paid relay, which the keeper is never
-//     handed (D524 §1). Enforced by TestMake_NeverAsksAHostedDiscoveryOrThePaidRelay.
+//   - A discovery that does not say it is a household's own (D638) is never asked for its log,
+//     whatever else it gave, nor the paid relay, which the keeper is never handed (D524 §1).
+//     Enforced by TestMake_NeverAsksAHostedDiscoveryOrThePaidRelay.
 //   - A relay or discovery that does not answer holds the report no longer than NodeAnswerWithin,
 //     and is named absent for it. Enforced by
 //     TestMake_ASlowHouseholdServiceDoesNotHoldTheReportPastTheAnswerTime.

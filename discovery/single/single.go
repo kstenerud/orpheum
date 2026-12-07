@@ -385,7 +385,9 @@ func (discovery *Discovery) status(writer http.ResponseWriter, request *http.Req
 		discovery.fail(writer, request, err)
 		return
 	}
-	status := discoveryproto.StatusResponse{State: held.State, ICEServers: discovery.parts.ICEServers}
+	status := discoveryproto.StatusResponse{
+		State: held.State, ICEServers: discovery.parts.ICEServers, IsHouseholdsOwnDiscovery: true,
+	}
 	if held.State == discoveryproto.StatePending {
 		status.ClaimCode, status.ClaimExpiresAt = held.ClaimCode, held.ClaimExpiresAt
 	} else {

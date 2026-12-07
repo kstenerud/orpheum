@@ -115,6 +115,8 @@ type fakeDiscovery struct {
 	// core was removed from an account, which a pending core's status says.
 	account   string
 	removedAt int64
+	// isHouseholdsOwn is whether its status says it is a household's own discovery (D638).
+	isHouseholdsOwn bool
 	// linkAsks are the link tokens the core asked for, in turn; linkPage the account page a token's
 	// answer names, the fake's own when empty.
 	linkAsks []discoveryproto.LinkTokenRequest
@@ -406,7 +408,7 @@ func (fake *fakeDiscovery) serveSigned(writer http.ResponseWriter, request *http
 		fake.answer(writer, discoveryproto.StatusResponse{
 			State: fake.state, Zone: fakeZone, ICEServers: []discoveryproto.ICEServer{{URLs: []string{fakeSTUN}}},
 			Realm:   fake.realm,
-			Account: fake.account, RemovedAt: fake.removedAt,
+			Account: fake.account, RemovedAt: fake.removedAt, IsHouseholdsOwnDiscovery: fake.isHouseholdsOwn,
 		})
 	case "POST /claim":
 		fake.claimByKey(writer, request)
