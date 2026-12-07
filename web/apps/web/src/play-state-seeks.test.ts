@@ -8,7 +8,8 @@ import { playerLoadedChunkEvent, playerMovedItselfEvent } from "@orpheum/sdk";
 import { act, createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PlayView } from "./play.tsx";
+import { Play } from "./play.tsx";
+import { resumes } from "./router.ts";
 import { seekAskedEvent } from "./seek-ahead.ts";
 import { directDecision } from "./test-fixtures.ts";
 import { stepsOf } from "./steps-of.ts";
@@ -26,16 +27,13 @@ afterEach(() => {
 describe("play state", () => {
   it("tells how long each of the person's seeks took to play again, from its last seeking (the owner, 2026-10-12)", async () => {
     const heard: Heard[] = [];
-    const playView = createElement(PlayView, {
-      fileId: 2,
-      decision: directDecision({ mediaToken: "sought" }),
-      onDecideAgain: () => undefined,
-    });
+    const playView = createElement(Play, { fileId: 2, start: resumes });
     mounted = await mount(
       withServices(
         playView,
         servedBy(
           {
+            "POST /playback": [200, directDecision({ mediaToken: "sought" })],
             "POST /playback/sought/report": [204, undefined],
             "GET /files/2/waits": [200, {}],
             "GET /files/2/up-next": [200, {}],
@@ -113,15 +111,12 @@ describe("play state", () => {
   it("tells where each pause and hls.js's own skip came from, and each path the page moved to (the owner, 2026-10-17)", async () => {
     const heard: Heard[] = [];
     const pathMoves = createPathMoves();
-    const playView = createElement(PlayView, {
-      fileId: 2,
-      decision: directDecision({ mediaToken: "hiccup" }),
-      onDecideAgain: () => undefined,
-    });
+    const playView = createElement(Play, { fileId: 2, start: resumes });
     mounted = await mount(
       withServices(playView, {
         ...servedBy(
           {
+            "POST /playback": [200, directDecision({ mediaToken: "hiccup" })],
             "POST /playback/hiccup/report": [204, undefined],
             "GET /files/2/waits": [200, {}],
             "GET /files/2/up-next": [200, {}],
@@ -191,16 +186,13 @@ describe("play state", () => {
 
   it("tells what each start played on from, its play or a wait for data, and how long before (a Fire TV, 2026-10-28)", async () => {
     const heard: Heard[] = [];
-    const playView = createElement(PlayView, {
-      fileId: 2,
-      decision: directDecision({ mediaToken: "twice" }),
-      onDecideAgain: () => undefined,
-    });
+    const playView = createElement(Play, { fileId: 2, start: resumes });
     mounted = await mount(
       withServices(
         playView,
         servedBy(
           {
+            "POST /playback": [200, directDecision({ mediaToken: "twice" })],
             "POST /playback/twice/report": [204, undefined],
             "GET /files/2/waits": [200, {}],
             "GET /files/2/up-next": [200, {}],
@@ -246,16 +238,13 @@ describe("play state", () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     try {
       const heard: Heard[] = [];
-      const playView = createElement(PlayView, {
-        fileId: 2,
-        decision: directDecision({ mediaToken: "still" }),
-        onDecideAgain: () => undefined,
-      });
+      const playView = createElement(Play, { fileId: 2, start: resumes });
       mounted = await mount(
         withServices(
           playView,
           servedBy(
             {
+              "POST /playback": [200, directDecision({ mediaToken: "still" })],
               "POST /playback/still/report": [204, undefined],
               "GET /files/2/waits": [200, {}],
               "GET /files/2/up-next": [200, {}],
@@ -306,15 +295,12 @@ describe("play state", () => {
       linkSharePercent: 70,
       steadiness: 0,
     };
-    const playView = createElement(PlayView, {
-      fileId: 2,
-      decision: directDecision({ mediaToken: "remembered", onLadder }),
-      onDecideAgain: () => undefined,
-    });
+    const playView = createElement(Play, { fileId: 2, start: resumes });
     mounted = await mount(
       withServices(
         playView,
         servedBy({
+          "POST /playback": [200, directDecision({ mediaToken: "remembered", onLadder })],
           "GET /files/2/waits": [200, {}],
           "GET /files/2/availability": [200, {}],
           "GET /files/2/up-next": [200, {}],

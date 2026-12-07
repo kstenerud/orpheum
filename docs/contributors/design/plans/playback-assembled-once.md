@@ -464,9 +464,10 @@ Phase 3b as built (2026-12-07) differs from its phase in these ways:
   `useReportedPlay`, `useViewerReports` and the web's `requestTogetherPlayback` wrapper are gone.
   Nothing else recovered a web guest's lost playback (checked before B5 was built): its reports
   stopped, and the film played on unreported.
-- **The view attaches its own player** (`viewsPlayer`). The phase is silent on who attaches W's
-  player; 3c moves the web's attach into the session, so here the page's `FilmPlayer` still plays
-  the decision and tells the session its link and its failure (`GuestsPlayerSeen`). The session
+- **The view attaches its own player** (`viewsPlayer` as built in 3b; since 3c, the
+  `ViewsPlayback` it attaches its video with). The phase is silent on who attaches W's player; here
+  the page's `FilmPlayer` still plays the decision and tells the session its link and its failure
+  (`GuestsPlayerSeen`). The session
   starts no player then, and runs `MovingDown` for a film off its ladder, its `playing` state
   carrying the lower quality ready (`movedDown`), which the page plays as before. `MovingDown` and
   `linkShareForQuality` did not move.
@@ -492,34 +493,36 @@ film), and the web guest's page's rule not to obey it (3b), were removed with th
 [D643](../../decisions/working-notes.md) §2: a report's answer carries no stop, so `PlaybackRules` has
 three rules (3c adds a fourth, `shouldReopenWhenCopyGivenUp`), and the Play page no pause at one.
 
-Phase 3c as built (2026-12-07) is a part of its phase:
+Phase 3c as built (2026-12-07):
 
-- **The Play page does not play in the session yet.** `requestPlayback`'s additions are the
-  sdk's one own-ask body (`ownPlaybackAsked`, `OwnAskExtras`), which `watching.ts` and the
-  player's `askOnce` both ask by. The session has what the Play page needs beyond the receiver
-  and the guest: the view's own asking (`asks`, for `Watching`'s timing, warm-ups and preload,
-  which outlive a session), each start told why it was asked (`SessionAsk`), a lost playback
-  opened again paused as the person left it (`watchPersonsPause`, now the player's), a copy of
-  the film's own picture or sound given up opened again where its rules say so
-  (`shouldReopenWhenCopyGivenUp`, `whenCopyGivenUp`, now the player's), the media-back reopen and
-  the load-failed backstop (`LoadFailedAsks`), and `PlayerSeen`, the guest's player's part,
-  shared. `usePlayState`, `watchForLoss`, the reopen in `play-start-timing.ts`,
-  `useMoveToLowerQuality`'s state and the web's attach of its player stay in the web, and
-  `viewsPlayer` stays, for the web guest's page.
-- **What stands in the port's way: a session is one video for life, and the Play page is not.**
-  Moved as it is, the page would change what it does, which this phase may not
-  (`Refactor-Only`): (1) the page makes a video per playback (`PlayView` keyed by the media
-  token; `play-state.test.ts` holds that a lost playback opens in a new video, the old held on
-  screen meanwhile), a kept video being the iPhone's alone (`useVideoPressedForPlay`); (2) its
-  reports run per way of playing (`UnderTheVideo`), so a move to a lower quality sends `left`
-  and starts its reports again, and every unmount sends `left`, where a session's re-ask sends
-  `replaced` at once and a move down goes on in the same reports; (3) the bare player plays in its
-  own video, unreported; (4) a lost playback's new start is read where the old video has got to
-  as the core answers, the session reading its place at the refusal. The owner chooses: a session
-  that takes its view's video at each attach (reports started as the view's player has its video,
-  as `usePlayState` does now), or these differences named as the phase's behaviour, each with its
-  test. Thirty-odd tests mount `PlayView` and assert its reports; they move to mounting `Play`
-  either way.
+- **The Play page plays in its playback session** (`usePlaySession`, `play-opened.ts`), by the
+  rules `playPageRules`, as it played before (`Refactor-Only`). `requestPlayback`'s additions are
+  the sdk's one own-ask body (`ownPlaybackAsked`, `OwnAskExtras`), which `watching.ts` and the
+  player's `askOnce` both ask by. The session asks by the page's own asking (`asks`, by
+  `askPlayback`, for `Watching`'s timing, warm-ups and preload, which outlive a session), each
+  start told why it was asked (`SessionAsk`); it opens again a lost playback paused as the person
+  left it (`watchPersonsPause`), a copy of the film's own picture or sound given up
+  (`shouldReopenWhenCopyGivenUp`, `whenCopyGivenUp`), and a film whose media is back, with the
+  load-failed backstop (`LoadFailedAsks`); it says its interest, the press kept for the start said
+  of nobody (`isNoPersonsPause`); and its `playing` state carries a stall's lower quality ready
+  (`movedDown`), which the page plays as before. `usePlayState`, `watchForLoss`, the reopen's
+  `openPlayback`, `play-state.ts` and `interest.ts` are gone; `film-player.tsx` keeps rendering.
+- **The session takes its view's video at each attach** (the owner's choice of the two below):
+  a view attaches each video with its playback (`attach(video, ViewsPlayback)`), and releases it
+  as the video goes, so the page keeps (1) a video per playback, `PlayView` keyed by the media
+  token, the old held on screen while a lost playback is asked for; (2) reports per way of
+  playing: a move to a lower quality sends `left` and starts its reports again, and every unmount
+  sends `left`; (3) the bare player unreported, as it attaches nothing; (4) a lost playback's new
+  start read where the old video has got to as the core answers. Two rules hold what differs from
+  the receiver and the guest: `shouldReportUntilItsVideoGoes` ((2) and (4); else a re-ask sends
+  `replaced` at once and a lost one starts where its video stood at the refusal) and
+  `shouldSeekToTheStart` (its reports seek the video to where the playback starts as its media
+  loads; else the player has put it there). Each is true for the Play page alone.
+- **Tests moved to the page.** The tests that mounted `PlayView` with a decision mount `Play`,
+  its ask answered by the stand-in server; a lost playback's new start and its pause are read on
+  the video the page shows, and the decision times a warm-up notes are noted as `Watching.decide`
+  takes it. `PlayView` stays exported for `play-original.test.tsx`'s tries of the original, whose
+  measured link the page's own player gives.
 - **Phase 2's test-shaped code undone.** `MovingDown` and `linkShareForQuality` are the sdk's
   (`moving-down.ts`, with `link-share-start.test.ts`), which the player's session and the web
   both use. The seek to where a playback resumes is the player's report assembly's
@@ -535,8 +538,8 @@ Phase 3c as built (2026-12-07) is a part of its phase:
   again where the video stood by the media-back reopen (`mediaBack`), at most
   `loadFailedAsksAtMost` (3) times in the film's opening, at once after one that played on for
   `reopenAtMostEveryMs`, else after `mediaBackAfterFailureMs`; then the failure stands. Its bound
-  and waits are the player's `LoadFailedAsks`, which the session asks by and the Play page's
-  `play-opened.ts` asks by until the page plays in the session; `playback-failure.ts` tells it.
+  and waits are the player's `LoadFailedAsks`, which the session asks by;
+  `playback-failure.ts` tells it.
 
 Phase 5 as built (2026-12-07) differs from its phase in these ways:
 

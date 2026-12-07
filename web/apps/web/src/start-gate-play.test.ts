@@ -7,7 +7,8 @@ import { tellNextChunkLoadMs } from "@orpheum/sdk";
 import { act, createElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { PlayView } from "./play.tsx";
+import { Play } from "./play.tsx";
+import { resumes } from "./router.ts";
 import { noteDecisionTimes } from "./decision-times.ts";
 import { directDecision } from "./test-fixtures.ts";
 import { mount, servedBy, type Heard } from "./test-dom.tsx";
@@ -79,13 +80,10 @@ function asTheFireTvWas(video: HTMLVideoElement): {
 async function mountPlay(token: string, heard: Heard[]): Promise<HTMLVideoElement> {
   mounted = await mount(
     withServices(
-      createElement(PlayView, {
-        fileId: 2,
-        decision: directDecision({ mediaToken: token }),
-        onDecideAgain: () => undefined,
-      }),
+      createElement(Play, { fileId: 2, start: resumes }),
       servedBy(
         {
+          "POST /playback": [200, directDecision({ mediaToken: token })],
           [`POST /playback/${token}/report`]: [204, undefined],
           "GET /files/2/waits": [200, {}],
           "GET /files/2/up-next": [200, {}],
@@ -114,9 +112,10 @@ function reportsOf(heard: readonly Heard[]): unknown[] {
 describe("the Play page's start (the owner, 2026-10-28)", () => {
   it("plays its film only once what it loaded outlasts its next chunk's load, and its start's line says so", async () => {
     const heard: Heard[] = [];
+    const video = await mountPlay("gated", heard);
+    // Its ask's times, as a press's warm-up taken by the page notes them over the page's own.
     const askedMs = performance.now() - 3000;
     noteDecisionTimes("gated", { askedMs, decidedMs: askedMs + 200 });
-    const video = await mountPlay("gated", heard);
     const fireTv = asTheFireTvWas(video);
     await fire(video, "loadstart");
     await fire(video, "loadeddata");

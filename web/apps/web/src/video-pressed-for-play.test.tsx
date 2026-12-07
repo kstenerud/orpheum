@@ -5,8 +5,9 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PlayView } from "./play.tsx";
-import { mount, type Mounted } from "./test-dom.tsx";
+import { Play } from "./play.tsx";
+import { resumes } from "./router.ts";
+import { mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 import {
@@ -46,7 +47,17 @@ async function playPageVideo(): Promise<"own" | "kept" | "none"> {
   mounted?.unmount();
   mounted = await mount(
     withServices(
-      <PlayView fileId={2} decision={directDecision()} onDecideAgain={() => undefined} />,
+      <Play fileId={2} start={resumes} />,
+      servedBy({
+        "POST /playback": [200, directDecision()],
+        "GET /files/2/waits": [200, {}],
+        "GET /files/2/up-next": [200, {}],
+        "GET /files/2/trickplay": [404, {}],
+        "GET /files/2/availability": [200, {}],
+        "PUT /playback/t/wants": [204, null],
+        "POST /playback/t/report": [200, {}],
+        "DELETE /playback/t": [204, null],
+      }),
     ),
   );
   const stage = mounted.container.querySelector(".film-player__stage");

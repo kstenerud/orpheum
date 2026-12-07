@@ -594,13 +594,17 @@ export class PlaybackSession {
       return () => undefined;
     }
     const headers = headersOf(this.asking.ask);
-    return sayInterestOf(video, (said) => {
-      sendInterest(
-        this.options.api,
-        { mediaToken, ...(headers === undefined ? {} : { headers }) },
-        said,
-      );
-    });
+    return sayInterestOf(
+      video,
+      (said) => {
+        sendInterest(
+          this.options.api,
+          { mediaToken, ...(headers === undefined ? {} : { headers }) },
+          said,
+        );
+      },
+      this.options.isNoPersonsPause,
+    );
   }
 
   /**

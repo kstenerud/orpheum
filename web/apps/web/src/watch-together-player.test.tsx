@@ -12,7 +12,7 @@ import { resumes } from "./router.ts";
 import { OpenedAsContext } from "./around-file.ts";
 import { Screen } from "./app.tsx";
 import { commandEventName } from "./input-commands.ts";
-import { PlayView } from "./play.tsx";
+import { Play } from "./play.tsx";
 import { buttonWithText, click, mount, servedBy, settleUntil, type Heard } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
@@ -285,6 +285,7 @@ describe("the host's player in a session (D246 §5)", () => {
     const services = {
       ...servedBy(
         {
+          "POST /playback": [200, directDecision()],
           "POST /playback/t/report": [200, { lowerQuality: offer }],
           "GET /files/5/waits": [200, {}],
           "GET /files/5/up-next": [200, {}],
@@ -298,12 +299,7 @@ describe("the host's player in a session (D246 §5)", () => {
       ),
       openTogetherSocket: server.openSocket,
     };
-    const mounted = await mount(
-      withServices(
-        <PlayView fileId={5} decision={directDecision()} onDecideAgain={() => undefined} />,
-        services,
-      ),
-    );
+    const mounted = await mount(withServices(<Play fileId={5} start={resumes} />, services));
     await server.accept();
     await server.say({
       type: "welcome",
@@ -341,6 +337,7 @@ describe("the host's player in a session (D246 §5)", () => {
     const services = {
       ...servedBy(
         {
+          "POST /playback": [200, directDecision()],
           "GET /files/2/waits": [200, {}],
           "GET /files/2/up-next": [200, {}],
           "GET /files/2/trickplay": [404, {}],
@@ -351,9 +348,7 @@ describe("the host's player in a session (D246 §5)", () => {
       ),
       openTogetherSocket: server.openSocket,
     };
-    const view = (
-      <PlayView fileId={2} decision={directDecision()} onDecideAgain={() => undefined} />
-    );
+    const view = <Play fileId={2} start={resumes} />;
     const alone = await mount(withServices(view, services));
     expect(server.openedCount()).toBe(0);
     alone.unmount();

@@ -6,26 +6,29 @@
  * picture or sound up, stood (play.tsx's PlayHere).
  */
 
-import { LoadFailedAsks } from "@orpheum/player";
-import { use, useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import {
+  openPlaybackSession,
+  type PlaybackRules,
+  type PlaybackSession,
+  type PlaybackState,
+  type SessionAsk,
+} from "@orpheum/player";
+import { reportFailure, type Api, type PlayableFormats } from "@orpheum/sdk";
+import { use, useCallback, useEffect, useState, type RefObject } from "react";
 
 import { OpenedAsContext } from "./around-file.ts";
 import type { Receiving } from "./cast-receiver.tsx";
 import type { PlayedHereFrom } from "./play-or-send-on.tsx";
 import type { TellMediaBack } from "./playback-failure.ts";
-import {
-  openPlayback,
-  type AskedAt,
-  type CopyGivenUpCause,
-  type Opened,
-  type Reopening,
-} from "./play-start-timing.ts";
-import { reopenAtMostEveryMs, type ReopenAt } from "./reopen.ts";
-import { useLatest } from "./latest.ts";
+import { askPlayback, openedOf, type Opened, type PageAsk } from "./play-start-timing.ts";
+import { pageReportContexts } from "./play-state-video-events.ts";
+import type { ReopenAt } from "./reopen.ts";
 import { startPositionMsOf } from "./router.ts";
-import { useServices } from "./services.tsx";
-import { useResource, type Resource } from "./use-resource.ts";
-import { watchingOf, type StartCause } from "./watching.ts";
+import { useLatest } from "./latest.ts";
+import { useServices, type PathMoves } from "./services.tsx";
+import { isPressKeepersPause } from "./start-refused.ts";
+import type { Resource } from "./use-resource.ts";
+import { watchingOf, type PlaybackDecision, type StartCause } from "./watching.ts";
 
 /** Why a playing page asks how the file plays again. */
 export type DecideAgainCause = Extract<
@@ -99,162 +102,210 @@ export function shownOf(opened: Resource<Opened>, held: Opened | undefined): Ope
 }
 
 /**
- * Asks the page's playback again where a load of it failed for good while its film could be read,
- * by the player's backstop (LoadFailedAsks: at most loadFailedAsksAtMost times in its opening, at
- * once after one that played on for reopenAtMostEveryMs, else after mediaBackAfterFailureMs), as a
- * film that can be read once its node is back is opened again (mediaBack). Once the bound is spent
- * the player's failure stands.
+ * What the Play page's session does (PlaybackRules): a lost playback, or one whose player gave the
+ * film's own picture or sound up, opened again where it stood; its interest said; let go of as the
+ * page leaves it; reported on its video until the view lets that go, the video staying on screen
+ * until the next plays; and its own file sought to its start as its media loads.
  */
-function useLoadFailedAsks(reopenAt: (at: ReopenAt) => void): (at: ReopenAt) => void {
-  const reopenAtNow = useLatest(reopenAt);
-  const asksRef = useRef<LoadFailedAsks | undefined>(undefined);
-  useEffect(() => {
-    const asks = new LoadFailedAsks(
-      () => performance.now(),
-      (at) => {
-        reopenAtNow.current(at);
-      },
-    );
-    asksRef.current = asks;
-    return () => {
-      asks.stop();
+const playPageRules: PlaybackRules = {
+  shouldReopenWhenGone: true,
+  shouldSendInterest: true,
+  shouldLetGoAtEnd: true,
+  shouldReopenWhenCopyGivenUp: true,
+  shouldReportUntilItsVideoGoes: true,
+  shouldSeekToTheStart: true,
+};
+
+/** How the page asks for a playback its session asks for (PageAsk): the first by first. */
+function pageAskOf(asked: SessionAsk, first: FirstAsk | undefined): PageAsk {
+  const { again, isReopen } = asked;
+  if (again === undefined) {
+    return {
+      cause: first?.cause ?? "playPage",
+      askedAt:
+        first === undefined
+          ? undefined
+          : { positionMs: first.atMs, isPaused: first.isPaused === true },
+      isReopen,
     };
-  }, [reopenAtNow]);
-  return useCallback((at: ReopenAt): void => {
-    asksRef.current?.failed(at);
-  }, []);
+  }
+  const { cause, atMs, durationMs } = again;
+  return {
+    cause,
+    askedAt: { positionMs: atMs, isPaused: again.isPaused === true, durationMs },
+    isReopen,
+  };
 }
 
-/**
- * How the Play page opens its playback again: a lost one at most every reopenAtMostEveryMs, saying
- * whether it does, and one whose player gave the film's own picture or sound up from where the video
- * stood, asked for again at what the server makes in its place (D323 §2, D533 §2). What played
- * before is held on screen meanwhile.
- */
-function useReopening(parts: {
-  readonly reopenRef: RefObject<Reopening | undefined>;
-  readonly reload: () => void;
-  readonly hold: () => void;
-}): {
-  readonly reopenPlayback: (whereNow: () => ReopenAt) => boolean;
-  readonly startAtTheMade: (at: ReopenAt, cause: CopyGivenUpCause) => void;
-  readonly reopenWhenBack: TellMediaBack;
-} {
-  const { reopenRef, reload, hold } = parts;
-  // When the last lost one was opened again, on the page's clock.
-  const lastReopenMsRef = useRef<number | undefined>(undefined);
-  const reopen = useCallback(
-    (asked: Reopening): void => {
-      reopenRef.current = asked;
-      hold();
-      reload();
-    },
-    [reopenRef, reload, hold],
-  );
-  const reopenPlayback = useCallback(
-    (whereNow: () => ReopenAt): boolean => {
-      const nowMs = performance.now();
-      const lastMs = lastReopenMsRef.current;
-      if (lastMs !== undefined && nowMs - lastMs < reopenAtMostEveryMs) {
-        return false;
-      }
-      lastReopenMsRef.current = nowMs;
-      reopen({ whereNow, cause: "playbackGone" });
-      return true;
-    },
-    [reopen],
-  );
-  const startAtTheMade = useCallback(
-    (at: ReopenAt, cause: CopyGivenUpCause): void => {
-      reopen({ whereNow: () => at, cause });
-    },
-    [reopen],
-  );
-  const reopenAt = useCallback(
-    (at: ReopenAt): void => {
-      reopen({ whereNow: () => at, cause: "mediaBack" });
-    },
-    [reopen],
-  );
-  const askAfterLoadFailed = useLoadFailedAsks(reopenAt);
-  const reopenWhenBack = useCallback<TellMediaBack>(
-    (at, why) => {
-      (why === "loadFailed" ? askAfterLoadFailed : reopenAt)(at);
-    },
-    [reopenAt, askAfterLoadFailed],
-  );
-  return { reopenPlayback, startAtTheMade, reopenWhenBack };
-}
-
-/**
- * The Play page's decision for the file, asked for again when decideAgain says why, and opened again
- * where a playback the server lost is when its new one comes, once reopenPlayback is told so, which
- * says whether it is: not within reopenAtMostEveryMs of the last. held is what played before, shown
- * while the new one is asked for.
- */
-export function useOpenedPlayback(
-  fileId: number,
-  first: FirstAsk | undefined,
-): {
+/** What the Play page shows of its session: its playback, the one held, and what it was told. */
+interface Seen {
+  readonly session: PlaybackSession | undefined;
   readonly opened: Resource<Opened>;
+  /** What played before, shown while a lost one is opened again. */
   readonly held: Opened | undefined;
+  /** Why the core refused the reports for good, once it has; undefined while it has not. */
+  readonly refusal: unknown;
+}
+
+/** The opened shown for a playing decision: the one shown already where it is that playback's. */
+function openedOfPlaying(
+  seen: Seen,
+  playing: { readonly decision: PlaybackDecision; readonly startPositionMs: number },
+  isStartPaused: boolean,
+): Opened {
+  const { opened } = seen;
+  if (
+    opened.state === "loaded" &&
+    opened.value.decision.mediaToken === playing.decision.mediaToken
+  ) {
+    return opened.value;
+  }
+  const decision = { ...playing.decision, resumePositionMs: playing.startPositionMs };
+  return isStartPaused ? { decision, isStartPaused } : { decision };
+}
+
+/**
+ * What the page shows after its session became state: asking anew shows nothing held; opening a
+ * lost one again holds what played; a refusal keeps what plays, told.
+ */
+function seenAfter(
+  seen: Seen,
+  state: PlaybackState,
+  isStartPaused: (mediaToken: string) => boolean,
+): Seen {
+  const nothingTold = { refusal: undefined };
+  switch (state.phase) {
+    case "asking":
+      return { ...seen, ...nothingTold, opened: { state: "loading" }, held: undefined };
+    case "reopening":
+      return {
+        ...seen,
+        ...nothingTold,
+        opened: { state: "loading" },
+        held: seen.opened.state === "loaded" ? seen.opened.value : seen.held,
+      };
+    case "playing": {
+      const opened = openedOfPlaying(seen, state, isStartPaused(state.decision.mediaToken));
+      return { ...seen, opened: { state: "loaded", value: opened }, refusal: undefined };
+    }
+    case "refused":
+      return { ...seen, refusal: state.cause };
+    case "notStarted":
+      return { ...seen, ...nothingTold, opened: { state: "failed", cause: state.cause } };
+    case "failed":
+    case "ended":
+      return seen; // a view's player fails in the view; the session ends as the page goes
+  }
+}
+
+/** What usePlaySession hands the page: what it shows, and its ways to ask again. */
+interface PlaySession extends Seen {
   readonly decideAgain: DecideAgain;
-  readonly reopenPlayback: (whereNow: () => ReopenAt) => boolean;
-  readonly startAtTheMade: (at: ReopenAt, cause: CopyGivenUpCause) => void;
   readonly reopenWhenBack: TellMediaBack;
-} {
-  const { api, playableFormats } = useServices();
-  const itemId = use(OpenedAsContext); // the title it plays as (B0 question 20)
-  // Why the next decision is asked for: the page's opening, unless something asked it again; and
-  // where the video stood when it did, for the next to start from, when it said.
-  const nextCauseRef = useRef<StartCause>(first?.cause ?? "playPage");
-  const nextAtRef = useRef<AskedAt | undefined>(
-    first === undefined ? undefined : { positionMs: first.atMs, isPaused: first.isPaused === true },
-  );
-  // Where a playback opened again is, read as its new one comes, for that to start from, and why it
-  // is: the server lost it, or its player gave the film's own picture or sound up; and when the last
-  // lost one
-  // was opened again, on the page's clock.
-  const reopenRef = useRef<Reopening | undefined>(undefined);
-  const [held, setHeld] = useState<Opened | undefined>(undefined);
-  const [opened, reload] = useResource(
-    `play/${String(fileId)}/${String(itemId)}`,
-    async (): Promise<Opened> => {
-      const cause = nextCauseRef.current;
-      const askedAt = nextAtRef.current;
-      nextCauseRef.current = "playPage";
-      nextAtRef.current = undefined;
-      const reopen = reopenRef.current;
-      reopenRef.current = undefined;
-      if (reopen === undefined) {
-        setHeld(undefined);
-      }
-      return await openPlayback({
-        watching: watchingOf(api),
+}
+
+/** What the Play page opens its session with: its services', its file's, and its first ask. */
+interface PageOfSession {
+  readonly api: Api;
+  readonly pathMoves: PathMoves | undefined;
+  readonly fileId: number;
+  readonly itemId: number | undefined;
+  readonly firstAsk: FirstAsk | undefined;
+  /** The formats the device plays, read at each ask. */
+  readonly formatsOf: RefObject<() => PlayableFormats>;
+}
+
+/**
+ * Opens the Play page's playback session, by the page's rules: each playback asked for by the page's
+ * ask (askPlayback), each started where the page's opening says, noting in isPausedAt whether it
+ * starts paused.
+ */
+function openPlayPageSession(
+  page: PageOfSession,
+  isPausedAt: Map<string, boolean>,
+): PlaybackSession {
+  const { api, fileId, itemId, firstAsk, formatsOf } = page;
+  const watching = watchingOf(api);
+  return openPlaybackSession({
+    api,
+    ask: { kind: "own", fileId, itemId, cause: firstAsk?.cause ?? "playPage" },
+    formats: formatsOf.current(),
+    media: {},
+    reportContexts: pageReportContexts(page.pathMoves),
+    isNoPersonsPause: isPressKeepersPause,
+    rules: playPageRules,
+    nowMs: () => performance.now(),
+    asks: async (asked) =>
+      await askPlayback({
+        watching,
         fileId,
         itemId,
-        playableFormats: playableFormats(),
-        cause,
-        askedAt,
-        reopen,
-      });
-    },
-    { isSingleUse: true },
-  ); // a playback opened is this page's alone, never the tab's (D478)
-  const decideAgain = useCallback(
-    (cause: DecideAgainCause, at?: ReopenAt) => {
-      nextCauseRef.current = cause;
-      nextAtRef.current = at;
-      reload();
-    },
-    [reload],
-  );
-  const { reopenPlayback, startAtTheMade, reopenWhenBack } = useReopening({
-    reopenRef,
-    reload,
-    hold: () => {
-      setHeld(opened.state === "loaded" ? opened.value : undefined);
+        playableFormats: formatsOf.current(),
+        asked: pageAskOf(asked, firstAsk),
+      }),
+    startAtMs: (decision, asked) => {
+      const opened = openedOf(decision, pageAskOf(asked, firstAsk));
+      isPausedAt.set(decision.mediaToken, opened.isStartPaused === true);
+      return opened.decision.resumePositionMs;
     },
   });
-  return { opened, held, decideAgain, reopenPlayback, startAtTheMade, reopenWhenBack };
+}
+
+/**
+ * The Play page's playback session (playback-assembled-once.md phase 3c): it asks for the file's
+ * playback (askPlayback), the first by first; asks again when decideAgain says why; opens one the
+ * server lost again where its video has got to as the core answers, at most every
+ * reopenAtMostEveryMs, else tells the refusal; one whose player gave the film's own picture or sound
+ * up from where it stood; and one whose film can be read again (reopenWhenBack). Each video the page
+ * shows attaches to it (PlaybackSession.attach). It ends, letting go, as the page goes.
+ */
+export function usePlaySession(fileId: number, first: FirstAsk | undefined): PlaySession {
+  const { api, playableFormats, pathMoves } = useServices();
+  const itemId = use(OpenedAsContext); // the title it plays as (B0 question 20)
+  // The formats the device plays, read at each ask.
+  const formatsOf = useLatest(playableFormats);
+  // The first ask, as the page opened; a later one is the session's.
+  const [firstAsk] = useState(first);
+  const [seen, setSeen] = useState<Seen>({
+    session: undefined,
+    opened: { state: "loading" },
+    held: undefined,
+    refusal: undefined,
+  });
+  useEffect(() => {
+    const isPausedAt = new Map<string, boolean>();
+    const page = { api, pathMoves, fileId, itemId, firstAsk, formatsOf };
+    const session = openPlayPageSession(page, isPausedAt);
+    const isStartPaused = (mediaToken: string): boolean => isPausedAt.get(mediaToken) === true;
+    setSeen((seenNow) => seenAfter({ ...seenNow, session }, session.state, isStartPaused));
+    const stopHearing = session.subscribe((state) => {
+      if (state.phase === "notStarted") {
+        reportFailure(state.cause);
+      }
+      setSeen((seenNow) => seenAfter(seenNow, state, isStartPaused));
+    });
+    return () => {
+      stopHearing();
+      session.end("left");
+    };
+  }, [api, formatsOf, pathMoves, fileId, itemId, firstAsk]);
+  const { session } = seen;
+  const decideAgain = useCallback<DecideAgain>(
+    (cause, at) => {
+      session?.askAgainFor({
+        cause,
+        atMs: at?.positionMs,
+        isPaused: at?.isPaused,
+        durationMs: at?.durationMs,
+      });
+    },
+    [session],
+  );
+  const reopenWhenBack = useCallback<TellMediaBack>(
+    (at, why) => {
+      session?.mediaBack(at, why);
+    },
+    [session],
+  );
+  return { ...seen, decideAgain, reopenWhenBack };
 }

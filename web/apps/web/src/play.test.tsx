@@ -1,7 +1,7 @@
+// @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
 import { playbackFailures } from "@orpheum/player";
-import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { i18n } from "./i18n.ts";
@@ -12,16 +12,40 @@ import {
   ladderStartingAudio,
   soundChoiceCause,
 } from "./ladder-sound.ts";
-import { PlayView, positionToMoveFrom } from "./play.tsx";
+import type { PlaybackDecision } from "@orpheum/sdk";
+import { Play, positionToMoveFrom } from "./play.tsx";
+import { resumes } from "./router.ts";
 import { playUp, playUpward } from "./play-up.tsx";
-import { failOnUnexpectedRequests, servedBy, type Heard } from "./test-dom.tsx";
+import { failOnUnexpectedRequests, mount, servedBy, type Heard } from "./test-dom.tsx";
 import { directDecision, unmeasuredSound } from "./test-fixtures.ts";
 import { requestPlayback } from "./watching.ts";
 import { testServices, withServices } from "./test-services.tsx";
 
-// This file never mounts, so it owns the check unmount() would otherwise do for it (finding 2,
+// A test here that mounts nothing owns the check unmount() would otherwise do for it (finding 2,
 // test-architecture-2026-10-26.md; test-dom.tsx's servedBy doc).
 afterEach(failOnUnexpectedRequests);
+
+/** What the Play page of file 2 shows once the server answers its ask with the decision. */
+async function playedMarkup(decision: PlaybackDecision): Promise<string> {
+  const mounted = await mount(
+    withServices(
+      <Play fileId={2} start={resumes} />,
+      servedBy({
+        "POST /playback": [200, decision],
+        "GET /files/2/waits": [200, {}],
+        "GET /files/2/up-next": [200, {}],
+        "GET /files/2/trickplay": [404, {}],
+        "GET /files/2/availability": [200, {}],
+        "PUT /playback/t/wants": [204, null],
+        "POST /playback/t/report": [200, {}],
+        "DELETE /playback/t": [204, null],
+      }),
+    ),
+  );
+  const markup = mounted.container.innerHTML;
+  mounted.unmount();
+  return markup;
+}
 
 describe("playing a file", () => {
   it("asks the server with this browser's playable formats, and nothing of where it is", async () => {
@@ -97,14 +121,10 @@ describe("playing a file", () => {
     ]);
   });
 
-  it("plays the original in a video element and says so", () => {
-    const markup = renderToStaticMarkup(
-      withServices(
-        <PlayView fileId={2} decision={directDecision()} onDecideAgain={() => undefined} />,
-      ),
-    );
+  it("plays the original in a video element and says so", async () => {
+    const markup = await playedMarkup(directDecision());
     expect(markup).toContain('src="/api/v1/bytes/media/direct/abc"');
-    expect(markup).toContain("playsInline");
+    expect(markup).toContain('playsinline=""'); // as the page serialises it; the server render wrote playsInline
     // Its tracks say it plays as it is, each the original (the owner, 2026-10-20).
     expect(markup).toContain("Video: H.264 1920×1080, 2.4 Mb/s (original)");
     expect(markup).toContain("Sound: AAC stereo (original)");
@@ -113,39 +133,21 @@ describe("playing a file", () => {
     expect(markup).not.toContain("Level loudness");
   });
 
-  it("names the film above the picture, and nothing where the file is filed as no title", () => {
-    const named = renderToStaticMarkup(
-      withServices(
-        <PlayView
-          fileId={2}
-          decision={directDecision({ titleName: "Metropolis" })}
-          onDecideAgain={() => undefined}
-        />,
-      ),
-    );
+  it("names the film above the picture, and nothing where the file is filed as no title", async () => {
+    const named = await playedMarkup(directDecision({ titleName: "Metropolis" }));
     expect(named).toMatch(
-      /<\/nav><h1 class="play__title">Metropolis<\/h1><div class="ends-place"><\/div><div class="play" data-focus-container="" data-focus-start="">/u,
+      /<\/nav><h1 class="play__title">Metropolis<\/h1><div class="ends-place"><\/div><div class="play" data-focus-container="" data-focus-start=""[^>]*>/u, // the page's own style after it, set as it mounts
     );
-    const unnamed = renderToStaticMarkup(
-      withServices(
-        <PlayView fileId={2} decision={directDecision()} onDecideAgain={() => undefined} />,
-      ),
-    );
+    const unnamed = await playedMarkup(directDecision());
     expect(unnamed).not.toContain("play__title");
   });
 
-  it("offers its trail up to the film's page, first on the page, and no Back of its own (D367 §6, §8)", () => {
-    const markup = renderToStaticMarkup(
-      withServices(
-        <PlayView
-          fileId={2}
-          decision={directDecision({
-            titleName: "Metropolis",
-            plays: { itemId: 10, kind: "film", libraryId: 1, libraryName: "Films" },
-          })}
-          onDecideAgain={() => undefined}
-        />,
-      ),
+  it("offers its trail up to the film's page, first on the page, and no Back of its own (D367 §6, §8)", async () => {
+    const markup = await playedMarkup(
+      directDecision({
+        titleName: "Metropolis",
+        plays: { itemId: 10, kind: "film", libraryId: 1, libraryName: "Films" },
+      }),
     );
     expect(markup).toMatch(
       /^<nav class="up-trail" aria-label="Where you are" data-focus-before-arrival=""><ol class="up-trail__crumbs"><li><a href="\/browse\?library=1">Films<\/a><\/li><li><a href="\/titles\/10">Metropolis<\/a><\/li><li aria-current="page">Playing<\/li><\/ol><\/nav>/u,
@@ -153,13 +155,9 @@ describe("playing a file", () => {
     expect(markup).not.toContain("back-button");
   });
 
-  it("puts what plays' own page last before the playing, a press up (the owner, 2026-10-28)", () => {
-    const trailOf = (plays: Parameters<typeof directDecision>[0]): string => {
-      const markup = renderToStaticMarkup(
-        withServices(
-          <PlayView fileId={2} decision={directDecision(plays)} onDecideAgain={() => undefined} />,
-        ),
-      );
+  it("puts what plays' own page last before the playing, a press up (the owner, 2026-10-28)", async () => {
+    const trailOf = async (plays: Parameters<typeof directDecision>[0]): Promise<string> => {
+      const markup = await playedMarkup(directDecision(plays));
       const crumbs = /<ol class="up-trail__crumbs">(.*?)<\/ol>/u.exec(markup)?.[1] ?? "";
       return [...crumbs.matchAll(/<li[^>]*>(.*?)<\/li>/gu)]
         .map((part) => part[1])
@@ -168,13 +166,13 @@ describe("playing a file", () => {
     };
     const episode = { seriesId: 20, seriesName: "Glass Tide", seasonNumber: 2, episodeNumber: 3 };
     expect(
-      trailOf({
+      await trailOf({
         titleName: "Low Water",
         plays: { itemId: 23, kind: "episode", libraryId: 1, episode },
       }),
     ).toBe('<a href="/titles/23">S2E3 Low Water</a> › Playing');
     expect(
-      trailOf({
+      await trailOf({
         titleName: "Making Metropolis",
         plays: {
           itemId: 12,
@@ -185,28 +183,25 @@ describe("playing a file", () => {
       }),
     ).toBe('<a href="/titles/12">Making Metropolis</a> › Playing');
     expect(
-      trailOf({ titleName: "Holiday 2019", plays: { itemId: 30, kind: "other", libraryId: 4 } }),
+      await trailOf({
+        titleName: "Holiday 2019",
+        plays: { itemId: 30, kind: "other", libraryId: 4 },
+      }),
     ).toBe('<a href="/titles/30">Holiday 2019</a> › Playing');
     expect(
-      trailOf({ titleName: "Metropolis", plays: { itemId: 10, kind: "film", libraryId: 1 } }),
+      await trailOf({ titleName: "Metropolis", plays: { itemId: 10, kind: "film", libraryId: 1 } }),
     ).toBe('<a href="/titles/10">Metropolis</a> › Playing');
   });
 
-  it("says a film to convert that came with no ladder cannot be converted, rather than play it (D344)", () => {
-    const markup = renderToStaticMarkup(
-      withServices(
-        <PlayView
-          fileId={2}
-          decision={directDecision({
-            delivery: "hls",
-            profile: "remux",
-            notDirectReasons: ["container"],
-          })}
-          onDecideAgain={() => undefined}
-        />,
-      ),
+  it("says a film to convert that came with no ladder cannot be converted, rather than play it (D344)", async () => {
+    const markup = await playedMarkup(
+      directDecision({
+        delivery: "hls",
+        profile: "remux",
+        notDirectReasons: ["container"],
+      }),
     );
-    expect(markup).toContain("This file can&#x27;t be converted for this device.");
+    expect(markup).toContain("This file can't be converted for this device.");
     expect(markup).not.toContain("<video");
   });
 
@@ -250,21 +245,15 @@ describe("playing a file", () => {
     expect(soundChoiceCause({ audioTrackIndex: 0, isBoosted: false })).toBe("boostOff");
   });
 
-  it("draws no audio track's chooser under the video, the Sound menu's in every layout (the owner, 2026-11-26)", () => {
-    const markup = renderToStaticMarkup(
-      withServices(
-        <PlayView
-          fileId={2}
-          decision={directDecision({
-            audioTracks: [
-              { streamId: 80, audioTrackIndex: 0, language: "en", kind: "plain" },
-              { streamId: 81, audioTrackIndex: 1, language: "fr", kind: "commentary" },
-            ],
-            startingAudioStreamId: 81,
-          })}
-          onDecideAgain={() => undefined}
-        />,
-      ),
+  it("draws no audio track's chooser under the video, the Sound menu's in every layout (the owner, 2026-11-26)", async () => {
+    const markup = await playedMarkup(
+      directDecision({
+        audioTracks: [
+          { streamId: 80, audioTrackIndex: 0, language: "en", kind: "plain" },
+          { streamId: 81, audioTrackIndex: 1, language: "fr", kind: "commentary" },
+        ],
+        startingAudioStreamId: 81,
+      }),
     );
     expect(markup).not.toContain("<select");
     expect(markup).not.toMatch(/class="route-chooser__button"[^>]*>French · commentary</u);

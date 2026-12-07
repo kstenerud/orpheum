@@ -9,6 +9,7 @@ import {
 import {
   NextWarmUp,
   ownMediaLoadsSender,
+  leavePlayback,
   ownPlaybackAsked,
   playOnWarmUp,
   requestPlayback as requestPlaybackOfTheCore,
@@ -24,7 +25,6 @@ import { browserStorage } from "./browser-storage.ts";
 import { deviceDataCapKbps, deviceDataCaps } from "./data-cap.ts";
 import { noteDecisionTimes } from "./decision-times.ts";
 import type { LadderOffer, startOn } from "./moving-down.ts";
-import { leavePlayback } from "./interest.ts";
 import { soundLatencyMemory } from "./sound-latency.ts";
 import { monotonicMs } from "./use-together.ts";
 

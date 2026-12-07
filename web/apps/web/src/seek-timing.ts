@@ -2,7 +2,7 @@
 
 /**
  * How long the person's seeks take to play again, and what the start gate waited for before a start
- * or a seek played, for the play report (play-state.ts).
+ * or a seek played, for the play report (play-state-video-events.ts).
  */
 
 import type { PlayReporter } from "@orpheum/player";

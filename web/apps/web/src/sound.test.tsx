@@ -3,13 +3,14 @@
 
 import "./i18n.ts";
 
+import { startGateOf } from "@orpheum/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resumes } from "./router.ts";
 import { heldUpright } from "./test-castee.tsx";
 import { choosing, opened, openedSubmenu } from "./test-player-menus.tsx";
 
 import type { PlaybackDecision } from "./watching.ts";
-import { Play, PlayView } from "./play.tsx";
+import { Play } from "./play.tsx";
 import { BoostSwitch } from "./sound.tsx";
 import {
   bodyField,
@@ -17,6 +18,8 @@ import {
   mount,
   playbackCauses,
   servedBy,
+  settleAnswers,
+  settleUntil,
   type Heard,
   type Mounted,
   isSwitchOn,
@@ -130,16 +133,16 @@ describe("the dialogue boost over the original (D336 §3)", () => {
   });
   it("is offered where the track has a centre to raise, and turned on asks again from where the video stands", async () => {
     const heard: Heard[] = [];
-    const asked: { cause: string; at: unknown }[] = [];
     mounted = await mount(
       withServices(
-        <PlayView
-          fileId={2}
-          decision={direct(true)}
-          onDecideAgain={(cause, at) => asked.push({ cause, at })}
-        />,
+        <Play fileId={2} start={resumes} />,
         servedBy(
           {
+            "POST /playback": [
+              [200, direct(true)],
+              [200, { ...direct(true), mediaToken: "again" }],
+            ],
+            ...askedAgainRoutes,
             "PUT /me/preferences": [204, undefined],
             "GET /files/2/waits": [200, {}],
             "GET /files/2/up-next": [200, {}],
@@ -164,7 +167,7 @@ describe("the dialogue boost over the original (D336 §3)", () => {
       methodAndPath: "PUT /me/preferences",
       body: { isDialogueBoostOn: true },
     });
-    expect(asked).toEqual([
+    expect(await askedAgain(heard)).toEqual([
       { cause: "boostChosen", at: { positionMs: 1_234_500, isPaused: true } },
     ]);
   });
@@ -247,8 +250,9 @@ describe("the dialogue boost over the original (D336 §3)", () => {
   it("is not offered over a stereo original, which has no centre to raise", async () => {
     mounted = await mount(
       withServices(
-        <PlayView fileId={2} decision={direct()} onDecideAgain={() => undefined} />,
+        <Play fileId={2} start={resumes} />,
         servedBy({
+          "POST /playback": [200, direct()],
           "GET /files/2/waits": [200, {}],
           "GET /files/2/up-next": [200, {}],
           "GET /files/2/trickplay": [404, {}],
@@ -339,6 +343,7 @@ describe("the dialogue boost on a film's ladder", () => {
     const heard: Heard[] = [];
     const services = servedBy(
       {
+        "POST /playback": [200, onLadder(false)],
         "PUT /me/preferences": [204, undefined],
         "GET /files/2/waits": [200, {}],
         "GET /files/2/availability": [200, {}],
@@ -349,12 +354,7 @@ describe("the dialogue boost on a film's ladder", () => {
       },
       heard,
     );
-    mounted = await mount(
-      withServices(
-        <PlayView fileId={2} decision={onLadder(false)} onDecideAgain={() => undefined} />,
-        services,
-      ),
-    );
+    mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     await soundMenu();
     const box = switchNamed(mounted.container, "Dialogue boost");
     expect(isSwitchOn(box)).toBe(false);
@@ -374,8 +374,9 @@ describe("the dialogue boost on a film's ladder", () => {
   it("starts as the person left it, and is not offered for a track with no centre to raise", async () => {
     mounted = await mount(
       withServices(
-        <PlayView fileId={2} decision={onLadder(true)} onDecideAgain={() => undefined} />,
+        <Play fileId={2} start={resumes} />,
         servedBy({
+          "POST /playback": [200, onLadder(true)],
           "GET /files/2/waits": [200, {}],
           "GET /files/2/availability": [200, {}],
           "GET /files/2/up-next": [200, {}],
@@ -390,15 +391,15 @@ describe("the dialogue boost on a film's ladder", () => {
     mounted.unmount();
     mounted = await mount(
       withServices(
-        <PlayView
-          fileId={2}
-          decision={{
-            ...stereo,
-            tracks: { ...stereo.tracks, sounds: stereo.tracks.sounds?.slice(0, 1) ?? [] },
-          }}
-          onDecideAgain={() => undefined}
-        />,
+        <Play fileId={2} start={resumes} />,
         servedBy({
+          "POST /playback": [
+            200,
+            {
+              ...stereo,
+              tracks: { ...stereo.tracks, sounds: stereo.tracks.sounds?.slice(0, 1) ?? [] },
+            },
+          ],
           "GET /files/2/waits": [200, {}],
           "GET /files/2/availability": [200, {}],
           "GET /files/2/up-next": [200, {}],
@@ -413,6 +414,36 @@ describe("the dialogue boost on a film's ladder", () => {
     expect(mounted.container.textContent).not.toContain("Dialogue boost");
   });
 });
+
+/** What a playback asked for again (its token "again") is answered by, as it plays. */
+const askedAgainRoutes = {
+  "PUT /playback/again/wants": [204, null],
+  "POST /playback/again/report": [200, {}],
+  "DELETE /playback/again": [204, null],
+} as const;
+
+/**
+ * Each playback the page asked for after its first: why, and from where, as its ask told the server,
+ * and whether the one it opened was held paused, as the person had it, or played at once.
+ */
+async function askedAgain(
+  heard: readonly Heard[],
+): Promise<{ cause: unknown; at: { positionMs: unknown; isPaused: boolean } }[]> {
+  await settleUntil(
+    () => heard.filter((each) => each.methodAndPath === "POST /playback").length > 1,
+  );
+  await settleAnswers();
+  const video = mounted?.container.querySelector("video");
+  video?.dispatchEvent(new Event("loadstart"));
+  const isPaused = video === null || video === undefined || !startGateOf(video).isWaiting();
+  return heard
+    .filter((each) => each.methodAndPath === "POST /playback")
+    .slice(1)
+    .map((each) => ({
+      cause: bodyField(each, "cause"),
+      at: { positionMs: bodyField(each, "startsAtMs"), isPaused },
+    }));
+}
 
 /** A decision to play the original, with two audio tracks to choose between, the first chosen. */
 function withTwoTracks(): PlaybackDecision {
@@ -445,27 +476,33 @@ describe("another audio track, chosen mid-film (D230 §5)", () => {
     vi.unstubAllGlobals();
   });
   it("asks how the film plays again from where the video stands, not from its beginning", async () => {
-    const asked: { cause: string; at: unknown }[] = [];
+    const heard: Heard[] = [];
     mounted = await mount(
       withServices(
-        <PlayView
-          fileId={2}
-          decision={withTwoTracks()}
-          onDecideAgain={(cause, at) => asked.push({ cause, at })}
-        />,
-        servedBy({
-          "PUT /files/2/preferences": [204, undefined],
-          "GET /files/2/waits": [200, {}],
-          "GET /files/2/up-next": [200, {}],
-          "GET /files/2/trickplay": [404, {}],
-          "DELETE /playback/t": [204, null],
-        }),
+        <Play fileId={2} start={resumes} />,
+        servedBy(
+          {
+            "POST /playback": [
+              [200, withTwoTracks()],
+              [200, { ...withTwoTracks(), mediaToken: "again" }],
+            ],
+            ...askedAgainRoutes,
+            "PUT /files/2/preferences": [204, undefined],
+            "GET /files/2/waits": [200, {}],
+            "GET /files/2/up-next": [200, {}],
+            "GET /files/2/trickplay": [404, {}],
+            "DELETE /playback/t": [204, null],
+          },
+          heard,
+        ),
       ),
     );
     // Wraithcatchers, its track changed 2:46 in, started again at 0:00 (staging, 2026-10-26).
     standVideoAt(166.502);
     await audioChosen("French");
-    expect(asked).toEqual([{ cause: "audioChosen", at: { positionMs: 166_502, isPaused: false } }]);
+    expect(await askedAgain(heard)).toEqual([
+      { cause: "audioChosen", at: { positionMs: 166_502, isPaused: false } },
+    ]);
   });
 
   it("tells the server where the page goes on from, which its log says beside the cause", async () => {
@@ -545,16 +582,16 @@ describe("the dynamic range, kept for the device (D336 §2, §5)", () => {
 
   it("chosen over the original, is kept and asks again from where the video stands", async () => {
     const heard: Heard[] = [];
-    const asked: { cause: string; at: unknown }[] = [];
     mounted = await mount(
       withServices(
-        <PlayView
-          fileId={2}
-          decision={direct()}
-          onDecideAgain={(cause, at) => asked.push({ cause, at })}
-        />,
+        <Play fileId={2} start={resumes} />,
         servedBy(
           {
+            "POST /playback": [
+              [200, direct()],
+              [200, { ...direct(), mediaToken: "again" }],
+            ],
+            ...askedAgainRoutes,
             "PUT /me/preferences": [204, undefined],
             "GET /files/2/waits": [200, {}],
             "GET /files/2/up-next": [200, {}],
@@ -576,7 +613,7 @@ describe("the dynamic range, kept for the device (D336 §2, §5)", () => {
       methodAndPath: "PUT /me/preferences",
       body: { soundRange: "night" },
     });
-    expect(asked).toEqual([
+    expect(await askedAgain(heard)).toEqual([
       { cause: "soundRangeChosen", at: { positionMs: 1_234_500, isPaused: true } },
     ]);
   });

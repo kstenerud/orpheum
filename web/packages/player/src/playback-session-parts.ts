@@ -75,6 +75,11 @@ export interface PlaybackSessionOptions {
   readonly media: { readonly authorization?: string; readonly fetch?: FetchRequest | undefined };
   /** Extra report fields only the view has. */
   readonly reportContexts?: ReportContexts | undefined;
+  /**
+   * Whether a pause of the video is the view's own, said of nobody in its interest (sayInterestOf's
+   * isNoPersonsPause): the web's press kept for the start. None is where undefined.
+   */
+  readonly isNoPersonsPause?: ((video: HTMLVideoElement) => boolean) | undefined;
   readonly rules: PlaybackRules;
   readonly nowMs: () => number;
   /** Where in the film the decided playback starts, in milliseconds, by why it was asked: the view's. */

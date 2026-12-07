@@ -4,7 +4,13 @@
 import "./i18n.ts";
 
 import { loadFailedAsksAtMost, type PlaybackFailure } from "@orpheum/player";
-import { reportFailure, reportsSentMost, sendFailuresTo, type FailureFacts } from "@orpheum/sdk";
+import {
+  reportFailure,
+  reportsSentMost,
+  sendFailuresTo,
+  startGateOf,
+  type FailureFacts,
+} from "@orpheum/sdk";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -15,8 +21,7 @@ import {
   mediaBackWaitSeconds,
   usePlaybackFailure,
 } from "./playback-failure.ts";
-import { Play, PlayView } from "./play.tsx";
-import type { ReopenAt } from "./reopen.ts";
+import { Play } from "./play.tsx";
 import {
   bodyField,
   fire,
@@ -24,6 +29,7 @@ import {
   playbackCauses,
   politeNotices,
   servedBy,
+  settleAnswers,
   settleUntil,
   type Heard,
   type Mounted,
@@ -41,14 +47,6 @@ afterEach(() => {
 describe("a connection too slow for the lowest quality", () => {
   // The owner, 2026-11-17: the dialog at the lowest quality (D506 §3) replaces the note (D506 §5).
   it("is no note under the film nor an alert: the dialog at the lowest quality says it (D506 §5)", async () => {
-    const services = servedBy({
-      "GET /files/2/waits": [200, {}],
-      "GET /files/2/up-next": [200, {}],
-      "GET /files/2/trickplay": [404, {}],
-      "GET /files/2/availability": [200, {}],
-      "POST /playback/t/report": [200, {}],
-      "DELETE /playback/t": [204, null],
-    });
     const belowTheLowest = {
       url: "/api/v1/bytes/media/chunks/t/master.m3u8",
       startAtBps: 1_896_000,
@@ -62,16 +60,16 @@ describe("a connection too slow for the lowest quality", () => {
       linkSharePercent: 70,
       steadiness: 0,
     };
-    mounted = await mount(
-      withServices(
-        <PlayView
-          fileId={2}
-          decision={directDecision({ onLadder: belowTheLowest })}
-          onDecideAgain={() => undefined}
-        />,
-        services,
-      ),
-    );
+    const services = servedBy({
+      "POST /playback": [200, directDecision({ onLadder: belowTheLowest })],
+      "GET /files/2/waits": [200, {}],
+      "GET /files/2/up-next": [200, {}],
+      "GET /files/2/trickplay": [404, {}],
+      "GET /files/2/availability": [200, {}],
+      "POST /playback/t/report": [200, {}],
+      "DELETE /playback/t": [204, null],
+    });
+    mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     expect(politeNotices(mounted.container).join(" ")).not.toContain("connection");
     const alerts = [...mounted.container.querySelectorAll('[role="alert"]')];
     expect(alerts.map((each) => each.textContent).join(" ")).not.toContain("connection");
@@ -81,6 +79,7 @@ describe("a connection too slow for the lowest quality", () => {
 describe("a playback that fails (D241 §7)", () => {
   it("asks the server why, and says its file's folder is missing", async () => {
     const services = servedBy({
+      "POST /playback": [200, directDecision()],
       "GET /files/2/waits": [200, {}],
       "GET /files/2/up-next": [200, {}],
       "GET /files/2/trickplay": [404, {}],
@@ -91,12 +90,7 @@ describe("a playback that fails (D241 §7)", () => {
       "POST /playback/t/report": [200, {}],
       "DELETE /playback/t": [204, null],
     });
-    mounted = await mount(
-      withServices(
-        <PlayView fileId={2} decision={directDecision()} onDecideAgain={() => undefined} />,
-        services,
-      ),
-    );
+    mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     await fire(mounted.container.querySelector("video"), new Event("error"));
     expect(mounted.container.querySelector('[role="alert"]')?.textContent).toContain(
       "This cannot be played now: the folder /media/films on devnas is missing.",
@@ -104,14 +98,6 @@ describe("a playback that fails (D241 §7)", () => {
   });
 
   it("says the film could not play, not a prepared copy, for a film on its ladder (the owner's test, 2026-10-18)", async () => {
-    const services = servedBy({
-      "GET /files/2/waits": [200, {}],
-      "GET /files/2/up-next": [200, {}],
-      "GET /files/2/trickplay": [404, {}],
-      "GET /files/2/availability": [200, {}],
-      "POST /playback/t/report": [200, {}],
-      "DELETE /playback/t": [204, null],
-    });
     const onLadder = {
       url: "/api/v1/bytes/media/chunks/t/master.m3u8",
       startAtBps: 1_896_000,
@@ -125,16 +111,16 @@ describe("a playback that fails (D241 §7)", () => {
       linkSharePercent: 70,
       steadiness: 0,
     };
-    mounted = await mount(
-      withServices(
-        <PlayView
-          fileId={2}
-          decision={directDecision({ onLadder })}
-          onDecideAgain={() => undefined}
-        />,
-        services,
-      ),
-    );
+    const services = servedBy({
+      "POST /playback": [200, directDecision({ onLadder })],
+      "GET /files/2/waits": [200, {}],
+      "GET /files/2/up-next": [200, {}],
+      "GET /files/2/trickplay": [404, {}],
+      "GET /files/2/availability": [200, {}],
+      "POST /playback/t/report": [200, {}],
+      "DELETE /playback/t": [204, null],
+    });
+    mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     await fire(mounted.container.querySelector("video"), new Event("error"));
     const alert = mounted.container.querySelector('[role="alert"]')?.textContent ?? "";
     expect(alert).toMatch(/^The film could not play: /u);
@@ -145,6 +131,7 @@ describe("a playback that fails (D241 §7)", () => {
     const sent: string[] = [];
     sendFailuresTo((text) => sent.push(text));
     const services = servedBy({
+      "POST /playback": [200, directDecision()],
       "GET /files/2/waits": [200, {}],
       "GET /files/2/up-next": [200, {}],
       "GET /files/2/trickplay": [404, {}],
@@ -152,12 +139,7 @@ describe("a playback that fails (D241 §7)", () => {
       "POST /playback/t/report": [200, {}],
       "DELETE /playback/t": [204, null],
     });
-    mounted = await mount(
-      withServices(
-        <PlayView fileId={2} decision={directDecision()} onDecideAgain={() => undefined} />,
-        services,
-      ),
-    );
+    mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     await fire(mounted.container.querySelector("video"), new Event("error"));
     expect(sent.some((text) => text.startsWith("Error: the player failed: "))).toBe(true);
     sendFailuresTo(() => undefined);
@@ -169,6 +151,7 @@ describe("a playback that fails (D241 §7)", () => {
     const sent: (FailureFacts | undefined)[] = [];
     sendFailuresTo((_text, _level, facts) => sent.push(facts));
     const services = servedBy({
+      "POST /playback": [200, directDecision()],
       "GET /files/2/waits": [200, {}],
       "GET /files/2/up-next": [200, {}],
       "GET /files/2/trickplay": [404, {}],
@@ -176,12 +159,7 @@ describe("a playback that fails (D241 §7)", () => {
       "POST /playback/t/report": [200, {}],
       "DELETE /playback/t": [204, null],
     });
-    mounted = await mount(
-      withServices(
-        <PlayView fileId={2} decision={directDecision()} onDecideAgain={() => undefined} />,
-        services,
-      ),
-    );
+    mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     const video = mounted.container.querySelector("video");
     if (video !== null) {
       Object.defineProperty(video, "error", {
@@ -251,6 +229,7 @@ describe("a playback that fails (D241 §7)", () => {
 
   it("keeps the player's own words when the file can be read", async () => {
     const services = servedBy({
+      "POST /playback": [200, directDecision()],
       "GET /files/2/waits": [200, {}],
       "GET /files/2/up-next": [200, {}],
       "GET /files/2/trickplay": [404, {}],
@@ -258,18 +237,28 @@ describe("a playback that fails (D241 §7)", () => {
       "POST /playback/t/report": [200, {}],
       "DELETE /playback/t": [204, null],
     });
-    mounted = await mount(
-      withServices(
-        <PlayView fileId={2} decision={directDecision()} onDecideAgain={() => undefined} />,
-        services,
-      ),
-    );
+    mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     await fire(mounted.container.querySelector("video"), new Event("error"));
     const alert = mounted.container.querySelector('[role="alert"]')?.textContent ?? "";
     expect(alert).not.toContain("cannot be played now");
     expect(alert).not.toBe("");
   });
 });
+
+/**
+ * Where each playback the page opened again after its first stood as its video loaded, and whether
+ * it was held paused, as the person had it, or played at once: the playback playing now's, as the
+ * page shows one at a time.
+ */
+function openedAgain(heard: readonly Heard[]): { positionMs: number; isPaused: boolean }[] {
+  const video = mounted?.container.querySelector("video");
+  if (playbackCauses(heard).length < 2 || video === null || video === undefined) {
+    return [];
+  }
+  video.dispatchEvent(new Event("loadedmetadata"));
+  video.dispatchEvent(new Event("loadstart"));
+  return [{ positionMs: video.currentTime * 1000, isPaused: !startGateOf(video).isWaiting() }];
+}
 
 describe("a playback its film's being unreachable stopped (the owner, 2026-10-21)", () => {
   it("asks again until the film can be read, then is opened again from where it stood", async () => {
@@ -285,6 +274,10 @@ describe("a playback its film's being unreachable stopped (the owner, 2026-10-21
       const heard: Heard[] = [];
       const services = servedBy(
         {
+          "POST /playback": [
+            [200, directDecision()],
+            [200, { ...directDecision(), mediaToken: "again" }],
+          ],
           "GET /files/2/waits": [200, {}],
           "GET /files/2/up-next": [200, {}],
           "GET /files/2/trickplay": [404, {}],
@@ -293,23 +286,15 @@ describe("a playback its film's being unreachable stopped (the owner, 2026-10-21
             [200, unavailable],
             [200, {}],
           ],
+          "POST /playback/again/report": [200, {}],
+          "PUT /playback/again/wants": [204, null],
+          "DELETE /playback/again": [204, null],
           "POST /playback/t/report": [200, {}],
           "DELETE /playback/t": [204, null],
         },
         heard,
       );
-      const back: ReopenAt[] = [];
-      mounted = await mount(
-        withServices(
-          <PlayView
-            fileId={2}
-            decision={directDecision()}
-            onDecideAgain={() => undefined}
-            onMediaBack={(at) => back.push(at)}
-          />,
-          services,
-        ),
-      );
+      mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
       await fire(mounted.container.querySelector("video"), new Event("error"));
       expect(mounted.container.querySelector('[role="alert"]')?.textContent).toContain(
         "/tank/media/video/movies",
@@ -318,16 +303,17 @@ describe("a playback its film's being unreachable stopped (the owner, 2026-10-21
         heard.filter((each) => each.methodAndPath.endsWith("/availability"));
       await settleUntil(() => asks().length === 2); // asked again at once, held, still unreachable
       expect(asks()[1]?.query).toBe(`?waitSeconds=${String(mediaBackWaitSeconds)}`);
-      expect(back).toEqual([]);
+      expect(openedAgain(heard)).toEqual([]);
       act(() => {
         vi.advanceTimersByTime(mediaBackAskAgainMs);
       });
-      await settleUntil(() => back.length > 0);
-      expect(back).toEqual([{ positionMs: 0, isPaused: true }]);
+      await settleUntil(() => playbackCauses(heard).length > 1);
+      await settleAnswers();
+      expect(openedAgain(heard)).toEqual([{ positionMs: 0, isPaused: true }]);
       act(() => {
         vi.advanceTimersByTime(3 * mediaBackAfterFailureMs);
       });
-      expect(back).toHaveLength(1); // told once
+      expect(playbackCauses(heard)).toEqual(["playPage", "mediaBack"]); // told once
       expect(asks()).toHaveLength(3);
     } finally {
       vi.useRealTimers();
@@ -485,6 +471,7 @@ describe("a page that failed reports no stalls (D533 §3)", () => {
     const heard: Heard[] = [];
     const services = servedBy(
       {
+        "POST /playback": [200, directDecision()],
         "GET /files/2/waits": [200, {}],
         "GET /files/2/up-next": [200, {}],
         "GET /files/2/trickplay": [404, {}],
@@ -494,12 +481,7 @@ describe("a page that failed reports no stalls (D533 §3)", () => {
       },
       heard,
     );
-    mounted = await mount(
-      withServices(
-        <PlayView fileId={2} decision={directDecision()} onDecideAgain={() => undefined} />,
-        services,
-      ),
-    );
+    mounted = await mount(withServices(<Play fileId={2} start={resumes} />, services));
     const video = mounted.container.querySelector("video");
     if (video === null) {
       throw new Error("no video");

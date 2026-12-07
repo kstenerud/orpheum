@@ -19,8 +19,8 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   (`src/playback-interest.ts`' `sayInterestOf`, D309; `src/playback-reopen.ts`'
   `askUntilAnswered`, `isPlaybackGone`, `reopenAtMostEveryMs`, and where a playback is opened
   again from, `ReopenAt`, with the wait before a load that failed again is asked again,
-  `mediaBackAfterFailureMs`; playback-assembled-once.md phases 3a and 3c): the Play page and the
-  player's playback session say the same. A pause a view says is its own
+  `mediaBackAfterFailureMs`; playback-assembled-once.md phases 3a and 3c): every player's
+  playback session, the Play page's too, says them by these. A pause a view says is its own
   (`isNoPersonsPause`, the web's press kept for the start) is said of nobody.
   `apps/web/src/interest.test.ts`, `apps/web/src/reopen.test.ts`,
   `apps/cast-receiver/src/device-answers.test.ts`.

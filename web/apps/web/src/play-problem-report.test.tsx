@@ -5,7 +5,8 @@ import "./i18n.ts";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { PlayView } from "./play.tsx";
+import { Play } from "./play.tsx";
+import { resumes } from "./router.ts";
 import { playbackPlayingHere } from "./playing-here.ts";
 import {
   bodyField,
@@ -46,12 +47,14 @@ describe("a problem reported from the Play page's ⁝", () => {
     const heard: Heard[] = [];
     mounted = await mount(
       withServices(
-        <PlayView
-          fileId={2}
-          decision={directDecision({ playbackId: 31 })}
-          onDecideAgain={() => undefined}
-        />,
-        servedBy({ ...answers }, heard),
+        <Play fileId={2} start={resumes} />,
+        servedBy(
+          {
+            "POST /playback": [200, directDecision({ playbackId: 31 })],
+            ...answers,
+          },
+          heard,
+        ),
       ),
     );
     await fire(
@@ -74,12 +77,14 @@ describe("the Play page's playback", () => {
   it("is noted as the one playing here while the page is shown, and no longer after", async () => {
     mounted = await mount(
       withServices(
-        <PlayView
-          fileId={2}
-          decision={directDecision({ playbackId: 31 })}
-          onDecideAgain={() => undefined}
-        />,
-        servedBy({ ...answers }, []),
+        <Play fileId={2} start={resumes} />,
+        servedBy(
+          {
+            "POST /playback": [200, directDecision({ playbackId: 31 })],
+            ...answers,
+          },
+          [],
+        ),
       ),
     );
     expect(playbackPlayingHere()).toBe(31);

@@ -172,7 +172,7 @@ is the evidence. The first column names each package by its path; the check read
 | `web/apps/web` | R9 | — |
 | `web/apps/cast-receiver` | R9 | — |
 | `web/apps/web`: session.ts, accounts.ts, device.ts, signed-out-watch.ts, browser-storage.ts, sign-in/register/code-sign-in/device-code | R5 (client side) | browser storage holds the session, and for Watch Together each tab's memberships and a viewer's speakers (together-storage.ts) |
-| `web/apps/web`: play-state.ts | R6b capture | sends reports |
+| `web/apps/web`: play-opened.ts | R6b capture | the Play page's playback session, which sends its reports (the player's `PlaybackSession`) |
 | `web/apps/web`: settings.tsx | R6a | — |
 | `web/apps/web`: sound.tsx, levelling.tsx, subtitles.tsx, subtitle-search.tsx | R6b | — |
 | `web/apps/web`: system.tsx, jobs.tsx, node-confinement.tsx | OPS views | — |

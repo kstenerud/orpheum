@@ -9,8 +9,17 @@ import { heldUpright } from "./test-castee.tsx";
 import { choosing, opened, openedSubmenu } from "./test-player-menus.tsx";
 
 import { chooseSoundInPlace, ladderSoundLevelOf, playTrackChosen } from "./ladder-sound.ts";
-import { PlayView } from "./play.tsx";
-import { mount, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
+import { Play } from "./play.tsx";
+import { resumes } from "./router.ts";
+import {
+  mount,
+  playbackCauses,
+  servedBy,
+  settleAnswers,
+  unanswered,
+  type Heard,
+  type Mounted,
+} from "./test-dom.tsx";
 import { directDecision, unmeasuredSound } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 import type { PlayingSound } from "./tracks-note.tsx";
@@ -203,22 +212,18 @@ describe("another audio track chosen in a file played as it is (the owner's answ
 
   it("switches the element's own track in place where it lists them, as Safari's does, and says the sound it plays", async () => {
     const heard: Heard[] = [];
-    const asked: string[] = [];
     mounted = await mount(
       withServices(
-        <PlayView
-          fileId={2}
-          decision={twoOwnTracks()}
-          onDecideAgain={(cause) => asked.push(cause)}
-        />,
-        servedBy(routes, heard),
+        <Play fileId={2} start={resumes} />,
+        servedBy({ ...routes, "POST /playback": [[200, twoOwnTracks()], unanswered] }, heard),
       ),
     );
     const video = mounted.container.querySelector("video");
     const tracks = { length: 2, 0: { enabled: true }, 1: { enabled: false } };
     Object.defineProperty(video, "audioTracks", { value: tracks, configurable: true });
     await frenchChosen(mounted);
-    expect(asked).toEqual([]);
+    await settleAnswers();
+    expect(playbackCauses(heard).slice(1)).toEqual([]);
     expect([tracks[0].enabled, tracks[1].enabled]).toEqual([false, true]);
     expect(heard).toContainEqual({
       methodAndPath: "PUT /playback/t/wants",
@@ -227,18 +232,15 @@ describe("another audio track chosen in a file played as it is (the owner's answ
   });
 
   it("asks for the film again, onto its ladder, where the element lists no tracks, as Chrome's and Firefox's do not", async () => {
-    const asked: string[] = [];
+    const heard: Heard[] = [];
     mounted = await mount(
       withServices(
-        <PlayView
-          fileId={2}
-          decision={twoOwnTracks()}
-          onDecideAgain={(cause) => asked.push(cause)}
-        />,
-        servedBy(routes),
+        <Play fileId={2} start={resumes} />,
+        servedBy({ ...routes, "POST /playback": [[200, twoOwnTracks()], unanswered] }, heard),
       ),
     );
     await frenchChosen(mounted);
-    expect(asked).toEqual(["audioChosen"]);
+    await settleAnswers();
+    expect(playbackCauses(heard).slice(1)).toEqual(["audioChosen"]);
   });
 });

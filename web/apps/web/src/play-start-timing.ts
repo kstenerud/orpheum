@@ -2,7 +2,7 @@
 
 /**
  * Timing for the Play page's playback request and the steps before its player starts: the decision
- * asked of the server (watching.ts's decide, play-opened.ts's useOpenedPlayback) and each re-ask
+ * asked of the server (watching.ts's decide, askPlayback, by which play-opened.ts's session asks) and each re-ask
  * (reopen.ts's askUntilAnswered and askWhileUnanswered). The owner's Chrome, on staging, clicked a
  * Continue-watching tile at 21:14:00 UTC and saw "Loading…" for near a minute with nothing told
  * the core's log at all, until the playback started at 21:14:50 (VQ137, 2026-10-29): no report of a
@@ -74,21 +74,34 @@ function openedAsAsked(
   return openedInItsWindow(decision, cause, { ...askedAt, positionMs });
 }
 
-/** Why a playback is opened again: the server lost it, its player gave the film's own picture or
- * sound up, or its film could not be read and can again. */
-export type ReopenCause = "playbackGone" | "ownPictureGivenUp" | "ownSoundGivenUp" | "mediaBack";
-
 // Why a playback is opened again in place of the film's own picture or sound given up: the
 // player's, whose whenCopyGivenUp tells it.
 export type { CopyGivenUpCause } from "@orpheum/player";
 
 /**
- * A playback opened again from where it was: the server lost it, or its player gave the film's own
- * picture or sound up and is offered what the server makes in its place (CopyGivenUpCause).
+ * How the Play page asks for a playback: why, from where (a resume where askedAt is undefined or
+ * gives no place), and whether it is opened again where one stood (isReopen: the server lost it, its
+ * player gave the film's own picture or sound up, or its film can be read again).
  */
-export interface Reopening {
-  readonly whereNow: () => ReopenAt;
-  readonly cause: ReopenCause;
+export interface PageAsk {
+  readonly cause: StartCause;
+  readonly askedAt: AskedAt | undefined;
+  readonly isReopen: boolean;
+}
+
+/**
+ * Where the playback asked starts, and whether it waits paused: a reopen where it stood, else as it
+ * was asked (openedAsAsked).
+ */
+export function openedOf(decision: PlaybackDecision, asked: PageAsk): Opened {
+  const { askedAt } = asked;
+  if (!asked.isReopen) {
+    return openedAsAsked(decision, asked.cause, askedAt);
+  }
+  return openedAt(decision, {
+    positionMs: askedAt?.positionMs ?? 0,
+    isPaused: askedAt?.isPaused === true,
+  });
 }
 
 /**
@@ -148,32 +161,30 @@ function playbackRequestUrl(): string {
 }
 
 /**
- * Opens the Play page's playback, timed from here (VQ137): the first ask, asked again while the
- * core answers nothing (askWhileUnanswered), or, where reopen is given, a lost one opened again,
- * asked for about a minute (askUntilAnswered). askedAt starts the decision there in place of the
- * resume position answered; reopen's own whereNow does the same once it answers.
+ * Asks for the Play page's playback, timed from here (VQ137): asked again while the core answers
+ * nothing (askWhileUnanswered), or, a playback opened again, asked for about a minute
+ * (askUntilAnswered), the server perhaps still starting. Where it starts is openedOf's.
  */
-export async function openPlayback(parts: {
+export async function askPlayback(parts: {
   readonly watching: Watching;
   readonly fileId: number;
   /** The title the file was opened from, which it plays as (StartAsked's itemId). */
   readonly itemId: number | undefined;
   readonly playableFormats: PlayableFormats;
-  readonly cause: StartCause;
-  readonly askedAt: AskedAt | undefined;
-  readonly reopen: Reopening | undefined;
-}): Promise<Opened> {
-  const { watching, fileId, itemId, playableFormats, cause, askedAt, reopen } = parts;
+  readonly asked: PageAsk;
+}): Promise<PlaybackDecision> {
+  const { watching, fileId, itemId, playableFormats, asked } = parts;
+  const { cause, askedAt } = asked;
   const timing = timePlaybackStart({
     fileId,
     carrierOf: () => mediaCarrierOf(playbackRequestUrl()),
     report: reportFailure,
   });
   try {
-    if (reopen === undefined) {
+    if (!asked.isReopen) {
       // Asked again on a new connection when the core answered nothing over WebRTC (the owner's
       // Chrome back from another site, staging, 2026-10-29: "Loading…" for good).
-      const decision = await askWhileUnanswered(
+      return await askWhileUnanswered(
         async () =>
           await watching.decide(fileId, playableFormats, {
             cause,
@@ -184,15 +195,12 @@ export async function openPlayback(parts: {
         reportFailure,
         { onAttempt: timing.onAttempt },
       );
-      return openedAsAsked(decision, cause, askedAt);
     }
-    // The server may still be starting: asked again for about a minute.
-    const decision = await askUntilAnswered(
-      () => watching.decide(fileId, playableFormats, { cause: reopen.cause, itemId }),
+    return await askUntilAnswered(
+      () => watching.decide(fileId, playableFormats, { cause, itemId }),
       undefined,
       { onAttempt: timing.onAttempt },
     );
-    return openedAt(decision, reopen.whereNow());
   } finally {
     timing.finish();
   }

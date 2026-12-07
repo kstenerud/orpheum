@@ -3,7 +3,7 @@
 import "./play.css";
 import "./play-words.ts";
 
-import { watchPersonsPause } from "@orpheum/player";
+import { watchPersonsPause, type Attachment, type PlaybackSession } from "@orpheum/player";
 import type { CannotKeepUp } from "@orpheum/sdk";
 import {
   createContext,
@@ -33,9 +33,7 @@ import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { ReopeningNote } from "./reopening-note.tsx";
 import type { TellMediaBack } from "./playback-failure.ts";
-import { pausedAndLengthOf, type ReopenAt } from "./reopen.ts";
-import type { LadderOffer } from "./moving-down.ts";
-import { usePlayState } from "./play-state.ts";
+import { pausedAndLengthOf } from "./reopen.ts";
 import { usePlayerCommands } from "./player-commands.ts";
 import { fillTheScreen, useStageFillingAsTheDeviceHasIt } from "./film-fullscreen.ts";
 import { followFilmVolume } from "./film-volume.ts";
@@ -43,7 +41,7 @@ import { keepThePressForTheStart } from "./start-refused.ts";
 import { useVideoPressedForPlay } from "./video-pressed-for-play.ts";
 import { isBrowserFullscreen, isOnTelevision, thisBrowserWindow } from "./input-mode.ts";
 import { useFullScreenLeftAsBack } from "./input-layer.tsx";
-import { useServices } from "./services.tsx";
+import { useLatest } from "./latest.ts";
 import { BarePlayer } from "./bare-player.tsx";
 import { useWhenTheCapFallsUnder } from "./data-cap-choices.tsx";
 import { OriginalTries, OriginalTriesContext, useMovesUpToTheOriginal } from "./original-waits.ts";
@@ -75,11 +73,11 @@ import { WhoseFilm } from "./together-guest-play.tsx";
 import { useIsOpenedOverAFilm, WindowHeldForTheFilm } from "./play-window-held.tsx";
 import { useNotesPlayingHere } from "./playing-here.ts";
 import { ScrubPicturesContext, useScrubPictures } from "./scrub-pictures.tsx";
-import type { CopyGivenUpCause, Opened } from "./play-start-timing.ts";
+import type { Opened } from "./play-start-timing.ts";
 import {
   firstAskOf,
   shownOf,
-  useOpenedPlayback,
+  usePlaySession,
   type DecideAgain,
   type DecideAgainCause,
 } from "./play-opened.ts";
@@ -94,27 +92,21 @@ import {
 } from "./up-next.tsx";
 import { playsOwnFile, type PlaybackDecision } from "./watching.ts";
 
-/** What PlayView is given: the file, its decision, and its ways to ask again. */
+/** What PlayView is given: the file, its decision, its session, and its ways to ask again. */
 interface PlayViewProps {
   readonly fileId: number;
   readonly decision: PlaybackDecision;
+  /** The page's playback session, which each video the view shows attaches to (play-opened.ts). */
+  readonly session: PlaybackSession;
+  /** Why the core refused the playback's reports for good, once it has (play-state.md). */
+  readonly refusal?: unknown;
   /**
    * Asks the server again how the file plays: after a subtitle was fetched, another audio track or
    * the original chosen, or the dialogue boost turned on over the original (D336 §3).
    */
   readonly onDecideAgain: DecideAgain;
-  /**
-   * Told that the server lost the playback, and how to read where it is: true when the page opens
-   * it again from there; false, or undefined, tells the person.
-   */
-  readonly onPlaybackGone?: ((whereNow: () => ReopenAt) => boolean) | undefined;
   /** Told, with where the video stood, that its film can be read again after it could not. */
   readonly onMediaBack?: TellMediaBack | undefined;
-  /**
-   * Told where the video stood when its player gave the film's own picture or sound up, and which,
-   * for the page to ask for it again from there, at what the server makes instead (D323 §2, D533 §2).
-   */
-  readonly onCopyGivenUp?: ((at: ReopenAt, cause: CopyGivenUpCause) => void) | undefined;
   /** Whether the film waits to be played, as one the person had paused when it was opened again. */
   readonly isStartPaused?: boolean;
   /** The cast this device receives of the film, while it does (D337; cast-receiver.tsx). */
@@ -166,29 +158,40 @@ export function PlayView(props: PlayViewProps): JSX.Element {
 }
 
 /**
- * The lower quality a stalled player moved to, and where it was (D247 §2), per playback; and the way
- * to move, which keeps the first move and tells the film's try at the original (D501 §2).
+ * The lower quality a stalled player of the playback moved to, as its session says (movedDown), and
+ * where its video was then (D247 §2), the first move kept: the move tells the film's try at the
+ * original (D501 §2).
  */
-function useMoveToLowerQuality(
-  mediaToken: string,
-): [MovedDown | undefined, (offer: LadderOffer, positionMs: number) => void] {
+function useMovedToLowerQuality(
+  decision: PlaybackDecision,
+  session: PlaybackSession,
+  video: HTMLVideoElement | null,
+): MovedDown | undefined {
   const [moved, setMoved] = useState<MovedDown | undefined>(undefined);
   const tries = use(OriginalTriesContext);
-  const onLowerQuality = useCallback(
-    (offer: LadderOffer, positionMs: number) => {
-      tries?.movedDown();
-      setMoved((already) => already ?? { mediaToken, offer, positionMs });
-    },
-    [mediaToken, tries],
-  );
-  return [moved, onLowerQuality];
+  const { mediaToken, resumePositionMs } = decision;
+  useEffect(() => {
+    let isTold = false;
+    return session.subscribe((state) => {
+      if (state.phase !== "playing" || state.decision.mediaToken !== mediaToken) {
+        return;
+      }
+      const offer = state.movedDown;
+      if (offer !== undefined && !isTold) {
+        isTold = true;
+        tries?.movedDown();
+        const positionMs = positionToMoveFrom(video, resumePositionMs);
+        setMoved((already) => already ?? { mediaToken, offer, positionMs });
+      }
+    });
+  }, [session, tries, mediaToken, video, resumePositionMs]);
+  return moved;
 }
 
 /** PlayView's player, and the bare player's button where onBare is given. */
 function PlayerView(
   props: PlayViewProps & { readonly onBare: (() => void) | undefined },
 ): JSX.Element {
-  const [moved, onLowerQuality] = useMoveToLowerQuality(props.decision.mediaToken);
   // The video playing now, which the host's Watch Together session follows: kept here, above the
   // way of playing, so a move to a lower quality is no film stopped and put on again for everyone
   // (the owner's test, 2026-10-05).
@@ -196,7 +199,8 @@ function PlayerView(
   // Whether its lowest quality cannot keep up, which a host's session tells everyone (D247 §8).
   const [cannotKeepUp, setCannotKeepUp] = useState<CannotKeepUp | undefined>(undefined);
   const { fileId, decision, receiving, onBare, isStartPaused } = props;
-  const { onDecideAgain, onPlaybackGone, onCopyGivenUp } = props;
+  const { onDecideAgain, session, refusal } = props;
+  const moved = useMovedToLowerQuality(decision, session, video);
   const pressedVideo = useVideoPressedForPlay();
   const offered = useUpNextOffered(fileId, video, { ...decision.preferences, receiving });
   const tracks = useSequenceCommands(offered);
@@ -210,14 +214,13 @@ function PlayerView(
       fileId,
       decision,
       onDecideAgain,
-      onPlaybackGone,
-      onCopyGivenUp,
-      onLowerQuality,
+      session,
+      refusal,
       onVideo: setVideo,
       onCannotKeepUp: setCannotKeepUp,
       onBare,
     }),
-    [fileId, decision, onDecideAgain, onPlaybackGone, onCopyGivenUp, onLowerQuality, onBare],
+    [fileId, decision, onDecideAgain, session, refusal, onBare],
   );
   const { titleName, resumePositionMs } = props.decision;
   // A cast's receiver shows the film and nothing else (D337 §3).
@@ -360,11 +363,10 @@ function pageComposition(
 }
 
 /**
- * What each way of playing is given: the file, the decision, what follows a sound change or a
- * fetched subtitle, and where a lower quality a stalled player is offered goes (D247 §2).
+ * What each way of playing is given: the file, the decision, its session, and what follows a sound
+ * change or a fetched subtitle.
  */
 type PlayProps = Parameters<typeof PlayView>[0] & {
-  readonly onLowerQuality: (offer: LadderOffer, positionMs: number) => void;
   /** Told the video element each way of playing shows, and null as it goes. */
   readonly onVideo: (video: HTMLVideoElement | null) => void;
   /** Told when even the lowest quality cannot keep up, and undefined when it can (D247 §8). */
@@ -456,33 +458,50 @@ export function positionToMoveFrom(
 }
 
 /**
- * Keeps the playback's play state on the server, and hands a lower quality the server offered a
- * stalled player on, with where the video is (D247 §2).
+ * Keeps the playback's play state on the server (play-state.md): the video attached to the page's
+ * session while it shows the playback, from where it starts, the session reporting on it, saying its
+ * interest and watching it with the link and failure of the page's player (ViewsPlayback); and a
+ * report sent at once as the player fails, so a playback the server lost before the video played,
+ * which sends no report, is learned of.
  */
-function useReportedPlayState(
+function useAttachedToItsSession(
   props: PlayProps & {
     readonly videoRef: RefObject<HTMLVideoElement | null>;
     readonly readLinkKbps: () => number | undefined;
     readonly failure: string | undefined;
   },
-): { readonly refusal: unknown } {
-  const { api } = useServices();
-  const { onLowerQuality, videoRef } = props;
-  const { refusal, lowerQuality } = usePlayState(api, videoRef, {
-    mediaToken: props.decision.mediaToken,
-    resumePositionMs: props.decision.resumePositionMs,
-    readLinkKbps: props.readLinkKbps,
-    onGone: props.onPlaybackGone,
-    onCopyGivenUp: props.onCopyGivenUp,
-    failure: props.failure,
-  });
-  const startPositionMs = props.decision.resumePositionMs;
+): void {
+  const { session, videoRef, failure } = props;
+  const { mediaToken, resumePositionMs } = props.decision;
+  // The link is read at each report, by what the latest render handed in; so is whether the page
+  // shows that the film could not play, when a stall would be recorded.
+  const linkReader = useLatest(props.readLinkKbps);
+  const failureOf = useLatest(failure);
+  const attachmentRef = useRef<Attachment | undefined>(undefined);
   useEffect(() => {
-    if (lowerQuality !== undefined) {
-      onLowerQuality(lowerQuality, positionToMoveFrom(videoRef.current, startPositionMs));
+    const video = videoRef.current;
+    if (video === null) {
+      return undefined;
     }
-  }, [lowerQuality, onLowerQuality, videoRef, startPositionMs]);
-  return { refusal };
+    const attached = session.attach(video, {
+      mediaToken,
+      startPositionMs: resumePositionMs,
+      player: {
+        readLinkKbps: () => linkReader.current(),
+        hasFailed: () => failureOf.current !== undefined,
+      },
+    });
+    attachmentRef.current = attached;
+    return () => {
+      attachmentRef.current = undefined;
+      attached.release();
+    };
+  }, [session, videoRef, mediaToken, resumePositionMs, linkReader, failureOf]);
+  useEffect(() => {
+    if (failure !== undefined) {
+      attachmentRef.current?.reportNow();
+    }
+  }, [failure]);
 }
 
 /**
@@ -502,8 +521,8 @@ function UnderTheVideo(
   },
 ): JSX.Element | null {
   const { t } = useTranslation();
-  const { refusal: reportRefusal } = useReportedPlayState(props);
-  const { onVideo, videoRef } = props;
+  useAttachedToItsSession(props);
+  const { onVideo, videoRef, refusal } = props;
   // A cast's remote that fetched a subtitle for the film has the tracks read again, as this page's
   // own Find subtitles does after a fetch: heard here, whatever controls are mounted under the film.
   useSubtitleFetchedByARemote(decideAgainFor(props, "subtitleFetched"));
@@ -516,11 +535,11 @@ function UnderTheVideo(
       onVideo(null);
     };
   }, [onVideo, videoRef]);
-  return reportRefusal === undefined ? null : (
+  return refusal === undefined ? null : (
     <StatusNote
       told={{
         kind: "problem",
-        text: t("play.positionNotKept", { reason: problemText(t, reportRefusal) }),
+        text: t("play.positionNotKept", { reason: problemText(t, refusal) }),
       }}
     />
   );
@@ -733,24 +752,31 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
   const receiving = useReceiving(props.fileId);
   // Next, Previous and Up next draw the Play page again: the window stays covered meanwhile.
   const isOpenedOverAFilm = useIsOpenedOverAFilm();
-  const { opened, held, decideAgain, reopenPlayback, startAtTheMade, reopenWhenBack } =
-    useOpenedPlayback(props.fileId, firstAskOf(receiving, props.from));
+  const { t } = useTranslation();
+  const { session, opened, held, refusal, decideAgain, reopenWhenBack } = usePlaySession(
+    props.fileId,
+    firstAskOf(receiving, props.from),
+  );
   // The film's one try at the original, across the decisions asked for as it plays (D501 §2).
   const [tries] = useState(() => new OriginalTries());
-  const render = ({ decision, isStartPaused }: Opened): JSX.Element => (
-    <PlayView
-      key={decision.mediaToken}
-      fileId={props.fileId}
-      decision={decision}
-      onDecideAgain={decideAgain}
-      onPlaybackGone={reopenPlayback}
-      onMediaBack={reopenWhenBack}
-      onCopyGivenUp={startAtTheMade}
-      isStartPaused={isStartPaused === true}
-      isReconnecting={opened.state !== "loaded"}
-      receiving={receiving}
-    />
-  );
+  const render = ({ decision, isStartPaused }: Opened): JSX.Element =>
+    session === undefined ? (
+      // a playback shown is its session's, opened before it: until then, the page loads
+      <StatusNote told={{ kind: "loading", text: t("common.loading") }} />
+    ) : (
+      <PlayView
+        key={decision.mediaToken}
+        fileId={props.fileId}
+        decision={decision}
+        session={session}
+        refusal={refusal}
+        onDecideAgain={decideAgain}
+        onMediaBack={reopenWhenBack}
+        isStartPaused={isStartPaused === true}
+        isReconnecting={opened.state !== "loaded"}
+        receiving={receiving}
+      />
+    );
   // While a lost playback is opened again, the one lost stays on screen, playing what it holds (the
   // owner's test, 2026-10-18: "the page should hold the video open if it can while it tries to
   // reconnect").

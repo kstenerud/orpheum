@@ -255,10 +255,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   start the browser refused show ▶ and no spinner (`src/film-waits.tsx`'s isPausedAsAsked).
   `src/film-waits.test.tsx`.
 - **A page that failed reports no stalls** (D533 §3): once it shows that the film could not play
-  (the `failure` its Play page hands `usePlayState`, whatever the words), its player's standing
+  (the `failure` its Play page's view hands its playback session, whatever the words), its player's standing
   still, a load that never got going, is no stall of the link, so none is recorded, sent or
   counted toward a move to a lower quality; its other reports go on as before
-  (`watchForReport` in the player's `play-reports.ts`, handed `hasFailed` by `src/play-state.ts`). `src/play-failure.test.tsx`.
+  (`watchForReport` in the player's `play-reports.ts`, handed `hasFailed` by `src/play.tsx`'s attach to the session). `src/play-failure.test.tsx`.
 - **A load that failed for good while its film can be read is asked again, within a bound**
   (playback-assembled-once.md phase 3c): a load failure (`network`, as a chunk's 503 `nodeSilent`
   from a node gone silent ends hls.js's loading) asks the server whether the film can be read
@@ -267,8 +267,19 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `loadFailedAsksAtMost` (3) times in its opening, at once after one that played on for
   `reopenAtMostEveryMs`, else after `mediaBackAfterFailureMs`. Once spent, the failure shows.
   Any other failure is not asked again. The bound and the waits are the player's backstop
-  (`LoadFailedAsks`), which the Play page asks by and a playback session asks by too.
+  (`LoadFailedAsks`), which the Play page's playback session asks by.
   `src/play-failure.test.tsx`, the player's `load-failed-asks.test.ts`.
+- **The Play page plays in a playback session** (`usePlaySession` in `src/play-opened.ts`,
+  @orpheum/player's `PlaybackSession`; playback-assembled-once.md phase 3c), by its rules
+  (`playPageRules`): it asks for the file's playback by the page's own asking (`askPlayback`, for
+  `Watching`'s timing, warm-ups and preload), asks again as a sound, the original or a subtitle is
+  chosen, opens a lost playback again where its video has got to as the core answers, a copy given
+  up and a film whose media is back, says its interest (the press kept for the start said of
+  nobody), and lets go at the end and as the page goes. Each video the page shows attaches to it
+  (`src/play.tsx`'s `useAttachedToItsSession`), its reports running on that video until the view lets
+  it go (a move to a lower quality and every unmount send `left`, as before the port); the bare
+  player is unreported. `src/play-state.test.ts`, `src/play-reports-today.test.tsx`,
+  `src/play-failure.test.tsx`, `src/sound.test.tsx`.
 - **Under the spinner, a bar shows a wait the link holds up, never one the server does** (the
   owner, 2026-11-17): once every chunk waited on has had its answer's head, the last of them for
   `linkWaitBarAfterMs`, with bytes still to come (a chunk the server makes again starts it anew), its filler as full as the bytes come against the lengths the heads said,
@@ -332,7 +343,7 @@ The web client: the browser and phone interface, served embedded by the core. MP
   Chrome back from the Watch Together page, staging, 2026-10-30). `src/play-unanswered.test.tsx`,
   `src/reopen.test.ts`; VQ138, VQ188. Every
   attempt of the decision (`watching.ts`'s `decide`, `reopen.ts`'s `askUntilAnswered` and
-  `askWhileUnanswered`) is timed from the first ask (`play-start-timing.ts`'s `openPlayback`), and
+  `askWhileUnanswered`) is timed from the first ask (`play-start-timing.ts`'s `askPlayback`), and
   once the total reaches `playbackStartSlowAfterMs` (3 s), opened or not, the core's log is told
   each attempt's time and outcome and what carries the request now (`mediaCarrierOf`): a
   Continue-watching tile's click showed "Loading…" for near a minute with nothing told the core's

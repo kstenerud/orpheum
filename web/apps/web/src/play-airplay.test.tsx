@@ -6,7 +6,8 @@ import "./i18n.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { airPlayHere } from "./airplay-here.ts";
-import { PlayView } from "./play.tsx";
+import { Play } from "./play.tsx";
+import { resumes } from "./router.ts";
 import { mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
@@ -50,12 +51,9 @@ describe("the Play page's film on its ladder, in Safari (D473)", () => {
     // controls" alone, which only a test composed.
     mounted = await mount(
       withServices(
-        <PlayView
-          fileId={2}
-          decision={directDecision({ onLadder })}
-          onDecideAgain={() => undefined}
-        />,
+        <Play fileId={2} start={resumes} />,
         servedBy({
+          "POST /playback": [200, directDecision({ onLadder })],
           "GET /files/2/waits": [200, {}],
           "GET /files/2/availability": [200, {}],
           "GET /files/2/trickplay": [404, {}],

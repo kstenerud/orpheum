@@ -3,16 +3,28 @@
 
 import "./i18n.ts";
 
-import { playerFoundUnplayableEvent, ReportRefused, steadinessNoter } from "@orpheum/player";
-import { startGateOf } from "@orpheum/sdk";
+import {
+  playerFoundUnplayableEvent,
+  ReportRefused,
+  steadinessNoter,
+  tellUnplayable,
+} from "@orpheum/player";
+import { sendReport, startGateOf } from "@orpheum/sdk";
 import { act, createElement } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { resumes } from "./router.ts";
-import { Play, PlayView } from "./play.tsx";
+import { keepThePressForTheStart } from "./start-refused.ts";
+import { Play } from "./play.tsx";
 import { directDecision } from "./test-fixtures.ts";
-import { sendReport, tellUnplayable } from "./play-state.ts";
-import { decisionTimesKept, decisionTimesOf, noteDecisionTimes } from "./decision-times.ts";
+import {
+  decisionTimesKept,
+  decisionTimesOf,
+  noteDecisionTimes,
+  type DecisionTimes,
+} from "./decision-times.ts";
+import { watchingOf } from "./watching.ts";
+import type { Services } from "./services.tsx";
 import { ApiProblem } from "./problem.ts";
 import { testServices } from "./test-services.tsx";
 import {
@@ -141,16 +153,13 @@ function presentFrames(): PresentedFrames {
 
 /** Mounts the play page of the playback mediaToken names, its requests heard. */
 async function mountPlaying(mediaToken: string, heard: Heard[]): Promise<Mounted> {
-  const playView = createElement(PlayView, {
-    fileId: 2,
-    decision: directDecision({ mediaToken }),
-    onDecideAgain: () => undefined,
-  });
+  const playView = createElement(Play, { fileId: 2, start: resumes });
   return await mount(
     withServices(
       playView,
       servedBy(
         {
+          "POST /playback": [200, directDecision({ mediaToken })],
           [`POST /playback/${mediaToken}/report`]: [204, undefined],
           "GET /files/2/waits": [200, {}],
           "GET /files/2/up-next": [200, {}],
@@ -175,6 +184,13 @@ function playingOn(video: HTMLVideoElement, position: { readonly s: number }): v
   });
 }
 
+/** What the page's player said its playback "press" wants, in order. */
+function wantsSaid(heard: readonly Heard[]): unknown[] {
+  return heard
+    .filter((request) => request.methodAndPath === "PUT /playback/press/wants")
+    .map((request) => request.body);
+}
+
 /** The bodies of the reports the page sent on the playback mediaToken names. */
 function reportsSent(heard: readonly Heard[], mediaToken: string): unknown[] {
   return heard
@@ -185,7 +201,24 @@ function reportsSent(heard: readonly Heard[], mediaToken: string): unknown[] {
 afterEach(() => {
   mounted?.unmount();
   mounted = undefined;
+  vi.restoreAllMocks();
 });
+
+/**
+ * services, whose Play page's asks are decided as a warm-up taken decides them (Watching.decide,
+ * which notes the times of the warm-up and its preload, watching.test.ts): each decision's times
+ * noted as timesAt says, as it is decided.
+ */
+function decidedWithTimes(services: Services, timesAt: () => DecisionTimes): Services {
+  const watching = watchingOf(services.api);
+  const decide = watching.decide.bind(watching);
+  vi.spyOn(watching, "decide").mockImplementation(async (...asked) => {
+    const decision = await decide(...asked);
+    noteDecisionTimes(decision.mediaToken, timesAt());
+    return decision;
+  });
+  return services;
+}
 
 describe("play state", () => {
   it("reports on the playback its media token names", async () => {
@@ -223,16 +256,13 @@ describe("play state", () => {
 
   it("tells the person when where they are is no longer kept", async () => {
     const heard: Heard[] = [];
-    const playView = createElement(PlayView, {
-      fileId: 2,
-      decision: directDecision({ mediaToken: "gone" }),
-      onDecideAgain: () => undefined,
-    });
+    const playView = createElement(Play, { fileId: 2, start: resumes });
     mounted = await mount(
       withServices(
         playView,
         servedBy(
           {
+            "POST /playback": [200, directDecision({ mediaToken: "gone" })],
             "POST /playback/gone/report": refusal(404, "notFound"),
             "GET /files/2/waits": [200, {}],
             "GET /files/2/up-next": [200, {}],
@@ -395,16 +425,13 @@ describe("play state", () => {
 
   it("reports at once when the player fails, so a playback lost before it played is learned of", async () => {
     const heard: Heard[] = [];
-    const playView = createElement(PlayView, {
-      fileId: 2,
-      decision: directDecision({ mediaToken: "failed" }),
-      onDecideAgain: () => undefined,
-    });
+    const playView = createElement(Play, { fileId: 2, start: resumes });
     mounted = await mount(
       withServices(
         playView,
         servedBy(
           {
+            "POST /playback": [200, directDecision({ mediaToken: "failed" })],
             "POST /playback/failed/report": [204, undefined],
             "GET /files/2/waits": [200, {}],
             "GET /files/2/up-next": [200, {}],
@@ -437,15 +464,12 @@ describe("play state", () => {
       linkSharePercent: 70,
       steadiness: 0,
     };
-    const playView = createElement(PlayView, {
-      fileId: 2,
-      decision: directDecision({ mediaToken: "slow" }),
-      onDecideAgain: () => undefined,
-    });
+    const playView = createElement(Play, { fileId: 2, start: resumes });
     mounted = await mount(
       withServices(
         playView,
         servedBy({
+          "POST /playback": [200, directDecision({ mediaToken: "slow" })],
           "POST /playback/slow/report": [200, { lowerQuality: offer }],
           "GET /files/2/waits": [200, {}],
           "GET /files/2/up-next": [200, {}],
@@ -474,26 +498,27 @@ describe("play state", () => {
 
   it("tells, at the first playing, how long the playback took to start from asking how to play", async () => {
     const heard: Heard[] = [];
-    const askedMs = performance.now() - 3000;
-    noteDecisionTimes("timed", { askedMs, decidedMs: askedMs + 200 });
-    const playView = createElement(PlayView, {
-      fileId: 2,
-      decision: directDecision({ mediaToken: "timed" }),
-      onDecideAgain: () => undefined,
-    });
+    const playView = createElement(Play, { fileId: 2, start: resumes });
     mounted = await mount(
       withServices(
         playView,
-        servedBy(
-          {
-            "POST /playback/timed/report": [204, undefined],
-            "GET /files/2/waits": [200, {}],
-            "GET /files/2/up-next": [200, {}],
-            "GET /files/2/trickplay": [404, {}],
-            "PUT /playback/timed/wants": [204, null],
-            "DELETE /playback/timed": [204, null],
+        decidedWithTimes(
+          servedBy(
+            {
+              "POST /playback": [200, directDecision({ mediaToken: "timed" })],
+              "POST /playback/timed/report": [204, undefined],
+              "GET /files/2/waits": [200, {}],
+              "GET /files/2/up-next": [200, {}],
+              "GET /files/2/trickplay": [404, {}],
+              "PUT /playback/timed/wants": [204, null],
+              "DELETE /playback/timed": [204, null],
+            },
+            heard,
+          ),
+          () => {
+            const askedMs = performance.now() - 3000;
+            return { askedMs, decidedMs: askedMs + 200 };
           },
-          heard,
         ),
       ),
     );
@@ -521,16 +546,13 @@ describe("play state", () => {
 
   it("tells, with each report, the steadiness level its chunked player stands at (D352 Q2)", async () => {
     const heard: Heard[] = [];
-    const playView = createElement(PlayView, {
-      fileId: 2,
-      decision: directDecision({ mediaToken: "steady" }),
-      onDecideAgain: () => undefined,
-    });
+    const playView = createElement(Play, { fileId: 2, start: resumes });
     mounted = await mount(
       withServices(
         playView,
         servedBy(
           {
+            "POST /playback": [200, directDecision({ mediaToken: "steady" })],
             "POST /playback/steady/report": [204, undefined],
             "GET /files/2/waits": [200, {}],
             "GET /files/2/up-next": [200, {}],
@@ -553,30 +575,31 @@ describe("play state", () => {
 
   it("tells, with its start, what the film page's preload did before it (the owner's test, 2026-10-18)", async () => {
     const heard: Heard[] = [];
-    const askedMs = performance.now() - 1000;
-    noteDecisionTimes("preloaded", {
-      askedMs,
-      decidedMs: askedMs + 10,
-      preloadSteps: "level 4; error bufferAppendNoProgress; level 0",
-    });
-    const playView = createElement(PlayView, {
-      fileId: 2,
-      decision: directDecision({ mediaToken: "preloaded" }),
-      onDecideAgain: () => undefined,
-    });
+    const playView = createElement(Play, { fileId: 2, start: resumes });
     mounted = await mount(
       withServices(
         playView,
-        servedBy(
-          {
-            "POST /playback/preloaded/report": [204, undefined],
-            "GET /files/2/waits": [200, {}],
-            "GET /files/2/up-next": [200, {}],
-            "GET /files/2/trickplay": [404, {}],
-            "PUT /playback/preloaded/wants": [204, null],
-            "DELETE /playback/preloaded": [204, null],
+        decidedWithTimes(
+          servedBy(
+            {
+              "POST /playback": [200, directDecision({ mediaToken: "preloaded" })],
+              "POST /playback/preloaded/report": [204, undefined],
+              "GET /files/2/waits": [200, {}],
+              "GET /files/2/up-next": [200, {}],
+              "GET /files/2/trickplay": [404, {}],
+              "PUT /playback/preloaded/wants": [204, null],
+              "DELETE /playback/preloaded": [204, null],
+            },
+            heard,
+          ),
+          () => {
+            const askedMs = performance.now() - 1000;
+            return {
+              askedMs,
+              decidedMs: askedMs + 10,
+              preloadSteps: "level 4; error bufferAppendNoProgress; level 0",
+            };
           },
-          heard,
         ),
       ),
     );
@@ -656,6 +679,31 @@ describe("play state", () => {
     } finally {
       frames.restore();
     }
+  });
+});
+
+describe("what the Play page's player says it wants (D309)", () => {
+  it("says nothing of the pause that keeps the press for the start, but the next is the person's", async () => {
+    const heard: Heard[] = [];
+    mounted = await mountPlaying("press", heard);
+    const video = videoOf(mounted);
+    await settle();
+    const before = wantsSaid(heard).length;
+    Object.defineProperty(video, "paused", { configurable: true, value: true });
+    Object.defineProperty(video, "play", {
+      configurable: true,
+      value: () => Promise.reject(new DOMException("paused", "AbortError")),
+    });
+    Object.defineProperty(video, "pause", {
+      configurable: true,
+      value: () => video.dispatchEvent(new Event("pause")),
+    });
+    keepThePressForTheStart(video);
+    video.currentTime = 1668;
+    video.dispatchEvent(new Event("pause"));
+    await settle();
+    // A film on the owner's TCL TV said it paused at 0, and its resume's sound was never made.
+    expect(wantsSaid(heard).slice(before)).toEqual([{ positionMs: 1_668_000, isPaused: true }]);
   });
 });
 

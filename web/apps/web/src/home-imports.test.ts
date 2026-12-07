@@ -228,7 +228,7 @@ describe("what a film's and a series' page load before they draw", () => {
 
   it("finds the player's heard-volume.ts and the SDK's start gate chunks of their own in the build", async () => {
     const groups = await buildGroups();
-    // The SDK's start gate and step-down foresight, which watching.ts's interest.ts and
+    // The SDK's start gate and step-down foresight, which watching.ts's interest and
     // film-waits.tsx read and the player imports too, joined the player's chunk unasked, and a
     // film's page loaded hls.js through them (a Fire TV profile, 2026-12-06).
     const early = [

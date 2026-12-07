@@ -82,13 +82,16 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   state where a stall's lower quality is ready (`movedDown`, D253). Each start is where the view's
   `startAtMs` says, told the ask (`SessionAsk`: why it was asked again, from where, and whether it
   opens one again). A lost playback is opened again paused or playing as the person left it
-  (`watchPersonsPause`, the owner's test, 2026-10-18). For the Play page (3c), whose port is
-  still to come, it also takes the view's own asking (`asks`), opens the playback again where its
-  copy of the film's own picture or sound was given up where its rules say so
-  (`shouldReopenWhenCopyGivenUp`, `whenCopyGivenUp`; D323 §2, D533 §2), and where its media is back
-  (`mediaBack`), a load that failed for good while its film could be read at most three times in a
-  session (`LoadFailedAsks`). The Google Cast receiver and the web guest's page (3b) play in it; the
-  Play page (3c) is to. `playback-session.test.ts`, `load-failed-asks.test.ts`,
+  (`watchPersonsPause`, the owner's test, 2026-10-18), a pause its view says is its own said of
+  nobody (`isNoPersonsPause`). For the Play page (3c) it also takes the view's own asking (`asks`),
+  opens the playback again where its copy of the film's own picture or sound was given up where its
+  rules say so (`shouldReopenWhenCopyGivenUp`, `whenCopyGivenUp`; D323 §2, D533 §2), and where its
+  media is back (`mediaBack`), a load that failed for good while its film could be read at most
+  three times in a session (`LoadFailedAsks`); a playback's reports run on its view's video until
+  the view lets it go, a lost one asked for again from where that video has got to as the core
+  answers (`shouldReportUntilItsVideoGoes`), and its reports seek a video to its start as its media
+  loads (`shouldSeekToTheStart`). The Google Cast receiver, the web guest's page (3b) and the Play
+  page (3c) play in it, each by its own `PlaybackRules`. `playback-session.test.ts`, `load-failed-asks.test.ts`,
   `persons-pause.test.ts`, the receiver's `device-answers.test.ts` and `guest-part.test.ts`, and
   the web's `play-reports-today.test.tsx` and `together-viewer-reports.test.tsx`.
 - **Says no words.** A failure is a code (`PlaybackFailure`, `src/failure.ts`), never English or

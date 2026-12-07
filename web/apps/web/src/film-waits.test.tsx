@@ -9,7 +9,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { spinnerAfterMs } from "./film-waits.tsx";
 import { commandEventName } from "./input-commands.ts";
-import { PlayView } from "./play.tsx";
+import { Play } from "./play.tsx";
+import { resumes } from "./router.ts";
 import { directDecision } from "./test-fixtures.ts";
 import { mount, servedBy, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
@@ -107,12 +108,9 @@ function fakeFilm(video: HTMLVideoElement, isRefused = false): FakeFilm {
 async function openedFromTheFilmsPage(token: string): Promise<HTMLVideoElement> {
   mounted = await mount(
     withServices(
-      createElement(PlayView, {
-        fileId: 2,
-        decision: directDecision({ mediaToken: token }),
-        onDecideAgain: () => undefined,
-      }),
+      createElement(Play, { fileId: 2, start: resumes }),
       servedBy({
+        "POST /playback": [200, directDecision({ mediaToken: token })],
         [`POST /playback/${token}/report`]: [204, undefined],
         "GET /files/2/waits": [200, {}],
         "GET /files/2/up-next": [200, {}],

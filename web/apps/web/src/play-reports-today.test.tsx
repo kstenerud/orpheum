@@ -4,12 +4,13 @@
 import "./i18n.ts";
 
 import { ReportRefused, stallAfterMs } from "@orpheum/player";
+import { sendReport } from "@orpheum/sdk";
 import { act, useLayoutEffect, useRef, useState, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { sendReport, usePlayState } from "./play-state.ts";
+import { Play } from "./play.tsx";
 import { ApiProblem } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { resumes } from "./router.ts";
 import {
   bodyField,
   buttonWithText,
@@ -34,18 +35,6 @@ import { useGroupFilmPlayback } from "./together-film-session.ts";
  * so a later phase changes it on purpose. P's reopen of a lost playback and its move to a lower
  * quality are play-state.test.ts's; its report body's, the same file's.
  */
-
-/** What usePlayState hands back, as the test last saw it. */
-type PlayState = ReturnType<typeof usePlayState>;
-
-/** The Play page's reporting of the playback "m" on its video, its state told to seen. */
-function PlayPagesReports({ seen }: { readonly seen: (state: PlayState) => void }): JSX.Element {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const { api } = useServices();
-  seen(usePlayState(api, videoRef, { mediaToken: "m", resumePositionMs: 0, readLinkKbps: noLink }));
-  // eslint-disable-next-line jsx-a11y-x/media-has-caption -- a stand-in for the player's element
-  return <video ref={videoRef} />;
-}
 
 /**
  * A guest's page's reporting of the group's film, decided as the playback "m", on its kept video, as
@@ -132,11 +121,6 @@ async function mountedGuest(reports: Answers[string]): Promise<{
   return { heard, video, isPaused };
 }
 
-/** No measure of the link yet. */
-function noLink(): undefined {
-  return undefined;
-}
-
 let mounted: Mounted | undefined;
 
 afterEach(() => {
@@ -145,22 +129,29 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** Mounts page, the server answering its reports on "m" with reports; what it heard, and its video. */
-async function mountedReporting(
-  page: JSX.Element,
-  reports: Answers[string],
-): Promise<{
+/**
+ * Mounts the Play page of file 2, the core deciding it as the playback "m" and answering its reports
+ * on "m" with reports; what it heard, and its video.
+ */
+async function mountedPlayPage(reports: Answers[string]): Promise<{
   readonly heard: Heard[];
   readonly video: HTMLVideoElement;
   readonly isPaused: () => boolean;
 }> {
   const heard: Heard[] = [];
   const answers: Answers = {
+    "POST /playback": [200, directDecision({ mediaToken: "m" })],
+    "GET /files/2/waits": [200, {}],
+    "GET /files/2/up-next": [200, {}],
+    "GET /files/2/trickplay": [404, {}],
+    "GET /files/2/availability": [200, {}],
     "POST /playback/m/report": reports,
     "PUT /playback/m/wants": [204, null],
     "DELETE /playback/m": [204, null],
   };
-  mounted = await mount(withServices(page, servedBy(answers, heard)));
+  mounted = await mount(
+    withServices(<Play fileId={2} start={resumes} />, servedBy(answers, heard)),
+  );
   const video = mounted.container.querySelector("video");
   if (video === null) {
     throw new Error("no video");
@@ -230,8 +221,7 @@ const nodeAway: Answers[string] = [
 
 describe("the Play page's reports answered, today (playback-assembled-once.md phase 0)", () => {
   it("plays on and reports on through a stop an older core may answer, which nothing obeys (D643)", async () => {
-    const page = <PlayPagesReports seen={() => undefined} />;
-    const { heard, video, isPaused } = await mountedReporting(page, [
+    const { heard, video, isPaused } = await mountedPlayPage([
       [200, { stop: { message: "Back soon" } }],
       [200, {}],
     ]);

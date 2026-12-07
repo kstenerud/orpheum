@@ -6,13 +6,25 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { heldUpright } from "./test-castee.tsx";
 
-import type { JSX } from "react";
+import { openPlaybackSession } from "@orpheum/player";
+import type { PlaybackDecision } from "@orpheum/sdk";
 
 import { dataCapsKey } from "./data-cap.ts";
 import { DebugToolsContext } from "./debug-tools.tsx";
 import { OriginalTries, OriginalTriesContext } from "./original-waits.ts";
-import { PlayView } from "./play.tsx";
-import { fire, mount, servedBy, type Mounted } from "./test-dom.tsx";
+import { Play, PlayView } from "./play.tsx";
+import { resumes } from "./router.ts";
+import {
+  fire,
+  mount,
+  playbackCauses,
+  servedBy,
+  settleAnswers,
+  settleUntil,
+  unanswered,
+  type Heard,
+  type Mounted,
+} from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 
@@ -41,57 +53,112 @@ const onLadder = {
 /**
  * The Play page of a film on its ladder, its person's debug tools shown or not; given
  * isOriginalWaiting, the original its person chose waiting there for the link to carry it; given
- * tries, the playback's try at the original (D501 §2), and given isDirect, the film playing its own
- * file in place of the ladder.
+ * isDirect, the film playing its own file in place of the ladder. What it asks for is heard.
  */
 async function onItsLadder(
   showsDebugTools: boolean,
-  asked: string[] = [],
-  by: {
-    readonly isOriginalWaiting?: boolean;
-    readonly tries?: OriginalTries;
-    readonly isDirect?: boolean;
-  } = {},
+  heard: Heard[] = [],
+  by: { readonly isOriginalWaiting?: boolean; readonly isDirect?: boolean } = {},
 ): Promise<Mounted> {
-  const page: JSX.Element = (
-    <PlayView
-      fileId={2}
-      decision={directDecision({
-        ...(by.isDirect === true ? {} : { onLadder }),
-        ...(by.isOriginalWaiting === true ? { isOriginalWaitingForTheLink: true } : {}),
-      })}
-      onDecideAgain={(cause) => asked.push(cause)}
-    />
-  );
   return await mount(
     withServices(
       <DebugToolsContext value={{ isShown: showsDebugTools, onChanged: () => undefined }}>
-        <OriginalTriesContext value={by.tries}>{page}</OriginalTriesContext>
+        <Play fileId={2} start={resumes} />
       </DebugToolsContext>,
-      servedBy({
-        "GET /files/2/waits": [200, {}],
-        "GET /files/2/availability": [200, {}],
-        "GET /files/2/up-next": [200, {}],
-        "GET /files/2/trickplay": [404, {}],
-        "POST /playback/t/report": [200, {}],
-        "DELETE /playback/t": [204, null],
-      }),
+      servedBy(
+        {
+          "POST /playback": [[200, decisionOf(by)], unanswered],
+          "GET /files/2/waits": [200, {}],
+          "GET /files/2/availability": [200, {}],
+          "GET /files/2/up-next": [200, {}],
+          "GET /files/2/trickplay": [404, {}],
+          "POST /playback/t/report": [200, {}],
+          "PUT /playback/t/wants": [204, null],
+          "DELETE /playback/t": [204, null],
+        },
+        heard,
+      ),
     ),
   );
+}
+
+/**
+ * onItsLadder's page with the film's try at the original as tries stands (D501 §2): its view
+ * mounted alone, on a session of its own, as the page cannot be given a try its film has not made.
+ */
+async function withTries(
+  showsDebugTools: boolean,
+  tries: OriginalTries,
+  by: { readonly isOriginalWaiting?: boolean; readonly isDirect?: boolean } = {},
+): Promise<Mounted> {
+  const decision = decisionOf(by);
+  const services = servedBy({
+    "GET /files/2/waits": [200, {}],
+    "GET /files/2/availability": [200, {}],
+    "GET /files/2/up-next": [200, {}],
+    "GET /files/2/trickplay": [404, {}],
+    "POST /playback/t/report": [200, {}],
+    "DELETE /playback/t": [204, null],
+  });
+  const session = openPlaybackSession({
+    api: services.api,
+    ask: { kind: "own", fileId: 2, cause: "playPage" },
+    formats: services.playableFormats(),
+    media: {},
+    rules: {
+      shouldReopenWhenGone: false,
+      shouldSendInterest: false,
+      shouldLetGoAtEnd: false,
+      shouldReopenWhenCopyGivenUp: false,
+      shouldReportUntilItsVideoGoes: false,
+      shouldSeekToTheStart: false,
+    },
+    nowMs: () => 0,
+    startAtMs: () => decision.resumePositionMs,
+    asks: async () => await Promise.resolve(decision),
+  });
+  await settleUntil(() => session.state.phase === "playing");
+  return await mount(
+    withServices(
+      <DebugToolsContext value={{ isShown: showsDebugTools, onChanged: () => undefined }}>
+        <OriginalTriesContext value={tries}>
+          <PlayView
+            fileId={2}
+            decision={decision}
+            session={session}
+            onDecideAgain={() => undefined}
+          />
+        </OriginalTriesContext>
+      </DebugToolsContext>,
+      services,
+    ),
+  );
+}
+
+/** The decision onItsLadder plays. */
+function decisionOf(by: {
+  readonly isOriginalWaiting?: boolean;
+  readonly isDirect?: boolean;
+}): PlaybackDecision {
+  return directDecision({
+    ...(by.isDirect === true ? {} : { onLadder }),
+    ...(by.isOriginalWaiting === true ? { isOriginalWaitingForTheLink: true } : {}),
+  });
 }
 
 describe("the original file, chosen over the ladder (web-client.md: playback is never a black box)", () => {
   it("is offered in ⁝ alone, never under the film even held upright, and asks how the film plays again when pressed (the owner, 2026-11-26: choices only in the menus)", async () => {
     vi.stubGlobal("matchMedia", heldUpright);
-    const asked: string[] = [];
-    mounted = await onItsLadder(true, asked);
+    const heard: Heard[] = [];
+    mounted = await onItsLadder(true, heard);
     expect(mounted.container.textContent).not.toContain("Play the original file");
     const button = [
       ...(await qualityOpen(mounted)).querySelectorAll('button, [role="button"]'),
     ].find((each) => each.textContent === "Play the original file");
     expect(button).toBeDefined();
     await fire(button ?? null, new MouseEvent("click", { bubbles: true }));
-    expect(asked).toEqual(["originalChosen"]);
+    await settleAnswers();
+    expect(playbackCauses(heard).slice(1)).toEqual(["originalChosen"]);
   });
 
   it("is not offered under the film on a device under a data cap, which plays a rung (D488)", async () => {
@@ -126,8 +193,9 @@ describe("the original file, chosen over the ladder (web-client.md: playback is 
   it("is not offered for a film already playing its own file, which may play in the bare player", async () => {
     mounted = await mount(
       withServices(
-        <PlayView fileId={2} decision={directDecision()} onDecideAgain={() => undefined} />,
+        <Play fileId={2} start={resumes} />,
         servedBy({
+          "POST /playback": [200, directDecision()],
           "GET /files/2/waits": [200, {}],
           "GET /files/2/up-next": [200, {}],
           "GET /files/2/trickplay": [404, {}],
@@ -148,13 +216,14 @@ describe("the original file, chosen over the ladder (web-client.md: playback is 
   });
 
   it("is the quality entry of the player's ⁝ (D418 §4)", async () => {
-    const asked: string[] = [];
-    mounted = await onItsLadder(true, asked);
+    const heard: Heard[] = [];
+    mounted = await onItsLadder(true, heard);
     const original = [
       ...(await qualityOpen(mounted)).querySelectorAll('button, [role="button"]'),
     ].find((each) => each.textContent === "Play the original file");
     await fire(original ?? null, new MouseEvent("click", { bubbles: true }));
-    expect(asked).toEqual(["originalChosen"]);
+    await settleAnswers();
+    expect(playbackCauses(heard).slice(1)).toEqual(["originalChosen"]);
   });
 });
 
@@ -181,7 +250,7 @@ describe("the original chosen, waiting on the ladder for a link short of it", ()
     const tries = new OriginalTries();
     tries.movedUp();
     tries.movedDown(); // within its two minutes
-    mounted = await onItsLadder(true, [], { isOriginalWaiting: true, tries });
+    mounted = await withTries(true, tries, { isOriginalWaiting: true });
     const inTheMenu = await qualityOpen(mounted);
     expect(inTheMenu.textContent).not.toContain(waits);
     expect(inTheMenu.textContent).toContain("Play the original file");
@@ -195,26 +264,26 @@ describe("the original moved up to once the link carried it", () => {
   it("says so in ⁝, a debug tool as the word that it waited is", async () => {
     const tries = new OriginalTries();
     tries.movedUp();
-    mounted = await onItsLadder(true, [], { tries, isDirect: true });
+    mounted = await withTries(true, tries, { isDirect: true });
     await fire(moreButton(mounted), new MouseEvent("click", { bubbles: true }));
     expect(
       menuOpen(mounted).querySelector(".list-box__note .play__original-moved-to")?.textContent,
     ).toBe(movedTo);
     mounted.unmount();
-    mounted = await onItsLadder(false, [], { tries, isDirect: true });
+    mounted = await withTries(false, tries, { isDirect: true });
     await fire(moreButton(mounted), new MouseEvent("click", { bubbles: true }));
     expect(menuOpen(mounted).textContent).not.toContain(movedTo);
   });
 
   it("says nothing of it for a film playing its own file as chosen, or once moved down from it", async () => {
     const tries = new OriginalTries();
-    mounted = await onItsLadder(true, [], { tries, isDirect: true });
+    mounted = await withTries(true, tries, { isDirect: true });
     await fire(moreButton(mounted), new MouseEvent("click", { bubbles: true }));
     expect(menuOpen(mounted).textContent).not.toContain(movedTo);
     mounted.unmount();
     tries.movedUp();
     tries.movedDown();
-    mounted = await onItsLadder(true, [], { tries, isDirect: true });
+    mounted = await withTries(true, tries, { isDirect: true });
     await fire(moreButton(mounted), new MouseEvent("click", { bubbles: true }));
     expect(menuOpen(mounted).textContent).not.toContain(movedTo);
   });

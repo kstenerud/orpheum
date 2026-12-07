@@ -6,10 +6,10 @@ import {
   type ChunkedPlayback,
   type SoundChoiceCause,
 } from "@orpheum/player";
+import { sendInterest } from "@orpheum/sdk";
 import { useState, type RefObject } from "react";
 
 import { startingAudioTrack, type AudioTrack } from "./audio-tracks.tsx";
-import { sendInterest } from "./interest.ts";
 import { soundLevelOf, type SoundLevel } from "./levelling.tsx";
 import { useServices } from "./services.tsx";
 import type { PlayingSound } from "./tracks-note.tsx";
