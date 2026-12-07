@@ -179,13 +179,13 @@ func (copies *Copies) HandleHashWhole(ctx context.Context, job jobs.Job) error {
 	}})
 }
 
-// Assignee is how a whole-file read given to a node is resolved: its hash, or the failure that is the
-// file's, is kept at the size and modified time the read found, and the candidates it settles are
-// settled at once.
+// Assignee is how a whole-file read given to a node is resolved: a refusal or a stall is the job's to
+// try again. A hash, or the failure that is the file's, was kept before the job heard of it (Record),
+// and ends the job.
 func (copies *Copies) Assignee(runner nodes.Resolver) nodes.Assignee {
 	return nodes.Assignee{
 		Runner: runner,
-		Answer: func(ctx context.Context, job jobs.Job, attempt nodes.Attempt, result nodeproto.Result) error {
+		Answer: func(_ context.Context, job jobs.Job, attempt nodes.Attempt, result nodeproto.Result) error {
 			about := fmt.Sprintf("reading file %d whole", job.FileID)
 			if result.WholeHash == nil {
 				return fmt.Errorf("node %d answered %s with something other than a hash", attempt.NodeID, about)
@@ -198,12 +198,41 @@ func (copies *Copies) Assignee(runner nodes.Resolver) nodes.Assignee {
 				return nodes.StallOutcome(job, nodes.StallError(attempt.NodeID, about, *answer.Stall),
 					jobs.StalledTwice, nil)
 			}
-			return copies.take(ctx, job.FileID, answer)
+			return nil // kept by Record, whether or not a job still waited for it
 		},
 		Unanswered: func(_ context.Context, job jobs.Job, _ nodes.Attempt, err error) error {
 			return nodes.UnansweredOutcome(job, err, nil)
 		},
 	}
+}
+
+// Record keeps a whole-file read's hash, or the failure that is the file's, at the size and modified
+// time the read found, and settles at once the candidates it settles (nodes.Recorder): whether or not
+// a job still waits for it, so a read the core no longer holds an attempt of, its cache.db discarded,
+// is not asked again (D238 §2, node-work-design-2026-12-07 D3). It keeps it by the file the work names,
+// and only while that file is a live video with the payload the read was asked of. A refusal or a stall
+// says nothing of the file's bytes.
+func (copies *Copies) Record(ctx context.Context, _ int64, result nodeproto.Result) error {
+	answer, command := result.WholeHash, result.Work.HashWhole
+	if answer == nil || command == nil {
+		return fmt.Errorf("a whole-file read's result carries no hash, or names no read: %w",
+			nodes.ErrMalformedResult)
+	}
+	if answer.Refusal != "" || answer.Stall != nil {
+		return nil
+	}
+	fileID := command.File.FileID
+	file, err := store.OrNotFound(copies.parts.Database.Read().GetFileToHashWhole(ctx, fileID))
+	if errors.Is(err, store.ErrNotFound) {
+		return nil // gone, or a copy now: what was read is no file's
+	}
+	if err != nil {
+		return fmt.Errorf("read file %d: %w", fileID, err)
+	}
+	if hex.EncodeToString(file.PayloadHash) != command.File.PayloadHash {
+		return nil // its payload changed since: the sweep asks of it as it is
+	}
+	return copies.take(ctx, fileID, *answer)
 }
 
 // take keeps a file's whole-file hash, or why it could not be read through, and settles each candidate

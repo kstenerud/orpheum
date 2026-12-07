@@ -109,10 +109,11 @@ func (services *Services) openNodeWork(parts Parts) {
 }
 
 // openCopies is the confirmation of the files found at a second place: what other packages hold of a
-// copy moves onto its file, and the libraries that cover it owe a pass (D363 §2).
+// copy moves onto its file, and the libraries that cover it owe a pass (D363 §2). It records each
+// whole read's hash, whether or not a job still waits for it.
 func openCopies(services *Services, parts Parts) *library.Copies {
 	pass := services.pass
-	return library.NewCopies(library.CopiesParts{
+	copies := library.NewCopies(library.CopiesParts{
 		Database: parts.Database, Jobs: services.Queue, Assigner: services.Exchanges, Nodes: services.nodes,
 		Work: services.Queue, RetireVersion: identify.RetireVersionInto,
 		Folds: []library.CopyFold{
@@ -121,6 +122,8 @@ func openCopies(services *Services, parts Parts) *library.Copies {
 		Passes: func(_ context.Context, libraryID int64) { pass.OwePass(libraryID) },
 		Clock:  parts.Clock, Logger: parts.Logger, Version: parts.Build.Version,
 	})
+	services.Exchanges.Record(nodeproto.CommandHashWhole, copies.Record)
+	return copies
 }
 
 // newIngester is the ingest, which hands each scanned library to identification and brings back the

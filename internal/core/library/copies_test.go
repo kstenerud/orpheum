@@ -14,6 +14,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/library/librarytest"
 	"github.com/kstenerud/orpheum/internal/core/nodes"
+	"github.com/kstenerud/orpheum/internal/core/nodes/nodestest"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
@@ -121,11 +122,22 @@ func (bench *copiesBench) read(fileID int64, sha256 string, modifiedAt int64) {
 	if named := sent.HashWhole.File.FileID; named != fileID {
 		bench.t.Errorf("file %d's read names file %d to the node; want its own id", fileID, named)
 	}
-	answer := nodeproto.Result{WholeHash: &nodeproto.WholeHash{SHA256: sha256, SizeBytes: 100, ModifiedAt: modifiedAt}}
-	err := bench.copies.Assignee(nil).Answer(bench.t.Context(), job, nodes.Attempt{NodeID: bench.nodeID}, answer)
-	if err != nil {
+	answer := nodeproto.WholeHash{SHA256: sha256, SizeBytes: 100, ModifiedAt: modifiedAt}
+	if err := bench.deliver(job, answer); err != nil {
 		bench.t.Fatal(err)
 	}
+}
+
+// deliver answers the whole read last sent as the nodes' exchanges do (nodes.Exchanges.Deliver): the
+// result is recorded by the work it echoes, then its job hears how it ended.
+func (bench *copiesBench) deliver(job jobs.Job, answer nodeproto.WholeHash) error {
+	bench.t.Helper()
+	sent := bench.sent.commands[len(bench.sent.commands)-1]
+	result := nodeproto.Result{Work: &sent.Work, WholeHash: &answer}
+	if err := bench.copies.Record(bench.t.Context(), bench.nodeID, result); err != nil {
+		bench.t.Fatal(err)
+	}
+	return bench.copies.Assignee(nil).Answer(bench.t.Context(), job, nodes.Attempt{NodeID: bench.nodeID}, result)
 }
 
 // row is a file's own filing and the file it is a copy of, as its row has them.
@@ -261,8 +273,7 @@ func TestCopies_AWholeReadThatFailedKeepsTheVersionItFailedOn(t *testing.T) {
 			t.Fatal(err)
 		}
 		// A failure's answer may end the job as failed; what is kept is what this test reads.
-		attempt := nodes.Attempt{NodeID: bench.nodeID}
-		_ = bench.copies.Assignee(nil).Answer(t.Context(), job, attempt, nodeproto.Result{WholeHash: &result}) //nolint:errcheck,lll // read below
+		_ = bench.deliver(job, result) //nolint:errcheck // read below
 	}
 	kept := func() string {
 		t.Helper()
@@ -365,5 +376,40 @@ func TestRemovePlaces_AFileWhosePlacesAllWentIsGoneAndOneWithACopyLeftIsThere(t 
 				t.Errorf("with %s gone the rows are %v; want %v", tc.name, got, want)
 			}
 		})
+	}
+}
+
+// A whole read's hash that comes after the core lost the attempt it answers, its cache.db discarded at
+// a restart (node-work-design-2026-12-07 D3), is kept all the same, by the file its work names: the
+// sweep does not ask for the read again. A read of a file whose payload changed since keeps nothing.
+func TestCopies_AWholeReadTheCoreNoLongerHoldsIsKeptAndNotAskedAgain(t *testing.T) {
+	t.Parallel()
+	bench := newCopiesBench(t)
+	exchanges := nodestest.NewExchanges(t, nodes.ExchangeParts{Clock: bench.clock})
+	exchanges.Record(nodeproto.CommandHashWhole, bench.copies.Record)
+	if owed := bench.sweep(); !slices.Equal(owed, []int64{bench.first, bench.second}) {
+		t.Fatalf("the sweep queued the whole reads of %v; want both places' files", owed)
+	}
+	deliver := func(fileID int64, payloadHash string) {
+		t.Helper()
+		job := jobs.Job{ID: fileID, Kind: jobs.KindHashWholeFile, Target: jobs.Target{FileID: fileID}}
+		if err := bench.copies.HandleHashWhole(t.Context(), job); err != nil {
+			t.Fatal(err)
+		}
+		sent := bench.sent.commands[len(bench.sent.commands)-1]
+		sent.HashWhole.File.PayloadHash = payloadHash
+		err := exchanges.Deliver(t.Context(), bench.nodeID, nodeproto.Result{
+			JobID: fileID, AttemptToken: "an attempt from before the restart", Work: &sent.Work,
+			WholeHash: &nodeproto.WholeHash{SHA256: strings.Repeat("ab", 32), SizeBytes: 100, ModifiedAt: 5},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	deliver(bench.second, "ff")
+	deliver(bench.first, "0e")
+	if owed := bench.sweep(); !slices.Equal(owed, []int64{bench.second}) {
+		t.Errorf("after the reads came for attempts the core no longer holds, the sweep queued %v; want only "+
+			"file %d's, read when its payload was another", owed, bench.second)
 	}
 }
