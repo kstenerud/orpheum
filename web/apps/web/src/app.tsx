@@ -73,7 +73,6 @@ import { useDataCapsSettledWithTheCore } from "./data-cap-core.ts";
 import { usePathMoveCount, useRoute, useServices, useToken } from "./services.tsx";
 import { haveBackMySessions } from "./together-mine.ts";
 import { useMembership } from "./together-membership.ts";
-import { forgetCastMemberships } from "./together-storage.ts";
 import { SessionVoiceProvider } from "./together-voice.tsx";
 import { Remembered, useRemembered } from "./remembered.ts";
 import { ShellReadContext, useShellPart, type ShellRead } from "./shell-read.ts";
@@ -81,8 +80,8 @@ import { WithKeptPage } from "./kept-page.tsx";
 import { LaterScreen } from "./screen-load.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { MeContext } from "./signed-in-me.ts";
-import { forgetKeptImages } from "./kept-images.ts";
-import { forgetEveryAnswer, useResource, type Resource } from "./use-resource.ts";
+import { forgetTheSession } from "./session-forgetting.ts";
+import { useResource, type Resource } from "./use-resource.ts";
 
 /**
  * The client: sign-in until there is a session, then the shell and the route's screen, every one
@@ -104,7 +103,7 @@ export function App(): JSX.Element {
 /** The screen route names, signed in or not. */
 function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.Element {
   const token = useToken();
-  useAnswersForgottenAsTheSessionChanges(token);
+  useTheSessionForgottenAsItChanges(token);
   const isLeavingForTheDiscovery = useIsLeavingForTheDiscovery(token);
   usePreloadsSignIn(token === undefined);
   if (props.route.screen === "register") {
@@ -146,18 +145,15 @@ function RoutedApp(props: { readonly route: ReturnType<typeof useRoute> }): JSX.
 }
 
 /**
- * Has the tab forget every answer it holds (useResource's, D478) and the images its worker kept
- * (D485) as its session changes: signed out, or signed in anew, so no one's page draws what an
- * earlier session read; and the credentials it keeps for its casts, which go with the sign-in (the
- * owner, 2026-12-03).
+ * Has the tab forget everything it holds of the session as it changes, signed out or signed in anew,
+ * in the one place that does (session-forgetting.ts), so no one's page draws what an earlier session
+ * read: drawn in the same render, before any page under it reads what it remembers.
  */
-function useAnswersForgottenAsTheSessionChanges(token: string | undefined): void {
-  const [answersOf, setAnswersOf] = useState(token);
-  if (token !== answersOf) {
-    forgetEveryAnswer();
-    void forgetKeptImages();
-    forgetCastMemberships(tabStorage());
-    setAnswersOf(token);
+function useTheSessionForgottenAsItChanges(token: string | undefined): void {
+  const [heldOf, setHeldOf] = useState(token);
+  if (token !== heldOf) {
+    forgetTheSession();
+    setHeldOf(token);
   }
 }
 

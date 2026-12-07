@@ -54,7 +54,7 @@ import { watchingOf } from "./watching.ts";
 import { firstPlayableFile } from "./first-playable.ts";
 import { readTitle, titleKey } from "./item-detail.ts";
 import { Loaded } from "./loaded.tsx";
-import { rememberedInTheTab, useRemembered } from "./remembered.ts";
+import { rememberedInTheSession, useRemembered } from "./remembered.ts";
 import {
   markWatchedLabel,
   MarkingNotes,
@@ -589,7 +589,7 @@ function useEpisodeReached(title: TitleDetail | undefined): void {
 }
 
 /** The titles' pages this tab has shown. */
-const rememberedTitles = rememberedInTheTab<TitleDetail>();
+const rememberedTitles = rememberedInTheSession<TitleDetail>();
 
 /** An episode's next, whose page its Next goes to, as its own read carries it (D477 §2). */
 function nextEpisodeOf(title: TitleDetail): NextUp | undefined {

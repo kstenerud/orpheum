@@ -30,7 +30,7 @@ import { usePageInterest } from "./page-interest.ts";
 import { useServices } from "./services.tsx";
 import { Loaded } from "./title.tsx";
 import { GenreLinks, TitleHead } from "./title-head.tsx";
-import { rememberedInTheTab, useRemembered } from "./remembered.ts";
+import { rememberedInTheSession, useRemembered } from "./remembered.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 import { usePages, type Page } from "./use-pages.ts";
 import { EndOfList } from "./end-of-list.tsx";
@@ -594,7 +594,7 @@ function EpisodeList(props: {
 }
 
 /** The series' pages this tab has shown. */
-const rememberedSeries = rememberedInTheTab<SeriesDetail>();
+const rememberedSeries = rememberedInTheSession<SeriesDetail>();
 
 /**
  * Returning to a series from one of its episodes (D367 §9): the season of the episode last reached,

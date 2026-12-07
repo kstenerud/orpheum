@@ -4,7 +4,8 @@ import { reportFailure } from "@orpheum/sdk";
 import { use, useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 import type { AskOutcome, Poller } from "./polling.ts";
-import { rememberedInTheTab } from "./remembered.ts";
+import { rememberedInTheSession } from "./remembered.ts";
+import { forgottenWithTheSession } from "./session-forgetting.ts";
 import { askWhileUnanswered, isUnanswered } from "./reopen.ts";
 import { useLatest } from "./latest.ts";
 import type { Resource } from "./resource.ts";
@@ -55,10 +56,10 @@ const answerCharactersAtMost = 4_000_000;
 
 /**
  * The latest answer for each key this tab read (D478): a reader of the key starting later shows it
- * at once and reads again behind it. Forgotten on sign-out (forgetEveryAnswer), and at each test's
- * mount, as a new tab would start.
+ * at once and reads again behind it. Forgotten as the session changes (session-forgetting.ts), and
+ * at each test's mount, as a new tab would start.
  */
-const answers = rememberedInTheTab<HeldAnswer>(answersAtMost, answerCharactersAtMost);
+const answers = rememberedInTheSession<HeldAnswer>(answersAtMost, answerCharactersAtMost);
 
 /** The read of each key under way, which a reader of the key starting now joins, asking nothing. */
 const readsUnderway = new Map<string, Promise<unknown>>();
@@ -75,6 +76,7 @@ function forgetReadsUnderway(): void {
 }
 
 resetOnEachTestMount(forgetReadsUnderway);
+forgottenWithTheSession(forgetReadsUnderway);
 
 /** Forgets every answer the tab holds and every read under way, as a sign-out does (D478). */
 export function forgetEveryAnswer(): void {
@@ -463,7 +465,7 @@ function shownBeforeItsRead<T>(
  * join it, one request for all; and every mounted reader of the key shows what any of them reads.
  * One key names one read, so two readers of it must load the same thing. An answer handed by a write
  * (handAnswer) stands for the first read, which asks nothing. A single-use answer (isSingleUse) is
- * its reader's alone. The tab forgets every answer on sign-out (forgetEveryAnswer).
+ * its reader's alone. The tab forgets every answer as the session changes (session-forgetting.ts).
  *
  * Given options' poller, it also asks again for as long as the component shows it, as the poller's
  * schedule says (D237): backgroundChangesPoller backs off while the answer is unchanged. It keeps what it shows meanwhile,

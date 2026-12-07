@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import { resetOnEachTestMount } from "./screen-load.tsx";
 import type { Resource } from "./resource.ts";
+import { forgottenWithTheSession } from "./session-forgetting.ts";
 
 /**
  * How many pages' last values a tab remembers of one kind: a few dozen films or series, each a few
@@ -63,16 +64,20 @@ export class Remembered<T> {
 }
 
 /**
- * A Remembered held by a module for the whole tab, as a kind of page's (title.tsx, series.tsx):
- * forgotten at each test's mount (resetOnEachTestMount), as a new tab would start, so a test's page
- * never shows, while it loads, the details an earlier test in its file left under the same id (the
- * series agent's tests in Firefox, 2026-11-04).
+ * A Remembered held by a module for the session in this tab, as a kind of page's (title.tsx,
+ * series.tsx): what it holds is an account's, so it is forgotten as the session changes
+ * (session-forgetting.ts), a second account never shown the first's while its reads are under way;
+ * and at each test's mount (resetOnEachTestMount), as a new tab would start, so a test's page never
+ * shows, while it loads, the details an earlier test in its file left under the same id (the series
+ * agent's tests in Firefox, 2026-11-04).
  */
-export function rememberedInTheTab<T>(atMost?: number, sizeAtMost?: number): Remembered<T> {
+export function rememberedInTheSession<T>(atMost?: number, sizeAtMost?: number): Remembered<T> {
   const remembered = new Remembered<T>(atMost, sizeAtMost);
-  resetOnEachTestMount(() => {
+  const forget = (): void => {
     remembered.clear();
-  });
+  };
+  resetOnEachTestMount(forget);
+  forgottenWithTheSession(forget);
   return remembered;
 }
 
