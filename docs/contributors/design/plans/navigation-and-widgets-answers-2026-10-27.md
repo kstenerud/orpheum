@@ -6910,9 +6910,11 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   `brokenInvariant` lines, "a node does not hold work given to it", 2.4 s before the core said the
   node went silent: a lease that lapsed was judged as the node's word. **Fixed, the lead's change
   to how B3's one lease is judged:** work is lost only on its node's word, a status that does not
-  list it; a lapsed lease alone gives it up only when the node is away, or after two leases. Its
-  walk waits: staging's node cannot start until its media is back on nas.lan (the copy on ainas
-  was moved; the NUC7's mount of nas.lan needs root, the owner's).
+  list it; a lapsed lease alone gives it up only when the node is away, or after two leases. **Walked
+  the same day**, once staging's media was back on nas.lan: the node stopped with two
+  read-throughs and a repeats run at work; they stayed running half a minute, went back to the
+  queue as the core said the node went silent, with no `brokenInvariant` line, and node work ran
+  again within fifteen seconds of its start.
 - **check-pr over the batch since v0.8.34 (2026-12-07), passed at the tests commit:** revert-red found ten files no test
   protected. Six have a test now (the queue's hooks to the exchanges joined in one function, the
   own services a report asks, the app-wide word break in a browser, texts cut by characters in
