@@ -20,6 +20,7 @@ import {
   type ReceiverReach,
 } from "./cast-reach.ts";
 import {
+  receiverAppIdOf,
   at,
   channelOf,
   isCancelledByThePerson,
@@ -141,15 +142,40 @@ export function guestCastOf(
  * its Cast session exists, the picker closed on it (D570 §2). abandon aborted gives the cast up
  * (D570 §3): the Cast session is ended at once, or as soon as the SDK makes it, no cast is made,
  * and one made meanwhile is ended (endCastRetrying, "stopped"); undefined then, as for no pick.
+ * While it goes on, the Cast session it makes is no orphan (endOrphanedCastSession, D634).
  */
 export async function castToAGoogleCastDevice(
   api: Api,
   ways: GuestCastWays,
-  how: {
-    readonly locator: string | undefined;
-    readonly film: () => CastFilm | undefined;
-    readonly showsLog: boolean;
-  } & Abandonable,
+  how: CastHow,
+): Promise<{ readonly cast: Cast; readonly name: string } | undefined> {
+  opening += 1;
+  try {
+    return await castWhileOpening(api, ways, how);
+  } finally {
+    opening -= 1;
+  }
+}
+
+/** How castToAGoogleCastDevice casts: the session's locator, the film, the log, and its giving up. */
+type CastHow = {
+  readonly locator: string | undefined;
+  readonly film: () => CastFilm | undefined;
+  readonly showsLog: boolean;
+} & Abandonable;
+
+/**
+ * How many casts to a Google Cast device are being opened now (castToAGoogleCastDevice): from the
+ * picker until the cast is linked or given up, the page holds a Cast session the server does not
+ * know of yet, which is no orphan (D634).
+ */
+let opening = 0;
+
+/** castToAGoogleCastDevice's cast, counted in opening meanwhile. */
+async function castWhileOpening(
+  api: Api,
+  ways: GuestCastWays,
+  how: CastHow,
 ): Promise<{ readonly cast: Cast; readonly name: string } | undefined> {
   const isAbandoned = (): boolean => how.abandon?.aborted === true;
   let receiver: GuestReceiver | undefined;
@@ -524,25 +550,37 @@ export function useRejoinsTheCastSessionOfItsCast(): void {
   const sending = useLive().sending;
   const castId = sending?.isGuestReceiver === true ? sending.castId : undefined;
   useEffect(() => {
-    if (castId === undefined || appId === undefined || !isChromeBrowser()) {
+    if (castId === undefined || appId === undefined) {
       return undefined;
     }
-    let isOver = false;
-    let stop: () => void = () => undefined;
-    loadCastSender()
-      .then((isAvailable) => {
-        if (!isOver && isAvailable) {
-          stop = onCastSessionJoined(appId, (session) => {
-            rejoinCastSession(api, session, castId);
-          });
-        }
-      })
-      .catch(() => undefined); // no sender here: nothing to rejoin, as before
-    return () => {
-      isOver = true;
-      stop();
-    };
+    return hearJoinedCastSessions(appId, (session) => {
+      rejoinCastSession(api, session, castId);
+    });
   }, [api, appId, castId]);
+}
+
+/**
+ * Tells heard each Cast session of the receiver application appId the page has without Chrome's
+ * picker (cast-sdk.ts's onCastSessionJoined), once the sender SDK loads, in Chrome alone; returns the
+ * stopping. No sender here, nothing is heard.
+ */
+function hearJoinedCastSessions(appId: string, heard: (session: unknown) => void): () => void {
+  if (!isChromeBrowser()) {
+    return () => undefined;
+  }
+  let isOver = false;
+  let stop: () => void = () => undefined;
+  loadCastSender()
+    .then((isAvailable) => {
+      if (!isOver && isAvailable) {
+        stop = onCastSessionJoined(appId, heard);
+      }
+    })
+    .catch(() => undefined); // no sender here: nothing to hear
+  return () => {
+    isOver = true;
+    stop();
+  };
 }
 
 /** Ends the Cast session linked to castId, a cast its device did not take, if it is the one linked. */
@@ -565,13 +603,42 @@ function endLinked(): void {
 /**
  * Ends the Cast session of a cast to a Google Cast device once the cast is over, as the live
  * connection says it (castSentNow); mounted where the page always has it, the status tray, since the
- * Cast menu closes once the cast is taken.
+ * Cast menu closes once the cast is taken. And while the server's word on the live connection up now
+ * (Live's isSendingToldNow) is that this device sends no cast, it ends each Cast session of the
+ * receiver application the page holds that is no cast's (endOrphanedCastSession, D634): one Chrome
+ * kept after its cast ended while the page was away or its connection down, the phone otherwise
+ * casting to a device the server says it is not. Never on the page's word before the server's, nor
+ * on one kept from a connection lost, which a page loading or reconnecting during a live cast has.
  */
 export function useEndsTheCastSessionWithItsCast(): void {
-  const castId = useLive().sending?.castId;
+  const { castReceiverAppId: appId } = useServices();
+  const { sending, isSendingToldNow } = useLive();
+  const castId = sending?.castId;
   useEffect(() => {
     castSentNow(castId);
   }, [castId]);
+  const isToldNoneSent = isSendingToldNow && sending === undefined;
+  useEffect(() => {
+    if (!isToldNoneSent || appId === undefined) {
+      return undefined;
+    }
+    return hearJoinedCastSessions(appId, (session) => {
+      endOrphanedCastSession(session, appId);
+    });
+  }, [appId, isToldNoneSent]);
+}
+
+/**
+ * Ends session, a Cast session the page holds while the server says this device sends no cast, where
+ * it is of the receiver application appId and no cast's (D634): not the one linked to a cast, nor
+ * while one is linked or a cast is being opened (opening), whose session exists a moment before the
+ * server knows the cast. A session of another application, by the SDK's word, is never touched.
+ */
+function endOrphanedCastSession(session: unknown, appId: string): void {
+  if (linked !== undefined || opening > 0 || receiverAppIdOf(session) !== appId) {
+    return;
+  }
+  endQuietly(channelOf(session, guestCastNamespace));
 }
 
 /**

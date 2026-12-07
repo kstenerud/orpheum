@@ -7,7 +7,7 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { isCastSessionLost } from "./cast-session-lost.ts";
-import { endCastSessionOf } from "./google-cast.ts";
+import { castToAGoogleCastDevice, endCastSessionOf } from "./google-cast.ts";
 import { LiveProvider } from "./live.tsx";
 import { StatusTray } from "./status-tray.tsx";
 import {
@@ -20,7 +20,7 @@ import {
   type Mounted,
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { fakeTogetherServer } from "./test-together.ts";
+import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
 
 /** Chrome, by its client hints, as Chrome on Android gives them. */
 function givenChrome(): void {
@@ -47,8 +47,8 @@ interface FakeRunningSession {
   readonly ends: () => number;
 }
 
-/** A running session on "Living room TV". */
-function runningSession(): FakeRunningSession {
+/** A running session on "Living room TV" of the receiver application appId, the loader's by default. */
+function runningSession(appId = "ABCD1234"): FakeRunningSession {
   let isLinked = false;
   let ends = 0;
   const session = {
@@ -60,6 +60,7 @@ function runningSession(): FakeRunningSession {
       await Promise.resolve();
     },
     addMessageListener: () => undefined,
+    getApplicationMetadata: () => ({ applicationId: appId, name: "Orpheum" }),
     endSession: () => {
       ends += 1;
     },
@@ -275,5 +276,159 @@ describe("the Cast session of a cast this device sends, rejoined (the owner, 202
     await settleUntil(() => heard.some((each) => each.methodAndPath === "POST /me/casts/9/end"));
     const ended = heard.filter((each) => each.methodAndPath === "POST /me/casts/9/end");
     expect(ended.map((each) => bodyField(each, "reason"))).toEqual(["stopped"]);
+  });
+});
+
+describe("a Cast session the page holds while the server says this device sends no cast (D634)", () => {
+  afterEach(() => {
+    act(() => {
+      endCastSessionOf(9); // the link is the page's: the next test's page starts with none
+    });
+  });
+
+  /** A page of the loader's, its live connection opened and not yet told anything. */
+  async function aPage(): Promise<FakeTogetherServer> {
+    const server = fakeTogetherServer();
+    givenChrome();
+    mounted = await mount(
+      withServices(
+        <LiveProvider>
+          <StatusTray isAdmin={false} canHostWatchTogether={false} />
+        </LiveProvider>,
+        {
+          ...servedBy({}, [], "token"),
+          openTogetherSocket: server.openSocket,
+          castReceiverAppId: "ABCD1234",
+        },
+      ),
+    );
+    await server.accept();
+    return server;
+  }
+
+  /** The server's word as a connection opens, what this device sends (sending), then the devices. */
+  async function told(server: FakeTogetherServer, sending?: object): Promise<void> {
+    await server.say(sending === undefined ? { type: "sending" } : { type: "sending", sending });
+    await server.say({
+      type: "devices",
+      deviceIds: [1, 12],
+      inFrontDeviceIds: [1],
+      receivingDeviceIds: [],
+    });
+  }
+
+  /** The network loses the live connection, and the page, shown again, connects anew at once. */
+  async function lostAndBack(server: FakeTogetherServer): Promise<void> {
+    await server.drop();
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await server.accept();
+  }
+
+  it("ends the session of a page come up holding one, as the server first says it sends no cast", async () => {
+    const orphan = runningSession();
+    givenRunningCastSdk(orphan);
+    const server = await aPage();
+    await told(server);
+    await settleUntil(() => orphan.ends() === 1);
+  });
+
+  it("ends none before the server's first word, the page's own being none yet", async () => {
+    const orphan = runningSession();
+    givenRunningCastSdk(orphan);
+    const server = await aPage();
+    await server.say({ type: "pong", tMono: 1 }); // heard from, but not told what it sends
+    expect(orphan.ends()).toBe(0);
+    await told(server);
+    await settleUntil(() => orphan.ends() === 1);
+  });
+
+  it("ends none while the connection is down, its word kept from before; ends it on the word after", async () => {
+    const orphan = runningSession();
+    const sdk = givenRunningCastSdk(orphan);
+    sdk.vanish(); // none held yet
+    const server = await aPage();
+    await told(server);
+    await server.drop();
+    // Chrome hands the page the session it kept while the page was away, the server unheard.
+    await act(async () => {
+      sdk.resume(orphan);
+      await Promise.resolve();
+    });
+    expect(orphan.ends()).toBe(0);
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await server.accept();
+    expect(orphan.ends()).toBe(0); // connected again, but not told yet
+    await told(server);
+    await settleUntil(() => orphan.ends() === 1);
+  });
+
+  it("ends the session of a cast that ended while the connection was down, on the word after", async () => {
+    const session = runningSession();
+    givenRunningCastSdk(session);
+    const server = await aPage();
+    await told(server, sentToTheChromecast);
+    await settleUntil(session.isLinked);
+    await lostAndBack(server);
+    expect(session.ends()).toBe(0);
+    await told(server);
+    await settleUntil(() => session.ends() >= 1);
+  });
+
+  it("ends none of a cast the live connection says this device sends, rejoining it", async () => {
+    const session = runningSession();
+    givenRunningCastSdk(session);
+    const server = await aPage();
+    await told(server, sentToTheChromecast);
+    await settleUntil(session.isLinked);
+    await lostAndBack(server);
+    await told(server, sentToTheChromecast);
+    expect(session.ends()).toBe(0);
+  });
+
+  it("never ends a session of another receiver application", async () => {
+    const other = runningSession("OTHER999");
+    givenRunningCastSdk(other);
+    const server = await aPage();
+    await told(server);
+    await lostAndBack(server);
+    await told(server);
+    expect(other.ends()).toBe(0);
+  });
+
+  it("ends none of a cast being opened, its session there before the server knows the cast", async () => {
+    const picked = runningSession();
+    givenRunningCastSdk(picked);
+    const server = await aPage();
+    let refuseGrant: (cause: Error) => void = () => undefined;
+    const abandon = new AbortController();
+    const opened = castToAGoogleCastDevice(
+      servedBy({}, [], "token").api,
+      {
+        appId: "ABCD1234",
+        askGrant: async () =>
+          await new Promise<string>((_resolve, reject) => {
+            refuseGrant = reject;
+          }),
+        discovery: {
+          clientApi: "https://discovery.example/api",
+          coreId: "core-1",
+          fingerprint: "fp-1",
+          clientOrigin: "https://web.example",
+        },
+      },
+      { locator: "locator-1", film: () => undefined, showsLog: false, abandon: abandon.signal },
+    );
+    await settleUntil(picked.isLinked); // picked: its device's name read
+    await told(server);
+    await lostAndBack(server);
+    await told(server);
+    expect(picked.ends()).toBe(0);
+    abandon.abort();
+    refuseGrant(new Error("given up"));
+    await expect(opened).resolves.toBeUndefined();
   });
 });

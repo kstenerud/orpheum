@@ -60,6 +60,12 @@ export interface Live {
    */
   readonly isSendingKnown: boolean;
   /**
+   * Whether sending is the server's word on the live connection up now: connected, and told what this
+   * device sends, which the server says first on each connection it opens (D634). False with no live
+   * connection, and while it is down, when sending is only as last told, perhaps a cast long over.
+   */
+  readonly isSendingToldNow: boolean;
+  /**
    * The press that started the cast received, and its full screen, where the page waited for one
    * (D468 §2, D358 §2).
    */
@@ -86,6 +92,7 @@ const nothingLive: Live = {
   receiving: undefined,
   sending: undefined,
   isSendingKnown: true,
+  isSendingToldNow: false,
   answer: undefined,
   leaveReceiving: () => undefined,
   isReceivingInDoubt: false,
@@ -178,6 +185,7 @@ function useLiveOf(
 ): Live {
   const { receiving, answer, leaveReceiving } = received;
   const isConnected = snapshot?.isConnected ?? true;
+  const isSendingToldNow = snapshot?.isConnected === true && snapshot.isSendingKnown;
   return useMemo(
     (): Live => ({
       isConnected,
@@ -187,6 +195,7 @@ function useLiveOf(
       receiving,
       sending: snapshot?.sending,
       isSendingKnown: snapshot?.isSendingKnown ?? true,
+      isSendingToldNow,
       answer,
       leaveReceiving,
       isReceivingInDoubt,
@@ -198,6 +207,7 @@ function useLiveOf(
       snapshot?.receivingDeviceIds,
       snapshot?.sending,
       snapshot?.isSendingKnown,
+      isSendingToldNow,
       receiving,
       answer,
       leaveReceiving,

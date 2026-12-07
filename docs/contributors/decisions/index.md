@@ -558,7 +558,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D550](working-notes.md#d550--the-cast-remote-reaches-for-a-receiver-the-server-no-longer-hears-and-offers-to-play-the-film-here) The cast remote reaches for a receiver the server no longer hears, and offers to play the film here — *revisited by D552*
 - [D551](working-notes.md#d551--a-discovery-request-is-bounded-one-never-answered-ends-as-the-paths-loss-waited-out-with-the-retries) A discovery request is bounded: one never answered ends as the path's loss, waited out with the retries
 - [D552](working-notes.md#d552--a-cast-whose-receiver-is-gone-ends-with-the-remote-kept-play-here-is-the-one-way-on-from-where-the-receiver-likely-got-to) A cast whose receiver is gone ends with the remote kept: Play here is the one way on, from where the receiver likely got to — *revisited by D553*
-- [D553](working-notes.md#d553--a-casts-end-the-sender-did-not-ask-for-alone-say-why-and-offer-play-here-hosting-watch-together-play-here-with-the-reason-the-session-an-obligation) A cast's end the sender did not ask for: alone, say why and offer Play here; hosting Watch Together, play here with the reason, the session an obligation — *revisited by D554*
+- [D553](working-notes.md#d553--a-casts-end-the-sender-did-not-ask-for-alone-say-why-and-offer-play-here-hosting-watch-together-play-here-with-the-reason-the-session-an-obligation) A cast's end the sender did not ask for: alone, say why and offer Play here; hosting Watch Together, play here with the reason, the session an obligation — *revisited by D554, D634*
 - [D554](working-notes.md#d554--a-receiver-that-stops-answering-is-given-up-as-the-remote-would-offer-try-again-and-the-hosts-notice-closes) A receiver that stops answering is given up as the remote would offer Try again, and the host's notice closes
 - [D555](working-notes.md#d555--playing-casting-and-watch-together-are-one-model-a-members-playing-device-and-its-remote-one-play-page-one-end-for-every-cast) Playing, casting and Watch Together are one model: a member's playing device and its remote, one Play page, one end for every cast — *revisited by D556*
 - [D556](working-notes.md#d556--the-play-page-keeps-the-remotes-pad-for-casting-and-for-a-film-held-upright-and-the-overlay-elsewhere) The Play page keeps the remote's pad for casting and for a film held upright, and the overlay elsewhere — *revisited by D557*
@@ -639,6 +639,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D631](working-notes.md#d631--a-viewers-start-asks-ahead-by-what-its-devices-last-starts-needed) A viewer's start asks ahead by what its device's last starts needed
 - [D632](working-notes.md#d632--a-paused-players-ask-for-a-chunk-behind-its-place-moves-its-stream-back-there) A paused player's ask for a chunk behind its place moves its stream back there
 - [D633](working-notes.md#d633--a-persons-start-asks-a-window-by-what-caused-it) A person's start asks a window by what caused it
+- [D634](working-notes.md#d634--a-chrome-cast-session-of-no-cast-the-server-knows-is-ended-once-the-server-says-so) A Chrome Cast session of no cast the server knows is ended once the server says so
 
 ## Archived
 

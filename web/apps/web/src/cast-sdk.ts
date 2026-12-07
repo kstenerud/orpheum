@@ -244,6 +244,16 @@ export async function openCastSession(appId: string): Promise<unknown> {
   return session;
 }
 
+/**
+ * The id of the receiver application session runs, as the SDK says it (its application metadata);
+ * undefined where it says none.
+ */
+export function receiverAppIdOf(session: unknown): unknown {
+  return typeof at(session, "getApplicationMetadata") === "function"
+    ? at(call(session, "getApplicationMetadata"), "applicationId")
+    : undefined;
+}
+
 /** A session with a receiver, spoken to on one namespace. */
 export interface CastChannel {
   /** The Cast device's own name, as its owner named it. */

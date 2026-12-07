@@ -35462,3 +35462,43 @@ and hears again what they heard if it starts far before it.
 video stood, so the window is about where the core last heard it was, and the page plays from its
 own place as before. No start today lands at a skip's end, the bar, a chapter and a skip being
 seeks in a playing playback that ask no window; the floor is in the rule for the start that will.
+
+## D634 — A Chrome Cast session of no cast the server knows is ended once the server says so
+
+**Date:** 2026-12-07. **Status:** decided by the owner (2026-12-07, "agreed", to the lead's
+proposal); **built** (`useEndsTheCastSessionWithItsCast`, `endOrphanedCastSession` in
+`web/apps/web/src/google-cast.ts`; `useLive().isSendingToldNow` in `web/apps/web/src/live.tsx`;
+`web/apps/web/src/google-cast-rejoin.test.tsx`). Extends D553 §1 and D554 §1: the cast's end ends
+its Cast session, now also one the page holds unlinked.
+
+**Context.** On production, a phone cast to a television through Chrome's Google Cast sender. The
+cast ended on the server (the television off, the server ending it) while the phone's page was
+hidden or its live connection down. Afterwards the phone's Chrome still held a Cast session with
+the receiver application: the phone showed itself casting though the server said this device sent
+no cast. The page ended a Cast session only through its link to a cast (`castSentNow`), which a
+page loaded again, or one whose link was let go, does not have; Chrome's own auto-join hands such a
+page the session, and nothing ended it.
+
+**Decision.** While the server's word on the live connection up now is that this device sends no
+cast, the page ends each Cast session of the loader's receiver application it holds, the session
+there as the word comes and any the SDK hands it after. "The word on the connection up now" is
+`isSendingToldNow`: connected, and told what the device sends; the server says that first on every
+connection it opens, so a reconnect replaces it. Nothing is ended on the page's initial, not-yet-told
+state, nor while the connection is down (the word then is as last told, perhaps a cast long over),
+nor while a cast is being opened (`castToAGoogleCastDevice`, counted in `opening`) or a session is
+linked to a cast, whose session exists a moment before the server knows the cast; nor any session
+of another application, by the SDK's application metadata. One mechanism: the hook that ended the
+linked session with its cast does it, hearing sessions as the rejoin does (`hearJoinedCastSessions`).
+
+**Why.** The server is the authority on which casts exist (D364 §6); a Cast session of no cast is a
+television held by a phone that thinks it casts. Waiting for the server's word on this connection
+keeps a page that loads or reconnects during a live cast from ending it; the opening count keeps the
+picker's new session from being taken for an orphan.
+
+**Consequences.** A phone whose cast ended while it was locked lets go of the television once its
+page is shown and reconnected. Another tab of the same origin on the same device, opening a cast
+while this one is told the device sends none, has its new session ended if Chrome hands it to this
+tab before the cast is made (the count of openings is a tab's own); that cast fails and is tried
+again. A Watch
+Together guest by link, whose page mounts no status tray and holds no live connection, is not
+affected.

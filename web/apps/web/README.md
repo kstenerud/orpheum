@@ -484,6 +484,16 @@ The web client: the browser and phone interface, served embedded by the core. MP
   `src/watching.test.ts`, `src/together-viewer-cast.test.tsx`, `src/together-on-the-remote.test.tsx`;
   on devices, VQ282, VQ64–VQ66, VQ68, VQ71, VQ76,
   VQ77, VQ90, VQ99, VQ101 and VQ103.
+- **A Chrome Cast session of the page's receiver application lasts no longer than the cast the
+  server says this device sends** (D634): while the server's word on the live connection up now
+  (`useLive().isSendingToldNow`: connected, and told what it sends, which the server says first on
+  each connection) is that this device sends none, each Cast session of the loader's receiver
+  application the page holds is ended (`useEndsTheCastSessionWithItsCast`, `src/google-cast.ts`),
+  one Chrome kept after its cast ended while the page was hidden or its connection down. Never on
+  the page's own not-yet-told state, nor on a word kept from a connection lost, so a page loading
+  or reconnecting during a live cast leaves it be; never while a cast is being opened or a session
+  is linked to one, whose session exists before the server knows the cast; never one of another
+  application. `src/google-cast-rejoin.test.tsx`.
 - **AirPlay is Cast's menu's last entry, where Safari offers it** (D473). It is offered only while
   the person's own player plays a film on its ladder (`useOffersAirPlay`, `src/airplay.ts`), and
   only where the page reaches the core at a name a receiver can reach too (`grantOriginOf`), never
