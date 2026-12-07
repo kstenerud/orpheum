@@ -6871,3 +6871,12 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   after a cut may still pause unplayed work inside the cut's settling window, and a paused run can
   still be chosen to cut. Phases 5 and 6 (their wire and server side, one protocol bump) are being
   built; phase 6's page work waits for a design cycle with the owner.
+- **Node work, phases 5 and 6 are built on the wire and the server (2026-12-07), node protocol
+  90.** The core and the node read one table of limits (`nodeproto.Limits`); a frame still holds a
+  reader of its video's disk; a node says how far any work is (`Progress.Fraction`), measured by
+  bytes for a whole-file hash, sheets for trickplay, images for artwork, videos for repeats and
+  files for examining, and the core keeps it as the job's progress, which the jobs API already
+  gives. **Open**, the lead's to propose: a scan id on listing and examining results (it needs a
+  definition, and the next bump); a fraction for subtitle extraction; chunks and read-through on
+  the one fraction path (phase 7). **Open**, a design cycle with the owner: the jobs page showing
+  the fraction for every kind, and "Run again" for a failed job of any kind.
