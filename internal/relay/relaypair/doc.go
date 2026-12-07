@@ -19,6 +19,12 @@
 //     different for each core. Enforced by TestHousehold_IsACredentialsHouseholdOneACore.
 //   - A message is one JSON line of at most MaxMessageBytes, read strictly. Enforced by
 //     TestReceive_ReadsOneBoundedLineStrictly.
+//   - A paired core asks for the relay's recent log over LogProtocol by an HMAC under the secret
+//     the relay made its household, over its own label, the exporter and the household, so it is
+//     no pairing proof and proves nothing on another connection. Enforced by
+//     TestLogProof_FailsOnAnyOtherSecretExporterOrHouseholdAndIsNoPairingProof. The answer is one
+//     JSON line under its own bound, MaxLogAnswerBytes. Enforced by
+//     TestReceiveLogAnswer_ReadsALogPastAMessagesBoundUpToItsOwn.
 //   - Imports nothing from internal/core: the relay imports it (internal/relay's invariant).
 //     Review-only.
 //
@@ -30,4 +36,5 @@
 // # Where to change
 //
 //   - relaypair.go: the protocol, the messages, the proofs, the code and the household's name.
+//   - log.go: the ask for a paired relay's recent log, for its core's problem report.
 package relaypair

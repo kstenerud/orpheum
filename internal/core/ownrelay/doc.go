@@ -40,6 +40,10 @@
 //     out by `turns:` at that name too, learnt at each passing test, since the pairing names the
 //     relay by IP alone; one proven for no name, by `turn:` alone. Enforced by
 //     TestService_HandsOutTURNOverTLSAtTheNameTheRelaysCertificateProves.
+//   - The core reads its relay's recent log only from the relay holding the key pinned at pairing,
+//     checked in the handshake before it sends anything, and proves the paired secret by an HMAC
+//     over the connection's exporter, never sending it (proposals-2026-12-02 E3d). Enforced by
+//     TestService_AsksOnlyThePinnedRelayForItsLog and TestService_ReadsThePairedRelaysRecentLog.
 //   - Opens no file; imports nothing from internal/node. Enforced by the forbidigo rule tagged
 //     [core-fs] and the depguard rule core-boundary.
 //
@@ -55,4 +59,5 @@
 //   - service.go: the paired relay, its credentials (made by internal/core/turn's OwnRelayServer,
 //     where the secret is revealed) and its test (internal/platform/turnserver's Allocate).
 //   - secured.go: the name the relay's certificate proves, for `turns:`.
+//   - recentlog.go: the relay's recent log, for the core's problem report.
 package ownrelay

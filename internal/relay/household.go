@@ -151,7 +151,8 @@ func (desk *pairingDesk) refused(ctx context.Context, source net.Addr, why strin
 }
 
 // pairingListener is a household relay's TLS listener: it finishes each handshake itself, pairs a
-// connection that asked for relaypair.Protocol, and hands every other to TURN, served under the
+// connection that asked for relaypair.Protocol, tells a paired core its recent log on one that
+// asked for relaypair.LogProtocol, and hands every other to TURN, served under the
 // relay's certificate when it has one and refused when it has none.
 type pairingListener struct {
 	raw       net.Listener
@@ -174,6 +175,10 @@ func newPairingListener(
 		MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{desk.certificate},
 		NextProtos: []string{relaypair.Protocol},
 	}
+	logging := &tls.Config{
+		MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{desk.certificate},
+		NextProtos: []string{relaypair.LogProtocol},
+	}
 	listener := &pairingListener{
 		raw: raw, ctx: listening, cancel: cancel, desk: desk, turn: make(chan net.Conn),
 		config: &tls.Config{
@@ -181,6 +186,9 @@ func newPairingListener(
 			GetConfigForClient: func(hello *tls.ClientHelloInfo) (*tls.Config, error) {
 				if slices.Contains(hello.SupportedProtos, relaypair.Protocol) {
 					return pairing, nil
+				}
+				if slices.Contains(hello.SupportedProtos, relaypair.LogProtocol) {
+					return logging, nil
 				}
 				if certificate == nil {
 					return nil, errNoTURNCertificate
@@ -218,13 +226,12 @@ func (listener *pairingListener) route(ctx context.Context, raw net.Conn) {
 		_ = raw.Close() //nolint:errcheck // the handshake failed; nothing was sent
 		return
 	}
-	if conn.ConnectionState().NegotiatedProtocol == relaypair.Protocol {
-		pairing, stopPairing := context.WithTimeout(ctx, pairingWithin)
-		closeAtEnd := context.AfterFunc(pairing, func() { _ = conn.Close() }) //nolint:errcheck // to end it
-		listener.desk.pair(pairing, conn)
-		closeAtEnd()
-		stopPairing()
-		_ = conn.Close() //nolint:errcheck // the pairing is answered
+	switch conn.ConnectionState().NegotiatedProtocol {
+	case relaypair.Protocol:
+		listener.answer(ctx, conn, listener.desk.pair)
+		return
+	case relaypair.LogProtocol:
+		listener.answer(ctx, conn, listener.desk.tellLog)
 		return
 	}
 	select {
@@ -232,6 +239,16 @@ func (listener *pairingListener) route(ctx context.Context, raw net.Conn) {
 	case <-ctx.Done():
 		_ = conn.Close() //nolint:errcheck // the relay is stopping
 	}
+}
+
+// answer answers conn by serve within pairingWithin, then closes it.
+func (listener *pairingListener) answer(ctx context.Context, conn *tls.Conn, serve func(context.Context, *tls.Conn)) {
+	answering, stop := context.WithTimeout(ctx, pairingWithin)
+	closeAtEnd := context.AfterFunc(answering, func() { _ = conn.Close() }) //nolint:errcheck // to end it
+	serve(answering, conn)
+	closeAtEnd()
+	stop()
+	_ = conn.Close() //nolint:errcheck // it is answered
 }
 
 // Accept is the next TURN over TLS connection, its handshake done.

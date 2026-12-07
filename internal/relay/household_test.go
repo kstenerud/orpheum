@@ -14,6 +14,7 @@ import (
 
 	"github.com/kstenerud/orpheum/discovery/relaycred"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -24,13 +25,22 @@ const boundHousehold = "household-bound"
 // stage's first; certified is whether it has certificate files.
 func newHouseholdStage(t *testing.T, certified bool) *stage {
 	t.Helper()
-	text := strings.Repeat("c", 43)
+	return newHouseholdStageKeeping(t, certified, nil)
+}
+
+// boundSecret is the secret the relay made boundHousehold.
+var boundSecret = strings.Repeat("c", 43)
+
+// newHouseholdStageKeeping is newHouseholdStage, its recent log recent.
+func newHouseholdStageKeeping(t *testing.T, certified bool, recent *slogx.Recent) *stage {
+	t.Helper()
+	text := boundSecret
 	return newStageWith(t, func(built *stage, config *Config, parts *Parts) {
 		config.Mode, config.StateDir, config.Secrets = ModeHousehold, t.TempDir(), nil
 		if !certified {
 			config.CertificateFile, config.KeyFile = "", ""
 		}
-		parts.Random = rand.Reader
+		parts.Random, parts.Recent = rand.Reader, recent
 		store := stateStore{directory: config.StateDir}
 		if err := store.locked(func() error {
 			return store.write(householdRecord{Cores: []pairedCore{{Household: boundHousehold, Secret: text}}})

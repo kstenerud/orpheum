@@ -25,6 +25,8 @@
 //     was. Enforced by TestOwnRelayServer_NamesTheRelayByIPWithACredentialUnderThePairedSecret.
 //     When its TLS listener proves a name, it is named by `turns:` there too, after the `turn:`
 //     URLs. Enforced by TestOwnRelayServer_AddsTURNOverTLSAtTheNameItsCertificateProves.
+//     The same secret keys the core's proof when it asks the relay for its recent log, and is
+//     revealed for that here too. Enforced by TestOwnRelayLogProof_IsTheRelaysProofUnderThePairedSecret.
 //   - The relay admits the credentials it issued, while their membership lasts and until they
 //     expire, and nothing else. Enforced by TestRelay_AdmitsAMembershipsCredentialsUntilItEndsOrTheyExpire.
 //     The credentials a core sends its discovery name no membership and last until they expire
@@ -58,8 +60,8 @@
 //     after the STUN servers, which it hands even with no relay (D406;
 //     TestICEServersFor_HandTheSTUNServersWithOrWithoutARelay).
 //   - relay.go: the relay's listener and what it admits.
-//   - own_relay.go: a household's own relay's ICE server and credentials (internal/core/ownrelay
-//     calls it).
+//   - own_relay.go: a household's own relay's ICE server and credentials, and the proof that asks
+//     it for its recent log (internal/core/ownrelay calls both).
 //   - internal/platform/turnserver: the listeners on one port and pion's logs, which the hosted
 //     relay shares.
 package turn

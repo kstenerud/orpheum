@@ -87,7 +87,7 @@ type Answer struct {
 	Secret string `json:"secret,omitempty"`
 }
 
-// ErrTooLong is a message longer than MaxMessageBytes.
+// ErrTooLong is a message longer than its bound.
 var ErrTooLong = errors.New("a pairing message longer than its bound")
 
 // Household is the name a core's household goes by on its own relay: its id hashed into
@@ -147,13 +147,29 @@ func prove(label, code string, exporter []byte, household string) []byte {
 	return mac.Sum(nil)
 }
 
-// Send writes message as one JSON line.
-func Send(writer io.Writer, message any) error {
+// Send writes message as one JSON line of at most MaxMessageBytes.
+func Send(writer io.Writer, message any) error { return send(writer, message, MaxMessageBytes) }
+
+// Receive reads one JSON line of at most MaxMessageBytes into into, strictly.
+func Receive(reader io.Reader, into any) error { return receive(reader, into, MaxMessageBytes) }
+
+// SendLogAnswer writes answer as one JSON line of at most MaxLogAnswerBytes.
+func SendLogAnswer(writer io.Writer, answer LogAnswer) error {
+	return send(writer, answer, MaxLogAnswerBytes)
+}
+
+// ReceiveLogAnswer reads one JSON line of at most MaxLogAnswerBytes into into, strictly.
+func ReceiveLogAnswer(reader io.Reader, into *LogAnswer) error {
+	return receive(reader, into, MaxLogAnswerBytes)
+}
+
+// send writes message as one JSON line of at most bound bytes.
+func send(writer io.Writer, message any, bound int) error {
 	line, err := json.Marshal(message)
 	if err != nil {
 		return fmt.Errorf("write a pairing message: %w", err)
 	}
-	if len(line) >= MaxMessageBytes {
+	if len(line) >= bound {
 		return ErrTooLong
 	}
 	if _, err = writer.Write(append(line, '\n')); err != nil {
@@ -162,10 +178,10 @@ func Send(writer io.Writer, message any) error {
 	return nil
 }
 
-// Receive reads one JSON line of at most MaxMessageBytes into into, strictly.
-func Receive(reader io.Reader, into any) error {
-	line, err := bufio.NewReaderSize(io.LimitReader(reader, MaxMessageBytes), MaxMessageBytes).ReadBytes('\n')
-	if errors.Is(err, io.EOF) && len(line) == MaxMessageBytes {
+// receive reads one JSON line of at most bound bytes into into, strictly.
+func receive(reader io.Reader, into any, bound int) error {
+	line, err := bufio.NewReader(io.LimitReader(reader, int64(bound))).ReadBytes('\n')
+	if errors.Is(err, io.EOF) && len(line) == bound {
 		return ErrTooLong
 	}
 	if err != nil {

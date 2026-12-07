@@ -76,6 +76,11 @@
 //   - The state file is written whole, through pkg/atomics (by discovery/single's WriteWhole): a
 //     crash mid-write leaves the old record or the new one. Enforced by
 //     TestHousehold_WritesItsStateWholeNeverOverTheOldFile.
+//   - A household relay tells its recent log, which names client addresses (D604 §4), only to a
+//     core proving the secret it made that core's household, over relaypair.LogProtocol on its
+//     TLS listener, and says not whether the household or the proof was wrong
+//     (proposals-2026-12-02 E3d). Enforced by TestHousehold_TellsItsRecentLogToAPairedCoreAlone;
+//     one keeping no recent log says so (TestHousehold_SaysItKeepsNoRecentLog).
 //   - The relay imports nothing from internal/core: what it shares with the core's voice relay is in
 //     internal/platform/turnserver and pkg/tokenbucket. Review-only.
 //
@@ -96,4 +101,5 @@
 //   - announce.go: the self-test and the announcement to each discovery.
 //   - state.go: a household relay's state, under its lock, and the pairing code it issues.
 //   - household.go: a household relay's TLS listener and its pairing.
+//   - household_log.go: its recent log, told to a paired core.
 package relay

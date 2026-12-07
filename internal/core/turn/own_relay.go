@@ -8,7 +8,16 @@ import (
 
 	"github.com/kstenerud/orpheum/discovery/relaycred"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
+	"github.com/kstenerud/orpheum/internal/relay/relaypair"
 )
+
+// OwnRelayLogProof is the core's proof, for household, of the secret its own relay made it, on the
+// connection exporter came from, with which it asks the relay for its recent log for its problem
+// report (proposals-2026-12-02 E3d). The secret is the proof's key alone: it is revealed here, as
+// for the relay's credentials, and never crosses the connection.
+func OwnRelayLogProof(secret secrets.Value, exporter []byte, household string) []byte {
+	return relaypair.LogProof(secret.Reveal(), exporter, household)
+}
 
 // OwnRelayServer is a household's own relay as an ICE server (D604): its address by IP, over UDP
 // and TCP by `turn:`, and, when secured names the relay's TLS listener by the name its certificate

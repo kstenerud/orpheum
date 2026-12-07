@@ -5,6 +5,7 @@ package ownrelay
 import (
 	"crypto/rand"
 	"errors"
+	"io"
 	"log/slog"
 	"net"
 	"os"
@@ -17,6 +18,7 @@ import (
 	"github.com/kstenerud/orpheum/discovery/relaycred"
 	"github.com/kstenerud/orpheum/internal/core/secrets"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/relay"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
@@ -29,18 +31,25 @@ type household struct {
 	relay    *relay.Relay
 	stateDir string
 	clock    *clocktest.Fake
+	// recent is the relay's recent log, every line it logs.
+	recent *slogx.Recent
 }
 
 func startHousehold(t *testing.T) household {
 	t.Helper()
 	started := household{
 		stateDir: t.TempDir(), clock: clocktest.NewFake(time.Date(2026, 12, 1, 20, 0, 0, 0, time.UTC)),
+		recent: slogx.NewRecent(slogx.ProcessRecentLimits()),
+	}
+	logger, err := slogx.NewKeeping(io.Discard, slogx.FormatJSON, slog.LevelInfo, started.recent)
+	if err != nil {
+		t.Fatal(err)
 	}
 	served, err := relay.Start(t.Context(), relay.Config{
 		Mode: relay.ModeHousehold, StateDir: started.stateDir, PublicAddress: net.IPv4(127, 0, 0, 1),
 		Listen: "127.0.0.1:0", ListenTLS: "127.0.0.1:0", RelayPortMin: 40000, RelayPortMax: 49999,
 	}, relay.Parts{
-		Clock: started.clock, Logger: slog.New(slog.DiscardHandler), Random: rand.Reader,
+		Clock: started.clock, Logger: logger, Random: rand.Reader, Recent: started.recent,
 	})
 	if err != nil {
 		t.Fatal(err)
