@@ -1,0 +1,109 @@
+{
+  "about": "Which of a film's ladder sounds plays for the core's decision and the person's choice: the rendition a player starts on (null for the master playlist's default) and the renditions a choice switches to in place, with why. The web app's tests and the cast receiver's hold their sound choice to these alike (D642; playback-assembled-once.md phase 4).",
+  "audioTracks": [
+    { "audioTrackIndex": 0, "streamId": 2 },
+    { "audioTrackIndex": 1, "streamId": 3 },
+    { "audioTrackIndex": 2, "streamId": 4 }
+  ],
+  "sounds": [
+    { "audioTrackIndex": 0, "isBoosted": false, "isOriginal": true },
+    { "audioTrackIndex": 0, "isBoosted": false, "isOriginal": false },
+    { "audioTrackIndex": 0, "isBoosted": true, "isOriginal": false },
+    { "audioTrackIndex": 1, "isBoosted": false, "isOriginal": false },
+    { "audioTrackIndex": 2, "isBoosted": false, "isOriginal": true }
+  ],
+  "starts": [
+    {
+      "name": "the first track, the boost off: the master's default",
+      "playing": { "audioTrackIndex": 0, "isBoosted": false },
+      "startsOn": null
+    },
+    {
+      "name": "the first track, the boost on: its boosted mix",
+      "playing": { "audioTrackIndex": 0, "isBoosted": true },
+      "startsOn": 2
+    },
+    {
+      "name": "a track with no boosted mix, the boost on: the master's default",
+      "playing": { "audioTrackIndex": 1, "isBoosted": true },
+      "startsOn": null
+    },
+    {
+      "name": "another track, the boost off: the master's default",
+      "playing": { "audioTrackIndex": 1, "isBoosted": false },
+      "startsOn": null
+    }
+  ],
+  "choices": [
+    {
+      "name": "another track chosen: its standard mix",
+      "playing": { "audioTrackIndex": 0, "isBoosted": false },
+      "canSwitchSoundInPlace": true,
+      "choice": { "kind": "audioTrack", "streamId": 3 },
+      "switches": [{ "rendition": 3, "cause": "trackChosen" }]
+    },
+    {
+      "name": "another track chosen, the boost on, that track with no boosted mix: its standard mix",
+      "playing": { "audioTrackIndex": 0, "isBoosted": true },
+      "canSwitchSoundInPlace": true,
+      "choice": { "kind": "audioTrack", "streamId": 3 },
+      "switches": [{ "rendition": 3, "cause": "trackChosen" }]
+    },
+    {
+      "name": "the first track chosen back: its standard mix",
+      "playing": { "audioTrackIndex": 1, "isBoosted": false },
+      "canSwitchSoundInPlace": true,
+      "choice": { "kind": "audioTrack", "streamId": 2 },
+      "switches": [{ "rendition": 1, "cause": "trackChosen" }]
+    },
+    {
+      "name": "the track playing chosen again, the boost on: its boosted mix",
+      "playing": { "audioTrackIndex": 0, "isBoosted": true },
+      "canSwitchSoundInPlace": true,
+      "choice": { "kind": "audioTrack", "streamId": 2 },
+      "switches": [{ "rendition": 2, "cause": "trackChosen" }]
+    },
+    {
+      "name": "a track the ladder has only the original's sound of: nothing",
+      "playing": { "audioTrackIndex": 0, "isBoosted": false },
+      "canSwitchSoundInPlace": true,
+      "choice": { "kind": "audioTrack", "streamId": 4 },
+      "switches": []
+    },
+    {
+      "name": "the boost turned on: the track's boosted mix",
+      "playing": { "audioTrackIndex": 0, "isBoosted": false },
+      "canSwitchSoundInPlace": true,
+      "choice": { "kind": "boost", "isOn": true },
+      "switches": [{ "rendition": 2, "cause": "boostOn" }]
+    },
+    {
+      "name": "the boost turned off: the track's standard mix",
+      "playing": { "audioTrackIndex": 0, "isBoosted": true },
+      "canSwitchSoundInPlace": true,
+      "choice": { "kind": "boost", "isOn": false },
+      "switches": [{ "rendition": 1, "cause": "boostOff" }]
+    },
+    {
+      "name": "the boost turned on over a track with no boosted mix: nothing",
+      "playing": { "audioTrackIndex": 1, "isBoosted": false },
+      "canSwitchSoundInPlace": true,
+      "choice": { "kind": "boost", "isOn": true },
+      "switches": []
+    },
+    {
+      "name": "another track chosen where the player cannot switch in place: nothing switched",
+      "playing": { "audioTrackIndex": 0, "isBoosted": false },
+      "canSwitchSoundInPlace": false,
+      "choice": { "kind": "audioTrack", "streamId": 3 },
+      "switches": []
+    },
+    {
+      "name": "the boost turned on where the player cannot switch in place: nothing switched",
+      "playing": { "audioTrackIndex": 0, "isBoosted": false },
+      "canSwitchSoundInPlace": false,
+      "choice": { "kind": "boost", "isOn": true },
+      "switches": []
+    }
+  ]
+}
