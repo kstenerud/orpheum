@@ -17,6 +17,7 @@ import { page, userEvent } from "vitest/browser";
 import { resumes, routeHref } from "./router.ts";
 import { directDecision } from "./test-fixtures.ts";
 import {
+  drawnAll,
   filmDetail,
   isDrawn,
   mountApp,
@@ -159,9 +160,8 @@ describe.each(screens.filter((screen) => !screen.isTelevision))(
 
     /** The trail's parent, what plays' own page, the last link before the playing. */
     function whatPlays(): HTMLAnchorElement | null {
-      return (
-        [...document.querySelectorAll<HTMLAnchorElement>(".up-trail__crumbs li a")].at(-1) ?? null
-      );
+      // Of the trail drawn: the page kept hidden under the Play page has its own (D637).
+      return drawnAll<HTMLAnchorElement>(".up-trail__crumbs li a").at(-1) ?? null;
     }
 
     // The owner, 2026-10-28: "When I play a video, there's no way to go directly back to the info
