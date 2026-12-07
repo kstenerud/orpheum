@@ -6307,7 +6307,9 @@ recorded; a guest with no account leaving no row). All passed.
   the lead regenerates (migration 0109, node protocol 89); E3 c (a report's Devices section) and
   E3 d (the discovery's and the relay's logs in a report) are not built. One check of
   `internal/core/rtcapi` (a connection past its network's share is told why) failed once in the
-  agent's commit hook and passed on the next run: watched as a possible flake.
+  agent's commit hook and passed on the next run: watched as a possible flake. Not reproduced in
+  140 runs (2026-12-07); a likely cause, the 2 s real-clock close of a connection turned away, and
+  what would settle it are in `design/research/flaky-tests-2026-12-07.md` §3.
 - **The Trakt resume points' choices, for the owner to overrule** (the agent's, where the answer
   was silent): any later position here keeps a Trakt pause out; a watched title takes a pause
   only when it is later than its last watch here, and stays watched; a title added to the
@@ -6335,7 +6337,11 @@ recorded; a guest with no account leaving no row). All passed.
   (`discovery/single`) failed once in `make check` under the gate's load (another installation
   answered `holderAway` where `anotherInstance` was wanted) and then passed fifteen times alone:
   it gives the holder's ping 200 ms of the real clock to be answered. To mend with a held clock or
-  a wait on the answer, not a longer time.
+  a wait on the answer, not a longer time. **Done, 2026-12-07:** not the ping: the test's wait for
+  its second signalling connection matched the first's log line, so a session was asked before the
+  discovery held the new connection; the wait now counts the lines ("test(discovery): the holder's
+  test waits for its second connection, not the first's line";
+  `design/research/flaky-tests-2026-12-07.md` §1).
 - **On main and staging, 2026-12-04 23:50Z:** D618 §3, the notice of a key changed twice from the
   same old key, its wording provisional until the owner's word. Not walked: making it show needs a
   real change of a key.
@@ -6352,7 +6358,10 @@ recorded; a guest with no account leaving no row). All passed.
 - **Next batch (a flaky test, 2026-12-05):** in `apps/web/src/up-next-place.browser.test.tsx`, "is
   put away by the player's own Back, the film playing on, whose next press leaves the film" failed
   once in `make check` on Firefox (a click timed out waiting for its element to be stable, 35 s)
-  and passed in the next run of the same tree. Not diagnosed.
+  and passed in the next run of the same tree. Reproduced (2026-12-07) in 1 of 4 runs of the
+  Play-page files together under load, never alone: the click hit the link's heading and the
+  overlay then hid; what moved the link is not settled (`design/research/flaky-tests-2026-12-07.md`
+  §4).
 
 **The lead's look at Simple's amended rule on the Fire TV stick (2026-12-05, file 3131, staging).**
 With no canvas on the page, the lines that only fade (at 309, 442, 456, 520 and 837 s) are each
@@ -6693,7 +6702,10 @@ and whether a page with a household kept but no sign-in should be told "gone" at
 - **A flaky test:** `TestPortBinds_RefusesAPortHeldAndHoldsNoneItTried` (`cmd/orpheum`) failed once
   in `make check` (2026-12-07) with "address already in use" on the port it had just found free,
   and passed on the next run: it picks a free port, lets it go and binds it again, and another
-  test's listener can take it between.
+  test's listener can take it between. **Done, 2026-12-07:** the cause was the UDP port of that
+  number, which nothing checked and any socket could hold all along; the test now holds both
+  ("test(orpheum): portBinds' test holds its port's UDP twin too, not only the TCP port";
+  `design/research/flaky-tests-2026-12-07.md` §2).
 - **Why the cast icon stayed lit (found with D634, not fixed):** a page marked left at `pagehide`
   reconnects its live connection only on a `pageshow` that says it was kept
   (`web/packages/sdk/src/live-connection.ts`, `#leftPage`, `#returned`); `#shownAgain` does nothing
