@@ -35820,3 +35820,79 @@ discovery nothing over the core: the core sends nothing but the call, and reads 
 bounded log whose lines a report makes safe as it makes every component's. A claimed core asks its
 status again with each heartbeat, at most five minutes apart, so a discovery that stops saying it
 is asked for at most that long after.
+
+## D639 — Node work: one record, one lease, one preemption, one limits table, one progress
+
+**Date:** 2026-12-07. **Status:** decided by the project owner (2026-12-07, the go on
+[the node-work design](../design/research/node-work-design-2026-12-07.md), D636 §6, and the answers
+to its §7 questions); **built** in its phases 0 to 7, except where *Not built* says. Amends D234
+§5–§7, D248, D250 §6, D324 §5, D362 §3, D572 and D582 §3–§4, as each item says.
+
+**Decision.** A job given to a node is recorded in one place, held by one lease, preempted by one
+package, limited by one table and measured in one unit.
+
+1. **One record.** Who holds an assigned job's work is the `job_holder` row (cache schema 61),
+   written by the queue alone in the transaction that records the job assigned, and deleted as the
+   job leaves `assigned`. It replaced `node_attempt`, the exchanges' own write after the
+   assignment. A played run's priority is read from the job's row, never copied (the owner's
+   answer to Q1). A cancelled run's mark is its job's row, not the chunks tracker's hour-long map.
+   `TestArch_OnlyTheQueueWritesWhoHoldsAJob`. Amends D234 §7.
+2. **Every kind records its result once,** before any job hears it.
+   `TestExchanges_RecordEveryResultBeforeAnyJobHearsIt`, `TestArch_EveryNodeCommandHasARecorder`
+   (with its named exceptions, below).
+3. **One lease.** Every attempt is held for three of its node's status intervals and never under
+   30 s, renewed by each status that lists its token and each progress, kept in memory (a core
+   started again renews every lease at `Load`), and settled by one sweep when it lapses. It
+   replaced the unsent grace (1 min), the stopping grace (2 min) and the exchanges' silence limit
+   (5 min), and a status not listing an attempt no longer loses it at once.
+   `TestLeaseFor_IsThreeOfTheNodesStatusIntervals`, `TestLeaseFor_IsNeverUnderItsFloor`,
+   `TestWatch_AnAttemptIsSettledWhenItsLeaseLapsesAndNotBefore`,
+   `TestStatus_JudgesNoAttemptWhoseCommandIsNotQueuedYetUntilItsLeaseLapses`.
+   `assignedJobLimitHours` (24 h) stays as the ceiling over every lease (the owner's answer to Q2):
+   `TestAssign_GivenWorkIsAssignedForADayFromWhenItIsGiven`. Amends D234 §5–§6.
+4. **One preemption.** Only `internal/core/nodes` takes a node's room, holds work back or cancels
+   it for room: `CancelForRoom`, `HoldBackFor`, holds named by reason (behind playback, to measure).
+   A run of chunks slower than playback is cancelled through it, not paused (the owner's answer to
+   Q3; D250 §6 stands, through one verb). `TestArch_OnlyNodesPreemptsNodeWork`,
+   `TestKeepRunsFast_CancelsTheOldestRunNoOneIsPlayingFromRefusingNoOne`. Amends D324 §5, D572 and
+   D582 §3–§4 in who carries them out, not in what they do.
+5. **One limits table.** The core and the agent read `nodeproto.Limits`.
+   `TestLimits_TheCoreAndTheAgentReadTheOneTable`.
+6. **A frame still takes a reader** of its video's disk on both sides, and waits behind a
+   whole-file read there. `TestAgent_AFrameStillWaitsBehindAWholeFileReadOnItsDisk`. Amends D362
+   §3, whose stills ran beside every read.
+7. **One fraction.** Every kind's node measures how far it is, from 0 to 1, in its own unit, and
+   says it on `progress.fraction`; the exchanges hand it to the queue for every kind. A read-through
+   and a run of chunks, whose fraction the core derived, are measured on the node too, and the
+   core's derivations and the wire's `readThroughMs` are gone.
+   `TestExchange_AWholeFileHashsFractionIsKeptAsItsJobsProgress`,
+   `TestFractionReadAt_IsARunningReadsPositionOverItsFilmsLength`,
+   `TestFractionMadeThrough_IsTheShareOfARunsChunksMade`,
+   `TestAgent_ARunningReadThroughSaysHowFarIntoItsFilmItIs`.
+8. **Protocol 90**, one bump for phases 5 and 6 (the owner's answer to Q6), unreleased when phase 7
+   changed its shape in place. `TestProtocolVersion_IsRaisedWithAnyChangeToTheWire`.
+9. **"Run again" is the admin's alone** (the owner's answer to Q7), when it is built.
+
+**Not built.**
+
+- **The jobs page shows no node job's fraction.** The queue keeps progress only for a row in
+  `running`, and a job given to a node is `assigned`, so every fraction the exchanges hand on is
+  dropped; it was so before the move of item 7 too.
+  `TestJobs_ARunOfChunksGivenToItsNodeShowsNoShareOfItsChunksMade`,
+  `TestJobs_AReadThroughGivenToItsNodeShowsNoShareOfItsFilmRead` pin it as it is, for the owner's
+  word.
+- **Work lost to a node restart still counts as an attempt** (D248 as it stands): the owner's answer
+  to Q4, no attempt and a run-of-losses limit shown on System, is not built.
+- The jobs page's bar for every kind and its "Run again" (a design cycle).
+- A scan id on a listing's and an examining's results, and a recorder for a chunks run's end: the
+  named exceptions of `TestArch_EveryNodeCommandHasARecorder`.
+- A fraction for a subtitle extraction, a listing and the system videos, which have no total in
+  hand.
+
+**Not covered.** D345 (reserved, sweeps as job kinds) is not this decision: no sweep became a job
+kind here, so the owner's word that D345 is folded into the node-work design leaves its subject
+undecided.
+
+**Why.** One assignment lived in four records, bridged by graces each tuned against the others, and
+each defect found in 2026-11 was a seam between two of them (the design's §2). One of each leaves no
+seam to fall through.

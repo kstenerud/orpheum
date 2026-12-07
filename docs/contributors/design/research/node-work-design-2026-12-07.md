@@ -4,7 +4,9 @@
 > is recorded in four places". It changes no code. Written 2026-12-07 from the worktree at main's
 > "perf(web): a kept page lays out only the rows of posters near the screen".
 
-- **Status:** PROPOSAL. Nothing is built before the owner's go (D636 §6).
+- **Status:** DECIDED and phases 0 to 7 BUILT, recorded as [D639](../../decisions/working-notes.md#d639--node-work-one-record-one-lease-one-preemption-one-limits-table-one-progress)
+  (2026-12-07). What it leaves unbuilt is listed there. The text below is the proposal as written,
+  kept as history: §1.3's timer table and the four records are what it replaced.
 - **Decisions it rests on:** D231 (the queue, cache.db discardable), D233 §9 (exact protocol
   version), D234 §2–§7 (one path for a node's word, assigned state), D238 §3 (the node holds work
   in memory), D240 §5–§6 (window, pause), D248 (work lost), D250 §6 (runs kept faster than
