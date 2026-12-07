@@ -454,3 +454,28 @@ func TestKeepRunsFast_AHoldThatDidNotHelpIsNotTakenAgainAndARunIsEvicted(t *test
 			"want a second hold and none", again.holds, helped.queue.cancelledJobs)
 	}
 }
+
+// A run cancelled because no player plays from it leaves its node to settle as an eviction does: no
+// other run there is cancelled within the speed window, and one is after it (D250 §6). Pinned before
+// the node's last preemption moved into internal/core/nodes (node-work-design-2026-12-07 phase 4).
+func TestKeepRunsFast_ARunCancelledForNoPlayerLeavesItsNodeToSettle(t *testing.T) {
+	t.Parallel()
+	stage := newCapacityStage(t)
+	third := testStoreDir(t, stage.service, quality(500, 360), mustGrid(t, stage.service).ID())
+	stage.service.runs.begin(third, 0, 29, 13, 1, stage.clock.Now())
+	stage.progress(t, 3, 1.05, func(dir string) bool { return dir == stage.newer })
+	if !slices.Equal(stage.queue.cancelledJobs, []int64{11}) {
+		t.Fatalf("the jobs cancelled = %v; want the older run's, 11, which no one plays from",
+			stage.queue.cancelledJobs)
+	}
+	stage.progress(t, 3, 1.05, func(dir string) bool { return dir == stage.newer })
+	if !slices.Equal(stage.queue.cancelledJobs, []int64{11}) {
+		t.Errorf("within the settling, the jobs cancelled = %v; want the older run's alone", stage.queue.cancelledJobs)
+	}
+	stage.clock.Advance(speedWindow)
+	stage.progress(t, 3, 1.05, func(dir string) bool { return dir == stage.newer })
+	if !slices.Equal(stage.queue.cancelledJobs, []int64{11, 13}) {
+		t.Errorf("a window after the cancel, the jobs cancelled = %v; want the third run's, 13, next",
+			stage.queue.cancelledJobs)
+	}
+}
