@@ -115,6 +115,12 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   pass, judged by the core's code and never the status; the Play page, the guest's page and the
   Google Cast receiver all send theirs through it. `reportSeqCounter` numbers a playback's reports
   on from its last. `src/playback-report.test.ts`.
+- **One rule for when a stalled player moves to its lower quality** (D253; playback-assembled-once.md
+  phase 3c): `MovingDown` asks again until the reports' answers say the lower quality is ready and
+  moves once, only if the player still cannot keep up by the share of the link a quality may take
+  (`linkShareForQuality`, the core setting's starting value, held to it by
+  `internal/core/settings/testdata/client-starts.json`, which the core's test reads too, D642).
+  `src/moving-down.test.ts`, `src/link-share-start.test.ts`.
 - **One way to warm a film up and play on it** (D258 §1, D260 §1; the owner, 2026-11-27): the next
   episode's decision asked as Up next shows, at most one kept, a different next replacing it, the
   next played taking it and anything else played letting it go (`NextWarmUp`), the film playing's

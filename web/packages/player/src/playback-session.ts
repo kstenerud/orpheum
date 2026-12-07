@@ -15,12 +15,13 @@ import {
   type PlaybackDecision,
   type PlayerSoundRange,
   type FetchRequest,
+  type LadderOffer,
   type SoundChoice,
+  MovingDown,
 } from "@orpheum/sdk";
 
 import { playChunked, type ChunkedPlayback } from "./chunked.ts";
 import type { PlaybackFailure } from "./failure.ts";
-import { MovingDown, type LadderOffer } from "./moving-down.ts";
 import { positionMs } from "./play-video-events.ts";
 import type { ReportContexts } from "./play-video-events.ts";
 import { startPlayReports, type PlayReports } from "./play-reports.ts";

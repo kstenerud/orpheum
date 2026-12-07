@@ -2,13 +2,12 @@
 
 import {
   openPlaybackSession,
-  type LadderOffer,
   type PlaybackRules,
   type PlaybackSession,
   type PlaybackState,
   type ViewsPlayer,
 } from "@orpheum/player";
-import type { SoundChoice } from "@orpheum/sdk";
+import type { LadderOffer, SoundChoice } from "@orpheum/sdk";
 import { useCallback, useEffect, useState } from "react";
 
 import { noteDecisionTimes } from "./decision-times.ts";

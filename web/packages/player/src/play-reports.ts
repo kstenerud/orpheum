@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { reportSeqCounter } from "@orpheum/sdk";
+import { reportSeqCounter, type MovingDown } from "@orpheum/sdk";
 
 import { playerFoundUnplayableEvent, unplayableOf } from "./chunked.ts";
 import { framesShownOf } from "./frames.ts";
 import { linkSpreadOf, takeLinkNotes } from "./link-estimate.ts";
-import type { MovingDown } from "./moving-down.ts";
 import { watchPictureFreezes } from "./picture-freeze.ts";
 import {
   hasMedia,

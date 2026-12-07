@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import {
-  MovingDown,
   ownSoundGivenUpOf,
   playerFoundUnplayableEvent,
   playerOwnSoundGivenUpEvent,
   startPlayReports,
   unplayableOf,
-  type LadderOffer,
 } from "@orpheum/player";
-import { ReportRefused, sendReport, type Api } from "@orpheum/sdk";
+import { MovingDown, ReportRefused, sendReport, type Api, type LadderOffer } from "@orpheum/sdk";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { leavePlayback, sayInterestOf, sendInterest } from "./interest.ts";

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { linkShareForQuality } from "@orpheum/sdk";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -16,7 +17,6 @@ import {
   isUnplayable,
   isWaitingToPlay,
   linkShare,
-  linkShareForQuality,
   linkShareWhenAhead,
   measuresFromBytesAtLeast,
   measuresTheLink,

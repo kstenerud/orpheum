@@ -412,6 +412,15 @@ export {
   type SaidInterest,
 } from "./playback-interest.ts";
 export {
+  askReadyEveryMs,
+  linkShareForQuality,
+  MovingDown,
+  stillCannotKeepUp,
+  type KeepingUp,
+  type LadderOffer,
+  type MovingDownOptions,
+} from "./moving-down.ts";
+export {
   askUntilAnswered,
   isPlaybackGone,
   reopenAtMostEveryMs,

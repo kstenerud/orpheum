@@ -6,6 +6,8 @@
  * leaves the film, and what counts as a measurement of the link. abr.ts asks them.
  */
 
+import { linkShareForQuality } from "@orpheum/sdk";
+
 import type { LinkSample } from "./link-estimate.ts";
 import { haveFutureData } from "./stalls.ts";
 
@@ -18,14 +20,6 @@ export interface ChoiceLevel {
   /** Its picture's height, in pixels; 0 or absent where the playlist does not say. */
   readonly height?: number;
 }
-
-/**
- * The share of a link's measured speed a quality may take with little loaded ahead, and when a
- * chunk is given up, where the playback's offer does not say: the core chooses a quality by the same
- * share, linkShareForQualityPercent, and its offer carries it (D247 §6). This is that setting's
- * starting value, which a test of the core's settings holds equal.
- */
-export const linkShareForQuality = 0.7;
 
 /** The share of the link a quality may take with plenty loaded ahead (D265 §4). */
 export const linkShareWhenAhead = 0.95;

@@ -1,8 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { components } from "@orpheum/sdk";
+import type { components } from "./gen/api.ts";
 
-import { linkShareForQuality } from "./abr-choice.ts";
+/**
+ * The share of a link's measured speed a quality may take with little loaded ahead, and when a
+ * chunk is given up, where the playback's offer does not say: the core chooses a quality by the same
+ * share, linkShareForQualityPercent, and its offer carries it (D247 §6). This is that setting's
+ * starting value, which a test of the core's settings holds equal by the file both sides' tests read
+ * (D642). The player's bitrate controller starts from it too (its abr-choice.ts).
+ */
+export const linkShareForQuality = 0.7;
 
 /**
  * A place on a film's ladder: its chunks' master playlist and the quality to start at, where a

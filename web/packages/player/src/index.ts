@@ -46,7 +46,6 @@ export type {
 } from "./hls.ts";
 export { ownAudioTracksOf, switchOwnTrack } from "./own-tracks.ts";
 export type { OwnAudioTrack, OwnAudioTracks } from "./own-tracks.ts";
-export { linkShareForQuality } from "./abr-choice.ts";
 export { shapeChunkLoads } from "./link-shaping.ts";
 export type { LinkShaping } from "./link-shaping.ts";
 export { playChunked, playerFoundUnplayableEvent, unplayableOf } from "./chunked.ts";
@@ -135,8 +134,6 @@ export type { AwakeMedia, AwakePage, ScreenLock, ScreenLocks } from "./wake.ts";
 /** The npm name of this package, exported so the workspace wiring has something to resolve. */
 export const playerPackageName = "@orpheum/player";
 export { askStartAhead } from "./start-asks.ts";
-export { askReadyEveryMs, MovingDown, stillCannotKeepUp } from "./moving-down.ts";
-export type { KeepingUp, LadderOffer, MovingDownOptions } from "./moving-down.ts";
 export { startPlayReports, tellUnplayable } from "./play-reports.ts";
 export type { PlayReports, ReportedPlayback } from "./play-reports.ts";
 export {

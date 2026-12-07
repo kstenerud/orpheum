@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import { linkShareForQuality } from "./abr-choice.ts";
+import { linkShareForQuality } from "./moving-down.ts";
 
 /** What the test reads of node:fs: the client's own types know no Node, as it runs in a browser. */
 interface FileReading {

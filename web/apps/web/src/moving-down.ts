@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { LadderOffer } from "@orpheum/player";
+import type { LadderOffer } from "@orpheum/sdk";
 
-// A stalled player's move to a lower quality is the player's (MovingDown, its moving-down.ts), beside
-// the one report assembly whose stalls tell it (playback-assembled-once.md phase 2).
-export type { LadderOffer } from "@orpheum/player";
+// A stalled player's move to a lower quality is the SDK's (MovingDown, its moving-down.ts), which the
+// one report assembly's stalls tell (playback-assembled-once.md phases 2 and 3c).
+export type { LadderOffer } from "@orpheum/sdk";
 
 /**
  * Where a chunked player starts on an offer, at positionMs of the film: the quality the offer chose,
