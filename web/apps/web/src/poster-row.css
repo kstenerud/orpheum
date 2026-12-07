@@ -68,23 +68,6 @@
 }
 
 /*
- * A card far from the row's window, as poster-row.tsx marks one (useFarCardsSkipped), is not laid
- * out or painted, its poster not decoded, until it nears the window, comes on screen, is focused or
- * found: a kept page shown again (D637) lays out only the cards near the screen. Skipped, a card
- * keeps the size it last had (contain-intrinsic-size: auto, recorded while it is laid out), and only
- * a card laid out once is marked, so the row keeps its scroll width and its height; the length after
- * each auto is a card never laid out's, a poster and two lines of its name, which no card marked
- * takes.
- */
-.poster-row > li {
-  contain-intrinsic-size: auto var(--size-poster-min) auto calc(var(--size-poster-min) * 1.5 + 3rem);
-}
-
-.poster-row > li[data-row-far] {
-  content-visibility: auto;
-}
-
-/*
  * A swipe comes to rest on a poster's edge, on a touch screen alone (a phone's or a tablet's: no
  * hover). Elsewhere focus and the arrows place the row themselves, and a snap after them pulls a
  * poster focus just brought in back under the edge fade, cut off: the Fire TV's Silk says its

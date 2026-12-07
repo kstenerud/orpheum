@@ -6764,3 +6764,10 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   elements as drawn; (6) Play's code failing to load replaces the kept page with the error note;
   (7) Up next counts down in a hidden tab; (8) "D341" is cited for the Diagnostics page in two
   places though it is reserved for a hidden page's interest.
+- **The cards off a row's side: built, measured, taken out (the lead, 2026-12-07, by the owner's
+  "if it's better then keep it").** With the commit "perf(web): a row of posters lays out only the
+  cards near its window" on staging, three walks of Back from a film to Home on the stick had a
+  longest task of 665, 532 and 728 ms and a longest frame of 951, 734 and 918 ms: no better than
+  the 550, 714 and 476 ms without it. Chromium draws a card marked far until it is about one and a
+  half windows off, so on a row at its start only its last few cards were skipped. The commit is
+  reverted; what is left of the half second is not the layout of cards off the side.
