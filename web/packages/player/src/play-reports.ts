@@ -131,7 +131,7 @@ function reportPlayerOf(video: HTMLVideoElement, reporter: PlayReporter): void {
 /** The playback whose play is reported, and what its reports read and are told. */
 export interface ReportedPlayback extends Pick<
   VideoEventsOf,
-  "mediaToken" | "resumePositionMs" | "startPositionMs" | "resumeAt"
+  "mediaToken" | "resumePositionMs" | "startPositionMs"
 > {
   /** The link's speed as the playback measures it, undefined until it can say (D247 §1). */
   readonly readLinkKbps: () => number | undefined;

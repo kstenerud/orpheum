@@ -15,12 +15,7 @@ import { useLatest } from "./latest.ts";
 import type { CopyGivenUpCause } from "./play-start-timing.ts";
 import { isPlaybackGone, type ReopenAt } from "./reopen.ts";
 import { useServices, type PathMoves } from "./services.tsx";
-import {
-  hasMedia,
-  pageReportContexts,
-  positionMs,
-  seekWhereItResumes,
-} from "./play-state-video-events.ts";
+import { hasMedia, pageReportContexts, positionMs } from "./play-state-video-events.ts";
 
 // A report's sending, its answer and its numbering are the SDK's, the one sender every player's
 // reports go through (playback-assembled-once.md phase 1).
@@ -108,7 +103,6 @@ function startReporting(
     {
       ...playback,
       contexts: pageReportContexts(playback.pathMoves),
-      resumeAt: seekWhereItResumes,
       movingDown,
     },
     async (report, options) => {

@@ -21,7 +21,9 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   standstills, picture freezes, unplayable qualities, steadiness, link speed and spread, notes and
   frames. What only a page knows (what asked a seek, how long each took, the start's decision times,
   sound and start gate, its path moves) comes in as `ReportContexts`, which the receiver hands none
-  of; what the core's answers do is each sender's own. A stalled player's move to a lower quality
+  of; what the core's answers do is each sender's own. The seek to where a playback resumes is the
+  assembly's too, made only where its playback does not start the video there itself
+  (`isStartedByItsPlayback`, D626; phase 3c): `src/play-video-events-resume.test.ts`. A stalled player's move to a lower quality
   (`MovingDown`, D253) is the SDK's, with the share of the link a quality may take
   (`linkShareForQuality`) that this package's bitrate controller starts from too (phase 3c).
   `apps/web/src/play-reports-today.test.tsx`, `apps/cast-receiver/src/play-reports.test.ts`,

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import {
-  isStartedByItsPlayback,
   reportVideoEvents as reportPlayerVideoEvents,
-  seekTo,
   type PlayReporter,
   type ReportContexts,
   type VideoEventReporting,
@@ -43,16 +41,6 @@ export function pageReportContexts(pathMoves: PathMoves | undefined): ReportCont
   };
 }
 
-/**
- * Seeks video to where its playback resumes, unless its playback starts it there itself
- * (isStartedByItsPlayback): its seek would only repeat the start.
- */
-export function seekWhereItResumes(video: HTMLVideoElement, resumePositionMs: number): void {
-  if (!isStartedByItsPlayback(video)) {
-    seekTo(video, resumePositionMs);
-  }
-}
-
 /** The playback whose video's events are told: its token, where it resumes, and its pauses' and seeks' contexts. */
 export type VideoEventsOf = Pick<
   PlayerVideoEventsOf,
@@ -61,7 +49,7 @@ export type VideoEventsOf = Pick<
 
 /**
  * Tells the reporter what the video does, as the player's reportVideoEvents, with the web's own
- * contexts, and starts it at the playback's resumePositionMs where its playback does not itself.
+ * contexts; the player's assembly starts it where it resumes.
  */
 export function reportVideoEvents(
   video: HTMLVideoElement,
@@ -70,7 +58,6 @@ export function reportVideoEvents(
 ): VideoEventReporting {
   return reportPlayerVideoEvents(video, reporter, {
     ...playback,
-    resumeAt: seekWhereItResumes,
     page: pageReportContexts(undefined),
   });
 }

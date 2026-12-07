@@ -10,7 +10,8 @@ import {
   type SkippedBy,
 } from "./event-context.ts";
 import { startupDeviceOf } from "./picture-freeze.ts";
-import type { PlayEventContext, PlayReporter } from "./report.ts";
+import { seekTo, type PlayEventContext, type PlayReporter } from "./report.ts";
+import { isStartedByItsPlayback } from "./starts-itself.ts";
 
 /**
  * What a playing video's events tell its reports (play-reports.ts), the framework-free part of what
@@ -308,14 +309,12 @@ export function watchPage(
 export interface VideoEventsOf {
   readonly mediaToken: string;
   /**
-   * Where the page resumes the video, 0 for none: the seek there is not the person's and is not
-   * reported, and resumeAt makes it where given.
+   * Where the video resumes, 0 for none: the seek there is not the person's and is not reported, and
+   * is made as its metadata loads where its playback does not start it there itself (seekWhereItResumes).
    */
   readonly resumePositionMs: number;
   /** Where the video stands until it holds media, resumePositionMs where undefined. */
   readonly startPositionMs?: number | undefined;
-  /** Seeks the video to where it resumes as its metadata loads; undefined leaves it to its playback. */
-  readonly resumeAt?: ((video: HTMLVideoElement, positionMs: number) => void) | undefined;
   readonly contexts: EventContexts;
   readonly page?: ReportContexts | undefined;
 }
@@ -335,8 +334,8 @@ export interface VideoEventReporting {
 
 /**
  * Tells the reporter what the video does, how long it took to start (startupListeners) and each
- * seek took to be ready (the page's timeSeeks), and has resumeAt start it at the playback's
- * resumePositionMs. Events from a video with no media are ignored, and where it was when it last
+ * seek took to be ready (the page's timeSeeks), and starts it at the playback's resumePositionMs
+ * (seekWhereItResumes). Events from a video with no media are ignored, and where it was when it last
  * held some is kept: an emptied video is at 0:00, which the person did not watch. A position told while seeking is not kept: Firefox tells of a seek's new position before
  * its seeking event, and every seek was logged as from where it went.
  */
@@ -345,7 +344,7 @@ export function reportVideoEvents(
   reporter: PlayReporter,
   playback: VideoEventsOf,
 ): VideoEventReporting {
-  const { resumePositionMs, contexts, resumeAt } = playback;
+  const { resumePositionMs, contexts } = playback;
   let isResuming = resumePositionMs > 0;
   let lastHeldPositionMs = playback.startPositionMs ?? resumePositionMs;
   const seekTimer = playback.page?.timeSeeks?.(video, reporter) ?? untimedSeeks;
@@ -353,7 +352,7 @@ export function reportVideoEvents(
   const listeners: Record<string, () => void> = {
     loadedmetadata: () => {
       if (isResuming) {
-        resumeAt?.(video, resumePositionMs);
+        seekWhereItResumes(video, resumePositionMs);
       }
     },
     pause: whileItHoldsMedia(() => {
@@ -392,7 +391,7 @@ export function reportVideoEvents(
     video.addEventListener(event, listener);
   }
   if (isResuming && video.readyState >= HTMLMediaElement.HAVE_METADATA) {
-    resumeAt?.(video, resumePositionMs);
+    seekWhereItResumes(video, resumePositionMs);
   }
   return {
     lastPositionMs: () => lastHeldPositionMs,
@@ -402,6 +401,18 @@ export function reportVideoEvents(
       }
     },
   };
+}
+
+/**
+ * Seeks video to where its playback resumes, unless its playback starts it there itself
+ * (isStartedByItsPlayback): a chunked playback's hls.js seeks its own, to its chunk's first frame,
+ * and a seek of the page's before it left the video waiting before that frame (D626). A file played
+ * as it is, and a playlist its browser plays by itself, are sought there by this.
+ */
+function seekWhereItResumes(video: HTMLVideoElement, resumePositionMs: number): void {
+  if (!isStartedByItsPlayback(video)) {
+    seekTo(video, resumePositionMs);
+  }
 }
 
 /** A page's timing of each seek until it is ready (the web's seek-timing.ts timeSeeks). */

@@ -71,7 +71,6 @@ export {
   reportEveryMs,
   seekTo,
 } from "./report.ts";
-export { isStartedByItsPlayback } from "./starts-itself.ts";
 export {
   canWatchPictureFreezes,
   chunksAtFreezeOf,

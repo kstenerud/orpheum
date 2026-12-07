@@ -81,7 +81,7 @@ function skipTakingOf(skipped: readonly SkippedSegment[]): StandingTaken<number 
   return {
     take: (standing, video) => {
       // Not before the video has a frame where it stands: until then it reads 0:00, before the
-      // resume's seek to where the person left it (play-state-video-events.ts), and a film resumed
+      // resume's seek to where the person left it (the player's play-video-events.ts), and a film resumed
       // past its intro showed Skip intro a moment (the owner, 2026-11-23).
       if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
         return undefined;
