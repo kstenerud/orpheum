@@ -114,6 +114,9 @@ type Queue[T comparable] struct {
 	// each whose assignment could not be written, given back to be tried again: its machine is told
 	// to stop the work it still holds (D540). Guarded by mutex.
 	overdue func(ctx context.Context, id int64)
+	// lossesGivenUp is told each job given up once its machine lost its work LossesInARowGivenUp
+	// times in a row, by its id, once its end is recorded (D640). Guarded by mutex.
+	lossesGivenUp func(ctx context.Context, id int64)
 	// unknownFailures are told each job given up for an unknown cause, and each that succeeded; nil
 	// tells nothing. Guarded by mutex.
 	unknownFailures UnknownFailures[T]
@@ -144,6 +147,25 @@ func (queue *Queue[T]) OnOverdue(overdue func(ctx context.Context, id int64)) {
 	queue.mutex.Lock()
 	defer queue.mutex.Unlock()
 	queue.overdue = overdue
+}
+
+// OnLossesGivenUp has the queue tell givenUp each job it gives up once the machine its work was given
+// to lost it LossesInARowGivenUp times in a row (WorkLost), after its end is recorded, while the
+// machine's last attempt is still held: the machine's count of them is made there (D640).
+func (queue *Queue[T]) OnLossesGivenUp(givenUp func(ctx context.Context, id int64)) {
+	queue.mutex.Lock()
+	defer queue.mutex.Unlock()
+	queue.lossesGivenUp = givenUp
+}
+
+// tellLossesGivenUp tells the queue's OnLossesGivenUp hook of a job given up for its losses.
+func (queue *Queue[T]) tellLossesGivenUp(ctx context.Context, id int64) {
+	queue.mutex.Lock()
+	tell := queue.lossesGivenUp
+	queue.mutex.Unlock()
+	if tell != nil {
+		tell(ctx, id)
+	}
 }
 
 // OnCancel has the queue tell cancelled each job a cancel ended, after it is recorded, and again

@@ -6,7 +6,7 @@
 -- A job's kind is checked in Go where a job is written (internal/core/jobs' Enqueue, against
 -- jobs.Kinds()), not by a CHECK here, since version 54: a new kind changes nothing here, so it
 -- discards no cache (the code audit of 2026-11-21, finding 2).
--- cache schema version 61
+-- cache schema version 62
 
 CREATE TABLE job (                                         -- the one work queue (D193)
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -62,6 +62,10 @@ CREATE TABLE job (                                         -- the one work queue
   -- none of them a failure of its own. NULL while it waits a back-off after its own failure, while
   -- it runs, and once it ended. Since cache schema version 59.
   waiting_on TEXT,
+  -- How many of its last attempts in a row the node their work was given to lost (a restart): none
+  -- since any other end of an attempt that ran. A loss costs no attempt, and the fifth in a row
+  -- gives the job up (D640). Since cache schema version 62.
+  losses_in_a_row INTEGER NOT NULL DEFAULT 0 CHECK (losses_in_a_row >= 0),
   CHECK ((item_id IS NOT NULL) + (stream_id IS NOT NULL) +
          (fetched_subtitle_id IS NOT NULL) + (file_id IS NOT NULL) + (scan_id IS NOT NULL) +
          (scan_batch_id IS NOT NULL) + (chunk_store_id IS NOT NULL) + (group_id IS NOT NULL) <= 1)

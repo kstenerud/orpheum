@@ -438,7 +438,7 @@ func (runner *Runner[T]) finish(
 	now, destination := runner.queue.clock.Now(), claimed.row.Destination
 	if answer == nil {
 		recorded, err := runner.record(ctx, Outcome{
-			ID: job.ID, State: StateDone, At: now, AttemptCount: job.AttemptNumber,
+			ID: job.ID, State: StateDone, At: now, AttemptCount: job.AttemptNumber, Losses: LossesEnded,
 		})
 		if recorded == writtenNever {
 			return err
@@ -485,7 +485,51 @@ func (runner *Runner[T]) finish(
 		}, failure)
 		return err
 	}
+	if IsWorkLost(answer) {
+		return runner.lose(ctx, job, destination, claimed.row.LossesInARow+1, answer, policy)
+	}
 	return runner.retryOrFail(ctx, job, destination, answer, policy)
+}
+
+// lose answers a job whose machine lost its work (WorkLost, D640), losses the count in a row with
+// this one: it costs no attempt and is no tool's failure, and the job is tried again after the first
+// retry delay doubled for each loss before it in the run, jittered; the LossesInARowGivenUp-th in a
+// row gives it up.
+func (runner *Runner[T]) lose(
+	ctx context.Context, job Job[T], destination Destination, losses int64, answer error, policy policyRead,
+) error {
+	queue := runner.queue
+	if losses >= LossesInARowGivenUp {
+		return runner.giveUpLost(ctx, job, losses, answer)
+	}
+	wait := queue.doubledDelay(ctx, policy.firstRetryDelay, losses-1)
+	_, err := runner.record(ctx, Outcome{
+		ID: job.ID, State: StateQueued, At: queue.clock.Now().Add(queue.jittered(ctx, wait)),
+		AttemptCount: job.AttemptNumber - 1, Destination: destination, LastFailure: answer.Error(),
+		Losses: LossesCounted,
+	})
+	return err
+}
+
+// giveUpLost fails a job whose machine lost its work losses times in a row as the job's own failure
+// alone: it costs no attempt, is never its item's failure (D248 §1), and is told to the queue's
+// UnknownFailures and to its OnLossesGivenUp hook (D640).
+func (runner *Runner[T]) giveUpLost(ctx context.Context, job Job[T], losses int64, answer error) error {
+	queue := runner.queue
+	why := fmt.Sprintf("its machine lost its work %d times in a row; the last time: %s", losses, answer.Error())
+	queue.logger.WarnContext(ctx, "a job was given up, its machine having lost its work too often in a row",
+		slogx.EventKey, "jobGivenUpForLosses", "kind", job.Kind, "target", job.Target, "losses", losses,
+		"err", answer)
+	recorded, err := runner.record(ctx, Outcome{
+		ID: job.ID, State: StateFailed, At: queue.clock.Now(), AttemptCount: job.AttemptNumber - 1,
+		LastFailure: why, Losses: LossesCounted,
+	})
+	if recorded == writtenNever {
+		return err
+	}
+	runner.tellUnknownFailure(ctx, job, why)
+	queue.tellLossesGivenUp(ctx, job.ID)
+	return err
 }
 
 // assign records a job given to another machine assigned, with who holds its work in the same
@@ -566,20 +610,22 @@ func (runner *Runner[T]) wait(ctx context.Context, job Job[T], outcome Outcome, 
 }
 
 // retry returns a job to the queue, as outcome says, after a failure of its own or its tool's: its
-// answer is its last failure, and it waits on nothing but its back-off. It says whether the job
-// waits: false is a job cancelled meanwhile.
+// answer is its last failure, it waits on nothing but its back-off, and its losses in a row end. It
+// says whether the job waits: false is a job cancelled meanwhile.
 func (runner *Runner[T]) retry(ctx context.Context, job Job[T], outcome Outcome, answer error) (bool, error) {
 	outcome.ID, outcome.State, outcome.LastFailure = job.ID, StateQueued, answer.Error()
+	outcome.Losses = LossesEnded
 	recorded, err := runner.record(ctx, outcome)
 	return recorded != writtenNever, err
 }
 
-// fail ends a job as failed, with why and the attempt count it ends with, and records it as its
-// item's own failure. It says whether the job failed: false is one cancelled meanwhile, or whose
+// fail ends a job as failed, with why and the attempt count it ends with, its losses in a row ended,
+// and records it as its item's own failure. It says whether the job failed: false is one cancelled meanwhile, or whose
 // end could not be written, which is no failure of its item.
 func (runner *Runner[T]) fail(ctx context.Context, job Job[T], why string, attemptCount int64) (bool, error) {
 	recorded, err := runner.record(ctx, Outcome{
 		ID: job.ID, State: StateFailed, At: runner.queue.clock.Now(), AttemptCount: attemptCount, LastFailure: why,
+		Losses: LossesEnded,
 	})
 	if recorded == writtenNever {
 		return false, err

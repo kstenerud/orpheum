@@ -35894,3 +35894,38 @@ undecided.
 **Why.** One assignment lived in four records, bridged by graces each tuned against the others, and
 each defect found in 2026-11 was a seam between two of them (the design's §2). One of each leaves no
 seam to fall through.
+
+## D640 — Work a node lost costs no attempt, and five losses in a row give the job up, shown on System
+
+**Date:** 2026-12-07. **Status:** decided by the project owner (2026-12-07, the answer to Q4 of
+[the node-work design](../design/research/node-work-design-2026-12-07.md)); **built**. Amends D248
+§1.
+
+**Decision.** "Work lost to a node restart counts no attempt, and is given up only after several
+losses in a row, shown on System" (the owner).
+
+1. **A loss costs no attempt.** A node that no longer holds work it was given (`nodes.ErrWorkLost`,
+   a restart among its causes) answers the job `WorkLost`: it returns to the queue with its attempt
+   given back, after the first retry delay doubled for each loss in a row, jittered, its last
+   failure saying the loss. It is no tool's failure, and never the file's (D248 §1 stands there).
+   `TestResolve_WorkLostCostsNoAttemptAndIsRetriedAfterADelayDoubledForEachLossInARow`.
+2. **Losses are counted in a row,** on the job's row (`losses_in_a_row`, cache schema 62): one more
+   on each loss, none again on any other end of an attempt that ran (done, its own failure, a
+   stall, its tool's failure); a park, a snooze, a bump or a wait that ran no attempt keeps them.
+   `TestResolve_AnotherEndOfAnAttemptEndsTheLossesInARowAndAParkKeepsThem`,
+   `TestJobStorage_CountsLossesInARowKeepsThemThroughAWaitAndEndsThemOnAnyOtherEnd`.
+3. **The fifth loss in a row gives the job up** as its own failure alone: never its item's, told as
+   a failure of unknown cause (D511), its failure saying its node lost its work five times in a
+   row. A sweep queues it again as before. `TestResolve_TheFifthLossInARowFailsTheJobAsItsOwnAndNotItsItems`,
+   `TestRunDue_WorkLostCostsNoAttemptAndTheFifthLossInARowFailsTheJob`.
+4. **System shows it per node:** the node's work line says how many jobs were given up after that
+   machine lost their work five times in a row, when any were, counted since the core started.
+
+**The lead's details** (the owner chose the behaviour, not these): five as the number in a row
+(`LossesInARowGivenUp`, `TestLossesInARowGivenUp_IsFive`), the doubled delay, and the System count
+kept in memory since the core started, as the broken invariants' count is, rather than stored.
+
+**Why.** Under D248 §1 a loss was an attempt like any other failure, so a node restarted a few times
+during a long job (an update, the development loop) failed work that had done nothing wrong. Losses
+say nothing of the job; only many in a row suggest something about it, and System shows them so a
+node that keeps losing work is seen.

@@ -199,6 +199,34 @@ type Outcome struct {
 	// Holder is who holds an assigned job's work, written with its assignment or not at all; nil
 	// for every other outcome, and for an assignment that names none (Assign).
 	Holder *Holder
+	// Losses is what the outcome does to the job's losses in a row (Row.LossesInARow).
+	Losses Losses
+}
+
+// Losses is what an outcome does to its job's losses in a row (Row.LossesInARow, D640).
+type Losses int
+
+const (
+	// LossesKept leaves the count: a wait that ran no attempt of the job's (a parking, a snooze, a
+	// bump, an assignment not written), an assignment, a cancel.
+	LossesKept Losses = iota
+	// LossesCounted counts one more: the machine the attempt's work was given to lost it (WorkLost).
+	LossesCounted
+	// LossesEnded sets it back to none: an attempt that ran ended any other way (done, its own
+	// failure, its tool's).
+	LossesEnded
+)
+
+// Applied is a job's losses in a row, count, after an outcome that does losses to them.
+func (losses Losses) Applied(count int64) int64 {
+	switch losses {
+	case LossesCounted:
+		return count + 1
+	case LossesEnded:
+		return 0
+	case LossesKept:
+	}
+	return count
 }
 
 // Holder is who holds an assigned job's work: the attempt a machine was given, by its token, which

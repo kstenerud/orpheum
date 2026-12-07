@@ -363,6 +363,7 @@ func (jobStorage *JobStorage) claimNext(
 // wrote one (D540).
 func (jobStorage *JobStorage) Record(ctx context.Context, outcome jobqueue.Outcome) (bool, error) {
 	lastFailure := ptr.NilIfZero(outcome.LastFailure)
+	lossesKept, lossesAdded := lossesColumns(outcome.Losses)
 	var written int64
 	err := jobStorage.cache.Write(ctx, func(queries *cachegen.Queries) error {
 		var err error
@@ -373,6 +374,7 @@ func (jobStorage *JobStorage) Record(ctx context.Context, outcome jobqueue.Outco
 				WaitingOn: ptr.NilIfZero(outcome.WaitingOn), AttemptCount: outcome.AttemptCount,
 				IsSnoozed: columnFlag(outcome.IsSnoozed), LastAttemptToolFailed: columnFlag(outcome.ToolFailed),
 				Destination: destinationColumn(outcome.Destination), ID: outcome.ID,
+				LossesKept: lossesKept, LossesAdded: lossesAdded,
 			})
 			if err != nil {
 				return fmt.Errorf("return job %d to the queue: %w", outcome.ID, err)
@@ -382,6 +384,7 @@ func (jobStorage *JobStorage) Record(ctx context.Context, outcome jobqueue.Outco
 			params := cachegen.FinishJobParams{
 				State: string(outcome.State), LastFailure: lastFailure, AttemptCount: outcome.AttemptCount,
 				FinishedAt: new(outcome.At.UnixMilli()), ID: outcome.ID,
+				LossesKept: lossesKept, LossesAdded: lossesAdded,
 			}
 			if outcome.State == jobqueue.StateDone {
 				params.ProgressFraction = new(1.0)
@@ -582,7 +585,7 @@ func jobRow(row cachegen.Job) jobqueue.Row[JobTarget] {
 		AttemptCount: row.AttemptCount, LastAttemptToolFailed: row.LastAttemptToolFailed != 0,
 		ProgressFraction: row.ProgressFraction, Reason: ptr.ValueOrZero(row.Reason),
 		LastFailure: ptr.ValueOrZero(row.LastFailure), WaitingOn: ptr.ValueOrZero(row.WaitingOn),
-		CreatedAt: time.UnixMilli(row.CreatedAt),
+		CreatedAt: time.UnixMilli(row.CreatedAt), LossesInARow: row.LossesInARow,
 	}
 	if row.FinishedAt != nil {
 		converted.FinishedAt = new(time.UnixMilli(*row.FinishedAt))
@@ -594,6 +597,19 @@ func jobRow(row cachegen.Job) jobqueue.Row[JobTarget] {
 		converted.WantedUntil = new(time.UnixMilli(*row.WantedUntil))
 	}
 	return converted
+}
+
+// lossesColumns are what an outcome does to its job's losses_in_a_row, as the statements take it: the
+// count kept times the old one (1) or set back (0), plus the one added (D640).
+func lossesColumns(losses jobqueue.Losses) (kept, added int64) {
+	switch losses {
+	case jobqueue.LossesCounted:
+		return 1, 1
+	case jobqueue.LossesEnded:
+		return 0, 0
+	case jobqueue.LossesKept:
+	}
+	return 1, 0
 }
 
 // destinationColumn is a job's destination as its column holds it: NULL when it names none.

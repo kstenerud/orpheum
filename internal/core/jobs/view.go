@@ -134,6 +134,13 @@ func (queue *Queue) OnOverdue(overdue func(ctx context.Context, id int64)) {
 	queue.queue.OnOverdue(overdue)
 }
 
+// OnLossesGivenUp has the queue tell givenUp each job it gives up once its node lost its work
+// jobqueue.LossesInARowGivenUp times in a row, while that node's last attempt is still held: the
+// node's count of them is kept there (nodes.Exchanges.LossesGivenUp, D640).
+func (queue *Queue) OnLossesGivenUp(givenUp func(ctx context.Context, id int64)) {
+	queue.queue.OnLossesGivenUp(givenUp)
+}
+
 // OnCancel has the queue tell cancelled each job a cancel ended: an assigned job's node is told to
 // stop its work (D234 §6). A job is told again when an outcome recorded after finds it cancelled,
 // so the hook may hear of one more than once (D540).

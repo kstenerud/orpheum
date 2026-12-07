@@ -43,6 +43,7 @@ type Job struct {
 	AssignedUntil         *int64
 	WantedUntil           *int64
 	WaitingOn             *string
+	LossesInARow          int64
 }
 
 type MatchCandidate struct {

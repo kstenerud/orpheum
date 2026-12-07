@@ -474,6 +474,12 @@ func MarkStalled(err error) error { return jobqueue.ToolFailed(fmt.Errorf("stall
 // row whose tool failed (D233 §6).
 const StalledTwice = "stalled on two attempts in a row: "
 
+// MarkWorkLost marks a handler's error as work its node no longer holds, having started again or lost
+// it otherwise: no attempt is spent, the job is tried again after a back-off doubled for each loss
+// in a row, and the jobqueue.LossesInARowGivenUp-th in a row gives it up as the job's own failure
+// alone, never its item's (jobqueue.WorkLost, D640).
+func MarkWorkLost(err error) error { return jobqueue.WorkLost(err) }
+
 // MarkPermanent marks a handler's error as one no retry can fix.
 func MarkPermanent(err error) error { return jobqueue.Permanent(err) }
 

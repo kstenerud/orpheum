@@ -12,7 +12,7 @@ import (
 // A handler answers with an error, or nil when the job is done. These wrap the error to say what
 // the queue does next; any other error is the job's own failure, retried with back-off until the
 // attempt limit. Only an error wrapped this way costs no attempt. The queue reads the first it
-// finds of Assign, Park, Snooze, Permanent and ToolFailed, in that order.
+// finds of Assign, Park, Bump, Snooze, Permanent, ToolFailed and WorkLost, in that order.
 
 // Park answers that the job's destination is down, a failure that says nothing of the job's own
 // item (D231 §5): the job returns to the queue at no cost of an attempt, kept with that
@@ -127,6 +127,31 @@ type toolError struct {
 
 func (failure *toolError) Error() string { return failure.err.Error() }
 func (failure *toolError) Unwrap() error { return failure.err }
+
+// WorkLost answers that the machine the job's work was given to no longer holds it: it started again,
+// or lost it otherwise. That says nothing of the job's target, nor of its tool on it, so it costs no
+// attempt and is no tool's failure (D640, amending D248 §1): the job is tried again after the first
+// retry delay doubled for each loss in a row before it, jittered, its last failure the loss. Its
+// losses in a row are counted on its row (Row.LossesInARow), and the LossesInARowGivenUp-th in a row
+// gives it up, as the job's own failure alone: never its item's, and told to the queue's
+// UnknownFailures and its OnLossesGivenUp hook.
+func WorkLost(err error) error { return &workLostError{err: err} }
+
+type workLostError struct{ err error }
+
+func (loss *workLostError) Error() string { return loss.err.Error() }
+func (loss *workLostError) Unwrap() error { return loss.err }
+
+// IsWorkLost is whether err answers, anywhere in its chain, that the job's work was lost (WorkLost).
+func IsWorkLost(err error) bool {
+	_, isLost := errors.AsType[*workLostError](err) //nolint:errcheck // AsType's second value is a bool
+	return isLost
+}
+
+// LossesInARowGivenUp is how many times in a row the machine a job's work was given to may lose it
+// before the job is given up (D640): a restart or two, an update, a power cut, lose work as surely as
+// a job that brings its machine down every time, and five tells them apart.
+const LossesInARowGivenUp = 5
 
 // Permanent answers that no retry can fix the job: it fails now.
 func Permanent(err error) error { return &permanent{err: err} }

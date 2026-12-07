@@ -470,3 +470,30 @@ func TestJobStorage_AReleasedJobIsDemotedAtOnce(t *testing.T) {
 		t.Errorf("demoted %+v (%v); want the film's job alone", demoted, err)
 	}
 }
+
+func TestJobStorage_CountsLossesInARowKeepsThemThroughAWaitAndEndsThemOnAnyOtherEnd(t *testing.T) {
+	t.Parallel()
+	storage := newJobStorageFixture(t)
+	storage.insert("make_chunks", JobTarget{ChunkStoreID: 7}, 0, jobStart)
+	step := func(state jobqueue.State, losses jobqueue.Losses, want int64) {
+		t.Helper()
+		run, found := storage.claim("make_chunks", jobStart)
+		if !found {
+			t.Fatal("no job to claim")
+		}
+		if _, err := storage.jobs.Record(t.Context(), jobqueue.Outcome{
+			ID: run.ID, State: state, At: jobStart, AttemptCount: 0, Losses: losses,
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if got := storage.byID()[run.ID].LossesInARow; got != want {
+			t.Errorf("after %s with losses %d: %d in a row, want %d", state, losses, got, want)
+		}
+	}
+	step(jobqueue.StateQueued, jobqueue.LossesCounted, 1)
+	step(jobqueue.StateQueued, jobqueue.LossesCounted, 2)
+	step(jobqueue.StateQueued, jobqueue.LossesKept, 2)
+	step(jobqueue.StateQueued, jobqueue.LossesEnded, 0)
+	step(jobqueue.StateQueued, jobqueue.LossesCounted, 1)
+	step(jobqueue.StateDone, jobqueue.LossesEnded, 0)
+}

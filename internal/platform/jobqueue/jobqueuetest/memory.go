@@ -257,6 +257,7 @@ func (memory *Memory[T]) Record(_ context.Context, outcome jobqueue.Outcome) (bo
 		row.LastFailure = outcome.LastFailure
 	}
 	row.AssignedUntil = nil
+	row.LossesInARow = outcome.Losses.Applied(row.LossesInARow)
 	switch outcome.State {
 	case jobqueue.StateAssigned:
 		row.AssignedUntil = &outcome.At

@@ -1462,6 +1462,9 @@ per job: the queue writes it in the transaction that records the job assigned, a
 `job_au` deletes it once the job leaves `assigned`, so a holder exists only while its job is
 assigned. It keeps no kind and no priority, which the job's row has: a core that starts again
 takes a played run back at a play's priority (node-work-design-2026-12-07, phase 2: D1, D2).
+Version 62 gave a job its `losses_in_a_row`: how many of its last attempts in a row the node their
+work was given to lost, a restart among them. A loss costs no attempt, and the fifth in a row gives
+the job up as its own failure alone (D640).
 
 ```sql
 CREATE TABLE job (                                         -- the one work queue (D193)
@@ -1506,6 +1509,8 @@ CREATE TABLE job (                                         -- the one work queue
   -- Until when a person waits for play-driven work (D234 section 3, D240 section 6): each play that
   -- asks for it moves it on; past it, the job falls to background priority. NULL for other work.
   wanted_until INTEGER,
+  -- How many of its last attempts in a row its node lost (D640), since cache schema 62.
+  losses_in_a_row INTEGER NOT NULL DEFAULT 0 CHECK (losses_in_a_row >= 0),
   CHECK ((item_id IS NOT NULL) + (stream_id IS NOT NULL) +
          (fetched_subtitle_id IS NOT NULL) + (file_id IS NOT NULL) + (scan_id IS NOT NULL) +
          (scan_batch_id IS NOT NULL) <= 1)

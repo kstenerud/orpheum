@@ -101,8 +101,9 @@ UPDATE job SET state = 'queued', runnable_at = ?1,
                last_failure = COALESCE(?2, last_failure), waiting_on = ?3,
                attempt_count = ?4, is_snoozed = ?5,
                last_attempt_tool_failed = ?6, destination = ?7,
-               assigned_until = NULL
-WHERE id = ?8 AND state <> 'cancelled'
+               assigned_until = NULL, losses_in_a_row = CAST(?8 AS INTEGER) * losses_in_a_row
+                                                        + CAST(?9 AS INTEGER)
+WHERE id = ?10 AND state <> 'cancelled'
 `
 
 type DeferJobParams struct {
@@ -113,6 +114,8 @@ type DeferJobParams struct {
 	IsSnoozed             int64
 	LastAttemptToolFailed int64
 	Destination           *string
+	LossesKept            int64
+	LossesAdded           int64
 	ID                    int64
 }
 
@@ -128,6 +131,8 @@ func (q *Queries) DeferJob(ctx context.Context, arg DeferJobParams) (int64, erro
 		arg.IsSnoozed,
 		arg.LastAttemptToolFailed,
 		arg.Destination,
+		arg.LossesKept,
+		arg.LossesAdded,
 		arg.ID,
 	)
 	if err != nil {
@@ -194,8 +199,9 @@ func (q *Queries) DemoteUnwantedJobs(ctx context.Context, arg DemoteUnwantedJobs
 const finishJob = `-- name: FinishJob :execrows
 UPDATE job SET state = ?1, progress_fraction = ?2, last_failure = ?3,
                attempt_count = ?4, finished_at = ?5, assigned_until = NULL,
-               waiting_on = NULL
-WHERE id = ?6 AND state <> 'cancelled'
+               waiting_on = NULL, losses_in_a_row = CAST(?6 AS INTEGER) * losses_in_a_row
+                                                    + CAST(?7 AS INTEGER)
+WHERE id = ?8 AND state <> 'cancelled'
 `
 
 type FinishJobParams struct {
@@ -204,6 +210,8 @@ type FinishJobParams struct {
 	LastFailure      *string
 	AttemptCount     int64
 	FinishedAt       *int64
+	LossesKept       int64
+	LossesAdded      int64
 	ID               int64
 }
 
@@ -216,6 +224,8 @@ func (q *Queries) FinishJob(ctx context.Context, arg FinishJobParams) (int64, er
 		arg.LastFailure,
 		arg.AttemptCount,
 		arg.FinishedAt,
+		arg.LossesKept,
+		arg.LossesAdded,
 		arg.ID,
 	)
 	if err != nil {
@@ -316,7 +326,7 @@ func (q *Queries) IsJobCancelled(ctx context.Context, id int64) (bool, error) {
 
 const listEveryOpenJob = `-- name: ListEveryOpenJob :many
 SELECT id, kind, item_id, stream_id, fetched_subtitle_id, file_id, scan_id, scan_batch_id, chunk_store_id, group_id, args_json, priority, state, destination, runnable_at,
-       is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure, created_at, finished_at, assigned_until, wanted_until, waiting_on
+       is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure, created_at, finished_at, assigned_until, wanted_until, waiting_on, losses_in_a_row
 FROM job
 WHERE state IN ('queued', 'running', 'assigned')
 ORDER BY id
@@ -360,6 +370,7 @@ func (q *Queries) ListEveryOpenJob(ctx context.Context) ([]Job, error) {
 			&i.AssignedUntil,
 			&i.WantedUntil,
 			&i.WaitingOn,
+			&i.LossesInARow,
 		); err != nil {
 			return nil, err
 		}
@@ -376,7 +387,7 @@ func (q *Queries) ListEveryOpenJob(ctx context.Context) ([]Job, error) {
 
 const listJobs = `-- name: ListJobs :many
 SELECT id, kind, item_id, stream_id, fetched_subtitle_id, file_id, scan_id, scan_batch_id, chunk_store_id, group_id, args_json, priority, state, destination, runnable_at,
-       is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure, created_at, finished_at, assigned_until, wanted_until, waiting_on
+       is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure, created_at, finished_at, assigned_until, wanted_until, waiting_on, losses_in_a_row
 FROM job
 WHERE CAST(?1 AS INTEGER) = 0 OR id < CAST(?1 AS INTEGER)
 ORDER BY id DESC
@@ -425,6 +436,7 @@ func (q *Queries) ListJobs(ctx context.Context, arg ListJobsParams) ([]Job, erro
 			&i.AssignedUntil,
 			&i.WantedUntil,
 			&i.WaitingOn,
+			&i.LossesInARow,
 		); err != nil {
 			return nil, err
 		}
@@ -502,7 +514,7 @@ func (q *Queries) ListOpenJobsOfItemsAndFiles(ctx context.Context, arg ListOpenJ
 
 const listOpenJobsOfTarget = `-- name: ListOpenJobsOfTarget :many
 SELECT id, kind, item_id, stream_id, fetched_subtitle_id, file_id, scan_id, scan_batch_id, chunk_store_id, group_id, args_json, priority, state, destination, runnable_at,
-       is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure, created_at, finished_at, assigned_until, wanted_until, waiting_on
+       is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure, created_at, finished_at, assigned_until, wanted_until, waiting_on, losses_in_a_row
 FROM job
 WHERE kind = ?1 AND item_id IS ?2 AND stream_id IS ?3
   AND fetched_subtitle_id IS ?4 AND file_id IS ?5
@@ -572,6 +584,7 @@ func (q *Queries) ListOpenJobsOfTarget(ctx context.Context, arg ListOpenJobsOfTa
 			&i.AssignedUntil,
 			&i.WantedUntil,
 			&i.WaitingOn,
+			&i.LossesInARow,
 		); err != nil {
 			return nil, err
 		}
@@ -901,7 +914,7 @@ UPDATE job SET state = 'running', attempt_count = attempt_count + 1, waiting_on 
 WHERE id = ?1 AND state = 'queued'
 RETURNING id, kind, item_id, stream_id, fetched_subtitle_id, file_id, scan_id, scan_batch_id, chunk_store_id, group_id, args_json, priority, state, destination,
           runnable_at, is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure,
-          created_at, finished_at, assigned_until, wanted_until, waiting_on
+          created_at, finished_at, assigned_until, wanted_until, waiting_on, losses_in_a_row
 `
 
 // A claim: the job runs, and its attempt is counted.
@@ -935,6 +948,7 @@ func (q *Queries) StartJob(ctx context.Context, id int64) (Job, error) {
 		&i.AssignedUntil,
 		&i.WantedUntil,
 		&i.WaitingOn,
+		&i.LossesInARow,
 	)
 	return i, err
 }
@@ -944,7 +958,7 @@ UPDATE job SET state = 'running'
 WHERE id = ?1 AND state = 'assigned'
 RETURNING id, kind, item_id, stream_id, fetched_subtitle_id, file_id, scan_id, scan_batch_id, chunk_store_id, group_id, args_json, priority, state, destination,
           runnable_at, is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure,
-          created_at, finished_at, assigned_until, wanted_until, waiting_on
+          created_at, finished_at, assigned_until, wanted_until, waiting_on, losses_in_a_row
 `
 
 // An assigned job back to running, so its outcome can be written; only one of its outcome and its
@@ -979,6 +993,7 @@ func (q *Queries) TakeAssignedJob(ctx context.Context, id int64) (Job, error) {
 		&i.AssignedUntil,
 		&i.WantedUntil,
 		&i.WaitingOn,
+		&i.LossesInARow,
 	)
 	return i, err
 }
@@ -990,7 +1005,7 @@ WHERE id = (SELECT overdue.id FROM job AS overdue
             ORDER BY overdue.assigned_until, overdue.id LIMIT 1)
 RETURNING id, kind, item_id, stream_id, fetched_subtitle_id, file_id, scan_id, scan_batch_id, chunk_store_id, group_id, args_json, priority, state, destination,
           runnable_at, is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure,
-          created_at, finished_at, assigned_until, wanted_until, waiting_on
+          created_at, finished_at, assigned_until, wanted_until, waiting_on, losses_in_a_row
 `
 
 type TakeOverdueAssignedJobParams struct {
@@ -1029,6 +1044,7 @@ func (q *Queries) TakeOverdueAssignedJob(ctx context.Context, arg TakeOverdueAss
 		&i.AssignedUntil,
 		&i.WantedUntil,
 		&i.WaitingOn,
+		&i.LossesInARow,
 	)
 	return i, err
 }

@@ -76,6 +76,9 @@
 //     TestDestinations_ANameSaysWhatItIsAndReadsAsAPersonSaysIt.
 //   - A tool that stalled (MarkStalled) costs no attempt, and the next attempt is told the last
 //     one's tool failed. TestRunDue_AStallCostsNoAttemptAndTheNextAttemptKnowsTheLastOneStalled.
+//   - Work its node lost (MarkWorkLost) costs no attempt; losses are counted in a row on the job's
+//     row, set back by any other end of an attempt, and the fifth in a row fails the job (D640).
+//     TestRunDue_WorkLostCostsNoAttemptAndTheFifthLossInARowFailsTheJob.
 //   - After a stop, running jobs return to queued, their attempt counted; one that stops the
 //     server every time fails at its limit, and a handler's panic fails only its own job, the
 //     second time. TestRequeueRunning_ReturnsWhatACrashLeftRunning,

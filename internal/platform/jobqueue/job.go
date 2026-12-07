@@ -83,6 +83,9 @@ type Row[T comparable] struct {
 	AttemptCount int64
 	// LastAttemptToolFailed is whether its last attempt ended with the tool failing.
 	LastAttemptToolFailed bool
+	// LossesInARow is how many of its last attempts in a row the machine their work was given to lost
+	// (WorkLost, D640): none since any other end of an attempt that ran.
+	LossesInARow int64
 	// AssignedUntil is when an assigned job's time runs out, kept while its outcome is taken; nil
 	// once that is written, and for a job never assigned.
 	AssignedUntil *time.Time

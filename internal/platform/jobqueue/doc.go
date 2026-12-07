@@ -108,6 +108,16 @@
 //   - A panic in a handler is recovered and is the tool's failure: free the first time, the
 //     job's own failure the second in a row (D233 §6).
 //     TestRunDue_APanicIsTheToolsFailureFreeOnceAndTheJobsFailureTheSecondTimeInARow.
+//   - Work its machine lost (WorkLost) costs no attempt and is no tool's failure: it is tried again
+//     after the first retry delay, doubled for each loss in a row (D640).
+//     TestResolve_WorkLostCostsNoAttemptAndIsRetriedAfterADelayDoubledForEachLossInARow.
+//   - Losses in a row are kept on the job's row: any other end of an attempt that ran sets them
+//     back to none, and a wait that ran none keeps them.
+//     TestResolve_AnotherEndOfAnAttemptEndsTheLossesInARowAndAParkKeepsThem,
+//     TestJobStorage_CountsLossesInARowKeepsThemThroughAWaitAndEndsThemOnAnyOtherEnd (internal/store).
+//   - The LossesInARowGivenUp-th loss in a row, five (TestLossesInARowGivenUp_IsFive), fails the
+//     job as its own failure alone: never its item's, told to UnknownFailures and to the
+//     OnLossesGivenUp hook. TestResolve_TheFifthLossInARowFailsTheJobAsItsOwnAndNotItsItems.
 //   - A claim refuses to run a job that has had its attempts, so a job that stops the program in
 //     the middle of every attempt ends (S86). TestRunDue_AClaimRefusesAJobThatHasHadItsAttempts,
 //     TestScenario_S86_AJobThatBringsTheServerDownEveryTimeFailsAtItsLimitAndAPanicFailsOnlyItsJob.
@@ -147,13 +157,15 @@
 //   - A request a sweep derived looks at no parked destination, whatever its priority.
 //     TestEnqueue_APersonsRequestLooksAtAParkedDestinationAtOnce.
 //   - A job that fails is recorded by its kind's FailureRecorder as its item's own failure: at its
-//     attempt limit, on a permanent answer, or refused at its claim; a parked or cancelled job is
-//     not (D231 §4, §10). TestRunDue_AJobThatFailsRecordsItsItemsFailureAndOneThatParksOrIsCancelledDoesNot.
+//     attempt limit, on a permanent answer, or refused at its claim; a parked or cancelled job, or one
+//     given up for work its machine lost, is not (D231 §4, §10; D640).
+//     TestRunDue_AJobThatFailsRecordsItsItemsFailureAndOneThatParksOrIsCancelledDoesNot.
 //   - At the attempt limit, a failure Config.IsPassingFailure knows to pass is not given up: it is
 //     tried again after the longest retry delay, its attempts held under the limit, and never recorded
 //     as its item's own. Every other failure at the limit is given up and told to the queue's
-//     UnknownFailures as one of unknown cause, as are a panic on two attempts in a row and a claim's
-//     refusal past the limit; a Permanent answer is not; a job that succeeds is told done (D511 §1).
+//     UnknownFailures as one of unknown cause, as are a panic on two attempts in a row, five losses
+//     in a row (D640) and a claim's refusal past the limit; a Permanent answer is not; a job that
+//     succeeds is told done (D511 §1).
 //     TestRunDue_AFailureAtTheLimitIsKeptForGoodOnlyWhenKnownToBlockAndPassesOnlyWhenKnownToPass,
 //     TestRunDue_APanicOnTwoAttemptsInARowIsAFailureOfUnknownCause.
 //   - What became of a finished job is no fact a program derives work from: the storage lists the
