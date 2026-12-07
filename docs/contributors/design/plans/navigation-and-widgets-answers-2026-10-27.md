@@ -6835,3 +6835,21 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   the injectable clock; D345 is folded into the node-work design. The rail and Watch Together
   design cycle waits until the architectural cycle is finished and released. v0.8.34 is released
   and deployed (the owner).
+- **The owner's third round of answers (2026-12-07):**
+  - A cancelled run's mark goes on the job's row in the node work's phase 2, and the hour's memory
+    in the core goes (node-work-design §7 question 5: "Agreed").
+  - `make check-mac` (proposals-2026-12-02 B) is held until the owner has decided how the homelab
+    is set up for it and the Apple developer programme enrolment is sorted.
+  - The discovery's and relay's logs in a problem report (proposals-2026-12-02 E3 d): agreed, to
+    build before a beta tester runs their own discovery or relay.
+  - Of the inventory's unclassified items: the lead confirms and closes the `userId=0` lines, the
+    missing abandoned or completed report and the `castOver` cause; measures two plays far apart
+    at Trakt, and GPU decode on staging's node before bringing start quality by node speed back;
+    re-reads the episode orderings' and m5's open questions and brings those still open. Uptime
+    checks wait until there are testers.
+  - **The sound offset's clip becomes a calibration page, in its own design cycle.** The owner:
+    the set of clips grew into one common clip, which "was never examined for UX overall, and I
+    want to make sure the video and supporting tool were as easy to use as possible (i.e. make
+    this a calibration page)": one clip and one tool by which a person finds and compensates a
+    lasting sound offset, as a television's browser can have. Not started; it follows the
+    architectural cycle, as the rail's does.
