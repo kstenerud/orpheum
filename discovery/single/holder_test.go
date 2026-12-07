@@ -53,9 +53,12 @@ func (built *stage) sessionFrom(
 }
 
 // answering opens the signalling connection with token and answers pings on it, handing on each
-// message the discovery sends.
+// message the discovery sends. It returns once the discovery holds this connection: its dial returns
+// when the handshake is answered, before the discovery takes the connection as the core's, and an
+// earlier connection's line is already in the log (flaky-tests-2026-12-07.md).
 func (built *stage) answering(t *testing.T, token string) <-chan discoveryproto.SignalMessage {
 	t.Helper()
+	connected := built.logs.CountLines("the core's signalling connected")
 	connection := built.dial(t, token)
 	received := make(chan discoveryproto.SignalMessage, 4)
 	go func() {
@@ -68,7 +71,7 @@ func (built *stage) answering(t *testing.T, token string) <-chan discoveryproto.
 			received <- message
 		}
 	}()
-	built.logs.AwaitLine(t, "the core's signalling connected")
+	built.logs.AwaitLines(t, connected+1, "the core's signalling connected")
 	return received
 }
 

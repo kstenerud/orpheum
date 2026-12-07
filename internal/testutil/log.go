@@ -53,14 +53,39 @@ func (log *Log) wroteLocked() chan struct{} {
 func (log *Log) AwaitLine(tb testing.TB, parts ...string) string {
 	tb.Helper()
 	return log.await(tb, fmt.Sprintf("holds %q", parts), func(logged string) []string {
-		var lines []string
-		for line := range strings.Lines(logged) {
-			if holdsEvery(line, parts) {
-				lines = append(lines, line)
-			}
-		}
-		return lines
+		return linesHolding(logged, parts)
 	})
+}
+
+// AwaitLines waits up to LogLimit for count lines holding every one of parts, and returns the
+// last of them; it fails the test, showing the whole log, when fewer come. It is for a line the
+// code writes again, a second connection's: AwaitLine would find the first one's at once, before
+// the second is made (flaky-tests-2026-12-07.md).
+func (log *Log) AwaitLines(tb testing.TB, count int, parts ...string) string {
+	tb.Helper()
+	return log.await(tb, fmt.Sprintf("%d times, holding %q", count, parts), func(logged string) []string {
+		lines := linesHolding(logged, parts)
+		if len(lines) < count {
+			return nil
+		}
+		return lines[count-1:]
+	})
+}
+
+// CountLines is how many lines of the log so far hold every one of parts.
+func (log *Log) CountLines(parts ...string) int {
+	return len(linesHolding(log.String(), parts))
+}
+
+// linesHolding is the lines of logged holding every one of parts.
+func linesHolding(logged string, parts []string) []string {
+	var lines []string
+	for line := range strings.Lines(logged) {
+		if holdsEvery(line, parts) {
+			lines = append(lines, line)
+		}
+	}
+	return lines
 }
 
 // await waits up to LogLimit for matching to find a line in the log, and returns the first; it

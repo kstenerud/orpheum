@@ -75,6 +75,30 @@ func TestLog_AwaitLineWaitsForALineHoldingEveryPart(t *testing.T) {
 	}
 }
 
+// AwaitLines waits past the lines already written for the count-th, and CountLines counts them: a
+// line the code writes a second time is not taken for the first.
+func TestLog_AwaitLinesWaitsForTheCountthLine(t *testing.T) {
+	t.Parallel()
+	log := &Log{}
+	writeLine := func(line string) {
+		if _, err := fmt.Fprintln(log, line); err != nil {
+			t.Error(err)
+		}
+	}
+	writeLine("connected instance=a1")
+	before := log.CountLines("connected")
+	if before != 1 {
+		t.Fatalf("CountLines = %d; want 1", before)
+	}
+	go func() {
+		writeLine("a run started")
+		writeLine("connected instance=a2")
+	}()
+	if line := log.AwaitLines(t, before+1, "connected"); line != "connected instance=a2\n" {
+		t.Errorf("AwaitLines = %q; want the second connection's line", line)
+	}
+}
+
 // LogLimit is a failure bound only: AwaitLine returns the moment a matching line is written, so a
 // passing test never waits for it. At 5 s it failed passing code under load (test architecture
 // review, 2026-10-26, finding 3), so it is at ReceiveLimit's scale, not a tighter one.
