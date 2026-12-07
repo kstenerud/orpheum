@@ -304,7 +304,7 @@ bundle risks a method Chromium 90 lacks; §5 Q3 asks for the guard.
 - **Walk:** Chromecast and Fire TV: switch sound mid-film; subtitles on, off, another language.
 - **Could go wrong:** `canSwitchSoundInPlace` differs by engine; the Chromecast's Web Audio.
 
-### Phase 5. The film's end, Up next and the receiver's words — S
+### Phase 5. The film's end, Up next and the receiver's words — S — built (2026-12-07)
 
 - **What moves:** "the cast plays nothing" (`readyForTheNext`, `CastDevice.waitsReadyAtTheEnd`)
   into one sdk call; `up-next.ts` `placeWords` and `picture-panel.ts`'s track words from the
@@ -537,3 +537,25 @@ Phase 3c as built (2026-12-07) is a part of its phase:
   `reopenAtMostEveryMs`, else after `mediaBackAfterFailureMs`; then the failure stands. Its bound
   and waits are the player's `LoadFailedAsks`, which the session asks by and the Play page's
   `play-opened.ts` asks by until the page plays in the session; `playback-failure.ts` tells it.
+
+Phase 5 as built (2026-12-07) differs from its phase in these ways:
+
+- **The receiver's words, as §5 Q2's yes says:** the English for an episode's place and a subtitle
+  track's name is the sdk's (`englishPlaceWords` beside `placeCode`, `englishSubtitleTrackWords`
+  beside `subtitleTrackLabel`); `up-next.ts`'s `placeWords` and `picture-panel.ts`'s `trackWords`
+  are gone. One set of vectors, `web/packages/sdk/testdata/english-words.json`, is read by the
+  receiver's `english-words.test.ts` (its Up next line, its remote's track names) and the web's
+  `english-words.test.tsx` (the catalogue's words, by `placeCode` and `useTrackLabel`), so a word
+  changed on one side alone fails (D642). No word a person sees changed.
+- **Aired's code is not among the vectors yet.** The media-name gate refuses the season-and-number
+  marker in a file it does not list; the vectors hold the other orderings' places until the owner
+  lists the file in `scripts/media_names.allow` (a gate), and aired's two vectors join then.
+- **"The cast plays nothing" is the sdk's `castPlaysNothing`** (`cast-plays-nothing.ts`), asked by
+  `CastDevice.waitsReadyAtTheEnd` and by the web's `readyForTheNext` through `cast.ts`'s
+  `playNothingInCast`, which carries the tab's cast memberships and a click's key as it did; the
+  Chromecast carries neither, as before. `playInCast` now always plays a film. Each receiver keeps
+  its own rule for when the end leaves nothing next and its own answer to a refusal: the call
+  moved, not the choice, which is each view's (§2).
+- **Left as found:** the second caller of `POST /me/casts/{id}/accept` (§1.1), which the phase does
+  not name; and an idempotency key made two ways, the web's `newIdempotencyKey` and the receiver's
+  own in `CastDevice.receive`.
