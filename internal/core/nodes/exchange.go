@@ -217,7 +217,7 @@ func NewExchanges(parts ExchangeParts) *Exchanges {
 		unsent: unsent,
 		sender: parts.Sender, clock: parts.Clock, random: parts.Random, logger: parts.Logger, cache: parts.Cache,
 		settings: parts.Settings, maxSilence: parts.MaxSilence, rooms: parts.Rooms,
-		recorders: map[nodeproto.CommandType]Recorder{},
+		recorders: make(map[nodeproto.CommandType]Recorder),
 		attempts:  map[string]*heldAttempt{}, assignees: map[jobs.Kind]Assignee{}, heldBackUntil: map[int64]time.Time{},
 		measuringUntil:   map[int64]time.Time{},
 		brokenInvariants: map[int64]int{}, stopping: map[string]time.Time{}, fasterWorkAt: map[string]time.Time{},
@@ -238,6 +238,15 @@ func (all *Exchanges) Record(kind nodeproto.CommandType, recorder Recorder) {
 	all.mutex.Lock()
 	defer all.mutex.Unlock()
 	all.recorders[kind] = recorder
+}
+
+// RecordsResultsOf is whether the results of a kind of work have a recorder (Record), which records
+// one whether or not a job still waits for it.
+func (all *Exchanges) RecordsResultsOf(kind nodeproto.CommandType) bool {
+	all.mutex.Lock()
+	defer all.mutex.Unlock()
+	_, isRecorded := all.recorders[kind]
+	return isRecorded
 }
 
 // Deliver records a node's result by what it is, then resolves the job it is an attempt at: the one
