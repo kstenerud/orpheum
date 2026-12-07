@@ -103,11 +103,46 @@ func (bench *scanBench) list(records ...nodeproto.ScanRecord) {
 	listing = append(listing, nodeproto.ScanRecord{
 		Type: nodeproto.RecordScanComplete, ScanComplete: &nodeproto.ScanComplete{RootPath: root},
 	})
-	err := bench.scans.ScanAssignee(nil).Answer(ctx, job, nodes.Attempt{NodeID: bench.nodeID},
-		nodeproto.Result{Listing: &nodeproto.Listing{Records: listing}})
-	if err != nil {
+	if err := bench.deliverListing(job, nodeproto.Result{Listing: &nodeproto.Listing{Records: listing}}); err != nil {
 		bench.t.Fatal(err)
 	}
+}
+
+// lastSent is the work last sent to the node of the type given.
+func (bench *scanBench) lastSent(workType nodeproto.CommandType) nodeproto.Work {
+	bench.t.Helper()
+	for _, command := range slices.Backward(bench.sent.commands) {
+		if command.Type == workType {
+			return command.Work
+		}
+	}
+	bench.t.Fatalf("no %s was sent to the node", workType)
+	return nodeproto.Work{}
+}
+
+// deliverListing hands the core the node's result of the listing last sent, as a node's result
+// reaches it (nodes.Exchanges.Deliver): its recorder keeps what it lists, then its job hears how it
+// ended.
+func (bench *scanBench) deliverListing(job jobs.Job, result nodeproto.Result) error {
+	bench.t.Helper()
+	work := bench.lastSent(nodeproto.CommandList)
+	result.Work = &work
+	if err := bench.scans.RecordListing(bench.t.Context(), bench.nodeID, result); err != nil {
+		return err
+	}
+	return bench.scans.ScanAssignee(nil).Answer(bench.t.Context(), job, nodes.Attempt{NodeID: bench.nodeID}, result)
+}
+
+// deliverExamined hands the core what the node read of the batch last sent, as deliverListing does a
+// listing.
+func (bench *scanBench) deliverExamined(job jobs.Job, records ...nodeproto.ScanRecord) error {
+	bench.t.Helper()
+	work := bench.lastSent(nodeproto.CommandExamine)
+	result := nodeproto.Result{Work: &work, Examined: &nodeproto.Examined{Records: records}}
+	if err := bench.scans.RecordExamined(bench.t.Context(), bench.nodeID, result); err != nil {
+		return err
+	}
+	return bench.scans.ExamineAssignee(nil).Answer(bench.t.Context(), job, nodes.Attempt{NodeID: bench.nodeID}, result)
 }
 
 // hand runs the last scan job queued, handing its listing to the node, which has not yet answered:
@@ -167,11 +202,10 @@ func TestScans_AScanListsReadsWhatIsNewAndCompletesOnceItIsRead(t *testing.T) {
 	if _, isLive := bench.liveFilesByPath()[root+"/Gone.mkv"]; !isLive {
 		t.Error("a file was removed before the scan completed")
 	}
-	err := bench.scans.ExamineAssignee(nil).Answer(ctx, job, nodes.Attempt{NodeID: bench.nodeID},
-		nodeproto.Result{Examined: &nodeproto.Examined{Records: []nodeproto.ScanRecord{
-			observedRecord("Arkon/Arkon.mkv", "arkon"),
-			sidecarRecord("Arkon/Arkon.nfo", nodeproto.SidecarNFO, "<movie/>"),
-		}}})
+	err := bench.deliverExamined(job,
+		observedRecord("Arkon/Arkon.mkv", "arkon"),
+		sidecarRecord("Arkon/Arkon.nfo", nodeproto.SidecarNFO, "<movie/>"),
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -312,7 +346,8 @@ func TestScans_AScanWhoseListingFailsIsGivenUp(t *testing.T) {
 		t.Fatal(err)
 	}
 	job := bench.jobs.last(t, jobs.KindScan)
-	err := bench.scans.ScanAssignee(nil).Answer(ctx, job, nodes.Attempt{NodeID: bench.nodeID},
+	bench.hand()
+	err := bench.deliverListing(job,
 		nodeproto.Result{Listing: &nodeproto.Listing{Refusal: "this node was not given the root"}})
 	if err == nil || !strings.Contains(err.Error(), "refused scan") {
 		t.Errorf("a refused listing = %v, want the job failed with the refusal", err)
@@ -336,11 +371,12 @@ func TestScans_AStalledListingIsTriedAgainAndNeverTakenAsTheRootsContents(t *tes
 		t.Fatal(err)
 	}
 	job := bench.jobs.last(t, jobs.KindScan)
+	bench.hand()
 	stalled := nodeproto.Result{Listing: &nodeproto.Listing{Stall: &nodeproto.Stall{
 		Cause: nodeproto.StallStoodStill, Condition: nodeproto.ConditionWaitingOnDisk, IsLeftRunning: true,
 		Detail: "a listing of /media did not move for 5m0s",
 	}}}
-	err := bench.scans.ScanAssignee(nil).Answer(ctx, job, nodes.Attempt{NodeID: bench.nodeID}, stalled)
+	err := bench.deliverListing(job, stalled)
 	if err == nil || !strings.HasPrefix(err.Error(), "node ") || !strings.Contains(err.Error(), "stalled: ") ||
 		!strings.Contains(err.Error(), "waitingOnDisk") {
 		t.Errorf("a first stalled listing = %v; want it tried again as a stall, saying it waited on the disk", err)
@@ -349,7 +385,7 @@ func TestScans_AStalledListingIsTriedAgainAndNeverTakenAsTheRootsContents(t *tes
 		t.Error("a scan whose listing stalled once is no longer in progress; want it listed again")
 	}
 	job.PreviousAttemptToolFailed = true
-	err = bench.scans.ScanAssignee(nil).Answer(ctx, job, nodes.Attempt{NodeID: bench.nodeID}, stalled)
+	err = bench.deliverListing(job, stalled)
 	if err == nil || !strings.Contains(err.Error(), nodes.UnreadableOnDisk) {
 		t.Errorf("a second stalled listing = %v; want the job's own failure", err)
 	}
@@ -690,10 +726,9 @@ func TestScans_AScanInProgressShowsHowFarItIs(t *testing.T) {
 		t.Errorf("once listed, the scan shows %+v (%v); want its one file listed and to read", scan, isScanning)
 	}
 	job, _ := bench.examine()
-	err := bench.scans.ExamineAssignee(nil).Answer(ctx, job, nodes.Attempt{NodeID: bench.nodeID},
-		nodeproto.Result{Examined: &nodeproto.Examined{Records: []nodeproto.ScanRecord{
-			observedRecord("Arkon/Arkon.mkv", "arkon"),
-		}}})
+	err := bench.deliverExamined(job,
+		observedRecord("Arkon/Arkon.mkv", "arkon"),
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -734,10 +769,9 @@ func TestScans_ARootIsOnItsQuickPassUntilItsNewFilesAreRead(t *testing.T) {
 		t.Errorf("listed, its file not read, the roots on their quick pass = %v; want %s", roots, root)
 	}
 	job, _ := bench.examine()
-	err := bench.scans.ExamineAssignee(nil).Answer(ctx, job, nodes.Attempt{NodeID: bench.nodeID},
-		nodeproto.Result{Examined: &nodeproto.Examined{Records: []nodeproto.ScanRecord{
-			observedRecord("Arkon/Arkon.mkv", "arkon"),
-		}}})
+	err := bench.deliverExamined(job,
+		observedRecord("Arkon/Arkon.mkv", "arkon"),
+	)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
-	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 )
 
@@ -47,9 +46,7 @@ func (bench *scanBench) listedIn(scope string, records ...nodeproto.ScanRecord) 
 	listing = append(listing, nodeproto.ScanRecord{
 		Type: nodeproto.RecordScanComplete, ScanComplete: &nodeproto.ScanComplete{RootPath: root},
 	})
-	err := bench.scans.ScanAssignee(nil).Answer(ctx, job, nodes.Attempt{NodeID: bench.nodeID},
-		nodeproto.Result{Listing: &nodeproto.Listing{Records: listing}})
-	if err != nil {
+	if err := bench.deliverListing(job, nodeproto.Result{Listing: &nodeproto.Listing{Records: listing}}); err != nil {
 		bench.t.Fatal(err)
 	}
 }
@@ -58,9 +55,7 @@ func (bench *scanBench) listedIn(scope string, records ...nodeproto.ScanRecord) 
 func (bench *scanBench) examineAs(records ...nodeproto.ScanRecord) {
 	bench.t.Helper()
 	job, _ := bench.examine()
-	err := bench.scans.ExamineAssignee(nil).Answer(bench.t.Context(), job, nodes.Attempt{NodeID: bench.nodeID},
-		nodeproto.Result{Examined: &nodeproto.Examined{Records: records}})
-	if err != nil {
+	if err := bench.deliverExamined(job, records...); err != nil {
 		bench.t.Fatal(err)
 	}
 }

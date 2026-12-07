@@ -16,7 +16,7 @@ import (
 // (nodes.Recorder, node-work-design-2026-12-07 D3): by the scan its work names (nodeproto.List.Scan),
 // and only while that scan is in progress on the node that answers, started when the work says, not
 // another of its id in a cache.db discarded since. Its job, if one still waits, then finds it taken.
-// A refusal, a stall or no listing says nothing of the root, and is its job's to judge (takeRecords).
+// A refusal, a stall or no listing says nothing of the root, and is its job's to judge (answerOutcome).
 func (scans *Scans) RecordListing(ctx context.Context, nodeID int64, result nodeproto.Result) error {
 	if result.Work == nil || result.Work.List == nil {
 		return fmt.Errorf("a listing's result names no listing: %w", nodes.ErrMalformedResult)

@@ -132,3 +132,21 @@ func TestScans_AResultNamingNoScanWorkIsMalformed(t *testing.T) {
 		t.Errorf("an examining naming no work recorded with %v, want it malformed", err)
 	}
 }
+
+// A listing its recorder does not take, one naming a scan started at another time, is not taken by
+// its job either: the job hears only how the listing ended, and keeps no records of its own
+// (node-work-design-2026-12-07 §3.3, A117).
+func TestScans_AListingItsRecorderDeclinesIsNotTakenByItsJob(t *testing.T) {
+	t.Parallel()
+	bench := newScanBench(t)
+	sent := bench.handedListing()
+	job := bench.jobs.last(t, jobs.KindScan)
+	stale := listingFor(sent, nodeproto.ScanOf{ID: sent.Scan.ID, StartedAt: 1})
+	if err := bench.scans.RecordListing(t.Context(), bench.nodeID, stale); err != nil {
+		t.Fatal(err)
+	}
+	err := bench.scans.ScanAssignee(nil).Answer(t.Context(), job, nodes.Attempt{NodeID: bench.nodeID}, stale)
+	if err != nil || bench.isListed() {
+		t.Errorf("a listing of a scan started at another time, answered with %v, was taken by its job", err)
+	}
+}

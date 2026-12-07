@@ -7,8 +7,6 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/library/librarytest"
-	"github.com/kstenerud/orpheum/internal/core/nodes"
-	"github.com/kstenerud/orpheum/internal/nodeproto"
 )
 
 // listingsSent is how many listings the bench's scans handed to the node.
@@ -192,10 +190,9 @@ func TestScans_TwoLibrariesOverOneRootPathMakeOneListingAndReadEachFileOnce(t *t
 		t.Fatalf("two libraries' asks made %d listings, the batch reads %d files; want one listing reading one",
 			bench.listingsSent(), len(files))
 	}
-	err := bench.scans.ExamineAssignee(nil).Answer(ctx, job, nodes.Attempt{NodeID: bench.nodeID},
-		nodeproto.Result{Examined: &nodeproto.Examined{Records: []nodeproto.ScanRecord{
-			observedRecord("Metropolis.mkv", "metropolis"),
-		}}})
+	err := bench.deliverExamined(job,
+		observedRecord("Metropolis.mkv", "metropolis"),
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
