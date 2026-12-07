@@ -428,7 +428,8 @@ function TrackMenu(props: { readonly choice: SubtitleChoice }): JSX.Element {
   );
 }
 
-/** The furthest the subtitles move either way, in ms, as the server keeps a file's offset. */
+/** The furthest the subtitles move either way, in ms, as the server keeps a file's offset: the hub's, by
+ * internal/core/together/testdata/offset-bounds.json (subtitle-offset-bound.test.ts). */
 export const longestSubtitleOffsetMs = 600_000;
 
 /** The subtitles' timing shown in seconds to a tenth, as it is stepped. */

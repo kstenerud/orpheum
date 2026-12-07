@@ -120,5 +120,6 @@ export function levelByVolume(element: HTMLMediaElement, db: number): void {
   setHeardVolume(element, heard);
 }
 
-/** The furthest a sound may be moved from its picture either way, in milliseconds. */
+/** The furthest a sound may be moved from its picture either way, in milliseconds: the hub's, by
+ * internal/core/together/testdata/offset-bounds.json (sound-offset-bound.test.ts). */
 export const longestSoundOffsetMs = 2000;

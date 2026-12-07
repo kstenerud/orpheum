@@ -134,7 +134,8 @@ const (
 	soundTrackCommentary = "commentary"
 	soundTrackDescribed  = "described"
 	// The furthest a device's sound moves from its picture either way, as a
-	// device's own setting is bounded (PUT /me/devices/{id}).
+	// device's own setting is bounded (PUT /me/devices/{id}); the player's longestSoundOffsetMs
+	// reads it from testdata/offset-bounds.json too.
 	soundOffsetMostMs = 2000
 )
 

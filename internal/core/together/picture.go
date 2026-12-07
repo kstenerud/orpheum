@@ -39,7 +39,7 @@ const (
 	subtitleKeyMost      = 40
 	subtitleLabelMost    = 100
 	// The furthest a film's subtitles move either way, as the server keeps a file's subtitle
-	// offset (the web's longestSubtitleOffsetMs).
+	// offset (the web's longestSubtitleOffsetMs, held to it by testdata/offset-bounds.json).
 	subtitleOffsetMostMs = 600_000
 )
 
