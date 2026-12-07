@@ -6896,3 +6896,9 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   window of seconds. **Open**, the lead's: a scan id; a fraction for subtitle extraction; D345
   (sweeps as job kinds) is not covered by D639 and stays reserved. **Open**, a design cycle with
   the owner: "Run again".
+- **Seen on the D640 walk (2026-12-07, staging; the lead's to look at):** the node restarted with
+  two chunk runs a player waited for: each went back to the queue with no attempt spent and was
+  done on its next attempt, as decided. Two things beside it, neither new with D640: the runs
+  waited the first retry delay, about half a minute, though a player waited for their chunks and
+  the node was back in seconds; and a job back in the queue still shows the fraction of the
+  attempt it lost.
