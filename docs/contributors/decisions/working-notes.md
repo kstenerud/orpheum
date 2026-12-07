@@ -35908,7 +35908,8 @@ losses in a row, shown on System" (the owner).
    a restart among its causes) answers the job `WorkLost`: it returns to the queue with its attempt
    given back, after the first retry delay doubled for each loss in a row, jittered, its last
    failure saying the loss. It is no tool's failure, and never the file's (D248 §1 stands there).
-   `TestResolve_WorkLostCostsNoAttemptAndIsRetriedAfterADelayDoubledForEachLossInARow`.
+   `TestResolve_WorkLostCostsNoAttemptAndIsRetriedAfterADelayDoubledForEachLossInARow`,
+   `TestUnansweredOutcome_WorkARestartedNodeLostIsALossThatCostsNoAttempt`.
 2. **Losses are counted in a row,** on the job's row (`losses_in_a_row`, cache schema 62): one more
    on each loss, none again on any other end of an attempt that ran (done, its own failure, a
    stall, its tool's failure); a park, a snooze, a bump or a wait that ran no attempt keeps them.

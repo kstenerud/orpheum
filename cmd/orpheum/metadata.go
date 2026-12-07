@@ -53,6 +53,7 @@ func startBackgroundLoops(ctx context.Context, opened openedServices, logger *sl
 	}
 	core.Queue.OnCancel(core.Exchanges.Cancelled)
 	core.Queue.OnOverdue(core.Exchanges.Overdue)
+	core.Queue.OnLossesGivenUp(core.Exchanges.LossesGivenUp)
 	core.Queue.SetReportedProgress(reportedProgressOf(core.Exchanges))
 	loopsContext, cancel := context.WithCancel(ctx)
 	var loops sync.WaitGroup

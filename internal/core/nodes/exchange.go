@@ -96,6 +96,8 @@ type Exchanges struct {
 	sheetTaker SheetTaker // guarded by mutex
 	// brokenInvariants counts, by node, the differences reconciled between what it was given and held.
 	brokenInvariants map[int64]int // guarded by mutex
+	// givenUpForLosses counts, by node, the jobs given up once it lost their work too often in a row.
+	givenUpForLosses map[int64]int // guarded by mutex
 	// stopping are the attempts the core told their node to stop, a bump's or a cancel's, by token,
 	// with when: until the node no longer holds one, or one lease has passed (leaseFor), its holding
 	// it is its cancel on its way, not work no job wants (Reconcile).
@@ -178,13 +180,16 @@ const MovementWindow = 30 * time.Minute
 // stopped moving (ErrNotMoving) is a stall (StallOutcome). A node that no longer holds the work,
 // having started again or lost it otherwise (ErrWorkLost), says nothing of the file: an update, a
 // power cut, the machine's memory running out, the node's own bug lose work as surely as a file
-// does, and FFmpeg failing on a file is said as FFmpeg's failure, not as work lost. So it is an
-// attempt like any other's failure, tried again after a while, never kept as the file's, and a job
-// its node loses on every attempt fails as the job's alone (D248, revising D233 §6 and D238 §3).
-// Any other err is as it is.
+// does, and FFmpeg failing on a file is said as FFmpeg's failure, not as work lost. So it is a loss
+// (jobs.MarkWorkLost): tried again after a while at no cost of an attempt, never kept as the file's,
+// and a job its node loses jobqueue.LossesInARowGivenUp times in a row fails as the job's alone
+// (D248, revising D233 §6 and D238 §3; D640, amending D248 §1). Any other err is as it is.
 func UnansweredOutcome(job jobs.Job, err error, keepFailure func(failure string) error) error {
 	if errors.Is(err, ErrNotMoving) {
 		return StallOutcome(job, err, jobs.StalledTwice, keepFailure)
+	}
+	if errors.Is(err, ErrWorkLost) {
+		return jobs.MarkWorkLost(err)
 	}
 	return err
 }
@@ -220,7 +225,8 @@ func NewExchanges(parts ExchangeParts) *Exchanges {
 		recorders: make(map[nodeproto.CommandType]Recorder),
 		attempts:  map[string]*heldAttempt{}, assignees: map[jobs.Kind]Assignee{},
 		heldUntil: map[int64]map[holdReason]time.Time{}, roomGiven: map[int64]roomGiven{},
-		brokenInvariants: map[int64]int{}, stopping: map[string]time.Time{}, fasterWorkAt: map[string]time.Time{},
+		brokenInvariants: map[int64]int{}, givenUpForLosses: map[int64]int{},
+		stopping: map[string]time.Time{}, fasterWorkAt: map[string]time.Time{},
 	}
 }
 

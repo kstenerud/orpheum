@@ -159,13 +159,20 @@
 //     or late lapses none, nor a stopped attempt inside its node's kill grace. One lapsed is
 //     settled at Watch's tick, the one
 //     sweep: parked on its node when the node went away (ErrNodeSilent), and otherwise lost, a
-//     broken invariant logged and counted, its job resolved as work lost, an attempt's failure and
-//     never the file's (ErrWorkLost, D248); its node is told to stop it either way. A lost attempt is
+//     broken invariant logged and counted, its job resolved as work lost, costing no attempt and
+//     never the file's (ErrWorkLost, D248, D640); its node is told to stop it either way. A lost attempt is
 //     so noticed one lease after its node last listed it, by every path (B3 of
 //     node-work-design-2026-12-07). TestWatch_AnAttemptIsSettledWhenItsLeaseLapsesAndNotBefore,
 //     TestLeaseFor_IsThreeOfTheNodesStatusIntervals,
 //     TestStatus_JudgesNoAttemptWhoseCommandIsNotQueuedYetUntilItsLeaseLapses,
 //     TestExchange_ASilenceTellsTheNodeToStopAndParksOnlyWhenItWentAway.
+//
+//   - Work its node lost is a loss (UnansweredOutcome answers jobs.MarkWorkLost): it costs no
+//     attempt, and the fifth in a row gives its job up as the job's own failure alone (D640).
+//     TestUnansweredOutcome_WorkARestartedNodeLostIsALossThatCostsNoAttempt. A job so given up is
+//     counted, since the core started, for the node whose attempt was held as the queue settled it
+//     (LossesGivenUp, the queue's OnLossesGivenUp hook), for System.
+//     TestExchanges_AJobGivenUpForLossesIsCountedForTheNodeThatLostIt.
 //
 //   - The core holds work only while its node says it moves: work held that the status says has not
 //     moved for MovementWindow, past every window the node judges its own work by, is stopped and
@@ -190,8 +197,9 @@
 //     and lost the work it held in memory (D238 §3), whether or not the core started again too: at
 //     each hello every job given to another start of its node learns so at once (ErrNodeRestarted),
 //     no broken invariant, nothing is sent to stop what it no longer has, and each handler answers
-//     it as work lost, an attempt's failure and never the file's (D248). The start kept with the attempt in cache.db is
-//     the one way a restart is known. TestHello_ANodeThatStartedAgainInterruptsTheJobsWaitingOnIt,
+//     it as work lost, costing no attempt and never the file's (D248, D640). The start kept with the
+//     attempt in cache.db is the one way a restart is known.
+//     TestHello_ANodeThatStartedAgainInterruptsTheJobsWaitingOnIt,
 //     TestHello_ANodeThatStartedAgainWithTheCoreInterruptsTheWorkItsLastStartWasGiven,
 //     TestLoad_AnAttemptKeptThroughARestartKeepsTheStartOfItsNode,
 //     TestExchange_ANodeThatStartedAgainEndsTheWaitOfItsJobsOnly.

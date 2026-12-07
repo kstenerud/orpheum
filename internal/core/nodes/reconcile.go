@@ -170,3 +170,27 @@ func (all *Exchanges) BrokenInvariants(nodeID int64) int {
 	defer all.mutex.Unlock()
 	return all.brokenInvariants[nodeID]
 }
+
+// LossesGivenUp counts a job the queue gave up once its node lost its work
+// jobqueue.LossesInARowGivenUp times in a row against the node holding its last attempt, still held
+// as the queue settles it: the queue's hook (jobs.Queue.OnLossesGivenUp, D640).
+func (all *Exchanges) LossesGivenUp(_ context.Context, jobID int64) {
+	counted := map[int64]bool{}
+	for _, attempt := range all.attemptsOfJob(jobID) {
+		if counted[attempt.NodeID] {
+			continue
+		}
+		counted[attempt.NodeID] = true
+		all.mutex.Lock()
+		all.givenUpForLosses[attempt.NodeID]++
+		all.mutex.Unlock()
+	}
+}
+
+// GivenUpForLosses is how many jobs this core gave up once a node lost their work
+// jobqueue.LossesInARowGivenUp times in a row, for the System page (D640).
+func (all *Exchanges) GivenUpForLosses(nodeID int64) int {
+	all.mutex.Lock()
+	defer all.mutex.Unlock()
+	return all.givenUpForLosses[nodeID]
+}
