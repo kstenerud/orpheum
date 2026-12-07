@@ -4,6 +4,7 @@ package agent
 
 import (
 	"context"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -400,4 +401,48 @@ func statusUntil(
 	}
 	t.Fatal("no status held")
 	return nodeproto.Status{}
+}
+
+// endingEarlyScanner lists and examines nothing, each ending early on an error that names a file.
+type endingEarlyScanner struct{}
+
+func (endingEarlyScanner) List(
+	context.Context, *confine.MediaRoot, nodeproto.List, func() error,
+) ([]nodeproto.ScanRecord, error) {
+	return nil, &fs.PathError{Op: "readdirent", Path: "/media/secret-folder/a.mkv", Err: fs.ErrPermission}
+}
+
+func (endingEarlyScanner) Examine(
+	context.Context, *confine.MediaRoot, []nodeproto.ExamineFile, func() error,
+) ([]nodeproto.ScanRecord, error) {
+	return nil, &fs.PathError{Op: "open", Path: "/media/secret-folder/a.mkv", Err: fs.ErrPermission}
+}
+
+// A listing or an examining that ends early is logged at warn by the folder's id with a cause naming
+// no path, and the path and the whole error at debug alone, as a refused one is
+// (refused-roots-2026-12-07 R31).
+func TestAgent_AListingOrExaminingEndedEarlyNamesNoPathAboveDebug(t *testing.T) {
+	t.Parallel()
+	core, socket := startFakeCore(t)
+	logged := &testutil.Log{}
+	root, _ := startAgentWithWorkers(t, socket, Workers{
+		Scanner: endingEarlyScanner{}, Artworker: fakeArtworker{}, Subtitler: fakeSubtitler{},
+		ThroughReader: fakeThroughReader{}, ChunkMaker: fakeChunkMaker{},
+	}, func(node *Agent) {
+		node.logger = slog.New(slog.NewTextHandler(logged, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	})
+	movies := libraryFolderTree(t, root.Path())
+	core.commands <- nodeproto.Command{CommandSeq: 1, JobID: 1, Work: nodeproto.Work{
+		Type: nodeproto.CommandList, List: &nodeproto.List{RootPath: movies, Path: "."},
+	}}
+	testutil.Receive(t, core.scans, "the listing ended early")
+	core.commands <- nodeproto.Command{CommandSeq: 2, JobID: 2, Work: nodeproto.Work{
+		Type: nodeproto.CommandExamine, Examine: &nodeproto.Examine{RootPath: movies},
+	}}
+	testutil.Receive(t, core.scans, "the examining ended early")
+	for _, event := range []string{"listingEndedEarly", "examiningEndedEarly"} {
+		logged.AwaitEvent(t, event, "level=DEBUG", "secret-folder")
+		logged.AwaitEvent(t, event, "level=WARN", "permission denied")
+		testutil.RequirePathOnlyAtDebug(t, logged.String(), event, "secret-folder", "rootId=0 ")
+	}
 }

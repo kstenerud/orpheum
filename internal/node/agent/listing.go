@@ -62,6 +62,15 @@ func pathlessCause(err error) string {
 	return "the folder could not be opened"
 }
 
+// pathlessEnd is what ended a listing or an examining early, said with no path in it: the failed
+// operation and the system's error without the path it names, else only that its debug line says.
+func pathlessEnd(err error) string {
+	if pathErr, isPathError := errors.AsType[*fs.PathError](err); isPathError {
+		return pathErr.Op + ": " + pathErr.Err.Error()
+	}
+	return "an error its debug line holds"
+}
+
 // gateRootOf is the configured root holding path, by which the disk gate keys a reading of it, so
 // one stuck share holds one reading however many library folders it holds; path itself when no
 // root holds it.
@@ -128,7 +137,9 @@ func (agent *Agent) runList(ctx context.Context, command nodeproto.List, between
 	if err != nil && ctx.Err() == nil {
 		agent.logger.WarnContext(ctx, "a listing ended early",
 			slogx.EventKey, "listingEndedEarly", "rootId", agent.rootID(ctx, command.RootPath),
-			"err", err)
+			"cause", pathlessEnd(err))
+		agent.logger.DebugContext(ctx, "the library folder a listing ended early in, and the whole error",
+			slogx.EventKey, "listingEndedEarly", "rootPath", command.RootPath, "err", err)
 	}
 	return nodeproto.Listing{Records: records}
 }
@@ -158,7 +169,9 @@ func (agent *Agent) examineWork(
 			if err != nil && jobCtx.Err() == nil {
 				agent.logger.WarnContext(ctx, "an examining ended early",
 					slogx.EventKey, "examiningEndedEarly",
-					"rootId", agent.rootID(ctx, command.RootPath), "err", err)
+					"rootId", agent.rootID(ctx, command.RootPath), "cause", pathlessEnd(err))
+				agent.logger.DebugContext(ctx, "the library folder an examining ended early in, and the whole error",
+					slogx.EventKey, "examiningEndedEarly", "rootPath", command.RootPath, "err", err)
 			}
 			if err == nil {
 				records = append(records, agent.checkChunksOf(jobCtx, command.Files)...)
