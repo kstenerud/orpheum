@@ -6,12 +6,13 @@
  * picture or sound up, stood (play.tsx's PlayHere).
  */
 
+import { LoadFailedAsks } from "@orpheum/player";
 import { use, useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 import { OpenedAsContext } from "./around-file.ts";
 import type { Receiving } from "./cast-receiver.tsx";
 import type { PlayedHereFrom } from "./play-or-send-on.tsx";
-import { mediaBackAfterFailureMs, type TellMediaBack } from "./playback-failure.ts";
+import type { TellMediaBack } from "./playback-failure.ts";
 import {
   openPlayback,
   type AskedAt,
@@ -20,6 +21,7 @@ import {
   type Reopening,
 } from "./play-start-timing.ts";
 import { reopenAtMostEveryMs, type ReopenAt } from "./reopen.ts";
+import { useLatest } from "./latest.ts";
 import { startPositionMsOf } from "./router.ts";
 import { useServices } from "./services.tsx";
 import { useResource, type Resource } from "./use-resource.ts";
@@ -97,48 +99,30 @@ export function shownOf(opened: Resource<Opened>, held: Opened | undefined): Ope
 }
 
 /**
- * How many times a film's opening asks its playback again after a load of it failed for good while
- * the server said the film could be read (the backstop, playback-assembled-once.md phase 3c): a node
- * that went silent and came back, whose chunks answered 503 meanwhile, stopped the film for good.
- */
-export const loadFailedAsksAtMost = 3;
-
-/**
  * Asks the page's playback again where a load of it failed for good while its film could be read,
- * at most loadFailedAsksAtMost times in its opening: at once after one that played on for
- * reopenAtMostEveryMs, else after a short wait (mediaBackAfterFailureMs), as a film that can be read
- * once its node is back is opened again (mediaBack). Once the bound is spent the player's failure
- * stands.
+ * by the player's backstop (LoadFailedAsks: at most loadFailedAsksAtMost times in its opening, at
+ * once after one that played on for reopenAtMostEveryMs, else after mediaBackAfterFailureMs), as a
+ * film that can be read once its node is back is opened again (mediaBack). Once the bound is spent
+ * the player's failure stands.
  */
 function useLoadFailedAsks(reopenAt: (at: ReopenAt) => void): (at: ReopenAt) => void {
-  const asksRef = useRef(0);
-  const lastMsRef = useRef<number | undefined>(undefined);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(
-    () => () => {
-      clearTimeout(timerRef.current);
-    },
-    [],
-  );
-  return useCallback(
-    (at: ReopenAt): void => {
-      if (asksRef.current >= loadFailedAsksAtMost || timerRef.current !== undefined) {
-        return;
-      }
-      asksRef.current += 1;
-      const lastMs = lastMsRef.current;
-      const hasPlayedOn = lastMs === undefined || performance.now() - lastMs >= reopenAtMostEveryMs;
-      timerRef.current = setTimeout(
-        () => {
-          timerRef.current = undefined;
-          lastMsRef.current = performance.now();
-          reopenAt(at);
-        },
-        hasPlayedOn ? 0 : mediaBackAfterFailureMs,
-      );
-    },
-    [reopenAt],
-  );
+  const reopenAtNow = useLatest(reopenAt);
+  const asksRef = useRef<LoadFailedAsks | undefined>(undefined);
+  useEffect(() => {
+    const asks = new LoadFailedAsks(
+      () => performance.now(),
+      (at) => {
+        reopenAtNow.current(at);
+      },
+    );
+    asksRef.current = asks;
+    return () => {
+      asks.stop();
+    };
+  }, [reopenAtNow]);
+  return useCallback((at: ReopenAt): void => {
+    asksRef.current?.failed(at);
+  }, []);
 }
 
 /**

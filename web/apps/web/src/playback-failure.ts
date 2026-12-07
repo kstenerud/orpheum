@@ -126,8 +126,8 @@ export const mediaBackWaitSeconds = 20;
 /** How long after an answer that it still cannot be read the player asks again. */
 export const mediaBackAskAgainMs = 2_000;
 
-// How long after an ask that failed the player asks again: the SDK's, which the player's playback
-// session waits too before it asks again for a playback whose load failed again (LoadFailedAsks).
+// How long after an ask that failed the player asks again: the SDK's, which the player's backstop
+// waits too before it asks again for a playback whose load failed again (LoadFailedAsks).
 export { mediaBackAfterFailureMs };
 
 /**

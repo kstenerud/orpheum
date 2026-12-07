@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import type { PlaybackFailure } from "@orpheum/player";
+import { loadFailedAsksAtMost, type PlaybackFailure } from "@orpheum/player";
 import { reportFailure, reportsSentMost, sendFailuresTo, type FailureFacts } from "@orpheum/sdk";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -15,7 +15,6 @@ import {
   mediaBackWaitSeconds,
   usePlaybackFailure,
 } from "./playback-failure.ts";
-import { loadFailedAsksAtMost } from "./play-opened.ts";
 import { Play, PlayView } from "./play.tsx";
 import type { ReopenAt } from "./reopen.ts";
 import {

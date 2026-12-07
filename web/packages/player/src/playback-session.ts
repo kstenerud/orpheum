@@ -95,12 +95,6 @@ export interface PlaybackSessionOptions {
   /** Where in the film the decided playback starts, in milliseconds, by why it was asked: the view's. */
   readonly startAtMs: (decision: PlaybackDecision, asked: SessionAsk) => number;
   /**
-   * Whether each start is told to the report assembly as a resume: its seek there is not the
-   * person's, and is made by the assembly where the player does not start there itself
-   * (seekWhereItResumes), as the web's page's own file played as it is. Else no start is.
-   */
-  readonly isStartAResume?: boolean | undefined;
-  /**
    * How the view asks for its playback where it asks itself, each ask and its waits: the web's page,
    * through its Watching, whose warm-ups and preload outlive a session (risk 2 of phase 3c). Where
    * none, the session asks by askOnce, its first by firstDecision, and waits a reopen out itself
@@ -555,7 +549,7 @@ export class PlaybackSession {
       video,
       {
         mediaToken,
-        resumePositionMs: this.options.isStartAResume === true ? startPositionMs : 0,
+        resumePositionMs: 0,
         startPositionMs,
         readLinkKbps: player.readLinkKbps,
         hasFailed: player.hasFailed,

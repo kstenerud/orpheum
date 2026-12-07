@@ -78,12 +78,9 @@ function openedAsAsked(
  * sound up, or its film could not be read and can again. */
 export type ReopenCause = "playbackGone" | "ownPictureGivenUp" | "ownSoundGivenUp" | "mediaBack";
 
-/**
- * Why a playback is opened again in place of the film's own picture or sound, copied, given up: the
- * twin is offered in place of the picture (D323 §2), the sound the server makes in place of the
- * sound (D533 §2).
- */
-export type CopyGivenUpCause = Extract<ReopenCause, "ownPictureGivenUp" | "ownSoundGivenUp">;
+// Why a playback is opened again in place of the film's own picture or sound given up: the
+// player's, whose whenCopyGivenUp tells it.
+export type { CopyGivenUpCause } from "@orpheum/player";
 
 /**
  * A playback opened again from where it was: the server lost it, or its player gave the film's own

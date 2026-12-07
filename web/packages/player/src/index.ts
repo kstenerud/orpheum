@@ -166,7 +166,7 @@ export {
   type StartingOptions,
   type ViewsPlayer,
 } from "./playback-session.ts";
-export { loadFailedAsksAtMost } from "./load-failed-asks.ts";
+export { LoadFailedAsks, loadFailedAsksAtMost } from "./load-failed-asks.ts";
 export { watchPersonsPause, whenCopyGivenUp, type CopyGivenUpCause } from "./persons-pause.ts";
 export { PlayerSeen } from "./player-seen.ts";
 export type {
