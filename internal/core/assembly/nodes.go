@@ -193,7 +193,7 @@ func askForAPassOnNewFiles(ingester *library.Ingester, passes passOwer) {
 func openExchanges(channel Nodes, parts Parts) *nodes.Exchanges {
 	exchanges := nodes.NewExchanges(nodes.ExchangeParts{
 		Sender: channel, Clock: parts.Clock, Random: parts.Random, Logger: parts.Logger, Cache: parts.Cache,
-		Settings: parts.Settings, MaxSilence: nodeWorkMaxSilence, Rooms: channel,
+		Settings: parts.Settings, Rooms: channel,
 	})
 	channel.SetResultSink(exchanges)
 	channel.SetTrickplaySheets(exchanges)

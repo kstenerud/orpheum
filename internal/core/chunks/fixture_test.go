@@ -362,7 +362,7 @@ func chunksFixture(t *testing.T, queue fixtureQueue, node fakeNode) (*Service, *
 		Loudness:    fakeLoudness{},
 		ReadThrough: reader, Logger: slog.New(slog.DiscardHandler), Clock: clockSource,
 		Exchanges: nodestest.NewExchanges(t, nodes.ExchangeParts{
-			Sender: node, Rooms: node, Clock: clockSource, Cache: cache, Settings: seeded, MaxSilence: time.Hour,
+			Sender: node, Rooms: node, Clock: clockSource, Cache: cache, Settings: seeded,
 		}),
 	})
 	return service, reader

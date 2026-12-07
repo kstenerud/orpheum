@@ -22,6 +22,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings/settingstest"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/jobqueue"
+	"github.com/kstenerud/orpheum/internal/store/storetest"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
@@ -371,22 +372,56 @@ func TestStatus_IsReconciledWithWhatTheNodeWasGivenButForCommandsOnTheirWay(t *t
 }
 
 // An attempt given to a node whose command is not queued yet, its job's assignment still being
-// recorded, is on its way to a status, which cannot have taken it; for unsentGrace at most, after which
-// one never queued is judged as any other (the M2 acceptance under check-pr's load, 2026-10-08).
-func TestStatus_JudgesNoAttemptWhoseCommandIsNotQueuedYet(t *testing.T) {
+// recorded, is judged by no status, which cannot have taken it: its lease, from when it was given, is
+// its one bound, as for any attempt its node does not list. One never queued is lost, the node
+// still connected, only once the lease lapses (the M2 acceptance under check-pr's load lost a scan
+// to a status so, 2026-10-08; B3 of node-work-design-2026-12-07).
+func TestStatus_JudgesNoAttemptWhoseCommandIsNotQueuedYetUntilItsLeaseLapses(t *testing.T) {
 	t.Parallel()
-	harness := newFixture(t, time.Millisecond)
-	sink := &recordingResultSink{}
-	harness.service.SetResultSink(sink)
+	harness := startCore(t, newFixture(t, time.Millisecond), storetest.OpenCache(t))
 	reply := harness.hello(t, nodeproto.Hello{Name: "local"})
-	harness.service.WillSend(reply.NodeID, "being assigned")
+	run := nodeproto.Command{
+		Work: nodeproto.Work{Type: nodeproto.CommandMakeChunks, MakeChunks: &nodeproto.MakeChunks{}},
+	}
+	// Assigned, and not handed over: the job's assignment is being recorded, its command not queued.
+	if assigned := harness.exchanges.Assign(t.Context(), reply.NodeID, jobs.Job{ID: 7, Kind: jobs.KindMakeChunks},
+		run); !jobqueue.IsAssigned(assigned) {
+		t.Fatalf("Assign answered %v, want job 7 assigned", assigned)
+	}
+	tick := make(chan time.Time)
+	go harness.exchanges.Watch(t.Context(), tick)
+	lease := leaseFor(silentAfter)
+	for range 2 {
+		harness.postStatus(t, reply.NodeID, nodeproto.Status{})
+		harness.clock.Advance(lease/2 - time.Second)
+		tick <- time.Time{}
+	}
+	tick <- time.Time{} // the last tick's settling is done once this one is taken
+	select {
+	case answer := <-harness.resolved:
+		t.Fatalf("job 7, its command not queued, was resolved with %v within its lease", answer)
+	default:
+	}
 	harness.postStatus(t, reply.NodeID, nodeproto.Status{})
-	harness.clock.Advance(unsentGrace)
-	harness.postStatus(t, reply.NodeID, nodeproto.Status{})
-	if len(sink.reconciled) != 2 || !sink.reconciled[0].onTheirWay["being assigned"] ||
-		sink.reconciled[1].onTheirWay["being assigned"] {
-		t.Errorf("reconciled %+v; want the attempt on its way, then judged once unsentGrace has passed",
-			sink.reconciled)
+	harness.clock.Advance(2 * time.Second)
+	tick <- time.Time{}
+	if answer := testutil.Receive(t, harness.resolved, "job 7's answer"); !errors.Is(answer, ErrWorkLost) {
+		t.Errorf("job 7, never queued, its lease lapsed, its node connected, was resolved with %v; want it lost",
+			answer)
+	}
+}
+
+// The lease on an attempt is three of its node's status intervals, whatever nodeSilentAfterSeconds
+// is, so a status lost or late lapses none (cut-a §4): thirty seconds at its starting value.
+func TestLeaseFor_IsThreeOfTheNodesStatusIntervals(t *testing.T) {
+	t.Parallel()
+	for _, after := range []time.Duration{3 * time.Second, silentAfter, 100 * time.Second, 24 * time.Hour} {
+		if lease, want := leaseFor(after), 3*time.Duration(StatusEveryFor(after))*time.Second; lease != want {
+			t.Errorf("silent after %s: a lease of %s; want three status intervals, %s", after, lease, want)
+		}
+	}
+	if lease := leaseFor(silentAfter); lease != 30*time.Second {
+		t.Errorf("a lease of %s at nodeSilentAfterSeconds' starting value; want 30s", lease)
 	}
 }
 

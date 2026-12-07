@@ -6,7 +6,6 @@ import (
 	"crypto/rand"
 	"log/slog"
 	"testing"
-	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/core/settings/settingstest"
@@ -27,9 +26,6 @@ func NewExchanges(tb testing.TB, parts nodes.ExchangeParts) *nodes.Exchanges {
 	}
 	if parts.Logger == nil {
 		parts.Logger = slog.New(slog.DiscardHandler)
-	}
-	if parts.MaxSilence == 0 {
-		parts.MaxSilence = time.Minute
 	}
 	if parts.Cache == nil {
 		parts.Cache = storetest.OpenCache(tb)

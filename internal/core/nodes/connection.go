@@ -26,13 +26,10 @@ type connectedNode struct {
 	// node's though it has not acknowledged it yet.
 	deliveredThrough int64
 	// seqByToken is the last command sent for each attempt, its work or its cancel, until the
-	// node's status says it took it: the reconciliation judges no attempt whose command is on its way.
+	// node's status says it took it: the reconciliation counts no attempt whose command is on its
+	// way as work no job was given.
 	seqByToken map[string]int64
-	// unsentSince is when each attempt given to the node whose command is not queued yet was given:
-	// its job is recorded assigned first, which a busy database makes slow, and a status meanwhile
-	// cannot have taken it (WillSend).
-	unsentSince map[string]time.Time
-	wake        chan struct{}
+	wake       chan struct{}
 	// areWatchedFoldersChanged is whether the library folders it watches may have changed since a poll
 	// last answered it: the next answers at once, naming them (WatchedFoldersChanged).
 	areWatchedFoldersChanged bool

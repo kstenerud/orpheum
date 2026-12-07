@@ -41,8 +41,6 @@ type recordingSender struct {
 	withdrawn []string
 	// startID is the start its last hello named.
 	startID string
-	// willSend are the attempts said to be on their way before their commands were queued, by token.
-	willSend []string
 	// onWithdraw, when set, runs at the next withdrawal, once: what happens while a stop is sent.
 	onWithdraw func()
 }
@@ -81,13 +79,9 @@ func (sender *recordingSender) Send(_ context.Context, _ int64, command nodeprot
 
 func (sender *recordingSender) Enqueue(_ int64, command nodeproto.Command) { sender.sent <- command }
 
-func (sender *recordingSender) WillSend(_ int64, token string) {
-	sender.willSend = append(sender.willSend, token)
-}
-
-func (sender *recordingSender) Unanswered(_ context.Context, _ int64, err error) error {
+func (sender *recordingSender) Unanswered(_ context.Context, nodeID int64, err error) error {
 	if sender.isGone {
-		return errors.Join(errParked, err)
+		return jobs.ParkOnNode(nodeID, time.Time{}, errors.Join(errParked, err))
 	}
 	return err
 }
@@ -225,25 +219,25 @@ func TestExchange_AResultReachesTheJobThatAskedAndAFinishedOneIsNotCancelled(t *
 	bench.wantNothingSent(t, "a finished job has nothing to stop")
 }
 
-// A silence that runs out tells the node to stop the work. It is ErrNodeSilent, naming the work,
-// and parks the job only when the node went away.
+// A lease that lapses tells the node to stop the work and names it: the job is parked, ErrNodeSilent,
+// when its node went away, and is lost, ErrWorkLost, when the node is connected and does not list it.
 func TestExchange_ASilenceTellsTheNodeToStopAndParksOnlyWhenItWentAway(t *testing.T) {
 	t.Parallel()
 	for _, isGone := range []bool{false, true} {
 		bench := newExchanges(t)
-		bench.sender.isGone = isGone
 		resolved := make(answers, 1)
 		bench.exchanges.Handle(jobs.KindMakeChunks, assignedRun(resolved, nil))
 		sent := bench.assign(t)
+		bench.sender.isGone = isGone // gone after it was given the work
 		tick := make(chan time.Time)
 		go bench.exchanges.Watch(t.Context(), tick)
 		bench.now.Advance(2 * time.Minute)
 		tick <- time.Time{}
 		err := testutil.Receive(t, resolved, "job 7's answer")
-		if !errors.Is(err, nodes.ErrNodeSilent) || !strings.Contains(err.Error(), "make_chunks job 7") ||
-			errors.Is(err, errParked) != isGone {
-			t.Errorf("a silence, the node gone %v: %v; want ErrNodeSilent naming the work, parked only when gone",
-				isGone, err)
+		if errors.Is(err, nodes.ErrNodeSilent) != isGone || errors.Is(err, nodes.ErrWorkLost) == isGone ||
+			!strings.Contains(err.Error(), "make_chunks job 7") || errors.Is(err, errParked) != isGone {
+			t.Errorf("a lapse, the node gone %v: %v; want it naming the work, ErrNodeSilent and parked when gone, "+
+				"ErrWorkLost otherwise", isGone, err)
 		}
 		bench.wantToldToStop(t, sent)
 	}

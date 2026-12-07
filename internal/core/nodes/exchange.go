@@ -82,15 +82,13 @@ func (resources Resources) deviceOf(work nodeproto.Work) string {
 // the core's clock, and the node told to stop on every way out that leaves it working
 // (audit-2026-09-30 §3).
 type Exchanges struct {
-	sender     Sender
-	rooms      Rooms
-	unsent     Unsent
-	clock      clock.Clock
-	random     io.Reader
-	logger     *slog.Logger
-	cache      *store.Cache
-	settings   Settings
-	maxSilence time.Duration
+	sender   Sender
+	rooms    Rooms
+	clock    clock.Clock
+	random   io.Reader
+	logger   *slog.Logger
+	cache    *store.Cache
+	settings Settings
 
 	mutex     sync.Mutex
 	recorders map[nodeproto.CommandType]Recorder // guarded by mutex
@@ -102,8 +100,8 @@ type Exchanges struct {
 	// brokenInvariants counts, by node, the differences reconciled between what it was given and held.
 	brokenInvariants map[int64]int // guarded by mutex
 	// stopping are the attempts the core told their node to stop, a bump's or a cancel's, by token,
-	// with when: until the node no longer holds one, or stoppingGrace has passed, its holding it is
-	// its cancel on its way, not work no job wants (Reconcile).
+	// with when: until the node no longer holds one, or one lease has passed (leaseFor), its holding
+	// it is its cancel on its way, not work no job wants (Reconcile).
 	stopping    map[string]time.Time // guarded by mutex
 	disks       DiskStalls           // guarded by mutex
 	quickPasses QuickPasses          // guarded by mutex
@@ -130,17 +128,8 @@ type ExchangeParts struct {
 	// Cache keeps the attempts given to nodes through a restart.
 	Cache    *store.Cache
 	Settings Settings
-	// MaxSilence is how long an assigned job's node may say nothing of it before it is unanswered.
-	MaxSilence time.Duration
 	// Rooms are what each node can run at once: Service.
 	Rooms Rooms
-}
-
-// Unsent is a Sender that hears that the command of attempt token will be queued for a node once
-// its job is recorded assigned: until then, or unsentGrace, no status judges it lost
-// (Service.WillSend). A Sender that is not hears nothing.
-type Unsent interface {
-	WillSend(nodeID int64, token string)
 }
 
 // Recorder records what a node's result on one kind of work establishes, by the content its echoed
@@ -212,11 +201,9 @@ var ErrNodeRestarted = fmt.Errorf("the node started again: %w", ErrWorkLost)
 
 // NewExchanges returns the exchanges with nodes.
 func NewExchanges(parts ExchangeParts) *Exchanges {
-	unsent, _ := parts.Sender.(Unsent) //nolint:errcheck // a Sender that is not Unsent hears nothing
 	return &Exchanges{
-		unsent: unsent,
 		sender: parts.Sender, clock: parts.Clock, random: parts.Random, logger: parts.Logger, cache: parts.Cache,
-		settings: parts.Settings, maxSilence: parts.MaxSilence, rooms: parts.Rooms,
+		settings: parts.Settings, rooms: parts.Rooms,
 		recorders: make(map[nodeproto.CommandType]Recorder),
 		attempts:  map[string]*heldAttempt{}, assignees: map[jobs.Kind]Assignee{}, heldBackUntil: map[int64]time.Time{},
 		measuringUntil:   map[int64]time.Time{},

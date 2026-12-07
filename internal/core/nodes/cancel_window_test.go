@@ -84,9 +84,11 @@ type cancellingSender struct {
 	cancel func()
 }
 
-func (sender *cancellingSender) WillSend(nodeID int64, token string) {
-	sender.recordingSender.WillSend(nodeID, token)
+// StartOf is asked as the attempt is made, after Exchanges.Cancelled could look for it and before
+// Assign keeps it.
+func (sender *cancellingSender) StartOf(nodeID int64) string {
 	sender.cancel()
+	return sender.recordingSender.StartOf(nodeID)
 }
 
 // A job cancelled while its handler gives it to a node, after the queue's cancel hook
@@ -115,9 +117,13 @@ func TestAssign_AnAttemptKeptAsItsJobIsCancelledIsForgotten(t *testing.T) {
 		t.Errorf("Assign answered %v for a job cancelled as it was given, want the cancel", answer)
 	}
 	// The runner drops the answer of a cancelled job: no HandOver. Nothing is sent, and the node's
-	// status lists nothing held; past unsentGrace the core reconciles what is kept as lost work.
+	// status lists nothing held; past its lease the core settles what is kept as lost work.
 	bench.now.Advance(2 * time.Minute)
 	exchanges.Reconcile(t.Context(), 1, nil, nil)
+	tick := make(chan time.Time)
+	go exchanges.Watch(t.Context(), tick)
+	tick <- time.Time{}
+	tick <- time.Time{} // the first tick's settling is done once the second is taken
 	if broken := exchanges.BrokenInvariants(1); broken != 0 {
 		t.Errorf("a cancelled job the node was never sent left an attempt kept, reconciled as %d broken "+
 			"invariant(s): it filled the node's window until then", broken)

@@ -126,16 +126,23 @@ func receivedAlready(resolved answers) (bool, error) {
 }
 
 // A node whose own code failed running a job says so: the attempt fails like any other, tried
-// An attempt is said to be on its way before it is kept, so a status that comes before its command
-// is queued, its job's assignment still being recorded, does not judge it lost.
-func TestAssign_SaysAnAttemptIsOnItsWayBeforeItsCommandIsQueued(t *testing.T) {
+// An attempt is kept, its lease running, before its command is queued, so a status that comes before
+// then, its job's assignment still being recorded, does not judge it lost: only its lease lapsing does.
+func TestAssign_AnAttemptIsNotJudgedByAStatusBeforeItsCommandIsQueued(t *testing.T) {
 	t.Parallel()
 	bench := newExchanges(t)
-	bench.exchanges.Handle(jobs.KindMakeChunks, assignedRun(make(answers, 1), nil))
-	sent := bench.assign(t)
-	if !slices.Equal(bench.sender.willSend, []string{sent.AttemptToken}) {
-		t.Errorf("the attempts said to be on their way are %v, want the one sent, %s", bench.sender.willSend,
-			sent.AttemptToken)
+	resolved := make(answers, 1)
+	bench.exchanges.Handle(jobs.KindMakeChunks, assignedRun(resolved, nil))
+	answer := bench.exchanges.Assign(t.Context(), 1, jobs.Job{ID: 7, Kind: jobs.KindMakeChunks}, runCommand)
+	if !jobqueue.IsAssigned(answer) {
+		t.Fatalf("Assign answered %v, want the job assigned", answer)
+	}
+	bench.exchanges.Reconcile(t.Context(), 1, nil, nil)
+	if isResolved, settled := receivedAlready(resolved); isResolved {
+		t.Errorf("job 7, its command not queued yet, was resolved with %v by a status; want it kept", settled)
+	}
+	if count := bench.exchanges.BrokenInvariants(1); count != 0 {
+		t.Errorf("%d broken invariants for an attempt whose command is not queued yet; want none", count)
 	}
 }
 
@@ -211,6 +218,11 @@ func TestLoad_AnAttemptKeptThroughARestartKeepsTheStartOfItsNode(t *testing.T) {
 	}
 	held := []nodeproto.HeldAttempt{{JobID: 8, AttemptToken: second.AttemptToken, State: nodeproto.HeldRunning}}
 	restarted.Reconcile(t.Context(), 1, held, nil)
+	tick := make(chan time.Time)
+	go restarted.Watch(t.Context(), tick)
+	bench.now.Advance(30 * time.Second) // one lease from the restart, which heard of each attempt kept
+	restarted.Reconcile(t.Context(), 1, held, nil)
+	tick <- time.Time{}
 	if lost := testutil.Receive(t, resolved, "the lost attempt's answer"); !errors.Is(lost, nodes.ErrWorkLost) ||
 		errors.Is(lost, nodes.ErrNodeRestarted) {
 		t.Errorf("an attempt its node's same start does not hold was resolved with %v; want it lost", lost)
@@ -301,8 +313,8 @@ func TestDeliver_AResultBeforeItsKindIsResolvedIsNotTaken(t *testing.T) {
 	}
 }
 
-// An assigned job its node says nothing of for the silence limit is unanswered, and the node told
-// to stop; its progress keeps it heard of; progress its kind refuses ends it, the node told to stop.
+// An assigned job its node says nothing of for its lease is unanswered, lost, its node connected, and
+// the node told to stop; its progress keeps it heard of; progress its kind refuses ends it, the node told to stop.
 func TestWatch_ASilentAttemptIsUnansweredAndProgressKeepsItHeard(t *testing.T) {
 	t.Parallel()
 	bench := newExchanges(t)
@@ -328,8 +340,8 @@ func TestWatch_ASilentAttemptIsUnansweredAndProgressKeepsItHeard(t *testing.T) {
 	}
 	bench.now.Advance(2 * time.Minute)
 	tick <- time.Time{}
-	if answer := testutil.Receive(t, resolved, "job 7's answer"); !errors.Is(answer, nodes.ErrNodeSilent) {
-		t.Errorf("a silent attempt was resolved with %v, want ErrNodeSilent", answer)
+	if answer := testutil.Receive(t, resolved, "job 7's answer"); !errors.Is(answer, nodes.ErrWorkLost) {
+		t.Errorf("a silent attempt, its node connected, was resolved with %v, want ErrWorkLost", answer)
 	}
 	if stop := testutil.Receive(t, bench.sender.sent, "the cancel"); stop.Type != nodeproto.CommandCancel ||
 		stop.AttemptToken != sent.AttemptToken {
@@ -376,9 +388,9 @@ func TestCancelledAndInterrupt_EndTheAttemptsOfTheirJobAndNode(t *testing.T) {
 }
 
 // The core reconciles what it gave a node with what the node's status says it holds (D234 §6): an
-// attempt held is heard of, its job adopted; one not held, whose command the node took, is lost, a
-// broken invariant counted, its job resolved as the tool's failure; one still on its way is not
-// judged; work held that no job was given is a broken invariant too, and the node told to drop it;
+// attempt held is heard of, its job adopted; one not held, its command taken or on its way, is judged
+// by no status, and lost when its lease lapses, a broken invariant counted, its job resolved as the
+// tool's failure; work held that no job was given is a broken invariant too, and the node told to drop it;
 // work whose result is on its way is left to it.
 func TestReconcile_ReconcilesWhatANodeWasGivenWithWhatItHolds(t *testing.T) {
 	t.Parallel()
@@ -409,8 +421,19 @@ func TestReconcile_ReconcilesWhatANodeWasGivenWithWhatItHolds(t *testing.T) {
 		t.Fatalf("%d broken invariants before any, want none", count)
 	}
 	bench.exchanges.Reconcile(t.Context(), 1, nil, nil)
+	tick <- time.Time{} // the status's own judging is done once the tick is taken
+	if isResolved, answer := receivedAlready(resolved); isResolved {
+		t.Fatalf("job 7, not listed by one status, was resolved with %v; want it judged by its lease alone", answer)
+	}
+	bench.now.Advance(30 * time.Second) // one lease since a status last listed it
+	tick <- time.Time{}
 	if answer := testutil.Receive(t, resolved, "job 7's answer"); !errors.Is(answer, nodes.ErrWorkLost) {
 		t.Errorf("job 7, its node not holding it, was resolved with %v, want ErrWorkLost", answer)
+	}
+	// A lapse tells the node to stop the attempt, in case it took it late, as a silence did.
+	if stop := testutil.Receive(t, bench.sender.sent, "the lapsed attempt's cancel"); stop.Type !=
+		nodeproto.CommandCancel || stop.AttemptToken != sent.AttemptToken {
+		t.Errorf("the node was sent %+v, want told to stop job 7's lapsed attempt", stop)
 	}
 	stray := []nodeproto.HeldAttempt{
 		{JobID: 9, AttemptToken: "stray", State: nodeproto.HeldRunning},

@@ -7,19 +7,22 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/jobqueue"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
-// Reconcile reconciles the jobs given to a node with what its status says it holds (D234 §6), judging no
-// attempt whose command, onTheirWay, the node has not taken yet. An attempt it holds is heard of, its
-// job adopted (S82). One it does not hold, waiting, running or with its result on its way, is lost: one
-// given to another start of the node was interrupted at its hello (Interrupt), so this is a broken
-// invariant, logged and counted, and its job resolved as the tool's failure, tried again. One
-// it holds that the core did not give it, or no longer wants, is a broken invariant too, and the
-// node is told to drop it (S91, G4); one whose result is on its way is left to it. One the node says
-// has not moved for MovementWindow is stopped, as a stall (ErrNotMoving): the core holds work only
-// while it moves, waiting work moving as the work ahead of it does (D233 §5).
+// Reconcile reconciles the jobs given to a node with what its status says it holds (D234 §6). An
+// attempt it lists, waiting, running, paused or with its result on its way, is heard of, its lease
+// renewed and its job adopted (S82). One it does not list is judged by nothing here: its lease, not
+// renewed, lapses one lease after the node last listed it, or after it was given, and Watch settles
+// it then, the same whether its command was on its way or taken (B3 of node-work-design-2026-12-07).
+// One it holds that the core did not give it, or no longer wants, is a broken invariant, and the node
+// is told to drop it (S91, G4), unless its command is on its way (onTheirWay) or the core told the
+// node to stop it less than one lease ago; one whose result is on its way is left to it. One the node
+// says has not moved for MovementWindow is stopped, as a stall (ErrNotMoving): the core holds work
+// only while it moves, waiting work moving as the work ahead of it does (D233 §5).
 func (all *Exchanges) Reconcile(
 	ctx context.Context, nodeID int64, held []nodeproto.HeldAttempt, onTheirWay map[string]bool,
 ) {
@@ -28,9 +31,10 @@ func (all *Exchanges) Reconcile(
 		heldByToken[each.AttemptToken] = each
 	}
 	now := all.clock.Now()
+	lease := all.lease(ctx)
 	all.mutex.Lock()
-	unknown := all.unknownHeld(held, onTheirWay, now)
-	all.forgetStopped(heldByToken, now)
+	unknown := all.unknownHeld(held, onTheirWay, now, lease)
+	all.forgetStopped(heldByToken, now, lease)
 	for token, attempt := range all.attempts {
 		if each, isHeld := heldByToken[token]; isHeld && attempt.NodeID == nodeID {
 			attempt.lastHeard = now
@@ -40,13 +44,6 @@ func (all *Exchanges) Reconcile(
 		}
 	}
 	all.mutex.Unlock()
-	all.unanswered(ctx, func(attempt heldAttempt) bool {
-		_, isHeld := heldByToken[attempt.Token]
-		return attempt.NodeID == nodeID && !isHeld && !onTheirWay[attempt.Token]
-	}, func(attempt Attempt) error {
-		all.brokeAnInvariant(ctx, nodeID, "a node does not hold work given to it", attempt.JobID, attempt.Token)
-		return fmt.Errorf("node %d does not hold %s job %d: %w", nodeID, attempt.Kind, attempt.JobID, ErrWorkLost)
-	}, false)
 	all.stopNotMoving(ctx, nodeID, heldByToken)
 	for _, each := range unknown {
 		all.brokeAnInvariant(ctx, nodeID, "a node holds work no job was given, or no job wants", each.JobID,
@@ -56,14 +53,14 @@ func (all *Exchanges) Reconcile(
 }
 
 // unknownHeld are the attempts a node holds that it was not given, are not on their way to it, and
-// it was not told to stop within stoppingGrace; the mutex held.
+// it was not told to stop within one lease; the mutex held.
 func (all *Exchanges) unknownHeld(
-	held []nodeproto.HeldAttempt, onTheirWay map[string]bool, now time.Time,
+	held []nodeproto.HeldAttempt, onTheirWay map[string]bool, now time.Time, lease time.Duration,
 ) []nodeproto.HeldAttempt {
 	var unknown []nodeproto.HeldAttempt
 	for _, each := range held {
 		stoppedAt, isStopping := all.stopping[each.AttemptToken]
-		isStopping = isStopping && now.Sub(stoppedAt) < stoppingGrace
+		isStopping = isStopping && now.Sub(stoppedAt) < lease
 		if _, isGiven := all.attempts[each.AttemptToken]; !isGiven && each.State != nodeproto.HeldEnded &&
 			!onTheirWay[each.AttemptToken] && !isStopping {
 			unknown = append(unknown, each)
@@ -73,20 +70,51 @@ func (all *Exchanges) unknownHeld(
 }
 
 // forgetStopped drops each attempt told to stop that its node no longer holds, has ended, or held
-// past stoppingGrace; the mutex held.
-func (all *Exchanges) forgetStopped(heldByToken map[string]nodeproto.HeldAttempt, now time.Time) {
+// for one lease since; the mutex held.
+func (all *Exchanges) forgetStopped(heldByToken map[string]nodeproto.HeldAttempt, now time.Time, lease time.Duration) {
 	for token, stoppedAt := range all.stopping {
 		if each, isHeld := heldByToken[token]; !isHeld || each.State == nodeproto.HeldEnded ||
-			now.Sub(stoppedAt) >= stoppingGrace {
+			now.Sub(stoppedAt) >= lease {
 			delete(all.stopping, token)
 		}
 	}
 }
 
-// stoppingGrace is how long a node may go on holding an attempt the core told it to stop before
-// its holding it is a broken invariant: a cancel reaches a connected node within a status or two.
-// A bump of a scan's slow read-throughs logged one each time (staging, 2026-10-16).
-const stoppingGrace = 2 * time.Minute
+// lease is how long the core holds an attempt for its node without hearing of it (leaseFor), by
+// nodeSilentAfterSeconds, or its starting value when it cannot be read.
+func (all *Exchanges) lease(ctx context.Context) time.Duration {
+	silentAfter, err := all.settings.Duration(ctx, settings.NodeSilentAfterSeconds)
+	if err != nil {
+		silentAfter = settings.StartingDuration(settings.NodeSilentAfterSeconds)
+		all.logger.WarnContext(ctx, "could not read nodeSilentAfterSeconds for the lease; taking its starting value",
+			slogx.EventKey, "leaseSilentAfterUnreadable", "startingValue", silentAfter.String(), "err", err)
+	}
+	return leaseFor(silentAfter)
+}
+
+// leaseFor is the lease on each attempt a node holds when the core shows a node silent after
+// silentAfter: three of the node's status intervals (StatusEveryFor), so a status lost or late
+// lapses none. Each status that lists the attempt, and each progress on it, renews it; one lapsed
+// is settled (Watch). A node told to stop an attempt may go on listing it for one lease: its cancel
+// reaches a connected node within a status, and the node ends the work within its kill grace.
+func leaseFor(silentAfter time.Duration) time.Duration {
+	return 3 * time.Duration(StatusEveryFor(silentAfter)) * time.Second
+}
+
+// lapsed is the answer to an attempt whose lease lapsed: parked on its node when the node went away
+// (ErrNodeSilent), and otherwise lost (ErrWorkLost, D248), the node connected and not listing it, a
+// broken invariant, logged and counted.
+func (all *Exchanges) lapsed(ctx context.Context, attempt Attempt, lease time.Duration) error {
+	silent := fmt.Errorf("node %d said nothing about %s job %d for its lease of %s: %w", attempt.NodeID,
+		attempt.Kind, attempt.JobID, lease, ErrNodeSilent)
+	parked := all.sender.Unanswered(ctx, attempt.NodeID, silent)
+	if _, isParked := jobqueue.ParkingOf(parked); isParked {
+		return parked
+	}
+	all.brokeAnInvariant(ctx, attempt.NodeID, "a node does not hold work given to it", attempt.JobID, attempt.Token)
+	return fmt.Errorf("node %d has not listed %s job %d for its lease of %s: %w", attempt.NodeID, attempt.Kind,
+		attempt.JobID, lease, ErrWorkLost)
+}
 
 // stopNotMoving stops each attempt the node holds that it says has not moved for MovementWindow,
 // and resolves it as not moving (ErrNotMoving).

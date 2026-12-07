@@ -206,9 +206,10 @@ type Certificates interface {
 var ErrNoPublicName = errors.New("the server has no public name (https.domain) and no discovery, " +
 	"so no certificate to renew")
 
-// nodeWorkMaxSilence is how long running work may go without a word from its node before its job
-// is given up and retried: the node reports at every status tick, and a run of chunks at each chunk.
-const nodeWorkMaxSilence = 5 * time.Minute
+// subtitleConversionMaxSilence is how long a fetched subtitle's conversion waits for its node. The
+// work given to nodes is held by a lease instead (nodes.Exchanges.Watch, phase 3 of
+// node-work-design-2026-12-07), which does not cover this wait: it holds no job.
+const subtitleConversionMaxSilence = 5 * time.Minute
 
 // Build assembles the core's services over parts and wires them to each other, and returns the jobs
 // a stop left running to the queue. It starts nothing: the composition root runs the node channel,

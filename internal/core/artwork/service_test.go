@@ -634,7 +634,11 @@ func TestService_AReEncodeTheNodesStatusNoLongerHoldsIsTriedAgainAsWorkLost(t *t
 	ended := make(chan error, 1)
 	go func() { ended <- bench.run(t, job) }()
 	testutil.Receive(t, bench.node.enqueued, "the artwork command")
+	tick := make(chan time.Time)
+	go bench.service.exchanges.Watch(t.Context(), tick)
 	bench.service.exchanges.Reconcile(t.Context(), fakeNodeID, nil, nil)
+	bench.clock.Advance(30 * time.Second) // its lease, the status not listing it (B3)
+	tick <- time.Time{}
 	err := testutil.Receive(t, ended, "the artwork job to end")
 	if !errors.Is(err, nodes.ErrWorkLost) || errors.Is(err, nodes.ErrNodeRestarted) {
 		t.Errorf("a re-encode the node's status no longer holds ended %v; want it tried again, the work lost", err)

@@ -45,7 +45,6 @@ func startCore(t *testing.T, harness *fixture, cache *store.Cache) core {
 	started.exchanges = NewExchanges(ExchangeParts{
 		Sender: harness.service, Rooms: harness.service, Clock: harness.clock, Random: rand.Reader,
 		Logger: slog.New(slog.NewJSONHandler(started.logged, nil)), Cache: cache, Settings: harness.settings,
-		MaxSilence: time.Minute,
 	})
 	started.exchanges.Handle(jobs.KindMakeChunks, Assignee{
 		Runner: started.resolved,

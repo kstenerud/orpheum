@@ -120,10 +120,8 @@ func (all *Exchanges) Assign(ctx context.Context, nodeID int64, job jobs.Job, co
 		all.giveBackRoom(token)
 		return err
 	}
-	// Kept before its command is queued, it is on its way to a status until then.
-	if all.unsent != nil {
-		all.unsent.WillSend(nodeID, token)
-	}
+	// Kept before its command is queued, its lease runs from now: a status before the node takes the
+	// command judges nothing of it, and its job's assignment is recorded well within one.
 	all.keep(attempt)
 	// A cancel that came as the attempt was kept looked for it before it was: its job's runner hands
 	// nothing over, so the attempt, never sent, is forgotten here (D540).
@@ -490,9 +488,11 @@ func (all *Exchanges) assigneeOf(kind jobs.Kind) (Assignee, bool) {
 	return assignee, found
 }
 
-// Watch settles, at each tick until ctx ends, every attempt the core has not heard of for the silence
-// limit: its node went away, which parks the job, or it is the job's own failure (D234 §6). A node
-// says where each attempt it holds is at every status tick, so only a silence ends one. It starts once
+// Watch settles, at each tick until ctx ends, every attempt whose lease lapsed, the core not having
+// heard of it for one lease (leaseFor): its node went away, which parks the job, or the node, still
+// connected, does not list it, which is lost (ErrWorkLost, D248), a broken invariant (D234 §6). A
+// node lists each attempt it holds at every status tick, so only work it does not hold, or a node
+// gone, lets one lapse; how long that takes is one lease, whatever the path (B3). It starts once
 // every kind's assignee is named (Handle), so at each tick it forgets the attempts whose kind none
 // resolves (forgetUnresolvable).
 func (all *Exchanges) Watch(ctx context.Context, tick <-chan time.Time) {
@@ -503,12 +503,9 @@ func (all *Exchanges) Watch(ctx context.Context, tick <-chan time.Time) {
 		case <-tick:
 			all.forgetUnresolvable(ctx)
 			now := all.clock.Now()
-			all.unanswered(ctx, func(held heldAttempt) bool { return now.Sub(held.lastHeard) >= all.maxSilence },
-				func(attempt Attempt) error {
-					silent := fmt.Errorf("node %d said nothing about %s job %d for %s: %w", attempt.NodeID,
-						attempt.Kind, attempt.JobID, all.maxSilence, ErrNodeSilent)
-					return all.sender.Unanswered(ctx, attempt.NodeID, silent)
-				}, true)
+			lease := all.lease(ctx)
+			all.unanswered(ctx, func(held heldAttempt) bool { return now.Sub(held.lastHeard) >= lease },
+				func(attempt Attempt) error { return all.lapsed(ctx, attempt, lease) }, true)
 		}
 	}
 }

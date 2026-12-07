@@ -3,6 +3,7 @@
 package nodes_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -13,7 +14,8 @@ import (
 )
 
 // An attempt the core told its node to stop, which the node still lists, is its cancel on its way
-// until the stopping grace has passed, and from then a broken invariant, the node told again.
+// for one lease (thirty seconds at nodeSilentAfterSeconds' starting value), where it was a stopping
+// grace of two minutes, and from then a broken invariant, the node told again.
 func TestReconcile_AStoppedAttemptItsNodeStillListsIsABrokenInvariantFromTheGrace(t *testing.T) {
 	t.Parallel()
 	bench := newExchanges(t)
@@ -22,21 +24,24 @@ func TestReconcile_AStoppedAttemptItsNodeStillListsIsABrokenInvariantFromTheGrac
 	bench.exchanges.Cancelled(t.Context(), 7)
 	bench.wantToldToStop(t, sent)
 	stillListed := []nodeproto.HeldAttempt{{JobID: 7, AttemptToken: sent.AttemptToken, State: nodeproto.HeldRunning}}
-	bench.now.Advance(2*time.Minute - time.Second)
+	bench.now.Advance(30*time.Second - time.Second)
 	bench.exchanges.Reconcile(t.Context(), 1, stillListed, nil)
 	if count := bench.exchanges.BrokenInvariants(1); count != 0 {
-		t.Errorf("%d broken invariants a second before the grace; want none, the cancel on its way", count)
+		t.Errorf("%d broken invariants a second before the lease; want none, the cancel on its way", count)
 	}
 	bench.now.Advance(time.Second)
 	bench.exchanges.Reconcile(t.Context(), 1, stillListed, nil)
 	if count := bench.exchanges.BrokenInvariants(1); count != 1 {
-		t.Errorf("%d broken invariants at the grace; want 1", count)
+		t.Errorf("%d broken invariants at the lease; want 1", count)
 	}
 	bench.wantToldToStop(t, sent)
 }
 
-// An attempt its node says nothing of is settled at the silence limit, and not a second before.
-func TestWatch_AnAttemptIsSettledAtTheSilenceLimitAndNotBefore(t *testing.T) {
+// An attempt its node says nothing of is settled when its lease lapses (thirty seconds at
+// nodeSilentAfterSeconds' starting value), where it was the exchanges' silence limit (MaxSilence,
+// five minutes as assembled), and not a second before: lost, its node connected (B3 of
+// node-work-design-2026-12-07).
+func TestWatch_AnAttemptIsSettledWhenItsLeaseLapsesAndNotBefore(t *testing.T) {
 	t.Parallel()
 	bench := newExchanges(t)
 	resolved := make(answers, 1)
@@ -44,17 +49,18 @@ func TestWatch_AnAttemptIsSettledAtTheSilenceLimitAndNotBefore(t *testing.T) {
 	bench.assign(t)
 	tick := make(chan time.Time)
 	go bench.exchanges.Watch(t.Context(), tick)
-	bench.now.Advance(time.Minute - time.Second)
+	bench.now.Advance(30*time.Second - time.Second)
 	tick <- time.Time{}
 	tick <- time.Time{} // the first tick's settling is done once the second is taken
 	select {
 	case answer := <-resolved:
-		t.Fatalf("job 7 was settled with %v a second before the silence limit", answer)
+		t.Fatalf("job 7 was settled with %v a second before its lease lapsed", answer)
 	default:
 	}
 	bench.now.Advance(time.Second)
 	tick <- time.Time{}
-	if answer := testutil.Receive(t, resolved, "job 7's answer at the silence limit"); answer == nil {
-		t.Error("job 7, silent to the limit, was resolved done; want it unanswered")
+	if answer := testutil.Receive(t, resolved, "job 7's answer as its lease lapsed"); !errors.Is(answer,
+		nodes.ErrWorkLost) {
+		t.Errorf("job 7, its lease lapsed, its node connected, was resolved with %v; want it lost", answer)
 	}
 }

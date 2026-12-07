@@ -114,8 +114,8 @@
 //     work and its kind that it is overdue (Assignee.Overdue, which may hear of it twice), and its
 //     attempt is forgotten (Overdue, G4, D244 §6). TestExchange_AJobWhoseTimeRanOutTellsTheNodeToStop.
 //     The node's word on how it ended resolves it, by the token, with its kind's answers (Assignee),
-//     after a restart too (Load); an attempt said nothing of for the silence limit, or whose node
-//     started again, is unanswered, and its node told to stop; a cancel tells its node to stop and
+//     after a restart too (Load); an attempt whose lease lapsed, or whose node started again, is
+//     unanswered, and its node told to stop; a cancel tells its node to stop and
 //     its kind (Cancelled); progress its kind refuses ends it. A kept attempt whose work no longer
 //     reads is forgotten with a warning, and the core starts; one whose kind no assignee resolves is
 //     forgotten at Watch's tick, its node told to stop; each one's job fails when its time runs out.
@@ -135,14 +135,28 @@
 //     nothing. TestWithdraw_TakesAnEndedAttemptsCommandsOutBeforeTheNodeTakesThem,
 //     TestExchange_ACancelBeforeTheNodeTookTheWorkSendsItNothing.
 //
-//   - Each status is reconciled with what the node was given (D234 §6), judging no attempt whose command
-//     the node had not taken: one held is adopted, heard of (S82); one not held, given to the start
-//     it says hello from, is lost, a broken invariant logged and counted, its job resolved as work
-//     lost, an attempt's failure and never the file's (ErrWorkLost, D248); work held that no job
-//     was given, or wants, is a broken invariant, and the node told to drop it (S91, G4); work
-//     whose result is on its way is left to it.
+//   - Each status is reconciled with what the node was given (D234 §6): one held is adopted, heard
+//     of (S82); one not held is judged by no status, whether its command was taken, on its way, or
+//     not queued yet; work held that no job was given, or wants, is a broken invariant, and the node
+//     told to drop it (S91, G4), unless its command is on its way or the node was told to stop it
+//     less than one lease ago; work whose result is on its way is left to it.
 //     TestReconcile_ReconcilesWhatANodeWasGivenWithWhatItHolds,
-//     TestStatus_IsReconciledWithWhatTheNodeWasGivenButForCommandsOnTheirWay.
+//     TestStatus_IsReconciledWithWhatTheNodeWasGivenButForCommandsOnTheirWay,
+//     TestAssign_AnAttemptIsNotJudgedByAStatusBeforeItsCommandIsQueued,
+//     TestReconcile_AStoppedAttemptItsNodeStillListsIsABrokenInvariantFromTheGrace.
+//
+//   - Each attempt given to a node is held by one lease, in memory, renewed by each status that
+//     lists it and each progress on it, and from its giving, or from Load after a restart: three of
+//     the node's status intervals (leaseFor; thirty seconds at nodeSilentAfterSeconds' starting
+//     value), so a status lost or late lapses none. One lapsed is settled at Watch's tick, the one
+//     sweep: parked on its node when the node went away (ErrNodeSilent), and otherwise lost, a
+//     broken invariant logged and counted, its job resolved as work lost, an attempt's failure and
+//     never the file's (ErrWorkLost, D248); its node is told to stop it either way. A lost attempt is
+//     so noticed one lease after its node last listed it, by every path (B3 of
+//     node-work-design-2026-12-07). TestWatch_AnAttemptIsSettledWhenItsLeaseLapsesAndNotBefore,
+//     TestLeaseFor_IsThreeOfTheNodesStatusIntervals,
+//     TestStatus_JudgesNoAttemptWhoseCommandIsNotQueuedYetUntilItsLeaseLapses,
+//     TestExchange_ASilenceTellsTheNodeToStopAndParksOnlyWhenItWentAway.
 //
 //   - The core holds work only while its node says it moves: work held that the status says has not
 //     moved for MovementWindow, past every window the node judges its own work by, is stopped and

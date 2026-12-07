@@ -128,7 +128,7 @@ func TestHoldSlowReadsForQuickPasses_ABackgroundReadThroughWaitsForTheScansQuick
 	now := clocktest.NewFake(time.Date(2026, 10, 7, 12, 0, 0, 0, time.UTC))
 	rooms := tankRooms{toldSender{told: make(chan nodeproto.Command, 1)}}
 	exchanges := nodestest.NewExchanges(t, nodes.ExchangeParts{
-		Sender: rooms, Rooms: rooms, Clock: now, MaxSilence: time.Hour,
+		Sender: rooms, Rooms: rooms, Clock: now,
 	})
 	holdSlowReadsForQuickPasses(exchanges, filmsOnQuickPass{})
 	video := nodeproto.BytesFile{RootPath: "/media", Path: []byte("films/F.mkv")}

@@ -161,7 +161,7 @@ func TestDemoteUnwanted_APlaysJobNoOneWaitsForFallsAndItsNodeIsTold(t *testing.T
 	wantHeldBy(t, cache, job, "attempt") // the runner's assignment, written with its holder
 	told := toldSender{told: make(chan nodeproto.Command, 1)}
 	exchanges := nodestest.NewExchanges(t, nodes.ExchangeParts{
-		Sender: told, Rooms: told, Clock: now, Logger: logger, Cache: cache, Settings: config, MaxSilence: time.Hour,
+		Sender: told, Rooms: told, Clock: now, Logger: logger, Cache: cache, Settings: config,
 	})
 	if err = exchanges.Load(t.Context()); err != nil {
 		t.Fatal(err)
