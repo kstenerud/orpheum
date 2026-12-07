@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package nodes
+package archtest
 
 import (
 	"fmt"
@@ -19,12 +19,12 @@ import (
 var cancelsAPersonsJob = map[string]bool{"jobs": true, "api": true}
 
 // Node work is preempted for room by the exchanges alone (node-work-design-2026-12-07 §3.4): no package
-// of the core but this one tells a node to hold its work back (nodeproto.CommandHoldBack), has an
+// of the core but nodes tells a node to hold its work back (nodeproto.CommandHoldBack), has an
 // attempt take another's room (TakesRoomOf, D582 §3), or cancels one job by its id, as a run cut for
 // room was (Exchanges.CancelForRoom, D250 §6), but the queue itself and a person's cancel.
 func TestArch_OnlyNodesPreemptsNodeWork(t *testing.T) {
 	t.Parallel()
-	core := os.DirFS("..")
+	core := os.DirFS("../core")
 	err := fs.WalkDir(core, ".", func(name string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr

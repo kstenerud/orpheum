@@ -333,7 +333,7 @@
 //     (TestKeepRunsFast_ARunCancelledForNoPlayerLeavesItsNodeToSettle). Which run is cut is judged
 //     here; the cut and the hold are the exchanges' (Preemptions: CancelForRoom, HoldBackFor), which
 //     keep when each node last gave room (node-work-design-2026-12-07 §3.4,
-//     TestArch_OnlyNodesPreemptsNodeWork in internal/core/nodes). A run cut whose job is no longer
+//     TestArch_OnlyNodesPreemptsNodeWork). A run cut whose job is no longer
 //     open fails nothing, and what the watch fails at is said, never the refusal of the progress that
 //     asked.
 //
