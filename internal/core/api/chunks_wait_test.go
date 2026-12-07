@@ -80,3 +80,41 @@ func TestChunks_AWaitForAChunkNotMadeInTheLongestHoldIsTooEarly(t *testing.T) {
 	}
 	harness.logs.AwaitEvent(t, "chunkWaited", `"wantedChunk":2,`, `"heldMs":0,`, `"isFirstOfPlayback":true`)
 }
+
+// A wait held 2 s or more that ends told to ask again with no run covering its chunk says why at
+// warn, once: the planner's judgement its noRunPlanned line says at debug, the players' interests and
+// the chunk each stands on. A cast receiver sat black for 40 s on a chunk no run was planned for, and
+// at info nothing said why (production, 2026-12-07). Every wait names its stream.
+func TestChunks_AWaitThatEndsWithNoRunPlannedSaysWhyAtWarn(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	harness.setSetting(t, "chunkKeptAheadSeconds", "2")
+	token := harness.play(t, user, chrome(1)).MediaToken
+	base := api.Prefix + "/bytes/media/chunks/" + token + "/"
+	harness.keepFilmOnesTimeline(t)
+	harness.measureFilmOnesLoudness(t)
+	// Its sound asked for, as the cast receiver's was, and its picture's run not.
+	if early := harness.getBytePath(t, base+"sound0-96k/00000.m4s", user, true, ""); early.status !=
+		http.StatusTooEarly {
+		t.Fatalf("the sound's first chunk, not made yet: %d %s; want 425", early.status, early.body)
+	}
+	paused := map[string]any{"pictureStream": "q700k432p", "positionMs": 0, "isPaused": true}
+	if answer := harness.do(t, http.MethodPut, "/playback/"+token+"/wants", user, paused); answer.status !=
+		http.StatusNoContent {
+		t.Fatalf("the player's word, paused: %d %s; want 204", answer.status, answer.body)
+	}
+	late := harness.askBytePath(t, http.MethodHead, base+"q700k432p/00002.m4s", user, true, "")
+	if late.status != http.StatusTooEarly {
+		t.Fatalf("a wait for a chunk no player wants: %d; want 425", late.status)
+	}
+	harness.logs.AwaitEvent(t, "chunkWaited", `"stream":"q700k432p"`, `"wantedChunk":2,`, `"outcome":"askAgain"`,
+		`"isCovered":false`)
+	logged := harness.logs.AwaitEvent(t, "chunkWaitNeverCovered", `"level":"WARN"`, `"stream":"q700k432p"`,
+		`"wantedChunk":2,`, `"isHead":true`, `"heldMs":30000,`, `"isNoRunPlannedSaid":true`,
+		`"streamInterests":["stopped at 0 ms, keeping to 2000 ms"]`, `"filmInterestChunks":[0,0]`)
+	if count := strings.Count(harness.logs.String(), `"logEvent":"chunkWaitNeverCovered"`); count != 1 {
+		t.Errorf("the wait was said never covered %d times; want once: %s", count, logged)
+	}
+}

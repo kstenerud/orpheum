@@ -60,6 +60,8 @@ type storeRuns struct {
 	// failureByChunk is how often its runs failed at each chunk, FFmpeg failing on the source
 	// (failures.go); nil until one does.
 	failureByChunk map[int]*runFailure
+	// lastNoRunPlanned is its latest player's ask that planned no run (NoRunPlanned); nil until one.
+	lastNoRunPlanned *NoRunPlanned
 }
 
 // run is one run of a store's chunks, first through last, made in order.

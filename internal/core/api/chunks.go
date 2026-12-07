@@ -345,6 +345,7 @@ func (server *Server) relayChunkFile(
 		}
 		if !dependencies.Clock.Now().Before(giveUpAt) {
 			server.logChunkWait(ctx, dependencies, file, wait, chunkWaitAskAgain)
+			server.logNeverCovered(ctx, dependencies, file, wait)
 			return nil, tooEarly()
 		}
 		err = watch.Sleep(ctx, chunkAskEvery)
@@ -426,7 +427,8 @@ const chunkWaitLongMs = 2000
 
 // logChunkWait logs a file a player waited for, and nothing for one not waited for (a nil wait): its
 // film, the playback that asked, the chunk it needs made, how the wait ended and how long it held
-// the request, and the run that covered the chunk when it was asked for, so a chunk asked for far
+// the request, the stream it is of, and the run that covered the chunk when it was asked for, so a
+// chunk asked for far
 // past what its run had made shows: hls.js counts a hold as transfer time and switches down, and a
 // viewer on a slow link found playback unwatchable and the log could not say why
 // (playback-in-practice.md §3, 2026-10-06). A wait under chunkWaitLongMs is said at debug, a longer
@@ -442,8 +444,8 @@ func (server *Server) logChunkWait(
 	heldMs := dependencies.Clock.Now().Sub(wait.askedAt).Milliseconds()
 	attributes := []any{
 		slogx.EventKey, "chunkWaited", logKeyFileID, file.FileID(), logKeyPlaybackID, file.PlaybackID(),
-		"wantedChunk", file.WantedChunk(), "isInit", file.IsInit(), "isSought", file.IsSought(),
-		"outcome", outcome, "heldMs", heldMs, "isCovered", wait.isCovered,
+		"stream", file.StreamName(), "wantedChunk", file.WantedChunk(), "isInit", file.IsInit(),
+		"isSought", file.IsSought(), "outcome", outcome, "heldMs", heldMs, "isCovered", wait.isCovered,
 	}
 	if wait.isFirstOfPlayback {
 		attributes = append(attributes, "isFirstOfPlayback", true)
@@ -461,6 +463,36 @@ func (server *Server) logChunkWait(
 	}
 	server.logger.DebugContext(ctx, "waited for a chunk not made yet",
 		append(attributes, "storeDir", file.StoreDir())...)
+}
+
+// logNeverCovered says at warn, once, a wait held chunkWaitLongMs or more that ended told to ask
+// again with no run covering its chunk, as it began nor as it ended, and why the planner planned none,
+// as its noRunPlanned line said at debug (chunks.NoRunPlanned): its last ask's judgement, when one
+// was made since the wait began. A cast receiver sat black for 40 s on a chunk no run was planned
+// for, its sound's run queued and none for its picture, and at info nothing said why (production,
+// 2026-12-07).
+func (server *Server) logNeverCovered(
+	ctx context.Context, dependencies *Dependencies, file chunks.StoreFile, wait *chunkWait,
+) {
+	heldMs := dependencies.Clock.Now().Sub(wait.askedAt).Milliseconds()
+	if wait.isCovered || heldMs < chunkWaitLongMs {
+		return
+	}
+	if _, isCoveredNow := dependencies.Chunks.CoveringRun(file); isCoveredNow {
+		return
+	}
+	attributes := []any{
+		slogx.EventKey, "chunkWaitNeverCovered", logKeyFileID, file.FileID(), logKeyPlaybackID, file.PlaybackID(),
+		"stream", file.StreamName(), "isInit", file.IsInit(), "isHead", wait.isHead, "heldMs", heldMs,
+	}
+	planned, isJudged := dependencies.Chunks.NoRunPlannedFor(file, wait.askedAt)
+	if isJudged {
+		attributes = append(attributes, planned.Attributes()...)
+	} else {
+		attributes = append(attributes, "wantedChunk", file.WantedChunk())
+	}
+	server.logger.WarnContext(ctx, "a wait for a chunk ended with no run of it planned",
+		append(attributes, "isNoRunPlannedSaid", isJudged)...)
 }
 
 // chunksError maps the chunks' refusals to API errors, and the rest as playbackError does.

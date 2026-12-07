@@ -9,7 +9,6 @@ import (
 	"fmt"
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
-	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
@@ -82,13 +81,14 @@ func (service *Service) ensure(ctx context.Context, asked ensuring) error {
 	service.refreshChunkTiming(ctx)
 	storeKey := film.storeKey(stream)
 	dir := StoreDir(fileID, stream, storeKey)
-	wants, askErr := service.ask(ctx, film, stream, wanted, asked.isAsked)
+	var jumps []jumpJudgement
+	wants, askErr := service.ask(ctx, film, stream, wanted, asked.isAsked, &jumps)
 	if askErr != nil {
 		return askErr
 	}
 	planned, isPlanned := service.runs.planCuttingAhead(dir, film.grid, wanted, wants)
 	if !isPlanned {
-		return service.plannedNone(ctx, asked, film, dir)
+		return service.plannedNone(ctx, asked, film, dir, jumps)
 	}
 	first, last := planned.first, planned.last
 	if startErr := service.startInPlaceOf(ctx, dir, first, planned.ahead, planned.isCut); startErr != nil {
@@ -135,12 +135,15 @@ func (service *Service) ensure(ctx context.Context, asked ensuring) error {
 
 // plannedNone ends an ensure that planned no run of the store at dir: one of its runs on its way is
 // kept wanted (D234 §3), and a player's ask for a chunk neither made nor on its way, which no player
-// wants a run for, is logged (logUnwantedAsk). The run that will make what the ask waits for, when it
-// waits in the queue rather than runs on a node (runTracker.waitingFor), is asked of the queue again
-// (requeue).
-func (service *Service) plannedNone(ctx context.Context, asked ensuring, film cutFilm, dir string) error {
+// wants a run for, is logged with the jumps its wantedness judged (logUnwantedAsk). The run that will
+// make what the ask waits for, when it waits in the queue rather than runs on a node
+// (runTracker.waitingFor), is asked of the queue again (requeue).
+func (service *Service) plannedNone(
+	ctx context.Context, asked ensuring, film cutFilm, dir string, jumps []jumpJudgement,
+) error {
 	if asked.isAsked && !service.runs.isEvicted(dir) && !service.runs.isCovered(dir, asked.wanted) {
-		service.logUnwantedAsk(ctx, dir, asked.stream, asked.wanted)
+		planned := service.noRunPlannedOf(ctx, dir, film.grid, asked.stream, asked.wanted, jumps)
+		service.logUnwantedAsk(ctx, dir, planned)
 	}
 	if waiting, isWaiting := service.runs.waitingFor(dir, film.grid, asked.wanted); isWaiting {
 		if err := service.requeue(ctx, film, asked.stream, dir, waiting); err != nil {
@@ -195,23 +198,6 @@ func (service *Service) requeue(ctx context.Context, film cutFilm, stream Stream
 	return nil
 }
 
-// logUnwantedAsk says, at debug, a player's ask for a chunk not made nor on its way that planned no
-// run, as no player wants one from there, and what the players of its stream and of its film want:
-// an init asked for from where its playback last reported, behind where its player jumped, is
-// answered "ask again" until the jump's chunk starts the run (the owner's film, 2026-10-26).
-func (service *Service) logUnwantedAsk(ctx context.Context, dir string, stream Stream, wanted int) {
-	interests, _ := service.interestsOf(fileOfStore(dir))
-	keptAhead, err := service.settings.Duration(ctx, settings.ChunkKeptAheadSeconds)
-	if err != nil {
-		keptAhead = 0 // the log says the positions all the same
-	}
-	service.logger.DebugContext(ctx, "planned no run of chunks: no player wants one from there",
-		slogx.EventKey, "noRunPlanned",
-		"storeDir", dir,
-		"wantedChunk", wanted, "streamInterests", describeInterests(stream.Name(), interests, keptAhead.Milliseconds()),
-		"filmInterests", describeFilmInterests(interests, keptAhead.Milliseconds()))
-}
-
 // ask is a player's ask for chunk wanted of the store: an evicted store refuses it when it is neither
 // made nor on its way (ErrNoRoomToMake, D250 §6), a node whose disk has no room when no run on it
 // is making it (ErrDiskFull, D543), and plans no run (runTracker.plan): only a player
@@ -219,9 +205,10 @@ func (service *Service) logUnwantedAsk(ctx context.Context, dir string, stream S
 // served was answered 500, and a player whose quality another run was making at 2.5x playback asked
 // for it every two seconds for minutes (the owner's film on the production NAS, 2026-10-17). For a player's
 // ask, isAsked, it returns what its interest wants, which the run planned for it must be; every run
-// for the server's own start, or where nothing says.
+// for the server's own start, or where nothing says. The jumps its wantedness judges are added to
+// jumps, for the line saying no run was planned.
 func (service *Service) ask(
-	ctx context.Context, film cutFilm, stream Stream, wanted int, isAsked bool,
+	ctx context.Context, film cutFilm, stream Stream, wanted int, isAsked bool, jumps *[]jumpJudgement,
 ) (wantedness, error) {
 	dir := film.storeDir(stream)
 	service.runs.knowGrid(dir, film.grid)
@@ -231,7 +218,7 @@ func (service *Service) ask(
 	if service.isDiskFull(film.file.NodeID) && !service.runs.isOnItsNode(dir, wanted) {
 		return nil, fmt.Errorf("%s: %w", dir, ErrDiskFull)
 	}
-	return service.wantednessOf(ctx, film.file.ID, stream, isAsked)
+	return service.wantednessOf(ctx, film.file.ID, stream, isAsked, jumps)
 }
 
 // startInPlaceOf readies the run planned from first to be queued: refused when FFmpeg gave up on its

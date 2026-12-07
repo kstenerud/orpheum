@@ -291,9 +291,10 @@ type wantedness func(known *storeRuns, each *run) bool
 func wantsEvery(*storeRuns, *run) bool { return true }
 
 // wantednessOf is what the players of fileID want of stream's runs now, for a player's ask, isAsked;
-// wantsEvery for the server's own start, or where nothing says.
+// wantsEvery for the server's own start, or where nothing says. The jumps it judges are added to
+// jumps, which the tracker's lock guards as it does the closure.
 func (service *Service) wantednessOf(
-	ctx context.Context, fileID int64, stream Stream, isAsked bool,
+	ctx context.Context, fileID int64, stream Stream, isAsked bool, jumps *[]jumpJudgement,
 ) (wantedness, error) {
 	interests, isKnown := service.interestsOf(fileID)
 	if !isAsked || !isKnown {
@@ -307,7 +308,8 @@ func (service *Service) wantednessOf(
 	// Read now: the closure runs under the tracker's lock.
 	rules := service.runs.timingNow().rulesAt(keptAhead.Milliseconds(), service.clock.Now())
 	return func(known *storeRuns, each *run) bool {
-		isWanted, _ := known.isWantedLocked(each, name, interests, rules)
+		isWanted, judged := known.isWantedLocked(each, name, interests, rules)
+		*jumps = append(*jumps, judged...)
 		return isWanted
 	}, nil
 }

@@ -429,6 +429,7 @@
 //   - files.go: a store's file a player asks for. ensure.go and runs.go: the runs a player's asks
 //     queue, and the chunks known made; made.go: a watch on a file being made (the owner, 2026-12-06). job.go: the
 //     make_chunks job. interest.go: which runs the
-//     players want; jump.go: when a player jumped away from a run (D353).
+//     players want; jump.go: when a player jumped away from a run (D353); norun.go: why a player's
+//     ask planned no run, kept for the wait it leaves uncovered.
 //   - qualities/: the setting chunkQualities, read and checked by one function.
 package chunks
