@@ -6863,7 +6863,4 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   "own relay: absent" and "own discovery: absent", staging being on the hosted discovery.
 - **Node work, phase 3 (one lease) is built (2026-12-07).** An attempt given to a node holds one
   lease of three status intervals (30 s by default), in memory, renewed by each status listing it;
-  one sweep settles a lapsed one. Two questions for the owner, **Open**: the design names both
-  30 s (its phase 3) and about 2 min (§3.2, B3) for the lease; and the lease has no floor, so the
-  smallest silence setting (3 s) gives a lease shorter than the node's 10 s kill grace. The lead
-  recommends 30 s with a floor of 30 s. Phase 4 builds on the lease and waits for the floor.
+  one sweep settles a lapsed one. The owner (2026-12-07) took the lead's recommendations on the two things the design left: the lease stays three status intervals, not the 2 min its §3.2 proposed, and is never under 30 s, the smallest silence setting (3 s) otherwise giving a lease shorter than the node's 10 s kill grace. **Built** (`leaseFor`, `TestLeaseFor_IsNeverUnderItsFloor`).

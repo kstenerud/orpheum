@@ -147,8 +147,10 @@
 //
 //   - Each attempt given to a node is held by one lease, in memory, renewed by each status that
 //     lists it and each progress on it, and from its giving, or from Load after a restart: three of
-//     the node's status intervals (leaseFor; thirty seconds at nodeSilentAfterSeconds' starting
-//     value), so a status lost or late lapses none. One lapsed is settled at Watch's tick, the one
+//     the node's status intervals and never under thirty seconds (leaseFor; thirty seconds at
+//     nodeSilentAfterSeconds' starting value; TestLeaseFor_IsNeverUnderItsFloor), so a status lost
+//     or late lapses none, nor a stopped attempt inside its node's kill grace. One lapsed is
+//     settled at Watch's tick, the one
 //     sweep: parked on its node when the node went away (ErrNodeSilent), and otherwise lost, a
 //     broken invariant logged and counted, its job resolved as work lost, an attempt's failure and
 //     never the file's (ErrWorkLost, D248); its node is told to stop it either way. A lost attempt is

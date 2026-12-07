@@ -198,8 +198,9 @@ Each is verified by reading the code unless marked. None was reproduced by a run
 
 ### 3.2 One lease
 
-- `lease_until` = now + `nodeWorkLease` (proposed 2 min), renewed by each status that lists the
-  token and each progress. The node's status already lists held tokens (D234 §6).
+- `lease_until` = now + `nodeWorkLease` (proposed 2 min; **as built, the owner, 2026-12-07:** three
+  status intervals and never under 30 s, so 30 s by default, kept in memory, since `Load` renews
+  every lease after a restart), renewed by each status that lists the token and each progress. The node's status already lists held tokens (D234 §6).
 - One sweep replaces unsent, stopping and unheld-running: a holder whose lease lapsed and whose node
   does not list it is **lost** (ErrWorkLost, D248) — or, while the node is away, **parked** on the
   node's destination (as today). `MovementWindow` stays: it judges a stall, a different question.
@@ -362,7 +363,8 @@ None is built without the owner's word; each is its own commit, red-on-revert.
 - **B2.** After a core restart, a played run keeps its play priority: it is never the one bumped,
   and no second software encode is sent beside it. Proposed (a bug fix, D1).
 - **B3.** A lost attempt is noticed after one lease (≈2 min) in every case, where today it is
-  between 30 s and 5 min by path. Proposed.
+  between 30 s and 5 min by path. Proposed. **Built (2026-12-07)** with a lease of 30 s; before it,
+  a status not listing an attempt lost it at once, and silence took 5 min.
 - **B4.** A run of chunks slower than playback is **paused** for the played run rather than
   cancelled (today D250 §6 cancels, and the work so far is kept but the run starts again).
   Question (Q3).
@@ -410,4 +412,5 @@ None is built without the owner's word; each is its own commit, red-on-revert.
   `keep`.
 - That the node's status lists *every* held token in every state (phase 3 depends on it; phase 0
   pins it).
-- The proposed 2 min lease is a starting number, not measured.
+- The proposed 2 min lease is a starting number, not measured. The owner chose 30 s with a floor
+  of 30 s (2026-12-07).

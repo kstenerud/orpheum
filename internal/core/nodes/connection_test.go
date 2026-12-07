@@ -415,13 +415,28 @@ func TestStatus_JudgesNoAttemptWhoseCommandIsNotQueuedYetUntilItsLeaseLapses(t *
 // is, so a status lost or late lapses none (cut-a §4): thirty seconds at its starting value.
 func TestLeaseFor_IsThreeOfTheNodesStatusIntervals(t *testing.T) {
 	t.Parallel()
-	for _, after := range []time.Duration{3 * time.Second, silentAfter, 100 * time.Second, 24 * time.Hour} {
+	for _, after := range []time.Duration{silentAfter, 100 * time.Second, 24 * time.Hour} {
 		if lease, want := leaseFor(after), 3*time.Duration(StatusEveryFor(after))*time.Second; lease != want {
 			t.Errorf("silent after %s: a lease of %s; want three status intervals, %s", after, lease, want)
 		}
 	}
 	if lease := leaseFor(silentAfter); lease != 30*time.Second {
 		t.Errorf("a lease of %s at nodeSilentAfterSeconds' starting value; want 30s", lease)
+	}
+}
+
+// A lease is never under thirty seconds, however soon a node is shown silent (the owner,
+// 2026-12-07): three status intervals of the smallest setting would be three seconds, less than the
+// ten a node takes to end work it was told to stop.
+func TestLeaseFor_IsNeverUnderItsFloor(t *testing.T) {
+	t.Parallel()
+	for _, after := range []time.Duration{3 * time.Second, 10 * time.Second, 29 * time.Second} {
+		if lease := leaseFor(after); lease != 30*time.Second {
+			t.Errorf("silent after %s: a lease of %s; want the floor, 30s", after, lease)
+		}
+	}
+	if lease := leaseFor(33 * time.Second); lease != 33*time.Second {
+		t.Errorf("silent after 33s: a lease of %s; want three status intervals, 33s, over the floor", lease)
 	}
 }
 

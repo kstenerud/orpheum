@@ -92,13 +92,19 @@ func (all *Exchanges) lease(ctx context.Context) time.Duration {
 	return leaseFor(silentAfter)
 }
 
+// leaseFloor is the shortest lease, whatever nodeSilentAfterSeconds is set to (the owner,
+// 2026-12-07): a node told to stop an attempt lists it until its kill grace of ten seconds has
+// ended the work, and a slow write of an assignment is not live work lost.
+const leaseFloor = 30 * time.Second
+
 // leaseFor is the lease on each attempt a node holds when the core shows a node silent after
 // silentAfter: three of the node's status intervals (StatusEveryFor), so a status lost or late
-// lapses none. Each status that lists the attempt, and each progress on it, renews it; one lapsed
-// is settled (Watch). A node told to stop an attempt may go on listing it for one lease: its cancel
-// reaches a connected node within a status, and the node ends the work within its kill grace.
+// lapses none, and never under leaseFloor. Each status that lists the attempt, and each progress
+// on it, renews it; one lapsed is settled (Watch). A node told to stop an attempt may go on listing
+// it for one lease: its cancel reaches a connected node within a status, and the node ends the work
+// within its kill grace.
 func leaseFor(silentAfter time.Duration) time.Duration {
-	return 3 * time.Duration(StatusEveryFor(silentAfter)) * time.Second
+	return max(leaseFloor, 3*time.Duration(StatusEveryFor(silentAfter))*time.Second)
 }
 
 // lapsed is the answer to an attempt whose lease lapsed: parked on its node when the node went away
