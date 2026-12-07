@@ -4,13 +4,14 @@ import "./system-words.ts";
 
 import type { components } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
-import { useState, type JSX, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
+import { Fragment, useState, type JSX, type ReactNode } from "react";
+import { Trans, useTranslation } from "react-i18next";
 
 import { HomeAddress } from "./home-address.tsx";
 
 import { camelKey } from "./catalogue-key.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
+import { FingerprintSentence } from "./fingerprint-sentence.tsx";
 import { dateTimeText } from "./date-time-text.ts";
 import { i18n } from "./i18n.ts";
 import { idempotent } from "./idempotent.ts";
@@ -626,13 +627,19 @@ function Trusted(props: { readonly standing: Standing }): JSX.Element {
   const { identity, rootKeys, rootVersion, documentProblem, documentStaleAt } = props.standing;
   return (
     <>
-      {identity === undefined ? null : <p>{t("system.discovery.identity", { identity })}</p>}
+      {identity === undefined ? null : (
+        <p>
+          <FingerprintSentence i18nKey="system.discovery.identity" values={{ identity }} />
+        </p>
+      )}
       {(rootKeys ?? []).length === 0 ? null : (
         <p>
-          {t("system.discovery.rootKeys", {
-            keys: (rootKeys ?? []).join(", "),
-            version: rootVersion,
-          })}
+          <Trans
+            t={t}
+            i18nKey="system.discovery.rootKeys"
+            values={{ version: rootVersion }}
+            components={{ keys: <RootKeyList rootKeys={rootKeys ?? []} /> }}
+          />
         </p>
       )}
       {documentStaleAt === undefined ? null : (
@@ -662,7 +669,30 @@ function Identity(props: { readonly standing: Standing }): JSX.Element {
       {clientOrigin === undefined ? null : (
         <p>{t("system.discovery.clientOrigin", { origin: clientOrigin })}</p>
       )}
-      <p>{t("system.discovery.fingerprint", { fingerprint })}</p>
+      <p>
+        <FingerprintSentence i18nKey="system.discovery.fingerprint" values={{ fingerprint }} />
+      </p>
+    </>
+  );
+}
+
+/**
+ * The discovery's root keys, each its role and its fingerprint as ssh-keygen -l shows it (D393 §1),
+ * the fingerprint in monospace, as every key's fingerprint is shown (the owner, 2026-12-07).
+ */
+function RootKeyList(props: { readonly rootKeys: readonly string[] }): JSX.Element {
+  return (
+    <>
+      {props.rootKeys.map((rootKey, index) => {
+        const roleEnd = rootKey.lastIndexOf(" ") + 1;
+        return (
+          <Fragment key={rootKey}>
+            {index === 0 ? null : ", "}
+            {rootKey.slice(0, roleEnd)}
+            <code>{rootKey.slice(roleEnd)}</code>
+          </Fragment>
+        );
+      })}
     </>
   );
 }

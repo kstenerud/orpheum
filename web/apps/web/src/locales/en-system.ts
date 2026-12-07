@@ -251,14 +251,14 @@ export const enSystem = {
         "This version of the server doesn't know the keys of {{issuer}} yet, so it can't trust it. Update the server, or connect to another discovery.",
       at: "Connected to {{name}}, at {{issuer}}.",
       atService: "Connected to the Orpheum service, at {{issuer}}.",
-      identity: "Its identity is {{identity}}.",
+      identity: "Its identity is <code>{{identity}}</code>.",
       compareIdentity:
         "{{name}}, at {{issuer}}, shows this identity. Compare it with the one its operator shows you, and connect only if they are the same:",
       identityMatches: "They are the same: connect",
       identityCancel: "Cancel",
       notTheIdentity:
         "That discovery's identity is not the one confirmed. Nothing was connected; ask its operator.",
-      rootKeys: "Trusted by the discovery's keys {{keys}} (version {{version}}).",
+      rootKeys: "Trusted by the discovery's keys <keys /> (version {{version}}).",
       documentStale:
         "The discovery's addresses expired on {{at}}: this server cannot confirm they are current until the discovery signs them again.",
       documentProblem:
@@ -331,7 +331,7 @@ export const enSystem = {
       homeAddressWaiting:
         "This server's home address is being set up: its certificate usually comes within a few minutes of the claim. Until it does, the discovery's page at home reaches the server the long way, and you can't administer through it; this server's own page, at its address on your home network, works meanwhile.",
       fingerprint:
-        "This server's fingerprint is {{fingerprint}}. Its links carry it, so a client knows it reached this server and no other; to check by eye, compare the first and last groups.",
+        "This server's fingerprint is <code>{{fingerprint}}</code>. Its links carry it, so a client knows it reached this server and no other; to check by eye, compare the first and last groups.",
       deprecated:
         "The discovery stops speaking this server's protocol on {{date}}. Update the server before then.",
       portMapping: {
@@ -384,7 +384,7 @@ export const enSystem = {
       none: "No relay is paired.",
       paired: "Paired with the relay at {{address}} since {{at}}.",
       fingerprint:
-        "Its key's fingerprint is {{fingerprint}}; it matches the one orpheum relay code printed.",
+        "Its key's fingerprint is <code>{{fingerprint}}</code>; it matches the one orpheum relay code printed.",
       untested: "Not tested yet. Devices are given it once a test passes, within a minute.",
       passed: "Its last test passed at {{at}}: devices away from home are given it.",
       failed:

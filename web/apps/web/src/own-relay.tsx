@@ -8,6 +8,7 @@ import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmButton } from "./confirm-button.tsx";
+import { FingerprintSentence } from "./fingerprint-sentence.tsx";
 import { dateTimeText } from "./date-time-text.ts";
 import { missingText, TextField, useFormFields, type FormFields } from "./field.tsx";
 import { i18n } from "./i18n.ts";
@@ -109,7 +110,12 @@ function Paired(props: { readonly relay: OwnRelay }): JSX.Element {
           at: dateTimeText(relay.pairedAt, i18n.language),
         })}
       </p>
-      <p>{t("system.ownRelay.fingerprint", { fingerprint: relay.fingerprint })}</p>
+      <p>
+        <FingerprintSentence
+          i18nKey="system.ownRelay.fingerprint"
+          values={{ fingerprint: relay.fingerprint ?? "" }}
+        />
+      </p>
       {relay.test === "failed" ? (
         <p className="needs-fixing">
           <output>{t("system.ownRelay.failed", { at })}</output>

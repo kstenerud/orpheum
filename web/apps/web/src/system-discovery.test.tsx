@@ -98,6 +98,10 @@ it("connects to the discovery the server suggests, by its name and the admin's p
   expect(text).toContain(
     "Trusted by the discovery's keys SHA256:abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG (version 1).",
   );
+  // Its identity and its keys' fingerprints in monospace, to compare by eye (the owner, 2026-12-07).
+  expect([...container.querySelectorAll("code")].map((code) => code.textContent)).toEqual(
+    expect.arrayContaining(["od1-service", "SHA256:abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG"]),
+  );
   expect(text).toContain("Waiting to be claimed.");
   expect(text).toContain("enter the code WXYZ-2345");
   expect(text).toContain(invitationNeeded);
@@ -105,6 +109,29 @@ it("connects to the discovery the server suggests, by its name and the admin's p
 
 // D538 interface rule 14: the button is never disabled; a press with the password missing says so
 // at the field, focused, and sends nothing.
+it("names each of the discovery's keys by its role, its fingerprint alone in monospace (D393 §1)", async () => {
+  const linked = {
+    ...none,
+    issuer: suggestedIssuer,
+    state: "claimed",
+    rootKeys: ["primary SHA256:abc", "backup SHA256:def"],
+    rootVersion: 2,
+    fingerprint: "k7xq-2m4p",
+  };
+  mounted = await mount(
+    withServices(<SystemDiscovery />, servedBy({ "GET /system/discovery": [200, linked] })),
+  );
+  const container = mounted.container;
+  expect(container.textContent).toContain(
+    "Trusted by the discovery's keys primary SHA256:abc, backup SHA256:def (version 2).",
+  );
+  expect([...container.querySelectorAll("code")].map((code) => code.textContent)).toEqual([
+    "SHA256:abc",
+    "SHA256:def",
+    "k7xq-2m4p",
+  ]);
+});
+
 it("says at the field that the password is missing and sends nothing, Connect here never disabled", async () => {
   const heard: Heard[] = [];
   mounted = await mount(
@@ -276,6 +303,10 @@ it("says where a claimed server is reached from, and warns of the discovery's de
   expect(text).toContain("Connected to Home, at https://discovery.example.com.");
   expect(text).toContain(
     "fingerprint is k7xq-2m4p-9tbd-hc3w-0vze-8gnr-5sya-j6kf-1qmw-p4dt-xb7c-re2h-9n0g",
+  );
+  // In monospace, as every key's fingerprint is shown (the owner, 2026-12-07).
+  expect([...mounted.container.querySelectorAll("code")].map((code) => code.textContent)).toContain(
+    "k7xq-2m4p-9tbd-hc3w-0vze-8gnr-5sya-j6kf-1qmw-p4dt-xb7c-re2h-9n0g",
   );
   expect(text).toContain("[2a0f:5000:1::20]:443 reaches [2a0f:5000:1::20]:443, by UPnP.");
   expect(text).toContain("pcp: the router at 192.168.1.1:5351 did not answer");

@@ -94,6 +94,8 @@ describe("Your own relay", () => {
     expect(post === undefined ? undefined : bodyField(post, "code")).toBe("ABCD-EFGH-JKMN-PQRS");
     expect(shown.container.textContent).toContain("Paired with the relay at 203.0.113.9:443 since");
     expect(shown.container.textContent).toContain("Its key's fingerprint is abcd-efgh");
+    // In monospace, as every key's fingerprint is shown (the owner, 2026-12-07).
+    expect(shown.container.querySelector("code")?.textContent).toBe("abcd-efgh");
     expect(shown.container.textContent).toContain(
       "Not tested yet. Devices are given it once a test passes, within a minute.",
     );
