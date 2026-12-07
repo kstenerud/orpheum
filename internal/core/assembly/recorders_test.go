@@ -18,14 +18,12 @@ var workCommandTypes = []nodeproto.CommandType{
 
 // notRecordedYet are the kinds of node work whose result is still taken by its job alone, so one that
 // comes for an attempt the core no longer holds is dropped (node-work-design-2026-12-07 D3), each with
-// why: a scan's listing and examining carry no scan of their own to key by, which waits on the wire's
-// next bump (its phases 5–6), and a run of chunks' end feeds the in-memory run tracker its job holds.
+// why. None is now: a scan's listing and examining name their scan, and a run of chunks' end records
+// the chunks it made.
 var notRecordedYet = []struct {
 	kind nodeproto.CommandType
 	why  string
-}{
-	{nodeproto.CommandMakeChunks, "a run's end feeds the run tracker: awaiting its own recorder"},
-}
+}{}
 
 // Every kind of node work the built services give has its result recorded whether or not a job still
 // waits for it (nodes.Recorder, D238 §2), but for the kinds named in notRecordedYet, each with why; a

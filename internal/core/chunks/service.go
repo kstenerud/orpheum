@@ -191,6 +191,7 @@ func NewService(parts Parts) *Service {
 	}
 	if parts.Exchanges != nil {
 		service.preemptions = parts.Exchanges
+		parts.Exchanges.Record(nodeproto.CommandMakeChunks, service.recordEnd)
 	}
 	return service
 }

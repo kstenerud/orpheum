@@ -434,17 +434,30 @@ func (service *Service) knowStoreOf(ctx context.Context, dir string) {
 	service.runs.knowStoreID(dir, storeID)
 }
 
+// recordEnd records what a node's word on how a run ended says of its store, whether or not a job
+// still waits for it (nodes.Recorder, node-work-design-2026-12-07 D3): every chunk it made is known
+// made, and a player waiting on one is woken, by the store and the run its echoed work names. That is
+// so however often the node says it. Its speed and its failure count once each, by its job's attempt
+// (takeEnd), so a word the node sends again counts neither twice.
+func (service *Service) recordEnd(_ context.Context, _ int64, result nodeproto.Result) error {
+	if result.Work == nil || result.Work.MakeChunks == nil {
+		return fmt.Errorf("a run's result names no run: %w", nodes.ErrMalformedResult)
+	}
+	command, report := result.Work.MakeChunks, result.MakeChunks
+	if report != nil && report.LastChunk >= command.FirstChunk {
+		service.runs.madeThrough(command.StoreDir, command.FirstChunk, report.LastChunk)
+	}
+	return nil
+}
+
 // takeEnd takes the node's word on how a run ended, and says how the job ended: done; FFmpeg
 // failing on the source, which fails again; stalled, tried again once; refused for want of room,
 // parked until the node's disk has it; refused for its film not at the place read, tried again at
 // once at a copy beside it (readElsewhere); or refused otherwise, tried again. Whatever the run made
-// before it ended is known made.
+// before it ended its recorder has already known made (recordEnd).
 func (service *Service) takeEnd(
 	ctx context.Context, job jobs.Job, nodeID int64, command nodeproto.MakeChunks, report nodeproto.MakeChunksReport,
 ) error {
-	if report.LastChunk >= command.FirstChunk {
-		service.runs.madeThrough(command.StoreDir, command.FirstChunk, report.LastChunk)
-	}
 	what := "the run of " + command.StoreDir
 	switch report.State {
 	case nodeproto.RunDone:
