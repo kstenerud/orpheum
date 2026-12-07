@@ -490,15 +490,36 @@ Phase 3b as built (2026-12-07) differs from its phase in these ways:
 B1, as built in phase 3a (`shouldObeyStop`, the session's `stopped` state, `castRules` pausing the
 film), and the web guest's page's rule not to obey it (3b), were removed with the admin's stop by
 [D643](../../decisions/working-notes.md) §2: a report's answer carries no stop, so `PlaybackRules` has
-three rules, and the Play page no pause at one.
+three rules (3c adds a fourth, `shouldReopenWhenCopyGivenUp`), and the Play page no pause at one.
 
 Phase 3c as built (2026-12-07) is a part of its phase:
 
-- **The Play page does not play in the session yet.** `requestPlayback`'s additions, `usePlayState`,
-  `watchForLoss` and the reopen, `whenCopyGivenUp`, `useMoveToLowerQuality`'s state and the web's
-  attach of its player stay in the web, and `viewsPlayer` stays, for the web guest's page. What
-  is left is the whole of the phase's "What moves", with its walk; the pieces below were what
-  stood in its way or were due with it.
+- **The Play page does not play in the session yet.** `requestPlayback`'s additions are the
+  sdk's one own-ask body (`ownPlaybackAsked`, `OwnAskExtras`), which `watching.ts` and the
+  player's `askOnce` both ask by. The session has what the Play page needs beyond the receiver
+  and the guest: the view's own asking (`asks`, for `Watching`'s timing, warm-ups and preload,
+  which outlive a session), each start told why it was asked (`SessionAsk`), a lost playback
+  opened again paused as the person left it (`watchPersonsPause`, now the player's), a copy of
+  the film's own picture or sound given up opened again where its rules say so
+  (`shouldReopenWhenCopyGivenUp`, `whenCopyGivenUp`, now the player's), the media-back reopen and
+  the load-failed backstop (`LoadFailedAsks`), and `PlayerSeen`, the guest's player's part,
+  shared. `usePlayState`, `watchForLoss`, the reopen in `play-start-timing.ts`,
+  `useMoveToLowerQuality`'s state and the web's attach of its player stay in the web, and
+  `viewsPlayer` stays, for the web guest's page.
+- **What stands in the port's way: a session is one video for life, and the Play page is not.**
+  Moved as it is, the page would change what it does, which this phase may not
+  (`Refactor-Only`): (1) the page makes a video per playback (`PlayView` keyed by the media
+  token; `play-state.test.ts` holds that a lost playback opens in a new video, the old held on
+  screen meanwhile), a kept video being the iPhone's alone (`useVideoPressedForPlay`); (2) its
+  reports run per way of playing (`UnderTheVideo`), so a move to a lower quality sends `left`
+  and starts its reports again, and every unmount sends `left`, where a session's re-ask sends
+  `replaced` at once and a move down goes on in the same reports; (3) the bare player plays in its
+  own video, unreported; (4) a lost playback's new start is read where the old video has got to
+  as the core answers, the session reading its place at the refusal. The owner chooses: a session
+  that takes its view's video at each attach (reports started as the view's player has its video,
+  as `usePlayState` does now), or these differences named as the phase's behaviour, each with its
+  test. Thirty-odd tests mount `PlayView` and assert its reports; they move to mounting `Play`
+  either way.
 - **Phase 2's test-shaped code undone.** `MovingDown` and `linkShareForQuality` are the sdk's
   (`moving-down.ts`, with `link-share-start.test.ts`), which the player's session and the web
   both use. The seek to where a playback resumes is the player's report assembly's
@@ -513,5 +534,6 @@ Phase 3c as built (2026-12-07) is a part of its phase:
   the core says can be read is told to the Play page as `loadFailed`, which asks its playback
   again where the video stood by the media-back reopen (`mediaBack`), at most
   `loadFailedAsksAtMost` (3) times in the film's opening, at once after one that played on for
-  `reopenAtMostEveryMs`, else after `mediaBackAfterFailureMs`; then the failure stands. It is the
-  web's (`play-opened.ts`, `playback-failure.ts`), to move into the session with the rest of 3c.
+  `reopenAtMostEveryMs`, else after `mediaBackAfterFailureMs`; then the failure stands. Its bound
+  and waits are the player's `LoadFailedAsks`, which the session asks by and the Play page's
+  `play-opened.ts` asks by until the page plays in the session; `playback-failure.ts` tells it.

@@ -266,7 +266,9 @@ The web client: the browser and phone interface, served embedded by the core. MP
   stood, as it does once a film that could not be read is back (`mediaBack`), at most
   `loadFailedAsksAtMost` (3) times in its opening, at once after one that played on for
   `reopenAtMostEveryMs`, else after `mediaBackAfterFailureMs`. Once spent, the failure shows.
-  Any other failure is not asked again. `src/play-failure.test.tsx`.
+  Any other failure is not asked again. The bound and the waits are the player's backstop
+  (`LoadFailedAsks`), which the Play page asks by and a playback session asks by too.
+  `src/play-failure.test.tsx`, the player's `load-failed-asks.test.ts`.
 - **Under the spinner, a bar shows a wait the link holds up, never one the server does** (the
   owner, 2026-11-17): once every chunk waited on has had its answer's head, the last of them for
   `linkWaitBarAfterMs`, with bytes still to come (a chunk the server makes again starts it anew), its filler as full as the bytes come against the lengths the heads said,

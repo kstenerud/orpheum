@@ -75,12 +75,20 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   person's start does (`askOnce` by the sdk's `windowAskedFor`; D633, B7): the receiver's first film
   from its sender's place as a place picked (`castOver`), a re-ask where the film plays. A view that
   attaches its own player (`viewsPlayer`, the web guest's
-  page until 3c) gets none started: the session reads that player's link and failure, a failed one
-  reporting no stall (D533 §3), and says in its `playing` state where a stall's lower quality is
-  ready (`movedDown`, D253). The Google Cast receiver and the web guest's page (3b) play in it; the
-  Play page (3c) is to. `playback-session.test.ts`, the receiver's `device-answers.test.ts` and
-  `guest-part.test.ts`, and the web's `play-reports-today.test.tsx` and
-  `together-viewer-reports.test.tsx`.
+  page until 3c) gets none started: the session reads that player's link and failure as the view
+  tells its `PlayerSeen`, a failed one reporting no stall (D533 §3), and says in its `playing`
+  state where a stall's lower quality is ready (`movedDown`, D253). Each start is where the view's
+  `startAtMs` says, told the ask (`SessionAsk`: why it was asked again, from where, and whether it
+  opens one again). A lost playback is opened again paused or playing as the person left it
+  (`watchPersonsPause`, the owner's test, 2026-10-18). For the Play page (3c), whose port is
+  still to come, it also takes the view's own asking (`asks`), opens the playback again where its
+  copy of the film's own picture or sound was given up where its rules say so
+  (`shouldReopenWhenCopyGivenUp`, `whenCopyGivenUp`; D323 §2, D533 §2), and where its media is back
+  (`mediaBack`), a load that failed for good while its film could be read at most three times in a
+  session (`LoadFailedAsks`). The Google Cast receiver and the web guest's page (3b) play in it; the
+  Play page (3c) is to. `playback-session.test.ts`, `load-failed-asks.test.ts`,
+  `persons-pause.test.ts`, the receiver's `device-answers.test.ts` and `guest-part.test.ts`, and
+  the web's `play-reports-today.test.tsx` and `together-viewer-reports.test.tsx`.
 - **Says no words.** A failure is a code (`PlaybackFailure`, `src/failure.ts`), never English or
   the browser's or hls.js's text; the app puts each in the viewer's words. Beside it goes what
   failed, for the core's log alone, never the viewer (`PlaybackFailed`): hls.js's error type,
