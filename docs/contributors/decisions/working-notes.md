@@ -35995,3 +35995,23 @@ it adds to standards/testing.md.
    the link notes' are. The architecture tests (`internal/archtest`, and the web's that check
    imports, the catalogue and the build's shape) read code because the code's shape is their
    claim; they stay, and the gate names them.
+
+## D643 — Now playing only shows: the admin's stop is removed
+
+**Date:** 2026-12-08. **Status:** the owner's reasoning (2026-12-08), which the lead reads as the
+decision to remove it and told the owner so; **not built**. **Amends** D176 (Now playing's
+actions) and D243 §9 (the stop's route to a player).
+
+1. **What goes.** `POST /now-playing/{id}/stop`, the stop in a play report's answer, Now
+   playing's message box and button, each player's pause and message at a stop, and the playback
+   session's stopped state with its rule (playback-assembled-once.md §4 B1). Now playing stays,
+   showing what plays.
+2. **Why.** No reason for the stop was ever recorded (D176 lists it as an action and no more),
+   and the owner found none that holds: a restart's blip is too short to warrant a message; an
+   admin cannot tell a stream that should not be from one that should, and one that should not
+   be is a bug; the server already keeps one playback from starving another, and where a loaded
+   server refuses a play, nothing tells the admin which playback to stop. Ending a child's
+   watching is a rule of a role ("kids"), which nobody has to watch a page to apply; that is not
+   designed here.
+3. **What it settles.** Whether a Watch Together guest's player obeys the stop, which the
+   session's move to the receiver had raised: there is none to obey.
