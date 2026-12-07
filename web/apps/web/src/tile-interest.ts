@@ -2,6 +2,7 @@
 
 import {
   createElement,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -12,7 +13,11 @@ import {
 } from "react";
 
 import { useItemsInView } from "./items-in-view.ts";
-import { InterestSaidEveryContext } from "./page-interest.ts";
+import {
+  hiddenPageKeepsInterestMs,
+  InterestSaidEveryContext,
+  useShownWithin,
+} from "./page-interest.ts";
 import { useServices } from "./services.tsx";
 
 /** The most tiles one say names: the server's limit. */
@@ -112,54 +117,49 @@ function TilesInterest(props: {
 
 /**
  * Says the server's work for the pictures of itemIds' tiles comes first while they are in view (D362
- * §4, D324): once they settle, again every interestSaidEverySeconds while the tab is visible, and
- * that none is shown when the list goes, the tab hides or the page unloads, the request kept alive
- * past the page. Tiles scrolled to replace those said before.
+ * §4, D324): once they settle, again every interestSaidEverySeconds while the tab shows or was
+ * hidden less than hiddenPageKeepsInterestMs ago, and that none is shown as that grace runs out
+ * (said again as the tab shows, D341 §1), the list goes (a kept page under Play too, D637) or the
+ * page unloads, the request kept alive past the page. Tiles scrolled to replace those said before.
  */
 export function useTilesInterest(itemIds: readonly number[]): void {
   const { api } = useServices();
   const everySeconds = useContext(InterestSaidEveryContext);
+  const isShown = useShownWithin(hiddenPageKeepsInterestMs);
   const key = itemIds.slice(0, mostTilesSaid).join(",");
   const hasSaid = useRef(false);
+  // Says no tile is shown any more, if any was said, the request kept alive past the page.
+  const leave = useCallback(() => {
+    if (hasSaid.current) {
+      hasSaid.current = false;
+      void api.DELETE("/interest/tiles", { keepalive: true }).catch(() => undefined);
+    }
+  }, [api]);
   useEffect(() => {
-    const leave = (): void => {
-      if (hasSaid.current) {
-        hasSaid.current = false;
-        void api.DELETE("/interest/tiles", { keepalive: true }).catch(() => undefined);
-      }
-    };
     window.addEventListener("pagehide", leave);
     return () => {
       window.removeEventListener("pagehide", leave);
       leave();
     };
-  }, [api]);
+  }, [leave]);
   useEffect(() => {
+    if (!isShown) {
+      leave();
+      return undefined;
+    }
     if (key === "") {
       return undefined;
     }
     const ids = key.split(",").map(Number);
     const say = (): void => {
-      if (document.visibilityState === "visible") {
-        hasSaid.current = true;
-        void api.PUT("/interest/tiles", { body: { items: ids } }).catch(() => undefined);
-      }
-    };
-    const onVisibility = (): void => {
-      if (document.visibilityState === "visible") {
-        say();
-      } else if (hasSaid.current) {
-        hasSaid.current = false;
-        void api.DELETE("/interest/tiles", { keepalive: true }).catch(() => undefined);
-      }
+      hasSaid.current = true;
+      void api.PUT("/interest/tiles", { body: { items: ids } }).catch(() => undefined);
     };
     const settle = setTimeout(say, tilesSettleMs);
     const timer = setInterval(say, everySeconds * 1000);
-    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       clearTimeout(settle);
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [api, key, everySeconds]);
+  }, [api, key, everySeconds, isShown, leave]);
 }

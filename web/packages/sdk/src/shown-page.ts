@@ -23,6 +23,55 @@ export function whenVisibilityChanges(
   };
 }
 
+/** Whether a page was shown within a grace, kept for a hook to read and be told of as it changes. */
+export interface ShownWithin {
+  /** Whether the page shows, or was hidden less than the grace ago. */
+  readonly isShown: () => boolean;
+  /** Hears each change of isShown until the returned stopping; read afresh as it starts. */
+  readonly subscribe: (changed: () => void) => () => void;
+}
+
+/**
+ * Whether page is shown, or was hidden less than graceMs ago: true as it shows, false once it has
+ * stayed hidden graceMs (at once where graceMs is 0), timed by setTimeout; with no page, shown. A page hidden as it is
+ * first heard is not shown, for how long it has been is not known. The one reader of a page's
+ * shown-ness that its interest and its countdowns keep to (D341 §1, §3).
+ */
+export function shownWithin(page: ShownPage | undefined, graceMs: number): ShownWithin {
+  // With no page (drawn on the server), shown: nothing there says or counts.
+  let isShown = page === undefined || page.visibilityState === "visible";
+  return {
+    isShown: () => isShown,
+    subscribe: (changed) => {
+      isShown = page === undefined || page.visibilityState === "visible";
+      let lapse: ReturnType<typeof setTimeout> | undefined;
+      const become = (isNowShown: boolean): void => {
+        lapse = undefined;
+        if (isShown !== isNowShown) {
+          isShown = isNowShown;
+          changed();
+        }
+      };
+      const stopHearing = whenVisibilityChanges(page, (isHidden) => {
+        clearTimeout(lapse);
+        if (!isHidden) {
+          become(true);
+        } else if (graceMs <= 0) {
+          become(false);
+        } else {
+          lapse = setTimeout(() => {
+            become(false);
+          }, graceMs);
+        }
+      });
+      return () => {
+        clearTimeout(lapse);
+        stopHearing();
+      };
+    },
+  };
+}
+
 /**
  * Calls shown each time page is shown again ("shown"), if there is a page, and each time pathBack tells
  * that the way to the core may work again ("back"), if there is one: either may find a socket dead that died

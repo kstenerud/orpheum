@@ -7,6 +7,8 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PosterGrid, type Entry } from "./browse.tsx";
+import { hiddenPageKeepsInterestMs } from "./page-interest.ts";
+import { hideTheDocument } from "./test-hidden.ts";
 import { bodyField, mount, servedBy, settleUntil, type Heard } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 
@@ -128,5 +130,54 @@ describe("a grid as the tiles in view change (web architecture audit, 2026-11-10
     expect(observer).toBeDefined();
     expect(draws).toBe(drawn);
     grid.unmount();
+  });
+});
+
+describe("a grid's tiles as its tab hides (D341 §1)", () => {
+  it("keeps them through 30 s hidden, says none at 30 s, and says them again as the tab shows", async () => {
+    vi.stubGlobal("IntersectionObserver", HandObserver);
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+      shouldAdvanceTime: true,
+    });
+    const heard: Heard[] = [];
+    const services = servedBy(
+      { "PUT /interest/tiles": [204, null], "DELETE /interest/tiles": [204, null] },
+      heard,
+    );
+    const grid = await mount(withServices(<PosterGrid entries={films} />, services));
+    const observer = HandObserver.all.find((each) => each.watched.size === films.length);
+    const tiles = [...grid.container.querySelectorAll(".poster-card")];
+    act(() => {
+      observer?.tell(tiles.slice(0, 2).map((target) => ({ target, isIntersecting: true })));
+    });
+    const waitMs = async (ms: number): Promise<void> => {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+    };
+    await waitMs(500);
+    await settleUntil(() => tilesSaid(heard).length === 1);
+    let showTheDocument: (() => void) | undefined = hideTheDocument();
+    try {
+      await waitMs(hiddenPageKeepsInterestMs - 1000);
+      expect(tilesSaid(heard)).not.toContain("DELETE /interest/tiles");
+      await waitMs(1000);
+      await settleUntil(() => tilesSaid(heard).at(-1) === "DELETE /interest/tiles");
+      const dropped = tilesSaid(heard).length;
+      await waitMs(60_000);
+      expect(tilesSaid(heard)).toHaveLength(dropped);
+      showTheDocument();
+      showTheDocument = undefined;
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await waitMs(500);
+      await settleUntil(() => tilesSaid(heard).length === dropped + 1);
+      expect(tilesSaid(heard).at(-1)).toBe("PUT [1,2]");
+    } finally {
+      showTheDocument?.();
+      grid.unmount();
+    }
   });
 });

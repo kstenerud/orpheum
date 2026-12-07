@@ -437,7 +437,8 @@ export {
 } from "./together-sound.ts";
 export { healPageAudio, keepPageAudio, setPageAudio } from "./page-audio.ts";
 export type { PageAudio } from "./page-audio.ts";
-export type { ShownPage } from "./shown-page.ts";
+export { shownWithin } from "./shown-page.ts";
+export type { ShownPage, ShownWithin } from "./shown-page.ts";
 export type { MediaProbe, PlayableFormats } from "./playable-formats.ts";
 
 /** The npm name of this package, exported so the workspace wiring has something to resolve. */

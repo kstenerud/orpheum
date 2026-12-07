@@ -3,10 +3,13 @@
 
 import "./i18n.ts";
 
-import { describe, expect, it } from "vitest";
+import { Activity, act, useState, type JSX } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { hiddenPageKeepsInterestMs, usePageInterest } from "./page-interest.ts";
 import { Series, type SeriesDetail } from "./series.tsx";
-import { mount, servedBy, settleUntil, type Heard } from "./test-dom.tsx";
+import { mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
+import { hideTheDocument } from "./test-hidden.ts";
 import { withServices } from "./test-services.tsx";
 
 const series: SeriesDetail = {
@@ -56,5 +59,112 @@ describe("usePageInterest", () => {
       );
       expect(interestHeard(heard).at(-1)).toBe(`DELETE /interest/page${query}`);
     }
+  });
+});
+
+/** Film 30's page, as far as its interest goes; kept hidden under Play while keepUnder is called with true. */
+function FilmPage(props: {
+  readonly keepUnder: (call: (isKept: boolean) => void) => void;
+}): JSX.Element {
+  const [isKept, setIsKept] = useState(false);
+  props.keepUnder(setIsKept);
+  return (
+    <Activity mode={isKept ? "hidden" : "visible"}>
+      <Interested />
+    </Activity>
+  );
+}
+
+/** What says film 30's interest. */
+function Interested(): null {
+  usePageInterest(30);
+  return null;
+}
+
+/** Advances the fake clock ms, letting what it sets off be heard. */
+async function waitMs(ms: number): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+describe("a page's interest as its tab hides (D341 §1)", () => {
+  let mounted: Mounted | undefined;
+  let showTheDocument: (() => void) | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+    showTheDocument?.();
+    showTheDocument = undefined;
+    vi.useRealTimers();
+  });
+
+  async function filmPage(heard: Heard[]): Promise<(isKept: boolean) => void> {
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+      shouldAdvanceTime: true,
+    });
+    const services = servedBy(
+      { "PUT /interest/page": [204, null], "DELETE /interest/page": [204, null] },
+      heard,
+    );
+    let keep: (isKept: boolean) => void = () => undefined;
+    mounted = await mount(
+      withServices(
+        <FilmPage
+          keepUnder={(call) => {
+            keep = call;
+          }}
+        />,
+        services,
+      ),
+    );
+    await settleUntil(() => interestHeard(heard).length === 1);
+    return keep;
+  }
+
+  it("keeps it through 30 s hidden, drops it at 30 s, and says it again as the tab shows", async () => {
+    const heard: Heard[] = [];
+    await filmPage(heard);
+    showTheDocument = hideTheDocument();
+    await waitMs(hiddenPageKeepsInterestMs - 1000);
+    // Still said, every interestSaidEverySeconds, and never dropped within the grace.
+    expect(interestHeard(heard)).not.toContain("DELETE /interest/page?item=30");
+    expect(interestHeard(heard).at(-1)).toBe('PUT /interest/page {"item":30}');
+    await waitMs(1000);
+    await settleUntil(() => interestHeard(heard).at(-1) === "DELETE /interest/page?item=30");
+    const dropped = interestHeard(heard).length;
+    await waitMs(60_000);
+    expect(interestHeard(heard)).toHaveLength(dropped);
+    showTheDocument();
+    showTheDocument = undefined;
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await settleUntil(() => interestHeard(heard).length === dropped + 1);
+    expect(interestHeard(heard).at(-1)).toBe('PUT /interest/page {"item":30}');
+  });
+
+  it("needs no word again where the tab shows within the grace", async () => {
+    const heard: Heard[] = [];
+    await filmPage(heard);
+    showTheDocument = hideTheDocument();
+    await waitMs(10_000);
+    showTheDocument();
+    showTheDocument = undefined;
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitMs(hiddenPageKeepsInterestMs);
+    expect(interestHeard(heard)).not.toContain("DELETE /interest/page?item=30");
+  });
+
+  it("drops it at once as the page is kept under Play, the tab shown (D637)", async () => {
+    const heard: Heard[] = [];
+    const keep = await filmPage(heard);
+    act(() => {
+      keep(true);
+    });
+    await settleUntil(() => interestHeard(heard).at(-1) === "DELETE /interest/page?item=30");
   });
 });
