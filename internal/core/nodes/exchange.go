@@ -75,9 +75,9 @@ func (resources Resources) deviceOf(work nodeproto.Work) string {
 
 // Exchanges are the core's one way to give a node work and take its word on it (cut-a §5.3, D234
 // §7): the command sent, named by an attempt token of its own, the job assigned and nothing
-// waiting, the node's results recorded and resolving the job by that token, its silence bounded by
-// the core's clock, and the node told to stop on every way out that leaves it working
-// (audit-2026-09-30 §3).
+// waiting, the node's results recorded and resolving the job by that token, its lease kept by the
+// core's clock and renewed by the node's word, and the node told to stop on every way out that leaves
+// it working (audit-2026-09-30 §3).
 type Exchanges struct {
 	sender   Sender
 	rooms    Rooms
