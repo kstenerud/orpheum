@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/discovery/relaycred"
+	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
 // relaySecretLine is a secret long enough for the relay, made up for the test.
@@ -127,7 +128,7 @@ func TestRelay_AnnouncesOnlyToTheDiscoveriesItsConfigNames(t *testing.T) {
 	secrets := relaySecretLine + "\n\n" + relaySecretLine + "-second\n"
 	path := relayStage(t, secrets, 0o600,
 		"[[announce]]\nurl = \"https://discovery.test/relay/announce\"\nsecret_line = 3\n")
-	config, _, err := loadRelayConfig(path, invocation{stderr: &bytes.Buffer{}})
+	config, _, err := loadRelayConfig(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -274,5 +275,21 @@ func TestRelayCode_PrintsTheOpenCodeAloneAndTheAddressAndKeyBeside(t *testing.T)
 	hosted := relayStage(t, relaySecretLine+"\n", 0o600, "")
 	if status, _, stderr = runRelayCode(t, hosted); status == exitSuccess || !strings.Contains(stderr, "household") {
 		t.Errorf("a hosted relay's code: status %d, stderr %q; want a refusal", status, stderr)
+	}
+}
+
+// A household relay keeps its recent log, as the core and the node do, in the two files of the "log"
+// folder in its state directory (D609), so its core's problem report has its lines from before a
+// restart too (proposals-2026-12-02 E3d).
+func TestRelay_AHouseholdRelayKeepsItsRecentLogInItsStateDirectory(t *testing.T) {
+	t.Parallel()
+	path, stateDir := householdStage(t, "")
+	if status, stderr := runRelay(t, path); status != exitSuccess {
+		t.Fatalf("status %d, stderr %q; want the household relay started and stopped", status, stderr)
+	}
+	recent := slogx.NewRecent(slogx.ProcessRecentLimits())
+	newest, _, err := recent.KeepRecentFiles(filepath.Join(stateDir, recentLogFolderName))
+	if err != nil || newest.IsZero() {
+		t.Fatalf("the household relay's recent log files hold no line (newest %v): %v", newest, err)
 	}
 }

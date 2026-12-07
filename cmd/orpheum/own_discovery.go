@@ -93,10 +93,12 @@ func commandDiscovery(ctx context.Context, call invocation) int {
 	if config == nil {
 		return code
 	}
-	logger, err := slogx.New(call.stderr, config.logFormat, config.logLevel)
+	kept, err := config.openLog(call.stderr)
 	if err != nil {
 		return call.fail(fmt.Errorf("the discovery's log: %w", err))
 	}
+	defer func() { _ = kept.closeRecent() }() //nolint:errcheck // the discovery has stopped; its log is all written
+	logger := kept.logger
 	clientFiles, hasClient := webClientFiles()
 	if !hasClient {
 		return call.fail(errors.New("no web client: this binary was built without one"))
@@ -126,6 +128,13 @@ func commandDiscovery(ctx context.Context, call invocation) int {
 		return call.fail(err)
 	}
 	return exitSuccess
+}
+
+// openLog is the discovery's log, written to output, its recent log kept as the core's and the
+// node's are, in the two files of the "log" folder in its state directory (D609), for its core's
+// problem report (proposals-2026-12-02 E3d).
+func (config discoveryConfig) openLog(output io.Writer) (keptLog, error) {
+	return keepingLog(output, config.logFormat, config.logLevel, filepath.Join(config.stateDir, recentLogFolderName))
 }
 
 // commandDiscoveryKey is `orpheum discovery key --config <file>`: a new key the core is claimed by,

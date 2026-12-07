@@ -122,18 +122,44 @@ func (call invocation) openLog(config Config, recentFolder string) (processLog, 
 		}
 		output, closeLog = file, file.Close
 	}
-	recent := slogx.NewRecent(slogx.ProcessRecentLimits())
-	if recentFolder != "" {
-		files := slogx.NewRecentFiles(recentFolder, slogx.RecentFileMostBytes)
-		recent = slogx.NewRecentInFiles(slogx.ProcessRecentLimits(), files)
-		closeOutput := closeLog
-		closeLog = func() error { return errors.Join(files.Close(), closeOutput()) }
-	}
+	recent, closeRecent := keptRecent(recentFolder)
+	closeOutput := closeLog
+	closeLog = func() error { return errors.Join(closeRecent(), closeOutput()) }
 	logger, err := slogx.NewKeeping(output, format, level, recent)
 	if err != nil {
 		return processLog{}, errors.Join(err, closeLog())
 	}
 	return processLog{logger: logger, level: level, fileLevel: fileLevel, closeLog: closeLog, recent: recent}, nil
+}
+
+// keptRecent is a process's recent log, kept whatever the level it writes at (D524 §3), and written
+// to the two capped files in folder too (D609), or to none when folder is empty; and what closes the
+// files.
+func keptRecent(folder string) (*slogx.Recent, func() error) {
+	if folder == "" {
+		return slogx.NewRecent(slogx.ProcessRecentLimits()), func() error { return nil }
+	}
+	files := slogx.NewRecentFiles(folder, slogx.RecentFileMostBytes)
+	return slogx.NewRecentInFiles(slogx.ProcessRecentLimits(), files), files.Close
+}
+
+// keepingLog is a household's own discovery's or relay's log: written to output at level, every line
+// also kept in its recent log, written to the two files in folder (keptRecent), for its core's
+// problem report to ask for (proposals-2026-12-02 E3d).
+func keepingLog(output io.Writer, format slogx.Format, level slog.Level, folder string) (keptLog, error) {
+	recent, closeRecent := keptRecent(folder)
+	logger, err := slogx.NewKeeping(output, format, level, recent)
+	if err != nil {
+		return keptLog{}, errors.Join(err, closeRecent())
+	}
+	return keptLog{logger: logger, recent: recent, closeRecent: closeRecent}, nil
+}
+
+// keptLog is a process's log and its recent log, and what closes the recent log's files.
+type keptLog struct {
+	logger      *slog.Logger
+	recent      *slogx.Recent
+	closeRecent func() error
 }
 
 // openExistingDatabase opens an existing persistent.db, refusing to create one where there is none.

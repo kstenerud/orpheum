@@ -73,6 +73,10 @@ type Parts struct {
 	HTTP *http.Client
 	// Random makes a household relay's pairing key and its cores' secrets; needed in ModeHousehold.
 	Random io.Reader
+	// Recent is the relay process's recent log, which a household relay answers its paired cores'
+	// problem reports from (proposals-2026-12-02 E3d); nil keeps none, and such a relay answers that
+	// it keeps none.
+	Recent *slogx.Recent
 	// afterDrop, when set, is told of each datagram the relay drops, with why: tests wait on it.
 	afterDrop func(reason string)
 }

@@ -149,3 +149,19 @@ func (log *RecentLog) SlogLines() []slogx.Line {
 	}
 	return lines
 }
+
+// Read fills log with a process's recent log as it answers a problem report: its lines as of now,
+// and the newest RecentLogEarlierMost of its recent log files from before it last started, with how
+// many did not read and why the files could not be (D524 §3, D609). The node answers it, and a
+// household's own relay and discovery (proposals-2026-12-02 E3d).
+func (log *RecentLog) Read(recent *slogx.Recent, now time.Time) {
+	*log = RecentLog{}
+	log.Add(recent.Lines(now)...)
+	earlier, unread, err := recent.Earlier(RecentLogEarlierMost)
+	var before RecentLog
+	before.Add(earlier...)
+	log.Earlier, log.EarlierUnread = before.Lines, unread
+	if err != nil {
+		log.EarlierFailure = err.Error()
+	}
+}

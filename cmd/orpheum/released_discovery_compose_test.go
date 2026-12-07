@@ -160,7 +160,7 @@ func checkReleasedRelay(t *testing.T, service *releasedService, config string, d
 	if status != exitSuccess {
 		t.Fatalf("relay refuses the command line %q: %s", service.command[1:], stderr.String())
 	}
-	read, _, err := loadRelayConfig(configPath, call)
+	read, _, err := loadRelayConfig(configPath)
 	if err != nil {
 		t.Fatalf("relay refuses the config %q: %v", config, err)
 	}

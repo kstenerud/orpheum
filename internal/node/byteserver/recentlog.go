@@ -29,14 +29,7 @@ func (server *Server) serveRecentLog(writer http.ResponseWriter, _ *http.Request
 		return
 	}
 	var answer nodeproto.RecentLog
-	answer.Add(server.recent.Lines(server.recentClock.Now())...)
-	earlier, unread, err := server.recent.Earlier(nodeproto.RecentLogEarlierMost)
-	var before nodeproto.RecentLog
-	before.Add(earlier...)
-	answer.Earlier, answer.EarlierUnread = before.Lines, unread
-	if err != nil {
-		answer.EarlierFailure = err.Error()
-	}
+	answer.Read(server.recent, server.recentClock.Now())
 	encoded, err := json.Marshal(answer)
 	if err != nil {
 		http.Error(writer, "the answer could not be written", http.StatusInternalServerError)

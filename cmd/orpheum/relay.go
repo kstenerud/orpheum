@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -90,16 +91,22 @@ func commandRelay(ctx context.Context, call invocation) int {
 	if status != exitSuccess {
 		return status
 	}
-	config, logger, err := loadRelayConfig(configPath, call)
+	config, logSettings, err := loadRelayConfig(configPath)
 	if err != nil {
 		return call.fail(err)
 	}
+	kept, err := keepingLog(call.stderr, logSettings.format, logSettings.level, recentLogFolderOf(config))
+	if err != nil {
+		return call.fail(fmt.Errorf("the relay's log: %w", err))
+	}
+	defer func() { _ = kept.closeRecent() }() //nolint:errcheck // the relay has stopped; its log is all written
+	logger := kept.logger
 	client, err := outbound.NewClient(announceTimeout, "relay")
 	if err != nil {
 		return call.fail(err)
 	}
 	running, err := relay.Start(ctx, config, relay.Parts{
-		Clock: clock.System{}, Logger: logger, HTTP: client, Random: rand.Reader,
+		Clock: clock.System{}, Logger: logger, HTTP: client, Random: rand.Reader, Recent: kept.recent,
 	})
 	if err != nil {
 		return call.fail(err)
@@ -137,7 +144,7 @@ func commandRelayCode(call invocation) int {
 	if status != exitSuccess {
 		return status
 	}
-	config, _, err := loadRelayConfig(configPath, call)
+	config, _, err := loadRelayConfig(configPath)
 	if err != nil {
 		return call.fail(err)
 	}
@@ -164,22 +171,22 @@ func commandRelayCode(call invocation) int {
 
 // loadRelayConfig reads the relay's config file, and a hosted relay's secrets, refusing a key it
 // does not know.
-func loadRelayConfig(path string, call invocation) (relay.Config, *slog.Logger, error) {
+func loadRelayConfig(path string) (relay.Config, relayLog, error) {
 	file := relayFile{
 		Mode: "hosted", Listen: ":3478", ListenTLS: ":443", RelayPortMin: 49152, RelayPortMax: 65535,
 		LogFormat: string(slogx.FormatJSON), LogLevel: "info",
 	}
 	metadata, err := toml.DecodeFile(path, &file)
 	if err != nil {
-		return relay.Config{}, nil, fmt.Errorf("read the relay's config: %w", err)
+		return relay.Config{}, relayLog{}, fmt.Errorf("read the relay's config: %w", err)
 	}
 	if unknown := unknownKeys(metadata); len(unknown) > 0 {
-		return relay.Config{}, nil, fmt.Errorf("the relay's config has keys nothing reads: %s",
+		return relay.Config{}, relayLog{}, fmt.Errorf("the relay's config has keys nothing reads: %s",
 			strings.Join(unknown, ", "))
 	}
 	public := net.ParseIP(file.PublicAddress)
 	if public == nil {
-		return relay.Config{}, nil, fmt.Errorf("public_address %q is not an IP address", file.PublicAddress)
+		return relay.Config{}, relayLog{}, fmt.Errorf("public_address %q is not an IP address", file.PublicAddress)
 	}
 	config := relay.Config{
 		Name: file.Name, PublicAddress: public, Listen: file.Listen, ListenTLS: file.ListenTLS,
@@ -195,21 +202,33 @@ func loadRelayConfig(path string, call invocation) (relay.Config, *slog.Logger, 
 		err = fmt.Errorf("mode %q is neither \"hosted\" nor \"household\"", file.Mode)
 	}
 	if err != nil {
-		return relay.Config{}, nil, err
+		return relay.Config{}, relayLog{}, err
 	}
 	format, err := slogx.ParseFormat(file.LogFormat)
 	if err != nil {
-		return relay.Config{}, nil, fmt.Errorf("the relay's config: %w", err)
+		return relay.Config{}, relayLog{}, fmt.Errorf("the relay's config: %w", err)
 	}
 	level, err := parseLevel(file.LogLevel)
 	if err != nil {
-		return relay.Config{}, nil, err
+		return relay.Config{}, relayLog{}, err
 	}
-	logger, err := slogx.New(call.stderr, format, level)
-	if err != nil {
-		return relay.Config{}, nil, fmt.Errorf("the relay's log: %w", err)
+	return config, relayLog{format: format, level: level}, nil
+}
+
+// relayLog is how the relay's config says to write its log.
+type relayLog struct {
+	format slogx.Format
+	level  slog.Level
+}
+
+// recentLogFolderOf is where a household relay writes its recent log files: the "log" folder in its
+// state directory (D609; proposals-2026-12-02 E3d). A hosted relay, which has no state directory and
+// answers no core's report, keeps its recent log in memory alone.
+func recentLogFolderOf(config relay.Config) string {
+	if config.StateDir == "" {
+		return ""
 	}
-	return config, logger, nil
+	return filepath.Join(config.StateDir, recentLogFolderName)
 }
 
 // hostedRelayConfig reads the hosted relay's secrets and announcements into config.
