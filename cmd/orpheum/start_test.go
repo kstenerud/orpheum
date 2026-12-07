@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -466,29 +467,51 @@ func TestStart_APortThatWillNotBindFallsBackToItsDefault(t *testing.T) {
 // not bind.
 func TestPortBinds_RefusesAPortHeldAndHoldsNoneItTried(t *testing.T) {
 	t.Parallel()
-	var config net.ListenConfig
-	listener, err := config.Listen(t.Context(), "tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = listener.Close() }) //nolint:errcheck // closed again after the check
-	address, isTCP := listener.Addr().(*net.TCPAddr)
-	if !isTCP {
-		t.Fatalf("the listener's address %v is not TCP", listener.Addr())
-	}
-	port := address.Port
-	if err = portBinds(Ports{HTTPS: port}); !errors.Is(err, errWontBind) {
+	port, release := heldPort(t)
+	err := portBinds(Ports{HTTPS: port})
+	if !errors.Is(err, errWontBind) {
 		t.Errorf("portBinds of a held port = %v; want it refused", err)
 	}
-	if err = listener.Close(); err != nil {
-		t.Fatal(err)
+	if err = portBinds(Ports{WebRTC: port}); !errors.Is(err, errWontBind) {
+		t.Errorf("portBinds of a held UDP port = %v; want it refused", err)
 	}
+	release()
 	if err = portBinds(Ports{HTTPS: port, WebRTC: port}); err != nil {
 		t.Errorf("portBinds of a free port = %v; want it taken", err)
 	}
 	if err = portBinds(Ports{HTTPS: port}); err != nil {
 		t.Errorf("portBinds of the port it tried = %v; want it free again", err)
 	}
+}
+
+// heldPort is a port the test holds on every address for both TCP and UDP, as portBinds tries it,
+// and the call that lets both go. A free TCP port says nothing of the same number's UDP port, which
+// another socket can hold all along (flaky-tests-2026-12-07.md), so the UDP one is bound too.
+func heldPort(t *testing.T) (int, func()) {
+	t.Helper()
+	var config net.ListenConfig
+	for range 100 {
+		listener, err := config.Listen(t.Context(), "tcp", ":0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		address, isTCP := listener.Addr().(*net.TCPAddr)
+		if !isTCP {
+			t.Fatalf("the listener's address %v is not TCP", listener.Addr())
+		}
+		packets, err := config.ListenPacket(t.Context(), "udp", net.JoinHostPort("", strconv.Itoa(address.Port)))
+		if err != nil {
+			_ = listener.Close() //nolint:errcheck // its UDP twin is taken: another port
+			continue
+		}
+		return address.Port, func() {
+			if closeErr := errors.Join(listener.Close(), packets.Close()); closeErr != nil {
+				t.Fatal(closeErr)
+			}
+		}
+	}
+	t.Fatal("no port free for both TCP and UDP in 100 tries")
+	return 0, nil
 }
 
 // A start makes nothing outside the deployment's directory, which the compose file mounts: with none
