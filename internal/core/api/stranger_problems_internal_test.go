@@ -266,27 +266,36 @@ func TestStrangerProblems_DropsAreLoggedAsOneLineAPeriod(t *testing.T) {
 }
 
 // The pages a stranger's report may name are the client's routes: each of the client's router's
-// shapes is one of them (web/apps/web/src/router.ts).
+// shapes is one of them, and each of its paths is named. The router's are the shared vectors
+// discovery/strangerreport/testdata/client-routes.json, which web/apps/web/src/router.ts is held to
+// by its own test (D642).
 func TestStrangerRoutes_AreTheClientsRoutes(t *testing.T) {
 	t.Parallel()
-	router, err := os.ReadFile("../../../web/apps/web/src/router.ts")
+	data, err := os.ReadFile("../../../discovery/strangerreport/testdata/client-routes.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	patterns := regexp.MustCompile(`pattern: /(\^[^\n]*?\$)/u`).FindAllStringSubmatch(string(router), -1)
-	if len(patterns) < 30 {
-		t.Fatalf("found %d of the router's shapes; its form has changed", len(patterns))
+	var router struct {
+		Patterns []string `json:"patterns"`
+		Paths    []string `json:"paths"`
+	}
+	if err := json.Unmarshal(data, &router); err != nil {
+		t.Fatal(err)
+	}
+	if len(router.Patterns) < 30 || len(router.Paths) == 0 {
+		t.Fatalf("the vectors hold %d of the router's shapes and %d paths; want the client's routes",
+			len(router.Patterns), len(router.Paths))
 	}
 	known := map[string]bool{}
 	for _, form := range strangerreport.ClientRoutes() {
 		known[form] = true
 	}
-	for _, pattern := range patterns {
-		if form := strings.ReplaceAll(pattern[1], `\/`, `/`); !known[form] {
+	for _, form := range router.Patterns {
+		if !known[form] {
 			t.Errorf("the client's route %s is no stranger's page", form)
 		}
 	}
-	for _, path := range []string{"/welcome/discovery", "/settings/sound-timing", "/play/17"} {
+	for _, path := range append([]string{"/welcome/discovery", "/settings/sound-timing", "/play/17"}, router.Paths...) {
 		if !regexp.MustCompile(strings.Join(strangerreport.ClientRoutes(), "|")).MatchString(path) {
 			t.Errorf("%s is no route", path)
 		}

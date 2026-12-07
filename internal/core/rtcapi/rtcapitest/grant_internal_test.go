@@ -3,28 +3,28 @@
 package rtcapitest
 
 import (
+	"encoding/json"
 	"os"
-	"path/filepath"
-	"regexp"
-	"strconv"
 	"testing"
 )
 
 // The test client grants the core more of an answer as often as the browser's reader does, so what
-// the tests see of the core's credit is what a browser sees (the audit of 2026-10-25, R3).
+// the tests see of the core's credit is what a browser sees (the audit of 2026-10-25, R3). The
+// browser's is the shared vectors' (../testdata/client-limits.json, D642).
 func TestGrantEvery_IsTheBrowsersReaders(t *testing.T) {
 	t.Parallel()
-	path := filepath.Join("..", "..", "..", "..", "web", "packages", "sdk", "src", "rtc-request.ts")
-	source, err := os.ReadFile(path)
+	data, err := os.ReadFile("../testdata/client-limits.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	found := regexp.MustCompile(`export const grantEvery = (\d+);`).FindSubmatch(source)
-	if found == nil {
-		t.Fatal("rtc-request.ts has no grantEvery this test can read; say where the reader's grant went")
+	var browser struct {
+		GrantEvery int `json:"grantEvery"`
 	}
-	if browsers, err := strconv.Atoi(string(found[1])); err != nil || browsers != grantEvery {
-		t.Errorf("the browser's reader grants every %s messages (%v), the test client every %d; want the same",
-			found[1], err, grantEvery)
+	if err := json.Unmarshal(data, &browser); err != nil {
+		t.Fatal(err)
+	}
+	if browser.GrantEvery != grantEvery || grantEvery != 16 {
+		t.Errorf("the browser's reader grants every %d messages, the test client every %d; want both 16",
+			browser.GrantEvery, grantEvery)
 	}
 }

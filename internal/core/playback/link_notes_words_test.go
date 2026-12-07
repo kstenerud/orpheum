@@ -3,8 +3,8 @@
 package playback
 
 import (
+	"encoding/json"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -12,22 +12,29 @@ import (
 // TestLinkNotes_ThePlayerStillWritesTheWordsAnExcusedChunkIsKnownBy holds the two ends of a note
 // together: a note carries no kind, so the core knows a chunk a long task excused by the player's
 // own words, and a player that words it otherwise would have every such note listed at info again
-// with nothing failing.
+// with nothing failing. The player's busyText is held to write the notes of testdata/busy-note.json
+// (abr-busy.test.ts); each of them carries the words, stated here as the test's own (D642).
 func TestLinkNotes_ThePlayerStillWritesTheWordsAnExcusedChunkIsKnownBy(t *testing.T) {
 	t.Parallel()
-	path := filepath.Join("..", "..", "..", "web", "packages", "player", "src", "abr-busy.ts")
-	source, err := os.ReadFile(path)
+	const (
+		leading = "excused a chunk of "
+		task    = ", the page busy: a long task of "
+	)
+	data, err := os.ReadFile("testdata/busy-note.json")
 	if err != nil {
-		t.Fatalf("read the player's source: %v", err)
+		t.Fatal(err)
 	}
-	// The player builds the note from two template strings joined, the break after "busy:".
-	before, after, isCut := strings.Cut(longTaskWords, ":")
-	if !isCut {
-		t.Fatalf("longTaskWords %q has no colon to break at", longTaskWords)
+	var vectors busyNoteVectors
+	if err := json.Unmarshal(data, &vectors); err != nil {
+		t.Fatal(err)
 	}
-	for _, want := range []string{"`" + excusedChunkWords + "${", before + ":`", "`" + after + "${"} {
-		if !strings.Contains(string(source), want) {
-			t.Errorf("%s no longer writes %q; the core knows an excused chunk's note by it (link_notes.go)", path, want)
+	if len(vectors.Notes) == 0 {
+		t.Fatal("testdata/busy-note.json holds no notes")
+	}
+	for _, vector := range vectors.Notes {
+		if !strings.HasPrefix(vector.Text, leading) || !strings.Contains(vector.Text, task) {
+			t.Errorf("%s: the player writes %q, without the words %q … %q the core knows an excused chunk by",
+				vector.Name, vector.Text, leading, task)
 		}
 	}
 }

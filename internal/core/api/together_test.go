@@ -8,9 +8,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"path/filepath"
-	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -518,26 +515,36 @@ func TestTogether_ASilentDeviceIsClosedAndSaysWhy(t *testing.T) {
 }
 
 // The server takes a device for gone after three of the pings the web client sends, so a client
-// pinging on time is never closed for silence.
+// pinging on time is never closed for silence. The client's ping is the shared vectors'
+// (testdata/together-client.json), every 15 s the test's own literal.
 func TestTogether_TheSilenceLimitIsThreeOfTheClientsPings(t *testing.T) {
 	t.Parallel()
-	path := filepath.Join("..", "..", "..", "web", "packages", "sdk", "src", "together-connection.ts")
-	source, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	found := regexp.MustCompile(`export const pingEveryMs = ([\d_]+);`).FindSubmatch(source)
-	if found == nil {
-		t.Fatal("together-connection.ts has no pingEveryMs this test can read; say where the client's ping went")
-	}
-	milliseconds, err := strconv.Atoi(strings.ReplaceAll(string(found[1]), "_", ""))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if web := time.Duration(milliseconds) * time.Millisecond; web != api.ClientPingEvery || api.SilenceLimit != 3*web {
+	web := time.Duration(readTogetherClient(t).PingEveryMs) * time.Millisecond
+	if web != 15*time.Second || api.ClientPingEvery != 15*time.Second || api.SilenceLimit != 3*web {
 		t.Errorf("the client pings every %v and the server waits %v; want the server's clientPingEvery %v, "+
-			"and a limit of three pings", web, api.SilenceLimit, api.ClientPingEvery)
+			"every 15s, and a limit of three pings", web, api.SilenceLimit, api.ClientPingEvery)
 	}
+}
+
+// togetherClient is testdata/together-client.json: how the web client's Watch Together connection
+// pings and the protocol it speaks, the shared vectors its own tests hold it to (D642).
+type togetherClient struct {
+	PingEveryMs             int64 `json:"pingEveryMs"`
+	TogetherProtocolVersion int   `json:"togetherProtocolVersion"`
+}
+
+// readTogetherClient reads testdata/together-client.json.
+func readTogetherClient(t *testing.T) togetherClient {
+	t.Helper()
+	data, err := os.ReadFile("testdata/together-client.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var client togetherClient
+	if err := json.Unmarshal(data, &client); err != nil {
+		t.Fatal(err)
+	}
+	return client
 }
 
 // Each member, the host and a viewer, is handed relay credentials of their own for the session

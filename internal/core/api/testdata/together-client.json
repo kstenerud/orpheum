@@ -1,0 +1,5 @@
+{
+  "about": "What the web client's Watch Together connection speaks and how often it pings: internal/core/api's together_test.go holds the server's silence limit to three of its pings, and together_version_test.go the core's protocol version to its. web/packages/sdk/src/together-connection.ts (pingEveryMs) and together.ts (togetherProtocolVersion) are to be held to it by their own tests reading this file, so either changed on one side alone fails a test (D642). Until those tests are written the client's side is not held.",
+  "pingEveryMs": 15000,
+  "togetherProtocolVersion": 3
+}

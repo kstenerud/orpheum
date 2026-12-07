@@ -4,10 +4,6 @@ package api_test
 
 import (
 	"context"
-	"os"
-	"path/filepath"
-	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -85,22 +81,11 @@ func TestTogether_AMessageOfAnotherVersionIsRefusedAndActedOnNot(t *testing.T) {
 }
 
 // The core and the web client speak one version of the protocol, 3, the core's ProtocolVersion and
-// the SDK's togetherProtocolVersion: version 3 says a group's state in camelCase (D459).
+// the SDK's togetherProtocolVersion: version 3 says a group's state in camelCase (D459). The SDK's is
+// the shared vectors' (testdata/together-client.json).
 func TestTogether_TheCoreAndTheClientSpeakVersion3(t *testing.T) {
 	t.Parallel()
-	path := filepath.Join("..", "..", "..", "web", "packages", "sdk", "src", "together.ts")
-	source, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	found := regexp.MustCompile(`export const togetherProtocolVersion = (\d+);`).FindSubmatch(source)
-	if found == nil {
-		t.Fatal("together.ts has no togetherProtocolVersion this test can read; say where the client's version went")
-	}
-	web, err := strconv.Atoi(string(found[1]))
-	if err != nil {
-		t.Fatal(err)
-	}
+	web := readTogetherClient(t).TogetherProtocolVersion
 	if web != together.ProtocolVersion || together.ProtocolVersion != 3 {
 		t.Errorf("the client speaks version %d and the core %d; want both 3", web, together.ProtocolVersion)
 	}

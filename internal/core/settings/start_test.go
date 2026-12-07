@@ -3,31 +3,46 @@
 package settings
 
 import (
+	"encoding/json"
 	"os"
-	"path/filepath"
-	"regexp"
-	"strconv"
 	"testing"
 )
 
-// A page with no client settings, a Watch Together guest's, waits by the SDK's own margin, so its
-// copy is the setting's starting value, as the link share's is (the owner, 2026-10-28).
-func TestRegistry_TheWebPlayersMarginBeforeTheServerSaysIsTheReadyAheadSettingsStart(t *testing.T) {
-	t.Parallel()
-	source, err := os.ReadFile(filepath.Join("..", "..", "..", "web", "packages", "sdk", "src", "ready-ahead.ts"))
+// clientStarts are testdata/client-starts.json: what the web client and player use before they have
+// read the settings, the shared vectors their own tests hold them to (D642).
+type clientStarts struct {
+	ReadyAheadOfNextChunkPercent int64 `json:"readyAheadOfNextChunkPercent"`
+	BackgroundChangeWaits        struct {
+		FirstMs   int64 `json:"firstMs"`
+		LongestMs int64 `json:"longestMs"`
+		FailedMs  int64 `json:"failedMs"`
+	} `json:"backgroundChangeWaits"`
+	LinkShareForQuality float64 `json:"linkShareForQuality"`
+}
+
+// readClientStarts reads testdata/client-starts.json.
+func readClientStarts(t *testing.T) clientStarts {
+	t.Helper()
+	data, err := os.ReadFile("testdata/client-starts.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	margin := regexp.MustCompile(`export const readyAheadOfNextChunkPercent = (\d+);`).FindSubmatch(source)
-	if margin == nil {
-		t.Fatal("ready-ahead.ts has no readyAheadOfNextChunkPercent this test can read; say where the copy went")
+	var starts clientStarts
+	if err := json.Unmarshal(data, &starts); err != nil {
+		t.Fatal(err)
 	}
-	web, parseErr := strconv.ParseInt(string(margin[1]), 10, 64)
-	if parseErr != nil {
-		t.Fatal(parseErr)
-	}
-	if start := StartingInt(ReadyAheadOfNextChunkPercent); web != start {
+	return starts
+}
+
+// A page with no client settings, a Watch Together guest's, waits by the SDK's own margin, so its
+// copy is the setting's starting value, as the link share's is (the owner, 2026-10-28). The SDK's is
+// the shared vectors' (testdata/client-starts.json), and the start the test's own literal.
+func TestRegistry_TheWebPlayersMarginBeforeTheServerSaysIsTheReadyAheadSettingsStart(t *testing.T) {
+	t.Parallel()
+	const startPercent = 150
+	web := readClientStarts(t).ReadyAheadOfNextChunkPercent
+	if start := StartingInt(ReadyAheadOfNextChunkPercent); web != start || start != startPercent {
 		t.Errorf("the web player waits for %d%% of its next chunk's load before the server says; the setting "+
-			"starts at %d%%", web, start)
+			"starts at %d%%, want both %d%%", web, start, startPercent)
 	}
 }
