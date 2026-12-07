@@ -41,10 +41,11 @@ func (agent *Agent) mediaRootOf(rootPath string) (*confine.MediaRoot, func(), er
 // rootPath: the core's id of it and a cause that names no path. Its path and the whole error, whose
 // text names the folder, it logs beside at debug alone (proposals-2026-12-02 E1;
 // refused-roots-2026-12-07 R31). The refusal a job keeps is the whole error still.
-func (agent *Agent) refusedFolder(ctx context.Context, event, rootPath string, err error) []any {
+func (agent *Agent) refusedFolder(ctx context.Context, event, rootPath string, err error,
+) (rootID int64, cause string) {
 	agent.logger.DebugContext(ctx, "the library folder, and the whole error",
 		slogx.EventKey, event, "rootPath", rootPath, "err", err)
-	return []any{slogx.EventKey, event, "rootId", agent.rootID(ctx, rootPath), "cause", pathlessCause(err)}
+	return agent.rootID(ctx, rootPath), pathlessCause(err)
 }
 
 // pathlessCause is what refused a library folder, or failed its open, said with no path in it: the
@@ -111,13 +112,15 @@ func (agent *Agent) listWork(ctx context.Context, nodeID int64, held attempt, co
 func (agent *Agent) runList(ctx context.Context, command nodeproto.List, between func() error) nodeproto.Listing {
 	root, done, err := agent.mediaRootOf(command.RootPath)
 	if err != nil && !errors.Is(err, errNotGiven) && !errors.Is(err, confine.ErrNotARealFolder) {
+		rootID, cause := agent.refusedFolder(ctx, "folderListedUnreadable", command.RootPath, err)
 		agent.logger.WarnContext(ctx, "a library folder could not be opened; it is listed as unreadable",
-			agent.refusedFolder(ctx, "folderListedUnreadable", command.RootPath, err)...)
+			slogx.EventKey, "folderListedUnreadable", "rootId", rootID, "cause", cause)
 		return nodeproto.Listing{Records: scan.FolderNotOpened(command.RootPath, os.Geteuid(), os.Getegid(), err)}
 	}
 	if err != nil {
+		rootID, cause := agent.refusedFolder(ctx, "listingRefused", command.RootPath, err)
 		agent.logger.WarnContext(ctx, "refused a listing",
-			agent.refusedFolder(ctx, "listingRefused", command.RootPath, err)...)
+			slogx.EventKey, "listingRefused", "rootId", rootID, "cause", cause)
 		return nodeproto.Listing{Refusal: err.Error()}
 	}
 	defer done()
@@ -144,8 +147,9 @@ func (agent *Agent) examineWork(
 		makeAnswer: func(jobCtx context.Context) (nodeproto.Result, string) {
 			root, done, err := agent.mediaRootOf(command.RootPath)
 			if err != nil {
+				rootID, cause := agent.refusedFolder(ctx, "examiningRefused", command.RootPath, err)
 				agent.logger.WarnContext(ctx, "refused an examining",
-					agent.refusedFolder(ctx, "examiningRefused", command.RootPath, err)...)
+					slogx.EventKey, "examiningRefused", "rootId", rootID, "cause", cause)
 				return nodeproto.Result{Examined: &nodeproto.Examined{Refusal: err.Error()}}, err.Error()
 			}
 			defer done()
