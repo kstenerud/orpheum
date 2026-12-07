@@ -4,6 +4,14 @@ The web client: the browser and phone interface, served embedded by the core. MP
 
 ## Invariants
 
+- **The page a film is played from stays under its Play page, hidden** (`src/kept-page.tsx`, D637):
+  Home, the Films and Series lists, a title's, a library's and a person's page are kept in an
+  `<Activity mode="hidden">` while Play shows, so Back finds the very page, not one drawn again
+  (1.7–2.8 s on a Fire TV stick), focus on the card played and the window where it was. Hidden, it
+  runs no effect, so no poll, timer, observer or listener; shown again, its reads read again, the
+  tab's answer showing meanwhile, and an unchanged answer draws nothing again (`useResource`). A
+  series' page is not kept (D367 §9), nor any account, Watch Together, cast or administrator's
+  page. `kept-page.test.tsx`, `kept-page.browser.test.tsx`.
 - **Every dangerous action asks first, in the one confirm** (`src/confirm-button.tsx`, ui.md rule 8,
   D538 §4, D278 §4): `ConfirmButton`, outlined in the irreversible red, sends nothing and opens
   `ConfirmDialog`, which says what will happen, its foot "Cancel", first and focused (the owner,

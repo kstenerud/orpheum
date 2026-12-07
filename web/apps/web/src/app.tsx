@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { setReadyAheadPercent, type Api, type components } from "@orpheum/sdk";
-import { useEffect, useMemo, useState, type JSX } from "react";
+import { useCallback, useEffect, useMemo, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ReloadWhenOutdated } from "./reload-when-outdated.tsx";
@@ -77,6 +77,7 @@ import { forgetCastMemberships } from "./together-storage.ts";
 import { SessionVoiceProvider } from "./together-voice.tsx";
 import { Remembered, useRemembered } from "./remembered.ts";
 import { ShellReadContext, useShellPart, type ShellRead } from "./shell-read.ts";
+import { WithKeptPage } from "./kept-page.tsx";
 import { LaterScreen } from "./screen-load.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { MeContext } from "./signed-in-me.ts";
@@ -416,13 +417,16 @@ export function Screen(props: { readonly route: Route }): JSX.Element {
   // Full screen is a film's: the next one's Play page, or a receiver's ready page between films
   // (D364 §5), keeps it; any other screen leaves it.
   useLeavesFullScreen(!holdsFullScreen.includes(props.route.screen));
-  return (
-    <LaterScreen resetKey={JSON.stringify(props.route)}>
-      {viewerScreen(props.route) ?? nonLibraryScreen(props.route) ?? adminScreen(props.route) ?? (
-        <p>{t("shell.notFound")}</p>
-      )}
-    </LaterScreen>
+  // One function while the language stays, so a page kept under Play is not drawn again by it.
+  const screenOf = useCallback(
+    (route: Route) =>
+      viewerScreen(route) ??
+      nonLibraryScreen(route) ??
+      adminScreen(route) ?? <p>{t("shell.notFound")}</p>,
+    [t],
   );
+  // The page a film is played from stays under its Play page, hidden (D637).
+  return <WithKeptPage route={props.route} screenOf={screenOf} />;
 }
 
 /** The screens anyone signed in may see to watch: lists, a title, a series, playing, Libraries. */

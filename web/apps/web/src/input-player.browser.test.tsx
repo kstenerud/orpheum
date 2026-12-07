@@ -21,6 +21,7 @@ import { fromTheStart, routeHref } from "./router.ts";
 import { seekStepMs } from "./seek-ahead.ts";
 import { directDecision } from "./test-fixtures.ts";
 import {
+  drawnAll,
   filmDetail,
   isDrawn,
   mountApp,
@@ -638,13 +639,12 @@ describe("the Play page's trail, in a computer's browser (D367 §6–§8)", () =
     await expect.poll(() => isDrawn(".title__play")).toBe(true);
     document.querySelector<HTMLElement>(".title__play")?.click();
     await theVideo();
-    const crumbs = [...document.querySelectorAll(".up-trail li")].map((each) => each.textContent);
+    // What is drawn: the film's page stays under the player, hidden, with its own trail (D637).
+    const crumbs = drawnAll(".up-trail li").map((each) => each.textContent);
     expect(crumbs).toEqual(["Library", "Film 3", "Playing"]);
-    expect(document.querySelector(".back-button")).toBeNull();
-    const filmCrumb = [...document.querySelectorAll<HTMLAnchorElement>(".up-trail a")].find(
-      (link) => link.textContent === "Film 3",
-    );
-    expect(filmCrumb).toBeDefined();
+    expect(drawnAll(".back-button")).toEqual([]);
+    const filmCrumb = drawnAll<HTMLAnchorElement>(".up-trail a").at(-1);
+    expect(filmCrumb?.textContent).toBe("Film 3");
     // The trail lies under the film, which fills the window (ui-audit-2026-11-04.md §3): the way up
     // is the overlay's ‹ Film 3, a link to the same page as the trail's.
     await press("{ArrowUp}");

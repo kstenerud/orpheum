@@ -365,6 +365,20 @@ function readsAgainWhenBack<T>(setShown: (resource: Resource<T>) => void): {
   };
 }
 
+/** Whether held already shows resource, loaded, for key: the same answer, not only an equal one. */
+function isShowing<T>(
+  held: { readonly key: string; readonly resource: Resource<T> },
+  key: string,
+  resource: Resource<T>,
+): boolean {
+  return (
+    held.key === key &&
+    held.resource.state === "loaded" &&
+    resource.state === "loaded" &&
+    held.resource.value === resource.value
+  );
+}
+
 /** The key and attempt a reader read, or was given a value, for. */
 interface ReadFor {
   readonly key: string;
@@ -500,7 +514,8 @@ export function useResource<T>(
       return undefined;
     }
     const back = readsAgainWhenBack<T>((resource) => {
-      setHeld({ key, resource });
+      // The very answer shown already, as a page kept hidden shows again (D637), draws nothing anew.
+      setHeld((before) => (isShowing(before, key, resource) ? before : { key, resource }));
     });
     const { show } = back;
     const reads = keyReads({ key, load, show, willAskAgain: poller !== undefined, isSingleUse });

@@ -340,6 +340,11 @@ export function isDrawn(selector: string): boolean {
   return document.querySelector(selector) !== null;
 }
 
+/** The elements by selector the page draws: none of a page kept hidden under Play (D637). */
+export function drawnAll<E extends Element = Element>(selector: string): E[] {
+  return [...document.querySelectorAll<E>(selector)].filter((each) => each.checkVisibility());
+}
+
 /** The arrows a walk tries from each control it reaches. */
 const arrows = ["{ArrowUp}", "{ArrowDown}", "{ArrowLeft}", "{ArrowRight}"] as const;
 

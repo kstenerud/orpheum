@@ -35576,3 +35576,46 @@ and 3 build on what it leaves; item 1 is large and its worst pairings went with 
 
 **Consequences.** Each of 1 to 4 is its own batch with its own plan, started on the owner's go.
 
+## D637 — The page a film is played from stays under its Play page, hidden
+
+**Date:** 2026-12-07. **Status:** decided by the owner (2026-12-07, "agreed", to the lead's
+proposal, with its two consequences); **built** (`kept-page.tsx`, `kept-page.test.tsx`,
+`kept-page.browser.test.tsx`).
+
+**Context.** Back from the Play page to Home froze for 1.7–2.8 s on a Fire TV stick: Home was
+drawn again from nothing, its 57 cards at about 20 ms each. The Play page took Home's place in the
+tree, so leaving Home took it away and Back built it anew. React 19.2 and later keep a tree hidden,
+its state and its drawn page, in an `<Activity mode="hidden">`, and run none of its effects while it
+is.
+
+**Decision.** The screen under a Play page is kept, hidden in an Activity, and shown again as Back
+returns to it, for the pages a film is played from: Home, the Films and Series lists, a title's page,
+a library's page and a credited person's. Play's slot comes before the kept page's, so the page keeps
+its place in the tree as Play comes and goes. Not kept: a series' page, which opens on the season of
+the episode last reached as it opens (D367 §9), and an episode played from it may have moved that
+on; and every page of an account, Watch Together, a cast or the administrator, which keep
+connections and steps of their own. A Play page opened with no page under it, or from one not kept,
+keeps none.
+
+The owner accepted two consequences with it (2026-12-07, "agreed"):
+
+1. *Refresh on show.* As the page shows again, its reads read again, as each does as its page
+   opens: Continue watching takes the film's new place, and watched marks and Up next follow. What
+   the tab holds shows meanwhile, not loading's skeletons, and the rows are not drawn from nothing:
+   an answer unchanged draws nothing again, and a changed one changes only what it changed.
+2. *No work while hidden.* The hidden page runs no effect: no poll, no timer, no observer, no
+   listener of keys or focus, no connection's subscription. It starts no image it had not begun.
+
+**Why.** Kept, the way back costs a read of Home, not a build of it. Activity is React's own way to
+keep a tree and stop its effects; a page kept by hand, hidden by its style, would keep every poll
+and listener running.
+
+**Consequences.**
+
+- Back shows the very page left, focus put back on the card played by the input layer's own
+  restoring (focus-memory.ts), and the window where it was: noted as the page is left, put back as
+  it shows, since the hidden page holds no height while Play shows.
+- For one read's round trip, Continue watching shows the place it had before the film played.
+- A kept page's element stays the same while Play shows and as it returns, so React draws again only
+  what its reads change (`KeptScreen`).
+- Only the device can say how long the way back now takes on the stick.
