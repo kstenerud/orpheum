@@ -85,7 +85,7 @@
 //     TestResult_AHeldResultIsFetchedWholeBeforeItIsTaken,
 //     TestTakeHeld_TakesOnlyTheBytesThePostNamedForItsAttempt,
 //     TestReadHeldResult_FetchesItFromTheNodesByteSocket. Its word on where a job is, its
-//     progress, has a path of its own, best effort: it starts the job's silence again and reaches the
+//     progress, has a path of its own, best effort: it renews its attempt's lease and reaches the
 //     job's OnProgress, its own attempt's only (D234 §5).
 //     TestProgress_ReachesTheResultSinkFromAKnownNodeOnly,
 //     TestExchange_ProgressKeepsTheWaitAliveAndOnlyItsOwnReachesTheJob.
@@ -100,7 +100,7 @@
 //   - A job gives a node work through Exchanges, the one way it is done: the command sent, named
 //     by an attempt token made for that sending, the node's results resolving the job by that
 //     token and only from the node it was given to, never by the job's id alone, which an earlier
-//     attempt and a discarded cache.db share (S83, S84), its silence bounded by the core's clock,
+//     attempt and a discarded cache.db share (S83, S84), its lease kept by the core's clock,
 //     and the node sent CancelCommand, naming the attempt, on every way out that leaves it working —
 //     a cancel, a silence, progress refused (audit-2026-09-30 §3). Playback and artwork both give
 //     work this way. TestExchange_AResultReachesTheJobThatAskedAndAFinishedOneIsNotCancelled,

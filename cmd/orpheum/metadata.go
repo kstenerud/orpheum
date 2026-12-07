@@ -69,8 +69,8 @@ func startBackgroundLoops(ctx context.Context, opened openedServices, logger *sl
 		})
 	}
 	loops.Go(func() {
-		// A node says where the work it holds is at each of its status ticks; a silence is looked
-		// for every silenceCheckEvery.
+		// A node lists the work it holds at each of its status ticks, renewing each attempt's lease;
+		// a lapsed lease is looked for every silenceCheckEvery.
 		ticker := time.NewTicker(silenceCheckEvery)
 		defer ticker.Stop()
 		core.Exchanges.Watch(loopsContext, ticker.C)
@@ -169,9 +169,9 @@ const uploadLogEvery = 20 * time.Second
 // (D286 §5).
 const uploadKeptEvery = 5 * time.Second
 
-// silenceCheckEvery is how often the work given to nodes is looked at for a silence past its limit:
-// a bound on how late a silence is noticed, against limits of minutes (nodeSilentAfterSeconds,
-// the slowest read); a look reads memory alone.
+// silenceCheckEvery is how often the work given to nodes is looked at for a lapsed lease: a bound on
+// how late a silence is noticed, against a lease of thirty seconds or more (internal/core/nodes
+// leaseFor); a look reads memory alone.
 const silenceCheckEvery = time.Second
 
 // demoteUnwantedEvery is how often the jobs no person waits for any more are looked for: a bound

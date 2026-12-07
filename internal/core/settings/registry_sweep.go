@@ -328,8 +328,8 @@ func libraryAdminDefinitions() []Definition {
 // nodeTuningDefinitions are how the nodes behave, which the core sends them (nodeproto.Tuning).
 func nodeTuningDefinitions() []Definition {
 	return []Definition{
-		// The core retries work it has not heard of in its node's silence limit, five minutes: a
-		// minute's most stays well within it.
+		// A read-through's word renews its attempt's lease, as each status of its node does
+		// (internal/core/nodes leaseFor), so a minute's most leaves no attempt to lapse.
 		sourced(durationSetting(NodeProgressEverySeconds, time.Second,
 			strconv.Itoa(nodeproto.StartingProgressEverySeconds), 1, 60,
 			"seconds, at least, between a running read-through's words to the core on how far it is (D234 §5); "+
