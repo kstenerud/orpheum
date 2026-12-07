@@ -38,8 +38,11 @@ export interface StartPlace {
   readonly skipEndMs?: number | undefined;
 }
 
-/** A resume's window (D628 §3): a few seconds behind, half a second ahead. */
-export const soloStartWindow: StartWindow = { startBehindMs: 3000, startAheadMs: 500 };
+/**
+ * A resume's window (D628 §3): a few seconds behind and nothing ahead, as a resume ahead of its place
+ * loses footage the person has not seen and a few seconds again do not matter (the owner, 2026-12-07).
+ */
+export const soloStartWindow: StartWindow = { startBehindMs: 3000, startAheadMs: 0 };
 
 /** How far behind its point most starts may begin: a few seconds early go unnoticed (D628 §3). */
 const behindMs = 3000;

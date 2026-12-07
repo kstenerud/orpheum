@@ -45,7 +45,7 @@ describe("playing a file", () => {
           pageStarts: 1,
           networkKind: "unknown",
           startBehindMs: 3000,
-          startAheadMs: 500,
+          startAheadMs: 0,
         },
       },
     ]);

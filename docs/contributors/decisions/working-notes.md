@@ -35281,9 +35281,9 @@ of each stream.
 ## D628 — A start asks for a window, and the core chooses the chunk in it
 
 **Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06, below); §1–3 and §6 **built** for
-a person alone (3 s behind, 0.5 s ahead: `soloStartWindow`); §4, a Watch Together viewer's start,
-**built** (`viewersStartOf`; a start ahead of its playing group waits there through the follower's
-`startsAheadAtMs`), its lead now by D631 (`startLeadOf`), not by its tab's last catch-up; §5 **built**
+a person alone (3 s behind, 0.5 s ahead, 0 ahead since its note of 2026-12-07: `soloStartWindow`);
+§4, a Watch Together viewer's start, **built** (`viewersStartOf`; a start ahead of its playing
+group waits there through the follower's `startsAheadAtMs`), its lead now by D631 (`startLeadOf`), not by its tab's last catch-up; §5 **built**
 by D633 (`startWindowOf`). Amends
 D626, whose one rule (back to the start of the chunk holding the place) becomes the solo window's
 outcome, and D247 §4, whose aim ahead of the group becomes the point a viewer's start asks for.
@@ -35337,6 +35337,14 @@ place with the solo window, and then seeks to the group's place exactly, inside 
 loaded.
 
 **Not decided.** §5's cases; decided since by D633.
+
+**Note (2026-12-07): a resume asks nothing ahead.** The owner's second round of answers ("Agreed",
+2026-12-07, `design/plans/navigation-and-widgets-answers-2026-10-27.md`), on the owner's word
+under D633: "All that matters is not jumping forward and losing footage, and being performant. If
+there's a bit of a repeat (say up to 3s) it's fine." This amends §3's half second ahead: a person alone resumes 3 s behind and 0 ahead
+(`soloStartWindow` in `web/apps/web/src/start-window.ts`; the core holds no number of its own and
+chooses in the window the page asks). A Watch Together viewer whose group is paused asks the same
+window.
 
 ## D629 — A picture the browser refused to append is reported as one given up
 
@@ -35544,6 +35552,12 @@ Play page by its address, which says nothing of a take-back, and asks as a place
 All that matters is not jumping forward and losing footage, and being performant. If there's a bit
 of a repeat (say up to 3s) it's fine." So a start may repeat up to about 3 s and must never begin
 ahead of where the person was; no field is added to the route for it.
+
+**Note (2026-12-07): a resume's window is nothing ahead too.** The same word amends the table's
+resume row, which kept D628 §3's half second ahead: a resume now asks 3 s behind and 0 ahead, so
+no start a person makes alone begins ahead of their place away from the film's first 3 s, where
+every cause still asks half a second ahead, nothing lying behind (`soloStartWindow`; D628's note
+of this day).
 
 **Note (2026-12-07): two starts that asked the wrong way, fixed** (the owner's "go ahead" to R7
 items 1 and 2 of `design/research/hidden-tab-interest-2026-12-07.md` §6). A library's folders

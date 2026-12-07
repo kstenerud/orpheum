@@ -633,7 +633,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D625](working-notes.md#d625--a-chunk-being-made-is-waited-for-not-asked-for-on-a-clock-the-cores-held-request-wakes-at-the-nodes-word) A chunk being made is waited for, not asked for on a clock: the core's held request wakes at the node's word
 - [D626](working-notes.md#d626--a-resume-on-a-ladder-starts-at-its-chunks-start) A resume on a ladder starts at its chunk's start — *revisited by D628*
 - [D627](working-notes.md#d627--a-playbacks-first-chunks-are-asked-for-as-its-start-is-answered) A playback's first chunks are asked for as its start is answered
-- [D628](working-notes.md#d628--a-start-asks-for-a-window-and-the-core-chooses-the-chunk-in-it) A start asks for a window, and the core chooses the chunk in it — *revisited by D631*
+- [D628](working-notes.md#d628--a-start-asks-for-a-window-and-the-core-chooses-the-chunk-in-it) A start asks for a window, and the core chooses the chunk in it — *revisited by D631, D633*
 - [D629](working-notes.md#d629--a-picture-the-browser-refused-to-append-is-reported-as-one-given-up) A picture the browser refused to append is reported as one given up
 - [D630](working-notes.md#d630--a-pause-or-a-play-in-a-session-is-its-persons-only-when-its-person-made-it) A pause or a play in a session is its person's only when its person made it
 - [D631](working-notes.md#d631--a-viewers-start-asks-ahead-by-what-its-devices-last-starts-needed) A viewer's start asks ahead by what its device's last starts needed

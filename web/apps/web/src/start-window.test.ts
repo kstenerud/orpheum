@@ -19,12 +19,12 @@ const filmMs = 6_000_000;
 describe("a start's window by what caused it (D633)", () => {
   it("asks each row of the owner's table", () => {
     const cases: readonly (readonly [string, StartWindowCause, StartPlace, StartWindow])[] = [
-      ["a resume, the core's place", "resume", {}, { startBehindMs: 3000, startAheadMs: 500 }],
+      ["a resume, the core's place", "resume", {}, { startBehindMs: 3000, startAheadMs: 0 }],
       [
         "a resume from a place the page knows",
         "resume",
         { pointMs: 600_000, durationMs: filmMs },
-        { startBehindMs: 3000, startAheadMs: 500 },
+        { startBehindMs: 3000, startAheadMs: 0 },
       ],
       [
         "a place the person picked",
@@ -90,7 +90,7 @@ describe("a start's window by what caused it (D633)", () => {
         "a resume 0.6 s from the end, past the end's row",
         "resume",
         { pointMs: filmMs - 600, durationMs: filmMs },
-        { startBehindMs: 3000, startAheadMs: 500 },
+        { startBehindMs: 3000, startAheadMs: 0 },
       ],
     ];
     for (const [name, cause, place, want] of cases) {
