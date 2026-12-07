@@ -6921,3 +6921,17 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   two places, the episode reached forgotten with the session); four changed no behaviour and are
   claimed so. Walked for it on staging: a problem report names the own relay ("no own relay is
   paired") and the own discovery ("a hosted service, never asked").
+
+**The file browser's wheel, and a series gone from Next Up (the owner, 2026-12-07).** The wheel is
+fixed and on staging ("fix(web): the wheel scrolls the file browser's rows, not only its scroll
+bar"). The series (sequence 2071 on production, user 1, its fourth season's episode 14 just
+finished) is diagnosed, read-only, and **waits for the owner's choice of rule**: two of its
+episodes, watched nine days before under the percentage rule, hold positions at 95 % of their
+files, past `finishedAfterPercent` and short of their credits' start. Since D615 a position short
+of known credits is partway, so `MembersOf` says the person is partway through those two, and
+`nextUpOnHome` offers no series its person is partway through; Continue Watching counts them as
+rewatches from nine days ago. A third episode holds a position 2.6 % in, under
+`inProgressAfterPercent`, which is not partway. Proposed: a position in a title already watched
+is partway only short of both finishes, the credits' start and the percentage, so a rule that
+moves the finish later never turns a watched title into one stopped in the middle; one rule read
+by Next Up, Continue Watching and resume alike.
