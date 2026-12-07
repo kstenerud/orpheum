@@ -51,9 +51,8 @@ export interface ReportTo {
   readonly isLeaving?: boolean;
 }
 
-/** What a report is answered with: the admin's stop, a lower quality to move to, or neither. */
+/** What a report is answered with: a lower quality to move to, or nothing (D643). */
 export interface ReportAnswer {
-  readonly stop?: { readonly message: string };
   readonly lowerQuality?: Schemas["LadderBody"];
 }
 
@@ -62,7 +61,7 @@ const keepaliveBodyMost = 48_000;
 
 /**
  * Sends one play report for the playback the media token names, and answers what the server says:
- * that the playback was stopped (D243 §9), or a lower quality to move to (D247 §2). A refusal that
+ * a lower quality to move to (D247 §2), the one thing its answer carries (D643). A refusal that
  * sending again cannot change (the playback is gone, the session is not allowed it: one mayPass
  * does not pass) rejects with ReportRefused, so the reporter stops; a failure that may pass (no
  * answer, a server busy or updating) rejects as it came, so the report goes again with the next.
@@ -105,12 +104,8 @@ function bodyOf(report: PlayReport): Schemas["ReportInputBody"] {
 
 /** A report's answer as a player reads it: what the server said, and nothing it did not. */
 function answerOf(data: Schemas["ReportOutputBody"] | undefined): ReportAnswer {
-  const stop = data?.stop ?? undefined;
   const lowerQuality = data?.lowerQuality ?? undefined;
-  return {
-    ...(stop === undefined ? {} : { stop }),
-    ...(lowerQuality === undefined ? {} : { lowerQuality }),
-  };
+  return lowerQuality === undefined ? {} : { lowerQuality };
 }
 
 /** The last report number of each playback, by media token, kept across the player's remounts. */

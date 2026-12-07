@@ -33,13 +33,11 @@ import type { PlaybackDecision } from "./watching.ts";
 
 /**
  * What the guest's page does with the core's answers and at its film's end (playback-assembled-once.md
- * §4, §7): a playback the core lost is asked for again (B5); the admin's stop is not the guest's to
- * obey, the group's film playing on (§1.2 item 3); it says its interest (B6); and it lets go of
+ * §4, §7): a playback the core lost is asked for again (B5); it says its interest (B6); and it lets go of
  * nothing, as before, the group's film the guest's.
  */
 export const guestPageRules: PlaybackRules = {
   shouldReopenWhenGone: true,
-  shouldObeyStop: false,
   shouldSendInterest: true,
   shouldLetGoAtEnd: false,
 };

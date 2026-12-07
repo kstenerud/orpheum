@@ -229,19 +229,19 @@ const nodeAway: Answers[string] = [
 ];
 
 describe("the Play page's reports answered, today (playback-assembled-once.md phase 0)", () => {
-  it("pauses at the admin's stop, says its message, and reports no more (D243 §9)", async () => {
-    let state: PlayState | undefined;
-    const page = <PlayPagesReports seen={(seen) => (state = seen)} />;
+  it("plays on and reports on through a stop an older core may answer, which nothing obeys (D643)", async () => {
+    const page = <PlayPagesReports seen={() => undefined} />;
     const { heard, video, isPaused } = await mountedReporting(page, [
       [200, { stop: { message: "Back soon" } }],
       [200, {}],
     ]);
     await dispatched(video, "playing");
-    await settleUntil(() => state?.stopMessage !== undefined);
-    expect(state?.stopMessage).toBe("Back soon");
-    expect(isPaused()).toBe(true);
+    await settleUntil(() => reportNumbers(heard).length === 1);
+    await dispatched(video); // the stop answered
+    expect(isPaused()).toBe(false);
     await dispatched(video, "seeking");
-    expect(reportNumbers(heard)).toEqual([1]);
+    await settleUntil(() => reportNumbers(heard).length === 2);
+    expect(reportNumbers(heard)).toEqual([1, 2]);
   });
 
   it("waits through its film's machine away, a 503 it may pass (§1.2 item 11)", async () => {
@@ -256,7 +256,7 @@ describe("the Play page's reports answered, today (playback-assembled-once.md ph
 });
 
 describe("a guest's page's reports answered, in its playback session (playback-assembled-once.md phase 3b)", () => {
-  it("plays on and reports on through the admin's stop, by design (§1.2 item 3)", async () => {
+  it("plays on and reports on through a stop an older core may answer (D643)", async () => {
     const { heard, video, isPaused } = await mountedGuest([
       [200, { stop: { message: "Back soon" } }],
       [200, {}],

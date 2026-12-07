@@ -249,7 +249,7 @@ type GetFilesWorkRow struct {
 	DurationMs int64
 }
 
-// What a file is, for now playing and a cast's remote: its title, its kind and name when one is
+// What a file is, for a player and a cast's remote: its title, its kind and name when one is
 // filed, the title it was opened as (opened_as) where it is filed as that one, else a film's or an
 // episode's before an other video's (D363 section 5): one file filed both as a film and as an
 // episode plays as whichever a person opened (B0 question 20). Then its own place's path, and how

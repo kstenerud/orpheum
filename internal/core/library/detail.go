@@ -552,7 +552,7 @@ func (browser *Browser) episodePage(
 	return page, nil
 }
 
-// FileWork is what a file is, as now playing names it: its title, when one is filed, by id, kind
+// FileWork is what a file is, as a player names it: its title, when one is filed, by id, kind
 // and name, its first place's path, a library reach reaches that covers it, which a person goes back
 // up to, 0 for none, and how long it plays, 0 before it is probed.
 type FileWork struct {

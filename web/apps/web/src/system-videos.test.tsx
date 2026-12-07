@@ -85,7 +85,6 @@ describe("the server's own videos on the System page (D435 §7)", () => {
             409,
             { error: { code: "conflict", message: "no network settings" } },
           ],
-          "GET /now-playing": [200, { playbacks: [] }],
           "GET /system/reachability": [500, { title: "down" }],
           "GET /system/videos": [200, made],
         }),

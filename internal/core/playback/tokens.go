@@ -66,9 +66,9 @@ type tokenPlayback struct {
 	// taken back stops its playbacks at their next request (D243 §4). Empty for a place no library
 	// covers, which only a holder of every library plays.
 	libraryIDs []int64
-	// playbackID names the playback to the admin's now playing, which never sees the token; deviceID
-	// is the device it plays on, startedAt when it started, decision how it plays, and positionMs
-	// where its last report said it was.
+	// playbackID names the playback on the log, which never sees the token; deviceID is the device
+	// it plays on, startedAt when it started, decision how it plays, and positionMs where its last
+	// report said it was.
 	playbackID int64
 	deviceID   int64
 	startedAt  time.Time
@@ -76,11 +76,8 @@ type tokenPlayback struct {
 	positionMs int64
 	// hasPlayed is whether a report has said it played: started, or watched a span. Until then its
 	// position is where a player not yet loaded reads 0, never where the person is (hasPlayedBy).
-	hasPlayed bool
-	// stopMessage, once the admin stopped the playback, is what its player is told in the answer to
-	// its next report, which ends it (D243 §9).
-	stopMessage *string
-	lastUsedAt  time.Time
+	hasPlayed  bool
+	lastUsedAt time.Time
 	// lastReportAt is when its player's last report arrived, zero before one did: an idle playback
 	// ends saying how long before it idled out, so a player frozen reads apart from one walked away.
 	lastReportAt time.Time
@@ -272,8 +269,7 @@ func (all *tokens) use(token string, holder Holder, now time.Time, idle time.Dur
 		all.forget(token, known, known.lastUsedAt.Add(idle))
 		return tokenPlayback{}, false
 	}
-	// A playback the admin stopped serves nothing more; its next report is told why.
-	if !known.isHeldBy(holder) || known.stopMessage != nil {
+	if !known.isHeldBy(holder) {
 		return tokenPlayback{}, false
 	}
 	known.lastUsedAt = now
@@ -345,16 +341,11 @@ func (all *tokens) returnReport(token string, seq, previousSeq int64) {
 	}
 }
 
-// NowPlaying is one playback heard from lately, as the admin's now playing shows it (cut-a §5).
+// NowPlaying is one playback heard from lately, as the core's own uses count it: the resource
+// record's plays, and the files kept from being cleared away while they play. No page shows it
+// (D643).
 type NowPlaying struct {
-	PlaybackID int64
-	UserID     int64
-	DeviceID   int64
-	FileID     int64
-	StartedAt  time.Time
-	LastHeard  time.Time
-	PositionMs int64
-	Decision   decide.Decision
+	FileID int64
 	// HasPlayed is whether a report said it played: a film page's warm-up never has (D258 §1),
 	// and is no one watching (D324 §2).
 	HasPlayed bool
@@ -364,44 +355,20 @@ type NowPlaying struct {
 func (all *tokens) nowPlaying(heardSince time.Time) []NowPlaying {
 	all.mutex.Lock()
 	defer all.mutex.Unlock()
-	var playing []NowPlaying
+	var heard []*tokenPlayback
 	for _, known := range all.playbackByToken {
-		if known.lastUsedAt.Before(heardSince) || known.stopMessage != nil {
-			continue
+		if !known.lastUsedAt.Before(heardSince) {
+			heard = append(heard, known)
 		}
-		playing = append(playing, NowPlaying{
-			PlaybackID: known.playbackID, UserID: known.userID, DeviceID: known.deviceID, FileID: known.fileID,
-			StartedAt: known.startedAt, LastHeard: known.lastUsedAt, PositionMs: known.positionMs,
-			Decision: known.decision, HasPlayed: known.hasPlayed,
-		})
 	}
-	slices.SortFunc(playing, func(first, second NowPlaying) int {
-		return cmp.Compare(first.PlaybackID, second.PlaybackID)
+	slices.SortFunc(heard, func(first, second *tokenPlayback) int {
+		return cmp.Compare(first.playbackID, second.playbackID)
 	})
+	playing := make([]NowPlaying, 0, len(heard))
+	for _, known := range heard {
+		playing = append(playing, NowPlaying{FileID: known.fileID, HasPlayed: known.hasPlayed})
+	}
 	return playing
-}
-
-// stop marks the playback named playbackID stopped, with message for its player; false when there
-// is none.
-func (all *tokens) stop(playbackID int64, message string) bool {
-	all.mutex.Lock()
-	defer all.mutex.Unlock()
-	for _, known := range all.playbackByToken {
-		if known.playbackID == playbackID && known.stopMessage == nil {
-			known.stopMessage = &message
-			return true
-		}
-	}
-	return false
-}
-
-// end forgets a token, whose playback was stopped and whose player was told.
-func (all *tokens) end(token string) {
-	all.mutex.Lock()
-	defer all.unlock()
-	if known, found := all.playbackByToken[token]; found {
-		all.forget(token, known, time.Time{})
-	}
 }
 
 // identityOf is the playback a token refers to, as its log lines name it; zero for none.
@@ -414,8 +381,8 @@ func (all *tokens) identityOf(token string) Identity {
 	return Identity{}
 }
 
-// Identity is a playback as its log lines name it: playbackId, the number the admin's now playing
-// knows it by and never its token, and the file it plays, fileId.
+// Identity is a playback as its log lines name it: playbackId, its number and never its token, and
+// the file it plays, fileId.
 type Identity struct {
 	PlaybackID int64
 	FileID     int64

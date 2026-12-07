@@ -1468,7 +1468,7 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   connection), `together-voice.tsx` (voice's controls), `volume-range.tsx` (every volume slider, which a touch anywhere moves), `together-storage.ts` (the memberships this tab keeps, its casts' too),
   `subtitles.tsx` (the subtitle menu and offset) and `subtitle-search.tsx` (finding and fetching a
   subtitle a file lacks, from OpenSubtitles, D224), `this-device.tsx` (the This device page: its
-  name), `now-playing.tsx` (who is playing what, and stopping it),
+  name),
   `people.tsx` (the People page, D399: three buttons, three sections), `people-dialogs.tsx` (the
   dialogs that make an account or an invitation), `invitations-section.tsx` (the invitations and
   their dialog), `roles-section.tsx` (the roles' rows),

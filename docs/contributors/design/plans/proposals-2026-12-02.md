@@ -412,7 +412,7 @@ S. No protocol, no API schema, no migration. Personal data: removes a name from 
 ### E6. A page freeze report and a casting problem report carry no playback number
 
 - **Built** (2026-12-04, as approved). The condition held: the one route that takes a playback by
-  its id is the admin's `POST /now-playing/{id}/stop` (`TestNowPlaying_TheAdminSeesAPlaybackAndStopsItWithAMessage`
+  its id is the admin's `POST /now-playing/{id}/stop` (since removed with its test by D643; it
   refuses another person `GET /now-playing`; the declaration is held by
   `TestArch_EveryHandlerChecksTheCallersItsOperationDeclares`), and a playback's own routes take
   its secret token and refuse another person's (`TestChunks_AnotherPersonsTokenIsRefused`). A

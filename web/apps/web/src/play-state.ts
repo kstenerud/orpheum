@@ -36,7 +36,6 @@ export { tellUnplayable } from "@orpheum/player";
  * the refusal.
  */
 interface ReportListener {
-  readonly onStopped: (message: string) => void;
   readonly onLowerQuality: (offer: LadderOffer) => void;
   readonly onRefused: (cause: unknown) => void;
   readonly onGone: (whereNow: () => ReopenAt) => boolean;
@@ -90,7 +89,7 @@ export function whenCopyGivenUp(
  * Reports a playing video's play state for the playback mediaToken names, from where it starts,
  * until the returned stop: each change, its stalls at once with the link's speed as readLinkKbps
  * measures it (D247 §2), where it is every reportEveryMs while playing, and when the page is
- * hidden. The admin's stop pauses the video and ends the reports (D243 §9).
+ * hidden. Its answers stop nothing (D643).
  */
 function startReporting(
   video: HTMLVideoElement,
@@ -98,7 +97,6 @@ function startReporting(
   listener: ReportListener,
 ): Reporting {
   const { api, mediaToken } = playback;
-  let isStopped = false;
   const movingDown = new MovingDown({
     readLinkKbps: playback.readLinkKbps,
     askAgain: () => {
@@ -116,16 +114,8 @@ function startReporting(
       movingDown,
     },
     async (report, options) => {
-      if (isStopped) {
-        return;
-      }
       try {
         const answer = await sendReport(api, { mediaToken, ...options }, report);
-        if (answer.stop !== undefined) {
-          isStopped = true;
-          video.pause();
-          listener.onStopped(answer.stop.message);
-        }
         movingDown.answered(answer.lowerQuality);
       } catch (cause) {
         if (cause instanceof ReportRefused && !loss.isReopened(cause.cause)) {
@@ -250,8 +240,7 @@ function useReportsOnFailure(
  * left the file, without asking (D188), and reports each change of state, its stalls (D247 §2),
  * and where it is every ten seconds while playing and when the page is hidden, until the playback
  * ends. It returns why the server refused the reports for good, once it has, so the person is told
- * that where they are is no longer kept; the admin's message when they stopped the playback, which
- * pauses the video and ends the reports (D243 §9); and the lower quality a stall started, once it
+ * that where they are is no longer kept; and the lower quality a stall started, once it
  * is ready and the player still cannot keep up (D253); each undefined until then. A playback the
  * server lost goes to onGone, where it was, instead of being a refusal, when the page opens it again.
  */
@@ -261,12 +250,10 @@ export function usePlayState(
   playback: PlayStateOf,
 ): {
   readonly refusal: unknown;
-  readonly stopMessage: string | undefined;
   readonly lowerQuality: LadderOffer | undefined;
 } {
   const { mediaToken, resumePositionMs } = playback;
   const [refusal, setRefusal] = useState<unknown>(undefined);
-  const [stopMessage, setStopMessage] = useState<string | undefined>(undefined);
   const { pathMoves } = useServices();
   const [lowerQuality, setLowerQuality] = useState<LadderOffer | undefined>(undefined);
   // The link is read at each report, by what the latest render handed in; so is whether the page
@@ -291,7 +278,6 @@ export function usePlayState(
         hasFailed: () => failureOf.current !== undefined,
       },
       {
-        onStopped: setStopMessage,
         onLowerQuality: setLowerQuality,
         onRefused: setRefusal,
         onGone: (whereNow) => goneHearer.current?.(whereNow) ?? false,
@@ -313,5 +299,5 @@ export function usePlayState(
           copyHearer.current?.(at, cause);
         });
   }, [videoRef, mediaToken]);
-  return { refusal, stopMessage, lowerQuality };
+  return { refusal, lowerQuality };
 }

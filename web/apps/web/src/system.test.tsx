@@ -138,7 +138,6 @@ async function shown(
         "GET /system/discovery": noDiscovery,
         "GET /system/update": [200, update],
         "GET /system/network": network,
-        "GET /now-playing": [200, { playbacks: [] }],
       }),
     ),
   );
@@ -441,7 +440,6 @@ it("the System page says what is not answering, and each outside service's limit
         "GET /system/discovery": noDiscovery,
         "GET /system/update": [200, { version: "dev", checkedAt: 0 }],
         "GET /system/network": noNetworkSettings,
-        "GET /now-playing": [200, { playbacks: [] }],
         "GET /system": [
           200,
           {
@@ -510,7 +508,6 @@ it("the System page says when the public name's certificate expires, or that the
           "GET /system/discovery": noDiscovery,
           "GET /system/update": [200, { version: "dev", checkedAt: 0 }],
           "GET /system/network": noNetworkSettings,
-          "GET /now-playing": [200, { playbacks: [] }],
         }),
       ),
     );
@@ -540,7 +537,6 @@ it("the System page notes a machine whose kernel has MPTCP on, and says nothing 
           "GET /system/discovery": noDiscovery,
           "GET /system/update": [200, { version: "dev", checkedAt: 0 }],
           "GET /system/network": noNetworkSettings,
-          "GET /now-playing": [200, { playbacks: [] }],
         }),
       ),
     );
@@ -571,7 +567,6 @@ it("the System page opens with a contents row whose links focus their sections' 
     "What doctor finds",
     "Outside services",
     "Machine: local",
-    "Now playing",
     "Resource use",
     "Backups",
     "Problem reports",
@@ -612,6 +607,8 @@ it("the System page's first read carries what its sections read, so it asks for 
   const headings = [...mounted.container.querySelectorAll("h2")].map((each) => each.textContent);
   expect(headings).toContain("The house's network");
   expect(headings).toContain("Resource use");
+  // Nor does it show what anyone plays, nor read it (D643 §2).
+  expect(headings).not.toContain("Now playing");
   expect(heard.map((each) => `${each.methodAndPath}${each.query ?? ""}`).sort()).toEqual([
     "GET /system/update",
     "GET /system?sections=true",
@@ -627,7 +624,6 @@ function systemPage(query: URLSearchParams): Answer {
         {
           ...report(connected),
           sections: {
-            nowPlaying: { playbacks: [] },
             resourceUse: noResourceUse[1],
             backups: { directory: "/srv/orpheum/kept-backups", backups: [] },
             unusedSettings: { unusedSettings: [] },

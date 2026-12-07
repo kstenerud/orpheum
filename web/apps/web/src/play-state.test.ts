@@ -215,19 +215,6 @@ describe("play state", () => {
     expect(kept).toEqual([true, false, false, false]);
   });
 
-  it("hands back the admin's stop, which the server says in a report's answer (D243 §9)", async () => {
-    const { api } = servedBy({
-      "POST /playback/abc/report": [
-        [200, {}],
-        [200, { stop: { message: "Back soon" } }],
-      ],
-    });
-    expect(await sendReport(api, { mediaToken: "abc" }, report)).toEqual({});
-    expect(await sendReport(api, { mediaToken: "abc" }, report)).toEqual({
-      stop: { message: "Back soon" },
-    });
-  });
-
   it("gives up on a playback the server refuses for good, and not on a passing failure", async () => {
     const gone = await sendingFailsWith(refusal(404, "notFound"));
     expect(gone instanceof ReportRefused && gone.cause instanceof ApiProblem).toBe(true);

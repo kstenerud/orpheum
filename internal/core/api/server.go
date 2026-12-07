@@ -347,7 +347,6 @@ func newServer(logger *slog.Logger, schemas huma.Registry) *Server {
 	server.registerPairing()
 	server.registerUser()
 	server.registerRoles()
-	server.registerNowPlaying()
 	server.registerTogether()
 	server.registerReachability()
 	server.registerDiscovery()

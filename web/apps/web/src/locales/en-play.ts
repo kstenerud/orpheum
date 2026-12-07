@@ -175,7 +175,6 @@ export const enPlay = {
       timed:
         "Picture timing: on screen {{displayAfterMs}} ms after it is ready, {{behindSoundMs}} ms behind the sound ({{frames}} frames).",
     },
-    stoppedByAdmin: "The administrator stopped this: {{message}}",
     positionNotKept: "Where you are is no longer being kept for next time. {{reason}}",
     reopening: "Server restarted. Reopening where you were…",
     audio: {

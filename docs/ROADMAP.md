@@ -132,7 +132,7 @@ and a new decision is made only when code or a measurement forces one.
   a sideloaded prototype, or else the laptop — joining the session as a device of her
   membership, not paired to the server (D191).~~ The cast receiver and her television were moved after
   Cut A ([D245](contributors/decisions/working-notes.md)), and are now the closed beta's B5, last (D313 §6).
-- **Running it:** backup and restore, now playing.
+- **Running it:** backup and restore, ~~now playing~~ (removed, [D643](contributors/decisions/working-notes.md)).
 - **The architecture:** media nodes, and the web client good on a phone — plain React +
   TypeScript + Vite, with a pinned jellyfin-ffmpeg on the node (D193 §6).
 

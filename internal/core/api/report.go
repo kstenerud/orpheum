@@ -356,10 +356,10 @@ func (server *Server) registerReport() {
 	}, server.reportPlayback)
 }
 
-// ReportOutput answers a play report: empty, or the admin's stop, which ends the playback (D243 §9).
+// ReportOutput answers a play report: empty, or the lower quality a stalled playback moves to (D253 §1).
+// It carries nothing that stops a playback: no one but its player ends it (D643).
 type ReportOutput struct {
 	Body struct {
-		Stop *StopBody `doc:"The admin stopped this playback: stop, and show the message" json:"stop,omitempty"`
 		//nolint:lll // one struct tag
 		LowerQuality *LadderBody `doc:"The lower quality the first stall started, ready or not (D253 §1)" json:"lowerQuality,omitempty"`
 	}
@@ -452,11 +452,6 @@ func ladderBody(
 	return body
 }
 
-// StopBody is the admin's stop of a playback, and what they said.
-type StopBody struct {
-	Message string `json:"message"`
-}
-
 func (server *Server) reportPlayback(ctx context.Context, input *ReportInput) (*ReportOutput, error) {
 	reporter, err := server.reporterOf(ctx, input.Authorization)
 	if err != nil {
@@ -508,9 +503,6 @@ func (server *Server) reportPlayback(ctx context.Context, input *ReportInput) (*
 		server.logPictureFreezes(ctx, reporter, input.Body.PictureFreezes, input.Body.PictureFreezesOmitted)
 	}
 	output := &ReportOutput{}
-	if answer.StopMessage != nil {
-		output.Body.Stop = &StopBody{Message: *answer.StopMessage}
-	}
 	if offer := answer.LowerQuality; offer != nil {
 		output.Body.LowerQuality = ladderBody(
 			input.Token, *offer, answer.IsLowerQualityReady, answer.LowerQualitySteadiness, playback.RememberedLink{})

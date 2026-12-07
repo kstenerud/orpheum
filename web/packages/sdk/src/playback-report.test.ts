@@ -54,11 +54,13 @@ describe("one sender of play reports, and one rule for a report refused for good
     expect(mayPass(new TypeError("Failed to fetch"))).toBe(true);
   });
 
-  it("answers the admin's stop and a lower quality, and nothing the core did not say", async () => {
-    const stop = { stop: { message: "Back soon" } };
-    const api = coreAnswering(() => Response.json(stop));
-    expect(await sendReport(api, { mediaToken: "m" }, report)).toEqual(stop);
-    const quiet = coreAnswering(() => Response.json({ stop: null }));
+  it("answers a lower quality, and no stop, which an older core may still send (D643)", async () => {
+    const lower = { lowerQuality: { height: 480 } };
+    const api = coreAnswering(() => Response.json(lower));
+    expect(await sendReport(api, { mediaToken: "m" }, report)).toEqual(lower);
+    const older = coreAnswering(() => Response.json({ stop: { message: "Back soon" } }));
+    expect(await sendReport(older, { mediaToken: "m" }, report)).toEqual({});
+    const quiet = coreAnswering(() => Response.json({ lowerQuality: null }));
     expect(await sendReport(quiet, { mediaToken: "m" }, report)).toEqual({});
   });
 

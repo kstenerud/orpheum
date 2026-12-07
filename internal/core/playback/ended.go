@@ -10,8 +10,8 @@ import (
 )
 
 // Why a playback ended, as its "a playback ended" line says it: every path that forgets a token
-// names one. A token is forgotten once its playback is idle past its time, or once its player was
-// told the admin stopped it; a player's leave keeps it until it idles out (Leave), so an idle
+// names one. A token is forgotten once its playback is idle past its time, or as the core stops; a
+// player's leave keeps it until it idles out (Leave), so an idle
 // playback whose player left, or went on to another film, ended so.
 const (
 	// EndedLeft is a playback whose player said it left its page, playing nothing else (D309 §7).
@@ -21,8 +21,6 @@ const (
 	// EndedIdle is a playback no request used for longer than its idle period, its player gone
 	// without a word. Its line says how long before it idled out its last report arrived.
 	EndedIdle = "idle"
-	// EndedStoppedByAdmin is a playback the admin stopped (D243 §9).
-	EndedStoppedByAdmin = "stoppedByAdmin"
 	// EndedCoreStopped is a playback live as the core stopped cleanly (EndAtStop): a restart ends
 	// every playback, and its player asks for a new one.
 	EndedCoreStopped = "coreStopped"
@@ -55,8 +53,6 @@ type ended struct {
 func endedOf(known *tokenPlayback, idledOutAt time.Time) ended {
 	outcome := EndedIdle
 	switch {
-	case known.stopMessage != nil:
-		outcome = EndedStoppedByAdmin
 	case known.interest.disposition == Left:
 		outcome = EndedLeft
 	case known.interest.disposition == Replaced:

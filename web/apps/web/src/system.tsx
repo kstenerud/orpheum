@@ -22,7 +22,6 @@ import { NodeConfinementView } from "./node-confinement.tsx";
 import { NodeCardChoice, namedCardThatFailed } from "./system-card.tsx";
 import { NodeStuckView } from "./node-stuck.tsx";
 import { NodeUnconfinedLeave } from "./node-unconfined.tsx";
-import { NowPlaying } from "./now-playing.tsx";
 import { SystemAddressAtHome } from "./system-address-at-home.tsx";
 import { SystemBackups } from "./system-backups.tsx";
 import { SystemProblemReports } from "./system-problem-reports.tsx";
@@ -112,7 +111,6 @@ export function System(): JSX.Element {
       </BusyGroup>
       <UpdateSystem />
       <SystemNetwork />
-      <NowPlaying />
       <SystemResourceUse />
       <SystemBackups />
       <SystemProblemReports />
@@ -227,7 +225,6 @@ function contentsEntries(t: TFunction, nodes: readonly SystemNode[]): readonly C
       headingId: nodeHeadingId(node.name),
       name: t("system.node", { node: node.name }),
     })),
-    { headingId: "now-playing", name: t("nowPlaying.heading") },
     { headingId: "system-resource-use", name: t("system.resourceUse.heading") },
     { headingId: "system-backups", name: t("system.backups.heading") },
     { headingId: "system-problem-reports", name: t("system.problemReports.heading") },

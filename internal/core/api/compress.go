@@ -27,7 +27,7 @@ var compressedOperations = []string{ //nolint:gochecknoglobals // a constant lis
 	// Identification and the scanner's view.
 	"getItemCandidates", "listFiles", "getSubtitleCandidates",
 	// The admin's views.
-	"getSystem", "listNodes", "listJobs", "getConfig", "getNowPlaying",
+	"getSystem", "listNodes", "listJobs", "getConfig",
 	"listFilingReports", "getFilingReport", "getNeedsAttention", "listUsers", "listRoles",
 	// What every client reads.
 	"getClientSettings",

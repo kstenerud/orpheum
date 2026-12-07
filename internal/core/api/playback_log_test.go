@@ -60,35 +60,6 @@ func TestPlaybackLog_EveryLineAboutAPlaybackCarriesItsNumberAndItsFile(t *testin
 	}
 }
 
-// A playback the admin stopped ends once, logged with how it ended, how long it ran and where it
-// stood: no line said a playback had ended, and the log could not tell a playback stopped from one
-// left or forgotten (the logging audit of 2026-12-01, A1).
-func TestPlaybackLog_APlaybackStoppedByTheAdminIsLoggedEndedOnce(t *testing.T) {
-	t.Parallel()
-	harness := newHarness(t)
-	admin := harness.createAdminAndSignIn(t)
-	harness.shelveFilms(t)
-	playing := harness.play(t, admin, chrome(1))
-	if sent := harness.report(t, admin, playing, reportBody(1, 60_000, 0)); sent.status != http.StatusOK {
-		t.Fatalf("a report = %d %s", sent.status, sent.body)
-	}
-	shown := harness.onlyPlaying(t, admin)
-	if stopped := harness.do(t, http.MethodPost, fmt.Sprintf("/now-playing/%d/stop", shown.ID), admin,
-		map[string]any{"message": "Going down."}); stopped.status != http.StatusNoContent {
-		t.Fatalf("the stop = %d %s", stopped.status, stopped.body)
-	}
-	if told := harness.report(t, admin, playing, reportBody(2, 70_000, 0)); told.status != http.StatusOK {
-		t.Fatalf("the report told to stop = %d %s", told.status, told.body)
-	}
-	playbackID := `"playbackId":` + loggedPlaybackID(t, harness.logs.String()) + `,`
-	harness.logs.AwaitEvent(t, "playbackEnded", `"level":"INFO"`, playbackID, `"fileId":1,`,
-		`"outcome":"stoppedByAdmin"`, `"durationMs":`, `"positionMs":70000`)
-	harness.report(t, admin, playing, reportBody(3, 80_000, 0)) // gone: ends nothing more
-	if lines := testutil.LinesWith(harness.logs.String(), "playbackEnded"); len(lines) != 1 {
-		t.Errorf("the stopped playback was logged ended %d times; want once:\n%s", len(lines), harness.logs.String())
-	}
-}
-
 // A direct read the node refused, for its status or for its root's disk that does not answer, is
 // said at warn with the node's answer, the node, the file and the playback; a read that broke off on
 // the node's side as it was relayed is said at info with how much was sent and how long it took. A

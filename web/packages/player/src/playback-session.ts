@@ -40,16 +40,13 @@ import { ReportRefused } from "./report.ts";
  * reports its play (startPlayReports) and says its interest (D309) by the playback's token, acts on
  * the core's answers as its rules say, asks again where its sound is chosen anew or its playback was
  * lost, and lets go of it at its end. It tells the view state, never words: each view says the
- * state in its own. It opens no socket and calls no play() or pause() (§2, D636 §2 and §3): the
- * admin's stop is a state the view pauses on.
+ * state in its own. It opens no socket and calls no play() or pause() (§2, D636 §2 and §3).
  */
 
 /** What the session does with the core's answers and at its end; §4 of the plan settles each. */
 export interface PlaybackRules {
   /** Whether a playback the core lost is asked for again where it was (§4 B5). */
   readonly shouldReopenWhenGone: boolean;
-  /** Whether the admin's stop ends its reports and is told to the view to pause on (§4 B1). */
-  readonly shouldObeyStop: boolean;
   /** Whether what its player wants of the chunks is said (D309; §4 B6). */
   readonly shouldSendInterest: boolean;
   /** Whether its playback is let go of at its end (D258 §2, D309 §7). */
@@ -129,8 +126,6 @@ export type PlaybackState =
       readonly movedDown?: LadderOffer | undefined;
     }
   | { readonly phase: "reopening"; readonly positionMs: number }
-  /** The admin's stop (D243 §9), with the admin's message. */
-  | { readonly phase: "stopped"; readonly message: string }
   /** The core refused its reports for good, a lost playback not asked for again among them. */
   | { readonly phase: "refused"; readonly cause: unknown }
   /** The core could not be asked, or refused the ask. */
@@ -433,7 +428,7 @@ export class PlaybackSession {
 
   /**
    * The play reports of decision's playback, numbered from 1 for each (§1.2 item 10), each sent by
-   * the SDK's sender and its answer acted on (answered); none once the admin stopped it.
+   * the SDK's sender and its answer acted on (answered).
    */
   private reportsOf(
     decision: PlaybackDecision,
@@ -444,7 +439,6 @@ export class PlaybackSession {
     const { mediaToken } = decision;
     const headers = headersOf(this.asking.ask);
     let reportSeq = 0;
-    let isStopped = false;
     const reports: PlayReports = startPlayReports(
       video,
       {
@@ -461,9 +455,6 @@ export class PlaybackSession {
         },
       },
       async (report, sent) => {
-        if (isStopped) {
-          return;
-        }
         try {
           const answer = await sendReport(
             api,
@@ -471,10 +462,6 @@ export class PlaybackSession {
             report,
           );
           player.movingDown?.answered(answer.lowerQuality);
-          if (answer.stop !== undefined && this.options.rules.shouldObeyStop) {
-            isStopped = true;
-            this.stopped(reports, answer.stop.message);
-          }
         } catch (cause) {
           if (cause instanceof ReportRefused && this.attached?.reports === reports) {
             this.refused(reports, cause.cause);
@@ -484,13 +471,6 @@ export class PlaybackSession {
       },
     );
     return reports;
-  }
-
-  /** The admin stopped the playback (D243 §9): its reports end, and the view is told to pause. */
-  private stopped(reports: PlayReports, message: string): void {
-    if (this.attached?.reports === reports) {
-      this.become({ phase: "stopped", message });
-    }
   }
 
   /**

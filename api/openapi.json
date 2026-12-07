@@ -5358,101 +5358,6 @@
         ],
         "type": "object"
       },
-      "NowPlayingBody": {
-        "properties": {
-          "delivery": {
-            "description": "direct or hls",
-            "type": "string"
-          },
-          "deviceName": {
-            "description": "Absent for a session with no device",
-            "type": "string"
-          },
-          "fileId": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "id": {
-            "description": "Names the playback to stop it",
-            "format": "int64",
-            "type": "integer"
-          },
-          "itemId": {
-            "description": "Absent for a file filed as no item",
-            "format": "int64",
-            "type": "integer"
-          },
-          "lastHeardAt": {
-            "description": "Unix milliseconds",
-            "format": "int64",
-            "type": "integer"
-          },
-          "name": {
-            "description": "The title's name, or the file's path when it has none",
-            "type": "string"
-          },
-          "notDirectReasons": {
-            "items": {
-              "type": "string"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "positionMs": {
-            "description": "Where its last report said it was",
-            "format": "int64",
-            "type": "integer"
-          },
-          "profile": {
-            "description": "The prepared copy's profile; absent for direct play",
-            "type": "string"
-          },
-          "startedAt": {
-            "description": "Unix milliseconds",
-            "format": "int64",
-            "type": "integer"
-          },
-          "userId": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "userName": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "userId",
-          "userName",
-          "fileId",
-          "name",
-          "delivery",
-          "notDirectReasons",
-          "positionMs",
-          "startedAt",
-          "lastHeardAt"
-        ],
-        "type": "object"
-      },
-      "NowPlayingOutputBody": {
-        "properties": {
-          "playbacks": {
-            "items": {
-              "$ref": "#/components/schemas/NowPlayingBody"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "playbacks"
-        ],
-        "type": "object"
-      },
       "OfflineBody": {
         "properties": {
           "libraryId": {
@@ -7597,10 +7502,6 @@
           "lowerQuality": {
             "$ref": "#/components/schemas/LadderBody",
             "description": "The lower quality the first stall started, ready or not (D253 §1)"
-          },
-          "stop": {
-            "$ref": "#/components/schemas/StopBody",
-            "description": "The admin stopped this playback: stop, and show the message"
           }
         },
         "type": "object"
@@ -9815,30 +9716,6 @@
         },
         "type": "object"
       },
-      "StopBody": {
-        "properties": {
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "message"
-        ],
-        "type": "object"
-      },
-      "StopPlaybackInputBody": {
-        "additionalProperties": false,
-        "properties": {
-          "message": {
-            "maxLength": 500,
-            "type": "string"
-          }
-        },
-        "required": [
-          "message"
-        ],
-        "type": "object"
-      },
       "StrangerProblemBody": {
         "additionalProperties": false,
         "properties": {
@@ -10333,9 +10210,6 @@
           "network": {
             "$ref": "#/components/schemas/NetworkStateBody"
           },
-          "nowPlaying": {
-            "$ref": "#/components/schemas/NowPlayingOutputBody"
-          },
           "problemReports": {
             "$ref": "#/components/schemas/ProblemReportsOutputBody"
           },
@@ -10347,7 +10221,6 @@
           }
         },
         "required": [
-          "nowPlaying",
           "resourceUse",
           "backups",
           "unusedSettings",
@@ -18534,95 +18407,6 @@
           }
         ],
         "summary": "Let a node whose kernel lacks confinement run FFmpeg without it, accepting the risk; recorded with who and when (D450)",
-        "tags": [
-          "Running it"
-        ],
-        "x-orpheum-capability": "admin"
-      }
-    },
-    "/now-playing": {
-      "get": {
-        "operationId": "getNowPlaying",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NowPlayingOutputBody"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "summary": "Every playback heard from lately: who, on which device, what, and how",
-        "tags": [
-          "Running it"
-        ],
-        "x-orpheum-capability": "admin"
-      }
-    },
-    "/now-playing/{id}/stop": {
-      "post": {
-        "operationId": "stopPlayback",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "format": "int64",
-              "minimum": 1,
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StopPlaybackInputBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Error"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "summary": "Stop a playback, with a message its player shows within one report interval (D243 §9)",
         "tags": [
           "Running it"
         ],

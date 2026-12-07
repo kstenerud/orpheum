@@ -69,10 +69,8 @@ type Stall struct {
 	PositionMs int64
 }
 
-// Answer is what a report is answered with: the admin's stop, and a lower quality to move to.
+// Answer is what a report is answered with: a lower quality to move to.
 type Answer struct {
-	// StopMessage is the admin's message when they stopped the playback, which then ends (D243 §9).
-	StopMessage *string
 	// LowerQuality is the lower quality the playback's first stall started, in every answer from
 	// then on (D253 §1); nil before it stalled, or for a film that offers none.
 	LowerQuality *chunks.Offer
@@ -154,8 +152,7 @@ func serverTimeMs(nowMs, sentMonoMs, monoMs int64) (int64, error) {
 // session was signed in on (deviceID 0 for none). The events and spans are appended to the log;
 // the position moves only when the watching it describes is later than the watching that set
 // the stored one, so two devices reporting out of order never rewind it (D217 §7). A report sent
-// again changes nothing. A playback the admin stopped is told so in the answer, its message
-// returned, and ends: its token is forgotten once its report is kept (D243 §9). A Watch Together
+// again changes nothing; its answer stops nothing (D643). A Watch Together
 // viewer's report keeps their watching as their person's when their membership is one's, and
 // nothing for a guest by link alone (D191, D243 §2). Its first stall starts a lower quality, and
 // every answer from then on offers it, saying whether it is ready (D253 §1).
@@ -180,20 +177,14 @@ func (service *Service) Report(
 		}
 		service.tokens.keepPosition(token, report.PositionMs, playback.hasPlayed)
 	}
-	answer := Answer{StopMessage: playback.stopMessage, IsRepeat: !isNew, Playback: playback.identity()}
-	if isNew {
-		answer.LinkNotes = service.tokens.sortLinkNotes(token, report.LinkNotes)
-		service.tokens.countFrames(token, report.Frames)
-		answer.FramesNotCounted = service.tokens.framesNotCounted(
-			token, report.Frames, report.PositionMs > playback.positionMs)
-	}
-	if playback.stopMessage != nil {
-		service.tokens.end(token)
-		return answer, nil
-	}
+	answer := Answer{IsRepeat: !isNew, Playback: playback.identity()}
 	if !isNew {
 		return answer, nil
 	}
+	answer.LinkNotes = service.tokens.sortLinkNotes(token, report.LinkNotes)
+	service.tokens.countFrames(token, report.Frames)
+	answer.FramesNotCounted = service.tokens.framesNotCounted(
+		token, report.Frames, report.PositionMs > playback.positionMs)
 	// The speed it measured on real video, and the steadiness level it stands at, are the ones its
 	// next playback on this network starts by (D257 §1, D352 Q2).
 	link := speedKey{
@@ -272,18 +263,10 @@ func (service *Service) offerFor(
 // report does not drop it from the list. Tied to the player's interval, not an opinion.
 const nowPlayingHeardWithin = 30 * time.Second
 
-// NowPlaying is every playback heard from lately, oldest first (cut-a §5).
+// NowPlaying is every playback heard from lately, oldest first: the resource record's plays and the
+// files being played (assembly), never a page's (D643).
 func (service *Service) NowPlaying() []NowPlaying {
 	return service.tokens.nowPlaying(service.clock.Now().Add(-nowPlayingHeardWithin))
-}
-
-// Stop stops a playback now playing, with a message its player shows: told in the answer to its
-// next report, within a report interval (D243 §9). ErrNoToken when there is none.
-func (service *Service) Stop(playbackID int64, message string) error {
-	if !service.tokens.stop(playbackID, message) {
-		return ErrNoToken
-	}
-	return nil
 }
 
 // hasPlayedBy is whether playback has played, with report: an earlier report said so, or this one

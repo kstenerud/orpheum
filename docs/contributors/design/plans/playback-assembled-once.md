@@ -325,7 +325,8 @@ None is built without the owner's word. Each would be its own commit after the p
 it possible, red-on-revert, with a VQ item where only a device shows it.
 
 - **B1. A Chromecast obeys the admin's stop** (§1.2 item 2): pauses and shows the message.
-  Proposed.
+  Proposed. Built in phase 3a, then removed with the admin's stop itself
+  ([D643](../../decisions/working-notes.md) §2): no player obeys a stop, and none is sent.
 - **B2. A Chromecast's reports carry what a browser's do** (§1.2 item 5), so its next start uses
   its remembered link. Proposed, in phase 2.
 - **B3. A Google Cast guest part sends play and stall reports** under its membership's headers,
@@ -485,3 +486,8 @@ Phase 3b as built (2026-12-07) differs from its phase in these ways:
   keeps the film shown (it showed its loading note while asking); a report's numbers count from 1
   per playback, as the session numbers them; a remount of the player no longer flushes a report.
 
+
+B1, as built in phase 3a (`shouldObeyStop`, the session's `stopped` state, `castRules` pausing the
+film), and the web guest's page's rule not to obey it (3b), were removed with the admin's stop by
+[D643](../../decisions/working-notes.md) §2: a report's answer carries no stop, so `PlaybackRules` has
+three rules, and the Play page no pause at one.

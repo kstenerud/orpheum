@@ -4,11 +4,11 @@ package api_test
 
 import (
 	"encoding/json"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
@@ -314,12 +314,10 @@ func TestReport_OnlyThePlaybacksFirstChunkALongTaskExcusedIsListedAndItsEndCount
 		!strings.Contains(listed[1], `"linkNotes":["gave up a chunk of 3"]`) {
 		t.Errorf("the notes listed at info: %q; want the first excused chunk, then the given-up one", listed)
 	}
-	shown := harness.onlyPlaying(t, admin)
-	if stopped := harness.do(t, http.MethodPost, fmt.Sprintf("/now-playing/%d/stop", shown.ID), admin,
-		map[string]any{"message": "Going down."}); stopped.status != http.StatusNoContent {
-		t.Fatalf("the stop = %d %s", stopped.status, stopped.body)
+	harness.clock.Advance(5 * time.Hour) // past mediaTokenIdleExpiryHours' starting 4: the next use ends it
+	if answer := harness.getBytePath(t, playing.URL, admin, false, ""); answer.status != http.StatusNotFound {
+		t.Fatalf("a request idle past its time = %d; want 404, the playback ended", answer.status)
 	}
-	harness.report(t, admin, playing, reportBody(3, 5_000, 0))
 	harness.logs.AwaitEvent(t, "playbackEnded", `"excusedLongTasks":3`, `"longestLongTaskMs":2040`)
 }
 

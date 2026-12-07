@@ -38,8 +38,6 @@ type SystemInput struct {
 // it. The reachability check, which takes its time, is asked for on its own, as the admin asks, and
 // the discovery, which carries credentials (D342), is read on its own.
 type SystemSectionsBody struct {
-	// NowPlaying is GET /now-playing's answer.
-	NowPlaying NowPlayingOutputBody `json:"nowPlaying"`
 	// ResourceUse is GET /system/resource-use's answer.
 	ResourceUse ResourceUseOutputBody `json:"resourceUse"`
 	// Backups is GET /backups' answer.
@@ -57,10 +55,6 @@ type SystemSectionsBody struct {
 
 // systemSections is what the System page's other sections read.
 func (server *Server) systemSections(ctx context.Context, dependencies *Dependencies) (*SystemSectionsBody, error) {
-	playing, err := server.nowPlaying(ctx, dependencies)
-	if err != nil {
-		return nil, err
-	}
 	use, err := server.resourceUse(ctx, dependencies)
 	if err != nil {
 		return nil, err
@@ -82,8 +76,8 @@ func (server *Server) systemSections(ctx context.Context, dependencies *Dependen
 		return nil, err
 	}
 	sections := &SystemSectionsBody{
-		NowPlaying: playing.Body, ResourceUse: use.Body, Backups: backups.Body,
-		UnusedSettings: unused.Body, FilingReports: reports.Body, ProblemReports: problems.Body,
+		ResourceUse: use.Body, Backups: backups.Body, UnusedSettings: unused.Body, FilingReports: reports.Body,
+		ProblemReports: problems.Body,
 	}
 	network, err := server.networkState(ctx, dependencies)
 	switch {

@@ -17,15 +17,15 @@ import (
 )
 
 // Every path that forgets a playback says it ended, once, with how: a token idled out unused, one
-// whose player left or went on to another film, and one the admin stopped and whose player was told;
-// with how long it ran and where its reports last had it (the logging audit of 2026-12-01, A1).
+// whose player left or went on to another film; with how long it ran and where its reports last had
+// it (the logging audit of 2026-12-01, A1).
 func TestTokens_EachPlaybackForgottenIsSaidToHaveEndedOnceWithHow(t *testing.T) {
 	t.Parallel()
 	all, now, idle := newTokens(), time.Date(2026, 12, 1, 20, 0, 0, 0, time.UTC), time.Minute
 	var said []ended
 	all.onEnded = func(playback ended) { said = append(said, playback) }
 	tokenOf := map[int64]string{}
-	for _, fileID := range []int64{1, 2, 3, 4} {
+	for _, fileID := range []int64{1, 2, 3} {
 		token, _, err := all.issue(rand.Reader, tokenPlayback{fileID: fileID}, now, idle)
 		if err != nil {
 			t.Fatal(err)
@@ -35,16 +35,16 @@ func TestTokens_EachPlaybackForgottenIsSaidToHaveEndedOnceWithHow(t *testing.T) 
 	all.mutex.Lock()
 	all.playbackByToken[tokenOf[2]].interest.disposition = Left
 	all.playbackByToken[tokenOf[3]].interest.disposition = Replaced
-	stopped := all.playbackByToken[tokenOf[4]]
-	stopped.positionMs, stopped.hasPlayed, stopped.lastUsedAt = 70_000, true, now.Add(30*time.Second)
+	idled := all.playbackByToken[tokenOf[1]]
+	idled.positionMs, idled.hasPlayed, idled.lastUsedAt = 70_000, true, now.Add(30*time.Second)
 	all.mutex.Unlock()
-	all.stop(stopped.playbackID, "going down")
-	all.end(tokenOf[4])
-	all.end(tokenOf[4]) // ended already: says nothing more
-	if _, found := all.use(tokenOf[1], Holder{}, now.Add(2*idle), idle); found {
+	if _, found := all.use(tokenOf[1], Holder{}, now.Add(3*idle), idle); found {
 		t.Fatal("a token idle past its time was used")
 	}
-	if _, _, err := all.issue(rand.Reader, tokenPlayback{fileID: 5}, now.Add(2*idle), idle); err != nil {
+	if _, found := all.use(tokenOf[1], Holder{}, now.Add(3*idle), idle); found {
+		t.Fatal("a token forgotten was used") // ended already: says nothing more
+	}
+	if _, _, err := all.issue(rand.Reader, tokenPlayback{fileID: 5}, now.Add(3*idle), idle); err != nil {
 		t.Fatal(err)
 	}
 	outcomeOf := map[int64]ended{}
@@ -54,16 +54,16 @@ func TestTokens_EachPlaybackForgottenIsSaidToHaveEndedOnceWithHow(t *testing.T) 
 		}
 		outcomeOf[playback.fileID] = playback
 	}
-	for fileID, want := range map[int64]string{1: EndedIdle, 2: EndedLeft, 3: EndedReplaced, 4: EndedStoppedByAdmin} {
+	for fileID, want := range map[int64]string{1: EndedIdle, 2: EndedLeft, 3: EndedReplaced} {
 		if got := outcomeOf[fileID]; got.outcome != want || got.playbackID == 0 {
 			t.Errorf("file %d's playback ended %+v; want %s, with its number", fileID, got, want)
 		}
 	}
-	if len(said) != 4 {
-		t.Errorf("%d playbacks said to end; want 4, the new one still playing: %+v", len(said), said)
+	if len(said) != 3 {
+		t.Errorf("%d playbacks said to end; want 3, the new one still playing: %+v", len(said), said)
 	}
-	if got := outcomeOf[4]; got.durationMs != 30_000 || got.positionMs != 70_000 || !got.hasPlayed {
-		t.Errorf("the stopped playback ended %+v; want 30 s long, at 70 s", got)
+	if got := outcomeOf[1]; got.durationMs != 30_000 || got.positionMs != 70_000 || !got.hasPlayed {
+		t.Errorf("the idle playback ended %+v; want 30 s long, at 70 s", got)
 	}
 }
 

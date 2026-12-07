@@ -179,15 +179,14 @@ afterEach(() => {
 });
 
 describe("a Chromecast's regular cast answered by the core, today (playback-assembled-once.md phase 0)", () => {
-  it("stops reporting at the admin's stop, its session stopped with his message for its view to act on (§4 B1)", async () => {
+  it("reports on through a stop an older core may answer, its session still playing (D643)", async () => {
     const reporting = reportingAnswered([taken({ stop: { message: "Back soon" } }), taken()]);
     await playingOn(reporting);
     await expect.poll(() => reportNumbers(reporting.sent)).toEqual([1]);
-    reporting.video.dispatchEvent(new Event("seeking"));
     await settled();
-    expect(reportNumbers(reporting.sent)).toEqual([1]);
-    expect(reporting.session.state).toEqual({ phase: "stopped", message: "Back soon" });
-    // The session pauses nothing itself: the receiver, its view, does (device-answers.test.ts).
+    reporting.video.dispatchEvent(new Event("seeking"));
+    await expect.poll(() => reportNumbers(reporting.sent)).toEqual([1, 2]);
+    expect(reporting.session.state.phase).toBe("playing");
     expect(reporting.pauses()).toBe(0);
     reporting.stop();
   });

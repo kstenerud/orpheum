@@ -67,13 +67,12 @@ function tellPlayerFailed(
 
 /**
  * What the receiver's regular cast does with the core's answers and at its film's end
- * (playback-assembled-once.md §4 and §7), as the Play page does: it stops at the admin's stop (B1),
- * asks again for a playback the core lost, where it plays (B5), says what it wants of the chunks as
+ * (playback-assembled-once.md §4 and §7), as the Play page does: it asks again for a playback the
+ * core lost, where it plays (B5), says what it wants of the chunks as
  * it pauses, plays and seeks (B6, D309), and lets go of its playback as it goes (D258 §2, D309 §7).
  */
 export const castRules: PlaybackRules = {
   shouldReopenWhenGone: true,
-  shouldObeyStop: true,
   shouldSendInterest: true,
   shouldLetGoAtEnd: true,
 };
@@ -567,16 +566,12 @@ export class CastDevice {
   }
 
   /**
-   * Does what the core's answers to the film's reports ask: the admin's stop pauses the film, which
-   * the cast's group then pauses with it (B1); a playback lost is asked for again, and one the core
-   * refused is noted, its reports ended.
+   * Notes what the core's answers to the film's reports did: a playback lost is asked for again, and
+   * one the core refused has its reports ended.
    */
   private sessionAnswered(fileId: number, state: PlaybackState): void {
-    const { note, video } = this.options;
-    if (state.phase === "stopped") {
-      video.pause();
-      note(`stopped by the server: ${state.message}`);
-    } else if (state.phase === "reopening") {
+    const { note } = this.options;
+    if (state.phase === "reopening") {
       note(
         `file ${String(fileId)}'s playback was lost: asking again at ${(state.positionMs / 1000).toFixed(1)} s`,
       );

@@ -28,7 +28,7 @@ func TestTokens_APlaybacksEndCountsTheFramesItsReportsSaid(t *testing.T) {
 	for _, frames := range reported {
 		all.countFrames(token, frames)
 	}
-	all.end(token)
+	all.endAll(now, 0)
 	if len(said) != 1 {
 		t.Fatalf("%d playbacks said to end; want 1", len(said))
 	}

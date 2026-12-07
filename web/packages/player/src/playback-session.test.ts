@@ -22,7 +22,6 @@ interface Asked {
 
 const noneOfTheAnswers: PlaybackRules = {
   shouldReopenWhenGone: false,
-  shouldObeyStop: false,
   shouldSendInterest: false,
   shouldLetGoAtEnd: true,
 };

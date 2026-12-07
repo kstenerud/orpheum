@@ -39,6 +39,24 @@ func reportBody(seq, positionMs, sampledBeforeMs int64) map[string]any {
 	}
 }
 
+// A play report's answer offers a lower quality and nothing else: nothing in it stops a playback, nor
+// carries a message from the admin to the person watching (D643 §2).
+func TestReport_TheAnswerCarriesNoStop(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	schema, found := harness.server.OpenAPI().Components.Schemas.Map()["ReportOutputBody"]
+	if !found {
+		t.Fatal("the schema has no ReportOutputBody")
+	}
+	var properties []string
+	for name := range schema.Properties {
+		properties = append(properties, name)
+	}
+	if len(properties) != 1 || properties[0] != "lowerQuality" {
+		t.Errorf("a report's answer carries %v; want lowerQuality alone", properties)
+	}
+}
+
 func TestPlayState_TwoDevicesReportingOutOfOrderNeverRewindThePosition(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)

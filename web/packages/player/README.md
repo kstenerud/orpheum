@@ -65,9 +65,9 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   playback, or a Watch Together film by a membership), takes the warmed next episode where it is
   the file's, attaches the player where its view says, reports, re-asks at a chosen dynamic range
   (and a group's at a dialogue boost turned on over a film off its ladder, which has no boosted mix),
-  and lets go as its view ends it; the core's stop, a lost playback and interest it handles by its
-  view's `PlaybackRules`. It gives state, never words, and never plays or pauses the video: the
-  admin's stop is a state its view acts on. A decision for an ask overtaken, or for a session
+  and lets go as its view ends it; a lost playback and interest it handles by its view's
+  `PlaybackRules`. It gives state, never words, and never plays or pauses the video; no answer of
+  the core's stops it (D643). A decision for an ask overtaken, or for a session
   ended, is let go of. A group's re-ask starts where its view says (`startAtMs`), the core having
   started it where the group is. A view that attaches its own player (`viewsPlayer`, the web guest's
   page until 3c) gets none started: the session reads that player's link and failure, a failed one

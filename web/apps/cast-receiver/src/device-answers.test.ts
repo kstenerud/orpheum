@@ -131,11 +131,19 @@ afterEach(() => {
 });
 
 describe("a Chromecast's regular cast doing what the core's answers ask, as the Play page does (playback-assembled-once.md §4)", () => {
-  it("pauses its film at the admin's stop, saying his message (B1)", async () => {
-    const receiver = receivingFilm7(() => Response.json({ stop: { message: "Back soon" } }));
+  it("plays on through a stop an older core may answer, which no player obeys (D643)", async () => {
+    let isAnswered = false;
+    const receiver = receivingFilm7(() => {
+      isAnswered = true;
+      return Response.json({ stop: { message: "Back soon" } });
+    });
     await startsPlaying(receiver);
-    await expect.poll(() => receiver.pauses()).toBe(1);
-    expect(receiver.notes).toContain("stopped by the server: Back soon");
+    await expect.poll(() => isAnswered).toBe(true);
+    for (let turn = 0; turn < 5; turn += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    expect(receiver.pauses()).toBe(0);
+    expect(receiver.notes.filter((line) => line.includes("Back soon"))).toEqual([]);
     receiver.stop();
   });
 

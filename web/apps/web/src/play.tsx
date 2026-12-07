@@ -463,10 +463,10 @@ function useReportedPlayState(
     readonly readLinkKbps: () => number | undefined;
     readonly failure: string | undefined;
   },
-): { readonly refusal: unknown; readonly stopMessage: string | undefined } {
+): { readonly refusal: unknown } {
   const { api } = useServices();
   const { onLowerQuality, videoRef } = props;
-  const { refusal, stopMessage, lowerQuality } = usePlayState(api, videoRef, {
+  const { refusal, lowerQuality } = usePlayState(api, videoRef, {
     mediaToken: props.decision.mediaToken,
     resumePositionMs: props.decision.resumePositionMs,
     readLinkKbps: props.readLinkKbps,
@@ -480,11 +480,11 @@ function useReportedPlayState(
       onLowerQuality(lowerQuality, positionToMoveFrom(videoRef.current, startPositionMs));
     }
   }, [lowerQuality, onLowerQuality, videoRef, startPositionMs]);
-  return { refusal, stopMessage };
+  return { refusal };
 }
 
 /**
- * What sits under a playing video: the alerts that the playback was stopped or its place not kept.
+ * What sits under a playing video: the alert that its place is not kept.
  * Its choices, the subtitles, the sound track, the levelling and the timings, are the menus' in
  * every layout (player-menus.tsx), the bar's under the film held upright, the overlay's elsewhere
  * (the owner, 2026-11-26). It keeps the playback's play state on the server, starting where the
@@ -498,9 +498,9 @@ function UnderTheVideo(
     /** What failed in the player, in the viewer's words; undefined while nothing has. */
     readonly failure: string | undefined;
   },
-): JSX.Element {
+): JSX.Element | null {
   const { t } = useTranslation();
-  const { refusal: reportRefusal, stopMessage } = useReportedPlayState(props);
+  const { refusal: reportRefusal } = useReportedPlayState(props);
   const { onVideo, videoRef } = props;
   // A cast's remote that fetched a subtitle for the film has the tracks read again, as this page's
   // own Find subtitles does after a fetch: heard here, whatever controls are mounted under the film.
@@ -514,22 +514,13 @@ function UnderTheVideo(
       onVideo(null);
     };
   }, [onVideo, videoRef]);
-  return (
-    <>
-      {stopMessage === undefined ? null : (
-        <StatusNote
-          told={{ kind: "problem", text: t("play.stoppedByAdmin", { message: stopMessage }) }}
-        />
-      )}
-      {reportRefusal === undefined || stopMessage !== undefined ? null : (
-        <StatusNote
-          told={{
-            kind: "problem",
-            text: t("play.positionNotKept", { reason: problemText(t, reportRefusal) }),
-          }}
-        />
-      )}
-    </>
+  return reportRefusal === undefined ? null : (
+    <StatusNote
+      told={{
+        kind: "problem",
+        text: t("play.positionNotKept", { reason: problemText(t, reportRefusal) }),
+      }}
+    />
   );
 }
 

@@ -73,8 +73,8 @@ answered is gone (D555 §12).
   Together guest's part reports its play and stalls too, by the guest's membership
   (playback-assembled-once.md §4 B3). `src/play-reports.test.ts`, `src/guest-part.test.ts`.
 - **Plays each film in the player's playback session, by the Play page's answers to its reports**
-  (`PlaybackSession`, playback-assembled-once.md §2, phase 3a; `castRules`): at the admin's stop it
-  pauses the film, its group with it, and notes his message (§4 B1); a playback the core lost is
+  (`PlaybackSession`, playback-assembled-once.md §2, phase 3a; `castRules`): it plays on whatever a
+  report's answer says, no player obeying a stop (D643); a playback the core lost is
   asked for again where its reports last placed it, at most once a minute (B5); it says what it
   wants of the chunks as it plays, pauses and seeks (B6, D309), as a guest's part does too
   (`guestRules`, which asks no lost playback again until phase 3b). `src/device-answers.test.ts`,

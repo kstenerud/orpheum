@@ -71,20 +71,41 @@ func (harness testHarness) signInPartner(t *testing.T) string {
 // its endpoints, each as that endpoint says it, so the page waits on one request (the client-server
 // audit's finding 10): the reachability check, asked for as the admin asks, and the discovery, whose
 // credentials a gzipped answer never carries (D342), are not among them, and on a server keeping no
-// network settings, neither is the network.
+// network settings, neither is the network. Nor is what anyone plays: the page shows it no more
+// (D643 §2).
 func TestSystem_ThePagesFirstReadCarriesWhatItsSectionsReadApart(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
 	partner := harness.signInPartner(t)
 	harness.wantSections(t, "/system", admin, partner, map[string]string{
-		"nowPlaying":     "/now-playing",
 		"resourceUse":    "/system/resource-use",
 		"backups":        "/backups",
 		"unusedSettings": "/config/unused",
 		"filingReports":  "/filing-reports?limit=500",
 		"problemReports": "/problem-reports",
 	})
+}
+
+// No operation shows an admin what people are playing, nor stops one's playback: the interface gives
+// an admin no way to watch what people watch (D643 §1, §2).
+func TestSystem_NoOperationListsOrStopsWhatPeoplePlay(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	playing := harness.play(t, admin, chrome(1))
+	if sent := harness.report(t, admin, playing, reportBody(1, 60_000, 0)); sent.status != http.StatusOK {
+		t.Fatalf("a report = %d %s", sent.status, sent.body)
+	}
+	for _, asked := range []struct{ method, path string }{
+		{http.MethodGet, "/now-playing"}, {http.MethodPost, "/now-playing/1/stop"},
+	} {
+		answer := harness.do(t, asked.method, asked.path, admin, map[string]any{"message": "Going down."})
+		if answer.status != http.StatusNotFound {
+			t.Errorf("%s %s = %d %s; want 404, no such operation", asked.method, asked.path, answer.status, answer.body)
+		}
+	}
 }
 
 // A user's page's first read, GET /users/{id}?sections=true, carries their devices and the roles to

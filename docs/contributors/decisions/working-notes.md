@@ -35998,7 +35998,7 @@ it adds to standards/testing.md.
 
 ## D643 — Now playing is removed, with the admin's stop: the interface gives an admin no way to watch what people watch
 
-**Date:** 2026-12-08. **Status:** the owner's decision (2026-12-08); **not built**. **Amends**
+**Date:** 2026-12-08. **Status:** the owner's decision (2026-12-08); §2 built. **Amends**
 D176 (Now playing and its actions) and D243 §9 (the stop's route to a player).
 
 1. **The rule.** The owner: "we can leave the logs in place, but I don't want to give admins

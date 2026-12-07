@@ -280,16 +280,6 @@ const enOwn = {
     notCast:
       "{{device}} did not open in time to take the cast. Choose Get a code on it again, and scan the new code.",
   },
-  nowPlaying: {
-    heading: "Now playing",
-    none: "Nothing is playing.",
-    who: "{{person}} on {{device}}: {{name}}, since {{since}}.",
-    noDevice: "a device with no name",
-    direct: "Played as it is.",
-    converted: "Converted, because of: {{reasons}}.",
-    message: "Message",
-    stop: "Stop it",
-  },
   share: {
     link: "It works once, until {{expires}}.",
     togetherLink: "It works once, for the person you made it for, while the session lasts.",

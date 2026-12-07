@@ -110,8 +110,8 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   `src/playback-request.test.ts`. One way to let a playback go, `leavePlayback` (DELETE
   /playback/{token}, saying why), the same file.
 - **One sender of play reports, and one rule for a report refused for good**
-  (playback-assembled-once.md phase 1): `sendReport` (POST /playback/{token}/report) answers the
-  admin's stop and a lower quality, and rejects with `ReportRefused` a refusal `mayPass` does not
+  (playback-assembled-once.md phase 1): `sendReport` (POST /playback/{token}/report) answers a
+  lower quality and nothing else (no stop, D643), and rejects with `ReportRefused` a refusal `mayPass` does not
   pass, judged by the core's code and never the status; the Play page, the guest's page and the
   Google Cast receiver all send theirs through it. `reportSeqCounter` numbers a playback's reports
   on from its last. `src/playback-report.test.ts`.
