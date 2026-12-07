@@ -89,6 +89,9 @@ type Answer struct {
 	Playback Identity
 	// LinkNotes are the report's notes on its link, sorted for the log; none for a report sent again.
 	LinkNotes LinkNotes
+	// FramesNotCounted is how the report counted no frames, the first of its playback's to; none
+	// otherwise, and for a report sent again.
+	FramesNotCounted FramesNotCounted
 }
 
 // Chunks starts a playback on its film's ladder (D260), offers a stalled playback not on one a lower
@@ -181,6 +184,8 @@ func (service *Service) Report(
 	if isNew {
 		answer.LinkNotes = service.tokens.sortLinkNotes(token, report.LinkNotes)
 		service.tokens.countFrames(token, report.Frames)
+		answer.FramesNotCounted = service.tokens.framesNotCounted(
+			token, report.Frames, report.PositionMs > playback.positionMs)
 	}
 	if playback.stopMessage != nil {
 		service.tokens.end(token)

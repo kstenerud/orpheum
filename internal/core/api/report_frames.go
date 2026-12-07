@@ -46,3 +46,19 @@ func (server *Server) logDroppedFrames(
 		append(reporter.logAttributes(), slogx.EventKey, "framesDropped",
 			"positionMs", positionMs, "droppedFrames", *droppedFrames, "totalFrames", *totalFrames)...)
 }
+
+// logFramesNotCounted says at info, once a playback, the first report of it that counted no frames,
+// and how: absent, its browser counting none, or a total of none while its position moved on
+// (playback.FramesNotCounted). An Android TV's cast receiver's playbacks ended frameReports=0 while a
+// Chromecast's counted, and nothing said whether its reports carried no count or counted none
+// (production, 2026-12-07).
+func (server *Server) logFramesNotCounted(
+	ctx context.Context, reporter reporter, notCounted playback.FramesNotCounted, positionMs int64,
+) {
+	if notCounted == playback.FramesCounted {
+		return
+	}
+	server.logger.InfoContext(ctx, "a player's report counted no frames",
+		append(reporter.logAttributes(), slogx.EventKey, "framesNotCounted",
+			"frameCounts", string(notCounted), "positionMs", positionMs)...)
+}

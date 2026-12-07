@@ -63,3 +63,39 @@ func TestLogEnded_SaysTheFramesCountedOrThatNoneWere(t *testing.T) {
 		t.Errorf("a playback whose player counted no frames ended %s; want frameReports 0 alone", logs.String())
 	}
 }
+
+// A playback's report that counted no frames is said the first time alone: no count at all, or a
+// count of none shown while its position moved on; a count of none where it stood still, as a paused
+// or starting player's is, says nothing, nor does a token not known (production, 2026-12-07).
+func TestTokens_AReportCountingNoFramesIsSaidOnceAPlayback(t *testing.T) {
+	t.Parallel()
+	all, now, idle := newTokens(), time.Date(2026, 12, 7, 20, 0, 0, 0, time.UTC), time.Minute
+	issued := func() string {
+		token, _, err := all.issue(rand.Reader, tokenPlayback{fileID: 1}, now, idle)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return token
+	}
+	absent, zero := issued(), issued()
+	none := &FramesShown{}
+	for _, step := range []struct {
+		token       string
+		frames      *FramesShown
+		hasAdvanced bool
+		want        FramesNotCounted
+	}{
+		{"unknown", nil, true, FramesCounted},
+		{absent, &FramesShown{Total: 240}, true, FramesCounted},
+		{absent, nil, false, FramesAbsent},
+		{absent, nil, true, FramesCounted},
+		{zero, none, false, FramesCounted},
+		{zero, none, true, FramesZeroTotal},
+		{zero, nil, true, FramesCounted},
+	} {
+		if got := all.framesNotCounted(step.token, step.frames, step.hasAdvanced); got != step.want {
+			t.Errorf("framesNotCounted(%.8s, %+v, %t) = %q; want %q",
+				step.token, step.frames, step.hasAdvanced, got, step.want)
+		}
+	}
+}

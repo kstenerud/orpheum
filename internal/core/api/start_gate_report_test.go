@@ -147,3 +147,41 @@ func TestReport_AStartSaysItsAsksAgainAndItsLastStream(t *testing.T) {
 		t.Errorf("the log has no %s:\n%s", want, logged)
 	}
 }
+
+// A playback's first report that counted no frames is said once at info, with how: no count at all,
+// or a count of none shown while its position moved on. An Android TV's cast receiver's playbacks
+// ended frameReports=0 and nothing said which (production, 2026-12-07). A report with frames shown
+// says nothing.
+func TestReport_APlaybacksFirstReportCountingNoFramesSaysHowOnce(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	absent := harness.play(t, user, chrome(1))
+	for sequence, positionMs := range []int64{10_000, 20_000} {
+		body := reportBody(int64(sequence)+1, positionMs, 0)
+		if answer := harness.report(t, user, absent, body); answer.status != http.StatusOK {
+			t.Fatalf("the report: %d %s", answer.status, answer.body)
+		}
+	}
+	harness.logs.AwaitEvent(t, "framesNotCounted", `"level":"INFO"`, `"frameCounts":"absent"`, `"positionMs":10000`)
+	if lines := testutil.LinesWith(harness.logs.String(), "framesNotCounted"); len(lines) != 1 {
+		t.Errorf("a playback's reports with no count were said %d times; want once: %v", len(lines), lines)
+	}
+	zero := harness.play(t, user, chrome(2))
+	counted := reportBody(1, 0, 0)
+	counted["totalFrames"], counted["droppedFrames"] = 0, 0
+	if answer := harness.report(t, user, zero, counted); answer.status != http.StatusOK {
+		t.Fatalf("the report: %d %s", answer.status, answer.body)
+	}
+	moved := reportBody(2, 15_000, 0)
+	moved["totalFrames"], moved["droppedFrames"] = 0, 0
+	if answer := harness.report(t, user, zero, moved); answer.status != http.StatusOK {
+		t.Fatalf("the report: %d %s", answer.status, answer.body)
+	}
+	harness.logs.AwaitEvent(t, "framesNotCounted", `"frameCounts":"zeroTotal"`, `"positionMs":15000`)
+	if lines := testutil.LinesWith(harness.logs.String(), "framesNotCounted"); len(lines) != 2 {
+		t.Errorf("a count of none was said %d times with the absent one; want once, as it moved: %v",
+			len(lines), lines)
+	}
+}

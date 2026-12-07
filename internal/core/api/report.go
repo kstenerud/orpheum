@@ -501,6 +501,7 @@ func (server *Server) reportPlayback(ctx context.Context, input *ReportInput) (*
 	server.logSeeks(ctx, reporter, input.Body.Seeks, input.Body.LinkKbps)
 	server.logStandstills(ctx, reporter, input.Body.Standstills, input.Body.LinkKbps)
 	server.logDroppedFrames(ctx, reporter, input.Body.TotalFrames, input.Body.DroppedFrames, input.Body.PositionMs)
+	server.logFramesNotCounted(ctx, reporter, answer.FramesNotCounted, input.Body.PositionMs)
 	if !answer.IsRepeat {
 		server.logLinkNotes(ctx, reporter, answer.LinkNotes, input.Body.PositionMs)
 		server.logPictureFreezes(ctx, reporter, input.Body.PictureFreezes, input.Body.PictureFreezesOmitted)

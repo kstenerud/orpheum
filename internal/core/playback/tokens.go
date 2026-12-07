@@ -169,6 +169,9 @@ type tokenPlayback struct {
 	// frames is what its reports said of the frames it showed and dropped, which its ended line
 	// counts (countFrames).
 	frames frameTally
+	// isFramesNotCountedSaid is whether a report of it that counted no frames was said
+	// (framesNotCounted): once a playback, so its ended line's frameReports=0 is explained.
+	isFramesNotCountedSaid bool
 }
 
 // usedTracks are the subtitle and audio tracks a playback started with; audio is nil for a file

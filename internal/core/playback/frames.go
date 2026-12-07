@@ -48,6 +48,40 @@ func (tally *frameTally) logAttributes() []any {
 	}
 }
 
+// FramesNotCounted is how a report counted no frames, for the line that says so once a playback:
+// none, the report having counted them; FramesAbsent, no count at all, its browser having none; or
+// FramesZeroTotal, a count of none shown while its position moved on. An Android TV's cast receiver's
+// playbacks ended frameReports=0, and nothing said which (production, 2026-12-07).
+type FramesNotCounted string
+
+// How a report counted no frames (FramesNotCounted).
+const (
+	FramesCounted   FramesNotCounted = ""
+	FramesAbsent    FramesNotCounted = "absent"
+	FramesZeroTotal FramesNotCounted = "zeroTotal"
+)
+
+// framesNotCounted is how the token's playback's report counted no frames, said only the first time
+// one did for the playback; FramesCounted otherwise, and where the token is not known. A count of none
+// is said only while the position moved on: hasAdvanced, the report's position past the one before.
+func (all *tokens) framesNotCounted(token string, frames *FramesShown, hasAdvanced bool) FramesNotCounted {
+	notCounted := FramesCounted
+	switch {
+	case frames == nil:
+		notCounted = FramesAbsent
+	case frames.Total == 0 && hasAdvanced:
+		notCounted = FramesZeroTotal
+	}
+	all.mutex.Lock()
+	defer all.mutex.Unlock()
+	known, found := all.playbackByToken[token]
+	if !found || notCounted == FramesCounted || known.isFramesNotCountedSaid {
+		return FramesCounted
+	}
+	known.isFramesNotCountedSaid = true
+	return notCounted
+}
+
 // countFrames adds a report's frames to its playback's tally (frameTally), where the token is known.
 func (all *tokens) countFrames(token string, frames *FramesShown) {
 	all.mutex.Lock()
