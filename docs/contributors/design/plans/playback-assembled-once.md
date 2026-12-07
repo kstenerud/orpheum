@@ -374,3 +374,12 @@ it possible, red-on-revert, with a VQ item where only a device shows it.
 - The rest of the app's API call sites, which are not playback.
 - Where a film starts at each entry (the audit's item 6): built as `PlayStart` and D633; the
   session takes the start it is given.
+
+## 7. The owner's answers (2026-12-07, "Go with your recommendations")
+
+The batch starts at phase 0. Of §4: B1, B2, B5 for the receiver, B7 and B8 are built, each after
+the phase that makes it possible; B3 and B6 are built too (the lead's lean, taken with the rest);
+B4, and B5 for the web guest and the guest part, had no recommendation and stay questions. Of
+§5: 1 yes; 2 yes; 3 yes, a scan in `scripts/` failing the build, which is a gate and so carries
+the owner's `Gate-Changed:` trailer; 4 yes, after phase 6; 5 yes; 7 yes; 8 yes, when phase 6
+lands.

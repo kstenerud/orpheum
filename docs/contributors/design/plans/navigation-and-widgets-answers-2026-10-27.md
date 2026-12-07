@@ -6730,3 +6730,6 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   keep the page laid out while hidden (`content-visibility: hidden`, which keeps its rendering
   state, on the kept page's own element); `content-visibility: auto` on rows below the fold so
   only what shows is laid out; restore the scroll after the first paint.
+- **Ordered by the owner (2026-12-07, "Go with your recommendations"):** the tray's cast icon
+  dimmed while the live connection cannot vouch for it; and the kept page's next tries on the
+  stick, the scroll put back after the first paint, then the page kept laid out while hidden.
