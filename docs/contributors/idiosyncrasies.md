@@ -40,6 +40,7 @@ User-Agent (D263; the User-Agent is logged only).
 
 | Symptom | Entry |
 |---|---|
+| A mouse's wheel over a list's rows scrolled nothing; over the scroll bar beside them it scrolled. | [A scroll container with nothing to scroll holds the wheel](#a-scroll-container-with-nothing-to-scroll-holds-the-wheel) |
 | On an iPhone, in Chrome too, the Cast menu offers no Chromecast. | [No browser on iOS has Google's Cast sender](#no-browser-on-ios-has-googles-cast-sender) |
 | On a VAAPI node a quality run logged `decodedOn=cpu`, or ran twice, once failing at its first picture with "Impossible to convert between the formats". | [FFmpeg falls back to decoding on the CPU without a word when a VAAPI card cannot decode a picture](#ffmpeg-falls-back-to-decoding-on-the-cpu-without-a-word-when-a-vaapi-card-cannot-decode-a-picture) |
 | Production stopped downloading posters a moment after it started: TMDB's image server "down", never back, though the host reached it. | [TMDB's CDN serves some images with no Content-Type](#tmdbs-cdn-serves-some-images-with-no-content-type) |
@@ -2693,6 +2694,25 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   [Service Workers, `skipWaiting()` and `Clients.claim()`](https://www.w3.org/TR/service-workers/).
 
 ---
+
+### A scroll container with nothing to scroll holds the wheel
+
+- **Symptom:** in the file browser, the wheel over a row scrolled nothing, in Choose's dialog and on a
+  library's Folders page; with the pointer over the scroll bar it scrolled (the owner, in Chrome,
+  2026-12-07).
+- **Cause:** the list was `overflow-y: auto; overscroll-behavior: contain`, but nothing bounded its
+  height, so it was as tall as its rows and what scrolled was the box around it (the dialog's body,
+  the page). Since Chrome 144 `overscroll-behavior` is honoured on a scroll container with no
+  overflow, as the specification says: such a box is always at its scroll boundary, so `contain` on
+  it keeps every wheel from the box that could have scrolled. Before 144 it did nothing there.
+  Firefox still let the page scroll in the same test; one article says Firefox follows from 150
+  (unverified).
+  <https://developer.chrome.com/docs/modern-web-guidance/guides/ui-behaviors/prevent-page-scroll-under-modal-dialog>,
+  <https://www.bram.us/2025/11/25/use-overscroll-behavior-contain-to-prevent-a-page-from-scrolling-while-a-dialog-is-open/>
+- **What we do:** `overscroll-behavior: contain` goes only on the box that scrolls. Choose's dialog
+  body is the column the browser fills, so its list is that box and its bar stays; Browse's list is
+  no scroll container (`file-browser.css`). `file-browser-wheel.browser.test.tsx` turns a real wheel
+  over a row of each (the `wheelOver` command, `web/vitest.browser.config.ts`).
 
 ## hls.js (pinned at 1.7.3)
 All except 5.9-5.13 are from reading hls.js 1.7.3's source (`research/abr-controller.md`, tag e5ff3583,

@@ -96,6 +96,22 @@
 .file-browser__shown {
   flex: 1;
   min-inline-size: 0;
+}
+
+/*
+ * Choose's list scrolls, its bar staying above it: the dialog's body, which would scroll both, is
+ * the column the browser fills instead. Browse's list is as tall as its rows and the page scrolls:
+ * a list made a scroll container with nothing to scroll, and `overscroll-behavior: contain`, takes
+ * every wheel over it and moves nothing (idiosyncrasies.md, "A scroll container with nothing to
+ * scroll"; the owner, 2026-12-07).
+ */
+.modal-dialog__body:has(> .file-browser--choose) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.file-browser--choose .file-browser__shown {
   overflow-y: auto;
   overscroll-behavior: contain;
 }

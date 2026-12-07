@@ -71,6 +71,24 @@ const focusAfterAPageOpens: BrowserCommand<[keeper: string]> = async ({ page }, 
   }
 };
 
+/**
+ * Turns the mouse's wheel by deltaY over the middle of the test page's element matching selector, as
+ * a hand does: a wheel event a test dispatches scrolls nothing, and only the browser decides which
+ * scroll container a real one moves.
+ */
+const wheelOver: BrowserCommand<[selector: string, deltaY: number]> = async (
+  { page, iframe },
+  selector,
+  deltaY,
+) => {
+  const box = await iframe.locator(selector).first().boundingBox();
+  if (box === null) {
+    throw new Error(`nothing drawn matches ${selector}`);
+  }
+  await page.mouse.move(box.x + box.width / 2, box.y + Math.min(box.height / 2, 100));
+  await page.mouse.wheel(0, deltaY);
+};
+
 const config: ViteUserConfig = defineConfig({
   plugins: [react()],
   // Vite's own deny list but for its "**/.git/**": revert-red's worktrees and check-pr's tree live
@@ -108,7 +126,7 @@ const config: ViteUserConfig = defineConfig({
       enabled: true,
       headless: true,
       provider: playwright(),
-      commands: { focusAfterAPageOpens },
+      commands: { focusAfterAPageOpens, wheelOver },
       // The browser tier's own launch options, so a page meets what it meets there.
       instances: [
         {
