@@ -6977,6 +6977,12 @@ way; the 128 KiB floor and the two samples before a report stay. **Open.**
      film, and a failed page reports no stall. **Being built:** the core holds a chunk read met by
      a silent node while the node still counts as connected. **Open:** the page's own part (a
      fatal 503 with the film readable reopens it, a bounded number of times), with phase 3c.
+     **The core's half is built and walked** ("fix(api): a read of a node's bytes is held while its
+     node is silent but its film can still be read"): on staging (2026-12-07 21:23Z) a browser
+     played file 214 through a restart of the node's container, its position advancing second for
+     second, no failure shown; the core logged `nodeReadHeld` three times ended `askAgain` at the
+     restart and twice `answered` after 4.0 s, at the node's hello. The page's half, asking again
+     after a load that failed for good while the film can be read, is in phase 3c's brief.
   2. Back to the full range, the guest's picture was black with the bar at 0:00 for about half a
      second (the film is kept shown while asking; the player's own swap blanks it).
   3. `playbackStarted` says `delivery=ladder` where the answer and `decidedDelivery` say direct.
