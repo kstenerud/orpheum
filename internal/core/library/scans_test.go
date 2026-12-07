@@ -108,43 +108,6 @@ func (bench *scanBench) list(records ...nodeproto.ScanRecord) {
 	}
 }
 
-// lastSent is the work last sent to the node of the type given.
-func (bench *scanBench) lastSent(workType nodeproto.CommandType) nodeproto.Work {
-	bench.t.Helper()
-	for _, command := range slices.Backward(bench.sent.commands) {
-		if command.Type == workType {
-			return command.Work
-		}
-	}
-	bench.t.Fatalf("no %s was sent to the node", workType)
-	return nodeproto.Work{}
-}
-
-// deliverListing hands the core the node's result of the listing last sent, as a node's result
-// reaches it (nodes.Exchanges.Deliver): its recorder keeps what it lists, then its job hears how it
-// ended.
-func (bench *scanBench) deliverListing(job jobs.Job, result nodeproto.Result) error {
-	bench.t.Helper()
-	work := bench.lastSent(nodeproto.CommandList)
-	result.Work = &work
-	if err := bench.scans.RecordListing(bench.t.Context(), bench.nodeID, result); err != nil {
-		return err
-	}
-	return bench.scans.ScanAssignee(nil).Answer(bench.t.Context(), job, nodes.Attempt{NodeID: bench.nodeID}, result)
-}
-
-// deliverExamined hands the core what the node read of the batch last sent, as deliverListing does a
-// listing.
-func (bench *scanBench) deliverExamined(job jobs.Job, records ...nodeproto.ScanRecord) error {
-	bench.t.Helper()
-	work := bench.lastSent(nodeproto.CommandExamine)
-	result := nodeproto.Result{Work: &work, Examined: &nodeproto.Examined{Records: records}}
-	if err := bench.scans.RecordExamined(bench.t.Context(), bench.nodeID, result); err != nil {
-		return err
-	}
-	return bench.scans.ExamineAssignee(nil).Answer(bench.t.Context(), job, nodes.Attempt{NodeID: bench.nodeID}, result)
-}
-
 // hand runs the last scan job queued, handing its listing to the node, which has not yet answered:
 // the scan runs.
 func (bench *scanBench) hand() {
