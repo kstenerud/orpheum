@@ -30,7 +30,9 @@ func (server *Server) serveFolders(writer http.ResponseWriter, request *http.Req
 		if server.logger != nil {
 			server.logger.WarnContext(request.Context(), "refused to list the folders of a path no root holds",
 				slogx.EventKey, "foldersListRefused",
-				"path", path)
+				"rootId", server.folders.Said(request.Context(), server.logger, path))
+			server.logger.DebugContext(request.Context(), "the path whose folders it refused to list",
+				slogx.EventKey, "foldersListRefused", "path", path)
 		}
 		http.Error(writer, "the folder is not one of this node's roots or inside one", http.StatusNotFound)
 		return

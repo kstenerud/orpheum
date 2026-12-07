@@ -221,13 +221,15 @@ func TestAgent_RefusesALibraryFolderReachedThroughALinkOrClimbingOutOfItsRoot(t 
 func TestAgent_ListsALibraryFolderThatIsGoneAsARootThatCouldNotBeRead(t *testing.T) {
 	t.Parallel()
 	core, socket := startFakeCore(t)
-	root, _ := startAgent(t, socket)
+	root, logged := startAgentLogging(t, socket)
 	libraryFolderTree(t, root.Path())
 	movies := filepath.Join(root.Path(), "video", "gone") // a folder renamed away since it was added
 	core.commands <- nodeproto.Command{CommandSeq: 1, JobID: 1, Work: nodeproto.Work{
 		Type: nodeproto.CommandList, List: &nodeproto.List{RootPath: movies, Path: "."},
 	}}
 	listing := testutil.Receive(t, core.scans, "the gone folder's listing").Listing
+	logged.AwaitEvent(t, "folderListedUnreadable", "level=DEBUG", "rootPath=")
+	testutil.RequirePathOnlyAtDebug(t, logged.String(), "folderListedUnreadable", "gone", "rootId=0 ")
 	if listing == nil || listing.Refusal != "" {
 		t.Fatalf("the gone folder's listing = %+v; want it listed, not refused", listing)
 	}
@@ -250,12 +252,27 @@ func TestAgent_ListsALibraryFolderThatIsGoneAsARootThatCouldNotBeRead(t *testing
 	}
 }
 
+// startAgentLogging is startAgent with its lines, debug among them, logged as text to the log it
+// returns.
+func startAgentLogging(t *testing.T, socket string) (*confine.MediaRoot, *testutil.Log) {
+	t.Helper()
+	logged := &testutil.Log{}
+	root, _ := startAgentWithWorkers(t, socket, Workers{
+		Scanner: fakeScanner{}, Artworker: fakeArtworker{}, Subtitler: fakeSubtitler{},
+		ThroughReader: fakeThroughReader{}, ChunkMaker: fakeChunkMaker{},
+	}, func(node *Agent) {
+		node.logger = slog.New(slog.NewTextHandler(logged, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	})
+	return root, logged
+}
+
 // A listing or an examining under a root the node was not given is refused, whatever the core asks
-// (D107).
+// (D107). Each refusal is logged at warn by the folder's id with a cause naming no path, whose error
+// does name it, and the path and the whole error at debug alone (refused-roots-2026-12-07 R31).
 func TestAgent_RefusesToListOrExamineARootItWasNotGiven(t *testing.T) {
 	t.Parallel()
 	core, socket := startFakeCore(t)
-	startAgent(t, socket)
+	_, logged := startAgentLogging(t, socket)
 	core.commands <- nodeproto.Command{CommandSeq: 3, JobID: 3, Work: nodeproto.Work{
 		Type: nodeproto.CommandList, List: &nodeproto.List{RootPath: "/etc", Path: "."},
 	}}
@@ -271,6 +288,10 @@ func TestAgent_RefusesToListOrExamineARootItWasNotGiven(t *testing.T) {
 	if refused := testutil.Receive(t, core.scans, "the refused examining"); refused.Examined == nil ||
 		refused.Examined.Refusal == "" || len(refused.Examined.Records) != 0 {
 		t.Errorf("examining under /etc = %+v, want it refused", refused.Examined)
+	}
+	for _, event := range []string{"listingRefused", "examiningRefused"} {
+		logged.AwaitEvent(t, event, "level=DEBUG", "rootPath=/etc")
+		testutil.RequirePathOnlyAtDebug(t, logged.String(), event, "/etc", "rootId=0 ")
 	}
 }
 

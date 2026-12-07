@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 
 	"github.com/kstenerud/orpheum/internal/node/confine"
@@ -34,6 +35,30 @@ func (agent *Agent) mediaRootOf(rootPath string) (*confine.MediaRoot, func(), er
 		return nil, nil, fmt.Errorf("the library folder %s: %w", rootPath, err)
 	}
 	return folder, func() { _ = folder.Close() }, nil //nolint:errcheck // read-only
+}
+
+// refusedFolder is what a warning logs of a library folder the node refused or could not open, at
+// rootPath: the core's id of it and a cause that names no path. Its path and the whole error, whose
+// text names the folder, it logs beside at debug alone (proposals-2026-12-02 E1;
+// refused-roots-2026-12-07 R31). The refusal a job keeps is the whole error still.
+func (agent *Agent) refusedFolder(ctx context.Context, event, rootPath string, err error) []any {
+	agent.logger.DebugContext(ctx, "the library folder, and the whole error",
+		slogx.EventKey, event, "rootPath", rootPath, "err", err)
+	return []any{slogx.EventKey, event, "rootId", agent.rootID(ctx, rootPath), "cause", pathlessCause(err)}
+}
+
+// pathlessCause is what refused a library folder, or failed its open, said with no path in it: the
+// refusal's own sentence, or the failed operation and the system's error without the path it names.
+func pathlessCause(err error) string {
+	for _, sentinel := range []error{errNotGiven, confine.ErrNotARealFolder} {
+		if errors.Is(err, sentinel) {
+			return sentinel.Error()
+		}
+	}
+	if pathErr, isPathError := errors.AsType[*fs.PathError](err); isPathError {
+		return pathErr.Op + ": " + pathErr.Err.Error()
+	}
+	return "the folder could not be opened"
 }
 
 // gateRootOf is the configured root holding path, by which the disk gate keys a reading of it, so
@@ -87,14 +112,12 @@ func (agent *Agent) runList(ctx context.Context, command nodeproto.List, between
 	root, done, err := agent.mediaRootOf(command.RootPath)
 	if err != nil && !errors.Is(err, errNotGiven) && !errors.Is(err, confine.ErrNotARealFolder) {
 		agent.logger.WarnContext(ctx, "a library folder could not be opened; it is listed as unreadable",
-			slogx.EventKey, "folderListedUnreadable",
-			"rootId", agent.rootID(ctx, command.RootPath), "err", err)
+			agent.refusedFolder(ctx, "folderListedUnreadable", command.RootPath, err)...)
 		return nodeproto.Listing{Records: scan.FolderNotOpened(command.RootPath, os.Geteuid(), os.Getegid(), err)}
 	}
 	if err != nil {
 		agent.logger.WarnContext(ctx, "refused a listing",
-			slogx.EventKey, "listingRefused", "rootId", agent.rootID(ctx, command.RootPath),
-			"err", err)
+			agent.refusedFolder(ctx, "listingRefused", command.RootPath, err)...)
 		return nodeproto.Listing{Refusal: err.Error()}
 	}
 	defer done()
@@ -122,8 +145,7 @@ func (agent *Agent) examineWork(
 			root, done, err := agent.mediaRootOf(command.RootPath)
 			if err != nil {
 				agent.logger.WarnContext(ctx, "refused an examining",
-					slogx.EventKey, "examiningRefused",
-					"rootId", agent.rootID(ctx, command.RootPath), "err", err)
+					agent.refusedFolder(ctx, "examiningRefused", command.RootPath, err)...)
 				return nodeproto.Result{Examined: &nodeproto.Examined{Refusal: err.Error()}}, err.Error()
 			}
 			defer done()

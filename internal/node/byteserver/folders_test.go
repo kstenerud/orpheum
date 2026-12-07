@@ -4,6 +4,7 @@ package byteserver_test
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -70,6 +71,21 @@ func TestServeFolders_ListsTheRealFoldersInAFolderInsideARootAndNothingOutside(t
 	if _, answer := folders(t, handler, root.Path()+"/films/elsewhere"); answer.State != nodeproto.ProbeFailed {
 		t.Errorf("a link: %+v, want failed: a library folder is named by its real path", answer)
 	}
+}
+
+// A path no root holds, refused, is logged at warn by its id alone, and the path at debug alone
+// (proposals-2026-12-02 E1; refused-roots-2026-12-07 R31).
+func TestServeFolders_LogsARefusedPathOnlyAtDebug(t *testing.T) {
+	t.Parallel()
+	logs := &testutil.Log{}
+	logger := slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	fake := clocktest.NewFake(time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC))
+	root := nodetest.OpenMediaRoot(t, t.TempDir())
+	handler := byteserver.New([]*confine.MediaRoot{root}).LoggingTo(logger, fake).Handler()
+	if code, _ := folders(t, handler, "/srv/refused"); code != http.StatusNotFound {
+		t.Fatalf("a path no root holds: %d, want 404", code)
+	}
+	testutil.RequirePathOnlyAtDebug(t, logs.String(), "foldersListRefused", "/srv/refused", `"rootId":0`)
 }
 
 // A file named under a library folder inside a root is served as one under the root is; a path
