@@ -80,8 +80,7 @@ castee must play the session's film. It passes at the end of phase 1.
 - A guest cannot press Start while their part is on another device.
 - A reloaded castee was handed the position its cast started from; it now gets where the cast
   stands.
-- Nothing but its own test calls the hub's `OnSessionEnded` now; it goes in phase 6 unless
-  phase 4 finds a use.
+- Nothing but its own test called the hub's `OnSessionEnded`; it is gone (the owner, 2026-12-07).
 
 ### Phase 2: one playing code for every device that plays (D555 §3)
 
