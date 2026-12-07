@@ -6885,9 +6885,14 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   released: `readThroughMs` left the wire); two more timers are pinned at their values. Found by
   it and fixed by the lead: the queue kept progress only for a running row, and a job given to a
   node is assigned, so no node job's fraction ever reached the jobs page; it is kept now, and the
-  page's bar shows for every kind that measures itself. **Open**, the lead's: the owner's answer
-  that work lost to a node restart counts no attempt, with a run-of-losses limit shown on System,
-  is not built; three timers are unpinned (`GivenBackDelay`, `subtitleConversionMaxSilence`, the
-  moment before `UnheldRunningGrace`); a scan id; a fraction for subtitle extraction; D345 (sweeps
-  as job kinds) is not covered by D639 and stays reserved. **Open**, a design cycle with the
-  owner: "Run again".
+  page's bar shows for every kind that measures itself. **Built since (2026-12-07):** the owner's answer that work lost to a node costs no attempt,
+  with five losses in a row giving the job up and the count shown on System's work line per
+  machine (D640; five, the doubled delay and the count kept in memory are the lead's details);
+  the three timers left (`GivenBackDelay`, `ConversionMaxSilence`, now the subtitles package's
+  own, and the moment before `UnheldRunningGrace`) are pinned; the clear-away sweep is done.
+  Walked on staging: a ladder playback's chunk jobs show a rising fraction in the jobs API.
+  **Closed, moot:** the design's Q5 (may a core restart forget a run cancelled in the last hour):
+  no such memory is left; what a restart forgets is when a node last gave room, a settling
+  window of seconds. **Open**, the lead's: a scan id; a fraction for subtitle extraction; D345
+  (sweeps as job kinds) is not covered by D639 and stays reserved. **Open**, a design cycle with
+  the owner: "Run again".
