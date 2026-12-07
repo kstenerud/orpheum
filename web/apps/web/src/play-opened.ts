@@ -6,11 +6,12 @@
  * picture or sound up, stood (play.tsx's PlayHere).
  */
 
-import { use, useCallback, useRef, useState, type RefObject } from "react";
+import { use, useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 import { OpenedAsContext } from "./around-file.ts";
 import type { Receiving } from "./cast-receiver.tsx";
 import type { PlayedHereFrom } from "./play-or-send-on.tsx";
+import { mediaBackAfterFailureMs, type TellMediaBack } from "./playback-failure.ts";
 import {
   openPlayback,
   type AskedAt,
@@ -96,6 +97,51 @@ export function shownOf(opened: Resource<Opened>, held: Opened | undefined): Ope
 }
 
 /**
+ * How many times a film's opening asks its playback again after a load of it failed for good while
+ * the server said the film could be read (the backstop, playback-assembled-once.md phase 3c): a node
+ * that went silent and came back, whose chunks answered 503 meanwhile, stopped the film for good.
+ */
+export const loadFailedAsksAtMost = 3;
+
+/**
+ * Asks the page's playback again where a load of it failed for good while its film could be read,
+ * at most loadFailedAsksAtMost times in its opening: at once after one that played on for
+ * reopenAtMostEveryMs, else after a short wait (mediaBackAfterFailureMs), as a film that can be read
+ * once its node is back is opened again (mediaBack). Once the bound is spent the player's failure
+ * stands.
+ */
+function useLoadFailedAsks(reopenAt: (at: ReopenAt) => void): (at: ReopenAt) => void {
+  const asksRef = useRef(0);
+  const lastMsRef = useRef<number | undefined>(undefined);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(timerRef.current);
+    },
+    [],
+  );
+  return useCallback(
+    (at: ReopenAt): void => {
+      if (asksRef.current >= loadFailedAsksAtMost || timerRef.current !== undefined) {
+        return;
+      }
+      asksRef.current += 1;
+      const lastMs = lastMsRef.current;
+      const hasPlayedOn = lastMs === undefined || performance.now() - lastMs >= reopenAtMostEveryMs;
+      timerRef.current = setTimeout(
+        () => {
+          timerRef.current = undefined;
+          lastMsRef.current = performance.now();
+          reopenAt(at);
+        },
+        hasPlayedOn ? 0 : mediaBackAfterFailureMs,
+      );
+    },
+    [reopenAt],
+  );
+}
+
+/**
  * How the Play page opens its playback again: a lost one at most every reopenAtMostEveryMs, saying
  * whether it does, and one whose player gave the film's own picture or sound up from where the video
  * stood, asked for again at what the server makes in its place (D323 §2, D533 §2). What played
@@ -108,7 +154,7 @@ function useReopening(parts: {
 }): {
   readonly reopenPlayback: (whereNow: () => ReopenAt) => boolean;
   readonly startAtTheMade: (at: ReopenAt, cause: CopyGivenUpCause) => void;
-  readonly reopenWhenBack: (at: ReopenAt) => void;
+  readonly reopenWhenBack: TellMediaBack;
 } {
   const { reopenRef, reload, hold } = parts;
   // When the last lost one was opened again, on the page's clock.
@@ -140,11 +186,18 @@ function useReopening(parts: {
     },
     [reopen],
   );
-  const reopenWhenBack = useCallback(
+  const reopenAt = useCallback(
     (at: ReopenAt): void => {
       reopen({ whereNow: () => at, cause: "mediaBack" });
     },
     [reopen],
+  );
+  const askAfterLoadFailed = useLoadFailedAsks(reopenAt);
+  const reopenWhenBack = useCallback<TellMediaBack>(
+    (at, why) => {
+      (why === "loadFailed" ? askAfterLoadFailed : reopenAt)(at);
+    },
+    [reopenAt, askAfterLoadFailed],
   );
   return { reopenPlayback, startAtTheMade, reopenWhenBack };
 }
@@ -164,7 +217,7 @@ export function useOpenedPlayback(
   readonly decideAgain: DecideAgain;
   readonly reopenPlayback: (whereNow: () => ReopenAt) => boolean;
   readonly startAtTheMade: (at: ReopenAt, cause: CopyGivenUpCause) => void;
-  readonly reopenWhenBack: (at: ReopenAt) => void;
+  readonly reopenWhenBack: TellMediaBack;
 } {
   const { api, playableFormats } = useServices();
   const itemId = use(OpenedAsContext); // the title it plays as (B0 question 20)

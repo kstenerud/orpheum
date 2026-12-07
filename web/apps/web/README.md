@@ -259,6 +259,14 @@ The web client: the browser and phone interface, served embedded by the core. MP
   still, a load that never got going, is no stall of the link, so none is recorded, sent or
   counted toward a move to a lower quality; its other reports go on as before
   (`watchForReport` in the player's `play-reports.ts`, handed `hasFailed` by `src/play-state.ts`). `src/play-failure.test.tsx`.
+- **A load that failed for good while its film can be read is asked again, within a bound**
+  (playback-assembled-once.md phase 3c): a load failure (`network`, as a chunk's 503 `nodeSilent`
+  from a node gone silent ends hls.js's loading) asks the server whether the film can be read
+  (`usePlaybackFailure`); where it can, the Play page asks its playback again where the video
+  stood, as it does once a film that could not be read is back (`mediaBack`), at most
+  `loadFailedAsksAtMost` (3) times in its opening, at once after one that played on for
+  `reopenAtMostEveryMs`, else after `mediaBackAfterFailureMs`. Once spent, the failure shows.
+  Any other failure is not asked again. `src/play-failure.test.tsx`.
 - **Under the spinner, a bar shows a wait the link holds up, never one the server does** (the
   owner, 2026-11-17): once every chunk waited on has had its answer's head, the last of them for
   `linkWaitBarAfterMs`, with bytes still to come (a chunk the server makes again starts it anew), its filler as full as the bytes come against the lengths the heads said,

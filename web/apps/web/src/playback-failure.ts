@@ -5,6 +5,7 @@ import { reportFailure, type Api, type components } from "@orpheum/sdk";
 import { useCallback, useEffect, useEffectEvent, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useLatest } from "./latest.ts";
 import { dataOrThrow, unavailableText } from "./problem.ts";
 import type { ReopenAt } from "./reopen.ts";
 import { useServices } from "./services.tsx";
@@ -18,7 +19,10 @@ import { useServices } from "./services.tsx";
  * While the file cannot be read, the server is asked again, each ask held until it can
  * (useMediaBack), and once it can, onMediaBack is told where the video stood, to open the film
  * again from there (the owner, 2026-10-21: a player an outage stopped stayed stopped once the
- * films' NAS was back).
+ * films' NAS was back). A load that failed for good while the server says the file can be read (a
+ * node that went silent and came back, a 503 nodeSilent) tells onMediaBack so at once, as
+ * "loadFailed", for the page to ask its playback again there within its bound (the backstop,
+ * playback-assembled-once.md phase 3c); the player's words stand meanwhile, and once it is spent.
  */
 export function usePlaybackFailure(
   about: FailedPlayback,
@@ -29,6 +33,7 @@ export function usePlaybackFailure(
   const { t } = useTranslation();
   const [failure, setFailure] = useState<string | undefined>(undefined);
   const [isUnreachable, setIsUnreachable] = useState(false);
+  const backRef = useLatest(back);
   const fail = useCallback(
     (seen: string, code: PlaybackFailure, whatFailed?: string) => {
       setFailure(seen);
@@ -54,12 +59,14 @@ export function usePlaybackFailure(
           if (unavailable !== undefined) {
             setFailure(unavailableText(t, unavailable));
             setIsUnreachable(true);
+          } else if (code === "network") {
+            tellLoadFailed(backRef.current);
           }
         },
         () => undefined, // the player's own words stand
       );
     },
-    [api, fileId, playbackId, t],
+    [api, fileId, playbackId, t, backRef],
   );
   useMediaBack(fileId, isUnreachable, back);
   return [failure, fail];
@@ -76,10 +83,37 @@ export interface FailedPlayback {
   readonly playbackId?: number | undefined;
 }
 
+/**
+ * Why a player tells that its film can be read: it could not be and is back (mediaBack), or a load
+ * of it failed for good while the server said it could be (loadFailed).
+ */
+export type MediaBackCause = "mediaBack" | "loadFailed";
+
+/** Told, with where the video stood, that its film can be read, and why. */
+export type TellMediaBack = (at: ReopenAt, why: MediaBackCause) => void;
+
 /** What a player tells once its film can be read again, and the video it reads where it stood from. */
 export interface MediaBack {
-  readonly onMediaBack?: ((at: ReopenAt) => void) | undefined;
+  readonly onMediaBack?: TellMediaBack | undefined;
   readonly videoRef: RefObject<HTMLVideoElement | null>;
+}
+
+/** Tells back, with where its video stood, that a load failed for good while its film could be read. */
+function tellLoadFailed(back: MediaBack | undefined): void {
+  back?.onMediaBack?.(whereItStood(back.videoRef.current), "loadFailed");
+}
+
+/**
+ * Where video stood: its position once it had loaded enough to say, else the start, and whether it
+ * was paused.
+ */
+function whereItStood(video: HTMLVideoElement | null | undefined): ReopenAt {
+  const haveMetadata = 1; // HTMLMediaElement.HAVE_METADATA
+  const isLoaded = video !== undefined && video !== null && video.readyState >= haveMetadata;
+  return {
+    positionMs: isLoaded ? video.currentTime * 1000 : 0,
+    isPaused: video?.paused ?? false,
+  };
 }
 
 /**
@@ -113,7 +147,7 @@ function useMediaBack(
   // film again, with a new onMediaBack, and a loop begun again for it asked again, was told at once
   // that the film could be read, and opened it a second time (staging, 2026-10-21).
   const tellBack = useEffectEvent((at: ReopenAt) => {
-    onMediaBack?.(at);
+    onMediaBack?.(at, "mediaBack");
   });
   const videoRef = back?.videoRef;
   useEffect(() => {
@@ -136,14 +170,7 @@ function useMediaBack(
             return;
           }
           isWaiting = false;
-          const video = videoRef?.current;
-          const haveMetadata = 1; // HTMLMediaElement.HAVE_METADATA
-          const isLoaded =
-            video !== undefined && video !== null && video.readyState >= haveMetadata;
-          tellBack({
-            positionMs: isLoaded ? video.currentTime * 1000 : 0,
-            isPaused: video?.paused ?? false,
-          });
+          tellBack(whereItStood(videoRef?.current));
         },
         () => {
           if (isWaiting) {

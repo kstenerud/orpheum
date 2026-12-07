@@ -15,6 +15,7 @@ import {
   mediaBackWaitSeconds,
   usePlaybackFailure,
 } from "./playback-failure.ts";
+import { loadFailedAsksAtMost } from "./play-opened.ts";
 import { Play, PlayView } from "./play.tsx";
 import type { ReopenAt } from "./reopen.ts";
 import {
@@ -384,6 +385,88 @@ describe("a playback its film's being unreachable stopped (the owner, 2026-10-21
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+/** MediaError.MEDIA_ERR_NETWORK, which happy-dom does not define. */
+const networkMediaErrorCode = 2;
+
+/** Fails the page's video as a load that stopped for good does: its media could not be fetched. */
+async function failLoading(container: HTMLElement): Promise<void> {
+  const video = container.querySelector("video");
+  if (video !== null) {
+    Object.defineProperty(video, "error", { value: { code: networkMediaErrorCode } });
+  }
+  await fire(video, new Event("error"));
+}
+
+/** What the test's server answers, by method and path. */
+type Served = Parameters<typeof servedBy>[0];
+
+describe("a load that failed for good while its film can be read (the backstop, playback-assembled-once.md phase 3c)", () => {
+  /** The Play page's film 2, each of its playbacks by its token, its film readable throughout. */
+  function servedReadable(heard: Heard[]): ReturnType<typeof servedBy> {
+    const tokens = ["t", "a", "b", "c", "d"];
+    const answers: Served = {
+      "GET /files/2/waits": [200, {}],
+      "GET /files/2/up-next": [200, {}],
+      "GET /files/2/trickplay": [404, {}],
+      "GET /files/2/availability": [200, {}],
+      "POST /playback": tokens.map((mediaToken) => [200, directDecision({ mediaToken })] as const),
+      ...Object.fromEntries(
+        tokens.flatMap((token): [string, Served[string]][] => [
+          [`POST /playback/${token}/report`, [200, {}]],
+          [`DELETE /playback/${token}`, [204, null]],
+        ]),
+      ),
+    };
+    const services = servedBy(answers, heard);
+    services.session.signIn("token");
+    return services;
+  }
+
+  it("asks its playback again where it stood, at most three times in its opening, then says it failed", async () => {
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "performance"],
+      shouldAdvanceTime: true,
+    });
+    try {
+      const heard: Heard[] = [];
+      mounted = await mount(
+        withServices(<Play fileId={2} start={resumes} />, servedReadable(heard)),
+      );
+      await settleUntil(() => playbackCauses(heard).length === 1);
+      for (let asked = 1; asked <= loadFailedAsksAtMost; asked += 1) {
+        const container = mounted.container;
+        await failLoading(container);
+        act(() => {
+          vi.advanceTimersByTime(mediaBackAfterFailureMs); // each again within a minute: a short wait
+        });
+        await settleUntil(() => playbackCauses(heard).length === asked + 1);
+      }
+      expect(playbackCauses(heard)).toEqual(["playPage", "mediaBack", "mediaBack", "mediaBack"]);
+      await failLoading(mounted.container);
+      act(() => {
+        vi.advanceTimersByTime(3 * mediaBackAfterFailureMs);
+      });
+      let turns = 0;
+      await settleUntil(() => (turns += 1) > 20); // what a fourth ask would send, answered
+      expect(playbackCauses(heard)).toHaveLength(1 + loadFailedAsksAtMost);
+      expect(mounted.container.querySelector('[role="alert"]')?.textContent ?? "").not.toBe("");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("asks nothing again after a failure that was not a load's", async () => {
+    const heard: Heard[] = [];
+    mounted = await mount(withServices(<Play fileId={2} start={resumes} />, servedReadable(heard)));
+    await settleUntil(() => playbackCauses(heard).length === 1);
+    await fire(mounted.container.querySelector("video"), new Event("error"));
+    await settleUntil(() => heard.some((each) => each.methodAndPath.endsWith("/availability")));
+    let turns = 0;
+    await settleUntil(() => (turns += 1) > 20);
+    expect(playbackCauses(heard)).toEqual(["playPage"]);
   });
 });
 

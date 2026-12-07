@@ -31,6 +31,7 @@ import {
 import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { ReopeningNote } from "./reopening-note.tsx";
+import type { TellMediaBack } from "./playback-failure.ts";
 import { pausedAndLengthOf, type ReopenAt } from "./reopen.ts";
 import type { LadderOffer } from "./moving-down.ts";
 import { usePlayState, watchPersonsPause } from "./play-state.ts";
@@ -107,7 +108,7 @@ interface PlayViewProps {
    */
   readonly onPlaybackGone?: ((whereNow: () => ReopenAt) => boolean) | undefined;
   /** Told, with where the video stood, that its film can be read again after it could not. */
-  readonly onMediaBack?: ((at: ReopenAt) => void) | undefined;
+  readonly onMediaBack?: TellMediaBack | undefined;
   /**
    * Told where the video stood when its player gave the film's own picture or sound up, and which,
    * for the page to ask for it again from there, at what the server makes instead (D323 §2, D533 §2).

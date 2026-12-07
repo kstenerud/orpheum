@@ -48,8 +48,7 @@ import { isThisHandheld } from "./handheld.ts";
 import { useChunkedPlayback } from "./ladder-playback.ts";
 import { rateText } from "./rate-text.ts";
 import { stopSeekAheadOf } from "./seek-ahead.ts";
-import type { ReopenAt } from "./reopen.ts";
-import { usePlaybackFailure, type FailedPlayback } from "./playback-failure.ts";
+import { usePlaybackFailure, type FailedPlayback, type TellMediaBack } from "./playback-failure.ts";
 import { useServices } from "./services.tsx";
 import { noteIfStartRefused } from "./start-refused.ts";
 import { useTellsTooSlowAtLowest } from "./too-slow-at-lowest.ts";
@@ -139,7 +138,7 @@ export interface FilmComposition extends FailedPlayback {
   readonly hasControls: boolean;
   readonly isAutoPlay: boolean;
   /** Told, with where the video stood, that its film can be read again after it could not. */
-  readonly onMediaBack?: ((at: ReopenAt) => void) | undefined;
+  readonly onMediaBack?: TellMediaBack | undefined;
   readonly over?: FilmPiece;
   readonly under?: FilmPiece;
   /** What holds the stage and what is under it, for both pieces to read; nothing when undefined. */
