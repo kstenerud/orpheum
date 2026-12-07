@@ -6960,3 +6960,20 @@ so no run ever fills. The notes hold 76 step-downs, no sample and no excused chu
 the owner's to decide (it amends D414 §3):** a run adds each chunk's bytes after its first piece
 and that chunk's own arriving time, whatever the rest between them, so the rest counts neither
 way; the 128 KiB floor and the two samples before a report stay. **Open.**
+
+### Next batch: from the phase 3a walk on the Chromecast (2026-12-08)
+
+Walked on staging, file 214: the cast's start, reports, seek, pause, its interest (a pause
+stopped the chunk runs past what it keeps) and a range chosen on the remote (a new playback in
+the same cast, about 3 s) all held.
+
+- **A core restart ends a guest receiver's cast, and the phone taking it back is refused once
+  and never asks again.** The core removes every guest receiver as it starts (D465), so the
+  receiver is signed out, not asked again for its playback: the lost-playback re-ask (§4 B5)
+  cannot be shown on a receiver that joins as a guest. The phone then took the film back two
+  tenths of a second after the core was ready, seven seconds before the node had reconnected,
+  was refused `mediaUnreachable` (`nodeAway`), and stayed on its failure page. **Open:** a play
+  refused for a node away just after a start should wait for the node, not fail.
+- **The Play page's content policy, report-only, notes the Cast sender's script** at each load
+  (`pageNoted`, debug). **Open:** name the script's source in the policy, or the note is noise.
+- **B5 on a signed-in receiver: not walked.** It needs a playback lost with the sign-in kept.
