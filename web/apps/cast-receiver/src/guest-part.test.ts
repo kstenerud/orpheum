@@ -83,6 +83,7 @@ function guestsPart(
       const soundRange = typeof range === "string" ? range : "full";
       const decision = {
         url: `/film-at-${soundRange}`,
+        mediaToken: `the-groups-film-at-${soundRange}`,
         delivery: "direct",
         preferences: { soundRange },
         playbackId: 31,
@@ -112,7 +113,10 @@ function guestsPart(
     startsFilm: (_video, url, options) => {
       started.push(url);
       failPlayer = options.onFailed;
-      return { destroy: () => undefined } as unknown as ChunkedPlayback;
+      return {
+        destroy: () => undefined,
+        estimateKbps: () => undefined,
+      } as unknown as ChunkedPlayback;
     },
     onWelcomed: (deviceId) => welcomed.push(deviceId),
     onEnded: (reason) => ended.push(reason),
@@ -229,10 +233,8 @@ describe("a guest's Chromecast plays at the dynamic range chosen from the guest'
     }
   });
 
-  // What the guest part does with its film's play today, pinned before playback is assembled once
-  // (playback-assembled-once.md phase 0): it sends the core no play report and no stall, unfinished
-  // (§1.2 item 6, awaiting §4 B3), so it hears no stop, lower quality or loss either.
-  it("sends no play report of the group's film, its start, seek and stall alike (§1.2 item 6, awaiting §4 B3)", async () => {
+  // The guest part's film's play, reported as the web guest's page reports its own (§4 B3).
+  it("reports the group's film's play by the guest's membership, its start, seek and stall alike (§4 B3)", async () => {
     const guest = await playing();
     Object.defineProperty(guest.video, "readyState", { value: 4 });
     for (const event of ["playing", "seeking", "timeupdate", "waiting", "pause"]) {
@@ -241,9 +243,29 @@ describe("a guest's Chromecast plays at the dynamic range chosen from the guest'
     for (let turn = 0; turn < 5; turn += 1) {
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
-    expect(guest.asked.map((each) => each.split(" ").slice(0, 2).join(" "))).toEqual([
-      "POST /together/playback",
-    ]);
+    const reports = guest.asked
+      .map((each) => each.split(" ").slice(0, 4).join(" "))
+      .filter((each) => each.includes("/report"));
+    expect(reports.length).toBeGreaterThan(0);
+    expect(new Set(reports)).toEqual(
+      new Set(["POST /playback/the-groups-film-at-full/report Bearer the-guests-membership"]),
+    );
+  });
+
+  it("says what it wants of the group's film's chunks by the guest's membership as it plays and pauses (§4 B6)", async () => {
+    const guest = await playing();
+    guest.video.dispatchEvent(new Event("playing"));
+    guest.video.dispatchEvent(new Event("pause"));
+    await vi.waitFor(() => {
+      expect(
+        guest.asked
+          .filter((each) => each.includes("/wants"))
+          .map((each) => each.split(" ").slice(0, 4).join(" ")),
+      ).toEqual([
+        "PUT /playback/the-groups-film-at-full/wants Bearer the-guests-membership",
+        "PUT /playback/the-groups-film-at-full/wants Bearer the-guests-membership",
+      ]);
+    });
   });
 
   /** The remote's choice of range, as the session relays it from the guest's page (device 8). */

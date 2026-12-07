@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { playChunked, type ChunkedPlayback } from "@orpheum/player";
+import {
+  deliveryOf,
+  openPlaybackSession,
+  type PlaybackRules,
+  type PlaybackSession,
+  type PlaybackState,
+  type playChunked,
+} from "@orpheum/player";
 import {
   castReportEveryMs,
   createTogetherConnection,
@@ -8,10 +15,8 @@ import {
   failureText,
   followGroup,
   reportFailure,
-  requestTogetherPlayback,
   tellsNoFilmHere,
   type Api,
-  type PlaybackDecision,
   type PlaybackSound,
   type PlayerSoundRange,
   type SoundChoice,
@@ -39,6 +44,10 @@ import type { Reached } from "./reach.ts";
  * their remote, which the session relays from their page, asks for the group's film again at it,
  * from where the group is, as a guest's own page does (D598 §4), changing nothing for the group. It
  * says the range its film was made at, so the remote shows it, and keeps nothing itself.
+ *
+ * Its film plays in a playback session (PlaybackSession, playback-assembled-once.md §2) asked by
+ * the membership, which reports its play and stalls by it, as the web guest's page does (§4 B3), and
+ * says what it wants of the chunks (§4 B6).
  */
 
 /** What a Chromecast taking a guest's part needs. */
@@ -59,17 +68,21 @@ export interface GuestPartOptions {
   readonly onEnded: (reason: TogetherEndReason) => void;
 }
 
+/**
+ * What a guest's Chromecast does with the core's answers and at its film's end
+ * (playback-assembled-once.md §4, §7): it says its interest (B6); a lost playback is not yet asked
+ * for again (B5 waits on phase 3b), the admin's stop is a regular cast's (B1), and it lets go of
+ * nothing, as before, the group's film the guest's.
+ */
+export const guestRules: PlaybackRules = {
+  shouldReopenWhenGone: false,
+  shouldObeyStop: false,
+  shouldSendInterest: true,
+  shouldLetGoAtEnd: false,
+};
+
 /** None of a person's own presses: the Chromecast has none, and only follows the group. */
 const leadsNothing = { canPlayPause: false, canSeek: false, canNext: false } as const;
-
-/**
- * What the core decided the group's film plays as, for this device: its address on the ladder or
- * not, how it is delivered, and the range its sound was made at.
- */
-type Decision = Pick<
-  PlaybackDecision,
-  "url" | "onLadder" | "delivery" | "preferences" | "playbackId"
->;
 
 /**
  * The sound a guest's Chromecast says (D598 §3): the range its film was made at, alone, where the
@@ -91,7 +104,8 @@ function groupPositionMs(together: TogetherConnection): number {
 /** The receiver as a device of a Watch Together guest's membership. */
 export class GuestPart {
   private together: (TogetherConnection & TellsCastState) | undefined;
-  private playback: ChunkedPlayback | undefined;
+  /** The session of the group's film it plays (PlaybackSession). */
+  private session: PlaybackSession | undefined;
   private stopFollowing: (() => void) | undefined;
   private stopHearingSound: (() => void) | undefined;
   /** The group's film it plays, 0 for none. */
@@ -156,7 +170,7 @@ export class GuestPart {
     }
     const fileId = snapshot.group?.fileId ?? 0;
     if (fileId !== this.playingFileId) {
-      void this.play(together, fileId);
+      this.play(together, fileId);
     }
   }
 
@@ -169,78 +183,76 @@ export class GuestPart {
       return;
     }
     this.soundRange = choice.range;
-    const fileId = this.playingFileId;
-    if (fileId === 0 || choice.range === this.playingRange) {
+    if (this.playingFileId === 0 || choice.range === this.playingRange) {
       return;
     }
     this.options.note(`asking for the group's film again at the range ${choice.range}`);
-    void this.play(together, fileId);
+    this.session?.chooseSound(choice);
   }
 
   /** Plays the group's film fileId, or nothing for 0, followed from where the group is. */
-  private async play(together: TogetherConnection, fileId: number): Promise<void> {
-    const { api, credential, note } = this.options;
+  private play(together: TogetherConnection, fileId: number): void {
+    const { api, credential, reached, video, note } = this.options;
     this.stopFilm();
     this.playingFileId = fileId;
     if (fileId === 0) {
       this.stopFollowing = tellsNoFilmHere(together);
       return;
     }
-    try {
-      const { soundRange } = this;
-      const decision = await requestTogetherPlayback(
-        api,
-        credential,
-        soundRange === undefined
-          ? receiverFormats()
-          : { playableFormats: receiverFormats(), soundRange },
-      );
-      if (this.playingFileId === fileId && this.together === together) {
-        this.startFilm(together, fileId, decision);
+    const session = openPlaybackSession({
+      api,
+      video,
+      ask: { kind: "group", credential, soundRange: this.soundRange },
+      formats: receiverFormats(),
+      media: { authorization: `Bearer ${credential}`, fetch: reached.fetch },
+      rules: guestRules,
+      nowMs: () => performance.now(),
+      startAtMs: () => groupPositionMs(together),
+      starting: (_decision, positionMs) => {
+        note(`playing the group's file ${String(fileId)} from ${(positionMs / 1000).toFixed(1)} s`);
+        return {};
+      },
+      startsFilm: this.options.startsFilm,
+    });
+    this.session = session;
+    session.subscribe((state) => {
+      if (session === this.session && this.together === together) {
+        this.sessionIs(together, fileId, state);
       }
-    } catch (cause) {
-      // Sent to the core's log by the guest's membership, as a person's cast's is (D590 §3, §4).
-      reportFailure(cause, `Orpheum: could not start the group's file ${String(fileId)}`);
-      note(`could not start the group's file ${String(fileId)}: ${failureText(cause)}`);
-    }
+    });
   }
 
-  /** Starts the film the core decided on, from where the group is now, and follows the group. */
-  private startFilm(together: TogetherConnection, fileId: number, decision: Decision): void {
-    const { credential, reached, video, note } = this.options;
-    const positionMs = groupPositionMs(together);
-    const played = decision.onLadder?.url ?? decision.url;
-    const startsFilm = this.options.startsFilm ?? playChunked;
-    const soundRange = decision.preferences.soundRange;
-    this.playingRange = soundRange;
-    note(`playing the group's file ${String(fileId)} from ${(positionMs / 1000).toFixed(1)} s`);
-    this.playback = startsFilm(video, new URL(played, globalThis.location.origin).href, {
-      onFailed: (failure, whatFailed) => {
-        reportPlayerFailed(failure, whatFailed, { fileId, playbackId: decision.playbackId });
-        note(`failed: ${failure}`);
-      },
-      startAtBps: decision.onLadder?.startAtBps ?? 0,
-      startPositionS: positionMs / 1000,
-      monotonicMs: () => performance.now(),
-      authorization: `Bearer ${credential}`,
-      fetch: reached.fetch,
-    });
-    this.stopFollowing = followGroup(video, together, {
-      fileId,
-      leads: leadsNothing,
-      monotonicMs: () => performance.now(),
-      // Said for its remote's Dynamic range (D598 §3): the roster carries a report with a delivery.
-      delivery:
-        decision.onLadder === undefined && decision.delivery === "direct" ? "direct" : "converted",
-      readSound: () => rangeAlone(soundRange),
-    });
+  /** Does what the film's session's state asks: follows the group once it plays. */
+  private sessionIs(together: TogetherConnection, fileId: number, state: PlaybackState): void {
+    const { video, note } = this.options;
+    if (state.phase === "playing") {
+      const soundRange = state.decision.preferences.soundRange;
+      this.playingRange = soundRange;
+      this.stopFollowing?.();
+      this.stopFollowing = followGroup(video, together, {
+        fileId,
+        leads: leadsNothing,
+        monotonicMs: () => performance.now(),
+        // Said for its remote's Dynamic range (D598 §3): the roster carries a report with a delivery.
+        delivery: deliveryOf(state.decision),
+        readSound: () => rangeAlone(soundRange),
+      });
+    } else if (state.phase === "failed") {
+      const { failure, whatFailed, decision } = state;
+      reportPlayerFailed(failure, whatFailed, { fileId, playbackId: decision.playbackId });
+      note(`failed: ${failure}`);
+    } else if (state.phase === "notStarted") {
+      // Sent to the core's log by the guest's membership, as a person's cast's is (D590 §3, §4).
+      reportFailure(state.cause, `Orpheum: could not start the group's file ${String(fileId)}`);
+      note(`could not start the group's file ${String(fileId)}: ${failureText(state.cause)}`);
+    }
   }
 
   private stopFilm(): void {
     this.stopFollowing?.();
     this.stopFollowing = undefined;
-    this.playback?.destroy();
-    this.playback = undefined;
+    this.session?.end("left");
+    this.session = undefined;
     this.playingFileId = 0;
     this.playingRange = undefined;
   }
