@@ -34,7 +34,7 @@ import type { CommandHold, CommandSource, MediaTracks } from "./input-commands.t
 import { askedByOf, seekAheadOf, seekStepMs } from "./seek-ahead.ts";
 import { keepMediaActionsOf } from "./play-state-video-events.ts";
 import { monotonicMs } from "./use-together.ts";
-import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
+import { focusWithNoRing } from "./focus-navigation.ts";
 
 /**
  * Plays video where it is paused as asked (isPausedAsAsked in film-waits.tsx), else pauses it, making
@@ -459,7 +459,8 @@ function usePlayersKeys(stageNow: () => PlayerStage | undefined): void {
  * Keeps focus on video, so Space is the player's: a press on the browser's own controls leaves focus
  * on that button, inside the video, where Chrome presses it at Space before any page hears the key
  * (the owner, 2026-10-27: the full-screen button left full screen). Focus goes back to the video
- * itself after each, and after full screen changes; not once the player is gone.
+ * itself after each, and after full screen changes; not once the player is gone. The player moves it
+ * back, not the person's key, so it shows no ring (the owner, 2026-12-07).
  */
 function useFocusStaysOnTheVideo(video: HTMLVideoElement | null): void {
   useEffect(() => {
@@ -476,7 +477,7 @@ function useFocusStaysOnTheVideo(video: HTMLVideoElement | null): void {
     };
     const takeFocusBack = (): void => {
       soon(() => {
-        focusWithTheBrowsersRing(video, { preventScroll: true });
+        focusWithNoRing(video, { preventScroll: true });
       });
     };
     // Leaving full screen, the bar under the film may move focus to its play first (D407 §7):
@@ -485,7 +486,7 @@ function useFocusStaysOnTheVideo(video: HTMLVideoElement | null): void {
       if (document.activeElement === video) {
         soon(() => {
           if (document.activeElement === video || document.activeElement === document.body) {
-            focusWithTheBrowsersRing(video, { preventScroll: true });
+            focusWithNoRing(video, { preventScroll: true });
           }
         });
       }

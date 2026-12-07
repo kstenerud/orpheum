@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { camelKey } from "./catalogue-key.ts";
 import { i18n } from "./i18n.ts";
@@ -302,6 +302,7 @@ describe("the job view", () => {
       ["4 jobs failed in the last 24 hours.", "/jobs?state=failed"],
     ]);
     mounted.unmount();
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
     mounted = await mount(withServices(<Jobs isFailedOnly />, services));
     const page = mounted.container;
     expect([...page.querySelectorAll("strong")].map((name) => name.textContent)).toEqual([
@@ -309,6 +310,9 @@ describe("the job view", () => {
     ]);
     expect(page.querySelector("h2 + ul.jobs")).toBeNull();
     expect(document.activeElement).toBe(page.querySelector("h2#jobs-ended"));
+    // The page moved focus there, not the person's key: no ring (the owner, 2026-12-07).
+    expect(focus.mock.calls).toEqual([[{ focusVisible: false }]]);
+    focus.mockRestore();
   });
 });
 

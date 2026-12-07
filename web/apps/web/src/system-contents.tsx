@@ -6,7 +6,7 @@ import "./system.css";
 
 import type { JSX, MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
+import { focusWithNoRing } from "./focus-navigation.ts";
 
 /** One section the contents row leads to: its heading's id, and its name as the heading says it. */
 export interface ContentsEntry {
@@ -44,7 +44,8 @@ export function SystemContents(props: { readonly entries: readonly ContentsEntry
 /**
  * Focuses the heading named, in place of following the link: the address keeps no fragment, which
  * the router would read. A heading takes focus from a script only (tabindex -1), never by Tab or by
- * an arrow (focus-engine.ts takes no element with a negative tabindex).
+ * an arrow (focus-engine.ts takes no element with a negative tabindex). The page moved focus there,
+ * not the person's key, so it shows no ring (the owner, 2026-12-07).
  */
 function goToHeading(event: MouseEvent<HTMLAnchorElement>, headingId: string): void {
   const heading = document.getElementById(headingId);
@@ -53,5 +54,5 @@ function goToHeading(event: MouseEvent<HTMLAnchorElement>, headingId: string): v
   }
   event.preventDefault();
   heading.tabIndex = -1;
-  focusWithTheBrowsersRing(heading);
+  focusWithNoRing(heading);
 }

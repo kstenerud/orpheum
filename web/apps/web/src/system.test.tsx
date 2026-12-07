@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 import { System, type SystemNode, type SystemReport } from "./system.tsx";
 import {
@@ -582,8 +582,12 @@ it("the System page opens with a contents row whose links focus their sections' 
   expect(
     links.map((each) => container?.querySelector(each.getAttribute("href") ?? "")?.textContent),
   ).toEqual(names);
+  const focus = vi.spyOn(HTMLElement.prototype, "focus");
   await click(links.find((each) => each.textContent === "Backups"));
   expect(document.activeElement).toBe(container?.querySelector("#system-backups"));
+  // The page moved focus to the heading, not the person's key: no ring (the owner, 2026-12-07).
+  expect(focus.mock.calls).toEqual([[{ focusVisible: false }]]);
+  focus.mockRestore();
   await click(links.find((each) => each.textContent === "Machine: local"));
   expect(document.activeElement).toBe(container?.querySelector("#system-node-local"));
   expect(location.hash).toBe("");

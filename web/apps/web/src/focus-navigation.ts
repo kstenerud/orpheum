@@ -446,9 +446,12 @@ export function focusWithTheBrowsersRing(
   element?.focus(options);
 }
 
-/** Focuses element by script with no ring, whatever pressed: what is no place a press would land. */
-export function focusWithNoRing(element: HTMLElement): void {
-  element.focus({ focusVisible: false });
+/**
+ * Focuses element by script with no ring, whatever pressed: what is no place a press would land, or a
+ * move the page made by itself, not the person's key.
+ */
+export function focusWithNoRing(element: HTMLElement, options: FocusOptions = {}): void {
+  element.focus({ ...options, focusVisible: false });
 }
 
 /**

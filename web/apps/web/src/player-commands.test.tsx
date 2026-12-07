@@ -489,4 +489,23 @@ describe("focus going back to the video after a press on its own controls", () =
     vi.advanceTimersByTime(0);
     expect(focus).toHaveBeenCalledOnce();
   });
+
+  // The player moved focus back, not the person's key: no ring (the owner, 2026-12-07).
+  it("draws no ring on the video it gives focus back to, after a click or a change of full screen", async () => {
+    const video = videoAt(30);
+    video.tabIndex = -1;
+    const mounted = await mount(withServices(<PlayerOf video={video} />));
+    focusOn(video);
+    const focus = vi.spyOn(video, "focus");
+    vi.useFakeTimers();
+    video.click();
+    vi.advanceTimersByTime(0);
+    document.dispatchEvent(new Event("fullscreenchange"));
+    vi.advanceTimersByTime(0);
+    expect(focus.mock.calls).toEqual([
+      [{ preventScroll: true, focusVisible: false }],
+      [{ preventScroll: true, focusVisible: false }],
+    ]);
+    mounted.unmount();
+  });
 });
