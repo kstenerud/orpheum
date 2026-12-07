@@ -24205,6 +24205,12 @@ names at most 32 sound tracks and 32 subtitles: at 100 characters and 64 of each
 of a message within 64 KiB (TestTogetherMessage_APlaybackAtEveryBoundFitsInOneChannelMessage). The
 bounds stay in `internal/core/together/testdata/text-bounds.json`, which both sides read.
 
+**Amended 2026-12-07, later still: 64 tracks and subtitles again, their titles and labels at most
+40 characters** (the owner, 2026-12-07). A file with more than 32 subtitles is plausible, and a
+count past the bound loses tracks where a title past its bound loses only the end of a name. A
+playback at every bound is now some 47 KB, still within the 64 KiB with 16 KiB to spare (the same
+test).
+
 ## D372 — A session's lead passes to its longest-present player while the host's screen is gone, and a person is in one session at most
 
 **Decided** (2026-10-28), by the project owner, amending D371 the day it was built, before any device

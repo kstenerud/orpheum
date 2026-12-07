@@ -35,9 +35,9 @@ type SubtitleOption struct {
 // a longer name to the bound and keeps the first pictureSubtitlesMost tracks before it says them
 // (web/apps/cast-receiver's picture-panel.ts).
 const (
-	pictureSubtitlesMost = 32
+	pictureSubtitlesMost = 64
 	subtitleKeyMost      = 40
-	subtitleLabelMost    = 100
+	subtitleLabelMost    = 40
 	// The furthest a film's subtitles move either way, as the server keeps a file's subtitle
 	// offset (the web's longestSubtitleOffsetMs, held to it by testdata/offset-bounds.json).
 	subtitleOffsetMostMs = 600_000

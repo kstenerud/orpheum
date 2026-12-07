@@ -16,9 +16,9 @@ import { firstCharacters } from "./characters.ts";
  * language and title in characters. A playback past one is dropped whole, its remote shown no
  * choices, so wireSound keeps the first tracks and cuts a file's long title to the bound.
  */
-export const soundTracksMost = 32;
+export const soundTracksMost = 64;
 export const soundLanguageMost = 35;
-export const soundTrackTitleMost = 100;
+export const soundTrackTitleMost = 40;
 
 /** One of a file's own audio tracks, as a remote names it. */
 export interface SoundTrack {

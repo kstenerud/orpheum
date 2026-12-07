@@ -6853,3 +6853,10 @@ and whether a page with a household kept but no sign-in should be told "gone" at
     this a calibration page)": one clip and one tool by which a person finds and compensates a
     lasting sound offset, as a television's browser can have. Not started; it follows the
     architectural cycle, as the rail's does.
+
+- **The owner's fourth round of answers (2026-12-07).** Both of the lead's recommendations agreed:
+  (1) a playback names 64 sound tracks and 64 subtitles again, their titles and labels cut to 40
+  characters, **done** (D371's note of the day); (2) a core knows its discovery is the household's
+  own by a marker the discovery states of itself, recorded as a decision, replacing what
+  `Status.IsOwnDiscovery` infers; a discovery that states none, the hosted one, is never asked for
+  its log. **Open**: to build.
