@@ -35817,6 +35817,6 @@ with no session). So a hosted discovery that falsely said it was a household's o
 its own log, perhaps naming its other households, to a core whose report its admin may share: its
 operator's leak, which the core cannot prevent, not a log the core takes. The marker gives a
 discovery nothing over the core: the core sends nothing but the call, and reads the answer as a
-bounded log whose lines a report makes safe as it makes every component's. While a core stays
-claimed it does not ask its status again, so a discovery that stops saying it is still asked until
-the core restarts or its standing there changes.
+bounded log whose lines a report makes safe as it makes every component's. A claimed core asks its
+status again with each heartbeat, at most five minutes apart, so a discovery that stops saying it
+is asked for at most that long after.
