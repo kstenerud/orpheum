@@ -648,7 +648,7 @@ func fillNodeFacts(body *SystemNodeBody, facts nodes.Facts, serverBuild build.Pr
 func nodeWorkBody(capacity nodeproto.Capacity, status nodeproto.Status) *NodeWorkBody {
 	work := &NodeWorkBody{}
 	for _, slot := range capacity.Slots() {
-		work.SlotCount += capacity.SlotCount(slot)
+		work.SlotCount += nodeproto.Limits{Capacity: capacity}.SlotCount(slot)
 	}
 	var leastSinceMoved *int64
 	for _, held := range status.Held {

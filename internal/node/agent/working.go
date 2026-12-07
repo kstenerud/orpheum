@@ -93,17 +93,17 @@ func (work *heldWork) isReading() bool { return work.isRunning() && !work.pausin
 // device's readers taken pauses background work reading it, which continues once there is room
 // again (D240 §6). A cancel stops a running job, or drops a waiting one before it starts.
 type workList struct {
-	clock    clock.Clock
-	mutex    sync.Mutex
-	capacity nodeproto.Capacity // how many of each kind run at once
+	clock clock.Clock
+	mutex sync.Mutex
+	// limits are how many of each kind run at once, and how many read each device at once, as the
+	// core names them; a device not named has the table's default (nodeproto.Limits). Guarded by
+	// mutex.
+	limits nodeproto.Limits
 	// running counts running and paused alike, of which hasFreeSlot leaves out what gave way; guarded
 	// by mutex.
 	running  map[nodeproto.Slot]int
 	held     []*heldWork // guarded by mutex: waiting and running
 	arrivals int64       // guarded by mutex
-	// readerLimits are how many may read each device at once, by its key; a device not named has
-	// one. Guarded by mutex.
-	readerLimits map[string]int
 	// changed is closed and replaced at each change of what runs, for work waiting to be continued.
 	// Guarded by mutex.
 	changed chan struct{}
@@ -115,7 +115,7 @@ type workList struct {
 
 func newWorkList(capacity nodeproto.Capacity, clockSource clock.Clock) *workList {
 	return &workList{
-		clock: clockSource, capacity: capacity, running: map[nodeproto.Slot]int{}, readerLimits: map[string]int{},
+		clock: clockSource, limits: nodeproto.Limits{Capacity: capacity}, running: map[nodeproto.Slot]int{},
 		changed: make(chan struct{}),
 	}
 }
@@ -125,7 +125,7 @@ func newWorkList(capacity nodeproto.Capacity, clockSource clock.Clock) *workList
 func (list *workList) setReaderLimits(limits map[string]int) {
 	list.mutex.Lock()
 	defer list.mutex.Unlock()
-	list.readerLimits = maps.Clone(limits)
+	list.limits.DeviceReaders = maps.Clone(limits)
 	list.startDue()
 }
 
@@ -300,7 +300,7 @@ func (list *workList) hasFreeSlot(work *heldWork) bool {
 			inSlot--
 		}
 	}
-	return inSlot < list.capacity.SlotCount(work.slot)
+	return inSlot < list.limits.SlotCount(work.slot)
 }
 
 // hasFreeReader is whether a device has a reader free: always, for work that reads none. The caller
@@ -309,10 +309,7 @@ func (list *workList) hasFreeReader(device string) bool {
 	if device == "" {
 		return true
 	}
-	limit, isNamed := list.readerLimits[device]
-	if !isNamed {
-		limit = 1
-	}
+	limit := list.limits.ReaderCount(device)
 	reading := 0
 	for _, work := range list.held {
 		if work.device == device && work.isReading() {

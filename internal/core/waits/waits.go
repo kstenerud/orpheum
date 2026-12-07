@@ -296,7 +296,7 @@ func (estimator *Estimator) readsAtOnce(ctx context.Context, nodeID int64) (int,
 	if !isConnected {
 		return 1, nil
 	}
-	return max(1, resources.Capacity.SlotCount(nodeproto.SlotReadThrough)), nil
+	return max(1, nodeproto.Limits{Capacity: resources.Capacity}.SlotCount(nodeproto.SlotReadThrough)), nil
 }
 
 // durationOf is how long bytes take at speed bytes a second.

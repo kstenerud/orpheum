@@ -192,14 +192,14 @@ func (all *Exchanges) parkIfWindowFull(
 	incoming := tierOf(work, priority)
 	all.noteFasterWork(nodeID, device, incoming)
 	if inSlot, _ := all.heldOn(nodeID, resources, slot, ""); slot != "" &&
-		inSlot >= resources.Capacity.SlotCount(slot)+int(extra) {
+		inSlot >= resources.limits().SlotCount(slot)+int(extra) {
 		inThisSlot := func(held Attempt) bool { return held.Work.Slot() == slot }
 		if !all.takeRoomFor(nodeID, taker, incoming, inThisSlot) {
 			return full(jobs.SlotDestination(nodeID, string(slot)), string(slot)+" work")
 		}
 	}
 	_, onDevice := all.heldOn(nodeID, resources, "", device)
-	readers := resources.readerLimit(device) + int(extra)
+	readers := resources.limits().ReaderCount(device) + int(extra)
 	if device != "" && onDevice >= readers {
 		readsDevice := func(held Attempt) bool { return resources.deviceOf(held.Work) == device }
 		if !all.takeRoomFor(nodeID, taker, incoming, readsDevice) {

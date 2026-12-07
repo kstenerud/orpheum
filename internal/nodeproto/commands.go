@@ -276,15 +276,3 @@ func (command *MakeChunks) slot() Slot {
 func (Capacity) Slots() []Slot {
 	return []Slot{SlotEncode, SlotRemux, SlotExtract, SlotReadThrough, SlotArtwork, SlotTrickplay}
 }
-
-// SlotCount is how many of a slot's work run at once on a node of this capacity.
-func (capacity Capacity) SlotCount(slot Slot) int {
-	switch slot {
-	case SlotEncode:
-		return capacity.EncodeSlotCount
-	case SlotRemux:
-		return capacity.RemuxSlotCount
-	case SlotExtract, SlotReadThrough, SlotArtwork, SlotTrickplay:
-	}
-	return 1
-}

@@ -35,6 +35,10 @@
 //     (internal/node/artwork), TestLoudnessRecipe_IsRaisedWithAnyChangeToItsArguments
 //     (internal/node/readthrough); the wire's shape counts every recipe, so a raise raises
 //     ProtocolVersion too. A change to what the node does with FFmpeg's output is the review's.
+//   - How much of a node's work runs at once, its slots and its devices' readers, is one table,
+//     Limits, which the core's exchanges and the node's work list both read, so a default is never
+//     spelled twice (node-work-design-2026-12-07 D10): TestLimits_TheCoreAndTheAgentReadTheOneTable,
+//     TestLimits_ANamedDeviceHasItsLimitAndAnUnnamedOneTheTables.
 //   - A command and a result name their job, and the attempt at it (its token), in the envelope
 //     alone, and the node answers every job on one path (D234 §2, D238 §2).
 //     TestEnvelope_AJobIsNamedByTheEnvelopeAloneNeverByWhatItCarries.
@@ -61,6 +65,7 @@
 //     run finishes, a piece, on a path of its own. stall.go: what a node saw of an FFmpeg run it
 //     stopped as stalled, which
 //     those answers carry. bytes.go names a file on the node's byte socket. probe.go: the probe
-//     record a scan reports and the core keeps; shape.go, the size a probed picture is shown at
+//     record a scan reports and the core keeps; limits.go, how much of a node's work runs at once;
+//     shape.go, the size a probed picture is shown at
 //     (D579).
 package nodeproto

@@ -58,12 +58,9 @@ type Resources struct {
 	EncodesInSoftware bool
 }
 
-// readerLimit is how many may read a device at once: one for a device the core named no limit for.
-func (resources Resources) readerLimit(device string) int {
-	if limit, isNamed := resources.ReaderLimits[device]; isNamed {
-		return limit
-	}
-	return 1
+// limits are the node's limits, as the agent reads them too (nodeproto.Limits).
+func (resources Resources) limits() nodeproto.Limits {
+	return nodeproto.Limits{Capacity: resources.Capacity, DeviceReaders: resources.ReaderLimits}
 }
 
 // deviceOf is the key of the device a piece of work reads, or "" for work that reads none of the
