@@ -6746,3 +6746,8 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   then keep it"):** a row's cards beyond its sides are not laid out either; kept only if Back to Home
   on the stick measures better with it than with the two steps before it, and a card scrolling in
   shows no blank frame worth the name.
+- **The kept page on the stick after its two steps (the lead, 2026-12-07, staging, three walks of Back
+  from a film to Home):** the longest task was 550, 714 and 476 ms (1382 ms before them, 1.7 to
+  2.8 s before D637), the longest frame 751, 934 and 667 ms; the same card's node, focus on it and
+  the scroll (45) kept each time. Both steps were deployed together, so their shares are not told
+  apart. The cards off a row's side come next and are judged against these numbers.
