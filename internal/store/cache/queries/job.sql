@@ -118,9 +118,9 @@ UPDATE job SET state = 'cancelled', finished_at = sqlc.arg(finished_at), assigne
 WHERE id = sqlc.arg(id) AND state IN ('queued', 'running', 'assigned');
 
 -- name: SetJobProgress :exec
--- How far a running job is, 0 to 1, for the job view.
+-- How far a job at work is, 0 to 1, for the job view: one the core runs, or one given to a node.
 UPDATE job SET progress_fraction = sqlc.arg(progress_fraction)
-WHERE id = sqlc.arg(id) AND state = 'running';
+WHERE id = sqlc.arg(id) AND state IN ('running', 'assigned');
 
 -- name: RequeueRunningJobs :execrows
 -- After a stop, running jobs return to queued and restart; each keeps the attempt its claim

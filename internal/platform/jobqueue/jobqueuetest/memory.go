@@ -348,11 +348,12 @@ func (memory *Memory[T]) TakeOverdueAssigned(
 	return *first, true, nil
 }
 
-// SetProgress records a running job's progress.
+// SetProgress records the progress of a job at work: running, or given to a node.
 func (memory *Memory[T]) SetProgress(_ context.Context, id int64, fraction float64) error {
 	memory.mutex.Lock()
 	defer memory.mutex.Unlock()
-	if row := memory.find(id); row != nil && row.State == jobqueue.StateRunning {
+	row := memory.find(id)
+	if row != nil && (row.State == jobqueue.StateRunning || row.State == jobqueue.StateAssigned) {
 		row.ProgressFraction = &fraction
 	}
 	return nil

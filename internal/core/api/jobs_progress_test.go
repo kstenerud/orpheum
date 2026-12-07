@@ -4,6 +4,7 @@ package api_test
 
 import (
 	"net/http"
+	"strconv"
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/core/api"
@@ -37,10 +38,9 @@ func (harness testHarness) listedProgressOf(t *testing.T, token string, id int64
 }
 
 // A run of chunks given to its node says, as it makes each chunk, the share of its chunks it has
-// made, and the jobs API shows none of it: the queue keeps a job's progress only while its row is
-// running, and a job given to a node is assigned (D234 §7), so the fraction is dropped. Pinned as it
-// is, a defect awaiting the owner's word, so moving the fraction to the node shows what moved.
-func TestJobs_ARunOfChunksGivenToItsNodeShowsNoShareOfItsChunksMade(t *testing.T) {
+// made, and the jobs API shows it: a job given to a node is assigned, not running (D234 §7), and
+// the queue keeps the progress of either.
+func TestJobs_ARunOfChunksGivenToItsNodeShowsTheShareOfItsChunksMade(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
@@ -68,9 +68,9 @@ func TestJobs_ARunOfChunksGivenToItsNodeShowsNoShareOfItsChunksMade(t *testing.T
 	}
 	harness.exchanges.DeliverProgress(t.Context(), 1, chunksMadeThrough(command, 1))
 	shown, state := harness.listedProgressOf(t, admin, command.JobID)
-	if state != "assigned" || shown != nil {
+	if state != "assigned" || shown == nil || *shown != 0.5 {
 		t.Errorf("a run of chunks 1 to 2 that made chunk 1 is %q and shows %v done; want assigned and "+
-			"none shown, the queue keeping no assigned job's progress", state, shown)
+			"a half", state, fractionText(shown))
 	}
 	harness.deliver(t, command.JobID, nodeproto.Result{MakeChunks: &nodeproto.MakeChunksReport{
 		State: nodeproto.RunDone, LastChunk: 2,
@@ -78,8 +78,8 @@ func TestJobs_ARunOfChunksGivenToItsNodeShowsNoShareOfItsChunksMade(t *testing.T
 }
 
 // A read-through given to its node says how far into its film it has read, and the jobs API shows
-// none of it, as for a run of chunks: a defect awaiting the owner's word, pinned as it is.
-func TestJobs_AReadThroughGivenToItsNodeShowsNoShareOfItsFilmRead(t *testing.T) {
+// it, as for a run of chunks.
+func TestJobs_AReadThroughGivenToItsNodeShowsTheShareOfItsFilmRead(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
 	admin := harness.createAdminAndSignIn(t)
@@ -101,9 +101,9 @@ func TestJobs_AReadThroughGivenToItsNodeShowsNoShareOfItsFilmRead(t *testing.T) 
 	}
 	harness.exchanges.DeliverProgress(t.Context(), 1, readAQuarter(command))
 	shown, state := harness.listedProgressOf(t, admin, queued.ID)
-	if state != "assigned" || shown != nil {
-		t.Errorf("a read-through a quarter into its film is %q and shows %v done; want assigned and none "+
-			"shown, the queue keeping no assigned job's progress", state, shown)
+	if state != "assigned" || shown == nil || *shown != 0.25 {
+		t.Errorf("a read-through a quarter into its film is %q and shows %v done; want assigned and "+
+			"a quarter", state, fractionText(shown))
 	}
 	harness.answerReadThrough(t, queued.ID, nodeproto.ReadThroughResult{})
 }
@@ -124,4 +124,12 @@ func readAQuarter(command nodeproto.Command) nodeproto.Progress {
 		JobID: command.JobID, AttemptToken: command.AttemptToken, State: nodeproto.ProgressRunning,
 		Fraction: command.ReadThrough.FractionReadAt(command.ReadThrough.DurationMs / 4),
 	}
+}
+
+// fractionText is a shown fraction for a failure's message, "none" when the view shows none.
+func fractionText(shown *float64) string {
+	if shown == nil {
+		return "none"
+	}
+	return strconv.FormatFloat(*shown, 'f', -1, 64)
 }

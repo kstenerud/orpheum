@@ -35875,15 +35875,13 @@ package, limited by one table and measured in one unit.
 
 **Not built.**
 
-- **The jobs page shows no node job's fraction.** The queue keeps progress only for a row in
-  `running`, and a job given to a node is `assigned`, so every fraction the exchanges hand on is
-  dropped; it was so before the move of item 7 too.
-  `TestJobs_ARunOfChunksGivenToItsNodeShowsNoShareOfItsChunksMade`,
-  `TestJobs_AReadThroughGivenToItsNodeShowsNoShareOfItsFilmRead` pin it as it is, for the owner's
-  word.
 - **Work lost to a node restart still counts as an attempt** (D248 as it stands): the owner's answer
   to Q4, no attempt and a run-of-losses limit shown on System, is not built.
-- The jobs page's bar for every kind and its "Run again" (a design cycle).
+- The jobs page's "Run again" (a design cycle). Its bar is shown for every job whose progress the
+  queue keeps, and the queue keeps a job's given to a node as it keeps a running one's: until the
+  day this was decided it kept a running row's alone, so no node job's fraction was shown
+  (`TestJobs_ARunOfChunksGivenToItsNodeShowsTheShareOfItsChunksMade`,
+  `TestJobs_AReadThroughGivenToItsNodeShowsTheShareOfItsFilmRead`).
 - A scan id on a listing's and an examining's results, and a recorder for a chunks run's end: the
   named exceptions of `TestArch_EveryNodeCommandHasARecorder`.
 - A fraction for a subtitle extraction, a listing and the system videos, which have no total in

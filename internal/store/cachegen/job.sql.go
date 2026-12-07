@@ -834,7 +834,7 @@ func (q *Queries) RequeueRunningJobs(ctx context.Context) (int64, error) {
 
 const setJobProgress = `-- name: SetJobProgress :exec
 UPDATE job SET progress_fraction = ?1
-WHERE id = ?2 AND state = 'running'
+WHERE id = ?2 AND state IN ('running', 'assigned')
 `
 
 type SetJobProgressParams struct {
@@ -842,7 +842,7 @@ type SetJobProgressParams struct {
 	ID               int64
 }
 
-// How far a running job is, 0 to 1, for the job view.
+// How far a job at work is, 0 to 1, for the job view: one the core runs, or one given to a node.
 func (q *Queries) SetJobProgress(ctx context.Context, arg SetJobProgressParams) error {
 	_, err := q.db.ExecContext(ctx, setJobProgress, arg.ProgressFraction, arg.ID)
 	return err

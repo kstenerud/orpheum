@@ -484,7 +484,7 @@ func (jobStorage *JobStorage) take(
 	return taken, found, nil
 }
 
-// SetProgress records how far a running job is.
+// SetProgress records how far a job at work is: one running, or one given to a node.
 func (jobStorage *JobStorage) SetProgress(ctx context.Context, id int64, fraction float64) error {
 	return jobStorage.cache.Write(ctx, func(queries *cachegen.Queries) error {
 		return queries.SetJobProgress(ctx, cachegen.SetJobProgressParams{ProgressFraction: &fraction, ID: id})
