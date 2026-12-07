@@ -15,7 +15,7 @@
  * the picture. A browser without requestVideoFrameCallback is watched for none.
  */
 
-import { isPageHidden, longTasksOf } from "@orpheum/sdk";
+import { firstCharacters, isPageHidden, longTasksOf } from "@orpheum/sdk";
 import Hls from "hls.js";
 
 import { BusyPage } from "./abr-busy.ts";
@@ -494,7 +494,7 @@ function playingOf(kept: ChunksKept): ChunksAtFreeze {
   return {
     playingLevel: level,
     ...(playing === undefined ? {} : { playingLevelKbps: whole(playing.bitrate / 1000) }),
-    ...(codec === "" ? {} : { videoCodec: codec.slice(0, videoCodecMost) }),
+    ...(codec === "" ? {} : { videoCodec: firstCharacters(codec, videoCodecMost) }),
   };
 }
 

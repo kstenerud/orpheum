@@ -139,6 +139,18 @@ describe("a core's direct paths (W2c)", () => {
     expect((told[0] as readonly DirectOutcome[])[0]?.afterMs).toBeGreaterThanOrEqual(45);
   });
 
+  it("cuts a failure's long words by characters, as the server counts them, never halving one", async () => {
+    const send: typeof fetch = () => Promise.reject(new Error("😀".repeat(200)));
+    let told: readonly DirectOutcome[] = [];
+    await firstDirectPath(["https://v4.core.example"], send, {
+      answerMs: 20,
+      tell: (outcomes) => {
+        told = outcomes;
+      },
+    });
+    expect(told.map((each) => each.outcome)).toEqual([`failed: Error: ${"😀".repeat(185)}`]);
+  });
+
   it("tells a name that failed at once from one that never answered or answered a failure", async () => {
     const send = hosts({ "lan.core.example": "never", "v4.core.example": 502 });
     let told: readonly DirectOutcome[] = [];

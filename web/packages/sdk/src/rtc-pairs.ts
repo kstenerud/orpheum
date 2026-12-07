@@ -7,6 +7,8 @@
  * failed: the UDP port is unreachable" where a day's digging did (local-path-2026-10-27.md §4 item 2).
  */
 
+import { firstCharacters } from "./characters.ts";
+
 /** One candidate pair: its state, each end by type, protocol and address, and whether it is selected. */
 export interface CandidatePairSeen {
   readonly state: string;
@@ -36,7 +38,7 @@ function endOf(candidate: object | undefined): string {
   const named = field(candidate, "address");
   const address = named === "" ? field(candidate, "ip") : named;
   const words = `${field(candidate, "candidateType")} ${field(candidate, "protocol")} ${address}:${field(candidate, "port")}`;
-  return words.slice(0, endMost);
+  return firstCharacters(words, endMost);
 }
 
 /**
@@ -85,7 +87,7 @@ export function candidatePairsOf(stats: Iterable<unknown>): CandidatePairSeen[] 
     )
     .slice(0, pairsReportedMost)
     .map(({ pair, rank: placed }) => ({
-      state: field(pair, "state").slice(0, stateMost),
+      state: firstCharacters(field(pair, "state"), stateMost),
       browser: endOf(byId.get(field(pair, "localCandidateId"))),
       core: endOf(byId.get(field(pair, "remoteCandidateId"))),
       ...(placed === 0 ? { isSelected: true } : {}),

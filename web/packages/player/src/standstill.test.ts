@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   standsStillReportAfterMs,
+  standstillOf,
   watchStandingStill,
   type StandingMedia,
   type Standstill,
@@ -28,6 +29,20 @@ function fakeVideo(): { -readonly [Key in keyof StandingMedia]: StandingMedia[Ke
   };
 }
 
+/** A stand-in for the browser's MediaError of a decode failure that says message. */
+function decodeError(message: string): MediaError {
+  return {
+    code: 3,
+    message,
+    /* eslint-disable @typescript-eslint/naming-convention -- MediaError's own names */
+    MEDIA_ERR_ABORTED: 1,
+    MEDIA_ERR_NETWORK: 2,
+    MEDIA_ERR_DECODE: 3,
+    MEDIA_ERR_SRC_NOT_SUPPORTED: 4,
+    /* eslint-enable @typescript-eslint/naming-convention -- MediaError's names end here */
+  };
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
 });
@@ -37,6 +52,14 @@ afterEach(() => {
 });
 
 describe("a video standing still while asked to play", () => {
+  it("cuts its element's long error by characters, as the server counts them, never halving one", () => {
+    const video = fakeVideo();
+    video.error = decodeError("😀".repeat(200));
+    expect(standstillOf(video, standsStillReportAfterMs, false).lastError).toBe(
+      `media error 3: ${"😀".repeat(185)}`,
+    );
+  });
+
   it("is told once where it stands, with what it showed: a phone's Brave stood at 0:00 'playing'", () => {
     const video = fakeVideo();
     const told: Standstill[] = [];

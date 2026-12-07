@@ -249,13 +249,15 @@ describe("watchPictureFreezes", () => {
   });
 });
 
-/** A stand-in hls.js that tells its listeners what the test says. */
-function fakeHls(): ChunkFollowedHls & { tell: (event: string, data: unknown) => void } {
+/** A stand-in hls.js that tells its listeners what the test says, its level 1 of codec. */
+function fakeHls(
+  codec = "hvc1.1.6.L120.90",
+): ChunkFollowedHls & { tell: (event: string, data: unknown) => void } {
   const listeners = new Map<string, ((event: string, data: never) => void)[]>();
   return {
     levels: [
       { bitrate: 3_000_000, videoCodec: "avc1.64001f" },
-      { bitrate: 27_500_000, videoCodec: "hvc1.1.6.L120.90" },
+      { bitrate: 27_500_000, videoCodec: codec },
     ],
     on: (event: string, listener: (event: string, data: never) => void) => {
       listeners.set(event, [...(listeners.get(event) ?? []), listener]);
@@ -281,6 +283,16 @@ function chunk(
 describe("chunksAtFreezeOf", () => {
   it("reads nothing of a video not played in chunks", () => {
     expect(chunksAtFreezeOf({}, 60, 1000)).toEqual({});
+  });
+
+  it("cuts a long codec's name by characters, as the server counts them, never halving one", () => {
+    const hls = fakeHls(`a${"😀".repeat(60)}`);
+    const video = {};
+    followChunksForFreezes(hls, video);
+    hls.tell(Hls.Events.FRAG_CHANGED, {
+      frag: chunk("main", 1, { loaded: 0, startMs: 0, endMs: 0 }),
+    });
+    expect(chunksAtFreezeOf(video, 60, 1000).videoCodec).toBe(`a${"😀".repeat(60)}`);
   });
 
   it("reads the picture's chunk on its way, its last, its last append and its buffers", () => {

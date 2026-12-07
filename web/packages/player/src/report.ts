@@ -3,7 +3,13 @@
 import { linkNotesKept } from "./link-estimate.ts";
 import { diagnosisOf } from "./diagnosis.ts";
 import { framesBetween, type FramesShown } from "./frames.ts";
-import { ReportRefused, type components, type PlayReport } from "@orpheum/sdk";
+import {
+  firstCharacters,
+  lastCharacters,
+  ReportRefused,
+  type components,
+  type PlayReport,
+} from "@orpheum/sdk";
 
 // The report's shapes are the API's, generated into the SDK, so a field the server renames is
 // renamed here by the compiler rather than copied by hand. Only the types and the refusal are taken:
@@ -159,7 +165,10 @@ export class PlayReporter {
 
   /** The page moved to another path to the core, named to; sent with the next report. */
   recordPathMove(to: string): void {
-    this.pathMoves.push({ to: to.slice(0, pathNameMost), happenedMonoMs: this.readMonotonicMs() });
+    this.pathMoves.push({
+      to: firstCharacters(to, pathNameMost),
+      happenedMonoMs: this.readMonotonicMs(),
+    });
   }
 
   /**
@@ -227,8 +236,8 @@ export class PlayReporter {
       ...(diagnosis === undefined
         ? {}
         : {
-            videoBuffered: diagnosis.videoBuffered.slice(-bufferedTextMost),
-            audioBuffered: diagnosis.audioBuffered.slice(-bufferedTextMost),
+            videoBuffered: lastCharacters(diagnosis.videoBuffered, bufferedTextMost),
+            audioBuffered: lastCharacters(diagnosis.audioBuffered, bufferedTextMost),
             lastError: diagnosis.lastError,
             ...(diagnosis.steps === undefined || diagnosis.steps === ""
               ? {}

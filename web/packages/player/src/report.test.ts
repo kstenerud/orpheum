@@ -268,6 +268,19 @@ describe("reporting play state", () => {
     expect(stall?.videoBuffered?.endsWith("590.00-595.00")).toBe(true);
   });
 
+  it("cuts a long path move's name by characters, as the server counts them, never halving one", async () => {
+    const { reporter, sent, setNow } = fakeReporter();
+    setNow(1000);
+    reporter.recordStarted(0);
+    await settled();
+    reporter.recordPathMove(`a${"😀".repeat(300)}`);
+    reporter.recordPaused(0, { readyState: 4 });
+    await settled();
+    expect(sent.flatMap((report) => report.pathMoves ?? []).map((move) => move.to)).toEqual([
+      `a${"😀".repeat(199)}`,
+    ]);
+  });
+
   it("sends the steadiness level with every report once the player has one, 0 too (D352 Q2)", async () => {
     const { reporter, sent, setNow } = fakeReporter();
     const player: { steadiness: number | undefined } = { steadiness: undefined };

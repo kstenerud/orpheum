@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { firstCharacters, lastCharacters } from "@orpheum/sdk";
+
 import { diagnosisOf, rangesText } from "./diagnosis.ts";
 import { framesShownOf, type FrameCountingMedia } from "./frames.ts";
 
@@ -70,18 +72,21 @@ export function standstillOf(
     forMs: Math.round(forMs),
     readyState: media.readyState,
     networkState: media.networkState,
-    buffered: rangesText(media.buffered).slice(-rangesTextMost),
+    buffered: lastCharacters(rangesText(media.buffered), rangesTextMost),
     ...(diagnosis === undefined
       ? {}
       : {
-          videoBuffered: diagnosis.videoBuffered.slice(-rangesTextMost),
-          audioBuffered: diagnosis.audioBuffered.slice(-rangesTextMost),
+          videoBuffered: lastCharacters(diagnosis.videoBuffered, rangesTextMost),
+          audioBuffered: lastCharacters(diagnosis.audioBuffered, rangesTextMost),
         }),
     lastError:
       diagnosis?.lastError ??
       (elementError === null
         ? ""
-        : `media error ${String(elementError.code)}: ${elementError.message}`.slice(0, 200)),
+        : firstCharacters(
+            `media error ${String(elementError.code)}: ${elementError.message}`,
+            200,
+          )),
     videoWidth: media.videoWidth,
     videoHeight: media.videoHeight,
     ...(frames === undefined ? {} : { decodedFrames: frames.total, droppedFrames: frames.dropped }),

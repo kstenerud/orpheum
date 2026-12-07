@@ -7,6 +7,7 @@
  * obtain under its own label, is what says it is the core (§2.7).
  */
 
+import { firstCharacters } from "./characters.ts";
 import { apiPrefix } from "./client.ts";
 import type { FetchRequest } from "./rtc-transport.ts";
 
@@ -137,7 +138,7 @@ function failureOf(problem: unknown, waitMs: number): string {
     return `${noAnswerWords}${String(waitMs)} ms`;
   }
   const words = problem instanceof Error ? `${problem.name}: ${problem.message}` : String(problem);
-  return `failed: ${words}`.slice(0, failureMost);
+  return firstCharacters(`failed: ${words}`, failureMost);
 }
 
 /** The origin of url when its core answers its health within waitMs; it rejects otherwise. */

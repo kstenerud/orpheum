@@ -112,6 +112,29 @@ describe("a WebRTC connection's candidate pairs as the browser sees them (local-
     });
   });
 
+  it("cuts an end's and a state's long words by characters, as the server counts them, never halving one", () => {
+    const address = "😀".repeat(150);
+    const [pair] = candidatePairsOf([
+      {
+        id: "L",
+        type: "local-candidate",
+        candidateType: "host",
+        protocol: "udp",
+        address,
+        port: 1,
+      },
+      {
+        id: "P",
+        type: "candidate-pair",
+        localCandidateId: "L",
+        remoteCandidateId: "R",
+        state: `a${"😀".repeat(15)}`,
+        selected: true,
+      },
+    ]);
+    expect(pair).toMatchObject({ state: `a${"😀".repeat(15)}`, browser: `host udp ${address}:1` });
+  });
+
   it("reports at most the pairs the core takes", () => {
     const many = Array.from({ length: pairsReportedMost + 5 }, (_, index) => ({
       id: `P${String(index)}`,
