@@ -8,6 +8,18 @@
  * only be changed after taking control back (the owner, VQ116's run).
  */
 
+import { firstCharacters } from "./characters.ts";
+
+/**
+ * The most a sound sent says, as the server takes it (internal/core/together's soundTracksMost and
+ * the rest, internal/core/together/testdata/text-bounds.json): a film's tracks, and a track's
+ * language and title in characters. A playback past one is dropped whole, its remote shown no
+ * choices, so wireSound keeps the first tracks and cuts a file's long title to the bound.
+ */
+export const soundTracksMost = 64;
+export const soundLanguageMost = 35;
+export const soundTrackTitleMost = 200;
+
 /** One of a file's own audio tracks, as a remote names it. */
 export interface SoundTrack {
   readonly streamId: number;
@@ -107,8 +119,19 @@ export type SoundChoice =
   | { readonly kind: "soundRange"; readonly range: PlayerSoundRange }
   | ({ readonly kind: "channel" } & SoundChannel);
 
+/** A track as a player sends it: its language and title cut to the server's bounds. */
+function wireTrack(track: SoundTrack): SoundTrack {
+  return {
+    ...track,
+    language: firstCharacters(track.language, soundLanguageMost),
+    ...(track.containerTitle === undefined
+      ? {}
+      : { containerTitle: firstCharacters(track.containerTitle, soundTrackTitleMost) }),
+  };
+}
+
 /**
- * A sound as a player sends it: the server takes isBoostOn's absence for no boost to switch, and
+ * A sound as a player sends it, within the server's bounds (soundTracksMost): the server takes isBoostOn's absence for no boost to switch, and
  * omits false and zero.
  */
 export function wireSound(sound: PlaybackSound): PlaybackSound {
@@ -116,7 +139,7 @@ export function wireSound(sound: PlaybackSound): PlaybackSound {
     ...(sound.isBoostOn === undefined ? {} : { isBoostOn: sound.isBoostOn }),
     isLevellingOn: sound.isLevellingOn,
     ...(sound.audioStreamId === undefined ? {} : { audioStreamId: sound.audioStreamId }),
-    audioTracks: sound.audioTracks,
+    audioTracks: sound.audioTracks.slice(0, soundTracksMost).map(wireTrack),
     ...(sound.soundOffsetMs === undefined ? {} : { soundOffsetMs: sound.soundOffsetMs }),
     ...(sound.channels === undefined || sound.channels.length === 0
       ? {}

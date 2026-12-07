@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/coder/websocket"
@@ -43,5 +44,17 @@ func TestSessionHello_NoHelloInTimeIsCloseToTryAgainNotARefusal(t *testing.T) {
 	}
 	if socket.closedWith != websocket.StatusTryAgainLater {
 		t.Fatalf("closed with %d, want %d (try again later)", socket.closedWith, websocket.StatusTryAgainLater)
+	}
+}
+
+// A hello's client script is logged cut to clientScriptMost characters, whole ones: cut by bytes, a
+// name in another script was cut a third as long and between the bytes of a letter (the owner,
+// 2026-12-07: "For text, restrict on characters not bytes").
+func TestClientScriptOf_CutsToCharactersNotBytes(t *testing.T) {
+	t.Parallel()
+	said := strings.Repeat("字", clientScriptMost+6)
+	if got, want := clientScriptOf(said), strings.Repeat("字", clientScriptMost); got != want {
+		t.Errorf("clientScriptOf(%d CJK letters) = %q (%d bytes); want %d letters, whole",
+			clientScriptMost+6, got, len(got), clientScriptMost)
 	}
 }

@@ -2,7 +2,11 @@
 
 package together
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/kstenerud/orpheum/internal/platform/chars"
+)
 
 // Which of a device's notes the server logs: a note of a known kind, carrying only the words its kind
 // knows, and nothing else, which is refused as invalid (player_log.go).
@@ -29,7 +33,8 @@ func (note PlayerNote) isKnown() bool {
 	case NoteNudged, NoteSought, NoteChunkLoaded, NoteReconnected:
 		return isNoteWord(note.Why) && isNoteWord(note.Track) && isCatchUpAimedBy(note.AimedBy)
 	case NoteQualitySwitched:
-		return note.Track == "" && len(note.Why) <= diagnosisTextMost && len(note.LinkSamples) <= diagnosisTextMost
+		return note.Track == "" && chars.AtMost(note.Why, diagnosisTextMost) &&
+			chars.AtMost(note.LinkSamples, diagnosisTextMost)
 	case NoteVoiceStats, NoteVoiceOff, NoteVoiceCall, NoteVoiceTalk:
 		return note.isKnownVoice()
 	case NotePonged, NoteOwnMarkExpired, NoteCorrectsBySeeks, NoteLoadHeld, NoteGroupFollowed,
@@ -58,7 +63,7 @@ func (note PlayerNote) isKnownStart() bool {
 		return false
 	}
 	if note.Kind == NoteTakenBack {
-		return note.Why == "" && len(note.How) <= diagnosisTextMost &&
+		return note.Why == "" && chars.AtMost(note.How, diagnosisTextMost) &&
 			slices.Contains([]string{"back", "select", "tap", "historyBack"}, note.By)
 	}
 	if note.Kind == NotePlayedWhileHeld {
@@ -87,7 +92,8 @@ func isPressWord(word string) bool {
 // with its sound, with its page's activation, a press turning it on with its sound then, or a page
 // asking for a tap to continue and how it was shown.
 func (note PlayerNote) isKnownSound() bool {
-	if note.Track != "" || len(note.Page) > diagnosisTextMost || len(note.SoundState) > diagnosisTextMost {
+	if note.Track != "" || !chars.AtMost(note.Page, diagnosisTextMost) ||
+		!chars.AtMost(note.SoundState, diagnosisTextMost) {
 		return false
 	}
 	switch note.Kind {
@@ -146,7 +152,7 @@ func (note PlayerNote) isKnownMove() bool {
 		return false
 	}
 	return note.Kind == NotePersonsMarkExpired || (note.PositionMs >= 0 &&
-		len(note.Page) <= diagnosisTextMost && len(note.RecentEvents) <= diagnosisTextMost)
+		chars.AtMost(note.Page, diagnosisTextMost) && chars.AtMost(note.RecentEvents, diagnosisTextMost))
 }
 
 // isKnownFollowing is whether a note of how a follower follows its group is one the server logs: a
@@ -205,9 +211,10 @@ func (note PlayerNote) isKnownDiagnosis() bool {
 	if note.Kind == NoteLeaderCommand {
 		whys = []string{"pause", "seek", "play"}
 	}
-	return slices.Contains(whys, note.Why) && note.Track == "" && len(note.VideoBuffered) <= diagnosisTextMost &&
-		len(note.AudioBuffered) <= diagnosisTextMost && len(note.LastError) <= diagnosisTextMost &&
-		len(note.RecentEvents) <= diagnosisTextMost && len(note.Mapping) <= diagnosisTextMost &&
+	return slices.Contains(whys, note.Why) && note.Track == "" &&
+		chars.AtMost(note.VideoBuffered, diagnosisTextMost) && chars.AtMost(note.AudioBuffered, diagnosisTextMost) &&
+		chars.AtMost(note.LastError, diagnosisTextMost) && chars.AtMost(note.RecentEvents, diagnosisTextMost) &&
+		chars.AtMost(note.Mapping, diagnosisTextMost) &&
 		slices.Contains([]string{"", "streaming", "stopped"}, note.MediaSourceState)
 }
 
@@ -234,7 +241,7 @@ func isVoiceCallStep(word string) bool {
 // isKnownShownAgain is whether a note of a page shown again is one the server logs: its socket's
 // answer, or a play the browser refused then, by a known refusal.
 func (note PlayerNote) isKnownShownAgain() bool {
-	if note.Track != "" || note.By != "" || len(note.Page) > diagnosisTextMost {
+	if note.Track != "" || note.By != "" || !chars.AtMost(note.Page, diagnosisTextMost) {
 		return false
 	}
 	if note.Kind == NoteShownAgain {

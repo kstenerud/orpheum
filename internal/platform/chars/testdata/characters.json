@@ -1,0 +1,17 @@
+{
+  "about": "How many characters a text holds and what a cut to so many keeps: internal/platform/chars (chars_test.go) and web/packages/sdk's characters.ts (characters.test.ts) count and cut each text alike, by code points, so a change to either side alone fails its test. Each text is its piece repeated so many times; first is how many of its pieces a cut to most characters keeps from the start, last how many from the end.",
+  "texts": [
+    { "name": "empty", "piece": "x", "times": 0, "characters": 0, "most": 3, "first": 0, "last": 0 },
+    { "name": "ASCII within the bound", "piece": "x", "times": 3, "characters": 3, "most": 3, "first": 3, "last": 3 },
+    { "name": "ASCII past the bound", "piece": "x", "times": 301, "characters": 301, "most": 300, "first": 300, "last": 300 },
+    { "name": "accented letters, two bytes each", "piece": "é", "times": 250, "characters": 250, "most": 200, "first": 200, "last": 200 },
+    { "name": "CJK, three bytes each, at the bound", "piece": "字", "times": 300, "characters": 300, "most": 300, "first": 300, "last": 300 },
+    { "name": "CJK past the bound", "piece": "字", "times": 201, "characters": 201, "most": 200, "first": 200, "last": 200 },
+    { "name": "astral, four bytes and two UTF-16 units each, at the bound", "piece": "😀", "times": 200, "characters": 200, "most": 200, "first": 200, "last": 200 },
+    { "name": "astral past the bound: no pair split", "piece": "😀", "times": 201, "characters": 201, "most": 200, "first": 200, "last": 200 },
+    { "name": "astral cut to an odd count: no pair split", "piece": "😀", "times": 4, "characters": 4, "most": 3, "first": 3, "last": 3 },
+    { "name": "a letter and its combining mark, two characters", "piece": "é", "times": 3, "characters": 6, "most": 4, "first": 2, "last": 2 },
+    { "name": "mixed: a letter, a CJK one and an astral one", "piece": "a字😀", "times": 2, "characters": 6, "most": 3, "first": 1, "last": 1 },
+    { "name": "a cut to nothing", "piece": "x", "times": 5, "characters": 5, "most": 0, "first": 0, "last": 0 }
+  ]
+}

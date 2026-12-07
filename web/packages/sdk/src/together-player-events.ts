@@ -6,6 +6,7 @@
  * fires at it, to hold its loading while the group waits.
  */
 
+import { firstCharacters } from "./characters.ts";
 import type { GroupView } from "./together.ts";
 import type { TogetherConnection } from "./together-connection.ts";
 import type { SoundMovedBy } from "./together-notes.ts";
@@ -100,8 +101,8 @@ export interface ChunkLoaded {
 export const playerSwitchedQualityEvent = "orpheumplayerswitchedquality";
 
 /**
- * The longest a QualitySwitched's why and linkSamples may be, as the server takes them
- * (diagnosisTextMost): a longer one is cut to it.
+ * The longest a QualitySwitched's why and linkSamples may be, in characters, as the server takes them
+ * (diagnosisTextMost, internal/core/together/testdata/text-bounds.json): a longer one is cut to it.
  */
 export const qualitySwitchedTextMost = 300;
 
@@ -169,10 +170,10 @@ export function qualitySwitchedOf(event: Event): QualitySwitched | undefined {
         linkEstimateKbps,
         ...(typeof fromQualityKbps === "number" ? { fromQualityKbps } : {}),
         ...(typeof why === "string" && why !== ""
-          ? { why: why.slice(0, qualitySwitchedTextMost) }
+          ? { why: firstCharacters(why, qualitySwitchedTextMost) }
           : {}),
         ...(typeof linkSamples === "string" && linkSamples !== ""
-          ? { linkSamples: linkSamples.slice(0, qualitySwitchedTextMost) }
+          ? { linkSamples: firstCharacters(linkSamples, qualitySwitchedTextMost) }
           : {}),
       }
     : undefined;

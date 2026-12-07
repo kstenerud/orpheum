@@ -1,6 +1,9 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: MPL-2.0
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { playerBufferedFirstEvent, playerMovedItselfEvent, type PlayerNote } from "@orpheum/sdk";
 import { useRef, type JSX } from "react";
 import { describe, expect, it } from "vitest";
@@ -12,6 +15,19 @@ import {
   useDiagnosisNotes,
 } from "./together-diagnosis.ts";
 import { fire, mount } from "./test-dom.tsx";
+
+/** The server's bounds, internal/core/together/testdata/text-bounds.json, as its own test reads them. */
+interface TextBounds {
+  readonly letters: readonly string[];
+  readonly diagnosisTextMost: number;
+}
+
+const bounds = JSON.parse(
+  readFileSync(
+    path.join(import.meta.dirname, "../../../../internal/core/together/testdata/text-bounds.json"),
+    "utf8",
+  ),
+) as TextBounds;
 
 describe("a following player's diagnosis", () => {
   it("is noted when the player moves itself, at most once in a while", async () => {
@@ -79,5 +95,28 @@ describe("a following player's diagnosis", () => {
     expect(sized.videoBuffered.endsWith("590.00-595.00")).toBe(true);
     expect(sized.lastError).toHaveLength(noteTextMost);
     expect(sized.mediaSourceState).toBe("streaming");
+  });
+
+  it("cuts by characters to the server's bound, by the file both read, never inside one", () => {
+    expect(noteTextMost).toBe(bounds.diagnosisTextMost);
+    expect(bounds.letters.length).toBeGreaterThan(0);
+    for (const letter of bounds.letters) {
+      const past = letter.repeat(noteTextMost + 1);
+      const sized = noteSized({
+        videoBuffered: past,
+        audioBuffered: past,
+        lastError: past,
+        mapping: past,
+        mediaSourceState: "",
+      });
+      const kept = letter.repeat(noteTextMost);
+      expect(sized, letter).toEqual({
+        videoBuffered: kept,
+        audioBuffered: kept,
+        lastError: kept,
+        mapping: kept,
+        mediaSourceState: "",
+      });
+    }
   });
 });

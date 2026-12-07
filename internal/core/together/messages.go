@@ -418,7 +418,10 @@ type PlayerNote struct {
 	LoadsFaster    float64 `json:"loadsFaster,omitempty"`
 }
 
-// diagnosisTextMost is the longest a diagnosis note's text may be: ranges and an error's line.
+// diagnosisTextMost is the longest a diagnosis note's text may be, in characters, not bytes (the
+// owner, 2026-12-07): ranges and an error's line, which a browser may write in another script. Its
+// pages cut each text to it the same way (web/apps/web's together-diagnosis.ts, web/packages/sdk's
+// together-player-events.ts); a note past it is a malformed one, refused (player_log.go).
 const diagnosisTextMost = 300
 
 // VoiceStats is one voice call as its receiver measured it since it began: which partner, how

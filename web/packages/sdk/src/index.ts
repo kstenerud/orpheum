@@ -58,6 +58,7 @@ export type { Loopback, LoopbackResult } from "./rtc-loopback.ts";
 export { browserFetch, textWhenReady, whenReady } from "./ready.ts";
 export { chunkMade } from "./chunk-made.ts";
 export type { ChunkMade, ChunkMadeAsking } from "./chunk-made.ts";
+export { charactersIn, firstCharacters, lastCharacters } from "./characters.ts";
 export { waitMs } from "./wait-ms.ts";
 export { discoveryWaitMs, refusedClientVersions } from "./client-floor.ts";
 export {

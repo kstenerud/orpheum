@@ -6,6 +6,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/kstenerud/orpheum/internal/platform/chars"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
@@ -120,7 +121,11 @@ type SoundTrack struct {
 }
 
 // The bounds of a sound a player may say, far past any file's: a film's tracks, a language tag's
-// length and a container title's.
+// length and a container title's, in characters, not bytes (the owner, 2026-12-07: "For text,
+// restrict on characters not bytes"): a title of 200 CJK letters is as long as one of 200 ASCII ones.
+// A receiver cuts a longer title to the bound and keeps the first soundTracksMost tracks before it
+// says them (web/apps/cast-receiver's sound-panel.ts), so its remote still gets its choices; a
+// playback past them is a malformed one, dropped whole.
 const (
 	soundTracksMost      = 64
 	soundLanguageMost    = 35
@@ -155,8 +160,8 @@ func (sound *PlaybackSound) isKnown() bool {
 		default:
 			return false
 		}
-		if track.StreamID < 0 || len(track.Language) > soundLanguageMost ||
-			len(track.ContainerTitle) > soundTrackTitleMost {
+		if track.StreamID < 0 || !chars.AtMost(track.Language, soundLanguageMost) ||
+			!chars.AtMost(track.ContainerTitle, soundTrackTitleMost) {
 			return false
 		}
 	}

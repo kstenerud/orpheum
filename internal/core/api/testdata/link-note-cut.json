@@ -1,5 +1,5 @@
 {
-  "about": "How much of a note on its link a player keeps and the server logs: web/packages/player's linkNoter (link-estimate.test.ts) and internal/core/api's linkNotesKept (link_note_vectors_internal_test.go) cut each note alike, so a change to either side's bound alone fails its test. Each note is its letter repeated so many times, kept as so many. Notes of characters outside the Basic Multilingual Plane are left out: the player cuts UTF-16 code units and the server runes, and the two disagree there.",
+  "about": "How much of a note on its link a player keeps and the server logs: web/packages/player's linkNoter (link-estimate.test.ts) and internal/core/api's linkNotesKept (link_note_vectors_internal_test.go) cut each note alike, so a change to either side's bound alone fails its test. Each note is its letter repeated so many times, kept as so many. Both cut by characters, code points, so a note of characters outside the Basic Multilingual Plane is cut alike too, never between the halves of one.",
   "notes": [
     { "name": "an empty note: kept whole", "letter": "x", "times": 0, "kept": 0 },
     { "name": "a short note: kept whole", "letter": "x", "times": 12, "kept": 12 },
@@ -7,6 +7,8 @@
     { "name": "a note at the bound: kept whole", "letter": "x", "times": 200, "kept": 200 },
     { "name": "a note a letter past the bound: cut to it", "letter": "x", "times": 201, "kept": 200 },
     { "name": "a long note: cut to the bound", "letter": "x", "times": 1000, "kept": 200 },
-    { "name": "a note of accented letters past the bound: cut to it", "letter": "é", "times": 250, "kept": 200 }
+    { "name": "a note of accented letters past the bound: cut to it", "letter": "é", "times": 250, "kept": 200 },
+    { "name": "a note of CJK letters past the bound: cut to it", "letter": "字", "times": 250, "kept": 200 },
+    { "name": "a note of characters outside the Basic Multilingual Plane past the bound: cut to it", "letter": "😀", "times": 250, "kept": 200 }
   ]
 }

@@ -11,6 +11,7 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/chunks"
 	"github.com/kstenerud/orpheum/internal/core/playback"
+	"github.com/kstenerud/orpheum/internal/platform/chars"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
@@ -673,10 +674,7 @@ const linkNoteMostRunes = 200
 func linkNotesKept(notes []string) []string {
 	kept := make([]string, 0, len(notes))
 	for _, note := range notes {
-		if runes := []rune(note); len(runes) > linkNoteMostRunes {
-			note = string(runes[:linkNoteMostRunes])
-		}
-		kept = append(kept, note)
+		kept = append(kept, chars.First(note, linkNoteMostRunes))
 	}
 	return kept
 }

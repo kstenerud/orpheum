@@ -6,6 +6,8 @@
  * robust to a sample that is not the link's, and how far to trust it.
  */
 
+import { firstCharacters } from "@orpheum/sdk";
+
 /**
  * How many chunks that measured the link the estimate rests on: RobustMPC's window, a quarter of
  * FESTIVE's 20, which at our chunks' 4–10 s would remember minutes (the research, §3).
@@ -575,8 +577,8 @@ export function samplesText(samples: readonly LinkSample[]): string {
 }
 
 /**
- * How many of a video's notes on its link a play report carries at most, and how long each may be,
- * as the server takes them (internal/core/api's ReportInput.LinkNotes); older ones beyond are dropped.
+ * How many of a video's notes on its link a play report carries at most, and how long each may be in
+ * characters, as the server takes them (internal/core/api's ReportInput.LinkNotes); older ones beyond are dropped.
  */
 export const linkNotesKept = 20;
 export const linkNoteMost = 200;
@@ -592,7 +594,7 @@ const linkNotes = new WeakMap<object, string[]>();
 export function linkNoter(video: object): (note: string) => void {
   return (note) => {
     const kept = linkNotes.get(video) ?? [];
-    kept.push(note.slice(0, linkNoteMost));
+    kept.push(firstCharacters(note, linkNoteMost));
     linkNotes.set(video, kept.slice(-linkNotesKept));
   };
 }

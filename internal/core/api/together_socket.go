@@ -20,6 +20,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/core/textindex"
 	"github.com/kstenerud/orpheum/internal/core/together"
+	"github.com/kstenerud/orpheum/internal/platform/chars"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
@@ -36,9 +37,11 @@ const channelTogether = "together"
 // network, with room for a slow phone.
 const helloWait = 10 * time.Second
 
-// maxTogetherMessageBytes bounds one message a device sends: the largest is voice signalling's SDP,
-// a few kilobytes.
-const maxTogetherMessageBytes = 64 << 10
+// maxTogetherMessageBytes bounds one message a device sends, against abuse: the largest is a
+// playback at every bound the hub holds it to, its texts counted in characters, four bytes each at
+// most, some 130 KB (TestTogetherMessage_APlaybackAtEveryBoundFitsInOneMessage); voice signalling's
+// SDP is a few kilobytes. A message past it closes the device's connection.
+const maxTogetherMessageBytes = 256 << 10
 
 // clientPingEvery is how often a device pings while it is attached: the web client's pingEveryMs
 // (web/packages/sdk/src/together-connection.ts), which TestTogether_TheSilenceLimitIsThreeOfTheClientsPings
@@ -425,15 +428,11 @@ func (socket channelSocket) closeNow() error {
 	return socket.conn.CloseNow() //nolint:wrapcheck // closing
 }
 
-// clientScriptMost is the most of a hello's client script logged: a built one's name is some 20
+// clientScriptMost is the most of a hello's client script logged, in characters: a built one's name is some 20
 // characters, and anything longer is not one.
 const clientScriptMost = 64
 
 // clientScriptOf is the client script a hello named, as one line no longer than clientScriptMost.
 func clientScriptOf(said string) string {
-	line := textindex.Line(said)
-	if len(line) > clientScriptMost {
-		return line[:clientScriptMost]
-	}
-	return line
+	return chars.First(textindex.Line(said), clientScriptMost)
 }

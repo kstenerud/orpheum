@@ -8,6 +8,19 @@
  * (playback-sound.ts).
  */
 
+import { charactersIn, firstCharacters } from "./characters.ts";
+
+/**
+ * The most a picture sent says, as the server takes it (internal/core/together's pictureSubtitlesMost
+ * and the rest, internal/core/together/testdata/text-bounds.json): a film's subtitle tracks, and a
+ * track's key and name in characters. A playback past one is dropped whole, its remote shown no
+ * choices, so wirePicture keeps the first tracks and cuts a long name to the bound; a track whose
+ * key is past it, which no choice could name again, is left out.
+ */
+export const pictureSubtitlesMost = 64;
+export const subtitleKeyMost = 40;
+export const subtitleLabelMost = 200;
+
 /** One subtitle track a player offers, as its page keys and names it, in its person's language. */
 export interface SubtitleOption {
   readonly key: string;
@@ -40,14 +53,26 @@ export type PictureChoice =
   | { readonly kind: "original" }
   | { readonly kind: "subtitleFetched" };
 
-/** A picture as a player sends it: the server takes an absent key for none, and omits false. */
+/** Whether a subtitle key is one the server takes, within subtitleKeyMost characters. */
+function isKeyWithin(key: string): boolean {
+  return charactersIn(key) <= subtitleKeyMost;
+}
+
+/**
+ * A picture as a player sends it, within the server's bounds (pictureSubtitlesMost): the server takes
+ * an absent key for none, and omits false.
+ */
 export function wirePicture(picture: PlaybackPicture): PlaybackPicture {
+  const key = picture.subtitleKey;
   return {
-    ...(picture.subtitleKey === undefined ? {} : { subtitleKey: picture.subtitleKey }),
+    ...(key === undefined || !isKeyWithin(key) ? {} : { subtitleKey: key }),
     ...(picture.subtitleOffsetMs === undefined || picture.subtitleOffsetMs === 0
       ? {}
       : { subtitleOffsetMs: picture.subtitleOffsetMs }),
-    subtitles: picture.subtitles,
+    subtitles: picture.subtitles
+      .filter((each) => isKeyWithin(each.key))
+      .slice(0, pictureSubtitlesMost)
+      .map((each) => ({ key: each.key, label: firstCharacters(each.label, subtitleLabelMost) })),
     canPlayOriginal: picture.canPlayOriginal,
   };
 }

@@ -23,8 +23,8 @@ interface FileReading {
 
 /**
  * The cuts Go's internal/core/api makes of the same notes too (linkNotesKept): each note its letter
- * so many times, kept as so many. Notes outside the Basic Multilingual Plane are not among them: this
- * side cuts UTF-16 code units and the server runes, and the two disagree there.
+ * so many times, kept as so many. Both sides cut by characters, so notes outside the Basic
+ * Multilingual Plane are among them.
  */
 interface LinkNoteVectors {
   readonly notes: readonly {

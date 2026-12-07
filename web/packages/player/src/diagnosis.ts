@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { playerBufferedFirstEvent } from "@orpheum/sdk";
+import { firstCharacters, lastCharacters, playerBufferedFirstEvent } from "@orpheum/sdk";
 import type { Events } from "hls.js";
 import Hls, { type BufferCodecsData, type ErrorData } from "hls.js";
 
@@ -91,7 +91,7 @@ export interface StartSteps {
   firstAppendMs?: number;
 }
 
-/** The longest a diagnosis's mapping may be, as the server takes it. */
+/** The longest a diagnosis's mapping may be, in characters, as the server takes it. */
 const mappingTextMost = 300;
 
 /** How many of the player's last steps a diagnosis keeps, and the longest they may be, as the server takes them. */
@@ -531,19 +531,20 @@ export function diagnosisOf(
     lastError:
       elementError === null || elementError === undefined
         ? diagnosis.lastError
-        : `media error ${String(elementError.code)}: ${elementError.message}`.slice(0, 200),
-    mapping: diagnosis.mapping.join("; ").slice(0, mappingTextMost),
+        : firstCharacters(`media error ${String(elementError.code)}: ${elementError.message}`, 200),
+    mapping: firstCharacters(diagnosis.mapping.join("; "), mappingTextMost),
     mediaSourceState: diagnosis.mediaSourceState,
     // The choices last, which the cut to stepsTextMost keeps: the steps before them are many.
-    steps: [
-      ...diagnosis.steps,
-      ...diagnosis.choices.map((choice) => choiceText(choice, diagnosis.choicesClock?.())),
-    ]
-      .join("; ")
-      .slice(-stepsTextMost),
+    steps: lastCharacters(
+      [
+        ...diagnosis.steps,
+        ...diagnosis.choices.map((choice) => choiceText(choice, diagnosis.choicesClock?.())),
+      ].join("; "),
+      stepsTextMost,
+    ),
     ...(diagnosis.samples === ""
       ? {}
-      : { linkSamples: diagnosis.samples.slice(0, linkSamplesTextMost) }),
+      : { linkSamples: firstCharacters(diagnosis.samples, linkSamplesTextMost) }),
   };
 }
 

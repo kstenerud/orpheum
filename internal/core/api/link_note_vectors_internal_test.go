@@ -11,8 +11,8 @@ import (
 
 // linkNoteVectors are testdata/link-note-cut.json, the cuts web/packages/player's linkNoter makes of
 // the same notes, as its link-estimate.test.ts reads them too: each note its letter so many times.
-// Notes of characters outside the Basic Multilingual Plane are not among them: the player cuts UTF-16
-// code units and linkNotesKept runes, and the two disagree there.
+// Both cut by characters (internal/platform/chars, web/packages/sdk's characters.ts), so notes of
+// characters outside the Basic Multilingual Plane are among them.
 type linkNoteVectors struct {
 	Notes []struct {
 		Name   string `json:"name"`

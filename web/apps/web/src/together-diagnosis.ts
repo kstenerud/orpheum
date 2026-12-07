@@ -2,6 +2,8 @@
 
 import { diagnosisOf, watchStalls, type PlaybackDiagnosis } from "@orpheum/player";
 import {
+  firstCharacters,
+  lastCharacters,
   playerBufferedFirstEvent,
   playerMovedItselfEvent,
   type TogetherConnection,
@@ -21,18 +23,19 @@ const notDiagnosed: PlaybackDiagnosis = {
 };
 
 /**
- * The longest a diagnosis note's text may be, as the server takes it (diagnosisTextMost): a note
- * longer is refused, and a buffer fragmented by many seeks wrote ranges longer.
+ * The longest a diagnosis note's text may be, in characters, as the server takes it
+ * (diagnosisTextMost, internal/core/together/testdata/text-bounds.json): a note longer is refused,
+ * and a buffer fragmented by many seeks wrote ranges longer.
  */
 export const noteTextMost = 300;
 
 /** A diagnosis cut to what a note carries: each text's last noteTextMost characters, the latest. */
 export function noteSized(diagnosis: PlaybackDiagnosis): PlaybackDiagnosis {
   return {
-    videoBuffered: diagnosis.videoBuffered.slice(-noteTextMost),
-    audioBuffered: diagnosis.audioBuffered.slice(-noteTextMost),
-    lastError: diagnosis.lastError.slice(0, noteTextMost),
-    mapping: diagnosis.mapping.slice(0, noteTextMost),
+    videoBuffered: lastCharacters(diagnosis.videoBuffered, noteTextMost),
+    audioBuffered: lastCharacters(diagnosis.audioBuffered, noteTextMost),
+    lastError: firstCharacters(diagnosis.lastError, noteTextMost),
+    mapping: firstCharacters(diagnosis.mapping, noteTextMost),
     mediaSourceState: diagnosis.mediaSourceState,
   };
 }

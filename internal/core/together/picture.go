@@ -5,6 +5,7 @@ package together
 import (
 	"context"
 
+	"github.com/kstenerud/orpheum/internal/platform/chars"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 )
 
@@ -30,7 +31,9 @@ type SubtitleOption struct {
 }
 
 // The bounds of a picture a player may say, far past any film's: its subtitle tracks, a key's
-// length and a name's.
+// length and a name's, in characters, not bytes, as a sound's (soundTrackTitleMost). A receiver cuts
+// a longer name to the bound and keeps the first pictureSubtitlesMost tracks before it says them
+// (web/apps/cast-receiver's picture-panel.ts).
 const (
 	pictureSubtitlesMost = 64
 	subtitleKeyMost      = 40
@@ -45,12 +48,13 @@ func (picture *PlaybackPicture) isKnown() bool {
 	if picture == nil {
 		return true
 	}
-	if len(picture.SubtitleKey) > subtitleKeyMost || len(picture.Subtitles) > pictureSubtitlesMost ||
+	if !chars.AtMost(picture.SubtitleKey, subtitleKeyMost) || len(picture.Subtitles) > pictureSubtitlesMost ||
 		!isSubtitleOffset(picture.SubtitleOffsetMs) {
 		return false
 	}
 	for _, each := range picture.Subtitles {
-		if each.Key == "" || len(each.Key) > subtitleKeyMost || len(each.Label) > subtitleLabelMost {
+		if each.Key == "" || !chars.AtMost(each.Key, subtitleKeyMost) ||
+			!chars.AtMost(each.Label, subtitleLabelMost) {
 			return false
 		}
 	}
@@ -88,7 +92,7 @@ func (choice *PictureChoice) isKnown() bool {
 	}
 	switch choice.Kind {
 	case PictureSubtitles:
-		return len(choice.Key) <= subtitleKeyMost && choice.Ms == 0
+		return chars.AtMost(choice.Key, subtitleKeyMost) && choice.Ms == 0
 	case PictureSubtitleOffset:
 		return choice.Key == "" && isSubtitleOffset(choice.Ms)
 	case PictureOriginal, PictureSubtitleFetched:

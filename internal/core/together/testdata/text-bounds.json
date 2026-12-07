@@ -1,0 +1,11 @@
+{
+  "about": "The bounds the server puts on text a page or a file wrote, in characters, not bytes (the owner, 2026-12-07), and on how many tracks a playback names: the together package (text_bounds_internal_test.go) refuses past each, and the pages cut to each before they send: web/apps/web's together-diagnosis.test.tsx and web/packages/sdk's playback-bounds.test.ts read this file (the sdk's wireSound and wirePicture are what every player, the cast receiver's too, sends its playback through), so a change of one side's bound alone fails a test. Each text is tried at the bound and one character past it, in each of the letters.",
+  "letters": ["x", "é", "字", "😀"],
+  "diagnosisTextMost": 300,
+  "soundTracksMost": 64,
+  "soundLanguageMost": 35,
+  "soundTrackTitleMost": 200,
+  "pictureSubtitlesMost": 64,
+  "subtitleKeyMost": 40,
+  "subtitleLabelMost": 200
+}
