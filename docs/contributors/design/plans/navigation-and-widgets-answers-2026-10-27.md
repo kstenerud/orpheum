@@ -6904,3 +6904,18 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   attempt it lost. **Both fixed and walked the same day:** the first loss of a run is tried again at
   once (the runs were back at work about six seconds after the node's restart), and a job back in
   the queue shows no progress.
+- **The node stopped mid-run (2026-12-07, staging; phase 3's walk):** two chunk runs stayed
+  running about half a minute, went back to the queue with no attempt spent and no fraction, and
+  were at work again five seconds after the node started. Seen beside it: two false
+  `brokenInvariant` lines, "a node does not hold work given to it", 2.4 s before the core said the
+  node went silent: a lease that lapsed was judged as the node's word. **Fixed, the lead's change
+  to how B3's one lease is judged:** work is lost only on its node's word, a status that does not
+  list it; a lapsed lease alone gives it up only when the node is away, or after two leases. Its
+  walk waits: staging's node cannot start until its media is back on nas.lan (the copy on ainas
+  was moved; the NUC7's mount of nas.lan needs root, the owner's).
+- **check-pr over the batch since v0.8.34 (2026-12-07), passed at the tests commit:** revert-red found ten files no test
+  protected. Six have a test now (the queue's hooks to the exchanges joined in one function, the
+  own services a report asks, the app-wide word break in a browser, texts cut by characters in
+  two places, the episode reached forgotten with the session); four changed no behaviour and are
+  claimed so. Walked for it on staging: a problem report names the own relay ("no own relay is
+  paired") and the own discovery ("a hosted service, never asked").
