@@ -6864,3 +6864,10 @@ and whether a page with a household kept but no sign-in should be told "gone" at
 - **Node work, phase 3 (one lease) is built (2026-12-07).** An attempt given to a node holds one
   lease of three status intervals (30 s by default), in memory, renewed by each status listing it;
   one sweep settles a lapsed one. The owner (2026-12-07) took the lead's recommendations on the two things the design left: the lease stays three status intervals, not the 2 min its §3.2 proposed, and is never under 30 s, the smallest silence setting (3 s) otherwise giving a lease shorter than the node's 10 s kill grace. **Built** (`leaseFor`, `TestLeaseFor_IsNeverUnderItsFloor`).
+- **Node work, phase 4 (one preemption) is built (2026-12-07).** Only `nodes` preempts node work
+  for room: chunks asks `Exchanges.CancelForRoom` to cancel a slow run, and the per-node marks of
+  room given moved there (`TestArch_OnlyNodesPreemptsNodeWork`). Two preemptions judged at once on
+  one node now do one thing. No wire change. Left as they are, the lead's call: a hold placed just
+  after a cut may still pause unplayed work inside the cut's settling window, and a paused run can
+  still be chosen to cut. Phases 5 and 6 (their wire and server side, one protocol bump) are being
+  built; phase 6's page work waits for a design cycle with the owner.
