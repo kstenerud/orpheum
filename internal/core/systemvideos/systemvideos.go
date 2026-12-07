@@ -292,12 +292,12 @@ func (videos *Service) HandleMakeSystemVideos(ctx context.Context, job jobs.Job)
 	}})
 }
 
-// Assignee is how a make given to a node is resolved: what it made is scanned, as any folder of a
-// library's, so the core finds each file there (D435 §4).
+// Assignee is how a make given to a node is resolved: a failure ends it. What it made was scanned
+// before the job heard of it (Record).
 func (videos *Service) Assignee(runner nodes.Resolver) nodes.Assignee {
 	return nodes.Assignee{
 		Runner: runner,
-		Answer: func(ctx context.Context, _ jobs.Job, attempt nodes.Attempt, result nodeproto.Result) error {
+		Answer: func(_ context.Context, _ jobs.Job, attempt nodes.Attempt, result nodeproto.Result) error {
 			made := result.SystemVideos
 			if made == nil {
 				return fmt.Errorf("node %d answered a system video make with something else", attempt.NodeID)
@@ -306,19 +306,41 @@ func (videos *Service) Assignee(runner nodes.Resolver) nodes.Assignee {
 				return jobs.MarkPermanent(fmt.Errorf("node %d could not make the system videos: %s",
 					attempt.NodeID, made.Failure))
 			}
-			videos.logger().InfoContext(ctx, "made the system videos",
-				slogx.EventKey, "systemVideosMade", "nodeId", attempt.NodeID,
-				"rootId", nodes.FolderID(ctx, videos.parts.Database, videos.logger(), attempt.NodeID, made.Folder),
-				"fileCount", len(made.FileNames))
-			videos.logger().DebugContext(ctx, "the system videos made",
-				slogx.EventKey, "systemVideosMade", "nodeId", attempt.NodeID,
-				"folder", made.Folder, "fileNames", made.FileNames)
-			return videos.parts.Scans.Request(ctx, attempt.NodeID, made.Folder, jobs.PriorityPersonsRequest)
+			return nil // scanned by Record, whether or not a job still waited for it
 		},
 		Unanswered: func(_ context.Context, job jobs.Job, _ nodes.Attempt, err error) error {
 			return nodes.UnansweredOutcome(job, err, nil)
 		},
 	}
+}
+
+// Record has what a node made of the system videos scanned, as any folder of a library's, so the core
+// finds each file there (D435 §4), whether or not a job still waits for it (nodes.Recorder, D238 §2,
+// node-work-design-2026-12-07 D3): only while the folder it made them in is the system library's on
+// that node. Made elsewhere, the library moved since, they are no file of it; and a make that failed
+// made nothing new.
+func (videos *Service) Record(ctx context.Context, nodeID int64, result nodeproto.Result) error {
+	made := result.SystemVideos
+	if made == nil {
+		return fmt.Errorf("a system video make's result carries none: %w", nodes.ErrMalformedResult)
+	}
+	if made.Failure != "" {
+		return nil
+	}
+	system, err := videos.read(ctx)
+	if err != nil {
+		return err
+	}
+	if system.nodeID != nodeID || system.folder != made.Folder {
+		return nil
+	}
+	videos.logger().InfoContext(ctx, "made the system videos",
+		slogx.EventKey, "systemVideosMade", "nodeId", nodeID,
+		"rootId", nodes.FolderID(ctx, videos.parts.Database, videos.logger(), nodeID, made.Folder),
+		"fileCount", len(made.FileNames))
+	videos.logger().DebugContext(ctx, "the system videos made",
+		slogx.EventKey, "systemVideosMade", "nodeId", nodeID, "folder", made.Folder, "fileNames", made.FileNames)
+	return videos.parts.Scans.Request(ctx, nodeID, made.Folder, jobs.PriorityPersonsRequest)
 }
 
 // logger is where it logs.

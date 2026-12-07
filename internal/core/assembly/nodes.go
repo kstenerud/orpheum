@@ -126,6 +126,17 @@ func openCopies(services *Services, parts Parts) *library.Copies {
 	return copies
 }
 
+// openSystemVideos keeps the server's own videos in the hidden system library (D435), and scans what a
+// node made of them whether or not a job still waits for it.
+func openSystemVideos(services *Services, parts Parts, admin *library.Admin) *systemvideos.Service {
+	videos := systemvideos.New(systemvideos.Parts{
+		Database: parts.Database, Clock: parts.Clock, Admin: admin, Folders: services.nodes,
+		Jobs: services.Queue, Assigner: services.Exchanges, Scans: services.Scans, Logger: parts.Logger,
+	})
+	services.Exchanges.Record(nodeproto.CommandMakeSystemVideos, videos.Record)
+	return videos
+}
+
 // newIngester is the ingest, which hands each scanned library to identification and brings back the
 // work parked on each root or disk a scan finds.
 func newIngester(services *Services, parts Parts) *library.Ingester {

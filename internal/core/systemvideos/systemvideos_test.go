@@ -19,6 +19,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/library/librarytest"
 	corenodes "github.com/kstenerud/orpheum/internal/core/nodes"
+	"github.com/kstenerud/orpheum/internal/core/nodes/nodestest"
 	"github.com/kstenerud/orpheum/internal/core/settings/settingstest"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
@@ -242,9 +243,19 @@ func (world *systemVideosWorld) makeVideos(nodeID int64, folder string) {
 	if err := world.videos.HandleMakeSystemVideos(world.t.Context(), job); err != nil {
 		world.t.Fatal(err)
 	}
+	world.deliver(job, nodeID, folder)
+}
+
+// deliver answers a make as made into folder on node nodeID as the nodes' exchanges do
+// (corenodes.Exchanges.Deliver): the result is recorded, then its job hears how it ended.
+func (world *systemVideosWorld) deliver(job jobs.Job, nodeID int64, folder string) {
+	world.t.Helper()
 	made := nodeproto.Result{SystemVideos: &nodeproto.SystemVideosMade{
 		Folder: folder, FileNames: []string{"soundTiming.h264-aac.mp4"},
 	}}
+	if err := world.videos.Record(world.t.Context(), nodeID, made); err != nil {
+		world.t.Fatal(err)
+	}
 	err := world.videos.Assignee(nil).Answer(world.t.Context(), job, corenodes.Attempt{NodeID: nodeID}, made)
 	if err != nil {
 		world.t.Fatal(err)
@@ -450,5 +461,38 @@ func TestWorkOfFile_ASystemVideoNamesNoLibrary(t *testing.T) {
 		if err != nil || work.LibraryID != 0 || work.LibraryName != "" {
 			t.Errorf("the clip's work = %+v, %v; want it with no library", work, err)
 		}
+	}
+}
+
+// The system videos a node made are scanned whether or not a job still waits for the make: one that
+// comes for an attempt the core no longer holds, its cache.db discarded at a restart, is scanned all the
+// same, so the next use finds the file and asks for no make again (node-work-design-2026-12-07 D3).
+// What a node made in a folder that is not the system library's is not.
+func TestSystemVideos_AMakeTheCoreNoLongerHoldsIsScannedAllTheSame(t *testing.T) {
+	t.Parallel()
+	world := newSystemVideosWorld(t)
+	ctx := t.Context()
+	if _, err := world.videos.Find(ctx, nodeproto.SystemVideoSoundTiming, nodeproto.SystemVideoH264AAC); err != nil {
+		t.Fatal(err)
+	}
+	request := world.queue.queued[0]
+	job := jobs.Job{ID: 1, Kind: request.Kind, ArgsJSON: request.ArgsJSON}
+	if err := world.videos.HandleMakeSystemVideos(ctx, job); err != nil {
+		t.Fatal(err)
+	}
+	exchanges := nodestest.NewExchanges(t, corenodes.ExchangeParts{Clock: world.clock})
+	exchanges.Record(nodeproto.CommandMakeSystemVideos, world.videos.Record)
+	for _, folder := range []string{"/elsewhere", systemFolder} {
+		err := exchanges.Deliver(ctx, world.nodeID, nodeproto.Result{
+			JobID: 1, AttemptToken: "an attempt from before the restart",
+			Work:         &nodeproto.Work{Type: nodeproto.CommandMakeSystemVideos},
+			SystemVideos: &nodeproto.SystemVideosMade{Folder: folder, FileNames: []string{"soundTiming.h264-aac.mp4"}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !slices.Equal(world.nodes.scanned, []string{systemFolder}) {
+		t.Errorf("scanned %v after a make the core no longer held; want the system folder alone", world.nodes.scanned)
 	}
 }

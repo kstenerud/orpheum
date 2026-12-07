@@ -18,8 +18,8 @@ var workCommandTypes = []nodeproto.CommandType{
 }
 
 // The kinds of node work whose result the built services record whether or not a job still waits for
-// it: artwork, subtitles, read-throughs, trickplay and whole-file hashes. The other five, a run of
-// chunks' end, a scan's listing and examining, a season's repeats and the system videos, are taken by
+// it: artwork, subtitles, read-throughs, trickplay, whole-file hashes and the system videos. The other
+// four, a run of chunks' end, a scan's listing and examining and a season's repeats, are taken by
 // their job alone, so one that comes for an attempt the core no longer holds is dropped (D3 of
 // node-work-design-2026-12-07, awaiting the rest of its phase 1). This pins today's behaviour.
 func TestBuild_WhichKindsOfNodeWorkRecordAResultNoJobWaitsFor(t *testing.T) {
@@ -32,7 +32,7 @@ func TestBuild_WhichKindsOfNodeWorkRecordAResultNoJobWaitsFor(t *testing.T) {
 	}
 	recordedToday := []nodeproto.CommandType{
 		nodeproto.CommandEncodeArtwork, nodeproto.CommandExtractSubtitle, nodeproto.CommandReadThrough,
-		nodeproto.CommandMakeTrickplay, nodeproto.CommandHashWhole,
+		nodeproto.CommandMakeTrickplay, nodeproto.CommandHashWhole, nodeproto.CommandMakeSystemVideos,
 	}
 	for _, kind := range workCommandTypes {
 		isRecordedToday := slices.Contains(recordedToday, kind)

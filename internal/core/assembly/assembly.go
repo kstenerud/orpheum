@@ -240,10 +240,7 @@ func Build(ctx context.Context, parts Parts) (*Services, error) {
 	dependencies.Chooser, dependencies.Refresher = services.chooser, services.refresher
 	dependencies.Libraries = services.libraryAdmin(parts)
 	dependencies.PathScans, dependencies.ScanCalls = services.scanSchedule, auth.NewCallLimiter(parts.Clock)
-	services.systemVideos = systemvideos.New(systemvideos.Parts{
-		Database: parts.Database, Clock: parts.Clock, Admin: dependencies.Libraries, Folders: services.nodes,
-		Jobs: services.Queue, Assigner: services.Exchanges, Scans: services.Scans, Logger: parts.Logger,
-	})
+	services.systemVideos = openSystemVideos(services, parts, dependencies.Libraries)
 	dependencies.SystemVideos = services.systemVideos
 	services.rescans = identify.NewRescans(services.matcher, services.Queue, dependencies.Libraries)
 	services.rescans.OnRequested(func() { services.Queue.RequestSweeps(sweepRescans) })
