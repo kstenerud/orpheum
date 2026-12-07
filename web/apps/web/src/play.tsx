@@ -68,18 +68,18 @@ import { newSoundPanel, SoundPanelContext } from "./sound-panel.ts";
 import { Loaded } from "./title.tsx";
 import { PlaysAlong, useReceiving, type Receiving } from "./cast-receiver.tsx";
 import { PlayOrSendOn, type PlayedHereFrom } from "./play-or-send-on.tsx";
-import { startPositionMsOf, type PlayStart } from "./router.ts";
+import type { PlayStart } from "./router.ts";
 import { WhoseFilm } from "./together-guest-play.tsx";
 import { useIsOpenedOverAFilm, WindowHeldForTheFilm } from "./play-window-held.tsx";
 import { useNotesPlayingHere } from "./playing-here.ts";
 import { ScrubPicturesContext, useScrubPictures } from "./scrub-pictures.tsx";
 import type { CopyGivenUpCause, Opened } from "./play-start-timing.ts";
 import {
+  firstAskOf,
   shownOf,
   useOpenedPlayback,
   type DecideAgain,
   type DecideAgainCause,
-  type FirstAsk,
 } from "./play-opened.ts";
 import {
   ControlsUnderTheFilm,
@@ -777,24 +777,4 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
       )}
     </OriginalTriesContext>
   );
-}
-
-/**
- * Where the Play page's first playback starts in place of the resume position, and why: a cast
- * received, from where its sender stood; else where its start says, as a cast's film taken back
- * from where its receiver stood, paused there as it had it (D385 §2, D633; staging 2026-10-27).
- */
-export function firstAskOf(
-  receiving: Receiving | undefined,
-  from: PlayedHereFrom,
-): FirstAsk | undefined {
-  if (receiving !== undefined) {
-    const { positionMs, isPaused } = receiving.cast;
-    return positionMs === undefined
-      ? undefined
-      : { cause: "playPage", atMs: positionMs, isPaused: isPaused === true };
-  }
-  const atMs = startPositionMsOf(from.start);
-  const cause = from.isTakenBack === true ? "castTakenBack" : "castOver";
-  return atMs === undefined ? undefined : { cause, atMs, isPaused: from.isPaused === true };
 }

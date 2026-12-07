@@ -7,9 +7,10 @@ import { tellNextChunkLoadMs } from "@orpheum/sdk";
 import { act, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { resumes, startAt } from "./router.ts";
+import { parseRoute, resumes, startAt } from "./router.ts";
 import { Screen } from "./app.tsx";
-import { firstAskOf, Play } from "./play.tsx";
+import { firstAskOf } from "./play-opened.ts";
+import { Play } from "./play.tsx";
 import {
   bodyField,
   mount,
@@ -116,6 +117,52 @@ describe("playing here from where a cast stood (§9 Q5)", () => {
       atMs: 982_680,
       isPaused: true,
     });
+  });
+
+  it("asks a start that gives no place but says paused as a resume asked paused, and one that says neither as nothing in place of a resume (D633)", () => {
+    const from = { start: resumes, round: 1 };
+    expect(firstAskOf(undefined, { ...from, isPaused: true, isTakenBack: true })).toEqual({
+      cause: "playPage",
+      isPaused: true,
+    });
+    expect(firstAskOf(undefined, from)).toBeUndefined();
+  });
+
+  it("waits paused where its address says paused with no place, as with one, and plays where it says neither (D633)", async () => {
+    const at = (search: string) => <Screen route={parseRoute("/play/2", search)} />;
+    expect(await playsOf(at("?paused=1&here=1"))).toBe(0);
+    expect(await playsOf(at("?at=982680&paused=1&here=1"))).toBe(0);
+    expect(await playsOf(at("?at=982680&here=1"))).toBeGreaterThan(0);
+    expect(await playsOf(at("?here=1"))).toBeGreaterThan(0);
+  });
+
+  it("opens an address that says paused with no place at the server's resume place, asked as a resume (D633)", async () => {
+    const heard: Heard[] = [];
+    const services = servedBy(
+      {
+        "POST /playback": [200, directDecision({ resumePositionMs: 61_000 })],
+        "PUT /files/2/preferences": [204, undefined],
+        "GET /files/2/waits": [200, {}],
+        "GET /files/2/up-next": [200, {}],
+        "GET /files/2/trickplay": [404, {}],
+        "DELETE /playback/t": [204, null],
+      },
+      heard,
+    );
+    services.session.signIn("token", { deviceId: 5 });
+    const route = parseRoute("/play/2", "?paused=1&here=1");
+    mounted = await mount(withServices(<Screen route={route} />, services));
+    await settleUntil(() => mounted?.container.querySelector("video") !== null);
+    const video = mounted.container.querySelector("video");
+    if (video === null) {
+      throw new Error("no video");
+    }
+    Object.defineProperty(video, "readyState", { value: 1, configurable: true });
+    video.dispatchEvent(new Event("loadedmetadata"));
+    expect(video.currentTime).toBeCloseTo(61);
+    const asked = heard.filter((each) => each.methodAndPath === "POST /playback");
+    expect(playbackCauses(heard)).toEqual(["playPage"]);
+    expect(asked.map((each) => bodyField(each, "startsAtMs"))).toEqual([undefined]);
   });
 
   it("waits paused there from its address, as on another film's page the cast had moved on to (D385 §2)", async () => {

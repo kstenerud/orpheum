@@ -35521,6 +35521,14 @@ the person last was. Its row now asks a resume (`resumes`) as every other list d
 place with a resume's window; its "Play from the start" still asks 0:00
 (`web/apps/web/src/library-folders.tsx`).
 
+An address saying `paused=1` with no `at` lost its pause: `firstAskOf` gave nothing for a resume,
+so a cast taken back whose receiver said no place opened playing. A start that gives no place but
+says paused is now a resume asked paused (`FirstAsk` without `atMs`, cause `playPage`): the page
+waits paused at the server's resume place (`firstAskOf` in `web/apps/web/src/play-opened.ts`;
+`openedAsAsked` in `play-start-timing.ts`). Later asks need nothing more: each takes its pause
+from the video as it stands (`pausedAndLengthOf`, via `decideAgainFor` and each reopening's
+`whereNow`), never from the address.
+
 ## D634 — A Chrome Cast session of no cast the server knows is ended once the server says so
 
 **Date:** 2026-12-07. **Status:** decided by the owner (2026-12-07, "agreed", to the lead's

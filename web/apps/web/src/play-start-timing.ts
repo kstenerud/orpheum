@@ -46,6 +46,28 @@ export function openedInItsWindow(
   return openedAt(decision, { ...at, positionMs });
 }
 
+/**
+ * Where a start is asked: a place, or, a resume, none (the server's answer gives it); paused there or
+ * not either way.
+ */
+export type AskedAt = Omit<ReopenAt, "positionMs"> & { readonly positionMs?: number | undefined };
+
+/**
+ * The decision of a start asked at askedAt for cause: in its window where it gave a place
+ * (openedInItsWindow), else at the resume position answered, paused there where it was asked so.
+ */
+function openedAsAsked(
+  decision: PlaybackDecision,
+  cause: StartCause,
+  askedAt: AskedAt | undefined,
+): Opened {
+  const positionMs = askedAt?.positionMs;
+  if (askedAt === undefined || positionMs === undefined) {
+    return askedAt?.isPaused === true ? { decision, isStartPaused: true } : { decision };
+  }
+  return openedInItsWindow(decision, cause, { ...askedAt, positionMs });
+}
+
 /** Why a playback is opened again: the server lost it, its player gave the film's own picture or
  * sound up, or its film could not be read and can again. */
 export type ReopenCause = "playbackGone" | "ownPictureGivenUp" | "ownSoundGivenUp" | "mediaBack";
@@ -135,7 +157,7 @@ export async function openPlayback(parts: {
   readonly itemId: number | undefined;
   readonly playableFormats: PlayableFormats;
   readonly cause: StartCause;
-  readonly askedAt: ReopenAt | undefined;
+  readonly askedAt: AskedAt | undefined;
   readonly reopen: Reopening | undefined;
 }): Promise<Opened> {
   const { watching, fileId, itemId, playableFormats, cause, askedAt, reopen } = parts;
@@ -159,7 +181,7 @@ export async function openPlayback(parts: {
         reportFailure,
         { onAttempt: timing.onAttempt },
       );
-      return askedAt === undefined ? { decision } : openedInItsWindow(decision, cause, askedAt);
+      return openedAsAsked(decision, cause, askedAt);
     }
     // The server may still be starting: asked again for about a minute.
     const decision = await askUntilAnswered(
