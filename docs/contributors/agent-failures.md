@@ -49,6 +49,19 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A116 — Kept reference material in the shared files, outside the repository (2026-12-07)
+
+- **What happened:** the lead wrote audits, proposals and research it would refer to later (the
+  architecture audit D636 cites, the device registry's proposal, the Trakt research, the research
+  inventory) only to the sandbox's shared files directory. That directory is how a report reaches
+  the owner; it is in no history, no agent's worktree and no clone, and a decision citing a file
+  there cites nothing a reader can open.
+- **Caught by:** the owner: "If those are just reports for me, that's fine. But if they are things
+  that we will need to refer to later on, they should be in the repo."
+- **Gate:** none yet. The rule is in lead.md §6: what will be referred to later is written in the
+  repository (`design/research/`, a plan, a decision) and the shared files get at most a copy; only
+  a report read once (a morning note, a status, a runbook for one walk) lives there alone.
+
 ### A115 — Handed the owner Trakt walk steps the lead could walk itself (2026-12-06)
 
 - **What happened:** after D622 was built, the lead walked the steps it could reach through the

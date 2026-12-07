@@ -155,6 +155,10 @@ The owner takes commits out with `yoloai apply` (`git am`); branches do not trav
   the owner goes into [`agent-failures.md`](agent-failures.md).
 - **`yoloai files orpheum get <file>`** is how the owner fetches from the shared files (sandbox name
   first).
+- **The shared files hold reports read once** (a morning note, a status, a walk's runbook). What will
+  be referred to later (an audit, research, a proposal, a design pass, an inventory) is written in
+  the repository, under `design/research/` or as a plan, and an agent's brief names that path; the
+  shared files get at most a copy (the owner, 2026-12-07; agent-failures A116).
 
 ## 7. Code habits the owner asked for
 
