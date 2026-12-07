@@ -222,10 +222,15 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   `src/together-connection.test.ts`. **Its page left** (`pagehide`: navigated away, perhaps into the
   back/forward cache, where its socket stayed open and the core counted it present, leading, until
   its silence limit), **it closes its socket at once**, as closing the tab does, so the lead passes,
-  and connects nothing until the page comes back from that cache (`pageshow`, persisted), when it
-  connects at once and notes `reconnected` `why=left`; the live connection does the same (the owner,
-  2026-10-29). `src/together-connection-shown.test.ts`, `src/live-connection-shown.test.ts`; in a
-  browser, VQ170.
+  and connects nothing until the page is shown again, when it connects at once, once, and notes
+  `reconnected` `why=left`; the live connection does the same (the owner, 2026-10-29). **Shown again
+  is any word of it** (`whenLeftOrReturned`): a `pageshow`, persisted (back from that cache) or not, or
+  the page turned visible, since a phone's browser can put a page away with a `pagehide` and hand it
+  back with no persisted `pageshow`, and a connection waiting for one stayed shut until a reload (the
+  owner, 2026-12-06: a phone's Cast sign stayed blue). A page unloaded, or kept in that cache, runs
+  nothing, so nothing connects while it is away. `src/together-connection-shown.test.ts`,
+  `src/live-connection-shown.test.ts`, `apps/web/src/status-tray-returned.test.tsx`; in a browser,
+  VQ170, VQ477.
 - **A follower whose page is shown again is put where its group is at once** (`apply`, as each change
   of its group puts it), not left paused where it was hidden; a refusal of any kind of its play
   before it plays again, while it still follows a playing group, is noted (`playRefused`) and answered

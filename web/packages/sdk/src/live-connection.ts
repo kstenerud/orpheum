@@ -435,7 +435,7 @@ class PageLiveConnection implements LiveConnection {
     }
   }
 
-  /** Its page left: its socket closes at once, and nothing connects until the page returns. */
+  /** Its page left: its socket closes at once, and nothing connects until the page is shown again. */
   #leftPage(): void {
     if (this.#isClosed || this.#isLeft) {
       return;
@@ -450,7 +450,7 @@ class PageLiveConnection implements LiveConnection {
     this.#change({ ...this.#snapshot, isConnected: false });
   }
 
-  /** Its page back from the back/forward cache: it connects again at once, if it was left. */
+  /** Its page shown again after it was left, however it is (whenLeftOrReturned): it connects again at once. */
   #returned(): void {
     if (!this.#isLeft || this.#isClosed) {
       return;

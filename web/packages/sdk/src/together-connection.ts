@@ -564,7 +564,7 @@ class SessionConnection
    */
   #shownAgain(why: "shown" | "back"): void {
     if (this.#isLeft) {
-      return; // its return from the back/forward cache connects it
+      return; // its return connects it (whenLeftOrReturned)
     }
     if (this.#snapshot.status === "reconnecting" && this.#reconnectTimer !== undefined) {
       this.#cancelReconnect();
@@ -595,7 +595,7 @@ class SessionConnection
     this.#change({ ...this.#snapshot, status: "reconnecting" });
   }
 
-  /** The page came back from the back/forward cache: it connects again at once, if it was left. */
+  /** The page is shown again after it was left, however it is (whenLeftOrReturned): it connects again at once. */
   #returned(): void {
     if (!this.#isLeft) {
       return;

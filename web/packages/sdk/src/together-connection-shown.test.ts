@@ -263,11 +263,10 @@ describe("a connection whose page is left (the owner, 2026-10-29)", () => {
     expect(connection.snapshot().status).toBe("reconnecting");
     sockets.opened[0]!.onClose(1000); // its close, heard later, is not a drop to connect again from
     vi.advanceTimersByTime(longestReconnectWaitMs * 4);
-    page.show(); // shown, as a page coming back is, before its pageshow
-    vi.advanceTimersByTime(shownAnswerWithinMs * 2);
     expect(sockets.opened).toHaveLength(1);
     monotonicNowMs = 61_000;
     leftPage.show();
+    page.show(); // shown too, as a page coming back is: one return, one connection
     expect(sockets.opened).toHaveLength(2);
     sockets.opened[1]!.onOpen();
     sockets.opened[1]!.onMessage(JSON.stringify(welcome));
@@ -298,5 +297,30 @@ describe("a connection whose page is left (the owner, 2026-10-29)", () => {
     leftPage.leave();
     leftPage.show();
     expect(sockets.opened).toHaveLength(1);
+  });
+
+  it("put away with no persisted pageshow, as a phone's browser may, connects once as soon as it is visible", () => {
+    const sockets = fakeSockets();
+    const page = new FakePage();
+    const leftPage = new FakeLeftPage();
+    const connection = createTogetherConnection({
+      credential: "c",
+      openSocket: sockets.open,
+      monotonicMs,
+      page,
+      leftPage,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(JSON.stringify(welcome));
+    page.hide();
+    leftPage.leave(false);
+    sockets.opened[0]!.onClose(1000);
+    page.show();
+    leftPage.show(false);
+    expect(sockets.opened).toHaveLength(2);
+    sockets.opened[1]!.onOpen();
+    sockets.opened[1]!.onMessage(JSON.stringify(welcome));
+    expect(connection.snapshot().status).toBe("connected");
   });
 });

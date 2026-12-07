@@ -63,29 +63,46 @@ export interface LeftPage {
   ): void;
 }
 
+/** The page and its window, as a connection is given them: what tells it is left and shown again. */
+export type PagesOfLeaving = Pick<PageOfConnection, "page" | "leftPage">;
+
 /**
- * Calls left each time the page is left, if there is a page, and returned each time it comes back from
- * the back/forward cache: a page navigated away may sit there with its sockets open, which the core
- * counts present until their silence limit (the owner, 2026-10-29). Returns the stopping.
+ * Calls left each time the page is left (pagehide), if there is a window, and returned once each time it is
+ * shown again after: a page navigated away may sit in the back/forward cache with its sockets open, which
+ * the core counts present until their silence limit (the owner, 2026-10-29). Shown again is any word of
+ * it: a pageshow, persisted (back from that cache) or not, or the page turned visible; a phone's browser
+ * can put a page away with a pagehide and hand it back with no persisted pageshow (idiosyncrasies.md, "A
+ * phone's browser can hand back a page it said was left"), where waiting for one left it unconnected for
+ * good. A page unloaded for real, or kept in the cache, runs nothing more, so nothing connects. Returns
+ * the stopping.
  */
 export function whenLeftOrReturned(
-  page: LeftPage | undefined,
+  pages: PagesOfLeaving,
   left: () => void,
   returned: () => void,
 ): () => void {
+  let isLeft = false;
   const onHide = (): void => {
+    isLeft = true;
     left();
   };
-  const onShow = (event: Pick<PageTransitionEvent, "persisted">): void => {
-    if (event.persisted) {
+  const onShown = (): void => {
+    if (isLeft) {
+      isLeft = false;
       returned();
     }
   };
-  page?.addEventListener("pagehide", onHide);
-  page?.addEventListener("pageshow", onShow);
+  pages.leftPage?.addEventListener("pagehide", onHide);
+  pages.leftPage?.addEventListener("pageshow", onShown);
+  const stopHearingPage = whenVisibilityChanges(pages.page, (isHidden) => {
+    if (!isHidden) {
+      onShown();
+    }
+  });
   return () => {
-    page?.removeEventListener("pagehide", onHide);
-    page?.removeEventListener("pageshow", onShow);
+    pages.leftPage?.removeEventListener("pagehide", onHide);
+    pages.leftPage?.removeEventListener("pageshow", onShown);
+    stopHearingPage();
   };
 }
 
@@ -102,7 +119,7 @@ export interface DoesAsPageChanges {
   readonly shownAgain: (why: "shown" | "back") => void;
   /** The page is left: give the socket up at once, so the core counts the device gone. */
   readonly left: () => void;
-  /** The page came back from the back/forward cache: connect again at once. */
+  /** The page is shown again after it was left, by any word of it: connect again at once. */
   readonly returned: () => void;
 }
 
@@ -113,7 +130,7 @@ export interface DoesAsPageChanges {
  */
 export function whenPageChanges(of: PageOfConnection, does: DoesAsPageChanges): () => void {
   const stopShown = whenShownOrBack(of.page, of.pathBack, does.shownAgain);
-  const stopLeft = whenLeftOrReturned(of.leftPage, does.left, does.returned);
+  const stopLeft = whenLeftOrReturned(of, does.left, does.returned);
   return () => {
     stopShown();
     stopLeft();

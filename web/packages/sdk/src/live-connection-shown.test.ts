@@ -121,18 +121,89 @@ describe("a page's live connection, its page left (the owner, 2026-10-29)", () =
     const page = new FakePage();
     const leftPage = new FakeLeftPage();
     const connection = connectedLive(sockets, page, leftPage);
+    page.hide();
     leftPage.leave();
     expect(sockets.closedHere).toEqual([0]);
     expect(connection.snapshot().isConnected).toBe(false);
     sockets.opened[0]!.onClose(1000);
-    page.show();
     vi.advanceTimersByTime(60_000);
     expect(sockets.opened).toHaveLength(1);
     leftPage.show();
+    page.show(); // shown too, as a page coming back is: one return, one connection
     expect(sockets.opened).toHaveLength(2);
     connection.close();
     leftPage.leave();
     leftPage.show();
     expect(sockets.opened).toHaveLength(2);
+  });
+
+  it("shown again by any word of it (a phone's page put away with no persisted pageshow), connects again exactly once", () => {
+    const returns: readonly [string, (page: FakePage, leftPage: FakeLeftPage) => void][] = [
+      [
+        "visible",
+        (page) => {
+          page.show();
+        },
+      ],
+      [
+        "a pageshow not persisted",
+        (_page, leftPage) => {
+          leftPage.show(false);
+        },
+      ],
+      [
+        "a pageshow persisted, then visible",
+        (page, leftPage) => {
+          leftPage.show();
+          page.show();
+        },
+      ],
+      [
+        "visible, then a pageshow persisted",
+        (page, leftPage) => {
+          page.show();
+          leftPage.show();
+        },
+      ],
+    ];
+    for (const [why, shownAgain] of returns) {
+      const sockets = liveSockets();
+      const page = new FakePage();
+      const leftPage = new FakeLeftPage();
+      connectedLive(sockets, page, leftPage);
+      page.hide();
+      leftPage.leave(false);
+      sockets.opened[0]!.onClose(1000);
+      shownAgain(page, leftPage);
+      expect(sockets.opened, why).toHaveLength(2);
+      vi.advanceTimersByTime(shownAnswerWithinMs * 2);
+      expect(sockets.opened, why).toHaveLength(2);
+      expect(sockets.closedHere, why).toEqual([0]);
+    }
+  });
+
+  it("hidden and shown without being left, or shown as it first loads, connects nothing more", () => {
+    const sockets = liveSockets();
+    const page = new FakePage();
+    const leftPage = new FakeLeftPage();
+    const connection = connectedLive(sockets, page, leftPage);
+    leftPage.show(false); // a page loading is shown, not returned
+    page.hide();
+    page.show();
+    leftPage.show();
+    expect(sockets.opened).toHaveLength(1);
+    expect(connection.snapshot().isConnected).toBe(true);
+  });
+
+  it("closed, connects nothing however its page is shown again", () => {
+    const sockets = liveSockets();
+    const page = new FakePage();
+    const leftPage = new FakeLeftPage();
+    const connection = connectedLive(sockets, page, leftPage);
+    connection.close();
+    leftPage.leave();
+    leftPage.show();
+    page.show();
+    expect(sockets.opened).toHaveLength(1);
   });
 });

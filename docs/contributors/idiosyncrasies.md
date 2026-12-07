@@ -43,6 +43,7 @@ User-Agent (D263; the User-Agent is logged only).
 | On an iPhone, in Chrome too, the Cast menu offers no Chromecast. | [No browser on iOS has Google's Cast sender](#no-browser-on-ios-has-googles-cast-sender) |
 | On a VAAPI node a quality run logged `decodedOn=cpu`, or ran twice, once failing at its first picture with "Impossible to convert between the formats". | [FFmpeg falls back to decoding on the CPU without a word when a VAAPI card cannot decode a picture](#ffmpeg-falls-back-to-decoding-on-the-cpu-without-a-word-when-a-vaapi-card-cannot-decode-a-picture) |
 | Production stopped downloading posters a moment after it started: TMDB's image server "down", never back, though the host reached it. | [TMDB's CDN serves some images with no Content-Type](#tmdbs-cdn-serves-some-images-with-no-content-type) |
+| A phone that cast was locked; the cast ended meanwhile; unlocked, the tray's Cast sign stayed blue until a reload. | [A phone's browser can hand back a page it said was left](#a-phones-browser-can-hand-back-a-page-it-said-was-left) |
 | Back in the browser on a phone after another app: a moment of the page, about 7 s of black, then drawn again; a film page said a failure the app does not expect. | [A phone freezes a page in the background, and hands it back with its WebRTC connection still saying connected](#a-phone-freezes-a-page-in-the-background-and-hands-it-back-with-its-webrtc-connection-still-saying-connected) |
 | On a phone in the player, about half the taps on the film paused it, though a touch's click was meant to do nothing there. | [Some mobile browsers give a tap's click a mouse's pointerType, or none](#some-mobile-browsers-give-a-taps-click-a-mouses-pointertype-or-none) |
 | A jump to a DVD's middle made runs of a fraction of a second, then "cannot be converted"; it played from the start. | [A DVD title's clock can start again at 0 partway, and FFmpeg's program-stream seek then lands wrong](#a-dvd-titles-clock-can-start-again-at-0-partway-and-ffmpegs-program-stream-seek-then-lands-wrong) |
@@ -1218,6 +1219,30 @@ remote tries to connect at most every 10 s, and after two minutes hidden not at 
 (Chrome on Android freezes background pages);
 [Freezing on Energy Saver](https://developer.chrome.com/blog/freezing-on-energy-saver) (a page with a
 peer connection is not frozen on the desktop, which is why a desktop browser does not show this).
+
+### A phone's browser can hand back a page it said was left
+
+**[unverified]** **Symptom:** a phone casting to a television was locked; the television went off,
+the cast ended on the server; unlocked, the app's Cast sign stayed blue until the page was reloaded.
+With the phone unlocked through the same end it cleared (the owner's phone, production, 2026-12-06).
+
+**Cause (believed, not seen):** the page's live connection closes its socket on `pagehide` and, until
+2026-12-07, connected again only on a `pageshow` with `persisted` set, the mark of a page back from
+the back/forward cache. Every other way of coming back left it shut for good, its last word of the
+cast standing. The code had that hole; that the phone's Chrome went through it (a `pagehide` as it
+was locked or frozen, then the page shown again with a `pageshow` not persisted, or only a
+`visibilitychange`) is inferred from the symptom, not logged. No source was found saying Chrome on
+Android fires `pagehide` for a lock; one project met an Android browser backgrounding a page without
+a reliable `pagehide`/`visibilitychange` sequence and listens to `pagehide`, `visibilitychange` and
+`freeze` together.
+
+**Workaround:** a page left is taken as back by any word of it, a `pageshow` persisted or not or the
+page turned visible, once (`whenLeftOrReturned`, `web/packages/sdk/src/shown-page.ts`): a page
+unloaded or kept in the cache runs nothing, so nothing connects while it is away. VQ477.
+
+**Sources:** [Page Lifecycle API](https://developer.chrome.com/docs/web-platform/page-lifecycle-api);
+[MDN: pageshow](https://developer.mozilla.org/en-US/docs/Web/API/Window/pageshow_event);
+[a project pausing on Android backgrounding by `pagehide`, `visibilitychange` and `freeze`](https://github.com/mnicodemos/evoluir-english-ai/pull/944).
 
 ### Chromium lets go of a paused film's decoders after about 15 seconds, and the resume pays for them
 
