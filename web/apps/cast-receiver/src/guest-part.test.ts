@@ -55,6 +55,7 @@ function guestsPart(
   readonly isClosed: () => boolean;
   readonly started: string[];
   readonly failPlayer: PlaybackFailed;
+  readonly video: HTMLVideoElement;
 } {
   const asked: string[] = [];
   const started: string[] = [];
@@ -65,6 +66,7 @@ function guestsPart(
   const sockets: Parameters<OpenTogetherSocket>[0][] = [];
   let isClosed = false;
   let failPlayer: PlaybackFailed = () => undefined;
+  const video = document.createElement("video");
   const api = createApi({
     origin: "https://core.example",
     getToken: () => undefined,
@@ -104,7 +106,7 @@ function guestsPart(
       },
       close: () => undefined,
     },
-    video: document.createElement("video"),
+    video,
     note: (line) => notes.push(line),
     soundRange: given.soundRange,
     startsFilm: (_video, url, options) => {
@@ -128,6 +130,7 @@ function guestsPart(
     failPlayer: (failure, whatFailed) => {
       failPlayer(failure, whatFailed);
     },
+    video,
   };
 }
 
@@ -224,6 +227,23 @@ describe("a guest's Chromecast plays at the dynamic range chosen from the guest'
       sendFailuresTo(() => undefined);
       vi.restoreAllMocks();
     }
+  });
+
+  // What the guest part does with its film's play today, pinned before playback is assembled once
+  // (playback-assembled-once.md phase 0): it sends the core no play report and no stall, unfinished
+  // (§1.2 item 6, awaiting §4 B3), so it hears no stop, lower quality or loss either.
+  it("sends no play report of the group's film, its start, seek and stall alike (§1.2 item 6, awaiting §4 B3)", async () => {
+    const guest = await playing();
+    Object.defineProperty(guest.video, "readyState", { value: 4 });
+    for (const event of ["playing", "seeking", "timeupdate", "waiting", "pause"]) {
+      guest.video.dispatchEvent(new Event(event));
+    }
+    for (let turn = 0; turn < 5; turn += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    expect(guest.asked.map((each) => each.split(" ").slice(0, 2).join(" "))).toEqual([
+      "POST /together/playback",
+    ]);
   });
 
   /** The remote's choice of range, as the session relays it from the guest's page (device 8). */
