@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 // @vitest-environment happy-dom
 
-import { stallAfterMs, type ChunkedPlayback, type PlaybackFailed } from "@orpheum/player";
+import {
+  stallAfterMs,
+  steadinessNoter,
+  type ChunkedPlayback,
+  type PlaybackFailed,
+} from "@orpheum/player";
 import { createApi, type OpenTogetherSocket } from "@orpheum/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -31,16 +36,20 @@ interface Sent {
     readonly totalFrames?: number;
     readonly droppedFrames?: number;
     readonly linkNotes?: readonly string[];
+    readonly steadiness?: number;
+    readonly linkKbps?: number;
   };
 }
 
 /**
  * A receiver taking the cast of film 7, its video at currentTime; what it reported, and its stop.
- * Its player's failure is handed to onPlayerFailed, where given.
+ * Its player's failure is handed to onPlayerFailed, where given; its player measures the link at
+ * linkKbps, undefined where it cannot say.
  */
 function receivingFilm7(
   video: HTMLVideoElement,
   onPlayerFailed?: (failed: PlaybackFailed) => void,
+  linkKbps?: number,
 ): {
   readonly reports: Sent[];
   readonly stop: () => void;
@@ -86,6 +95,7 @@ function receivingFilm7(
       return {
         destroy: () => undefined,
         canSwitchSoundInPlace: true,
+        estimateKbps: () => linkKbps,
         setAudioRendition: () => undefined,
       } as unknown as ChunkedPlayback;
     },
@@ -205,28 +215,42 @@ describe("a Chromecast playing its cast's film", () => {
     });
     expect(stallsOf(reports)).toEqual([]);
   });
-});
 
-/** Waits until the film's start on video has been reported. */
-async function playingReported(video: HTMLVideoElement, reports: readonly Sent[]): Promise<void> {
-  await vi.waitFor(() => {
-    video.dispatchEvent(new Event("playing"));
-    expect(reports.length).toBeGreaterThan(0);
-  });
-}
-
-/** The video, playing, waits for data as long as a stall takes. */
-function waitsPastAStall(video: HTMLVideoElement): void {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  try {
-    video.dispatchEvent(new Event("waiting"));
-    vi.advanceTimersByTime(stallAfterMs);
-  } finally {
-    vi.useRealTimers();
+  /** Waits until the film's start on video has been reported. */
+  async function playingReported(video: HTMLVideoElement, reports: readonly Sent[]): Promise<void> {
+    await vi.waitFor(() => {
+      video.dispatchEvent(new Event("playing"));
+      expect(reports.length).toBeGreaterThan(0);
+    });
   }
-}
 
-/** The stalls the reports carried, in the order sent. */
-function stallsOf(reports: readonly Sent[]): readonly { readonly positionMs: number }[] {
-  return reports.flatMap((report) => report.body.stalls ?? []);
-}
+  /** The video, playing, waits for data as long as a stall takes. */
+  function waitsPastAStall(video: HTMLVideoElement): void {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      video.dispatchEvent(new Event("waiting"));
+      vi.advanceTimersByTime(stallAfterMs);
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+
+  /** The stalls the reports carried, in the order sent. */
+  function stallsOf(reports: readonly Sent[]): readonly { readonly positionMs: number }[] {
+    return reports.flatMap((report) => report.body.stalls ?? []);
+  }
+
+  it("says its player's steadiness and the link's speed, as the Play page's reports do (§1.2 item 5)", async () => {
+    // playback-assembled-once.md §1.2 item 5: a receiver's reports carried none of what its player
+    // says of itself and its link, so the core could not tell a Chromecast's link from a browser's.
+    const video = videoAt(60_000);
+    steadinessNoter(video)(2);
+    const { reports, stop } = receivingFilm7(video, undefined, 4_200);
+    await vi.waitFor(() => {
+      video.dispatchEvent(new Event("playing"));
+      expect(reports.length).toBeGreaterThan(0);
+    });
+    stop();
+    expect(reports[0]?.body).toMatchObject({ steadiness: 2, linkKbps: 4_200 });
+  });
+});

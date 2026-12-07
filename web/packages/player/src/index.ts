@@ -135,3 +135,25 @@ export type { AwakeMedia, AwakePage, ScreenLock, ScreenLocks } from "./wake.ts";
 /** The npm name of this package, exported so the workspace wiring has something to resolve. */
 export const playerPackageName = "@orpheum/player";
 export { askStartAhead } from "./start-asks.ts";
+export { askReadyEveryMs, MovingDown, stillCannotKeepUp } from "./moving-down.ts";
+export type { KeepingUp, LadderOffer, MovingDownOptions } from "./moving-down.ts";
+export { startPlayReports, tellUnplayable } from "./play-reports.ts";
+export type { PlayReports, ReportedPlayback } from "./play-reports.ts";
+export {
+  hasMedia,
+  keepMediaActionsOf,
+  positionMs,
+  reportVideoEvents,
+  startStepFields,
+} from "./play-video-events.ts";
+export type {
+  EventContexts,
+  PathMovesHeard,
+  ReportContexts,
+  SeekAsked,
+  SeekTimer,
+  StartTimes,
+  StartupContexts,
+  VideoEventReporting,
+  VideoEventsOf,
+} from "./play-video-events.ts";

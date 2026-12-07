@@ -58,10 +58,14 @@ answered is gone (D555 §12).
 - **Reports the playback it plays, as a Play page playing alone does** (cut-a §5): it plays, so it
   reports (cast-to-device.md §4, its Q2; D555 §1, §3), on the playback the core's decision named,
   which the core takes from a cast receiver (D465 §2): its starts, pauses, seeks and end, where it
-  is every report interval while it plays, and, as its film goes, that it was left where it last
-  was. So the core hears the film played and raises its work to a play's (D324 §2); a Chromecast
-  that reported nothing left its film's work at the background's for the whole cast (staging,
-  2026-11-28). `src/play-reports.test.ts`; only a device shows the whole.
+  is every report interval while it plays and when its page is hidden, and, as its film goes, that
+  it was left where it last was. So the core hears the film played and raises its work to a play's
+  (D324 §2); a Chromecast that reported nothing left its film's work at the background's for the
+  whole cast (staging, 2026-11-28). Its reports are the player's one assembly, the Play page's
+  (`startPlayReports`, playback-assembled-once.md phase 2), so each carries what its player says of
+  itself and its link, as a browser's: its steadiness, the link's speed (its player's
+  `estimateKbps`) and spread, its notes and frames, with its standstills, picture freezes and
+  unplayable qualities (§1.2 item 5). `src/play-reports.test.ts`; only a device shows the whole.
 - **Reports each stall of its own playback, by the Play page's watcher** (`watchStalls`, D247 §2;
   proposals-2026-12-02.md C, step 1), so the core's lines and diagnosis cover a receiver as a
   browser; none once its player has failed (D533 §3). It does not yet move to the lower quality

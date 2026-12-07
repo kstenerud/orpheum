@@ -394,3 +394,26 @@ the same day ("Agreed"): the receiver's regular cast, which judged a refused rep
 alone and resent, now gives up for good where the Play page does, on a foreign answer that is no
 gateway's and on a refusal of the core's with a 5xx status whose code is not one that passes. §1.2
 item 11's guess of a 4xx was wrong: `mediaUnreachable`, `nodeAway` with it, is a 503.
+
+Phase 2 as built (2026-12-07) differs from its plan in these ways, none a behaviour the owner had
+not agreed to:
+
+- `MovingDown` moved into the player (`packages/player/src/moving-down.ts`), not the sdk: its
+  rule reads `linkShareForQuality`, which stays in the player's `abr-choice.ts` (the core's
+  settings test reads it there), and the sdk may not import the player. The web's `moving-down.ts`
+  keeps only `startOn`, so a film's page still loads no reporting code (`home-imports.test.ts`).
+- The assembly is `play-reports.ts` (`startPlayReports`, `tellUnplayable`) beside
+  `play-video-events.ts` (the events, their contexts and the start's times), not one file, as the
+  web had them in two. The web's `play-state-video-events.ts` now hands the
+  web's own contexts (`pageReportContexts`) and its resume seek (`seekWhereItResumes`).
+- The resume seek stays the web's, passed in as `resumeAt`: the receiver starts its player where
+  the film resumes, and the web's tests fake `isStartedByItsPlayback` at the player's door.
+- The receiver keeps what phase 0 pinned of it: its reports numbered from 1 for each
+  `reportPlaying` (§1.2 item 10, the assembly's `numbering`), and every seek reported, none taken
+  for a resume (`resumePositionMs` 0, `startPositionMs` where it stands until it holds media).
+- Beyond §1.2 item 5, the receiver's reports gain, from the one assembly, each event's context
+  (the web's `eventContextOf`: whether the page was visible, the person active, the media session's
+  action) and a flush when its page is hidden or goes (`visibilitychange`, `pagehide`). It gains a
+  picture-freeze watcher (a `requestVideoFrameCallback` per frame, listeners on five video events
+  and one `visibilitychange`), a standstill watcher (a check each second, telling one of 5 s), and
+  a listener for the qualities its player gives up as unplayable.

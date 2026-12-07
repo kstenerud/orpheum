@@ -14,6 +14,19 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   dropped, each load fails as a lost network's does. Nothing shapes a tab that sets neither.
   `link-shaping.test.ts`.
 
+- **A played file's play reports are assembled once, here, for every player that reports**
+  (`src/play-reports.ts`' `startPlayReports`, `src/play-video-events.ts`; D191, D243 §2, D555 §3;
+  playback-assembled-once.md phase 2): the web's Play page, its Watch Together viewer's and the
+  Google Cast receiver's regular cast each start the same reports, with the same stalls,
+  standstills, picture freezes, unplayable qualities, steadiness, link speed and spread, notes and
+  frames. What only a page knows (what asked a seek, how long each took, the start's decision times,
+  sound and start gate, its path moves) comes in as `ReportContexts`, which the receiver hands none
+  of; what the core's answers do is each sender's own. A stalled player's move to a lower quality
+  (`MovingDown`, D253) lives beside it, for it needs the share of the link a quality may take
+  (`linkShareForQuality`). `apps/web/src/play-reports-today.test.tsx`,
+  `apps/cast-receiver/src/play-reports.test.ts`, `apps/cast-receiver/src/play-reports-answers.test.ts`,
+  `moving-down.test.ts`.
+
 - **A wait for data is watched over the chunks it waits on, as they come over the link**
   (`src/link-wait.ts`, the owner, 2026-11-17): from when the page's spinner shows, every picture
   and sound chunk on its way then or asked for after, a start's second picture chunk among them

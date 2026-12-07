@@ -137,6 +137,7 @@ async function leadingFilm7(
       return {
         destroy: () => undefined,
         canSwitchSoundInPlace: true,
+        estimateKbps: () => undefined,
         setAudioRendition: (index: number, cause: string) =>
           switched.push(`${String(index)} ${cause}`),
       } as unknown as ChunkedPlayback;

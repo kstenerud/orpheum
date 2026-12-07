@@ -13,6 +13,7 @@
 
 import {
   heardVolumeOf,
+  keepMediaActionsOf,
   setHeardVolume,
   watchMediaSession,
   type MediaSessionAction,
@@ -32,7 +33,6 @@ import { useCommands, useMediaPlayPause, useMediaSeeks } from "./input-layer.tsx
 import type { Command } from "./input-buttons.ts";
 import type { CommandHold, CommandSource, MediaTracks } from "./input-commands.ts";
 import { askedByOf, seekAheadOf, seekStepMs } from "./seek-ahead.ts";
-import { keepMediaActionsOf } from "./play-state-video-events.ts";
 import { monotonicMs } from "./use-together.ts";
 import { focusWithNoRing } from "./focus-navigation.ts";
 

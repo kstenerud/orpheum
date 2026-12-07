@@ -1,34 +1,34 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import {
-  framesShownOf,
-  linkSpreadOf,
-  PlayReporter,
+  MovingDown,
   ownSoundGivenUpOf,
   playerFoundUnplayableEvent,
   playerOwnSoundGivenUpEvent,
-  reportEveryMs,
-  steadinessOf,
-  takeLinkNotes,
+  startPlayReports,
   unplayableOf,
-  watchPictureFreezes,
-  watchStalls,
-  watchStandingStill,
+  type LadderOffer,
 } from "@orpheum/player";
-import { ReportRefused, reportSeqCounter, sendReport, type Api, type ReportTo } from "@orpheum/sdk";
+import { ReportRefused, sendReport, type Api, type ReportTo } from "@orpheum/sdk";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { leavePlayback, sayInterestOf, sendInterest } from "./interest.ts";
 import { useLatest } from "./latest.ts";
-import { MovingDown, type LadderOffer } from "./moving-down.ts";
 import type { CopyGivenUpCause } from "./play-start-timing.ts";
 import { isPlaybackGone, type ReopenAt } from "./reopen.ts";
 import { useServices, type PathMoves } from "./services.tsx";
-import { hasMedia, positionMs, reportVideoEvents, watchPage } from "./play-state-video-events.ts";
+import {
+  hasMedia,
+  pageReportContexts,
+  positionMs,
+  seekWhereItResumes,
+} from "./play-state-video-events.ts";
 
 // A report's sending, its answer and its numbering are the SDK's, the one sender every player's
 // reports go through (playback-assembled-once.md phase 1).
 export { sendReport, type ReportAnswer, type ReportTo } from "@orpheum/sdk";
+// The one report assembly is the player's (playback-assembled-once.md phase 2).
+export { tellUnplayable } from "@orpheum/player";
 
 /**
  * What reporting tells the page: the server's answers, its refusal for good, and that it lost the
@@ -48,12 +48,6 @@ interface Reporting {
   readonly stop: () => void;
 }
 
-/**
- * Reports a playing video's play state for the playback mediaToken names, from where it starts,
- * until the returned stop: each change, its stalls at once with the link's speed as readLinkKbps
- * measures it (D247 §2), where it is every reportEveryMs while playing, and when the page is
- * hidden. The admin's stop pauses the video and ends the reports (D243 §9).
- */
 /**
  * Tells onGivenUp where the video stood when its player gave the film's own picture up as one its
  * device cannot play (D266), for the page to ask for the playback again from there, at the twin
@@ -93,154 +87,11 @@ export function whenCopyGivenUp(
 }
 
 /**
- * Reports each quality the video's player gives up as one its device cannot play, at once (D266).
- * Returns the stopping.
+ * Reports a playing video's play state for the playback mediaToken names, from where it starts,
+ * until the returned stop: each change, its stalls at once with the link's speed as readLinkKbps
+ * measures it (D247 §2), where it is every reportEveryMs while playing, and when the page is
+ * hidden. The admin's stop pauses the video and ends the reports (D243 §9).
  */
-export function tellUnplayable(
-  video: EventTarget,
-  reporter: Pick<PlayReporter, "recordUnplayable">,
-): () => void {
-  const listener = (event: Event): void => {
-    const unplayable = unplayableOf(event);
-    if (unplayable !== undefined) {
-      reporter.recordUnplayable(unplayable, unplayable.positionMs);
-    }
-  };
-  video.addEventListener(playerFoundUnplayableEvent, listener);
-  return () => {
-    video.removeEventListener(playerFoundUnplayableEvent, listener);
-  };
-}
-
-/**
- * Sends where video is every reportEveryMs while it plays, and at once when the page is hidden, from
- * where it last held media; returns the stopping.
- */
-function reportWhilePlaying(
-  video: HTMLVideoElement,
-  reporter: PlayReporter,
-  lastPositionMs: () => number,
-): () => void {
-  const ticker = setInterval(() => {
-    if (!video.paused && hasMedia(video)) {
-      reporter.flush(positionMs(video));
-    }
-  }, reportEveryMs);
-  const flushWhenHidden = (): void => {
-    if (document.visibilityState === "hidden") {
-      reporter.flush(lastPositionMs(), true);
-    }
-  };
-  const flushOnPageHide = (): void => {
-    reporter.flush(lastPositionMs(), true);
-  };
-  document.addEventListener("visibilitychange", flushWhenHidden);
-  window.addEventListener("pagehide", flushOnPageHide);
-  return () => {
-    clearInterval(ticker);
-    document.removeEventListener("visibilitychange", flushWhenHidden);
-    window.removeEventListener("pagehide", flushOnPageHide);
-  };
-}
-
-/**
- * Reports what the video tells about its playing, at once: each stall, which may move it to a lower
- * quality (D247 §2), each quality its player gives up as unplayable here (D266), and each place it
- * keeps its position while asked to play, with what its video shows there. Returns the stopping.
- *
- * A page that has failed (hasFailed) records no stall: its player's standing still, once the page
- * shows the film could not play, is no stall of the link, yet each one reported was counted as a
- * drop of it (a film that could not be fetched reported 22 in 3 minutes, staging 2026-11-22, D533 §3).
- */
-function watchForReport(
-  video: HTMLVideoElement,
-  reporter: PlayReporter,
-  stalls: { readonly movingDown: Pick<MovingDown, "stalled">; readonly hasFailed: () => boolean },
-): () => void {
-  const { movingDown, hasFailed } = stalls;
-  const stopWatchingStalls = watchStalls(video, (stall) => {
-    if (hasFailed()) {
-      return;
-    }
-    movingDown.stalled();
-    reporter.recordStall(stall.positionMs, video);
-  });
-  const stopTellingUnplayable = tellUnplayable(video, reporter);
-  const stopWatchingStill = watchStandingStill(video, (still) => {
-    reporter.recordStandstill(still);
-  });
-  const stopWatchingPicture = watchPictureFreezes(video, {
-    onFreeze: (freeze) => {
-      reporter.recordPictureFreeze(freeze);
-    },
-  });
-  return () => {
-    stopWatchingPicture();
-    stopWatchingStill();
-    stopWatchingStalls();
-    stopTellingUnplayable();
-  };
-}
-
-/**
- * Has reporter send, with every report, what video's player says of itself: its steadiness level
- * (D352 Q2), its link's spread and its notes on its link (bandwidth-sampling-2026-10-29.md P2, P6)
- * and the frames it showed.
- */
-function reportPlayerOf(video: HTMLVideoElement, reporter: PlayReporter): void {
-  reporter.reportSteadinessWith(() => steadinessOf(video));
-  reporter.reportLinkSpreadWith(() => linkSpreadOf(video));
-  reporter.reportLinkNotesWith(() => takeLinkNotes(video));
-  reporter.reportFramesWith(() => framesShownOf(video));
-}
-
-/** What startPlayReports hands back: its reporter, where the video last held media, and the stopping. */
-interface PlayReports {
-  readonly reporter: PlayReporter;
-  readonly lastPositionMs: () => number;
-  /** Ends the reports with the last, where the video was left (recordAbandoned). */
-  readonly stop: () => void;
-}
-
-/**
- * The one way a playing video's play state is reported, a person's own play's and a Watch Together
- * viewer's alike (D191, D243 §2; the owner, 2026-12-04): each change of state with the spans it
- * closed, its stalls and what its player says of itself, where it is every reportEveryMs while
- * playing and when the page is hidden, and, at the stop, where it was left. send sends each report.
- */
-function startPlayReports(
-  video: HTMLVideoElement,
-  playback: {
-    readonly mediaToken: string;
-    readonly resumePositionMs: number;
-    readonly readLinkKbps: () => number | undefined;
-    readonly pathMoves: PathMoves | undefined;
-    readonly movingDown: Pick<MovingDown, "stalled">;
-    readonly hasFailed: () => boolean;
-  },
-  send: ConstructorParameters<typeof PlayReporter>[0],
-): PlayReports {
-  const reporter = new PlayReporter(send, reportSeqCounter(playback.mediaToken));
-  reporter.measureLinkWith(playback.readLinkKbps);
-  reportPlayerOf(video, reporter);
-  const page = watchPage(video, reporter, playback.pathMoves);
-  const videoEvents = reportVideoEvents(video, reporter, { ...playback, contexts: page.contexts });
-  const stopWatching = watchForReport(video, reporter, playback);
-  const stopTelling = reportWhilePlaying(video, reporter, videoEvents.lastPositionMs);
-  return {
-    reporter,
-    lastPositionMs: videoEvents.lastPositionMs,
-    stop: () => {
-      stopTelling();
-      stopWatching();
-      page.stop();
-      videoEvents.stop();
-      // The video may be emptied already: where it last was is where the person left it.
-      reporter.recordAbandoned(videoEvents.lastPositionMs());
-    },
-  };
-}
-
 function startReporting(
   video: HTMLVideoElement,
   playback: PlayStateOf & { readonly api: Api; readonly hasFailed: () => boolean },
@@ -258,7 +109,12 @@ function startReporting(
   const loss = watchForLoss(video, listener, () => reports.lastPositionMs());
   const reports = startPlayReports(
     video,
-    { ...playback, pathMoves: playback.pathMoves, movingDown },
+    {
+      ...playback,
+      contexts: pageReportContexts(playback.pathMoves),
+      resumeAt: seekWhereItResumes,
+      movingDown,
+    },
     async (report, options) => {
       if (isStopped) {
         return;
@@ -499,7 +355,7 @@ export function useViewerReports(
         mediaToken,
         resumePositionMs: 0,
         readLinkKbps: () => linkReader.current(),
-        pathMoves,
+        contexts: pageReportContexts(pathMoves),
         movingDown,
         hasFailed: () => false,
       },

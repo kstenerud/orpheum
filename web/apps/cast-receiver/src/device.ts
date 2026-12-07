@@ -537,12 +537,15 @@ export class CastDevice {
         fetch: reached.fetch,
         ...sound.startingSound(),
       });
-      sound.plays(this.playback);
-      // It plays, so it reports, as the Play page does (D555 §3): the core hears the film played.
+      const playing = this.playback;
+      sound.plays(playing);
+      // It plays, so it reports, as the Play page does (D555 §3): the core hears the film played,
+      // and the link's speed its player measures (playback-assembled-once.md §1.2 item 5).
       this.stopReporting = reportPlaying(this.options.api, video, {
         mediaToken: decision.mediaToken,
         startPositionMs: positionMs,
         hasFailed: () => hasFailed,
+        readLinkKbps: () => playing.estimateKbps(),
       });
       this.followTheGroup(fileId, decision, panels);
       this.upNext.plays(fileId, decision.segments ?? []);
