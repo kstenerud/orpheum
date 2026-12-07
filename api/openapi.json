@@ -5311,6 +5311,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "givenUpForLossesCount": {
+            "format": "int64",
+            "type": "integer"
+          },
           "lastMovedAt": {
             "format": "int64",
             "type": "integer"
@@ -5332,7 +5336,8 @@
           "runningCount",
           "slotCount",
           "waitingCount",
-          "brokenInvariantCount"
+          "brokenInvariantCount",
+          "givenUpForLossesCount"
         ],
         "type": "object"
       },

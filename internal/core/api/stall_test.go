@@ -96,8 +96,8 @@ func TestSubtitles_AStallIsTriedAgainAndTwoInARowAreTheTracksFailure(t *testing.
 	}
 }
 
-// A node that started again lost the measurement and the extraction it held: each is an attempt
-// like any other's failure, tried again, and never the target's, however many in a row (D248).
+// A node that started again lost the measurement and the extraction it held: each is a loss, tried
+// again at no cost of an attempt, and never the target's, however many in a row (D248, D640).
 func TestNodeWork_ItsNodeStartingAgainIsTriedAgainAndNeverTheTargetsFailure(t *testing.T) {
 	t.Parallel()
 	harness := newHarness(t)
@@ -124,8 +124,9 @@ func TestNodeWork_ItsNodeStartingAgainIsTriedAgainAndNeverTheTargetsFailure(t *t
 	}
 	for _, previousAttemptToolFailed := range []bool{false, true} {
 		for kind, run := range map[string]func(bool) error{"a measurement": measure, "an extraction": extract} {
-			if err := run(previousAttemptToolFailed); !errors.Is(err, corenodes.ErrNodeRestarted) {
-				t.Errorf("%s whose node started again ended %v; want it tried again, the work lost", kind, err)
+			if err := run(previousAttemptToolFailed); !errors.Is(err, corenodes.ErrNodeRestarted) ||
+				!jobs.IsMarkedWorkLost(err) {
+				t.Errorf("%s whose node started again ended %v; want it tried again, a loss", kind, err)
 			}
 		}
 		if ids := harness.filesToReadThrough(t); !slices.Equal(ids, []int64{1, 2}) {
@@ -135,5 +136,33 @@ func TestNodeWork_ItsNodeStartingAgainIsTriedAgainAndNeverTheTargetsFailure(t *t
 	track := harness.getBytePath(t, decided.Subtitles[0].ASSURL, user, true, "")
 	if track.status == http.StatusBadGateway {
 		t.Errorf("a track whose node lost its extraction twice: %d %s; want it not failed", track.status, track.body)
+	}
+}
+
+// The System page shows how many jobs were given up once a node lost their work five times in a
+// row, counted for the node that lost them (D640).
+func TestSystem_ShowsHowManyJobsANodeLostTooOftenWereGivenUp(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	admin := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	harness.shelveAudioStreams(t)
+	harness.nodes.commanded = make(chan nodeproto.Command, 1)
+	// The node has said its roots and a status, so the System page shows its work.
+	harness.nodes.roots, harness.nodes.held = []string{"/media"}, []nodeproto.HeldAttempt{}
+	if work := harness.system(t, admin).Body.Nodes[0].Work; work == nil || work.GivenUpForLossesCount != 0 {
+		t.Fatalf("before any job was given up the node's work = %+v; want none given up", work)
+	}
+	job := jobs.Job{ID: 95, Kind: jobs.KindReadThrough, Target: jobs.Target{FileID: 2}}
+	answer := answerAfterStall(t, harness, job, harness.readThrough.HandleReadThrough, func() {
+		// As the queue does on the fifth loss in a row, while the attempt is still held.
+		harness.exchanges.LossesGivenUp(t.Context(), 95)
+		harness.exchanges.Interrupt(t.Context(), 1, "started again")
+	})
+	if !jobs.IsMarkedWorkLost(answer) {
+		t.Fatalf("a node that started again answered job 95 with %v, want a loss", answer)
+	}
+	if work := harness.system(t, admin).Body.Nodes[0].Work; work == nil || work.GivenUpForLossesCount != 1 {
+		t.Errorf("the node's work = %+v; want the one job given up for its losses", work)
 	}
 }

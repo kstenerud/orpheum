@@ -480,6 +480,9 @@ const StalledTwice = "stalled on two attempts in a row: "
 // alone, never its item's (jobqueue.WorkLost, D640).
 func MarkWorkLost(err error) error { return jobqueue.WorkLost(err) }
 
+// IsMarkedWorkLost is whether a handler's error was marked as work its node lost.
+func IsMarkedWorkLost(err error) bool { return jobqueue.IsWorkLost(err) }
+
 // MarkPermanent marks a handler's error as one no retry can fix.
 func MarkPermanent(err error) error { return jobqueue.Permanent(err) }
 

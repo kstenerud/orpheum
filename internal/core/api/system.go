@@ -54,6 +54,9 @@ type NodeWork interface {
 	// BrokenInvariants is how many times since the core started a node held work it had not given
 	// it, or had ended (D234 §4).
 	BrokenInvariants(nodeID int64) int
+	// GivenUpForLosses is how many jobs since the core started were given up once a node lost their
+	// work jobqueue.LossesInARowGivenUp times in a row (D640).
+	GivenUpForLosses(nodeID int64) int
 }
 
 // Sized is a database that can say how large it is: store.Database, store.Cache.
@@ -147,6 +150,9 @@ type NodeWorkBody struct {
 	// BrokenInvariantCount is how many times since the server started the node held work the core
 	// had not given it, or had ended: each a fault, in the node or the core (D234 §4).
 	BrokenInvariantCount int `json:"brokenInvariantCount"`
+	// GivenUpForLossesCount is how many jobs since the server started were given up once the node
+	// lost their work five times in a row (D640).
+	GivenUpForLossesCount int `json:"givenUpForLossesCount"`
 }
 
 // OfflineBody is a root, or a disk mounted inside one, that scans have found missing, and since
@@ -558,6 +564,7 @@ func (server *Server) systemNode(
 	}
 	if body.Work != nil && dependencies.NodeWork != nil {
 		body.Work.BrokenInvariantCount = dependencies.NodeWork.BrokenInvariants(facts.NodeID)
+		body.Work.GivenUpForLossesCount = dependencies.NodeWork.GivenUpForLosses(facts.NodeID)
 	}
 	return body, nil
 }
