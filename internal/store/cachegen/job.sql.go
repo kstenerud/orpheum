@@ -301,6 +301,19 @@ func (q *Queries) InsertJob(ctx context.Context, arg InsertJobParams) (int64, er
 	return id, err
 }
 
+const isJobCancelled = `-- name: IsJobCancelled :one
+SELECT EXISTS (SELECT 1 FROM job WHERE id = ? AND state = 'cancelled')
+`
+
+// Whether a job was cancelled: its mark is its row's (node-work-design-2026-12-07 phase 2), kept
+// until the row is pruned; a job no longer kept reads as not cancelled.
+func (q *Queries) IsJobCancelled(ctx context.Context, id int64) (bool, error) {
+	row := q.db.QueryRowContext(ctx, isJobCancelled, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const listEveryOpenJob = `-- name: ListEveryOpenJob :many
 SELECT id, kind, item_id, stream_id, fetched_subtitle_id, file_id, scan_id, scan_batch_id, chunk_store_id, group_id, args_json, priority, state, destination, runnable_at,
        is_snoozed, attempt_count, last_attempt_tool_failed, progress_fraction, reason, last_failure, created_at, finished_at, assigned_until, wanted_until, waiting_on

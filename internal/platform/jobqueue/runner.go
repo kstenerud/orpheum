@@ -453,6 +453,7 @@ func (runner *Runner[T]) finish(
 	if handOff, isAssigned := errors.AsType[*assigned](answer); isAssigned {
 		return runner.assign(ctx, job, Outcome{
 			ID: job.ID, State: StateAssigned, At: handOff.until, AttemptCount: job.AttemptNumber,
+			Holder: handOff.holder,
 		}, destination, answer)
 	}
 	if parking, isParked := ParkingOf(answer); isParked {
@@ -487,11 +488,12 @@ func (runner *Runner[T]) finish(
 	return runner.retryOrFail(ctx, job, destination, answer, policy)
 }
 
-// assign records a job given to another machine assigned, and only then hands its work over, so
-// the machine's word, however soon, finds it assigned. An assignment the storage refuses for want
-// of room is kept as the job's return to the queue, at no cost of an attempt, and its work is not
-// handed over: the machine's attempt is forgotten (the overdue hook), and the job is given again
-// once there is room (D540).
+// assign records a job given to another machine assigned, with who holds its work in the same
+// write, and only then hands its work over, so the machine's word, however soon, finds it assigned.
+// An assignment the storage refuses for want of room is kept as the job's return to the queue, at
+// no cost of an attempt (D540); one it fails to write is given back. Either way its work is not
+// handed over and its machine's attempt is forgotten (the overdue hook), so nothing holds work no
+// job waits for (D2 of node-work-design-2026-12-07); the job is given again.
 func (runner *Runner[T]) assign(
 	ctx context.Context, job Job[T], outcome Outcome, destination Destination, answer error,
 ) error {
@@ -501,12 +503,11 @@ func (runner *Runner[T]) assign(
 		Destination: destination, WaitingOn: "its assignment could not be written",
 	}
 	recorded, err := runner.recordOr(ctx, outcome, instead)
-	switch recorded {
-	case writtenNow:
+	switch {
+	case recorded == writtenNow:
 		HandOver(ctx, answer)
-	case writtenLater:
+	case recorded == writtenLater, err != nil:
 		queue.tellOverdue(ctx, job.ID)
-	case writtenNever:
 	}
 	return err
 }

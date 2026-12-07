@@ -18,6 +18,12 @@
 //   - The store knows tables, not who changes them; each table has one writing package, named in
 //     schema.md's "Who writes each table", and any other package asks it (architecture map F5).
 //     Enforced by TestArch_EachTableHasOneWritingPackage.
+//   - Who holds an assigned job's work (cache.db's job_holder) is written by the queue alone, in
+//     the transaction that records the job assigned, and goes as the job leaves assigned (trigger
+//     job_au): a holder exists only while its job is assigned, and an assignment and its holder
+//     are written together or not at all (node-work-design-2026-12-07 phase 2, D2). Enforced by
+//     TestArch_OnlyTheQueueWritesWhoHoldsAJob, TestJobStorage_AnAssignmentWhoseHolderCannotBeWrittenLeavesNeither
+//     and TestJobStorage_AJobLeavingAssignedLetsItsHolderGo.
 //   - Every table of either database says what a rescan that discards what was made does with its
 //     rows (PersistentTablesInADiscard, CacheTablesInADiscard, D535 §10): kept as a person's doing,
 //     discarded as the rescan starts, by the read or by the match again, rewritten by the rescan, or

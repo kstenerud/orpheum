@@ -150,6 +150,34 @@ func applyChange(
 	return nil
 }
 
+// insertHolder keeps who holds an assigned job's work, in its assignment's transaction, so the two
+// are written together or not at all (D2 of node-work-design-2026-12-07); job_au lets it go once
+// the job is no longer assigned. An assignment not written (a job cancelled meanwhile) keeps none.
+// The one writer of job_holder (TestArch_OnlyTheQueueWritesWhoHoldsAJob).
+func insertHolder(ctx context.Context, queries *cachegen.Queries, outcome jobqueue.Outcome, written int64) error {
+	if written == 0 || outcome.Holder == nil {
+		return nil
+	}
+	holder := outcome.Holder
+	err := queries.InsertJobHolder(ctx, cachegen.InsertJobHolderParams{
+		JobID: outcome.ID, AttemptToken: holder.AttemptToken, NodeID: holder.NodeID,
+		NodeStartID: holder.NodeStartID, WorkJSON: holder.WorkJSON, SentAt: holder.SentAt.UnixMilli(),
+	})
+	if err != nil {
+		return fmt.Errorf("keep who holds job %d: %w", outcome.ID, err)
+	}
+	return nil
+}
+
+// IsCancelled is whether job id was cancelled, read from its row.
+func (jobStorage *JobStorage) IsCancelled(ctx context.Context, id int64) (bool, error) {
+	isCancelled, err := jobStorage.cache.Read().IsJobCancelled(ctx, id)
+	if err != nil {
+		return false, fmt.Errorf("read whether job %d was cancelled: %w", id, err)
+	}
+	return isCancelled, nil
+}
+
 // Cancel cancels a queued, running or assigned job, and says whether one was open.
 func (jobStorage *JobStorage) Cancel(ctx context.Context, id int64, at time.Time) (bool, error) {
 	var cancelledCount int64
@@ -369,7 +397,7 @@ func (jobStorage *JobStorage) Record(ctx context.Context, outcome jobqueue.Outco
 			if err != nil {
 				return fmt.Errorf("assign job %d: %w", outcome.ID, err)
 			}
-			return nil
+			return insertHolder(ctx, queries, outcome, written)
 		case jobqueue.StateRunning, jobqueue.StateCancelled:
 		}
 		return fmt.Errorf("job %d: an outcome cannot leave it %s", outcome.ID, outcome.State)

@@ -1457,6 +1457,11 @@ checked in Go where a job is queued (`internal/core/jobs`' `Enqueue`, against `j
 new kind no longer changes this schema nor discards every cache.db (the code audit of 2026-11-21,
 finding 2); and gave a job its `group_id`, a season of an aired ordering, the target of
 `find_repeats`, which had been aimed at one of the season's files (the owner, 2026-11-21).
+Version 61 replaced `node_attempt` with `job_holder`, who holds an assigned job's work, one row
+per job: the queue writes it in the transaction that records the job assigned, and trigger
+`job_au` deletes it once the job leaves `assigned`, so a holder exists only while its job is
+assigned. It keeps no kind and no priority, which the job's row has: a core that starts again
+takes a played run back at a play's priority (node-work-design-2026-12-07, phase 2: D1, D2).
 
 ```sql
 CREATE TABLE job (                                         -- the one work queue (D193)
@@ -1572,10 +1577,9 @@ CREATE TABLE art_served (                                  -- D212 section 6: re
   source_sha256_hex TEXT PRIMARY KEY,     -- an image's directory under cache/art/
   last_served_epoch_day INTEGER NOT NULL  -- days since the Unix epoch it was last served
 ) WITHOUT ROWID;
-CREATE TABLE node_attempt (                                -- D234 section 7: work given to a node
-  attempt_token TEXT PRIMARY KEY,        -- made for this sending; every result names it (D238 section 2)
-  job_id      INTEGER NOT NULL,          -- the assigned job it is an attempt at; resolving it forgets this
-  job_kind    TEXT NOT NULL,             -- the job's kind, whose answers resolve it
+CREATE TABLE job_holder (                                  -- D234 section 7: who holds an assigned job's work
+  job_id      INTEGER PRIMARY KEY REFERENCES job(id) ON DELETE CASCADE,
+  attempt_token TEXT NOT NULL UNIQUE,    -- made for this sending; every result names it (D238 section 2)
   node_id     INTEGER NOT NULL,          -- persistent.db's node it was sent to
   -- The start of that node it was given to, as its hello named it: a hello naming another start
   -- is a node that started again and lost it, whether or not the core restarted too (D238 section 3).
@@ -1583,7 +1587,10 @@ CREATE TABLE node_attempt (                                -- D234 section 7: wo
   work_json   TEXT NOT NULL,             -- JSON: the work as sent, without the bytes it carried
   sent_at     INTEGER NOT NULL
 );
-CREATE INDEX node_attempt_job ON node_attempt(job_id);
+CREATE TRIGGER job_au AFTER UPDATE OF state ON job WHEN NEW.state <> 'assigned'
+BEGIN
+  DELETE FROM job_holder WHERE job_id = NEW.id;
+END;
 
 -- What the core and each node used of their machines each minute, beside what they did
 -- (toolkit.md): kept a month, read by the System page. It was in persistent.db until step 0070
@@ -1740,9 +1747,9 @@ second writer, or on a writer this table does not name. A table no package write
 | `art_served` | cache.db | `internal/core/artwork` | |
 | `chunk_store` | cache.db | `internal/core/chunks` | made on a store's first run; its make_chunks jobs target it (D247 §10) |
 | `job` | cache.db | `internal/store` | the job queue's storage, `JobStorage`, which `internal/platform/jobqueue` drives and `internal/core/jobs` uses (D231 §2) |
+| `job_holder` | cache.db | `internal/store` | who holds an assigned job's work, by its attempt token, written with the assignment by `JobStorage` alone (D234 §7; `TestArch_OnlyTheQueueWritesWhoHoldsAJob`) |
 | `match_candidate` | cache.db | `internal/core/identify` | |
 | `node_run_speed` | cache.db | `internal/core/chunks` | each node's last fair runs of a quality, by its FFmpeg, encoder and recipe, the film's kind and the quality, which judge a start once three are kept (start-quality-by-node-speed.md §3) |
-| `node_attempt` | cache.db | `internal/core/nodes` | each job given to a node, by its attempt token (D234 §7) |
 | `rescan` | cache.db | `internal/core/identify` | an admin's rescan in progress, from its request to its end (D357) |
 | `rematch` | cache.db | `internal/core/identify` | each film and series a rescan matches again, with what its files say (D357) |
 | `rescan_given_up` | cache.db | `internal/core/identify` | a library whose rescan gave up, listed on Needs attention until a later rescan of it finishes (the owner, 2026-11-13) |

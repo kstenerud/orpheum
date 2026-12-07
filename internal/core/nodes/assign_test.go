@@ -15,7 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/nodes/nodestest"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/jobqueue"
-	"github.com/kstenerud/orpheum/internal/store/cachegen"
+	"github.com/kstenerud/orpheum/internal/store/storetest"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
@@ -55,7 +55,27 @@ func assignedRun(resolved answers, cancelled chan<- nodes.Attempt) nodes.Assigne
 // assign gives job 7's run of chunks to node 1, and returns the command the node was sent.
 func (bench exchangeBench) assign(t *testing.T) nodeproto.Command {
 	t.Helper()
-	err := bench.exchanges.Assign(t.Context(), 1, jobs.Job{ID: 7, Kind: jobs.KindMakeChunks}, runCommand)
+	command, answer := bench.assignJob(t, 7)
+	if !jobqueue.IsAssigned(answer) {
+		t.Fatalf("job 7 was answered %v, want it assigned", answer)
+	}
+	return command
+}
+
+// assignHeld gives job id's run of chunks to node 1, recorded in cache.db with who holds it as the
+// queue's runner records it, and returns the command the node was sent.
+func (bench exchangeBench) assignHeld(t *testing.T, id int64) nodeproto.Command {
+	t.Helper()
+	command, answer := bench.assignJob(t, id)
+	storetest.HoldJob(t, bench.cache, id, jobs.KindMakeChunks, 0, answer)
+	return command
+}
+
+// assignJob gives job id's run of chunks to node 1, and returns the command the node was sent and
+// the answer the job's runner was given.
+func (bench exchangeBench) assignJob(t *testing.T, id int64) (nodeproto.Command, error) {
+	t.Helper()
+	err := bench.exchanges.Assign(t.Context(), 1, jobs.Job{ID: id, Kind: jobs.KindMakeChunks}, runCommand)
 	if !jobqueue.IsAssigned(err) {
 		t.Fatalf("Assign answered %v, want the job assigned", err)
 	}
@@ -63,21 +83,23 @@ func (bench exchangeBench) assign(t *testing.T) nodeproto.Command {
 		t.Fatal("the node was sent the work before its job was recorded assigned")
 	}
 	jobqueue.HandOver(t.Context(), err) // as the runner does, once it recorded the job assigned
-	return testutil.Receive(t, bench.sender.sent, "the run's command")
+	return testutil.Receive(t, bench.sender.sent, "the run's command"), err
 }
 
-// A job given to a node is assigned, its attempt kept in cache.db before the command is sent; the
-// node's word on how it ended resolves it, with its kind's answer, and the attempt is forgotten
+// A job given to a node is assigned, who holds its attempt given to the runner to keep in cache.db
+// with the job's assignment, before the command is sent; the node's word on how it ended resolves
+// it, with its kind's answer, and the attempt is forgotten: a second word on it resolves nothing
 // (D234 §7).
 func TestAssign_AJobGivenToANodeIsResolvedByItsWordAndForgotten(t *testing.T) {
 	t.Parallel()
 	bench := newExchanges(t)
-	resolved := make(answers, 1)
+	resolved := make(answers, 2)
 	bench.exchanges.Handle(jobs.KindMakeChunks, assignedRun(resolved, nil))
-	sent := bench.assign(t)
-	if kept, err := bench.cache.Read().ListNodeAttempts(t.Context()); err != nil || len(kept) != 1 ||
-		kept[0].AttemptToken != sent.AttemptToken || kept[0].JobID != 7 || kept[0].NodeID != 1 {
-		t.Fatalf("cache.db keeps %+v, %v; want job 7's attempt on node 1", kept, err)
+	sent, assigned := bench.assignJob(t, 7)
+	if holder, isHeld := jobqueue.HolderOf(assigned); !isHeld || holder.AttemptToken != sent.AttemptToken ||
+		holder.NodeID != 1 || holder.NodeStartID != "first start" {
+		t.Fatalf("the runner was given the holder %+v (%v); want job 7's attempt on node 1's first start", holder,
+			isHeld)
 	}
 	failed := nodeproto.Result{JobID: 7, AttemptToken: sent.AttemptToken, MakeChunks: &nodeproto.MakeChunksReport{
 		State: nodeproto.RunFailed,
@@ -87,8 +109,19 @@ func TestAssign_AJobGivenToANodeIsResolvedByItsWordAndForgotten(t *testing.T) {
 	if answer == nil || answer.Error() != "the node said failed" {
 		t.Errorf("job 7 was resolved with %v, want its kind's answer to the node's word", answer)
 	}
-	if kept, err := bench.cache.Read().ListNodeAttempts(t.Context()); err != nil || len(kept) != 0 {
-		t.Errorf("cache.db keeps %+v, %v once job 7 was resolved; want nothing", kept, err)
+	deliver(t, bench.exchanges, 1, failed)
+	if isResolved, again := receivedAlready(resolved); isResolved {
+		t.Errorf("job 7, once resolved, was resolved again with %v; want its attempt forgotten", again)
+	}
+}
+
+// receivedAlready is whether resolved holds an answer now, without waiting, and the answer.
+func receivedAlready(resolved answers) (bool, error) {
+	select {
+	case answer := <-resolved:
+		return true, answer
+	default:
+		return false, nil
 	}
 }
 
@@ -131,7 +164,7 @@ func TestAssign_ANodesCrashOnAJobIsAnAttemptsFailureAndNotItsKinds(t *testing.T)
 func TestLoad_AnAttemptKeptThroughARestartIsResolvedByItsNodesWord(t *testing.T) {
 	t.Parallel()
 	bench := newExchanges(t)
-	sent := bench.assign(t)
+	sent := bench.assignHeld(t, 7)
 	restarted := nodestest.NewExchanges(t, nodes.ExchangeParts{
 		Sender: bench.sender, Rooms: bench.sender, Clock: bench.now, Cache: bench.cache,
 	})
@@ -156,9 +189,9 @@ func TestLoad_AnAttemptKeptThroughARestartIsResolvedByItsNodesWord(t *testing.T)
 func TestLoad_AnAttemptKeptThroughARestartKeepsTheStartOfItsNode(t *testing.T) {
 	t.Parallel()
 	bench := newExchanges(t)
-	bench.assign(t)
-	second := bench.assign(t)
-	if kept, err := bench.cache.Read().ListNodeAttempts(t.Context()); err != nil || len(kept) != 2 ||
+	bench.assignHeld(t, 7)
+	second := bench.assignHeld(t, 8)
+	if kept, err := bench.cache.Read().ListJobHolders(t.Context()); err != nil || len(kept) != 2 ||
 		kept[0].NodeStartID != "first start" || kept[1].NodeStartID != "first start" {
 		t.Fatalf("cache.db keeps %+v, %v; want each attempt with its node's start", kept, err)
 	}
@@ -176,7 +209,7 @@ func TestLoad_AnAttemptKeptThroughARestartKeepsTheStartOfItsNode(t *testing.T) {
 		t.Fatalf("a hello from the start the work was given to resolved it with %v; want it held", answer)
 	default:
 	}
-	held := []nodeproto.HeldAttempt{{JobID: 7, AttemptToken: second.AttemptToken, State: nodeproto.HeldRunning}}
+	held := []nodeproto.HeldAttempt{{JobID: 8, AttemptToken: second.AttemptToken, State: nodeproto.HeldRunning}}
 	restarted.Reconcile(t.Context(), 1, held, nil)
 	if lost := testutil.Receive(t, resolved, "the lost attempt's answer"); !errors.Is(lost, nodes.ErrWorkLost) ||
 		errors.Is(lost, nodes.ErrNodeRestarted) {
@@ -197,31 +230,26 @@ func TestLoad_AnAttemptKeptThroughARestartKeepsTheStartOfItsNode(t *testing.T) {
 
 // A kept attempt whose work no longer reads as this core's, a field whose type an upgrade changed, is forgotten,
 // and the core starts all the same with the others: one such row stopped every start until cache.db's
-// attempts were cleared (the queue audit, 2026-11-23). Its job fails when its time runs out.
+// attempts were cleared (the queue audit, 2026-11-23). Its job fails when its time runs out, and its
+// holder goes with the job's assignment.
 func TestLoad_AnAttemptWhoseWorkNoLongerReadsIsForgottenAndTheRestAreLoaded(t *testing.T) {
 	t.Parallel()
 	bench := newExchanges(t)
-	kept := bench.assign(t)
+	kept := bench.assignHeld(t, 7)
 	ctx := t.Context()
-	err := bench.cache.Write(ctx, func(queries *cachegen.Queries) error {
-		return queries.InsertNodeAttempt(ctx, cachegen.InsertNodeAttemptParams{
-			AttemptToken: "0123456789abcdef0123456789abcdef", JobID: 8, JobKind: string(jobs.KindMakeChunks),
-			NodeID: 1, NodeStartID: "first start",
-			WorkJSON: `{"type":"makeChunks","makeChunks":"an object before an upgrade"}`,
-		})
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	storetest.HoldJob(t, bench.cache, 8, jobs.KindMakeChunks, 0, jobqueue.AssignTo(bench.now.Now(), jobqueue.Holder{
+		AttemptToken: "0123456789abcdef0123456789abcdef", NodeID: 1, NodeStartID: "first start",
+		WorkJSON: `{"type":"makeChunks","makeChunks":"an object before an upgrade"}`, SentAt: bench.now.Now(),
+	}, func(context.Context) {}))
 	restarted := nodestest.NewExchanges(t, nodes.ExchangeParts{
 		Sender: bench.sender, Rooms: bench.sender, Clock: bench.now, Cache: bench.cache,
 	})
 	if err := restarted.Load(ctx); err != nil {
 		t.Fatalf("Load = %v; want the core to start, the unreadable attempt forgotten", err)
 	}
-	if rows, err := bench.cache.Read().ListNodeAttempts(ctx); err != nil || len(rows) != 1 ||
+	if rows, err := bench.cache.Read().ListJobHolders(ctx); err != nil || len(rows) != 2 ||
 		rows[0].AttemptToken != kept.AttemptToken {
-		t.Errorf("cache.db keeps %+v, %v; want only job 7's readable attempt", rows, err)
+		t.Errorf("cache.db keeps %+v, %v; want both jobs' holders, job 8's until its time runs out", rows, err)
 	}
 	resolved := make(answers, 1)
 	restarted.Handle(jobs.KindMakeChunks, assignedRun(resolved, nil))
@@ -235,13 +263,15 @@ func TestLoad_AnAttemptWhoseWorkNoLongerReadsIsForgottenAndTheRestAreLoaded(t *t
 
 // An attempt whose kind no assignee resolves, a kind this core no longer runs, is forgotten once the
 // assignees are named, and its node told to stop: kept, it was never resolved, and filled its node's
-// window for good (the queue audit, 2026-11-23).
+// window for good (the queue audit, 2026-11-23). Its holder in cache.db goes with its job's
+// assignment, when the job's time runs out, or with a discard of cache.db.
 func TestWatch_AnAttemptWhoseKindNoAssigneeResolvesIsForgottenAndItsNodeToldToStop(t *testing.T) {
 	t.Parallel()
 	bench := newExchanges(t)
 	ctx := t.Context()
 	bench.exchanges.Handle(jobs.KindMakeChunks, assignedRun(make(answers, 1), nil))
 	err := bench.exchanges.Assign(ctx, 1, jobs.Job{ID: 7, Kind: jobs.Kind("retired_in_an_upgrade")}, runCommand)
+	storetest.HoldJob(t, bench.cache, 7, "retired_in_an_upgrade", 0, err)
 	jobqueue.HandOver(ctx, err)
 	sent := testutil.Receive(t, bench.sender.sent, "the work's command")
 	tick := make(chan time.Time)
@@ -249,8 +279,8 @@ func TestWatch_AnAttemptWhoseKindNoAssigneeResolvesIsForgottenAndItsNodeToldToSt
 	tick <- time.Time{}
 	bench.wantToldToStop(t, sent)
 	tick <- time.Time{} // taken once the first tick's work is done
-	if rows, err := bench.cache.Read().ListNodeAttempts(ctx); err != nil || len(rows) != 0 {
-		t.Errorf("cache.db keeps %+v, %v; want the attempt no kind resolves forgotten", rows, err)
+	if rows, err := bench.cache.Read().ListJobHolders(ctx); err != nil || len(rows) != 1 {
+		t.Errorf("cache.db keeps %+v, %v; want the job's holder kept until its assignment ends", rows, err)
 	}
 	if !strings.Contains(bench.logged.String(), `"level":"WARN"`) {
 		t.Errorf("logged %s; want a warning naming the attempt forgotten", bench.logged)

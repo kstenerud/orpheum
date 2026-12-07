@@ -29,6 +29,14 @@ type bumpBench struct {
 	resolved answers
 	sent     map[int64]nodeproto.Command
 	stops    []nodeproto.Command
+	// given are the jobs given to the node, by id, with the answers their runners were given.
+	given map[int64]givenJob
+}
+
+// givenJob is a job given to the node and the answer its runner was given.
+type givenJob struct {
+	job    jobs.Job
+	answer error
 }
 
 func newBumpBench(t *testing.T) *bumpBench {
@@ -50,10 +58,15 @@ func newBumpBench(t *testing.T) *bumpBench {
 // sent before it, a stop or a hold-back, is kept in stops.
 func (bench *bumpBench) assign(id int64, kind jobs.Kind, priority int64, command nodeproto.Command) error {
 	bench.t.Helper()
-	answer := bench.exchanges.Assign(bench.t.Context(), 1, jobs.Job{ID: id, Kind: kind, Priority: priority}, command)
+	job := jobs.Job{ID: id, Kind: kind, Priority: priority}
+	answer := bench.exchanges.Assign(bench.t.Context(), 1, job, command)
 	if !jobqueue.IsAssigned(answer) {
 		return answer
 	}
+	if bench.given == nil {
+		bench.given = map[int64]givenJob{}
+	}
+	bench.given[id] = givenJob{job: job, answer: answer}
 	jobqueue.HandOver(bench.t.Context(), answer)
 	for {
 		told := testutil.Receive(bench.t, bench.sender.sent, "the command")

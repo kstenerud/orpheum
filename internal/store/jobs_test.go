@@ -14,13 +14,15 @@ import (
 var jobStart = time.UnixMilli(1_790_000_000_000)
 
 type jobStorageFixture struct {
-	t    *testing.T
-	jobs *JobStorage
+	t     *testing.T
+	cache *Cache
+	jobs  *JobStorage
 }
 
 func newJobStorageFixture(t *testing.T) jobStorageFixture {
 	t.Helper()
-	return jobStorageFixture{t: t, jobs: openCacheAt(t, filepath.Join(t.TempDir(), "cache.db")).Jobs()}
+	cache := openCacheAt(t, filepath.Join(t.TempDir(), "cache.db"))
+	return jobStorageFixture{t: t, cache: cache, jobs: cache.Jobs()}
 }
 
 // insert queues a job, and returns the open jobs its plan was shown.

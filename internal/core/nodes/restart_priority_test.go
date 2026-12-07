@@ -3,6 +3,7 @@
 package nodes_test
 
 import (
+	"maps"
 	"slices"
 	"testing"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/nodes/nodestest"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/jobqueue"
+	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
 // playedRunOf is a played film's run of chunks under /media: it reads tank.
@@ -23,9 +25,14 @@ func playedRunOf() nodeproto.Command {
 }
 
 // restart gives the bench a core that started again over the same cache.db: its exchanges load the
-// attempts kept there, and resolve read-throughs and examinings as before.
+// attempts kept there, each job given recorded assigned with its holder as the queue's runner records
+// it, and resolve read-throughs and examinings as before.
 func (bench *bumpBench) restart() {
 	bench.t.Helper()
+	for _, id := range slices.Sorted(maps.Keys(bench.given)) { // HoldJob takes the cache's next id
+		given := bench.given[id]
+		storetest.HoldJob(bench.t, bench.cache, id, given.job.Kind, given.job.Priority, given.answer)
+	}
 	restarted := nodestest.NewExchanges(bench.t, nodes.ExchangeParts{
 		Sender: bench.sender, Rooms: bench.sender, Clock: bench.now, Cache: bench.cache,
 	})
@@ -56,13 +63,12 @@ func tankFullBesideAPlay(t *testing.T) *bumpBench {
 	return bench
 }
 
-// A core that started again loads the attempts its nodes hold from cache.db without their priority,
-// which it keeps none of: a played film's run comes back at 0, the background's, as the read-through
-// beside it does, so work of a higher tier takes the room of the newer of the two, the played run,
-// where the same core before its restart chose the read-through
-// (D1 of node-work-design-2026-12-07, awaiting its phase 2: the core and the node then disagree, the
-// node protecting the played run, which yields to none). This pins today's behaviour.
-func TestAssign_AfterACoreRestartAPlayedRunIsBumpedAsBackgroundWork(t *testing.T) {
+// A core that started again loads the attempts its nodes hold from cache.db at their jobs' priority,
+// read from each job's row: a played film's run comes back at a play's, so work of a higher tier
+// takes the room of the read-through beside it, as the same core before its restart chose (D1 of
+// node-work-design-2026-12-07, phase 2). Before, the attempt kept no priority and came back at 0,
+// the background's, and the played run's room was taken, the core and the node then disagreeing.
+func TestAssign_AfterACoreRestartAPlayedRunKeepsAPlaysPriority(t *testing.T) {
 	t.Parallel()
 	before := tankFullBesideAPlay(t)
 	answer := before.assign(3, jobs.KindExamine, jobs.PriorityBackground, examineOf())
@@ -77,9 +83,9 @@ func TestAssign_AfterACoreRestartAPlayedRunIsBumpedAsBackgroundWork(t *testing.T
 		t.Fatalf("an examining on full tank after a restart was answered %v; want it given in another's place",
 			answer)
 	}
-	played := after.sent[2].AttemptToken
-	if took := after.sent[3].TakesRoomOf; !slices.Equal(took, []string{played}) {
-		t.Errorf("after a restart the examining takes the room of %v; today it takes the played run's, %s "+
-			"(D1, awaiting phase 2)", took, played)
+	readThrough := after.sent[1].AttemptToken
+	if took := after.sent[3].TakesRoomOf; !slices.Equal(took, []string{readThrough}) {
+		t.Errorf("after a restart the examining takes the room of %v; want the read-through's, %s, the played "+
+			"run kept at a play's priority (D1)", took, readThrough)
 	}
 }

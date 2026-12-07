@@ -16,7 +16,9 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings/settingstest"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
+	"github.com/kstenerud/orpheum/internal/platform/jobqueue"
 	"github.com/kstenerud/orpheum/internal/platform/jobqueue/jobqueuetest"
+	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 	"github.com/kstenerud/orpheum/internal/testutil"
@@ -71,15 +73,12 @@ func TestDemoteUnwantedEvery_IsAtMostHalfTheShortestPlayPriorityKept(t *testing.
 func TestReportedProgressOf_IsWhereTheNodeHoldingAJobsWorkLastSaidItIs(t *testing.T) {
 	t.Parallel()
 	cache := storetest.OpenCache(t)
-	err := cache.Write(t.Context(), func(queries *cachegen.Queries) error {
-		return queries.InsertNodeAttempt(t.Context(), cachegen.InsertNodeAttemptParams{
-			AttemptToken: "attempt-7", JobID: 7, JobKind: string(jobs.KindReadThrough), NodeID: 1,
-			WorkJSON: `{"type":"readThrough"}`, SentAt: 1,
-		})
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	storetest.HoldJob(t, cache, 7, jobs.KindReadThrough, 0, jobs.AssignTo(time.UnixMilli(1).Add(time.Hour),
+		jobqueue.Holder{
+			AttemptToken: "attempt-7", NodeID: 1, WorkJSON: `{"type":"readThrough"}`, SentAt: time.UnixMilli(1),
+		},
+		func(context.Context) {}))
+	wantHeldBy(t, cache, 7, "attempt-7")
 	exchanges := nodestest.NewExchanges(t, nodes.ExchangeParts{
 		Clock: clocktest.NewFake(time.Date(2026, 10, 2, 12, 0, 0, 0, time.UTC)), Cache: cache,
 	})
@@ -94,6 +93,18 @@ func TestReportedProgressOf_IsWhereTheNodeHoldingAJobsWorkLastSaidItIs(t *testin
 		[]nodeproto.HeldAttempt{{JobID: 7, AttemptToken: "attempt-7", State: nodeproto.HeldPaused}}, nil)
 	if word, isSaid := words(7); !isSaid || word != "paused" {
 		t.Errorf("once its node's status listed job 7 paused, its word is %q (%v), want paused", word, isSaid)
+	}
+}
+
+// wantHeldBy checks that cache.db holds job id alone, by the attempt token.
+func wantHeldBy(t *testing.T, cache *store.Cache, id int64, token string) {
+	t.Helper()
+	held, err := cache.Read().ListJobHolders(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(held) != 1 || held[0].JobID != id || held[0].AttemptToken != token {
+		t.Fatalf("cache.db holds %+v; want job %d held by %s", held, id, token)
 	}
 }
 
@@ -135,7 +146,9 @@ func TestDemoteUnwanted_APlaysJobNoOneWaitsForFallsAndItsNodeIsTold(t *testing.T
 		t.Fatal(err)
 	}
 	runner := queue.NewRunner(jobs.KindReadThrough, func(context.Context, jobs.Job) error {
-		return jobs.Assign(now.Now().Add(time.Hour))
+		return jobs.AssignTo(now.Now().Add(time.Hour), jobqueue.Holder{
+			AttemptToken: "attempt", NodeID: 1, WorkJSON: `{"type":"readThrough"}`, SentAt: time.UnixMilli(1),
+		}, func(context.Context) {})
 	})
 	if err := runner.RunDue(t.Context()); err != nil {
 		t.Fatal(err)
@@ -145,15 +158,7 @@ func TestDemoteUnwanted_APlaysJobNoOneWaitsForFallsAndItsNodeIsTold(t *testing.T
 		t.Fatalf("the jobs are %+v (%v), want the one measurement", listed, err)
 	}
 	job := listed[0].ID
-	err = cache.Write(t.Context(), func(queries *cachegen.Queries) error {
-		return queries.InsertNodeAttempt(t.Context(), cachegen.InsertNodeAttemptParams{
-			AttemptToken: "attempt", JobID: job, JobKind: string(jobs.KindReadThrough), NodeID: 1,
-			WorkJSON: `{"type":"readThrough"}`, SentAt: 1,
-		})
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	wantHeldBy(t, cache, job, "attempt") // the runner's assignment, written with its holder
 	told := toldSender{told: make(chan nodeproto.Command, 1)}
 	exchanges := nodestest.NewExchanges(t, nodes.ExchangeParts{
 		Sender: told, Rooms: told, Clock: now, Logger: logger, Cache: cache, Settings: config, MaxSilence: time.Hour,

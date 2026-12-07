@@ -236,3 +236,8 @@ SELECT id, file_id, priority, state, args_json, progress_fraction
 FROM job
 WHERE kind = 'read_through' AND state IN ('queued', 'running', 'assigned') AND file_id IS NOT NULL
 ORDER BY id;
+
+-- name: IsJobCancelled :one
+-- Whether a job was cancelled: its mark is its row's (node-work-design-2026-12-07 phase 2), kept
+-- until the row is pruned; a job no longer kept reads as not cancelled.
+SELECT EXISTS (SELECT 1 FROM job WHERE id = ? AND state = 'cancelled');

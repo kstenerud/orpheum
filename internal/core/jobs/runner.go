@@ -88,10 +88,11 @@ func Assign(until time.Time) error { return jobqueue.Assign(until) }
 // priority's queue at no cost of an attempt (jobqueue.Bump, D255 §2).
 func Bump(err error) error { return jobqueue.Bump(err) }
 
-// AssignThen is Assign, then is done once the job is recorded assigned: the work handed to its node,
-// so the node's word, however soon it comes, finds the job assigned.
-func AssignThen(until time.Time, then func(ctx context.Context)) error {
-	return jobqueue.AssignThen(until, then)
+// AssignTo is Assign, naming who holds the work, written with the job's assignment in one write;
+// then is done once it is: the work handed to its node, so the node's word, however soon it comes,
+// finds the job assigned (jobqueue.AssignTo).
+func AssignTo(until time.Time, holder jobqueue.Holder, then func(ctx context.Context)) error {
+	return jobqueue.AssignTo(until, holder, then)
 }
 
 // IsAssigned is whether a handler's answer gives its job to a node (Assign).

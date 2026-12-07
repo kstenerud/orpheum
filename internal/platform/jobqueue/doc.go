@@ -116,11 +116,13 @@
 //     An assigned job counts as running for a request and a cancel, and a restart leaves it with
 //     its node (D234 §7). ResolveBy decides the outcome from the job as assigned, and a cancel is
 //     told to the queue's cancel hook (OnCancel), so the node can be told to stop. Work given with
-//     AssignThen is handed over only once its job is recorded assigned, so the node's word, however
-//     soon, finds it assigned; an assignment the storage refuses for want of room hands nothing
-//     over, tells the overdue hook (OnOverdue) and gives the job again once there is room (D540
-//     §5). TestAssignThen_HandsTheWorkOverOnceTheJobIsRecordedAssigned,
+//     AssignTo is handed over only once its job is recorded assigned, with who holds it (Holder) in
+//     the same write, so the node's word, however soon, finds it assigned; an assignment the
+//     storage refuses for want of room, or fails to write, hands nothing over and tells the
+//     overdue hook (OnOverdue), and the job is given again (D540 §5; D2 of
+//     node-work-design-2026-12-07). TestAssignTo_HandsTheWorkOverOnceTheJobIsRecordedAssigned,
 //     TestRunDue_AnAssignmentTheStorageCannotWriteHandsNoWorkOver,
+//     TestRunDue_AnAssignmentWhoseWriteFailsForgetsItsAttemptAndHandsNothingOver,
 //     TestResolveBy_DecidesFromTheJobAndACancelIsHeardByTheHook,
 //     TestAssign_AJobGivenToANodeFreesItsRunnerAndItsOutcomeIsTakenOnce,
 //     TestResolve_TakesTheNodesOutcomeAsAHandlersAnswer,

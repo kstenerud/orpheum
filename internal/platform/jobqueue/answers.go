@@ -43,13 +43,15 @@ func ParkingOf(answer error) (Parking, bool) {
 // has run out, and that is its own failure.
 func Assign(until time.Time) error { return &assigned{until: until} }
 
-// AssignThen is Assign, with what to do once the job is recorded assigned: hand the work over, so the
-// machine's word, however soon it comes, finds the job assigned (HandOver).
-func AssignThen(until time.Time, then func(ctx context.Context)) error {
-	return &assigned{until: until, then: then}
+// AssignTo is Assign, naming who holds the work, recorded with the job's assignment in one write, and
+// what to do once it is: hand the work over, so the machine's word, however soon it comes, finds the
+// job assigned (HandOver). An assignment that is not written hands nothing over, and leaves no holder
+// (node-work-design-2026-12-07, phase 2).
+func AssignTo(until time.Time, holder Holder, then func(ctx context.Context)) error {
+	return &assigned{until: until, holder: &holder, then: then}
 }
 
-// HandOver does what an AssignThen answer does once its job is recorded assigned; any other answer does
+// HandOver does what an AssignTo answer does once its job is recorded assigned; any other answer does
 // nothing. The runner calls it, and so does a test that runs a handler by itself.
 func HandOver(ctx context.Context, answer error) {
 	if handOff, isAssigned := errors.AsType[*assigned](answer); isAssigned && handOff.then != nil {
@@ -63,9 +65,20 @@ func IsAssigned(answer error) bool {
 	return errors.As(answer, &handOff)
 }
 
+// HolderOf is who holds the work an AssignTo answer gives, and whether it names one: what the runner
+// writes with the job's assignment, and what a test standing in for the runner writes.
+func HolderOf(answer error) (Holder, bool) {
+	var handOff *assigned
+	if !errors.As(answer, &handOff) || handOff.holder == nil {
+		return Holder{}, false
+	}
+	return *handOff.holder, true
+}
+
 type assigned struct {
-	until time.Time
-	then  func(ctx context.Context)
+	until  time.Time
+	holder *Holder
+	then   func(ctx context.Context)
 }
 
 func (handOff *assigned) Error() string {

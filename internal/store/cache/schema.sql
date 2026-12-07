@@ -6,7 +6,7 @@
 -- A job's kind is checked in Go where a job is written (internal/core/jobs' Enqueue, against
 -- jobs.Kinds()), not by a CHECK here, since version 54: a new kind changes nothing here, so it
 -- discards no cache (the code audit of 2026-11-21, finding 2).
--- cache schema version 60
+-- cache schema version 61
 
 CREATE TABLE job (                                         -- the one work queue (D193)
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -199,10 +199,15 @@ CREATE TABLE chunk_store (                                 -- D247 section 10: o
   UNIQUE (source_file, stream, store_key)
 ) STRICT;
 
-CREATE TABLE node_attempt (                                -- D234 section 7: work given to a node
-  attempt_token TEXT PRIMARY KEY,        -- made for this sending; every result names it (D238 section 2)
-  job_id      INTEGER NOT NULL,          -- the assigned job it is an attempt at; resolving it forgets this
-  job_kind    TEXT NOT NULL,             -- the job's kind, whose answers resolve it
+-- Who holds an assigned job's work (D234 section 7, node-work-design-2026-12-07 phase 2): the
+-- node's attempt at it, by its token, so the node's word on it resolves the job, after a restart
+-- too. Written by the queue alone, in the one statement's transaction that records the job
+-- assigned (TestArch_OnlyTheQueueWritesWhoHoldsAJob), and gone once the job is no longer
+-- assigned (job_au): a holder exists only while its job is assigned. Its kind and
+-- priority are the job's, read from its row.
+CREATE TABLE job_holder (
+  job_id      INTEGER PRIMARY KEY REFERENCES job(id) ON DELETE CASCADE,
+  attempt_token TEXT NOT NULL UNIQUE,    -- made for this sending; every result names it (D238 section 2)
   node_id     INTEGER NOT NULL,          -- persistent.db's node it was sent to
   -- The start of that node it was given to, as its hello named it: a hello naming another start
   -- is a node that started again and lost it, whether or not the core restarted too (D238 section 3).
@@ -210,7 +215,10 @@ CREATE TABLE node_attempt (                                -- D234 section 7: wo
   work_json   TEXT NOT NULL,             -- JSON: the work as sent, without the bytes it carried
   sent_at     INTEGER NOT NULL
 ) STRICT;
-CREATE INDEX node_attempt_job ON node_attempt(job_id);
+CREATE TRIGGER job_au AFTER UPDATE OF state ON job WHEN NEW.state <> 'assigned'
+BEGIN
+  DELETE FROM job_holder WHERE job_id = NEW.id;
+END;
 
 -- Telemetry, written every minute or at each player's word: here, not in persistent.db, so the
 -- hourly backup can skip a persistent.db nothing changed (sql.md section 13, M8; D426 section 9).

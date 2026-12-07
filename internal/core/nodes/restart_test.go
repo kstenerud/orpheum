@@ -95,6 +95,7 @@ func TestHello_ANodeThatStartedAgainWithTheCoreInterruptsTheWorkItsLastStartWasG
 	if !jobqueue.IsAssigned(assigned) {
 		t.Fatalf("Assign answered %v, want job 7 assigned", assigned)
 	}
+	storetest.HoldJob(t, cache, 7, jobs.KindMakeChunks, 0, assigned)
 	jobqueue.HandOver(t.Context(), assigned)
 
 	coreAlone := startCore(t, restartedFixture(t, before.fixture), cache)
@@ -122,7 +123,10 @@ func TestHello_ANodeThatStartedAgainWithTheCoreInterruptsTheWorkItsLastStartWasG
 		strings.Contains(after.logged.String(), "a broken invariant") {
 		t.Errorf("%d broken invariants counted, logged %s; want none: a restart is not one", count, after.logged)
 	}
-	if kept, err := cache.Read().ListNodeAttempts(t.Context()); err != nil || len(kept) != 0 {
-		t.Errorf("cache.db keeps %+v, %v; want job 7's attempt forgotten", kept, err)
+	after.exchanges.mutex.Lock()
+	held := len(after.exchanges.attempts)
+	after.exchanges.mutex.Unlock()
+	if held != 0 {
+		t.Errorf("the restarted core's exchanges hold %d attempts; want job 7's forgotten", held)
 	}
 }

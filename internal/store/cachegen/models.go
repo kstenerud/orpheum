@@ -57,16 +57,6 @@ type MatchCandidate struct {
 	Votes              *int64
 }
 
-type NodeAttempt struct {
-	AttemptToken string
-	JobID        int64
-	JobKind      string
-	NodeID       int64
-	NodeStartID  string
-	WorkJSON     string
-	SentAt       int64
-}
-
 type Rescan struct {
 	ID             int64
 	LibraryID      int64

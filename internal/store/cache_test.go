@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/kstenerud/orpheum/internal/platform/jobqueue"
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
 )
 
@@ -136,28 +137,25 @@ func TestOpenCache_HoldsNoSubtitleTextWhichPersistentDBKeeps(t *testing.T) {
 }
 
 // cache.db keeps each job given to a node by its attempt token, so the node's word resolves it after
-// a restart, and forgets it once resolved (D234 §7).
+// a restart, with its job's kind and priority, and forgets it once resolved (D234 §7): its holder
+// goes with the job's assignment (job_au).
 func TestOpenCache_KeepsTheAttemptsGivenToNodesUntilForgotten(t *testing.T) {
 	t.Parallel()
-	cache := openCacheAt(t, filepath.Join(t.TempDir(), "cache.db"))
-	err := cache.Write(t.Context(), func(queries *cachegen.Queries) error {
-		return queries.InsertNodeAttempt(t.Context(), cachegen.InsertNodeAttemptParams{
-			AttemptToken: "a7", JobID: 7, JobKind: "make_chunks", NodeID: 1, WorkJSON: `{"type":"make_chunks"}`,
-			SentAt: 5,
-		})
-	})
-	if err != nil {
-		t.Fatal(err)
+	storage := newJobStorageFixture(t)
+	storage.insert("make_chunks", JobTarget{ChunkStoreID: 7}, 90, jobStart)
+	row, _ := storage.claim("make_chunks", jobStart)
+	storage.assignTo(row.ID, jobqueue.Holder{AttemptToken: "a7", NodeID: 1, WorkJSON: `{"type":"make_chunks"}`})
+	kept, err := storage.cache.Read().ListJobHolders(t.Context())
+	if err != nil || len(kept) != 1 || kept[0].AttemptToken != "a7" || kept[0].JobID != row.ID ||
+		kept[0].NodeID != 1 || kept[0].JobKind != "make_chunks" || kept[0].JobPriority != 90 {
+		t.Fatalf("cache.db keeps %+v, %v; want the run's attempt on node 1, at its job's kind and priority",
+			kept, err)
 	}
-	kept, err := cache.Read().ListNodeAttempts(t.Context())
-	if err != nil || len(kept) != 1 || kept[0].AttemptToken != "a7" || kept[0].JobID != 7 || kept[0].NodeID != 1 {
-		t.Fatalf("cache.db keeps %+v, %v; want job 7's attempt on node 1", kept, err)
+	if _, found, err := storage.jobs.TakeAssigned(t.Context(), row.ID); err != nil || !found {
+		t.Fatalf("TakeAssigned = %v, %v; want the assigned job's outcome taken", found, err)
 	}
-	err = cache.Write(t.Context(), func(queries *cachegen.Queries) error {
-		return queries.DeleteNodeAttempt(t.Context(), "a7")
-	})
-	if kept, listErr := cache.Read().ListNodeAttempts(t.Context()); err != nil || listErr != nil || len(kept) != 0 {
-		t.Errorf("after forgetting it cache.db keeps %+v, %v %v; want nothing", kept, err, listErr)
+	if kept, err := storage.cache.Read().ListJobHolders(t.Context()); err != nil || len(kept) != 0 {
+		t.Errorf("after its outcome was taken cache.db keeps %+v, %v; want nothing", kept, err)
 	}
 }
 

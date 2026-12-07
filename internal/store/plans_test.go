@@ -290,7 +290,7 @@ func wholeReadsAllowed() map[string]string {
 		"cache.ListTrickplayPayloadHashes": "the removed files' sweep reads every payload hash kept, to forget " +
 			"those no file names, once a day",
 		"cache.ListArtServed":      "the artwork ceiling's sweep reads when every image was served, once a day",
-		"cache.ListNodeAttempts":   few + "nodes' attempts",
+		"cache.ListJobHolders":     few + "assigned jobs' holders",
 		"cache.ListRescansGivenUp": few + "libraries, and only those whose rescan gave up",
 		"cache.ListScans":          few + "scans at a time, one per root",
 		"cache.ListRescans":        few + "rescans at a time, one per library or item an admin pressed (D357)",

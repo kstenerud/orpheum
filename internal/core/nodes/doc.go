@@ -102,10 +102,14 @@
 //     TestExchanges_AResultForNoWaitingJobIsLoggedByItsJobID,
 //     TestService_ACancelledJobTellsTheNodeToStopItByItsID.
 //
-//   - A job whose work a node does is given to it, not waited for (D234 §7): Assign keeps its attempt,
-//     by token, with its job, kind, work and the start of its node (D238 §3), in cache.db, and is
-//     the handler's answer, the job assigned until assignedJobLimitHours; the command is sent
-//     once the job is recorded assigned.
+//   - A job whose work a node does is given to it, not waited for (D234 §7): Assign's answer
+//     (jobqueue.AssignTo) names who holds the attempt, its token, work and the start of its node
+//     (D238 §3), which the queue writes to cache.db in the transaction that records the job
+//     assigned until assignedJobLimitHours, so no attempt is kept that no job is assigned to
+//     (TestArch_OnlyTheQueueWritesWhoHoldsAJob); the command is sent once that write is done. A
+//     core that starts again takes the attempts back (Load) at their jobs' priority, read from
+//     each job's row (D1 of node-work-design-2026-12-07,
+//     TestAssign_AfterACoreRestartAPlayedRunKeepsAPlaysPriority).
 //     A job whose time ran out, or whose assignment was not written, tells its node to stop the
 //     work and its kind that it is overdue (Assignee.Overdue, which may hear of it twice), and its
 //     attempt is forgotten (Overdue, G4, D244 §6). TestExchange_AJobWhoseTimeRanOutTellsTheNodeToStop.

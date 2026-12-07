@@ -21,6 +21,30 @@ type Memory[T comparable] struct {
 	nextID int64             // guarded by mutex
 	// writeFailure is what every write answers while it is set: a full disk (guarded by mutex).
 	writeFailure error
+	// holders are who hold the assigned jobs' work, by job, written with each assignment; one counts
+	// only while its job is assigned, as cache.db's job_holder (guarded by mutex).
+	holders map[int64]jobqueue.Holder
+}
+
+// HolderOf is who holds assigned job id's work, as its assignment recorded it, and false for a job
+// not assigned or assigned naming none.
+func (memory *Memory[T]) HolderOf(id int64) (jobqueue.Holder, bool) {
+	memory.mutex.Lock()
+	defer memory.mutex.Unlock()
+	row := memory.find(id)
+	if row == nil || row.State != jobqueue.StateAssigned {
+		return jobqueue.Holder{}, false
+	}
+	holder, found := memory.holders[id]
+	return holder, found
+}
+
+// IsCancelled is whether job id was cancelled.
+func (memory *Memory[T]) IsCancelled(_ context.Context, id int64) (bool, error) {
+	memory.mutex.Lock()
+	defer memory.mutex.Unlock()
+	row := memory.find(id)
+	return row != nil && row.State == jobqueue.StateCancelled, nil
 }
 
 // FailWrites makes every write answer failure until it is called with nil, as a storage out of
@@ -236,6 +260,13 @@ func (memory *Memory[T]) Record(_ context.Context, outcome jobqueue.Outcome) (bo
 	switch outcome.State {
 	case jobqueue.StateAssigned:
 		row.AssignedUntil = &outcome.At
+		delete(memory.holders, outcome.ID)
+		if outcome.Holder != nil {
+			if memory.holders == nil {
+				memory.holders = map[int64]jobqueue.Holder{}
+			}
+			memory.holders[outcome.ID] = *outcome.Holder
+		}
 	case jobqueue.StateQueued:
 		row.RunnableAt, row.Destination = outcome.At, outcome.Destination
 		row.IsSnoozed, row.LastAttemptToolFailed = outcome.IsSnoozed, outcome.ToolFailed

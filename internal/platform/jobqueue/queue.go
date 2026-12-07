@@ -386,6 +386,17 @@ func (queue *Queue[T]) Cancel(ctx context.Context, id int64) error {
 	return nil
 }
 
+// IsCancelled is whether job id was cancelled, read from its row: the one mark of a cancel, which a
+// late word on the job's work checks before it is taken as the job's (node-work-design-2026-12-07,
+// phase 2). A job pruned is not.
+func (queue *Queue[T]) IsCancelled(ctx context.Context, id int64) (bool, error) {
+	isCancelled, err := queue.storage.IsCancelled(ctx, id)
+	if err != nil {
+		return false, fmt.Errorf("read whether job %d was cancelled: %w", id, err)
+	}
+	return isCancelled, nil
+}
+
 // CancelOpenOf cancels kind's queued, running and assigned jobs on target that match says, reading
 // only that target's: a run of chunks a seek went past, cancelled on a player's request path while
 // a scan may hold thousands of other open jobs (audit 2026-10-25, C3). It says how many it

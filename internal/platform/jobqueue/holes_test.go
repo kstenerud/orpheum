@@ -78,7 +78,7 @@ func (fixed hookedFixture) rowOf(t *testing.T, wanted target) jobqueue.Row[targe
 	return jobqueue.Row[target]{}
 }
 
-// A cancel that lands after the handler answered AssignThen, before the queue records the job
+// A cancel that lands after the handler answered AssignTo, before the queue records the job
 // assigned, hands no work over: Record says it wrote nothing, and the cancel hook, which ran before
 // the work was given, is told again (D540).
 func TestRunDue_ACancelLandingBeforeTheAssignIsRecordedHandsNoWorkOver(t *testing.T) {
@@ -100,9 +100,8 @@ func TestRunDue_ACancelLandingBeforeTheAssignIsRecordedHandsNoWorkOver(t *testin
 		return nil
 	}
 	runner := jobs.queue.NewRunner(kindMake, func(context.Context, jobqueue.Job[target]) error {
-		return jobqueue.AssignThen(jobs.clock.Now().Add(time.Hour), func(context.Context) {
-			said = append(said, "handed over to the node")
-		})
+		return jobqueue.AssignTo(jobs.clock.Now().Add(time.Hour), jobqueue.Holder{AttemptToken: "t1"},
+			func(context.Context) { said = append(said, "handed over to the node") })
 	})
 	if err := runner.RunDue(ctx); err != nil {
 		t.Fatal(err)
@@ -329,9 +328,8 @@ func TestRunDue_AnAssignmentTheStorageCannotWriteHandsNoWorkOver(t *testing.T) {
 		return nil
 	}
 	runner := jobs.queue.NewRunner(kindMake, func(context.Context, jobqueue.Job[target]) error {
-		return jobqueue.AssignThen(jobs.clock.Now().Add(time.Hour), func(context.Context) {
-			said = append(said, "handed over to the node")
-		})
+		return jobqueue.AssignTo(jobs.clock.Now().Add(time.Hour), jobqueue.Holder{AttemptToken: "t1"},
+			func(context.Context) { said = append(said, "handed over to the node") })
 	})
 	if err := runner.RunDue(ctx); err != nil {
 		t.Fatal(err)
@@ -348,6 +346,42 @@ func TestRunDue_AnAssignmentTheStorageCannotWriteHandsNoWorkOver(t *testing.T) {
 	if row.State != jobqueue.StateAssigned || !slices.Contains(said, "handed over to the node") {
 		t.Errorf("once the storage had room the job is %s, having %q; want it given again, assigned and handed over",
 			row.State, said)
+	}
+}
+
+// An assignment whose write fails for a cause that is not the storage's room (a busy database, a
+// constraint) hands no work over and has its machine's attempt forgotten (the overdue hook), and the
+// job goes back to the queue with no holder: before, the exchanges' own write of the attempt came
+// first, and a failure between the two left an attempt held, waiting to be judged lost, that no job
+// was assigned to (D2 of node-work-design-2026-12-07).
+func TestRunDue_AnAssignmentWhoseWriteFailsForgetsItsAttemptAndHandsNothingOver(t *testing.T) {
+	t.Parallel()
+	jobs := newHookedFixture(t, jobqueue.Config{})
+	ctx := t.Context()
+	var said []string
+	jobs.queue.OnOverdue(func(context.Context, int64) { said = append(said, "overdue hook: forget the attempt") })
+	if _, err := jobs.queue.Enqueue(ctx, jobqueue.Request[target]{Kind: kindMake, Target: "film"}); err != nil {
+		t.Fatal(err)
+	}
+	jobs.storage.beforeRecord = func(outcome jobqueue.Outcome) error {
+		if outcome.State == jobqueue.StateAssigned {
+			return errors.New("UNIQUE constraint failed: job_holder.attempt_token")
+		}
+		return nil
+	}
+	runner := jobs.queue.NewRunner(kindMake, func(context.Context, jobqueue.Job[target]) error {
+		return jobqueue.AssignTo(jobs.clock.Now().Add(time.Hour), jobqueue.Holder{AttemptToken: "t1"},
+			func(context.Context) { said = append(said, "handed over to the node") })
+	})
+	if err := runner.RunDue(ctx); err == nil {
+		t.Error("RunDue said nothing of an assignment it could not write")
+	}
+	if want := []string{"overdue hook: forget the attempt"}; !slices.Equal(said, want) {
+		t.Errorf("an assignment whose write failed: %q, want %q", said, want)
+	}
+	row := jobs.rowOf(t, "film")
+	if _, isHeld := jobs.storage.HolderOf(row.ID); row.State != jobqueue.StateQueued || isHeld {
+		t.Errorf("the job is %s, held %v; want it given back to the queue, held by none", row.State, isHeld)
 	}
 }
 

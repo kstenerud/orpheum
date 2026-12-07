@@ -255,23 +255,31 @@ func TestResolveBy_DecidesFromTheJobAndACancelIsHeardByTheHook(t *testing.T) {
 	}
 }
 
-// A job given with AssignThen is handed over only once it is recorded assigned: what is handed, the
-// work sent to its node, finds the job assigned, however soon the node's word comes back.
-func TestAssignThen_HandsTheWorkOverOnceTheJobIsRecordedAssigned(t *testing.T) {
+// A job given with AssignTo is handed over only once it is recorded assigned, with who holds it in
+// the same write: what is handed, the work sent to its node, finds the job assigned and its holder
+// kept, however soon the node's word comes back.
+func TestAssignTo_HandsTheWorkOverOnceTheJobIsRecordedAssigned(t *testing.T) {
 	t.Parallel()
 	jobs := newFixture(t, jobqueuetest.Unjittered(), nil)
 	jobs.enqueue(t, jobqueue.Request[target]{Kind: kindFetch, Target: "a"})
 	var stateWhenHanded jobqueue.State
+	var holderWhenHanded jobqueue.Holder
 	handedCount := 0
 	runner := jobs.queue.NewRunner(kindFetch, func(context.Context, jobqueue.Job[target]) error {
-		return jobqueue.AssignThen(jobs.clock.Now().Add(assignFor), func(context.Context) {
-			handedCount++
-			stateWhenHanded = jobs.row(t, "a").State
-		})
+		return jobqueue.AssignTo(jobs.clock.Now().Add(assignFor), jobqueue.Holder{AttemptToken: "t1", NodeID: 2},
+			func(context.Context) {
+				handedCount++
+				row := jobs.row(t, "a")
+				stateWhenHanded = row.State
+				holderWhenHanded, _ = jobs.storage.HolderOf(row.ID)
+			})
 	})
 	jobs.runDue(t, runner)
 	if handedCount != 1 || stateWhenHanded != jobqueue.StateAssigned {
 		t.Errorf("the work was handed over %d times, the job then %q; want once, the job assigned",
 			handedCount, stateWhenHanded)
+	}
+	if holderWhenHanded.AttemptToken != "t1" || holderWhenHanded.NodeID != 2 {
+		t.Errorf("as the work was handed over the job was held by %+v; want attempt t1 on node 2", holderWhenHanded)
 	}
 }

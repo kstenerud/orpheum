@@ -12,8 +12,8 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/platform/jobqueue"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
-	"github.com/kstenerud/orpheum/internal/store/cachegen"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
@@ -30,8 +30,8 @@ type Attempt struct {
 	SentAt time.Time
 	// RunningSince is when its node first said it runs, past any wait for a slot there; zero before.
 	RunningSince time.Time
-	// Priority is its job's, as given and as told since (Reprioritize); 0, the lowest, for one taken
-	// back after a restart, which cache.db keeps none of.
+	// Priority is its job's, as given and as told since (Reprioritize), and after a restart as its
+	// job's row says (Load): the one priority, kept nowhere else (D1 of node-work-design-2026-12-07).
 	Priority int64
 }
 
@@ -82,9 +82,11 @@ func (all *Exchanges) Handle(kind jobs.Kind, assignee Assignee) {
 
 // Assign gives a job's work to a node, which says later how it ended, and is the handler's answer:
 // the job is assigned until then, or until assignedJobLimitHours have passed (D234 §7). The work
-// is named to the node by an attempt token, kept with the job's id in cache.db, and sent once the
-// job is recorded assigned, so the node's word resolves the job however soon it comes, and after a
-// restart. A node that is not connected parks the job, and nothing is sent.
+// is named to the node by an attempt token, kept as the job's holder in cache.db by the queue in the
+// write that records the job assigned (jobs.AssignTo), and sent once it is, so the node's word resolves
+// the job however soon it comes, and after a restart; an assignment not written forgets the attempt
+// (Overdue, Cancelled), so no attempt outlives its job's record (D2 of node-work-design-2026-12-07).
+// A node that is not connected parks the job, and nothing is sent.
 func (all *Exchanges) Assign(ctx context.Context, nodeID int64, job jobs.Job, command nodeproto.Command) error {
 	limit, err := all.settings.Duration(ctx, settings.AssignedJobLimitHours)
 	if err != nil {
@@ -113,25 +115,39 @@ func (all *Exchanges) Assign(ctx context.Context, nodeID int64, job jobs.Job, co
 		Token: token, JobID: job.ID, Kind: job.Kind, NodeID: nodeID, NodeStartID: all.sender.StartOf(nodeID),
 		Work: command.WithoutBytes(), SentAt: now, Priority: priority,
 	}
+	holder, err := holderOf(attempt)
+	if err != nil {
+		all.giveBackRoom(token)
+		return err
+	}
 	// Kept before its command is queued, it is on its way to a status until then.
 	if all.unsent != nil {
 		all.unsent.WillSend(nodeID, token)
 	}
-	if err := all.keep(ctx, attempt); err != nil {
-		all.giveBackRoom(token)
-		return err
-	}
+	all.keep(attempt)
 	// A cancel that came as the attempt was kept looked for it before it was: its job's runner hands
 	// nothing over, so the attempt, never sent, is forgotten here (D540).
 	if cause := context.Cause(ctx); errors.Is(cause, jobs.ErrCancelled) {
-		cancelled := fmt.Errorf("%w: %w", ctx.Err(), cause)
-		return errors.Join(cancelled, all.forgetAttempt(context.WithoutCancel(ctx), token))
+		all.forgetAttempt(context.WithoutCancel(ctx), token)
+		return fmt.Errorf("%w: %w", ctx.Err(), cause)
 	}
 	if isPlayedTrickplay {
 		all.displaceForPlayedTrickplay(nodeID, token)
 	}
 	command.TakesRoomOf = all.roomTakenBy(token)
-	return jobs.AssignThen(now.Add(limit), func(context.Context) { all.sender.Enqueue(nodeID, command) })
+	return jobs.AssignTo(now.Add(limit), holder, func(context.Context) { all.sender.Enqueue(nodeID, command) })
+}
+
+// holderOf is who holds an attempt's work, as the queue keeps it with its job's assignment.
+func holderOf(attempt Attempt) (jobqueue.Holder, error) {
+	workJSON, err := json.Marshal(attempt.Work)
+	if err != nil {
+		return jobqueue.Holder{}, fmt.Errorf("encode job %d's work: %w", attempt.JobID, err)
+	}
+	return jobqueue.Holder{
+		AttemptToken: attempt.Token, NodeID: attempt.NodeID, NodeStartID: attempt.NodeStartID,
+		WorkJSON: string(workJSON), SentAt: attempt.SentAt,
+	}, nil
 }
 
 // parkIfWindowFull parks work a node has no room for in the core's window (D240 §5): as many jobs of the
@@ -235,27 +251,13 @@ func (all *Exchanges) unparkRoomFor(ctx context.Context, attempt Attempt) {
 	}
 }
 
-// keep records an attempt, in cache.db and in memory: whole, whatever becomes of the job's context
-// meanwhile, so a cancel that comes as it is kept finds it in both or forgets it in both.
-func (all *Exchanges) keep(ctx context.Context, attempt Attempt) error {
-	workJSON, err := json.Marshal(attempt.Work)
-	if err != nil {
-		return fmt.Errorf("encode job %d's work: %w", attempt.JobID, err)
-	}
-	ctx = context.WithoutCancel(ctx)
-	err = all.cache.Write(ctx, func(queries *cachegen.Queries) error {
-		return queries.InsertNodeAttempt(ctx, cachegen.InsertNodeAttemptParams{
-			AttemptToken: attempt.Token, JobID: attempt.JobID, JobKind: string(attempt.Kind), NodeID: attempt.NodeID,
-			NodeStartID: attempt.NodeStartID, WorkJSON: string(workJSON), SentAt: attempt.SentAt.UnixMilli(),
-		})
-	})
-	if err != nil {
-		return fmt.Errorf("keep job %d's attempt: %w", attempt.JobID, err)
-	}
+// keep holds an attempt in memory until its job is resolved, cancelled or overdue. The record of it
+// in cache.db is the queue's, written with its job's assignment (jobs.AssignTo), so the two cannot
+// disagree; one never written is forgotten here as its assignment fails (Overdue, Cancelled).
+func (all *Exchanges) keep(attempt Attempt) {
 	all.mutex.Lock()
 	defer all.mutex.Unlock()
 	all.attempts[attempt.Token] = &heldAttempt{Attempt: attempt, lastHeard: attempt.SentAt}
-	return nil
 }
 
 // Reprioritize tells the node holding a job's attempt its new priority (D234 §3): past its "wanted
@@ -298,39 +300,36 @@ func (all *Exchanges) ReportedProgressOf(jobID int64) (nodeproto.ProgressState, 
 	return "", false
 }
 
-// forgetAttempt drops an attempt, resolved or given up.
-func (all *Exchanges) forgetAttempt(ctx context.Context, token string) error {
+// forgetAttempt drops an attempt, resolved or given up. Its holder in cache.db goes with its job's
+// assignment, which the queue ends (job_au).
+func (all *Exchanges) forgetAttempt(ctx context.Context, token string) {
 	all.mutex.Lock()
 	held, isHeld := all.attempts[token]
 	delete(all.attempts, token)
 	all.mutex.Unlock()
 	all.giveBackRoom(token)
 	if isHeld {
-		defer all.unparkRoomFor(ctx, held.Attempt)
+		all.unparkRoomFor(ctx, held.Attempt)
 	}
-	err := all.cache.Write(ctx, func(queries *cachegen.Queries) error {
-		return queries.DeleteNodeAttempt(ctx, token)
-	})
-	if err != nil {
-		return fmt.Errorf("forget attempt %s: %w", token, err)
-	}
-	return nil
 }
 
-// Load takes back the attempts cache.db kept through a restart: each, heard of now, is resolved by
-// its node's word, or by its silence (D234 §7, S82), or, given to a start of its node that its next
-// hello does not name, as interrupted (Interrupt, D238 §3). One whose work no longer reads as this
-// core's (a field whose type an upgrade changed) is forgotten, with a warning, and the core starts:
-// its job, assigned until assignedJobLimitHours after it was given, is failed as overdue by its
-// kind's runner at that time, as one whose node never answered is (the queue audit, 2026-11-23).
+// Load takes back the attempts cache.db kept through a restart, the holders of its assigned jobs:
+// each, heard of now, is resolved by its node's word, or by its silence (D234 §7, S82), or, given to a
+// start of its node that its next hello does not name, as interrupted (Interrupt, D238 §3). Each is
+// at its job's priority as its row says, so a played run comes back a play's, not the background's
+// (D1 of node-work-design-2026-12-07). One whose work no longer reads as this core's (a field whose
+// type an upgrade changed) is not taken back, with a warning, and the core starts: its job, assigned
+// until assignedJobLimitHours after it was given, is failed as overdue by its kind's runner at that
+// time, as one whose node never answered is, and its holder goes with its assignment (the queue
+// audit, 2026-11-23).
 func (all *Exchanges) Load(ctx context.Context) error {
-	rows, err := all.cache.Read().ListNodeAttempts(ctx)
+	rows, err := all.cache.Read().ListJobHolders(ctx)
 	if err != nil {
-		return fmt.Errorf("list the attempts given to nodes: %w", err)
+		return fmt.Errorf("list who holds the assigned jobs: %w", err)
 	}
 	now := all.clock.Now()
-	var unreadable []string
 	all.mutex.Lock()
+	defer all.mutex.Unlock()
 	for _, row := range rows {
 		var work nodeproto.Work
 		if err := strictjson.Unmarshal([]byte(row.WorkJSON), &work); err != nil {
@@ -338,23 +337,15 @@ func (all *Exchanges) Load(ctx context.Context) error {
 				"its job fails when its time runs out",
 				slogx.EventKey, "attemptUnreadableForgotten", "jobKind", row.JobKind, "jobId", row.JobID,
 				"nodeId", row.NodeID, "attemptToken", row.AttemptToken, "err", err)
-			unreadable = append(unreadable, row.AttemptToken)
 			continue
 		}
 		all.attempts[row.AttemptToken] = &heldAttempt{
 			Attempt: Attempt{
 				Token: row.AttemptToken, JobID: row.JobID, Kind: jobs.Kind(row.JobKind), NodeID: row.NodeID,
 				NodeStartID: row.NodeStartID, Work: work, SentAt: time.UnixMilli(row.SentAt),
+				Priority: priorityOnNode(work, row.JobPriority),
 			},
 			lastHeard: now,
-		}
-	}
-	all.mutex.Unlock()
-	for _, token := range unreadable {
-		if err := all.forgetAttempt(ctx, token); err != nil {
-			all.logger.WarnContext(ctx, "could not forget an attempt whose work this core cannot read; the next "+
-				"start reads it again",
-				slogx.EventKey, "attemptUnreadableForgetFailed", "attemptToken", token, "err", err)
 		}
 	}
 	return nil
@@ -392,7 +383,8 @@ func (all *Exchanges) resolve(
 	ctx context.Context, attempt Attempt, assignee Assignee, decide func(job jobs.Job) error,
 ) error {
 	_, err := assignee.Runner.ResolveBy(ctx, attempt.JobID, decide)
-	return errors.Join(err, all.forgetAttempt(ctx, attempt.Token))
+	all.forgetAttempt(ctx, attempt.Token)
+	return err
 }
 
 // resolveResult settles an attempt's job with its node's word on how the work ended.
@@ -539,11 +531,7 @@ func (all *Exchanges) forgetUnresolvable(ctx context.Context) {
 			slogx.EventKey, "attemptUnresolvedForgotten",
 			"jobKind", attempt.Kind, "jobId", attempt.JobID, "nodeId", attempt.NodeID, "attemptToken", attempt.Token)
 		all.stop(ctx, attempt)
-		if err := all.forgetAttempt(ctx, attempt.Token); err != nil {
-			all.logger.WarnContext(ctx, "could not forget an attempt no kind resolves",
-				slogx.EventKey, "attemptUnresolvedForgetFailed", "jobId", attempt.JobID,
-				"err", err)
-		}
+		all.forgetAttempt(ctx, attempt.Token)
 	}
 }
 
@@ -572,10 +560,7 @@ func (all *Exchanges) Overdue(ctx context.Context, jobID int64) {
 		if assignee, isHandled := all.assigneeOf(attempt.Kind); isHandled && assignee.Overdue != nil {
 			assignee.Overdue(ctx, attempt)
 		}
-		if err := all.forgetAttempt(ctx, attempt.Token); err != nil {
-			all.logger.WarnContext(ctx, "could not forget an overdue job's work",
-				slogx.EventKey, "overdueWorkForgetFailed", "jobId", jobID, "err", err)
-		}
+		all.forgetAttempt(ctx, attempt.Token)
 	}
 }
 
@@ -589,7 +574,8 @@ func (all *Exchanges) Cancelled(ctx context.Context, jobID int64) {
 		if isHandled && assignee.Cancelled != nil {
 			err = assignee.Cancelled(ctx, attempt)
 		}
-		if err = errors.Join(err, all.forgetAttempt(ctx, attempt.Token)); err != nil {
+		all.forgetAttempt(ctx, attempt.Token)
+		if err != nil {
 			all.logger.WarnContext(ctx, "could not end a cancelled job's work",
 				slogx.EventKey, "cancelledWorkEndFailed", "jobId", jobID, "err", err)
 		}

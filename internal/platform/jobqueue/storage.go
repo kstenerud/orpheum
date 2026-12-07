@@ -50,6 +50,9 @@ type Cancelling[T comparable] interface {
 	// assigned jobs on target that match says, and returns their ids: reading only that target's
 	// jobs, by the index an enqueue reads them by, not every open job.
 	CancelOpenOf(ctx context.Context, kind Kind, target T, at time.Time, match func(Row[T]) bool) ([]int64, error)
+	// IsCancelled is whether a job was cancelled: the mark is its row's, kept until the row is
+	// pruned (PruneFinished); a job no longer kept is not.
+	IsCancelled(ctx context.Context, id int64) (bool, error)
 }
 
 // Working is the part of Storage that runners use.
@@ -193,4 +196,21 @@ type Outcome struct {
 	// WaitingOn is what a queued job waits on, as its answer said, when its wait is none of its
 	// own failures: a parking, a snooze, a bump, an assignment not written; "" otherwise.
 	WaitingOn string
+	// Holder is who holds an assigned job's work, written with its assignment or not at all; nil
+	// for every other outcome, and for an assignment that names none (Assign).
+	Holder *Holder
+}
+
+// Holder is who holds an assigned job's work: the attempt a machine was given, by its token, which
+// its every word on it names (D238 §2). It is kept only while the job is assigned, so it is the one
+// record of the attempt; the job's kind and priority are its row's (node-work-design-2026-12-07,
+// phase 2).
+type Holder struct {
+	AttemptToken string
+	// NodeID and NodeStartID are the machine it was given to and that machine's start (D238 §3).
+	NodeID      int64
+	NodeStartID string
+	// WorkJSON is the work as sent, without the bytes it carried.
+	WorkJSON string
+	SentAt   time.Time
 }

@@ -481,6 +481,8 @@ at start (`Load`); the node's word resolves each by its kind's `Assignee`; a sil
 (`Watch`) or a restart is unanswered, the node told to stop; a cancel tells the node and the kind
 (`Queue.OnCancel`); `assignedJobLimitHours` (24) is the backstop. Only artwork still waits (4c.2).
 A node's work is sent once its job is recorded assigned (`AssignThen`), so a quick answer finds it.
+Since cache schema 61 the attempt is `job_holder`, written with the assignment (`AssignTo`), not by
+the exchanges ahead of it (node-work-design-2026-12-07, phase 2).
 
 *4c.2 built 2026-10-02:* an artwork job fetches what its images need, then gives every image it
 still wants to one node in one command (`ArtworkBatch`, each image named by a key), and is assigned;
