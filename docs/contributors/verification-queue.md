@@ -5307,3 +5307,17 @@ item, and the owner is given only the steps that table says the lead cannot do (
   4. Start a new cast. Report whether it plays, not ended at once.
   5. While it plays, reload the phone's page. Report whether the cast keeps playing.
   (`web/apps/web/src/google-cast-rejoin.test.tsx`)
+- [ ] **VQ478** — Back from a film shows the page it was played from at once (D637). The keeping
+  is tested in two browsers; only the stick shows whether its freeze of 1.7–2.8 s is gone. On
+  staging, on the Fire TV stick:
+  1. On Home, move down two rows and right three cards, and play that film from its card.
+  2. Let it play 20 seconds, then press Back. Report how long Home takes to show (at once, or a
+     count of seconds), whether focus is on the card played, and whether the page stands where
+     it was, not at its top.
+  3. Report whether Continue watching shows the film at its new place within a second or two.
+  4. Open a title's page, play from it, press Back. Report the same three things for it.
+  5. Open a series' page, play an episode, press Back. Report whether its page shows the season
+     of that episode (this page is not kept, so a short wait here is expected).
+  6. During a film, press each arrow ten times with the controls shown. Report whether focus ever
+     disappears (it must never land on the hidden page).
+  (`web/apps/web/src/kept-page.browser.test.tsx`)
