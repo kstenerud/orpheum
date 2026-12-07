@@ -10,10 +10,12 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/artwork"
 	"github.com/kstenerud/orpheum/internal/core/chunks"
+	"github.com/kstenerud/orpheum/internal/core/discovery"
 	"github.com/kstenerud/orpheum/internal/core/identify"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/nodes"
+	"github.com/kstenerud/orpheum/internal/core/ownrelay"
 	"github.com/kstenerud/orpheum/internal/core/playback"
 	"github.com/kstenerud/orpheum/internal/core/preferences"
 	"github.com/kstenerud/orpheum/internal/core/problemreport"
@@ -258,6 +260,20 @@ func (services *Services) problemReports(parts Parts, nodeBytes api.NodeBytes) *
 		keeperParts.Strangers = strangers.Newest
 	}
 	return problemreport.NewKeeper(keeperParts)
+}
+
+// AskOwnServices has each problem report ask the household's own relay and discovery for their
+// recent logs beside the nodes' (proposals-2026-12-02 E3d). Both are opened after Build, so the
+// command that opens them hands them over; a nil one is a core that has none.
+func (services *Services) AskOwnServices(relay *ownrelay.Service, found *discovery.Service) {
+	var own problemreport.OwnServices
+	if relay != nil {
+		own.Relay = relay
+	}
+	if found != nil {
+		own.Discovery = found
+	}
+	services.API.ProblemReports.AskOwnServices(own)
 }
 
 // houseZone reads the core's time zone for a problem report, and whether the admin chose it: the

@@ -404,6 +404,7 @@ func wireCore(
 		return opened, api.Dependencies{}, err
 	}
 	core.Certificates = opened.certificates
+	core.AskOwnServices(opened.ownRelay, opened.discovery)
 	dependencies := core.API
 	dependencies.Discovery, dependencies.PortMapping = opened.discovery, opened.portMapping
 	dependencies.OwnRelay = opened.ownRelay

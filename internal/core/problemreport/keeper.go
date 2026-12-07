@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/kstenerud/orpheum/discovery/strangerreport"
@@ -91,6 +92,8 @@ type Parts struct {
 // renders each download (D524). Safe for concurrent use.
 type Keeper struct {
 	parts Parts
+	// own are the household's own relay and discovery, asked beside the nodes once handed over.
+	own atomic.Pointer[OwnServices]
 }
 
 // NewKeeper is a keeper of parts.
@@ -215,7 +218,8 @@ func (keeper *Keeper) Make(ctx context.Context, request Request) (int64, error) 
 	return reportID, nil
 }
 
-// components are the core's recent log as of now and each live node's, asked at once.
+// components are the core's recent log as of now, each live node's and the household's own relay's
+// and discovery's, those asked at once.
 func (keeper *Keeper) components(ctx context.Context, now time.Time) []gatheredComponent {
 	var cores []gatheredComponent
 	core := gatheredComponent{Name: "core", Version: keeper.parts.Version}
@@ -230,17 +234,24 @@ func (keeper *Keeper) components(ctx context.Context, now time.Time) []gatheredC
 		core.Lines = log.Lines
 	}
 	cores = append(cores, core)
+	var asks []func(context.Context) []gatheredComponent
 	liveNodes, err := keeper.parts.Database.Read().ListLiveNodes(ctx)
 	if err != nil {
-		return append(cores, gatheredComponent{
+		cores = append(cores, gatheredComponent{
 			Name: "every node", Node: true,
 			Absent: "the nodes could not be listed: " + err.Error(),
 		})
 	}
-	answers := make([][]gatheredComponent, len(liveNodes))
+	for _, node := range liveNodes {
+		asks = append(asks, func(ctx context.Context) []gatheredComponent {
+			return keeper.nodeComponents(ctx, now, node.ID, node.Name)
+		})
+	}
+	asks = append(asks, keeper.ownAsks()...)
+	answers := make([][]gatheredComponent, len(asks))
 	var asked sync.WaitGroup
-	for index, node := range liveNodes {
-		asked.Go(func() { answers[index] = keeper.nodeComponents(ctx, now, node.ID, node.Name) })
+	for index, ask := range asks {
+		asked.Go(func() { answers[index] = ask(ctx) })
 	}
 	asked.Wait()
 	components := cores
@@ -248,6 +259,27 @@ func (keeper *Keeper) components(ctx context.Context, now time.Time) []gatheredC
 		components = append(components, answer...)
 	}
 	return components
+}
+
+// errNoAnswerInTime ends an ask that took longer than NodeAnswerWithin.
+var errNoAnswerInTime = errors.New("no answer in time")
+
+// answerWithin is ctx ended, by errNoAnswerInTime, after NodeAnswerWithin on the keeper's clock, and
+// what ends it at once; a node and a household's own service are each asked within it.
+func (keeper *Keeper) answerWithin(ctx context.Context) (context.Context, func()) {
+	asking, cancel := context.WithCancelCause(ctx)
+	limit := keeper.parts.Clock.NewTimer(NodeAnswerWithin)
+	go func() {
+		select {
+		case <-limit.C():
+			cancel(errNoAnswerInTime)
+		case <-asking.Done():
+		}
+	}()
+	return asking, func() {
+		limit.Stop()
+		cancel(nil)
+	}
 }
 
 // earlierComponent is the core's lines from before it last started, the newest EarlierLinesMost of
@@ -283,8 +315,8 @@ func (keeper *Keeper) nodeComponents(
 		component.Absent = absentReason(fmt.Sprintf("not connected (%s)", connection), now, heard)
 		return []gatheredComponent{component}
 	}
-	asking, cancel := context.WithTimeout(ctx, NodeAnswerWithin)
-	defer cancel()
+	asking, done := keeper.answerWithin(ctx)
+	defer done()
 	log, err := keeper.parts.NodeLogs.RecentLog(asking, nodeID)
 	if err != nil {
 		component.Absent = absentReason(fmt.Sprintf("no recent log within %s: %v", NodeAnswerWithin, err), now, heard)
@@ -295,12 +327,18 @@ func (keeper *Keeper) nodeComponents(
 			slogx.EventKey, "problemReportEarlierUnread", "nodeId", nodeID, "unreadLines", log.EarlierUnread,
 			"err", log.EarlierFailure)
 	}
+	return answered(component, log, "the node's")
+}
+
+// answered are a component's recent log as it answered, after its lines from before it last started
+// where it sent some, or said why whose recent log files could not be read.
+func answered(component gatheredComponent, log nodeproto.RecentLog, whose string) []gatheredComponent {
 	component.Lines = log.Lines
-	earlier := gatheredComponent{Name: name, Node: true, Earlier: true, Lines: log.Earlier}
+	earlier := gatheredComponent{Name: component.Name, Node: component.Node, Earlier: true, Lines: log.Earlier}
 	switch {
 	case len(log.Earlier) > 0:
 	case log.EarlierFailure != "":
-		earlier.Absent = "the node's recent log files cannot be read: " + log.EarlierFailure
+		earlier.Absent = whose + " recent log files cannot be read: " + log.EarlierFailure
 	default:
 		return []gatheredComponent{component}
 	}

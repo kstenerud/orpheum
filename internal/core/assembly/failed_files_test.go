@@ -85,3 +85,38 @@ func TestProblemReports_AReportMadeByTheAssembledServerHoldsTheStrangersReports(
 		t.Errorf("the report = %s; want the stranger's report among the strangers' reports", rendered.Whole)
 	}
 }
+
+// TestProblemReports_AReportMadeByTheAssembledServerNamesTheHouseholdsOwnServices is the household's
+// own relay and discovery wired (proposals-2026-12-02 E3d): handed to the assembly, a report names
+// each, here absent, with why.
+func TestProblemReports_AReportMadeByTheAssembledServerNamesTheHouseholdsOwnServices(t *testing.T) {
+	t.Parallel()
+	services, err := Build(t.Context(), testParts(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	services.AskOwnServices(nil, nil)
+	userID, err := services.API.Auth.CreateUser(t.Context(),
+		auth.NewUser{Name: "partner", Password: "partner-password", Role: auth.RoleUser})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reportID, err := services.API.ProblemReports.Make(t.Context(),
+		problemreport.Request{UserID: userID, Words: "it stalled", Page: "/watch/12"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rendered, err := services.API.ProblemReports.Download(t.Context(), reportID,
+		problemreport.Options{Form: problemreport.FormFull})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"### own relay: absent", "no own relay is paired",
+		"### own discovery: absent", "the core is enrolled with no discovery",
+	} {
+		if !strings.Contains(rendered.Whole, want) {
+			t.Errorf("the report = %s; want %q", rendered.Whole, want)
+		}
+	}
+}
