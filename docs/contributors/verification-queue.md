@@ -5320,7 +5320,10 @@ item, and the owner is given only the steps that table says the lead cannot do (
      of that episode (this page is not kept, so a short wait here is expected).
   6. During a film, press each arrow ten times with the controls shown. Report whether focus ever
      disappears (it must never land on the hidden page).
-  (`web/apps/web/src/kept-page.browser.test.tsx`)
+  7. On Home, hold Right along the longest row to its last card, then hold Left back to its first.
+     Report whether any card coming in from the side shows blank for a moment (no poster, no name,
+     or the row's ground where a card should be), and whether the last card is reached.
+  (`web/apps/web/src/kept-page.browser.test.tsx`, `web/apps/web/src/poster-row-far.browser.test.tsx`)
 - [ ] **VQ479** — A cast taken back to the phone plays on from half a second before where the
   television stood (D633, note of 2026-12-07). The cause and its window are tested; only a phone
   and a television show where the picture comes back. On staging, the Pixel's Chrome, to the

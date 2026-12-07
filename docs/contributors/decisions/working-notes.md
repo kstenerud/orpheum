@@ -35656,3 +35656,25 @@ and listener running.
   hidden` in place of `display: none`. Activity sets `display: none` on the page's own elements
   itself and offers no other way to hide, so another hiding would have to work against React's, or
   hide the page by hand and give up what Activity stops (no effect while hidden, above).
+- *2026-12-07, less of each row to lay out* (the owner, 2026-12-07: "go ahead. If it's better then
+  keep it"). With far rows skipped, the stick's longest task on showing Home again was still about
+  550 ms, the near rows' cards. A card lying more than its row's width beyond either side of the
+  row's window is now skipped too (`content-visibility: auto`, `poster-row.css`), marked far by an
+  IntersectionObserver on the row (`useFarCardsSkipped`, `poster-row.tsx`), which says only when a
+  card crosses that margin. A card is marked only once it has been laid out, so skipped it keeps
+  its own size (`contain-intrinsic-size: auto`), and the row its scroll width and its height, a
+  card of two lines among cards of one included (`poster-row-far.browser.test.tsx`, Chromium and
+  Firefox: a far card is skipped, the row the same size as with none skipped, Right reaches the
+  last card and Back finds the row where it was left). What counts as near is partly the
+  browser's: Chromium draws a `content-visibility: auto` element within one and a half windows of
+  the screen, through the row's clipping edge, so in Chromium only a card past that is skipped,
+  about the last four of twenty at the stick's width with the row at its start; Firefox's margin
+  is smaller, and the row's own margin keeps a window's width either side drawn there, so a card
+  brought in by an arrow or the row's own arrow is drawn frames before it shows. Only the stick
+  can say whether this is better (VQ478 step 7 for a blank card). Not chosen: `content-visibility:
+  auto` on every card with a fixed size guessed from the tokens, as a card's height varies (a name
+  of one line or two, lines under it or none), so a guess would change the row's height as a card
+  first draws, and with no margin of its own a card could come in from the side blank in a
+  browser whose margin stops at the row's edge; `content-visibility: hidden` for far cards, which
+  would skip them whatever the browser's margin but takes them out of find-in-page and a screen
+  reader's reach.

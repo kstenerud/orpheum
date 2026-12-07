@@ -819,8 +819,12 @@ The web client: the browser and phone interface, served embedded by the core. MP
   Home's newest rows each lead by *See all* to Films or Series sorted by date added. A row far
   from the view is neither laid out nor painted until it nears it (`content-visibility: auto`),
   keeping the height it last had, so Home kept under Play (D637) lays out only the rows near the
-  screen as it shows again; an arrow still reaches a skipped row's cards.
-  `src/poster-row.browser.test.tsx`, `src/home.test.tsx`, `src/kept-page-rows.browser.test.tsx`;
+  screen as it shows again; an arrow still reaches a skipped row's cards. Within a row, a card more
+  than the row's width beyond its window is skipped too (`useFarCardsSkipped`), once it has been
+  laid out, so it keeps its own size and the row its scroll width and height; Right still reaches
+  the row's last card.
+  `src/poster-row.browser.test.tsx`, `src/home.test.tsx`, `src/kept-page-rows.browser.test.tsx`,
+  `src/poster-row-far.browser.test.tsx`;
   on devices, VQ258.
 - **A series' own page offers its person's next episode at once** (the owner, 2026-10-25): the
   server's `nextUp`, played by *Continue S1E3* where they are partway through it, which resumes, else

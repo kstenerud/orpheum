@@ -32,6 +32,7 @@ const slackPixels = 1;
  * remote's (IconButton's isPointerOnly), so a phone and a television are as they were. On every
  * device, each end with more beyond it fades out, the focused poster always clear of the fade
  * (poster-row.css; D189). listRef, given, is the list's, for a row that scrolls itself to a poster (SeasonRow).
+ * Only the cards near the row's window are laid out and painted (useFarCardsSkipped).
  */
 export function PosterRow(props: {
   readonly className?: string | undefined;
@@ -47,6 +48,7 @@ export function PosterRow(props: {
   const ownRef = useRef<HTMLUListElement>(null);
   const listRef = props.listRef ?? ownRef;
   const ends = useRowEnds(listRef);
+  useFarCardsSkipped(listRef);
   const arrows = useIsMousePointer() ? ends : noEnds;
   useRovingTabStop(listRef);
   const scroll = (direction: RowDirection): void => {
@@ -179,6 +181,87 @@ function useRowEnds(listRef: RefObject<HTMLUListElement | null>): RowEnds {
     };
   }, [listRef]);
   return ends;
+}
+
+/** Marks a card far from its row's window, which poster-row.css lets the browser skip. */
+const farAttribute = "data-row-far";
+
+/**
+ * How far either side of the row's window a card counts as near, laid out and painted though out of
+ * view: the row's own width, so a card an arrow, a press of the row's arrow or a swipe brings in is
+ * drawn frames before it shows, and none shows blank.
+ */
+const nearMargin = "0px 100%";
+
+/**
+ * Lets the browser skip laying out and painting the cards far from the row's window (D637): a card
+ * lying more than the row's width beyond either side of the window is marked far (poster-row.css: content-visibility:
+ * auto), so a kept page shown again lays out only the cards near the screen in its near rows. Which
+ * are far is watched by an IntersectionObserver on the row, which says only when one crosses the
+ * margin, never frame by frame. A card is marked only once it has been laid out, so skipped it keeps
+ * its own size (contain-intrinsic-size: auto) and the row its scroll width and its height; a card a
+ * skipped row has never laid out is not marked, and is laid out once as the row nears the view. The
+ * browser draws a far card itself as it comes on screen, is focused or is found.
+ */
+function useFarCardsSkipped(listRef: RefObject<HTMLUListElement | null>): void {
+  useEffect(() => {
+    const list = listRef.current;
+    if (list === null || !canWatchCards()) {
+      return undefined;
+    }
+    const laidOut = new WeakSet<Element>();
+    const distance = new IntersectionObserver(
+      (records) => {
+        for (const record of records) {
+          const isFar = !record.isIntersecting && laidOut.has(record.target);
+          record.target.toggleAttribute(farAttribute, isFar);
+        }
+      },
+      { root: list, rootMargin: nearMargin },
+    );
+    // A card has been laid out once it has a size: one inside a skipped row has none. Where it was
+    // before is asked afresh then, as what was said of it unlaid has no place in it to go by.
+    const size = new ResizeObserver((records) => {
+      for (const record of records) {
+        if (record.contentRect.width > 0 && !laidOut.has(record.target)) {
+          laidOut.add(record.target);
+          distance.unobserve(record.target);
+          distance.observe(record.target);
+        }
+      }
+    });
+    const watchCards = (): void => {
+      for (const card of list.children) {
+        distance.observe(card);
+        size.observe(card);
+      }
+    };
+    watchCards();
+    const changes = new MutationObserver((records) => {
+      for (const gone of records.flatMap((record) => [...record.removedNodes])) {
+        if (gone instanceof Element) {
+          distance.unobserve(gone);
+          size.unobserve(gone);
+        }
+      }
+      watchCards();
+    });
+    changes.observe(list, { childList: true });
+    return () => {
+      distance.disconnect();
+      size.disconnect();
+      changes.disconnect();
+    };
+  }, [listRef]);
+}
+
+/** Whether the browser has the observers useFarCardsSkipped watches the cards by; a test's DOM may not. */
+function canWatchCards(): boolean {
+  return (
+    typeof IntersectionObserver !== "undefined" &&
+    typeof ResizeObserver !== "undefined" &&
+    typeof MutationObserver !== "undefined"
+  );
 }
 
 /** A computed length in pixels; none, as for "auto", is 0. */
