@@ -18,8 +18,8 @@ const sources: Record<string, string> = import.meta.glob(
 );
 
 /**
- * The POSTs no click sends, which carry no key: the player reports where it is on its own, each
- * report with its own sequence (D217 §7); (a film's page and the play page asking how a file plays
+ * The POSTs no click sends, which carry no key: (the player reports where it is on its own, each
+ * report with its own sequence, D217 §7, through the SDK's sendReport; a film's page and the play page asking how a file plays
  * when they open, D258 §1, and a Watch Together viewer's page asking how the group's film plays each
  * time it changes, D246 §3, ask through the SDK's requestPlayback and requestTogetherPlayback,
  * D555 §3); and a tab on the WebRTC path offers its connections once signed in,
@@ -31,7 +31,6 @@ const sources: Record<string, string> = import.meta.glob(
  * the log alone (path-choice.ts).
  */
 const notSentByAClick = new Set([
-  "./play-state.ts",
   "./transport-choice.ts",
   "./pairing.ts",
   "./failure-reports.ts",

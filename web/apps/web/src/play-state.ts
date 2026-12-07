@@ -7,7 +7,6 @@ import {
   ownSoundGivenUpOf,
   playerFoundUnplayableEvent,
   playerOwnSoundGivenUpEvent,
-  ReportRefused,
   reportEveryMs,
   steadinessOf,
   takeLinkNotes,
@@ -15,104 +14,21 @@ import {
   watchPictureFreezes,
   watchStalls,
   watchStandingStill,
-  type PlayReport,
 } from "@orpheum/player";
-import type { Api, components } from "@orpheum/sdk";
+import { ReportRefused, reportSeqCounter, sendReport, type Api, type ReportTo } from "@orpheum/sdk";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { leavePlayback, sayInterestOf, sendInterest } from "./interest.ts";
 import { useLatest } from "./latest.ts";
 import { MovingDown, type LadderOffer } from "./moving-down.ts";
-import { ApiProblem, throwIfRefused } from "./problem.ts";
 import type { CopyGivenUpCause } from "./play-start-timing.ts";
-import { isPlaybackGone, mayPass, type ReopenAt } from "./reopen.ts";
+import { isPlaybackGone, type ReopenAt } from "./reopen.ts";
 import { useServices, type PathMoves } from "./services.tsx";
 import { hasMedia, positionMs, reportVideoEvents, watchPage } from "./play-state-video-events.ts";
 
-/**
- * Where a report goes: the playback its media token names, by the session's own authorization, or
- * by the headers given, as a Watch Together viewer's membership (D247 §2).
- */
-export interface ReportTo {
-  readonly mediaToken: string;
-  readonly headers?: Readonly<Record<string, string>>;
-  /** The page is going (hidden, or pagehide): the report is sent to survive it. */
-  readonly isLeaving?: boolean;
-}
-
-/** What a report is answered with: the admin's stop, a lower quality to move to, or neither. */
-export interface ReportAnswer {
-  readonly stop?: { readonly message: string };
-  readonly lowerQuality?: LadderOffer;
-}
-
-/** Under keepalive's 64 KiB body limit, in characters (the body is text; a margin is kept). */
-const keepaliveBodyMost = 48_000;
-
-/**
- * Sends one play report for the playback the media token names, and answers what the server says:
- * that the playback was stopped (D243 §9), or a lower quality to move to (D247 §2). A refusal that
- * sending again cannot change (the playback is gone, the session is not allowed it) rejects with
- * ReportRefused, so the reporter stops; a failure that may pass (no answer, a server busy or
- * updating) rejects as it came, so the report goes again with the next.
- */
-export async function sendReport(
-  api: Api,
-  to: ReportTo,
-  report: PlayReport,
-): Promise<ReportAnswer> {
-  const answer = await api.POST("/playback/{token}/report", {
-    params: { path: { token: to.mediaToken } },
-    ...(to.headers === undefined ? {} : { headers: to.headers }),
-    // keepalive lets the browser finish a report as the page goes, within its 64 KiB of body.
-    keepalive: to.isLeaving === true && JSON.stringify(report).length <= keepaliveBodyMost,
-    body: bodyOf(report),
-  });
-  try {
-    throwIfRefused(answer);
-    return answerOf(answer.data);
-  } catch (cause) {
-    if (cause instanceof ApiProblem && !mayPass(cause)) {
-      throw new ReportRefused(cause);
-    }
-    throw cause;
-  }
-}
-
-/** A report as the server takes it: its lists copied, and the ones it may lack left out. */
-function bodyOf(report: PlayReport): components["schemas"]["ReportInputBody"] {
-  const { stalls, standstills, pathMoves, ...rest } = report;
-  return {
-    ...rest,
-    events: [...report.events],
-    spans: [...report.spans],
-    ...(stalls === undefined ? {} : { stalls: [...stalls] }),
-    ...(standstills === undefined || standstills === null ? {} : { standstills: [...standstills] }),
-    ...(pathMoves === undefined ? {} : { pathMoves: [...pathMoves] }),
-  };
-}
-
-/** A report's answer as the page reads it: what the server said, and nothing it did not. */
-function answerOf(data: components["schemas"]["ReportOutputBody"] | undefined): ReportAnswer {
-  const stop = data?.stop ?? undefined;
-  const lowerQuality = data?.lowerQuality ?? undefined;
-  return {
-    ...(stop === undefined ? {} : { stop }),
-    ...(lowerQuality === undefined ? {} : { lowerQuality }),
-  };
-}
-
-/** The last report number of each playback, by media token, kept across the player's remounts. */
-const lastSeqByToken = new Map<string, number>();
-
-/** Numbers one playback's reports on from its last, however many reporters it has had. */
-function reportSeqCounter(mediaToken: string): () => number {
-  return () => {
-    const next = (lastSeqByToken.get(mediaToken) ?? 0) + 1;
-    lastSeqByToken.set(mediaToken, next);
-    return next;
-  };
-}
+// A report's sending, its answer and its numbering are the SDK's, the one sender every player's
+// reports go through (playback-assembled-once.md phase 1).
+export { sendReport, type ReportAnswer, type ReportTo } from "@orpheum/sdk";
 
 /**
  * What reporting tells the page: the server's answers, its refusal for good, and that it lost the

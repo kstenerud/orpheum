@@ -2,14 +2,19 @@
 
 import {
   PlayReporter,
-  ReportRefused,
   framesShownOf,
   reportEveryMs,
   takeLinkNotes,
   watchStalls,
-  type PlayReport,
 } from "@orpheum/player";
-import { leavePlayback, startGateOf, type Api, type components, type LeftFor } from "@orpheum/sdk";
+import {
+  leavePlayback,
+  sendReport,
+  startGateOf,
+  type Api,
+  type LeftFor,
+  type PlayReport,
+} from "@orpheum/sdk";
 
 /**
  * The receiver's reports of the playback it plays, to POST /playback/{token}/report, as a Play page
@@ -32,31 +37,17 @@ function hasMedia(video: HTMLVideoElement): boolean {
   return video.readyState !== HTMLMediaElement.HAVE_NOTHING;
 }
 
-/** A status the core answers a report with that sending it again cannot change. */
-function isRefusedForGood(status: number): boolean {
-  return status >= 400 && status < 500 && status !== 408 && status !== 429;
-}
-
-/** Sends one report on the playback mediaToken names; a refusal for good rejects with ReportRefused. */
-async function sendReport(api: Api, mediaToken: string, report: PlayReport): Promise<void> {
-  const { stalls, standstills, pathMoves, ...rest } = report;
-  const body: components["schemas"]["ReportInputBody"] = {
-    ...rest,
-    events: [...report.events],
-    spans: [...report.spans],
-    ...(stalls === undefined ? {} : { stalls: [...stalls] }),
-    ...(standstills === undefined || standstills === null ? {} : { standstills: [...standstills] }),
-    ...(pathMoves === undefined ? {} : { pathMoves: [...pathMoves] }),
-  };
-  const { response } = await api.POST("/playback/{token}/report", {
-    params: { path: { token: mediaToken } },
-    body,
-  });
-  if (response.ok) {
-    return;
-  }
-  const cause = new Error(`the core answered the play report ${String(response.status)}`);
-  throw isRefusedForGood(response.status) ? new ReportRefused(cause) : cause;
+/**
+ * Sends one report on the playback mediaToken names by the SDK's sender, the Play page's, so a
+ * refusal is judged by its one rule (ReportRefused for good); the answer is dropped, a stop and a
+ * lower quality not acted on yet (playback-assembled-once.md §1.2 items 1 and 2).
+ */
+async function sentDroppingTheAnswer(
+  api: Api,
+  mediaToken: string,
+  report: PlayReport,
+): Promise<void> {
+  await sendReport(api, { mediaToken }, report);
 }
 
 /** The playback reportPlaying reports: its token, where it started, and whether its player failed. */
@@ -106,7 +97,7 @@ export function reportPlaying(
   const { mediaToken, hasFailed } = playback;
   let reportSeq = 0;
   const reporter = new PlayReporter(
-    (report) => sendReport(api, mediaToken, report),
+    (report) => sentDroppingTheAnswer(api, mediaToken, report),
     () => {
       reportSeq += 1;
       return reportSeq;

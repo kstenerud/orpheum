@@ -3,11 +3,11 @@
 import { linkNotesKept } from "./link-estimate.ts";
 import { diagnosisOf } from "./diagnosis.ts";
 import { framesBetween, type FramesShown } from "./frames.ts";
-import type { components } from "@orpheum/sdk";
+import { ReportRefused, type components, type PlayReport } from "@orpheum/sdk";
 
 // The report's shapes are the API's, generated into the SDK, so a field the server renames is
-// renamed here by the compiler rather than copied by hand. Only the types are taken: the player
-// never calls the server itself.
+// renamed here by the compiler rather than copied by hand. Only the types and the refusal are taken:
+// the player never calls the server itself.
 type Schemas = components["schemas"];
 
 /** One change, at a position in the file and a moment on the device's monotonic clock. */
@@ -25,17 +25,10 @@ export type PlayPathMove = Readonly<Schemas["PathMoveBody"]>;
 export type PlaySpan = Readonly<Schemas["SpanBody"]>;
 
 /**
- * What the player tells the server (cut-a §5): the body of POST /playback/{token}/report. The
- * player always sends its changes and spans, if only none, where the API also takes null.
+ * What the player tells the server (cut-a §5): the body of POST /playback/{token}/report, the SDK's,
+ * which sends it (sendReport).
  */
-export type PlayReport = Readonly<
-  Omit<Schemas["ReportInputBody"], "events" | "spans" | "stalls" | "pathMoves">
-> & {
-  readonly events: readonly PlayEvent[];
-  readonly spans: readonly PlaySpan[];
-  readonly stalls?: readonly PlayStall[];
-  readonly pathMoves?: readonly PlayPathMove[];
-};
+export type { PlayReport } from "@orpheum/sdk";
 
 /** A stall of the player, where it was (D247 §2): about its link, not what was watched. */
 export type PlayStall = Readonly<Schemas["StallBody"]>;
@@ -64,20 +57,8 @@ export const pictureFreezesSentAtMost = 5;
 /** How often a playing player reports where it is (play-state.md: about every ten seconds). */
 export const reportEveryMs = 10_000;
 
-/**
- * What send rejects with when a report failed for good: the server refused it for a reason that
- * sending it again cannot change (the playback it names is gone). The reporter then stops; the
- * cause is what the server said.
- */
-export class ReportRefused extends Error {
-  override readonly cause: unknown;
-
-  constructor(cause: unknown) {
-    super("the server refused the play report for good");
-    this.name = "ReportRefused";
-    this.cause = cause;
-  }
-}
+// What send rejects with when a report failed for good, the SDK's, whose sender throws it.
+export { ReportRefused } from "@orpheum/sdk";
 
 /**
  * Keeps one playback's play state and reports it: the changes, the spans of watching they close,

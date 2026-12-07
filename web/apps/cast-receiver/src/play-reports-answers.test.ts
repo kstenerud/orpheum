@@ -183,3 +183,31 @@ describe("a Chromecast's regular cast answered by the core, today (playback-asse
     second.stop();
   });
 });
+
+describe("a Chromecast's regular cast judged by the Play page's rule (playback-assembled-once.md phase 1)", () => {
+  it("gives up on an answer that is neither the core's nor a gateway's, as the Play page does", async () => {
+    // A 500 whose body is no refusal of the core's: before, the receiver judged by the status alone
+    // and sent each report again for good; the SDK's one rule (mayPass) refuses it for good.
+    const reporting = reportingAnswered([() => new Response("<html>", { status: 500 })]);
+    reporting.video.dispatchEvent(new Event("playing"));
+    await expect.poll(() => reportNumbers(reporting.sent)).toEqual([1]);
+    reporting.video.dispatchEvent(new Event("seeking"));
+    await settled();
+    expect(reportNumbers(reporting.sent)).toEqual([1]);
+    reporting.stop();
+  });
+
+  it("gives up on a refusal of the core's no wait changes, though its status is a 5xx", async () => {
+    const missing = {
+      code: "mediaUnreachable",
+      detail: { reason: "rootMissing", nodeName: "nas" },
+    };
+    const reporting = reportingAnswered([refusal(503, missing)]);
+    reporting.video.dispatchEvent(new Event("playing"));
+    await expect.poll(() => reportNumbers(reporting.sent)).toEqual([1]);
+    reporting.video.dispatchEvent(new Event("seeking"));
+    await settled();
+    expect(reportNumbers(reporting.sent)).toEqual([1]);
+    reporting.stop();
+  });
+});

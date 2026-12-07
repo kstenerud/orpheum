@@ -404,6 +404,15 @@ export { toldTheCastHowItPlays, workedByTheRemote } from "./receiver-panels.ts";
 export type { HowItPlays, PanelSessions, RemotesPanel } from "./receiver-panels.ts";
 export { putOnCommands } from "./together-put-on.ts";
 export {
+  mayPass,
+  ReportRefused,
+  reportSeqCounter,
+  sendReport,
+  type PlayReport,
+  type ReportAnswer,
+  type ReportTo,
+} from "./playback-report.ts";
+export {
   leavePlayback,
   requestPlayback,
   requestTogetherPlayback,

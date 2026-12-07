@@ -100,6 +100,12 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   the web app and the Google Cast receiver alike; what each says of itself is its own.
   `src/playback-request.test.ts`. One way to let a playback go, `leavePlayback` (DELETE
   /playback/{token}, saying why), the same file.
+- **One sender of play reports, and one rule for a report refused for good**
+  (playback-assembled-once.md phase 1): `sendReport` (POST /playback/{token}/report) answers the
+  admin's stop and a lower quality, and rejects with `ReportRefused` a refusal `mayPass` does not
+  pass, judged by the core's code and never the status; the Play page, the guest's page and the
+  Google Cast receiver all send theirs through it. `reportSeqCounter` numbers a playback's reports
+  on from its last. `src/playback-report.test.ts`.
 - **One way to warm a film up and play on it** (D258 §1, D260 §1; the owner, 2026-11-27): the next
   episode's decision asked as Up next shows, at most one kept, a different next replacing it, the
   next played taking it and anything else played letting it go (`NextWarmUp`), the film playing's
