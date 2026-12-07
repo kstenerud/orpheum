@@ -108,6 +108,16 @@
 //     it took, and a player that stopped reading is no failure (the logging drill of 2026-12-01).
 //     Enforced by TestPlaybackLog_SaysADirectReadTheNodeRefusedOrThatBrokeOff.
 //
+//   - A read of a node's bytes the node does not answer is held, the node asked again every
+//     chunkAskEvery, while its film can still be read by the one rule a player's "can it be read?"
+//     is answered by (playback.Service.Unreadable, D241 §3, §7): a node whose container restarts is
+//     back within the time it counts as connected. A chunk's is held no longer than one not made yet,
+//     then 425; a direct read's until the node answers, the request ends, or the film can no longer
+//     be read, which only then is 503 nodeSilent. One line at info says each hold and how it ended.
+//     Enforced by TestNodeHold_AChunkAskedWhileItsNodeIsSilentIsRelayedOnceItAnswersAgain,
+//     TestNodeHold_AChunkHeldForASilentNodeIs503OnceTheNodeNoLongerCountsAsConnected and
+//     TestNodeHold_AReadHeldForASilentNodeEndsWithItsRequest.
+//
 //   - A reachability check is logged at info when a hop's outcome changed since the last, with whether
 //     the server is reached from outside and by which way, and at debug when it repeats (the logging
 //     drill of 2026-12-01). Enforced by TestReachability_LogsAChangedOutcomeAtInfoAndARepeatAtDebug.

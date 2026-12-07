@@ -292,7 +292,8 @@ var errNotMadeYet = errors.New("the node has not made it yet")
 // the node served is known made. Neither ever changes once made, so it is cached for a day. A file
 // waited for is logged (logChunkWait); one the node had at once is not, but for the first of its kind
 // its playback asked for, which its start waits on. A byteRange, when not empty, asks the node for
-// that part of it, which the node serves only once the file is whole (D613).
+// that part of it, which the node serves only once the file is whole (D613). A node that does not
+// answer while the film can still be read is held for in the same bound, then 425 (askNode).
 func (server *Server) relayChunkFile(
 	ctx context.Context, dependencies *Dependencies, file chunks.StoreFile, relaying chunkRelay,
 ) (*huma.StreamResponse, error) {
@@ -305,13 +306,16 @@ func (server *Server) relayChunkFile(
 	if byteRange != "" {
 		header.Set("Range", byteRange)
 	}
-	request := relayRequest{relaying.method(), source, header, cacheForADay}
+	request := relayRequest{method: relaying.method(), source: source, header: header, cacheControl: cacheForADay}
 	hold, err := dependencies.Settings.Int(ctx, settings.ChunkHoldMs)
 	if err != nil {
 		return nil, server.settingsError(ctx, "read "+string(settings.ChunkHoldMs), err)
 	}
 	askedAt := dependencies.Clock.Now()
 	giveUpAt := askedAt.Add(max(time.Duration(hold)*time.Millisecond, holdAtLeast))
+	// A node that does not answer while its film can be read is held for as a chunk not made yet is,
+	// and the player told to ask again as for one (askNode, errNodeStillSilent).
+	request.holdUntil = giveUpAt
 	var wait *chunkWait
 	if relaying.isFirstOfPlayback {
 		// Logged however it ends, from now: its start waited on it.
@@ -372,6 +376,9 @@ func (server *Server) relayed(
 		}
 	}
 	server.logChunkWait(ctx, dependencies, file, wait, chunkWaitOutcomeOf(err))
+	if errors.Is(err, errNodeStillSilent) {
+		return nil, tooEarly()
+	}
 	return answer, err
 }
 
@@ -411,10 +418,14 @@ const (
 	chunkWaitFailed     = "failed"
 )
 
-// chunkWaitOutcomeOf is how a wait ended whose node answered with err: served, or failed.
+// chunkWaitOutcomeOf is how a wait ended whose node answered with err: served; its player told to ask
+// again, its node not answering through the hold while its film could be read; or failed.
 func chunkWaitOutcomeOf(err error) string {
-	if err == nil {
+	switch {
+	case err == nil:
 		return chunkWaitServed
+	case errors.Is(err, errNodeStillSilent):
+		return chunkWaitAskAgain
 	}
 	return chunkWaitFailed
 }

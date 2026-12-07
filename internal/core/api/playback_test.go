@@ -45,6 +45,11 @@ type fakeNodeBytes struct {
 	// whenAsked, when set, is told of each target asked for, the mutex held: a test ends a request
 	// while the core holds it for a chunk not made yet.
 	whenAsked func(target string)
+	// silentAsks is how many more asks are answered as by a node that does not answer, before it
+	// answers again: a node whose container restarted. Guarded by mutex.
+	silentAsks int
+	// whenSilent, when set, is told of each ask answered silent, the mutex held.
+	whenSilent func()
 }
 
 // stalledRootID is the core's id of the folder a stalled root's refusal names.
@@ -55,7 +60,11 @@ func (fake *fakeNodeBytes) Do(
 ) (*http.Response, error) {
 	fake.mutex.Lock()
 	defer fake.mutex.Unlock()
-	if fake.isSilent {
+	if fake.isSilent || fake.silentAsks > 0 {
+		fake.silentAsks = max(0, fake.silentAsks-1)
+		if fake.whenSilent != nil {
+			fake.whenSilent()
+		}
 		return nil, nodes.ErrNodeSilent
 	}
 	if fake.stalledRoot != "" {
@@ -568,7 +577,10 @@ func TestPlayback_SaysWhichLegFailed(t *testing.T) {
 	harness.nodeBytes.mutex.Lock()
 	harness.nodeBytes.isSilent = true
 	harness.nodeBytes.mutex.Unlock()
+	// Silent, and no longer counted as connected: while it is, its read is held (askNode).
+	harness.nodes.isAway.Store(true)
 	silent := harness.getBytePath(t, decided.URL, user, false, "")
+	harness.nodes.isAway.Store(false)
 	if silent.status != http.StatusServiceUnavailable ||
 		!strings.Contains(silent.body, `"code":"nodeSilent"`) || !strings.Contains(silent.body, `"failedHop":"node"`) {
 		t.Errorf("a silent node: %d %s, want 503 node_silent at hop node", silent.status, silent.body)

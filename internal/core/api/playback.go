@@ -6,11 +6,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"net/http"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -612,7 +609,10 @@ func (server *Server) relayDirect(
 		}
 		tried[place] = true
 		askedAt := dependencies.Clock.Now()
-		answer, err := server.relay(ctx, dependencies, relayRequest{method, source, header, cacheNeverPrivately},
+		// Held while its node does not answer for as long as its film can be read (askNode): a
+		// browser's own video plays a direct film, and a read it waits on is no chunk to ask again.
+		request := relayRequest{method: method, source: source, header: header, cacheControl: cacheNeverPrivately}
+		answer, err := server.relay(ctx, dependencies, request,
 			func(status int) error {
 				if status == http.StatusNotFound || status == http.StatusConflict {
 					return &notThereError{status: status}
@@ -654,122 +654,6 @@ func (server *Server) logDirectFirstByte(ctx context.Context, source playback.So
 		attributes = append(attributes, "rangeStart", offset)
 	}
 	server.logger.InfoContext(ctx, "a direct playback's node answered its first read", attributes...)
-}
-
-// relayRequest is one request a relay makes of a node's byte socket, and how its answer is cached.
-type relayRequest struct {
-	method       string
-	source       playback.Source
-	header       http.Header
-	cacheControl string
-}
-
-// nodeReadError is a read from a node's byte socket that failed. One whose client went away first,
-// as a player abandons a segment when it seeks, failed only in the asking: it is no silent node,
-// which a 503 and the log said it was (the owner's log, 2026-10-05). A node that did not answer is
-// logged with why, which the 503's log line does not say, and with the node, the playback and its
-// file, where the read started, and how long it was waited for (the logging audit of 2026-12-01, A8).
-func (server *Server) nodeReadError(ctx context.Context, request relayRequest, elapsed time.Duration, err error) error {
-	if ctx.Err() == nil && errors.Is(err, nodes.ErrNodeSilent) {
-		source := request.source
-		attributes := []any{
-			slogx.EventKey, "nodeReadUnanswered", "nodeId", source.NodeID, logKeyFileID, source.Playback.FileID,
-			logKeyPlaybackID, source.Playback.PlaybackID, "elapsedMs", elapsed.Milliseconds(), "err", err,
-		}
-		if offset, isRanged := rangeOffset(request.header.Get("Range")); isRanged {
-			attributes = append(attributes, "offset", offset)
-		}
-		server.logger.WarnContext(ctx, "a node did not answer a read of its bytes", attributes...)
-		failure := newError(http.StatusServiceUnavailable, CodeNodeSilent,
-			"the node that holds this file is not answering")
-		failure.ErrorBody.Error.FailedHop = HopNode
-		return failure
-	}
-	return server.logInternalError(ctx, "read from the node", err)
-}
-
-// rangeOffset is the byte a read's Range header starts at, "bytes=N-" or "bytes=N-M", and whether it
-// names one: a suffix range, from the end, or several, name none.
-func rangeOffset(header string) (int64, bool) {
-	first, isBytes := strings.CutPrefix(header, "bytes=")
-	if !isBytes || strings.Contains(first, ",") {
-		return 0, false
-	}
-	start, _, _ := strings.Cut(first, "-")
-	offset, err := strconv.ParseInt(start, 10, 64)
-	return offset, err == nil && offset >= 0
-}
-
-// relay streams what a node's byte socket answers, or the refusal when it answers anything but
-// the bytes or a range of them.
-func (server *Server) relay(
-	ctx context.Context, dependencies *Dependencies, request relayRequest, refuse func(status int) error,
-) (*huma.StreamResponse, error) {
-	source := request.source
-	askedAt := dependencies.Clock.Now()
-	//nolint:bodyclose // closed by the stream below, or on refusal
-	answer, err := dependencies.NodeBytes.Do(ctx, source.NodeID, request.method, source.Target, request.header)
-	if stalled, isStalled := errors.AsType[*nodes.StalledRootError](err); isStalled {
-		// Its root's disk does not answer: the root is unavailable now, and the player told so (D241 §7).
-		server.logger.WarnContext(ctx, "a read of a node's bytes was refused: its root's disk does not answer",
-			slogx.EventKey, eventNodeReadRefused, "nodeStatus", "rootStalled", "nodeId", source.NodeID,
-			logKeyFileID, source.Playback.FileID, logKeyPlaybackID, source.Playback.PlaybackID,
-			"rootId", stalled.RootID, "stalledSince", stalled.Since)
-		return nil, mediaUnreachable(&library.UnreadableError{Unreadable: library.Unreadable{
-			Reason: library.RootMissing, NodeID: stalled.NodeID, Path: stalled.RootPath, Since: stalled.Since,
-		}}, server.nodeNamer(ctx, dependencies))
-	}
-	if err != nil {
-		return nil, server.nodeReadError(ctx, request, dependencies.Clock.Now().Sub(askedAt), err)
-	}
-	switch answer.StatusCode {
-	case http.StatusOK, http.StatusPartialContent, http.StatusRequestedRangeNotSatisfiable:
-	default:
-		_ = answer.Body.Close() //nolint:errcheck // the answer is refused, unread
-		return nil, refuse(answer.StatusCode)
-	}
-	return &huma.StreamResponse{Body: func(stream huma.Context) {
-		defer func() { _ = answer.Body.Close() }() //nolint:errcheck // read-only
-		stream.SetHeader("Content-Type", source.ContentType)
-		for _, name := range []string{"Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified"} {
-			if value := answer.Header.Get(name); value != "" {
-				stream.SetHeader(name, value)
-			}
-		}
-		stream.SetHeader("Cache-Control", request.cacheControl)
-		stream.SetStatus(answer.StatusCode)
-		// A player that stops reading ends the copy, which is no failure; one that broke off on the node's
-		// side, the player left with less than it was promised, is logged (the logging drill of 2026-12-01).
-		toPlayer := &playerWriter{writer: stream.BodyWriter()}
-		copied, err := io.Copy(toPlayer, answer.Body)
-		if err != nil && !toPlayer.hasFailed && ctx.Err() == nil {
-			server.logger.InfoContext(ctx, "a relay of a node's bytes broke off", slogx.EventKey, eventNodeReadBroke,
-				"nodeId", source.NodeID, logKeyFileID, source.Playback.FileID, logKeyPlaybackID,
-				source.Playback.PlaybackID, "bytes", copied,
-				"elapsedMs", dependencies.Clock.Now().Sub(askedAt).Milliseconds(), "err", err)
-		}
-	}}, nil
-}
-
-// slogx.EventKey's values for a relay's read of a node's bytes that the node refused, and one that
-// broke off as it was copied.
-const (
-	eventNodeReadRefused = "nodeReadRefused"
-	eventNodeReadBroke   = "nodeReadBroke"
-)
-
-// playerWriter is what a relay writes to its player, noting whether a write failed: the player gone.
-type playerWriter struct {
-	writer    io.Writer
-	hasFailed bool
-}
-
-func (player *playerWriter) Write(data []byte) (int, error) {
-	written, err := player.writer.Write(data)
-	if err != nil {
-		player.hasFailed = true
-	}
-	return written, err //nolint:wrapcheck // io.Copy's writer, its error as it is
 }
 
 func playableFormatsOf(body PlayableFormatsBody) decide.PlayableFormats {
