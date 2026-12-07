@@ -6859,4 +6859,11 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   characters, **done** (D371's note of the day); (2) a core knows its discovery is the household's
   own by a marker the discovery states of itself, recorded as a decision, replacing what
   `Status.IsOwnDiscovery` infers; a discovery that states none, the hosted one, is never asked for
-  its log. **Open**: to build.
+  its log. **Built** (D638), and walked on staging: a report there reads
+  "own relay: absent" and "own discovery: absent", staging being on the hosted discovery.
+- **Node work, phase 3 (one lease) is built (2026-12-07).** An attempt given to a node holds one
+  lease of three status intervals (30 s by default), in memory, renewed by each status listing it;
+  one sweep settles a lapsed one. Two questions for the owner, **Open**: the design names both
+  30 s (its phase 3) and about 2 min (§3.2, B3) for the lease; and the lease has no floor, so the
+  smallest silence setting (3 s) gives a lease shorter than the node's 10 s kill grace. The lead
+  recommends 30 s with a floor of 30 s. Phase 4 builds on the lease and waits for the floor.
