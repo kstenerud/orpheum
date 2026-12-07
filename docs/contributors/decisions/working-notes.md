@@ -31247,7 +31247,7 @@ its counts, everything that needs an admin by page with where each item links
 (TestNeedsAttention_PagesListEachPlaceOfflineWithItsMachineAndPath,
 TestNeedsAttention_PagesPutSystemsWorkFailingBeforeItsChecks); GET /jobs counts the jobs failed
 within the job health window (TestJobs_TheViewCountsTheJobsFailedWithinTheHealthWindow); GET /users
-says when each person last watched (TestPeople_TheListSaysWhenEachLastWatched), hasPassword already
+says when each person last watched (taken out by D643 §7: TestPeople_TheAdminsPagesSayNothingOfAPersonsWatching), hasPassword already
 saying whether their link was used; a library's hours between checks are 1 to 168
 (TestLibraries_TheHoursBetweenChecksAreAWeekAtMost). About's versions needed nothing new: the app's
 is its page's orpheum-build, the server's an admin's GET /system. §8 and §10 are built in the
@@ -31287,7 +31287,7 @@ Data use choice, Play the original file last in it for a person showing debug to
 - 8: `web/apps/web/src/sound-menu.test.tsx`, `web/apps/web/src/player-menus.test.tsx`: every sound setting in the Sound menu, ⁝ ordered as the spec does with none; VQ379
 - 10: `web/apps/web/src/player-menus.test.tsx`: Quality lists Automatic, then the rungs in GB per hour, the original last and only while debug tools show, played for one playback; `web/apps/web/src/player-menus-input.browser.test.tsx`; VQ379
 - 11: `web/apps/web/src/navigation.test.ts`, `web/apps/web/src/app.test.tsx`: Network opens at `/remote-access` and replaces it with `/network`; Settings' pages (pages-spec-3): `web/apps/web/src/settings.test.tsx`, `web/apps/web/src/settings-unread.test.tsx`, `web/apps/web/src/settings-pages.browser.test.tsx`: the index leads to each page and back up its trail, a search to a setting's row with focus there, a Stepper and a field save as they change and never as the page closes, by mouse, touch, keyboard and remote at 360, 1280 and 1920 px; VQ381
-- 12: `TestNeedsAttention_PagesListEachPlaceOfflineWithItsMachineAndPath`, `TestNeedsAttention_PagesPutSystemsWorkFailingBeforeItsChecks`, `TestJobs_TheViewCountsTheJobsFailedWithinTheHealthWindow`, `TestPeople_TheListSaysWhenEachLastWatched`, `TestLibraries_TheHoursBetweenChecksAreAWeekAtMost` (internal/core/api), the API side; `web/apps/web/src/status-tray.test.tsx`: Needs attention lists each page's items in the menu's order, each leading to its place, a problem marked; `web/apps/web/src/app-shell-menu-place.test.tsx`: the menu marks a Manage place while its page has anything
+- 12: `TestNeedsAttention_PagesListEachPlaceOfflineWithItsMachineAndPath`, `TestNeedsAttention_PagesPutSystemsWorkFailingBeforeItsChecks`, `TestJobs_TheViewCountsTheJobsFailedWithinTheHealthWindow`, `TestPeople_TheAdminsPagesSayNothingOfAPersonsWatching` (D643 §7 took the field out), `TestLibraries_TheHoursBetweenChecksAreAWeekAtMost` (internal/core/api), the API side; `web/apps/web/src/status-tray.test.tsx`: Needs attention lists each page's items in the menu's order, each leading to its place, a problem marked; `web/apps/web/src/app-shell-menu-place.test.tsx`: the menu marks a Manage place while its page has anything
 
 ## D539 — One file browser chooses a folder and browses every library by its folders
 

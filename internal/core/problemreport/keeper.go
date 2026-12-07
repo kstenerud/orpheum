@@ -423,6 +423,13 @@ func (keeper *Keeper) Download(ctx context.Context, reportID int64, options Opti
 	if foldersErr := AddFolders(ctx, keeper.parts.Database, &report); foldersErr != nil {
 		return Rendered{}, foldersErr
 	}
+	var reporter int64
+	if row.UserID != nil {
+		reporter = *row.UserID
+	}
+	if othersErr := LeaveOutOthersLines(ctx, keeper.parts.Database, &report, reporter); othersErr != nil {
+		return Rendered{}, othersErr
+	}
 	if devicesErr := AddDevices(ctx, keeper.parts.Database, &report); devicesErr != nil {
 		return Rendered{}, devicesErr
 	}

@@ -213,6 +213,11 @@ func streamRow(each Stream) string {
 		cell(each.ChannelLayout), cell(each.Language), cell(strings.Join(each.Dispositions, ", ")))
 }
 
+// othersLeftOutNote says how many of a component's lines a report left out for naming another
+// person than its reporter (D643 §7).
+const othersLeftOutNote = "Lines naming a person other than the reporter, left out: %d. " +
+	"A report carries only its reporter's own lines and those naming no one."
+
 func (built *model) logs(out *strings.Builder) {
 	writeLines(out, "## The logs", "")
 	for _, each := range built.components {
@@ -231,6 +236,9 @@ func (built *model) logs(out *strings.Builder) {
 				each.shown, len(each.lines), len(each.lines)-each.shown))
 		default:
 			writeLines(out, fmt.Sprintf("All %d of its recent lines.", len(each.lines)))
+		}
+		if each.othersLeftOut > 0 {
+			writeLines(out, "", fmt.Sprintf(othersLeftOutNote, each.othersLeftOut))
 		}
 		writeLines(out, "")
 		if each.shown == 0 {

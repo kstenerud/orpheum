@@ -83,7 +83,7 @@ is the evidence. The first column names each package by its path; the check read
 | `internal/core/subtitles` | R8 (the subtitle extraction and conversion jobs), R3 (the texts, by source hash) | ⚑ R1: subtitle search and fetch through the provider client (fetch.go). Split out of playback on 2026-10-03, F2 |
 | `internal/core/resourceuse` | OPS (what the core and each node use of their machines, a minute's row each, kept a month; toolkit.md) | — |
 | `internal/core/preferences` | R6b (a person's choices) | — (since 2026-09-30: F2's preferences part, F6) |
-| `internal/core/problemreport` | OPS (a problem report rendered shareable or full: its log fields and free text pseudonymised, D74, D524) | — (built 2026-11-19; Render is pure, the Keeper gathers and keeps, in problem_report) |
+| `internal/core/problemreport` | OPS (a problem report rendered shareable or full: its log fields and free text pseudonymised, D74, D524; a download carries only the reporter's own lines and those naming no person, D643 §7) | — (built 2026-11-19; Render is pure, the Keeper gathers and keeps, in problem_report) |
 | `internal/core/providers/opensubtitles` | R1 | — (moved from `playback/opensubtitles` on 2026-09-30, the jobs rebuild's Phase 2) |
 | `internal/core/providers/trakt` | R1 | — (D610 stage a, 2026-12-04: each person's own link to Trakt, its client, poll and refresh; stage b: what they play, sent from the play log as scrobbles) |
 | `internal/core/rtcapi` | R9 (the API over WebRTC data channels, D273 §8) | — |

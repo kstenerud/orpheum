@@ -27,11 +27,12 @@ import (
 type fakeKeys struct{ username, password string }
 
 func (keys fakeKeys) Open(_ context.Context, name secrets.Name) (secrets.Value, error) {
+	// A fake login answers only for its two names.
 	value := ""
-	switch name { //nolint:exhaustive // a fake login answers only for its two names
-	case secrets.OpenSubtitlesUsername:
+	if name == secrets.OpenSubtitlesUsername {
 		value = keys.username
-	case secrets.OpenSubtitlesPassword:
+	}
+	if name == secrets.OpenSubtitlesPassword {
 		value = keys.password
 	}
 	if value == "" {

@@ -409,10 +409,13 @@ func TestDownload_TheDevicesSectionListsTheReportersDeviceAndEachItsLinesName(t 
 	node := fixture.addNode(t, "garage")
 	fixture.nodes.connections[node] = nodes.Connected
 	var lines []slogx.Line
-	for unknown := range int64(problemreport.MaxDevices) {
+	// The reporter's own: a line naming another person's device, or one the database does not
+	// hold, is left out of the report (D643 §7).
+	for range problemreport.MaxDevices {
+		more := fixture.insertDevice(t, "spare", "web", added)
 		lines = append(lines, slogx.Line{
 			Time: keeperStart.Add(-time.Minute), Level: slog.LevelInfo, Message: "left",
-			Fields: []slogx.Field{{Key: "memberDeviceId", Value: slog.Int64Value(1000 + unknown)}},
+			Fields: []slogx.Field{{Key: "memberDeviceId", Value: slog.Int64Value(more)}},
 		})
 	}
 	lines = append(lines, slogx.Line{

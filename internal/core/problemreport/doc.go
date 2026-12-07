@@ -104,6 +104,16 @@
 //     platform, when added, last signed in and removed, and nothing of its credentials
 //     (proposals-2026-12-02 E3c). Enforced by
 //     TestDownload_TheDevicesSectionListsTheReportersDeviceAndEachItsLinesName.
+//   - A downloaded report, in either form, carries only the lines that name its reporter alone or
+//     no person, and says in each component how many it left out (D643 §7). A line names a person
+//     by userId or a key ending in UserId, by a device (deviceId or a key ending in DeviceId) as
+//     the device's owner, and by its doing: every line sharing a requestId, playbackId, castId or
+//     sessionId names everyone the others name. A device the database does not hold, or holds
+//     with no owner, is someone else's; a report whose reporter's account is gone keeps only the
+//     lines naming no person. The gathering is kept whole; the lines go at download, so a report
+//     kept from before is filtered too. Enforced by
+//     TestLeaveOutOthersLines_KeepsOnlyTheReportersLinesAndThoseNamingNoOne and
+//     TestDownload_TheFullFormLeavesOutAnotherPersonsLinesAndSaysHowMany.
 //   - The form has no default: an empty or unknown one is an error. Enforced by
 //     TestRender_TheFormIsRequired.
 //   - Free text looks a known value up by its first two words, so a common first word ("the")
@@ -160,6 +170,8 @@
 //   - D524: the report from inside the app, its two downloads, and how a log's values are named.
 //   - D349 §10: nothing about an other video leaves the server unless the admin asks.
 //   - D194: secrets log as "[redacted]"; the canary test covers the report.
+//   - D643 §7: the interface gives an admin no view of another person's watching; a report keeps
+//     only its reporter's lines and those naming no one.
 //
 // # Where to change
 //
@@ -170,7 +182,9 @@
 //   - markdown.go: the report's sections and the summary's cut; client_failures.go: the page's
 //     own failures, as kept and as listed; strangers.go: the strangers' reports, as kept and as
 //     listed; folders.go: the Folders section, the folders by the id the log names them by;
-//     devices.go: the Devices section, the account devices the report names.
+//     devices.go: the Devices section, the account devices the report names; whose.go: which
+//     lines name a person other than the reporter, and leaving them out (D643 §7). A key that
+//     names a person under another shape (a device under "by" or "sender") is not seen by it.
 //   - keeper.go: what is gathered, the rate limit and how long a report is kept; gathered.go: the
 //     stored shape (gathered_json), which a report already kept must still read.
 package problemreport

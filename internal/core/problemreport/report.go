@@ -153,6 +153,9 @@ type Component struct {
 	// Absent, when not empty, is why the component gave no log ("no answer within 5 s, last seen 4 h
 	// ago"); the report lists it as absent, never leaves it out. Lines must then be empty.
 	Absent string
+	// OthersLeftOut is how many of its lines were left out for naming a person other than the
+	// reporter (LeaveOutOthersLines, D643 §7).
+	OthersLeftOut int
 }
 
 // Known is a value the caller knows identifies something, of a kind.
@@ -289,6 +292,8 @@ type componentModel struct {
 	absent   text
 	isAbsent bool
 	lines    []lineModel
+	// othersLeftOut is Component.OthersLeftOut.
+	othersLeftOut int
 	// shown is how many of the newest lines this rendering shows.
 	shown int
 }
@@ -326,7 +331,7 @@ func (builder *builder) build(report Report) *model {
 			}
 			component.lines = append(component.lines, made)
 		}
-		component.shown = len(component.lines)
+		component.shown, component.othersLeftOut = len(component.lines), each.OthersLeftOut
 		built.components = append(built.components, component)
 	}
 	if playback := report.Playback; playback != nil {

@@ -129,13 +129,15 @@ func (q *Queries) GetProblemReport(ctx context.Context, arg GetProblemReportPara
 }
 
 const listProblemReportDevices = `-- name: ListProblemReportDevices :many
-SELECT device.id, device.name, device.platform, device.added_at, device.last_signed_in_at, device.removed_at
+SELECT device.id, device.user_id, device.name, device.platform, device.added_at, device.last_signed_in_at,
+  device.removed_at
 FROM json_each(CAST(?1 AS TEXT)) AS named
 CROSS JOIN device ON device.id = named.value
 `
 
 type ListProblemReportDevicesRow struct {
 	ID             int64
+	UserID         *int64
 	Name           string
 	Platform       string
 	AddedAt        int64
@@ -144,7 +146,8 @@ type ListProblemReportDevicesRow struct {
 }
 
 // The account devices a problem report names by id, removed ones too (proposals-2026-12-02 E3c):
-// what each is, never its owner's credentials. CROSS JOIN reads each id's row by its key.
+// what each is and whose, never its owner's credentials: a report leaves out the lines of another
+// person's devices (D643 section 7). CROSS JOIN reads each id's row by its key.
 func (q *Queries) ListProblemReportDevices(ctx context.Context, idsJson string) ([]ListProblemReportDevicesRow, error) {
 	rows, err := q.db.QueryContext(ctx, listProblemReportDevices, idsJson)
 	if err != nil {
@@ -156,6 +159,7 @@ func (q *Queries) ListProblemReportDevices(ctx context.Context, idsJson string) 
 		var i ListProblemReportDevicesRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.UserID,
 			&i.Name,
 			&i.Platform,
 			&i.AddedAt,

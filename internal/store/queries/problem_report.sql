@@ -65,7 +65,9 @@ SELECT CAST('node' AS TEXT), node.name, CAST(0 AS INTEGER) FROM node;
 
 -- name: ListProblemReportDevices :many
 -- The account devices a problem report names by id, removed ones too (proposals-2026-12-02 E3c):
--- what each is, never its owner's credentials. CROSS JOIN reads each id's row by its key.
-SELECT device.id, device.name, device.platform, device.added_at, device.last_signed_in_at, device.removed_at
+-- what each is and whose, never its owner's credentials: a report leaves out the lines of another
+-- person's devices (D643 section 7). CROSS JOIN reads each id's row by its key.
+SELECT device.id, device.user_id, device.name, device.platform, device.added_at, device.last_signed_in_at,
+  device.removed_at
 FROM json_each(CAST(sqlc.arg(ids_json) AS TEXT)) AS named
 CROSS JOIN device ON device.id = named.value;
