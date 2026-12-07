@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "./app.tsx";
 import type { Route } from "./router.ts";
+import { episodeReachedOf, noteEpisodeReached } from "./episode-reached.ts";
 import { forgetTheSession, forgottenWithTheSession } from "./session-forgetting.ts";
 import { rememberedInTheSession } from "./remembered.ts";
 import type { Services } from "./services.tsx";
@@ -143,5 +144,11 @@ describe("the session's one forgetter", () => {
     forgetTheSession();
     expect(pages.get("title/7")).toBeUndefined();
     expect(forgotten).toBe(1);
+  });
+
+  it("forgets the episode an account reached of a series, which the next account's page of it would open at", () => {
+    noteEpisodeReached(7, { season: 2, episodeId: 31 });
+    forgetTheSession();
+    expect(episodeReachedOf(7)).toBeUndefined();
   });
 });

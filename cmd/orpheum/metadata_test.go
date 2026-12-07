@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"testing"
 	"time"
@@ -186,5 +187,61 @@ func TestDemoteUnwanted_APlaysJobNoOneWaitsForFallsAndItsNodeIsTold(t *testing.T
 	again, err := cache.Read().ListJobs(t.Context(), cachegen.ListJobsParams{MaxRows: 1})
 	if err != nil || len(again) != 1 || again[0].Priority != jobs.PriorityShownInterest {
 		t.Errorf("the job is %+v (%v), want it at the shown-interest priority", again, err)
+	}
+}
+
+// The queue joined to the exchanges counts a job it gives up for losses against the node that lost
+// it: System's count, which nothing fed while the two were apart (D640).
+func TestJoinQueueToExchanges_AJobGivenUpForLossesIsCountedForItsNode(t *testing.T) {
+	t.Parallel()
+	cache := storetest.OpenCache(t)
+	now := clocktest.NewFake(time.Date(2026, 10, 2, 12, 0, 0, 0, time.UTC))
+	config := settingstest.Seeded(t, storetest.OpenMigrated(t))
+	logger := slog.New(slog.DiscardHandler)
+	queue := jobs.NewQueue(jobs.QueueParts{
+		Cache: cache, Clock: now, Settings: config, Random: jobqueuetest.Unjittered(), Logger: logger,
+	})
+	told := toldSender{told: make(chan nodeproto.Command, 1)}
+	exchanges := nodestest.NewExchanges(t, nodes.ExchangeParts{
+		Sender: told, Rooms: told, Clock: now, Logger: logger, Cache: cache, Settings: config,
+	})
+	joinQueueToExchanges(queue, exchanges)
+	if _, err := queue.Enqueue(t.Context(), jobs.Request{
+		Kind: jobs.KindReadThrough, Target: jobs.Target{FileID: 4}, Priority: jobs.PriorityPlayNow, Reason: "test",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	listed, err := cache.Read().ListJobs(t.Context(), cachegen.ListJobsParams{MaxRows: 1})
+	if err != nil || len(listed) != 1 {
+		t.Fatalf("the jobs are %+v (%v), want the one read-through", listed, err)
+	}
+	job := listed[0].ID
+	assignments := 0
+	runner := queue.NewRunner(jobs.KindReadThrough, func(context.Context, jobs.Job) error {
+		assignments++
+		return jobs.AssignTo(now.Now().Add(time.Hour), jobqueue.Holder{
+			AttemptToken: fmt.Sprintf("attempt-%d", assignments), NodeID: 1, WorkJSON: `{"type":"readThrough"}`,
+			SentAt: now.Now(),
+		}, func(context.Context) {})
+	})
+	for loss := 1; loss <= jobqueue.LossesInARowGivenUp; loss++ {
+		if err := runner.RunDue(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		if err := exchanges.Load(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		if count := exchanges.GivenUpForLosses(1); count != 0 {
+			t.Fatalf("before loss %d node 1 had %d jobs given up, want none", loss, count)
+		}
+		lost := func(jobs.Job) error { return jobs.MarkWorkLost(errors.New("the node started again")) }
+		if isResolved, err := runner.ResolveBy(t.Context(), job, lost); err != nil || !isResolved {
+			t.Fatalf("loss %d of the job was resolved %v (%v), want it taken", loss, isResolved, err)
+		}
+		now.Advance(10 * time.Minute)
+	}
+	if count := exchanges.GivenUpForLosses(1); count != 1 {
+		t.Errorf("node 1 had %d jobs given up for losses, want the one it lost %d times in a row", count,
+			jobqueue.LossesInARowGivenUp)
 	}
 }

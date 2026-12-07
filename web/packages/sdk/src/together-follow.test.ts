@@ -158,6 +158,20 @@ describe("a player following its group", () => {
       why: long.slice(0, qualitySwitchedTextMost),
       linkSamples: long.slice(0, qualitySwitchedTextMost),
     });
+    // The bound counts characters, as the server's does: one outside the basic plane is one, and
+    // is never cut in half.
+    const faces = "😀".repeat(qualitySwitchedTextMost + 1);
+    media.dispatchEvent(
+      new CustomEvent(playerSwitchedQualityEvent, {
+        detail: { ...first, why: faces, linkSamples: faces },
+      }),
+    );
+    expect(notes.at(-1)).toEqual({
+      kind: "qualitySwitched",
+      ...first,
+      why: "😀".repeat(qualitySwitchedTextMost),
+      linkSamples: "😀".repeat(qualitySwitchedTextMost),
+    });
   });
 
   it("tells the server, for its log, each move of its sound, from where to where, why, and whether it threw the sound away", () => {

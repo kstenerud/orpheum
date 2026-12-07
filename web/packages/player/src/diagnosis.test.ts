@@ -201,6 +201,14 @@ describe("what a stalled video held, for its report (D266)", () => {
     samplesNoter(Object.assign(new EventTarget(), { error: null }))("nothing keeps this");
   });
 
+  it("cuts its texts by characters, as the server counts them, never through one", () => {
+    const hls = { on: () => undefined } as unknown as DiagnosedHls;
+    const video = Object.assign(new EventTarget(), { error: null });
+    diagnose(hls, video);
+    samplesNoter(video)("😀".repeat(linkSamplesTextMost + 1));
+    expect(diagnosisOf(video)?.linkSamples).toBe("😀".repeat(linkSamplesTextMost));
+  });
+
   it("keeps how hls.js placed each playlist's first chunk, telling the video, and whether it may load", () => {
     const listeners = new Map<string, (event: string, data: unknown) => void>();
     const hls = {

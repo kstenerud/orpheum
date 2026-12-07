@@ -51,10 +51,7 @@ func startBackgroundLoops(ctx context.Context, opened openedServices, logger *sl
 	if err := core.Scans.Resume(ctx); err != nil {
 		return nil, err
 	}
-	core.Queue.OnCancel(core.Exchanges.Cancelled)
-	core.Queue.OnOverdue(core.Exchanges.Overdue)
-	core.Queue.OnLossesGivenUp(core.Exchanges.LossesGivenUp)
-	core.Queue.SetReportedProgress(reportedProgressOf(core.Exchanges))
+	joinQueueToExchanges(core.Queue, core.Exchanges)
 	loopsContext, cancel := context.WithCancel(ctx)
 	var loops sync.WaitGroup
 	for _, running := range core.KindRunners(artworkRetrySchedule) {
@@ -243,6 +240,16 @@ func pruneFinished(ctx context.Context, queue *jobs.Queue, tick <-chan time.Time
 				slogx.EventKey, "endedJobsForgotten", "jobCount", pruned)
 		}
 	}
+}
+
+// joinQueueToExchanges has the queue tell the exchanges with the nodes what it settles of a job whose
+// work a node holds (cancelled, overdue, given up for its losses), and say in its view where each
+// node last said its work is.
+func joinQueueToExchanges(queue *jobs.Queue, exchanges *nodes.Exchanges) {
+	queue.OnCancel(exchanges.Cancelled)
+	queue.OnOverdue(exchanges.Overdue)
+	queue.OnLossesGivenUp(exchanges.LossesGivenUp)
+	queue.SetReportedProgress(reportedProgressOf(exchanges))
 }
 
 // reportedProgressOf has the job view say where the node holding each assigned job's work last said it is

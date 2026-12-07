@@ -19,7 +19,8 @@ import (
 )
 
 // A running core keeps its problem reports: a report holds the lines the process's log kept before
-// it, and one past its 60 days goes as the core starts, though no one lists it (D524 §3, §4).
+// it and says why the own relay and discovery gave none, and one past its 60 days goes as the core
+// starts, though no one lists it (D524 §3, §4).
 func TestServe_AProblemReportHoldsTheCoresRecentLogAndAnOldOneGoes(t *testing.T) {
 	t.Parallel()
 	config, configPath := testConfig(t)
@@ -54,6 +55,13 @@ func TestServe_AProblemReportHoldsTheCoresRecentLogAndAnOldOneGoes(t *testing.T)
 	downloaded := requestAPI(t, http.MethodGet, path, owner, nil)
 	if downloaded.status != http.StatusOK || !strings.Contains(downloaded.body, "below the level it writes at") {
 		t.Errorf("GET %s = %d; want the process's recent line in it:\n%s", path, downloaded.status, downloaded.body)
+	}
+	// The core hands the keeper its own relay and discovery, so a report says of each why it gave no
+	// log, where a keeper handed neither names neither (proposals-2026-12-02 E3d).
+	for _, want := range []string{"own relay: absent", "own discovery: absent"} {
+		if !strings.Contains(downloaded.body, want) {
+			t.Errorf("the report lacks %q: the core's keeper was not handed its own services", want)
+		}
 	}
 	if rows := storetest.QueryRaw(t, databasePath, "SELECT words FROM problem_report"); len(rows) != 1 {
 		t.Errorf("the reports kept are %v; want the new one alone", rows)

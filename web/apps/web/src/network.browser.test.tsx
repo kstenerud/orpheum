@@ -83,4 +83,11 @@ describe("the Network page at a phone's width", () => {
     );
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(phoneWidthPx);
   });
+
+  // The rule is the whole app's (base.css), not this page's: any page's unbreakable word breaks.
+  it("breaks an unbreakable word of any page inside itself", async () => {
+    await page.viewport(phoneWidthPx, 800);
+    mounted = await mount(<p>{"FolderWithNoPlaceToBreak".repeat(8)}</p>);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(phoneWidthPx);
+  });
 });
