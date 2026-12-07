@@ -19,7 +19,7 @@ import { readTitle, titleKey } from "./item-detail.ts";
 import type { MoreAction } from "./more-actions.tsx";
 import { Still } from "./poster.tsx";
 import { dataOrThrow } from "./problem.ts";
-import { itemRoute, startAtOrResume, type Route } from "./router.ts";
+import { fromTheStart, itemRoute, resumes, type PlayStart, type Route } from "./router.ts";
 import { useServices } from "./services.tsx";
 import { orderQuery, type SortChoice } from "./sort-choices.ts";
 import type { Upward } from "./upward.ts";
@@ -91,15 +91,18 @@ function rowsOf(folder: LibraryFolder, at: FolderAt): FileRow[] {
   return [...folders, ...videos];
 }
 
-/** A video's row: OK plays it, resuming; its More is moreOf's. */
+/**
+ * A video's row: OK plays it where the server says it was left, asked as a resume with a resume's
+ * window, as every other list does, not at the list's own place (D633); its More is moreOf's.
+ */
 function videoRow(video: FolderVideo, at: FolderAt): FileRow {
   const { title } = video;
-  const play = (atMs: number | undefined): void => {
+  const play = (start: PlayStart): void => {
     at.go({
       screen: "play",
       fileId: video.fileId,
       ...(title === undefined ? {} : { itemId: title.id }),
-      start: startAtOrResume(atMs),
+      start,
     });
   };
   const percent = percentWatched(video);
@@ -111,25 +114,21 @@ function videoRow(video: FolderVideo, at: FolderAt): FileRow {
     details: lengthOf(video, at.t),
     ...(percent === undefined ? {} : { percent }),
     onOpen: () => {
-      play(video.resumePositionMs);
+      play(resumes);
     },
     more: moreOf(video, play, at),
   };
 }
 
 /** A video's More: Play from the start, its title page where it is matched, Show in Files. */
-function moreOf(
-  video: FolderVideo,
-  play: (atMs: number | undefined) => void,
-  at: FolderAt,
-): MoreAction[] {
+function moreOf(video: FolderVideo, play: (start: PlayStart) => void, at: FolderAt): MoreAction[] {
   const { title } = video;
   return [
     {
       key: "start",
       label: at.t("fileBrowser.playFromStart"),
       onChoose: () => {
-        play(0);
+        play(fromTheStart);
       },
     },
     ...(title === undefined

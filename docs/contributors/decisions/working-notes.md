@@ -35513,6 +35513,14 @@ All that matters is not jumping forward and losing footage, and being performant
 of a repeat (say up to 3s) it's fine." So a start may repeat up to about 3 s and must never begin
 ahead of where the person was; no field is added to the route for it.
 
+**Note (2026-12-07): two starts that asked the wrong way, fixed** (the owner's "go ahead" to R7
+items 1 and 2 of `design/research/hidden-tab-interest-2026-12-07.md` §6). A library's folders
+list played a video at the list's own `resumePositionMs` as a given place: the start asked as a
+place picked (`castOver`), at a place possibly older than the server's, so possibly ahead of where
+the person last was. Its row now asks a resume (`resumes`) as every other list does, the server's
+place with a resume's window; its "Play from the start" still asks 0:00
+(`web/apps/web/src/library-folders.tsx`).
+
 ## D634 — A Chrome Cast session of no cast the server knows is ended once the server says so
 
 **Date:** 2026-12-07. **Status:** decided by the owner (2026-12-07, "agreed", to the lead's
