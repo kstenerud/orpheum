@@ -6901,4 +6901,6 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   done on its next attempt, as decided. Two things beside it, neither new with D640: the runs
   waited the first retry delay, about half a minute, though a player waited for their chunks and
   the node was back in seconds; and a job back in the queue still shows the fraction of the
-  attempt it lost.
+  attempt it lost. **Both fixed and walked the same day:** the first loss of a run is tried again at
+  once (the runs were back at work about six seconds after the node's restart), and a job back in
+  the queue shows no progress.
