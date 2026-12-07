@@ -96,8 +96,8 @@ func filmsProgress(
 			latestWatchedAt[row.WorkID] = row.PositionReadAt
 		}
 		if decided[row.WorkID] ||
-			!thresholds.resumesAt(row.PositionMs, credits.EndOf(row.FileID, row.DurationMs), row.HiddenAt,
-				latestWatchedAt[row.WorkID]) {
+			!thresholds.resumesAt(row.PositionMs, credits.EndOf(row.FileID, row.DurationMs, row.WatchedAt != nil),
+				row.HiddenAt, latestWatchedAt[row.WorkID]) {
 			continue
 		}
 		decided[row.WorkID] = true

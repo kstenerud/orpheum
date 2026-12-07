@@ -35936,3 +35936,35 @@ kept in memory since the core started, as the broken invariants' count is, rathe
 during a long job (an update, the development loop) failed work that had done nothing wrong. Losses
 say nothing of the job; only many in a row suggest something about it, and System shows them so a
 node that keeps losing work is seen.
+
+## D641 — A position in a title already watched is partway only short of both finishes
+
+**Date:** 2026-12-07. **Status:** the owner's decision (2026-12-07: "Agreed on the watched
+status", and that he had taken the Up next offer in those episodes); **built**. **Amends** D615
+§1, for the reading of a position as partway only: where a play makes a title watched is
+unchanged.
+
+**What was seen.** On production the owner's series (sequence 2071) left Home's Next Up. Two of
+its episodes, watched nine days before under the percentage rule, held positions at 95 % of their
+files, where the owner had taken the Up next offer: past `finishedAfterPercent` and short of their
+credits' start. Since D615 a position short of known credits is not finished, so it read as
+partway: the person was partway through two episodes, Next Up offers no series its person is
+partway through, Continue Watching listed them as rewatches, and their playback would have
+resumed at 95 %.
+
+1. **The rule.** In a title its person has watched, by playing or by hand, a position is partway
+   only short of both finishes: its credits' start where they are known and believed (D615 §1,
+   §4), and `finishedAfterPercent` of a known length. A rule that moves a file's finish later
+   never turns a watched title into one stopped in the middle. In a title not watched, D615's
+   finish alone decides, as before. `ResumeThresholds.IsPartwayThrough` is the one rule, read by
+   Next Up (`MembersOf`), Continue Watching, a list's progress, the folder view, a title page's
+   resume and the player's resume alike; `CreditsStarts.EndOf` takes whether the title is
+   watched, so every reader says. A position read before the title's last mark by hand still does
+   not count (D370 §4). Built: `TestIsPartwayThrough_AWatchedTitleIsPartwayOnlyShortOfBothFinishes`,
+   `TestNextUp_WatchedEpisodesShortOfCreditsFoundLaterLeaveTheSeriesInNextUp`,
+   `TestWatched_AWatchedFilmShortOfCreditsFoundLaterIsNotPartway`.
+2. **The cost, accepted.** A rewatch of a watched title stopped between the percentage and its
+   credits' start is not partway: it starts over, and Continue Watching does not list it.
+3. **Watching by playing is unchanged.** A play still makes a title watched at D615's finish
+   (`IsFinished`, which reads no watched mark): this decision changes what a position in a title
+   already watched means, not when a title becomes watched.

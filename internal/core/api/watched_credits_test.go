@@ -130,3 +130,23 @@ func TestWatched_CreditsBeforeHalfOfAFilmAreNotBelievedAndThePercentageFinishesI
 		t.Errorf("left at 91.7%%: %q; want %q, finished by the percentage", got, want)
 	}
 }
+
+// A film watched to 95% before its credits were known stays watched and is not partway once they
+// are found to start later, at 97.5%: in a title already watched a position is partway only short
+// of both finishes (D641). Continue Watching leaves it out, and the player, its page, its list's bar
+// and its folder start it from its start. Watching by playing keeps D615's finish: the same position
+// in the film not yet watched is partway (TestWatched_KnownCreditsPastThePercentageFinishAFilmOnlyAtTheirStart).
+func TestWatched_AWatchedFilmShortOfCreditsFoundLaterIsNotPartway(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	harness.fileFilmsAsTitles(t)
+	harness.report(t, user, harness.play(t, user, chrome(2)), reportBody(1, 1_150_000, 0))
+	harness.clock.Advance(time.Second)
+	harness.creditsOfFilm11(t, 1_170_000) // 97.5% of 1,200 s
+	if got, want := harness.film11Standing(t, user),
+		"true home= play=0 page=0 list=10:0:0/0 11:0:0/0 folder=0"; got != want {
+		t.Errorf("watched at 95.8%%, its credits then found at 97.5%%: %q; want %q, watched and not partway", got, want)
+	}
+}

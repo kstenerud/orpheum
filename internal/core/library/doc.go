@@ -486,6 +486,15 @@
 //     neither side's rule changes alone: TestCreditsStartOf_IsTheSharedVectors and
 //     TestFileEndBelievesItsCredits_IsTheSharedVectors.
 //
+//   - In a title its person already watched, a position is partway only short of both finishes,
+//     the believed credits' start and finishedAfterPercent of a known length (D641), so a finish
+//     moved later never turns a watched title into one stopped in the middle; watched by playing
+//     still reads IsFinished alone. ResumeThresholds.IsPartwayThrough is the one rule, and
+//     CreditsStarts.EndOf takes whether the title is watched, so every reader says. Enforced by
+//     TestIsPartwayThrough_AWatchedTitleIsPartwayOnlyShortOfBothFinishes,
+//     TestNextUp_WatchedEpisodesShortOfCreditsFoundLaterLeaveTheSeriesInNextUp and
+//     TestWatched_AWatchedFilmShortOfCreditsFoundLaterIsNotPartway (internal/core/api).
+//
 //   - Next Up is a query over a collection's named ordering, never over "a series" (D159, D160): the
 //     member its person is partway through, the latest watched of several; else the one after the
 //     latest watched to its finish or marked so, the later in the ordering of several marked at once

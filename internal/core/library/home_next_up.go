@@ -14,9 +14,10 @@ import (
 
 // NextUpRow is Home's Next Up (play-state.md "Continue Watching and Next Up", plans/b1.md §A): for
 // each series the person finished an episode of and is partway through none of, by the thresholds
-// Continue Watching reads, so that a series is never in both rows, its Next Up in the ordering they
-// watch it in (MembersAhead's first, as its page offers it), each row the episode and the file its
-// Play plays, from its start. Most recent watching in the series first, at most
+// Continue Watching reads (IsPartwayThrough: in a watched episode, only short of both finishes,
+// D641), so that a series is never in both rows, its Next Up in the ordering they watch it in
+// (MembersAhead's first, as its page offers it), each row the episode and the file its Play plays,
+// from its start. Most recent watching in the series first, at most
 // continueWatchingMaxWorks of them, of what reach reaches; with no age limit, and series only (a
 // franchise's films wait for collections, D160).
 //
@@ -79,8 +80,8 @@ func (browser *Browser) NextUpRow(ctx context.Context, userID int64, reach auth.
 
 // nextUpOnHome is a series' row of Home's Next Up, from its members as its person stands in them:
 // its Next Up, and their latest watching of any of its members; false when they are partway through
-// one (Continue Watching's), finished none, finished its last, or hid the one it would offer since
-// they last watched any.
+// one (Continue Watching's; in one already watched, only short of both finishes, D641), finished
+// none, finished its last, or hid the one it would offer since they last watched any.
 func nextUpOnHome(members []Member) (Member, int64, bool) {
 	latestWatchedAt, hasFinished := int64(0), false
 	for _, each := range members {

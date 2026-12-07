@@ -4,7 +4,9 @@
 
 -- name: GetPlayPosition :one
 -- A person's position in a file, and the latest of their marks by hand of the titles it is filed as,
--- 0 for none: a position watched at or before it is not where the file resumes (D370 section 4).
+-- 0 for none: a position watched at or before it is not where the file resumes (D370 section 4); and
+-- whether they watched any of those titles, in which a position is partway only short of both its
+-- finishes (D641).
 SELECT play_position.position_ms, play_position.report_seq, play_position.device_id, play_position.updated_at,
   play_position.position_read_at,
   CAST(coalesce((
@@ -12,7 +14,13 @@ SELECT play_position.position_ms, play_position.report_seq, play_position.device
     CROSS JOIN version ON version.id = file_filing.version_id
     CROSS JOIN work_watched ON work_watched.user_id = play_position.user_id
       AND work_watched.work_id = version.work_id
-    WHERE file_filing.file_id = play_position.file_id), 0) AS INTEGER) AS marked_at
+    WHERE file_filing.file_id = play_position.file_id), 0) AS INTEGER) AS marked_at,
+  CAST(EXISTS (
+    SELECT 1 FROM file_filing
+    CROSS JOIN version ON version.id = file_filing.version_id
+    CROSS JOIN work_watched ON work_watched.user_id = play_position.user_id
+      AND work_watched.work_id = version.work_id AND work_watched.watched_at IS NOT NULL
+    WHERE file_filing.file_id = play_position.file_id) AS INTEGER) AS is_title_watched
 FROM play_position
 WHERE play_position.user_id = sqlc.arg(user_id) AND play_position.file_id = sqlc.arg(file_id);
 
@@ -55,7 +63,9 @@ ORDER BY happened_at, id;
 -- A person's positions in live files of live films, episodes and other videos (D349), most recent
 -- watching first, with each file's length where its probe knows it and when its work was last hidden:
 -- what Continue Watching is chosen from, with when the person last marked its title by hand, before
--- which a position does not count (D370 section 4). Extras are left out (D162). A position is the file's, at
+-- which a position does not count (D370 section 4), and when they watched it, 0 for never: in a
+-- watched title a position is partway only short of both its finishes (D641). Extras are left out
+-- (D162). A position is the file's, at
 -- whichever place it was played (D363 section 10): it shows with each title a library the person
 -- reaches lists the file in, named by the first of its places they reach (section 8).
 SELECT play_position.file_id, play_position.position_ms, play_position.position_read_at,
@@ -67,7 +77,8 @@ SELECT play_position.file_id, play_position.position_ms, play_position.position_
       AND (CAST(sqlc.arg(is_every_library) AS INTEGER) = 1
         OR version_library.library_id IN (SELECT value FROM json_each(CAST(sqlc.arg(library_ids_json) AS TEXT))))
     ORDER BY place.id <> place.file_id, place.first_seen_at, place.id LIMIT 1) AS TEXT) AS path,
-  work.id AS work_id, work.kind, item.year, item_text.name, item_hidden.hidden_at, work_watched.marked_at
+  work.id AS work_id, work.kind, item.year, item_text.name, item_hidden.hidden_at, work_watched.marked_at,
+  work_watched.watched_at
 FROM play_position
 JOIN file_place AS own ON own.file_id = play_position.file_id
 JOIN file_filing ON file_filing.file_id = own.file_id
@@ -90,11 +101,12 @@ LIMIT sqlc.arg(max_rows);
 -- A person's positions in the live files of some titles, most recent watching first, with each
 -- file's length where its probe knows it and when its title was last hidden: as
 -- ListRecentPlayPositions has them, for a list's films' progress; the page's titles drive, by CROSS JOIN.
--- Each has its file, whose credits say where it is finished (D615).
+-- Each has its file, whose credits say where it is finished (D615), and when its title was watched
+-- (D641).
 SELECT version.work_id, play_position.file_id, play_position.position_ms, play_position.position_read_at,
   CAST(coalesce((SELECT file_probe.duration_ms FROM file_probe WHERE file_probe.file_id = own.file_id), 0) AS INTEGER)
     AS duration_ms,
-  item_hidden.hidden_at, work_watched.marked_at
+  item_hidden.hidden_at, work_watched.marked_at, work_watched.watched_at
 FROM json_each(CAST(sqlc.arg(work_ids_json) AS TEXT)) AS listed
 CROSS JOIN version ON version.work_id = listed.value AND version.removed_at IS NULL
 CROSS JOIN file_filing ON file_filing.version_id = version.id
@@ -328,8 +340,8 @@ ORDER BY work_watched.work_id;
 
 -- name: ListWorkFilePlayPositions :many
 -- A person's positions in a title's files, each with its file's length where its probe knows it and
--- the latest of their marks by hand of the titles the file is filed as, 0 for none, as
--- GetPlayPosition has them: where each file resumes, which the title's page names its Play by (D477
+-- the latest of their marks by hand of the titles the file is filed as, 0 for none, and whether they
+-- watched any of those titles, as GetPlayPosition has them: where each file resumes, which the title's page names its Play by (D477
 -- section 3). The title's versions drive, by its index.
 SELECT play_position.file_id, play_position.position_ms, play_position.position_read_at,
   CAST(coalesce((SELECT file_probe.duration_ms FROM file_probe WHERE file_probe.file_id = play_position.file_id), 0)
@@ -339,7 +351,13 @@ SELECT play_position.file_id, play_position.position_ms, play_position.position_
     CROSS JOIN version AS filed_version ON filed_version.id = filed.version_id
     CROSS JOIN work_watched ON work_watched.user_id = play_position.user_id
       AND work_watched.work_id = filed_version.work_id
-    WHERE filed.file_id = play_position.file_id), 0) AS INTEGER) AS marked_at
+    WHERE filed.file_id = play_position.file_id), 0) AS INTEGER) AS marked_at,
+  CAST(EXISTS (
+    SELECT 1 FROM file_filing AS filed
+    CROSS JOIN version AS filed_version ON filed_version.id = filed.version_id
+    CROSS JOIN work_watched ON work_watched.user_id = play_position.user_id
+      AND work_watched.work_id = filed_version.work_id AND work_watched.watched_at IS NOT NULL
+    WHERE filed.file_id = play_position.file_id) AS INTEGER) AS is_title_watched
 FROM version
 CROSS JOIN file_filing ON file_filing.version_id = version.id
 CROSS JOIN play_position ON play_position.user_id = sqlc.arg(user_id) AND play_position.file_id = file_filing.file_id

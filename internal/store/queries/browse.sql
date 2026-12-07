@@ -659,8 +659,8 @@ ORDER BY library_place.path;
 -- each file a scan read whose place the library covers, once, at the first of its places the library
 -- covers, by path, as ListOtherVideosOfLibrary places them; with the live title it is filed as, none
 -- for one filed as no live title, its length where its probe knows it, 0 otherwise, and the person's
--- position in it, 0 for none, with the latest of their marks by hand of the titles it is filed as, as
--- ListWorkFilePlayPositions has them: where it resumes.
+-- position in it, 0 for none, with the latest of their marks by hand of the titles it is filed as and
+-- whether they watched any of them, as ListWorkFilePlayPositions has them: where it resumes.
 SELECT file.id AS file_id, library_place.path, library_place.first_seen_at,
   CAST(coalesce(item.id, 0) AS INTEGER) AS item_id, CAST(coalesce(item.kind, '') AS TEXT) AS item_kind,
   CAST(coalesce(item_text.name, '') AS TEXT) AS item_name, item.year,
@@ -673,7 +673,13 @@ SELECT file.id AS file_id, library_place.path, library_place.first_seen_at,
     CROSS JOIN version AS filed_version ON filed_version.id = filed.version_id
     CROSS JOIN work_watched ON work_watched.user_id = sqlc.arg(user_id)
       AND work_watched.work_id = filed_version.work_id
-    WHERE filed.file_id = library_place.file_id), 0) AS INTEGER) AS marked_at
+    WHERE filed.file_id = library_place.file_id), 0) AS INTEGER) AS marked_at,
+  CAST(EXISTS (
+    SELECT 1 FROM file_filing AS filed
+    CROSS JOIN version AS filed_version ON filed_version.id = filed.version_id
+    CROSS JOIN work_watched ON work_watched.user_id = sqlc.arg(user_id)
+      AND work_watched.work_id = filed_version.work_id AND work_watched.watched_at IS NOT NULL
+    WHERE filed.file_id = library_place.file_id) AS INTEGER) AS is_title_watched
 FROM library_place
 CROSS JOIN file ON file.id = library_place.file_id AND file.sidecar_kind IS NULL
 LEFT JOIN file_filing ON file_filing.file_id = library_place.file_id

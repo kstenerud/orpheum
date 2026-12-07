@@ -219,7 +219,7 @@ func (browser *Browser) withResumePositions(ctx context.Context, userID, titleID
 	resumeAt := map[int64]int64{}
 	for _, position := range positions {
 		resumeAt[position.FileID] = thresholds.ResumeAtMs(position.PositionMs, position.PositionReadAt,
-			position.MarkedAt, credits.EndOf(position.FileID, position.DurationMs))
+			position.MarkedAt, credits.EndOf(position.FileID, position.DurationMs, position.IsTitleWatched == 1))
 	}
 	for versionIndex := range versions {
 		files := versions[versionIndex].Files

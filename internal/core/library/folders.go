@@ -292,7 +292,7 @@ func (browser *Browser) folderVideos(ctx context.Context, files []placedFile) (m
 		}
 		if row.PositionMs > 0 {
 			video.ResumeAtMs = thresholds.ResumeAtMs(row.PositionMs, row.PositionReadAt, row.MarkedAt,
-				credits.EndOf(row.FileID, row.DurationMs))
+				credits.EndOf(row.FileID, row.DurationMs, row.IsTitleWatched == 1))
 		}
 		videos[row.FileID] = video
 	}

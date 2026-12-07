@@ -257,3 +257,32 @@ func TestMembersOf_ReadThePersonsPositionsAgainstTheThresholds(t *testing.T) {
 		t.Errorf("members %+v; want %+v", got, want)
 	}
 }
+
+// In a title already watched, a position is partway only short of both finishes, its believed
+// credits' start and finishedAfterPercent (D641): at 95% of a file whose credits start at 97%, a
+// watched title is not partway, though the same position in one not watched is, as is a watched
+// title's position short of both. Unknown credits and length keep their readings.
+func TestIsPartwayThrough_AWatchedTitleIsPartwayOnlyShortOfBothFinishes(t *testing.T) {
+	t.Parallel()
+	thresholds := ResumeThresholds{inProgressAfterPercent: 5, finishedAfterPercent: 90}
+	credits := CreditsStarts{1: 970}
+	cases := []struct {
+		name       string
+		positionMs int64
+		end        FileEnd
+		want       bool
+	}{
+		{"watched, past the percentage, short of the credits", 950, credits.EndOf(1, 1000, true), false},
+		{"not watched, past the percentage, short of the credits", 950, credits.EndOf(1, 1000, false), true},
+		{"watched, short of both", 500, credits.EndOf(1, 1000, true), true},
+		{"watched, at the credits", 970, credits.EndOf(1, 1000, true), false},
+		{"watched, no credits, short of the percentage", 850, credits.EndOf(2, 1000, true), true},
+		{"watched, unknown length and credits", 950, credits.EndOf(2, 0, true), true},
+	}
+	for _, each := range cases {
+		if got := thresholds.IsPartwayThrough(each.positionMs, each.end); got != each.want {
+			t.Errorf("%s: IsPartwayThrough(%d, %+v) = %t; want %t", each.name, each.positionMs, each.end, got,
+				each.want)
+		}
+	}
+}

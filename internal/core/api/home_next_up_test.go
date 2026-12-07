@@ -195,3 +195,25 @@ func TestNextUp_HoldsTheSeriesOfTheLibrariesThePersonReachesMostRecentFirst(t *t
 		t.Errorf("the library taken back: Home %q; want %q, no row", got, want)
 	}
 }
+
+// Episodes watched to 95% before their credits were known, the point Up next was offered at then,
+// stay watched and not partway once their credits are found to start later, at 97%: in a title
+// already watched a position is partway only short of both finishes (D641). The series stays in Next
+// Up at the episode after them, and Continue Watching lists neither.
+func TestNextUp_WatchedEpisodesShortOfCreditsFoundLaterLeaveTheSeriesInNextUp(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveSixEpisodes(t)
+	harness.setPositionReadAt(t, 2, 950, 10) // episode 1, watched by the percentage
+	harness.setPositionReadAt(t, 3, 950, 20) // episode 2
+	if got, want := harness.nextUpRow(t, user), "23:4 |"; got != want {
+		t.Fatalf("episodes 1 and 2 watched to 95%%: Home %q; want %q, episode 3", got, want)
+	}
+	storetest.ExecRaw(t, harness.databasePath,
+		`INSERT INTO media_segment (file_id, type, start_ms, end_ms, provider, confidence) VALUES
+		 (2, 'credits', 970, 1000, 'fingerprint', 0.9), (3, 'credits', 970, 1000, 'fingerprint', 0.9)`)
+	if got, want := harness.nextUpRow(t, user), "23:4 |"; got != want {
+		t.Errorf("their credits found to start at 97%%: Home %q; want %q, episode 3, and neither partway", got, want)
+	}
+}

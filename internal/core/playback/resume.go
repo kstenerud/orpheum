@@ -33,7 +33,7 @@ func (service *Service) resumePositionMs(ctx context.Context, userID, fileID, du
 		return 0, err
 	}
 	return thresholds.ResumeAtMs(stored.PositionMs, stored.PositionReadAt, stored.MarkedAt,
-		credits.EndOf(fileID, durationMs)), nil
+		credits.EndOf(fileID, durationMs, stored.IsTitleWatched == 1)), nil
 }
 
 // startPositionMs is where a playback starts before its ladder chooses its chunk: pointMs, where its

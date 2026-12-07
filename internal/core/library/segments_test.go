@@ -154,7 +154,7 @@ func TestReadCreditsStarts_AreTheLatestCreditsTheirPlayerTakes(t *testing.T) {
 	if got, want := read(), (CreditsStarts{fileID: 150_000}); !maps.Equal(got, want) {
 		t.Errorf("with a person's credits at 150 s: %v; want %v, the person's", got, want)
 	}
-	if end := read().EndOf(fileID+1, 3_600_000); end.HasCredits {
+	if end := read().EndOf(fileID+1, 3_600_000, false); end.HasCredits {
 		t.Errorf("a file with no credits: %+v; want its credits not known", end)
 	}
 }

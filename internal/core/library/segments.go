@@ -221,8 +221,9 @@ func ReadCreditsStarts(ctx context.Context, queries *sqlcgen.Queries, fileIDs []
 }
 
 // EndOf is what says where fileID, durationMs long (0 where unknown), is finished: its length, and
-// its credits' start where they are known.
-func (starts CreditsStarts) EndOf(fileID, durationMs int64) FileEnd {
+// its credits' start where they are known; isTitleWatched is whether its person watched a title it
+// is filed as, which every caller must say (FileEnd.IsTitleWatched, D641).
+func (starts CreditsStarts) EndOf(fileID, durationMs int64, isTitleWatched bool) FileEnd {
 	startMs, isKnown := starts[fileID]
-	return FileEnd{DurationMs: durationMs, CreditsStartMs: startMs, HasCredits: isKnown}
+	return FileEnd{DurationMs: durationMs, CreditsStartMs: startMs, HasCredits: isKnown, IsTitleWatched: isTitleWatched}
 }

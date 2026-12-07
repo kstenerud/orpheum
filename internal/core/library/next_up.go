@@ -53,7 +53,9 @@ func (member Member) FileToPlay() int64 {
 }
 
 // MembersOf are a collection's members, from its files in its ordering, as a person stands in them:
-// rows of one collection. A file is finished at its credits' start where they are known (D615).
+// rows of one collection. A file is finished at its credits' start where they are known (D615), and
+// in a member already watched a position is partway only short of both finishes (D641), so a
+// watched episode stopped past the percentage and short of its credits is not partway.
 func MembersOf(
 	rows []sqlcgen.ListOrderingMemberFilesWithPositionsRow, thresholds ResumeThresholds, credits CreditsStarts,
 ) []Member {
@@ -80,7 +82,8 @@ func MembersOf(
 		if IsBeforeMark(readAt, row.MarkedAt) {
 			continue // marked by hand since: a fresh start (D370 §4)
 		}
-		if thresholds.IsPartwayThrough(*row.PositionMs, credits.EndOf(row.FileID, row.DurationMs)) {
+		end := credits.EndOf(row.FileID, row.DurationMs, row.WatchedAt != nil)
+		if thresholds.IsPartwayThrough(*row.PositionMs, end) {
 			last.IsPartway = true
 			if readAt > last.partwayWatchedAt {
 				last.PartwayFileID, last.PartwayAtMs, last.partwayWatchedAt = row.FileID, *row.PositionMs, readAt

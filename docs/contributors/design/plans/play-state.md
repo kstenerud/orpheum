@@ -274,6 +274,12 @@ both lists at the same time."* State the definitions and make them inspectable:
   ordering, which is why that decision is a prerequisite rather than a neighbour. With it, two
   people in one household can watch the same series in different orders.
 
+**In a title already watched, a position is partway only short of both finishes**
+([D641](../../decisions/working-notes.md)): its credits' start where they are known and
+believed ([D615](../../decisions/working-notes.md)), and the finished threshold. A rule that moves
+a file's finish later never turns a watched title into one stopped in the middle, for Continue
+Watching, Next Up and where a playback resumes alike.
+
 **Next Up is also the cast queue** ([D135](../../decisions/working-notes.md)). Casting to your
 own television wants "and then the rest of the series", and that is this definition extended
 past one item — no new concept, and it inherits the property that two people in one household

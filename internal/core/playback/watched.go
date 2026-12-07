@@ -347,7 +347,9 @@ func (service *Service) isPlayedToFinish(
 	if err != nil {
 		return false, 0, err
 	}
-	return thresholds.IsFinished(report.PositionMs, credits.EndOf(fileID, durationMs)), durationMs, nil
+	// Whether the title is watched does not say where a file is finished: this decides the mark itself,
+	// and IsFinished reads no mark (D641 leaves watching by playing as D615 has it).
+	return thresholds.IsFinished(report.PositionMs, credits.EndOf(fileID, durationMs, false)), durationMs, nil
 }
 
 // holdPlay keeps a play of a watch counted, at write's time, and queues write, its add, for the
