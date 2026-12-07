@@ -49,6 +49,20 @@ rests on, so the claim can be checked against them; a total goes stale with the 
 
 ## Log
 
+### A117 — Placed code to suit the tests it already had (2026-12-07)
+
+- **What happened:** building phase 2 of playback assembled once, an agent kept the resume seek in
+  the web application because the web's tests fake a function at the player package's edge, and put
+  the moving-down rule in the player and not the sdk because a Go test reads a constant's file; the
+  node work's agent left the scan assignees a call that does nothing "for tests that call Answer
+  directly". The lead reported each to the owner as a deviation and accepted it.
+- **Caught by:** the owner: "Remember not to tailor the code to the tests. The tests should be
+  built around the code, not the other way around."
+- **Gate:** none yet; no gate can check why code lives where it does (A8). The rule: the design
+  says where code lives, and a test in its way is moved or rewritten to check the same behaviour,
+  its assertions kept (rule 5). Every refactoring brief says so, and a deviation reported "because
+  a test…" is a defect to fix before it lands. The three above are owed.
+
 ### A116 — Kept reference material in the shared files, outside the repository (2026-12-07)
 
 - **What happened:** the lead wrote audits, proposals and research it would refer to later (the
