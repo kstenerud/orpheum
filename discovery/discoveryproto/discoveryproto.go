@@ -50,6 +50,11 @@ const (
 	// PathRekey is where the core sends a statement of its key's change, over a session of its old
 	// key (D617 §6.4; RekeyRequest).
 	PathRekey = "/rekey"
+	// PathRecentLog is a claimed core's ask, by GET over its session, for a household's own
+	// discovery's recent log, for the core's problem report: the lines and earlier lines in the
+	// shape the core reads a node's recent log in (proposals-2026-12-02 E3d). A discovery that
+	// tells none answers 404; the paid service is never asked (D524 §1).
+	PathRecentLog = "/recent-log"
 )
 
 // The purposes a signature is made for: the protocol, the purpose and the nonce are what is signed,

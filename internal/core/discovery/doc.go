@@ -178,6 +178,9 @@
 //   - An offer through the discovery reaches rtcapi only by Answerer.AnswerRelayed, which checks it
 //     itself first (the security audit's A2): the interface names no other way. Review, until the
 //     owner adds its TestArch_ claim.
+//   - The core asks its discovery for its recent log only when it is a household's own: never the
+//     suggested service, nor one that gave a realm, an account or an account site (D524 §1;
+//     proposals-2026-12-02 E3d). TestService_AsksOnlyAHouseholdsOwnDiscoveryForItsLog.
 //
 // # Read before changing
 //

@@ -112,7 +112,7 @@ func startOwnDiscovery(t *testing.T, stateDir string, startAt time.Time) (*httpt
 	}
 	files := fstest.MapFS{"index.html": {Data: []byte("<!doctype html><html><head></head><body></body></html>")}}
 	handler, err := ownDiscoveryHandler(config, keys, files, func() time.Time { return startAt },
-		slog.New(slog.DiscardHandler))
+		keptLog{logger: slog.New(slog.DiscardHandler)})
 	if err != nil {
 		t.Fatal(err)
 	}

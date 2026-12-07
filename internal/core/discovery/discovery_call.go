@@ -158,6 +158,8 @@ type callOf struct {
 	base, method, path, token string
 	body                      any
 	into                      any
+	// most bounds the answer read; zero is maxAnswerBytes.
+	most int64
 }
 
 // call makes one call, carrying the protocol's version and the session's token, and reads its answer
@@ -192,7 +194,11 @@ func (service *Service) call(ctx context.Context, call callOf) error {
 		service.status.DeprecatedUntil = deprecated
 		service.mutex.Unlock()
 	}
-	answer, err := bounded.ReadAll(response.Body, maxAnswerBytes)
+	most := call.most
+	if most == 0 {
+		most = maxAnswerBytes
+	}
+	answer, err := bounded.ReadAll(response.Body, most)
 	if err != nil {
 		return fmt.Errorf("read the discovery's answer: %w", err)
 	}

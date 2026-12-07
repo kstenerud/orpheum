@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -25,6 +26,7 @@ import (
 	"github.com/kstenerud/orpheum/discovery/release"
 	"github.com/kstenerud/orpheum/discovery/trust"
 	"github.com/kstenerud/orpheum/discovery/trust/trusttest"
+	"github.com/kstenerud/orpheum/internal/nodeproto"
 )
 
 // fakeDiscovery speaks the discovery's side of the protocol, checking every signature, and keeps
@@ -41,6 +43,8 @@ type fakeDiscovery struct {
 	mutex    sync.Mutex
 	document addressdoc.Document
 	files    map[string]trust.Signed
+	// recentLogAsked is how many times the core asked for its recent log.
+	recentLogAsked atomic.Int32
 	// documentFetches is how many times the core asked for its address document.
 	documentFetches int
 	// publisher is the publisher's root chain, signed by its everyday key publisherKey.
@@ -395,6 +399,9 @@ func (fake *fakeDiscovery) serveSigned(writer http.ResponseWriter, request *http
 		return
 	}
 	switch route {
+	case "GET /recent-log":
+		fake.recentLogAsked.Add(1)
+		fake.answer(writer, nodeproto.RecentLog{Lines: []nodeproto.LogLine{{Message: "the discovery's line"}}})
 	case "GET /status":
 		fake.answer(writer, discoveryproto.StatusResponse{
 			State: fake.state, Zone: fakeZone, ICEServers: []discoveryproto.ICEServer{{URLs: []string{fakeSTUN}}},

@@ -22,6 +22,7 @@ import (
 	"github.com/kstenerud/orpheum/discovery/addressdoc"
 	"github.com/kstenerud/orpheum/discovery/single"
 	"github.com/kstenerud/orpheum/internal/core/certificate"
+	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/build"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/outbound"
@@ -108,7 +109,7 @@ func commandDiscovery(ctx context.Context, call invocation) int {
 	if err != nil {
 		return call.fail(err)
 	}
-	handler, err := ownDiscoveryHandler(*config, keys, clientFiles, now, logger)
+	handler, err := ownDiscoveryHandler(*config, keys, clientFiles, now, kept)
 	if err != nil {
 		return call.fail(err)
 	}
@@ -269,11 +270,25 @@ func checkCertificate(file discoveryFile) error {
 	return nil
 }
 
+// recentLogOf is the recent log a household's own discovery tells its claimed core, read from
+// recent as of now; nil, telling none, when it keeps none (proposals-2026-12-02 E3d).
+func recentLogOf(recent *slogx.Recent, now func() time.Time) func() any {
+	if recent == nil {
+		return nil
+	}
+	return func() any {
+		var log nodeproto.RecentLog
+		log.Read(recent, now())
+		return log
+	}
+}
+
 // ownDiscoveryHandler is the household's own discovery: its address document signed anew under its
 // key set, single's two APIs, and the loader (D308), its page naming its configuration.
 func ownDiscoveryHandler(
-	config discoveryConfig, keys *discoveryKeys, clientFiles fs.FS, now func() time.Time, logger *slog.Logger,
+	config discoveryConfig, keys *discoveryKeys, clientFiles fs.FS, now func() time.Time, kept keptLog,
 ) (http.Handler, error) {
+	logger := kept.logger
 	issued := now()
 	if err := keys.publish(addressdoc.Document{
 		RootVersion: 1, Issued: issued, Expires: issued.Add(discoveryDocumentLasts),
@@ -288,6 +303,7 @@ func ownDiscoveryHandler(
 		Identity: keys.identity, Published: keys.published,
 		Store: single.FileStore{Path: filepath.Join(config.stateDir, discoveryRecordFile)},
 		Now:   now, Random: rand.Reader, Logger: logger, Release: build.This().Version,
+		RecentLog: recentLogOf(kept.recent, now),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("make the discovery: %w", err)

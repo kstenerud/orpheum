@@ -104,6 +104,10 @@ type Parts struct {
 	// HolderWindow is how long an installation other than the one that last held the core's realm
 	// waits for it to come back (D437 §5); zero is HolderWindowDefault.
 	HolderWindow time.Duration
+	// RecentLog is the discovery's recent log, written as JSON to its claimed core's ask at
+	// discoveryproto.PathRecentLog, for the core's problem report (proposals-2026-12-02 E3d). Nil
+	// tells none: the ask is answered 404.
+	RecentLog func() any
 }
 
 // Discovery is a single-target discovery: its record in its store, and in memory its nonces, its
@@ -248,8 +252,18 @@ func (discovery *Discovery) serveSignedIn(writer http.ResponseWriter, request *h
 	case request.Method == http.MethodDelete && isClearing:
 		discovery.acmeChallenge(writer, request, held, discoveryproto.ACMEChallengeRequest{Name: cleared})
 	default:
-		http.NotFound(writer, request)
+		discovery.recentLog(writer, request, call)
 	}
+}
+
+// recentLog answers the claimed core's call for its discovery's recent log; 404 to any other call,
+// and from a discovery that tells none.
+func (discovery *Discovery) recentLog(writer http.ResponseWriter, request *http.Request, call string) {
+	if call != http.MethodGet+" "+discoveryproto.PathRecentLog || discovery.parts.RecentLog == nil {
+		http.NotFound(writer, request)
+		return
+	}
+	answer(writer, discovery.parts.RecentLog())
 }
 
 // challenge issues a nonce to sign, for enrolling or a session, keeping nothing.
