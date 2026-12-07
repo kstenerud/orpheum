@@ -6232,7 +6232,8 @@ quality and a picture that stood still for two minutes on file 1285.
 
 ### Later: three ideas from a competitor's pages, and a rail for the app's places (the owner, 2026-12-04)
 
-From the analysis of a competing media server (2026-12-04, kept outside the repository), the
+From the analysis of a competing media server
+([competitor-pixelbrite-2026-12-04.md](../research/competitor-pixelbrite-2026-12-04.md)), the
 owner: *"Those other 3 sound interesting. In particular, the demo server would be nice. These would
 be for later, though."* None is designed or started.
 
@@ -6255,8 +6256,9 @@ weighed against the alphabet rail the lists already have at an edge, the focus r
 tests pin, and the revamp just settled. A look to try on staging in a design cycle, not a change to
 write down first.
 
-The rail was then looked into (2026-12-04, a proposal and a static mock handed to the owner outside
-the repository; the design cycle is his to open, tomorrow at the earliest). What it found that
+The rail was then looked into (2026-12-04,
+[a proposal](../research/rail-proposal-2026-12-04.md) and
+[a static mock](../research/rail-mock-2026-12-04.html) handed to the owner; the design cycle is his to open, tomorrow at the earliest). What it found that
 stands whatever is chosen: a phone's banner is one row of about 57 px, not two, as the lead had
 said; a rail of 64 px costs an upright phone one of its three poster columns and an upright tablet
 one of five, and costs the Fire TV none while giving back the banner's height. Its recommendation
