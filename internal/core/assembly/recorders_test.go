@@ -3,7 +3,6 @@
 package assembly
 
 import (
-	"slices"
 	"testing"
 
 	"github.com/kstenerud/orpheum/internal/nodeproto"
@@ -17,12 +16,23 @@ var workCommandTypes = []nodeproto.CommandType{
 	nodeproto.CommandMakeSystemVideos, nodeproto.CommandFindRepeats, nodeproto.CommandMakeTrickplay,
 }
 
-// The kinds of node work whose result the built services record whether or not a job still waits for
-// it: artwork, subtitles, read-throughs, trickplay, whole-file hashes, the system videos and a
-// season's repeats. The other three, a run of chunks' end and a scan's listing and examining, are taken
-// by their job alone, so one that comes for an attempt the core no longer holds is dropped (D3 of
-// node-work-design-2026-12-07, awaiting the rest of its phase 1). This pins today's behaviour.
-func TestBuild_WhichKindsOfNodeWorkRecordAResultNoJobWaitsFor(t *testing.T) {
+// notRecordedYet are the kinds of node work whose result is still taken by its job alone, so one that
+// comes for an attempt the core no longer holds is dropped (node-work-design-2026-12-07 D3), each with
+// why: a scan's listing and examining carry no scan of their own to key by, which waits on the wire's
+// next bump (its phases 5–6), and a run of chunks' end feeds the in-memory run tracker its job holds.
+var notRecordedYet = []struct {
+	kind nodeproto.CommandType
+	why  string
+}{
+	{nodeproto.CommandList, "names no scan: awaiting the wire's scan id"},
+	{nodeproto.CommandExamine, "names no scan batch: awaiting the wire's scan id"},
+	{nodeproto.CommandMakeChunks, "a run's end feeds the run tracker: awaiting its own recorder"},
+}
+
+// Every kind of node work the built services give has its result recorded whether or not a job still
+// waits for it (nodes.Recorder, D238 §2), but for the kinds named in notRecordedYet, each with why; a
+// kind recorded since is struck from that list, so it never shrinks back.
+func TestArch_EveryNodeCommandHasARecorder(t *testing.T) {
 	t.Parallel()
 	parts := testParts(t)
 	parts.Nodes, parts.NodeBytes = quietNodes{}, fakeNodeBytes{}
@@ -30,16 +40,16 @@ func TestBuild_WhichKindsOfNodeWorkRecordAResultNoJobWaitsFor(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	recordedToday := []nodeproto.CommandType{
-		nodeproto.CommandEncodeArtwork, nodeproto.CommandExtractSubtitle, nodeproto.CommandReadThrough,
-		nodeproto.CommandMakeTrickplay, nodeproto.CommandHashWhole, nodeproto.CommandMakeSystemVideos,
-		nodeproto.CommandFindRepeats,
-	}
 	for _, kind := range workCommandTypes {
-		isRecordedToday := slices.Contains(recordedToday, kind)
-		if isRecorded := services.Exchanges.RecordsResultsOf(kind); isRecorded != isRecordedToday {
-			t.Errorf("%s's result is recorded whatever waits: %v; today %v (D3, awaiting phase 1)", kind,
-				isRecorded, isRecordedToday)
+		why, isExcepted := "", false
+		for _, excepted := range notRecordedYet {
+			if excepted.kind == kind {
+				why, isExcepted = excepted.why, true
+			}
+		}
+		if isRecorded := services.Exchanges.RecordsResultsOf(kind); isRecorded == isExcepted {
+			t.Errorf("%s's result is recorded whatever waits: %v; want %v (excepted: %q)", kind, isRecorded,
+				!isExcepted, why)
 		}
 	}
 }
