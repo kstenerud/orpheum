@@ -123,6 +123,11 @@
 //     TestScans_AScanListsReadsWhatIsNewAndCompletesOnceItIsRead,
 //     TestScans_ABatchGivenUpRemovesNoneOfItsFiles, TestScans_AScanWhoseListingFailsIsGivenUp.
 //
+//   - A listing and what a node read of a batch are kept by the scan (and batch) their echoed work
+//     names, whether or not the core still holds the attempt that asked, and only while that scan is
+//     in progress on the node that answers, started when the work says (node-work-design-2026-12-07
+//     D3). TestScans_AListingAndAnExaminingAreRecordedByTheScanTheyName.
+//
 //   - A root's scan in progress is listed with it: listing, or how many files it found and how many
 //     of those new or changed it has read; and whether one more follows (D236 §2).
 //     TestAdmin_ListsARootsScanInProgress.

@@ -24,8 +24,6 @@ var notRecordedYet = []struct {
 	kind nodeproto.CommandType
 	why  string
 }{
-	{nodeproto.CommandList, "names no scan: awaiting the wire's scan id"},
-	{nodeproto.CommandExamine, "names no scan batch: awaiting the wire's scan id"},
 	{nodeproto.CommandMakeChunks, "a run's end feeds the run tracker: awaiting its own recorder"},
 }
 

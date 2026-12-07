@@ -40,6 +40,17 @@ type List struct {
 	// says it stopped (D40: a dead share must not flood the listing): the core's scanRootErrorLimit.
 	// Zero lists without one.
 	ErrorLimit int `json:"errorLimit"`
+	// Scan is the core's scan the listing is for, which its result echoes (Result.Work), so the core
+	// keeps a listing that comes after it forgot the attempt that asked it (D639, node-work-design-2026-12-07
+	// D3).
+	Scan ScanOf `json:"scan"`
+}
+
+// ScanOf names the core's scan a listing or an examining is part of: its id in cache.db, and when it
+// started, which tells it from a scan of the same id after cache.db was discarded (D231 §3).
+type ScanOf struct {
+	ID        int64 `json:"id"`
+	StartedAt int64 `json:"startedAt"`
 }
 
 // Listing is a listing's answer: scanBegin with the root's facts, then a record for every entry,
@@ -87,6 +98,10 @@ const (
 type Examine struct {
 	RootPath string        `json:"rootPath"`
 	Files    []ExamineFile `json:"files"`
+	// Scan is the core's scan the batch is of, and BatchID the batch, which its result echoes
+	// (Result.Work), as a listing's (List.Scan).
+	Scan    ScanOf `json:"scan"`
+	BatchID int64  `json:"batchId"`
 }
 
 // ExamineFile is one file to examine, by its path relative to the root, as the listing gave it.

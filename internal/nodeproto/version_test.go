@@ -254,8 +254,11 @@ var wireShapeByVersion = map[int]string{
 	// measured by to its command (node-work-design-2026-12-07 phase 6): a node of 89 says no fraction.
 	// A frame still now takes a reader of its video's disk on both sides (D7): the shape is the same.
 	// A read-through says how far it is by the fraction alone, its readThroughMs gone, and a run of
-	// chunks says it beside its chunks made (phase 7); 90 was not released before it.
-	90: "e16aa026492376fc5099c1df2e12c66a4b2ae55c400bfa01d312afd62c3e0dd2",
+	// chunks says it beside its chunks made (phase 7); 90 was not released before it. A listing and an
+	// examining name the scan they are of, and an examining its batch, which their results echo
+	// (node-work-design-2026-12-07 D3), still before 90 was released: a node of 89 echoes no scan, and
+	// a listing that outlives its attempt is lost, as it was.
+	90: "769f2a40fbc09adea736b430bf28d0752b8806399e6dae4fd31b63db367e085a",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this

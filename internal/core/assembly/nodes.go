@@ -100,6 +100,8 @@ func (services *Services) openNodeWork(parts Parts) {
 	}
 	services.Exchanges = openExchanges(services.nodes, services.Queue, parts)
 	services.Scans = openScans(services, parts)
+	services.Exchanges.Record(nodeproto.CommandList, services.Scans.RecordListing)
+	services.Exchanges.Record(nodeproto.CommandExamine, services.Scans.RecordExamined)
 	services.scanSchedule = library.NewScanSchedule(
 		parts.Database, services.Scans, parts.Settings, parts.Clock, parts.Logger)
 	services.nodes.SetChanges(services.scanSchedule)
