@@ -78,6 +78,8 @@ export const guestRules: PlaybackRules = {
   shouldSendInterest: true,
   shouldLetGoAtEnd: false,
   shouldReopenWhenCopyGivenUp: false,
+  shouldReportUntilItsVideoGoes: false,
+  shouldSeekToTheStart: false,
 };
 
 /** None of a person's own presses: the Chromecast has none, and only follows the group. */
@@ -200,7 +202,6 @@ export class GuestPart {
     }
     const session = openPlaybackSession({
       api,
-      video,
       ask: { kind: "group", credential, soundRange: this.soundRange },
       formats: receiverFormats(),
       media: { authorization: `Bearer ${credential}`, fetch: reached.fetch },
@@ -213,6 +214,7 @@ export class GuestPart {
       },
       startsFilm: this.options.startsFilm,
     });
+    session.attach(video); // played in the session's own player
     this.session = session;
     session.subscribe((state) => {
       if (session === this.session && this.together === together) {

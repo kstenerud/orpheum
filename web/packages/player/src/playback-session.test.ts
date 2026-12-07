@@ -12,12 +12,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { playerFoundUnplayableEvent, type ChunkedPlayback } from "./chunked.ts";
 import type { PlaybackAsk } from "./playback-ask.ts";
-import {
-  openPlaybackSession,
-  type PlaybackRules,
-  type PlaybackSession,
-  type PlaybackSessionOptions,
-} from "./playback-session.ts";
+import type { PlaybackRules, PlaybackSessionOptions } from "./playback-session-parts.ts";
+import { openPlaybackSession, type PlaybackSession } from "./playback-session.ts";
 
 /** A request the session sent: method and path under the API, and what its body or query said. */
 interface Asked {
@@ -31,6 +27,8 @@ const noneOfTheAnswers: PlaybackRules = {
   shouldSendInterest: false,
   shouldLetGoAtEnd: true,
   shouldReopenWhenCopyGivenUp: false,
+  shouldReportUntilItsVideoGoes: false,
+  shouldSeekToTheStart: false,
 };
 
 /** A video holding its film's media at one minute, playing. */
@@ -45,8 +43,9 @@ function playingVideo(): HTMLVideoElement {
 
 /**
  * A session on file 7 as ask asks it, by rules, the core deciding each ask as media-<n>, n counting
- * them, on its ladder unless isOffItsLadder, and answering each report with report's answer; what was
- * asked, each start, and the session.
+ * them, on its ladder unless isOffItsLadder, and answering each report with report's answer, playing
+ * each in its own player in video (a playing one where none is given), unless isPlayedByItsView, its
+ * view then attaching its own; what was asked, each start, and the session.
  */
 function sessionOf(
   ask: PlaybackAsk,
@@ -55,6 +54,8 @@ function sessionOf(
     readonly report?: () => Response;
     readonly more?: Partial<PlaybackSessionOptions>;
     readonly isOffItsLadder?: boolean;
+    readonly video?: HTMLVideoElement;
+    readonly isPlayedByItsView?: boolean;
   } = {},
 ): { readonly asked: Asked[]; readonly started: string[]; readonly session: PlaybackSession } {
   const asked: Asked[] = [];
@@ -96,7 +97,6 @@ function sessionOf(
   });
   const session = openPlaybackSession({
     api,
-    video: playingVideo(),
     ask,
     formats: { audioCodecs: [], containers: [], subtitleFormats: [], videoCodecs: [] },
     media: {},
@@ -118,6 +118,9 @@ function sessionOf(
     waitMs: () => Promise.resolve(),
     ...options.more,
   });
+  if (options.isPlayedByItsView !== true) {
+    session.attach(options.video ?? playingVideo());
+  }
   return { asked, started, session };
 }
 
@@ -239,7 +242,7 @@ describe("a playback session (playback-assembled-once.md §2)", () => {
   it("opens its own film again where its own picture was given up, at the twin, where its rules say so (D323 §2)", async () => {
     const video = playingVideo();
     const rules = { ...noneOfTheAnswers, shouldReopenWhenCopyGivenUp: true };
-    const { asked, started, session } = sessionOf(own, { rules, more: { video } });
+    const { asked, started, session } = sessionOf(own, { rules, video });
     await session.started;
     video.dispatchEvent(
       new CustomEvent(playerFoundUnplayableEvent, {
@@ -254,7 +257,7 @@ describe("a playback session (playback-assembled-once.md §2)", () => {
 
   it("leaves a copy given up to its view where its rules do not open it again", async () => {
     const video = playingVideo();
-    const { asked, session } = sessionOf(own, { more: { video } });
+    const { asked, session } = sessionOf(own, { video });
     await session.started;
     video.dispatchEvent(
       new CustomEvent(playerFoundUnplayableEvent, {
@@ -346,19 +349,19 @@ describe("a playback session of a page that attaches its own player (playback-as
     let isRead = false;
     const { started, session } = sessionOf(
       { kind: "group", credential: "member-1" },
-      {
-        more: {
-          viewsPlayer: {
-            readLinkKbps: () => undefined,
-            hasFailed: () => {
-              isRead = true;
-              return true;
-            },
-          },
-        },
-      },
+      { isPlayedByItsView: true },
     );
     await expect(session.started).resolves.toBe(5000);
+    session.attach(playingVideo(), {
+      mediaToken: "media-1",
+      player: {
+        readLinkKbps: () => undefined,
+        hasFailed: () => {
+          isRead = true;
+          return true;
+        },
+      },
+    });
     expect(started).toEqual([]);
     expect(session.state).toMatchObject({ phase: "playing", playback: undefined });
     session.reportNow();

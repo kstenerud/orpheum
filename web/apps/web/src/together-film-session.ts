@@ -26,8 +26,8 @@ import type { PlaybackDecision } from "./watching.ts";
  * (playback-assembled-once.md phase 3b, @orpheum/player's PlaybackSession): asked for by the
  * membership with the guest's sound (D598 §2) and start (D628 §4), reported and its interest said by
  * the membership (D191 §2, D309), asked for again as the guest keeps another sound or the core lost
- * it (§4 B5), and its player's failure and link read from the page's own player, which the page
- * attaches (film-player.tsx) until phase 3c moves the web's attach into the session.
+ * it (§4 B5), and its player's failure and link read from the page's own player, in the kept video
+ * the session attaches to each playback (PlaybackSession.attach, phase 3c).
  */
 
 /**
@@ -40,6 +40,8 @@ export const guestPageRules: PlaybackRules = {
   shouldSendInterest: true,
   shouldLetGoAtEnd: false,
   shouldReopenWhenCopyGivenUp: false,
+  shouldReportUntilItsVideoGoes: false,
+  shouldSeekToTheStart: false,
 };
 
 /** The group's film as it plays for the guest: its decision, the start its ask asked, its move down. */
@@ -101,7 +103,9 @@ export function useGroupFilmPlayback(film: GroupFilmOfTheGuest): GroupFilmPlayba
         const started = openGroupFilmSession(given, asked, () => startOf.current());
         opened = started.session;
         setSession(opened);
-        opened.subscribe(showing({ player, movedTo, setShown }, started.lastStart));
+        opened.subscribe(
+          showing({ session: opened, keptVideo, player, movedTo, setShown }, started.lastStart),
+        );
       },
       (cause: unknown) => {
         if (!isGone) {
@@ -141,7 +145,6 @@ function openGroupFilmSession(
   let lastStart: ViewersStart | undefined;
   const session = openPlaybackSession({
     api: given.api,
-    video: asked.keptVideo,
     ask: {
       kind: "group",
       credential: asked.credential,
@@ -153,14 +156,13 @@ function openGroupFilmSession(
       },
     },
     formats: given.playableFormats(),
-    // The page's player reads the chunks (viewsPlayer), by the membership (viewerForMedia).
+    // The page's player reads the chunks (ViewsPlayback), by the membership (viewerForMedia).
     media: {},
     reportContexts: pageReportContexts(given.pathMoves),
     rules: guestPageRules,
     nowMs: () => performance.now(),
     // The core started it where the viewer's start asked (D628 §4).
     startAtMs: (decision) => decision.resumePositionMs,
-    viewsPlayer: asked.player,
     // Its start is timed from its ask as a person's alone is (D631 §1).
     decided: (decision, times) => {
       noteDecisionTimes(decision.mediaToken, times);
@@ -170,11 +172,13 @@ function openGroupFilmSession(
 }
 
 /**
- * What the page does with each of its session's states: shows it (shownAfter), its player forgotten
- * as another playback is attached.
+ * What the page does with each of its session's states: shows it (shownAfter), each playback decided
+ * attached to the kept video, which the page's player plays it in, its player forgotten first.
  */
 function showing(
   page: {
+    readonly session: PlaybackSession;
+    readonly keptVideo: HTMLVideoElement;
     readonly player: PlayerSeen;
     readonly movedTo: { readonly current: GroupFilmOfTheGuest["movedTo"] };
     readonly setShown: (
@@ -183,10 +187,14 @@ function showing(
   },
   lastStart: () => ViewersStart | undefined,
 ): (state: PlaybackState) => void {
+  let attached: PlaybackDecision | undefined;
   return (state) => {
     const moved = movedOf(state, page.movedTo.current);
-    if (state.phase === "playing" && moved === undefined) {
+    if (state.phase === "playing" && state.decision !== attached) {
+      attached = state.decision;
       page.player.forget(); // another playback attached
+      const { mediaToken } = state.decision;
+      page.session.attach(page.keptVideo, { mediaToken, player: page.player });
     }
     page.setShown((before) => shownAfter(before, state, { lastStart, moved }));
   };

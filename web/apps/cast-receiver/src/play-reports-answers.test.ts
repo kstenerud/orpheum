@@ -121,7 +121,6 @@ function reportingAnswered(answers: readonly (() => Response)[]): {
   const { video, pauses } = playingVideo();
   const session = openPlaybackSession({
     api,
-    video,
     ask: { kind: "own", fileId: 7, cause: "playPage" },
     formats: receiverFormats(),
     media: {},
@@ -132,6 +131,7 @@ function reportingAnswered(answers: readonly (() => Response)[]): {
       ({ destroy: () => undefined, estimateKbps: () => undefined }) as unknown as ChunkedPlayback,
     waitMs: () => Promise.resolve(),
   });
+  session.attach(video);
   return {
     sent,
     video,

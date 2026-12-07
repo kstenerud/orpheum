@@ -70,12 +70,14 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   and lets go as its view ends it; a lost playback and interest it handles by its view's
   `PlaybackRules`. It gives state, never words, and never plays or pauses the video; no answer of
   the core's stops it (D643). A decision for an ask overtaken, or for a session
-  ended, is let go of. A group's re-ask starts where its view says (`startAtMs`), the core having
+  ended, is let go of where the session asked for it (a view's own `asks` keep theirs). Its view
+  attaches each video to it (`attach`, which hands back the `Attachment` the view releases as the
+  video goes): the receiver once, for the session's own player to play each playback in. A group's re-ask starts where its view says (`startAtMs`), the core having
   started it where the group is. An own ask asks its start window by its cause and place, as a
   person's start does (`askOnce` by the sdk's `windowAskedFor`; D633, B7): the receiver's first film
   from its sender's place as a place picked (`castOver`), a re-ask where the film plays. A view that
-  attaches its own player (`viewsPlayer`, the web guest's
-  page until 3c) gets none started: the session reads that player's link and failure as the view
+  plays a playback in its own player attaches its video with it (`ViewsPlayback`, the web's
+  pages) and gets none started: the session reads that player's link and failure as the view
   tells its `PlayerSeen`, a failed one reporting no stall (D533 §3), and says in its `playing`
   state where a stall's lower quality is ready (`movedDown`, D253). Each start is where the view's
   `startAtMs` says, told the ask (`SessionAsk`: why it was asked again, from where, and whether it

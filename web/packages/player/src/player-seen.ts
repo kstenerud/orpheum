@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { ViewsPlayer } from "./playback-session.ts";
+import type { ViewsPlayer } from "./playback-session-parts.ts";
 
 /**
  * What a view's own player shows its playback session (ViewsPlayer): its link's speed, and whether

@@ -8,15 +8,11 @@ import {
   sayInterestOf,
   sendInterest,
   sendReport,
-  type Api,
   type LeftFor,
-  type NextWarmUp,
-  type PlayableFormats,
   type PlaybackDecision,
   type PlayerSoundRange,
   type FetchRequest,
   type LadderOffer,
-  type AskedAgain,
   type ReopenAt,
   type SoundChoice,
   MovingDown,
@@ -27,7 +23,6 @@ import type { PlaybackFailure } from "./failure.ts";
 import { LoadFailedAsks } from "./load-failed-asks.ts";
 import { watchPersonsPause, whenCopyGivenUp, type CopyGivenUpCause } from "./persons-pause.ts";
 import { positionMs } from "./play-video-events.ts";
-import type { ReportContexts } from "./play-video-events.ts";
 import { startPlayReports, type PlayReports } from "./play-reports.ts";
 import {
   askOnce,
@@ -38,6 +33,15 @@ import {
   type OwnAskExtras,
   type PlaybackAsk,
 } from "./playback-ask.ts";
+import type {
+  AskedFrom,
+  Attachment,
+  PlaybackSessionOptions,
+  PlaybackState,
+  SessionAsk,
+  ViewsPlayback,
+  ViewsPlayer,
+} from "./playback-session-parts.ts";
 import { ReportRefused } from "./report.ts";
 
 /**
@@ -49,140 +53,40 @@ import { ReportRefused } from "./report.ts";
  * state in its own. It opens no socket and calls no play() or pause() (§2, D636 §2 and §3).
  */
 
-/** What the session does with the core's answers and at its end; §4 of the plan settles each. */
-export interface PlaybackRules {
-  /** Whether a playback the core lost is asked for again where it was (§4 B5). */
-  readonly shouldReopenWhenGone: boolean;
-  /** Whether what its player wants of the chunks is said (D309; §4 B6). */
-  readonly shouldSendInterest: boolean;
-  /** Whether its playback is let go of at its end (D258 §2, D309 §7). */
-  readonly shouldLetGoAtEnd: boolean;
-  /**
-   * Whether a playback whose player gave the film's own picture or sound, copied, up is asked for
-   * again where it stood, at what the core makes in its place (D323 §2, D533 §2; whenCopyGivenUp).
-   */
-  readonly shouldReopenWhenCopyGivenUp: boolean;
-}
-
 /**
- * An ask asked again (AskedAgain), and whether the video was paused there, a pause the playback
- * asked for starts with.
+ * A decided playback: where it starts, and its reports' numbering, from 1 on across each video
+ * attached to it (§1.2 item 10).
  */
-export type AskedFrom = AskedAgain & { readonly isPaused?: boolean | undefined };
-
-/**
- * Why and from where a session asks for its playback: its first ask (again undefined, the ask's own
- * cause and place), asked again (a sound chosen, a view's re-ask), or opened again where a playback
- * stood (isReopen: lost, its copy given up, or its film readable again).
- */
-export interface SessionAsk {
-  readonly again?: AskedFrom | undefined;
-  readonly isReopen: boolean;
-}
-
-/** What a session needs: the connection given, the video, what it asks, and its view's parts. */
-export interface PlaybackSessionOptions {
-  readonly api: Api; // the connection is given, never opened (D636 §2's seam)
-  readonly video: HTMLVideoElement;
-  readonly ask: PlaybackAsk;
-  readonly formats: PlayableFormats;
-  /** How the player reads the chunks: the path to the core, and the authorization of an own ask. */
-  readonly media: { readonly authorization?: string; readonly fetch?: FetchRequest | undefined };
-  /** Extra report fields only the view has. */
-  readonly reportContexts?: ReportContexts | undefined;
-  readonly rules: PlaybackRules;
-  readonly nowMs: () => number;
-  /** Where in the film the decided playback starts, in milliseconds, by why it was asked: the view's. */
-  readonly startAtMs: (decision: PlaybackDecision, asked: SessionAsk) => number;
-  /**
-   * How the view asks for its playback where it asks itself, each ask and its waits: the web's page,
-   * through its Watching, whose warm-ups and preload outlive a session (risk 2 of phase 3c). Where
-   * none, the session asks by askOnce, its first by firstDecision, and waits a reopen out itself
-   * (askUntilAnswered).
-   */
-  readonly asks?: ((asked: SessionAsk) => Promise<PlaybackDecision>) | undefined;
-  /**
-   * Called as each decided playback is about to start: what the player starts with that only the
-   * view knows (its sound's rendition), where it has any.
-   */
-  readonly starting?:
-    ((decision: PlaybackDecision, startPositionMs: number) => StartingOptions) | undefined;
-  /** The view's next-episode warm-ups, outliving each session (warmNext, firstDecision). */
-  readonly warmUps?: NextWarmUp<PlaybackDecision> | undefined;
-  /** Starts a film on the video: the player's playChunked, a test's stand-in where given. */
-  readonly startsFilm?: typeof playChunked | undefined;
-  /** The waits of a lost playback's asking again (askUntilAnswered): the real clock's where absent. */
-  readonly waitMs?: ((ms: number) => Promise<void>) | undefined;
-  /**
-   * The player the view attaches itself to each decided playback, where it does (the web's guest
-   * page until phase 3c moves the web's attach here): the session starts none, reads this one's link
-   * and failure for its reports, and says where a stall's lower quality is ready (movedDown, D253).
-   */
-  readonly viewsPlayer?: ViewsPlayer | undefined;
-  /** Told each decision as it comes, with when it was asked and answered (D631 §1). */
-  readonly decided?: ((decision: PlaybackDecision, times: DecisionTimes) => void) | undefined;
-}
-
-/** A player a view attaches itself, which a session reads (PlaybackSessionOptions.viewsPlayer). */
-export interface ViewsPlayer {
-  /** The link's speed as the player measures it, undefined until it can say (D247 §1). */
-  readonly readLinkKbps: () => number | undefined;
-  /** Whether the player failed: a failed player reports no stall (D533 §3). */
-  readonly hasFailed: () => boolean;
-}
-
-/** When a decision was asked for and answered, on the page's monotonic clock, in ms. */
-export interface DecisionTimes {
-  readonly askedMs: number;
-  readonly decidedMs: number;
-}
-
-/** What a view adds to the player's start. */
-export interface StartingOptions {
-  readonly startAudioRenditionIndex?: number;
-}
-
-/** Where a session is: what the view shows and acts on. */
-export type PlaybackState =
-  | { readonly phase: "asking" }
-  | {
-      readonly phase: "playing";
-      readonly decision: PlaybackDecision;
-      readonly delivery: "direct" | "converted";
-      /** Its player: the session's own, none where the view attaches its own (viewsPlayer). */
-      readonly playback: ChunkedPlayback | undefined;
-      /** Where it started, in milliseconds. */
-      readonly startPositionMs: number;
-      /**
-       * The lower quality the view's player of a film off its ladder moves to, a stall having started
-       * it and it being ready while the player still cannot keep up (D253); once, per playback.
-       */
-      readonly movedDown?: LadderOffer | undefined;
-    }
-  | { readonly phase: "reopening"; readonly positionMs: number }
-  /** The core refused its reports for good, a lost playback not asked for again among them. */
-  | { readonly phase: "refused"; readonly cause: unknown }
-  /** The core could not be asked, or refused the ask. */
-  | { readonly phase: "notStarted"; readonly cause: unknown }
-  | {
-      readonly phase: "failed";
-      readonly decision: PlaybackDecision;
-      readonly failure: PlaybackFailure;
-      readonly whatFailed?: string | undefined;
-    }
-  | { readonly phase: "ended" };
-
-/** A decided playback attached to the video: its player, reports and interest. */
-interface Attached {
+interface Decided {
   readonly decision: PlaybackDecision;
-  readonly playback: ChunkedPlayback | undefined;
   readonly startPositionMs: number;
+  readonly numbering: () => number;
+}
+
+/** A decided playback attached to a video: its player where the session's, reports and interest. */
+interface Attached {
+  readonly decided: Decided;
+  readonly video: HTMLVideoElement;
+  readonly playback: ChunkedPlayback | undefined;
   readonly reports: PlayReports;
   readonly movingDown: MovingDown | undefined;
   /** Whether the person paused it, as a lost one is opened again (watchPersonsPause). */
   readonly isPaused: () => boolean;
   /** Stops its interest, and its watches of the video. */
   readonly stopSaying: () => void;
+}
+
+/** What an attach plays by: the player its reports read, the session's own where it is, its start. */
+interface AttachedBy {
+  readonly player: ViewsPlayer;
+  readonly playback: ChunkedPlayback | undefined;
+  readonly startPositionMs: number;
+}
+
+/** Where a video stands, as a lost playback is asked for again from it. */
+interface StandsAt {
+  readonly atMs: number;
+  readonly isPaused: boolean;
 }
 
 /** How the core gives the film: as it is only where it gave it so (playsOwnFile). */
@@ -221,17 +125,44 @@ function mediaOptionsOf(media: PlaybackSessionOptions["media"]): {
   };
 }
 
+/** asked, its again told where the video it replaces stands now, where standsAt reads it. */
+function answeredAs(asked: SessionAsk, standsAt: (() => StandsAt) | undefined): SessionAsk {
+  if (standsAt === undefined || asked.again === undefined) {
+    return asked;
+  }
+  return { ...asked, again: { ...asked.again, ...standsAt() } };
+}
+
+/** A count from 1. */
+function countFromOne(): () => number {
+  let count = 0;
+  return () => {
+    count += 1;
+    return count;
+  };
+}
+
+/** An attachment of nothing: a video attached to a playback no longer the session's. */
+const noAttachment: Attachment = { release: () => undefined, reportNow: () => undefined };
+
 /** One played file's session (playback-assembled-once.md §2). */
 export class PlaybackSession {
   private current: PlaybackState = { phase: "asking" };
   private readonly listeners = new Set<(state: PlaybackState) => void>();
-  private attached: Attached | undefined;
+  /** The playback decided now; undefined while it is asked for, and after the session's end. */
+  private decided: Decided | undefined;
+  /** The lower quality the view's player of the playback now moved to, once (movedDown). */
+  private movedDownNow: LadderOffer | undefined;
+  /** The videos attached to its playbacks: the one now's, and those their views still hold. */
+  private readonly attachments = new Set<Attached>();
+  /** The video the session plays each playback in with its own player, where its view gave one. */
+  private ownVideo: HTMLVideoElement | undefined;
+  /** The video last attached, where a sound chosen asks again from. */
+  private lastVideo: HTMLVideoElement | undefined;
   /** Counts the asks: a decision for an ask overtaken, or for an ended session, is let go of. */
   private asks = 0;
   private endedFor: LeftFor | undefined;
   private lastReopenMs: number | undefined;
-  /** Whether the view's player of the attached playback moved to its lower quality (movedDown). */
-  private hasMovedDown = false;
   private asking: Asking;
   private readonly firstStart: Promise<number | undefined>;
   private readonly loadFailedAsks: LoadFailedAsks;
@@ -265,6 +196,62 @@ export class PlaybackSession {
   }
 
   /**
+   * Attaches video to the session's playbacks as its view mounts it: where views is undefined, the
+   * session plays each playback decided in it with its own player (a cast's receiver); else the view
+   * plays the one views names in its own, and the session reports it, says its interest and watches
+   * it on the video, while it is the session's (the web's pages). Its release takes them off again.
+   */
+  attach(video: HTMLVideoElement, views?: ViewsPlayback): Attachment {
+    if (this.endedFor !== undefined) {
+      return noAttachment;
+    }
+    this.lastVideo = video;
+    if (views === undefined) {
+      return this.attachOwn(video);
+    }
+    const { decided } = this;
+    if (decided?.decision.mediaToken !== views.mediaToken) {
+      return noAttachment;
+    }
+    const startPositionMs = views.startPositionMs ?? decided.startPositionMs;
+    const { player } = views;
+    const attached = this.attachOn(decided, video, {
+      player,
+      playback: undefined,
+      startPositionMs,
+    });
+    return this.attachmentOf(() => [attached]);
+  }
+
+  /** Plays each playback in video with the session's own player, the one decided now at once. */
+  private attachOwn(video: HTMLVideoElement): Attachment {
+    this.ownVideo = video;
+    const { decided } = this;
+    if (decided !== undefined && this.attachedNow() === undefined) {
+      this.playOwn(decided, video);
+    }
+    return this.attachmentOf(() => [...this.attachments].filter((each) => each.video === video));
+  }
+
+  /** The attachment of what attachedOf reads as it is released, or reported now. */
+  private attachmentOf(attachedOf: () => readonly Attached[]): Attachment {
+    return {
+      release: () => {
+        for (const attached of attachedOf()) {
+          if (this.attachments.has(attached)) {
+            this.detachOne(attached, this.leftAtEnd("left"));
+          }
+        }
+      },
+      reportNow: () => {
+        for (const { reports } of attachedOf()) {
+          reports.reporter.flush(reports.lastPositionMs());
+        }
+      },
+    };
+  }
+
+  /**
    * Carries out a sound choice that needs a playback of its own (D598 §3): a dynamic range asks for
    * the film again, an own playback saying why (soundRangeChosen) and the core reading the range its
    * person keeps for the device, a group's asking at the range. A range the playback already plays at
@@ -283,13 +270,18 @@ export class PlaybackSession {
     }
   }
 
+  /** Where the video last attached stands, in milliseconds; undefined where none was. */
+  private positionNowMs(): number | undefined {
+    return this.lastVideo === undefined ? undefined : positionMs(this.lastVideo);
+  }
+
   private chooseRange(range: PlayerSoundRange): void {
     const { ask } = this.asking;
     if (ask.kind === "group") {
       this.asking = { ...this.asking, ask: { ...ask, soundRange: range } };
     }
-    if (this.attached?.decision.preferences.soundRange !== range) {
-      this.askAgainFor({ cause: "soundRangeChosen", atMs: positionMs(this.options.video) });
+    if (this.decided?.decision.preferences.soundRange !== range) {
+      this.askAgainFor({ cause: "soundRangeChosen", atMs: this.positionNowMs() });
     }
   }
 
@@ -299,38 +291,40 @@ export class PlaybackSession {
       return;
     }
     this.asking = { ...this.asking, ask: { ...ask, isDialogueBoostOn: isOn } };
-    const { attached } = this;
+    const { decided } = this;
     const isOffItsLadder =
-      attached !== undefined && attached.decision.onLadder === undefined && !this.hasMovedDown;
+      decided !== undefined &&
+      decided.decision.onLadder === undefined &&
+      this.movedDownNow === undefined;
     if (isOn && isOffItsLadder) {
-      this.askAgainFor({ cause: "soundRangeChosen", atMs: positionMs(this.options.video) });
+      this.askAgainFor({ cause: "soundRangeChosen", atMs: this.positionNowMs() });
     }
   }
 
   /**
    * Asks for the film again, why and from where again says (a sound chosen, or a view's own cause:
-   * a subtitle fetched, another track, the original), letting go of the playback it replaces; it
-   * starts where the view says (startAtMs).
+   * a subtitle fetched, another track, the original), the playback it replaces let go of (replace);
+   * it starts where the view says (startAtMs).
    */
   askAgainFor(again: AskedFrom): void {
     if (this.endedFor !== undefined) {
       return;
     }
     const asked: SessionAsk = { again, isReopen: false };
-    this.detach("replaced");
+    this.replace("replaced");
     void this.askThenAttach(() => this.options.asks?.(asked) ?? askOnce(this.asking, again), asked);
   }
 
   /**
    * Opens the playback again where at says, for cause: its player gave the film's own picture or
    * sound up (CopyGivenUpCause), or its film can be read again after it could not (mediaBack), the
-   * playback it replaces let go of. The view's film stays shown meanwhile (reopening).
+   * playback it replaces let go of (replace). The view's film stays shown meanwhile (reopening).
    */
   reopenAt(at: ReopenAt, cause: CopyGivenUpCause | "mediaBack"): void {
     if (this.endedFor !== undefined) {
       return;
     }
-    this.detach("replaced");
+    this.replace("replaced");
     this.reopen({ cause, atMs: at.positionMs, isPaused: at.isPaused, durationMs: at.durationMs });
   }
 
@@ -348,17 +342,19 @@ export class PlaybackSession {
   }
 
   /**
-   * Asks again for a playback taken off where again says, the view's film shown meanwhile: by the
-   * view's asks where given, else waited out until the core answers (askUntilAnswered).
+   * Asks again for a playback taken off where again says, or, where standsAt is given, where its
+   * video stands as the core answers, the view's film shown meanwhile: by the view's asks where
+   * given, else waited out until the core answers (askUntilAnswered).
    */
-  private reopen(again: AskedFrom): void {
-    this.become({ phase: "reopening", positionMs: again.atMs ?? 0 });
+  private reopen(again: AskedFrom, standsAt?: () => StandsAt): void {
+    this.become({ phase: "reopening", positionMs: again.atMs ?? standsAt?.().atMs ?? 0 });
     const asked: SessionAsk = { again, isReopen: true };
     const { waitMs } = this.options;
     void this.askThenAttach(
       () =>
         this.options.asks?.(asked) ?? askUntilAnswered(() => askOnce(this.asking, again), waitMs),
       asked,
+      standsAt,
     );
   }
 
@@ -374,20 +370,21 @@ export class PlaybackSession {
     );
   }
 
-  /** Sends a report now, of where the video last held media. */
+  /** Sends a report now, of where the video attached to the playback now last held media. */
   reportNow(): void {
-    const reports = this.attached?.reports;
+    const reports = this.attachedNow()?.reports;
     reports?.reporter.flush(reports.lastPositionMs());
   }
 
-  /** Ends the session: its playback let go of for leftFor, and a decision still asked for too. */
+  /** Ends the session: its playbacks let go of for leftFor, and a decision still asked for too. */
   end(leftFor: LeftFor): void {
     if (this.endedFor !== undefined) {
       return;
     }
     this.endedFor = leftFor;
+    this.decided = undefined;
     this.loadFailedAsks.stop();
-    this.detach(leftFor);
+    this.detachAll(this.leftAtEnd(leftFor));
     this.become({ phase: "ended" });
   }
 
@@ -398,10 +395,37 @@ export class PlaybackSession {
     }
   }
 
-  /** Asks by ask, then attaches its decision at where startAtMs says; where it started, if it did. */
+  /** The video attached to the playback now, where one is. */
+  private attachedNow(): Attached | undefined {
+    const { decided } = this;
+    return [...this.attachments].find((each) => each.decided === decided);
+  }
+
+  /** leftFor where the rules let a playback go at its end (shouldLetGoAtEnd), else nothing. */
+  private leftAtEnd(leftFor: LeftFor): LeftFor | undefined {
+    return this.options.rules.shouldLetGoAtEnd ? leftFor : undefined;
+  }
+
+  /**
+   * The playback now is replaced, an ask still out overtaken: taken off its videos and let go of for
+   * leftFor, unless its views hold it until they go (shouldReportUntilItsVideoGoes).
+   */
+  private replace(leftFor: LeftFor): void {
+    this.decided = undefined;
+    this.asks += 1; // an ask still out is overtaken
+    if (!this.options.rules.shouldReportUntilItsVideoGoes) {
+      this.detachAll(this.leftAtEnd(leftFor));
+    }
+  }
+
+  /**
+   * Asks by ask, then plays its decision where startAtMs says, told where the video it replaces
+   * stands by then where standsAt reads it; where it started, if it did.
+   */
   private async askThenAttach(
     ask: () => Promise<PlaybackDecision>,
     asked: SessionAsk,
+    standsAt?: () => StandsAt,
   ): Promise<number | undefined> {
     this.asks += 1;
     const askedAs = this.asks;
@@ -413,11 +437,10 @@ export class PlaybackSession {
       const decision = await ask();
       this.options.decided?.(decision, { askedMs, decidedMs: performance.now() });
       if (askedAs !== this.asks || this.endedFor !== undefined) {
-        // Overtaken by another ask, or the session ended while it asked: let go of.
-        leavePlayback(this.options.api, decision.mediaToken, this.endedFor ?? "replaced");
+        this.overtaken(decision);
         return undefined;
       }
-      return this.attach(decision, this.options.startAtMs(decision, asked));
+      return this.play(decision, this.options.startAtMs(decision, answeredAs(asked, standsAt)));
     } catch (cause) {
       if (askedAs === this.asks && this.endedFor === undefined) {
         this.become({ phase: "notStarted", cause });
@@ -426,58 +449,114 @@ export class PlaybackSession {
     }
   }
 
-  /** Starts the player on decision at startPositionMs, and its reports, interest and watches. */
-  private attach(decision: PlaybackDecision, startPositionMs: number): number {
-    const { viewsPlayer } = this.options;
-    let failure: { failure: PlaybackFailure; whatFailed?: string | undefined } | undefined;
-    const playback =
-      viewsPlayer === undefined
-        ? this.startPlayer(decision, startPositionMs, (failed, whatFailed) => {
-            failure = { failure: failed, whatFailed };
-            this.become({ phase: "failed", decision, failure: failed, whatFailed });
-          })
-        : undefined;
-    const player = viewsPlayer ?? {
-      readLinkKbps: () => playback?.estimateKbps(),
-      hasFailed: () => failure !== undefined,
-    };
+  /**
+   * A decision overtaken by another ask, or come after the session ended: let go of where the session
+   * asked for it; the view's asking keeps what it asked for (asks).
+   */
+  private overtaken(decision: PlaybackDecision): void {
+    if (this.options.asks === undefined) {
+      leavePlayback(this.options.api, decision.mediaToken, this.endedFor ?? "replaced");
+    }
+  }
+
+  /**
+   * Plays decision from startPositionMs: in the session's own player where it has a video of its
+   * own, else in the view's, whose video attaches to it.
+   */
+  private play(decision: PlaybackDecision, startPositionMs: number): number {
+    const numbering = countFromOne();
+    const decided: Decided = { decision, startPositionMs, numbering };
+    this.decided = decided;
+    this.movedDownNow = undefined;
+    if (this.ownVideo === undefined) {
+      this.becomePlaying(decided);
+    } else {
+      this.playOwn(decided, this.ownVideo);
+    }
+    return startPositionMs;
+  }
+
+  /** Starts the session's own player on decided in video, with its reports, interest and watches. */
+  private playOwn(decided: Decided, video: HTMLVideoElement): void {
+    const { decision, startPositionMs } = decided;
+    let hasFailed = false;
+    const playback = this.startPlayer(video, decided, (failure, whatFailed) => {
+      hasFailed = true;
+      this.become({ phase: "failed", decision, failure, whatFailed });
+    });
+    const player = { readLinkKbps: () => playback.estimateKbps(), hasFailed: () => hasFailed };
+    this.attachOn(decided, video, { player, playback, startPositionMs });
+    this.becomePlaying(decided);
+  }
+
+  /** The session is playing decided. */
+  private becomePlaying(decided: Decided): void {
+    const { decision, startPositionMs } = decided;
+    const movedDown = this.movedDownNow;
+    this.become({
+      phase: "playing",
+      decision,
+      delivery: deliveryOf(decision),
+      playback: this.attachedNow()?.playback,
+      startPositionMs,
+      ...(movedDown === undefined ? {} : { movedDown }),
+    });
+  }
+
+  /**
+   * Attaches decided to video: its reports, interest and watches; and, in a view's player of a film
+   * off its ladder, its move to the lower quality a stall starts (D253).
+   */
+  private attachOn(decided: Decided, video: HTMLVideoElement, by: AttachedBy): Attached {
     const movingDown =
-      viewsPlayer !== undefined && decision.onLadder === undefined
+      by.playback === undefined && decided.decision.onLadder === undefined
         ? new MovingDown({
-            readLinkKbps: player.readLinkKbps,
+            readLinkKbps: by.player.readLinkKbps,
             askAgain: () => {
-              reports.reporter.flush(positionMs(this.options.video));
+              reports.reporter.flush(positionMs(video));
             },
             onMove: (offer) => {
-              this.movedDown(reports, offer);
+              this.movedDown(decided, offer);
             },
           })
         : undefined;
-    const reports = this.reportsOf(decision, startPositionMs, { ...player, movingDown });
-    const stopInterest = this.sayInterest(decision.mediaToken);
-    const pause = watchPersonsPause(this.options.video);
-    const stopCopy = this.watchCopyGivenUp();
+    const reports = this.reportsOf(decided, video, {
+      ...by,
+      movingDown,
+      refused: (cause) => {
+        this.refused(attached, cause);
+      },
+    });
+    const stopInterest = this.sayInterest(video, decided.decision.mediaToken);
+    const pause = watchPersonsPause(video);
+    const stopCopy = this.watchCopyGivenUp(video);
     const stopSaying = (): void => {
       stopInterest();
       pause.stop();
       stopCopy();
     };
+    const { playback } = by;
     const { isPaused } = pause;
-    const attached = { decision, playback, startPositionMs, reports, movingDown, isPaused };
-    this.attached = { ...attached, stopSaying };
-    this.hasMovedDown = false;
-    const delivery = deliveryOf(decision);
-    this.become({ phase: "playing", decision, delivery, playback, startPositionMs });
-    return startPositionMs;
+    const attached: Attached = {
+      decided,
+      video,
+      playback,
+      reports,
+      movingDown,
+      isPaused,
+      stopSaying,
+    };
+    this.attachments.add(attached);
+    return attached;
   }
 
-  /** Starts the session's own player on decision at startPositionMs, telling onFailed its failure. */
+  /** Starts the session's own player on decided in video, telling onFailed its failure. */
   private startPlayer(
-    decision: PlaybackDecision,
-    startPositionMs: number,
+    video: HTMLVideoElement,
+    decided: Decided,
     onFailed: (failure: PlaybackFailure, whatFailed: string | undefined) => void,
   ): ChunkedPlayback {
-    const { video, media } = this.options;
+    const { decision, startPositionMs } = decided;
     const startsFilm = this.options.startsFilm ?? playChunked;
     const starting = this.options.starting?.(decision, startPositionMs) ?? {};
     const played = decision.onLadder?.url ?? decision.url;
@@ -485,45 +564,37 @@ export class PlaybackSession {
       onFailed,
       ...startOf(decision, startPositionMs),
       monotonicMs: () => performance.now(),
-      ...mediaOptionsOf(media),
+      ...mediaOptionsOf(this.options.media),
       ...starting,
     });
   }
 
-  /** The view's player of the attached playback moves to offer, its lower quality (D253). */
-  private movedDown(reports: PlayReports, offer: LadderOffer): void {
-    const { attached } = this;
-    if (attached?.reports !== reports) {
+  /** The view's player of decided moves to offer, its lower quality (D253): once, while it is now's. */
+  private movedDown(decided: Decided, offer: LadderOffer): void {
+    if (decided !== this.decided || this.movedDownNow !== undefined) {
       return;
     }
-    this.hasMovedDown = true;
-    this.become({
-      phase: "playing",
-      decision: attached.decision,
-      delivery: deliveryOf(attached.decision),
-      playback: attached.playback,
-      startPositionMs: attached.startPositionMs,
-      movedDown: offer,
-    });
+    this.movedDownNow = offer;
+    this.becomePlaying(decided);
   }
 
   /** Opens the playback again where its copy was given up, where the rules say (whenCopyGivenUp). */
-  private watchCopyGivenUp(): () => void {
+  private watchCopyGivenUp(video: HTMLVideoElement): () => void {
     if (!this.options.rules.shouldReopenWhenCopyGivenUp) {
       return () => undefined;
     }
-    return whenCopyGivenUp(this.options.video, (at, cause) => {
+    return whenCopyGivenUp(video, (at, cause) => {
       this.reopenAt(at, cause);
     });
   }
 
   /** Says what the player wants of the chunks, where the rules say it (D309). */
-  private sayInterest(mediaToken: string): () => void {
+  private sayInterest(video: HTMLVideoElement, mediaToken: string): () => void {
     if (!this.options.rules.shouldSendInterest) {
       return () => undefined;
     }
     const headers = headersOf(this.asking.ask);
-    return sayInterestOf(this.options.video, (said) => {
+    return sayInterestOf(video, (said) => {
       sendInterest(
         this.options.api,
         { mediaToken, ...(headers === undefined ? {} : { headers }) },
@@ -533,32 +604,32 @@ export class PlaybackSession {
   }
 
   /**
-   * The play reports of decision's playback, numbered from 1 for each (§1.2 item 10), each sent by
-   * the SDK's sender and its answer acted on (answered).
+   * The play reports of decided's playback on video, numbered on across its videos (Decided), each
+   * sent by the SDK's sender and its answer acted on: a refusal for good told refused.
    */
   private reportsOf(
-    decision: PlaybackDecision,
-    startPositionMs: number,
-    player: ViewsPlayer & { readonly movingDown: MovingDown | undefined },
+    decided: Decided,
+    video: HTMLVideoElement,
+    by: AttachedBy & {
+      readonly movingDown: MovingDown | undefined;
+      readonly refused: (cause: unknown) => void;
+    },
   ): PlayReports {
-    const { api, video, reportContexts } = this.options;
-    const { mediaToken } = decision;
+    const { api, reportContexts, rules } = this.options;
+    const { mediaToken } = decided.decision;
     const headers = headersOf(this.asking.ask);
-    let reportSeq = 0;
-    const reports: PlayReports = startPlayReports(
+    const { startPositionMs, movingDown } = by;
+    return startPlayReports(
       video,
       {
         mediaToken,
-        resumePositionMs: 0,
+        resumePositionMs: rules.shouldSeekToTheStart ? startPositionMs : 0,
         startPositionMs,
-        readLinkKbps: player.readLinkKbps,
-        hasFailed: player.hasFailed,
-        movingDown: player.movingDown,
+        readLinkKbps: by.player.readLinkKbps,
+        hasFailed: by.player.hasFailed,
+        movingDown,
         contexts: reportContexts,
-        numbering: () => {
-          reportSeq += 1;
-          return reportSeq;
-        },
+        numbering: decided.numbering,
       },
       async (report, sent) => {
         try {
@@ -567,24 +638,27 @@ export class PlaybackSession {
             { mediaToken, ...sent, ...(headers === undefined ? {} : { headers }) },
             report,
           );
-          player.movingDown?.answered(answer.lowerQuality);
+          movingDown?.answered(answer.lowerQuality);
         } catch (cause) {
-          if (cause instanceof ReportRefused && this.attached?.reports === reports) {
-            this.refused(reports, cause.cause);
+          if (cause instanceof ReportRefused) {
+            by.refused(cause.cause);
           }
           throw cause;
         }
       },
     );
-    return reports;
   }
 
   /**
-   * The core refused reports of the playback for good: where it lost it and the rules ask again
-   * (§4 B5), it is asked for again where it was, by the reopen's waits, unless one was reopened less
-   * than reopenAtMostEveryMs ago, which is told, so a core losing each one it opens is no loop.
+   * The core refused reports of attached's playback for good, while it is the playback now: where it
+   * lost it and the rules ask again (§4 B5), it is asked for again where its video stands, by the
+   * reopen's waits, unless one was reopened less than reopenAtMostEveryMs ago, which is told, so a
+   * core losing each one it opens is no loop.
    */
-  private refused(reports: PlayReports, cause: unknown): void {
+  private refused(attached: Attached, cause: unknown): void {
+    if (attached.decided !== this.decided || !this.attachments.has(attached)) {
+      return;
+    }
     const nowMs = this.options.nowMs();
     const canReopen =
       this.options.rules.shouldReopenWhenGone &&
@@ -595,30 +669,38 @@ export class PlaybackSession {
       return;
     }
     this.lastReopenMs = nowMs;
-    const atMs = reports.lastPositionMs();
     // Paused or playing as the person left it (the owner's test, 2026-10-18: "Press play to carry
     // on" could not be done, the video still playing).
-    const isPaused = this.attached?.isPaused() ?? false;
-    // Lost, so not let go of: the core has nothing to let go.
-    this.detachAll(undefined);
-    this.reopen({ cause: gone, atMs, isPaused });
-  }
-
-  /** Takes the playback off the video, letting go of it for leftFor. */
-  private detach(leftFor: LeftFor): void {
-    this.detachAll(this.options.rules.shouldLetGoAtEnd ? leftFor : undefined);
-  }
-
-  /** Takes the playback off: let go of for leftFor first where given, then its last report sent. */
-  private detachAll(leftFor: LeftFor | undefined): void {
-    const { attached } = this;
-    this.attached = undefined;
-    this.asks += 1; // an ask still out is overtaken
-    if (attached === undefined) {
+    const standsAt = (): StandsAt => ({
+      atMs: attached.reports.lastPositionMs(),
+      isPaused: attached.isPaused(),
+    });
+    if (this.options.rules.shouldReportUntilItsVideoGoes) {
+      // Its view holds it on, and where its video has got to is read as the core answers.
+      this.replace("replaced");
+      this.reopen({ cause: gone }, standsAt);
       return;
     }
+    const at = standsAt();
+    // Lost, so not let go of: the core has nothing to let go.
+    this.decided = undefined;
+    this.detachAll(undefined);
+    this.reopen({ cause: gone, ...at });
+  }
+
+  /** Takes every playback off its video, an ask still out overtaken, letting go for leftFor. */
+  private detachAll(leftFor: LeftFor | undefined): void {
+    this.asks += 1; // an ask still out is overtaken
+    for (const attached of [...this.attachments]) {
+      this.detachOne(attached, leftFor);
+    }
+  }
+
+  /** Takes attached off its video: let go of for leftFor first where given, then its last report. */
+  private detachOne(attached: Attached, leftFor: LeftFor | undefined): void {
+    this.attachments.delete(attached);
     if (leftFor !== undefined) {
-      leavePlayback(this.options.api, attached.decision.mediaToken, leftFor);
+      leavePlayback(this.options.api, attached.decided.decision.mediaToken, leftFor);
     }
     attached.stopSaying();
     attached.movingDown?.stop();

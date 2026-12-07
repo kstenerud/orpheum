@@ -78,6 +78,8 @@ export const castRules: PlaybackRules = {
   shouldSendInterest: true,
   shouldLetGoAtEnd: true,
   shouldReopenWhenCopyGivenUp: false,
+  shouldReportUntilItsVideoGoes: false,
+  shouldSeekToTheStart: false,
 };
 
 /** A film's sound and subtitles, as its remote works them. */
@@ -512,7 +514,6 @@ export class CastDevice {
     this.playingFileId = fileId;
     const session = openPlaybackSession({
       api,
-      video,
       ask: { kind: "own", fileId, itemId, ...castStartOf(atMs) },
       formats: receiverFormats(),
       media: { authorization: `Bearer ${token}`, fetch: reached.fetch },
@@ -524,6 +525,7 @@ export class CastDevice {
       startsFilm: this.options.startsFilm,
       waitMs: this.options.waitMs,
     });
+    session.attach(video); // played in the session's own player
     this.session = session;
     session.subscribe((state) => {
       if (session === this.session) {
@@ -562,7 +564,7 @@ export class CastDevice {
       const panels = this.startingPanels;
       this.startingPanels = undefined;
       if (panels !== undefined) {
-        // The receiver's session starts its own player: never one the view attached (viewsPlayer).
+        // The receiver's session plays in its own player: never one a view plays itself.
         if (state.playback !== undefined) {
           panels.sound.plays(state.playback);
         }
