@@ -108,6 +108,26 @@ func TestMake_AVideoThereIsKeptAndARebuildMakesItAgain(t *testing.T) {
 	}
 }
 
+// The system videos measure how far they are by the videos made of those asked
+// (node-work-design-2026-12-07 §3.6).
+func TestMake_MeasuresItselfByTheVideosItHasMade(t *testing.T) {
+	t.Parallel()
+	maker, _ := newMaker(t)
+	var said []float64
+	ctx := execx.WithMeasured(t.Context(), func(done, total int64) {
+		said = append(said, float64(done)/float64(total))
+	})
+	second := soundTiming
+	second.FileName = "film.mp4"
+	made := maker.Make(ctx, nodeproto.MakeSystemVideos{Videos: []nodeproto.SystemVideo{soundTiming, second}})
+	if made.Failure != "" || len(made.FileNames) != 2 {
+		t.Fatalf("made %+v; want both videos", made)
+	}
+	if want := []float64{0, 0.5, 1}; !slices.Equal(said, want) {
+		t.Errorf("the system videos said they had done %v of their whole; want %v", said, want)
+	}
+}
+
 func TestMake_AFailedRunSaysWhy(t *testing.T) {
 	t.Parallel()
 	fake := testutil.InstallFakeFFmpeg(t, testutil.FakeReply{Stderr: "Unknown encoder 'libx264'\n", ExitStatus: 1})

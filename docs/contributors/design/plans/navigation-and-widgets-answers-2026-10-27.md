@@ -6896,6 +6896,15 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   window of seconds. **Open**, the lead's: a scan id; a fraction for subtitle extraction; D345
   (sweeps as job kinds) is not covered by D639 and stays reserved. **Open**, a design cycle with
   the owner: "Run again".
+- **Node work's leftovers, built (2026-12-07):** a listing and an examining name their scan (its
+  id and when it started) and an examining its batch, inside protocol 90 (not released; its shape
+  recorded again), and each is recorded by them whatever attempt it answers; a run of chunks' end
+  records the chunks it made the same way, its speed and failure counting by its attempt alone, so
+  every kind of node work now has a recorder (D3). A listing measures itself by its start
+  directory's entries and the system videos by the videos made. **Still open:** a fraction for
+  subtitle extraction, which needs the video's length on the wire; the lint findings the brief
+  named come only from golangci-lint 2.15 (`/usr/local/bin`), not the gate's pinned 2.13.2, which
+  finds none.
 - **Seen on the D640 walk (2026-12-07, staging; the lead's to look at):** the node restarted with
   two chunk runs a player waited for: each went back to the queue with no attempt spent and was
   done on its next attempt, as decided. Two things beside it, neither new with D640: the runs

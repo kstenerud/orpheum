@@ -37,16 +37,20 @@ func NewMaker(runner Runner, folder string) *Maker {
 func (maker *Maker) Folder() string { return maker.folder }
 
 // Make makes each video asked into the folder, keeping one whose file is there unless it is a
-// rebuild, and says each file's name, or why one could not be made.
+// rebuild, and says each file's name, or why one could not be made. It measures how far it is by the
+// videos it has made (execx.Measured).
 func (maker *Maker) Make(ctx context.Context, command nodeproto.MakeSystemVideos) nodeproto.SystemVideosMade {
 	made := nodeproto.SystemVideosMade{Folder: maker.folder}
-	for _, video := range command.Videos {
+	count := int64(len(command.Videos))
+	for index, video := range command.Videos {
+		execx.Measured(ctx, int64(index), count) // the videos before it are made
 		if err := maker.makeOne(ctx, video, command.IsRebuild); err != nil {
 			made.Failure = err.Error()
 			return made
 		}
 		made.FileNames = append(made.FileNames, video.FileName)
 	}
+	execx.Measured(ctx, count, count)
 	return made
 }
 

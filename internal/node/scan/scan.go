@@ -132,6 +132,9 @@ type walk struct {
 	// between is called before each directory a listing reads, and may wait; its error is its
 	// context's end, which the walk then finds for itself.
 	between func() error
+	// isStartRead is whether the walk has read the directory it starts at, whose entries listed of
+	// all of them measure how far it is (execx.Measured).
+	isStartRead bool
 }
 
 // run walks start, under root, between scanBegin and scanComplete.
@@ -192,6 +195,14 @@ func (walk *walk) walkStart(start location) error {
 	return walk.walkDirectory(start)
 }
 
+// measure says how far a listing is, by its start directory's entries listed, each with all below
+// it, of all of them: a directory below the start says nothing.
+func (walk *walk) measure(isStart bool, listed, entries int) {
+	if isStart {
+		execx.Measured(walk.ctx, int64(listed), int64(entries))
+	}
+}
+
 // walkDirectory lists everything below place, once per real directory however many links reach it.
 func (walk *walk) walkDirectory(place location) error {
 	if walk.visited[place.absolute()] {
@@ -209,14 +220,18 @@ func (walk *walk) walkDirectory(place location) error {
 		}
 		return walk.fail(place.reportedPath, scope, err, stat(place))
 	}
-	for _, entry := range entries {
+	isStart := !walk.isStartRead
+	walk.isStartRead = true
+	for index, entry := range entries {
 		if walk.ctx.Err() != nil || walk.errors.isStopped {
 			return walk.errors.emitErr
 		}
+		walk.measure(isStart, index, len(entries))
 		if err := walk.listEntry(place, entry.Name()); err != nil {
 			return err
 		}
 	}
+	walk.measure(isStart, len(entries), len(entries))
 	// Errors collapse within a directory, not across one.
 	if err := walk.errors.flush(); err != nil {
 		return err
