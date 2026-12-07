@@ -30,7 +30,7 @@ func (services *Services) openPlayback(parts Parts) {
 	levels := loudness.NewService(loudness.Parts{Database: database, Settings: parts.Settings})
 	services.subtitles = subtitles.NewService(subtitles.Parts{
 		Database: database, Queue: queue, Nodes: services.nodes, Exchanges: services.Exchanges,
-		Subtitler: services.subtitler, Clock: parts.Clock, MaxSilence: subtitleConversionMaxSilence,
+		Subtitler: services.subtitler, Clock: parts.Clock, MaxSilence: subtitles.ConversionMaxSilence,
 		Version: parts.Build.Version,
 	})
 	// A discarding rescan throws out what is kept of the subtitles fetched for its files (D535 §6).

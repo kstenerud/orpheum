@@ -45,6 +45,11 @@ type Parts struct {
 	Version string
 }
 
+// ConversionMaxSilence is how long a fetched subtitle's conversion waits for its node, the server's
+// Parts.MaxSilence. The work given to nodes is held by a lease instead (nodes.Exchanges.Watch,
+// phase 3 of node-work-design-2026-12-07), which does not cover this wait: it holds no job.
+const ConversionMaxSilence = 5 * time.Minute
+
 // Service offers a played video's text subtitles, has their text made by the nodes and kept, serves
 // it, and fetches a subtitle on request (D217 §6, D224).
 type Service struct {

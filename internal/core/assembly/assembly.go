@@ -9,7 +9,6 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/artwork"
@@ -205,11 +204,6 @@ type Certificates interface {
 // ErrNoPublicName is a renewal asked of a server with no name to hold a certificate for.
 var ErrNoPublicName = errors.New("the server has no public name (https.domain) and no discovery, " +
 	"so no certificate to renew")
-
-// subtitleConversionMaxSilence is how long a fetched subtitle's conversion waits for its node. The
-// work given to nodes is held by a lease instead (nodes.Exchanges.Watch, phase 3 of
-// node-work-design-2026-12-07), which does not cover this wait: it holds no job.
-const subtitleConversionMaxSilence = 5 * time.Minute
 
 // Build assembles the core's services over parts and wires them to each other, and returns the jobs
 // a stop left running to the queue. It starts nothing: the composition root runs the node channel,
