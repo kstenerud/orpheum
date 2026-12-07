@@ -547,9 +547,8 @@ Phase 5 as built (2026-12-07) differs from its phase in these ways:
   receiver's `english-words.test.ts` (its Up next line, its remote's track names) and the web's
   `english-words.test.tsx` (the catalogue's words, by `placeCode` and `useTrackLabel`), so a word
   changed on one side alone fails (D642). No word a person sees changed.
-- **Aired's code is not among the vectors yet.** The media-name gate refuses the season-and-number
-  marker in a file it does not list; the vectors hold the other orderings' places until the owner
-  lists the file in `scripts/media_names.allow` (a gate), and aired's two vectors join then.
+- **Aired's code is among the vectors** (a season's and a special's), the vectors file listed in
+  `scripts/media_names.allow` for its season-and-number marker.
 - **"The cast plays nothing" is the sdk's `castPlaysNothing`** (`cast-plays-nothing.ts`), asked by
   `CastDevice.waitsReadyAtTheEnd` and by the web's `readyForTheNext` through `cast.ts`'s
   `playNothingInCast`, which carries the tab's cast memberships and a click's key as it did; the

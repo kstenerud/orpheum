@@ -1,6 +1,18 @@
 {
-  "about": "How an episode's place and a subtitle track's name are said in English, read by the Google Cast receiver's tests (its Up next and its subtitle tracks on the remote, in the SDK's englishPlaceWords and englishSubtitleTrackWords) and the web app's tests (its catalogue's English, by placeCode and useTrackLabel) alike: a word changed on one side alone fails that side's test (playback-assembled-once.md §5 Q2, D642). Names are made up. Aired's season-and-number code waits until scripts/media_names.allow lists this file, its marker being refused elsewhere.",
+  "about": "How an episode's place and a subtitle track's name are said in English, read by the Google Cast receiver's tests (its Up next and its subtitle tracks on the remote, in the SDK's englishPlaceWords and englishSubtitleTrackWords) and the web app's tests (its catalogue's English, by placeCode and useTrackLabel) alike: a word changed on one side alone fails that side's test (playback-assembled-once.md §5 Q2, D642). Names are made up.",
   "places": [
+    {
+      "name": "in aired: the season and the number in it, as one code",
+      "ordering": "aired",
+      "place": { "groupNumber": 2, "numberInGroup": 3 },
+      "says": "S2E3"
+    },
+    {
+      "name": "in aired, a special: season 0's code",
+      "ordering": "aired",
+      "place": { "groupNumber": 0, "numberInGroup": 1 },
+      "says": "S0E1"
+    },
     {
       "name": "in another ordering: the group's own name and the number in it",
       "ordering": "dvd",

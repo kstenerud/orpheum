@@ -647,6 +647,7 @@ web/apps/web/src/up-trail.test.tsx | the episode label the client renders
 web/apps/web/src/up-trail.tsx | the episode label the client renders
 web/apps/web/src/upward.test.ts | the episode label the client renders
 web/apps/web/src/upward.ts | the episode label the client renders
+web/packages/sdk/testdata/english-words.json | the episode label the client renders, as both apps' tests hold it
 docs/contributors/decisions/working-notes.md | the trail's and the overlay's episode labels, as designed
 docs/contributors/design/plans/interest-priority.md | the "Continue"/"Play" episode labels, as designed
 docs/contributors/design/plans/inventory-2026-10-27.md | the trail's episode label, as designed
