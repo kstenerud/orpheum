@@ -36,7 +36,12 @@ func (all *Exchanges) Reconcile(
 	unknown := all.unknownHeld(held, onTheirWay, now, lease)
 	all.forgetStopped(heldByToken, now, lease)
 	for token, attempt := range all.attempts {
-		if each, isHeld := heldByToken[token]; isHeld && attempt.NodeID == nodeID {
+		each, isHeld := heldByToken[token]
+		if attempt.NodeID != nodeID {
+			continue
+		}
+		attempt.isUnlisted = !isHeld
+		if isHeld {
 			attempt.lastHeard = now
 			if word, isWord := wordOfHeld(each.State); isWord {
 				attempt.hear(word, now)
@@ -107,7 +112,36 @@ func leaseFor(silentAfter time.Duration) time.Duration {
 	return max(leaseFloor, 3*time.Duration(StatusEveryFor(silentAfter))*time.Second)
 }
 
-// lapsed is the answer to an attempt whose lease lapsed: parked on its node when the node went away
+// lapses says whether an attempt, on a node that is away or not (isAway),
+// is to be settled now: its lease has run out, and something says which way to settle it. A node
+// away parks it. A node that gave a status since, not listing it, lost it. One that gave none since
+// has said nothing of any attempt: it is going away, its last word, a poll or another attempt's
+// progress, later than its last status, and it is not judged until it is away or gives a status
+// (staging, 2026-12-07: a node stopped with work waiting was said to have lost it two seconds before
+// it was silent). Two leases bound that, for a node that holds its connection and gives no status.
+func lapses(held heldAttempt, isAway bool, now time.Time, lease time.Duration) bool {
+	unheard := now.Sub(held.lastHeard)
+	if unheard < lease {
+		return false
+	}
+	return isAway || held.isUnlisted || unheard >= 2*lease
+}
+
+// nodesAway are the nodes holding attempts that are not connected, by id.
+func (all *Exchanges) nodesAway(ctx context.Context) map[int64]bool {
+	all.mutex.Lock()
+	away := map[int64]bool{}
+	for _, held := range all.attempts {
+		away[held.NodeID] = false
+	}
+	all.mutex.Unlock()
+	for nodeID := range away {
+		_, away[nodeID] = jobqueue.ParkingOf(all.sender.Unanswered(ctx, nodeID, ErrNodeSilent))
+	}
+	return away
+}
+
+// lapsed is the answer to an attempt whose lease lapsed (lapses): parked on its node when the node went away
 // (ErrNodeSilent), and otherwise lost (ErrWorkLost, D248), the node connected and not listing it, a
 // broken invariant, logged and counted.
 func (all *Exchanges) lapsed(ctx context.Context, attempt Attempt, lease time.Duration) error {

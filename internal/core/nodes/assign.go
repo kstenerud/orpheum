@@ -65,6 +65,9 @@ type Assignee struct {
 type heldAttempt struct {
 	Attempt
 	lastHeard time.Time
+	// isUnlisted is whether its node gave a status that does not list it since the core last heard of
+	// it: the node's word that it does not hold it (lapses).
+	isUnlisted bool
 	// lastWord is where its node last said it is: waiting, running or paused; empty before it said.
 	lastWord nodeproto.ProgressState
 	// yieldsTo is the token of the attempt that took its room, empty for none: its node pauses it
@@ -418,7 +421,7 @@ func (all *Exchanges) takeProgress(ctx context.Context, nodeID int64, progress n
 	attempt, assignee := held.Attempt, held.assignee
 	all.mutex.Lock()
 	if held, isHeld := all.attempts[attempt.Token]; isHeld {
-		held.lastHeard = all.clock.Now()
+		held.lastHeard, held.isUnlisted = all.clock.Now(), false
 		held.hear(progress.State, held.lastHeard)
 	}
 	all.mutex.Unlock()
@@ -505,9 +508,10 @@ func (all *Exchanges) assigneeOf(kind jobs.Kind) (Assignee, bool) {
 
 // Watch settles, at each tick until ctx ends, every attempt whose lease lapsed, the core not having
 // heard of it for one lease (leaseFor): its node went away, which parks the job, or the node, still
-// connected, does not list it, which is lost (ErrWorkLost, D248), a broken invariant (D234 §6). A
-// node lists each attempt it holds at every status tick, so only work it does not hold, or a node
-// gone, lets one lapse; how long that takes is one lease, whatever the path (B3). It starts once
+// connected, gave a status since that does not list it, which is lost (ErrWorkLost, D248), a broken
+// invariant (D234 §6). A node lists each attempt it holds at every status tick, so only work it does
+// not hold, or a node gone, lets one lapse; how long that takes is one lease, whatever the path (B3),
+// but for a node that says nothing more and is not yet away, which is waited for (lapses). It starts once
 // every kind's assignee is named (Handle), so at each tick it forgets the attempts whose kind none
 // resolves (forgetUnresolvable).
 func (all *Exchanges) Watch(ctx context.Context, tick <-chan time.Time) {
@@ -519,7 +523,8 @@ func (all *Exchanges) Watch(ctx context.Context, tick <-chan time.Time) {
 			all.forgetUnresolvable(ctx)
 			now := all.clock.Now()
 			lease := all.lease(ctx)
-			all.unanswered(ctx, func(held heldAttempt) bool { return now.Sub(held.lastHeard) >= lease },
+			away := all.nodesAway(ctx)
+			all.unanswered(ctx, func(held heldAttempt) bool { return lapses(held, away[held.NodeID], now, lease) },
 				func(attempt Attempt) error { return all.lapsed(ctx, attempt, lease) }, true)
 		}
 	}

@@ -50,6 +50,7 @@ func TestWatch_AnAttemptIsSettledWhenItsLeaseLapsesAndNotBefore(t *testing.T) {
 	tick := make(chan time.Time)
 	go bench.exchanges.Watch(t.Context(), tick)
 	bench.now.Advance(30*time.Second - time.Second)
+	bench.exchanges.Reconcile(t.Context(), 1, nil, nil) // the node's status, which does not list job 7
 	tick <- time.Time{}
 	tick <- time.Time{} // the first tick's settling is done once the second is taken
 	select {
@@ -62,5 +63,40 @@ func TestWatch_AnAttemptIsSettledWhenItsLeaseLapsesAndNotBefore(t *testing.T) {
 	if answer := testutil.Receive(t, resolved, "job 7's answer as its lease lapsed"); !errors.Is(answer,
 		nodes.ErrWorkLost) {
 		t.Errorf("job 7, its lease lapsed, its node connected, was resolved with %v; want it lost", answer)
+	}
+}
+
+// An attempt whose lease lapsed on a node that has given no status since it last listed it is not
+// lost: the node is going away, and is judged when it is away, which parks the job, or when it gives
+// a status. Staging, 2026-12-07: a node stopped with work waiting was heard a last time, a poll, two
+// seconds after its last status, so the work's lease lapsed two seconds before the node was silent,
+// and the work was counted lost by a connected node, a broken invariant that was none.
+func TestWatch_AnAttemptItsNodeGaveNoStatusSinceIsNotLostWhenItsLeaseLapses(t *testing.T) {
+	t.Parallel()
+	bench := newExchanges(t)
+	resolved := make(answers, 1)
+	bench.exchanges.Handle(jobs.KindMakeChunks, assignedRun(resolved, nil))
+	sent := bench.assign(t)
+	listed := []nodeproto.HeldAttempt{{JobID: 7, AttemptToken: sent.AttemptToken, State: nodeproto.HeldWaiting}}
+	bench.exchanges.Reconcile(t.Context(), 1, listed, nil)
+	tick := make(chan time.Time)
+	go bench.exchanges.Watch(t.Context(), tick)
+	bench.now.Advance(30 * time.Second)
+	tick <- time.Time{}
+	tick <- time.Time{} // the first tick's settling is done once the second is taken
+	select {
+	case answer := <-resolved:
+		t.Fatalf("job 7 was settled with %v as its lease lapsed, its node having given no status since", answer)
+	default:
+	}
+	if count := bench.exchanges.BrokenInvariants(1); count != 0 {
+		t.Errorf("%d broken invariants; want none: the node has not said it does not hold job 7", count)
+	}
+	bench.exchanges.Reconcile(t.Context(), 1, nil, nil)
+	tick <- time.Time{}
+	if answer := testutil.Receive(t, resolved, "job 7's answer after a status without it"); !errors.Is(answer,
+		nodes.ErrWorkLost) {
+		t.Errorf("job 7, its lease lapsed and its node's next status not listing it, was resolved with %v; "+
+			"want it lost", answer)
 	}
 }

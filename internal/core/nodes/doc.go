@@ -162,7 +162,11 @@
 //     broken invariant logged and counted, its job resolved as work lost, costing no attempt and
 //     never the file's (ErrWorkLost, D248, D640); its node is told to stop it either way. A lost attempt is
 //     so noticed one lease after its node last listed it, by every path (B3 of
-//     node-work-design-2026-12-07). TestWatch_AnAttemptIsSettledWhenItsLeaseLapsesAndNotBefore,
+//     node-work-design-2026-12-07). Lost needs the node's word: a status since the attempt was last
+//     heard of that does not list it. A node that gave none is going away, and its attempts wait
+//     for it to be away, or for its status, two leases at most.
+//     TestWatch_AnAttemptIsSettledWhenItsLeaseLapsesAndNotBefore,
+//     TestWatch_AnAttemptItsNodeGaveNoStatusSinceIsNotLostWhenItsLeaseLapses,
 //     TestLeaseFor_IsThreeOfTheNodesStatusIntervals,
 //     TestStatus_JudgesNoAttemptWhoseCommandIsNotQueuedYetUntilItsLeaseLapses,
 //     TestExchange_ASilenceTellsTheNodeToStopAndParksOnlyWhenItWentAway.
