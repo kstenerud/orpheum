@@ -455,6 +455,21 @@ export function focusWithNoRing(element: HTMLElement, options: FocusOptions = {}
 }
 
 /**
+ * Focuses a place the page moves to by itself (a heading, the player's picture), not a control a
+ * person reached: tabindex -1 where it has none, so only a script focuses it, and no ring, as the page
+ * moved there, not the person's key (the owner, 2026-11-26, 2026-12-07). Nothing where there is none.
+ */
+export function focusAPlace(place: HTMLElement | null | undefined): void {
+  if (place === null || place === undefined) {
+    return;
+  }
+  if (!place.hasAttribute("tabindex")) {
+    place.setAttribute("tabindex", "-1");
+  }
+  focusWithNoRing(place);
+}
+
+/**
  * Focuses element and scrolls it into view gently. Where a controller moved it, the focus is shown as
  * a key's is: a browser draws :focus-visible only after a key, and a gamepad's press is none (the
  * owner, Firefox on a Mac, 2026-10-25: the D-pad moved focus, the log said, and the page showed

@@ -52,7 +52,7 @@ import { OverThePicture, useVolumeShown, type PictureSigns } from "./over-the-pi
 import { useCaptionsAboveTheRows, useOverlayMeasured } from "./overlay-measure.ts";
 import { SideTapsContext, type SideTaps } from "./phone-side-taps.tsx";
 import { useStartRefused } from "./start-refused-shown.tsx";
-import { focusThePicture, useStageNow } from "./overlay-stage.ts";
+import { useStageNow } from "./overlay-stage.ts";
 import { StopCastingHere } from "./stop-casting-here.tsx";
 import { useIsFullScreen } from "./full-screen-button.tsx";
 import { TargetMenus } from "./target-menus.tsx";
@@ -61,7 +61,7 @@ import { noteSteppedElsewhere } from "./timeline.tsx";
 import { TogetherSignOverTheFilm } from "./together-over-the-film.tsx";
 import { peopleOf, useSessionVoice } from "./together-voice.tsx";
 import { isOnTelevision, isTouchPointer } from "./input-mode.ts";
-import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
+import { focusAPlace, focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /**
  * The player's full-screen overlay (D407 §1–§7; plans/player-overlay.md): over the film inside its
@@ -553,7 +553,7 @@ function moveFocus(
   } else if (focus === "video") {
     // Down from the buttons (Q14), once the press is through.
     queueMicrotask(() => {
-      focusThePicture(picture);
+      focusAPlace(picture);
     });
   }
 }
@@ -602,7 +602,7 @@ function usePlayingLeavesPlay(
       const stage = stageNowRef.current();
       if (stage?.isPaused === true) {
         queueMicrotask(() => {
-          focusThePicture(stage.picture);
+          focusAPlace(stage.picture);
         });
       }
     };
@@ -775,7 +775,7 @@ function useFocusLeavesWhatHides(
     if (focused === document.body || overlayRef.current?.contains(focused) === true) {
       const offer = offerOf(convenienceRef.current);
       if (offer === null) {
-        focusThePicture(picture);
+        focusAPlace(picture);
       } else {
         focusWithTheBrowsersRing(offer);
       }

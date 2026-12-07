@@ -23,7 +23,7 @@ import { useBackgroundChangesPoller } from "./polling.ts";
 import { useResource } from "./use-resource.ts";
 import { StatusNote } from "./status-note.tsx";
 import { ValueChooser } from "./route-chooser.tsx";
-import { focusWithNoRing } from "./focus-navigation.ts";
+import { focusAPlace } from "./focus-navigation.ts";
 
 /** One job, as the job view shows it (cut-a §5.3). */
 export type Job = components["schemas"]["JobBody"];
@@ -203,8 +203,7 @@ const jobStates = [
  * The job view's list (ui-audit-2026-11-04.md §3, Jobs): a filter by state and by kind, run here on
  * the newest jobs the server sends (the owner, 2026-11-04, Option A); then the jobs running and
  * waiting; then the ended ones, folded by the day they ended. Arrived at the failed jobs, it shows
- * those alone, with the focus on the ended ones' heading, and no ring on it: the page moved focus
- * there, not the person's key (the owner, 2026-12-07).
+ * those alone, with the focus on the ended ones' heading, a place on the page (focusAPlace).
  */
 export function JobsView(props: {
   readonly jobs: readonly Job[];
@@ -219,8 +218,8 @@ export function JobsView(props: {
   });
   const endedRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (isFailedOnly && endedRef.current !== null) {
-      focusWithNoRing(endedRef.current);
+    if (isFailedOnly) {
+      focusAPlace(endedRef.current);
     }
   }, [isFailedOnly]);
   if (props.jobs.length === 0) {

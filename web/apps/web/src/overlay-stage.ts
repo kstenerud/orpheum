@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { focusWithNoRing } from "./focus-navigation.ts";
 import { useLatest } from "./latest.ts";
 import {
   stageOfTarget,
@@ -52,16 +51,4 @@ export function useStageNow(
       target: targetRef.current,
       rights: rightsRef.current,
     });
-}
-
-/**
- * Moves focus to the picture, the video or a target's, which takes it from a script alone where it
- * is no stop of its own, so the keys of the player reach it. The picture never shows the ring (the
- * owner, 2026-11-26): the ring says where a press would land, and the picture is the whole stage.
- */
-export function focusThePicture(picture: HTMLElement): void {
-  if (!picture.hasAttribute("tabindex")) {
-    picture.setAttribute("tabindex", "-1");
-  }
-  focusWithNoRing(picture);
 }
