@@ -35996,22 +35996,29 @@ it adds to standards/testing.md.
    imports, the catalogue and the build's shape) read code because the code's shape is their
    claim; they stay, and the gate names them.
 
-## D643 — Now playing only shows: the admin's stop is removed
+## D643 — Now playing is removed, with the admin's stop: the interface gives an admin no way to watch what people watch
 
-**Date:** 2026-12-08. **Status:** the owner's reasoning (2026-12-08), which the lead reads as the
-decision to remove it and told the owner so; **not built**. **Amends** D176 (Now playing's
-actions) and D243 §9 (the stop's route to a player).
+**Date:** 2026-12-08. **Status:** the owner's decision (2026-12-08); **not built**. **Amends**
+D176 (Now playing and its actions) and D243 §9 (the stop's route to a player).
 
-1. **What goes.** `POST /now-playing/{id}/stop`, the stop in a play report's answer, Now
-   playing's message box and button, each player's pause and message at a stop, and the playback
-   session's stopped state with its rule (playback-assembled-once.md §4 B1). Now playing stays,
-   showing what plays.
-2. **Why.** No reason for the stop was ever recorded (D176 lists it as an action and no more),
-   and the owner found none that holds: a restart's blip is too short to warrant a message; an
-   admin cannot tell a stream that should not be from one that should, and one that should not
-   be is a bug; the server already keeps one playback from starving another, and where a loaded
-   server refuses a play, nothing tells the admin which playback to stop. Ending a child's
-   watching is a rule of a role ("kids"), which nobody has to watch a page to apply; that is not
-   designed here.
-3. **What it settles.** Whether a Watch Together guest's player obeys the stop, which the
-   session's move to the receiver had raised: there is none to obey.
+1. **The rule.** The owner: "we can leave the logs in place, but I don't want to give admins
+   tools via the UI to spy on users." The interface shows an admin nothing of what a person is
+   watching; the log, which running the server already gives its admin, stays as it is.
+2. **What goes.** The System page's Now playing section and `GET /now-playing`;
+   `POST /now-playing/{id}/stop`, the stop in a play report's answer, each player's pause and
+   message at a stop, and the playback session's stopped state with its rule
+   (playback-assembled-once.md §4 B1). The core's own list of what plays stays: it counts the
+   plays for the resource record and keeps a file being played from being cleared away.
+3. **Why the stop.** No reason for it was ever recorded (D176 lists it as an action and no
+   more), and the owner found none that holds: a restart's blip is too short to warrant a
+   message; an admin cannot tell a stream that should not be from one that should, and one that
+   should not be is a bug; the server already keeps one playback from starving another, and
+   where a loaded server refuses a play, nothing tells the admin which playback to stop. Ending
+   a child's watching is a rule of a role ("kids"), which nobody has to watch a page to apply;
+   that is not designed here.
+4. **Why the list.** Its uses were whether anyone is watching before an update, which is a
+   short break the players ask again after, and why a play buffers, which the problem report and
+   the log answer; against them, it shows an admin what each person watches as they watch it.
+5. **What it settles.** Whether a Watch Together guest's player obeys the stop: there is none.
+6. **Owed.** A look through the admin's other pages for anything else that shows what a named
+   person watches, listed for the owner.

@@ -648,7 +648,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D640](working-notes.md#d640--work-a-node-lost-costs-no-attempt-and-five-losses-in-a-row-give-the-job-up-shown-on-system) Work a node lost costs no attempt, and five losses in a row give the job up, shown on System
 - [D641](working-notes.md#d641--a-position-in-a-title-already-watched-is-partway-only-short-of-both-finishes) A position in a title already watched is partway only short of both finishes
 - [D642](working-notes.md#d642--a-test-does-not-reach-into-the-code-it-states-what-it-expects) A test does not reach into the code: it states what it expects
-- [D643](working-notes.md#d643--now-playing-only-shows-the-admins-stop-is-removed) Now playing only shows: the admin's stop is removed
+- [D643](working-notes.md#d643--now-playing-is-removed-with-the-admins-stop-the-interface-gives-an-admin-no-way-to-watch-what-people-watch) Now playing is removed, with the admin's stop: the interface gives an admin no way to watch what people watch
 
 ## Archived
 
