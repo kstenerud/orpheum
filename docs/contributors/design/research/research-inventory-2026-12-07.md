@@ -9,7 +9,7 @@ An item counts as open only after two checks:
 
 Evidence is given as a file and a heading or line, or as a commit subject.
 "The plan" means `docs/contributors/design/plans/navigation-and-widgets-answers-2026-10-27.md`.
-"The audit" means `/yoloai/files/architecture-audit-2026-12-05.md`.
+"The audit" means [architecture-audit-2026-12-05.md](architecture-audit-2026-12-05.md).
 Rows from the older inventory (2026-10-27) were checked by a subagent; their evidence is as it reported.
 
 Column key:

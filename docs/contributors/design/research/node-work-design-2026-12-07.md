@@ -1,6 +1,6 @@
 # Node Work Recorded Once
 
-> A design proposal for the architecture audit's item 4 (2026-12-05) and D636 §6: "a node's work
+> A design proposal for [the architecture audit](architecture-audit-2026-12-05.md)'s item 4 (2026-12-05) and D636 §6: "a node's work
 > is recorded in four places". It changes no code. Written 2026-12-07 from the worktree at main's
 > "perf(web): a kept page lays out only the rows of posters near the screen".
 

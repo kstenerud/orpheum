@@ -33401,7 +33401,7 @@ which asks at a library's creation how its changes are noticed and never chooses
 ## D590 — Which of a player's failures are a file's fault, and how a client's errors reach the server
 
 **Date:** 2026-11-29. **Status:** decided (the owner, 2026-11-29, on the audit of what each side
-logs, `error-logging-audit-2026-11-29`: "1: agreed … 3: agreed", and on §3 as it says). Settles the
+logs, [error-logging-audit-2026-11-29](../design/research/error-logging-audit-2026-11-29.md): "1: agreed … 3: agreed", and on §3 as it says). Settles the
 choice [D583](#d583--an-admins-list-of-the-files-that-failed-quiet-until-looked-for) §6 left open.
 §3 is built, as D591 amends it (2026-11-29); §1 is built (2026-11-30): a signed-in page's or a
 guest receiver's report (`POST /client-problems`) hands its code and file to
@@ -34900,7 +34900,7 @@ and a play made while Trakt was off never reach Trakt, and the counts part. Orph
 truth was refused: *"Trakt users are likely to be watching things various ways (Orpheum,
 Jellyfin, VLC, the cinema, etc) and then use trakt itself as the source of truth. The moment we
 depart from that, we start to drift."* What other servers do, and what the real Trakt was
-measured to do, is in the research note of the same day; the measurements are summed up in the
+measured to do, is in [the research note of the same day](../design/research/trakt-sync-research-2026-12-05.md); the measurements are summed up in the
 plan file's entry of 2026-12-05. An account holds one play of a title or several, by a setting
 or the account's age, and nothing found tells an app which; the scheme works without knowing.
 
@@ -35509,7 +35509,7 @@ affected.
 ## D635 — A device registry: what a kind of device has needed, shipped with the release as versioned JSON
 
 **Date/Status:** 2026-12-07. **Decided**, by the project owner; **not built** (the owner: for
-later). The proposal is `device-registry-proposal.md` in the lead's files of 2026-12-06.
+later). The proposal is [device-registry-proposal-2026-12-06.md](../design/research/device-registry-proposal-2026-12-06.md).
 
 **Context.** A device learns its own limits by failing once: a first Watch Together join starts
 behind (D631 mends the second), a first start of a picture it refuses loses seconds (D629 mends
@@ -35552,7 +35552,7 @@ changes with it.
 ## D636 — The architecture audit's design items: what is mended, and in what order
 
 **Date/Status:** 2026-12-07. **Decided**, by the project owner ("agreed with your
-recommendations"). The audit is `architecture-audit-2026-12-05.md` with its corrections of the same
+recommendations"). The audit is [architecture-audit-2026-12-05.md](../design/research/architecture-audit-2026-12-05.md) with its corrections of the same
 day.
 
 **Decision.**
