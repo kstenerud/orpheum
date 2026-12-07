@@ -53,6 +53,38 @@ function homeAnswers(): Record<string, unknown> {
   };
 }
 
+/** Where the window stood as the commit that showed the kept page ended, and in the frame after. */
+interface WayBack {
+  readonly atCommit: number;
+  readonly inFirstFrame: number;
+}
+
+/**
+ * Watches card's page show again: as the commit that shows it ends (a mutation's record is told
+ * once the commit's script is done), where the window stands, and where it stands in the first
+ * frame drawn after, asked for then, so after any frame callback the commit asked for, and before
+ * the frame is drawn.
+ */
+function watchTheWayBack(card: Element): Promise<WayBack> {
+  return new Promise((resolve) => {
+    const watching = new MutationObserver(() => {
+      if (card.getClientRects().length === 0) {
+        return;
+      }
+      watching.disconnect();
+      const atCommit = window.scrollY;
+      requestAnimationFrame(() => {
+        resolve({ atCommit, inFirstFrame: window.scrollY });
+      });
+    });
+    watching.observe(document.body, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["style"],
+    });
+  });
+}
+
 describe("Home kept under Play (D637)", () => {
   let walking: Walking | undefined;
   afterEach(() => {
@@ -84,6 +116,27 @@ describe("Home kept under Play (D637)", () => {
     expect(document.querySelector(CARD)).toBe(card);
     expect(window.scrollY).toBe(scrolled);
     await expect.poll(placeShown).toBe("60");
+  });
+
+  // Put back in the commit, the scroll laid the whole page out at once inside it, 650 ms on a Fire
+  // TV stick; in the frame, it is the frame's own layout, and still no frame shows Home at its top.
+  it("puts the window back in the first frame Home shows in, not in the commit that shows it", async () => {
+    await page.viewport(960, 480);
+    walking = await mountApp(walkServices(homeAnswers(), "/"));
+    await expect.poll(() => isDrawn(CARD)).toBe(true);
+    const card = document.querySelector<HTMLElement>(CARD);
+    card?.focus();
+    window.scrollTo({ top: 40, left: 0 });
+    const scrolled = window.scrollY;
+    expect(scrolled).toBeGreaterThan(0);
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => isDrawn("video")).toBe(true);
+    // Where Play left the window: its top, or where its focus moved it to.
+    const atPlay = window.scrollY;
+    expect(atPlay).not.toBe(scrolled);
+    const wayBack = card === null ? undefined : watchTheWayBack(card);
+    await userEvent.keyboard("{Escape}");
+    expect(await wayBack).toEqual({ atCommit: atPlay, inFirstFrame: scrolled });
   });
 
   // The input layer's arrows move only to what is drawn (focus-engine.ts isFocusTarget), and the

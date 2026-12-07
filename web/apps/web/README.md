@@ -7,7 +7,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **The page a film is played from stays under its Play page, hidden** (`src/kept-page.tsx`, D637):
   Home, the Films and Series lists, a title's, a library's and a person's page are kept in an
   `<Activity mode="hidden">` while Play shows, so Back finds the very page, not one drawn again
-  (1.7–2.8 s on a Fire TV stick), focus on the card played and the window where it was. Hidden, it
+  (1.7–2.8 s on a Fire TV stick), focus on the card played and the window where it was, put back in
+  the first frame it shows in, not in the commit that shows it, which it laid out whole. Hidden, it
   runs no effect, so no poll, timer, observer or listener; shown again, its reads read again, the
   tab's answer showing meanwhile, and an unchanged answer draws nothing again (`useResource`). A
   series' page is not kept (D367 §9), nor any account, Watch Together, cast or administrator's

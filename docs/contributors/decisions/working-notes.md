@@ -35619,3 +35619,13 @@ and listener running.
 - A kept page's element stays the same while Play shows and as it returns, so React draws again only
   what its reads change (`KeptScreen`).
 - Only the device can say how long the way back now takes on the stick.
+- *2026-12-07, the stick's profile.* Back to Home still stalled about 1.4 s in one long task: 650 ms
+  of it in `scrollTo`, put back in a layout effect, which made the browser lay the whole page out
+  inside the commit, before the page's effects had run, and the rest the browser's own layout, paint
+  and image decoding. The window is now put back in the first animation frame the page shows in
+  (the owner's order, 2026-12-07): the scroll's layout is then the one that frame makes anyway, with
+  all the commit changed, and as a frame's callbacks run before it is drawn, no frame shows the page
+  at its top (`kept-page.browser.test.tsx`, Chromium and Firefox). Not chosen: a scroll box of the
+  page's own that keeps its place while hidden, since a box hidden by `display: none` keeps none and
+  every page and the input layer scroll the window; and `history.scrollRestoration`, which the
+  browser applies only on its own steps through the history, and lays the page out to apply too.
