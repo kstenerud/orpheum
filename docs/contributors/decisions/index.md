@@ -638,6 +638,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D630](working-notes.md#d630--a-pause-or-a-play-in-a-session-is-its-persons-only-when-its-person-made-it) A pause or a play in a session is its person's only when its person made it
 - [D631](working-notes.md#d631--a-viewers-start-asks-ahead-by-what-its-devices-last-starts-needed) A viewer's start asks ahead by what its device's last starts needed
 - [D632](working-notes.md#d632--a-paused-players-ask-for-a-chunk-behind-its-place-moves-its-stream-back-there) A paused player's ask for a chunk behind its place moves its stream back there
+- [D633](working-notes.md#d633--a-persons-start-asks-a-window-by-what-caused-it) A person's start asks a window by what caused it
 
 ## Archived
 

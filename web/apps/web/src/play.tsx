@@ -31,7 +31,7 @@ import {
 import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { ReopeningNote } from "./reopening-note.tsx";
-import type { ReopenAt } from "./reopen.ts";
+import { pausedAndLengthOf, type ReopenAt } from "./reopen.ts";
 import type { LadderOffer } from "./moving-down.ts";
 import { usePlayState, watchPersonsPause } from "./play-state.ts";
 import { usePlayerCommands } from "./player-commands.ts";
@@ -389,7 +389,7 @@ function decideAgainFor(
     const video = props.videoRef.current;
     props.onDecideAgain(cause, {
       positionMs: positionToMoveFrom(video, props.decision.resumePositionMs),
-      isPaused: video?.paused ?? false,
+      ...pausedAndLengthOf(video),
     });
   };
 }

@@ -14,6 +14,7 @@
 import { apiPrefix, mediaCarrierOf, reportFailure, type PlayableFormats } from "@orpheum/sdk";
 
 import { askUntilAnswered, askWhileUnanswered, type AskAttempt, type ReopenAt } from "./reopen.ts";
+import { startPlaceOf, windowAskedFor } from "./start-window.ts";
 import type { PlaybackDecision, StartCause, Watching } from "./watching.ts";
 
 /** A decision for the Play page, and whether its film waits to be played, as one opened again. */
@@ -28,6 +29,21 @@ export function openedAt(decision: PlaybackDecision, at: ReopenAt): Opened {
     decision: { ...decision, resumePositionMs: Math.round(at.positionMs) },
     isStartPaused: at.isPaused,
   };
+}
+
+/**
+ * The decision of a start asked for at at's place for cause, opened where its window lets it begin
+ * (startPlaceOf, D633): on the chunk start the core answered where it lies in the window, else at
+ * the place itself.
+ */
+export function openedInItsWindow(
+  decision: PlaybackDecision,
+  cause: StartCause,
+  at: ReopenAt,
+): Opened {
+  const window = windowAskedFor({ cause, startsAtMs: at.positionMs, durationMs: at.durationMs });
+  const positionMs = startPlaceOf(at.positionMs, window, decision.resumePositionMs);
+  return openedAt(decision, { ...at, positionMs });
 }
 
 /** Why a playback is opened again: the server lost it, its player gave the film's own picture or
@@ -137,12 +153,13 @@ export async function openPlayback(parts: {
           await watching.decide(fileId, playableFormats, {
             cause,
             startsAtMs: askedAt?.positionMs,
+            durationMs: askedAt?.durationMs,
             itemId,
           }),
         reportFailure,
         { onAttempt: timing.onAttempt },
       );
-      return askedAt === undefined ? { decision } : openedAt(decision, askedAt);
+      return askedAt === undefined ? { decision } : openedInItsWindow(decision, cause, askedAt);
     }
     // The server may still be starting: asked again for about a minute.
     const decision = await askUntilAnswered(

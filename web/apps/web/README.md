@@ -1374,6 +1374,16 @@ The web client: the browser and phone interface, served embedded by the core. MP
   and 8 s, and 2 s where nothing is kept (`startLeadOf`, `src/together-start.ts`); a catch-up seek's
   lead is its link's and no start's. `src/start-needed.test.ts`, `src/together-start.test.ts`,
   `src/together-viewer-start.test.tsx`, `src/together-playback.test.tsx`.
+- **A person's start asks its window by what caused it, by one rule** (D633, D628 §5):
+  `startWindowOf` (`src/start-window.ts`) from the cause every ask states by type
+  (`startWindowCauseOf`, exhaustive over `StartCause`, so a new cause cannot compile without its
+  window), and from the start's place where the page knows it: a resume 3 s behind and 0.5 s
+  ahead; a place picked 3 s behind, never behind a skip's end it lands at; a restart in the middle
+  of play 0.5 s behind; one after a stall 3 s behind, nothing ahead; within 3 s of the film's start
+  back to 0 and 0.5 s ahead; within 0.5 s of its end nothing ahead. A start at the page's own place
+  sends it as its point (`startsAtMs`), and plays from the chunk start answered where it lies in the
+  window, else from its place (`startPlaceOf`). `src/start-window.test.ts`, `src/play.test.tsx`,
+  `src/play-start-timing.test.ts`.
 
 ## Read before changing
 

@@ -82,12 +82,13 @@ type StartPlaybackInput struct {
 		// so the core applies the device's data cap for that kind (D493); absent, as a cast's receiver
 		// sends none, plays uncapped (D489).
 		NetworkKind string `doc:"The kind of network this device is on, as its browser says, whose data cap the core applies: wifi (a wired link too), mobile, or unknown where the browser does not say" enum:"wifi,mobile,unknown" json:"networkKind,omitempty" required:"false"` //nolint:lll // one struct tag
-		// StartsAtMs is for the log alone: where the page starts the playback when it asks again from
-		// where its video stood, which it does in place of the resume position answered, so a playback
-		// asked for again says where it went on from. A film whose audio track was changed three
-		// minutes in started again from its beginning, and the log said only resumePositionMs=0
-		// (staging, 2026-10-26).
-		StartsAtMs *int64 `doc:"Where the page starts this playback, in ms, when it asks again from where its video stood, for the log; absent where it starts at the resume position" json:"startsAtMs,omitempty" minimum:"0" required:"false"` //nolint:lll // one struct tag
+		// StartsAtMs is where the page starts the playback when it knows the place and the core does
+		// not: where its video stood as it asks again, a place its person picked (D633). It is the
+		// start's point, which its window chooses the chunk around (D628 §6), and the log says it, so
+		// a playback asked for again says where it went on from. A film whose audio track was changed
+		// three minutes in started again from its beginning, and the log said only
+		// resumePositionMs=0 (staging, 2026-10-26).
+		StartsAtMs *int64 `doc:"Where the page starts this playback, in ms, where it knows the place: the start's point, which its window chooses the chunk around; absent where it starts at the resume position" json:"startsAtMs,omitempty" minimum:"0" required:"false"` //nolint:lll // one struct tag
 		StartWindowBody
 	}
 	ClientFacts
@@ -298,6 +299,8 @@ func (server *Server) startPlayback(ctx context.Context, input *StartPlaybackInp
 		HasGivenUpOwnPicture: input.Body.HasGivenUpOwnPicture, IsWebAudioLate: input.Body.IsWebAudioLate,
 		NetworkKind: auth.NetworkKind(input.Body.NetworkKind), IsAheadForUpNext: input.Body.Cause == causeUpNext,
 		StartBehindMs: input.Body.StartBehindMs, StartAheadMs: input.Body.StartAheadMs,
+		// The page's own place, where it knows one, is the start's point (D628 §6, D633).
+		StartPointMs: input.Body.StartsAtMs,
 	}
 	started, err := dependencies.Playback.Start(ctx, holder, request)
 	times.decided = dependencies.Clock.Now()

@@ -52,6 +52,25 @@ describe("playing a file", () => {
     expect(decision.delivery).toBe("direct");
   });
 
+  it("asks a start at the page's place from there, in its cause's window (D633)", async () => {
+    const playableFormats = testServices().playableFormats();
+    const heard: Heard[] = [];
+    const { api } = servedBy(
+      { "POST /playback": [200, { delivery: "direct", url: "/u", notDirectReasons: [] }] },
+      heard,
+    );
+    await requestPlayback(api, 7, { playableFormats, cause: "audioChosen", startsAtMs: 90_500 });
+    await requestPlayback(api, 7, { playableFormats, cause: "castOver", startsAtMs: 0 });
+    await requestPlayback(api, 7, { playableFormats, cause: "mediaBack" });
+    // A restart in the middle of play goes 0.5 s back; start over from 0:00 and half a second
+    // ahead; a restart after a give-up 3 s back, around the core's place, nothing ahead.
+    expect(heard.map((each) => each.body)).toMatchObject([
+      { cause: "audioChosen", startsAtMs: 90_500, startBehindMs: 500, startAheadMs: 0 },
+      { cause: "castOver", startsAtMs: 0, startBehindMs: 0, startAheadMs: 500 },
+      { cause: "mediaBack", startBehindMs: 3000, startAheadMs: 0 },
+    ]);
+  });
+
   it("levels a ladder's sound by the gain it carries, or by the film's own levelling when it carries none (2026-10-24)", () => {
     const measured = directDecision({ levelling: { isMeasured: true, gainDb: 4.5 } });
     expect(ladderSoundLevel(measured, 3)).toEqual({

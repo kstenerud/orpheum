@@ -6,7 +6,7 @@ import {
   type ViewersStartAsked,
 } from "@orpheum/sdk";
 
-import { soloStartWindow } from "./watching.ts";
+import { soloStartWindow } from "./start-window.ts";
 
 /**
  * How far ahead of its playing group a viewer's start asks to begin on a device that has measured no

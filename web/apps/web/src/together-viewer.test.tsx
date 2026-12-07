@@ -28,7 +28,7 @@ import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts"
 import { hideTheDocument, playingVideo } from "./test-hidden.ts";
 import { cornerNoteShownMs } from "./corner-notes.tsx";
 import { TogetherViewer } from "./together-viewer.tsx";
-import { soloStartWindow, type PlaybackDecision } from "./watching.ts";
+import { soloStartWindow } from "./start-window.ts";
 
 const joined = {
   sessionId: 1,
@@ -420,7 +420,7 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
       ordering: "aired",
       isOnlyGroup: false,
     };
-    const segments: PlaybackDecision["segments"] = [
+    const segments: ReturnType<typeof directDecision>["segments"] = [
       { type: "intro", startMs: 60_000, endMs: 90_000 },
       { type: "commercial", startMs: 300_000, endMs: 330_000 },
       { type: "credits", startMs: 1_100_000, endMs: 1_200_000 },

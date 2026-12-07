@@ -35218,8 +35218,8 @@ of each stream.
 **Date:** 2026-12-06. **Status:** decided by the owner (2026-12-06, below); §1–3 and §6 **built** for
 a person alone (3 s behind, 0.5 s ahead: `soloStartWindow`); §4, a Watch Together viewer's start,
 **built** (`viewersStartOf`; a start ahead of its playing group waits there through the follower's
-`startsAheadAtMs`), its lead now by D631 (`startLeadOf`), not by its tab's last catch-up; §5 **not
-built**. Amends
+`startsAheadAtMs`), its lead now by D631 (`startLeadOf`), not by its tab's last catch-up; §5 **built**
+by D633 (`startWindowOf`). Amends
 D626, whose one rule (back to the start of the chunk holding the place) becomes the solo window's
 outcome, and D247 §4, whose aim ahead of the group becomes the point a viewer's start asks for.
 
@@ -35271,7 +35271,7 @@ further (2 s on a first join), and 8 s ahead. A viewer whose group is paused ask
 place with the solo window, and then seeks to the group's place exactly, inside the chunk it has
 loaded.
 
-**Not decided.** §5's cases.
+**Not decided.** §5's cases; decided since by D633.
 
 ## D629 — A picture the browser refused to append is reported as one given up
 
@@ -35415,3 +35415,50 @@ show its frame without, whatever led it there. The rule needs no word from the p
 **Consequences.** A paused player that asks behind its place has a run planned from there, kept to
 what a paused player keeps ahead. A player that stays paused and reads back, as a scrub preview
 might, moves its place back with each ask; it asked for those chunks, so they are made.
+
+## D633 — A person's start asks a window by what caused it
+
+**Date:** 2026-12-07. **Status:** decided by the owner (2026-12-07, below); **built**
+(`startWindowOf`, `startWindowCauseOf`, `startPlaceOf` in `web/apps/web/src/start-window.ts`;
+`TestPlayback_AStartAtThePagesPlaceStartsOnTheChunkItsWindowChoosesAroundIt`). Completes D628 §5,
+and builds D628 §6's start from a place a person picked.
+
+**Context.** Every start a person made alone asked the same window, 3 s behind and 0.5 s ahead
+(D628 §3), whatever caused it. A start the page made from its own place (a track or a quality
+changed, a cast taken over, an address's `at`) sent the place for the log alone (`startsAtMs`): the
+core chose the chunk around where the film was last left, and the page then played from its own
+place, inside a chunk, the slower seek D626 measured.
+
+**Decision.** The owner, of the lead's table (the lead's note on D628 §5): *"they sound right. We
+can tweak later if they are problematic. Allow it to go back."* The last sentence answers the
+table's open question: a restart in the middle of play goes 0.5 s back, not exactly where it was.
+
+| Start | Behind | Ahead |
+| --- | --- | --- |
+| Resume (as before) | 3 s | 0.5 s |
+| A place the person picked | 3 s, never behind a skip's end it lands at | 0 |
+| Restart in the middle of play (a track, the original, a boost, a sound range, a data cap) | 0.5 s | 0 |
+| Restart after a stall or a give-up (a playback lost, a copy given up, a film back) | 3 s | 0 |
+| Start over, and a start within 3 s of the film's start | to 0 | 0.5 s |
+| A start within 0.5 s of the film's end, where the page knows its length | 3 s | 0 |
+| Watch Together viewer | D628 §4 and D631, unchanged | |
+
+1. **One rule, from the cause the ask already states.** Every ask names its cause by type
+   (`StartCause`, the server's enum); `startWindowCauseOf` names each one's row, so a new cause
+   cannot compile without one. A cast taken over and every start at a place (`castOver`, which
+   Start over at 0:00 asks too) is a place picked; Up next asks from 0:00.
+2. **A start at the page's place sends it as its point.** `startsAtMs` is now the start's point as
+   well as the log's (D628 §6): the core chooses the chunk around it, not around where the film was
+   left. No field was added to the wire.
+3. **The page plays from the core's answer where it lies in the window**, a chunk's start, else
+   from its own place (`startPlaceOf`): a window that holds no chunk start is answered with the
+   chunk holding the point (D628 §2), whose start can be further back than the cause allows.
+
+**Why.** A wide window saves a seek where a start a few seconds early goes unnoticed (a resume); a
+person who picked a place, or was just there, loses what they wanted to see if it starts after it,
+and hears again what they heard if it starts far before it.
+
+**Consequences.** A restart after a stall sends no point: the page asks before it knows where its
+video stood, so the window is about where the core last heard it was, and the page plays from its
+own place as before. No start today lands at a skip's end, the bar, a chapter and a skip being
+seeks in a playing playback that ask no window; the floor is in the rule for the start that will.

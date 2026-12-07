@@ -123,3 +123,39 @@ func TestPlayback_AResumeOnItsLadderStartsOnTheChunkStartClosestWithinItsWindow(
 			"want 610000, the start of the chunk holding it", held.ResumePositionMs, held.OnLadder != nil)
 	}
 }
+
+// A start that says where the page starts it, a place its person picked or where its video stood as
+// it asks again, starts on the chunk its window chooses around that place, not around where the
+// film was left (D628 §6, D633). Film 2, 20 minutes long, is cut every 10 s.
+func TestPlayback_AStartAtThePagesPlaceStartsOnTheChunkItsWindowChoosesAroundIt(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	keyframes := make([]string, 120)
+	for n := range keyframes {
+		keyframes[n] = strconv.Itoa(n * 10_000)
+	}
+	err := harness.database.Write(t.Context(), func(queries *sqlcgen.Queries) error {
+		return queries.UpsertVideoTimeline(t.Context(), sqlcgen.UpsertVideoTimelineParams{
+			PayloadHash: []byte{0x0c, 0x0d}, KeyframesMsJSON: "[" + strings.Join(keyframes, ",") + "]",
+			BytesInEachSecondJSON: "[" + strings.Repeat("300000,", 1199) + "300000]",
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := harness.play(t, user, chrome(2))
+	if sent := harness.report(t, user, first, reportBody(1, 619_700, 0)); sent.status != http.StatusOK {
+		t.Fatalf("the report: %d %s", sent.status, sent.body)
+	}
+	picked := chrome(2)
+	picked["cause"], picked["startsAtMs"] = "castOver", 302_500
+	picked["startBehindMs"], picked["startAheadMs"] = 3000, 0
+	started := harness.play(t, user, picked)
+	if started.OnLadder == nil || started.ResumePositionMs != 300_000 {
+		t.Errorf("film 2, left at 10:19.7, started at 5:02.5 3 s behind, starts at %d ms (on its ladder: %t); "+
+			"want 300000, the chunk start in the window about 5:02.5",
+			started.ResumePositionMs, started.OnLadder != nil)
+	}
+}

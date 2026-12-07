@@ -14,7 +14,7 @@ import {
   viewersStartOf,
   viewersStartPlace,
 } from "./together-start.ts";
-import { soloStartWindow } from "./watching.ts";
+import { soloStartWindow } from "./start-window.ts";
 
 /** A viewer's snapshot of its group, in state at 600 s as it arrived at 0 ms. */
 function groupAt600s(state: GroupView["state"]): TogetherSnapshot {

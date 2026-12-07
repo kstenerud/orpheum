@@ -6365,7 +6365,7 @@ export interface components {
             startBehindMs?: number;
             /**
              * Format: int64
-             * @description Where the page starts this playback, in ms, when it asks again from where its video stood, for the log; absent where it starts at the resume position
+             * @description Where the page starts this playback, in ms, where it knows the place: the start's point, which its window chooses the chunk around; absent where it starts at the resume position
              */
             startsAtMs?: number;
         };

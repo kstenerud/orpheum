@@ -16,6 +16,19 @@ import {
 export interface ReopenAt {
   readonly positionMs: number;
   readonly isPaused: boolean;
+  /** The film's length, where its video knows it: a start near its end asks nothing ahead (D633). */
+  readonly durationMs?: number | undefined;
+}
+
+/** Whether video is paused, and the film's length where it knows it, for a ReopenAt from it. */
+export function pausedAndLengthOf(
+  video: Pick<HTMLVideoElement, "paused" | "duration"> | null,
+): Pick<ReopenAt, "isPaused" | "durationMs"> {
+  const isPaused = video?.paused ?? false;
+  const durationS = video?.duration;
+  return durationS === undefined || !Number.isFinite(durationS)
+    ? { isPaused }
+    : { isPaused, durationMs: Math.round(durationS * 1000) };
 }
 
 /**

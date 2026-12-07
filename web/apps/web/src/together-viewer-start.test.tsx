@@ -13,7 +13,7 @@ import { fakeTogetherServer } from "./test-together.ts";
 import { startNeededKey } from "./start-needed.ts";
 import { firstJoinLeadMs, startAheadOfPointMs } from "./together-start.ts";
 import { TogetherViewer } from "./together-viewer.tsx";
-import { soloStartWindow } from "./watching.ts";
+import { soloStartWindow } from "./start-window.ts";
 
 const welcome = {
   type: "welcome",

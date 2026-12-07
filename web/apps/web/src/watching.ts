@@ -18,6 +18,7 @@ import {
 } from "@orpheum/sdk";
 
 import { browserStorage } from "./browser-storage.ts";
+import { windowAskedFor, type StartCause } from "./start-window.ts";
 import { deviceDataCapKbps, deviceDataCaps } from "./data-cap.ts";
 import { noteDecisionTimes } from "./decision-times.ts";
 import type { LadderOffer, startOn } from "./moving-down.ts";
@@ -33,21 +34,19 @@ export function playsOwnFile(decision: PlaybackDecision): boolean {
   return decision.delivery === "direct" && decision.onLadder === undefined;
 }
 
-/**
- * Why a page asks the server for a playback, for the server's log alone: a phone's playback started
- * over by itself and nothing said what started it (staging, 2026-10-14).
- */
-export type StartCause = NonNullable<components["schemas"]["StartPlaybackInputBody"]["cause"]>;
+export type { StartCause } from "./start-window.ts";
 
 /**
- * Why a page asks for a playback, and, when it asks again from where its video stood, where it
- * starts it in place of the resume position answered: both for the server's log alone. A film whose
- * audio track was changed three minutes in started again from its beginning, and the log said only
- * resumePositionMs=0 (staging, 2026-10-26).
+ * Why a page asks for a playback, and, where it knows the place, where it starts it in place of the
+ * resume position answered: the start's point, which its window, by its cause, chooses the chunk
+ * around (D628 §6, D633), and the film's length where its video knows it. The log says both: a film
+ * whose audio track was changed three minutes in started again from its beginning, and the log said
+ * only resumePositionMs=0 (staging, 2026-10-26).
  */
 export interface StartAsked {
   readonly cause: StartCause;
   readonly startsAtMs?: number | undefined;
+  readonly durationMs?: number | undefined;
   /**
    * The title the file was opened from, which it plays as: one file filed both as a film and as an
    * episode plays as the one opened (B0 question 20). Undefined for the title it is filed as first.
@@ -62,16 +61,6 @@ export interface StartAsked {
 function asksForTheOriginal(cause: StartCause): boolean {
   return cause === "originalChosen" || cause === "linkCarriesOriginal";
 }
-
-/**
- * The window a person's own start asks the core to start it in, around the point it resumes at
- * (D628 §3): a few seconds behind and half a second ahead, well within the 10 s D628 bounds a window
- * to. A device seeks to a chunk's start, its one keyframe, fastest; the core starts on the chunk start
- * closest to the point within the window, else on the start of the chunk holding the point (D626).
- */
-export const soloStartWindow: Required<
-  Pick<components["schemas"]["StartPlaybackInputBody"], "startBehindMs" | "startAheadMs">
-> = { startBehindMs: 3000, startAheadMs: 500 };
 
 /** How many playbacks this page has asked for since it loaded, which the server logs beside each. */
 const pageStarts = { count: 0 };
@@ -102,8 +91,8 @@ export async function requestPlayback(
     // The core applies the device's data cap for this kind of network (D493): a rung of its ladder
     // (D488), or the film's own file its person chose where the cap is at or above its rate (D491).
     networkKind: caps.kind(),
-    // Where around its resume point a start on a ladder may begin, the core choosing (D628).
-    ...soloStartWindow,
+    // Where around its point a start on a ladder may begin, by what caused it, the core choosing (D633).
+    ...windowAskedFor(asked),
     // The original chosen, and asked for again once a link short of it carries it (asksForTheOriginal).
     ...(asksForTheOriginal(asked.cause) ? { preferredDelivery: "direct" as const } : {}),
     ...(asked.startsAtMs === undefined ? {} : { startsAtMs: Math.round(asked.startsAtMs) }),
@@ -419,7 +408,7 @@ export class Watching {
     const pressedMs = performance.now();
     return playOnWarmUp(warm, {
       nowMs: this.nowMs(),
-      askAgain: (cause) => this.ask(fileId, { playableFormats, cause, startsAtMs, itemId }),
+      askAgain: (cause) => this.ask(fileId, { playableFormats, ...asked, cause }),
       stale: () => {
         warm.preload?.stop();
       },

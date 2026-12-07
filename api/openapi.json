@@ -9465,7 +9465,7 @@
             "type": "integer"
           },
           "startsAtMs": {
-            "description": "Where the page starts this playback, in ms, when it asks again from where its video stood, for the log; absent where it starts at the resume position",
+            "description": "Where the page starts this playback, in ms, where it knows the place: the start's point, which its window chooses the chunk around; absent where it starts at the resume position",
             "format": "int64",
             "minimum": 0,
             "type": "integer"
