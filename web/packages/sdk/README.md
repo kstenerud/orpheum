@@ -147,6 +147,12 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   (`creditsStartOf`) and whether they are believed (`believedCreditsStartMs`) are twins of the
   server's, and both sides read one set of vectors,
   `internal/core/library/testdata/credits-rule.json`. `src/up-next-lead.test.ts`.
+- **One way to have a cast play nothing at its film's end** (D364 §5): `castPlaysNothing`
+  (`src/cast-plays-nothing.ts`) asks the cast's route with no film, carrying only what its page gives
+  (the web app's tab memberships and a click's key; a Chromecast's, nothing); a browser receiver
+  (the web app's `readyForTheNext`) and a Chromecast (`CastDevice`) both ask it so
+  (playback-assembled-once.md phase 5). `src/cast-plays-nothing.test.ts`,
+  `apps/cast-receiver/src/device-end.test.ts`, `apps/web/src/cast-receiver.test.tsx`.
 - **One way to say an episode's place and a subtitle track's name, in words handed in**: an
   episode's place in its ordering and its group's name (`placeCode`, `groupName`,
   episode-orderings.md §7 Q8), and a subtitle track's key and name (`subtitleTrackKey`,

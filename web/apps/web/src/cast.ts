@@ -6,7 +6,7 @@
  * receives, moving one on to the next episode, and ending one.
  */
 
-import type { Api, components } from "@orpheum/sdk";
+import { castPlaysNothing, type Api, type components } from "@orpheum/sdk";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
@@ -146,15 +146,8 @@ export function myCastsKey(castId: number): string {
   return `my-casts/${String(castId)}`;
 }
 
-/**
- * Plays film on the receiver of the cast castId, or, for undefined, nothing, the receiver ready for
- * the next video (D364 §3, §5), and says the cast as it is now.
- */
-export async function playInCast(
-  api: Api,
-  castId: number,
-  film: CastFilm | undefined,
-): Promise<Cast> {
+/** Plays film on the receiver of the cast castId (D364 §3), and says the cast as it is now. */
+export async function playInCast(api: Api, castId: number, film: CastFilm): Promise<Cast> {
   return dataOrThrow(
     await api.POST("/me/casts/{id}/play", {
       params: { path: { id: castId }, ...castMembershipsHeader() },
@@ -162,6 +155,18 @@ export async function playInCast(
       ...idempotent(newIdempotencyKey()),
     }),
   );
+}
+
+/**
+ * Has the cast castId play nothing, its receiver ready for the next video (D364 §5), by the SDK's
+ * castPlaysNothing, which a Chromecast asks it by too, carrying this tab's memberships and a click's
+ * key; says the cast as it is now.
+ */
+export async function playNothingInCast(api: Api, castId: number): Promise<Cast> {
+  return await castPlaysNothing(api, castId, {
+    ...castMembershipsHeader(),
+    ...idempotent(newIdempotencyKey()),
+  });
 }
 
 /** Takes, on its receiver, the cast castId, at once as it is handed, asking nothing (D468 §1). */

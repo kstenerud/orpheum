@@ -424,7 +424,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   saying so. Every film the sender then plays (`PlayOrSendOn`) is handed to the receiver
   in the same cast, which opens its Play page, noting the page the session took the tab over from;
   between videos the receiver waits full screen on "Ready, controlled from ‹Device›"
-  (`/cast-ready`, `src/cast-ready.tsx`), at a film's end with nothing after it too; the same cast
+  (`/cast-ready`, `src/cast-ready.tsx`), at a film's end with nothing after it too, its cast told
+  to play nothing by the SDK's `castPlaysNothing`, as a Chromecast tells it; the same cast
   handed again is received at once; should the sound still be refused, the first key, click or tap
   turns it on, and does nothing else. The page leads the cast's session from where the sender stood,
   or, while its person hosts Watch Together, that session as their player, playing as the device

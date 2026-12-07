@@ -23,7 +23,8 @@ answered is gone (D555 §12).
 - **Has its cast play nothing at its film's end with nothing next**, as a browser receiver waits
   ready (D364 §5): its black screen shows, still connected, for the next video cast, until its idle
   close; a guest receiver too, the core taking that of it for its own cast alone. Where an episode
-  that can be read plays next, the caster's Up next moves the cast on (D471). `src/device-end.test.ts`;
+  that can be read plays next, the caster's Up next moves the cast on (D471). It tells the cast by
+  the SDK's `castPlaysNothing`, as a browser receiver does. `src/device-end.test.ts`;
   only a device shows the whole: VQ359.
 - **Plays only a path on its own core, or on its sender's core reached through the sender's
   discovery** (its own names, else WebRTC, as the web client reaches it: `src/reach.ts`, the 11-05

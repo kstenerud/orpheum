@@ -16,6 +16,8 @@ export type { ScrubPictures, ScrubSheet } from "./trickplay.ts";
 export type { Api, ApiOptions, ArtSize } from "./client.ts";
 export type { components, operations, paths } from "./gen/api.ts";
 export { allPages, pageLimitMax } from "./pages.ts";
+export { castPlaysNothing } from "./cast-plays-nothing.ts";
+export type { CastRequestCarries } from "./cast-plays-nothing.ts";
 export { creditsStartOf, isNearItsEnd, upNextLeadMs } from "./up-next-lead.ts";
 export type { Ending } from "./up-next-lead.ts";
 export { NextWarmUp, playOnWarmUp, warmUpKeptMs } from "./warm-up.ts";

@@ -33,7 +33,7 @@ import { useTranslation } from "react-i18next";
 import { pressOf, type CastAnswer } from "./cast-start.tsx";
 import { CornerNotes, useCornerNotes } from "./corner-notes.tsx";
 import { SoundOnPill } from "./sound-on-pill.tsx";
-import { moveCastBack, moveCastOn, playInCast } from "./cast.ts";
+import { moveCastBack, moveCastOn, playNothingInCast } from "./cast.ts";
 import { fillsWindowClass, leaveFullScreenAsked, setFillsWindow } from "./film-fullscreen.ts";
 import { commandOf, keyCodeOf } from "./input-buttons.ts";
 import { onCommand } from "./input-commands.ts";
@@ -131,7 +131,7 @@ export function moveBack(api: Api, receiving: Receiving): void {
  * home (D384 §1).
  */
 export function readyForTheNext(api: Api, receiving: Receiving): void {
-  playInCast(api, receiving.cast.castId, undefined).catch(() => {
+  playNothingInCast(api, receiving.cast.castId).catch(() => {
     receiving.onLeave();
   });
 }
