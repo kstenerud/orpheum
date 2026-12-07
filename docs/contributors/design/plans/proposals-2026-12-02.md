@@ -4,7 +4,7 @@
 
 # Proposals for approval (2026-12-02)
 
-- **State against the code (2026-12-05):** parts are built since: E1, E2, E3 a to c, E4, E5 and E6 of the log proposals. E3 d and proposal B are not. The Status below is from before.
+- **State against the code (2026-12-07):** parts are built since: E1, E2, E3 a to d, E4, E5 and E6 of the log proposals (E3 d on 2026-12-07). Proposal B is not. The Status below is from before.
 - **Status:** PROPOSED. Nothing here is built. Each part ends with what the owner is asked, and
   a recommendation. A part the owner approves becomes a decision and a step
   in its own plan file; this file then says where it went.
@@ -301,6 +301,12 @@ d. Discovery and relay logs (L).
 - Ask the discovery and relay for their logs only when they are the household's own? Recommended: yes, never the hosted ones.
 - Keep the house's zone in the shareable form? Recommended: yes; it is needed to read times, and the device's is there already.
 - Build d after a, b and c? Recommended: yes; a to c are small and core-only.
+- Open (2026-12-07, from building d): nothing on the core says outright that its discovery is the
+  household's own. `discovery.Status.IsOwnDiscovery` infers it: enrolled and claimed, its issuer
+  not the suggested one, and no realm, account or account site. An operator's single discovery
+  that serves several households and gives no realm would pass, and be asked for its log. Record
+  that inference as a decision, or replace it with an explicit marker (the admin saying so when
+  enrolling, or the discovery saying so of itself)? Not changed by d.
 
 **Built (2026-12-04, a and b).** A report has a "Clocks" section in both forms: the core's zone, the
 admin's setting or the machine's own, and its UTC offset when the report was made
@@ -316,7 +322,19 @@ line's first, at most 50, saying how many more. A row is the id, the name (tagge
 form), the platform (scrubbed), when added, last signed in and removed, read as the report is
 rendered, as the Folders section is (the proposal was silent on when). An id the database does not
 hold is not listed. A report made on the command line (`orpheum bugreport`) has no section: it
-reads the core's log after its database is closed. d is not built.
+reads the core's log after its database is closed.
+
+**Built (2026-12-07, d).** `orpheum relay` and `orpheum discovery` keep a recent log as the core
+does, and each tells it to its own core alone: the relay to the core it paired, by the household
+secret; the discovery to the core it claimed, and only when the core's status says the discovery
+is the household's own (`Status.IsOwnDiscovery`). The keeper asks both beside the nodes, all at
+once, each within `NodeAnswerWithin` on the keeper's clock, and keeps their lines, and those from
+before each last started, as sections "own relay" and "own discovery", made safe by the path
+every component's lines take. Each that gave none is named absent with why: no own relay is
+paired (a paid relay is never asked), the core is enrolled with no discovery, its discovery is a
+hosted service (never asked), no answer within 5 s, or what failed, said with no host, address or
+URL. The command that serves hands both to the keeper after they open
+(`assembly.Services.AskOwnServices`); a report made on the command line names neither.
 
 
 ### E4. The node's lines from before its restart; the node cannot name the file on a refused open

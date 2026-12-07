@@ -20,7 +20,10 @@
 // EventExpired. The API (internal/core/api/problem_reports.go) makes a report for anyone signed in
 // and lists, downloads and deletes them for the admin; the assembly hands the keeper the process's
 // recent log, the node byte socket's client as its NodeLogs and the strangers' taker's Newest as its
-// Strangers. `orpheum bugreport` (cmd/orpheum,
+// Strangers. The household's own relay and discovery are opened after the keeper, so the command
+// that serves hands them over (AskOwnServices, own_services.go) and each report asks them beside
+// the nodes, within the same NodeAnswerWithin (proposals-2026-12-02 E3d); a hosted discovery and
+// the paid relay are never asked (D524 §1). `orpheum bugreport` (cmd/orpheum,
 // D524 §5) gathers a report itself for a core that does not start, and renders it the same way,
 // with the same names looked up (AddKnown) and the command that made it in place of the page.
 //
@@ -117,6 +120,20 @@
 //     (D524 §3); and each node's that sends them (protocol 88) before the node's own
 //     (proposals-2026-12-02 E4). Enforced by TestMake_TakesTheCoresLinesFromBeforeItLastStarted,
 //     TestMake_TakesANodesLinesFromBeforeItLastStarted.
+//   - A report asks the household's own relay and own discovery beside the nodes, and names each
+//     that gave none absent with why: no own relay paired, enrolled with no discovery, a hosted
+//     discovery, or the error said with no host, address or URL (proposals-2026-12-02 E3d).
+//     Enforced by TestMake_NamesEachHouseholdServiceAbsentWithWhy and
+//     TestProblemReports_AReportMadeByTheAssembledServerNamesTheHouseholdsOwnServices
+//     (internal/core/assembly).
+//   - A hosted discovery is never asked for its log, nor the paid relay, which the keeper is never
+//     handed (D524 §1). Enforced by TestMake_NeverAsksAHostedDiscoveryOrThePaidRelay.
+//   - A relay or discovery that does not answer holds the report no longer than NodeAnswerWithin,
+//     and is named absent for it. Enforced by
+//     TestMake_ASlowHouseholdServiceDoesNotHoldTheReportPastTheAnswerTime.
+//   - A relay line's client address is pseudonymised in a field and scrubbed in free text in the
+//     shareable form, by the path every component's lines take (D524 "How", D604 §4). Enforced by
+//     TestDownload_TheShareableFormHidesARelayLinesClientAddress.
 //   - The shareable download hides every name the database holds that says whose the report is,
 //     in the person's words too. Enforced by
 //     TestDownload_TheShareableFormHidesTheNamesTheDatabaseHolds.
