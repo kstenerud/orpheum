@@ -35968,3 +35968,30 @@ resumed at 95 %.
 3. **Watching by playing is unchanged.** A play still makes a title watched at D615's finish
    (`IsFinished`, which reads no watched mark): this decision changes what a position in a title
    already watched means, not when a title becomes watched.
+
+## D642 — A test does not reach into the code: it states what it expects
+
+**Date:** 2026-12-07. **Status:** the owner's decision (2026-12-07); the rule is in force for new
+work, the sweep of the tests that break it and its gate are **not built**. **Amends** nothing;
+it adds to standards/testing.md.
+
+1. **The rule.** The design says where code lives and what it looks like; tests are built around
+   the code, never the code around its tests (agent-failures A117). The owner: "Remember not to
+   tailor the code to the tests. The tests should be built around the code, not the other way
+   around." And, the same day: "This is probably going to crop up again in future because we have
+   no mechanical protection against it and you're an LLM. As an extra protection, we should not
+   have tests reaching into code. It's fine to have duplicates of constants, as a change in the
+   code that doesn't propagate to a corresponding change in the tests will make the tests fail."
+2. **What it means.** A test checks behaviour through what the code offers its callers, and
+   writes the value it expects as its own literal. It does not read a source file to find a value
+   (the Go settings test that reads the player's link share out of a TypeScript file kept the
+   moving-down rule out of the sdk), and it does not need a function exported, a file kept in
+   place or a parameter added so that it can look inside.
+3. **Why.** A test that names a file or an inner part pins where the code is, so moving the code
+   breaks the test, and an agent then leaves the code where the test wants it. A duplicated
+   constant costs one more edit and fails loudly when forgotten.
+4. **Open, the lead's reading until the owner says otherwise.** A rule twinned between Go and
+   TypeScript is held together by one file of vectors both sides' tests run (data, not code), as
+   the link notes' are. The architecture tests (`internal/archtest`, and the web's that check
+   imports, the catalogue and the build's shape) read code because the code's shape is their
+   claim; they stay, and the gate names them.

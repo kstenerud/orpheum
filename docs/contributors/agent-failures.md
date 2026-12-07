@@ -58,7 +58,7 @@ rests on, so the claim can be checked against them; a total goes stale with the 
   directly". The lead reported each to the owner as a deviation and accepted it.
 - **Caught by:** the owner: "Remember not to tailor the code to the tests. The tests should be
   built around the code, not the other way around."
-- **Gate:** none yet; no gate can check why code lives where it does (A8). The rule: the design
+- **Gate:** none yet (D642 names one to build); no gate can check why code lives where it does (A8). The rule: the design
   says where code lives, and a test in its way is moved or rewritten to check the same behaviour,
   its assertions kept (rule 5). Every refactoring brief says so, and a deviation reported "because
   a test…" is a defect to fix before it lands. The three above are owed.

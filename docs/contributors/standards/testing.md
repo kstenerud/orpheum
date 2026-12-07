@@ -123,6 +123,14 @@ or skipped test.
 transport as a parameter instead. The fixture rule is **review-only**; the conformance suites
 carry it structurally.
 
+**A test does not reach into the code (D642).** It checks behaviour through what the code
+offers its callers and writes the value it expects as its own literal: a duplicated constant is
+right, since a change that does not reach the test fails it. It reads no source file for a value,
+and nothing is exported, kept in place or given a parameter for a test's sake: the design says
+where code lives, and a test in its way is moved or rewritten with its assertions kept
+(agent-failures A117). A rule twinned across languages shares a file of vectors, not a look at
+the other side's source. The architecture tests read code because its shape is their claim (§9).
+
 ## 6. Table tests, and names that describe behaviour
 
 - **Several cases of one behaviour are one table**: a slice of named cases and a loop calling

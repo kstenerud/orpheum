@@ -647,6 +647,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D639](working-notes.md#d639--node-work-one-record-one-lease-one-preemption-one-limits-table-one-progress) Node work: one record, one lease, one preemption, one limits table, one progress
 - [D640](working-notes.md#d640--work-a-node-lost-costs-no-attempt-and-five-losses-in-a-row-give-the-job-up-shown-on-system) Work a node lost costs no attempt, and five losses in a row give the job up, shown on System
 - [D641](working-notes.md#d641--a-position-in-a-title-already-watched-is-partway-only-short-of-both-finishes) A position in a title already watched is partway only short of both finishes
+- [D642](working-notes.md#d642--a-test-does-not-reach-into-the-code-it-states-what-it-expects) A test does not reach into the code: it states what it expects
 
 ## Archived
 
