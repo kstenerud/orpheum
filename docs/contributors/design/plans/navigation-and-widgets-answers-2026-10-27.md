@@ -6688,3 +6688,7 @@ and whether a page with a household kept but no sign-in should be told "gone" at
 - **A chunk asked for on a WebRTC connection just opened answered 404** on the phone at a cast's
   start (`fragLoadError`, the connection up 0 s); the page recovered.
 
+- **A flaky test:** `TestPortBinds_RefusesAPortHeldAndHoldsNoneItTried` (`cmd/orpheum`) failed once
+  in `make check` (2026-12-07) with "address already in use" on the port it had just found free,
+  and passed on the next run: it picks a free port, lets it go and binds it again, and another
+  test's listener can take it between.
