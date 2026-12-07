@@ -37,7 +37,7 @@ func TestExtract_AVideosTracksComeFromOneReadOfIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	tracks, err := NewExtractor(runner, 20<<20).ExtractTracks(t.Context(), execx.Film{Path: "/media/film.mkv"},
-		[]int{2, 3, 5})
+		[]int{2, 3, 5}, 0)
 	if err != nil || len(tracks) != 3 {
 		t.Fatalf("ExtractTracks = %+v, %v; want three tracks", tracks, err)
 	}
@@ -100,7 +100,7 @@ func extractScripted(
 	t.Helper()
 	var filmReads [][]string
 	extractor := NewExtractor(scriptedRunner{answer: answer, filmReads: &filmReads}, 20<<20)
-	tracks, err := extractor.ExtractTracks(t.Context(), execx.Film{Path: "/media/film.mkv"}, []int{2, 3, 5})
+	tracks, err := extractor.ExtractTracks(t.Context(), execx.Film{Path: "/media/film.mkv"}, []int{2, 3, 5}, 0)
 	return tracks, filmReads, err
 }
 

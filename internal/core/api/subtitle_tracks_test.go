@@ -72,6 +72,27 @@ func TestSubtitles_AVideosTextTracksAreExtractedByOneJobFromOneRead(t *testing.T
 	}
 }
 
+// A video's extraction carries the video's length as its probe says, over which the node says how
+// far it is (node-work-design-2026-12-07 §3.6).
+func TestSubtitles_AVideosExtractionCarriesItsLength(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	harness.shelveSubtitles(t)
+	harness.nodes.commanded = make(chan nodeproto.Command, 2)
+	harness.play(t, user, chrome(2))
+	track := nodeproto.TrackText{StreamIndex: 2, ASS: []byte("a"), VTT: []byte("v")}
+	answer := nodeproto.SubtitleText{Tracks: []nodeproto.TrackText{track}}
+	command, err := harness.extract(t, 90, answer)
+	if err != nil {
+		t.Fatalf("the job ended %v, want done", err)
+	}
+	if sent := command.ExtractSubtitle; sent == nil || sent.DurationMs != 1_200_000 {
+		t.Errorf("the node was sent %+v, want the film's length, 1200000 ms, as its probe says", command)
+	}
+}
+
 // A track FFmpeg cannot make fails alone: the others' texts are kept, and the next play extracts it
 // alone again (D340).
 func TestSubtitles_ATrackThatFailedFailsAloneAndTheNextPlayExtractsOnlyIt(t *testing.T) {

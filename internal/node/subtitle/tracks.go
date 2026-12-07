@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/kstenerud/orpheum/internal/node/execx"
 )
@@ -29,20 +30,21 @@ const formatMatroska = "matroska"
 // that cannot be taken out or converted is the only one to fail. When the one read fails, which a single track FFmpeg
 // cannot convert makes it do, each track is read on its own, so that track fails and the others are
 // made. The error is the whole extraction's, which says nothing of a track's bytes: a stall, which
-// stops it, or ctx ending.
+// stops it, or ctx ending. It says how far it is by FFmpeg's position through the film, of length
+// (execx.Measured), each read on its own its share; reading each on its own starts the measure over.
 func (extractor *Extractor) ExtractTracks(
-	ctx context.Context, film execx.Film, streamIndexes []int,
+	ctx context.Context, film execx.Film, streamIndexes []int, length time.Duration,
 ) ([]TrackText, error) {
 	if len(streamIndexes) == 1 {
-		return extractor.extractEach(ctx, film, streamIndexes)
+		return extractor.extractEach(ctx, film, streamIndexes, length)
 	}
 	together, err := extractor.readFilm(ctx, film, tracksArguments(film.Input(), streamIndexes),
-		MaxTextBytes*len(streamIndexes))
+		MaxTextBytes*len(streamIndexes), reading{length: length, count: 1})
 	if endsWholeExtraction(ctx, err) {
 		return nil, fmt.Errorf("extract streams %v as ASS: %w", streamIndexes, err)
 	}
 	if err != nil {
-		return extractor.extractEach(ctx, film, streamIndexes)
+		return extractor.extractEach(ctx, film, streamIndexes, length)
 	}
 	tracks := make([]TrackText, 0, len(streamIndexes))
 	for place, streamIndex := range streamIndexes {
@@ -57,11 +59,12 @@ func (extractor *Extractor) ExtractTracks(
 
 // extractEach extracts each track on a read of its own, a track that cannot be made failing alone.
 func (extractor *Extractor) extractEach(
-	ctx context.Context, film execx.Film, streamIndexes []int,
+	ctx context.Context, film execx.Film, streamIndexes []int, length time.Duration,
 ) ([]TrackText, error) {
 	tracks := make([]TrackText, 0, len(streamIndexes))
-	for _, streamIndex := range streamIndexes {
-		text, err := extractor.extractTrack(ctx, film, streamIndex)
+	for index, streamIndex := range streamIndexes {
+		read := reading{length: length, index: index, count: len(streamIndexes)}
+		text, err := extractor.extractTrack(ctx, film, streamIndex, read)
 		if endsWholeExtraction(ctx, err) {
 			return nil, err
 		}

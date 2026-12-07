@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kstenerud/orpheum/internal/node/execx"
 	"github.com/kstenerud/orpheum/internal/node/nodetest"
@@ -23,10 +24,13 @@ import (
 type fakeSubtitler struct{}
 
 // An extraction asking for track slowStreamIndex runs until it is stopped, and one asking for
-// stallingStreamIndex stalls; track unconvertibleStreamIndex fails alone, as FFmpeg would.
+// stallingStreamIndex stalls; track unconvertibleStreamIndex fails alone, as FFmpeg would. Each says,
+// once, that it is halfway through the length it was given, as subtitle.Extractor does at FFmpeg's
+// position halfway.
 func (fakeSubtitler) ExtractTracks(
-	ctx context.Context, film execx.Film, streamIndexes []int,
+	ctx context.Context, film execx.Film, streamIndexes []int, length time.Duration,
 ) ([]subtitle.TrackText, error) {
+	execx.Measured(ctx, length.Milliseconds()/2, length.Milliseconds())
 	if slices.Contains(streamIndexes, slowStreamIndex) {
 		<-ctx.Done()
 		return nil, ctx.Err()

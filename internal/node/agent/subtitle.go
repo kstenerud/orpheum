@@ -19,7 +19,9 @@ import (
 
 // Subtitler makes a subtitle's ASS and WebVTT; subtitle.Extractor is the real one.
 type Subtitler interface {
-	ExtractTracks(ctx context.Context, film execx.Film, streamIndexes []int) ([]subtitle.TrackText, error)
+	ExtractTracks(
+		ctx context.Context, film execx.Film, streamIndexes []int, length time.Duration,
+	) ([]subtitle.TrackText, error)
 	ConvertText(ctx context.Context, source []byte) (subtitle.Text, error)
 }
 
@@ -173,7 +175,7 @@ func (agent *Agent) runExtraction(ctx context.Context, command nodeproto.Extract
 		err = notTriedError{errors.New("a video's extraction names no track")}
 	case command.Video != nil:
 		var tracks []nodeproto.TrackText
-		if tracks, err = agent.extractTracks(ctx, *command.Video, command.StreamIndexes); err == nil {
+		if tracks, err = agent.extractTracks(ctx, command); err == nil {
 			return nodeproto.SubtitleText{Tracks: tracks}
 		}
 	case command.FetchedSubRip != nil:
@@ -199,12 +201,13 @@ func subtitleAnswerOf(err error) nodeproto.SubtitleText {
 	return nodeproto.SubtitleText{Failure: err.Error()}
 }
 
-// extractTracks extracts tracks of a video checked to be the one the core named (D100), from one
-// read of it (D340), each with its text or its own failure.
+// extractTracks extracts the tracks of a video checked to be the one the core named (D100), from
+// one read of it (D340), each with its text or its own failure, saying how far it is through the
+// video's length (execx.Measured).
 func (agent *Agent) extractTracks(
-	ctx context.Context, video nodeproto.BytesFile, streamIndexes []int,
+	ctx context.Context, command nodeproto.ExtractSubtitle,
 ) ([]nodeproto.TrackText, error) {
-	film, closeFilm, err := agent.openFilm(ctx, video)
+	film, closeFilm, err := agent.openFilm(ctx, *command.Video)
 	if stallOf(err) != nil {
 		return nil, err
 	}
@@ -212,7 +215,8 @@ func (agent *Agent) extractTracks(
 		return nil, notTriedError{err}
 	}
 	defer closeFilm()
-	extracted, err := agent.workers.Subtitler.ExtractTracks(ctx, film, streamIndexes)
+	extracted, err := agent.workers.Subtitler.ExtractTracks(ctx, film, command.StreamIndexes,
+		time.Duration(command.DurationMs)*time.Millisecond)
 	if err != nil {
 		return nil, err
 	}

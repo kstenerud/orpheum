@@ -257,8 +257,10 @@ var wireShapeByVersion = map[int]string{
 	// chunks says it beside its chunks made (phase 7); 90 was not released before it. A listing and an
 	// examining name the scan they are of, and an examining its batch, which their results echo
 	// (node-work-design-2026-12-07 D3), still before 90 was released: a node of 89 echoes no scan, and
-	// a listing that outlives its attempt is lost, as it was.
-	90: "769f2a40fbc09adea736b430bf28d0752b8806399e6dae4fd31b63db367e085a",
+	// a listing that outlives its attempt is lost, as it was. A video's subtitle extraction carries
+	// the video's length, over which it says how far it is (§3.6), still before 90 was released: a core
+	// of 89 sends none, and the extraction says no fraction.
+	90: "e88857f935f727391be4053c12e133c87397f60050b8a6fdda19c753f2fc262e",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this

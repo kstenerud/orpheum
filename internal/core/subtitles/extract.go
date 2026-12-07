@@ -52,12 +52,28 @@ func (service *Service) HandleExtractSubtitle(ctx context.Context, job jobs.Job)
 	}
 	command := &nodeproto.ExtractSubtitle{Sidecar: &bytesFile}
 	if unmade[0].StreamIndex != nil {
-		command = &nodeproto.ExtractSubtitle{Video: &bytesFile}
-		for _, track := range unmade {
-			command.StreamIndexes = append(command.StreamIndexes, int(ptr.ValueOrZero(track.StreamIndex)))
+		if command, err = service.videoExtraction(ctx, job.FileID, bytesFile, unmade); err != nil {
+			return err
 		}
 	}
 	return service.makeSubtitleText(ctx, job, stream.NodeID, command)
+}
+
+// videoExtraction is the extraction of the unmade tracks of video, file fileID, with its length as
+// its probe says, 0 when unknown, over which the node says how far it is
+// (node-work-design-2026-12-07 §3.6).
+func (service *Service) videoExtraction(
+	ctx context.Context, fileID int64, video nodeproto.BytesFile, unmade []sqlcgen.ListSubtitleStreamsInFileRow,
+) (*nodeproto.ExtractSubtitle, error) {
+	durationMs, err := store.OrNotFound(service.database.Read().GetFileDuration(ctx, fileID))
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		return nil, fmt.Errorf("read file %d's length: %w", fileID, err)
+	}
+	command := &nodeproto.ExtractSubtitle{Video: &video, DurationMs: durationMs}
+	for _, track := range unmade {
+		command.StreamIndexes = append(command.StreamIndexes, int(ptr.ValueOrZero(track.StreamIndex)))
+	}
+	return command, nil
 }
 
 // tracksWithoutText are the text tracks among streams, all in one file, that have no text kept nor a

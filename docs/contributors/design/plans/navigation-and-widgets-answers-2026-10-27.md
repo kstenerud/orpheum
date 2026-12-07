@@ -6901,10 +6901,13 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   recorded again), and each is recorded by them whatever attempt it answers; a run of chunks' end
   records the chunks it made the same way, its speed and failure counting by its attempt alone, so
   every kind of node work now has a recorder (D3). A listing measures itself by its start
-  directory's entries and the system videos by the videos made. **Still open:** a fraction for
-  subtitle extraction, which needs the video's length on the wire; the lint findings the brief
-  named come only from golangci-lint 2.15 (`/usr/local/bin`), not the gate's pinned 2.13.2, which
-  finds none.
+  directory's entries and the system videos by the videos made. A subtitle extraction from a video
+  measures itself by FFmpeg's position through the video's length, which the core now sends from
+  its probe (`ExtractSubtitle.durationMs`, inside protocol 90, its shape recorded again; 0 when
+  unknown, and then it says no fraction), each track read on its own its share; a sidecar's or a
+  fetched subtitle's conversion, seconds of work, says none. **Still open:** the lint findings the
+  brief named come only from golangci-lint 2.15 (`/usr/local/bin`), not the gate's pinned 2.13.2,
+  which finds none.
 - **Seen on the D640 walk (2026-12-07, staging; the lead's to look at):** the node restarted with
   two chunk runs a player waited for: each went back to the queue with no attempt spent and was
   done on its next attempt, as decided. Two things beside it, neither new with D640: the runs

@@ -33,6 +33,12 @@
 //     is written, stands still for ten minutes before it is stopped. Enforced by
 //     TestExtract_EveryRunIsWatchedATracksLongEnoughForItsQuietStretches.
 //
+//   - A video's extraction says how far it is by FFmpeg's position through the video, over the
+//     length it is given, each read of a track on its own its share; a video of unknown length says
+//     nothing (execx.Measured, node-work-design-2026-12-07 §3.6). Enforced by
+//     TestExtract_MeasuresItselfByFFmpegsPositionThroughTheFilm and
+//     TestExtract_EachTrackReadOnItsOwnIsItsShare.
+//
 // # Read before changing
 //
 //   - D217 §6: subtitles are extracted when it is cheap to.

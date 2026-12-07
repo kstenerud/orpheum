@@ -4,6 +4,7 @@ package agent
 
 import (
 	"context"
+	"fmt"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -150,6 +151,29 @@ func TestAgent_ASearchForRepeatsMeasuresItselfByItsVideos(t *testing.T) {
 	node.findRepeatsWork(t.Context(), 1, attempt{jobID: 4, token: "repeats"}, command).run(said.on(t.Context()))
 	testutil.Receive(t, core.repeats, "the season's repeats")
 	said.wantMeasured(t, "a search for repeats", []float64{0, 0.5})
+}
+
+// A subtitle extraction from a video measures how far it is through the video's length, as the core
+// gave it (node-work-design-2026-12-07 §3.6); one whose length is not known says nothing.
+func TestAgent_ASubtitleExtractionMeasuresItselfThroughItsVideosLength(t *testing.T) {
+	t.Parallel()
+	node, core, root := startMeasuredAgent(t, Workers{Subtitler: fakeSubtitler{}})
+	if err := os.WriteFile(filepath.Join(root, "film.mkv"), []byte("a film"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	video := nodeproto.BytesFile{
+		RootPath: root, Path: []byte("film.mkv"), PayloadHash: nodetest.PayloadHashHex(t, "a film"),
+	}
+	for _, extraction := range []struct {
+		durationMs int64
+		want       []float64
+	}{{60_000, []float64{0.5}}, {0, nil}} {
+		said := &measures{}
+		command := nodeproto.ExtractSubtitle{Video: &video, StreamIndexes: []int{2}, DurationMs: extraction.durationMs}
+		node.subtitleWork(t.Context(), 1, attempt{jobID: 6, token: "subtitle"}, command).run(said.on(t.Context()))
+		receiveSubtitle(t, core)
+		said.wantMeasured(t, fmt.Sprintf("an extraction of a %d ms video", extraction.durationMs), extraction.want)
+	}
 }
 
 // An examining measures how far it is by the files it has examined.

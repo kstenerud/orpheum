@@ -16,6 +16,9 @@ type ExtractSubtitle struct {
 	// StreamIndexes are, with Video, the tracks to extract from one read of it, at least one, each
 	// by its stream index as ffprobe numbers every stream (D340).
 	StreamIndexes []int `json:"streamIndexes,omitempty"`
+	// DurationMs is, with Video, the video's length as its probe says, over which the extraction says
+	// how far FFmpeg has read it (Progress.Fraction): 0 when unknown, and then it says no fraction.
+	DurationMs int64 `json:"durationMs,omitempty"`
 	// Sidecar is a subtitle file beside the media, converted whole, named by payload hash as a
 	// video is and checked the same way (D100).
 	Sidecar *BytesFile `json:"sidecar,omitempty"`

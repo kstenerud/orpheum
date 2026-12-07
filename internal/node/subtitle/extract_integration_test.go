@@ -51,7 +51,7 @@ func TestExtract_ATrackAndASidecarBecomeASSAndWebVTT(t *testing.T) {
 		"-c:s:1", "subrip")
 	extractor := subtitle.NewExtractor(runner, 20<<20)
 	// Its two tracks, an ASS and a SubRip, from one read of it (D340).
-	tracks, err := extractor.ExtractTracks(t.Context(), execx.Film{Path: film}, []int{1, 2})
+	tracks, err := extractor.ExtractTracks(t.Context(), execx.Film{Path: film}, []int{1, 2}, 0)
 	if err != nil || len(tracks) != 2 {
 		t.Fatalf("the embedded tracks: %+v, %v", tracks, err)
 	}

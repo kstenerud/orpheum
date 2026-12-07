@@ -53,11 +53,28 @@ type Text struct {
 	VTT []byte
 }
 
+// reading is where one read of a film stands among the reads of an extraction, which says how far
+// it is by FFmpeg's position through each (execx.Measured): the read at index of count, each through
+// a film of length. A film whose length is not known says nothing: no fraction is made up.
+type reading struct {
+	length       time.Duration
+	index, count int
+}
+
+// measure says how far the extraction is once this read is at position into its film.
+func (read reading) measure(ctx context.Context, position time.Duration) {
+	lengthMs := read.length.Milliseconds()
+	positionMs := min(max(position.Milliseconds(), 0), lengthMs)
+	execx.Measured(ctx, int64(read.index)*lengthMs+positionMs, int64(read.count)*lengthMs)
+}
+
 // extractTrack extracts the text track at streamIndex of film, a video the caller has checked, on
 // a read of its own.
-func (extractor *Extractor) extractTrack(ctx context.Context, film execx.Film, streamIndex int) (Text, error) {
+func (extractor *Extractor) extractTrack(
+	ctx context.Context, film execx.Film, streamIndex int, read reading,
+) (Text, error) {
 	ass, err := extractor.readFilm(ctx, film, arguments(film.Input(), "0:"+strconv.Itoa(streamIndex), codecASS),
-		MaxTextBytes)
+		MaxTextBytes, read)
 	if err != nil {
 		return Text{}, fmt.Errorf("extract stream %d as ASS: %w", streamIndex, err)
 	}
@@ -65,9 +82,9 @@ func (extractor *Extractor) extractTrack(ctx context.Context, film execx.Film, s
 }
 
 // readFilm runs FFmpeg once through film, given the film's whole read to finish, and returns what it
-// wrote, up to stdoutLimitBytes.
+// wrote, up to stdoutLimitBytes, saying as FFmpeg moves how far the extraction is (read).
 func (extractor *Extractor) readFilm(
-	ctx context.Context, film execx.Film, arguments []string, stdoutLimitBytes int,
+	ctx context.Context, film execx.Film, arguments []string, stdoutLimitBytes int, read reading,
 ) ([]byte, error) {
 	ran, err := extractor.runner.RunWatched(ctx, execx.WatchedRun{
 		Access:           confine.Access{Read: film.Readable()},
@@ -75,7 +92,8 @@ func (extractor *Extractor) readFilm(
 		StdoutLimitBytes: stdoutLimitBytes,
 		Watch: execx.Watch{
 			StartGrace: trackStartGrace, StallWindow: trackStallWindow,
-			Deadline: film.ReadingDeadline(extractor.slowestReadBytesPerSecond),
+			Deadline:   film.ReadingDeadline(extractor.slowestReadBytesPerSecond),
+			OnProgress: func(progress execx.Progress) { read.measure(ctx, progress.Position) },
 		},
 		Film: film.Stream,
 	})
