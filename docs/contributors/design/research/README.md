@@ -143,6 +143,7 @@ All of it was gathered **2026-09-17** unless a document says otherwise.
 | [plans-vs-reality-2026-12-05.md](plans-vs-reality-2026-12-05.md) | (2026-12-05) An independent check of the plans and the lead's reports against the code: what is contradicted, stale or unrecorded. |
 | [trakt-sync-research-2026-12-05.md](trakt-sync-research-2026-12-05.md) | (2026-12-05) How other servers' Trakt integrations sync watched state, play counts and resume points, read from their source. Backs D622. |
 | [device-registry-proposal-2026-12-06.md](device-registry-proposal-2026-12-06.md) | (2026-12-06) The proposal of a registry of device types and what each has needed. Decided as D635. |
+| [page-state-lifetimes-2026-12-07.md](page-state-lifetimes-2026-12-07.md) | (2026-12-07) Every place the web client keeps state that outlives a render and how long it lives, two defects (a learnt picture limit deleted at every load, a second account seeing the first's titles), R19's three findings, and the rule D636 §7 asks for: six lifetimes, one mechanism each |
 
 ## Method and its limits
 
