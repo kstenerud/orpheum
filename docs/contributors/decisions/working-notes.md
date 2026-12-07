@@ -36022,3 +36022,10 @@ D176 (Now playing and its actions) and D243 §9 (the stop's route to a player).
 5. **What it settles.** Whether a Watch Together guest's player obeys the stop: there is none.
 6. **Owed.** A look through the admin's other pages for anything else that shows what a named
    person watches, listed for the owner.
+7. **The audit's rulings** (the owner, 2026-12-08, "agreed on your recommendations";
+   admin-views-of-watching-2026-12-08.md). A person's watch statistics leave the Users list and
+   the person's page with their operations' fields: when they last watched, the hours and the
+   titles. A problem report's full form keeps what its reporter sent and carries, of the
+   server's log, only the lines of the reporter's own plays and the lines naming no person. The
+   reports' list, a person's devices, the jobs, the failed files, resource use and the unknown
+   failures stay as they are: they name no person beside a film, or hold what the person sent.
