@@ -91,6 +91,13 @@ export interface LiveSnapshot {
   /** Whether the server has said, since the page loaded, what this device sends: none, or a cast. */
   readonly isSendingKnown: boolean;
   /**
+   * Whether the server has said what this device sends since the connection last opened a socket,
+   * which it says as each connection opens (D364 §6): sending is then its word on that socket, not
+   * one kept from a socket lost, whose cast may have ended meanwhile. The server may say the devices
+   * first, so isConnected can be true a moment before this is.
+   */
+  readonly isSendingToldOnSocket: boolean;
+  /**
    * Whether the server has said, since the page loaded, whether it hands this device a cast as it
    * connects: a cast handed, or the answer to the ping sent once it told the devices, which the server
    * answers only after anything it hands a connection on connecting, a receiver loaded again among
@@ -153,6 +160,7 @@ const startingSnapshot: LiveSnapshot = {
   receive: undefined,
   sending: undefined,
   isSendingKnown: false,
+  isSendingToldOnSocket: false,
   isReceiveKnown: false,
   isRefused: false,
   refusalReason: undefined,
@@ -512,7 +520,12 @@ class PageLiveConnection implements LiveConnection {
         this.#change({ ...this.#snapshot, receive: message.receive, isReceiveKnown: true });
         return;
       case "sending":
-        this.#change({ ...this.#snapshot, sending: message.sending, isSendingKnown: true });
+        this.#change({
+          ...this.#snapshot,
+          sending: message.sending,
+          isSendingKnown: true,
+          isSendingToldOnSocket: true,
+        });
         return;
       case "pong":
         this.#shownCheck.heardPong(message.tMono);
@@ -592,6 +605,9 @@ class PageLiveConnection implements LiveConnection {
     clearInterval(this.#pinger);
     this.#shownCheck.stop();
     this.#socket?.close();
+    if (this.#snapshot.isSendingToldOnSocket) {
+      this.#change({ ...this.#snapshot, isSendingToldOnSocket: false }); // the new socket says afresh
+    }
     const generation = this.#generation;
     const isCurrent = (): boolean => generation === this.#generation;
     let wasOpened = false;

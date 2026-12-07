@@ -61,8 +61,9 @@ export interface Live {
   readonly isSendingKnown: boolean;
   /**
    * Whether sending is the server's word on the live connection up now: connected, and told what this
-   * device sends, which the server says first on each connection it opens (D634). False with no live
-   * connection, and while it is down, when sending is only as last told, perhaps a cast long over.
+   * device sends on the socket open now, which the server says as each connection opens (D634). False
+   * with no live connection; while it is down, when sending is only as last told, perhaps a cast long
+   * over; and on a socket opened again until it says it, though it may say the devices a moment before.
    */
   readonly isSendingToldNow: boolean;
   /**
@@ -185,7 +186,7 @@ function useLiveOf(
 ): Live {
   const { receiving, answer, leaveReceiving } = received;
   const isConnected = snapshot?.isConnected ?? true;
-  const isSendingToldNow = snapshot?.isConnected === true && snapshot.isSendingKnown;
+  const isSendingToldNow = snapshot?.isConnected === true && snapshot.isSendingToldOnSocket;
   return useMemo(
     (): Live => ({
       isConnected,

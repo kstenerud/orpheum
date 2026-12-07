@@ -241,17 +241,50 @@ function CastSignButton(props: {
 }): JSX.Element {
   const { t } = useTranslation();
   const { openerRef, sending, receiving, isOverVideo, onOpen } = props;
-  const isOnAirPlay = useIsOnAirPlay();
+  const { isSendingToldNow, isConnected } = useLive();
+  // What it shows of a cast sent is vouched for once the server says it on the connection up now
+  // (isSendingToldNow); of one received, while the connection is up, which would hear its end.
+  const isVouched = sending === undefined ? isConnected : isSendingToldNow;
+  const { label, mark } = castSignLook(t, { sending, receiving, isVouched }, useIsOnAirPlay());
   return (
     <IconButton
       ref={openerRef}
-      label={isOnAirPlay ? t("status.onAirPlay") : castSignLabel(t, sending, receiving)}
+      label={label}
       icon={<CastIcon />}
-      mark={signMark(isOnAirPlay || sending !== undefined || receiving !== undefined)}
+      mark={mark}
       isOverVideo={isOverVideo}
       onClick={onOpen}
     />
   );
+}
+
+/** A cast Cast's sign shows, and whether the live connection vouches for it now. */
+interface ShownCast {
+  readonly sending: CastSending | undefined;
+  readonly receiving: CastToReceive | undefined;
+  readonly isVouched: boolean;
+}
+
+/**
+ * Cast's sign's name and mark: on AirPlay, saying so, blue; a cast sent or received, naming it, blue,
+ * or, where the live connection does not vouch for it now (down, or not yet told again), drawn faint
+ * and named as last heard, the cast perhaps over meanwhile (VQ477); with none, Cast to a device.
+ */
+function castSignLook(
+  t: TFunction,
+  shown: ShownCast,
+  isOnAirPlay: boolean,
+): { readonly label: string; readonly mark: "running" | "asLastHeard" | undefined } {
+  if (isOnAirPlay) {
+    return { label: t("status.onAirPlay"), mark: "running" };
+  }
+  const { sending, receiving, isVouched } = shown;
+  const label = castSignLabel(t, sending, receiving);
+  const isOn = sending !== undefined || receiving !== undefined;
+  if (isOn && !isVouched) {
+    return { label: t("status.castAsLastHeard", { said: label }), mark: "asLastHeard" };
+  }
+  return { label, mark: signMark(isOn) };
 }
 
 /** What Cast's sign says: what this device casts, else which device casts to it, else Cast to a device. */

@@ -15,6 +15,7 @@ import type { JSX, MouseEvent, PointerEvent, ReactNode, Ref } from "react";
 const markClass = {
   running: "icon-button--running",
   applied: "icon-button--applied",
+  asLastHeard: "icon-button--as-last-heard",
 } as const;
 
 /** Each of the cast remote's sizes' class (D548 §11), written out whole as markClass's are. */
@@ -59,9 +60,11 @@ export function IconButton(props: {
   /**
    * What its colour says, where it says anything: "running", what it stands for is on, the status
    * blue, its icon breathing slowly (not while a film plays, nor for a person who asked for less
-   * motion); "applied", a filter it opens is applied, the accent. Unmarked, the region's colour.
+   * motion); "applied", a filter it opens is applied, the accent; "asLastHeard", what it stands for
+   * was on as last heard, but nothing vouches for it now (the status tray's Cast sign while the live
+   * connection is down, VQ477): the status blue, faint, still. Unmarked, the region's colour.
    */
-  readonly mark?: "running" | "applied" | undefined;
+  readonly mark?: keyof typeof markClass | undefined;
   /**
    * Whether only a pointer uses it (a poster row's arrows, poster-row.tsx): out of Tab's order and a
    * remote's (focus-engine.ts takes no element with a negative tabindex), and a press leaves focus

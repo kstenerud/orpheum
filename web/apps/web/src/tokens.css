@@ -169,6 +169,12 @@
   --duration-spin: 1s;
   --easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --easing-exit: cubic-bezier(0.3, 0, 1, 1);
+  /*
+   * How long a sign waits before it shows that nothing vouches for it now (icon-button.css's
+   * as-last-heard), so a connection back within it never flickers it. A wait, not motion: reduced
+   * motion keeps it.
+   */
+  --delay-as-last-heard: 1s;
 
   /*
    * What lies over what (interface rule 11, D538): every z-index is one of these, never a number of

@@ -359,6 +359,36 @@ describe("a page's live connection (D337 §2)", () => {
     expect(connection.snapshot()).toMatchObject({ sending: undefined, isSendingKnown: true });
   });
 
+  // The tray's Cast sign and the ending of a Cast session no cast holds (D634) take sending as the
+  // server's word now only once the socket open now has said it: a reconnected socket says the devices
+  // a moment before it says what this device sends, and the cast kept from the lost one may be over.
+  it("takes what this device sends as told on the socket open now only once that socket says it again", () => {
+    vi.useFakeTimers();
+    const sockets = fakeSockets();
+    const connection = createLiveConnection({
+      sessionToken: "session",
+      openSocket: sockets.open,
+      monotonicMs,
+    });
+    connection.open();
+    sockets.opened[0]!.onOpen();
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "devices", deviceIds: [1] }));
+    expect(connection.snapshot().isSendingToldOnSocket).toBe(false);
+    sockets.opened[0]!.onMessage(JSON.stringify({ type: "sending" }));
+    expect(connection.snapshot().isSendingToldOnSocket).toBe(true);
+    sockets.opened[0]!.onClose(1006);
+    vi.advanceTimersByTime(reconnectWaitMs(0));
+    sockets.opened[1]!.onOpen();
+    sockets.opened[1]!.onMessage(JSON.stringify({ type: "devices", deviceIds: [1] }));
+    expect(connection.snapshot()).toMatchObject({
+      isConnected: true,
+      isSendingKnown: true,
+      isSendingToldOnSocket: false,
+    });
+    sockets.opened[1]!.onMessage(JSON.stringify({ type: "sending" }));
+    expect(connection.snapshot().isSendingToldOnSocket).toBe(true);
+  });
+
   it("reads a receiver's credential for the session its person hosts (D364 §11)", () => {
     expect(
       parseLiveMessage(

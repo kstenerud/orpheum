@@ -81,7 +81,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
 - **Watch Together and Cast are their status tray signs, never top-bar places** (D364 §12–§14):
   both always in the tray, Cast's to everyone and Watch Together's to a person who may host or a
   signed-in guest in a session, white while their function is off and blue, pulsing gently unless
-  less motion is asked for or a film's player is on the page, while it is on. **Each opens its dialog
+  less motion is asked for or a film's player is on the page, while it is on. Cast's, showing a cast
+  the live connection does not vouch for now (down, or not yet told again on the socket open now,
+  `useLive().isSendingToldNow`), is drawn faint after a second's wait and named as last heard
+  (VQ477; `src/status-tray-last-heard.test.tsx`). **Each opens its dialog
   over the page, which never moves** (D384 §2; `src/tray-dialog.ts`, one open at a time, closed as
   the page moves to another address): Watch Together's (`src/together-dialog.tsx`) starts a session
   or runs it, what plays with the way back to its film's Play page and Stop for everyone, voice and
@@ -494,8 +497,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
   VQ77, VQ90, VQ99, VQ101 and VQ103.
 - **A Chrome Cast session of the page's receiver application lasts no longer than the cast the
   server says this device sends** (D634): while the server's word on the live connection up now
-  (`useLive().isSendingToldNow`: connected, and told what it sends, which the server says first on
-  each connection) is that this device sends none, each Cast session of the loader's receiver
+  (`useLive().isSendingToldNow`: connected, and told what it sends on the socket open now, which
+  the server says as each connection opens, a moment after the devices perhaps) is that this device sends none, each Cast session of the loader's receiver
   application the page holds is ended (`useEndsTheCastSessionWithItsCast`, `src/google-cast.ts`),
   one Chrome kept after its cast ended while the page was hidden or its connection down. Never on
   the page's own not-yet-told state, nor on a word kept from a connection lost, so a page loading

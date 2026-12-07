@@ -97,8 +97,20 @@
 
 /* What it stands for is on (the status tray's signs, D364 §12): the status blue, its icon breathing
    slowly, enough to catch the eye from across a room without pulling at it. */
-.icon-button--running {
+.icon-button--running,
+.icon-button--as-last-heard {
   color: var(--color-status);
+}
+
+/* What it stands for was on as last heard, but nothing vouches for it now (the status tray's Cast
+   sign while the live connection is down, VQ477): the status blue, still, and faint as a button that
+   cannot be pressed now is. It fades only after a wait (--delay-as-last-heard), so a connection back
+   within it, a phone unlocked or a socket opened again, never flickers it; vouched for again, it is
+   bright at once. */
+.icon-button--as-last-heard {
+  opacity: 0.55;
+  transition-property: opacity;
+  transition-delay: var(--delay-as-last-heard);
 }
 
 .icon-button--running > .icon {

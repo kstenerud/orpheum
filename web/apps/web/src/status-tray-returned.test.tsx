@@ -48,6 +48,7 @@ it("unlights Cast's sign once a page put away and shown again hears that the cas
     ),
   );
   await server.accept();
+  await server.say({ type: "devices", deviceIds: [1, 2] }); // connected, vouching for what it says
   await server.say({
     type: "sending",
     sending: {

@@ -404,6 +404,7 @@ it("turns Cast's sign blue while this device casts, naming the receiver and what
     ),
   );
   await server.accept();
+  await server.say({ type: "devices", deviceIds: [1, 2] }); // connected, vouching for what it says
   const casting = {
     castId: 5,
     receiverDeviceId: 2,
@@ -465,6 +466,7 @@ it("turns Cast's sign blue on a device being cast to, naming the device that cas
     ),
   );
   await server.accept();
+  await server.say({ type: "devices", deviceIds: [1, 2] }); // connected, vouching for what it says
   const handed = {
     castId: 5,
     membershipCredential: "cast",
