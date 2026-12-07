@@ -56,9 +56,19 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
 - **Its play report is the API's own shape**: `PlayReport`, `PlayEvent` and `PlaySpan` are
   derived from the SDK's generated types (`src/report.ts`), so a field the API renames fails
   `tsc -b` here instead of drifting from a hand copy.
-- **Does not talk to the server itself**; it is handed URLs the SDK produced.
+- **Talks to the server only through the SDK**: a playback session asks, reports, says its
+  interest and lets go by the SDK's calls, and its player is handed URLs the SDK produced.
   `no-restricted-globals` bans `fetch` and `WebSocket` outside `packages/sdk`. (hls.js's
   own requests for media segments are the library's, not ours.)
+- **A played file's playback is one session** (`src/playback-session.ts`' `PlaybackSession`,
+  `src/playback-ask.ts`; playback-assembled-once.md §2, phase 3a): it asks the core (a person's own
+  playback, or a Watch Together film by a membership), takes the warmed next episode where it is
+  the file's, attaches the player where its view says, reports, re-asks at a chosen dynamic range,
+  and lets go as its view ends it; the core's stop, a lost playback and interest it handles by its
+  view's `PlaybackRules`. It gives state, never words, and never plays or pauses the video: the
+  admin's stop is a state its view acts on. A decision for an ask overtaken, or for a session
+  ended, is let go of. The Google Cast receiver plays in it; the web guest's page (3b) and the
+  Play page (3c) are to. `playback-session.test.ts`, and the receiver's `device-answers.test.ts`.
 - **Says no words.** A failure is a code (`PlaybackFailure`, `src/failure.ts`), never English or
   the browser's or hls.js's text; the app puts each in the viewer's words. Beside it goes what
   failed, for the core's log alone, never the viewer (`PlaybackFailed`): hls.js's error type,

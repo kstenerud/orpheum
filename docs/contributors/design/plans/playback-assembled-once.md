@@ -252,7 +252,7 @@ bundle risks a method Chromium 90 lacks; §5 Q3 asks for the guard.
 - **Could go wrong:** the picture-freeze and standstill watchers on a weak device; a
   `visibilitychange` flush on CAF, which may never hide.
 
-### Phase 3a. The session, on the Google Cast receiver — M
+### Phase 3a. The session, on the Google Cast receiver — M — built (2026-12-07)
 
 - **What moves:** `PlaybackSession` (§2) built in `packages/player`; `CastDevice.load`,
   `decisionFor`, `ask`, `letGoOf` and `GuestPart`'s load become calls to it.
@@ -417,3 +417,41 @@ not agreed to:
   picture-freeze watcher (a `requestVideoFrameCallback` per frame, listeners on five video events
   and one `visibilitychange`), a standstill watcher (a check each second, telling one of 5 s), and
   a listener for the qualities its player gives up as unplayable.
+
+Phase 3a as built (2026-12-07) differs from §2 and its phase in these ways:
+
+- **The session's door.** `openPlaybackSession(options)` gives a `PlaybackSession` with `state`,
+  `subscribe`, `started` (where the first playback started, or undefined), `chooseSound` (a
+  dynamic range alone), `warmNext`, `reportNow` and `end(leftFor)`. Its `ask` is a `PlaybackAsk`
+  (`own`, by file, title and cause; or `group`, by a membership's credential and range); `media`
+  carries the chunks' authorization and path; `starting(decision, startPositionMs)` lets the view
+  ready its panels and give the sound a player starts with; `warmUps` is the view's `NextWarmUp`,
+  outliving each session; `rules` are four: `shouldReopenWhenGone`, `shouldObeyStop`,
+  `shouldSendInterest`, `shouldLetGoAtEnd`. Subtitles stay the view's until phase 4, and a lower
+  quality the core offers is not handled (§1.2 item 1), so `MovingDown` waits for 3b and 3c.
+- **One session per film, kept across its re-asks.** A range chosen on the remote and a lost
+  playback are asked for again inside the session, its reports numbered from 1 again. A regular
+  cast's re-ask at a range no longer passes through the receiver's no-film state between (no
+  `tellsNoFilmHere`, no Up next taken off), as it did when it loaded the film again.
+- **A lost playback is asked for again where the reports last placed it** (the assembly's
+  `lastPositionMs`), as the Play page does, not where the video stands.
+- **Moved to the sdk, for the session to use:** the reopen waits (`playback-reopen.ts`, from the
+  web's `reopen.ts`) and the interest (`playback-interest.ts`, from the web's `interest.ts` and
+  `film-waits.tsx`); the web re-exports them, its press-keeping pause handed in.
+- **Behaviour (§4):** B1, B5 and B6 for the regular cast (`castRules`); B3 and B6 for the guest
+  part (`guestRules`), which asks no lost playback again (B5 for it waits on 3b, §7), takes no
+  admin's stop (B1 names the regular cast), and lets go of nothing. B7 is not built here: the start
+  window's cause lives in the Play page's assembly, so it comes with 3c.
+- **Tests moved with the code, none weakened:** `play-reports-answers.test.ts` drives the session
+  by `castRules`, leaving its first ask and its interest out of what it compares; `device.test.ts`
+  runs in happy-dom, the cast's load reading the browser's formats as it starts; `guest-part.test.ts`'s
+  decision gains a media token and its stand-in player a link estimate.
+- **Where phase 2 shaped code to its tests (the owner, 2026-12-07: code lives where §2 says; a test
+  in the way moves):** the resume seek, passed into the assembly as `resumeAt` by the web because
+  its tests fake `isStartedByItsPlayback` at the player's door, belongs in the player's assembly,
+  the web's `play-state-video-events.test.ts` reworked to drive a real start; and `MovingDown`
+  belongs in the sdk (§2), which needs `linkShareForQuality` moved from the player's `abr-choice.ts`
+  to the sdk and the core's `TestRegistry_TheWebPlayersShareBeforeAnOfferSaysIsTheLinkShareSettingsStart`
+  (`internal/core/settings/settings_test.go`, a gate) repointed at the sdk's file, by the owner's
+  `Gate-Changed:`. Neither is touched by 3a; both fit 3c, where the Play page's assembly moves.
+

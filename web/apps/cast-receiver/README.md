@@ -69,8 +69,17 @@ answered is gone (D555 §12).
 - **Reports each stall of its own playback, by the Play page's watcher** (`watchStalls`, D247 §2;
   proposals-2026-12-02.md C, step 1), so the core's lines and diagnosis cover a receiver as a
   browser; none once its player has failed (D533 §3). It does not yet move to the lower quality
-  the core answers with (step 2, waiting on a report of a receiver stalling in real use), and a
-  Watch Together guest's part reports nothing yet (part E2). `src/play-reports.test.ts`.
+  the core answers with (step 2, waiting on a report of a receiver stalling in real use). A Watch
+  Together guest's part reports its play and stalls too, by the guest's membership
+  (playback-assembled-once.md §4 B3). `src/play-reports.test.ts`, `src/guest-part.test.ts`.
+- **Plays each film in the player's playback session, by the Play page's answers to its reports**
+  (`PlaybackSession`, playback-assembled-once.md §2, phase 3a; `castRules`): at the admin's stop it
+  pauses the film, its group with it, and notes his message (§4 B1); a playback the core lost is
+  asked for again where its reports last placed it, at most once a minute (B5); it says what it
+  wants of the chunks as it plays, pauses and seeks (B6, D309), as a guest's part does too
+  (`guestRules`, which asks no lost playback again until phase 3b). `src/device-answers.test.ts`,
+  `src/play-reports-answers.test.ts`, `src/guest-part.test.ts`; only a device shows the core
+  hearing it: the walk in the plan's phase 3a.
 - **Lets go of its film's playback as the film goes, as the Play page does** (D258 §2, D309 §7), by
   the SDK's `leavePlayback`: `replaced` where it goes on to another film (the sender's, Up next's,
   or the same film again in another session), `left` where its cast plays nothing, ends, or the

@@ -15,6 +15,14 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
 
 ## Invariants
 
+- **A player's interest and a lost playback's asking again are said once, here, for every player**
+  (`src/playback-interest.ts`' `sayInterestOf`, D309; `src/playback-reopen.ts`'
+  `askUntilAnswered`, `isPlaybackGone`, `reopenAtMostEveryMs`; playback-assembled-once.md phase
+  3a): the Play page and the player's playback session say the same. A pause a view says is its own
+  (`isNoPersonsPause`, the web's press kept for the start) is said of nobody.
+  `apps/web/src/interest.test.ts`, `apps/web/src/reopen.test.ts`,
+  `apps/cast-receiver/src/device-answers.test.ts`.
+
 - **No React, React DOM or player import.** `sdk-not-to-react-or-player`
   (`web/.dependency-cruiser.cjs`) and `no-restricted-imports` for `packages/sdk/**`
   (`web/eslint.config.js`).
