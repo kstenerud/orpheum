@@ -71,7 +71,10 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   `PlaybackRules`. It gives state, never words, and never plays or pauses the video; no answer of
   the core's stops it (D643). A decision for an ask overtaken, or for a session
   ended, is let go of. A group's re-ask starts where its view says (`startAtMs`), the core having
-  started it where the group is. A view that attaches its own player (`viewsPlayer`, the web guest's
+  started it where the group is. An own ask asks its start window by its cause and place, as a
+  person's start does (`askOnce` by the sdk's `windowAskedFor`; D633, B7): the receiver's first film
+  from its sender's place as a place picked (`castOver`), a re-ask where the film plays. A view that
+  attaches its own player (`viewsPlayer`, the web guest's
   page until 3c) gets none started: the session reads that player's link and failure, a failed one
   reporting no stall (D533 §3), and says in its `playing` state where a stall's lower quality is
   ready (`movedDown`, D253). The Google Cast receiver and the web guest's page (3b) play in it; the

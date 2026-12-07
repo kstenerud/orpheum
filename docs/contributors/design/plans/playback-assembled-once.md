@@ -491,3 +491,27 @@ B1, as built in phase 3a (`shouldObeyStop`, the session's `stopped` state, `cast
 film), and the web guest's page's rule not to obey it (3b), were removed with the admin's stop by
 [D643](../../decisions/working-notes.md) §2: a report's answer carries no stop, so `PlaybackRules` has
 three rules, and the Play page no pause at one.
+
+Phase 3c as built (2026-12-07) is a part of its phase:
+
+- **The Play page does not play in the session yet.** `requestPlayback`'s additions, `usePlayState`,
+  `watchForLoss` and the reopen, `whenCopyGivenUp`, `useMoveToLowerQuality`'s state and the web's
+  attach of its player stay in the web, and `viewsPlayer` stays, for the web guest's page. What
+  is left is the whole of the phase's "What moves", with its walk; the pieces below were what
+  stood in its way or were due with it.
+- **Phase 2's test-shaped code undone.** `MovingDown` and `linkShareForQuality` are the sdk's
+  (`moving-down.ts`, with `link-share-start.test.ts`), which the player's session and the web
+  both use. The seek to where a playback resumes is the player's report assembly's
+  (`play-video-events.ts`, `seekWhereItResumes`), no option the page hands it; its test drives
+  the assembly with the real mark a chunked playback's attach sets (`play-video-events-resume.test.ts`).
+- **B7 built:** the start window rule (D633) is the sdk's (`start-window.ts`), and the player's
+  `askOnce` asks every own playback by it. A cast receiver's first film asks from its sender's
+  place as `castOver` (a place picked), and the web's received cast does too (`firstAskOf`); a
+  re-ask sends where the film plays (`startsAtMs`) and its window. Before, both asked `playPage`,
+  the receiver with no window.
+- **The backstop built** (a 503 `nodeSilent` ending hls.js's loading): a load failure whose film
+  the core says can be read is told to the Play page as `loadFailed`, which asks its playback
+  again where the video stood by the media-back reopen (`mediaBack`), at most
+  `loadFailedAsksAtMost` (3) times in the film's opening, at once after one that played on for
+  `reopenAtMostEveryMs`, else after `mediaBackAfterFailureMs`; then the failure stands. It is the
+  web's (`play-opened.ts`, `playback-failure.ts`), to move into the session with the rest of 3c.
