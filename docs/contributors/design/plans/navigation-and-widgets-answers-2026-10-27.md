@@ -6668,3 +6668,23 @@ sent to the sign-in list with its household called gone (the discovery's lookup 
 to a core that was connected, or the page held nothing to ask with). Signing in again by the
 household's name worked at once and the address has opened since. Next batch: what the stick held,
 and whether a page with a household kept but no sign-in should be told "gone" at all.
+
+**Next batch, from the cast on production (2026-12-07):**
+
+- **A seek on a hidden page stays stuck.** The Pixel's own player, its page hidden as the screen
+  dozed, its requests over WebRTC: 7 of 10 far seeks stood at `seeking`, readyState 1, paused, with
+  the place already loaded, the page logging `AbortError: The play() request was interrupted by a
+  call to pause()`; brought to the front, it played with no new seek. Not the television's case.
+- **The cast icon stayed lit after the television went off while the phone was locked**, until the
+  page loaded again. With the phone unlocked through the same end, the remote said it could not
+  reach the server and became the phone's own player, as it should. To find: what a page returning
+  from a locked phone keeps of the cast its live connection last said it sends.
+- **A cast ended as its phone's page returned.** The evening before, the core logged the cast
+  stopped by the phone two seconds after its page came back, the owner having pressed nothing; the
+  phone then played the file itself. Locking and unlocking for 5 to 12 minutes on staging did not
+  end a cast.
+- **That television's browser counts no frames** (`framesNotCounted`, absent): its dropped frames
+  need another measure, such as how often its picture stands still.
+- **A chunk asked for on a WebRTC connection just opened answered 404** on the phone at a cast's
+  start (`fragLoadError`, the connection up 0 s); the page recovered.
+

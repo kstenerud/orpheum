@@ -5277,3 +5277,13 @@ item, and the owner is given only the steps that table says the lead cannot do (
   add, a removal and a pause made at Trakt from outside were walked on 2026-12-05 with a token.
   **Not seen:** trakt.tv's own pages (its history, watching now, the connected apps), step 5 here,
   and VQ464's step 5 (No at trakt.tv).
+- [ ] **VQ475** — A cast to the television with Chromecast built in, away from home, plays on
+  after a seek far ahead and after a switch to a file with a resume point (D632; the start gate's
+  stretch just ahead). Neither showed on staging's Chromecast, and the television's log could not
+  say its case, so only that television confirms them. It needs the discovery service deployed at
+  v0.8.34's pin, since it serves the television's receiver. On production, casting from the phone:
+  1. Cast an episode and, within its first minute, drag the remote's bar to near the end. Report
+     whether the television plays from there within ten seconds.
+  2. While it plays, open another series' episode you have watched part of and play it on the
+     television. Report whether it starts within ten seconds or the television stays black. If it
+     stays black, leave it 40 seconds before touching anything, then report the time.
