@@ -6742,3 +6742,7 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   - *The WebRTC transports closed on a page put away:* measured first, on the Pixel with VQ477
     (which events Chrome fires on lock and unlock); a reversible close is proposed only if it
     fires the one that closes them.
+- **The kept page, cards off the side of a row (the owner, 2026-12-07: "go ahead. If it's better
+  then keep it"):** a row's cards beyond its sides are not laid out either; kept only if Back to Home
+  on the stick measures better with it than with the two steps before it, and a card scrolling in
+  shows no blank frame worth the name.

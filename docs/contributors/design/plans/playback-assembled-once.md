@@ -388,3 +388,9 @@ Later the same day ("those recommendations are accepted"): B4 is built in phase 
 the phone as for a regular cast; B5 is built for the web guest and the guest part too, once
 phase 3b has checked that nothing else already recovers a web guest, so there is one rule and
 not two.
+
+Phase 1 as built (2026-12-07) changed one thing the plan had not listed, and the owner agreed to it
+the same day ("Agreed"): the receiver's regular cast, which judged a refused report by its status
+alone and resent, now gives up for good where the Play page does, on a foreign answer that is no
+gateway's and on a refusal of the core's with a 5xx status whose code is not one that passes. §1.2
+item 11's guess of a 4xx was wrong: `mediaUnreachable`, `nodeAway` with it, is a 503.
