@@ -6698,3 +6698,22 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   while it is marked left. A locked phone that returns with any other `pageshow`, or none, keeps
   its connection closed, the tray shows the last `sending`, and D634 never acts there. Proposed: a
   page marked left reconnects when it becomes visible, by `visibilitychange` or any `pageshow`.
+
+### Left by the kept page and the reconnect on showing (2026-12-07)
+
+- **A page a phone hands back may have no WebRTC transport.** `kept-path.ts` (`transportsUsed`)
+  closes every WebRTC transport for good on a `pagehide` that is not persisted, taking it for an
+  unload. If a locked phone sends that and keeps the page, the live connection now reconnects
+  ("fix(sdk): a page put away reconnects its live connection however it is shown again") over a
+  path that is closed. Unverified on a phone; to check with VQ477 whether the phone reaches the
+  server over WebRTC then. Making the close reversible is a design question for the owner.
+- **The tray's cast icon while the live connection is down** shows the last word it had, full
+  blue. Proposed to the owner: dimmed, or the connecting look, while `isSendingToldNow` is false.
+- **After a reconnect, `isSendingToldNow` is true for a moment about the old cast**: `devices`
+  sets `isConnected` before the fresh `sending` arrives. It can only keep a Cast session a moment
+  longer.
+- **`isDrawn(selector)` in `test-walk.tsx` asks only whether an element exists**, so a hidden kept
+  page's element satisfies it (D637). `drawnAll` beside it asks `checkVisibility`; moving
+  `isDrawn` onto it touches every walk, and the file is at 800 lines.
+- **A Play page whose code fails to load shows its error note over the kept page too**; Back
+  draws the page again.
