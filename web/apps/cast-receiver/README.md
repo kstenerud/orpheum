@@ -106,7 +106,9 @@ answered is gone (D555 §12).
   in place; levelling and the timing are Web Audio's, made only once the sound needs them; subtitles
   are the video's own WebVTT track, hidden, its cues drawn by the receiver as the page's caption
   (D612 §7), low on the picture; a track's text still being extracted is waited for, as the Play
-  page waits (`src/picture-panel.test.ts`). It offers no original (it asks for no container of a file's
+  page waits (`src/picture-panel.test.ts`). Its words, a track's name here and an episode's place in
+  its Up next, are the SDK's English, which the web app's English catalogue is held to by one set of
+  vectors both apps' tests read (`src/english-words.test.ts`; playback-assembled-once.md §5 Q2). It offers no original (it asks for no container of a file's
   own) and no file offset (D537), which asks for the film again. It says its device's dynamic range,
   the core's for it, and a range chosen, which the sender keeps for the device (PUT
   /me/devices/{id}) before the choice comes, asks for the film again where it plays (D598 §3;

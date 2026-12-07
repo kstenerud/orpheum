@@ -150,9 +150,13 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
 - **One way to say an episode's place and a subtitle track's name, in words handed in**: an
   episode's place in its ordering and its group's name (`placeCode`, `groupName`,
   episode-orderings.md §7 Q8), and a subtitle track's key and name (`subtitleTrackKey`,
-  `subtitleTrackLabel`), each in the words its caller gives, the web app's catalogue's or a
-  Chromecast's own English, so the player's and the Chromecast's say them alike.
-  `src/episode-place.test.ts`, `src/subtitle-track.test.ts`.
+  `subtitleTrackLabel`), each in the words its caller gives: the web app's catalogue's, or, on a
+  device with no catalogue (a Chromecast), the SDK's English (`englishPlaceWords`,
+  `englishSubtitleTrackWords`, playback-assembled-once.md §5 Q2), the one hand copy of the
+  catalogue's English. The receiver's tests and the web app's read one set of vectors,
+  `testdata/english-words.json`, so a word changed on one side alone fails.
+  `src/episode-place.test.ts`, `src/subtitle-track.test.ts`,
+  `apps/cast-receiver/src/english-words.test.ts`, `apps/web/src/english-words.test.tsx`.
 - **A group held for want of a player is a paused group** (D375): everyone's screen gone, the server
   holds it `paused` where it stood, and `isHeldPlaying` says whether it was playing, to play on as a
   screen comes back (event `resumedOnReturn`); a player follows it as any paused group, its clock

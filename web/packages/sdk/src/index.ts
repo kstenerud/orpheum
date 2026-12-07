@@ -21,9 +21,14 @@ export type { Ending } from "./up-next-lead.ts";
 export { NextWarmUp, playOnWarmUp, warmUpKeptMs } from "./warm-up.ts";
 export type { WarmedDecision, WarmUp, WarmUpAskedAgain } from "./warm-up.ts";
 export { isPlayableNext, noOfferChoice, offerState, type OfferChoice } from "./up-next-offer.ts";
-export { groupName, orderingAired, placeCode } from "./episode-place.ts";
+export { englishPlaceWords, groupName, orderingAired, placeCode } from "./episode-place.ts";
 export type { OrderingPlace, PlaceWords } from "./episode-place.ts";
-export { languageName, subtitleTrackKey, subtitleTrackLabel } from "./subtitle-track.ts";
+export {
+  englishSubtitleTrackWords,
+  languageName,
+  subtitleTrackKey,
+  subtitleTrackLabel,
+} from "./subtitle-track.ts";
 export type { SubtitleTrackWords } from "./subtitle-track.ts";
 export type { ListPage, PageQuery } from "./pages.ts";
 export { browserPlayableFormats, playableFormatsFrom } from "./playable-formats.ts";

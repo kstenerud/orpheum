@@ -3,13 +3,13 @@
 import {
   creditsStartOf,
   dataOrThrow,
+  englishPlaceWords,
   failureText,
   isNearItsEnd,
   isPlayableNext,
   placeCode,
   type Api,
   type components,
-  type PlaceWords,
 } from "@orpheum/sdk";
 
 /**
@@ -28,19 +28,12 @@ type UpNext = components["schemas"]["UpNextBody"];
 /** A typed range of the film, as its playback's decision gives it (POST /playback). */
 type Segment = components["schemas"]["SegmentBody"];
 
-/** The words the TV says an episode's place in: the web client's English catalogue's (title.*, ordering.*). */
-const placeWords: PlaceWords = {
-  episodeCode: (season, number) => `S${String(season)}E${String(number)}`,
-  episode: (number) => `Episode ${String(number)}`,
-  groupPlace: (group, number) => `${group} · ${String(number)}`,
-  part: (number) => `Part ${String(number)}`,
-  specials: "Specials",
-  season: (season) => `Season ${String(season)}`,
-};
-
-/** The place of the episode, as the web client says it (the SDK's placeCode). */
+/**
+ * The place of the episode, as the web client says it (the SDK's placeCode), in the SDK's English,
+ * the web client's English catalogue's words, as the receiver has no catalogue of its own.
+ */
 function placeOf(upNext: UpNext): string {
-  return placeCode(placeWords, upNext.ordering, {
+  return placeCode(englishPlaceWords, upNext.ordering, {
     ...upNext.episode,
     isOnlyGroup: upNext.isOnlyGroup,
   });

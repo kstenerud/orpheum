@@ -15,7 +15,7 @@ export interface OrderingPlace {
 
 /**
  * The words a place is said in, in the language of whoever reads it: the web app's catalogue's
- * (its episode-place.ts), or a Chromecast's own.
+ * (its episode-place.ts), or, on a device with no catalogue, englishPlaceWords.
  */
 export interface PlaceWords {
   /** In aired, the season and the number in it, as one short code. */
@@ -31,6 +31,21 @@ export interface PlaceWords {
   /** Aired's season n, "Season 2". */
   readonly season: (season: number) => string;
 }
+
+/**
+ * The English a place is said in where there is no catalogue (a Chromecast's Up next): the web app's
+ * English catalogue's words (title.*, ordering.*), which its tests check against these, so the two
+ * say a place alike (playback-assembled-once.md §5 Q2). A full catalogue on such a device waits until
+ * it speaks another language.
+ */
+export const englishPlaceWords: PlaceWords = {
+  episodeCode: (season, number) => `S${String(season)}E${String(number)}`,
+  episode: (number) => `Episode ${String(number)}`,
+  groupPlace: (group, number) => `${group} · ${String(number)}`,
+  part: (number) => `Part ${String(number)}`,
+  specials: "Specials",
+  season: (season) => `Season ${String(season)}`,
+};
 
 /**
  * How a place is labelled, in the ordering the person watches its series in (episode-orderings.md

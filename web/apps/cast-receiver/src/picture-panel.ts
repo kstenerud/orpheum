@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import {
+  englishSubtitleTrackWords,
   failureText,
   subtitleTrackKey,
   subtitleTrackLabel,
@@ -11,7 +12,6 @@ import {
   type PlaybackPicture,
   type RemotesPanel,
   type SubtitleOption,
-  type SubtitleTrackWords,
 } from "@orpheum/sdk";
 
 import { drawPageCaption, type PageCaption } from "@orpheum/player";
@@ -33,17 +33,6 @@ export interface SubtitleReach {
   /** The language the receiver names tracks in: the Cast device's own. */
   readonly language: string;
 }
-
-/**
- * The words a track is named in on the remote: the web app's English catalogue's
- * (play.subtitles.*), as the receiver has no catalogue of its own.
- */
-const trackWords: SubtitleTrackWords = {
-  unknownLanguage: "Unknown language",
-  forced: "forced",
-  hearingImpaired: "for the deaf and hard of hearing",
-  fetched: "downloaded, unverified",
-};
 
 /** A WebVTT timestamp: hours optional. */
 const vttTime = /(?:(\d+):)?(\d{2}):(\d{2})\.(\d{3})/g;
@@ -113,7 +102,8 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
     this.tracks = (decision.subtitles ?? []).filter((each) => subtitleTrackKey(each) !== undefined);
     this.options = this.tracks.map((each) => ({
       key: subtitleTrackKey(each) ?? "",
-      label: subtitleTrackLabel(each, reach.language, trackWords),
+      // The SDK's English, the web app's English catalogue's words, as the receiver has none of its own.
+      label: subtitleTrackLabel(each, reach.language, englishSubtitleTrackWords),
     }));
     const choice = decision.preferences?.subtitleChoice;
     const chosen = choice === undefined ? undefined : subtitleTrackKey(choice);

@@ -1,0 +1,45 @@
+{
+  "about": "How an episode's place and a subtitle track's name are said in English, read by the Google Cast receiver's tests (its Up next and its subtitle tracks on the remote, in the SDK's englishPlaceWords and englishSubtitleTrackWords) and the web app's tests (its catalogue's English, by placeCode and useTrackLabel) alike: a word changed on one side alone fails that side's test (playback-assembled-once.md §5 Q2, D642). Names are made up. Aired's season-and-number code waits until scripts/media_names.allow lists this file, its marker being refused elsewhere.",
+  "places": [
+    {
+      "name": "in another ordering: the group's own name and the number in it",
+      "ordering": "dvd",
+      "place": { "groupNumber": 2, "numberInGroup": 3, "groupName": "Disc 2" },
+      "says": "Disc 2 · 3"
+    },
+    {
+      "name": "in another ordering whose group has no name: a part",
+      "ordering": "dvd",
+      "place": { "groupNumber": 2, "numberInGroup": 3 },
+      "says": "Part 2 · 3"
+    },
+    {
+      "name": "in an ordering of one run: the number alone",
+      "ordering": "absolute",
+      "place": { "groupNumber": 1, "numberInGroup": 812, "isOnlyGroup": true },
+      "says": "Episode 812"
+    }
+  ],
+  "subtitleTracks": [
+    {
+      "name": "a language alone",
+      "track": { "streamId": 4, "language": "en" },
+      "says": "English"
+    },
+    {
+      "name": "forced, and for the deaf",
+      "track": { "streamId": 4, "language": "en", "isForced": true, "isHearingImpaired": true },
+      "says": "English · forced · for the deaf and hard of hearing"
+    },
+    {
+      "name": "a language unknown",
+      "track": { "streamId": 5, "language": "" },
+      "says": "Unknown language"
+    },
+    {
+      "name": "fetched for a release: unverified",
+      "track": { "fetchedSubtitleId": 9, "language": "fr", "releaseName": "Web" },
+      "says": "French · Web · downloaded, unverified"
+    }
+  ]
+}

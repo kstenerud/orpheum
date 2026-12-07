@@ -29,13 +29,28 @@ export function subtitleTrackKey(track: {
   return undefined;
 }
 
-/** The words a subtitle track's name is said in: the web app's catalogue's, or a Chromecast's own. */
+/**
+ * The words a subtitle track's name is said in: the web app's catalogue's, or, on a device with no
+ * catalogue, englishSubtitleTrackWords.
+ */
 export interface SubtitleTrackWords {
   readonly unknownLanguage: string;
   readonly forced: string;
   readonly hearingImpaired: string;
   readonly fetched: string;
 }
+
+/**
+ * The English a subtitle track is named in where there is no catalogue (a Chromecast's tracks on its
+ * remote): the web app's English catalogue's words (play.subtitles.*), which its tests check against
+ * these (playback-assembled-once.md §5 Q2).
+ */
+export const englishSubtitleTrackWords: SubtitleTrackWords = {
+  unknownLanguage: "Unknown language",
+  forced: "forced",
+  hearingImpaired: "for the deaf and hard of hearing",
+  fetched: "downloaded, unverified",
+};
 
 /**
  * A subtitle track's name in a menu: its language, its container's title or the release a fetched
