@@ -266,6 +266,22 @@ describe("the admin's Libraries pages (D361)", () => {
     expect(signs[0]?.textContent).toContain("This folder is not available to the media node");
   });
 
+  it("says after Scan now which folders it did not scan, not available to the media node", async () => {
+    // The server skips a folder its node was not given, which the node could only refuse, and says
+    // how many (the owner, 2026-12-07).
+    const services = servedBy({
+      "GET /libraries": [200, { libraries: [{ ...films, roots: [] }] }],
+      "GET /nodes": [200, { nodes: [] }],
+      "POST /libraries/3/scan": [202, { askedRootCount: 1, notGivenRootCount: 1 }],
+    });
+    mounted = await mount(withServices(<LibraryPage libraryId={3} />, services));
+    await settleAnswers();
+    await click(buttonWithText(mounted.container, "Scan now"));
+    expect(mounted.container.querySelector("output")?.textContent).toBe(
+      "Asked 1 roots to scan. 1 folders were not scanned: they are not available to the media node.",
+    );
+  });
+
   it("leads to creating a library, and to each library's own page", async () => {
     const services = servedBy({ "GET /libraries": [200, { libraries: [films] }] });
     mounted = await mount(withServices(<Libraries />, services));

@@ -125,12 +125,15 @@ type LibraryInput struct {
 	ID int64 `path:"id"`
 }
 
-// ScanOutput says how many roots were asked to scan.
+// ScanOutput says how many roots were asked to scan, and how many were not, their node not given them.
 type ScanOutput struct {
 	Body struct {
 		// AskedRootCount is how many roots' nodes were asked; a root whose node is away scans on
 		// its return.
 		AskedRootCount int `json:"askedRootCount"`
+		// NotGivenRootCount is how many of the library's folders were not asked, their node not given
+		// them (RootBody.IsNotGivenToNode), so it could only refuse them.
+		NotGivenRootCount int `doc:"How many of the library's folders were not scanned, their media node not given them" json:"notGivenRootCount"` //nolint:lll // one struct tag
 	}
 }
 
@@ -457,7 +460,8 @@ func (server *Server) scanLibrary(ctx context.Context, input *LibraryInput) (*Sc
 		return nil, server.libraryError(ctx, "scan a library", err)
 	}
 	output := &ScanOutput{}
-	output.Body.AskedRootCount = asked
+	output.Body.AskedRootCount = asked.Asked
+	output.Body.NotGivenRootCount = asked.NotGiven
 	return output, nil
 }
 

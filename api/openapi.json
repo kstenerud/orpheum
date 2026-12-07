@@ -8124,10 +8124,16 @@
           "askedRootCount": {
             "format": "int64",
             "type": "integer"
+          },
+          "notGivenRootCount": {
+            "description": "How many of the library's folders were not scanned, their media node not given them",
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
-          "askedRootCount"
+          "askedRootCount",
+          "notGivenRootCount"
         ],
         "type": "object"
       },

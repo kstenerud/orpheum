@@ -5885,6 +5885,11 @@ export interface components {
         ScanOutputBody: {
             /** Format: int64 */
             askedRootCount: number;
+            /**
+             * Format: int64
+             * @description How many of the library's folders were not scanned, their media node not given them
+             */
+            notGivenRootCount: number;
         };
         ScanPathsBody: {
             /** @description The paths that changed: a folder, or a file, whose folder is scanned */

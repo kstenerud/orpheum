@@ -54,6 +54,7 @@ export const enLibraries = {
     scanReading: "Scanning… {{count}} files found, {{read}} of {{total}} new or changed read.",
     scanThenAgain: "It scans again when this one ends.",
     scanning: "Asked {{count}} roots to scan.",
+    scanNotGiven: "{{count}} folders were not scanned: they are not available to the media node.",
     rescan: "Rescan",
     rescanHelp:
       "Reads every file again, changed on disk or not, throws out only what differs from what was kept, asks again for missing images, then matches each film and series again from its files. What a person chose, edited or watched is left alone.",

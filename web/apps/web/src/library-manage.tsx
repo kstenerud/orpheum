@@ -533,8 +533,12 @@ function useScanActions(
   return {
     scan: () => {
       act(async (idempotencyKey) => {
-        const askedRootCount = await scanLibrary(api, libraryId, idempotencyKey);
-        setNote(t("libraries.scanning", { count: askedRootCount }));
+        const scanAnswer = await scanLibrary(api, libraryId, idempotencyKey);
+        const notGiven =
+          scanAnswer.notGivenRootCount > 0
+            ? ` ${t("libraries.scanNotGiven", { count: scanAnswer.notGivenRootCount })}`
+            : "";
+        setNote(`${t("libraries.scanning", { count: scanAnswer.askedRootCount })}${notGiven}`);
       });
     },
     rescan: (isDiscarding) => {
@@ -640,15 +644,22 @@ function useLibraryActions(libraryId: number, reload: () => void): LibraryAction
   };
 }
 
-/** Asks for a scan of a library's roots, and says how many it asked for. */
-async function scanLibrary(api: Api, libraryId: number, idempotencyKey: string): Promise<number> {
+/**
+ * Asks for a scan of a library's roots, and says how many it asked for, and how many folders it did
+ * not, their media node not given them (the owner, 2026-12-07).
+ */
+async function scanLibrary(
+  api: Api,
+  libraryId: number,
+  idempotencyKey: string,
+): Promise<{ readonly askedRootCount: number; readonly notGivenRootCount: number }> {
   const scanAnswer = dataOrThrow(
     await api.POST("/libraries/{id}/scan", {
       params: { path: { id: libraryId } },
       ...idempotent(idempotencyKey),
     }),
   );
-  return scanAnswer.askedRootCount;
+  return scanAnswer;
 }
 
 /** Sends the admin's answer about one of a library's roots. */

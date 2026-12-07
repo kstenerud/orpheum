@@ -608,7 +608,8 @@ func TestLibraries_AnAdminCreatesOneOverTheNodesRoots(t *testing.T) {
 		netip.MustParsePrefix("127.0.0.0/8"), netip.MustParsePrefix("::1/128"),
 	}...))
 	scanned := harness.do(t, http.MethodPost, "/libraries/1/scan", admin, nil)
-	if scanned.status != http.StatusAccepted || !strings.Contains(scanned.body, `"askedRootCount":1`) {
+	if scanned.status != http.StatusAccepted ||
+		!strings.Contains(scanned.body, `"askedRootCount":1,"notGivenRootCount":0`) {
 		t.Errorf("POST /libraries/1/scan = %d %s", scanned.status, scanned.body)
 	}
 	wantError(t, harness.do(t, http.MethodPost, "/libraries/9/scan", admin, nil), http.StatusNotFound, api.CodeNotFound)

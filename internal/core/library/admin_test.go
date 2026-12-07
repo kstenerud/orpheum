@@ -261,11 +261,35 @@ func TestAdmin_ScanAsksEachConnectedRootsNode(t *testing.T) {
 		t.Fatal(err)
 	}
 	asked, err := admin.Scan(t.Context(), libraries[0].ID)
-	if err != nil || asked != 1 || !slices.Equal(nodes.scanned, []string{root}) {
-		t.Errorf("Scan = %d, %v; asked for scans of %v", asked, err, nodes.scanned)
+	if err != nil || asked != (ScanAsked{Asked: 1}) || !slices.Equal(nodes.scanned, []string{root}) {
+		t.Errorf("Scan = %+v, %v; asked for scans of %v", asked, err, nodes.scanned)
 	}
 	if _, err := admin.Scan(t.Context(), 999); !errors.Is(err, ErrNoLibrary) {
 		t.Errorf("Scan(999) = %v, want ErrNoLibrary", err)
+	}
+}
+
+// A person's Scan, an approval of removals and a rescan skip a library folder its node was not given,
+// as the schedule does (TestScanSchedule_AsksNoScanOfAFolderItsNodeWasNotGiven), and the Scan says so:
+// the node could only refuse it, warned of twice by the node and failed as a job, where the folder's
+// warning sign already says it (refused-roots research; the owner, 2026-12-07).
+func TestAdmin_APersonsScanSkipsAFolderItsNodeWasNotGivenAndSaysSo(t *testing.T) {
+	t.Parallel()
+	world := newHarness(t)
+	nodes := &fakeNodes{id: world.nodeID, roots: []string{root}}
+	admin := NewAdmin(world.database, world.clock, nodes, nodes, retirementOf(&fakeWork{}))
+	if _, err := world.ingester.MarkPlaceUnavailable(t.Context(), world.nodeID, root, root, causeNotNamed); err != nil {
+		t.Fatal(err)
+	}
+	asked, err := admin.Scan(t.Context(), world.libraryID)
+	if err != nil || asked != (ScanAsked{NotGiven: 1}) {
+		t.Errorf("Scan = %+v, %v; want none asked, one not given", asked, err)
+	}
+	if count, err := admin.ScanReadingAgain(t.Context(), world.libraryID, false); err != nil || count != 0 {
+		t.Errorf("ScanReadingAgain = %d, %v; want none asked", count, err)
+	}
+	if len(nodes.scanned) != 0 || len(nodes.scopes) != 0 {
+		t.Errorf("the node was asked to scan %v and %v; want nothing", nodes.scanned, nodes.scopes)
 	}
 }
 

@@ -316,25 +316,36 @@ func rootSummaries(ctx context.Context, queries *sqlcgen.Queries, libraryID int6
 	return summaries, nil
 }
 
+// ScanAsked is what a person's Scan of a library asked for: how many of its roots' nodes were asked
+// to scan them, and how many of its folders were not, their node not given them (rescan).
+type ScanAsked struct {
+	Asked    int
+	NotGiven int
+}
+
 // Scan asks each root's node to scan it, and reports how many roots were asked. A root whose
 // node is not connected is skipped: it scans when the node says hello, where shouldScanOnNodeHello
-// says so.
-func (admin *Admin) Scan(ctx context.Context, libraryID int64) (int, error) {
+// says so. A folder its node was not given is skipped and counted apart (rescan).
+func (admin *Admin) Scan(ctx context.Context, libraryID int64) (ScanAsked, error) {
 	roots, err := admin.libraryRoots(ctx, libraryID)
 	if err != nil {
-		return 0, err
+		return ScanAsked{}, err
 	}
-	asked := 0
+	var scanAsked ScanAsked
 	for _, root := range roots {
-		isAsked, err := admin.rescan(ctx, root, nil, false)
+		answer, err := admin.rescan(ctx, root, nil, false)
 		if err != nil {
-			return asked, err
+			return scanAsked, err
 		}
-		if isAsked {
-			asked++
+		switch answer {
+		case rescanAsked:
+			scanAsked.Asked++
+		case rescanNotGiven:
+			scanAsked.NotGiven++
+		case rescanNodeAway:
 		}
 	}
-	return asked, nil
+	return scanAsked, nil
 }
 
 // ScanReadingAgain asks, as Scan does, for a scan of every root of a library that reads every file
@@ -348,11 +359,11 @@ func (admin *Admin) ScanReadingAgain(ctx context.Context, libraryID int64, isDis
 	}
 	asked := 0
 	for _, root := range roots {
-		isAsked, err := admin.rescan(ctx, root, readEverythingAgain(), isDiscarding)
+		answer, err := admin.rescan(ctx, root, readEverythingAgain(), isDiscarding)
 		if err != nil {
 			return asked, err
 		}
-		if isAsked {
+		if answer == rescanAsked {
 			asked++
 		}
 	}
@@ -412,7 +423,8 @@ func (admin *Admin) ApproveRemovals(ctx context.Context, libraryID int64, nodeNa
 	if err != nil {
 		return false, fmt.Errorf("approve %s's removals: %w", path, err)
 	}
-	return admin.rescan(ctx, root, nil, false)
+	answer, err := admin.rescan(ctx, root, nil, false)
+	return answer == rescanAsked, err
 }
 
 // ForgetMount is the admin saying a disk missing from a mount point inside a root is gone for
@@ -454,7 +466,8 @@ func (admin *Admin) ForgetMount(ctx context.Context, libraryID int64, nodeName, 
 	if err != nil {
 		return false, fmt.Errorf("forget %s: %w", mountPath, err)
 	}
-	return admin.rescan(ctx, root, nil, false)
+	answer, err := admin.rescan(ctx, root, nil, false)
+	return answer == rescanAsked, err
 }
 
 // libraryRoots are a live library's roots with their states.
@@ -519,16 +532,34 @@ func (admin *Admin) libraryNodeIDByName(ctx context.Context, libraryID int64, no
 	return 0, fmt.Errorf("node %s: %w", nodeName, ErrNoSuchRoot)
 }
 
-// rescan asks for a root's scan, if its node is connected, and reports whether it did: one reading
-// again what readAgain names, and, isDiscarding, throwing out everything made of it (D535 §6).
+// rescanAnswer is what a person's ask for a root's scan came to (rescan).
+type rescanAnswer int
+
+const (
+	rescanNodeAway rescanAnswer = iota // its node is not connected: it scans on the node's hello
+	rescanAsked                        // its node was asked
+	rescanNotGiven                     // its node was not given the folder (notGivenFolders)
+)
+
+// rescan asks for a root's scan, if its node is connected and was given the folder, and says which:
+// one reading again what readAgain names, and, isDiscarding, throwing out everything made of it (D535
+// §6). A folder its node was not given is skipped, as the schedule skips it (ScanSchedule.QueueDue):
+// the node could only refuse its listing, warned of by the node and failed as a job, where the
+// folder's warning sign already says it (D241 §2; the owner, 2026-12-07).
 func (admin *Admin) rescan(
 	ctx context.Context, root sqlcgen.ListLibraryRootStatesRow, readAgain ReadAgain, isDiscarding bool,
-) (bool, error) {
+) (rescanAnswer, error) {
+	notGiven, err := notGivenFolders(ctx, admin.database.Read())
+	if err != nil {
+		return rescanNodeAway, err
+	}
+	if notGiven[ScanRoot{NodeID: root.NodeID, RootPath: root.RootPath}] {
+		return rescanNotGiven, nil
+	}
 	nodeID, _, connected := admin.nodes.ConnectedNodeRoots(ctx, root.NodeName)
 	if !connected || nodeID != root.NodeID {
-		return false, nil
+		return rescanNodeAway, nil
 	}
-	var err error
 	switch {
 	case len(readAgain) > 0 && isDiscarding:
 		err = admin.scans.RequestDiscarding(ctx, nodeID, root.RootPath, wholeRoot, readAgain,
@@ -540,7 +571,7 @@ func (admin *Admin) rescan(
 		err = admin.scans.Request(ctx, nodeID, root.RootPath, jobs.PriorityPersonsRequest)
 	}
 	if err != nil {
-		return false, err
+		return rescanNodeAway, err
 	}
-	return true, nil
+	return rescanAsked, nil
 }
