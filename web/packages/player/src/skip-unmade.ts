@@ -61,7 +61,9 @@ export interface SkippedStretch {
 
 /**
  * The longest stretch stepped over: the owner's cap (2026-11-03, agreeing to the lead's proposal),
- * past which the playback ends as one that cannot go on.
+ * past which the playback ends as one that cannot go on. The server's start steps over no more
+ * (the owner, 2026-12-07: "Stop skipping at 120s"): both are pinned to
+ * internal/core/chunks/testdata/skip-unmade.json (skip-unmade-cap.test.ts).
  */
 export const skipsAtMostMs = 120_000;
 

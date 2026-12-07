@@ -24169,6 +24169,21 @@ Resolved in the build, where the decision left it open (say if any should go oth
 - 5: web/apps/web/src/cast-receiver.test.tsx ("plays as the device plays a film alone while its roster says it leads"), TestHub_ACommandOfAnotherDeviceStandsForTheLeaderToCarryItOut; VQ101
 - 6: TestHub_AFilmPutOnStandsForItsLeaderAloneAndPlaysAsTheLeaderPlays (no lead, the guest loading), TestHub_AGroupWithNoLeaderPlaysAtOnceFromWhereItStands, web/packages/sdk/src/together-leader.test.ts ("plays the film it put on as soon as the group stands for it", "is held where the group stands for its leader, plays at once as the leader plays"); VQ102
 
+**Amended 2026-12-07: bounds on a device's text count characters, not bytes, on both sides**
+(the owner, 2026-12-07: "For text, restrict on characters not bytes. If you need an absolute limit
+somewhere, make it big enough for a reasonable amount of encoding bloat"). The hub's bounds on a
+playback's track languages and titles, its subtitle keys and labels, a diagnosis note's texts and a
+device's client script counted bytes, so a title in Chinese or an emoji was refused at a quarter or
+a third of its bound, and the whole playback dropped. They count characters through one Go helper,
+`internal/platform/chars`, and every page, the cast receiver's too, cuts to them through its sdk
+twin, `characters.ts`, which never splits a surrogate pair, before it sends: a long title is cut,
+and a playback keeps its first 64 tracks and subtitles. One vector file
+(`internal/platform/chars/testdata/characters.json`) holds the counts and cuts both sides test, and
+one (`internal/core/together/testdata/text-bounds.json`) the bounds. A message over WebSocket may be
+256 KiB, from 64 KiB, so a playback at every bound in four-byte characters, some 130 KB, fits
+(TestTogetherMessage_APlaybackAtEveryBoundFitsInOneMessage); the data channel's 64 KiB is the
+browser's and is not raised (research: go-ts-twin-rules-2026-12-07.md).
+
 ## D372 — A session's lead passes to its longest-present player while the host's screen is gone, and a person is in one session at most
 
 **Decided** (2026-10-28), by the project owner, amending D371 the day it was built, before any device
@@ -29612,6 +29627,15 @@ and the player stepped over the whole film.
 **Proven by:**
 - 1: TestMake_ACopiedPictureOfAnAVIIndexingEveryFrameAKeyframeStartsAtItsKeyframe (internal/node/chunks/avi_integration_test.go); file 17099 played as a copy on staging (the owner, 2026-11-16, "it plays now")
 - 2: TestStartOnLadder_APictureWhoseCopyCannotBeMadeStartsAtItsTwin (internal/core/chunks), web/packages/player/src/skip-unmade.test.ts
+
+**Amended 2026-12-07: a start steps over at most 120 s of chunks given up, as its player does**
+(the owner, 2026-12-07: "Stop skipping at 120s"). A start whose chunks from where it begins were
+given up was wanted from the first after them however far, to the film's end; its player stops past
+120 s of chunks not made (skip-unmade.ts's `skipsAtMostMs`). Past the same 120 s the start is now
+refused, `ErrCannotBeMade`, the refusal it met with every chunk given up. Both caps are pinned to one
+file, `internal/core/chunks/testdata/skip-unmade.json`, by
+TestStartOnLadder_AStartSkipsAtMostWhatItsPlayerSkips and the player's skip-unmade-cap.test.ts
+(research: go-ts-twin-rules-2026-12-07.md).
 
 ## D501 — A film started below the original its person chose moves up once, after a minute of the link at 1.3 times the file, and says so in ⋯
 

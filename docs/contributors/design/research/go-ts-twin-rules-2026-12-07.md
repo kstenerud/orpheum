@@ -5,7 +5,11 @@
 # Go and TypeScript Twin Rules
 
 - **Status:** PROPOSED — 2026-12-07. Read from the code on that day; nothing is built, and no
-  step starts before the owner's go.
+  step starts before the owner's go. **Built 2026-12-07, on the owner's word:** text bounds count
+  characters on both sides, through `internal/platform/chars` and the sdk's `characters.ts`, with
+  shared vectors and bounds files, and the WebSocket message cap is 256 KiB (D371, amended); the
+  server's start steps over at most 120 s of chunks given up, the cap read from one file with the
+  player (D500, amended).
 - **Inventory:** [research-inventory-2026-12-07.md](research-inventory-2026-12-07.md) R8.
   **R7 is not covered here:** all five of its parts are about where a start begins, which another
   agent is working on.

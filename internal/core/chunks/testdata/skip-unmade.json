@@ -1,0 +1,10 @@
+{
+  "about": "The longest stretch of chunks not made a playback steps over, the owner's cap (2026-11-03), past which it stops as one that cannot go on; the server's start keeps to it too (the owner, 2026-12-07: \"Stop skipping at 120s\"). web/packages/player's skip-unmade.test.ts pins its skipsAtMostMs to it, and internal/core/chunks' skip_unmade_test.go pins the start's skipUnmadeMostMs to it and gives up so many of the test film's 10 s chunks from where its start is, the start stepping over them or refused.",
+  "skipsAtMostMs": 120000,
+  "stretches": [
+    { "name": "two chunks given up", "givenUp": 2, "stops": false },
+    { "name": "just short of the cap", "givenUp": 11, "stops": false },
+    { "name": "at the cap", "givenUp": 12, "stops": false },
+    { "name": "one chunk past the cap", "givenUp": 13, "stops": true }
+  ]
+}

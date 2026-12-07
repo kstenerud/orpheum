@@ -178,19 +178,28 @@ type chosenPicture struct {
 	expectedSpeedFrom    SpeedFrom
 }
 
+// skipUnmadeMostMs is the longest stretch of chunks given up on a start steps over, from the first's
+// start to the last's end: the cap its player steps over no more than (web/packages/player's
+// skipsAtMostMs; the owner, 2026-12-07: "Stop skipping at 120s"). Both are pinned to
+// testdata/skip-unmade.json, so one changed alone fails a test.
+const skipUnmadeMostMs = 120_000
+
 // startAt starts the runs of the chosen picture of the film's and the playback's starting sound from
 // its chunk, and returns the offer of the picture. A chunk of the picture given up on (givenUp) is
 // stepped over, as its player steps over it once playing (web/packages/player's skip-unmade.ts): the
 // runs start, and the playback is wanted from (FromMs), the first chunk from there not given up on
 // (notGivenUpFrom), so the player, refused the chunks before it, plays on from one being made. Before,
 // a picture encoded whose chunk 0 was given up refused every new start of its film, a 500 (staging,
-// 2026-11-16; the owner, 2026-11-18: "skip it"). With every chunk from there given up, the start is
-// refused as its player would be, ErrCannotBeMade.
+// 2026-11-16; the owner, 2026-11-18: "skip it"). With every chunk from there given up, or more
+// than skipUnmadeMostMs of them, the start is refused as its player would be, ErrCannotBeMade.
 func (service *Service) startAt(
 	ctx context.Context, playback Playback, film cutFilm, offered offer, chosen chosenPicture,
 ) (Offer, error) {
 	picture := chosen.stream
 	chunk := service.runs.notGivenUpFrom(film.storeDir(picture), chosen.chunk)
+	if film.grid.StartsMs[chunk]-film.grid.StartsMs[chosen.chunk] > skipUnmadeMostMs {
+		chunk = chosen.chunk // given up on, so ensure refuses it
+	}
 	// A stall asks for its quality again, a new try, though a run of it was evicted (D250 §6).
 	service.runs.unevict(film.storeDir(picture))
 	if err := service.ensure(ctx, ensuring{

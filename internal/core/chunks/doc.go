@@ -374,8 +374,12 @@
 //     TestWant_AnInitAskedForFromAChunkGivenUpOnStartsTheRunAfterIt. Nor is a playback's start: one
 //     at a chunk of its picture given up on starts its runs, and is wanted from, the first chunk after
 //     it that is not, as its player steps over the chunks refused (the owner, 2026-11-18: "skip it");
-//     with every chunk from there given up, it is refused, ErrCannotBeMade, which the API answers as
-//     the chunk's refusal. Enforced by TestStartOnLadder_AStartSkipsTheChunksOfItsPictureGivenUpOn,
+//     with every chunk from there given up, or more than 120 s of them, the cap its player steps
+//     over (the owner, 2026-12-07: "Stop skipping at 120s"), it is refused, ErrCannotBeMade, which
+//     the API answers as the chunk's refusal. Enforced by
+//     TestStartOnLadder_AStartSkipsAtMostWhatItsPlayerSkips (testdata/skip-unmade.json, which the
+//     player's skip-unmade.test.ts reads too),
+//     TestStartOnLadder_AStartSkipsTheChunksOfItsPictureGivenUpOn,
 //     TestStartOnLadder_AStartWhoseEveryChunkAheadIsGivenUpCannotBeMade and
 //     TestPlayback_AStartWithEveryChunkGivenUpCannotBeConverted (internal/core/api). A
 //     track whose copy is so given up on is offered no more copied meanwhile: a playback started anew
