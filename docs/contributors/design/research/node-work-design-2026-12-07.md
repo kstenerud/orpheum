@@ -178,7 +178,9 @@ Each is verified by reading the code unless marked. None was reproduced by a run
 - **D11 (question, not a defect).** Work lost to a node's restart costs an attempt (D248,
   `UnansweredOutcome`, `exchange.go:183`); a node that restarts five times in a day fails a
   file's job. The queued-db-performance notes list "never count lost work against a film, stop
-  retrying after repeated losses and show it on System" as for later. Q4 asks.
+  retrying after repeated losses and show it on System" as for later. Q4 asks. **Answered and
+  built (the owner, 2026-12-07):** a loss costs no attempt and five in a row give the job up, shown
+  on System, recorded as [D640](../../decisions/working-notes.md#d640--work-a-node-lost-costs-no-attempt-and-five-losses-in-a-row-give-the-job-up-shown-on-system).
 
 ## 3. The target (candidate A)
 
@@ -389,6 +391,8 @@ None is built without the owner's word; each is its own commit, red-on-revert.
 4. **Work lost to a node restart:** keep counting it as an attempt (D248), or count no attempt and
    give up only after N losses in a row, shown on System (the "for later" list)? This decides
    whether B is ever needed. Recommend: no attempt, a run-of-losses limit, shown on System.
+   **Answered (the owner, 2026-12-07):** "Work lost to a node restart counts no attempt, and is
+   given up only after several losses in a row, shown on System." Built as D640, five in a row.
 5. **The one-hour memory of a cancelled run** (`cancelledAtByJob`): may a core restart forget it
    (today's behaviour), or does it belong on the row?
 6. **Protocol bumps:** one bump for phases 4–6 together, or one per phase? Each bump means every

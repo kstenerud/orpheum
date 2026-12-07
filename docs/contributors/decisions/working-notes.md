@@ -35875,8 +35875,8 @@ package, limited by one table and measured in one unit.
 
 **Not built.**
 
-- **Work lost to a node restart still counts as an attempt** (D248 as it stands): the owner's answer
-  to Q4, no attempt and a run-of-losses limit shown on System, is not built.
+- Work lost to a node restart no longer counts as an attempt: the owner's answer to Q4 is built as
+  D640.
 - The jobs page's "Run again" (a design cycle). Its bar is shown for every job whose progress the
   queue keeps, and the queue keeps a job's given to a node as it keeps a running one's: until the
   day this was decided it kept a running row's alone, so no node job's fraction was shown
@@ -35917,10 +35917,14 @@ losses in a row, shown on System" (the owner).
    `TestJobStorage_CountsLossesInARowKeepsThemThroughAWaitAndEndsThemOnAnyOtherEnd`.
 3. **The fifth loss in a row gives the job up** as its own failure alone: never its item's, told as
    a failure of unknown cause (D511), its failure saying its node lost its work five times in a
-   row. A sweep queues it again as before. `TestResolve_TheFifthLossInARowFailsTheJobAsItsOwnAndNotItsItems`,
+   row. As every failure of unknown cause, its work is refused until the core starts again (D511
+   §3), when a sweep queues it again. `TestResolve_TheFifthLossInARowFailsTheJobAsItsOwnAndNotItsItems`,
    `TestRunDue_WorkLostCostsNoAttemptAndTheFifthLossInARowFailsTheJob`.
 4. **System shows it per node:** the node's work line says how many jobs were given up after that
    machine lost their work five times in a row, when any were, counted since the core started.
+   `TestExchanges_AJobGivenUpForLossesIsCountedForTheNodeThatLostIt`,
+   `TestSystem_ShowsHowManyJobsANodeLostTooOftenWereGivenUp`, and system-work.test.tsx's "says how
+   many jobs were given up after the machine lost their work too often".
 
 **The lead's details** (the owner chose the behaviour, not these): five as the number in a row
 (`LossesInARowGivenUp`, `TestLossesInARowGivenUp_IsFive`), the doubled delay, and the System count
