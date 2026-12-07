@@ -22067,6 +22067,17 @@ play is its own evidence of a person.
 constant, not a setting, until a device shows it wrong. The Diagnostics page, which two plans cited
 by this number, has no decision of its own; the citations are taken out.
 
+**Note (2026-12-07): Up next counts down while the film shows in picture-in-picture.** The owner's
+second round of answers ("Agreed", 2026-12-07,
+`design/plans/navigation-and-widgets-answers-2026-10-27.md`) amends §3 by the owner's word under §2:
+"If it's playing pip or the media controls are up, the user can see that they are up and decide
+what to do. Until they close those things, they are still interested". Up next's count stands only
+while nothing of the player shows: neither the tab nor the film shown beyond the page, in
+picture-in-picture, on an AirPlay receiver or in an iPhone's own full-screen player; with any of
+those up in a hidden tab it counts down and autoplays (`usePlayerSeen` in
+`web/apps/web/src/player-seen.ts`; `src/up-next-hidden.test.tsx`). The system's media controls a
+page cannot see, so a hidden tab showing only those still waits.
+
 ## D342 — API answers that carry no credential are gzipped; an answer that carries one never is
 
 **Decided** (2026-10-26), by the project owner, answering the 2026-10-25 audit's R1, whose API half

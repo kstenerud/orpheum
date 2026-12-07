@@ -35,7 +35,7 @@ import { useCommands } from "./input-layer.tsx";
 import { useAtTheEndWithNothingNext } from "./film-end.ts";
 import { useLatest } from "./latest.ts";
 import { OverTheFilm, PageControls } from "./page-controls.tsx";
-import { useShownWithin } from "./page-interest.ts";
+import { usePlayerSeen } from "./player-seen.ts";
 import { overlayUpClass, PlayUpwardContext } from "./play-up.tsx";
 import { isChromecastConnecting } from "./google-cast-connecting.ts";
 import { useVideoTarget, type SequenceMoves } from "./player-controls.tsx";
@@ -467,7 +467,12 @@ export function UpNextOffer(props: UpNextOfferParts): JSX.Element | null {
   useTellsShown(isShown, props.onShown);
   const playRef = useRef<HTMLButtonElement>(null);
   const isPressable = props.isPressable !== false;
-  const { isAsking, secondsLeft } = useAutoplay(isCounting, isPressable, props.onPlay);
+  const isPlayerSeen = usePlayerSeen(props.videoRef);
+  const { isAsking, secondsLeft } = useAutoplay(
+    { isCounting, isPlayerSeen },
+    isPressable,
+    props.onPlay,
+  );
   const isAnswered = isPressable && !isAsking;
   useChoiceOfPresses({
     isShown: isShown && isAnswered,
@@ -505,17 +510,18 @@ export function UpNextOffer(props: UpNextOfferParts): JSX.Element | null {
 }
 
 /**
- * Autoplay's count while isCounting, and onPlay once it runs out; where presses answer it, a run of
- * autoplays with none between asks "Still watching?" instead of counting (D339).
+ * Autoplay's count while isCounting, standing while nothing of the player is seen (isPlayerSeen),
+ * and onPlay once it runs out; where presses answer it, a run of autoplays with none between asks
+ * "Still watching?" instead of counting (D339).
  */
 function useAutoplay(
-  isCounting: boolean,
+  { isCounting, isPlayerSeen }: { readonly isCounting: boolean; readonly isPlayerSeen: boolean },
   isPressable: boolean,
   onPlay: () => void,
 ): { readonly isAsking: boolean; readonly secondsLeft: number } {
   useAnyPressForgetsAutoplays();
   const isAsking = useIsAskingStillWatching(isCounting && isPressable);
-  const secondsLeft = useCountdown(isCounting && !isAsking, () => {
+  const secondsLeft = useCountdown(isCounting && !isAsking, isPlayerSeen, () => {
     if (isPressable) {
       noteAutoplayed();
     }
@@ -602,11 +608,13 @@ function useChoiceOfPresses(parts: {
 
 /**
  * The seconds autoplay has left while isCounting, one less each second from upNextCountdownMs, and
- * onPlay once they run out. The count stands while the tab is hidden, and runs on from where it
- * stood as the tab shows: nothing autoplays for a person not there, a film playing on hidden in
- * picture-in-picture included (D341 §3). A count started again starts from the top.
+ * onPlay once they run out. The count stands while nothing of the player is seen (isSeen: neither
+ * the tab nor the film in picture-in-picture or elsewhere beyond the page), and runs on from where it
+ * stood as it is seen again: nothing autoplays for a person not there, while one who sees the film
+ * playing on in picture-in-picture can still decide (D341 §3, amended 2026-12-07). A count started
+ * again starts from the top.
  */
-function useCountdown(isCounting: boolean, onPlay: () => void): number {
+function useCountdown(isCounting: boolean, isSeen: boolean, onPlay: () => void): number {
   const allSeconds = Math.round(upNextCountdownMs / 1000);
   const [secondsLeft, setSecondsLeft] = useState(allSeconds);
   // A count started again starts from the top: adjusted as it renders.
@@ -615,8 +623,7 @@ function useCountdown(isCounting: boolean, onPlay: () => void): number {
     setWasCounting(isCounting);
     setSecondsLeft(allSeconds);
   }
-  const isTabShown = useShownWithin(0);
-  const isRunning = isCounting && isTabShown;
+  const isRunning = isCounting && isSeen;
   const onPlayRef = useLatest(onPlay);
   const secondsLeftRef = useLatest(secondsLeft);
   useEffect(() => {

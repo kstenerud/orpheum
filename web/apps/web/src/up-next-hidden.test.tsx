@@ -132,19 +132,48 @@ describe("Up next in a hidden tab (D341 §3)", () => {
     expect(played).toBe(1);
   });
 
-  it("waits too where the film played on hidden in picture-in-picture", async () => {
-    const video = endedVideo();
+  /** Puts video in picture-in-picture, as the browser does, or takes it out (undefined). */
+  function showInPictureInPicture(video: HTMLVideoElement | undefined): void {
+    if (video === undefined) {
+      Reflect.deleteProperty(document, "pictureInPictureElement");
+      return;
+    }
     Object.defineProperty(document, "pictureInPictureElement", {
       value: video,
       configurable: true,
     });
+  }
+
+  it("counts down and plays where the film plays on hidden in picture-in-picture", async () => {
+    const video = endedVideo();
+    showInPictureInPicture(video);
     try {
       show = hide();
       await offerOver(video);
+      waitMs(upNextCountdownMs);
+      expect(played).toBe(1);
+    } finally {
+      showInPictureInPicture(undefined);
+    }
+  });
+
+  it("stands as picture-in-picture closes in a hidden tab, nothing of the player left", async () => {
+    const video = endedVideo();
+    showInPictureInPicture(video);
+    try {
+      show = hide();
+      const page = await offerOver(video);
+      waitMs(3000);
+      expect(page.textContent).toContain("Plays in 7 s");
+      showInPictureInPicture(undefined);
+      act(() => {
+        video.dispatchEvent(new Event("leavepictureinpicture"));
+      });
       waitMs(10 * upNextCountdownMs);
       expect(played).toBe(0);
+      expect(page.textContent).toContain("Plays in 7 s");
     } finally {
-      Reflect.deleteProperty(document, "pictureInPictureElement");
+      showInPictureInPicture(undefined);
     }
   });
 });
