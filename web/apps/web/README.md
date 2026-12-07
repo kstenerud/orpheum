@@ -1432,6 +1432,8 @@ The web client: the browser and phone interface, served embedded by the core. MP
 [D246](../../../docs/contributors/decisions/working-notes.md), [D336](../../../docs/contributors/decisions/working-notes.md);
 [web-client.md](../../../docs/contributors/design/plans/web-client.md);
 [standards/typescript.md](../../../docs/contributors/standards/typescript.md);
+for state that outlives a render (a module's variable, a storage key, a cache, a context),
+[standards/page-state.md](../../../docs/contributors/standards/page-state.md);
 for anything a person sees, [standards/ui.md](../../../docs/contributors/standards/ui.md) and the
 [interface principles](../../../docs/contributors/principles/README.md#interface) (D538).
 
