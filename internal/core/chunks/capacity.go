@@ -184,6 +184,23 @@ func (service *Service) keepRunsFast(ctx context.Context, nodeID int64) error {
 		return nil
 	}
 	victim := evictee(running)
+	// The cut is asked first: progress is taken for each run at once, and another watch on this node
+	// may have given room since this one read it; the exchanges check and mark at once, and a cut
+	// refused is no cut, its run untouched (node-work-design-2026-12-07 phase 4).
+	isCut, err := service.preemptions.CancelForRoom(ctx, nodeID, victim.jobID, timing.speedWindow)
+	if !isCut {
+		return err
+	}
+	service.forgetCut(ctx, nodeID, victim, running, slowestPercent, now)
+	return err
+}
+
+// forgetCut forgets victim, a run of running on nodeID cut at now for being slower than
+// slowestPercent of playback, and says why it was: the oldest no player wants, dropped; or the newest,
+// its players moved down a quality and it dropped, or, when one cannot move, evicted.
+func (service *Service) forgetCut(
+	ctx context.Context, nodeID int64, victim runningRun, running []runningRun, slowestPercent int64, now time.Time,
+) {
 	speeds := make([]string, 0, len(running))
 	for _, each := range running {
 		speeds = append(speeds, fmt.Sprintf("%s@%d:%.2f", each.dir, each.first, each.speed))
@@ -199,7 +216,7 @@ func (service *Service) keepRunsFast(ctx context.Context, nodeID int64) error {
 			slogx.EventKey, "chunkRunCancelledTooSlow", "nodeId", nodeID, "storeDir", victim.dir,
 			"firstChunk", victim.first, "lastChunk", victim.last, "slowestPercent", slowestPercent,
 			"runSpeeds", speeds)
-		return service.preemptions.CancelForRoom(ctx, nodeID, victim.jobID)
+		return
 	}
 	if service.isMovedOff(victim) {
 		service.runs.drop(victim.dir, victim.first)
@@ -208,14 +225,13 @@ func (service *Service) keepRunsFast(ctx context.Context, nodeID int64) error {
 			slogx.EventKey, "chunkRunPlayersMovedDown", "nodeId", nodeID, "storeDir", victim.dir,
 			"firstChunk", victim.first, "lastChunk", victim.last, "slowestPercent", slowestPercent,
 			"runSpeeds", speeds)
-		return service.preemptions.CancelForRoom(ctx, nodeID, victim.jobID)
+		return
 	}
 	service.runs.evict(victim.dir, victim.first, now)
 	service.logger.WarnContext(ctx, "evicted a run of chunks: its node could not keep every run faster than playback",
 		slogx.EventKey, "chunkRunEvictedTooSlow",
 		"nodeId", nodeID, "storeDir", victim.dir, "firstChunk", victim.first, "lastChunk", victim.last,
 		"wasInUse", victim.isInUse, "slowestPercent", slowestPercent, "runSpeeds", speeds)
-	return service.preemptions.CancelForRoom(ctx, nodeID, victim.jobID)
 }
 
 // holdBackFor holds back the node's other work, for a speed window from now, when a run players

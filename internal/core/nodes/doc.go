@@ -264,7 +264,12 @@
 //     held-until per node and reason, HoldBackFor and HoldBackToMeasure, D324 §5, D572) and cancel
 //     for room (CancelForRoom, D250 §6), which internal/core/chunks asks for and never makes through
 //     the queue itself. When each node last gave room, by a cancel or a hold that paused work, is
-//     kept here (LastRoomGivenOn, LastHeldBackOn). TestArch_OnlyNodesPreemptsNodeWork.
+//     kept here (LastRoomGivenOn, LastHeldBackOn). TestArch_OnlyNodesPreemptsNodeWork. A cancel for
+//     room within its settling of the node's last room given is refused, the check and the mark one
+//     step, so two preemptions judged at once on one node do one thing:
+//     TestCancelForRoom_TwoAtOnceOnOneNodeCancelOneJob,
+//     TestCancelForRoom_IsRefusedWhileAHoldThatPausedWorkSettles and, in internal/core/chunks,
+//     TestKeepRunsFast_ARunWhoseCutIsRefusedIsLeftRunning.
 //
 //   - A job no one waits for any more is told to its node at its new priority, no longer
 //     play-driven (D234 §3). TestReprioritize_TellsTheNodeHoldingAJobsAttemptItsNewPriority.

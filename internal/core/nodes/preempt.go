@@ -57,23 +57,29 @@ type roomGiven struct {
 }
 
 // CancelForRoom cancels the job of an attempt nodeID holds, so the node's other runs keep faster than
-// playback (D250 §6), and marks the node as having given room at now (LastRoomGivenOn). A job no
-// longer open, ended as its kind looked, has nothing left to cancel and is no error: its run is cut
-// all the same (the queue audit, 2026-11-23).
-func (all *Exchanges) CancelForRoom(ctx context.Context, nodeID, jobID int64) error {
+// playback (D250 §6), and marks the node as having given room at now (LastRoomGivenOn). The node is
+// left settling to settle after its last room given, a cancel's or a hold's: within it the cancel is
+// refused, false, and nothing done, so two preemptions judged at once on one node's progress do one
+// thing; the check and the mark are one step. A job no longer open, ended as its kind looked, has
+// nothing left to cancel and is no error: its run is cut all the same (the queue audit, 2026-11-23).
+func (all *Exchanges) CancelForRoom(ctx context.Context, nodeID, jobID int64, settling time.Duration) (bool, error) {
 	now := all.clock.Now()
 	all.mutex.Lock()
 	given := all.roomGiven[nodeID]
+	if !given.at.IsZero() && now.Sub(given.at) < settling {
+		all.mutex.Unlock()
+		return false, nil
+	}
 	given.at = now
 	all.roomGiven[nodeID] = given
 	all.mutex.Unlock()
 	if all.jobs == nil {
-		return fmt.Errorf("cancel job %d for room on node %d: %w", jobID, nodeID, errCancelsNoJob)
+		return true, fmt.Errorf("cancel job %d for room on node %d: %w", jobID, nodeID, errCancelsNoJob)
 	}
 	if err := all.jobs.Cancel(ctx, jobID); err != nil && !errors.Is(err, jobs.ErrNotOpen) {
-		return fmt.Errorf("cancel job %d for room on node %d: %w", jobID, nodeID, err)
+		return true, fmt.Errorf("cancel job %d for room on node %d: %w", jobID, nodeID, err)
 	}
-	return nil
+	return true, nil
 }
 
 // LastRoomGivenOn is when nodeID last gave room: a job cancelled for room (CancelForRoom), or its work

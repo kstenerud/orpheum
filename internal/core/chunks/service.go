@@ -116,13 +116,14 @@ type Parts struct {
 // playback (D324 §5, D582 §4), reporting how many attempts it holds there to pause; HoldBackToMeasure
 // while a played run's speed window is made (D572), a hold EndHoldToMeasure lifts as soon as it is
 // (D573). CancelForRoom cancels a run's job so its node's other runs keep faster than playback (D250
-// §6). LastRoomGivenOn and LastHeldBackOn are when the node last gave room, either way, and last was
-// held back, which the watch leaves it to settle after.
+// §6), unless the node gave room within settling, a check and mark made at once. LastRoomGivenOn and
+// LastHeldBackOn are when the node last gave room, either way, and last was held back, which the watch
+// leaves it to settle after.
 type Preemptions interface {
 	HoldBackFor(ctx context.Context, nodeID int64, until time.Time) int
 	HoldBackToMeasure(ctx context.Context, nodeID int64, until time.Time) int
 	EndHoldToMeasure(ctx context.Context, nodeID int64)
-	CancelForRoom(ctx context.Context, nodeID, jobID int64) error
+	CancelForRoom(ctx context.Context, nodeID, jobID int64, settling time.Duration) (bool, error)
 	LastRoomGivenOn(nodeID int64) time.Time
 	LastHeldBackOn(nodeID int64) time.Time
 }
