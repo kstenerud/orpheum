@@ -68,13 +68,13 @@ function tellPlayerFailed(
 /**
  * What the receiver's regular cast does with the core's answers and at its film's end
  * (playback-assembled-once.md §4 and §7), as the Play page does: it stops at the admin's stop (B1),
- * asks again for a playback the core lost, where it plays (B5), and lets go of its playback as it
- * goes (D258 §2, D309 §7).
+ * asks again for a playback the core lost, where it plays (B5), says what it wants of the chunks as
+ * it pauses, plays and seeks (B6, D309), and lets go of its playback as it goes (D258 §2, D309 §7).
  */
 export const castRules: PlaybackRules = {
   shouldReopenWhenGone: true,
   shouldObeyStop: true,
-  shouldSendInterest: false,
+  shouldSendInterest: true,
   shouldLetGoAtEnd: true,
 };
 

@@ -35,19 +35,26 @@ function playingVideo(): { readonly video: HTMLVideoElement; readonly pauses: ()
   return { video, pauses: () => pauses };
 }
 
+/** What a request's JSON body says of key, where it says it. */
+function said(body: unknown, key: string): unknown {
+  return typeof body === "object" && body !== null ? Reflect.get(body, key) : undefined;
+}
+
 /**
  * A receiver playing cast 1's film 7, the core answering its first report with firstAnswer and every
- * later one with none: each playback asked for, by its cause, what it noted, its video's pauses, the
- * video, and its stop.
+ * later one with none: each playback asked for, by its cause, what it said it wants of the chunks,
+ * what it noted, its video's pauses, the video, and its stop.
  */
 function receivingFilm7(firstAnswer: () => Response): {
   readonly causes: string[];
+  readonly wants: string[];
   readonly notes: string[];
   readonly pauses: () => number;
   readonly video: HTMLVideoElement;
   readonly stop: () => void;
 } {
   const causes: string[] = [];
+  const wants: string[] = [];
   const notes: string[] = [];
   let reports = 0;
   let decisions = 0;
@@ -57,9 +64,7 @@ function receivingFilm7(firstAnswer: () => Response): {
     fetch: async (request) => {
       const url = new URL(request.url);
       if (request.method === "POST" && url.pathname.endsWith("/playback")) {
-        const body: unknown = await request.json();
-        const cause: unknown =
-          typeof body === "object" && body !== null ? Reflect.get(body, "cause") : undefined;
+        const cause = said(await request.json(), "cause");
         causes.push(typeof cause === "string" ? cause : "");
         decisions += 1;
         return Response.json({
@@ -67,6 +72,10 @@ function receivingFilm7(firstAnswer: () => Response): {
           resumePositionMs: 0,
           mediaToken: `media-7-${String(decisions)}`,
         });
+      }
+      if (url.pathname.endsWith("/wants")) {
+        const isPaused = said(await request.json(), "isPaused") === true;
+        wants.push(`${url.pathname.split("/").at(-2) ?? ""} ${isPaused ? "paused" : "playing"}`);
       }
       if (url.pathname.endsWith("/report")) {
         reports += 1;
@@ -106,7 +115,7 @@ function receivingFilm7(firstAnswer: () => Response): {
   const [live] = sockets;
   live?.onOpen();
   live?.onMessage(receiveFilm7);
-  return { causes, notes, pauses, video, stop };
+  return { causes, wants, notes, pauses, video, stop };
 }
 
 /** The film starts on the video once its playback is decided: its start reported at once. */
@@ -142,6 +151,15 @@ describe("a Chromecast's regular cast doing what the core's answers ask, as the 
     // Where its reports last said it was, as the Play page reopens.
     expect(receiver.notes).toContain("file 7's playback was lost: asking again at 60.0 s");
     expect(receiver.pauses()).toBe(0);
+    receiver.stop();
+  });
+
+  it("says what it wants of its film's chunks as it plays and pauses, so the core makes only that (B6, D309)", async () => {
+    const receiver = receivingFilm7(() => Response.json({}));
+    await startsPlaying(receiver);
+    await expect.poll(() => receiver.wants).toEqual(["media-7-1 playing"]);
+    receiver.video.dispatchEvent(new Event("pause"));
+    await expect.poll(() => receiver.wants).toEqual(["media-7-1 playing", "media-7-1 paused"]);
     receiver.stop();
   });
 });
