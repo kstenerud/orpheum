@@ -6753,3 +6753,14 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   2.8 s before D637), the longest frame 751, 934 and 667 ms; the same card's node, focus on it and
   the scroll (45) kept each time. Both steps were deployed together, so their shares are not told
   apart. The cards off a row's side come next and are judged against these numbers.
+- **Found by the page-state research (2026-12-07,
+  [page-state-lifetimes](../research/page-state-lifetimes-2026-12-07.md),
+  [hidden-tab-interest](../research/hidden-tab-interest-2026-12-07.md)); proposed to the owner, not
+  started:** (1) the learnt picture limit's key (D494) is not in `clientKeys`, so each client start
+  deletes it and the limit is learnt again; (2) three tab caches (titles with resume places, series,
+  kept lists) are not forgotten at sign-out, so a second account in the same tab sees the first's
+  until each read answers; (3) the library folders list passes its resume place as a place picked;
+  (4) `paused=1` without `at` opens playing; (5) the walk's `isDrawn` counts a kept page's hidden
+  elements as drawn; (6) Play's code failing to load replaces the kept page with the error note;
+  (7) Up next counts down in a hidden tab; (8) "D341" is cited for the Diagnostics page in two
+  places though it is reserved for a hidden page's interest.

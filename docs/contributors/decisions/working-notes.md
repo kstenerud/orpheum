@@ -35478,6 +35478,11 @@ ask as a place picked. A take-back whose cast had moved on to another episode op
 Play page by its address, which says nothing of a take-back, and asks as a place picked too
 (`usePlaysHere`). Verified by VQ479.
 
+**Note (2026-12-07, later): the other episode's take-back stays as it is.** The owner: "That's fine.
+All that matters is not jumping forward and losing footage, and being performant. If there's a bit
+of a repeat (say up to 3s) it's fine." So a start may repeat up to about 3 s and must never begin
+ahead of where the person was; no field is added to the route for it.
+
 ## D634 — A Chrome Cast session of no cast the server knows is ended once the server says so
 
 **Date:** 2026-12-07. **Status:** decided by the owner (2026-12-07, "agreed", to the lead's
