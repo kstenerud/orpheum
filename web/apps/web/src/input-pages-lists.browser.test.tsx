@@ -106,7 +106,8 @@ describe.each(screens)("the pages by a remote's keys, on $name", ({ width, heigh
     document.body.prepend(above);
     try {
       walking = await mountApp(walkServices(aLibrary, "/browse?library=1"));
-      await drawn(".poster-grid a");
+      // The grid is below the fold here, so not laid out yet: the tools above it say the list came.
+      await drawn("main .list-criteria__button");
       const button = criteriaButton();
       if (button === undefined) {
         throw new Error("the library's page draws no Sort and filter");
