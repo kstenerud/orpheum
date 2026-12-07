@@ -51,6 +51,9 @@
 //     TestInterest_ARunOfAQualityThePlayerLeftStops,
 //     TestInterest_APlayersWordOfAStepDownStartsThatQualitysRun and
 //     TestInterest_APausedPlayersSoughtAskBehindWhereItPausedStartsARunThere (internal/core/api).
+//     A paused player's ask not sought, for a chunk behind where its stream is wanted from, moves
+//     that stream back to it; one at or ahead of it moves nothing (D632).
+//     TestInterest_APausedPlayersAskBehindWhereItPausedStartsARunThere (internal/core/api).
 //
 //   - Each chunk store a player asked for is kept at the highest tier any playback gives it, by
 //     where its player stands and how long since it was heard (D309 §8), and every answer to a node's

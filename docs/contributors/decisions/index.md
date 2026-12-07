@@ -392,7 +392,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D384](working-notes.md#d384--a-cast-that-ends-sends-its-receiver-home-and-the-page-cast-from-stays-the-page-it-was) A cast that ends sends its receiver home, and the page cast from stays the page it was — *revisited by D422, D446*
 - [D385](working-notes.md#d385--a-receiver-that-takes-control-back-ends-the-cast-it-goes-home-and-the-sender-plays-on-from-where-it-stood) A receiver that takes control back ends the cast: it goes home, and the sender plays on from where it stood — *revisited by D386, D445*
 - [D386](working-notes.md#d386--a-device-receiving-a-cast-is-no-one-elses-cast-target-and-a-cast-the-server-no-longer-knows-sends-its-page-home) A device receiving a cast is no one else's cast target, and a cast the server no longer knows sends its page home — *revisited by D552*
-- [D387](working-notes.md#d387--a-paused-players-ask-for-a-chunk-where-a-seek-took-it-moves-where-it-wants-from) A paused player's ask for a chunk where a seek took it moves where it wants from
+- [D387](working-notes.md#d387--a-paused-players-ask-for-a-chunk-where-a-seek-took-it-moves-where-it-wants-from) A paused player's ask for a chunk where a seek took it moves where it wants from — *revisited by D632*
 - [D388](working-notes.md#d388--a-device-is-cast-to-or-it-is-not-the-remote-offers-no-play-on-this-device-instead) A device is cast to or it is not: the remote offers no "Play on this device instead"
 - [D389](working-notes.md#d389--a-watch-together-sessions-end-ends-its-members-casts-each-receiver-goes-home) A Watch Together session's end ends its members' casts: each receiver goes home — *revisited by D555*
 - [D390](working-notes.md#d390--the-services-addresses-the-app-and-account-on-orpheumcc-the-api-unmoved-staging-on-orpheumdev-the-website-on-orpheummov) The service's addresses: the app and account on orpheum.cc, the API unmoved, staging on orpheum.dev, the website on orpheum.mov — *revisited by D391*
@@ -637,6 +637,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D629](working-notes.md#d629--a-picture-the-browser-refused-to-append-is-reported-as-one-given-up) A picture the browser refused to append is reported as one given up
 - [D630](working-notes.md#d630--a-pause-or-a-play-in-a-session-is-its-persons-only-when-its-person-made-it) A pause or a play in a session is its person's only when its person made it
 - [D631](working-notes.md#d631--a-viewers-start-asks-ahead-by-what-its-devices-last-starts-needed) A viewer's start asks ahead by what its device's last starts needed
+- [D632](working-notes.md#d632--a-paused-players-ask-for-a-chunk-behind-its-place-moves-its-stream-back-there) A paused player's ask for a chunk behind its place moves its stream back there
 
 ## Archived
 

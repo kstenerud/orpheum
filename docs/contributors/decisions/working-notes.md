@@ -24967,7 +24967,8 @@ it loaded. Device check: VQ142.
 ## D387 — A paused player's ask for a chunk where a seek took it moves where it wants from
 
 **Decided** (2026-10-30), by the lead as a fix the owner was told of, amending D355 §2's last sentence
-(a paused player's asks move nothing). In Watch Together the group paused its players exactly on a
+(a paused player's asks move nothing). Amended by D632: an ask behind the stream's place moves it
+back, sought or not. In Watch Together the group paused its players exactly on a
 chunk's start for a jump (859942 ms, chunk 205's start); the run made 205–210, all a paused player keeps
 ahead; hls.js then stepped back and asked for chunk 204 as part of the seek (`isSought=true`), which the
 rule ignored as a paused player's ask, so no run could be planned for it and every ask was answered
@@ -35382,3 +35383,35 @@ devices show.
 **Consequences.** A fast device asks nearer its group than 2 s and waits less; a slow one is
 ready about as its group arrives. A device whose last start was slow for a passing reason asks
 too far ahead once, and waits paused that much longer.
+
+## D632 — A paused player's ask for a chunk behind its place moves its stream back there
+
+**Date:** 2026-12-07. **Status:** decided by the owner (2026-12-07, "agreed", to the lead's
+proposal); **built** (`playerInterest.moveBackTo`,
+`TestInterest_APausedPlayersAskBehindWhereItPausedStartsARunThere`). Amends D387 §1, which let only
+an ask marked sought move a paused player's place, and D355 §2's last sentence.
+
+**Context.** A cast on production was switched to file 1235, resumed at 207666 ms, the start of
+chunk 43 (D626). The receiver, on a television with Chromecast built in, asked for chunk 42: hls.js,
+put on a chunk's very start, steps back to the chunk before. No run of the picture's chunk 42 was
+planned; the receiver's held wait for it (D625 §2) ended after 30 s with none, and the television
+stood black until its owner turned it off. A held wait is no fetch and moves no interest, so once
+the first ask planned nothing, nothing after it could. A test shows one way there: a player that
+said it paused on chunk 43's start, asking for chunk 42 without the seek's mark, moves nothing (D355
+§2, D387 §1), and a chunk behind every player's place is wanted by none. Whether production's
+receiver was paused then, its log at info does not say, and four cast switches on staging, to a
+Chromecast that asked for the resume's own chunk, did not show it; v0.8.32's `chunkWaitNeverCovered`
+says the planner's reason the next time.
+
+**Decision.** A paused player's ask for a chunk behind where that stream is wanted from moves the
+stream back to the chunk, sought or not, and it stays paused. An ask at or ahead of its place, not
+sought, moves nothing, as before: that is its buffer filling (D355 §2). The alternative, the player
+marking every ask from a resume's start as sought, was refused: it leaves the hole open to any other
+client.
+
+**Why.** A paused player reads ahead only; a chunk it asks for behind its place is one it cannot
+show its frame without, whatever led it there. The rule needs no word from the player.
+
+**Consequences.** A paused player that asks behind its place has a run planned from there, kept to
+what a paused player keeps ahead. A player that stays paused and reads back, as a scrub preview
+might, moves its place back with each ask; it asked for those chunks, so they are made.

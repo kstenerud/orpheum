@@ -253,8 +253,9 @@ func askedFileOf(file chunks.StoreFile) askedFile {
 // chunk's very start, steps back to the chunk before when what it loaded starts a moment after, and a
 // Watch Together group waiting on the jump, its players paused on that start, wanted nothing behind
 // it, planned no run for the chunk every player asked for, and never played (staging, 2026-10-30).
-// Its buffer filled after the seek is not sought (the player's markSeeks), and moves nothing, as
-// before. An init says nothing of where the player is: its run is made from where the playback last
+// Its buffer filled after the seek is not sought (the player's markSeeks), and moves nothing ahead,
+// as before; a chunk behind its place moves that stream back to it (moveBackTo, D632). An init says
+// nothing of where the player is: its run is made from where the playback last
 // reported, the film's start for a guest that has reported nothing (the owner's VQ38 run,
 // 2026-10-12). A player that asks after it left, as a player page that takes over its film page's
 // token does, plays again. A picture it moves to at now leaves the one it moved off wanted a while
@@ -268,6 +269,7 @@ func (playback *tokenPlayback) wantFetched(asked askedFile, now time.Time) {
 		interest.pictureDir = asked.dir
 	}
 	if interest.disposition == Paused && (!asked.isChunk || !asked.isSought) {
+		interest.moveBackTo(asked)
 		return
 	}
 	if interest.disposition != Paused {
@@ -281,6 +283,22 @@ func (playback *tokenPlayback) wantFetched(asked askedFile, now time.Time) {
 		interest.moveBoth(asked.startMs)
 	default:
 		interest.picturePositionMs = asked.startMs
+	}
+}
+
+// moveBackTo moves a paused player's stream back to a chunk of it asked for behind where the stream
+// is wanted from, and nothing for an ask at or ahead of it, or one that is no chunk (D632, amending
+// D387 §1): a paused player reads ahead to fill its buffer, which moves nothing (D355 §2), but a chunk
+// it asks for behind its place is one it cannot play without. A resume puts hls.js on a chunk's very
+// start (D626) and it steps back to the chunk before; a cast receiver that said it paused there planned no
+// run for that chunk, and its television sat black (file 1235 on production, 2026-12-07).
+func (interest *playerInterest) moveBackTo(asked askedFile) {
+	switch {
+	case !asked.isChunk:
+	case asked.isSound:
+		interest.soundPositionMs = min(interest.soundPositionMs, asked.startMs)
+	default:
+		interest.picturePositionMs = min(interest.picturePositionMs, asked.startMs)
 	}
 }
 

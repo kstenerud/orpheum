@@ -189,3 +189,42 @@ func TestPlaybackWants_TheOldPathIsServedOutsideTheDocumentForOneRelease(t *test
 		}
 	}
 }
+
+// A paused player's own ask for the chunk before its place, not where a seek took it, starts a run
+// there. A cast receiver handed a film resumed on chunk 43's start (D626) said it paused there, as its
+// group waited, and hls.js asked for chunk 42 first; the ask moved nothing, so chunk 42 was behind
+// where the player was wanted, and its picture waited 40 s for a run none planned (file 1235 on the
+// production NAS, 2026-12-07).
+func TestInterest_APausedPlayersAskBehindWhereItPausedStartsARunThere(t *testing.T) {
+	t.Parallel()
+	harness := newHarness(t)
+	user := harness.createAdminAndSignIn(t)
+	harness.shelveFilms(t)
+	token := harness.play(t, user, chrome(1)).MediaToken
+	harness.keepFilmOnesTimeline(t)
+	grid, _, err := harness.chunks.Grid(t.Context(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Chunk 2, where it resumes, is made, and the player has it.
+	harness.nodeBytes.mutex.Lock()
+	storeKey := harness.filmOnesStoreKey(t, "q700k432p", grid.ID())
+	harness.nodeBytes.files[nodeproto.PathBytesChunks+"1/chunks-q700k432p/"+storeKey+"/00002.m4s"] = "chunk two"
+	harness.nodeBytes.mutex.Unlock()
+	base := api.Prefix + "/bytes/media/chunks/" + token + "/q700k432p/"
+	if made := harness.getBytePath(t, base+"00002.m4s", user, false, "").status; made != http.StatusOK {
+		t.Fatalf("the resume's chunk, made: %d; want 200", made)
+	}
+	said := map[string]any{"pictureStream": "q700k432p", "positionMs": grid.StartsMs[2], "isPaused": true}
+	if answer := harness.do(t, http.MethodPut, "/playback/"+token+"/wants", user, said); answer.status !=
+		http.StatusNoContent {
+		t.Fatalf("the player's word, paused: %d %s; want 204", answer.status, answer.body)
+	}
+	if before := harness.getBytePath(t, base+"00001.m4s", user, false, "").status; before != http.StatusTooEarly {
+		t.Fatalf("the chunk before, not made yet: %d; want 425", before)
+	}
+	runs := harness.openJobs(t, jobs.KindMakeChunks)
+	if len(runs) != 1 || runs[0].ArgsJSON != `{"firstChunk":1,"lastChunk":1}` {
+		t.Errorf("the runs queued: %+v; want one of chunk 1 alone:\n%s", runs, harness.logs.String())
+	}
+}
