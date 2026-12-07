@@ -6982,7 +6982,11 @@ way; the 128 KiB floor and the two samples before a report stay. **Open.**
      played file 214 through a restart of the node's container, its position advancing second for
      second, no failure shown; the core logged `nodeReadHeld` three times ended `askAgain` at the
      restart and twice `answered` after 4.0 s, at the node's hello. The page's half, asking again
-     after a load that failed for good while the film can be read, is in phase 3c's brief.
+     after a load that failed for good while the film can be read, is built too ("fix(play): a load
+     that failed for good while its film can be read is asked again, three times at most"). Walked
+     with it (staging, 2026-12-07 21:45Z): the node stopped for 62 s mid-film; the browser played
+     what it held, stood still as that ran out, and played on 6 s after the node started, with no
+     failure shown. **Done**, but for a walk on a television.
   2. Back to the full range, the guest's picture was black with the bar at 0:00 for about half a
      second (the film is kept shown while asking; the player's own swap blanks it).
   3. `playbackStarted` says `delivery=ladder` where the answer and `decidedDelivery` say direct.
