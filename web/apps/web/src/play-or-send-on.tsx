@@ -31,6 +31,8 @@ export const sendingKnownWithinMs = 3000;
 export interface PlayedHereFrom {
   readonly start: PlayStart;
   readonly isPaused?: boolean;
+  /** Whether it comes back from a cast its person was watching until now (PlaysHereFrom, D633). */
+  readonly isTakenBack?: true;
   /** Which time the page plays it here, so playing it again here starts its playback afresh. */
   readonly round: number;
 }
@@ -106,7 +108,9 @@ function useWhereItPlays(props: {
 } {
   const { sending, isSendingKnown } = useLive();
   const [where, setWhere] = useState<PlaysWhere>(() =>
-    props.shouldPlayHere ? hereFrom(props.start, 0, props.isPaused) : { kind: "unknown" },
+    props.shouldPlayHere
+      ? hereFrom(props.start, 0, { isPaused: props.isPaused })
+      : { kind: "unknown" },
   );
   const isTimedOut = useTimesOut(where.kind === "unknown" && !isSendingKnown);
   const taken = sending?.isAccepted === true ? sending : undefined;
@@ -115,10 +119,13 @@ function useWhereItPlays(props: {
   } else if (isTakenOn(where, taken, props.fileId)) {
     setWhere({ kind: "remote", castId: taken.castId }); // a cast that took this film on
   }
-  const playHereFrom = useCallback((atMs: number | undefined, isPaused?: boolean) => {
+  const playHereFrom = useCallback<PlaysHereFrom>((atMs, isPaused, isTakenBack) => {
     setWhere((now) => ({
       // A receiver that said nothing of where it stood: where the person left it (D549 §3).
-      ...hereFrom(startAtOrResume(atMs), now.kind === "here" ? now.from.round + 1 : 1, isPaused),
+      ...hereFrom(startAtOrResume(atMs), now.kind === "here" ? now.from.round + 1 : 1, {
+        isPaused,
+        isTakenBack,
+      }),
       ...(now.kind === "remote" || now.kind === "sending" ? { leftCastId: now.castId } : {}),
     }));
   }, []);
@@ -144,9 +151,22 @@ function isTakenOn(
   return taken?.fileId === fileId && taken.castId !== leftCastId;
 }
 
-/** Playing here from start, the round-th time, paused there where isPaused. */
-function hereFrom(start: PlayStart, round: number, isPaused?: boolean): PlaysWhere {
-  return { kind: "here", from: { start, round, ...(isPaused === true ? { isPaused } : {}) } };
+/** Playing here from start, the round-th time, paused there where isPaused, taken back where isTakenBack. */
+function hereFrom(
+  start: PlayStart,
+  round: number,
+  how: { readonly isPaused?: boolean | undefined; readonly isTakenBack?: boolean | undefined },
+): PlaysWhere {
+  const { isPaused, isTakenBack } = how;
+  return {
+    kind: "here",
+    from: {
+      start,
+      round,
+      ...(isPaused === true ? { isPaused } : {}),
+      ...(isTakenBack === true ? { isTakenBack } : {}),
+    },
+  };
 }
 
 /** Where the page's film plays first, given the cast taken, if any, its receiver having taken it. */
@@ -159,7 +179,7 @@ function firstWhere(
   },
 ): PlaysWhere {
   if (taken === undefined) {
-    return hereFrom(page.start, 0, page.isPaused);
+    return hereFrom(page.start, 0, { isPaused: page.isPaused });
   }
   return taken.fileId === page.fileId
     ? { kind: "remote", castId: taken.castId }

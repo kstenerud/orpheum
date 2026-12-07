@@ -9401,7 +9401,8 @@
               "ownPictureGivenUp",
               "ownSoundGivenUp",
               "mediaBack",
-              "castOver"
+              "castOver",
+              "castTakenBack"
             ],
             "type": "string"
           },

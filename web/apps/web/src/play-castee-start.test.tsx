@@ -176,7 +176,7 @@ describe("the cast's page from the choice of a TV until its first picture (D569)
     expect(ends.map((each) => bodyField(each, "reason"))).toEqual(["stopped"]);
     await sockets.session.say({ type: "ended", reason: "stopped" });
     await settleUntil(() => onPlayHere.mock.calls.length > 0);
-    expect(onPlayHere).toHaveBeenCalledExactlyOnceWith(75_000, false);
+    expect(onPlayHere).toHaveBeenCalledExactlyOnceWith(75_000, false, true);
   });
 
   it("offers no Cancel and says nothing of a slow start for a TV lost after its start, connecting to it again (D550)", async () => {

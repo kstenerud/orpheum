@@ -100,8 +100,9 @@ function windowAt(
  * named, so a new one cannot compile without its window. A Play page's ask, a warm-up's and Up
  * next's resume (Up next's from 0:00, its point); a cast taken over and an address's place, Start
  * over's 0:00 too, are places picked; a track, the original, a boost, a sound range, a raise or a
- * data cap restarts in the middle of play; a playback lost, a copy given up or a film back restarts
- * after a stall.
+ * data cap restarts in the middle of play, as does a cast taken back to play on here, its person
+ * watching it a moment ago (the owner, 2026-12-07); a playback lost, a copy given up or a film back
+ * restarts after a stall.
  */
 const causeOfAsk: Readonly<Record<StartCause, StartWindowCause>> = {
   filmPage: "resume",
@@ -119,6 +120,7 @@ const causeOfAsk: Readonly<Record<StartCause, StartWindowCause>> = {
   soundRangeChosen: "restartMidPlay",
   raiseWanted: "restartMidPlay",
   dataCapStarted: "restartMidPlay",
+  castTakenBack: "restartMidPlay",
   playbackGone: "restartAfterStall",
   ownPictureGivenUp: "restartAfterStall",
   ownSoundGivenUp: "restartAfterStall",

@@ -35466,6 +35466,18 @@ video stood, so the window is about where the core last heard it was, and the pa
 own place as before. No start today lands at a skip's end, the bar, a chapter and a skip being
 seeks in a playing playback that ask no window; the floor is in the rule for the start that will.
 
+**Note (2026-12-07): a cast taken back restarts in the middle of play.** The owner accepted the
+lead's proposal: a cast taken back from the television to the phone, the film played on here from
+where the television stood, is a restart in the middle of play, 0.5 s back and nothing ahead, not a
+place picked: the person was watching it a moment ago and carries on. Its ask names a new cause,
+`castTakenBack` (the server's enum; `startWindowCauseOf`), where it named `castOver`. Only this
+tab's own Stop of a cast whose castee had put the film on is a take-back (`useSwapsBackAtTheEnd`,
+D564 §1): a cast ended by its receiver, the server or another device may end with no one watching,
+and a Cancel before the castee put the film on (D569 §5) was never watched there, so those still
+ask as a place picked. A take-back whose cast had moved on to another episode opens that episode's
+Play page by its address, which says nothing of a take-back, and asks as a place picked too
+(`usePlaysHere`). Verified by VQ479.
+
 ## D634 — A Chrome Cast session of no cast the server knows is ended once the server says so
 
 **Date:** 2026-12-07. **Status:** decided by the owner (2026-12-07, "agreed", to the lead's

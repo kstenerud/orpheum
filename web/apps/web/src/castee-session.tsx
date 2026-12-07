@@ -51,9 +51,14 @@ type TitleBody = components["schemas"]["ItemBody"];
 
 /**
  * Plays the page's film here again, from atMs, or where the person left it where undefined, paused
- * there where isPaused.
+ * there where isPaused; isTakenBack where it comes back from a cast its person was watching until
+ * now, a restart in the middle of play (D633).
  */
-export type PlaysHereFrom = (atMs: number | undefined, isPaused?: boolean) => void;
+export type PlaysHereFrom = (
+  atMs: number | undefined,
+  isPaused?: boolean,
+  isTakenBack?: boolean,
+) => void;
 
 /**
  * The cast castId as the live connection says it, and after it ends, as it was last said, so its
@@ -124,19 +129,21 @@ export function filmOn(
  * Plays the film of the cast's last word here again, from atMs, paused there where isPaused, or from
  * its own start where atMs is undefined, no place being known (D549 §3): on the
  * page shown where it is the page's film (onPlayHere); else on that film's Play page, in this one's
- * place. Nothing played on the receiver, the page goes home (D446 §2).
+ * place, its address carrying no take-back (isTakenBack): it starts as a place picked (D633).
+ * Nothing played on the receiver, the page goes home (D446 §2).
  */
 export function usePlaysHere(
   sent: CastSending,
   pageFileId: number,
   onPlayHere: PlaysHereFrom,
-): (atMs: number | undefined, isPaused?: boolean) => void {
+): PlaysHereFrom {
   const { navigation } = useServices();
-  return (atMs, isPaused = false) => {
+  return (...played) => {
+    const [atMs, isPaused = false] = played;
     if (sent.fileId === 0) {
       navigation.replace({ screen: "home" }); // nothing was on: nothing to take on (D446 §2)
     } else if (sent.fileId === pageFileId) {
-      onPlayHere(atMs, isPaused);
+      onPlayHere(...played);
     } else {
       navigation.replace({
         screen: "play",

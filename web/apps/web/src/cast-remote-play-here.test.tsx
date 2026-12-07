@@ -104,6 +104,20 @@ describe("playing here from where a cast stood (§9 Q5)", () => {
     });
   });
 
+  it("asks a cast taken back as one, a restart in the middle of play, and any other place given as a place picked (D633; the owner, 2026-12-07)", () => {
+    const from = { start: startAt(982_680), round: 1 };
+    expect(firstAskOf(undefined, { ...from, isTakenBack: true })).toEqual({
+      cause: "castTakenBack",
+      atMs: 982_680,
+      isPaused: false,
+    });
+    expect(firstAskOf(undefined, { ...from, isPaused: true })).toEqual({
+      cause: "castOver",
+      atMs: 982_680,
+      isPaused: true,
+    });
+  });
+
   it("waits paused there from its address, as on another film's page the cast had moved on to (D385 §2)", async () => {
     const route = {
       screen: "play",

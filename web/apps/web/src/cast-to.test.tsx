@@ -6,12 +6,12 @@ import "./i18n.ts";
 import { act, useState, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { resumes, startAt, startPositionMsOf, type PlayStart } from "./router.ts";
+import { resumes, startAt, startPositionMsOf } from "./router.ts";
 import { myDevicesKey } from "./accounts.ts";
 import { OpenedAsContext } from "./around-file.ts";
 import { castTakenWithinMs, endCast, type CastFilm } from "./cast.ts";
 import { CastTargets } from "./cast-to.tsx";
-import { PlayOrSendOn, sendingKnownWithinMs } from "./play-or-send-on.tsx";
+import { PlayOrSendOn, sendingKnownWithinMs, type PlayedHereFrom } from "./play-or-send-on.tsx";
 import { LiveProvider } from "./live.tsx";
 import {
   buttonWithText,
@@ -87,11 +87,9 @@ function OpenedLater(): JSX.Element {
   );
 }
 
-const playingHere = (): CastFilm => ({
-  fileId: 4,
-  start: startAt(61_000),
-});
-const placeOf = (start: PlayStart): string => String(startPositionMsOf(start));
+const playingHere = (): CastFilm => ({ fileId: 4, start: startAt(61_000) });
+const placeOf = ({ start, isTakenBack }: PlayedHereFrom): string =>
+  `${String(startPositionMsOf(start))}${isTakenBack === true ? ", taken back" : ""}`;
 const playsHere = (): JSX.Element => <p>playing here</p>;
 
 /** The button with text in container, and the element first in it, its mark; throws without them. */
@@ -667,7 +665,7 @@ describe("a film played on a device that casts (D364 §3, §4; D384 §2)", () =>
               fileId={8}
               start={startAt(30_000)}
               shouldPlayHere={shouldPlayHere}
-              playHere={(from) => <p>{`playing here from ${placeOf(from.start)}`}</p>}
+              playHere={(from) => <p>{`playing here from ${placeOf(from)}`}</p>}
             />
           </LiveProvider>
         </OpenedAsContext>,
@@ -760,7 +758,7 @@ describe("a film played on a device that casts (D364 §3, §4; D384 §2)", () =>
     await settleUntil(
       () => mounted?.container.textContent.includes("playing here from 61000") === true,
     );
-    expect(mounted?.container.textContent).toContain("playing here from 61000");
+    expect(mounted?.container.textContent).toContain("playing here from 61000, taken back"); // D633
   });
 
   it("plays here at once with the test services' own stand-in socket, which says the device casts nothing", async () => {

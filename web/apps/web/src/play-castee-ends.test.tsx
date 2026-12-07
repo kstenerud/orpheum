@@ -132,7 +132,7 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
     const { services, sockets, onPlayHere } = await casting(failedEnd);
     await endCast(services.api, 9, "stopped").catch(() => undefined); // this tab's Stop, unanswered
     await sockets.session.say({ type: "ended", reason: "stopped" });
-    expect(onPlayHere).toHaveBeenCalledWith(61_000, true);
+    expect(onPlayHere).toHaveBeenCalledWith(61_000, true, true); // taken back (D633)
   });
 
   it("plays the film here, where the receiver played it, as the cast is stopped from Cast's dialog with the person alone (D446 §2, D555 §5, D564 §1)", async () => {
@@ -143,6 +143,8 @@ describe("a Play page's video area as the cast's remote as its cast is taken bac
     await sockets.session.say({ type: "ended", reason: "stopped" });
     expect(onPlayHere).toHaveBeenCalledOnce();
     expect(onPlayHere.mock.calls[0]?.[1]).toBe(false);
+    // Taken back: the person was watching it there until now (the owner, 2026-12-07; D633).
+    expect(onPlayHere.mock.calls[0]?.[2]).toBe(true);
   });
 
   /** File 4's page's way up, its film's page, item 40's, as a Play page's Up is. */

@@ -37,7 +37,7 @@ describe("the cast remote's Stop, where the film resumes (D549)", () => {
     await endCast(services.api, 9, "stopped");
     await sockets.session.say({ type: "ended", reason: "stopped" });
     await settleUntil(() => onPlayHere.mock.calls.length > 0);
-    expect(onPlayHere).toHaveBeenCalledExactlyOnceWith(90_000, false);
+    expect(onPlayHere).toHaveBeenCalledExactlyOnceWith(90_000, false, true);
   });
 
   it("brings the film back here paused where the server's answer to this tab's Stop says the castee had it paused, the person alone (D564 §1)", async () => {
@@ -49,7 +49,7 @@ describe("the cast remote's Stop, where the film resumes (D549)", () => {
     await endCast(services.api, 9, "stopped");
     await sockets.session.say({ type: "ended", reason: "stopped" });
     await settleUntil(() => onPlayHere.mock.calls.length > 0);
-    expect(onPlayHere).toHaveBeenCalledExactlyOnceWith(90_000, true);
+    expect(onPlayHere).toHaveBeenCalledExactlyOnceWith(90_000, true, true);
   });
 
   it("brings the film back here paused where the cast was stopped elsewhere as it played, the person alone (D555 §5, D564 §1)", async () => {
@@ -70,7 +70,7 @@ describe("the cast remote's Stop, where the film resumes (D549)", () => {
     await endCast(services.api, 9, "stopped");
     await sockets.session.say({ type: "ended", reason: "stopped" });
     await settleUntil(() => onPlayHere.mock.calls.length > 0);
-    expect(onPlayHere).toHaveBeenCalledExactlyOnceWith(42_000, true);
+    expect(onPlayHere).toHaveBeenCalledExactlyOnceWith(42_000, true, true);
   });
 
   it("asks the page's film for no position, not 0, as the cast ends with the receiver gone, no leader heard and nothing answered (D552 §1, D555 §5)", async () => {

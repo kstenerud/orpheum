@@ -781,8 +781,8 @@ function PlayHere(props: { readonly fileId: number; readonly from: PlayedHereFro
 
 /**
  * Where the Play page's first playback starts in place of the resume position, and why: a cast
- * received, from where its sender stood; else where its start says, as a cast's film played here
- * again from where its receiver stood, paused there as it had it (D385 §2; staging 2026-10-27).
+ * received, from where its sender stood; else where its start says, as a cast's film taken back
+ * from where its receiver stood, paused there as it had it (D385 §2, D633; staging 2026-10-27).
  */
 export function firstAskOf(
   receiving: Receiving | undefined,
@@ -795,6 +795,6 @@ export function firstAskOf(
       : { cause: "playPage", atMs: positionMs, isPaused: isPaused === true };
   }
   const atMs = startPositionMsOf(from.start);
-  const isPaused = from.isPaused === true;
-  return atMs === undefined ? undefined : { cause: "castOver", atMs, isPaused };
+  const cause = from.isTakenBack === true ? "castTakenBack" : "castOver";
+  return atMs === undefined ? undefined : { cause, atMs, isPaused: from.isPaused === true };
 }

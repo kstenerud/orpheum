@@ -5321,3 +5321,16 @@ item, and the owner is given only the steps that table says the lead cannot do (
   6. During a film, press each arrow ten times with the controls shown. Report whether focus ever
      disappears (it must never land on the hidden page).
   (`web/apps/web/src/kept-page.browser.test.tsx`)
+- [ ] **VQ479** — A cast taken back to the phone plays on from half a second before where the
+  television stood (D633, note of 2026-12-07). The cause and its window are tested; only a phone
+  and a television show where the picture comes back. On staging, the Pixel's Chrome, to the
+  Chromecast:
+  1. Cast a film from its Play page and let it play a minute on the television.
+  2. Stop the cast from the phone's remote. Report whether the phone plays on from where the
+     television was, without a jump of seconds back or ahead, and how long until it plays.
+  3. Read the core's log for that `playbackStarted`. Report whether its cause is `castTakenBack`.
+  4. Cast again, pause on the television, and stop the cast from the phone. Report whether the
+     phone comes back paused at the television's frame.
+  5. Cast again and turn the television off. Report the cause of the phone's next
+     `playbackStarted`: it must still be `castOver`.
+  (`web/apps/web/src/start-window.test.ts`, `web/apps/web/src/play-castee-ends.test.tsx`)

@@ -6325,7 +6325,7 @@ export interface components {
              * @description Why the page asked for this playback, for the log; upNext, asked ahead for the film after the one playing, leaves that one's playback as it is
              * @enum {string}
              */
-            cause?: "filmPage" | "upNext" | "playPage" | "warmUpStale" | "warmUpOffLadder" | "warmUpFailed" | "subtitleFetched" | "audioChosen" | "originalChosen" | "linkCarriesOriginal" | "boostChosen" | "soundRangeChosen" | "raiseWanted" | "dataCapStarted" | "playbackGone" | "ownPictureGivenUp" | "ownSoundGivenUp" | "mediaBack" | "castOver";
+            cause?: "filmPage" | "upNext" | "playPage" | "warmUpStale" | "warmUpOffLadder" | "warmUpFailed" | "subtitleFetched" | "audioChosen" | "originalChosen" | "linkCarriesOriginal" | "boostChosen" | "soundRangeChosen" | "raiseWanted" | "dataCapStarted" | "playbackGone" | "ownPictureGivenUp" | "ownSoundGivenUp" | "mediaBack" | "castOver" | "castTakenBack";
             /** Format: int64 */
             fileId: number;
             /** @description Whether the player gave the film's own picture up as unplayable here */

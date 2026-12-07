@@ -175,7 +175,8 @@ function useIsInASession(): boolean {
  * Cancel ends a start (D569 §5), stood nowhere there, and the server's answer, the empty session's
  * 0:00 paused, is no place of the film: it comes back where it stood here as it was cast, playing or
  * paused as the person had it (stoodHereOf; the lead's walk, staging, 2026-11-27: Cancel left it
- * black at 0:00). A start the browser refuses is the player's, as at any film's start
+ * black at 0:00). Only this tab's Stop of a film on the castee is a take-back (isTakenBack): any
+ * other end may come when no one was watching. A start the browser refuses is the player's, as at any film's start
  * (start-refused.ts).
  */
 function useSwapsBackAtTheEnd(
@@ -184,7 +185,7 @@ function useSwapsBackAtTheEnd(
   ways: {
     readonly stoodRef: RefObject<ReopenAt | undefined>;
     readonly isInASession: boolean;
-    readonly playHere: (atMs: number | undefined, isPaused?: boolean) => void;
+    readonly playHere: PlaysHereFrom;
     /** The cast's film, where it stood here as it was cast. */
     readonly fileId: number;
     /** Whether the session the castee is commanded in holds no film yet (holdsNoFilmIn). */
@@ -208,9 +209,25 @@ function useSwapsBackAtTheEnd(
       const { isFilmless, fileId } = waysRef.current;
       const from = isFilmless ? stoodHereOf(fileId) : (ended ?? stoodRef.current ?? over.stood);
       const isPausedAlone = isStoppedHere ? (from?.isPaused ?? true) : true;
-      waysRef.current.playHere(from?.positionMs, !waysRef.current.isInASession && isPausedAlone);
+      // This tab's Stop of a film the castee played takes it back: its person was watching it there
+      // until now, and plays on as a restart in the middle of play (the owner, 2026-12-07, D633).
+      const isPaused = !waysRef.current.isInASession && isPausedAlone;
+      const isTakenBack = isStoppedHere && !isFilmless;
+      waysRef.current.playHere(...playedHereAt(from, { isPaused, isTakenBack }));
     });
   }, [castId, over, stoodRef, waysRef]);
+}
+
+/**
+ * The film played here from at, paused there where isPaused, said to be taken back only where it is
+ * (isTakenBack), as PlaysHereFrom takes it.
+ */
+function playedHereAt(
+  at: ReopenAt | undefined,
+  how: { readonly isPaused: boolean; readonly isTakenBack: boolean },
+): Parameters<PlaysHereFrom> {
+  const atMs = at?.positionMs;
+  return how.isTakenBack ? [atMs, how.isPaused, true] : [atMs, how.isPaused];
 }
 
 /** Where this tab played fileId as it was cast, and whether paused there; undefined where unknown. */

@@ -146,6 +146,7 @@ describe("a start's window by what caused it (D633)", () => {
       ["soundRangeChosen", "restartMidPlay"],
       ["raiseWanted", "restartMidPlay"],
       ["dataCapStarted", "restartMidPlay"],
+      ["castTakenBack", "restartMidPlay"],
       ["playbackGone", "restartAfterStall"],
       ["ownPictureGivenUp", "restartAfterStall"],
       ["ownSoundGivenUp", "restartAfterStall"],
@@ -159,6 +160,12 @@ describe("a start's window by what caused it (D633)", () => {
   it("asks a page's ask by its cause, its point and the film's length", () => {
     expect(windowAskedFor({ cause: "playPage" })).toEqual(soloStartWindow);
     expect(windowAskedFor({ cause: "audioChosen", startsAtMs: 90_500 })).toEqual({
+      startBehindMs: 500,
+      startAheadMs: 0,
+    });
+    // A cast taken back plays on half a second back from where the television stood (the owner,
+    // 2026-12-07), not as a place picked.
+    expect(windowAskedFor({ cause: "castTakenBack", startsAtMs: 1_200_000 })).toEqual({
       startBehindMs: 500,
       startAheadMs: 0,
     });
