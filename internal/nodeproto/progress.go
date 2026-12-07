@@ -34,6 +34,12 @@ type Progress struct {
 	// ChunksMadeThrough is the last chunk a running run of chunks has made, absent until it has
 	// made one (CommandMakeChunks).
 	ChunksMadeThrough *int `json:"chunksMadeThrough,omitempty"`
+	// Fraction is how far a running attempt is, from 0 to 1, by its command's own measure: a whole-file
+	// hash by the bytes it has read, a run of trickplay by its sheets, a batch by the items it has done
+	// (node-work-design-2026-12-07 §3.6). Absent for work that says how far it is otherwise
+	// (ReadThroughMs, ChunksMadeThrough) or cannot tell, as a listing, which has no total to measure
+	// against; the core keeps it as its job's progress.
+	Fraction *float64 `json:"fraction,omitempty"`
 	// SpeedWindow is a run of a quality's figures, on the progress of the chunk that closed its
 	// speed window and on no other (D573): a run cancelled after it still gives the core its reading,
 	// which its end, never reported, would not.

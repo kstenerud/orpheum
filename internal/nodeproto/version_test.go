@@ -250,6 +250,9 @@ var wireShapeByVersion = map[int]string{
 	// 89 adds the core's ids of the node's folders to the hello's reply and each poll's answer
 	// (proposals-2026-12-02 E1): a node of 88 names its folders by path in its lines.
 	89: "6080ad0e017e7165459561a636b23c4bd9affdc493cfda6f2366a4f7c0007d42",
+	// 90 adds how far a running attempt is to its progress, and the sheets a run of trickplay is
+	// measured by to its command (node-work-design-2026-12-07 phase 6): a node of 89 says no fraction.
+	90: "b28c00b37021959afa44b06c0748f84d53dcc0aaa07c63b52f309c20ba3a376a",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this
@@ -472,6 +475,16 @@ var routesByVersion = map[int][]string{
 	// 89 changes no route: the hello's reply and each poll's answer name the node's folders by id
 	// (proposals-2026-12-02 E1).
 	89: {
+		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
+		"PathBytesProbe /bytes/v1/probe",
+		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",
+		"PathChanged /node/v1/changed", "PathCommands /node/v1/commands", "PathHello /node/v1/hello",
+		"PathLocked /node/v1/locked", "PathProgress /node/v1/progress", "PathResult /node/v1/result",
+		"PathStatus /node/v1/status", "PathTrickplaySheet /node/v1/trickplay-sheet",
+	},
+	// 90 changes no route: a progress says how far its attempt is, and a run of trickplay its sheets
+	// (node-work-design-2026-12-07 phase 6).
+	90: {
 		"PathBytesChunks /bytes/v1/chunks/", "PathBytesFile /bytes/v1/file", "PathBytesFolders /bytes/v1/folders",
 		"PathBytesProbe /bytes/v1/probe",
 		"PathBytesRecentLog /bytes/v1/recent-log", "PathBytesResult /bytes/v1/result/",

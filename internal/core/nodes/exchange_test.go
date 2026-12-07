@@ -97,6 +97,8 @@ type exchangeBench struct {
 	unparked *unparkedDestinations
 	// cancelled are the jobs the exchanges cancelled for room (CancelForRoom).
 	cancelled *cancelledJobs
+	// kept are the jobs' progress the exchanges kept, as their nodes measured it.
+	kept *keptProgress
 }
 
 // unparkedDestinations records each destination brought back.
@@ -126,6 +128,7 @@ func newExchanges(t *testing.T) exchangeBench {
 		now:       clocktest.NewFake(time.Date(2026, time.October, 1, 12, 0, 0, 0, time.UTC)),
 		logged:    &bytes.Buffer{},
 		cancelled: &cancelledJobs{},
+		kept:      &keptProgress{fractions: map[int64]float64{}},
 	}
 	bench.unparked = bench.sender.unparked
 	logger := slog.New(slog.NewJSONHandler(bench.logged, nil))
@@ -134,6 +137,7 @@ func newExchanges(t *testing.T) exchangeBench {
 	bench.exchanges = nodestest.NewExchanges(t, nodes.ExchangeParts{
 		Sender: bench.sender, Rooms: bench.sender, Clock: bench.now, Logger: logger, Cache: bench.cache,
 		Settings: settingstest.Seeded(t, database), Jobs: bench.cancelled,
+		Progress: bench.kept,
 	})
 	return bench
 }

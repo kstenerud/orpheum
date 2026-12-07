@@ -36,6 +36,10 @@ type MakeTrickplay struct {
 	// SheetsMade are the indexes of the sheets the core already holds: the run starts at the first
 	// sheet not among them and posts none of them again.
 	SheetsMade []int `json:"sheetsMade,omitempty"`
+	// SheetCount is how many sheets the video's duration gives, which a running run measures how far
+	// it is by (Progress.Fraction); zero when the core could not tell, and the run then says nothing
+	// of how far it is.
+	SheetCount int `json:"sheetCount,omitempty"`
 }
 
 // TrickplaySheet is one finished sheet of a run (PathTrickplaySheet).

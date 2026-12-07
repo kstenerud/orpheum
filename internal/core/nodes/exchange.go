@@ -111,6 +111,9 @@ type Exchanges struct {
 	roomGiven map[int64]roomGiven // guarded by mutex
 	// jobs cancels a job for room (CancelForRoom); nil cancels none.
 	jobs JobCancelling
+	// progress keeps how far a running job is, as its node measures it (Progress.Fraction); nil keeps
+	// none.
+	progress ProgressKeeping
 	// fasterWorkAt is when work above the slow tier last came for each device of a node's, by
 	// deviceOfNode: until fasterWorkKeepsTheLastReader after, slow work leaves it the last reader.
 	fasterWorkAt map[string]time.Time // guarded by mutex
@@ -131,6 +134,15 @@ type ExchangeParts struct {
 	Rooms Rooms
 	// Jobs cancel a job whose run is cut for room on its node (CancelForRoom, D250 §6): jobs.Queue.
 	Jobs JobCancelling
+	// Progress keeps how far a running job is, as its node says (nodeproto.Progress.Fraction):
+	// jobs.Queue.
+	Progress ProgressKeeping
+}
+
+// ProgressKeeping keeps how far a running job is, from 0 to 1, where the jobs API reads it:
+// jobs.Queue.
+type ProgressKeeping interface {
+	SetProgress(ctx context.Context, id int64, fraction float64) error
 }
 
 // Recorder records what a node's result on one kind of work establishes, by the content its echoed
@@ -204,7 +216,7 @@ var ErrNodeRestarted = fmt.Errorf("the node started again: %w", ErrWorkLost)
 func NewExchanges(parts ExchangeParts) *Exchanges {
 	return &Exchanges{
 		sender: parts.Sender, clock: parts.Clock, random: parts.Random, logger: parts.Logger, cache: parts.Cache,
-		settings: parts.Settings, rooms: parts.Rooms, jobs: parts.Jobs,
+		settings: parts.Settings, rooms: parts.Rooms, jobs: parts.Jobs, progress: parts.Progress,
 		recorders: make(map[nodeproto.CommandType]Recorder),
 		attempts:  map[string]*heldAttempt{}, assignees: map[jobs.Kind]Assignee{},
 		heldUntil: map[int64]map[holdReason]time.Time{}, roomGiven: map[int64]roomGiven{},

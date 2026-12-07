@@ -422,6 +422,7 @@ func (all *Exchanges) takeProgress(ctx context.Context, nodeID int64, progress n
 		held.hear(progress.State, held.lastHeard)
 	}
 	all.mutex.Unlock()
+	all.keepFraction(ctx, attempt, progress)
 	if assignee.Progress == nil {
 		return true
 	}
@@ -433,6 +434,20 @@ func (all *Exchanges) takeProgress(ctx context.Context, nodeID int64, progress n
 		}
 	}
 	return true
+}
+
+// keepFraction keeps how far a running attempt is, as its node measured it, as its job's progress,
+// where the jobs API reads it for every kind (node-work-design-2026-12-07 §3.6). A fraction the node
+// says out of range is held to it; one not kept is logged, as the next progress keeps it again.
+func (all *Exchanges) keepFraction(ctx context.Context, attempt Attempt, progress nodeproto.Progress) {
+	if progress.Fraction == nil || all.progress == nil || progress.State != nodeproto.ProgressRunning {
+		return
+	}
+	fraction := min(max(*progress.Fraction, 0), 1)
+	if err := all.progress.SetProgress(ctx, attempt.JobID, fraction); err != nil {
+		all.logger.WarnContext(ctx, "could not keep a job's progress",
+			slogx.EventKey, "jobProgressKeepFailed", "jobId", attempt.JobID, "err", err)
+	}
 }
 
 // stop tells an attempt's node to stop its work, or, when the node has not taken it yet, withdraws

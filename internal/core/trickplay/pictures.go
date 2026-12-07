@@ -75,6 +75,16 @@ func pictureCount(durationMs int64) int {
 	return int(max((durationMs+IntervalMs-1)/IntervalMs, 1))
 }
 
+// sheetCount is how many sheets a film of durationMs fills, which its node measures a run by
+// (nodeproto.MakeTrickplay.SheetCount); zero for a film whose duration the probe did not say.
+func sheetCount(durationMs int64) int {
+	if durationMs <= 0 {
+		return 0
+	}
+	const perSheet = SheetColumns * SheetRows
+	return (pictureCount(durationMs) + perSheet - 1) / perSheet
+}
+
 // SheetOf is the image of one of a file's sheets by its SHA-256, at any version; ErrNoSheet for one
 // that is not the file's, or is no longer kept. Whether the asker reaches the file is the caller's
 // check.

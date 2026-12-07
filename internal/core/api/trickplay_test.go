@@ -134,6 +134,11 @@ func wantAskedInTheBackground(t *testing.T, command nodeproto.Command) {
 		command.IsPlayDriven {
 		t.Errorf("film 2's trickplay asked %+v; want %+v in the background", got, want)
 	}
+	// Twenty minutes are 120 pictures, ten seconds apart: two sheets of a hundred, by which the node
+	// says how far its run is (nodeproto.Progress.Fraction).
+	if got.SheetCount != 2 {
+		t.Errorf("film 2's run is measured by %d sheets; want its twenty minutes' 2", got.SheetCount)
+	}
 }
 
 // postSheetsZeroTwiceAndOne posts sheet 0 twice, the second as a node whose answer was lost sends
