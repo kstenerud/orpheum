@@ -31,6 +31,7 @@ import {
   headersOf,
   type Asking,
   type OwnAskCause,
+  type OwnAskExtras,
   type PlaybackAsk,
 } from "./playback-ask.ts";
 import { ReportRefused } from "./report.ts";
@@ -274,7 +275,10 @@ export class PlaybackSession {
     const atMs = positionMs(this.options.video);
     const startAtMs = this.asking.ask.kind === "group" ? this.options.startAtMs : () => atMs;
     this.detach("replaced");
-    void this.askThenAttach(() => askOnce(this.asking, "soundRangeChosen", atMs), startAtMs);
+    void this.askThenAttach(
+      () => askOnce(this.asking, { cause: "soundRangeChosen", atMs }),
+      startAtMs,
+    );
   }
 
   /** Asks now for the next episode's playback, which a later session of it takes (NextWarmUp). */
@@ -282,7 +286,10 @@ export class PlaybackSession {
     const { warmUps } = this.options;
     const { fileId, itemId } = next;
     warmUps?.warm(fileId, itemId, () =>
-      askOnce({ ...this.asking, ask: { kind: "own", fileId, itemId, cause: "upNext" } }),
+      askOnce({
+        ...this.asking,
+        ask: { kind: "own", fileId, itemId, cause: "upNext", extras: extrasOf(this.asking.ask) },
+      }),
     );
   }
 
@@ -497,7 +504,7 @@ export class PlaybackSession {
     const { waitMs } = this.options;
     // A group's is started where the view says, the core having started it where the group is.
     void this.askThenAttach(
-      () => askUntilAnswered(() => askOnce(this.asking, gone, atMs), waitMs),
+      () => askUntilAnswered(() => askOnce(this.asking, { cause: gone, atMs }), waitMs),
       this.asking.ask.kind === "group" ? this.options.startAtMs : () => atMs,
     );
   }
@@ -532,4 +539,9 @@ const gone: OwnAskCause = "playbackGone";
 /** Opens a session on one played file: it starts asking at once. */
 export function openPlaybackSession(options: PlaybackSessionOptions): PlaybackSession {
   return new PlaybackSession(options);
+}
+
+/** What an own ask's device adds to each ask, which the next episode's is asked with too. */
+function extrasOf(ask: PlaybackAsk): OwnAskExtras | undefined {
+  return ask.kind === "own" ? ask.extras : undefined;
 }

@@ -4,6 +4,7 @@ import type { Api } from "./client.ts";
 import type { components } from "./gen/api.ts";
 import type { PlayableFormats } from "./playable-formats.ts";
 import { dataOrThrow } from "./problem.ts";
+import { windowAskedFor } from "./start-window.ts";
 
 /** What a player asks the core of a film it is to play: POST /playback's body. */
 export type PlaybackAsked = components["schemas"]["StartPlaybackInputBody"];
@@ -17,6 +18,92 @@ export type PlaybackDecision = components["schemas"]["StartPlaybackOutputBody"];
  */
 export async function requestPlayback(api: Api, asked: PlaybackAsked): Promise<PlaybackDecision> {
   return dataOrThrow(await api.POST("/playback", { body: asked }));
+}
+
+/** Why a person's own playback is asked for, as POST /playback takes it. */
+export type OwnAskCause = NonNullable<PlaybackAsked["cause"]>;
+
+/**
+ * What a device's player adds to each own ask, read as it is asked: the web's page counts its starts,
+ * says its network's kind for the data cap it keeps (D493), having written a cap just chosen first,
+ * and says when its sound through Web Audio plays too late to raise a sound by (D436). A Google Cast
+ * receiver adds none.
+ */
+export type OwnAskExtras = () => Promise<OwnAskAdded>;
+
+/** The fields OwnAskExtras adds to an own ask. */
+export type OwnAskAdded = Pick<PlaybackAsked, "pageStarts" | "isWebAudioLate" | "networkKind">;
+
+/** A person's own playback of a file, as a player asks for it. */
+export interface OwnAsk {
+  readonly fileId: number;
+  /** The title it plays as, where the player names one (B0 question 20). */
+  readonly itemId?: number | undefined;
+  readonly cause: OwnAskCause;
+  /**
+   * Where the person's start is put, in ms of the film, where the player knows the place (a cast
+   * handed from where its sender stood); where the core holds the film was left, where none.
+   */
+  readonly startsAtMs?: number | undefined;
+  /** What the player's device adds to each of its asks, where it adds any (OwnAskExtras). */
+  readonly extras?: OwnAskExtras | undefined;
+}
+
+/**
+ * An own ask asked again: why, from where its video stood (the start's point) and the film's length
+ * where its video knows it, which its start window is asked by (D633).
+ */
+export interface AskedAgain {
+  readonly cause: OwnAskCause;
+  readonly atMs?: number | undefined;
+  readonly durationMs?: number | undefined;
+}
+
+/**
+ * What an own ask sends (D633, B7): again's cause where given, its own else, and what that cause
+ * carries; the start window asked by it, at again's place where given (where a playback asked again
+ * stood), else at the ask's own place, else at the core's resume; and what its device adds
+ * (OwnAskExtras). The one body of POST /playback, the Play page's and the Google Cast receiver's.
+ */
+export async function ownPlaybackAsked(
+  ask: OwnAsk,
+  formats: PlayableFormats,
+  again?: AskedAgain,
+): Promise<PlaybackAsked> {
+  const cause = again?.cause ?? ask.cause;
+  const startsAtMs = again?.atMs ?? ask.startsAtMs;
+  const added = await ask.extras?.();
+  return {
+    fileId: ask.fileId,
+    ...(ask.itemId === undefined ? {} : { itemId: ask.itemId }),
+    playableFormats: formats,
+    cause,
+    ...added,
+    ...carriedBy(cause),
+    // Where around its point a start on a ladder may begin, by what caused it, the core choosing (D633).
+    ...windowAskedFor({ cause, startsAtMs, durationMs: again?.durationMs }),
+    ...(startsAtMs === undefined ? {} : { startsAtMs: Math.round(startsAtMs) }),
+  };
+}
+
+/** What an own ask's cause carries of itself. */
+function carriedBy(
+  cause: OwnAskCause,
+): Pick<PlaybackAsked, "hasGivenUpOwnPicture" | "preferredDelivery"> {
+  return {
+    // Its player gave the film's own picture up, which the core keeps before it decides (D323 §2).
+    ...(cause === "ownPictureGivenUp" ? { hasGivenUpOwnPicture: true } : {}),
+    // The original chosen, and asked for again once a link short of it carries it (asksForTheOriginal).
+    ...(asksForTheOriginal(cause) ? { preferredDelivery: "direct" as const } : {}),
+  };
+}
+
+/**
+ * Whether a playback asked for cause asks for the film's own file: its person chose it, or the link
+ * a film waiting for it on its ladder was short of now carries it (the owner, 2026-11-15).
+ */
+function asksForTheOriginal(cause: OwnAskCause): boolean {
+  return cause === "originalChosen" || cause === "linkCarriesOriginal";
 }
 
 /**

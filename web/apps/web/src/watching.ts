@@ -9,11 +9,12 @@ import {
 import {
   NextWarmUp,
   ownMediaLoadsSender,
+  ownPlaybackAsked,
   playOnWarmUp,
   requestPlayback as requestPlaybackOfTheCore,
   type Api,
   type components,
-  windowAskedFor,
+  type OwnAskAdded,
   type PlayableFormats,
   type StartCause,
   type WarmUp,
@@ -55,53 +56,53 @@ export interface StartAsked {
   readonly itemId?: number | undefined;
 }
 
-/**
- * Whether a playback asked for cause asks for the film's own file: its person chose it, or the link
- * a film waiting for it on its ladder was short of now carries it (the owner, 2026-11-15).
- */
-function asksForTheOriginal(cause: StartCause): boolean {
-  return cause === "originalChosen" || cause === "linkCarriesOriginal";
-}
-
 /** How many playbacks this page has asked for since it loaded, which the server logs beside each. */
 const pageStarts = { count: 0 };
 
-/** Asks the server how a file plays in this browser, and why it asks; nothing of where it is (D247 §11). */
-export async function requestPlayback(
-  api: Api,
-  fileId: number,
-  asked: StartAsked & { readonly playableFormats: PlayableFormats },
-): Promise<PlaybackDecision> {
-  const askedMs = performance.now();
+/**
+ * What this page adds to each of its own asks (OwnAskExtras): its start's number, the device's
+ * network kind for its data cap, and whether its sound through Web Audio plays late.
+ */
+async function pagesAskExtras(): Promise<OwnAskAdded> {
   pageStarts.count += 1;
   const pageStart = pageStarts.count;
   // A cap just chosen is the core's before it decides (D493): its re-ask, dataCapStarted, plays by it.
   const caps = deviceDataCaps();
   await caps.written();
-  const decision = await requestPlaybackOfTheCore(api, {
-    fileId,
-    ...(asked.itemId === undefined ? {} : { itemId: asked.itemId }),
-    playableFormats: asked.playableFormats,
-    cause: asked.cause,
+  return {
     pageStarts: pageStart,
-    // Its player gave the film's own picture up, which the core keeps before it decides (D323 §2).
-    ...(asked.cause === "ownPictureGivenUp" ? { hasGivenUpOwnPicture: true } : {}),
     // This device's sound through Web Audio plays too late to raise a sound by: a raise levelling
     // wants is its ladder's sound's (D436).
     ...(isWebAudioLate(soundLatencyMemory()) ? { isWebAudioLate: true } : {}),
     // The core applies the device's data cap for this kind of network (D493): a rung of its ladder
     // (D488), or the film's own file its person chose where the cap is at or above its rate (D491).
     networkKind: caps.kind(),
-    // Where around its point a start on a ladder may begin, by what caused it, the core choosing (D633).
-    ...windowAskedFor(asked),
-    // The original chosen, and asked for again once a link short of it carries it (asksForTheOriginal).
-    ...(asksForTheOriginal(asked.cause) ? { preferredDelivery: "direct" as const } : {}),
-    ...(asked.startsAtMs === undefined ? {} : { startsAtMs: Math.round(asked.startsAtMs) }),
-  });
+  };
+}
+
+/**
+ * Asks the server how a file plays in this browser, and why it asks; nothing of where it is (D247
+ * §11). The ask is the SDK's (ownPlaybackAsked), with what this page adds to it (pagesAskExtras).
+ */
+export async function requestPlayback(
+  api: Api,
+  fileId: number,
+  asked: StartAsked & { readonly playableFormats: PlayableFormats },
+): Promise<PlaybackDecision> {
+  const askedMs = performance.now();
+  const { cause, startsAtMs, durationMs, itemId } = asked;
+  const decision = await requestPlaybackOfTheCore(
+    api,
+    await ownPlaybackAsked(
+      { fileId, itemId, cause, startsAtMs, extras: pagesAskExtras },
+      asked.playableFormats,
+      { cause, durationMs },
+    ),
+  );
   noteDecisionTimes(
     decision.mediaToken,
     { askedMs, decidedMs: performance.now() },
-    { isWarmUp: isWarmUpCause(asked.cause) },
+    { isWarmUp: isWarmUpCause(cause) },
   );
   return decision;
 }

@@ -164,4 +164,10 @@ export {
   type StartingOptions,
   type ViewsPlayer,
 } from "./playback-session.ts";
-export type { OwnAskCause, PlaybackAsk } from "./playback-ask.ts";
+export type {
+  AskedAgain,
+  OwnAskAdded,
+  OwnAskCause,
+  OwnAskExtras,
+  PlaybackAsk,
+} from "./playback-ask.ts";

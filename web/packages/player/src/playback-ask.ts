@@ -2,19 +2,24 @@
 
 import {
   leavePlayback,
+  ownPlaybackAsked,
   playOnWarmUp,
   requestPlayback,
   requestTogetherPlayback,
-  windowAskedFor,
   type Api,
+  type AskedAgain,
   type NextWarmUp,
+  type OwnAsk,
   type PlayableFormats,
-  type PlaybackAsked,
   type PlaybackDecision,
   type PlayerSoundRange,
   type ViewersStartAsked,
   type WarmUp,
 } from "@orpheum/sdk";
+
+// An own ask's cause, what it is asked again with, and what its device adds to it are the SDK's, which
+// the web's page asks by too before its player's code has loaded.
+export type { AskedAgain, OwnAskAdded, OwnAskCause, OwnAskExtras } from "@orpheum/sdk";
 
 /**
  * How a playback session asks the core for its file (playback-assembled-once.md §2): a person's own
@@ -22,23 +27,9 @@ import {
  * POST /together/playback (D246 §3), and the warmed next episode's decision taken in its place.
  */
 
-/** Why a person's own playback is asked for, as POST /playback takes it. */
-export type OwnAskCause = NonNullable<PlaybackAsked["cause"]>;
-
 /** How the file is asked for: a person's own playback, or a session's film by a membership. */
 export type PlaybackAsk =
-  | {
-      readonly kind: "own";
-      readonly fileId: number;
-      /** The title it plays as, where the player names one (B0 question 20). */
-      readonly itemId?: number | undefined;
-      readonly cause: OwnAskCause;
-      /**
-       * Where the person's start is put, in ms of the film, where the player knows the place (a cast
-       * handed from where its sender stood); where the core holds the film was left, where none.
-       */
-      readonly startsAtMs?: number | undefined;
-    }
+  | ({ readonly kind: "own" } & OwnAsk)
   | {
       readonly kind: "group";
       /** The membership's credential, which its chunks, reports and interest are sent by too. */
@@ -62,29 +53,16 @@ export interface Asking {
 }
 
 /**
- * Asks the core once how the asked file plays here. An own ask says cause where one is given, its
- * own else, and asks the start window by it, as a person's start does (D633, B7): at atMs where
- * given (the place a playback asked again stood), else at the ask's own place, else at the core's
- * resume. A group's says no cause, the core taking none at POST /together/playback.
+ * Asks the core once how the asked file plays here: an own ask as ownPlaybackAsked says, asked again
+ * where again says why and from where; a group's with no cause, the core taking none at POST
+ * /together/playback.
  */
-export async function askOnce(
-  asking: Asking,
-  cause?: OwnAskCause,
-  atMs?: number,
-): Promise<PlaybackDecision> {
+export async function askOnce(asking: Asking, again?: AskedAgain): Promise<PlaybackDecision> {
   const { api, ask, formats } = asking;
   if (ask.kind === "group") {
     return await requestTogetherPlayback(api, ask.credential, groupAsked(ask, formats));
   }
-  const asked = { cause: cause ?? ask.cause, startsAtMs: atMs ?? ask.startsAtMs };
-  return await requestPlayback(api, {
-    fileId: ask.fileId,
-    ...(ask.itemId === undefined ? {} : { itemId: ask.itemId }),
-    playableFormats: formats,
-    cause: asked.cause,
-    ...(asked.startsAtMs === undefined ? {} : { startsAtMs: Math.round(asked.startsAtMs) }),
-    ...windowAskedFor(asked),
-  });
+  return await requestPlayback(api, await ownPlaybackAsked(ask, formats, again));
 }
 
 /** What a group's ask sends: the formats, and the viewer's sound and start where it has any. */
@@ -144,7 +122,7 @@ export async function firstDecision(
   }
   return await playOnWarmUp(warm, {
     nowMs: nowMs(),
-    askAgain: (cause) => askOnce(asking, cause),
+    askAgain: (cause) => askOnce(asking, { cause }),
     stale: () => {
       letGoOfWarmUp(api, warm);
     },

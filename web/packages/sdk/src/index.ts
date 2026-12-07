@@ -451,9 +451,15 @@ export {
 } from "./playback-report.ts";
 export {
   leavePlayback,
+  ownPlaybackAsked,
   requestPlayback,
   requestTogetherPlayback,
+  type AskedAgain,
   type LeftFor,
+  type OwnAsk,
+  type OwnAskAdded,
+  type OwnAskCause,
+  type OwnAskExtras,
   type PlaybackAsked,
   type PlaybackDecision,
   type ViewersSound,
