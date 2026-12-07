@@ -22025,9 +22025,39 @@ and its own read of the whole file, one at a time, so a film with N text tracks 
 
 **Status:** Decided.
 
-## D341 — Reserved: A hidden tab's interest
+## D341 — A hidden page's interest
 
-**Reserved** (2026-10-26) for a branch being built from the owner's answers of 2026-10-26; the branch replaces this entry with the decision.
+**Date:** 2026-10-26 (the owner's rules), written 2026-12-07. **Status:** decided by the owner
+(2026-12-07, "yes", to the text proposed in
+[hidden-tab-interest-2026-12-07.md](../design/research/hidden-tab-interest-2026-12-07.md) §5, with
+the two answers below); **not yet built.** Amends D324 §1 ("lapses within seconds of the page
+left"). The number was reserved on 2026-10-26 for a branch that was never built.
+
+**Decision.**
+
+1. **A page hidden keeps its interest for 30 s.** Page and tile interest are said while the tab is
+   shown and for 30 s after it is hidden; past that they are dropped, and said again as the tab
+   shows. A page left, or a kept page under Play (D637), drops its interest at once.
+2. **A play keeps its wants however long its tab is hidden, while it plays:** a hidden tab playing
+   is someone listening. A handheld's hide pause (`pauseWhenHidden`) is the person's pause and is
+   said as one. Picture-in-picture and the system's media controls being up are playing, muted or
+   ducked too (the owner: "the user can see that they are up and decide what to do. Until they
+   close those things, they are still interested, even if muted or ducked").
+3. **A play finished in a hidden tab does not autoplay the next one.** Up next waits for the person
+   to come back: its countdown is paused while the tab is in the background and runs on as it shows
+   (the owner: "Wait for the user to come back. The countdown is paused while the tab is
+   backgrounded").
+4. **A cast's sender holds no interest of its own in the cast.** The castee's reports keep it
+   (D364); the sender's page may hide or sleep, and a castee's Up next autoplays as the person's
+   setting says.
+
+**Why.** A phone locked for a moment is still the person's; work dropped and asked again costs the
+node its place in the queue. A tab hidden for minutes is not; work for it is work for nobody. A
+play is its own evidence of a person.
+
+**Consequences.** One reader of "shown within 30 s" serves both interest hooks. The 30 s is a
+constant, not a setting, until a device shows it wrong. The Diagnostics page, which two plans cited
+by this number, has no decision of its own; the citations are taken out.
 
 ## D342 — API answers that carry no credential are gzipped; an answer that carries one never is
 

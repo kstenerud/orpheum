@@ -1651,7 +1651,7 @@ research run in this batch … The actual UI revamp will be done next batch."*
 
 **Not this batch:** the UI review with the owner (the scrub bar's time, the gallery's pop-ups per
 widget and its real player rows, `ModalDialog`'s `className`), folded into the revamp; the
-Diagnostics page (D341); AirPlay, recorded in [airplay.md](airplay.md), its spike scheduled by the
+Diagnostics page; AirPlay, recorded in [airplay.md](airplay.md), its spike scheduled by the
 owner. End: one check-pr, the owner's go, the production NAS.
 
 ## The UI revamp's first wave (the owner, 2026-11-04: "start the UI revamp batch")
@@ -6771,3 +6771,7 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   the 550, 714 and 476 ms without it. Chromium draws a card marked far until it is about one and a
   half windows off, so on a row at its start only its last few cards were skipped. The commit is
   reverted; what is left of the half second is not the layout of cards off the side.
+- **The owner on the hidden page's research (2026-12-07):** D341 accepted and written; Up next waits
+  with its countdown paused while the tab is in the background; picture-in-picture or the media
+  controls up is interest, muted too; the folders list's resume and `paused=1` without `at` are
+  fixed now ("go ahead"); the Diagnostics page's two "D341" citations are taken out.

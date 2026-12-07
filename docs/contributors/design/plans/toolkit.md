@@ -148,7 +148,7 @@ dedicated to testing (the owner, 2026-11-03), so the spike uses them without ask
   lead's proposal: each of core and node reads its own cgroup's counters (`cpu.stat`'s `usage_usec`,
   `memory.stat`'s `anon` and `file`, `memory.peak`) once a minute and keeps the minute's figures in
   the store, the node's including its FFmpeg runs, since they share its cgroup; outside a cgroup, the
-  process's own `/proc/self` figures. The Diagnostics page (D341) shows them beside what was
+  process's own `/proc/self` figures. The Diagnostics page shows them beside what was
   happening (plays, transcodes, scans), so a figure can be tied to its load. Until it is built, the
   lead samples staging's two containers on the staging host from the sandbox the same way
   (`/yoloai/files/resource-usage/staging.csv`; the script is in the lead's cache). The first figures
