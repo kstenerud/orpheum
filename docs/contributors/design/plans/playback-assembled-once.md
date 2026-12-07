@@ -383,3 +383,8 @@ B4, and B5 for the web guest and the guest part, had no recommendation and stay 
 §5: 1 yes; 2 yes; 3 yes, a scan in `scripts/` failing the build, which is a gate and so carries
 the owner's `Gate-Changed:` trailer; 4 yes, after phase 6; 5 yes; 7 yes; 8 yes, when phase 6
 lands.
+
+Later the same day ("those recommendations are accepted"): B4 is built in phase 4, chosen from
+the phone as for a regular cast; B5 is built for the web guest and the guest part too, once
+phase 3b has checked that nothing else already recovers a web guest, so there is one rule and
+not two.

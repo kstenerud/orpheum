@@ -6733,3 +6733,12 @@ and whether a page with a household kept but no sign-in should be told "gone" at
 - **Ordered by the owner (2026-12-07, "Go with your recommendations"):** the tray's cast icon
   dimmed while the live connection cannot vouch for it; and the kept page's next tries on the
   stick, the scroll put back after the first paint, then the page kept laid out while hidden.
+- **Accepted by the owner (2026-12-07, "those recommendations are accepted"), to build:**
+  - *Focus rings* (the report of 2026-12-07, its entry numbers): no ring for #33
+    (`system-contents.tsx` `goToHeading`) and #11 (`jobs.tsx`); #23 and #24 (`player-commands.ts`)
+    use `focusWithNoRing`; one helper for focusing a place on the page in the scattered variants'
+    stead.
+  - *A cast taken back to the phone is a mid-play restart* for D633's start window: one new cause.
+  - *The WebRTC transports closed on a page put away:* measured first, on the Pixel with VQ477
+    (which events Chrome fires on lock and unlock); a reversible close is proposed only if it
+    fires the one that closes them.
