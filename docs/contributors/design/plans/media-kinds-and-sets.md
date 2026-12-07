@@ -257,7 +257,7 @@ Sets need none of it: they arrive in the interface as it is.
 ## 10. Against the design today
 
 From the audit of the store, the API, the scanner and the player against this note (2026-11-29,
-`media-kinds-audit-2026-11-29` in the owner's files). Its verdict: the design takes the later kinds
+[media-kinds-audit-2026-11-29](../research/media-kinds-audit-2026-11-29.md)). Its verdict: the design takes the later kinds
 and sets, and little is dear to add later because of the data kept; the costs are in code and
 screens.
 
