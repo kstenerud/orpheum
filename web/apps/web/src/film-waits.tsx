@@ -4,7 +4,7 @@ import "./film-waits.css";
 import "./play-words.ts";
 
 import type { LinkWait, LinkWaitWatch } from "@orpheum/player";
-import { isWaitingToPlay, startGateWaitChangedEvent } from "@orpheum/sdk";
+import { isMeantToPlay, startGateWaitChangedEvent } from "@orpheum/sdk";
 import { useEffect, useRef, useState, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -88,28 +88,12 @@ function useLinkWaitShare(
   return share;
 }
 
+// Whether a film is paused as asked, or meant to play, is the SDK's, which the player's playback
+// session reads too (playback-assembled-once.md phase 3a).
+export { isMeantToPlay, isPausedAsAsked } from "@orpheum/sdk";
+
 /** HTMLMediaElement.HAVE_FUTURE_DATA, which a plain page may not define: it can play on. */
 const haveFutureData = 3;
-
-/**
- * Whether video is paused with no play waiting for it (isWaitingToPlay, @orpheum/sdk): a pause its
- * person asked for, or a start the browser refused, which a press of play ends. A film its start
- * gate holds until enough is loaded, at its start or after a seek, is meant to play: its controls
- * show Pause, and a press pauses it for good (the owner, 2026-11-15: a film getting ready to play
- * showed ▶, and looked paused). A film whose load failed waits for nothing, whatever its gate
- * still holds: it shows ▶, as before.
- */
-export function isPausedAsAsked(video: HTMLVideoElement): boolean {
-  return video.paused && !isMeantToPlay(video);
-}
-
-/**
- * Whether video's start gate holds a play for it (isWaitingToPlay, @orpheum/sdk) that can still
- * come: not once its load failed, which leaves the gate's play pending with nothing to fill its wait.
- */
-export function isMeantToPlay(video: HTMLVideoElement): boolean {
-  return video.error === null && isWaitingToPlay(video);
-}
 
 /**
  * Whether video is meant to play but waits for data: its start gate holds its play, at its start or

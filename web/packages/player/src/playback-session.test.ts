@@ -1,0 +1,233 @@
+// SPDX-License-Identifier: MPL-2.0
+// @vitest-environment happy-dom
+
+import { apiPrefix, createApi, NextWarmUp } from "@orpheum/sdk";
+import { afterEach, describe, expect, it } from "vitest";
+
+import type { ChunkedPlayback } from "./chunked.ts";
+import type { PlaybackAsk } from "./playback-ask.ts";
+import {
+  openPlaybackSession,
+  type PlaybackRules,
+  type PlaybackSession,
+  type PlaybackSessionOptions,
+} from "./playback-session.ts";
+
+/** A request the session sent: method and path under the API, and what its body or query said. */
+interface Asked {
+  readonly what: string;
+  readonly body: Record<string, unknown>;
+  readonly authorization: string | null;
+}
+
+const noneOfTheAnswers: PlaybackRules = {
+  shouldReopenWhenGone: false,
+  shouldObeyStop: false,
+  shouldSendInterest: false,
+  shouldLetGoAtEnd: true,
+};
+
+/** A video holding its film's media at one minute, playing. */
+function playingVideo(): HTMLVideoElement {
+  const video = document.createElement("video");
+  Object.defineProperty(video, "readyState", { value: 4 });
+  Object.defineProperty(video, "paused", { value: false });
+  Object.defineProperty(video, "currentTime", { get: () => 60, set: () => undefined });
+  document.body.append(video);
+  return video;
+}
+
+/**
+ * A session on file 7 as ask asks it, by rules, the core deciding each ask as media-<n>, n counting
+ * them, and answering each report with report's answer; what was asked, each start, and the session.
+ */
+function sessionOf(
+  ask: PlaybackAsk,
+  options: {
+    readonly rules?: PlaybackRules;
+    readonly report?: () => Response;
+    readonly more?: Partial<PlaybackSessionOptions>;
+  } = {},
+): { readonly asked: Asked[]; readonly started: string[]; readonly session: PlaybackSession } {
+  const asked: Asked[] = [];
+  const started: string[] = [];
+  let decisions = 0;
+  const api = createApi({
+    origin: "https://core.example",
+    getToken: () => "token",
+    fetch: async (request) => {
+      const url = new URL(request.url);
+      const text = await request.text();
+      const parsed: unknown = text === "" ? {} : JSON.parse(text);
+      const body = typeof parsed === "object" && parsed !== null ? { ...parsed } : {};
+      const reason = url.searchParams.get("reason");
+      asked.push({
+        what: `${request.method} ${url.pathname.slice(apiPrefix.length)}${reason === null ? "" : ` ${reason}`}`,
+        body,
+        authorization: request.headers.get("authorization"),
+      });
+      if (url.pathname.endsWith("/playback")) {
+        decisions += 1;
+        return Response.json({
+          url: `/media/7-${String(decisions)}.m3u8`,
+          resumePositionMs: 5000,
+          mediaToken: `media-${String(decisions)}`,
+          delivery: "converted",
+          onLadder: { url: `/media/7-${String(decisions)}.m3u8`, startAtBps: 0 },
+          preferences: { soundRange: "full" },
+          playbackId: decisions,
+        });
+      }
+      if (url.pathname.endsWith("/report")) {
+        return (options.report ?? (() => Response.json({})))();
+      }
+      return new Response(null, { status: 204 });
+    },
+  });
+  const session = openPlaybackSession({
+    api,
+    video: playingVideo(),
+    ask,
+    formats: { audioCodecs: [], containers: [], subtitleFormats: [], videoCodecs: [] },
+    media: {},
+    rules: options.rules ?? noneOfTheAnswers,
+    nowMs: () => 0,
+    startAtMs: (decision) => decision.resumePositionMs,
+    startsFilm: (_video, url, player) => {
+      started.push(`${new URL(url).pathname} at ${String(player.startPositionS)} s`);
+      return {
+        destroy: () => undefined,
+        estimateKbps: () => undefined,
+      } as unknown as ChunkedPlayback;
+    },
+    waitMs: () => Promise.resolve(),
+    ...options.more,
+  });
+  return { asked, started, session };
+}
+
+const own: PlaybackAsk = { kind: "own", fileId: 7, itemId: 70, cause: "playPage" };
+
+/** What was asked, by method, path and reason. */
+function whats(asked: readonly Asked[]): string[] {
+  return asked.map((each) => each.what);
+}
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+describe("a playback session (playback-assembled-once.md §2)", () => {
+  it("asks for a person's own playback, then plays it from where the view says", async () => {
+    const { asked, started, session } = sessionOf(own);
+    expect(session.state.phase).toBe("asking");
+    await expect(session.started).resolves.toBe(5000);
+    expect(session.state.phase).toBe("playing");
+    expect(started).toEqual(["/media/7-1.m3u8 at 5 s"]);
+    expect(asked[0]).toMatchObject({
+      what: "POST /playback",
+      body: { fileId: 7, itemId: 70, cause: "playPage" },
+    });
+  });
+
+  it("asks for a session's film by the membership, and reports by it", async () => {
+    const { asked, session } = sessionOf({
+      kind: "group",
+      credential: "member-1",
+      soundRange: "night",
+    });
+    await session.started;
+    session.reportNow();
+    await expect.poll(() => whats(asked)).toContain("POST /playback/media-1/report");
+    expect(asked[0]).toMatchObject({
+      what: "POST /together/playback",
+      body: { soundRange: "night" },
+      authorization: "Bearer member-1",
+    });
+    expect(asked.find((each) => each.what.endsWith("/report"))?.authorization).toBe(
+      "Bearer member-1",
+    );
+  });
+
+  it("lets go of its playback at its end, for the reason given", async () => {
+    const { asked, session } = sessionOf(own);
+    await session.started;
+    session.end("left");
+    expect(session.state.phase).toBe("ended");
+    await expect.poll(() => whats(asked)).toContain("DELETE /playback/media-1 left");
+  });
+
+  it("lets go of a playback decided after its end", async () => {
+    const { asked, session } = sessionOf(own);
+    session.end("replaced");
+    await expect(session.started).resolves.toBeUndefined();
+    await expect.poll(() => whats(asked)).toContain("DELETE /playback/media-1 replaced");
+  });
+
+  it("numbers its reports from 1 for each playback it plays", async () => {
+    const { asked, session } = sessionOf({ kind: "group", credential: "member-1" });
+    await session.started;
+    session.reportNow();
+    session.chooseSound({ kind: "soundRange", range: "night" });
+    await expect.poll(() => session.state.phase).toBe("playing");
+    session.reportNow();
+    await expect
+      .poll(() =>
+        asked.filter((each) => each.what.endsWith("/report")).map((each) => each.body["reportSeq"]),
+      )
+      .toEqual([1, 1]);
+  });
+
+  it("asks again where it plays for a dynamic range chosen, letting go of the one it played", async () => {
+    const { asked, started, session } = sessionOf(own);
+    await session.started;
+    session.chooseSound({ kind: "soundRange", range: "night" });
+    await expect.poll(() => started).toHaveLength(2);
+    expect(started[1]).toBe("/media/7-2.m3u8 at 60 s");
+    expect(whats(asked)).toContain("DELETE /playback/media-1 replaced");
+    expect(
+      asked.filter((each) => each.what === "POST /playback").map((each) => each.body["cause"]),
+    ).toEqual(["playPage", "soundRangeChosen"]);
+  });
+
+  it("asks nothing for the range it already plays at", async () => {
+    const { asked, session } = sessionOf(own);
+    await session.started;
+    session.chooseSound({ kind: "soundRange", range: "full" });
+    expect(whats(asked)).toEqual(["POST /playback"]);
+  });
+
+  it("warms the next episode, which a later session of it plays on", async () => {
+    const warmUps = new NextWarmUp<Parameters<PlaybackSessionOptions["startAtMs"]>[0]>({
+      leave: () => undefined,
+      nowMs: () => 0,
+    });
+    const first = sessionOf(own, { more: { warmUps } });
+    await first.session.started;
+    first.session.warmNext({ fileId: 8, itemId: 80 });
+    await expect.poll(() => whats(first.asked)).toEqual(["POST /playback", "POST /playback"]);
+    expect(first.asked[1]?.body).toMatchObject({ fileId: 8, itemId: 80, cause: "upNext" });
+    const next = sessionOf(
+      { kind: "own", fileId: 8, itemId: 80, cause: "playPage" },
+      { more: { warmUps } },
+    );
+    await next.session.started;
+    // Decided already: the next session asks nothing.
+    expect(whats(next.asked)).toEqual([]);
+  });
+
+  it("tells the view it could not start where the core refused the ask", async () => {
+    const { session } = sessionOf(own, {
+      more: {
+        api: createApi({
+          origin: "https://core.example",
+          getToken: () => "token",
+          fetch: () =>
+            Promise.resolve(Response.json({ error: { code: "notFound" } }, { status: 404 })),
+        }),
+      },
+    });
+    await expect(session.started).resolves.toBeUndefined();
+    expect(session.state.phase).toBe("notStarted");
+  });
+});

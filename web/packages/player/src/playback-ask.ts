@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import {
+  leavePlayback,
+  playOnWarmUp,
+  requestPlayback,
+  requestTogetherPlayback,
+  type Api,
+  type NextWarmUp,
+  type PlayableFormats,
+  type PlaybackAsked,
+  type PlaybackDecision,
+  type PlayerSoundRange,
+  type WarmUp,
+} from "@orpheum/sdk";
+
+/**
+ * How a playback session asks the core for its file (playback-assembled-once.md §2): a person's own
+ * playback at POST /playback, or a Watch Together session's film by a membership's credential at
+ * POST /together/playback (D246 §3), and the warmed next episode's decision taken in its place.
+ */
+
+/** Why a person's own playback is asked for, as POST /playback takes it. */
+export type OwnAskCause = NonNullable<PlaybackAsked["cause"]>;
+
+/** How the file is asked for: a person's own playback, or a session's film by a membership. */
+export type PlaybackAsk =
+  | {
+      readonly kind: "own";
+      readonly fileId: number;
+      /** The title it plays as, where the player names one (B0 question 20). */
+      readonly itemId?: number | undefined;
+      readonly cause: OwnAskCause;
+    }
+  | {
+      readonly kind: "group";
+      /** The membership's credential, which its chunks, reports and interest are sent by too. */
+      readonly credential: string;
+      /** The range its sound is asked at, the viewer's (D598 §2); the film's own where none. */
+      readonly soundRange?: PlayerSoundRange | undefined;
+    };
+
+/** What asking needs: the connection, what is asked, and what the player plays. */
+export interface Asking {
+  readonly api: Api;
+  readonly ask: PlaybackAsk;
+  readonly formats: PlayableFormats;
+}
+
+/**
+ * Asks the core once how the asked file plays here. An own ask says cause where one is given, its
+ * own else; a group's says no cause, the core taking none at POST /together/playback.
+ */
+export async function askOnce(asking: Asking, cause?: OwnAskCause): Promise<PlaybackDecision> {
+  const { api, ask, formats } = asking;
+  if (ask.kind === "group") {
+    const { soundRange } = ask;
+    return await requestTogetherPlayback(
+      api,
+      ask.credential,
+      soundRange === undefined ? formats : { playableFormats: formats, soundRange },
+    );
+  }
+  return await requestPlayback(api, {
+    fileId: ask.fileId,
+    ...(ask.itemId === undefined ? {} : { itemId: ask.itemId }),
+    playableFormats: formats,
+    cause: cause ?? ask.cause,
+  });
+}
+
+/** The headers a playback asked by a membership is reported and told by; none for an own one. */
+export function headersOf(ask: PlaybackAsk): Readonly<Record<string, string>> | undefined {
+  return ask.kind === "group" ? { authorization: `Bearer ${ask.credential}` } : undefined;
+}
+
+/** Lets go of a warm-up not played on: its playback, once decided. */
+export function letGoOfWarmUp(api: Api, warm: WarmUp<PlaybackDecision>): void {
+  warm.decision.then(
+    (decision) => {
+      leavePlayback(api, decision.mediaToken, "replaced");
+    },
+    () => undefined,
+  );
+}
+
+/**
+ * The first decision of a session: for a person's start of a film (cause playPage), the next
+ * episode's warmed as its Up next showed, where it is the file's as that title, fresh and on the
+ * film's ladder (playOnWarmUp), else one asked now; for any other ask, one asked now. Any other
+ * warm-up kept is let go of. warmUps is the view's, outliving each session.
+ */
+export async function firstDecision(
+  asking: Asking,
+  warmUps: NextWarmUp<PlaybackDecision> | undefined,
+  nowMs: () => number,
+): Promise<PlaybackDecision> {
+  const { api, ask } = asking;
+  if (ask.kind === "group" || ask.cause !== "playPage" || warmUps === undefined) {
+    return await askOnce(asking);
+  }
+  const warm = warmUps.take(ask.fileId);
+  if (warm === undefined) {
+    return await askOnce(asking);
+  }
+  if (warm.itemId !== ask.itemId) {
+    letGoOfWarmUp(api, warm);
+    return await askOnce(asking);
+  }
+  return await playOnWarmUp(warm, {
+    nowMs: nowMs(),
+    askAgain: (cause) => askOnce(asking, cause),
+    stale: () => {
+      letGoOfWarmUp(api, warm);
+    },
+    offLadder: (decision) => {
+      leavePlayback(api, decision.mediaToken, "replaced");
+    },
+    played: (decision) => decision,
+  });
+}

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+// @vitest-environment happy-dom
 
 import {
   castReportEveryMs,

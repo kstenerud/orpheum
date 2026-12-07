@@ -405,6 +405,22 @@ export { toldTheCastHowItPlays, workedByTheRemote } from "./receiver-panels.ts";
 export type { HowItPlays, PanelSessions, RemotesPanel } from "./receiver-panels.ts";
 export { putOnCommands } from "./together-put-on.ts";
 export {
+  isMeantToPlay,
+  isPausedAsAsked,
+  sayInterestOf,
+  sendInterest,
+  type SaidInterest,
+} from "./playback-interest.ts";
+export {
+  askUntilAnswered,
+  isPlaybackGone,
+  reopenAtMostEveryMs,
+  reopenWaitsMs,
+  timedAsk,
+  type AskAttempt,
+  type AskTiming,
+} from "./playback-reopen.ts";
+export {
   mayPass,
   ReportRefused,
   reportSeqCounter,

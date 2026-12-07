@@ -69,7 +69,7 @@ export interface SoundWays extends PanelWays {
    * Asks for the film again, where it plays, at the range the sender has kept for this device
    * (D598 §3); the range is not offered where it is not given.
    */
-  readonly askAgainAtRange?: (() => void) | undefined;
+  readonly askAgainAtRange?: ((range: PlayerSoundRange) => void) | undefined;
 }
 
 /** Web Audio's parts of the sound panel, a test's stand-ins where given. */
@@ -209,7 +209,7 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
       return;
     }
     this.ways.note(`asking for the film again at the range ${range}`);
-    this.ways.askAgainAtRange?.();
+    this.ways.askAgainAtRange?.(range);
   }
 
   /** Sets the device's volume as chosen, each part only where it changes; CAF tells the change. */

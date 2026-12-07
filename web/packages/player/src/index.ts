@@ -157,3 +157,13 @@ export type {
   VideoEventReporting,
   VideoEventsOf,
 } from "./play-video-events.ts";
+export {
+  deliveryOf,
+  openPlaybackSession,
+  PlaybackSession,
+  type PlaybackRules,
+  type PlaybackSessionOptions,
+  type PlaybackState,
+  type StartingOptions,
+} from "./playback-session.ts";
+export type { OwnAskCause, PlaybackAsk } from "./playback-ask.ts";

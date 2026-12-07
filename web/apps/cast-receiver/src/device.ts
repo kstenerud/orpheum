@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { playChunked, type ChunkedPlayback, type PlaybackFailed } from "@orpheum/player";
+import {
+  deliveryOf,
+  openPlaybackSession,
+  type PlaybackRules,
+  type PlaybackSession,
+  type PlaybackState,
+  type StartingOptions,
+  type playChunked,
+} from "@orpheum/player";
 import {
   browserPlayableFormats,
   castReportEveryMs,
@@ -11,12 +19,10 @@ import {
   followGroup,
   putOnCommands,
   reportFailure,
-  requestPlayback,
   expectedGroupPositionMs,
   failureText,
   leavePlayback,
   NextWarmUp,
-  playOnWarmUp,
   tellsNoFilmHere,
   workedByTheRemote,
   type Api,
@@ -28,17 +34,15 @@ import {
   type GroupView,
   type LeftFor,
   type PlayableFormats,
+  type PlayerSoundRange,
   type TellsCastState,
   type TellsPlaybackAlone,
   type TogetherConnection,
-  type WarmUp,
-  type WarmUpAskedAgain,
 } from "@orpheum/sdk";
 
 import { systemVolumeOf } from "./caf.ts";
 import { reportPlayerFailed } from "./failure-reports.ts";
 import { ReceiverPicturePanel } from "./picture-panel.ts";
-import { reportPlaying } from "./play-reports.ts";
 import type { Reached } from "./reach.ts";
 import { ReceiverSoundPanel, type SoundAudio } from "./sound-panel.ts";
 import { UpNextCard, type NextShown } from "./up-next.ts";
@@ -49,24 +53,28 @@ type PlaybackDecision = components["schemas"]["StartPlaybackOutputBody"];
 /**
  * What a film's player's fatal failure does: it goes to the core's log with its code, what failed
  * and its file (D590 §4), and its playback by the number the core's log lines name it by (the
- * owner, 2026-12-01), and to the screen's note; and onFailed is called, so its reports stop
- * recording stalls.
+ * owner, 2026-12-01), and to the screen's note. Its session's reports record no stall after it.
  */
-function playerFailed(
-  played: {
-    readonly fileId: number;
-    readonly decision: PlaybackDecision;
-    readonly note: (line: string) => void;
-  },
-  onFailed: () => void,
-): PlaybackFailed {
-  const { fileId, decision, note } = played;
-  return (failure, whatFailed) => {
-    onFailed();
-    reportPlayerFailed(failure, whatFailed, { fileId, playbackId: decision.playbackId });
-    note(`failed: ${failure}${whatFailed === undefined ? "" : ` (${whatFailed})`}`);
-  };
+function tellPlayerFailed(
+  fileId: number,
+  failed: Extract<PlaybackState, { readonly phase: "failed" }>,
+  note: (line: string) => void,
+): void {
+  const { failure, whatFailed, decision } = failed;
+  reportPlayerFailed(failure, whatFailed, { fileId, playbackId: decision.playbackId });
+  note(`failed: ${failure}${whatFailed === undefined ? "" : ` (${whatFailed})`}`);
 }
+
+/**
+ * What the receiver's regular cast does with the core's answers and at its film's end
+ * (playback-assembled-once.md §4 and §7): it lets go of its playback as it goes (D258 §2, D309 §7).
+ */
+export const castRules: PlaybackRules = {
+  shouldReopenWhenGone: false,
+  shouldObeyStop: false,
+  shouldSendInterest: false,
+  shouldLetGoAtEnd: true,
+};
 
 /** A film's sound and subtitles, as its remote works them. */
 interface FilmPanels {
@@ -218,41 +226,23 @@ export interface CastDeviceOptions {
   readonly audio?: SoundAudio | undefined;
   /** The clock a warmed next episode's age is read by: performance.now, a test's where given. */
   readonly nowMs?: (() => number) | undefined;
+  /** The waits of a lost playback's asking again: the real clock's, a test's where given. */
+  readonly waitMs?: ((ms: number) => Promise<void>) | undefined;
 }
 
 /** The receiver as a device of its person's: its live connection, and the cast it plays. */
-/**
- * Where a film on the core's ladder, onLadder, starts: within the speed its offer gives, and whether
- * its node's speed held it there, so its player jumps once to its link's quality (StartJump;
- * start-quality-by-node-speed.md §4); at the lowest, not held, off the ladder.
- */
-function ladderStartOf(
-  onLadder:
-    | { readonly startAtBps: number; readonly isStartHeldByNodeSpeed?: boolean | undefined }
-    | undefined,
-): { readonly startAtBps: number; readonly isStartHeldByNodeSpeed: boolean } {
-  return {
-    startAtBps: onLadder?.startAtBps ?? 0,
-    isStartHeldByNodeSpeed: onLadder?.isStartHeldByNodeSpeed === true,
-  };
-}
-
 export class CastDevice {
   private castId: number | undefined;
   private together: CastSession | undefined;
-  private playback: ChunkedPlayback | undefined;
-  /**
-   * Stops the reports of the playback the film plays as, letting go of it for the reason given and
-   * saying it was left where it was.
-   */
-  private stopReporting: ((leftFor: LeftFor) => void) | undefined;
+  /** The session of the film playing: its ask, player, reports and leave (PlaybackSession). */
+  private session: PlaybackSession | undefined;
+  /** The film's panels made for the playback about to start, worked once it plays. */
+  private startingPanels: FilmPanels | undefined;
   /** The SDK's follower of the session's group for the film playing, or the telling of none. */
   private stopFollowing: (() => void) | undefined;
   /** The film's sound and subtitles as its remote works them, and the stopping of its working. */
   private panels: { readonly picture: ReceiverPicturePanel; readonly stop: () => void } | undefined;
   private playingFileId = 0;
-  /** Counts the films taken off: a load still asking as another starts, of any file, starts nothing. */
-  private filmsStopped = 0;
   /** The film the cast last handed, 0 for none: the one the receiver puts on its session. */
   private handedFileId = 0;
   /** The credential of the session the cast is played in, the newest handed; empty for none. */
@@ -440,7 +430,7 @@ export class CastDevice {
       return;
     }
     const { fileId, isPaused, itemId } = handed;
-    void this.load(fileId, handed.positionMs, { itemId }).then((startedAtMs) => {
+    void this.load(fileId, handed.positionMs, itemId).then((startedAtMs) => {
       if (startedAtMs !== undefined && this.handedFileId === fileId) {
         this.toPutOn = putOnCommands({ fileId, itemId }, startedAtMs, isPaused === true);
         this.putOn();
@@ -485,7 +475,7 @@ export class CastDevice {
     const group = groupToFollow(snapshot.group, this.handedFileId);
     const step = filmToFollow(group, expectedMs, this.playingFileId);
     if (step?.step === "load") {
-      void this.load(step.fileId, step.positionMs, { itemId: step.itemId });
+      void this.load(step.fileId, step.positionMs, step.itemId);
     } else if (step?.step === "stop") {
       this.stopFilm("left");
     }
@@ -493,72 +483,87 @@ export class CastDevice {
 
   /**
    * Starts a film on the core's ladder, at positionMs, or where the person left it for undefined, as
-   * the title itemId (B0 question 20); gives where it started, or undefined where it did not.
+   * the title itemId (B0 question 20), in a playback session of its own (PlaybackSession); gives
+   * where it started, or undefined where it did not. A film put on while it is asked for ends the
+   * session, its playback let go of once decided.
    */
   private async load(
     fileId: number,
     atMs: number | undefined,
-    asked: { readonly itemId?: number | undefined; readonly again?: "soundRangeChosen" } = {},
+    itemId: number | undefined,
   ): Promise<number | undefined> {
-    const { itemId, again } = asked;
-    const { token, reached, video, note } = this.options;
-    const startsFilm = this.options.startsFilm ?? playChunked;
+    const { api, token, reached, video } = this.options;
     this.stopFilm("replaced");
     this.playingFileId = fileId;
-    const loading = this.filmsStopped;
-    try {
-      const decision =
-        again === undefined
-          ? await this.decisionFor(fileId, itemId)
-          : await this.ask(fileId, itemId, again);
-      if (this.filmsStopped !== loading) {
-        // Another film, none, or this one again was put on while it was asked for: its playback is
-        // let go of.
-        leavePlayback(this.options.api, decision.mediaToken, leftForNext(this.playingFileId));
-        return undefined;
+    const session = openPlaybackSession({
+      api,
+      video,
+      ask: { kind: "own", fileId, itemId, cause: "playPage" },
+      formats: receiverFormats(),
+      media: { authorization: `Bearer ${token}`, fetch: reached.fetch },
+      rules: castRules,
+      nowMs: () => this.nowMs(),
+      startAtMs: (decision) => atMs ?? decision.resumePositionMs,
+      starting: (decision) => this.starting(fileId, decision, atMs ?? decision.resumePositionMs),
+      warmUps: this.nextWarm,
+      startsFilm: this.options.startsFilm,
+      waitMs: this.options.waitMs,
+    });
+    this.session = session;
+    session.subscribe((state) => {
+      if (session === this.session) {
+        this.sessionIs(fileId, state);
       }
-      const positionMs = atMs ?? decision.resumePositionMs;
-      const played = decision.onLadder?.url ?? decision.url;
-      note(`playing file ${String(fileId)} from ${(positionMs / 1000).toFixed(1)} s: ${played}`);
-      const panels = this.panelsFor(decision, () => {
-        // Asked again where it plays, at the range the sender kept for this device (D598 §3).
-        void this.load(fileId, video.currentTime * 1000, { itemId, again: "soundRangeChosen" });
-      });
-      const { sound } = panels;
-      let hasFailed = false;
-      this.playback = startsFilm(video, new URL(played, globalThis.location.origin).href, {
-        onFailed: playerFailed({ fileId, decision, note }, () => {
-          hasFailed = true;
-        }),
-        ...ladderStartOf(decision.onLadder),
-        startPositionS: positionMs / 1000,
-        monotonicMs: () => performance.now(),
-        authorization: `Bearer ${token}`,
-        fetch: reached.fetch,
-        ...sound.startingSound(),
-      });
-      const playing = this.playback;
-      sound.plays(playing);
-      // It plays, so it reports, as the Play page does (D555 §3): the core hears the film played,
-      // and the link's speed its player measures (playback-assembled-once.md §1.2 item 5).
-      this.stopReporting = reportPlaying(this.options.api, video, {
-        mediaToken: decision.mediaToken,
-        startPositionMs: positionMs,
-        hasFailed: () => hasFailed,
-        readLinkKbps: () => playing.estimateKbps(),
-      });
-      this.followTheGroup(fileId, decision, panels);
-      this.upNext.plays(fileId, decision.segments ?? []);
-      return positionMs;
-    } catch (cause) {
-      reportFailure(cause, `Orpheum: could not start file ${String(fileId)}`);
-      note(`could not start file ${String(fileId)}: ${failureText(cause)}`);
-      return undefined;
+    });
+    return await session.started;
+  }
+
+  /**
+   * Readies the film's panels for decision's playback, about to start at positionMs: the sound it
+   * starts with is theirs. A playback asked for again (a range chosen, a playback lost) gets its own.
+   */
+  private starting(
+    fileId: number,
+    decision: PlaybackDecision,
+    positionMs: number,
+  ): StartingOptions {
+    const played = decision.onLadder?.url ?? decision.url;
+    this.options.note(
+      `playing file ${String(fileId)} from ${(positionMs / 1000).toFixed(1)} s: ${played}`,
+    );
+    this.stopPanels();
+    const panels = this.panelsFor(decision, (range) => {
+      // Asked again where it plays, at the range the sender kept for this device (D598 §3).
+      this.session?.chooseSound({ kind: "soundRange", range });
+    });
+    this.startingPanels = panels;
+    return panels.sound.startingSound();
+  }
+
+  /** Does what the film's session's state asks of the receiver. */
+  private sessionIs(fileId: number, state: PlaybackState): void {
+    const { note } = this.options;
+    if (state.phase === "playing") {
+      const panels = this.startingPanels;
+      this.startingPanels = undefined;
+      if (panels !== undefined) {
+        panels.sound.plays(state.playback);
+        this.followTheGroup(fileId, state.decision, panels);
+      }
+      this.upNext.plays(fileId, state.decision.segments ?? []);
+    } else if (state.phase === "failed") {
+      tellPlayerFailed(fileId, state, note);
+    } else if (state.phase === "notStarted") {
+      reportFailure(state.cause, `Orpheum: could not start file ${String(fileId)}`);
+      note(`could not start file ${String(fileId)}: ${failureText(state.cause)}`);
     }
   }
 
   /** The film's sound and subtitles as its remote works them, from the core's decision. */
-  private panelsFor(decision: PlaybackDecision, askAgainAtRange: () => void): FilmPanels {
+  private panelsFor(
+    decision: PlaybackDecision,
+    askAgainAtRange: (range: PlayerSoundRange) => void,
+  ): FilmPanels {
     const { token, reached, video, note } = this.options;
     // An older core's decision may lack the parts the panels read: they then offer nothing.
     const told: Partial<PlaybackDecision> = decision;
@@ -582,65 +587,14 @@ export class CastDevice {
    * server starts making its chunks, and the receiver plays on it once the cast moves on to it, as a
    * browser's Up next warms its own (the web app's Watching.warmUpNext; the owner, 2026-11-27: a
    * Chromecast's next episode started cold, 10 to 20 s). The film playing keeps its playbacks; nothing
-   * is preloaded beside it; a different next replaces it, and at most one is kept (NextWarmUp).
+   * is preloaded beside it; a different next replaces it, and at most one is kept (NextWarmUp), which
+   * the film's session takes as it starts (PlaybackSession.warmNext).
    */
   private warmUpNext(next: NextShown): void {
     if (next.fileId === this.playingFileId) {
       return;
     }
-    const { fileId, itemId } = next;
-    this.nextWarm.warm(fileId, itemId, () => this.ask(fileId, itemId, "upNext"));
-  }
-
-  /**
-   * The core's decision for playing fileId here, as the title itemId where one is given: the next
-   * episode's, warmed as its Up next showed, where it is fileId's as that title, fresh and on the
-   * film's ladder (playOnWarmUp); else one asked now. Any other warm-up kept is let go of.
-   */
-  private async decisionFor(fileId: number, itemId: number | undefined): Promise<PlaybackDecision> {
-    const warm = this.nextWarm.take(fileId);
-    if (warm === undefined) {
-      return await this.ask(fileId, itemId, "playPage");
-    }
-    if (warm.itemId !== itemId) {
-      this.letGoOf(warm);
-      return await this.ask(fileId, itemId, "playPage");
-    }
-    return await playOnWarmUp(warm, {
-      nowMs: this.nowMs(),
-      askAgain: (cause) => this.ask(fileId, itemId, cause),
-      stale: () => {
-        this.letGoOf(warm);
-      },
-      offLadder: (decision) => {
-        leavePlayback(this.options.api, decision.mediaToken, "replaced");
-      },
-      played: (decision) => decision,
-    });
-  }
-
-  /** Asks the core how fileId plays here, as the title itemId where one is given, and why. */
-  private ask(
-    fileId: number,
-    itemId: number | undefined,
-    cause: "playPage" | "upNext" | "soundRangeChosen" | WarmUpAskedAgain,
-  ): Promise<PlaybackDecision> {
-    return requestPlayback(this.options.api, {
-      fileId,
-      ...(itemId === undefined ? {} : { itemId }),
-      playableFormats: receiverFormats(),
-      cause,
-    });
-  }
-
-  /** Lets go of a warm-up not played on: its playback, once decided. */
-  private letGoOf(warm: WarmUp<PlaybackDecision>): void {
-    warm.decision.then(
-      (decision) => {
-        leavePlayback(this.options.api, decision.mediaToken, "replaced");
-      },
-      () => undefined,
-    );
+    this.session?.warmNext(next);
   }
 
   private nowMs(): number {
@@ -688,8 +642,7 @@ export class CastDevice {
       hasControlsBeyondThePage: () => true,
       monotonicMs: () => performance.now(),
       // Its file as it is only where the core gave it so, as the Play page says it (playsOwnFile).
-      delivery:
-        decision.onLadder === undefined && decision.delivery === "direct" ? "direct" : "converted",
+      delivery: deliveryOf(decision),
       readSound: sound.read,
       readPicture: picture.read,
       // Its playback, for its remote's problem report to name (proposals-2026-12-02 E6).
@@ -703,21 +656,25 @@ export class CastDevice {
    */
   private stopFilm(leftFor: LeftFor): void {
     // First, while the video still holds the film: where it was is where it was left.
-    this.stopReporting?.(leftFor);
-    this.stopReporting = undefined;
+    this.session?.end(leftFor);
+    this.session = undefined;
     this.stopFollowing?.();
     this.stopFollowing = undefined;
-    this.panels?.stop();
-    this.panels?.picture.destroy();
-    this.panels = undefined;
+    this.stopPanels();
     if (this.together !== undefined) {
       this.stopFollowing = tellsNoFilmHere(this.together);
     }
-    this.playback?.destroy();
-    this.playback = undefined;
     this.playingFileId = 0;
-    this.filmsStopped += 1;
     this.upNext.plays(0);
+  }
+
+  /** Stops the remote's working of the film's panels, and takes its subtitles off. */
+  private stopPanels(): void {
+    this.panels?.stop();
+    this.panels?.picture.destroy();
+    this.panels = undefined;
+    this.startingPanels?.picture.destroy();
+    this.startingPanels = undefined;
   }
 
   /** Ends the cast, its film's playback let go of for leftFor. */

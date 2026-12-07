@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 // @vitest-environment happy-dom
 
+import { openPlaybackSession, type ChunkedPlayback, type PlaybackSession } from "@orpheum/player";
 import { apiPrefix, createApi } from "@orpheum/sdk";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { reportPlaying } from "./play-reports.ts";
+import { castRules, receiverFormats } from "./device.ts";
 
 /**
  * What a Chromecast's regular cast does with the core's answers to its play reports today, pinned
@@ -12,10 +13,33 @@ import { reportPlaying } from "./play-reports.ts";
  * Play page that plan's §1.2 names is an expectation here, so a later phase changes it on purpose.
  */
 
-/** A report the receiver sent: its path under the API and its number. */
+/**
+ * A request the receiver sent: its path under the API, a report's number, and a playback's cause.
+ * Its first playback's ask and what it says it wants of the chunks are not among them: before the
+ * receiver's reports were its playback session's, they were sent from one already decided, and its
+ * interest is pinned by its own tests.
+ */
 interface Sent {
   readonly methodAndPath: string;
   readonly reportSeq: number | undefined;
+  readonly cause?: string | undefined;
+}
+
+/** A playback the core decided, mediaToken naming it. */
+function decision(mediaToken: string): Response {
+  return Response.json({
+    url: "https://core.example/media/7.m3u8",
+    resumePositionMs: 0,
+    mediaToken,
+    delivery: "direct",
+    preferences: {},
+    playbackId: 31,
+  });
+}
+
+/** What a request's JSON body says of key, where it says it. */
+function bodySays(body: unknown, key: string): unknown {
+  return typeof body === "object" && body !== null ? Reflect.get(body, key) : undefined;
 }
 
 /** A refusal in the core's shape, with status. */
@@ -45,17 +69,21 @@ function playingVideo(): { readonly video: HTMLVideoElement; readonly pauses: ()
 }
 
 /**
- * Reports the playback "media-7" on a playing video, the core answering each report with the next of
- * answers (the last repeated, then taken); what was sent, the video, and the stopping.
+ * Plays file 7 on a playing video in the receiver's playback session, by its cast's rules, decided
+ * as the playback "media-7" (and "media-7-again" each time asked again), the core answering each
+ * report with the next of answers (the last repeated, then taken); what was sent, the video, the
+ * session, and its end.
  */
 function reportingAnswered(answers: readonly (() => Response)[]): {
   readonly sent: Sent[];
   readonly video: HTMLVideoElement;
   readonly pauses: () => number;
+  readonly session: PlaybackSession;
   readonly stop: () => void;
 } {
   const sent: Sent[] = [];
   let reports = 0;
+  let asks = 0;
   const api = createApi({
     origin: "https://core.example",
     getToken: () => "token",
@@ -63,12 +91,25 @@ function reportingAnswered(answers: readonly (() => Response)[]): {
       const path = new URL(request.url).pathname.slice(apiPrefix.length);
       const text = await request.text();
       const body: unknown = text === "" ? undefined : JSON.parse(text);
-      const seq: unknown =
-        typeof body === "object" && body !== null ? Reflect.get(body, "reportSeq") : undefined;
-      sent.push({
-        methodAndPath: `${request.method} ${path}`,
-        reportSeq: typeof seq === "number" ? seq : undefined,
-      });
+      const methodAndPath = `${request.method} ${path}`;
+      if (methodAndPath === "POST /playback") {
+        asks += 1;
+        if (asks === 1) {
+          return decision("media-7");
+        }
+      }
+      if (!path.endsWith("/wants")) {
+        const seq = bodySays(body, "reportSeq");
+        const cause = bodySays(body, "cause");
+        sent.push({
+          methodAndPath,
+          reportSeq: typeof seq === "number" ? seq : undefined,
+          ...(typeof cause === "string" ? { cause } : {}),
+        });
+      }
+      if (methodAndPath === "POST /playback") {
+        return decision("media-7-again");
+      }
       if (!path.endsWith("/report")) {
         return new Response(null, { status: 204 });
       }
@@ -78,17 +119,26 @@ function reportingAnswered(answers: readonly (() => Response)[]): {
     },
   });
   const { video, pauses } = playingVideo();
-  const stopReporting = reportPlaying(api, video, {
-    mediaToken: "media-7",
-    startPositionMs: 60_000,
-    hasFailed: () => false,
+  const session = openPlaybackSession({
+    api,
+    video,
+    ask: { kind: "own", fileId: 7, cause: "playPage" },
+    formats: receiverFormats(),
+    media: {},
+    rules: castRules,
+    nowMs: () => 0,
+    startAtMs: () => 60_000,
+    startsFilm: () =>
+      ({ destroy: () => undefined, estimateKbps: () => undefined }) as unknown as ChunkedPlayback,
+    waitMs: () => Promise.resolve(),
   });
   return {
     sent,
     video,
     pauses,
+    session,
     stop: () => {
-      stopReporting("left");
+      session.end("left");
     },
   };
 }
@@ -100,12 +150,18 @@ function reportNumbers(sent: readonly Sent[]): (number | undefined)[] {
     .map((each) => each.reportSeq);
 }
 
+/** The film starts on the video, once its session plays it: its start reported at once. */
+async function playingOn(reporting: ReturnType<typeof reportingAnswered>): Promise<void> {
+  await expect.poll(() => reporting.session.state.phase).toBe("playing");
+  reporting.video.dispatchEvent(new Event("playing"));
+}
+
 /** The film starts on the video, then is sought, each reported at once; waits for count reports. */
 async function startedAndSought(
   reporting: ReturnType<typeof reportingAnswered>,
   count: number,
 ): Promise<void> {
-  reporting.video.dispatchEvent(new Event("playing"));
+  await playingOn(reporting);
   await expect.poll(() => reportNumbers(reporting.sent).length).toBeGreaterThan(0);
   reporting.video.dispatchEvent(new Event("seeking"));
   await expect.poll(() => reportNumbers(reporting.sent)).toHaveLength(count);
@@ -147,7 +203,7 @@ describe("a Chromecast's regular cast answered by the core, today (playback-asse
 
   it("stops reporting a playback the server lost, and asks for none in its place (§1.2 item 7, awaiting §4 B5)", async () => {
     const reporting = reportingAnswered([refusal(404, { code: "playbackGone" })]);
-    reporting.video.dispatchEvent(new Event("playing"));
+    await playingOn(reporting);
     await expect.poll(() => reportNumbers(reporting.sent)).toEqual([1]);
     reporting.video.dispatchEvent(new Event("seeking"));
     await settled();
@@ -174,11 +230,11 @@ describe("a Chromecast's regular cast answered by the core, today (playback-asse
 
   it("numbers each reporting's reports from 1, a second one of the same playback too (§1.2 item 10)", async () => {
     const first = reportingAnswered([taken()]);
-    first.video.dispatchEvent(new Event("playing"));
+    await playingOn(first);
     await expect.poll(() => reportNumbers(first.sent)).toEqual([1]);
     first.stop();
     const second = reportingAnswered([taken()]);
-    second.video.dispatchEvent(new Event("playing"));
+    await playingOn(second);
     await expect.poll(() => reportNumbers(second.sent)).toEqual([1]);
     second.stop();
   });
@@ -189,7 +245,7 @@ describe("a Chromecast's regular cast judged by the Play page's rule (playback-a
     // A 500 whose body is no refusal of the core's: before, the receiver judged by the status alone
     // and sent each report again for good; the SDK's one rule (mayPass) refuses it for good.
     const reporting = reportingAnswered([() => new Response("<html>", { status: 500 })]);
-    reporting.video.dispatchEvent(new Event("playing"));
+    await playingOn(reporting);
     await expect.poll(() => reportNumbers(reporting.sent)).toEqual([1]);
     reporting.video.dispatchEvent(new Event("seeking"));
     await settled();
@@ -203,7 +259,7 @@ describe("a Chromecast's regular cast judged by the Play page's rule (playback-a
       detail: { reason: "rootMissing", nodeName: "nas" },
     };
     const reporting = reportingAnswered([refusal(503, missing)]);
-    reporting.video.dispatchEvent(new Event("playing"));
+    await playingOn(reporting);
     await expect.poll(() => reportNumbers(reporting.sent)).toEqual([1]);
     reporting.video.dispatchEvent(new Event("seeking"));
     await settled();
