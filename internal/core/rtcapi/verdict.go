@@ -27,7 +27,9 @@ const RefusedNetworkFull = "networkFull"
 
 // turnedAwayClosesWithin is how long a connection turned away is kept for its verdict to arrive
 // before the core closes it, when its client has not closed it first, as a client that read the
-// verdict does. Closed at once, the verdict sent just before it never reached the page.
+// verdict does. Closed at once, the verdict sent just before it never reached the page. The server's
+// clock times it, so a test holds it however long a loaded machine stalls the test
+// (flaky-tests-2026-12-07 §3).
 const turnedAwayClosesWithin = 2 * time.Second
 
 // verdictTeller sends a connection's verdict on its negotiation channel once both are there: the

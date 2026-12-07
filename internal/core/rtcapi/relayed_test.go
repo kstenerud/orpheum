@@ -16,6 +16,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/home"
 	"github.com/kstenerud/orpheum/internal/core/rtcapi"
 	"github.com/kstenerud/orpheum/internal/core/rtcapi/rtcapitest"
+	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
 
@@ -246,10 +247,13 @@ func TestAnswer_HoldsEachClientWithinItsBounds(t *testing.T) {
 
 // A connection past its network's share is told why before it is closed, and serves nothing
 // meanwhile; one within it is told it is held: closed with nothing said, the owner's Fire TV said its
-// network could not reach the server (staging, 2026-10-25).
+// network could not reach the server (staging, 2026-10-25). Its close is timed by the server's clock,
+// so the test holds it however long a loaded machine stalls it (flaky-tests-2026-12-07 §3).
 func TestAnswer_TellsAConnectionPastItsNetworksShareWhy(t *testing.T) {
 	t.Parallel()
 	server, _ := waitingServer(t, rtcapi.Bounds{PerSource: 1})
+	fake := clocktest.NewFake(time.Unix(1_800_000_000, 0))
+	rtcapi.SetClock(server, fake)
 	first := rtcapitest.Connect(t, server.Answer, rtcapitest.OnLoopback())
 	if verdict := first.Verdict(); verdict != (rtcapi.Verdict{IsHeld: true}) {
 		t.Errorf("the first connection was told %+v; want it held", verdict)
@@ -262,6 +266,12 @@ func TestAnswer_TellsAConnectionPastItsNetworksShareWhy(t *testing.T) {
 	if !second.Begin(rtcapi.RequestHead{Method: http.MethodGet, Path: "/now"}, true).IsClosedWithin(5 * time.Second) {
 		t.Error("a connection turned away served a request")
 	}
+	armed, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	if !fake.AwaitArmed(armed, 1) {
+		t.Fatal("the connection turned away has no close timed by the server's clock")
+	}
+	fake.Advance(2 * time.Second)
 	if !second.IsClosedWithin(10 * time.Second) {
 		t.Error("a connection turned away was kept")
 	}

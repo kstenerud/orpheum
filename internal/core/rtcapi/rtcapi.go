@@ -637,10 +637,16 @@ func (server *Server) holdWithinItsSourcesShare(connection *webrtc.PeerConnectio
 					"reason", RefusedNetworkFull, "networkHolds", namesOf(ofSource))...)...)
 		verdict.decide(Verdict{Refused: RefusedNetworkFull})
 		server.forget(connection)
-		time.AfterFunc(turnedAwayClosesWithin, func() {
+		closing := server.clock.NewTimer(turnedAwayClosesWithin)
+		go func() {
+			select {
+			case <-closing.C():
+			case <-server.ctx.Done():
+				closing.Stop()
+			}
 			server.logEnded(connection, own, endCoreTurnedAway)
 			_ = connection.Close() //nolint:errcheck // refused, closed by its client first or now
-		})
+		}()
 		return
 	}
 	verdict.decide(Verdict{IsHeld: true})
