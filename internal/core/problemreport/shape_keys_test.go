@@ -42,6 +42,9 @@ var reviewedShapeValues = map[string]reviewedShape{
 		// A still's outcome, one of three constants its switch sets, said again on the DEBUG line
 		// naming the video (2026-12-02).
 		"internal/node/agent/agent_artwork.go: event",
+		// A refused folder's debug line, said beside its warning under the warning's own event: its
+		// three callers each pass a constant (2026-12-07).
+		"internal/node/agent/listing.go: event",
 	}},
 	slogx.RequestIDKey: {why: "a request's random ID (2026-11-19 survey)", sites: []string{
 		"internal/platform/slogx/request.go: id",
