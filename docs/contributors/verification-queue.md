@@ -5287,3 +5287,12 @@ item, and the owner is given only the steps that table says the lead cannot do (
   2. While it plays, open another series' episode you have watched part of and play it on the
      television. Report whether it starts within ten seconds or the television stays black. If it
      stays black, leave it 40 seconds before touching anything, then report the time.
+- [ ] **VQ476** — A start's window follows what caused it (D633). The rule and each entry's cause
+  are tested; how a restart feels on a slow device is not. On staging, on the Fire TV stick:
+  1. Play a film a few minutes in and change its sound track. Report whether it goes on within
+     half a second of where it was, repeating almost nothing, and how long the picture took.
+  2. Change the quality by hand. Report the same.
+  3. Open a film by an address carrying a place (`at`). Report whether it starts at or up to 3 s
+     before that place, never after it.
+  4. Choose "Start over" on a film part watched. Report whether it starts at 0:00.
+  (`web/apps/web/src/start-window.test.ts`, `internal/core/api/ladder_test.go`)
