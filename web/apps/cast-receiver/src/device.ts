@@ -67,11 +67,13 @@ function tellPlayerFailed(
 
 /**
  * What the receiver's regular cast does with the core's answers and at its film's end
- * (playback-assembled-once.md §4 and §7): it lets go of its playback as it goes (D258 §2, D309 §7).
+ * (playback-assembled-once.md §4 and §7), as the Play page does: it stops at the admin's stop (B1),
+ * asks again for a playback the core lost, where it plays (B5), and lets go of its playback as it
+ * goes (D258 §2, D309 §7).
  */
 export const castRules: PlaybackRules = {
-  shouldReopenWhenGone: false,
-  shouldObeyStop: false,
+  shouldReopenWhenGone: true,
+  shouldObeyStop: true,
   shouldSendInterest: false,
   shouldLetGoAtEnd: true,
 };
@@ -504,7 +506,7 @@ export class CastDevice {
       rules: castRules,
       nowMs: () => this.nowMs(),
       startAtMs: (decision) => atMs ?? decision.resumePositionMs,
-      starting: (decision) => this.starting(fileId, decision, atMs ?? decision.resumePositionMs),
+      starting: (decision, startPositionMs) => this.starting(fileId, decision, startPositionMs),
       warmUps: this.nextWarm,
       startsFilm: this.options.startsFilm,
       waitMs: this.options.waitMs,
@@ -556,6 +558,27 @@ export class CastDevice {
     } else if (state.phase === "notStarted") {
       reportFailure(state.cause, `Orpheum: could not start file ${String(fileId)}`);
       note(`could not start file ${String(fileId)}: ${failureText(state.cause)}`);
+    } else {
+      this.sessionAnswered(fileId, state);
+    }
+  }
+
+  /**
+   * Does what the core's answers to the film's reports ask: the admin's stop pauses the film, which
+   * the cast's group then pauses with it (B1); a playback lost is asked for again, and one the core
+   * refused is noted, its reports ended.
+   */
+  private sessionAnswered(fileId: number, state: PlaybackState): void {
+    const { note, video } = this.options;
+    if (state.phase === "stopped") {
+      video.pause();
+      note(`stopped by the server: ${state.message}`);
+    } else if (state.phase === "reopening") {
+      note(
+        `file ${String(fileId)}'s playback was lost: asking again at ${(state.positionMs / 1000).toFixed(1)} s`,
+      );
+    } else if (state.phase === "refused") {
+      note(`file ${String(fileId)}'s reports refused: ${failureText(state.cause)}`);
     }
   }
 

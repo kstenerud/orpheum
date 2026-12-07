@@ -179,12 +179,16 @@ afterEach(() => {
 });
 
 describe("a Chromecast's regular cast answered by the core, today (playback-assembled-once.md phase 0)", () => {
-  it("plays on and reports on through the admin's stop (§1.2 item 2, awaiting §4 B1)", async () => {
+  it("stops reporting at the admin's stop, its session stopped with his message for its view to act on (§4 B1)", async () => {
     const reporting = reportingAnswered([taken({ stop: { message: "Back soon" } }), taken()]);
-    await startedAndSought(reporting, 2);
+    await playingOn(reporting);
+    await expect.poll(() => reportNumbers(reporting.sent)).toEqual([1]);
+    reporting.video.dispatchEvent(new Event("seeking"));
     await settled();
+    expect(reportNumbers(reporting.sent)).toEqual([1]);
+    expect(reporting.session.state).toEqual({ phase: "stopped", message: "Back soon" });
+    // The session pauses nothing itself: the receiver, its view, does (device-answers.test.ts).
     expect(reporting.pauses()).toBe(0);
-    expect(reportNumbers(reporting.sent)).toEqual([1, 2]);
     reporting.stop();
   });
 
@@ -201,15 +205,24 @@ describe("a Chromecast's regular cast answered by the core, today (playback-asse
     reporting.stop();
   });
 
-  it("stops reporting a playback the server lost, and asks for none in its place (§1.2 item 7, awaiting §4 B5)", async () => {
-    const reporting = reportingAnswered([refusal(404, { code: "playbackGone" })]);
+  it("asks again for a playback the server lost, where it plays, and reports on the new one from 1 (§4 B5)", async () => {
+    const reporting = reportingAnswered([refusal(404, { code: "playbackGone" }), taken()]);
     await playingOn(reporting);
     await expect.poll(() => reportNumbers(reporting.sent)).toEqual([1]);
+    await expect
+      .poll(() => reporting.sent.filter((each) => each.methodAndPath === "POST /playback"))
+      .toEqual([{ methodAndPath: "POST /playback", reportSeq: undefined, cause: "playbackGone" }]);
+    await playingOn(reporting);
     reporting.video.dispatchEvent(new Event("seeking"));
-    await settled();
-    expect(reporting.sent.map((each) => each.methodAndPath)).toEqual([
-      "POST /playback/media-7/report",
-    ]);
+    await expect
+      .poll(() =>
+        reporting.sent
+          .filter((each) => each.methodAndPath === "POST /playback/media-7-again/report")
+          .map((each) => each.reportSeq),
+      )
+      .toContain(1);
+    // The lost playback is reported on no more.
+    expect(reportNumbers(reporting.sent)).toEqual([1]);
     reporting.stop();
   });
 

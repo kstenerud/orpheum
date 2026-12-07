@@ -72,7 +72,8 @@ export interface PlaybackSessionOptions {
    * Called as each decided playback is about to start: what the player starts with that only the
    * view knows (its sound's rendition), where it has any.
    */
-  readonly starting?: ((decision: PlaybackDecision) => StartingOptions) | undefined;
+  readonly starting?:
+    ((decision: PlaybackDecision, startPositionMs: number) => StartingOptions) | undefined;
   /** The view's next-episode warm-ups, outliving each session (warmNext, firstDecision). */
   readonly warmUps?: NextWarmUp<PlaybackDecision> | undefined;
   /** Starts a film on the video: the player's playChunked, a test's stand-in where given. */
@@ -278,7 +279,7 @@ export class PlaybackSession {
   private attach(decision: PlaybackDecision, startPositionMs: number): number {
     const { video, media } = this.options;
     const startsFilm = this.options.startsFilm ?? playChunked;
-    const starting = this.options.starting?.(decision) ?? {};
+    const starting = this.options.starting?.(decision, startPositionMs) ?? {};
     let failure: { failure: PlaybackFailure; whatFailed?: string | undefined } | undefined;
     const played = decision.onLadder?.url ?? decision.url;
     const playback = startsFilm(video, new URL(played, globalThis.location.origin).href, {

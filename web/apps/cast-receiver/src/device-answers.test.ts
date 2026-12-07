@@ -1,0 +1,147 @@
+// SPDX-License-Identifier: MPL-2.0
+// @vitest-environment happy-dom
+
+import type { ChunkedPlayback } from "@orpheum/player";
+import { createApi, type OpenTogetherSocket } from "@orpheum/sdk";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { CastDevice } from "./device.ts";
+
+/** Cast 1's film 7 handed on the live connection, as the core sends it, from 60 s in. */
+const receiveFilm7 = JSON.stringify({
+  type: "receive",
+  receive: {
+    castId: 1,
+    membershipCredential: "cast-1",
+    fileId: 7,
+    positionMs: 60_000,
+    itemName: "film 7",
+    fromDeviceId: 2,
+    fromDeviceName: "Chrome on Mac",
+  },
+});
+
+/** A video holding its film's media, 90 s in, playing; how often it was paused. */
+function playingVideo(): { readonly video: HTMLVideoElement; readonly pauses: () => number } {
+  const video = document.createElement("video");
+  let pauses = 0;
+  Object.defineProperty(video, "readyState", { value: 4 });
+  Object.defineProperty(video, "paused", { get: () => pauses > 0 });
+  Object.defineProperty(video, "currentTime", { get: () => 90, set: () => undefined });
+  video.pause = () => {
+    pauses += 1;
+  };
+  document.body.append(video);
+  return { video, pauses: () => pauses };
+}
+
+/**
+ * A receiver playing cast 1's film 7, the core answering its first report with firstAnswer and every
+ * later one with none: each playback asked for, by its cause, what it noted, its video's pauses, the
+ * video, and its stop.
+ */
+function receivingFilm7(firstAnswer: () => Response): {
+  readonly causes: string[];
+  readonly notes: string[];
+  readonly pauses: () => number;
+  readonly video: HTMLVideoElement;
+  readonly stop: () => void;
+} {
+  const causes: string[] = [];
+  const notes: string[] = [];
+  let reports = 0;
+  let decisions = 0;
+  const api = createApi({
+    origin: "https://core.example",
+    getToken: () => "token",
+    fetch: async (request) => {
+      const url = new URL(request.url);
+      if (request.method === "POST" && url.pathname.endsWith("/playback")) {
+        const body: unknown = await request.json();
+        const cause: unknown =
+          typeof body === "object" && body !== null ? Reflect.get(body, "cause") : undefined;
+        causes.push(typeof cause === "string" ? cause : "");
+        decisions += 1;
+        return Response.json({
+          url: "https://core.example/media/7.m3u8",
+          resumePositionMs: 0,
+          mediaToken: `media-7-${String(decisions)}`,
+        });
+      }
+      if (url.pathname.endsWith("/report")) {
+        reports += 1;
+        return reports === 1 ? firstAnswer() : Response.json({});
+      }
+      return new Response(null, { status: 204 });
+    },
+  });
+  const sockets: Parameters<OpenTogetherSocket>[0][] = [];
+  const { video, pauses } = playingVideo();
+  const device = new CastDevice({
+    api,
+    token: "token",
+    reached: {
+      fetch: () => Promise.reject(new Error("no film's bytes in this test")),
+      openSocket: (listeners) => {
+        sockets.push(listeners);
+        return { send: () => undefined, close: () => undefined };
+      },
+      close: () => undefined,
+    },
+    video,
+    note: (line) => {
+      notes.push(line);
+    },
+    onRefused: () => undefined,
+    startsFilm: () =>
+      ({
+        destroy: () => undefined,
+        estimateKbps: () => undefined,
+        canSwitchSoundInPlace: true,
+        setAudioRendition: () => undefined,
+      }) as unknown as ChunkedPlayback,
+    waitMs: () => Promise.resolve(),
+  });
+  const stop = device.start();
+  const [live] = sockets;
+  live?.onOpen();
+  live?.onMessage(receiveFilm7);
+  return { causes, notes, pauses, video, stop };
+}
+
+/** The film starts on the video once its playback is decided: its start reported at once. */
+async function startsPlaying(receiver: ReturnType<typeof receivingFilm7>): Promise<void> {
+  await expect
+    .poll(() => receiver.notes.some((line) => line.startsWith("playing file 7")))
+    .toBe(true);
+  receiver.video.dispatchEvent(new Event("playing"));
+}
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+describe("a Chromecast's regular cast doing what the core's answers ask, as the Play page does (playback-assembled-once.md §4)", () => {
+  it("pauses its film at the admin's stop, saying his message (B1)", async () => {
+    const receiver = receivingFilm7(() => Response.json({ stop: { message: "Back soon" } }));
+    await startsPlaying(receiver);
+    await expect.poll(() => receiver.pauses()).toBe(1);
+    expect(receiver.notes).toContain("stopped by the server: Back soon");
+    receiver.stop();
+  });
+
+  it("asks again for a playback the core lost, where its film plays (B5)", async () => {
+    const receiver = receivingFilm7(() =>
+      Response.json({ error: { code: "playbackGone", message: "gone" } }, { status: 404 }),
+    );
+    await startsPlaying(receiver);
+    await expect.poll(() => receiver.causes).toEqual(["playPage", "playbackGone"]);
+    await expect
+      .poll(() => receiver.notes.filter((line) => line.startsWith("playing file 7")))
+      .toHaveLength(2);
+    // Where its reports last said it was, as the Play page reopens.
+    expect(receiver.notes).toContain("file 7's playback was lost: asking again at 60.0 s");
+    expect(receiver.pauses()).toBe(0);
+    receiver.stop();
+  });
+});
