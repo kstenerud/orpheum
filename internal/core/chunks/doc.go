@@ -247,13 +247,13 @@
 //     telling the tracker nothing. Enforced by
 //     TestEnsure_AnAskForARunWaitingOutItsRetryReachesTheQueue,
 //     TestEnsure_AnAskForARunWhoseJobRanOutOfTimeReachesTheQueue and
-//     TestEnsure_ARunWhoseQueuedJobAnAdminCancelsIsAskedForAgain. A run cancelled while given holds its
-//     job as cancelled for cancelledMarkKeptFor, past its end, so no progress of it, one already past its
-//     attempt as the cancel came included, takes it as on its way again; one cancelled holding no
-//     attempt leaves no mark. Enforced by
+//     TestEnsure_ARunWhoseQueuedJobAnAdminCancelsIsAskedForAgain. A run cancelled is held as cancelled by its
+//     job's row, read at each progress, past its end, so no progress of it, one already past its
+//     attempt as the cancel came included, takes it as on its way again; the tracker keeps no mark of
+//     its own (node-work-design-2026-12-07 phase 2). Enforced by
 //     TestTakeProgress_AProgressInFlightAcrossACancelLeavesNoRunOnItsWay,
-//     TestTakeProgress_ARunEvictedIsNotTakenAsRunningAgainAndItsMarkIsPrunedInTime and
-//     TestStopUnwanted_ACancelOfARunHoldingNoAttemptLeavesNoMark. A run learned from its progress
+//     TestTakeProgress_ARunEvictedIsNotTakenAsRunningAgainByItsJobsRow and
+//     TestStopUnwanted_ACancelOfARunHoldingNoAttemptIsItsJobsRowAlone. A run learned from its progress
 //     alone, after the core starts again, is cancelled by its store's row:
 //     TestTakeProgress_ARunLearnedFromProgressAloneIsCancelledByItsStore.
 //

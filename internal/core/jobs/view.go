@@ -102,6 +102,11 @@ func (queue *Queue) Cancel(ctx context.Context, id int64) error {
 	return queue.queue.Cancel(ctx, id)
 }
 
+// IsCancelled is whether a job was cancelled, read from its row; a job no longer kept reads as not.
+func (queue *Queue) IsCancelled(ctx context.Context, id int64) (bool, error) {
+	return queue.queue.IsCancelled(ctx, id)
+}
+
 // SetProgress records how far a running job is, from 0 to 1.
 func (queue *Queue) SetProgress(ctx context.Context, id int64, fraction float64) error {
 	return queue.queue.SetProgress(ctx, id, fraction)

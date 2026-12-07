@@ -351,7 +351,8 @@ func (service *Service) requeuedUnlessDone(command nodeproto.MakeChunks, outcome
 }
 
 // forgetRun forgets the run an attempt was, which will make nothing more. Its job, if a cancel cut
-// it, stays held as cancelled (cancelLocked): a progress already past its attempt may still come.
+// it, is held as cancelled by its row: a progress already past its attempt may still come
+// (takeProgress).
 func (service *Service) forgetRun(attempt nodes.Attempt) {
 	if command := attempt.Work.MakeChunks; command != nil {
 		service.runs.forget(command.StoreDir, command.FirstChunk)
@@ -359,7 +360,10 @@ func (service *Service) forgetRun(attempt nodes.Attempt) {
 }
 
 // takeProgress takes the node's word on the last chunk a run has made: the run tracker learns its
-// chunks made, a core started again learns the run, and the job view its share of the run done.
+// chunks made, a core started again learns the run, and the job view its share of the run done. The
+// progress of a run whose job was cancelled says only its chunks made: one already past its attempt as
+// the cancel came would take the run as on its way again, and its chunks with it, which no run then
+// makes (staging, 2026-10-18; the queue audit, 2026-11-23). The cancel is read from the job's row.
 func (service *Service) takeProgress(ctx context.Context, attempt nodes.Attempt, progress nodeproto.Progress) error {
 	command := attempt.Work.MakeChunks
 	if command == nil || progress.ChunksMadeThrough == nil || len(command.BoundsMs) < 2 {
@@ -369,6 +373,14 @@ func (service *Service) takeProgress(ctx context.Context, attempt nodes.Attempt,
 	madeThrough := min(*progress.ChunksMadeThrough, last)
 	now := service.clock.Now()
 	service.knowStoreOf(ctx, command.StoreDir)
+	isCancelled, err := service.queue.IsCancelled(ctx, attempt.JobID)
+	if err != nil {
+		return fmt.Errorf("read whether job %d was cancelled: %w", attempt.JobID, err)
+	}
+	if isCancelled {
+		service.runs.madeThrough(command.StoreDir, command.FirstChunk, madeThrough)
+		return nil
+	}
 	service.runs.begin(command.StoreDir, command.FirstChunk, last, attempt.JobID, attempt.NodeID, now)
 	service.runs.madeThrough(command.StoreDir, command.FirstChunk, madeThrough)
 	if madeThrough >= command.FirstChunk {

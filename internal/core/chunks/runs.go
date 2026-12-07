@@ -7,12 +7,6 @@ import (
 	"time"
 )
 
-// cancelledMarkKeptFor is how long a cancelled run's job is held as cancelled (cancelledAtByJob): far
-// longer than a progress takes between finding its attempt held and being taken, a write waiting its
-// turn at most seconds. A job's id is never used again, so a mark kept past its use costs only its
-// entry, and the marks pruned as each is made grow with the cancels of the last hour alone.
-const cancelledMarkKeptFor = time.Hour
-
 // runTracker knows, for each store, the chunks known made and the runs making more: in memory,
 // as a player's requests and the nodes' words arrive. It is what keeps a second run from being
 // queued over chunks a run will make (D247 §10). A restart forgets it, and the node's answer for a
@@ -27,12 +21,6 @@ type runTracker struct {
 	// heldBackOnAt is when each node's other work was last held back for a played encode behind
 	// playback, by its id (capacity.go); guarded by the mutex.
 	heldBackOnAt map[int64]time.Time
-	// cancelledAtByJob are the jobs of runs cancelled and forgotten, each with when it was cancelled,
-	// kept for cancelledMarkKeptFor: a progress of one after its cancel would take it as running again
-	// (begin), and the chunks it was to make as on their way, which no run then makes (staging,
-	// 2026-10-18). A mark is never dropped at the run's end: a progress that found its attempt held
-	// before the cancel forgot it comes after (the queue audit, 2026-11-23). Guarded by mutex.
-	cancelledAtByJob map[int64]time.Time
 	// watchesByDir are the watches on a store's file being made (MadeWatch), by its directory; apart
 	// from storeByDir, whose stores are forgotten with a run's watcher still waiting. Guarded by mutex.
 	watchesByDir map[string]map[*MadeWatch]struct{}
@@ -89,8 +77,8 @@ func (each *run) willMake(n int) bool { return n > each.madeThrough && n <= each
 func newRunTracker() *runTracker {
 	return &runTracker{
 		storeByDir: map[string]*storeRuns{}, evictedOnAt: map[int64]time.Time{}, heldBackOnAt: map[int64]time.Time{},
-		cancelledAtByJob: map[int64]time.Time{}, watchesByDir: map[string]map[*MadeWatch]struct{}{},
-		timing: startingChunkTiming(),
+		watchesByDir: map[string]map[*MadeWatch]struct{}{},
+		timing:       startingChunkTiming(),
 	}
 }
 
@@ -278,8 +266,7 @@ func (tracker *runTracker) earliest(dir string) (RunSpan, bool) {
 }
 
 // begin records a run on nodeID at now, as its progress says it is: one the core gave it, or one a
-// core started again learns; never one cancelled (cancelLocked), whose node may still say its
-// progress.
+// core started again learns. Its caller asks first whether its job was cancelled (takeProgress).
 func (tracker *runTracker) begin(dir string, first, last int, jobID, nodeID int64, now time.Time) {
 	tracker.mutex.Lock()
 	defer tracker.mutex.Unlock()
@@ -297,14 +284,10 @@ func (tracker *runTracker) given(dir string, first, last int, jobID, nodeID int6
 	}
 }
 
-// beginLocked is begin, its tracker locked: the run, and whether it started at now; nil for one
-// cancelled.
+// beginLocked is begin, its tracker locked: the run, and whether it started at now.
 func (tracker *runTracker) beginLocked(
 	dir string, first, last int, jobID, nodeID int64, now time.Time,
 ) (each *run, isStarted bool) {
-	if _, isCancelled := tracker.cancelledAtByJob[jobID]; isCancelled {
-		return nil, false
-	}
 	known := tracker.storeLocked(dir)
 	each, found := known.runByFirst[first]
 	if !found {
@@ -340,18 +323,10 @@ func (tracker *runTracker) forget(dir string, first int) {
 	delete(tracker.storeLocked(dir).runByFirst, first)
 }
 
-// cancelLocked forgets the run of known from first, being cancelled at now: its job's progress, if
-// it was given to its node, is not taken as running again (begin) for cancelledMarkKeptFor. The marks
-// made longer ago are pruned. Locked by its caller.
-func (tracker *runTracker) cancelLocked(known *storeRuns, first int, now time.Time) {
-	for jobID, cancelledAt := range tracker.cancelledAtByJob {
-		if now.Sub(cancelledAt) > cancelledMarkKeptFor {
-			delete(tracker.cancelledAtByJob, jobID)
-		}
-	}
-	if each, found := known.runByFirst[first]; found && each.jobID != 0 {
-		tracker.cancelledAtByJob[each.jobID] = now
-	}
+// cancelLocked forgets the run of known from first, being cancelled: its caller cancels its job, whose
+// row then holds it as cancelled, so no progress of it takes it as running again (takeProgress).
+// Locked by its caller.
+func (tracker *runTracker) cancelLocked(known *storeRuns, first int) {
 	delete(known.runByFirst, first)
 }
 

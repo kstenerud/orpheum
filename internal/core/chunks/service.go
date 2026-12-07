@@ -39,9 +39,17 @@ type Queue interface {
 	CancelMatching(
 		ctx context.Context, kind jobs.Kind, target jobs.Target, match func(argsJSON string) bool,
 	) (int, error)
+	Cancelling
+}
+
+// Cancelling cancels one job and reads whether one was: jobs.Queue.
+type Cancelling interface {
 	// Cancel cancels a queued or running job: a run evicted to keep its node's others faster than
 	// playback (D250 §6).
 	Cancel(ctx context.Context, id int64) error
+	// IsCancelled is whether a job was cancelled, read from its row: a run's progress after its cancel
+	// is not taken as the run on its way again (node-work-design-2026-12-07 phase 2).
+	IsCancelled(ctx context.Context, id int64) (bool, error)
 }
 
 // Destinations say where work is parked: jobs.Queue.

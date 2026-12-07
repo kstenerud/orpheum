@@ -123,7 +123,7 @@ func (tracker *runTracker) evict(dir string, first int, nodeID int64, now time.T
 	tracker.mutex.Lock()
 	defer tracker.mutex.Unlock()
 	known := tracker.storeLocked(dir)
-	tracker.cancelLocked(known, first, now)
+	tracker.cancelLocked(known, first)
 	known.evictedAt = now
 	tracker.evictedOnAt[nodeID] = now
 }
@@ -134,7 +134,7 @@ func (tracker *runTracker) evict(dir string, first int, nodeID int64, now time.T
 func (tracker *runTracker) drop(dir string, first int, nodeID int64, now time.Time) {
 	tracker.mutex.Lock()
 	defer tracker.mutex.Unlock()
-	tracker.cancelLocked(tracker.storeLocked(dir), first, now)
+	tracker.cancelLocked(tracker.storeLocked(dir), first)
 	tracker.evictedOnAt[nodeID] = now
 }
 

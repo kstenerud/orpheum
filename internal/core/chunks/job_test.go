@@ -13,7 +13,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/chunks/qualities"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
@@ -22,7 +21,6 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/core/nodes/nodestest"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
-	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 	"github.com/kstenerud/orpheum/internal/platform/jobqueue"
 	"github.com/kstenerud/orpheum/internal/testutil"
 )
@@ -69,10 +67,12 @@ func (fixture runsFixture) start(t *testing.T, id int64, run testRun) <-chan err
 	if err != nil {
 		t.Fatal(err)
 	}
-	return fixture.resolver.Start(t, fixture.service.HandleMakeChunks, jobs.Job{
+	job := jobs.Job{
 		ID: id, Kind: jobs.KindMakeChunks, Target: jobs.Target{ChunkStoreID: storeID}, ArgsJSON: string(encoded),
 		Priority: jobs.PriorityPlayNow,
-	})
+	}
+	fixture.queue.start(job)
+	return fixture.resolver.Start(t, fixture.service.HandleMakeChunks, job)
 }
 
 // reported hands node 1's report on how the run command made ended to the job, as the node channel
@@ -481,9 +481,11 @@ func TestTakeProgress_ARunCancelledIsNotTakenAsRunningAgainByItsProgress(t *test
 
 // A run the node evicted, still running there, is not taken as running again by a progress it said
 // before it stopped, nor by one after its end, which a progress already past its attempt may be: the
-// eviction forgot the run as a cancel does (staging, 2026-10-18). Its job is held as cancelled for
-// cancelledMarkKeptFor, then forgotten at the next cancel (the queue audit, 2026-11-23).
-func TestTakeProgress_ARunEvictedIsNotTakenAsRunningAgainAndItsMarkIsPrunedInTime(t *testing.T) {
+// eviction forgot the run as a cancel does (staging, 2026-10-18). Its job's row holds it as cancelled,
+// read at each progress, with no mark kept in memory: the core once held each such job for an hour in
+// its own map (the queue audit, 2026-11-23). Another job's run of the same chunks is taken until its
+// own job is cancelled (node-work-design-2026-12-07 phase 2).
+func TestTakeProgress_ARunEvictedIsNotTakenAsRunningAgainByItsJobsRow(t *testing.T) {
 	t.Parallel()
 	fixture := runsOnAFakeNode(t)
 	service := fixture.service
@@ -493,31 +495,36 @@ func TestTakeProgress_ARunEvictedIsNotTakenAsRunningAgainAndItsMarkIsPrunedInTim
 	fixture.start(t, 7, testRun{"q1200k480p", grid.ID(), runArgs{FirstChunk: 3, LastChunk: 5}})
 	command := testutil.Receive(t, fixture.node.sent, "the run's command")
 	service.runs.evict(dir, 3, 1, service.clock.Now())
+	if err := service.cancelSlowed(t.Context(), 7); err != nil {
+		t.Fatal(err)
+	}
 	madeThrough := 3
-	service.exchanges.DeliverProgress(t.Context(), 1, nodeproto.Progress{
+	progress := nodeproto.Progress{
 		JobID: 7, AttemptToken: command.AttemptToken, State: nodeproto.ProgressRunning,
 		ChunksMadeThrough: &madeThrough,
-	})
+	}
+	service.exchanges.DeliverProgress(t.Context(), 1, progress)
 	if service.runs.hasRun(dir) {
 		t.Fatal("the evicted run's progress took it as running again")
 	}
+	inFlight := nodes.Attempt{
+		Token: command.AttemptToken, JobID: 7, Kind: jobs.KindMakeChunks, NodeID: 1, Work: command.Work,
+	}
 	service.reported(t, command, nodeproto.MakeChunksReport{State: nodeproto.RunDone, LastChunk: 3})
-	service.runs.begin(dir, 3, 5, 7, 1, service.clock.Now())
-	if service.runs.hasRun(dir) {
-		t.Fatal("a progress after the evicted run's end took it as running again")
+	if err := service.takeProgress(t.Context(), inFlight, progress); err != nil || service.runs.hasRun(dir) {
+		t.Fatalf("a progress after the evicted run's end (%v) took it as running again", err)
 	}
-	fakeClock, isFake := service.clock.(*clocktest.Fake)
-	if !isFake {
-		t.Fatal("the fixture's clock is not a fake")
+	other := inFlight
+	other.JobID, other.Token = 8, "attempt-8"
+	if err := service.takeProgress(t.Context(), other, progress); err != nil || !service.runs.hasRun(dir) {
+		t.Errorf("job 8's progress of the same chunks (%v) was not taken: job 7's cancel stood for it", err)
 	}
-	fakeClock.Advance(cancelledMarkKeptFor + time.Second)
-	service.runs.begin(dir, 10, 12, 8, 1, fakeClock.Now())
-	service.runs.evict(dir, 10, 1, fakeClock.Now())
-	service.runs.mutex.Lock()
-	defer service.runs.mutex.Unlock()
-	if _, isHeld := service.runs.cancelledAtByJob[7]; isHeld || len(service.runs.cancelledAtByJob) != 1 {
-		t.Errorf("%v after job 7's mark was kept for %v, the jobs held as cancelled = %v; want job 8 alone",
-			cancelledMarkKeptFor+time.Second, cancelledMarkKeptFor, service.runs.cancelledAtByJob)
+	if err := fixture.queue.Cancel(t.Context(), 8); err != nil {
+		t.Fatal(err)
+	}
+	service.runs.forget(dir, 3)
+	if err := service.takeProgress(t.Context(), other, progress); err != nil || service.runs.hasRun(dir) {
+		t.Errorf("job 8's progress after its cancel (%v) took its run as running again", err)
 	}
 }
 
@@ -704,9 +711,10 @@ func TestEnsure_AnAskForARunWhoseJobRanOutOfTimeReachesTheQueue(t *testing.T) {
 }
 
 // a run cut while its job holds no attempt (waiting out a retry, or parked with its node away)
-// leaves its job marked cancelled for good: Exchanges.Cancelled finds no attempt, so nothing calls
-// ended.
-func TestStopUnwanted_ACancelOfARunHoldingNoAttemptLeavesNoMark(t *testing.T) {
+// left its job marked cancelled in the tracker for good: Exchanges.Cancelled finds no attempt, so
+// nothing called ended. Its cancel is now its job's row alone, and the tracker keeps nothing of it
+// (node-work-design-2026-12-07 phase 2).
+func TestStopUnwanted_ACancelOfARunHoldingNoAttemptIsItsJobsRowAlone(t *testing.T) {
 	t.Parallel()
 	fixture := runsOnAFakeNode(t)
 	service := fixture.service
@@ -727,10 +735,9 @@ func TestStopUnwanted_ACancelOfARunHoldingNoAttemptLeavesNoMark(t *testing.T) {
 		t.Fatal(err)
 	}
 	service.exchanges.Cancelled(t.Context(), 7) // the real queue's hook: no attempt is held
-	service.runs.mutex.Lock()
-	defer service.runs.mutex.Unlock()
-	if len(service.runs.cancelledAtByJob) != 0 {
-		t.Errorf("the jobs held as cancelled = %v; want none: job 7 will never end on a node",
-			service.runs.cancelledAtByJob)
+	if isCancelled, err := fixture.queue.IsCancelled(t.Context(), 7); err != nil || !isCancelled ||
+		service.runs.hasRun(dir) {
+		t.Errorf("job 7 cancelled = %v (%v), its run kept = %v; want the cancel its row's, no run kept",
+			isCancelled, err, service.runs.hasRun(dir))
 	}
 }

@@ -211,7 +211,7 @@ func (tracker *runTracker) cutUnwanted(
 				dir:     dir, storeID: known.storeID, interests: describeInterests(stream, interests, keptAheadMs),
 				filmInterests: describeFilmInterests(interests, keptAheadMs), jumps: jumps,
 			})
-			tracker.cancelLocked(known, first, now)
+			tracker.cancelLocked(known, first)
 		}
 	}
 	return stopped

@@ -45,6 +45,10 @@ type fakeQueue struct {
 	// jobs cancelled by id; guarded by mutex.
 	cancelledFirsts []int
 	cancelledJobs   []int64
+	// started are the jobs handed to the service's handler (runsFixture.start), by id, and cancelled
+	// those of them, or any by id, cancelled: the mark a job's row holds. Guarded by mutex.
+	started   map[int64]jobs.Job
+	cancelled map[int64]bool
 	// released are the jobs said to be no longer wanted, in order; guarded by mutex.
 	released []jobs.Target
 	// parked are the destinations parked (park); guarded by mutex.
@@ -78,11 +82,28 @@ func (queue *fakeQueue) Cancel(_ context.Context, id int64) error {
 	queue.mutex.Lock()
 	defer queue.mutex.Unlock()
 	queue.cancelledJobs = append(queue.cancelledJobs, id)
+	queue.cancelled[id] = true
 	return nil
 }
 
+func (queue *fakeQueue) IsCancelled(_ context.Context, id int64) (bool, error) {
+	queue.mutex.Lock()
+	defer queue.mutex.Unlock()
+	return queue.cancelled[id], nil
+}
+
+// start records a job handed to the service's handler, as the queue holds its row.
+func (queue *fakeQueue) start(job jobs.Job) {
+	queue.mutex.Lock()
+	defer queue.mutex.Unlock()
+	queue.started[job.ID] = job
+}
+
 func newFakeQueue() *fakeQueue {
-	return &fakeQueue{progress: map[int64]float64{}, held: map[string]bool{}, parked: map[jobs.Destination]bool{}}
+	return &fakeQueue{
+		progress: map[int64]float64{}, held: map[string]bool{}, parked: map[jobs.Destination]bool{},
+		started: map[int64]jobs.Job{}, cancelled: map[int64]bool{},
+	}
 }
 
 // heldKey is what a request repeats of another: its kind, target and arguments.
@@ -136,6 +157,11 @@ func (queue *fakeQueue) CancelMatching(
 		queue.cancelledFirsts = append(queue.cancelledFirsts, args.FirstChunk)
 		delete(queue.held, heldKey(request.Kind, request.Target, request.ArgsJSON))
 		cancelled++
+	}
+	for id, job := range queue.started {
+		if job.Kind == kind && job.Target == target && match(job.ArgsJSON) {
+			queue.cancelled[id] = true
+		}
 	}
 	return cancelled, nil
 }
