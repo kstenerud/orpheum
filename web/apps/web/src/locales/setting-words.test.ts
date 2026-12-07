@@ -1,49 +1,60 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+import { camelKey } from "../catalogue-key.ts";
 
 import { enSettingLabels } from "./en-setting-labels.ts";
 import { enSettingsCatalogue } from "./en-settings.ts";
 
-/** The server's settings' keys, camelCase, as its registry's Go source declares them (`Key = "x"`). */
-const serverSettingKeys = Object.entries(
-  import.meta.glob("../../../../../internal/core/settings/*.go", {
-    query: "?raw",
-    import: "default",
-    eager: true,
-  }),
-).flatMap(([path, source]) =>
-  path.endsWith("_test.go")
-    ? []
-    : [...source.matchAll(/\bKey\s+=\s+"(\w+)"/gu)].flatMap((match) =>
-        match[1] === undefined ? [] : [match[1]],
-      ),
-);
+/** What the test reads of node:fs: the client's own types know no Node, as it runs in a browser. */
+interface FileReading {
+  readonly readFileSync: (file: URL, encoding: "utf8") => string;
+}
+
+/** One of the files of keys the core's tests hold its registries to (D642). */
+async function sharedKeys(pathFromRoot: string, list: string): Promise<readonly string[]> {
+  const { readFileSync } = await vi.importActual<FileReading>("node:fs");
+  const file: unknown = JSON.parse(
+    readFileSync(new URL(`../../../../../${pathFromRoot}`, import.meta.url), "utf8"),
+  );
+  const keys: unknown = typeof file === "object" && file !== null ? Object.entries(file) : [];
+  const found = Array.isArray(keys)
+    ? keys.find((entry): entry is [string, string[]] => Array.isArray(entry) && entry[0] === list)
+    : undefined;
+  if (found === undefined) {
+    throw new Error(`${pathFromRoot} has no ${list}`);
+  }
+  return found[1].map((key) => camelKey(key)).toSorted();
+}
+
+const settingKeysFile = "internal/core/settings/testdata/setting-keys.json";
 
 describe("the settings' words", () => {
-  // The converse of the Go tests that hold a label and a description here for every setting the
-  // server has (internal/core/settings/catalogue_test.go): a setting the server no longer has
-  // keeps none, words no field shows.
-  it("label and describe no setting the server does not have", () => {
-    expect(serverSettingKeys).toContain("unavailableRootRescanSeconds");
-    expect(serverSettingKeys.length).toBeGreaterThan(100);
-    const stale = [
-      ...Object.keys(enSettingLabels.labels).map((key) => `the label of ${key}`),
-      ...Object.keys(enSettingsCatalogue.descriptions).map((key) => `the description of ${key}`),
-    ].filter((named) => !serverSettingKeys.includes(named.split(" ").at(-1) ?? ""));
-    expect(stale).toEqual([]);
+  // The server's registry is held to the same file (internal/core/settings/catalogue_test.go): a
+  // setting the server has is labelled and described here, so its field never shows its bare key,
+  // and one it no longer has keeps no words no field shows.
+  it("label and describe exactly the settings the server has", async () => {
+    const settings = await sharedKeys(settingKeysFile, "settings");
+    expect(settings.length).toBeGreaterThan(100);
+    expect(Object.keys(enSettingLabels.labels).toSorted()).toEqual(settings);
+    expect(Object.keys(enSettingsCatalogue.descriptions).toSorted()).toEqual(settings);
   });
 
-  // And as the Go tests hold it, from the web's side: every setting the server has is labelled and
-  // described here, so its field never shows its bare key.
-  it("label and describe every setting the server has", () => {
-    const labels: Record<string, string> = enSettingLabels.labels;
-    const descriptions: Record<string, string> = enSettingsCatalogue.descriptions;
-    const unworded = serverSettingKeys.flatMap((key) => [
-      ...(labels[key] === undefined ? [`the label of ${key}`] : []),
-      ...(descriptions[key] === undefined ? [`the description of ${key}`] : []),
-    ]);
-    expect(unworded).toEqual([]);
+  it("name every section the server has", async () => {
+    const sections = await sharedKeys(settingKeysFile, "sections");
+    expect(sections).toHaveLength(13);
+    expect(Object.keys(enSettingsCatalogue.sections)).toEqual(
+      expect.arrayContaining([...sections]),
+    );
+  });
+
+  it("describe exactly the secrets a person sets", async () => {
+    const secrets = await sharedKeys(
+      "internal/core/secrets/testdata/shown-secrets.json",
+      "secrets",
+    );
+    expect(Object.keys(enSettingsCatalogue.secretDescriptions).toSorted()).toEqual(secrets);
   });
 
   // D509 §3, D517 §2: the alert's setting says, in its details, what is kept and what the warning

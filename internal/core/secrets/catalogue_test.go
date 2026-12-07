@@ -3,36 +3,36 @@
 package secrets
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
-	"regexp"
-	"strings"
+	"slices"
 	"testing"
 )
 
-// The settings page says what each key and password is for in the person's words, from the web
-// client's catalogue (D46, D51): every secret a person sets has its description there (the owner,
-// 2026-10-21).
-func TestRegistry_TheWebCatalogueDescribesEverySecret(t *testing.T) {
+// The settings page says what each secret a person sets is for, from the web client's catalogue
+// (D46, D51; the owner, 2026-10-21). The registry and the catalogue are each held to one file of
+// names (D642), so a secret on one side alone fails a test.
+func TestRegistry_TheSecretsAPersonSetsAreTheSharedFiles(t *testing.T) {
 	t.Parallel()
-	source, err := os.ReadFile(filepath.Join("..", "..", "..", "web", "apps", "web", "src", "locales",
-		"en-settings.ts"))
+	encoded, err := os.ReadFile(filepath.Join("testdata", "shown-secrets.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, described, found := strings.Cut(string(source), "secretDescriptions: {")
-	described, _, _ = strings.Cut(described, "}")
-	if !found {
-		t.Fatal("en-settings.ts has no secretDescriptions this test can read; say where they went")
+	var shared struct {
+		Secrets []string `json:"secrets"`
 	}
+	if err := json.Unmarshal(encoded, &shared); err != nil {
+		t.Fatal(err)
+	}
+	var shown []string
 	for _, definition := range Registry() {
-		if definition.IsMadeByServer {
-			continue // the settings page does not show it
+		if !definition.IsMadeByServer { // the settings page does not show one the server makes
+			shown = append(shown, string(definition.Name))
 		}
-		camel := regexp.MustCompile(`_([a-z0-9])`).ReplaceAllStringFunc(string(definition.Name),
-			func(match string) string { return strings.ToUpper(match[1:]) })
-		if !regexp.MustCompile(`\n\s+` + camel + `:`).MatchString(described) {
-			t.Errorf("the catalogue does not say what %s is for", definition.Name)
-		}
+	}
+	slices.Sort(shown)
+	if !slices.Equal(shown, shared.Secrets) {
+		t.Errorf("the secrets a person sets are %v, shown-secrets.json's %v", shown, shared.Secrets)
 	}
 }

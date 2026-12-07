@@ -3,64 +3,43 @@
 package settings
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
-	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
 
-// camelCase is a snake_case name as the web catalogue keys it (catalogue-key.ts).
-func camelCase(name string) string {
-	return regexp.MustCompile(`_([a-z0-9])`).ReplaceAllStringFunc(name, func(match string) string {
-		return strings.ToUpper(match[1:])
-	})
-}
-
-// The settings page says what each setting is for and names each section in the person's words,
-// from the web client's catalogue (D46, D51): every setting has its description there, and every
-// section its name (the owner, 2026-10-21).
-func TestRegistry_TheWebCatalogueDescribesEverySettingAndNamesEverySection(t *testing.T) {
+// The settings page labels and describes each setting and names each section in the person's words,
+// from the web client's catalogue (D46, D51; the owner, 2026-10-21). The registry and the catalogue
+// are each held to one file of keys (D642), so a setting or section on one side alone fails a test.
+func TestRegistry_ItsSettingsAndSectionsAreTheSharedFiles(t *testing.T) {
 	t.Parallel()
-	source, err := os.ReadFile(filepath.Join("..", "..", "..", "web", "apps", "web", "src", "locales",
-		"en-settings.ts"))
+	encoded, err := os.ReadFile(filepath.Join("testdata", "setting-keys.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	text := string(source)
-	sections, descriptions, found := strings.Cut(text, "descriptions: {")
-	if !found {
-		t.Fatal("en-settings.ts has no descriptions this test can read; say where they went")
+	var shared struct {
+		Sections []string `json:"sections"`
+		Settings []string `json:"settings"`
 	}
+	if err := json.Unmarshal(encoded, &shared); err != nil {
+		t.Fatal(err)
+	}
+	var settings, sections []string
 	for _, definition := range Registry() {
-		if !regexp.MustCompile(`\n\s+` + camelCase(string(definition.Key)) + `:`).MatchString(descriptions) {
-			t.Errorf("the catalogue does not say what %s is for", definition.Key)
-		}
+		settings = append(settings, string(definition.Key))
 	}
 	for _, section := range Sections() {
-		if !regexp.MustCompile(`\n\s+` + camelCase(string(section)) + `:`).MatchString(sections) {
-			t.Errorf("the catalogue does not name the section %s", section)
-		}
+		sections = append(sections, string(section))
 	}
-}
-
-// The settings page names each setting above its field in the person's words, its key in small type
-// under it (ui-audit-2026-11-04.md §3, Settings): every setting has its label in the web catalogue.
-func TestRegistry_TheWebCatalogueLabelsEverySetting(t *testing.T) {
-	t.Parallel()
-	source, err := os.ReadFile(filepath.Join("..", "..", "..", "web", "apps", "web", "src", "locales",
-		"en-setting-labels.ts"))
-	if err != nil {
-		t.Fatal(err)
+	slices.Sort(settings)
+	if !slices.Equal(settings, shared.Settings) {
+		t.Errorf("the registry's settings are not setting-keys.json's: the registry has %v", settings)
 	}
-	_, labels, found := strings.Cut(string(source), "\n  labels: {")
-	if !found {
-		t.Fatal("en-setting-labels.ts has no labels this test can read; say where they went")
-	}
-	for _, definition := range Registry() {
-		if !regexp.MustCompile(`\n\s+` + camelCase(string(definition.Key)) + `:`).MatchString(labels) {
-			t.Errorf("the catalogue has no label for %s", definition.Key)
-		}
+	if !slices.Equal(sections, shared.Sections) {
+		t.Errorf("the sections are %v, setting-keys.json's %v", sections, shared.Sections)
 	}
 }
 
