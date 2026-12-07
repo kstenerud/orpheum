@@ -51,7 +51,8 @@ export function QueueHealth(props: { readonly queue: readonly QueueKind[] }): JS
 
 /**
  * What a machine is doing (D233 §8): its slots running work, the work waiting for one, when what
- * runs last moved, and the faults the server saw in what it holds (D234 §4).
+ * runs last moved, the faults the server saw in what it holds (D234 §4), and the jobs given up
+ * after it lost their work five times in a row (D640).
  */
 export function NodeWorkView(props: { readonly work: NodeWork | undefined }): JSX.Element | null {
   const { t } = useTranslation();
@@ -70,6 +71,12 @@ export function NodeWorkView(props: { readonly work: NodeWork | undefined }): JS
         <output className="needs-fixing">
           {" "}
           {t("system.work.broken", { count: work.brokenInvariantCount })}
+        </output>
+      )}
+      {work.givenUpForLossesCount === 0 ? null : (
+        <output className="needs-fixing">
+          {" "}
+          {t("system.work.givenUpForLosses", { count: work.givenUpForLossesCount })}
         </output>
       )}
     </p>

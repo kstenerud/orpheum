@@ -4911,6 +4911,8 @@ export interface components {
             /** Format: int64 */
             brokenInvariantCount: number;
             /** Format: int64 */
+            givenUpForLossesCount: number;
+            /** Format: int64 */
             lastMovedAt?: number;
             /** Format: int64 */
             runningCount: number;

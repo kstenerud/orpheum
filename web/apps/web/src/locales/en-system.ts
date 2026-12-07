@@ -113,6 +113,8 @@ export const enSystem = {
       lastMoved: "Last made progress {{at}}.",
       broken:
         "{{count}} times it held work the server had not given it or had ended: a fault, in it or in the server.",
+      givenUpForLosses:
+        "Jobs given up after this machine lost their work 5 times in a row: {{count}}.",
     },
     devices: {
       heading: "Disks it reads",

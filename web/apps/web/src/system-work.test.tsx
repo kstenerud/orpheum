@@ -58,6 +58,7 @@ it("shows what a machine is doing, and the faults the server saw in what it hold
           waitingCount: 1,
           lastMovedAt: 1_790_000_000_000,
           brokenInvariantCount: 1,
+          givenUpForLossesCount: 0,
         }}
       />,
       servedBy({}),
@@ -69,6 +70,22 @@ it("shows what a machine is doing, and the faults the server saw in what it hold
   expect(mounted.container.querySelector("output.needs-fixing")?.textContent).toContain(
     "1 times it held work",
   );
+});
+
+it("says how many jobs were given up after the machine lost their work too often, when any were (D640)", async () => {
+  const work = { runningCount: 0, slotCount: 6, waitingCount: 0, brokenInvariantCount: 0 };
+  mounted = await mount(
+    withServices(<NodeWorkView work={{ ...work, givenUpForLossesCount: 2 }} />, servedBy({})),
+  );
+  expect(mounted.container.querySelector("output.needs-fixing")?.textContent).toContain(
+    "Jobs given up after this machine lost their work 5 times in a row: 2.",
+  );
+  mounted.unmount();
+  mounted = await mount(
+    withServices(<NodeWorkView work={{ ...work, givenUpForLossesCount: 0 }} />, servedBy({})),
+  );
+  expect(mounted.container.textContent).not.toContain("Jobs given up");
+  expect(mounted.container.querySelector("output.needs-fixing")).toBeNull();
 });
 
 it("sets how many may read a disk at once, and gives it back to its kind's (D240 §5)", async () => {
