@@ -409,7 +409,7 @@ func (agent *Agent) runChunks(
 			times.firstChunkAt = now
 		}
 		running := held.progress(nodeproto.ProgressRunning)
-		running.ChunksMadeThrough = &chunk
+		running.ChunksMadeThrough, running.Fraction = &chunk, command.FractionMadeThrough(chunk)
 		if times.noteChunk(command, chunk, now, decoding) {
 			if figures, isMeasured := speedFiguresOf(command, *times); isMeasured {
 				running.SpeedWindow = &figures

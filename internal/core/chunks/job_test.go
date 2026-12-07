@@ -103,6 +103,7 @@ func TestHandleMakeChunks_SendsTheRunOfTheFilmsPictureAndTakesItsChunksAsTheyAre
 	madeThrough := 4
 	service.exchanges.DeliverProgress(t.Context(), 1, nodeproto.Progress{
 		JobID: 7, AttemptToken: command.AttemptToken, State: nodeproto.ProgressRunning, ChunksMadeThrough: &madeThrough,
+		Fraction: sent.FractionMadeThrough(madeThrough), // as the node measures it
 	})
 	if share := queue.progress[7]; share < 0.66 || share > 0.67 {
 		t.Errorf("after chunk 4 of 3 to 5 the job is %v done; want two thirds", share)

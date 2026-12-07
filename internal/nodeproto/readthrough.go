@@ -102,3 +102,14 @@ type VideoTimeline struct {
 	// be to play it without stalling.
 	BytesInEachSecond []int64 `json:"bytesInEachSecond"`
 }
+
+// FractionReadAt is how far a read-through is once FFmpeg has read readMs into its film, as its
+// progress says it (Progress.Fraction): that position over the film's length, at most 1; nil where
+// the length is not known or no position is (D324 §6).
+func (command ReadThrough) FractionReadAt(readMs int64) *float64 {
+	if command.DurationMs <= 0 || readMs <= 0 {
+		return nil
+	}
+	fraction := min(float64(readMs)/float64(command.DurationMs), 1)
+	return &fraction
+}

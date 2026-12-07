@@ -76,8 +76,9 @@
 //     core-boundary and sql-only-in-store, TestArch_CoreNeverImportsNode and
 //     TestArch_OnlyStoreImportsDatabaseSQL.
 //
-//   - How far into its film a running read-through is, as its node says, is its job's progress (D324
-//     §6). TestTakeProgress_ARunningReadsPositionIsItsJobsProgress.
+//   - How far into its film a running read-through is, its node measures and says as its progress's
+//     fraction (D324 §6); the exchanges keep it, as for every kind, and this package derives none.
+//     TestFractionReadAt_IsARunningReadsPositionOverItsFilmsLength (nodeproto).
 //
 //   - A measurement is kept and read by nodeproto.LoudnessRecipe, in the loudness table's key: bytes
 //     another recipe alone measured lack their loudness, and the sweep reads them through again, once

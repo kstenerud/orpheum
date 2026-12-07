@@ -253,7 +253,9 @@ var wireShapeByVersion = map[int]string{
 	// 90 adds how far a running attempt is to its progress, and the sheets a run of trickplay is
 	// measured by to its command (node-work-design-2026-12-07 phase 6): a node of 89 says no fraction.
 	// A frame still now takes a reader of its video's disk on both sides (D7): the shape is the same.
-	90: "b28c00b37021959afa44b06c0748f84d53dcc0aaa07c63b52f309c20ba3a376a",
+	// A read-through says how far it is by the fraction alone, its readThroughMs gone, and a run of
+	// chunks says it beside its chunks made (phase 7); 90 was not released before it.
+	90: "e16aa026492376fc5099c1df2e12c66a4b2ae55c400bfa01d312afd62c3e0dd2",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this

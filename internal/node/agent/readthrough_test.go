@@ -221,8 +221,8 @@ func TestAgent_ATimelineAloneIsReadFromTheFilesIndex(t *testing.T) {
 	}
 }
 
-// A running read-through tells the core how far into its film it is, as FFmpeg says, for how long
-// the rest will take (D324 §6).
+// A running read-through tells the core how far into its film it is, as FFmpeg says, over the film's
+// length (D324 §6): halfway into a minute's film is half done.
 func TestAgent_ARunningReadThroughSaysHowFarIntoItsFilmItIs(t *testing.T) {
 	t.Parallel()
 	video, _, core := startExtractionAgent(t)
@@ -232,11 +232,12 @@ func TestAgent_ARunningReadThroughSaysHowFarIntoItsFilmItIs(t *testing.T) {
 	for {
 		select {
 		case progress := <-core.progress:
-			if progress.JobID != 1 || progress.ReadThroughMs == 0 {
+			if progress.JobID != 1 || progress.Fraction == nil {
 				continue
 			}
-			if progress.State != nodeproto.ProgressRunning || progress.ReadThroughMs != readHalfwayMs {
-				t.Errorf("the read's progress = %+v; want running, %d ms in", progress, readHalfwayMs)
+			if progress.State != nodeproto.ProgressRunning || *progress.Fraction != 0.5 {
+				t.Errorf("the read's progress = %+v, %v done; want running, %d ms of 60000 in, half done",
+					progress, *progress.Fraction, readHalfwayMs)
 			}
 			receiveReadThrough(t, core)
 			return

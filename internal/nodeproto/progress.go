@@ -22,23 +22,23 @@ const (
 )
 
 // Progress is the node's word on where an attempt it holds is, said when it starts to wait or to
-// run, at each status tick while it does, and, for a read-through, as FFmpeg moves on, at most every
-// Tuning.ProgressEverySeconds. The core hears from it that the node still holds the work.
+// run, at each status tick while it does, for a read-through as FFmpeg moves on, at most every
+// Tuning.ProgressEverySeconds, and for a run of chunks as it makes each. The core hears from it that
+// the node still holds the work.
 type Progress struct {
 	JobID        int64         `json:"jobId"`
 	AttemptToken string        `json:"attemptToken"`
 	State        ProgressState `json:"state"`
-	// ReadThroughMs is how far into its film a running read-through is, in milliseconds of its time;
-	// zero for other work (D324 §6).
-	ReadThroughMs int64 `json:"readThroughMs,omitempty"`
 	// ChunksMadeThrough is the last chunk a running run of chunks has made, absent until it has
-	// made one (CommandMakeChunks).
+	// made one (CommandMakeChunks): the core's run tracker learns the chunks made from it, which a
+	// player's wait for its chunk is told of.
 	ChunksMadeThrough *int `json:"chunksMadeThrough,omitempty"`
-	// Fraction is how far a running attempt is, from 0 to 1, by its command's own measure: a whole-file
-	// hash by the bytes it has read, a run of trickplay by its sheets, a batch by the items it has done
-	// (node-work-design-2026-12-07 §3.6). Absent for work that says how far it is otherwise
-	// (ReadThroughMs, ChunksMadeThrough) or cannot tell, as a listing, which has no total to measure
-	// against; the core keeps it as its job's progress.
+	// Fraction is how far a running attempt is, from 0 to 1, by its command's own measure: a run of
+	// chunks by its chunks made (MakeChunks.FractionMadeThrough), a read-through by how far into its
+	// film it has read (ReadThrough.FractionReadAt), a whole-file hash by the bytes it has read, a run
+	// of trickplay by its sheets, a batch by the items it has done (node-work-design-2026-12-07 §3.6).
+	// Absent for work that cannot tell, as a listing, which has no total to measure against; the core
+	// keeps it as its job's progress.
 	Fraction *float64 `json:"fraction,omitempty"`
 	// SpeedWindow is a run of a quality's figures, on the progress of the chunk that closed its
 	// speed window and on no other (D573): a run cancelled after it still gives the core its reading,

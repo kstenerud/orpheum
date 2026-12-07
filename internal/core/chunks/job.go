@@ -360,10 +360,11 @@ func (service *Service) forgetRun(attempt nodes.Attempt) {
 }
 
 // takeProgress takes the node's word on the last chunk a run has made: the run tracker learns its
-// chunks made, a core started again learns the run, and the job view its share of the run done. The
-// progress of a run whose job was cancelled says only its chunks made: one already past its attempt as
-// the cancel came would take the run as on its way again, and its chunks with it, which no run then
-// makes (staging, 2026-10-18; the queue audit, 2026-11-23). The cancel is read from the job's row.
+// chunks made, and a core started again learns the run. How far the run is, its node measures and
+// the exchanges keep (nodeproto.MakeChunks.FractionMadeThrough). The progress of a run whose job was
+// cancelled says only its chunks made: one already past its attempt as the cancel came would take
+// the run as on its way again, and its chunks with it, which no run then makes (staging, 2026-10-18;
+// the queue audit, 2026-11-23). The cancel is read from the job's row.
 func (service *Service) takeProgress(ctx context.Context, attempt nodes.Attempt, progress nodeproto.Progress) error {
 	command := attempt.Work.MakeChunks
 	if command == nil || progress.ChunksMadeThrough == nil || len(command.BoundsMs) < 2 {
@@ -392,10 +393,6 @@ func (service *Service) takeProgress(ctx context.Context, attempt nodes.Attempt,
 		if isWindowMade(*command, madeEndMs) {
 			service.endMeasuring(ctx, attempt.NodeID, *command)
 		}
-	}
-	share := float64(madeThrough-command.FirstChunk+1) / float64(last-command.FirstChunk+1)
-	if err := service.queue.SetProgress(ctx, attempt.JobID, max(share, 0)); err != nil {
-		return err
 	}
 	// Each step of a run looks again at who wants its film's runs: an interest lapses unsaid (D309 §3),
 	// and whether its node keeps them faster than playback. What either fails at is another run's, said

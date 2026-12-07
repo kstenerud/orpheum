@@ -298,11 +298,13 @@ func (reader *fakeReadThrough) ReadForPlay(_ context.Context, fileID int64) (boo
 // seconds, chunks 0 to 119.
 const filmMinutes = 20
 
-// fixtureQueue is the job queue a fixture's runs are queued in, which also says where work is parked.
+// fixtureQueue is the job queue a fixture's runs are queued in, which also says where work is parked
+// and keeps how far a run is.
 type fixtureQueue interface {
 	Queue
 	Destinations
 	nodes.JobCancelling
+	nodes.ProgressKeeping
 }
 
 // chunksFixture is a chunks service over two films on node 1, under /m, its runs queued in queue and
@@ -364,6 +366,7 @@ func chunksFixture(t *testing.T, queue fixtureQueue, node fakeNode) (*Service, *
 		ReadThrough: reader, Logger: slog.New(slog.DiscardHandler), Clock: clockSource,
 		Exchanges: nodestest.NewExchanges(t, nodes.ExchangeParts{
 			Sender: node, Rooms: node, Clock: clockSource, Cache: cache, Settings: seeded, Jobs: queue,
+			Progress: queue,
 		}),
 	})
 	return service, reader

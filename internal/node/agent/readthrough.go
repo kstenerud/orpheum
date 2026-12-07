@@ -33,10 +33,11 @@ func (agent *Agent) readThroughWork(
 		makeAnswer: func(jobCtx context.Context) (nodeproto.Result, string) {
 			var lastSaidAt time.Time
 			sayRead := func(readThroughMs int64) {
+				execx.Measured(jobCtx, readThroughMs, command.DurationMs)
 				if now := agent.clock.Now(); now.Sub(lastSaidAt) >= agent.progressEvery() {
 					lastSaidAt = now
 					running := held.progress(nodeproto.ProgressRunning)
-					running.ReadThroughMs = readThroughMs
+					running.Fraction = command.FractionReadAt(readThroughMs)
 					agent.sayProgress(ctx, nodeID, running)
 				}
 			}

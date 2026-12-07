@@ -146,3 +146,16 @@ type StoreManifest struct {
 // minute, the least the owner set for a fair measure (design/plans/start-quality-by-node-speed.md
 // §3, 2026-11-27; D572). The node measures to it and the core holds a node's other work back for it.
 const SpeedWindowFilmMs = 30_000
+
+// FractionMadeThrough is how far a run is once it has made chunk, as its progress says it
+// (Progress.Fraction): the share of its chunks made, from 0 to 1, the run's first chunk made being one
+// of them; nil for a run that names no chunk.
+func (command *MakeChunks) FractionMadeThrough(chunk int) *float64 {
+	if len(command.BoundsMs) < 2 {
+		return nil
+	}
+	count := len(command.BoundsMs) - 1
+	made := min(chunk-command.FirstChunk+1, count)
+	fraction := max(float64(made)/float64(count), 0)
+	return &fraction
+}

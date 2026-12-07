@@ -108,19 +108,20 @@ func TestJobs_AReadThroughGivenToItsNodeShowsNoShareOfItsFilmRead(t *testing.T) 
 	harness.answerReadThrough(t, queued.ID, nodeproto.ReadThroughResult{})
 }
 
-// chunksMadeThrough is the progress a node says of the run command names once it has made chunk.
+// chunksMadeThrough is the progress a node says of the run command names once it has made chunk, how
+// far it is as the node measures it.
 func chunksMadeThrough(command nodeproto.Command, chunk int) nodeproto.Progress {
 	return nodeproto.Progress{
 		JobID: command.JobID, AttemptToken: command.AttemptToken, State: nodeproto.ProgressRunning,
-		ChunksMadeThrough: &chunk,
+		ChunksMadeThrough: &chunk, Fraction: command.MakeChunks.FractionMadeThrough(chunk),
 	}
 }
 
 // readAQuarter is the progress a node says of the read-through command names a quarter into its
-// film.
+// film, as the node measures it.
 func readAQuarter(command nodeproto.Command) nodeproto.Progress {
 	return nodeproto.Progress{
 		JobID: command.JobID, AttemptToken: command.AttemptToken, State: nodeproto.ProgressRunning,
-		ReadThroughMs: command.ReadThrough.DurationMs / 4,
+		Fraction: command.ReadThrough.FractionReadAt(command.ReadThrough.DurationMs / 4),
 	}
 }

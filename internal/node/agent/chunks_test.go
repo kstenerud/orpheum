@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -79,6 +80,27 @@ func receiveChunksReport(t *testing.T, core *fakeCore) nodeproto.MakeChunksRepor
 	return nodeproto.MakeChunksReport{}
 }
 
+// receiveChunksMade is the next count chunks the core is told are made, and how far the run said it
+// was at each, when it said.
+func receiveChunksMade(t *testing.T, core *fakeCore, count int) (told []int, fractions []float64) {
+	t.Helper()
+	for len(told) < count {
+		select {
+		case progress := <-core.progress:
+			if progress.ChunksMadeThrough == nil {
+				continue
+			}
+			told = append(told, *progress.ChunksMadeThrough)
+			if progress.Fraction != nil {
+				fractions = append(fractions, *progress.Fraction)
+			}
+		case <-t.Context().Done():
+			t.Fatalf("the core was told chunks %v; want %d", told, count)
+		}
+	}
+	return told, fractions
+}
+
 // The node makes chunks only of the video the core named, tells the core each chunk as it is
 // made, and says how far a run got however it ended (D247 §10).
 func TestAgent_MakesChunksOfOnlyTheVideoTheCoreNamedAndSaysEachAsItIsMade(t *testing.T) {
@@ -88,19 +110,12 @@ func TestAgent_MakesChunksOfOnlyTheVideoTheCoreNamedAndSaysEachAsItIsMade(t *tes
 		Video: video, StoreDir: "1/chunks-picture/0123456789abcdef", FirstChunk: 4,
 		BoundsMs: []int64{8000, 10000, 12000}, Stream: nodeproto.ChunkStream{Kind: nodeproto.StreamPicture},
 	})
-	var told []int
-	for len(told) < 2 {
-		select {
-		case progress := <-core.progress:
-			if progress.ChunksMadeThrough != nil {
-				told = append(told, *progress.ChunksMadeThrough)
-			}
-		case <-t.Context().Done():
-			t.Fatalf("the core was told chunks %v; want 4 and 5", told)
-		}
-	}
+	told, fractions := receiveChunksMade(t, core, 2)
 	if told[0] != 4 || told[1] != 5 {
 		t.Errorf("the core was told chunks %v; want 4 then 5, each as it is made", told)
+	}
+	if !slices.Equal(fractions, []float64{0.5, 1}) {
+		t.Errorf("the core was told the run is %v done; want half, then all, of its two chunks", fractions)
 	}
 	if done := receiveChunksReport(t, core); done.State != nodeproto.RunDone || done.LastChunk != 5 {
 		t.Errorf("the run ended %+v; want done through chunk 5", done)

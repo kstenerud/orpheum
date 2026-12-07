@@ -178,9 +178,13 @@
 //   - A running attempt's progress at the tick says how far it is, from 0 to 1, by its command's own
 //     measure (execx.Measured; node-work-design-2026-12-07 §3.6): a whole-file read by the bytes it
 //     has read, a run of trickplay by its sheets of MakeTrickplay.SheetCount, a batch of artwork by
-//     its images, a search for repeats by its videos, an examining by its files. A listing, a
-//     subtitle extraction and the system videos say none: they have no total in hand.
+//     its images, a search for repeats by its videos, an examining by its files. A read-through says
+//     its position over its film's length and a run of chunks its share of chunks made, each as it
+//     moves on (nodeproto.ReadThrough.FractionReadAt, nodeproto.MakeChunks.FractionMadeThrough). A
+//     listing, a subtitle extraction and the system videos say none: they have no total in hand.
 //     TestAgent_AWholeFileReadMeasuresItselfByTheBytesItHasRead,
+//     TestAgent_ARunningReadThroughSaysHowFarIntoItsFilmItIs,
+//     TestAgent_MakesChunksOfOnlyTheVideoTheCoreNamedAndSaysEachAsItIsMade,
 //     TestAgent_ABatchOfArtworkSaysAtATickTheImagesItHasDone,
 //     TestAgent_ARunOfTrickplayMeasuresItselfByItsSheets,
 //     TestAgent_ASearchForRepeatsMeasuresItselfByItsVideos,

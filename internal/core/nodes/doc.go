@@ -90,10 +90,12 @@
 //     TestProgress_ReachesTheResultSinkFromAKnownNodeOnly,
 //     TestExchange_ProgressKeepsTheWaitAliveAndOnlyItsOwnReachesTheJob.
 //
-//   - How far a running attempt is, as its node measured it (nodeproto.Progress.Fraction), is kept as
-//     its job's progress, where the jobs API reads it for every kind; a waiting attempt's is not, and
-//     one out of range is held to 0..1 (node-work-design-2026-12-07 §3.6):
-//     TestExchange_AWholeFileHashsFractionIsKeptAsItsJobsProgress.
+//   - How far a running attempt is, as its node measured it (nodeproto.Progress.Fraction), is handed
+//     to the queue as its job's progress, for every kind; a waiting attempt's is not, and one out of
+//     range is held to 0..1 (node-work-design-2026-12-07 §3.6):
+//     TestExchange_AWholeFileHashsFractionIsKeptAsItsJobsProgress. The queue keeps progress of a
+//     running row alone, and a job given to a node is assigned, so the jobs API shows none of it yet
+//     (D639): TestJobs_ARunOfChunksGivenToItsNodeShowsNoShareOfItsChunksMade (api).
 //
 //   - A job gives a node work through Exchanges, the one way it is done: the command sent, named
 //     by an attempt token made for that sending, the node's results resolving the job by that
