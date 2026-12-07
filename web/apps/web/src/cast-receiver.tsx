@@ -214,7 +214,7 @@ export function CastReceiver(props: {
     video,
     startPositionMs: props.startPositionMs,
     putOnAtMs: cast.positionMs,
-    isPutOnPaused: cast.isPaused === true && cast.positionMs !== undefined,
+    isPutOnPaused: cast.isPaused === true,
     delivery: props.delivery,
     playbackId: props.playbackId,
     readSound: soundPanel?.read,

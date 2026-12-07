@@ -35586,6 +35586,12 @@ waits paused at the server's resume place (`firstAskOf` in `web/apps/web/src/pla
 from the video as it stands (`pausedAndLengthOf`, via `decideAgainFor` and each reopening's
 `whereNow`), never from the address.
 
+A cast received paused with no position lost its pause the same way (the owner's second round of
+answers, 2026-12-07): `firstAskOf` gave nothing for a received cast with no place, and the
+receiver put the film on its session playing (`isPutOnPaused` asked for a place too). A cast
+received paused with no place is now a resume asked paused, by the same rule, and is put on its
+session paused (`firstAskOf`; `useLeadingPlayer`'s `isPutOnPaused` in `cast-receiver.tsx`).
+
 ## D634 — A Chrome Cast session of no cast the server knows is ended once the server says so
 
 **Date:** 2026-12-07. **Status:** decided by the owner (2026-12-07, "agreed", to the lead's

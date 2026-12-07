@@ -119,6 +119,25 @@ describe("playing here from where a cast stood (§9 Q5)", () => {
     });
   });
 
+  it("asks a cast received paused with no place as a resume asked paused, and one playing with none as nothing in place of a resume (D633)", () => {
+    const cast = {
+      castId: 9,
+      membershipCredential: "receiver",
+      fileId: 2,
+      itemName: "Metropolis",
+      positionMs: undefined,
+      fromDeviceId: 1,
+      fromDeviceName: "Pixel",
+    };
+    const nothingGiven = { start: resumes, round: 0 };
+    const receiving = (isPaused: boolean) => ({ cast: { ...cast, isPaused }, onLeave: () => 0 });
+    expect(firstAskOf(receiving(true), nothingGiven)).toEqual({
+      cause: "playPage",
+      isPaused: true,
+    });
+    expect(firstAskOf(receiving(false), nothingGiven)).toBeUndefined();
+  });
+
   it("asks a start that gives no place but says paused as a resume asked paused, and one that says neither as nothing in place of a resume (D633)", () => {
     const from = { start: resumes, round: 1 };
     expect(firstAskOf(undefined, { ...from, isPaused: true, isTakenBack: true })).toEqual({

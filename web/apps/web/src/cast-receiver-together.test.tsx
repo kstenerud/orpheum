@@ -119,6 +119,29 @@ describe("a cast's receiver says what state the cast is in (D555 §4)", () => {
       expect.objectContaining({ type: "castState", castState: "running" }),
     );
   });
+
+  it("puts a cast received paused with no place on paused, where the film resumes (D633)", async () => {
+    const server = fakeTogetherServer();
+    const video = document.createElement("video");
+    document.body.append(video);
+    mounted = await mount(
+      withServices(
+        <CastReceiver
+          receiving={{ cast: { ...cast, positionMs: undefined, isPaused: true }, onLeave: vi.fn() }}
+          fileId={4}
+          video={video}
+          startPositionMs={30_000}
+        />,
+        { ...servedBy({}, [], "token"), openTogetherSocket: server.openSocket },
+      ),
+    );
+    await server.accept();
+    await server.say(welcome);
+    expect(server.heard.filter((message) => message["type"] === "command")).toEqual([
+      expect.objectContaining({ command: "changeItem", fileId: 4, positionMs: 30_000 }),
+      expect.objectContaining({ command: "pause" }),
+    ]);
+  });
 });
 
 describe("a cast's receiver and its person's Watch Together session (D364 §11, D372 §8)", () => {

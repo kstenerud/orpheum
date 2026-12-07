@@ -58,8 +58,8 @@ export interface FirstAsk {
  * Where the Play page's first playback starts in place of the resume position, and why: a cast
  * received, from where its sender stood; else where its start says, as a cast's film taken back
  * from where its receiver stood, paused there as it had it (D385 §2, D633; staging 2026-10-27). A
- * start that gives no place but says paused, a cast taken back whose receiver said no place, is a
- * resume asked paused: it waits paused at the server's resume place (D633).
+ * start that gives no place but says paused, a cast received or taken back whose other end said no
+ * place, is a resume asked paused: it waits paused at the server's resume place (D633).
  */
 export function firstAskOf(
   receiving: Receiving | undefined,
@@ -68,15 +68,23 @@ export function firstAskOf(
   if (receiving !== undefined) {
     const { positionMs, isPaused } = receiving.cast;
     return positionMs === undefined
-      ? undefined
+      ? resumeAskedOf(isPaused === true)
       : { cause: "playPage", atMs: positionMs, isPaused: isPaused === true };
   }
   const atMs = startPositionMsOf(from.start);
   const isPaused = from.isPaused === true;
   if (atMs === undefined) {
-    return isPaused ? { cause: "playPage", isPaused } : undefined;
+    return resumeAskedOf(isPaused);
   }
   return { cause: from.isTakenBack === true ? "castTakenBack" : "castOver", atMs, isPaused };
+}
+
+/**
+ * A start that gives no place, a resume: asked paused where isPaused, waiting at the server's resume
+ * place; else nothing in place of the resume (D633).
+ */
+function resumeAskedOf(isPaused: boolean): FirstAsk | undefined {
+  return isPaused ? { cause: "playPage", isPaused } : undefined;
 }
 
 /** What the Play page shows: its decision, or, while the next is asked for, the one held. */
