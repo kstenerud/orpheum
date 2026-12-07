@@ -24195,6 +24195,16 @@ one (`internal/core/together/testdata/text-bounds.json`) the bounds. A message o
 (TestTogetherMessage_APlaybackAtEveryBoundFitsInOneMessage); the data channel's 64 KiB is the
 browser's and is not raised (research: go-ts-twin-rules-2026-12-07.md).
 
+**Amended 2026-12-07, later: the bounds lowered so a playback at every bound fits a data channel's
+message** (the owner, 2026-12-07, agreeing to titles of about 100 characters). At 200 characters a
+title and 64 tracks and subtitles, a playback in four-byte characters was some 130 KB, twice the
+64 KiB a data channel's message holds, so a device on one could say a playback the core could not
+read. A sound track's title and a subtitle's label are now at most 100 characters, and a playback
+names at most 32 sound tracks and 32 subtitles: at 100 characters and 64 of each it was still some
+80 KB. Such a playback, JSON-encoded as it is sent, is some 39 KB, which leaves 16 KiB for the rest
+of a message within 64 KiB (TestTogetherMessage_APlaybackAtEveryBoundFitsInOneChannelMessage). The
+bounds stay in `internal/core/together/testdata/text-bounds.json`, which both sides read.
+
 ## D372 — A session's lead passes to its longest-present player while the host's screen is gone, and a person is in one session at most
 
 **Decided** (2026-10-28), by the project owner, amending D371 the day it was built, before any device

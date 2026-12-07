@@ -122,14 +122,14 @@ type SoundTrack struct {
 
 // The bounds of a sound a player may say, far past any file's: a film's tracks, a language tag's
 // length and a container title's, in characters, not bytes (the owner, 2026-12-07: "For text,
-// restrict on characters not bytes"): a title of 200 CJK letters is as long as one of 200 ASCII ones.
+// restrict on characters not bytes"): a title of 100 CJK letters is as long as one of 100 ASCII ones.
 // A receiver cuts a longer title to the bound and keeps the first soundTracksMost tracks before it
 // says them (web/apps/cast-receiver's sound-panel.ts), so its remote still gets its choices; a
 // playback past them is a malformed one, dropped whole.
 const (
-	soundTracksMost      = 64
+	soundTracksMost      = 32
 	soundLanguageMost    = 35
-	soundTrackTitleMost  = 200
+	soundTrackTitleMost  = 100
 	soundTrackKindPlain  = "plain"
 	soundTrackCommentary = "commentary"
 	soundTrackDescribed  = "described"

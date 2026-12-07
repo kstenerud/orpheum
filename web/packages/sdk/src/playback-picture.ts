@@ -17,9 +17,9 @@ import { charactersIn, firstCharacters } from "./characters.ts";
  * choices, so wirePicture keeps the first tracks and cuts a long name to the bound; a track whose
  * key is past it, which no choice could name again, is left out.
  */
-export const pictureSubtitlesMost = 64;
+export const pictureSubtitlesMost = 32;
 export const subtitleKeyMost = 40;
-export const subtitleLabelMost = 200;
+export const subtitleLabelMost = 100;
 
 /** One subtitle track a player offers, as its page keys and names it, in its person's language. */
 export interface SubtitleOption {

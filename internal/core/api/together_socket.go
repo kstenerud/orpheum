@@ -39,7 +39,8 @@ const helloWait = 10 * time.Second
 
 // maxTogetherMessageBytes bounds one message a device sends, against abuse: the largest is a
 // playback at every bound the hub holds it to, its texts counted in characters, four bytes each at
-// most, some 130 KB (TestTogetherMessage_APlaybackAtEveryBoundFitsInOneMessage); voice signalling's
+// most, some 39 KB, so it fits a data channel's 64 KiB too
+// (TestTogetherMessage_APlaybackAtEveryBoundFitsInOneChannelMessage); voice signalling's
 // SDP is a few kilobytes. A message past it closes the device's connection.
 const maxTogetherMessageBytes = 256 << 10
 

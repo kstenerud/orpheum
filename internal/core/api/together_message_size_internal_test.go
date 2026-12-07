@@ -9,17 +9,19 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kstenerud/orpheum/internal/core/rtcapi"
 	"github.com/kstenerud/orpheum/internal/core/together"
 )
 
-// A device's playback at every bound the hub holds it to, each text of letters of four bytes, fits
-// in one message its WebSocket reads: the bounds count characters (the owner, 2026-12-07: "If you
-// need an absolute limit somewhere, make it big enough for a reasonable amount of encoding bloat"),
-// and a message past maxTogetherMessageBytes closes the device's connection, which it opens again
-// only to say the same. The bounds are internal/core/together/testdata/text-bounds.json's, which
-// the hub's own test pins to its constants.
-func TestTogetherMessage_APlaybackAtEveryBoundFitsInOneMessage(t *testing.T) {
-	t.Parallel()
+// restOfAMessageBytes is room for the rest a message may carry beside a playback: a sound's
+// channels and offsets, a state's fields.
+const restOfAMessageBytes = 16 << 10
+
+// playbackAtEveryBound is a device's playback message, JSON-encoded as it is sent, at every bound the
+// hub holds it to, each text of letters of four bytes. The bounds are
+// internal/core/together/testdata/text-bounds.json's, which the hub's own test pins to its constants.
+func playbackAtEveryBound(t *testing.T) []byte {
+	t.Helper()
 	data, err := os.ReadFile("../together/testdata/text-bounds.json")
 	if err != nil {
 		t.Fatal(err)
@@ -60,10 +62,32 @@ func TestTogetherMessage_APlaybackAtEveryBoundFitsInOneMessage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Room for the rest a message may carry: a sound's channels and offsets, a state's fields.
-	const restBytes = 16 << 10
-	if len(message)+restBytes > maxTogetherMessageBytes {
+	return message
+}
+
+// A device's playback at every bound the hub holds it to, each text of letters of four bytes, fits
+// in one message its WebSocket reads: the bounds count characters (the owner, 2026-12-07: "If you
+// need an absolute limit somewhere, make it big enough for a reasonable amount of encoding bloat"),
+// and a message past maxTogetherMessageBytes closes the device's connection, which it opens again
+// only to say the same.
+func TestTogetherMessage_APlaybackAtEveryBoundFitsInOneMessage(t *testing.T) {
+	t.Parallel()
+	if message := playbackAtEveryBound(t); len(message)+restOfAMessageBytes > maxTogetherMessageBytes {
 		t.Errorf("a playback at every bound is %d bytes, with %d for the rest; a message is at most %d",
-			len(message), restBytes, maxTogetherMessageBytes)
+			len(message), restOfAMessageBytes, maxTogetherMessageBytes)
+	}
+}
+
+// A device's playback at every bound, each text of letters of four bytes, fits in one message on a
+// data channel too, whose rtcapi.MaxMessageBytes is the browser's and cannot be raised: at 200
+// characters a title and 64 tracks and subtitles, such a playback was some 130 KB, twice what a
+// channel carries (D371, amended 2026-12-07).
+func TestTogetherMessage_APlaybackAtEveryBoundFitsInOneChannelMessage(t *testing.T) {
+	t.Parallel()
+	message := playbackAtEveryBound(t)
+	t.Logf("a playback at every bound is %d bytes", len(message))
+	if len(message)+restOfAMessageBytes > rtcapi.MaxMessageBytes {
+		t.Errorf("a playback at every bound is %d bytes, with %d for the rest; a channel's message is at most %d",
+			len(message), restOfAMessageBytes, rtcapi.MaxMessageBytes)
 	}
 }
