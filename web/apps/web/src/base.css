@@ -14,8 +14,14 @@
   box-sizing: border-box;
 }
 
+/* A word longer than its line, a key's fingerprint or a folder's path with no place to break, breaks
+   inside itself rather than run past its box and make the page scroll sideways: the Network page's
+   fingerprints did at a phone's width (network.browser.test.tsx; the owner, 2026-12-07: on the whole
+   app). break-word, not anywhere: it leaves what a box's narrowest size is, so a column or a button
+   sized to its content keeps its words whole. */
 body {
   margin: 0;
+  overflow-wrap: break-word;
   color: var(--color-text);
   background: var(--color-background);
   font-family: var(--font-body);
