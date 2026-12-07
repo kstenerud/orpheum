@@ -72,7 +72,7 @@ export function loadedAheadMsOf(media: Pick<GatedMedia, "buffered" | "currentTim
 }
 
 /**
- * How far before the first stretch it loaded a starting player may stand and still start on it, in
+ * How far before a stretch it loaded a starting player may stand and still start on it, in
  * seconds: a film's first picture is stamped a little after 0 (0.08 s on staging's films), so a film
  * started from its beginning stood before what it loaded, read nothing loaded, and its start's wait
  * never ended, a paused player stepping over no gap (season 2's first episode on the Mac and a film
@@ -114,18 +114,26 @@ function pickRefill(
   };
 }
 
-/** media as read from its first loaded picture where it stands just before it, else as it is. */
+/**
+ * media as read from the first picture of the stretch loaded just ahead of it, where it stands in
+ * the gap before one, else as it is: the film's first stretch, or the one a seek loaded beside what
+ * was loaded before it. A seek far ahead on a television's cast stood a moment before its chunk's
+ * first picture, read nothing loaded ahead, and its play waited for good, where the gate looked at
+ * the film's first stretch alone (production, 2026-12-07).
+ */
 function atFirstLoaded(
   media: Pick<GatedMedia, "buffered" | "currentTime">,
 ): Pick<GatedMedia, "buffered" | "currentTime"> {
   const { buffered, currentTime } = media;
-  if (buffered.length === 0) {
-    return media;
+  for (let index = 0; index < buffered.length; index += 1) {
+    if (currentTime <= buffered.end(index)) {
+      const startS = buffered.start(index);
+      return currentTime < startS && startS - currentTime <= startsBeforeFirstLoadedS
+        ? { buffered, currentTime: startS }
+        : media;
+    }
   }
-  const firstS = buffered.start(0);
-  return currentTime < firstS && firstS - currentTime <= startsBeforeFirstLoadedS
-    ? { buffered, currentTime: firstS }
-    : media;
+  return media;
 }
 
 /** The element's events at which a waiting play looks again. */

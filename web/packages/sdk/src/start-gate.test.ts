@@ -114,6 +114,23 @@ describe("a player alone starts only once what it loaded outlasts its next chunk
     expect(play.plays()).toBe(1);
   });
 
+  it("plays on after a seek far ahead that stands a moment before what it loaded there", () => {
+    // A television's cast sought from its film's first minute to 1347.054 s read nothing loaded
+    // ahead, readyState 4, and never played (production, 2026-12-07): the gate looked for the gap
+    // before the film's first stretch alone, and the seek's was its second.
+    const media = new FakeMedia();
+    media.currentTime = 1347.054;
+    media.loaded = [
+      [0.08, 60],
+      [1347.1, 1367.1],
+    ];
+    media.readyState = 4;
+    tellNextChunkLoadMs(media, () => ({ loadMs: 500, from: "confident" }));
+    const play = countedPlay(media);
+    startGateOf(media).play(play.how);
+    expect(play.plays()).toBe(1);
+  });
+
   it("starts a film of 10 s loaded whole, its last sample ending a hair before its duration", () => {
     // The browser tier's warm-up film never started (2026-10-28): 9.999999 s loaded ahead of its
     // first picture, short of the 10 s wait, and loaded to 10.083333 s of 10.083334.
