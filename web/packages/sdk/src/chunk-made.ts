@@ -34,7 +34,7 @@ export interface ChunkMadeAsking {
 export async function chunkMade(url: string, asking: ChunkMadeAsking): Promise<ChunkMade> {
   const request = new Request(url, {
     method: "HEAD",
-    headers: [...asking.headers].map(([name, value]) => [name, value]),
+    headers: [...asking.headers].map(([name, value]): [string, string] => [name, value]),
     credentials: "same-origin",
     signal: asking.signal,
   });

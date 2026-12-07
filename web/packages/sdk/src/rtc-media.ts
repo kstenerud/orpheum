@@ -305,7 +305,9 @@ export async function answerLoad(
   port: PortLike,
   load: { readonly send: (request: Request) => Promise<Response> } & MediaCredentials,
 ): Promise<void> {
-  const headers = new Headers(message.headers.map(([name, value]) => [name, value]));
+  const headers = new Headers(
+    message.headers.map(([name, value]): [string, string] => [name, value]),
+  );
   signMediaLoad(headers, load);
   // A cancel before the head aborts the load: hls.js giving a chunk up before its head came left the
   // page's request holding its connection's room until its answer, which a stuck connection never sent.
@@ -516,7 +518,7 @@ export function responseFromPort(port: PortLike, signal?: AbortSignal): Promise<
         }
         const response = new Response(body, {
           status: reply.status,
-          headers: reply.headers.map(([name, value]) => [name, value]),
+          headers: reply.headers.map(([name, value]): [string, string] => [name, value]),
         });
         if (reply.isRedirected === false) {
           answeredUnredirected.add(response);

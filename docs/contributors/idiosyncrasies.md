@@ -259,6 +259,7 @@ User-Agent (D263; the User-Agent is logged only).
 | A copy of git's index takes a file edited to the same size in the same second for unchanged | [A copy of git's index with a new time hides a file changed in the second the index was written](#a-copy-of-gits-index-with-a-new-time-hides-a-file-changed-in-the-second-the-index-was-written) |
 | The default HTTP transport reads HTTP(S)_PROXY, and Go downloads another toolchain unless `GOTOOLCHAIN=local` | [The default HTTP transport reads HTTP(S)_PROXY, and Go downloads another toolchain unless `GOTOOLCHAIN=local`](#the-default-http-transport-reads-https_proxy-and-go-downloads-another-toolchain-unless-gotoolchainlocal) |
 | Go's standard library reads the process's TZ | [Go's standard library reads the process's TZ](#gos-standard-library-reads-the-processs-tz) |
+| `tsc -b` says `string[][]` is not assignable to `HeadersInit` in files nobody changed | [TypeScript's incremental check reports a tuple error the full check does not](#typescripts-incremental-check-reports-a-tuple-error-the-full-check-does-not) |
 | Vitest strips types without type-checking, so a types-only change can never fail a test | [Vitest strips types without type-checking, so a types-only change can never fail a test](#vitest-strips-types-without-type-checking-so-a-types-only-change-can-never-fail-a-test) |
 | Happy-dom does not carry a disabled `<fieldset>` to its controls | [happy-dom does not carry a disabled `<fieldset>` to its controls](#happy-dom-does-not-carry-a-disabled--to-its-controls) |
 | A test driving fake timers past a real-time bound with one big `advanceTimersByTimeAsync` call hung to vitest's own test timeout, only on the path where the awaited condition resolved partway through. | [One large `advanceTimersByTimeAsync` call can leave a loop awaiting React's `act()` never resolving](#one-large-advancetimersbytimeasync-call-can-leave-a-loop-awaiting-reacts-act-never-resolving) |
@@ -5520,6 +5521,21 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
   type-testing guide](https://vitest.dev/guide/testing-types) offers `--typecheck`, which runs `tsc --noEmit`
   over `*.test-d.ts` files by default (`typecheck.include`) without running them (read 2026-10-08). Working as
   designed; no tracker issue.
+
+
+### TypeScript's incremental check reports a tuple error the full check does not
+
+- **What we do:** a callback whose array result must be a tuple says so
+  (`([name, value]): [string, string] => [name, value]`), not leaving it to the type the call site
+  expects: `web/packages/sdk/src/chunk-made.ts`, `rtc-media.ts`, `rtc-spread.test.ts`. Met again in
+  another file, set the project's `.tsbuild` folder aside and check afresh before believing it.
+- **Evidence:** 2026-12-07, twice: on `main` after a commit that changed other files of the sdk, and
+  in a worktree whose web sources were untouched, `tsc -b` (TypeScript 6.0.3, `incremental`) reported
+  `Type 'string[][]' is not assignable to type 'HeadersInit | undefined'` at the four
+  `headers: ….map(([name, value]) => [name, value])` sites. The same commit checked clean in a fresh
+  tree, and each tree checked clean once `packages/sdk/.tsbuild` was moved aside; the installed
+  packages were the same. So the result depends on which files the incremental run checks again. Not
+  looked up online; the cause inside the compiler is not established.
 
 
 ### happy-dom does not carry a disabled `<fieldset>` to its controls

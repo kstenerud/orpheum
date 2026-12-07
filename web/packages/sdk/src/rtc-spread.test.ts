@@ -246,7 +246,10 @@ class ServingChannel implements ChannelLike {
     const head = JSON.parse(data) as { path: string; headers: Record<string, string[]> };
     const answer = answerOf(
       new Request(`https://app.example${head.path}`, {
-        headers: Object.entries(head.headers).map(([name, [value]]) => [name, value ?? ""]),
+        headers: Object.entries(head.headers).map(([name, [value]]): [string, string] => [
+          name,
+          value ?? "",
+        ]),
       }),
       this.chunk,
     );
