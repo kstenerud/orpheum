@@ -1,0 +1,376 @@
+> **ABOUTME:** The build plan for D636 §1: the Play page, the Watch Together guest's page and the
+> Google Cast receiver assemble one played file's playback from one module. Read before moving
+> any of their playback code.
+
+# Playback Assembled Once
+
+- **Status:** PARTLY SPECIFIED — 2026-12-07. Mapped from the code on that day; §4 and §5 wait on
+  the owner, and no phase starts before the owner's go
+  ([D636](../../decisions/working-notes.md) Consequences).
+- **Depends on:** —
+- **Decisions:** [D636](../../decisions/working-notes.md) §1 (this batch), §2 to §4 (later
+  batches it leaves room for); [D555](../../decisions/working-notes.md) §3 (the castee is the
+  ordinary player, sharing the Play page's playing code).
+
+The audit of 2026-12-05 (item 2, with its corrections) said playback is assembled three times.
+This plan checked each lead against the code; §1 says what held.
+
+## 1. What exists
+
+**There are four assemblies, not three, and the browser receiver is not one of them.** A browser
+receiving a cast is the Play page: `play.tsx` `PlayerView` renders `FilmPlayer` and
+`usePlayState` as for a person alone, and adds `PlaysAlong` / `CastReceiver`
+(`cast-receiver.tsx`) for the cast's session and its ends. The four:
+
+- **P, the Play page** (a person alone, a session's host, a browser receiver):
+  `apps/web/src/play.tsx`, `watching.ts`, `play-state.ts`, `film-player.tsx`,
+  `ladder-playback.ts`.
+- **W, the web guest's page** (a Watch Together guest by link): `together-viewer.tsx`,
+  `together-playback.ts`. It shares `FilmPlayer` and `startPlayReports` with P and wraps them
+  differently.
+- **C, the Google Cast receiver's regular cast:** `apps/cast-receiver/src/device.ts`
+  `CastDevice`, `play-reports.ts`.
+- **G, the Google Cast receiver's guest part:** `apps/cast-receiver/src/guest-part.ts`
+  `GuestPart`.
+
+Paths below drop `web/apps/web/src/` (P, W) and `web/apps/cast-receiver/src/` (C, G).
+
+| Job | P | W | C | G |
+| --- | --- | --- | --- | --- |
+| Ask for a playback | `watching.ts` `requestPlayback` over sdk `requestPlayback`, adding data caps (D493), late Web Audio (D436), the start window (D633), `pageStarts`, `preferredDelivery` | `together-playback.ts` `useGroupFilmDecision` → sdk `requestTogetherPlayback` | `device.ts` `CastDevice.ask` → sdk `requestPlayback` (file, item, formats, cause only) | `GuestPart` → sdk `requestTogetherPlayback` |
+| Direct / own picture / ladder | `film-player.tsx` `PlayedFilm`: `DirectFilm` or `ChunkedFilm` | same `FilmPlayer` | always the ladder: `receiverFormats` asks with no container | same as C |
+| Attach | `<video src>` (`Stage`) or `ladder-playback.ts` `useChunkedPlayback` → player `playChunked` | same as P | `CastDevice.load` → `playChunked` | `GuestPart` → `playChunked` |
+| Start gate | `film-player.tsx` `useStartsWithEnoughAhead` (sdk `startGateOf`); a session's follower | sdk `followGroup` (its gate) | sdk `followGroup` | sdk `followGroup` |
+| Start place | `router.ts` `PlayStart`, `start-window.ts` `startWindowOf` (D633) | the group's (`together-start.ts`) | `atMs ?? decision.resumePositionMs` | the group's position |
+| Play reports | `play-state.ts` `usePlayState` → `startReporting` → `startPlayReports`, `sendReport` | `play-state.ts` `useViewerReports` → `startPlayReports`, `sendReport` | `play-reports.ts` `reportPlaying`, its own `sendReport` | missing |
+| Report numbers | `reportSeqCounter`, kept per token across remounts | same | a counter per `reportPlaying` call | — |
+| Server's answer: `stop` | `startReporting` pauses, `onStopped` | ignored, by design (doc comment of `useViewerReports`) | ignored: `sendReport` returns nothing | — |
+| Server's answer: `lowerQuality` | `MovingDown` (`moving-down.ts`) → `useMoveToLowerQuality` | `MovingDown` → `onLowerQuality`; on a ladder `staysOnTheLadder` | ignored, but see §1.2: never sent | — |
+| Stalls | `watchForReport`: player `watchStalls`, standstills, picture freezes, unplayable | same | `reportStalls`: `watchStalls` alone | missing |
+| What else a report carries | steadiness, link spread, link notes, frames, link speed, page contexts, decision times, flush on hide | same minus page leave reopen | frames and link notes only | — |
+| Refused for good | `reopen.ts` `mayPass` (by problem code) → `ReportRefused` | same | `isRefusedForGood` (by HTTP status) | — |
+| Playback lost (server restart) | `watchForLoss` → `onPlaybackGone`, reopened by `play-start-timing.ts` `askUntilAnswered` | missing (UNVERIFIED that nothing else re-asks) | missing | missing |
+| Interest (`PUT /playback/{token}/wants`, D309) | `interest.ts` `sayInterestOf` | missing | missing | missing |
+| Let go of the playback | `startReporting` stop → `leavePlayback("left")`; `Watching` "replaced" | none (a guest lets go of nothing) | `reportPlaying` stop → sdk `leavePlayback` | none, as W |
+| Give-up paths | `whenCopyGivenUp` (own picture, own sound) → `onCopyGivenUp` asks again | none found | none (always on the ladder, so no own picture) | none |
+| Sound | `ladder-sound.ts`, `SoundPanelContext` | `together-guest-tracks.tsx`, `ownTrackPlaying` | `sound-panel.ts` `ReceiverSoundPanel` | range alone (`rangeAlone`) |
+| Subtitles, captions | `subtitles.tsx`, player `page-caption`, `fullscreen-captions` | `GuestsTracks` | `picture-panel.ts` `ReceiverPicturePanel`, WebVTT by `drawPageCaption` | missing |
+| Up next | `up-next.tsx`; sdk `up-next-lead`, `NextWarmUp` in `Watching` | `up-next.tsx` where the link gives it | `up-next.ts` `UpNextCard`; sdk `NextWarmUp`, `playOnWarmUp` | missing |
+| Film's end | `up-next.tsx` `LeavesAtTheEnd`; receiving: `cast-receiver.tsx` `readyForTheNext` (`POST /me/casts/{id}/play`) | the group's | `CastDevice.waitsReadyAtTheEnd`, its own `POST /me/casts/{id}/play` | the group's |
+| Errors shown | `playbackFailureText`, `usePlaybackFailure`, `StatusNote` (catalogue) | same | a log line (`note`), `reportPlayerFailed` | same as C |
+| Logging | sdk `reportFailure`, `decision-times.ts`, corner notes | same | `log.ts` notes on screen on request, `failure-reports.ts` | same as C |
+
+### 1.1 What is duplicated
+
+Counted on 2026-12-07:
+
+- **Two report senders**: `play-state.ts` `sendReport` and `play-reports.ts` `sendReport`, each
+  with its own copy of `bodyOf`.
+- **Two report assemblies**: `startPlayReports` (P, W) and `reportPlaying` (C), the second a
+  subset of the first.
+- **Two rules for "refused for good"** of a report: `mayPass` and `isRefusedForGood(status)`.
+  The audit's third copy is `sdk/src/rtc-reopen.ts` `isRefusedForGood`, which judges a WebRTC
+  offer, not a report: a different question, not a duplicate.
+- **Two callers of each cast route** the receiver needs: `device.ts` and `cast.ts` both
+  `POST /me/casts/{id}/play` and `/accept`.
+- **Two hand copies of catalogue strings**: `up-next.ts` `placeWords` ("Episode", "Season") and
+  `picture-panel.ts` (play.subtitles.*).
+- **Three track choosers**: `ladder-sound.ts`, `sound-panel.ts`, the guest's tracks.
+- **Two asks for a playback beside the shared one**: `watching.ts` `requestPlayback` wraps sdk
+  `requestPlayback` with five additions C does not send.
+
+Already shared, as the audit's correction said: sdk `requestPlayback`,
+`requestTogetherPlayback`, `leavePlayback`, `startGateOf`, `followGroup`, `NextWarmUp`,
+`playOnWarmUp`, `isNearItsEnd` (with shared vectors, `up-next-lead.test.ts`); player
+`PlayReporter`, `watchStalls`, `playChunked`, `drawPageCaption`.
+
+### 1.2 Differences in behaviour, and what each is
+
+1. **C never moves to a lower quality, and need not.** The core offers a lower quality only to
+   a playback off the ladder (`internal/core/playback/report.go` `offerFor` returns none when
+   `playback.isOnLadder`), and C always plays on the ladder. **The audit's headline finding is
+   wrong in effect**: the receiver ignores an answer it is never given. The README's "does not
+   yet move to the lower quality" is stale. Decision, not bug.
+2. **C ignores the admin's stop.** P pauses and says the message; a stopped Chromecast plays on.
+   Bug, I believe: nothing records a choice to exempt a cast.
+3. **W ignores the admin's stop.** Its doc comment says so on purpose. Decision.
+4. **W reports stalls after its player failed** (`hasFailed: () => false`), where D533 §3 says a
+   page that failed reports none. Bug.
+5. **C's reports lack** steadiness, link spread, link speed, standstills, picture freezes and
+   unplayable qualities; the core remembers link speed for the next start (D257, cited in
+   `report.go` `rememberReported`), so a Chromecast's next start learns nothing from its last.
+   Bug by omission, I believe.
+6. **G sends no play reports, no stall reports and shows no subtitles**, as the receiver README
+   says ("part E2"). Unfinished, not decided.
+7. **C, W and G never reopen a playback the server lost.** P does. Bug for C at least: after a
+   core restart its reports are refused for good and its chunks fail. UNVERIFIED on a device.
+8. **Only P tells the core its interest** (D309). A receiver's runs are stopped only by its
+   leave or the idle drop. Bug by omission, I believe; ask (§4 B6).
+9. **C asks with no start window, data cap or late-sound flag.** The start window is D633's for
+   "a person's start"; whether a cast's first film is one is the owner's (§5 Q5).
+10. **C numbers reports from 1 per `reportPlaying` call; P per token across remounts.** Harmless
+    while every load takes a new token (it does today); a hazard once one session holds a
+    playback across re-attachment.
+11. **Refused for good differs at the edge**: C gives up on any 4xx but 408 and 429; P on any
+    problem whose code is not in `passingRefusalCodes`, and passes a `mediaUnreachable` with
+    reason `nodeAway`. Which status that problem carries is UNVERIFIED; if a 4xx, C gives up
+    where P waits. Bug in C if so.
+
+**The 216 API call sites** (210 in 95 files by this plan's count) are almost all outside
+playback: the playback routes are called from five places. The count does not measure this
+batch, and it does not shrink by it.
+
+## 2. The target
+
+**One framework-free `PlaybackSession` in `packages/player` owns one played file's session**,
+from the ask to the leave. It lives in the player, not the sdk: the sdk may not import the player
+or React (`sdk-not-to-react-or-player`, `web/.dependency-cruiser.cjs`), and the session attaches
+`playChunked`. Rules that need no player (the report sender, the refusal rule, the move-down rule)
+go to the sdk, where the session and any future caller use them.
+
+```ts
+/** How the file is asked for: a person's own playback, or a session's film by a membership. */
+type PlaybackAsk =
+  | { kind: "own"; fileId: number; itemId?: number; cause: StartCause; startsAtMs?: number;
+      extras?: OwnAskExtras } // data caps, late sound, start window: the web's today
+  | { kind: "group"; credential: string; start: ViewersStartAsked; sound?: SoundChoice };
+
+interface PlaybackSessionOptions {
+  api: Api; // the connection is given, never opened (D636 §2's seam)
+  video: HTMLVideoElement;
+  ask: PlaybackAsk;
+  formats: PlayableFormats;
+  media: { authorization?: string; fetch?: typeof fetch; headers?: Record<string, string> };
+  /** Extra report fields only the web page has (decision times, page contexts). */
+  reportContexts?: ReportContexts;
+  /** Whether a lost playback is asked for again, and the admin's stop obeyed: §4 settles each. */
+  rules: { reopensWhenGone: boolean; obeysStop: boolean; sendsInterest: boolean;
+           letsGoAtEnd: boolean };
+  nowMs: () => number;
+  note: (line: string) => void;
+}
+
+type PlaybackState =
+  | { phase: "asking" }
+  | { phase: "playing"; decision: PlaybackDecision; delivery: "direct" | "converted";
+      movedDown?: LadderOffer }
+  | { phase: "reopening"; at: ReopenAt }
+  | { phase: "stopped"; message: string } // the admin's stop
+  | { phase: "refused"; cause: unknown }
+  | { phase: "failed"; failure: PlaybackFailure; said?: string };
+
+interface PlaybackSession {
+  readonly state: PlaybackState;
+  subscribe(listener: (state: PlaybackState) => void): () => void;
+  chooseSound(choice: SoundChoice): void; // asks again where the choice needs it (D598 §3)
+  chooseSubtitles(choice: SubtitleChoice): void;
+  warmNext(next: { fileId: number; itemId?: number }): void;
+  reportNow(): void;
+  end(leftFor: LeftFor): void;
+}
+```
+
+**What the session tells the view is state, not words.** Failure, stop and refusal come as
+values; each view says them in its own words from the catalogue (§5 Q2 for the receiver).
+
+**What stays in each view.** P: layout, overlay, menus, AirPlay (D523), `PlaysAlong` and the
+cast's ends, the Up next card. W: the guest's shell and rights (D555 §10). C and G: CAF, the
+idle close, the remote's panels protocol (sdk `receiver-panels.ts`), the cast's session and
+hand-offs (`CastDevice.actOn`), the on-screen log. All: following the group (sdk `followGroup`
+stays the follower; the session plays what it is told).
+
+**What the session must not own yet, and the seam left for each:**
+
+- **The connection** (D636 §2): the session takes `api` and `fetch`; it opens no socket and
+  keeps no outbox. The manager later hands the same two.
+- **Who paused and why** (D636 §3): the session never calls `play()` or `pause()` for a person
+  or a group; the start gate and `followGroup` keep doing so. It reports the video's events as
+  today. Its one pause, the admin's stop, is a state the view acts on, so the controller can
+  take it over.
+- **A cast's ownership** (D636 §4): the session knows no cast. A view ends it with a `LeftFor`
+  that the cast's code chose.
+
+## 3. Phases
+
+Each phase lands alone on main with the gate green. "Red-on-revert" names the test that fails
+when the phase is reverted; `Refactor-Only` phases carry characterisation tests written first,
+which pass before and after. Device walks use the lead's devices (orpheum-ops `machines.md`,
+"Devices for testing"): the Chromecast (3rd generation, Chromium 90; cast from the Pixel's
+Chrome, read its reports in staging's log), the Pixel 3a, the Fire TV stick .150, the iPhone 11
+Pro Max.
+
+**The Chromecast's limits.** The receiver builds with `target: "chrome90"`
+(`apps/cast-receiver/vite.config.ts`): syntax is lowered, methods are not. `old-engine.ts` fills
+`at`, `findLast`, `findLastIndex`, `toSorted` and `AbortSignal.timeout`; its comment says a
+missing method "is found by the build's scan", and no such scan was found in `scripts/`, the
+`Makefile` or `web/` (UNVERIFIED that one exists). Every phase that moves code into the receiver
+bundle risks a method Chromium 90 lacks; §5 Q3 asks for the guard.
+
+### Phase 0. Characterisation tests — S — `Refactor-Only`
+
+- **What:** tests that pin each assembly's report traffic today, with one fake `Api`: what P, W
+  and C send for start, pause, seek, stall, end and leave; what each does with a `stop`, a
+  `lowerQuality`, a 404 `playbackGone`, a 503 `migrating`, and a `mediaUnreachable`/`nodeAway`.
+  The differences in §1.2 become named expectations, so a later phase that changes one changes a
+  line in a test on purpose.
+- **Covered today:** `play-state.test.ts`, `play-state-video-events.test.ts`,
+  `together-viewer-reports.test.tsx`, `play-reports.test.ts`, `device-leave.test.ts`,
+  `reopen.test.ts`, `moving-down.test.ts`.
+- **Missing:** C against a `stop` and a `playbackGone`; W against a failed player's stall; the
+  refusal edge of §1.2 item 11.
+- **Walk:** none.
+- **Could go wrong:** the tests pin bugs as behaviour; each such expectation says "§1.2 item n,
+  awaiting §4" in its name.
+
+### Phase 1. One report sender, in the sdk — S — first into the Chromecast
+
+- **What moves:** `play-state.ts` `sendReport`, `bodyOf`, `answerOf`, `reportSeqCounter`;
+  `reopen.ts` `mayPass` and `passingRefusalCodes` into `packages/sdk` (`playback-report.ts`).
+  C's `sendReport` and `isRefusedForGood` go; C calls the sdk's and drops its answer, as today.
+- **Why first:** the smallest change that puts shared playback code new to the receiver into the
+  Chromium 90 bundle, proven on the device before anything larger.
+- **Red-on-revert:** the §1.2 item 11 edge, if the status proves a 4xx: C keeps reporting through
+  a `nodeAway`. Otherwise `Refactor-Only`.
+- **Walk:** Chromecast: a cast plays, staging's log shows its reports, numbered and accepted.
+- **Could go wrong:** `ApiProblem` decoding in the receiver: C read only `response.status`; the
+  sdk's `throwIfRefused` reads the body. A body the receiver's `fetch` over WebRTC (`reach.ts`)
+  delivers differently would surface here.
+
+### Phase 2. One report assembly, in the player — M
+
+- **What moves:** `startPlayReports`, `reportPlayerOf`, `watchForReport`, `reportWhilePlaying`,
+  `tellUnplayable` and the framework-free part of `play-state-video-events.ts` into
+  `packages/player` (`play-reports.ts`); `MovingDown` into the sdk. The web's own contexts
+  (`decision-times.ts`, `seek-timing.ts`, `start-needed.ts`, `startup-sound.ts`,
+  `seek-ahead.ts`) are passed in as `ReportContexts`. `usePlayState` and `useViewerReports`
+  become thin hooks over it; C's `reportPlaying` goes.
+- **Behaviour:** C's reports gain the fields of §1.2 item 5 (§4 B2). Red-on-revert: a
+  `play-reports.test.ts` case that a receiver's report carries steadiness and link speed.
+- **Walk:** Chromecast: a whole film's reports in the log, no error lines, its CPU steady (the
+  picture-freeze watcher is new to it); Fire TV and Pixel: a play, a seek, a stall forced by the
+  debug link cap, each in the log as before.
+- **Could go wrong:** the picture-freeze and standstill watchers on a weak device; a
+  `visibilitychange` flush on CAF, which may never hide.
+
+### Phase 3a. The session, on the Google Cast receiver — M
+
+- **What moves:** `PlaybackSession` (§2) built in `packages/player`; `CastDevice.load`,
+  `decisionFor`, `ask`, `letGoOf` and `GuestPart`'s load become calls to it.
+- **Covered today:** `device*.test.ts`, `guest-part.test.ts`, `play-reports.test.ts`.
+- **Missing, first:** the session's own unit tests (ask, attach, report, leave, warm next,
+  re-ask on a sound range) against the fake `Api` and a stand-in `playChunked`.
+- **Behaviour:** none unless §4 says so; `Refactor-Only` with `rules` set to today's C and G.
+- **Walk:** Chromecast: regular cast, the next episode by Up next (warm), a sound range chosen on
+  the remote, Stop; a guest's cast.
+- **Could go wrong:** the warm-next handover (`playOnWarmUp`) moving owner; a film put on while
+  another's decision is pending (`filmsStopped` today) must keep letting the stale one go.
+
+### Phase 3b. The session, on the web guest's page — M
+
+- **What moves:** `useGroupFilmDecision`, `ReportsPlay`, `useReportedPlay` and W's
+  `FilmPlayer` wiring over the session (`kind: "group"`).
+- **Behaviour:** §1.2 item 4 fixed (D533 §3). Red-on-revert: `together-viewer-reports.test.tsx`
+  "a failed guest page reports no stall".
+- **Walk:** iPhone and Pixel as guests by link; a stall under the debug cap; a sound change.
+- **Could go wrong:** the guest's sound re-ask (`round`) and the session's `chooseSound` must
+  agree on when a new decision is asked.
+
+### Phase 3c. The session, on the Play page — L
+
+- **What moves:** `watching.ts` `requestPlayback` (its additions as `OwnAskExtras`),
+  `usePlayState`, `watchForLoss` and the reopen in `play-start-timing.ts`, `whenCopyGivenUp`,
+  `useMoveToLowerQuality`'s state; `film-player.tsx` keeps rendering, reading the session's
+  state.
+- **Covered today:** `play-state*.test.ts`, `watching*.test.ts`, `play-start-timing.test.ts`,
+  `film-player*.test.tsx`, `ladder-playback.test.tsx`, `cast-receiver*.test.tsx`, the e2e
+  `cast.spec.ts`.
+- **Behaviour:** `Refactor-Only`.
+- **Walk:** every device as a person alone: start, resume, seek, a quality change, a server
+  restart mid-film (reopen), the original chosen; a browser receiving a cast (Fire TV); AirPlay
+  from the iPhone.
+- **Could go wrong:** React effects that repair state after the fact (the audit's B-section notes
+  thirteen in `film-player.tsx`, not traced); `Watching`'s preload and warm-ups, which outlive a
+  mount; AirPlay's hand-off inside `useChunkedPlayback`.
+
+### Phase 4. Tracks — M
+
+- **What moves:** the sound choice (`ladder-sound.ts` `chooseSoundInPlace`,
+  `ladderStartingAudio`, `playTrackChosen`) into the player; `ReceiverSoundPanel` and the guest's
+  tracks call it. The subtitle track choice by device capability behind
+  `chooseSubtitles`; `ReceiverPicturePanel` keeps drawing WebVTT alone (D616's styled renderer on
+  the receiver is not this batch).
+- **Missing, first:** shared vectors for "which sound plays for this decision and choice", run by
+  the web and the receiver's tests alike.
+- **Walk:** Chromecast and Fire TV: switch sound mid-film; subtitles on, off, another language.
+- **Could go wrong:** `canSwitchSoundInPlace` differs by engine; the Chromecast's Web Audio.
+
+### Phase 5. The film's end, Up next and the receiver's words — S
+
+- **What moves:** "the cast plays nothing" (`readyForTheNext`, `CastDevice.waitsReadyAtTheEnd`)
+  into one sdk call; `up-next.ts` `placeWords` and `picture-panel.ts`'s track words from the
+  catalogue as §5 Q2 settles.
+- **Red-on-revert:** a test that the receiver's episode place equals the web's for the same
+  vectors.
+- **Walk:** Chromecast: a series' episode to its end with and without autoplay.
+
+### Phase 6. Clear away — S — `Refactor-Only`
+
+- The emptied modules go; the receiver README's invariants and the player and sdk READMEs say
+  where the session lives; a dependency-cruiser rule that no app module posts a play report
+  (a gate: the owner's, §5 Q4).
+
+## 4. Behaviour changes that fall out, for the owner
+
+None is built without the owner's word. Each would be its own commit after the phase that makes
+it possible, red-on-revert, with a VQ item where only a device shows it.
+
+- **B1. A Chromecast obeys the admin's stop** (§1.2 item 2): pauses and shows the message.
+  Proposed.
+- **B2. A Chromecast's reports carry what a browser's do** (§1.2 item 5), so its next start uses
+  its remembered link. Proposed, in phase 2.
+- **B3. A Google Cast guest part sends play and stall reports** under its membership's headers,
+  as the web guest does (§1.2 item 6). Question: should it, given a guest by link keeps no
+  watching (D243 §2, D191 §2)? The core decides whose watching it is either way.
+- **B4. A Google Cast guest part shows subtitles.** Question.
+- **B5. A receiver, and the web guest, ask again for a playback the server lost** (§1.2 item 7).
+  Proposed for C; question for W and G.
+- **B6. Every player says its interest** (`/wants`, D309) (§1.2 item 8). Question: is the
+  receiver's absence chosen?
+- **B7. A cast's first film asks the start window by its cause** (D633), as a person's start
+  does (§1.2 item 9). Question.
+- **B8. A failed web guest page reports no stalls** (§1.2 item 4). A bug against D533 §3;
+  proposed in phase 3b.
+
+## 5. Open questions for the owner
+
+1. **The session lives in `packages/player`, its player-free rules in `packages/sdk`.** The sdk
+   may not import the player. Recommend: yes, as §2.
+2. **Where do the receiver's words come from?** It has no catalogue and hand-copies two sets.
+   Recommend: the English words for an episode's place and a track's name move into the sdk
+   beside `placeCode`, and the web catalogue's test checks its keys give the same words, so one
+   copy is checked; a full catalogue on the receiver waits until it speaks another language.
+3. **A guard for Chromium 90** before phase 1: a build-time scan of `dist/cast` for methods the
+   engine lacks, or a lint (`eslint-plugin-compat` would be a new dependency). Both are gates,
+   so the owner's. Recommend: a scan in `scripts/` against a short list, failing the build.
+4. **A rule that apps do not post play reports** once phase 6 lands (a dependency-cruiser or
+   lint rule). Recommend: yes.
+5. **Is a cast's first film "a person's start"** for D633's window? Recommend: yes, cause
+   `resume` or `placePicked` as the caster's start was.
+6. **B1 to B8**: each yes or no. Recommend: B1, B2, B5 (for C), B8 yes; B3, B4, B6, B7 the
+   owner's call, my lean yes for B3 and B6.
+7. **The order: the Chromecast first** (phases 1, 2, 3a before the Play page). Recommend: yes;
+   it is the device least able to be debugged and the smallest assembly.
+8. **D555 §3's Proven by** names the tests of the shared code; once phase 3c lands, should D555
+   gain a line that the four share one session? Recommend: a new decision note amending nothing,
+   recorded when phase 6 lands.
+
+## 6. Out of scope
+
+- One connection manager (D636 §2), the pause-cause controller (D636 §3), the hub owning a cast
+  (D636 §4): their own batches. This plan leaves the seams of §2.
+- The receiver's styled caption renderer (D616) and its catalogue in other languages.
+- AirPlay (D523): stays P's, local.
+- The remote's panels protocol (sdk `receiver-panels.ts`) and the cast's credentials.
+- The rest of the app's API call sites, which are not playback.
+- Where a film starts at each entry (the audit's item 6): built as `PlayStart` and D633; the
+  session takes the start it is given.
