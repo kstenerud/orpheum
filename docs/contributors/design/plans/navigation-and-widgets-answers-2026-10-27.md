@@ -6925,7 +6925,8 @@ and whether a page with a household kept but no sign-in should be told "gone" at
 **The file browser's wheel, and a series gone from Next Up (the owner, 2026-12-07).** The wheel is
 fixed and on staging ("fix(web): the wheel scrolls the file browser's rows, not only its scroll
 bar"). The series (sequence 2071 on production, user 1, its fourth season's episode 14 just
-finished) is diagnosed, read-only, and **waits for the owner's choice of rule**: two of its
+finished) is diagnosed, read-only, and **built** (D641, the owner's yes, 2026-12-07; no tolerance
+before the credits for now, his word too; production has it at the next release): two of its
 episodes, watched nine days before under the percentage rule, hold positions at 95 % of their
 files, past `finishedAfterPercent` and short of their credits' start. Since D615 a position short
 of known credits is partway, so `MembersOf` says the person is partway through those two, and
