@@ -2,7 +2,15 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import { at, fill, findLast, findLastIndex, timeout, toSorted } from "./old-engine.ts";
+import {
+  at,
+  fill,
+  findLast,
+  findLastIndex,
+  throwIfAborted,
+  timeout,
+  toSorted,
+} from "./old-engine.ts";
 
 describe("what Chromium 90 lacks, filled for the 3rd-generation Chromecast", () => {
   it("reads from the end as at does", () => {
@@ -36,6 +44,22 @@ describe("what Chromium 90 lacks, filled for the 3rd-generation Chromecast", () 
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("throws an aborted signal's reason, an AbortError where it has none, and nothing before", () => {
+    const controller = new AbortController();
+    expect(() => {
+      throwIfAborted.call(controller.signal);
+    }).not.toThrow();
+    const reason = new Error("stopped");
+    controller.abort(reason);
+    expect(() => {
+      throwIfAborted.call(controller.signal);
+    }).toThrow(reason);
+    const withoutReason = { aborted: true, reason: undefined };
+    expect(() => {
+      Reflect.apply(throwIfAborted, withoutReason, []);
+    }).toThrow(expect.objectContaining({ name: "AbortError" }));
   });
 
   it("fills only what is missing, leaving the engine's own", () => {

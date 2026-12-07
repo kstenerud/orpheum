@@ -6,7 +6,8 @@
  * alone where the engine has them: the build lowers the syntax (vite.config.ts's target), never the
  * methods. A method added to the bundle that this engine lacks is found by the build's scan, not
  * here: the list is the one the 2026-11-03 build called (`at`, `findLast`, `toSorted`,
- * `AbortSignal.timeout`). Imported first by main.ts, before anything that calls them.
+ * `AbortSignal.timeout`), and `throwIfAborted`, which that scan found (scripts/check_receiver_engine.py).
+ * Imported first by main.ts, before anything that calls them.
  */
 
 /** Fills name on target with value, where the engine has none. */
@@ -60,6 +61,15 @@ export function timeout(ms: number): AbortSignal {
   return controller.signal;
 }
 
+/** Throws the signal's reason where it has aborted (Chrome 100; `reason` itself is Chrome 98). */
+export function throwIfAborted(this: AbortSignal): void {
+  if (!this.aborted) {
+    return;
+  }
+  const reason: unknown = this.reason;
+  throw reason instanceof Error ? reason : new DOMException("signal is aborted", "AbortError");
+}
+
 /** Fills what the engine lacks of the methods the bundle calls. */
 export function fillOldEngine(): void {
   for (const prototype of [Array.prototype, String.prototype, Uint8Array.prototype]) {
@@ -69,6 +79,7 @@ export function fillOldEngine(): void {
   fill(Array.prototype, "findLastIndex", findLastIndex);
   fill(Array.prototype, "toSorted", toSorted);
   fill(AbortSignal, "timeout", timeout);
+  fill(AbortSignal.prototype, "throwIfAborted", throwIfAborted);
 }
 
 fillOldEngine();

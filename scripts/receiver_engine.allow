@@ -1,0 +1,3 @@
+# Calls of methods newer than Chromium 90 that the cast receiver's bundle may keep unfilled
+# (scripts/check_receiver_engine.py): a name, then why the call is safe on that engine.
+randomUUID  # hls.js's own call, inside a try whose catch makes the id another way

@@ -677,9 +677,13 @@ E2E_CONFIG ?= web/e2e/playwright.config.ts
 # Playwright's own arguments for one run, such as a --grep; none by default.
 E2E_ARGS ?=
 
+# The web apps built into their dist/, then the cast receiver's bundle scanned for what the oldest
+# Chromecast's Chromium 90 lacks and old-engine.ts does not fill (scripts/check_receiver_engine.py).
+WEB_BUILD = npm --prefix web run --silent build && $(PYTHON) scripts/check_receiver_engine.py
+
 .PHONY: browser-tier
 browser-tier:
-	@npm --prefix web run --silent build
+	@$(WEB_BUILD)
 	@$(call EMBEDDING_BUILD,-tags dev -o $(DEV_DIR)/bin/orpheum-browser ./cmd/orpheum)
 	@status=0; $(BROWSER_PASS) $(E2E_ARGS) || status=$$?; \
 	  if [ '$(E2E_CONFIG)' = web/e2e/playwright.config.ts ]; then \
@@ -710,7 +714,7 @@ EMBEDDING_BUILD = $(GATE_LOCK) --as build sh -c '$(WEBCLIENT_CLEAR) && cp -r web
 
 .PHONY: build
 build: web-deps ## Build the web apps into their dist/, then the server binary, with the web client in it, into bin/
-	@npm --prefix web run --silent build
+	@$(WEB_BUILD)
 	@$(call EMBEDDING_BUILD,-trimpath -ldflags "-s -w" -o bin/orpheum ./cmd/orpheum)
 
 .PHONY: deploy
