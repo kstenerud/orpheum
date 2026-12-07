@@ -6717,3 +6717,16 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   `isDrawn` onto it touches every walk, and the file is at 800 lines.
 - **A Play page whose code fails to load shows its error note over the kept page too**; Back
   draws the page again.
+- **The kept page still takes about 1.4 s to show on the stick** (the lead's walk on staging,
+  2026-12-07, Fire TV stick .150, one film from Continue watching, Back after 20 s): the same
+  card's element, focus on it, the window where it was, no arrow on a hidden element; one long
+  task of 1382 ms on Back, where D637's context measured 1.7–2.8 s. A profile of a second return
+  (1 ms samples, 5 s) shows the page's script nearly gone (React and hls.js under 100 ms each)
+  and the time in the browser itself: 650 ms inside `scrollTo` (`KeptScroll`'s restore, which
+  makes the browser lay the shown page out at once) and about 1450 ms of the browser's own work
+  outside script (layout, paint, the pictures' decoding, the player's teardown; the profile does
+  not divide it). A tree hidden by `display: none`, as Activity hides it, keeps no layout and no
+  painted picture, so showing it lays out and paints all of it. Not yet tried, each a proposal:
+  keep the page laid out while hidden (`content-visibility: hidden`, which keeps its rendering
+  state, on the kept page's own element); `content-visibility: auto` on rows below the fold so
+  only what shows is laid out; restore the scroll after the first paint.
