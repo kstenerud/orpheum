@@ -130,3 +130,43 @@ func TestAgent_AReprioritizeCommandGivesTheAttemptItsNewPriority(t *testing.T) {
 	}
 	close(maker.release)
 }
+
+// A frame still's FFmpeg reads its video as any run reads its film, so it waits for a reader of the
+// video's disk: behind a whole-file read holding the disk's one reader, it is held waiting, and is
+// taken once the read ends (node-work-design-2026-12-07 D7, B5).
+func TestAgent_AFrameStillWaitsBehindAWholeFileReadOnItsDisk(t *testing.T) {
+	t.Parallel()
+	root := nodetest.OpenMediaRoot(t, t.TempDir())
+	if err := os.WriteFile(filepath.Join(root.Path(), "film.mkv"), []byte("a film"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	taker := fakeStillTaker{asked: make(chan stillAsked, 1)}
+	node := New("/nowhere", nodeproto.Hello{Name: "local", Capacity: testCapacity}, []*confine.MediaRoot{root},
+		Workers{Artworker: fakeArtworker{}, StillTaker: taker},
+		clocktest.NewFake(time.Date(2026, 10, 2, 12, 0, 0, 0, time.UTC)), slog.New(slog.DiscardHandler))
+	node.devices = []nodeproto.Device{{Key: "zfs:tank", MountPaths: []string{root.Path()}}}
+	wholeRead := newBlockingWork()
+	node.work.hold(t.Context(), wholeRead.onDevice(1, nodeproto.SlotReadThrough, "zfs:tank", false))
+	testutil.Receive(t, wholeRead.started, "the whole-file read's start")
+
+	node.holdCommand(t.Context(), t.Context(), 7, nodeproto.Command{
+		JobID: 2, AttemptToken: tokenOf(2),
+		Work: nodeproto.Work{Type: nodeproto.CommandEncodeArtwork, EncodeArtwork: oneImage(&nodeproto.Artwork{
+			Key: "0", Shape: nodeproto.ShapeLandscape, SizeNames: []nodeproto.ArtSizeName{nodeproto.LandscapeS},
+			Video: &nodeproto.BytesFile{
+				RootPath: root.Path(), Path: []byte("film.mkv"), PayloadHash: nodetest.PayloadHashHex(t, "a film"),
+			},
+			FrameStreamIndex: 0, FrameAtMs: 90_000,
+		})},
+	})
+	if state := stateOf(node.work, 2); state != "waiting" {
+		t.Fatalf("the still is %s while the whole-file read holds its disk's one reader; want it waiting", state)
+	}
+	select {
+	case <-taker.asked:
+		t.Fatal("the still was taken while the whole-file read held its disk's one reader")
+	default:
+	}
+	close(wholeRead.release)
+	testutil.Receive(t, taker.asked, "the still taken once the read ended")
+}

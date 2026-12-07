@@ -25,9 +25,9 @@ func TestDevicesKeyOf_IsTheDeviceOfTheLongestMountPathAPathIsUnder(t *testing.T)
 	}
 }
 
-// The media file a command reads is its video's, or a sidecar subtitle's; a listing's is where it
-// lists, an examining's its first file, by its raw bytes; work that reads none, an artwork batch or a
-// fetched subtitle's conversion, names none.
+// The media file a command reads is its video's, or a sidecar subtitle's, or a frame still's; a
+// listing's is where it lists, an examining's its first file, by its raw bytes; work that reads none,
+// a batch of images or a fetched subtitle's conversion, names none.
 func TestMediaFile_IsTheFileACommandReads(t *testing.T) {
 	t.Parallel()
 	video := BytesFile{RootPath: "/media", Path: []byte("a.mkv")}
@@ -36,11 +36,14 @@ func TestMediaFile_IsTheFileACommandReads(t *testing.T) {
 		work Work
 		want string
 	}{
-		"extract":  {Work{Type: CommandExtractSubtitle, ExtractSubtitle: &ExtractSubtitle{Video: &video}}, "a.mkv"},
-		"sidecar":  {Work{Type: CommandExtractSubtitle, ExtractSubtitle: &ExtractSubtitle{Sidecar: &sidecar}}, "a.srt"},
-		"read":     {Work{Type: CommandReadThrough, ReadThrough: &ReadThrough{Video: video}}, "a.mkv"},
-		"chunks":   {Work{Type: CommandMakeChunks, MakeChunks: &MakeChunks{Video: video}}, "a.mkv"},
-		"artwork":  {Work{Type: CommandEncodeArtwork, EncodeArtwork: &ArtworkBatch{}}, ""},
+		"extract": {Work{Type: CommandExtractSubtitle, ExtractSubtitle: &ExtractSubtitle{Video: &video}}, "a.mkv"},
+		"sidecar": {Work{Type: CommandExtractSubtitle, ExtractSubtitle: &ExtractSubtitle{Sidecar: &sidecar}}, "a.srt"},
+		"read":    {Work{Type: CommandReadThrough, ReadThrough: &ReadThrough{Video: video}}, "a.mkv"},
+		"chunks":  {Work{Type: CommandMakeChunks, MakeChunks: &MakeChunks{Video: video}}, "a.mkv"},
+		"artwork": {Work{Type: CommandEncodeArtwork, EncodeArtwork: &ArtworkBatch{}}, ""},
+		"still": {Work{Type: CommandEncodeArtwork, EncodeArtwork: &ArtworkBatch{Images: []Artwork{
+			{Key: "poster"}, {Key: "still", Video: &video},
+		}}}, "a.mkv"},
 		"converts": {Work{Type: CommandExtractSubtitle, ExtractSubtitle: &ExtractSubtitle{}}, ""},
 		"list":     {Work{Type: CommandList, List: &List{RootPath: "/media", Path: "Films"}}, "Films"},
 		"examine": {Work{Type: CommandExamine, Examine: &Examine{RootPath: "/media", Files: []ExamineFile{

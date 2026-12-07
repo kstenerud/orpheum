@@ -153,6 +153,9 @@
 //   - A frame still is taken of the video the core named, so checked and served, at the stream and
 //     place the command says; the still is hashed and re-encoded as an image beside the media is,
 //     and a video with no frame says so (D362). TestAgent_TakesAStillFromTheVideoTheCoreNamedAndReEncodesIt.
+//   - A frame still's FFmpeg reads its video, so it holds a reader of the video's disk as any run
+//     does, and waits behind a whole-file read holding the disk's last (node-work-design-2026-12-07
+//     D7; nodeproto.Work.MediaFile). TestAgent_AFrameStillWaitsBehindAWholeFileReadOnItsDisk.
 //   - A whole-file hash reads only the file the core named, so checked, through, in the node's own
 //     process, and answers the SHA-256 of its every byte with its size and time; one changed since is
 //     refused (D363 §2, D116). TestAgent_ReadsAFileWholeForTheHashOfItsEveryByte.

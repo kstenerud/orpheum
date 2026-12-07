@@ -252,6 +252,7 @@ var wireShapeByVersion = map[int]string{
 	89: "6080ad0e017e7165459561a636b23c4bd9affdc493cfda6f2366a4f7c0007d42",
 	// 90 adds how far a running attempt is to its progress, and the sheets a run of trickplay is
 	// measured by to its command (node-work-design-2026-12-07 phase 6): a node of 89 says no fraction.
+	// A frame still now takes a reader of its video's disk on both sides (D7): the shape is the same.
 	90: "b28c00b37021959afa44b06c0748f84d53dcc0aaa07c63b52f309c20ba3a376a",
 }
 

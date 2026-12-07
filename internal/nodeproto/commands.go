@@ -133,9 +133,26 @@ func (work Work) MediaFile() (BytesFile, bool) {
 		return work.List.mediaFile()
 	case CommandExamine:
 		return work.Examine.mediaFile()
-	case CommandEncodeArtwork, CommandMakeSystemVideos, CommandCancel, CommandReprioritize, CommandHoldBack:
-		// An artwork batch carries its images, and the system videos are made from nothing on a disk;
-		// a cancel, a reprioritizing and a hold-back carry no work.
+	case CommandEncodeArtwork:
+		return work.EncodeArtwork.mediaFile()
+	case CommandMakeSystemVideos, CommandCancel, CommandReprioritize, CommandHoldBack:
+		// The system videos are made from nothing on a disk; a cancel, a reprioritizing and a
+		// hold-back carry no work.
+	}
+	return BytesFile{}, false
+}
+
+// mediaFile is the video a frame still is taken from, which its FFmpeg reads as any run's reads it,
+// so it waits for a reader of its disk (node-work-design-2026-12-07 D7, B5); a batch of images
+// carried in the command, or read from beside the media in a few small reads, reads none.
+func (batch *ArtworkBatch) mediaFile() (BytesFile, bool) {
+	if batch == nil {
+		return BytesFile{}, false
+	}
+	for _, image := range batch.Images {
+		if image.Video != nil {
+			return *image.Video, true
+		}
 	}
 	return BytesFile{}, false
 }
