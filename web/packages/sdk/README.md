@@ -163,6 +163,11 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   `testdata/english-words.json`, so a word changed on one side alone fails.
   `src/episode-place.test.ts`, `src/subtitle-track.test.ts`,
   `apps/cast-receiver/src/english-words.test.ts`, `apps/web/src/english-words.test.tsx`.
+- **One rule for the subtitle track a playback starts showing** (`startingSubtitleKey`,
+  playback-assembled-once.md phase 4): the person's choice for the file where it names a track
+  offered, else none, which the Play page's subtitles and a Chromecast's picture panel both start
+  from, each drawing the track its own way (the page by JASSUB or its own caption, the Chromecast by
+  the video's WebVTT track). `src/subtitle-track.test.ts`.
 - **A group held for want of a player is a paused group** (D375): everyone's screen gone, the server
   holds it `paused` where it stood, and `isHeldPlaying` says whether it was playing, to play on as a
   screen comes back (event `resumedOnReturn`); a player follows it as any paused group, its clock

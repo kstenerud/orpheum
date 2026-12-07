@@ -11,7 +11,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   keepOffset,
   keepSubtitleChoice,
-  startingTrackKey,
   formatOffsetSeconds,
   reportSubtitleFailure,
   Subtitles,
@@ -142,74 +141,6 @@ describe("subtitles", () => {
     expect(heard).toEqual([
       { methodAndPath: "PUT /files/2/preferences", body: { subtitleOffsetMs: 250 } },
     ]);
-  });
-
-  it("starts with the file's choice only when it names one of the file's tracks", () => {
-    const tracks = [track({}), track({ streamId: 7, language: "fr" })];
-    expect(
-      startingTrackKey(
-        {
-          subtitleOffsetMs: 0,
-          isDialogueBoostOn: false,
-          isLevellingOn: true,
-          isAutoplayOn: true,
-          soundRange: "full",
-          subtitleChoice: { streamId: 7 },
-        },
-        tracks,
-      ),
-    ).toBe("s7");
-    expect(
-      startingTrackKey(
-        {
-          subtitleOffsetMs: 0,
-          isDialogueBoostOn: false,
-          isLevellingOn: true,
-          isAutoplayOn: true,
-          soundRange: "full",
-          subtitleChoice: { fetchedSubtitleId: 3 },
-        },
-        [...tracks, track({ streamId: 0, fetchedSubtitleId: 3 })],
-      ),
-    ).toBe("f3");
-    expect(
-      startingTrackKey(
-        {
-          subtitleOffsetMs: 0,
-          isDialogueBoostOn: false,
-          isLevellingOn: true,
-          isAutoplayOn: true,
-          soundRange: "full",
-          subtitleChoice: { isOff: true },
-        },
-        tracks,
-      ),
-    ).toBeUndefined();
-    expect(
-      startingTrackKey(
-        {
-          subtitleOffsetMs: 0,
-          isDialogueBoostOn: false,
-          isLevellingOn: true,
-          isAutoplayOn: true,
-          soundRange: "full",
-          subtitleChoice: { streamId: 99 },
-        },
-        tracks,
-      ),
-    ).toBeUndefined();
-    expect(
-      startingTrackKey(
-        {
-          subtitleOffsetMs: 0,
-          isDialogueBoostOn: false,
-          isLevellingOn: true,
-          isAutoplayOn: true,
-          soundRange: "full",
-        },
-        tracks,
-      ),
-    ).toBeUndefined();
   });
 
   // A "subtitles didn't show" said nothing of which file or track, or why (the logging drill,

@@ -30,6 +30,21 @@ export function subtitleTrackKey(track: {
 }
 
 /**
+ * The subtitle track a playback starts showing (playback-assembled-once.md, phase 4): the person's
+ * choice for the file, where it names one of the tracks offered; else none. Every view starts from
+ * it, the Play page's subtitles, a cast's remote and a Chromecast's panel alike, each drawing the
+ * track its own way.
+ */
+export function startingSubtitleKey(
+  preferences: components["schemas"]["PlaybackPreferencesBody"] | undefined,
+  tracks: readonly components["schemas"]["SubtitleTrackBody"][],
+): string | undefined {
+  const choice = preferences?.subtitleChoice;
+  const chosen = choice === undefined ? undefined : subtitleTrackKey(choice);
+  return tracks.some((track) => subtitleTrackKey(track) === chosen) ? chosen : undefined;
+}
+
+/**
  * The words a subtitle track's name is said in: the web app's catalogue's, or, on a device with no
  * catalogue, englishSubtitleTrackWords.
  */

@@ -28,6 +28,7 @@ export type { OrderingPlace, PlaceWords } from "./episode-place.ts";
 export {
   englishSubtitleTrackWords,
   languageName,
+  startingSubtitleKey,
   subtitleTrackKey,
   subtitleTrackLabel,
 } from "./subtitle-track.ts";

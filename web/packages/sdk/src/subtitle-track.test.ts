@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { components } from "./gen/api.ts";
-import { subtitleTrackKey, subtitleTrackLabel } from "./subtitle-track.ts";
+import { startingSubtitleKey, subtitleTrackKey, subtitleTrackLabel } from "./subtitle-track.ts";
 
 const words = {
   unknownLanguage: "unknown",
@@ -32,6 +32,76 @@ describe("a subtitle track's key", () => {
     expect(subtitleTrackKey({ streamId: 12 })).toBe("s12");
     expect(subtitleTrackKey({ streamId: 12, fetchedSubtitleId: 3 })).toBe("f3");
     expect(subtitleTrackKey({ streamId: 0, fetchedSubtitleId: 0 })).toBeUndefined();
+  });
+});
+
+describe("the subtitle track a playback starts showing", () => {
+  it("starts with the file's choice only when it names one of the file's tracks", () => {
+    const tracks = [track({}), track({ streamId: 7, language: "fr" })];
+    expect(
+      startingSubtitleKey(
+        {
+          subtitleOffsetMs: 0,
+          isDialogueBoostOn: false,
+          isLevellingOn: true,
+          isAutoplayOn: true,
+          soundRange: "full",
+          subtitleChoice: { streamId: 7 },
+        },
+        tracks,
+      ),
+    ).toBe("s7");
+    expect(
+      startingSubtitleKey(
+        {
+          subtitleOffsetMs: 0,
+          isDialogueBoostOn: false,
+          isLevellingOn: true,
+          isAutoplayOn: true,
+          soundRange: "full",
+          subtitleChoice: { fetchedSubtitleId: 3 },
+        },
+        [...tracks, track({ streamId: 0, fetchedSubtitleId: 3 })],
+      ),
+    ).toBe("f3");
+    expect(
+      startingSubtitleKey(
+        {
+          subtitleOffsetMs: 0,
+          isDialogueBoostOn: false,
+          isLevellingOn: true,
+          isAutoplayOn: true,
+          soundRange: "full",
+          subtitleChoice: { isOff: true },
+        },
+        tracks,
+      ),
+    ).toBeUndefined();
+    expect(
+      startingSubtitleKey(
+        {
+          subtitleOffsetMs: 0,
+          isDialogueBoostOn: false,
+          isLevellingOn: true,
+          isAutoplayOn: true,
+          soundRange: "full",
+          subtitleChoice: { streamId: 99 },
+        },
+        tracks,
+      ),
+    ).toBeUndefined();
+    expect(
+      startingSubtitleKey(
+        {
+          subtitleOffsetMs: 0,
+          isDialogueBoostOn: false,
+          isLevellingOn: true,
+          isAutoplayOn: true,
+          soundRange: "full",
+        },
+        tracks,
+      ),
+    ).toBeUndefined();
   });
 });
 

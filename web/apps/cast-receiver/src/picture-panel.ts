@@ -3,6 +3,7 @@
 import {
   englishSubtitleTrackWords,
   failureText,
+  startingSubtitleKey,
   subtitleTrackKey,
   subtitleTrackLabel,
   textWhenReady,
@@ -105,9 +106,7 @@ export class ReceiverPicturePanel implements RemotesPanel<PictureChoice> {
       // The SDK's English, the web app's English catalogue's words, as the receiver has none of its own.
       label: subtitleTrackLabel(each, reach.language, englishSubtitleTrackWords),
     }));
-    const choice = decision.preferences?.subtitleChoice;
-    const chosen = choice === undefined ? undefined : subtitleTrackKey(choice);
-    this.key = this.options.some((each) => each.key === chosen) ? chosen : undefined;
+    this.key = startingSubtitleKey(decision.preferences, this.tracks);
     this.offsetMs = decision.preferences?.subtitleOffsetMs ?? 0;
     this.show();
   }

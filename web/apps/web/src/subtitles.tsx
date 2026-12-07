@@ -12,6 +12,7 @@ import {
 } from "@orpheum/player";
 import {
   reportFailure,
+  startingSubtitleKey,
   subtitleTrackKey,
   subtitleTrackLabel,
   textWhenReady,
@@ -100,18 +101,6 @@ export async function keepSubtitleChoice(
       body: { subtitleChoice: subtitle },
     }),
   );
-}
-
-/** The track a playback starts with: the server's when it names one of the file's tracks, else none. */
-export function startingTrackKey(
-  preferences: FilePreferences,
-  tracks: readonly SubtitleTrack[],
-): TrackKey | undefined {
-  const chosen =
-    preferences.subtitleChoice === undefined
-      ? undefined
-      : subtitleTrackKey(preferences.subtitleChoice);
-  return tracks.some((track) => subtitleTrackKey(track) === chosen) ? chosen : undefined;
 }
 
 /** What a playing video's subtitles are chosen from, and what they are drawn over. */
@@ -219,7 +208,7 @@ function useTrackAndStyle(
   const { api } = useServices();
   const isGuest = useIsGuest();
   const [chosenTrackKey, setChosenTrackKey] = useState(() =>
-    startingTrackKey(props.preferences, props.tracks),
+    startingSubtitleKey(props.preferences, props.tracks),
   );
   const [style, setStyle] = useState<SubtitleStyle>(
     () => props.preferences.subtitleChoice?.style ?? "automatic",
