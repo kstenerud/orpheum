@@ -118,7 +118,8 @@ describe("the skip over a television's film", () => {
     await userEvent.keyboard("{Enter}");
     expect(video.currentTime).toBe(90);
     video.dispatchEvent(new Event("seeked"));
-    await expect.poll(() => isDrawn(".offer-card__take")).toBe(false);
+    // Gone from the document, not only hidden: the skip is not drawn at all once it seeks.
+    await expect.poll(() => document.querySelector(".offer-card__take")).toBeNull();
     await expect.poll(shown).toBe("hidden");
   });
 });

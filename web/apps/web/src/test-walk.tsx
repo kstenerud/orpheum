@@ -335,9 +335,9 @@ export function isFocusOnFirst(selector: string): boolean {
   return first !== null && document.activeElement === first;
 }
 
-/** Whether the page draws an element by selector, for a walk to wait on. */
+/** Whether the page shows by selector one laid out: none of a page kept hidden, nor a row not yet. */
 export function isDrawn(selector: string): boolean {
-  return document.querySelector(selector) !== null;
+  return drawnAll(selector).some((each) => each.checkVisibility({ contentVisibilityAuto: true }));
 }
 
 /** The elements by selector the page draws: none of a page kept hidden under Play (D637). */

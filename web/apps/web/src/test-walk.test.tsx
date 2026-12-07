@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { App } from "./app.tsx";
 import { mount, settleUntil } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
-import { anAdmin, aLibrary, reachedFrom, walkAnswer, walkServices } from "./test-walk.tsx";
+import { anAdmin, aLibrary, isDrawn, reachedFrom, walkAnswer, walkServices } from "./test-walk.tsx";
 
 /** The paths the shell's one read carries, which a walk's server is not asked apart (D476). */
 const carriedApart = ["/client-settings", "/libraries", "/needs-attention", "/system/update"];
@@ -36,6 +36,22 @@ describe("a walk with a remote's keys", () => {
     await reachedFrom(here, press);
     here.remove();
     expect(pressed).toEqual(["{ArrowUp}", "{ArrowDown}", "{ArrowLeft}", "{ArrowRight}"]);
+  });
+
+  it("counts an element hidden, as a page kept under Play is (D637), as not drawn", () => {
+    const kept = document.createElement("div");
+    kept.style.setProperty("display", "none", "important"); // as React's hidden Activity hides it
+    const card = document.createElement("a");
+    card.className = "poster-card";
+    kept.append(card);
+    document.body.append(kept);
+    try {
+      expect(isDrawn(".poster-card")).toBe(false);
+      kept.style.removeProperty("display");
+      expect(isDrawn(".poster-card")).toBe(true);
+    } finally {
+      kept.remove();
+    }
   });
 });
 

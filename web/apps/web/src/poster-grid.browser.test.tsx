@@ -157,9 +157,11 @@ describe("the films' grid at a Fire TV's page in Silk", () => {
       walking?.unmount();
       walking = await mountApp(walkServices(filmsOnly));
       await expect.poll(() => isDrawn(".poster-grid .poster-card__link")).toBe(true);
-      const cards = [...document.querySelectorAll(".poster-grid .poster-card__link")].map((each) =>
-        each.getBoundingClientRect(),
-      );
+      // The cards laid out: a row off screen is not (browse.css, content-visibility), and its cards
+      // have no box to measure, their left read as 0.
+      const cards = [...document.querySelectorAll(".poster-grid .poster-card__link")]
+        .map((each) => each.getBoundingClientRect())
+        .filter((card) => card.width > 0);
       // The page's margin alone on the left: the gutter that mirrored the rail's is gone (the owner,
       // 2026-10-27: with the rail there it is not missed, and a phone fitted two posters a row).
       const left = Math.min(...cards.map((card) => card.left));
