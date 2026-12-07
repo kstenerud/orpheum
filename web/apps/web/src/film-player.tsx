@@ -9,12 +9,16 @@ import {
   mediaErrorFailure,
   meterBufferGrowth,
   shapeChunkLoads,
+  chooseSoundInPlace,
+  ladderAudioRenditionIndex,
+  ladderStartingAudio,
   type ChunkedPlayback,
   type LinkMeter,
   type PlaybackFailed,
   type PlaybackFailure,
   type PlayedLevel,
   type LinkWaitWatch,
+  type PlayingSound,
   type SoundChoiceCause,
 } from "@orpheum/player";
 import { healPageAudio, startGateOf, type CannotKeepUp, type PlaybackReport } from "@orpheum/sdk";
@@ -34,12 +38,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { startingAudioTrack } from "./audio-tracks.tsx";
-import {
-  chooseSoundInPlace,
-  ladderAudioRenditionIndex,
-  ladderSoundLevelOf,
-  ladderStartingAudio,
-} from "./ladder-sound.ts";
+import { ladderSoundLevelOf } from "./ladder-sound.ts";
 import { FilmAsAnswered, FilmStage } from "./film-stage.tsx";
 import { FilmWaitsSpinner } from "./film-waits.tsx";
 import { ForTesters } from "./for-testers.tsx";
@@ -52,7 +51,7 @@ import { usePlaybackFailure, type FailedPlayback, type TellMediaBack } from "./p
 import { useServices } from "./services.tsx";
 import { noteIfStartRefused } from "./start-refused.ts";
 import { useTellsTooSlowAtLowest } from "./too-slow-at-lowest.ts";
-import { playingPicture, TracksNote, type PlayingSound } from "./tracks-note.tsx";
+import { playingPicture, TracksNote } from "./tracks-note.tsx";
 import { monotonicMs } from "./use-together.ts";
 import { isStartThePages, playsOwnFile, type PlaybackDecision } from "./watching.ts";
 import type { SoundLevel } from "./levelling.tsx";

@@ -288,6 +288,17 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   never to the old sound still playing; the element's own HLS says it cannot switch in place
   (`canSwitchSoundInPlace`), and the page asks again (audio-switch-and-retiming-2026-11-01.md §1.2).
   `hls.test.ts`.
+- **Which of a film's ladder sounds plays is decided here, once, for every view** (`src/ladder-sound.ts`,
+  playback-assembled-once.md phase 4): a sound is its ladder rendition by its place among the
+  decision's sounds, each track's standard mix then its boosted one, the original's none; a film
+  starts on the boosted mix where the boost is on and the track has one, else on its master
+  playlist's default (`ladderStartingAudio`); another track chosen plays its boosted mix only where
+  the boost is on and it has one (`playTrackChosen`); and a choice switches in place only where the
+  ladder has the sound and the player can (`chooseSoundInPlace`), else nothing is switched and the
+  view decides (the Play page asks for the film again; a guest's page and a receiver play on). The
+  web's Play page, its guest's page and the cast receiver's sound panel all call it, and their tests
+  hold each to the same vectors, `testdata/sound-choice.json` (D642): the web app's and the
+  receiver's `src/sound-choice.test.ts`. `src/ladder-sound.test.ts`.
 - **A file played as it is switches its own track in place only where the element lists its
   tracks** (`audioTracks`, Safari's; Chrome and Firefox keep it behind a flag), found by the
   feature, never the browser's name (`switchOwnTrack`, `src/own-tracks.ts`; the owner's answers of

@@ -4,10 +4,11 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import type { SwitchesSound } from "@orpheum/player";
 import type { SoundChoice } from "@orpheum/sdk";
 import { describe, expect, it } from "vitest";
 
-import { ReceiverSoundPanel, type SoundDecision, type SwitchesSound } from "./sound-panel.ts";
+import { ReceiverSoundPanel, type SoundDecision } from "./sound-panel.ts";
 
 /**
  * web/packages/player/testdata/sound-choice.json: which ladder sound plays for a decision and a

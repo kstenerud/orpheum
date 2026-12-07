@@ -3,12 +3,11 @@
 
 import "./i18n.ts";
 
-import type { SoundChoiceCause } from "@orpheum/player";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { heldUpright } from "./test-castee.tsx";
 import { choosing, opened, openedSubmenu } from "./test-player-menus.tsx";
 
-import { chooseSoundInPlace, ladderSoundLevelOf, playTrackChosen } from "./ladder-sound.ts";
+import { ladderSoundLevelOf } from "./ladder-sound.ts";
 import { Play } from "./play.tsx";
 import { resumes } from "./router.ts";
 import {
@@ -22,7 +21,6 @@ import {
 } from "./test-dom.tsx";
 import { directDecision, unmeasuredSound } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
-import type { PlayingSound } from "./tracks-note.tsx";
 import type { PlaybackDecision } from "./watching.ts";
 
 /**
@@ -53,60 +51,6 @@ function ladderTracks(): PlaybackDecision["tracks"] {
   };
 }
 
-describe("another audio track chosen on a film's ladder (audio-switch-and-retiming-2026-11-01.md §1.2)", () => {
-  /** What playTrackChosen did: the sounds it played in place, with why, and whether it asked again. */
-  function chosenWith(isInPlace: boolean): {
-    readonly played: { sound: PlayingSound; cause: SoundChoiceCause }[];
-    readonly asked: string[];
-    readonly ways: Parameters<typeof playTrackChosen>[1];
-  } {
-    const played: { sound: PlayingSound; cause: SoundChoiceCause }[] = [];
-    const asked: string[] = [];
-    return {
-      played,
-      asked,
-      ways: {
-        playSound: (sound, cause) => {
-          played.push({ sound, cause });
-          return isInPlace;
-        },
-        askAgain: () => asked.push("again"),
-      },
-    };
-  }
-
-  it("is switched in place the boost's way, never asking for the film again, so no one's player reloads", () => {
-    const { played, asked, ways } = chosenWith(true);
-    playTrackChosen({ audioTrackIndex: 1, isBoostOn: false, tracks: ladderTracks() }, ways);
-    expect(played).toEqual([
-      { sound: { audioTrackIndex: 1, isBoosted: false }, cause: "trackChosen" },
-    ]);
-    expect(asked).toEqual([]);
-  });
-
-  it("plays the boosted mix where the person left the boost on and the track has one, the standard mix where it has none", () => {
-    const { played, ways } = chosenWith(true);
-    playTrackChosen({ audioTrackIndex: 0, isBoostOn: true, tracks: ladderTracks() }, ways);
-    playTrackChosen({ audioTrackIndex: 1, isBoostOn: true, tracks: ladderTracks() }, ways);
-    expect(played.map((each) => each.sound)).toEqual([
-      { audioTrackIndex: 0, isBoosted: true },
-      { audioTrackIndex: 1, isBoosted: false },
-    ]);
-  });
-
-  it("asks for the film again where its player cannot switch in place: the element's own HLS, a ladder a stalled player moved to", () => {
-    const { asked, ways } = chosenWith(false);
-    playTrackChosen({ audioTrackIndex: 1, isBoostOn: false, tracks: ladderTracks() }, ways);
-    expect(asked).toEqual(["again"]);
-    const none = chosenWith(true);
-    playTrackChosen(
-      { audioTrackIndex: 1, isBoostOn: false, tracks: ladderTracks() },
-      { ...none.ways, playSound: undefined },
-    );
-    expect(none.asked).toEqual(["again"]);
-  });
-});
-
 describe("the gain of a sound switched to in place (audio-switch-and-retiming-2026-11-01.md §1.2, §1.5 Q4)", () => {
   it("is the heard sound's own track's levelling and carried gain, not the starting track's", () => {
     expect(ladderSoundLevelOf(ladderTracks(), { audioTrackIndex: 1, isBoosted: false })).toEqual({
@@ -118,43 +62,6 @@ describe("the gain of a sound switched to in place (audio-switch-and-retiming-20
       carriedGainDb: -3.5,
     });
     expect(ladderSoundLevelOf(undefined, { audioTrackIndex: 0, isBoosted: false })).toBeUndefined();
-  });
-
-  it("changes when the new sound is heard, never as it is chosen, so the old sound never plays at the new one's gain", () => {
-    let onHeard: (() => void) | undefined;
-    const choices: { index: number; cause: SoundChoiceCause }[] = [];
-    const playback = {
-      canSwitchSoundInPlace: true,
-      setAudioRendition: (index: number, cause: SoundChoiceCause, heard?: () => void) => {
-        choices.push({ index, cause });
-        onHeard = heard;
-      },
-    };
-    const heard: string[] = [];
-    const isInPlace = chooseSoundInPlace(playback, 2, {
-      cause: "trackChosen",
-      heard: () => heard.push("French"),
-    });
-    expect(isInPlace).toBe(true);
-    expect(choices).toEqual([{ index: 2, cause: "trackChosen" }]);
-    expect(heard).toEqual([]);
-    onHeard?.();
-    expect(heard).toEqual(["French"]);
-  });
-
-  it("chooses nothing where the player cannot switch in place, or the ladder names no such sound", () => {
-    const choices: number[] = [];
-    const native = {
-      canSwitchSoundInPlace: false,
-      setAudioRendition: (index: number) => choices.push(index),
-    };
-    const choice = { cause: "trackChosen" as const, heard: () => undefined };
-    expect(chooseSoundInPlace(native, 2, choice)).toBe(false);
-    expect(chooseSoundInPlace({ ...native, canSwitchSoundInPlace: true }, undefined, choice)).toBe(
-      false,
-    );
-    expect(chooseSoundInPlace(undefined, 2, choice)).toBe(false);
-    expect(choices).toEqual([]);
   });
 });
 

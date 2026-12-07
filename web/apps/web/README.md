@@ -316,17 +316,19 @@ The web client: the browser and phone interface, served embedded by the core. MP
   measured plays the original at once, as before. `src/original-waits.test.tsx`,
   `src/play-original.test.tsx`, `src/watching.test.ts`.
 - **Another audio track chosen on a film's ladder switches in place, the dialogue boost's way**
-  (`playTrackChosen`, `src/ladder-sound.ts`): the picture plays on and the old sound until the new one is
+  (the player's `playTrackChosen`, its `src/ladder-sound.ts`): the picture plays on and the old sound until the new one is
   heard, the boost kept as the person left it where the track has a boosted mix; the gain changes as
   the new sound is heard, to its own track's levelling as the decision's tracks say it, never the
-  starting track's (`ladderSoundLevelOf`, `chooseSoundInPlace`). It asks for
+  starting track's (`ladderSoundLevelOf`, the player's `chooseSoundInPlace`). Which sound plays is the
+  player's rule, the cast receiver's too, both held to `packages/player/testdata/sound-choice.json`
+  (`src/sound-choice.test.ts`; playback-assembled-once.md phase 4). It asks for
   the film again only where the player cannot switch in place: the element's own HLS, or a ladder a
   stalled player moved to. Off the ladder, a track switches in place where the element lists its
   file's tracks (Safari), levelled by its own and said to the server as the sound playing, which a
   stall's offer then starts; elsewhere the film moves onto its ladder once. A Watch Together leader's
   choice reloads no one's player, and a cast's receiver follows its remote's by the same path
   (audio-switch-and-retiming-2026-11-01.md §1.2; the owner's answers of 2026-10-31).
-  `src/audio-switch.test.tsx`.
+  `src/audio-switch.test.tsx`, `packages/player/src/ladder-sound.test.ts`.
 - **A film measured while it plays is levelled at once** (`useMeasuredLevel`, `src/levelling.tsx`):
   while the sound playing is not measured and carries no gain, the player asks its file's waits, as
   it does for the measuring's wait, and takes up the track's levelling as soon as the waits say it,
@@ -1480,7 +1482,7 @@ for anything a person sees, [standards/ui.md](../../../docs/contributors/standar
   `convenience-area.tsx` (the offers and when the film ends), `play-up.tsx` (Up and the trail),
   `timeline.tsx`, `icon-button.tsx` and `player-icons.tsx`; every other icon is in `icons.tsx`), `autoplay-setting.tsx` (the person's autoplay, on their account), `library-configure.tsx` (a library's Configure: the person's own Show in Films or Series, D349 §8, and Show on Home, D366 §5), `upward.ts` (where each page sits, D367), `up-trail.tsx` (the trail and Up), `episode-reached.ts` (the episode a series' page returns to), `route-chooser.tsx` (a drop-down of routes, or of choices a page keeps), `drop-down-place.ts` (where a drop-down's list opens), `phone-width.ts` (a phone's width, the stylesheets' breakpoint), `drop-down.tsx` (the one drop-down: a chooser's and the menu's, a pop-up holding a list), `popover.tsx` (a pop-up at its button, as wide as what it holds, with no Close, D408 §2), `stepper.tsx` (the one way to set a number: a field between − and +, D538 §9), `switch.tsx` (a setting applied at once), `checkbox.tsx` (a form's checkbox and radio rows), `ui-gallery-forms.tsx` (the gallery's form parts), `test-parts.ts` (what the form parts' browser tests share), `list-box.tsx` (a pop-up's list and its options, a place of context either side of the one focused, D408 §3), `copy-button.tsx` (the one Copy: its button, and its note saying the text was copied or the copy refused), `layout.tsx` (the layout primitives, `Stack` and `Cluster`, their gaps from the space scale), `page.tsx`, `section.tsx` and `action-row.tsx` (the layout parts: a page, its sections, the buttons that end them, D538 §1), `pill.tsx` and `offer-card.tsx` (a note and an offer over a film), `grid-list.tsx` (a list whose rows share lined-up columns, each one pressable), `modal-layer.tsx` (what a dialog and a pop-up share: the browser's modal, its closes, focus given back), `sort-choices.ts` (each sort either way, D366 §2), `watched-mark.tsx` (the watched check, and marking by hand with its Undo, D370), `watching.ts` (the film a tab watches: its page's warm-up
   and letting go of the last film's playbacks, D258), `sound.tsx` (the switches of the person's own choices: the boost, levelling),
-  `audio-tracks.tsx` (the audio track menu, D230), `ladder-sound.ts` (each sound by its place and level, and a track or the boost switched in place), `watch-together.tsx` (the host's Watch Together
+  `audio-tracks.tsx` (the audio track menu, D230), `ladder-sound.ts` (each ladder sound's level, the boost's centre, and a track chosen in a file played as it is; which ladder sound plays is the player's), `watch-together.tsx` (the host's Watch Together
   controls, in the tray's dialog: links with notes, members, ending it), `together-viewer.tsx` (a viewer's page, joined by
   their link), `together-what-plays.tsx` (asking a guest's session what it plays),
   `together-leave.tsx` (a guest's Leave), `together-host.tsx` (the host's player in their session), `together-news.tsx` and

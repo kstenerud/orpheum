@@ -3,18 +3,18 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import type { SoundChoiceCause } from "@orpheum/player";
-import type { SoundChoice } from "@orpheum/sdk";
-import { describe, expect, it } from "vitest";
-
 import {
   chooseSoundInPlace,
   ladderAudioRenditionIndex,
   ladderStartingAudio,
   playTrackChosen,
   soundChoiceCause,
-} from "./ladder-sound.ts";
-import type { PlayingSound } from "./tracks-note.tsx";
+  type PlayingSound,
+  type SoundChoiceCause,
+} from "@orpheum/player";
+import type { SoundChoice } from "@orpheum/sdk";
+import { describe, expect, it } from "vitest";
+
 import type { PlaybackDecision } from "./watching.ts";
 
 /**

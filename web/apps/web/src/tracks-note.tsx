@@ -2,6 +2,7 @@
 
 import "./play-words.ts";
 
+import type { PlayingSound } from "@orpheum/player";
 import type { components } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
 import type { JSX } from "react";
@@ -14,12 +15,6 @@ type PictureTrack = components["schemas"]["PictureTrackBody"];
 type SoundTrack = components["schemas"]["SoundTrackBody"];
 type FilePicture = components["schemas"]["FilePictureBody"];
 type FileSound = components["schemas"]["FileSoundBody"];
-
-/** Which of a file's sounds plays: its audio track, and whether its mix with the dialogue boost. */
-export interface PlayingSound {
-  readonly audioTrackIndex: number;
-  readonly isBoosted: boolean;
-}
 
 /** What a codec is called, by ffprobe's name for it; one not named here, in capitals. */
 const codecNames: Readonly<Record<string, string>> = {

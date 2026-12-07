@@ -104,7 +104,9 @@ answered is gone (D555 §12).
   as the Play page's control would, and keeps none itself: a guest receiver is refused the person's
   routes (D465 §2), so its sender keeps each of the person's choices it sends (the web app's
   `src/cast-remote-keep.ts`), as the Play page keeps it, and a later cast starts with them. A track switches
-  in place; levelling and the timing are Web Audio's, made only once the sound needs them; subtitles
+  in place, which sound plays the player's rule as the Play page's is, both held to one set of
+  vectors (`@orpheum/player`'s `testdata/sound-choice.json`, `src/sound-choice.test.ts`;
+  playback-assembled-once.md phase 4); levelling and the timing are Web Audio's, made only once the sound needs them; subtitles
   are the video's own WebVTT track, hidden, its cues drawn by the receiver as the page's caption
   (D612 §7), low on the picture; a track's text still being extracted is waited for, as the Play
   page waits (`src/picture-panel.test.ts`). Its words, a track's name here and an episode's place in

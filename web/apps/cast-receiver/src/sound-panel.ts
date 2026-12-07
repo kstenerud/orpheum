@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import {
+  chooseSoundInPlace,
   gainAfterVolume,
+  ladderAudioRenditionIndex,
+  ladderStartingAudio,
+  playTrackChosen,
+  soundChoiceCause,
   soundOffset,
-  type ChunkedPlayback,
   type Gain,
+  type PlayingSound,
   type SoundChoiceCause,
   type SoundOffset,
+  type SwitchesSound,
 } from "@orpheum/player";
 import type {
   components,
@@ -48,9 +54,6 @@ function startingTrackOf(decision: SoundDecision): number {
   const first = (decision.tracks?.sounds ?? []).find((each) => !each.isOriginal);
   return starting?.audioTrackIndex ?? first?.audioTrackIndex ?? 0;
 }
-
-/** The part of a playback the panel switches the sound of. */
-export type SwitchesSound = Pick<ChunkedPlayback, "setAudioRendition" | "canSwitchSoundInPlace">;
 
 /**
  * What a receiver's panel works with: the video and the log. No way to the core's
@@ -99,8 +102,8 @@ export interface SoundAudio {
 export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
   private readonly listeners = new Set<() => void>();
   private readonly tracks: readonly SoundTrack[];
-  private audioTrackIndex: number;
-  private isBoosted: boolean;
+  /** The ladder sound playing, or to start on: its track and whether boosted. */
+  private playing: PlayingSound;
   private isLevellingOn: boolean;
   private soundOffsetMs = 0;
   private playback: SwitchesSound | undefined;
@@ -117,17 +120,18 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
     this.tracks = (decision.audioTracks ?? [])
       .filter((track) => this.renditionOf(track.audioTrackIndex, false) !== undefined)
       .map(soundTrackOf);
-    this.audioTrackIndex = startingTrackOf(decision);
+    const audioTrackIndex = startingTrackOf(decision);
     const { preferences } = decision;
-    this.isBoosted =
+    const isBoosted =
       preferences?.isDialogueBoostOn === true &&
-      this.renditionOf(this.audioTrackIndex, true) !== undefined;
+      this.renditionOf(audioTrackIndex, true) !== undefined;
+    this.playing = { audioTrackIndex, isBoosted };
     this.isLevellingOn = preferences?.isLevellingOn ?? false;
   }
 
   /** How the player starts the film's sound: on the boosted mix where the boost is on, else its default. */
   startingSound(): { readonly startAudioRenditionIndex?: number } {
-    const index = this.isBoosted ? this.renditionOf(this.audioTrackIndex, true) : undefined;
+    const index = ladderStartingAudio(this.decision.tracks, this.playing);
     return index === undefined ? {} : { startAudioRenditionIndex: index };
   }
 
@@ -153,17 +157,18 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
 
   /** How the film sounds now, as its remote shows it; undefined for a film with no ladder sound. */
   readonly read = (): PlaybackSound | undefined => {
-    if (this.renditionOf(this.audioTrackIndex, this.isBoosted) === undefined) {
+    const { audioTrackIndex, isBoosted } = this.playing;
+    if (this.renditionOf(audioTrackIndex, isBoosted) === undefined) {
       return undefined;
     }
     const track = (this.decision.audioTracks ?? []).find(
-      (each) => each.audioTrackIndex === this.audioTrackIndex,
+      (each) => each.audioTrackIndex === audioTrackIndex,
     );
-    const canBoost = this.renditionOf(this.audioTrackIndex, true) !== undefined;
+    const canBoost = this.renditionOf(audioTrackIndex, true) !== undefined;
     const volume = this.ways.volume?.read();
     const range = this.decision.preferences?.soundRange;
     return {
-      ...(canBoost ? { isBoostOn: this.isBoosted } : {}),
+      ...(canBoost ? { isBoostOn: isBoosted } : {}),
       ...(range === undefined || this.ways.askAgainAtRange === undefined
         ? {}
         : { soundRange: range }),
@@ -183,7 +188,7 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
         this.chooseTrack(choice.streamId);
         return;
       case "boost":
-        this.switchTo(this.audioTrackIndex, choice.isOn, choice.isOn ? "boostOn" : "boostOff");
+        this.chooseBoost(choice.isOn);
         return;
       case "levelling":
         this.chooseLevelling(choice.isOn);
@@ -240,39 +245,56 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
     this.told();
   }
 
+  /** Turns the boost on or off, the track playing's boosted or standard mix switched to in place. */
+  private chooseBoost(isOn: boolean): void {
+    const boosted = { audioTrackIndex: this.playing.audioTrackIndex, isBoosted: isOn };
+    this.playSound(boosted, soundChoiceCause(boosted));
+  }
+
+  /**
+   * Plays another of the film's tracks, its boosted mix where the boost is on and it has one, as the
+   * player chooses it (playTrackChosen); where the player cannot switch in place, the film plays on
+   * as it is, the receiver asking for nothing again.
+   */
   private chooseTrack(streamId: number): void {
     const track = (this.decision.audioTracks ?? []).find((each) => each.streamId === streamId);
     if (track === undefined) {
       return;
     }
-    const isBoosted = this.isBoosted && this.renditionOf(track.audioTrackIndex, true) !== undefined;
-    this.switchTo(track.audioTrackIndex, isBoosted, "trackChosen");
+    const { audioTrackIndex } = track;
+    const { tracks } = this.decision;
+    playTrackChosen(
+      { audioTrackIndex, isBoostOn: this.playing.isBoosted, tracks },
+      { playSound: this.playSound, askAgain: playsOn },
+    );
   }
 
-  /** Plays the track's mix in place, levelled once it is heard, where the ladder has it. */
-  private switchTo(audioTrackIndex: number, isBoosted: boolean, cause: SoundChoiceCause): void {
-    const index = this.renditionOf(audioTrackIndex, isBoosted);
-    const { playback } = this;
-    if (index === undefined || playback?.canSwitchSoundInPlace !== true) {
-      return;
-    }
-    this.audioTrackIndex = audioTrackIndex;
-    this.isBoosted = isBoosted;
-    playback.setAudioRendition(index, cause, () => {
-      this.level();
+  /**
+   * Plays sound in place, levelled once it is heard, where the ladder has it and the player can
+   * switch in place (chooseSoundInPlace); whether it did. The sound playing is the chosen one only
+   * where it did.
+   */
+  private readonly playSound = (sound: PlayingSound, cause: SoundChoiceCause): boolean => {
+    const was = this.playing;
+    this.playing = sound; // as it is heard, the level is the chosen sound's
+    const index = ladderAudioRenditionIndex(this.decision.tracks, sound);
+    const isInPlace = chooseSoundInPlace(this.playback, index, {
+      cause,
+      heard: () => {
+        this.level();
+      },
     });
+    if (!isInPlace) {
+      this.playing = was;
+      return false;
+    }
     this.told();
-  }
+    return true;
+  };
 
   /** The ladder's rendition of the track's mix, by its place in the master playlist. */
   private renditionOf(audioTrackIndex: number, isBoosted: boolean): number | undefined {
-    const index = (this.decision.tracks?.sounds ?? []).findIndex(
-      (each) =>
-        !each.isOriginal &&
-        each.audioTrackIndex === audioTrackIndex &&
-        each.isBoosted === isBoosted,
-    );
-    return index < 0 ? undefined : index;
+    return ladderAudioRenditionIndex(this.decision.tracks, { audioTrackIndex, isBoosted });
   }
 
   /**
@@ -297,7 +319,7 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
 
   /** The ladder's sound playing now, as the decision names it. */
   private soundPlaying(): LadderSound | undefined {
-    const index = this.renditionOf(this.audioTrackIndex, this.isBoosted);
+    const index = ladderAudioRenditionIndex(this.decision.tracks, this.playing);
     return index === undefined ? undefined : this.decision.tracks?.sounds?.[index];
   }
 
@@ -306,4 +328,9 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
       listener();
     }
   }
+}
+
+/** What a receiver does where a track chosen cannot play in place: nothing, the film playing on. */
+function playsOn(): void {
+  // A receiver keeps the film it was given; its sender asks for another (D434).
 }

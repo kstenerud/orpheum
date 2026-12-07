@@ -9,6 +9,7 @@
  * menu that opens only when asked, or a receiver that draws none, needs (D407 §8).
  */
 
+import { ladderAudioRenditionIndex, playTrackChosen, soundChoiceCause } from "@orpheum/player";
 import {
   createContext,
   use,
@@ -22,14 +23,7 @@ import {
 
 import { useAudioChoice, type AudioChoice, type AudioTrack } from "./audio-tracks.tsx";
 import type { FilmParts } from "./film-player.tsx";
-import {
-  hasACentre,
-  ladderAudioRenditionIndex,
-  ladderSoundLevel,
-  playTrackChosen,
-  soundChoiceCause,
-  useOwnTrackChoice,
-} from "./ladder-sound.ts";
+import { hasACentre, ladderSoundLevel, useOwnTrackChoice } from "./ladder-sound.ts";
 import type { FileWait } from "./file-waits.ts";
 import {
   useLevelGain,

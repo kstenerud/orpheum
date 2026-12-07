@@ -44,6 +44,14 @@ export type {
   NativeTarget,
   SoundChoiceCause,
 } from "./hls.ts";
+export {
+  chooseSoundInPlace,
+  ladderAudioRenditionIndex,
+  ladderStartingAudio,
+  playTrackChosen,
+  soundChoiceCause,
+} from "./ladder-sound.ts";
+export type { DecidedTracks, PlayingSound, SwitchesSound } from "./ladder-sound.ts";
 export { ownAudioTracksOf, switchOwnTrack } from "./own-tracks.ts";
 export type { OwnAudioTrack, OwnAudioTracks } from "./own-tracks.ts";
 export { shapeChunkLoads } from "./link-shaping.ts";

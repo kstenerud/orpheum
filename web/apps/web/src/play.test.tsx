@@ -6,18 +6,13 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { i18n } from "./i18n.ts";
 import { playbackFailureText } from "./film-player.tsx";
-import {
-  ladderAudioRenditionIndex,
-  ladderSoundLevel,
-  ladderStartingAudio,
-  soundChoiceCause,
-} from "./ladder-sound.ts";
+import { ladderSoundLevel } from "./ladder-sound.ts";
 import type { PlaybackDecision } from "@orpheum/sdk";
 import { Play, positionToMoveFrom } from "./play.tsx";
 import { resumes } from "./router.ts";
 import { playUp, playUpward } from "./play-up.tsx";
 import { failOnUnexpectedRequests, mount, servedBy, type Heard } from "./test-dom.tsx";
-import { directDecision, unmeasuredSound } from "./test-fixtures.ts";
+import { directDecision } from "./test-fixtures.ts";
 import { requestPlayback } from "./watching.ts";
 import { testServices, withServices } from "./test-services.tsx";
 
@@ -203,46 +198,6 @@ describe("playing a file", () => {
     );
     expect(markup).toContain("This file can't be converted for this device.");
     expect(markup).not.toContain("<video");
-  });
-
-  it("plays a ladder's sound by its place among the ladder's sounds, each track's standard mix then its boosted one", () => {
-    const converted = {
-      codec: "aac",
-      channelCount: 2,
-      kbps: 128,
-      isOriginal: false,
-      ...unmeasuredSound,
-    };
-    const { tracks } = directDecision({
-      tracks: {
-        ...directDecision().tracks,
-        sounds: [
-          { audioTrackIndex: 0, isBoosted: false, ...converted },
-          { audioTrackIndex: 0, isBoosted: true, ...converted },
-          { audioTrackIndex: 1, isBoosted: false, ...converted },
-        ],
-      },
-    });
-    expect(ladderAudioRenditionIndex(tracks, { audioTrackIndex: 0, isBoosted: true })).toBe(1);
-    expect(ladderAudioRenditionIndex(tracks, { audioTrackIndex: 0, isBoosted: false })).toBe(0);
-    expect(ladderAudioRenditionIndex(tracks, { audioTrackIndex: 1, isBoosted: false })).toBe(2);
-    // German has no centre to raise, and the file's own sounds are no ladder's.
-    expect(ladderAudioRenditionIndex(tracks, { audioTrackIndex: 1, isBoosted: true })).toBe(
-      undefined,
-    );
-    const original = directDecision().tracks;
-    expect(ladderAudioRenditionIndex(original, { audioTrackIndex: 0, isBoosted: false })).toBe(
-      undefined,
-    );
-    // It starts boosted as the person left the boost, else on its playlist's default.
-    expect(ladderStartingAudio(tracks, { audioTrackIndex: 0, isBoosted: true })).toBe(1);
-    expect(ladderStartingAudio(tracks, { audioTrackIndex: 0, isBoosted: false })).toBe(undefined);
-    expect(ladderStartingAudio(tracks, { audioTrackIndex: 1, isBoosted: true })).toBe(undefined);
-  });
-
-  it("tells its player a sound chosen in place as the boost turned on or off, which its note says", () => {
-    expect(soundChoiceCause({ audioTrackIndex: 0, isBoosted: true })).toBe("boostOn");
-    expect(soundChoiceCause({ audioTrackIndex: 0, isBoosted: false })).toBe("boostOff");
   });
 
   it("draws no audio track's chooser under the video, the Sound menu's in every layout (the owner, 2026-11-26)", async () => {

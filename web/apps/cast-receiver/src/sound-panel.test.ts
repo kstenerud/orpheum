@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 // @vitest-environment happy-dom
 
+import type { SwitchesSound } from "@orpheum/player";
 import type { PlaybackSound } from "@orpheum/sdk";
 import { describe, expect, it, vi } from "vitest";
 
-import { ReceiverSoundPanel, type SoundDecision, type SwitchesSound } from "./sound-panel.ts";
+import { ReceiverSoundPanel, type SoundDecision } from "./sound-panel.ts";
 
 /** One of the ladder's sounds, as the core names it. */
 type LadderSound = NonNullable<NonNullable<SoundDecision["tracks"]>["sounds"]>[number];
