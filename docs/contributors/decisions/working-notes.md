@@ -21460,6 +21460,9 @@ D326 and D327.
 
 ## D329 — Work is scheduled from wants, each resource is decided next to it, playback is admitted, and long work is cut into pieces
 
+> **Not pursued (the owner, 2026-12-07, D636 §5):** no evidence of disk contention that D240, D255 and
+> D324 handle badly; phases 2 to 9 stay unbuilt until there is.
+>
 > **State against the code (2026-12-05):** decided, and built only as far as phase 0 (the bench, `internal/schedtest`) and phase 1's decider (`internal/node/diskschedule`), which the bench alone imports. Phases 2 to 9 are not built. Production runs D240, D255 and D324 as they stood before this decision: numeric priorities, the play-driven flag, the core's window, bump and quick pass. D572, D573 and D580 to D582 were built on those and do not name this decision. Whether this is still where scheduling goes is the owner's to say, with the architectural work after the next release.
 
 **Decided** (2026-10-22), by the project owner, on the design
@@ -35502,3 +35505,74 @@ tab before the cast is made (the count of openings is a tab's own); that cast fa
 again. A Watch
 Together guest by link, whose page mounts no status tray and holds no live connection, is not
 affected.
+
+## D635 — A device registry: what a kind of device has needed, shipped with the release as versioned JSON
+
+**Date/Status:** 2026-12-07. **Decided**, by the project owner; **not built** (the owner: for
+later). The proposal is `device-registry-proposal.md` in the lead's files of 2026-12-06.
+
+**Context.** A device learns its own limits by failing once: a first Watch Together join starts
+behind (D631 mends the second), a first start of a picture it refuses loses seconds (D629 mends
+the second). The lead proposed a registry of what each kind of device has needed and put five
+questions; the owner: "Device registry: sounds good. The file should be JSON so that we can expand
+the format as needed. We could also version it and let the core look it up on GitHub to get the
+latest. When the admin wants to report, we produce a copy/paste report that he can put directly
+into an issue, complete with title."
+
+**Decision.**
+
+1. **A device type** is make, model code and browser with its major version, as the browser states
+   them; where it states no model, operating system and browser. Nothing finer.
+2. **The core records per type, on its own server, always on, sending nothing:** how long its
+   starts took and which picture formats it refused. Stalls per hour wait until something would
+   act on them. No switch of its own: nothing leaves, and an admin page shows what is held.
+3. **The registry is a JSON file in the repository, carrying a format version,** one row per
+   device type, shipped with each release. A device's own measure, once it has one, wins over its
+   row.
+4. **The core may fetch a newer registry from the project's repository.** How (the lead's proposal,
+   to be confirmed when it is built): the file itself, not GitHub's API; at most once a day; under
+   an admin's setting; a failed fetch or a file of a format version the core does not know leaves
+   the shipped one in use. D13's promise gains a sentence saying so.
+5. **Reporting is the admin's copy and paste.** Beside a device the page offers a report: a title
+   and a body ready for the project's issue form, showing exactly what would be sent. The server
+   sends nothing. It is offered when the core holds a type the registry lacks with 5 starts
+   measured, or a known type fares outside its row's spread 5 starts in a row; the numbers are a
+   first guess.
+6. **A row enters the registry by a commit read by a person,** when two servers agree, or one and
+   the lead's own device.
+
+**Why.** JSON with a version lets the format grow without breaking an older core. Copy and paste
+needs no service and keeps D13 whole. A fetched registry lets a device's fix reach servers between
+releases.
+
+**Consequences.** The page must tell the core D631's measure, which today stays in the browser.
+The fetch is the core's first call out that is not to a provider the admin set up; D13's wording
+changes with it.
+
+## D636 — The architecture audit's design items: what is mended, and in what order
+
+**Date/Status:** 2026-12-07. **Decided**, by the project owner ("agreed with your
+recommendations"). The audit is `architecture-audit-2026-12-05.md` with its corrections of the same
+day.
+
+**Decision.**
+
+1. **Playback is assembled once** (the audit's item 2), first: the Play page, the browser receiver
+   and the Google Cast receiver share one assembly, moved into the shared packages that exist.
+2. **One connection manager outside React** (item 10), next: one reconnecting channel and one
+   outbox in place of two sockets with lifetimes tied to mounts.
+3. **One controller holds what playback should do and why** (item 3), after 1, on the same module,
+   as its own batch with a walk on every device.
+4. **The Watch Together hub owns a cast whole** (item 1), after those, by a decision amending
+   D555 §2 when it is built.
+5. **D329 is not pursued** (item 5) until disk contention is seen that the running design handles
+   badly.
+6. **A node's work recorded in four places** (item 4) gets a design pass before any build.
+7. **State on the page** (item 12): the rule for which lifetime lives where is written now and
+   applied to code as it is touched, not as a sweep.
+
+**Why.** Item 2 is the largest source of a fix made in one place and missed in another; items 10
+and 3 build on what it leaves; item 1 is large and its worst pairings went with D621.
+
+**Consequences.** Each of 1 to 4 is its own batch with its own plan, started on the owner's go.
+
