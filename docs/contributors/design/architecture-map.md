@@ -151,6 +151,7 @@ is the evidence. The first column names each package by its path; the check read
 | `internal/platform/langtag` | R2 (normalise on entry) | — |
 | `internal/platform/videofile` | R2 support (which names are videos and which folders a scan skips, D539 §7) | — (the core's scan and the node's folder count read it alike, since 2026-11-22) |
 | `internal/platform/querytally` | R4 support (a request's database statements counted, D303 DL6, DL17) | — (the api counts each request's; the store counts into it) |
+| `internal/platform/chars` | R2 support (a bound on text counts its characters, never its bytes; the owner, 2026-12-07) | — (the web's twin is the sdk's `characters.ts`; both test against one file of vectors) |
 | `internal/platform/waiting` | R4 support (a person's writes before background work, D303 DL11) | — (the api marks each request; the store's writer gate reads the mark) |
 | `internal/platform/pacing` | R4 support (a film's download giving way to live voice, D262 §2) | — (the core's api paces media requests by the player's header; built 2026-10-07) |
 | `internal/platform/build`, `internal/platform/host`, `internal/platform/diskspace` | OPS | — |
