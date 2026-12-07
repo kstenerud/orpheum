@@ -79,13 +79,16 @@
 //   - No claimed job is left running (D540 §3, §6). The retry policy is read before a claim and
 //     before an assigned job is taken back, so nothing between a claim and its record reads it; a
 //     record that fails for a cause not the storage's gives the job back to the queue, keeping its
-//     counted attempt; and the queue's sweep gives back a running job none of its runners holds,
-//     once two looks UnheldRunningGrace apart found it so.
+//     counted attempt, to wait GivenBackDelay (half a minute, jittered) before its next claim; and the
+//     queue's sweep gives back a running job none of its runners holds, once two looks
+//     UnheldRunningGrace apart found it so, and not a nanosecond sooner.
 //     TestResolve_AnOutcomeWhoseRecordFailsLeavesNoJobRunning,
+//     TestResolve_AJobGivenBackWaitsHalfAMinuteJittered,
 //     TestRunDue_AnAttemptLimitThatCannotBeReadLeavesNoProbeRunning,
 //     TestRunDue_AStorageProbeThatCannotReadTheAttemptLimitStopsNoQueue,
 //     TestGiveBackUnheld_GivesBackOnlyARunningJobNoneHolds,
-//     TestSweepUnheldRunning_GivesBackAJobNoRunnerHolds (internal/core/jobs).
+//     TestSweepUnheldRunning_GivesBackAJobNoRunnerHolds,
+//     TestSweepUnheldRunning_LeavesAJobNoRunnerHoldsUntilTheGrace (internal/core/jobs).
 //   - A record that finds its job cancelled writes nothing and says so: the runner hands nothing
 //     over, counts nothing and parks nothing, and tells the cancel hook again (D540 §2).
 //     TestRunDue_ACancelLandingBeforeTheAssignIsRecordedHandsNoWorkOver.

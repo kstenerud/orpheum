@@ -53,3 +53,42 @@ func TestSweepUnheldRunning_GivesBackAJobNoRunnerHolds(t *testing.T) {
 			row.ID, state)
 	}
 }
+
+// A running job no runner holds is left alone until UnheldRunningGrace has passed since the look
+// that first found it so, to the nanosecond, and given back at it: a claim marks its job running a
+// moment before its runner holds it (D540).
+func TestSweepUnheldRunning_LeavesAJobNoRunnerHoldsUntilTheGrace(t *testing.T) {
+	t.Parallel()
+	storage := storetest.OpenCache(t).Jobs()
+	fakeClock := clocktest.NewFake(time.Date(2026, 9, 30, 12, 0, 0, 0, time.UTC))
+	queue := newQueue(storage, QueueParts{
+		Clock: fakeClock, Settings: settingstest.Seeded(t, storetest.OpenMigrated(t)),
+		Random: jobqueuetest.Unjittered(), Logger: slog.New(slog.DiscardHandler),
+	})
+	request := Request{Kind: KindFetchMetadata, Target: Target{ItemID: 1}, Reason: "test"}
+	if _, err := queue.Enqueue(t.Context(), request); err != nil {
+		t.Fatal(err)
+	}
+	row, isClaimed, err := storage.Claim(t.Context(), jobqueue.Claim{Kind: KindFetchMetadata, Now: fakeClock.Now()})
+	if err != nil || !isClaimed {
+		t.Fatalf("claim: %v, %t", err, isClaimed)
+	}
+	stateAfter := func(advance time.Duration) jobqueue.State {
+		t.Helper()
+		fakeClock.Advance(advance)
+		queue.RunSweeps(t.Context(), SweepUnheldRunning)
+		rows, err := storage.List(t.Context(), 0, 10)
+		if err != nil || len(rows) != 1 {
+			t.Fatalf("list: %v, %d rows", err, len(rows))
+		}
+		return rows[0].State
+	}
+	stateAfter(0)
+	if state := stateAfter(jobqueue.UnheldRunningGrace - time.Nanosecond); state != jobqueue.StateRunning {
+		t.Errorf("a nanosecond short of the grace, job %d with no runner holding it is %s; want left running",
+			row.ID, state)
+	}
+	if state := stateAfter(time.Nanosecond); state != jobqueue.StateQueued {
+		t.Errorf("at the grace, job %d with no runner holding it is %s; want given back, queued", row.ID, state)
+	}
+}

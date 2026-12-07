@@ -70,6 +70,9 @@
 //     TestFetchSubtitle_OneItsNodeDidNotConvertInTimeIsKeptNowhere (internal/core/api), and in this
 //     package TestFetch_OneItsNodeCouldNotReadIsKeptNowhere, TestFetch_OneItsNodeDidNotConvertInTimeIsKeptNowhere,
 //     TestFetch_ANodeThatIsAwayIsFoundBeforeADownloadIsSpent and TestKeptTexts_TellEveryoneWaitingForTheirTextOnly.
+//     The silence limit is ConversionMaxSilence, five minutes: a conversion a nanosecond short of it
+//     is waited for, and one silent for it is nodes.ErrNodeSilent.
+//     TestFetch_ItsConversionIsWaitedForFiveMinutesAndNoLonger.
 //
 //   - The text of a video's own subtitle track is thrown out once the facts of its probe it was made
 //     from changed, in the ingest's write that keeps the new probe (ForgetText;
