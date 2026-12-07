@@ -6880,3 +6880,14 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   definition, and the next bump); a fraction for subtitle extraction; chunks and read-through on
   the one fraction path (phase 7). **Open**, a design cycle with the owner: the jobs page showing
   the fraction for every kind, and "Run again" for a failed job of any kind.
+- **Node work, phase 7, and the decision (2026-12-07, the owner's go): D639.** A read-through and
+  a run of chunks say their fraction as every other kind does (inside protocol 90, not yet
+  released: `readThroughMs` left the wire); two more timers are pinned at their values. Found by
+  it and fixed by the lead: the queue kept progress only for a running row, and a job given to a
+  node is assigned, so no node job's fraction ever reached the jobs page; it is kept now, and the
+  page's bar shows for every kind that measures itself. **Open**, the lead's: the owner's answer
+  that work lost to a node restart counts no attempt, with a run-of-losses limit shown on System,
+  is not built; three timers are unpinned (`GivenBackDelay`, `subtitleConversionMaxSilence`, the
+  moment before `UnheldRunningGrace`); a scan id; a fraction for subtitle extraction; D345 (sweeps
+  as job kinds) is not covered by D639 and stays reserved. **Open**, a design cycle with the
+  owner: "Run again".
