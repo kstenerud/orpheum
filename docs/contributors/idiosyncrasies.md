@@ -5119,6 +5119,19 @@ This is the encoder half of 1.1. It is listed so the FFmpeg/x265 group is comple
 - **Evidence:** **[measured]** `getent ahostsv6` here, 2026-10-19: none for `ghcr.io` or
   `github.com`, `2606:50c0:8000::154` for the blob host. **[owner]** the production NAS, 2026-10-19.
 
+### GitHub starts no workflow for tags pushed more than three at once
+
+- **Symptom:** tags are pushed and show on GitHub, and the workflow that runs on a tag
+  (`release-image.yml`) starts for none of them. Nothing fails and nothing says why.
+- **Cause:** GitHub creates no push event for tags when more than three are pushed in one push.
+- **What we do:** push a release's tag by itself. For a tag already pushed with no run, delete it
+  on GitHub and push it again alone: `git push origin :refs/tags/v<x>`, then
+  `git push origin v<x>`.
+- **Evidence:** **[docs]** GitHub's "Events that trigger workflows", under `push`: "Events will
+  not be created for tags when more than three tags are pushed at once." **[owner]** 2026-12-07:
+  v0.8.31 to v0.8.34, tagged in the sandbox over one night, were pushed together and the last
+  showed no run.
+
 ### A travel eSIM's data leaves through its operator's gateway, over IPv4 alone
 
 - **Symptom:** a phone on mobile data offers one ICE candidate, a server-reflexive IPv4 address
