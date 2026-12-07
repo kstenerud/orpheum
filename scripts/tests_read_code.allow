@@ -1,0 +1,65 @@
+# The tests that may read a source file (scripts/check_tests_read_code.py, D642).
+#
+# A test states what it expects as its own literal; it does not read the code to find it. The files
+# here read source because the code's shape, or an artefact as shipped, is what they claim (D642
+# §4). An entry is `<path> | <why>`. Adding one is a gate change: the owner's `Gate-Changed:`
+# trailer. `internal/archtest/` needs no entry. The inventory these came from:
+# docs/contributors/design/research/tests-reaching-into-code-2026-12-07.md.
+
+# Go: a claim over every file, handler or query of a package.
+discovery/proof/arch_test.go | only the proof package reads a core's key, over the module's files
+internal/core/api/access_test.go | every handler declares its access
+internal/core/api/errors_test.go | every error code declared in errors.go is documented
+internal/core/api/reach_test.go | what a handler may reach, over the package's files
+internal/core/discovery/suggested_test.go | the one shipped source that names the suggested discovery
+internal/core/problemreport/shape_keys_test.go | the keys a report may carry, over every logger call of the module
+internal/core/together/unlock_test.go | the hub's mutex is never held across a send
+internal/nodeproto/answers_test.go | every command of the wire is answered
+internal/nodeproto/limits_test.go | the core and the agent read the one table of limits
+internal/nodeproto/version_test.go | the protocol version moves with the wire's shape
+internal/store/discard_test.go | every table says what a discard does with it
+internal/store/jobholder_test.go | only the queue writes who holds a job, over every query
+internal/store/plans_test.go | every query reads by an index or says why
+internal/store/sqlcgen_test.go | the generated queries have no untyped value
+internal/store/storesources/analyze_test.go | nothing else analyzes, over the module
+internal/store/storesources/callers_test.go | every generated query has a caller
+internal/store/upserts_test.go | each upsert writes only when it changes something
+
+# Go: an artefact as shipped is the thing tested.
+cmd/orpheum/healthcheck_test.go | the health check the shipped compose file runs
+cmd/orpheum/released_compose_test.go | the compose files of each release, still accepted
+internal/deployment/catalogue_test.go | the app catalogues' files as shipped
+internal/deployment/compose_test.go | the compose files as shipped
+internal/deployment/household_test.go | the compose files as shipped
+internal/deployment/omv_test.go | the compose file as shipped
+internal/store/migrate_test.go | the migrations as shipped: goldens and checksums
+
+# Go: unclear in the inventory, (d); here until the owner rules.
+internal/store/admin_away_test.go | runs migration 0105 by its file; could drive the migrator to that step instead
+
+# Web: a claim over the client's sources as a whole.
+web/apps/cast-receiver/src/main.test.ts | the order of main.ts's imports
+web/apps/web/src/client-keys.test.ts | every stored key the client's sources name is kept
+web/apps/web/src/colour-tokens.test.ts | colours are written in tokens.css alone
+web/apps/web/src/dangerous-actions.test.ts | every dangerous action asks first, over every source
+web/apps/web/src/focus-ring-contrast.test.ts | no sheet removes the focus ring
+web/apps/web/src/form-rules.test.ts | a form is made of the parts, over every source
+web/apps/web/src/glob-cache.test.ts | a glob is written so vitest's kept transforms leave its file alone
+web/apps/web/src/home-imports.test.ts | what the home page loads before it draws
+web/apps/web/src/icon.test.tsx | every icon is drawn by Icon
+web/apps/web/src/idempotent.test.ts | a request a click sends carries its key, over every source
+web/apps/web/src/input-mode.test.ts | a television is told by its user agent in one source
+web/apps/web/src/layer-tokens.test.ts | layers and durations are tokens, over every sheet
+web/apps/web/src/locales/catalogue.test.ts | every word used is in the catalogue, and every one there is used
+web/apps/web/src/player-widgets.test.ts | the player's widgets are one of each, over every source
+web/apps/web/src/status-note-sources.test.ts | a page's state is said by StatusNote alone, over every source
+web/apps/web/src/ui-gallery.test.tsx | the gallery shows every widget and icon
+web/e2e/shell.spec.ts | the client's sheets as the browser is served them
+
+# Web: unclear in the inventory, (c) or (d); here until the owner rules.
+web/apps/web/src/agent-help-page.test.tsx | reads index.html, the page as shipped
+web/apps/web/src/control-contrast.test.ts | the contrast of the tokens as shipped; CSS has no other reader
+web/apps/web/src/logo.test.tsx | the logo file's own box against the size drawn
+web/apps/web/src/page-viewport.test.ts | reads index.html, the page as shipped
+web/apps/web/src/stylesheet-choices.test.ts | declarations of the sheets as shipped; CSS has no other reader
+web/apps/web/src/too-old.test.ts | reads index.html and runs public/too-old.js by its file

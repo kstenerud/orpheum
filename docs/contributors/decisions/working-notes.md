@@ -35971,8 +35971,8 @@ resumed at 95 %.
 
 ## D642 — A test does not reach into the code: it states what it expects
 
-**Date:** 2026-12-07. **Status:** the owner's decision (2026-12-07); the rule is in force for new
-work, the sweep of the tests that break it and its gate are **not built**. **Amends** nothing;
+**Date:** 2026-12-07. **Status:** the owner's decision (2026-12-07); the rule is in force, the
+tests that broke it are converted and its gate is built (`make check-tests-read-code`, §5). **Amends** nothing;
 it adds to standards/testing.md.
 
 1. **The rule.** The design says where code lives and what it looks like; tests are built around
@@ -35995,6 +35995,14 @@ it adds to standards/testing.md.
    the link notes' are. The architecture tests (`internal/archtest`, and the web's that check
    imports, the catalogue and the build's shape) read code because the code's shape is their
    claim; they stay, and the gate names them.
+5. **The gate, as built (2026-12-07).** `scripts/check_tests_read_code.py` refuses a test file
+   that reads a source file: in Go a file-system or parser call naming one, in the web a `?raw`
+   import, a read naming one, or the client's own source reader. `testdata/` and the API document
+   pass. `scripts/tests_read_code.allow` lists, each with its reason, the files whose claim is the
+   code's shape or an artefact as shipped (§4), and a listed file that no longer reads code
+   fails. Six files the inventory left unclear (the pages and sheets as shipped, the logo's box,
+   a migration run by its file) are listed until the owner rules on them. A path built at run
+   time is not seen: the gate is a speed bump, and the rule stands without it.
 
 ## D643 — Now playing is removed, with the admin's stop: the interface gives an admin no way to watch what people watch
 

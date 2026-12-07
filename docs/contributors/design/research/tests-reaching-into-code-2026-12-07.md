@@ -3,8 +3,10 @@
 
 # Tests that reach into the code (2026-12-07)
 
-- **Status:** Inventory done; the Go class (c) tests are converted and the scan assignees' second
-  take (A117) is removed. The TypeScript half and the gate wait on the owner.
+- **Status:** Inventory done; the Go class (c) tests are converted, the scan assignees' second
+  take (A117) is removed, the TypeScript halves are written and the setting keys have their shared
+  files. The gate is built (`make check-tests-read-code`, its list `scripts/tests_read_code.allow`):
+  the (b) files are listed, and the (d) files with `logo.test.tsx` are listed until the owner rules.
 
 What was asked: every test that reads a source file, Go outside `internal/archtest/` and web alike,
 sorted under [D642](../../decisions/working-notes.md#d642--a-test-does-not-reach-into-the-code-it-states-what-it-expects):
@@ -199,7 +201,7 @@ changed anything, wrongly. A result naming scan 0 comes only from a node below p
 hello refuses. The assignee now judges only how the work ended; the tests deliver as `Deliver`
 does, and `TestScans_AListingItsRecorderDeclinesIsNotTakenByItsJob` fails with the take put back.
 
-## A gate (proposed, not built)
+## A gate (proposed here; built as `scripts/check_tests_read_code.py`)
 
 A check over test files, refusing:
 
