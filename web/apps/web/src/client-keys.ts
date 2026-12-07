@@ -4,7 +4,8 @@
  * The keys the client keeps in the browser's storage, as one list (the owner, 2026-10-17: "clear
  * anything attributed to it that it doesn't recognize"): at its start the client removes every
  * other key under Orpheum's prefix, which an older release left. A key is named here, or it is
- * cleared at the next start; client-keys.test.ts fails for a key the source names that this does not.
+ * cleared at the next start; client-keys.test.ts fails for a key the source of any app or package names
+ * that this does not.
  */
 
 import { removeUnownedKeys } from "./browser-storage.ts";
@@ -58,6 +59,9 @@ const clientKeys = new Set([
   "orpheum.cast.sending",
   // That the tab receives a cast, for its page loaded again (cast-receiving-mark.ts).
   "orpheum.cast.receiving",
+  // The picture buffer's limit this device learnt by a stall, kept 7 days (the player's
+  // picture-room.ts, D494).
+  "orpheum.pictureBufferLimit",
   // The latency of this device's sound through Web Audio, as last measured (sound-latency.ts).
   "orpheum.sound.latencyMs",
   // What this device's last starts needed, a viewer's start asking ahead by it (start-needed.ts, D631).
