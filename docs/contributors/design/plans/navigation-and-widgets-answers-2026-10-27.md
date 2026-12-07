@@ -6775,3 +6775,10 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   with its countdown paused while the tab is in the background; picture-in-picture or the media
   controls up is interest, muted too; the folders list's resume and `paused=1` without `at` are
   fixed now ("go ahead"); the Diagnostics page's two "D341" citations are taken out.
+- **The owner on the rules written twice (2026-12-07,
+  [go-ts-twin-rules](../research/go-ts-twin-rules-2026-12-07.md)); to build:** "For text, restrict
+  on characters not bytes. If you need an absolute limit somewhere, make it big enough for a
+  reasonable amount of encoding bloat." So a bound on text a person or a file wrote counts
+  characters on both sides, and a byte cap, where one is needed against abuse, is several times the
+  character bound. "Stop skipping at 120s": the server's start stops skipping chunks not made at
+  the player's 120 s, from one constant both read.
