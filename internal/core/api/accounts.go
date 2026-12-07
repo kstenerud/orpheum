@@ -31,9 +31,6 @@ type UserEntryBody struct {
 	// AdminNote is the admin's note of who the person is for, which only the admin sees (D246 §2).
 	AdminNote   string `json:"adminNote,omitempty"`
 	HasPassword bool   `doc:"False for an account from before D246 that never registered" json:"hasPassword"`
-	// LastWatchedAt is when they last watched, as their page's watchStats says (D306 §8); absent
-	// also in the answer to making an account, which does not read it.
-	LastWatchedAt int64 `doc:"When they last watched, in Unix milliseconds; absent when they never have" json:"lastWatchedAt,omitempty"` //nolint:lll // one struct tag
 }
 
 // IssuedSecretBody is a registration invitation's secret, and when it stops working.
@@ -220,15 +217,7 @@ func (server *Server) listUsers(ctx context.Context, input *UsersInput) (*UsersO
 	})
 	output.Body.Users = make([]UserEntryBody, 0, len(accounts))
 	for _, account := range accounts {
-		entry := userEntryBody(account)
-		stats, statsErr := dependencies.Playback.WatchStatsOf(ctx, account.ID)
-		if statsErr != nil {
-			return nil, server.playbackError(ctx, "read a person's watching", statsErr)
-		}
-		if !stats.LastWatchedAt.IsZero() {
-			entry.LastWatchedAt = stats.LastWatchedAt.UnixMilli()
-		}
-		output.Body.Users = append(output.Body.Users, entry)
+		output.Body.Users = append(output.Body.Users, userEntryBody(account))
 	}
 	output.Body.Sections = withSections(ctx, server, input.IsSections, func() (*UsersSectionsBody, error) {
 		return server.usersSections(ctx, dependencies)
@@ -319,11 +308,11 @@ type RenameUserInput struct {
 	}
 }
 
-// UserPageOutput is one user's page, for the admin: who they are, and what they have watched.
+// UserPageOutput is one user's page, for the admin: who they are and how they reach the server. It
+// carries nothing of their watching: the interface gives an admin no view of it (D643 §7).
 type UserPageOutput struct {
 	Body struct {
-		User       UserEntryBody  `json:"user"`
-		WatchStats WatchStatsBody `json:"watchStats"`
+		User UserEntryBody `json:"user"`
 		// OwnLinkExpiresAt is when the person's own link stops leading them back through a discovery,
 		// unless a visit renews it; absent when they have none (D292 §4).
 		OwnLinkExpiresAt int64 `doc:"Unix milliseconds" json:"ownLinkExpiresAt,omitempty"`
@@ -335,13 +324,6 @@ type UserPageOutput struct {
 	}
 }
 
-// WatchStatsBody is what a person has watched.
-type WatchStatsBody struct {
-	WatchedMs          int64 `json:"watchedMs"`
-	TitlesWatchedCount int64 `json:"titlesWatchedCount"`
-	LastWatchedAt      int64 `doc:"Unix milliseconds; absent when nothing was watched" json:"lastWatchedAt,omitempty"`
-}
-
 // pathUser is one user's address, which their page, a rename and a removal share.
 const pathUser = "/users/{id}"
 
@@ -349,7 +331,7 @@ func (server *Server) registerUser() {
 	tags := []string{tagUsers}
 	huma.Register(server.humaAPI, huma.Operation{
 		OperationID: "getUser", Method: http.MethodGet, Path: pathUser,
-		Summary: "A user's page, for the admin: who they are and what they have watched", Tags: tags,
+		Summary: "A user's page, for the admin: who they are, not what they watch (D643 §7)", Tags: tags,
 		Extensions: callableBy(capabilityAdmin),
 	}, server.getUser)
 	huma.Register(server.humaAPI, huma.Operation{
@@ -402,15 +384,6 @@ func (server *Server) getUser(ctx context.Context, input *UserPageInput) (*UserP
 	}
 	if output.Body.User.ID == 0 {
 		return nil, server.authError(ctx, "read a person", auth.ErrNoUser)
-	}
-	stats, err := dependencies.Playback.WatchStatsOf(ctx, input.UserID)
-	if err != nil {
-		return nil, server.playbackError(ctx, "read a person's watching", err)
-	}
-	output.Body.WatchStats = WatchStatsBody{WatchedMs: stats.WatchedMs, TitlesWatchedCount: stats.TitlesWatched}
-	if !stats.LastWatchedAt.IsZero() {
-		output.Body.WatchStats.LastWatchedAt = stats.LastWatchedAt.UnixMilli()
-		output.Body.User.LastWatchedAt = output.Body.WatchStats.LastWatchedAt
 	}
 	own, hasOwnLink, err := dependencies.Auth.OwnLink(ctx, input.UserID)
 	if err != nil {

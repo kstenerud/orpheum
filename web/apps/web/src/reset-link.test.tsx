@@ -27,7 +27,6 @@ const expiresAt = Date.UTC(2026, 10, 13, 9, 30);
 function page(hasPassword: boolean, resetLinkExpiresAt?: number): unknown {
   return {
     user: { id: 5, name: "Dan", role: "user", hasPassword },
-    watchStats: { watchedMs: 0, titlesWatchedCount: 0 },
     ...(resetLinkExpiresAt === undefined ? {} : { resetLinkExpiresAt }),
   };
 }

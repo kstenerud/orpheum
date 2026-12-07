@@ -287,8 +287,8 @@
 //     TestReach_ALibraryTakenBackIsGoneAtTheNextRequestEverywhere (internal/core/api).
 //
 //   - What was watched of a removed file outlives it: before library's purge deletes the file, how
-//     often each person finished it and how long they watched are kept on its version, and a
-//     person's totals are the same after (D306 §8). The position does not carry.
+//     often each person finished it, how long they watched and when they last did are kept on its
+//     version (D306 §8). The position does not carry.
 //     TestPurgeRemovedFiles_KeepsWhatWasWatchedOnTheVersion.
 //
 //   - A device's settings are the core's (D493): a start reads the device's sound offset and the

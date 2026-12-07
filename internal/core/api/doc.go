@@ -252,8 +252,8 @@
 //   - The Jobs view counts the jobs failed within the job health window, and says the window
 //     (D538 §12, D233 §8). TestJobs_TheViewCountsTheJobsFailedWithinTheHealthWindow.
 //
-//   - The people list says when each person last watched, as their own page does (D538 §12,
-//     D306 §8). TestPeople_TheListSaysWhenEachLastWatched.
+//   - The people list and a person's page say nothing of what the person watches: not when they
+//     last watched, nor how much (D643 §7). TestPeople_TheAdminsPagesSayNothingOfAPersonsWatching.
 //
 //   - A library checks for changes every 1 to 168 hours, a week at most; more is refused (D538 §12).
 //     TestLibraries_TheHoursBetweenChecksAreAWeekAtMost.

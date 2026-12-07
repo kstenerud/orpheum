@@ -369,7 +369,6 @@ it("gives a person another role from their page", async () => {
             200,
             {
               user: { id: 5, name: "cousin", role: "user", hasPassword: true },
-              watchStats: { watchedMs: 0, titlesWatchedCount: 0 },
             },
           ],
           "GET /users/5/devices": [200, { devices: [] }],

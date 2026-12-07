@@ -270,7 +270,6 @@ func wholeReadsAllowed() map[string]string {
 		"DeleteEndedGrants":                   "every credential, for the ended ones; a daily sweep that bounds them",
 		// A union of reads each narrowed by an index, read once as it is made (D306 section 8).
 		"FoldWatchingOfPurgedFiles":  "the spans and finishes of a batch of deleted files, each found by its file",
-		"GetWatchStats":              "a person's spans and their watching of deleted files, each found by the person",
 		"DemoteAdministrators":       few + "people and roles; the operator's reset-admin reads them",
 		"CountLiveUsers":             few + "people; setup counts them",
 		"GetLiveUserByName":          few + "people; a name is checked when one is made or renamed",
@@ -500,7 +499,6 @@ func weakSearchesAllowed() map[string]string {
 		"DeletePlaySpansOfUser":     person + "their removal",
 		"DeletePlayPositionsOfUser": person + "their removal",
 		"DeleteWorksWatchedOfUser":  person + "their removal",
-		"GetWatchStats":             person + "their watching's totals",
 		"ListSeriesWithEpisodesAhead": person + "Home's Next Up, the series they finished an episode of " +
 			"with one still unwatched (plans/b1.md §A)",
 	}

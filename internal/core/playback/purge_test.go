@@ -15,13 +15,11 @@ import (
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
-// A removed file deleted past its keeping leaves what was watched of it on its version: the
-// person's totals are the same after, and a file removed lately, or one whose sidecar stays, is
-// kept with its watching (D306 §8).
+// A removed file deleted past its keeping leaves what was watched of it on its version, and a file
+// removed lately, or one whose sidecar stays, is kept with its watching (D306 §8).
 func TestPurgeRemovedFiles_KeepsWhatWasWatchedOnTheVersion(t *testing.T) {
 	t.Parallel()
 	database := storetest.OpenMigrated(t)
-	service := &Service{database: database}
 	userID := storetest.InsertUser(t, database, "alice", "admin")
 	nodeID, libraryID := librarytest.NodeWithLibrary(t, database,
 		librarytest.Library{Name: "Films", Kind: "movie", MetadataSource: "nfo", Root: "/media"})
@@ -62,11 +60,6 @@ func TestPurgeRemovedFiles_KeepsWhatWasWatchedOnTheVersion(t *testing.T) {
 		ID: 5, LibraryID: libraryID, NodeID: nodeID, Path: "/media/Metropolis 4.en.srt", SizeBytes: 10,
 		Filing: "attached", SidecarKind: "subtitle", AttachedToFile: 4,
 	})
-	before, err := service.WatchStatsOf(t.Context(), userID)
-	if err != nil {
-		t.Fatal(err)
-	}
-
 	purger := library.NewFilePurger(database)
 	deleted, err := purger.PurgeRemovedFiles(t.Context(), time.UnixMilli(5_000), FoldWatchingOfPurgedFiles,
 		preferences.ForgetPreferencesOfPurgedFiles, subtitles.ForgetSubtitlesOfPurgedFiles)
@@ -92,9 +85,5 @@ func TestPurgeRemovedFiles_KeepsWhatWasWatchedOnTheVersion(t *testing.T) {
 			"FROM purged_watching")
 	if !slices.Equal(kept, []string{"20|2|1200|2600"}) {
 		t.Errorf("kept on the version: %v; want 20|2|1200|2600: two finishes, 1.2 s watched, last at 2600", kept)
-	}
-	after, err := service.WatchStatsOf(t.Context(), userID)
-	if err != nil || after != before {
-		t.Errorf("the person's watching after the purge = %+v, %v; want %+v, as before", after, err, before)
 	}
 }

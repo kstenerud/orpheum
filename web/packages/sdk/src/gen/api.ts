@@ -2927,7 +2927,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A user's page, for the admin: who they are and what they have watched */
+        /** A user's page, for the admin: who they are, not what they watch (D643 §7) */
         get: operations["getUser"];
         /** Rename a user; names are for display and sign-in, and stay unique */
         put: operations["renameUser"];
@@ -7080,11 +7080,6 @@ export interface components {
             hasPassword: boolean;
             /** Format: int64 */
             id: number;
-            /**
-             * Format: int64
-             * @description When they last watched, in Unix milliseconds; absent when they never have
-             */
-            lastWatchedAt?: number;
             name: string;
             /** @description The role's name, their whole access */
             role: string;
@@ -7102,7 +7097,6 @@ export interface components {
             resetLinkExpiresAt?: number;
             sections?: components["schemas"]["UserSectionsBody"];
             user: components["schemas"]["UserEntryBody"];
-            watchStats: components["schemas"]["WatchStatsBody"];
         };
         UserRoleInputBody: {
             /** @description The role's name */
@@ -7195,17 +7189,6 @@ export interface components {
              * @description When it became watched, in Unix milliseconds; absent while it was not
              */
             watchedAt?: number;
-        };
-        WatchStatsBody: {
-            /**
-             * Format: int64
-             * @description Unix milliseconds; absent when nothing was watched
-             */
-            lastWatchedAt?: number;
-            /** Format: int64 */
-            titlesWatchedCount: number;
-            /** Format: int64 */
-            watchedMs: number;
         };
         WebRTCPathBody: {
             /** Format: int64 */

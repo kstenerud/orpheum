@@ -25,7 +25,6 @@ import { ConfirmButton } from "./confirm-button.tsx";
 import { dateText, dateTimeText } from "./date-time-text.ts";
 import { ActivateDevice } from "./device-activation.tsx";
 import { FormRow } from "./form-row.tsx";
-import { tenthsText } from "./number-text.ts";
 import { IssuedInvitationView, type IssuedInvitation } from "./users.tsx";
 import { personWords, registrationText } from "./person-words.ts";
 import { fieldProblemText } from "./problem.ts";
@@ -309,10 +308,10 @@ function NewLinkButton(props: {
 }
 
 /**
- * A person's name, what they have watched, the admin's actions on them in one row under it (New
+ * A person's name, whether they have a password, the admin's actions on them in one row under it (New
  * reset password link, or New link for one not yet registered, and Remove where they may be
  * removed; ui-audit-2026-11-04.md §3, A person), their settings, each saved at once, and
- * activating a device of theirs.
+ * activating a device of theirs. Nothing of what they watch: that is not shown to an admin (D643 §7).
  */
 function PersonHead(props: {
   readonly person: UserPageBody;
@@ -320,26 +319,12 @@ function PersonHead(props: {
   readonly isRemovable: boolean;
   readonly onActivated: () => void;
 }): JSX.Element {
-  const { t, i18n } = useTranslation();
-  const { user, watchStats } = props.person;
-  // "Has a password · watched 12 hours of 30 titles, last on 20 Nov 2026" (pages-spec-2); one who
-  // has never watched has only the first part.
-  const watched =
-    watchStats.lastWatchedAt === undefined
-      ? undefined
-      : t("person.watched", {
-          hours: tenthsText(watchStats.watchedMs / 3_600_000, i18n.language),
-          titles: watchStats.titlesWatchedCount,
-          last: dateText(watchStats.lastWatchedAt, i18n.language),
-        });
+  const { t } = useTranslation();
+  const { user } = props.person;
   return (
     <>
       <h1>{user.name}</h1>
-      <p>
-        {watched === undefined
-          ? registrationText(t, user)
-          : `${registrationText(t, user)} · ${watched}`}
-      </p>
+      <p>{registrationText(t, user)}</p>
       <div className="page-actions person__actions">
         <NewLinkButton person={props.person} actions={props.actions} />
         {props.isRemovable ? (

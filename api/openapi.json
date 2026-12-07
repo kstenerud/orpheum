@@ -11491,11 +11491,6 @@
             "format": "int64",
             "type": "integer"
           },
-          "lastWatchedAt": {
-            "description": "When they last watched, in Unix milliseconds; absent when they never have",
-            "format": "int64",
-            "type": "integer"
-          },
           "name": {
             "type": "string"
           },
@@ -11529,14 +11524,10 @@
           },
           "user": {
             "$ref": "#/components/schemas/UserEntryBody"
-          },
-          "watchStats": {
-            "$ref": "#/components/schemas/WatchStatsBody"
           }
         },
         "required": [
-          "user",
-          "watchStats"
+          "user"
         ],
         "type": "object"
       },
@@ -11735,28 +11726,6 @@
           "waitingAt",
           "fileCount",
           "firstPaths"
-        ],
-        "type": "object"
-      },
-      "WatchStatsBody": {
-        "properties": {
-          "lastWatchedAt": {
-            "description": "Unix milliseconds; absent when nothing was watched",
-            "format": "int64",
-            "type": "integer"
-          },
-          "titlesWatchedCount": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "watchedMs": {
-            "format": "int64",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "watchedMs",
-          "titlesWatchedCount"
         ],
         "type": "object"
       },
@@ -22367,7 +22336,7 @@
             "session": []
           }
         ],
-        "summary": "A user's page, for the admin: who they are and what they have watched",
+        "summary": "A user's page, for the admin: who they are, not what they watch (D643 §7)",
         "tags": [
           "Users"
         ],

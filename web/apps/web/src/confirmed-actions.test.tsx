@@ -199,7 +199,6 @@ it("makes a person a new link only when asked again, their old one stopping", as
             200,
             {
               user: { id: 5, name: "cousin", role: "user", hasPassword: true },
-              watchStats: { watchedMs: 0, titlesWatchedCount: 0 },
             },
           ],
           "GET /users/5/devices": [200, { devices: [] }],
@@ -268,7 +267,6 @@ it("ends a person's own link only when asked again, saying until when it led the
             200,
             {
               user: { id: 5, name: "cousin", role: "user", hasPassword: true },
-              watchStats: { watchedMs: 0, titlesWatchedCount: 0 },
               ownLinkExpiresAt: Date.UTC(2027, 0, 12),
             },
           ],
@@ -299,7 +297,6 @@ it("shows no own link for a person who has none", async () => {
             200,
             {
               user: { id: 5, name: "cousin", role: "user", hasPassword: true },
-              watchStats: { watchedMs: 0, titlesWatchedCount: 0 },
             },
           ],
           "GET /users/5/devices": [200, { devices: [] }],

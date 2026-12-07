@@ -28,7 +28,6 @@ import {
 import type { Services } from "./services.tsx";
 import { MeContext, type SignedInMe } from "./signed-in-me.ts";
 import { withServices } from "./test-services.tsx";
-import { dateText } from "./date-time-text.ts";
 
 let mounted: Mounted | undefined;
 
@@ -102,7 +101,6 @@ async function mountPerson(
         200,
         {
           user: { id: 5, name: "Dan", role: "user", hasPassword: true },
-          watchStats: { watchedMs: 0, titlesWatchedCount: 0 },
         },
       ],
       "GET /users/5/devices": [200, { devices: [] }],
@@ -159,7 +157,6 @@ it("says on a person's page whether they have used their link", async () => {
         200,
         {
           user: { id: 5, name: "Dan", role: "user", hasPassword },
-          watchStats: { watchedMs: 0, titlesWatchedCount: 0 },
         },
       ],
       "GET /users/5/devices": [200, { devices: [] }],
@@ -172,17 +169,10 @@ it("says on a person's page whether they have used their link", async () => {
   expect(mounted.container.textContent).toContain("Has not used their link yet");
 });
 
-it("says on a person's page what they have watched and when last, after their status (pages-spec-2)", async () => {
-  const lastWatchedAt = Date.UTC(2026, 10, 20, 12);
+it("says on a person's page whether they have a password, and nothing of their watching (D643 §7)", async () => {
   const services = servedBy({
     "GET /me": me(1),
-    "GET /users/5": [
-      200,
-      {
-        user: { id: 5, name: "Dan", role: "user", hasPassword: true },
-        watchStats: { watchedMs: 12 * 3_600_000, titlesWatchedCount: 30, lastWatchedAt },
-      },
-    ],
+    "GET /users/5": [200, { user: { id: 5, name: "Dan", role: "user", hasPassword: true } }],
     "GET /users/5/devices": [200, { devices: [] }],
     "GET /roles": [200, roles],
   });
@@ -190,9 +180,8 @@ it("says on a person's page what they have watched and when last, after their st
   const status = [...mounted.container.querySelectorAll("p")].find((each) =>
     each.textContent.startsWith("Has a password"),
   );
-  expect(status?.textContent).toBe(
-    `Has a password · watched 12 hours of 30 titles, last on ${dateText(lastWatchedAt, "en")}`,
-  );
+  expect(status?.textContent).toBe("Has a password");
+  expect(mounted.container.textContent).not.toContain("watched");
 });
 
 it("removes a person once the admin confirms, and goes back to everyone (S40)", async () => {
@@ -258,7 +247,6 @@ it("shows a person's five latest devices with All devices, their actions in a ro
             200,
             {
               user: { id: 5, name: "Dan", role: "user", hasPassword: true },
-              watchStats: { watchedMs: 0, titlesWatchedCount: 0 },
             },
           ],
           "GET /users/5/devices": [200, { devices: sevenDevices }],
@@ -314,7 +302,6 @@ it("a person's role is chosen in the pop-up chooser and says Saved beside it, wh
             200,
             {
               user: { id: 5, name: "Dan", role: "user", hasPassword: true },
-              watchStats: { watchedMs: 0, titlesWatchedCount: 0 },
             },
           ],
           "GET /users/5/devices": [200, { devices: [] }],
@@ -346,7 +333,6 @@ it("a person's page asks once: its first read carries their devices and the role
   const heard: Heard[] = [];
   const dan = {
     user: { id: 5, name: "Dan", role: "user", hasPassword: true },
-    watchStats: { watchedMs: 0, titlesWatchedCount: 0 },
   };
   const person = (query: URLSearchParams): Answer =>
     query.get("sections") === "true"

@@ -240,41 +240,6 @@ func (q *Queries) GetRoleByName(ctx context.Context, name string) (Role, error) 
 	return i, err
 }
 
-const getWatchStats = `-- name: GetWatchStats :one
-SELECT CAST(coalesce(sum(watching.watched_ms), 0) AS INTEGER) AS watched_ms,
-  count(DISTINCT watching.work_id) AS works_watched_count,
-  CAST(coalesce(max(watching.last_watched_at), 0) AS INTEGER) AS last_watched_at
-FROM (
-  SELECT version.work_id, play_span.ended_at - play_span.started_at AS watched_ms,
-    play_span.ended_at AS last_watched_at
-  FROM play_span
-  LEFT JOIN version ON version.id = (
-    SELECT file_filing.version_id FROM file_filing WHERE file_filing.file_id = play_span.file_id AND file_filing.version_id IS NOT NULL
-    ORDER BY file_filing.library_kind = 'other', file_filing.library_kind LIMIT 1)
-  WHERE play_span.user_id = ?1
-  UNION ALL
-  SELECT version.work_id, purged_watching.watched_ms, purged_watching.last_watched_at
-  FROM purged_watching
-  JOIN version ON version.id = purged_watching.version_id
-  WHERE purged_watching.user_id = ?1
-) AS watching
-`
-
-type GetWatchStatsRow struct {
-	WatchedMs         int64
-	WorksWatchedCount int64
-	LastWatchedAt     int64
-}
-
-// What a person has watched, for their page: time in spans, the titles they watched in, and when
-// they last watched, with what deleted files left on their versions (D306 section 8).
-func (q *Queries) GetWatchStats(ctx context.Context, userID int64) (GetWatchStatsRow, error) {
-	row := q.db.QueryRowContext(ctx, getWatchStats, userID)
-	var i GetWatchStatsRow
-	err := row.Scan(&i.WatchedMs, &i.WorksWatchedCount, &i.LastWatchedAt)
-	return i, err
-}
-
 const insertUser = `-- name: InsertUser :one
 INSERT INTO user (name, role_id, password_hash, admin_note, created_at, admin_away)
 VALUES (?1, ?2, ?3, ?4, ?5, 'always')
