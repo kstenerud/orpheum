@@ -11,6 +11,7 @@ import {
   type PlaybackAsked,
   type PlaybackDecision,
   type PlayerSoundRange,
+  type ViewersStartAsked,
   type WarmUp,
 } from "@orpheum/sdk";
 
@@ -38,6 +39,13 @@ export type PlaybackAsk =
       readonly credential: string;
       /** The range its sound is asked at, the viewer's (D598 §2); the film's own where none. */
       readonly soundRange?: PlayerSoundRange | undefined;
+      /** Whether the viewer's dialogue boost is asked for (D598 §2); the film's own sound where none. */
+      readonly isDialogueBoostOn?: boolean | undefined;
+      /**
+       * Where the viewer's start is asked, read at each ask from the group as it is then (D628 §4);
+       * where the core holds the film was left, where none.
+       */
+      readonly start?: (() => ViewersStartAsked) | undefined;
     };
 
 /** What asking needs: the connection, what is asked, and what the player plays. */
@@ -54,12 +62,7 @@ export interface Asking {
 export async function askOnce(asking: Asking, cause?: OwnAskCause): Promise<PlaybackDecision> {
   const { api, ask, formats } = asking;
   if (ask.kind === "group") {
-    const { soundRange } = ask;
-    return await requestTogetherPlayback(
-      api,
-      ask.credential,
-      soundRange === undefined ? formats : { playableFormats: formats, soundRange },
-    );
+    return await requestTogetherPlayback(api, ask.credential, groupAsked(ask, formats));
   }
   return await requestPlayback(api, {
     fileId: ask.fileId,
@@ -67,6 +70,23 @@ export async function askOnce(asking: Asking, cause?: OwnAskCause): Promise<Play
     playableFormats: formats,
     cause: cause ?? ask.cause,
   });
+}
+
+/** What a group's ask sends: the formats, and the viewer's sound and start where it has any. */
+function groupAsked(
+  ask: Extract<PlaybackAsk, { readonly kind: "group" }>,
+  formats: PlayableFormats,
+): Parameters<typeof requestTogetherPlayback>[2] {
+  const { soundRange, isDialogueBoostOn, start } = ask;
+  if (soundRange === undefined && isDialogueBoostOn === undefined && start === undefined) {
+    return formats;
+  }
+  return {
+    playableFormats: formats,
+    ...(soundRange === undefined ? {} : { soundRange }),
+    ...(isDialogueBoostOn === undefined ? {} : { isDialogueBoostOn }),
+    ...start?.(),
+  };
 }
 
 /** The headers a playback asked by a membership is reported and told by; none for an own one. */

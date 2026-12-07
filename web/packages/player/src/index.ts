@@ -163,7 +163,9 @@ export {
   PlaybackSession,
   type PlaybackRules,
   type PlaybackSessionOptions,
+  type DecisionTimes,
   type PlaybackState,
   type StartingOptions,
+  type ViewsPlayer,
 } from "./playback-session.ts";
 export type { OwnAskCause, PlaybackAsk } from "./playback-ask.ts";

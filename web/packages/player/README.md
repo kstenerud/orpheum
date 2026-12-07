@@ -63,12 +63,19 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
 - **A played file's playback is one session** (`src/playback-session.ts`' `PlaybackSession`,
   `src/playback-ask.ts`; playback-assembled-once.md §2, phase 3a): it asks the core (a person's own
   playback, or a Watch Together film by a membership), takes the warmed next episode where it is
-  the file's, attaches the player where its view says, reports, re-asks at a chosen dynamic range,
+  the file's, attaches the player where its view says, reports, re-asks at a chosen dynamic range
+  (and a group's at a dialogue boost turned on over a film off its ladder, which has no boosted mix),
   and lets go as its view ends it; the core's stop, a lost playback and interest it handles by its
   view's `PlaybackRules`. It gives state, never words, and never plays or pauses the video: the
   admin's stop is a state its view acts on. A decision for an ask overtaken, or for a session
-  ended, is let go of. The Google Cast receiver plays in it; the web guest's page (3b) and the
-  Play page (3c) are to. `playback-session.test.ts`, and the receiver's `device-answers.test.ts`.
+  ended, is let go of. A group's re-ask starts where its view says (`startAtMs`), the core having
+  started it where the group is. A view that attaches its own player (`viewsPlayer`, the web guest's
+  page until 3c) gets none started: the session reads that player's link and failure, a failed one
+  reporting no stall (D533 §3), and says in its `playing` state where a stall's lower quality is
+  ready (`movedDown`, D253). The Google Cast receiver and the web guest's page (3b) play in it; the
+  Play page (3c) is to. `playback-session.test.ts`, the receiver's `device-answers.test.ts` and
+  `guest-part.test.ts`, and the web's `play-reports-today.test.tsx` and
+  `together-viewer-reports.test.tsx`.
 - **Says no words.** A failure is a code (`PlaybackFailure`, `src/failure.ts`), never English or
   the browser's or hls.js's text; the app puts each in the viewer's words. Beside it goes what
   failed, for the core's log alone, never the viewer (`PlaybackFailed`): hls.js's error type,

@@ -4,14 +4,16 @@
 import "./i18n.ts";
 
 import { ReportRefused, stallAfterMs } from "@orpheum/player";
-import { act, useRef, type JSX } from "react";
+import { act, useLayoutEffect, useRef, useState, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { sendReport, usePlayState, useViewerReports } from "./play-state.ts";
+import { sendReport, usePlayState } from "./play-state.ts";
 import { ApiProblem } from "./problem.ts";
 import { useServices } from "./services.tsx";
 import {
   bodyField,
+  buttonWithText,
+  click,
   mount,
   refusal,
   servedBy,
@@ -20,8 +22,10 @@ import {
   type Heard,
   type Mounted,
 } from "./test-dom.tsx";
+import { directDecision } from "./test-fixtures.ts";
 import { playingVideo } from "./test-hidden.ts";
 import { withServices } from "./test-services.tsx";
+import { useGroupFilmPlayback } from "./together-film-session.ts";
 
 /**
  * What the Play page (P) and the Watch Together guest's page (W) send in their play reports and do
@@ -43,13 +47,89 @@ function PlayPagesReports({ seen }: { readonly seen: (state: PlayState) => void 
   return <video ref={videoRef} />;
 }
 
-/** A guest's page's reporting of the playback "m" on its video, as together-viewer.tsx's. */
+/**
+ * A guest's page's reporting of the group's film, decided as the playback "m", on its kept video, as
+ * together-viewer.tsx's (useGroupFilmPlayback): its player a slot the video is placed in, remounted
+ * at the press of Remount, and its state shown on the slot.
+ */
 function GuestsReports(): JSX.Element {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const { api } = useServices();
-  useViewerReports(api, videoRef, { mediaToken: "m", readLinkKbps: noLink });
-  // eslint-disable-next-line jsx-a11y-x/media-has-caption -- a stand-in for the player's element
-  return <video ref={videoRef} />;
+  const [keptVideo] = useState(() => document.createElement("video"));
+  const [round, setRound] = useState(0);
+  const { shown } = useGroupFilmPlayback({
+    credential: "membership",
+    keptVideo,
+    sound: asTheFilmIs,
+    startOf: () => ({ asked: {}, isAheadOfPlayingGroup: false }),
+    movedTo: () => {
+      throw new Error("no move down here");
+    },
+  });
+  return (
+    <>
+      <VideoSlot key={round} video={keptVideo} state={shown.state} />
+      <button
+        type="button"
+        onClick={() => {
+          setRound((before) => before + 1);
+        }}
+      >
+        Remount
+      </button>
+    </>
+  );
+}
+
+/** A guest's sound as the film is, kept nowhere. */
+const asTheFilmIs = {
+  read: () => Promise.resolve({ soundRange: "full", isDialogueBoostOn: false } as const),
+  keep: () => Promise.resolve(),
+};
+
+/** The slot the guest's player places its kept video in, as the film player's KeptVideo does. */
+function VideoSlot(props: {
+  readonly video: HTMLVideoElement;
+  readonly state: string;
+}): JSX.Element {
+  const slotRef = useRef<HTMLDivElement>(null);
+  const { video } = props;
+  useLayoutEffect(() => {
+    slotRef.current?.append(video);
+    return () => {
+      video.remove();
+    };
+  }, [video]);
+  return <div ref={slotRef} data-state={props.state} />;
+}
+
+/**
+ * Mounts the guest's page, the core deciding the group's film as "m" and each ask after as "m2", and
+ * answering its reports on "m" with reports; once its playback is attached, what it heard, its video.
+ */
+async function mountedGuest(reports: Answers[string]): Promise<{
+  readonly heard: Heard[];
+  readonly video: HTMLVideoElement;
+  readonly isPaused: () => boolean;
+}> {
+  const heard: Heard[] = [];
+  const answers: Answers = {
+    "POST /together/playback": [
+      [200, directDecision({ mediaToken: "m" })],
+      [200, directDecision({ mediaToken: "m2" })],
+    ],
+    "POST /playback/m/report": reports,
+    "POST /playback/m2/report": [204, undefined],
+    "PUT /playback/m/wants": [204, null],
+    "PUT /playback/m2/wants": [204, null],
+  };
+  mounted = await mount(withServices(<GuestsReports />, servedBy(answers, heard)));
+  const page = mounted.container;
+  await settleUntil(() => page.querySelector('[data-state="loaded"]') !== null);
+  const video = page.querySelector("video");
+  if (video === null) {
+    throw new Error("no video");
+  }
+  const isPaused = playingVideo(video, 60);
+  return { heard, video, isPaused };
 }
 
 /** No measure of the link yet. */
@@ -175,36 +255,43 @@ describe("the Play page's reports answered, today (playback-assembled-once.md ph
   });
 });
 
-describe("a guest's page's reports answered, today (playback-assembled-once.md phase 0)", () => {
+describe("a guest's page's reports answered, in its playback session (playback-assembled-once.md phase 3b)", () => {
   it("plays on and reports on through the admin's stop, by design (§1.2 item 3)", async () => {
-    const { heard, video, isPaused } = await mountedReporting(<GuestsReports />, [
+    const { heard, video, isPaused } = await mountedGuest([
       [200, { stop: { message: "Back soon" } }],
       [200, {}],
     ]);
     await dispatched(video, "playing");
     await settleUntil(() => reportNumbers(heard).length === 1);
+    await dispatched(video); // the stop answered
+    // Before the seek, which its start gate holds where too little is loaded (start-gate.ts).
+    expect(isPaused()).toBe(false);
     await dispatched(video, "seeking");
     await settleUntil(() => reportNumbers(heard).length === 2);
     expect(numbersFromFirst(heard)).toEqual([1, 2]);
-    expect(isPaused()).toBe(false);
   });
 
-  it("stops reporting a playback the server lost, and asks for none in its place (§1.2 item 7, B5 for the guest a question)", async () => {
-    const { heard, video } = await mountedReporting(
-      <GuestsReports />,
-      refusal(404, "playbackGone"),
-    );
+  it("stops reporting a playback the server lost, and asks for the group's film again in its place (§1.2 item 7, §4 B5)", async () => {
+    const { heard, video } = await mountedGuest(refusal(404, "playbackGone"));
     await dispatched(video, "playing");
-    await settleUntil(() => reportNumbers(heard).length === 1);
+    await settleUntil(
+      () => heard.filter((each) => each.methodAndPath === "POST /together/playback").length === 2,
+    );
     await dispatched(video, "seeking", "pause");
-    expect(heard.map((each) => each.methodAndPath)).toEqual(["POST /playback/m/report"]);
+    const asked = heard
+      .map((each) => each.methodAndPath)
+      .filter((each) => each.startsWith("POST /"));
+    expect(asked.slice(0, 3)).toEqual([
+      "POST /together/playback",
+      "POST /playback/m/report",
+      "POST /together/playback",
+    ]);
+    expect(asked.slice(3)).toContain("POST /playback/m2/report");
+    expect(asked.slice(3).every((each) => each === "POST /playback/m2/report")).toBe(true);
   });
 
   it("sends a report the server refused while updating again, under its own number", async () => {
-    const { heard, video } = await mountedReporting(<GuestsReports />, [
-      refusal(503, "migrating"),
-      [200, {}],
-    ]);
+    const { heard, video } = await mountedGuest([refusal(503, "migrating"), [200, {}]]);
     await dispatched(video, "playing");
     await settleUntil(() => reportNumbers(heard).length === 1);
     await dispatched(video, "seeking");
@@ -213,21 +300,18 @@ describe("a guest's page's reports answered, today (playback-assembled-once.md p
   });
 
   it("numbers a playback's reports on from its last, across a remount of its player (§1.2 item 10)", async () => {
-    const first = await mountedReporting(<GuestsReports />, [204, undefined]);
-    await dispatched(first.video, "playing");
-    await settleUntil(() => reportNumbers(first.heard).length === 1);
-    mounted?.unmount();
-    await settleUntil(() => reportNumbers(first.heard).length === 2); // where it was left
-    const second = await mountedReporting(<GuestsReports />, [204, undefined]);
-    await dispatched(second.video, "playing");
-    await settleUntil(() => reportNumbers(second.heard).length === 1);
-    expect(reportNumbers(second.heard)[0]).toBe(Number(reportNumbers(first.heard)[1]) + 1);
+    const { heard, video } = await mountedGuest([204, undefined]);
+    await dispatched(video, "playing");
+    await settleUntil(() => reportNumbers(heard).length === 1);
+    await click(buttonWithText(mounted?.container ?? document.body, "Remount"));
+    await dispatched(video, "seeking");
+    await settleUntil(() => reportNumbers(heard).length === 2);
+    expect(reportNumbers(heard)).toEqual([1, 2]);
   });
 
-  it("reports a stall knowing nothing of its player's failure (§1.2 item 4, awaiting §4 B8)", async () => {
-    // useViewerReports is handed no failure: its stall watch's hasFailed is always false, where D533
-    // §3 says a page whose player failed reports no stall.
-    const { heard, video } = await mountedReporting(<GuestsReports />, [204, undefined]);
+  it("reports the stall of a player that has not failed (§1.2 item 4, §4 B8)", async () => {
+    // The guest page's player that failed reports none (together-viewer-reports.test.tsx).
+    const { heard, video } = await mountedGuest([204, undefined]);
     await dispatched(video, "playing");
     await settleUntil(() => reportNumbers(heard).length === 1);
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });

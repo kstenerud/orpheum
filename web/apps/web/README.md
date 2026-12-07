@@ -359,11 +359,17 @@ The web client: the browser and phone interface, served embedded by the core. MP
   asks a guest's session what it plays and finds it over, loaded again after it ended or on a device
   that hosted it too, the guest's own person, ends it so as well, the film never played as their own
   (`WhoseFilm`; the owner's S23, staging, 2026-10-30; VQ192). A viewer's player, a guest's by link
-  alone too, reports its play as an own play's does, by the one reporter (`useViewerReports` in
-  `src/play-state.ts`): its start, where it is each report interval, its pauses, seeks, stalls and end,
-  and where it was left, by the membership; the server keeps it as the person's whose membership it
-  is, a device of theirs having joined signed in, and nothing of a guest's by link alone (D191 §2,
-  D243 §2; the owner, 2026-12-04).
+  alone too, plays the group's film in a playback session (`useGroupFilmPlayback` in
+  `src/together-film-session.ts`, @orpheum/player's `PlaybackSession`; playback-assembled-once.md
+  phase 3b), which reports its play as an own play's is reported: its start, where it is each report
+  interval, its pauses, seeks, stalls and end, and where it was left, by the membership; the server
+  keeps it as the person's whose membership it is, a device of theirs having joined signed in, and
+  nothing of a guest's by link alone (D191 §2, D243 §2; the owner, 2026-12-04). Its session asks
+  again for a playback the core lost (§4 B5), says its interest (B6), plays on through the admin's
+  stop (§1.2 item 3), and is told by the page's player its link and its failure, a failed player's
+  page reporting no stall (D533 §3, B8). A sound the guest keeps is the session's to carry out
+  (`chooseSound`): a dynamic range other than the one playing, or the boost turned on over a film
+  off its ladder, asks for the film again.
   `src/together-viewer.test.tsx`, `src/together-guest-play.test.tsx`, `src/together-viewer-shell.test.tsx`,
   `src/together-viewer-over.test.tsx`, `src/together-viewer-reports.test.tsx`,
   `src/notice-note.test.tsx`.

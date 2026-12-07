@@ -51,8 +51,12 @@ export function GuestTracksProvider(
   const { fileId, decision, headers, videoRef, ladder } = props;
   const boost = useGuestsBoost(decision, ladder, props.sound);
   const { keeper, onKept } = props.sound;
-  const soundRange = useSoundRangeChoice(decision.preferences.soundRange, onKept, (chosen) =>
-    keeper.keep({ soundRange: chosen }),
+  const soundRange = useSoundRangeChoice(
+    decision.preferences.soundRange,
+    (range) => {
+      onKept({ kind: "soundRange", range });
+    },
+    (chosen) => keeper.keep({ soundRange: chosen }),
   );
   const subtitles = useSubtitleChoice({
     fileId,
@@ -98,8 +102,8 @@ export function GuestTracksProvider(
 /**
  * The guest's dialogue boost, as a person's own film offers it (LadderTracks, OwnFileTracks): on the
  * ladder where the track playing has a boosted mix, switched in place; over the film's own sound
- * where it has a centre to raise, starting off, and turned on, asking for the film again. Undefined
- * where it is not offered.
+ * where it has a centre to raise, starting off, and turned on, its session asking for the film again
+ * (chooseSound). Undefined where it is not offered.
  */
 function useGuestsBoost(
   decision: PlaybackDecision,
@@ -120,10 +124,9 @@ function useGuestsBoost(
         ladder.playSound(boosted, soundChoiceCause(boosted));
       }
     },
+    // Its session asks for the film again where its playback has no boosted mix (chooseSound).
     onKept: (isOn) => {
-      if (ladder === undefined && isOn) {
-        sound.onKept();
-      }
+      sound.onKept({ kind: "boost", isOn });
     },
     keep: (isOn) => sound.keeper.keep({ isDialogueBoostOn: isOn }),
     isOffered,

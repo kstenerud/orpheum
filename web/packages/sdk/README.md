@@ -105,7 +105,8 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
 - **One way to ask how a film plays** (D555 §3): `requestPlayback` (POST /playback, by the
   player's session, its body what the player says of itself) and `requestTogetherPlayback` (POST
   /together/playback, by a viewer's membership's credential in place of a session, D246 §3), used by
-  the web app and the Google Cast receiver alike; what each says of itself is its own.
+  @orpheum/player's playback session for the web guest's page and the Google Cast receiver alike;
+  what each says of itself is its own.
   `src/playback-request.test.ts`. One way to let a playback go, `leavePlayback` (DELETE
   /playback/{token}, saying why), the same file.
 - **One sender of play reports, and one rule for a report refused for good**

@@ -13,12 +13,14 @@ import {
   type NextWarmUp,
   type PlayableFormats,
   type PlaybackDecision,
+  type PlayerSoundRange,
   type FetchRequest,
   type SoundChoice,
 } from "@orpheum/sdk";
 
 import { playChunked, type ChunkedPlayback } from "./chunked.ts";
 import type { PlaybackFailure } from "./failure.ts";
+import { MovingDown, type LadderOffer } from "./moving-down.ts";
 import { positionMs } from "./play-video-events.ts";
 import type { ReportContexts } from "./play-video-events.ts";
 import { startPlayReports, type PlayReports } from "./play-reports.ts";
@@ -80,6 +82,28 @@ export interface PlaybackSessionOptions {
   readonly startsFilm?: typeof playChunked | undefined;
   /** The waits of a lost playback's asking again (askUntilAnswered): the real clock's where absent. */
   readonly waitMs?: ((ms: number) => Promise<void>) | undefined;
+  /**
+   * The player the view attaches itself to each decided playback, where it does (the web's guest
+   * page until phase 3c moves the web's attach here): the session starts none, reads this one's link
+   * and failure for its reports, and says where a stall's lower quality is ready (movedDown, D253).
+   */
+  readonly viewsPlayer?: ViewsPlayer | undefined;
+  /** Told each decision as it comes, with when it was asked and answered (D631 §1). */
+  readonly decided?: ((decision: PlaybackDecision, times: DecisionTimes) => void) | undefined;
+}
+
+/** A player a view attaches itself, which a session reads (PlaybackSessionOptions.viewsPlayer). */
+export interface ViewsPlayer {
+  /** The link's speed as the player measures it, undefined until it can say (D247 §1). */
+  readonly readLinkKbps: () => number | undefined;
+  /** Whether the player failed: a failed player reports no stall (D533 §3). */
+  readonly hasFailed: () => boolean;
+}
+
+/** When a decision was asked for and answered, on the page's monotonic clock, in ms. */
+export interface DecisionTimes {
+  readonly askedMs: number;
+  readonly decidedMs: number;
 }
 
 /** What a view adds to the player's start. */
@@ -94,9 +118,15 @@ export type PlaybackState =
       readonly phase: "playing";
       readonly decision: PlaybackDecision;
       readonly delivery: "direct" | "converted";
-      readonly playback: ChunkedPlayback;
+      /** Its player: the session's own, none where the view attaches its own (viewsPlayer). */
+      readonly playback: ChunkedPlayback | undefined;
       /** Where it started, in milliseconds. */
       readonly startPositionMs: number;
+      /**
+       * The lower quality the view's player of a film off its ladder moves to, a stall having started
+       * it and it being ready while the player still cannot keep up (D253); once, per playback.
+       */
+      readonly movedDown?: LadderOffer | undefined;
     }
   | { readonly phase: "reopening"; readonly positionMs: number }
   /** The admin's stop (D243 §9), with the admin's message. */
@@ -116,8 +146,10 @@ export type PlaybackState =
 /** A decided playback attached to the video: its player, reports and interest. */
 interface Attached {
   readonly decision: PlaybackDecision;
-  readonly playback: ChunkedPlayback;
+  readonly playback: ChunkedPlayback | undefined;
+  readonly startPositionMs: number;
   readonly reports: PlayReports;
+  readonly movingDown: MovingDown | undefined;
   readonly stopSaying: () => void;
 }
 
@@ -166,6 +198,8 @@ export class PlaybackSession {
   private asks = 0;
   private endedFor: LeftFor | undefined;
   private lastReopenMs: number | undefined;
+  /** Whether the view's player of the attached playback moved to its lower quality (movedDown). */
+  private hasMovedDown = false;
   private asking: Asking;
   private readonly firstStart: Promise<number | undefined>;
 
@@ -195,28 +229,56 @@ export class PlaybackSession {
 
   /**
    * Carries out a sound choice that needs a playback of its own (D598 §3): a dynamic range asks for
-   * the film again where it plays, an own playback saying why (soundRangeChosen) and the core reading
-   * the range its person keeps for the device, a group's asking at the range. A range the playback
-   * already plays at asks nothing. Track and levelling choices switch in place, the view's (phase 4).
+   * the film again, an own playback saying why (soundRangeChosen) and the core reading the range its
+   * person keeps for the device, a group's asking at the range. A range the playback already plays at
+   * asks nothing. A group's dialogue boost is asked with each ask after, and turned on over a film
+   * off its ladder, which has no boosted mix to switch to, asks again; on its ladder it switches in
+   * place, the view's. Track and levelling choices switch in place, the view's (phase 4).
    */
   chooseSound(choice: SoundChoice): void {
-    const { attached } = this;
-    if (choice.kind !== "soundRange" || this.endedFor !== undefined) {
+    if (this.endedFor !== undefined) {
       return;
     }
+    if (choice.kind === "soundRange") {
+      this.chooseRange(choice.range);
+    } else if (choice.kind === "boost") {
+      this.chooseBoost(choice.isOn);
+    }
+  }
+
+  private chooseRange(range: PlayerSoundRange): void {
     const { ask } = this.asking;
     if (ask.kind === "group") {
-      this.asking = { ...this.asking, ask: { ...ask, soundRange: choice.range } };
+      this.asking = { ...this.asking, ask: { ...ask, soundRange: range } };
     }
-    if (attached?.decision.preferences.soundRange === choice.range) {
+    if (this.attached?.decision.preferences.soundRange !== range) {
+      this.askAgain();
+    }
+  }
+
+  private chooseBoost(isOn: boolean): void {
+    const { ask } = this.asking;
+    if (ask.kind !== "group") {
       return;
     }
+    this.asking = { ...this.asking, ask: { ...ask, isDialogueBoostOn: isOn } };
+    const { attached } = this;
+    const isOffItsLadder =
+      attached !== undefined && attached.decision.onLadder === undefined && !this.hasMovedDown;
+    if (isOn && isOffItsLadder) {
+      this.askAgain();
+    }
+  }
+
+  /**
+   * Asks for the film again for a sound chosen, letting go of the playback it replaces: an own one
+   * where it plays, a group's where the view says, the core having started it where the group is.
+   */
+  private askAgain(): void {
     const atMs = positionMs(this.options.video);
+    const startAtMs = this.asking.ask.kind === "group" ? this.options.startAtMs : () => atMs;
     this.detach("replaced");
-    void this.askThenAttach(
-      () => askOnce(this.asking, "soundRangeChosen"),
-      () => atMs,
-    );
+    void this.askThenAttach(() => askOnce(this.asking, "soundRangeChosen"), startAtMs);
   }
 
   /** Asks now for the next episode's playback, which a later session of it takes (NextWarmUp). */
@@ -260,7 +322,9 @@ export class PlaybackSession {
     const asked = this.asks;
     this.become({ phase: "asking" });
     try {
+      const askedMs = performance.now();
       const decision = await ask();
+      this.options.decided?.(decision, { askedMs, decidedMs: performance.now() });
       if (asked !== this.asks || this.endedFor !== undefined) {
         // Overtaken by another ask, or the session ended while it asked: let go of.
         leavePlayback(this.options.api, decision.mediaToken, this.endedFor ?? "replaced");
@@ -277,27 +341,35 @@ export class PlaybackSession {
 
   /** Starts the player on decision at startPositionMs, and its reports and interest. */
   private attach(decision: PlaybackDecision, startPositionMs: number): number {
-    const { video, media } = this.options;
-    const startsFilm = this.options.startsFilm ?? playChunked;
-    const starting = this.options.starting?.(decision, startPositionMs) ?? {};
+    const { viewsPlayer } = this.options;
     let failure: { failure: PlaybackFailure; whatFailed?: string | undefined } | undefined;
-    const played = decision.onLadder?.url ?? decision.url;
-    const playback = startsFilm(video, new URL(played, globalThis.location.origin).href, {
-      onFailed: (failed, whatFailed) => {
-        failure = { failure: failed, whatFailed };
-        this.become({ phase: "failed", decision, failure: failed, whatFailed });
-      },
-      ...startOf(decision, startPositionMs),
-      monotonicMs: () => performance.now(),
-      ...mediaOptionsOf(media),
-      ...starting,
-    });
-    const reports = this.reportsOf(decision, startPositionMs, {
-      playback,
+    const playback =
+      viewsPlayer === undefined
+        ? this.startPlayer(decision, startPositionMs, (failed, whatFailed) => {
+            failure = { failure: failed, whatFailed };
+            this.become({ phase: "failed", decision, failure: failed, whatFailed });
+          })
+        : undefined;
+    const player = viewsPlayer ?? {
+      readLinkKbps: () => playback?.estimateKbps(),
       hasFailed: () => failure !== undefined,
-    });
+    };
+    const movingDown =
+      viewsPlayer !== undefined && decision.onLadder === undefined
+        ? new MovingDown({
+            readLinkKbps: player.readLinkKbps,
+            askAgain: () => {
+              reports.reporter.flush(positionMs(this.options.video));
+            },
+            onMove: (offer) => {
+              this.movedDown(reports, offer);
+            },
+          })
+        : undefined;
+    const reports = this.reportsOf(decision, startPositionMs, { ...player, movingDown });
     const stopSaying = this.sayInterest(decision.mediaToken);
-    this.attached = { decision, playback, reports, stopSaying };
+    this.attached = { decision, playback, startPositionMs, reports, movingDown, stopSaying };
+    this.hasMovedDown = false;
     this.become({
       phase: "playing",
       decision,
@@ -306,6 +378,42 @@ export class PlaybackSession {
       startPositionMs,
     });
     return startPositionMs;
+  }
+
+  /** Starts the session's own player on decision at startPositionMs, telling onFailed its failure. */
+  private startPlayer(
+    decision: PlaybackDecision,
+    startPositionMs: number,
+    onFailed: (failure: PlaybackFailure, whatFailed: string | undefined) => void,
+  ): ChunkedPlayback {
+    const { video, media } = this.options;
+    const startsFilm = this.options.startsFilm ?? playChunked;
+    const starting = this.options.starting?.(decision, startPositionMs) ?? {};
+    const played = decision.onLadder?.url ?? decision.url;
+    return startsFilm(video, new URL(played, globalThis.location.origin).href, {
+      onFailed,
+      ...startOf(decision, startPositionMs),
+      monotonicMs: () => performance.now(),
+      ...mediaOptionsOf(media),
+      ...starting,
+    });
+  }
+
+  /** The view's player of the attached playback moves to offer, its lower quality (D253). */
+  private movedDown(reports: PlayReports, offer: LadderOffer): void {
+    const { attached } = this;
+    if (attached?.reports !== reports) {
+      return;
+    }
+    this.hasMovedDown = true;
+    this.become({
+      phase: "playing",
+      decision: attached.decision,
+      delivery: deliveryOf(attached.decision),
+      playback: attached.playback,
+      startPositionMs: attached.startPositionMs,
+      movedDown: offer,
+    });
   }
 
   /** Says what the player wants of the chunks, where the rules say it (D309). */
@@ -330,7 +438,7 @@ export class PlaybackSession {
   private reportsOf(
     decision: PlaybackDecision,
     startPositionMs: number,
-    player: { readonly playback: ChunkedPlayback; readonly hasFailed: () => boolean },
+    player: ViewsPlayer & { readonly movingDown: MovingDown | undefined },
   ): PlayReports {
     const { api, video, reportContexts } = this.options;
     const { mediaToken } = decision;
@@ -343,8 +451,9 @@ export class PlaybackSession {
         mediaToken,
         resumePositionMs: 0,
         startPositionMs,
-        readLinkKbps: () => player.playback.estimateKbps(),
+        readLinkKbps: player.readLinkKbps,
         hasFailed: player.hasFailed,
+        movingDown: player.movingDown,
         contexts: reportContexts,
         numbering: () => {
           reportSeq += 1;
@@ -361,6 +470,7 @@ export class PlaybackSession {
             { mediaToken, ...sent, ...(headers === undefined ? {} : { headers }) },
             report,
           );
+          player.movingDown?.answered(answer.lowerQuality);
           if (answer.stop !== undefined && this.options.rules.shouldObeyStop) {
             isStopped = true;
             this.stopped(reports, answer.stop.message);
@@ -404,9 +514,10 @@ export class PlaybackSession {
     this.detachAll(undefined);
     this.become({ phase: "reopening", positionMs: atMs });
     const { waitMs } = this.options;
+    // A group's is started where the view says, the core having started it where the group is.
     void this.askThenAttach(
       () => askUntilAnswered(() => askOnce(this.asking, gone), waitMs),
-      () => atMs,
+      this.asking.ask.kind === "group" ? this.options.startAtMs : () => atMs,
     );
   }
 
@@ -427,9 +538,10 @@ export class PlaybackSession {
       leavePlayback(this.options.api, attached.decision.mediaToken, leftFor);
     }
     attached.stopSaying();
+    attached.movingDown?.stop();
     // While the video still holds the film: where it was is where it was left.
     attached.reports.stop();
-    attached.playback.destroy();
+    attached.playback?.destroy();
   }
 }
 

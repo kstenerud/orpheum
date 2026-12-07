@@ -3,7 +3,6 @@
 
 import "./i18n.ts";
 
-import { stallAfterMs } from "@orpheum/player";
 import { playedMutedEvent } from "@orpheum/sdk";
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -50,9 +49,15 @@ const welcome = {
   ],
 };
 
+/** The core's answers on the viewer's playback "t": its reports, and its interest (§4 B6). */
+const onThePlayback: Answers = {
+  "POST /playback/t/report": [204, undefined],
+  "PUT /playback/t/wants": [204, null],
+};
+
 /**
  * The viewer's page at address, served by answers and a fake Watch Together server; the reports its
- * player sends on the playback "t" taken, as a person's own play's are (useViewerReports).
+ * player sends on the playback "t" taken, as a person's own play's are (useGroupFilmPlayback).
  */
 function viewerServices(
   address: string,
@@ -69,7 +74,7 @@ function viewerServices(
   const place = fakePlace(address);
   return {
     services: {
-      ...servedBy({ "POST /playback/t/report": [204, undefined], ...answers }, heard, token),
+      ...servedBy({ ...onThePlayback, ...answers }, heard, token),
       navigation: createNavigation(place),
       openTogetherSocket: server.openSocket,
     },
@@ -710,66 +715,6 @@ describe("a Watch Together viewer's page (D246 §3, §6)", () => {
     expect(asks).toHaveLength(1);
     expect(stage?.contains(asks[0] ?? null)).toBe(true);
     expect(buttonWithText(mounted.container, "Click to turn the sound on")).toBeUndefined();
-    mounted.unmount();
-  });
-
-  it("reports a viewer's stall by the membership, and moves to the lower quality offered (D247 §2)", async () => {
-    window.localStorage.setItem(
-      "orpheum.together.viewer",
-      JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
-    );
-    const offer = {
-      url: "/api/v1/bytes/media/chunks/t/master.m3u8",
-      startAtBps: 1_242_000,
-      qualityKbps: 700,
-      height: 432,
-      isBelowTheLowest: false,
-      soundCarriedGainDb: 0,
-      isReady: true,
-      filmPictureKbps: 2_400,
-      linkSharePercent: 70,
-      steadiness: 0,
-    };
-    const { services, heard, server } = viewerServices("/together", {
-      "POST /together/playback": [200, directDecision()],
-      "POST /playback/t/report": [200, { lowerQuality: offer }],
-    });
-    const mounted = await mount(withServices(<TogetherViewer />, services));
-    // A guest back in the session taps through its first page (TapToContinue).
-    await click(buttonWithText(mounted.container, "Tap to continue"));
-    await server.accept();
-    await server.say(welcome);
-    await server.say({
-      type: "group",
-      seq: 2,
-      group: { state: "playing", positionMs: 60_000, rate: 1, fileId: 5 },
-    });
-    const video = mounted.container.querySelector("video");
-    if (video === null) {
-      throw new Error("no video");
-    }
-    // Playing along, it runs out of data.
-    Object.defineProperty(video, "paused", { value: false });
-    await act(async () => {
-      // The stall's wait on fake time, not the real clock's (rule 16; the test audit, 2026-10-08).
-      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-      try {
-        video.dispatchEvent(new Event("playing"));
-        video.dispatchEvent(new Event("waiting"));
-        await vi.advanceTimersByTimeAsync(stallAfterMs + 50);
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-    const report = heard.find(
-      (each) =>
-        each.methodAndPath === "POST /playback/t/report" &&
-        JSON.stringify(each.body).includes("stalls"),
-    );
-    expect(report?.body).toMatchObject({ stalls: [{ positionMs: 0 }] });
-    expect(mounted.container.textContent).toContain(
-      "Your connection could not keep up, so this moves to a lower quality: 432p, 0.7 Mb/s.",
-    );
     mounted.unmount();
   });
 

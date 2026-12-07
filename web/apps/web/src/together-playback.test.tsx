@@ -19,7 +19,7 @@ import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";
 import type { StringStorage } from "./browser-storage.ts";
 import { decisionTimesOf } from "./decision-times.ts";
-import { useGroupFilmDecision } from "./together-playback.ts";
+import { useGroupFilmPlayback } from "./together-film-session.ts";
 import {
   browserKeptSound,
   castSoundRangeKept,
@@ -46,21 +46,27 @@ function storageOfItsOwn(): StringStorage {
   };
 }
 
+/** No move down: the film's player is not shown here. */
+function noMove(): never {
+  throw new Error("no player here moves down");
+}
+
 /**
- * A guest's page that reads the group's film's playback, its sound as sound keeps it, and shows the
- * media token it plays.
+ * A guest's page that plays the group's film in its playback session, its sound as sound keeps it,
+ * and shows the media token it plays.
  */
 function GroupFilm(props: { readonly sound?: GuestSoundKeeper }): JSX.Element {
   const [sound] = useState(() => props.sound ?? browserKeptSound(storageOfItsOwn));
-  const decision = useGroupFilmDecision({
-    fileId: 2,
+  const [keptVideo] = useState(() => document.createElement("video"));
+  const { shown } = useGroupFilmPlayback({
     credential: "membership",
+    keptVideo,
     sound,
-    round: 0,
-    start: {},
+    startOf: () => ({ asked: {}, isAheadOfPlayingGroup: false }),
+    movedTo: noMove,
   });
   return (
-    <output>{decision.state === "loaded" ? decision.value.mediaToken : decision.state}</output>
+    <output>{shown.state === "loaded" ? shown.value.decision.mediaToken : shown.state}</output>
   );
 }
 

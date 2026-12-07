@@ -39,7 +39,8 @@ function playingVideo(): HTMLVideoElement {
 
 /**
  * A session on file 7 as ask asks it, by rules, the core deciding each ask as media-<n>, n counting
- * them, and answering each report with report's answer; what was asked, each start, and the session.
+ * them, on its ladder unless isOffItsLadder, and answering each report with report's answer; what was
+ * asked, each start, and the session.
  */
 function sessionOf(
   ask: PlaybackAsk,
@@ -47,6 +48,7 @@ function sessionOf(
     readonly rules?: PlaybackRules;
     readonly report?: () => Response;
     readonly more?: Partial<PlaybackSessionOptions>;
+    readonly isOffItsLadder?: boolean;
   } = {},
 ): { readonly asked: Asked[]; readonly started: string[]; readonly session: PlaybackSession } {
   const asked: Asked[] = [];
@@ -68,12 +70,14 @@ function sessionOf(
       });
       if (url.pathname.endsWith("/playback")) {
         decisions += 1;
+        const url = `/media/7-${String(decisions)}.m3u8`;
         return Response.json({
-          url: `/media/7-${String(decisions)}.m3u8`,
+          url,
           resumePositionMs: 5000,
           mediaToken: `media-${String(decisions)}`,
-          delivery: "converted",
-          onLadder: { url: `/media/7-${String(decisions)}.m3u8`, startAtBps: 0 },
+          ...(options.isOffItsLadder === true
+            ? { delivery: "direct" }
+            : { delivery: "converted", onLadder: { url, startAtBps: 0 } }),
           preferences: { soundRange: "full" },
           playbackId: decisions,
         });
@@ -229,5 +233,108 @@ describe("a playback session (playback-assembled-once.md §2)", () => {
     });
     await expect(session.started).resolves.toBeUndefined();
     expect(session.state.phase).toBe("notStarted");
+  });
+});
+
+/** The bodies of the asks for a session's film, in order. */
+function groupAsks(asked: readonly Asked[]): Record<string, unknown>[] {
+  return asked.filter((each) => each.what === "POST /together/playback").map((each) => each.body);
+}
+
+describe("a playback session of a page that attaches its own player (playback-assembled-once.md phase 3b)", () => {
+  it("starts no player of its own, and reads the view's", async () => {
+    let isRead = false;
+    const { started, session } = sessionOf(
+      { kind: "group", credential: "member-1" },
+      {
+        more: {
+          viewsPlayer: {
+            readLinkKbps: () => undefined,
+            hasFailed: () => {
+              isRead = true;
+              return true;
+            },
+          },
+        },
+      },
+    );
+    await expect(session.started).resolves.toBe(5000);
+    expect(started).toEqual([]);
+    expect(session.state).toMatchObject({ phase: "playing", playback: undefined });
+    session.reportNow();
+    expect(isRead).toBe(false); // read only as a stall would be reported
+  });
+
+  it("asks a session's film again for a range chosen, starting where the view says", async () => {
+    const { asked, started, session } = sessionOf({ kind: "group", credential: "member-1" });
+    await session.started;
+    session.chooseSound({ kind: "soundRange", range: "night" });
+    await expect.poll(() => started).toHaveLength(2);
+    expect(started[1]).toBe("/media/7-2.m3u8 at 5 s");
+    expect(groupAsks(asked)[1]).toMatchObject({ soundRange: "night" });
+  });
+
+  it("asks a session's film with the viewer's sound and start, read at each ask", async () => {
+    let asks = 0;
+    const { asked, session } = sessionOf({
+      kind: "group",
+      credential: "member-1",
+      soundRange: "full",
+      isDialogueBoostOn: false,
+      start: () => {
+        asks += 1;
+        return { startPointMs: 1000 * asks };
+      },
+    });
+    await session.started;
+    session.chooseSound({ kind: "soundRange", range: "night" });
+    await expect.poll(() => groupAsks(asked)).toHaveLength(2);
+    expect(groupAsks(asked)).toEqual([
+      expect.objectContaining({ soundRange: "full", isDialogueBoostOn: false, startPointMs: 1000 }),
+      expect.objectContaining({
+        soundRange: "night",
+        isDialogueBoostOn: false,
+        startPointMs: 2000,
+      }),
+    ]);
+  });
+
+  it("asks a session's film off its ladder again for the dialogue boost turned on, which it has no mix of", async () => {
+    const { asked, session } = sessionOf(
+      { kind: "group", credential: "member-1", isDialogueBoostOn: false },
+      { isOffItsLadder: true },
+    );
+    await session.started;
+    session.chooseSound({ kind: "boost", isOn: true });
+    await expect.poll(() => groupAsks(asked)).toHaveLength(2);
+    expect(groupAsks(asked)[1]).toMatchObject({ isDialogueBoostOn: true });
+    expect(whats(asked)).toContain("DELETE /playback/media-1 replaced");
+  });
+
+  it("asks nothing again for the boost turned off, or turned on over a film on its ladder", async () => {
+    const off = sessionOf(
+      { kind: "group", credential: "member-1", isDialogueBoostOn: true },
+      { isOffItsLadder: true },
+    );
+    await off.session.started;
+    off.session.chooseSound({ kind: "boost", isOn: false });
+    const on = sessionOf({ kind: "group", credential: "member-2", isDialogueBoostOn: false });
+    await on.session.started;
+    on.session.chooseSound({ kind: "boost", isOn: true });
+    expect(whats(off.asked)).toEqual(["POST /together/playback"]);
+    expect(whats(on.asked)).toEqual(["POST /together/playback"]);
+  });
+
+  it("tells the view each decision, with when it was asked and when it was decided", async () => {
+    const decided: string[] = [];
+    const { session } = sessionOf(own, {
+      more: {
+        decided: (decision, times) => {
+          decided.push(`${decision.mediaToken} ${String(times.decidedMs >= times.askedMs)}`);
+        },
+      },
+    });
+    await session.started;
+    expect(decided).toEqual(["media-1 true"]);
   });
 });

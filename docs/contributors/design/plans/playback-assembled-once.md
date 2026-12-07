@@ -439,7 +439,7 @@ Phase 3a as built (2026-12-07) differs from §2 and its phase in these ways:
   web's `reopen.ts`) and the interest (`playback-interest.ts`, from the web's `interest.ts` and
   `film-waits.tsx`); the web re-exports them, its press-keeping pause handed in.
 - **Behaviour (§4):** B1, B5 and B6 for the regular cast (`castRules`); B3 and B6 for the guest
-  part (`guestRules`), which asks no lost playback again (B5 for it waits on 3b, §7), takes no
+  part (`guestRules`), which asks no lost playback again (B5 for it waits on 3b, §7; built there), takes no
   admin's stop (B1 names the regular cast), and lets go of nothing. B7 is not built here: the start
   window's cause lives in the Play page's assembly, so it comes with 3c.
 - **Tests moved with the code, none weakened:** `play-reports-answers.test.ts` drives the session
@@ -454,4 +454,34 @@ Phase 3a as built (2026-12-07) differs from §2 and its phase in these ways:
   to the sdk and the core's `TestRegistry_TheWebPlayersShareBeforeAnOfferSaysIsTheLinkShareSettingsStart`
   (`internal/core/settings/settings_test.go`, a gate) repointed at the sdk's file, by the owner's
   `Gate-Changed:`. Neither is touched by 3a; both fit 3c, where the Play page's assembly moves.
+
+Phase 3b as built (2026-12-07) differs from its phase in these ways:
+
+- **The web guest's page plays in the session** (`useGroupFilmPlayback`, `together-film-session.ts`),
+  by the rules `guestPageRules`: B5 (a lost playback asked for again), B6 (interest), the admin's
+  stop not obeyed (§1.2 item 3), nothing let go at the end. `useGroupFilmDecision`, `ReportsPlay`,
+  `useReportedPlay`, `useViewerReports` and the web's `requestTogetherPlayback` wrapper are gone.
+  Nothing else recovered a web guest's lost playback (checked before B5 was built): its reports
+  stopped, and the film played on unreported.
+- **The view attaches its own player** (`viewsPlayer`). The phase is silent on who attaches W's
+  player; 3c moves the web's attach into the session, so here the page's `FilmPlayer` still plays
+  the decision and tells the session its link and its failure (`GuestsPlayerSeen`). The session
+  starts no player then, and runs `MovingDown` for a film off its ladder, its `playing` state
+  carrying the lower quality ready (`movedDown`), which the page plays as before. `MovingDown` and
+  `linkShareForQuality` did not move.
+- **§1.2 item 4 fixed (B8):** a failed guest page reports no stall, the session reading the
+  player's failure. `together-viewer-reports.test.tsx` "a failed guest page reports no stall".
+- **B5 for the guest part too** (`guestRules.shouldReopenWhenGone`), `guest-part.test.ts`.
+- **One rule for a sound re-ask** (§Could go wrong): the guest's `round` is gone; its sound choices
+  go to `chooseSound`, which asks again for a range other than the one playing, and for the dialogue
+  boost turned on over a film off its ladder that has not moved down (what `useGuestsBoost`'s
+  `round` did); the group ask carries the guest's range, boost and start (`viewersStartOf`, read at
+  each ask).
+- **A group's re-asks start where the view says** (`startAtMs`, the decision's resume position),
+  the core having started it where the group is, not where the video stood. This changes the
+  receiver's guest part's re-ask at a range too.
+- **The decision times** (D631 §1) are told by the session (`decided`), timed around its ask.
+- **Changed on purpose, so seen:** while a sound's or a lost playback's film is asked for, the page
+  keeps the film shown (it showed its loading note while asking); a report's numbers count from 1
+  per playback, as the session numbers them; a remount of the player no longer flushes a report.
 

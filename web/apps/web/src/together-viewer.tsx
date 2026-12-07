@@ -21,7 +21,6 @@ import {
   useState,
   type JSX,
   type ReactNode,
-  type RefObject,
 } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -35,18 +34,11 @@ import { useStageFillingFromTheVideo } from "./film-fullscreen.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { EndsUnderTheHeading } from "./ends-place.tsx";
 import { OverTheFilm, PageControls } from "./page-controls.tsx";
-import {
-  FilmPlayer,
-  type FilmComposition,
-  type FilmParts,
-  type MovedDown,
-} from "./film-player.tsx";
+import { FilmPlayer, type FilmComposition, type FilmParts } from "./film-player.tsx";
 import { EmptyStage } from "./film-stage.tsx";
 import type { PlaybackDecision } from "./watching.ts";
 import { ownTrackPlaying } from "./ladder-sound.ts";
-import type { LadderOffer } from "./moving-down.ts";
 import { CommandRightsContext } from "./player-controls.tsx";
-import { useViewerReports } from "./play-state.ts";
 import { GuestTracksProvider } from "./together-guest-tracks.tsx";
 import { useShowsAFilm } from "./film-showing.ts";
 import { useMembership } from "./together-membership.ts";
@@ -58,8 +50,12 @@ import { Loaded } from "./loaded.tsx";
 import { TogetherDebug } from "./together-debug.tsx";
 import { TogetherNews } from "./together-news.tsx";
 import { useNotesTheGroupsFilmShown } from "./playing-here.ts";
-import { useGroupFilmDecision } from "./together-playback.ts";
-import { type ViewersStart, viewersStartOf, viewersStartPlace } from "./together-start.ts";
+import {
+  useGroupFilmPlayback,
+  type GroupFilmShown,
+  type GuestsPlayerSeen,
+} from "./together-film-session.ts";
+import { viewersStartOf, viewersStartPlace } from "./together-start.ts";
 import { startNeededMemory } from "./start-needed.ts";
 import { useFollowing, type Following } from "./together-viewer-following.ts";
 import { useGuestSound, type GuestSoundOf } from "./together-sound.ts";
@@ -443,12 +439,48 @@ function NothingPlays(props: {
  * guest's rights give them (D271 §4, D555 §8), when it ends under its name as the Play page's is
  * (EndsUnderTheHeading; the owner, 2026-11-26), Tap for sound over it, its play reported by the
  * membership, its sound and subtitles the guest's own (D471, IsGuestContext). A guest may not ask
- * why the host's file cannot be read: the player's own words are told. Asked for again as the
- * guest keeps another sound range or boost (useGuestSound, D598 §2).
+ * why the host's file cannot be read: the player's own words are told. Its playback is its playback
+ * session's (useGroupFilmPlayback), asked for again as the guest keeps a sound that needs one of its
+ * own (D598 §2), each ask starting a point ahead of a playing group, or where a paused one is
+ * (viewersStartOf, D628 §4).
  */
 function GroupFilm(props: GroupFilmOf): JSX.Element {
-  const { sound, round } = useGuestSound();
-  return <GroupFilmAsked key={round} {...props} {...{ sound, round }} />;
+  const keeper = useGuestSound();
+  const { connection } = props.following;
+  const playback = useGroupFilmPlayback({
+    credential: props.credential,
+    keptVideo: props.keptVideo,
+    sound: keeper,
+    // Ahead of a playing group by what this device's last starts needed (D631 §3).
+    startOf: () =>
+      viewersStartOf(connection.snapshot(), monotonicMs(), startNeededMemory().recall()),
+    movedTo: (mediaToken, offer) => ({
+      mediaToken,
+      offer,
+      positionMs: connection.snapshot().group?.positionMs ?? 0,
+      audioTrackIndex: ownTrackPlaying(props.keptVideo),
+    }),
+  });
+  const sound = useMemo(
+    () => ({ keeper, onKept: playback.chooseSound }),
+    [keeper, playback.chooseSound],
+  );
+  // An update waits while the film shows, and reloads the page as soon as it stops.
+  useShowsAFilm();
+  return (
+    <Loaded
+      resource={playback.shown}
+      render={(shown) => (
+        <GroupFilmPlays
+          key={shown.decision.mediaToken}
+          {...props}
+          shown={shown}
+          sound={sound}
+          player={playback.player}
+        />
+      )}
+    />
+  );
 }
 
 /** What the group's film plays for: the session's video, the film and the membership. */
@@ -462,80 +494,63 @@ interface GroupFilmOf {
   readonly isOfferedToAirPlay?: boolean | undefined;
 }
 
-/**
- * The viewer's start, taken once per ask from the group as it is then (D628 §4), ahead of a playing
- * group by what this device's last starts needed (D631 §3).
- */
-function useViewersStart(connection: GroupFilmOf["following"]["connection"]): ViewersStart {
-  const [start] = useState(() =>
-    viewersStartOf(connection.snapshot(), monotonicMs(), startNeededMemory().recall()),
-  );
-  return start;
-}
-
-/**
- * The group's film as asked for with the guest's sound, round counting the asks (GroupFilm), each ask
- * starting a point ahead of a playing group, or where a paused one is (viewersStartOf, D628 §4).
- */
-function GroupFilmAsked(
-  props: GroupFilmOf & { readonly sound: GuestFilm["sound"]; readonly round: number },
+/** One playback of the group's film, as its session attached it (GroupFilm), in the guest's page. */
+function GroupFilmPlays(
+  props: GroupFilmOf & {
+    readonly shown: GroupFilmShown;
+    readonly sound: GuestFilm["sound"];
+    readonly player: GuestsPlayerSeen;
+  },
 ): JSX.Element {
   const { connection } = props.following;
-  const start = useViewersStart(connection);
-  const decision = useGroupFilmDecision({
-    ...props,
-    sound: props.sound.keeper,
-    start: start.asked,
-  });
+  const { decision, start, moved } = props.shown;
   const headers = useMemo(() => membershipHeaders(props.credential), [props.credential]);
-  // An update waits while the film shows, and reloads the page as soon as it stops.
-  useShowsAFilm();
-  // The lower quality the viewer's player moved to once it was ready (D253), per playback.
-  const [moved, setMoved] = useState<MovedDown | undefined>(undefined);
   const composition = guestsComposition(props.keptVideo, connection, props.isOfferedToAirPlay);
+  const place = viewersStartPlace(start, decision.resumePositionMs);
+  const { startsAheadAtMs } = place;
+  const { keptVideo, fileId, following, isVoiceWaiting, player, sound } = props;
+  const film = useMemo<GuestFilm>(
+    () => ({
+      keptVideo,
+      fileId,
+      following,
+      isVoiceWaiting,
+      decision,
+      startsAheadAtMs,
+      headers,
+      player,
+      sound,
+    }),
+    [
+      keptVideo,
+      fileId,
+      following,
+      isVoiceWaiting,
+      decision,
+      startsAheadAtMs,
+      headers,
+      player,
+      sound,
+    ],
+  );
   return (
-    <Loaded
-      resource={decision}
-      render={(value) => {
-        const place = viewersStartPlace(start, value.resumePositionMs);
-        const onLowerQuality: GuestFilm["onLowerQuality"] = (offer, audioTrackIndex) => {
-          const positionMs = connection.snapshot().group?.positionMs ?? 0;
-          const { mediaToken } = value;
-          setMoved((already) => already ?? { mediaToken, offer, positionMs, audioTrackIndex });
-        };
-        return (
-          <GuestFilmContext
-            value={{
-              keptVideo: props.keptVideo,
-              fileId: props.fileId,
-              following: props.following,
-              isVoiceWaiting: props.isVoiceWaiting,
-              decision: value,
-              startsAheadAtMs: place.startsAheadAtMs,
-              headers,
-              onLowerQuality,
-              sound: props.sound,
-            }}
-          >
-            <GuestsPage titleName={value.titleName}>
-              <GuestsCommands
-                connection={connection}
-                fileId={props.fileId}
-                headers={headers}
-                creditsStartMs={creditsStartOf(value.segments ?? [])}
-              >
-                <FilmPlayer
-                  decision={value}
-                  moved={moved}
-                  ladderStartMs={place.ladderStartMs}
-                  composition={composition}
-                />
-              </GuestsCommands>
-            </GuestsPage>
-          </GuestFilmContext>
-        );
-      }}
-    />
+    <GuestFilmContext value={film}>
+      <GuestsPage titleName={decision.titleName}>
+        <GuestsCommands
+          connection={connection}
+          fileId={props.fileId}
+          headers={headers}
+          creditsStartMs={creditsStartOf(decision.segments ?? [])}
+        >
+          <FilmPlayer
+            decision={decision}
+            moved={moved}
+            ladderStartMs={place.ladderStartMs}
+            composition={composition}
+          />
+        </GuestsCommands>
+      </GuestsPage>
+    </GuestFilmContext>
   );
 }
 
@@ -597,10 +612,10 @@ interface GuestFilm {
   readonly decision: PlaybackDecision;
   /** Where its start began ahead of the playing group, to wait there for it (D628 §4). */
   readonly startsAheadAtMs: number | undefined;
-  /** The membership's authorization, by which the viewer's player reports its play. */
+  /** The membership's authorization, by which the guest's menus tell the playback its sound. */
   readonly headers: Readonly<Record<string, string>>;
-  /** Moves the player to offer, its original having played audioTrackIndex (MovedDown). */
-  readonly onLowerQuality: (offer: LadderOffer, audioTrackIndex: number | undefined) => void;
+  /** What the player tells its playback session: its link and its failure (GuestsPlayerSeen). */
+  readonly player: GuestsPlayerSeen;
   readonly sound: GuestSoundOf; // the guest's range and boost (D598 §2)
 }
 
@@ -622,20 +637,17 @@ function GuestsTracks(props: FilmParts & { readonly children: ReactNode }): JSX.
 }
 
 /**
- * Under the guest's film: its play reported by the membership (useReportedPlay; D191 §2), on a
- * ladder too, there with its word that its lowest cannot keep up (D247 §8). Its sound, subtitles and
- * timing are its menus' (GuestsTracks), none under the film (the owner, 2026-11-26).
+ * Under the guest's film: its player told its playback session, which reports its play by the
+ * membership (useGroupFilmPlayback; D191 §2), on a ladder too, there with its word that its lowest
+ * cannot keep up (D247 §8). Its sound, subtitles and timing are its menus' (GuestsTracks), none under
+ * the film (the owner, 2026-11-26).
  */
 function GuestStalls(props: FilmParts): JSX.Element {
   const film = useGuestFilm();
   const { ladder } = props;
   return (
     <>
-      <ReportsPlay
-        {...film}
-        {...props}
-        onLowerQuality={ladder === undefined ? film.onLowerQuality : staysOnTheLadder}
-      />
+      <ToldTheSession {...props} player={film.player} />
       {ladder === undefined ? null : (
         <TellsCannotKeepUp
           connection={film.following.connection}
@@ -646,8 +658,19 @@ function GuestStalls(props: FilmParts): JSX.Element {
   );
 }
 
-/** A lower quality offered to a film on its ladder: it moves along the ladder by itself (D260 §1). */
-const staysOnTheLadder: GuestFilm["onLowerQuality"] = () => undefined;
+/**
+ * The guest's player as its playback session reads it: its link's speed, and whether it failed, a
+ * failed player's page reporting no stall (D533 §3).
+ */
+function ToldTheSession(
+  props: Pick<FilmParts, "readLinkKbps" | "failure"> & { readonly player: GuestsPlayerSeen },
+): null {
+  const { player, readLinkKbps, failure } = props;
+  useEffect(() => {
+    player.sees({ readLinkKbps, failure });
+  }, [player, readLinkKbps, failure]);
+  return null;
+}
 
 /**
  * Over the guest's film: the video following the group, Tap for sound, and the Play page's own
@@ -704,43 +727,4 @@ function TellsCannotKeepUp(props: {
 }): null {
   useToldCannotKeepUp(props.connection, props.cannotKeepUp);
   return null;
-}
-
-/** The guest's play, reported by the membership (useReportedPlay). */
-function ReportsPlay(props: {
-  readonly videoRef: RefObject<HTMLVideoElement | null>;
-  readonly readLinkKbps: () => number | undefined;
-  readonly decision: PlaybackDecision;
-  readonly headers: Readonly<Record<string, string>>;
-  readonly onLowerQuality: GuestFilm["onLowerQuality"];
-}): null {
-  useReportedPlay(props.videoRef, props, props.readLinkKbps);
-  return null;
-}
-
-/**
- * Reports a viewer's play (useViewerReports, D247 §2), and hands on the lower quality a stall started
- * once ready and still needed (D253), with the original's audio track (ownTrackPlaying).
- */
-function useReportedPlay(
-  videoRef: RefObject<HTMLVideoElement | null>,
-  props: {
-    readonly decision: PlaybackDecision;
-    readonly headers: Readonly<Record<string, string>>;
-    readonly onLowerQuality: GuestFilm["onLowerQuality"];
-  },
-  readLinkKbps: () => number | undefined,
-): void {
-  const { api } = useServices();
-  const lowerQuality = useViewerReports(api, videoRef, {
-    mediaToken: props.decision.mediaToken,
-    headers: props.headers,
-    readLinkKbps,
-  });
-  const { onLowerQuality } = props;
-  useEffect(() => {
-    if (lowerQuality !== undefined) {
-      onLowerQuality(lowerQuality, ownTrackPlaying(videoRef.current));
-    }
-  }, [lowerQuality, onLowerQuality, videoRef]);
 }

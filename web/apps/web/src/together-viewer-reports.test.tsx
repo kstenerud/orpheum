@@ -3,7 +3,7 @@
 
 import "./i18n.ts";
 
-import { reportEveryMs } from "@orpheum/player";
+import { reportEveryMs, stallAfterMs } from "@orpheum/player";
 import { act, type JSX } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,6 +16,7 @@ import {
   servedBy,
   settleUntil,
   type Heard,
+  type Mounted,
 } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
@@ -76,10 +77,17 @@ afterEach(() => {
 });
 
 /**
- * Plays the group's film on page, served for a viewer signed in by token (undefined for none), along
- * for one report interval, and leaves it; returns the reports its player sent.
+ * Plays the group's film on page, served for a viewer signed in by token (undefined for none), until
+ * its first report; returns what the server heard, the page, and its video.
  */
-async function watchedAlong(page: JSX.Element, token: string | undefined): Promise<Heard[]> {
+async function playingTheGroupsFilm(
+  page: JSX.Element,
+  token: string | undefined,
+): Promise<{
+  readonly heard: Heard[];
+  readonly mounted: Mounted;
+  readonly video: HTMLVideoElement;
+}> {
   const heard: Heard[] = [];
   const server = fakeTogetherServer();
   const services = {
@@ -87,6 +95,8 @@ async function watchedAlong(page: JSX.Element, token: string | undefined): Promi
       {
         "POST /together/playback": [200, directDecision({})],
         "POST /playback/t/report": [204, undefined],
+        // Its interest in the film's chunks, said by its playback session (§4 B6).
+        "PUT /playback/t/wants": [204, null],
         // A signed-in guest's own sound, sent with their ask (D598 §2).
         "GET /me/preferences": [200, { soundRange: "full", isDialogueBoostOn: false }],
       },
@@ -115,6 +125,15 @@ async function watchedAlong(page: JSX.Element, token: string | undefined): Promi
     await Promise.resolve();
   });
   await settleUntil(() => reportsOf(heard).length > 0);
+  return { heard, mounted, video };
+}
+
+/**
+ * Plays the group's film on page, served for a viewer signed in by token (undefined for none), along
+ * for one report interval, and leaves it; returns the reports its player sent.
+ */
+async function watchedAlong(page: JSX.Element, token: string | undefined): Promise<Heard[]> {
+  const { heard, mounted } = await playingTheGroupsFilm(page, token);
   // Along for a report interval: the stall and standstill watchers, on the same fake time, may say
   // the stand-in video stands still too, each in a report of its own.
   await act(async () => {
@@ -150,5 +169,99 @@ describe("a Watch Together viewer's play, reported as a person's own is (D191 §
 
   it("is reported by a guest's by link alone too, whose membership may be a person's by another device: the server decides", async () => {
     expectReportedAsOwnPlay(await watchedAlong(<TogetherViewer />, undefined));
+  });
+});
+
+describe("a Watch Together guest's page whose player failed (playback-assembled-once.md §1.2 item 4, §4 B8)", () => {
+  it("a failed guest page reports no stall", async () => {
+    const { heard, mounted, video } = await playingTheGroupsFilm(<TogetherViewer />, undefined);
+    await act(async () => {
+      video.dispatchEvent(new Event("error"));
+      await Promise.resolve();
+    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await act(async () => {
+      video.dispatchEvent(new Event("waiting"));
+      await vi.advanceTimersByTimeAsync(stallAfterMs * 2);
+    });
+    vi.useRealTimers();
+    const before = reportsOf(heard).length;
+    mounted.unmount();
+    await settleUntil(() => reportsOf(heard).length > before);
+    expect(reportsOf(heard).filter((report) => bodyField(report, "stalls") !== undefined)).toEqual(
+      [],
+    );
+  });
+});
+
+describe("a Watch Together viewer's stall, reported by the membership (D247 §2)", () => {
+  it("reports a viewer's stall by the membership, and moves to the lower quality offered (D247 §2)", async () => {
+    window.localStorage.setItem(
+      "orpheum.together.viewer",
+      JSON.stringify({ sessionId: 1, credential: "viewer-credential" }),
+    );
+    const offer = {
+      url: "/api/v1/bytes/media/chunks/t/master.m3u8",
+      startAtBps: 1_242_000,
+      qualityKbps: 700,
+      height: 432,
+      isBelowTheLowest: false,
+      soundCarriedGainDb: 0,
+      isReady: true,
+      filmPictureKbps: 2_400,
+      linkSharePercent: 70,
+      steadiness: 0,
+    };
+    const heard: Heard[] = [];
+    const server = fakeTogetherServer();
+    const services = {
+      ...servedBy(
+        {
+          "POST /together/playback": [200, directDecision()],
+          "POST /playback/t/report": [200, { lowerQuality: offer }],
+          "PUT /playback/t/wants": [204, null],
+        },
+        heard,
+      ),
+      navigation: createNavigation(fakePlace("/together")),
+      openTogetherSocket: server.openSocket,
+    };
+    const mounted = await mount(withServices(<TogetherViewer />, services));
+    // A guest back in the session taps through its first page (TapToContinue).
+    await click(buttonWithText(mounted.container, "Tap to continue"));
+    await server.accept();
+    await server.say(welcome);
+    await server.say({
+      type: "group",
+      seq: 2,
+      group: { state: "playing", positionMs: 60_000, rate: 1, fileId: 5 },
+    });
+    const video = mounted.container.querySelector("video");
+    if (video === null) {
+      throw new Error("no video");
+    }
+    // Playing along, it runs out of data.
+    Object.defineProperty(video, "paused", { value: false });
+    await act(async () => {
+      // The stall's wait on fake time, not the real clock's (rule 16; the test audit, 2026-10-08).
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      try {
+        video.dispatchEvent(new Event("playing"));
+        video.dispatchEvent(new Event("waiting"));
+        await vi.advanceTimersByTimeAsync(stallAfterMs + 50);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+    const report = heard.find(
+      (each) =>
+        each.methodAndPath === "POST /playback/t/report" &&
+        JSON.stringify(each.body).includes("stalls"),
+    );
+    expect(report?.body).toMatchObject({ stalls: [{ positionMs: 0 }] });
+    expect(mounted.container.textContent).toContain(
+      "Your connection could not keep up, so this moves to a lower quality: 432p, 0.7 Mb/s.",
+    );
+    mounted.unmount();
   });
 });

@@ -549,7 +549,10 @@ export class CastDevice {
       const panels = this.startingPanels;
       this.startingPanels = undefined;
       if (panels !== undefined) {
-        panels.sound.plays(state.playback);
+        // The receiver's session starts its own player: never one the view attached (viewsPlayer).
+        if (state.playback !== undefined) {
+          panels.sound.plays(state.playback);
+        }
         this.followTheGroup(fileId, state.decision, panels);
       }
       this.upNext.plays(fileId, state.decision.segments ?? []);

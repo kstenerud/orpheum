@@ -40,10 +40,15 @@ function groupAt(fileId: number, seq: number): string {
 /**
  * A Chromecast in a guest's part: what it asked, noted and was told, and its session's socket. Its
  * core starts no film, unless it plays: then each ask is answered a film made at the range asked
- * for, or at full where none, and the player's start is a stand-in that counts what it started.
+ * for, or at full where none, each report answered that the core lost it where isLost, and the
+ * player's start is a stand-in that counts what it started.
  */
 function guestsPart(
-  given: { readonly soundRange?: PlayerSoundRange; readonly isPlaying?: boolean } = {},
+  given: {
+    readonly soundRange?: PlayerSoundRange;
+    readonly isPlaying?: boolean;
+    readonly isLost?: boolean;
+  } = {},
 ): {
   readonly part: GuestPart;
   readonly asked: string[];
@@ -78,6 +83,10 @@ function guestsPart(
       if (given.isPlaying !== true) {
         // No film starts: what is tested is the part, not the player.
         return new Response("{}", { status: 503 });
+      }
+      if (given.isLost === true && apiPath.endsWith("/report")) {
+        const lost = { error: { code: "playbackGone", message: "a note for developers" } };
+        return Response.json(lost, { status: 404 });
       }
       const range: unknown = (JSON.parse(body) as Record<string, unknown>)["soundRange"];
       const soundRange = typeof range === "string" ? range : "full";
@@ -194,7 +203,7 @@ describe("a guest's Chromecast plays at the dynamic range chosen from the guest'
 
   /** A guest's Chromecast welcomed, the group on film 7, and the film started. */
   async function playing(
-    given: { readonly soundRange?: PlayerSoundRange } = {},
+    given: { readonly soundRange?: PlayerSoundRange; readonly isLost?: boolean } = {},
   ): Promise<ReturnType<typeof guestsPart>> {
     const guest = guestsPart({ ...given, isPlaying: true });
     guest.part.start();
@@ -266,6 +275,21 @@ describe("a guest's Chromecast plays at the dynamic range chosen from the guest'
         "PUT /playback/the-groups-film-at-full/wants Bearer the-guests-membership",
       ]);
     });
+  });
+
+  it("asks for the group's film again by the guest's membership as the core lost its playback (§4 B5)", async () => {
+    const guest = await playing({ isLost: true });
+    Object.defineProperty(guest.video, "readyState", { value: 4 });
+    guest.video.dispatchEvent(new Event("playing"));
+    await expect.poll(() => guest.started).toHaveLength(2);
+    const asks = guest.asked
+      .map((each) => each.split(" ").slice(0, 4).join(" "))
+      .filter((each) => !each.includes("/wants"));
+    expect(asks.slice(0, 3)).toEqual([
+      "POST /together/playback Bearer the-guests-membership",
+      "POST /playback/the-groups-film-at-full/report Bearer the-guests-membership",
+      "POST /together/playback Bearer the-guests-membership",
+    ]);
   });
 
   /** The remote's choice of range, as the session relays it from the guest's page (device 8). */

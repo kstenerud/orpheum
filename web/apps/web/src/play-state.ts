@@ -9,7 +9,7 @@ import {
   unplayableOf,
   type LadderOffer,
 } from "@orpheum/player";
-import { ReportRefused, sendReport, type Api, type ReportTo } from "@orpheum/sdk";
+import { ReportRefused, sendReport, type Api } from "@orpheum/sdk";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { leavePlayback, sayInterestOf, sendInterest } from "./interest.ts";
@@ -314,60 +314,4 @@ export function usePlayState(
         });
   }, [videoRef, mediaToken]);
   return { refusal, stopMessage, lowerQuality };
-}
-
-/**
- * Reports a Watch Together viewer's playback, on the playback its membership started, by the headers
- * that carry it, as a person's own play is reported (startPlayReports): its changes of state with
- * their spans, where it is every reportEveryMs while playing and when the page is hidden, at its end
- * where it was left, and its stalls and link (D247 §2). Whose watching it is, the server decides: a
- * membership that is a person's keeps it as theirs, though this device be signed in to nothing (D191
- * §2), and a guest's by link alone keeps nothing (D243 §2; the owner, 2026-12-04). It starts nowhere
- * of its own and is not moved, since it follows the group, and pauses for no admin's stop. It
- * returns the lower quality a stall started, once it is ready and the player still cannot keep up
- * (D253), undefined until then.
- */
-export function useViewerReports(
-  api: Api,
-  videoRef: RefObject<HTMLVideoElement | null>,
-  playback: ReportTo & { readonly readLinkKbps: () => number | undefined },
-): LadderOffer | undefined {
-  const { mediaToken, headers } = playback;
-  const { pathMoves } = useServices();
-  const [lowerQuality, setLowerQuality] = useState<LadderOffer | undefined>(undefined);
-  const linkReader = useLatest(playback.readLinkKbps);
-  useEffect(() => {
-    const video = videoRef.current;
-    if (video === null) {
-      return undefined;
-    }
-    const to: ReportTo = headers === undefined ? { mediaToken } : { mediaToken, headers };
-    const movingDown = new MovingDown({
-      readLinkKbps: () => linkReader.current(),
-      askAgain: () => {
-        reports.reporter.flush(positionMs(video));
-      },
-      onMove: setLowerQuality,
-    });
-    const reports = startPlayReports(
-      video,
-      {
-        mediaToken,
-        resumePositionMs: 0,
-        readLinkKbps: () => linkReader.current(),
-        contexts: pageReportContexts(pathMoves),
-        movingDown,
-        hasFailed: () => false,
-      },
-      async (report, options) => {
-        const answer = await sendReport(api, { ...to, ...options }, report);
-        movingDown.answered(answer.lowerQuality);
-      },
-    );
-    return () => {
-      movingDown.stop();
-      reports.stop();
-    };
-  }, [api, videoRef, mediaToken, headers, pathMoves]);
-  return lowerQuality;
 }

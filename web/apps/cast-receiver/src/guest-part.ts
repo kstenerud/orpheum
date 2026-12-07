@@ -70,12 +70,12 @@ export interface GuestPartOptions {
 
 /**
  * What a guest's Chromecast does with the core's answers and at its film's end
- * (playback-assembled-once.md §4, §7): it says its interest (B6); a lost playback is not yet asked
- * for again (B5 waits on phase 3b), the admin's stop is a regular cast's (B1), and it lets go of
- * nothing, as before, the group's film the guest's.
+ * (playback-assembled-once.md §4, §7): it says its interest (B6); a lost playback is asked for
+ * again where the group is (B5, phase 3b), the admin's stop is a regular cast's (B1), and it lets go
+ * of nothing, as before, the group's film the guest's.
  */
 export const guestRules: PlaybackRules = {
-  shouldReopenWhenGone: false,
+  shouldReopenWhenGone: true,
   shouldObeyStop: false,
   shouldSendInterest: true,
   shouldLetGoAtEnd: false,

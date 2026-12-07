@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { Api } from "@orpheum/sdk";
-import { useMemo, useState } from "react";
+import type { Api, SoundChoice } from "@orpheum/sdk";
+import { useMemo } from "react";
 
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
@@ -10,7 +10,7 @@ import { soundRanges, type SoundRange } from "./sound.tsx";
 
 /**
  * A Watch Together guest's sound (D598 §2): the range it is made at and the dialogue boost, theirs
- * alone, sent with each ask for the group's film (requestTogetherPlayback). Where it is kept is
+ * alone, sent with each ask for the group's film (together-film-session.ts). Where it is kept is
  * GuestSoundKeeper's.
  */
 export interface GuestSound {
@@ -149,30 +149,23 @@ export function preferencesKeptSound(
 
 /**
  * Where a Watch Together guest's sound range and boost are kept (GuestSoundKeeper), and what follows
- * once another is kept: the group's film asked for again with it (D598 §2).
+ * once another is kept: its playback session carries the choice out, asking for the group's film
+ * again where it needs a playback of its own (PlaybackSession.chooseSound, D598 §2).
  */
 export interface GuestSoundOf {
   readonly keeper: GuestSoundKeeper;
-  readonly onKept: () => void;
+  readonly onKept: (choice: SoundChoice) => void;
 }
 
 /**
- * The guest's sound where the group's film plays (together-viewer.tsx's GroupFilm): kept as their
- * preferences where the page is signed in, else in this browser; and round, how many times another
- * was kept, each asking for the film again.
+ * Where the guest's sound is kept where the group's film plays (together-viewer.tsx's GroupFilm):
+ * as their preferences where the page is signed in, else in this browser.
  */
-export function useGuestSound(): { readonly sound: GuestSoundOf; readonly round: number } {
+export function useGuestSound(): GuestSoundKeeper {
   const { api } = useServices();
   const isSignedIn = useToken() !== undefined;
-  const [round, setRound] = useState(0);
-  const sound = useMemo(
-    () => ({
-      keeper: isSignedIn ? preferencesKeptSound(api) : browserKeptSound(),
-      onKept: () => {
-        setRound((before) => before + 1);
-      },
-    }),
+  return useMemo(
+    () => (isSignedIn ? preferencesKeptSound(api) : browserKeptSound()),
     [api, isSignedIn],
   );
-  return { sound, round };
 }
