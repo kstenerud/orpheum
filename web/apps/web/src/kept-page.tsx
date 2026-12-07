@@ -18,7 +18,7 @@ import {
 } from "react";
 
 import type { Route } from "./router.ts";
-import { LaterScreen } from "./screen-load.tsx";
+import { LaterScreen, ScreenCodeCatch } from "./screen-load.tsx";
 import { useServices } from "./services.tsx";
 
 /**
@@ -121,7 +121,9 @@ const KeptScreen = memo(
  * every route has had, so a Play page whose code or reads are not in yet waits with the page it
  * replaces still mounted, hidden, and the two change in one commit: in a LaterScreen of its own, new
  * to the tree, Play showed its loading at once and the page went before it came, and a signed-in
- * guest's session connection with it, opened again by Play (GuestSessionHolder).
+ * guest's session connection with it, opened again by Play (GuestSessionHolder). Play's code that
+ * did not load says so in Play's slot alone (ScreenCodeCatch): in the shared LaterScreen's place the
+ * note unmounted the kept page, and Back drew it from nothing.
  */
 export function WithKeptPage(props: {
   readonly route: Route;
@@ -132,7 +134,9 @@ export function WithKeptPage(props: {
   const isPlaying = route.screen === "play";
   return (
     <LaterScreen resetKey={keyOf(route)}>
-      {isPlaying ? screenOf(route) : null}
+      {isPlaying ? (
+        <ScreenCodeCatch resetKey={keyOf(route)}>{screenOf(route)}</ScreenCodeCatch>
+      ) : null}
       {page === undefined ? null : (
         <Activity mode={isPlaying ? "hidden" : "visible"}>
           <LaterScreen resetKey={keyOf(page)}>

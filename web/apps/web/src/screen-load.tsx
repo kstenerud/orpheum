@@ -350,6 +350,18 @@ export function LaterScreen(props: {
 }
 
 /**
+ * Where a screen whose code did not load says so in its own place, not in its LaterScreen's: Play's,
+ * so the page kept under it (D637) stays as it is, there for Back. It waits in its LaterScreen's
+ * Loading…; only the note is its own.
+ */
+export function ScreenCodeCatch(props: {
+  readonly resetKey: string;
+  readonly children: ReactNode;
+}): JSX.Element {
+  return <ScreenCodeBoundary resetKey={props.resetKey}>{props.children}</ScreenCodeBoundary>;
+}
+
+/**
  * What shows while a screen's code loads. Marked, so a test that takes a screen's markup waits for
  * the code itself (test-app.tsx), not for a quiet spell that a busy machine's slow load outlasted.
  */

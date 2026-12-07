@@ -3,13 +3,16 @@
 
 import "./i18n.ts";
 
-import { Activity, Profiler, act, useSyncExternalStore, type JSX } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { sendFailuresTo } from "@orpheum/sdk";
+import { Activity, Profiler, act, useState, useSyncExternalStore, type JSX } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Screen } from "./app.tsx";
+import { WithKeptPage } from "./kept-page.tsx";
 import { LibrariesReachedContext } from "./libraries-reached.ts";
 import { BackgroundChangesContext, type Poller } from "./polling.ts";
 import { resumes, type Route } from "./router.ts";
+import { ScreenCodeNotLoaded } from "./screen-load.tsx";
 import { useRoute } from "./services.tsx";
 import { mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
@@ -170,5 +173,50 @@ describe("a read shown again as its page shows again (D637)", () => {
     await show(true);
     await settleUntil(() => mounted?.container.textContent === "loaded");
     expect(draws).toBe(before);
+  });
+});
+
+describe("Play's code not loaded over a kept page (D637)", () => {
+  let mounted: Mounted | undefined;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = undefined;
+    sendFailuresTo(() => undefined);
+    vi.restoreAllMocks();
+  });
+
+  it("says so in Play's place and keeps the page under it, the very page on Back", async () => {
+    sendFailuresTo(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    let made = 0;
+    const Home = (): JSX.Element => {
+      const [which] = useState(() => (made += 1));
+      return <p className="home">home {which}</p>;
+    };
+    const NotLoaded = (): JSX.Element => {
+      throw new ScreenCodeNotLoaded("play", new TypeError("Failed to fetch"));
+    };
+    const screenOf = (route: Route): JSX.Element =>
+      route.screen === "play" ? <NotLoaded /> : <Home />;
+    const Shown = (): JSX.Element => <WithKeptPage route={useRoute()} screenOf={screenOf} />;
+    const services = servedBy({}, [], "token");
+    services.navigation.replace({ screen: "home" });
+    mounted = await mount(withServices(<Shown />, services));
+    const { container } = mounted;
+    const home = container.querySelector(".home");
+    expect(home?.textContent).toBe("home 1");
+    await act(async () => {
+      services.navigation.go({ screen: "play", fileId: 70, itemId: 7, start: resumes });
+      await Promise.resolve();
+    });
+    await settleUntil(() => container.querySelector('[role="alert"]') !== null);
+    expect(home?.isConnected).toBe(true);
+    await act(async () => {
+      services.navigation.back();
+      await Promise.resolve();
+    });
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(container.querySelector(".home")).toBe(home);
+    expect(made).toBe(1);
   });
 });
