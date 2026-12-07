@@ -6794,3 +6794,33 @@ and whether a page with a household kept but no sign-in should be told "gone" at
   characters on both sides, and a byte cap, where one is needed against abuse, is several times the
   character bound. "Stop skipping at 120s": the server's start stops skipping chunks not made at
   the player's 120 s, from one constant both read.
+- **The owner on the open questions of 2026-12-07's research (2026-12-07, "Agreed" to each
+  recommendation); to build:**
+  - *Page state* ([page-state-lifetimes](../research/page-state-lifetimes-2026-12-07.md)): fix the
+    two defects (the learnt picture limit lost on every load; a second account in the same tab
+    seeing the first's data); the six lifetimes and the draft standard of its section 4 are
+    accepted; the cross-account test is a gate now, the lint on module-level state after the
+    breaches it would find are fixed; Home's count of placeholder rows is kept per account.
+  - *Rules written twice* ([go-ts-twin-rules](../research/go-ts-twin-rules-2026-12-07.md)): the
+    constants kept in step only by a comment each get a test. How the other limits are held in
+    step, the owner asked: "Which is the more correct solution? Remember that we don't restrict
+    changes simply because they would require gate or testing changes." The lead's answer:
+    generating the web's constants from the API description, as they then cannot differ; a test
+    only finds that they do.
+  - *Network page* ([network-page-sideways-scroll](../research/network-page-sideways-scroll-2026-12-07.md)):
+    the line-breaking rule goes on the whole app; key fingerprints are shown in monospace.
+  - *Refused folders* ([refused-roots](../research/refused-roots-2026-12-07.md)): a scan a person
+    asks for skips a folder the node was not given, and says so; the four folder paths leave the
+    warning-level log lines; the path stays in a failed job's error text on the Jobs page;
+    staging's libraries 3 and 4 are retired.
+  - *Node work* ([node-work-design](../research/node-work-design-2026-12-07.md) §7): a held job's
+    priority is read from the job row, no copy; the 24-hour ceiling stays; a slow run of chunks is
+    cancelled, not paused; work lost to a node restart counts no attempt, and is given up only
+    after several losses in a row, shown on System; one protocol bump for phases 5 and 6; "Run
+    again" is the admin's alone; phases 0–3 are built now, beside the playback work. Whether a
+    core restart may forget a run cancelled in the last hour is not answered: the lead owes a
+    recommendation.
+  - *Small:* the settings fold the page opens shows no focus ring; the tray's cast icon keeps its
+    1 s before dimming; the focus-rings report stays out of the repository; the `Gate-Changed:`
+    on the old-Chromecast build scan and the `Test-Weakened:` on the row-cards removal are
+    accepted.
