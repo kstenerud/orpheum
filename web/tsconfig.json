@@ -3,6 +3,7 @@
   "files": [],
   "references": [
     { "path": "./packages/sdk" },
+    { "path": "./packages/sdk-web" },
     { "path": "./packages/player" },
     { "path": "./apps/web" },
     { "path": "./apps/cast-receiver" },

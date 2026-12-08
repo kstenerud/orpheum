@@ -50,13 +50,22 @@ module.exports = {
       name: "sdk-not-to-react-or-player",
       severity: "error",
       comment: "The SDK is React-free and usable from a plain page (D28, web-client.md).",
-      from: { path: "^packages/sdk/" },
+      from: { path: "^packages/sdk(-web)?/" },
       to: {
         path: [
           String.raw`(^|/)node_modules/(react|react-dom|@types/react|@types/react-dom)/`,
           "^packages/player/",
         ],
       },
+    },
+    {
+      name: "sdk-not-to-sdk-web",
+      severity: "error",
+      comment:
+        "@orpheum/sdk is what every client shares, a React Native one too; the browser's adapters " +
+        "(@orpheum/sdk-web) import it, never the reverse (audit-shared-clients-2026-12-08.md §3).",
+      from: { path: "^packages/sdk/" },
+      to: { path: "^packages/sdk-web/" },
     },
     {
       name: "not-into-another-package-by-path",

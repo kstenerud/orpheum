@@ -1,0 +1,17 @@
+{
+  "name": "@orpheum/sdk-web",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MPL-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@orpheum/sdk": "0.0.0"
+  }
+}

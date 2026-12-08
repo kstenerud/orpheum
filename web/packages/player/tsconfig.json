@@ -8,5 +8,5 @@
     "tsBuildInfoFile": ".tsbuild/tsbuildinfo"
   },
   "include": ["src"],
-  "references": [{ "path": "../sdk" }]
+  "references": [{ "path": "../sdk" }, { "path": "../sdk-web" }]
 }

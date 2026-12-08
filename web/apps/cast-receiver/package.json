@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@orpheum/player": "0.0.0",
-    "@orpheum/sdk": "0.0.0"
+    "@orpheum/sdk": "0.0.0",
+    "@orpheum/sdk-web": "0.0.0"
   }
 }

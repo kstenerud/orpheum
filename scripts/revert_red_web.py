@@ -85,6 +85,7 @@ WORKSPACE_ENTRY = "packages/{}/src/index.ts"
 RUN_CONFIGURATION = ("vitest.config.ts", "vitest.browser.config.ts", "apps/web/vite.config.ts", "package.json",
                      "package-lock.json", "tsconfig.json", "tsconfig.base.json", "apps/web/package.json",
                      "apps/web/tsconfig.json", "packages/sdk/package.json", "packages/sdk/tsconfig.json",
+                     "packages/sdk-web/package.json", "packages/sdk-web/tsconfig.json",
                      "packages/player/package.json", "packages/player/tsconfig.json")
 # A module that reads files no import names: what it reads cannot be known from its imports.
 READS_UNNAMED = re.compile(r"""["']node:fs(?:/promises)?["']|import\.meta\.glob""")

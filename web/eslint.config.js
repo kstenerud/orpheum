@@ -25,7 +25,7 @@ const toolingFiles = [
   "e2e/acceptance.config.ts",
   "e2e/acceptance-server.ts",
 ];
-const sdkFiles = ["packages/sdk/**"];
+const sdkFiles = ["packages/sdk/**", "packages/sdk-web/**"];
 
 // One library per job (standards/typescript.md, "Dependencies"). Each entry names what to use
 // instead, so the error message is the fix.

@@ -9,5 +9,9 @@
     "tsBuildInfoFile": ".tsbuild/tsbuildinfo"
   },
   "include": ["src", "vite.config.ts"],
-  "references": [{ "path": "../../packages/sdk" }, { "path": "../../packages/player" }]
+  "references": [
+    { "path": "../../packages/sdk" },
+    { "path": "../../packages/sdk-web" },
+    { "path": "../../packages/player" }
+  ]
 }
