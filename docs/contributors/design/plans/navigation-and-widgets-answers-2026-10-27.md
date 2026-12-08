@@ -7096,3 +7096,10 @@ by that rule (proposed: the scan, a few frames a file), woven fields in a progre
 (proposed: the play, since only measuring pixels finds it), and what a play notices and corrects,
 which the players' reports of dropped frames could start (file 3133 dropped a quarter of its
 frames; nothing acted on it).
+
+### Next batch: one frame per field, tried and perhaps a setting (the owner, 2026-12-08)
+
+v0.8.35 deinterlaces at the source's frame rate (D645). The owner, having seen file 3133's copy play
+on staging: "After, we can test at 50 and if it's a good enough improvement offer it as a config
+value." So: build one frame per field (`bwdif`'s `send_field`) for the owner to compare on staging,
+its encoding time and bytes measured beside it; a setting only if the owner finds it worth it.

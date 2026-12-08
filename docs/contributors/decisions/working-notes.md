@@ -36064,7 +36064,9 @@ Proven by: `playback-session.test.ts`, `load-failed-asks.test.ts` and `persons-p
 ## D645 — A picture coded as interlaced fields is deinterlaced wherever it is converted, and never copied
 
 **Date:** 2026-12-08. **Status:** the owner's decision (2026-12-08: "we'll try at the source frame rate for now and I'll
-check it on staging to decide"); built; one frame per field stays open until that check. **Amends**
+check it on staging to decide"; seen on staging the same day: "this looks good enough for release.
+After, we can test at 50 and if it's a good enough improvement offer it as a config value"); built,
+released in v0.8.35 at the source's frame rate. **Amends**
 D344 §1 (what a browser is offered copied) and D392 §3 (the facts a picture's chunks, frame stills
 and scrub-bar pictures are named by): both stand, with the field order added.
 
