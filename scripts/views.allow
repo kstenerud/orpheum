@@ -2,12 +2,7 @@
 # kinds of reach it had when the rule came: <path from web/> | <kinds>. The list only shrinks:
 # move the reach into a behaviour hook, then run `python3 scripts/check_views.py --write`.
 apps/web/src/alphabet-rail.tsx | effect listener page ref
-apps/web/src/app-shell.tsx | effect page
-apps/web/src/app.tsx | effect
-apps/web/src/banner.tsx | page
 apps/web/src/bare-player.tsx | ref
-apps/web/src/browse.tsx | effect listener ref
-apps/web/src/candidate-chooser.tsx | effect
 apps/web/src/cast-dialog.tsx | effect
 apps/web/src/cast-frame.tsx | effect
 apps/web/src/cast-ready.tsx | page
@@ -19,31 +14,19 @@ apps/web/src/castee-session.tsx | effect ref
 apps/web/src/castee-start.tsx | effect timer
 apps/web/src/client-failed.tsx | listener page
 apps/web/src/client-main.tsx | page server timer
-apps/web/src/continue-watching.tsx | effect ref
-apps/web/src/convenience-area.tsx | effect page
-apps/web/src/discovery-gate-message.tsx | effect listener page timer
 apps/web/src/discovery-gate.tsx | effect ref
-apps/web/src/end-of-list.tsx | effect page
 apps/web/src/film-player.tsx | effect listener page ref
 apps/web/src/film-stage.tsx | effect
 apps/web/src/film-volume-slider.tsx | page
 apps/web/src/film-waits.tsx | effect listener ref timer
-apps/web/src/folded-text.tsx | effect page ref
-apps/web/src/full-screen-button.tsx | listener page
 apps/web/src/input-layer.tsx | effect listener page ref timer
-apps/web/src/library-browse.tsx | effect
 apps/web/src/list-box.tsx | effect listener page ref
 apps/web/src/live.tsx | effect listener page ref
 apps/web/src/loader-at-client-origin.tsx | page ref
-apps/web/src/loader-device-code.tsx | effect
 apps/web/src/loader-main.tsx | page
 apps/web/src/main.tsx | page
 apps/web/src/modal-dialog.tsx | effect
 apps/web/src/modal-layer.tsx | effect listener page
-apps/web/src/over-the-picture.tsx | effect ref timer
-apps/web/src/overlay-shield.tsx | effect listener page timer
-apps/web/src/page-controls.tsx | effect listener page ref
-apps/web/src/phone-side-taps.tsx | effect listener ref timer
 apps/web/src/play-castee.tsx | effect ref
 apps/web/src/play-or-send-on.tsx | effect ref
 apps/web/src/play-up.tsx | effect
@@ -53,19 +36,5 @@ apps/web/src/player-controls.tsx | effect listener
 apps/web/src/player-menus.tsx | effect listener page
 apps/web/src/player-overlay.tsx | effect listener page ref timer
 apps/web/src/popover.tsx | effect listener page ref timer
-apps/web/src/poster-card.tsx | effect listener ref
-apps/web/src/poster-row.tsx | effect page
-apps/web/src/poster.tsx | effect listener ref
-apps/web/src/reload-when-outdated.tsx | effect page
 apps/web/src/remote-pad.tsx | effect listener page ref timer
-apps/web/src/reopening-note.tsx | page
-apps/web/src/screen-load.tsx | page
-apps/web/src/scrub-pictures.tsx | effect listener
-apps/web/src/series.tsx | effect page
-apps/web/src/start-refused-shown.tsx | effect listener
-apps/web/src/subtitles.tsx | effect ref
 apps/web/src/timeline.tsx | effect listener ref timer
-apps/web/src/title-head.tsx | effect
-apps/web/src/title.tsx | effect
-apps/web/src/volume-row.tsx | effect listener
-apps/web/src/worker-bypassed-note.tsx | effect listener page
