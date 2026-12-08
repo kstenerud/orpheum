@@ -68,3 +68,15 @@ export function usePrefetchedHostedDetails(): void {
     );
   }, [api, sessionId]);
 }
+
+/**
+ * Reads the session's details again, by onChanged, once the group plays a film they do not name,
+ * isNamedElse: its name and length, which the details carry (TogetherPlays).
+ */
+export function useReadAgainWhenNamedElse(isNamedElse: boolean, onChanged: () => void): void {
+  useEffect(() => {
+    if (isNamedElse) {
+      onChanged(); // its name and length, which the details carry
+    }
+  }, [isNamedElse, onChanged]);
+}

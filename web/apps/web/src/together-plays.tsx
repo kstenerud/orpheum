@@ -3,11 +3,12 @@
 import "./cast-words.ts";
 
 import type { TogetherSnapshot } from "@orpheum/sdk";
-import { useEffect, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { resumes } from "./router.ts";
 import { useCastRequests } from "./cast-requests.ts";
+import { useReadAgainWhenNamedElse } from "./hosted-details.ts";
 import { Link } from "./link.tsx";
 import { useLive } from "./live.tsx";
 import { useRoute } from "./services.tsx";
@@ -31,11 +32,7 @@ export function TogetherPlays(props: {
   const { details, onChanged, session } = props;
   const fileId = session.snapshot?.group?.fileId ?? details.fileId ?? 0;
   const isNamedElse = fileId !== 0 && fileId !== (details.fileId ?? 0);
-  useEffect(() => {
-    if (isNamedElse) {
-      onChanged(); // its name and length, which the details carry
-    }
-  }, [isNamedElse, onChanged]);
+  useReadAgainWhenNamedElse(isNamedElse, onChanged);
   return (
     <section className="together-plays" aria-labelledby="together-plays-heading">
       {fileId === 0 ? (

@@ -7,7 +7,7 @@
  */
 
 import type { components } from "@orpheum/sdk";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { dataOrThrow } from "./problem.ts";
@@ -54,4 +54,43 @@ export function useJoinRequests(): JoinRequests {
     }),
     [api],
   );
+}
+
+/** What the server says of a link before its form shows: whether it admits, or "asking" meanwhile. */
+export type LinkState = "asking" | "admits" | "refused";
+
+/**
+ * Whether the link of secret would admit its holder now, asked before its form shows where it may
+ * (isJoinShown): one refused, as a link used already in another browser, says so in the form's place
+ * rather than once its person filled the form in (the owner, 2026-10-30: "ideally it should tell
+ * them right off the bat"; VQ172(3)). An asking that fails otherwise shows the form, whose Join says
+ * what is wrong. Its answer also tells a page older than the server's client so as the form shows, and
+ * it reloads before its person types (ReloadWhenOutdated), not after the Join, whose tap the reload
+ * loses: an iPhone that opened a new link in a tab of the last build joined, loaded again and asked
+ * to Tap to continue (the owner's test, 2026-10-13, navigation=reload joinedHere=false).
+ */
+export function useLinkState(secret: string, isJoinShown: boolean): LinkState {
+  const { isLinkAdmitting } = useJoinRequests();
+  const [state, setState] = useState<{ readonly secret: string; readonly state: LinkState }>({
+    secret,
+    state: "asking",
+  });
+  useEffect(() => {
+    if (!isJoinShown) {
+      return undefined;
+    }
+    let isCurrent = true;
+    const tell = (told: LinkState): void => {
+      if (isCurrent) {
+        setState({ secret, state: told });
+      }
+    };
+    void isLinkAdmitting(secret).then((isAdmitted) => {
+      tell(isAdmitted ? "admits" : "refused");
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [isLinkAdmitting, secret, isJoinShown]);
+  return state.secret === secret ? state.state : "asking";
 }
