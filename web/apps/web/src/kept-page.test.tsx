@@ -127,7 +127,8 @@ describe("a read shown again as its page shows again (D637)", () => {
     // it something new. The component itself React may call, and then leave what it draws be.
     let draws = 0;
     const Reader = (): JSX.Element => {
-      const [home] = useResource("home", async () => await services.api.GET("/home"));
+      // A key of its own: what it reads is the whole answer, not Home's rows (home-read.ts's key).
+      const [home] = useResource("rows", async () => await services.api.GET("/home"));
       return (
         <Profiler
           id="rows"
