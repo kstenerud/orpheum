@@ -4,16 +4,7 @@ import "./play-words.ts";
 
 import { seekTo } from "@orpheum/player";
 import type { PlaybackReport } from "@orpheum/sdk";
-import {
-  createContext,
-  use,
-  useCallback,
-  useEffect,
-  useState,
-  type Context,
-  type JSX,
-  type RefObject,
-} from "react";
+import { createContext, use, useState, type Context, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ForTestersContext, ForTestersShown } from "./for-testers.tsx";
@@ -44,6 +35,7 @@ import { SessionTalk, useSessionVoice } from "./together-voice.tsx";
 import { useVolumeRow, VolumeRow } from "./volume-row.tsx";
 import type { SubtitleChoice } from "./subtitle-choice.ts";
 import { PlayerTracksContext, type PlayerTracks } from "./player-tracks-context.ts";
+import { useDialogEndedAtFullScreen, useMenuOpenTold, type OpenMenu } from "./player-menu-open.ts";
 
 /**
  * What the page playing gives the overlay's menus beside the film's tracks (PlayerTracksContext):
@@ -80,12 +72,6 @@ export const PlayerMenusContext: Context<PlayerMenusWays | undefined> = createCo
 >(undefined);
 
 /**
- * The menu open now, if one is: 🔈, Subtitles, Sound track, ⁝, or the dialog one opened (Find subtitles,
- * For testers, Report a problem).
- */
-type OpenMenu = "volume" | "subtitles" | "audio" | "more" | "find" | "testers" | "report";
-
-/**
  * The full-screen overlay's menus, in row 2's trailing group before full screen (D407 §1, §8): 🔈,
  * the row of volume sliders, where the overlay shows it (D407 §10, D440 §2); Talk beside it in a
  * Watch Together session, on a device with a microphone (SessionTalk, D440 §3); Subtitles, Off, the film's
@@ -112,9 +98,7 @@ export function PlayerMenus(props: {
   const [open, setOpen] = useState<OpenMenu | undefined>(undefined);
   const { onOpenChange, sound } = props;
   const isOpen = open !== undefined;
-  useEffect(() => {
-    onOpenChange(isOpen);
-  }, [isOpen, onOpenChange]);
+  useMenuOpenTold(isOpen, onOpenChange);
   const endFinding = useDialogEndedAtFullScreen(setOpen);
   const hasTesters = use(ForTestersContext) !== undefined;
   const toldOf =
@@ -364,25 +348,6 @@ function openAfter(
     return menu;
   }
   return now === menu ? undefined : now;
-}
-
-/**
- * Ends the dialog open from a menu (Find subtitles, For testers), as a change of full screen does;
- * returns the way to end it.
- */
-function useDialogEndedAtFullScreen(
-  setOpen: (open: (now: OpenMenu | undefined) => OpenMenu | undefined) => void,
-): () => void {
-  const endFinding = useCallback(() => {
-    setOpen((now) => (now === "find" || now === "testers" ? undefined : now));
-  }, [setOpen]);
-  useEffect(() => {
-    document.addEventListener("fullscreenchange", endFinding);
-    return () => {
-      document.removeEventListener("fullscreenchange", endFinding);
-    };
-  }, [endFinding]);
-  return endFinding;
 }
 
 /**
