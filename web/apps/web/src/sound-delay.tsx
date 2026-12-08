@@ -17,7 +17,10 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 
-import { setMyDeviceSoundOffset } from "./accounts.ts";
+import {
+  useDeviceSoundOffsetKeeping,
+  type DeviceSoundOffset,
+} from "./device-sound-offset-keeping.ts";
 import { latestWrite } from "./latest-write.ts";
 import { Stack } from "./layout.tsx";
 import { problemText } from "./problem.ts";
@@ -371,12 +374,12 @@ function useKeptOnDevice(): {
   readonly keep: (offset: { readonly deviceId: number; readonly ms: number }) => void;
   readonly failure: { readonly cause: unknown } | undefined;
 } {
-  const { api } = useServices();
+  const keepOffset = useDeviceSoundOffsetKeeping();
   const [failure, setFailure] = useState<{ readonly cause: unknown } | undefined>(undefined);
   const [writes] = useState(() =>
-    latestWrite<{ readonly deviceId: number; readonly ms: number }>(
-      async ({ deviceId, ms }) => {
-        await setMyDeviceSoundOffset(api, deviceId, ms);
+    latestWrite<DeviceSoundOffset>(
+      async (offset) => {
+        await keepOffset(offset);
       },
       soundOffsetKeptAfterMs,
       {

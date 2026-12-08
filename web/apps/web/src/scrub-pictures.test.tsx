@@ -6,13 +6,8 @@ import "./i18n.ts";
 import { act, type JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  isEverySheetMade,
-  ScrubPicture,
-  scrubPicturesReadAgainEveryMs,
-  shownPictureWidthPx,
-  useScrubPictures,
-} from "./scrub-pictures.tsx";
+import { ScrubPicture, shownPictureWidthPx, useScrubPictures } from "./scrub-pictures.tsx";
+import { isEverySheetMade, scrubPicturesReadAgainEveryMs } from "./scrub-pictures-read.ts";
 import { mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { forgetEveryAnswer } from "./use-resource.ts";

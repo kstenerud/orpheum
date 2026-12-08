@@ -7,7 +7,7 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CasteePlay } from "./play-castee.tsx";
-import { scrubPicturesReadAgainEveryMs } from "./scrub-pictures.tsx";
+import { scrubPicturesReadAgainEveryMs } from "./scrub-pictures-read.ts";
 import { castingRemote } from "./test-castee.tsx";
 import { buttonNamed, click, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
 
