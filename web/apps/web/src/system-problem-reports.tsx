@@ -8,6 +8,7 @@ import type { TFunction } from "i18next";
 import { useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { selectToCopy } from "./clipboard.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { CopyButton } from "./copy-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
@@ -271,7 +272,9 @@ function DownloadedReport(props: {
         label={t("system.problemReports.copySummary")}
         copiedNote={t("system.problemReports.copied")}
         // Where the clipboard is not, as at a plain-HTTP LAN address, the summary is selected to copy.
-        onRefused={() => summaryRef.current?.select()}
+        onRefused={() => {
+          selectToCopy(summaryRef);
+        }}
       />
     </div>
   );

@@ -10,6 +10,12 @@ export function useDrawnFilmStage(): HTMLElement | null {
   return useSyncExternalStore(watchThePage, drawnStage);
 }
 
+/** The film's stage video is drawn inside; undefined where it has none yet. */
+export function filmsStageAround(video: HTMLVideoElement | null): HTMLElement | undefined {
+  const stage = video?.closest(".film-player__stage");
+  return stage instanceof HTMLElement ? stage : undefined;
+}
+
 /** The film's stage the page draws, or null while it draws none. */
 function drawnStage(): HTMLElement | null {
   return document.querySelector<HTMLElement>(".film-player__stage");

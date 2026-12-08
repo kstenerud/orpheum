@@ -2,20 +2,13 @@
 
 import "./timeline.css";
 
-import {
-  useRef,
-  useState,
-  type CSSProperties,
-  type JSX,
-  type KeyboardEvent,
-  type PointerEvent,
-  type RefObject,
-} from "react";
+import { useRef, type CSSProperties, type JSX, type KeyboardEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { clockText } from "./date-time-text.ts"; // the one way a film's clock is written
 import { fractionAlong, useTouchAnywhere } from "./range-touch.ts";
-import { useStepped, useSteppedElsewhere } from "./timeline-stepped.ts";
+import { useShownPlace, type Place } from "./timeline-shown-place.ts";
+import { useSteppedElsewhere } from "./timeline-stepped.ts";
 import { ScrubPicture, scrubCellAt, shownPictureWidthPx } from "./scrub-pictures.tsx";
 import type { ScrubPictures } from "@orpheum/sdk";
 
@@ -144,45 +137,6 @@ export function Timeline(props: {
       {props.hasTimes === false ? null : <ClockTimes atMs={shownMs} durationMs={durationMs} />}
     </div>
   );
-}
-
-/**
- * The place a timeline shows above itself, if any: a mouse's pointer's, else the marker's while a
- * finger drags or arrows step it where the film has pictures (useStepped).
- */
-function useShownPlace(
-  inputRef: RefObject<HTMLInputElement | null>,
-  shownMs: number,
-  film: { readonly durationMs: number; readonly pictures?: ScrubPictures | undefined },
-): {
-  readonly shownPlace: Place | undefined;
-  readonly stepped: { readonly note: () => void };
-  readonly notePointer: (event: PointerEvent<HTMLInputElement>) => void;
-  readonly setPointed: (place: Place | undefined) => void;
-} {
-  const { durationMs } = film;
-  const stepped = useStepped(inputRef, film.pictures !== undefined && durationMs > 0);
-  const [pointed, setPointed] = useState<Place | undefined>(undefined);
-  const notePointer = (event: PointerEvent<HTMLInputElement>): void => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    setPointed(
-      event.pointerType === "mouse" && durationMs > 0
-        ? { fraction: fractionAlong(event.clientX, rect), widthPx: rect.width }
-        : undefined,
-    );
-  };
-  const shownPlace: Place | undefined =
-    pointed ??
-    (stepped.widthPx === undefined
-      ? undefined
-      : { fraction: Math.min(shownMs / Math.max(durationMs, 1), 1), widthPx: stepped.widthPx });
-  return { shownPlace, stepped, notePointer, setPointed };
-}
-
-/** A place along a timeline shown above it: its fraction of the film, and the slider's width. */
-interface Place {
-  readonly fraction: number;
-  readonly widthPx: number;
 }
 
 /**

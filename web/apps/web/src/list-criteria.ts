@@ -1,9 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
+import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 import { useLatest } from "./latest.ts";
-import { criteriaKey, type ChipsKind, type Genre, type ListCriteria } from "./list-filters.ts";
+import {
+  clearedCriteria,
+  criteriaKey,
+  type ChipsKind,
+  type Genre,
+  type ListCriteria,
+} from "./list-filters.ts";
 
 /**
  * A list's criteria as its Sort and filter pop-up (listing-tools.tsx) changes them: shown at once,
@@ -169,4 +176,15 @@ function useRestedText(shown: ListCriteria, isTyping: boolean): ListCriteria {
     };
   }, [shownKey, isTextAlone, shownRef]);
   return isTextAlone ? listed : shown;
+}
+
+/** Clear's press in the pop-up: every filter cleared (clearedCriteria), its sort kept. */
+export function clearToTheField(
+  criteria: Pick<ShownCriteria, "shown" | "change">,
+  fieldRef: RefObject<HTMLInputElement | null>,
+): void {
+  const { shown, change } = criteria;
+  change(clearedCriteria(shown));
+  // Clear goes as it clears: focus to the field, the pop-up's first control.
+  focusWithTheBrowsersRing(fieldRef.current);
 }

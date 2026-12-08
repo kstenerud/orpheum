@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
 import { focusableSelector } from "./focus-engine.ts";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
@@ -42,6 +42,17 @@ export function useRailFollowsFocus(
 
 /** The attribute giving a blank poster its place in the grid: the place its entry comes to. */
 export const toComePlaceAttribute = "data-to-come";
+
+/** The grid's first blank poster, whose entry comes next after the loaded ones; null while none is drawn. */
+export function useFirstToCome(
+  gridRef: RefObject<HTMLUListElement | null>,
+  loaded: number,
+): () => Element | null {
+  return useCallback(
+    () => gridRef.current?.querySelector(`[${toComePlaceAttribute}="${String(loaded)}"]`) ?? null,
+    [gridRef, loaded],
+  );
+}
 
 /**
  * Keeps focus on the grid's place a blank poster held as its entry comes and the blank goes, which

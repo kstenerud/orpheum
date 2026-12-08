@@ -2,7 +2,7 @@
 
 import "./file-browser.css";
 
-import { useId, useRef, useState, type JSX, type MouseEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DropDown } from "./drop-down.tsx";
@@ -12,6 +12,7 @@ import { useIsFolded } from "./crumbs-folding.ts";
 import { FolderIcon, MachineIcon, VideoFileIcon, WatchedIcon } from "./icons.tsx";
 import { ListOption } from "./list-box.tsx";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
+import { openMoreOf } from "./more-actions-open.ts";
 import { StatusNote, type StatusNoteTold } from "./status-note.tsx";
 
 /** Names in natural order, ignoring case: "Season 2" before "Season 10" (D539 §1). */
@@ -320,16 +321,6 @@ function RowIcon(props: { readonly kind: FileRow["kind"] }): JSX.Element {
     return <MachineIcon />;
   }
   return props.kind === "folder" ? <FolderIcon /> : <VideoFileIcon />;
-}
-
-/** Opens the ⋯ of a row a right click or a long press was on, where it has one. */
-function openMoreOf(event: MouseEvent<HTMLButtonElement>): void {
-  const more =
-    event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(".more-actions__button");
-  if (more !== null && more !== undefined) {
-    event.preventDefault();
-    more.click();
-  }
 }
 
 /** What a row says after its name: its details, how much of it is watched, or that it all is. */

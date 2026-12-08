@@ -23,6 +23,7 @@ import { growsAttribute } from "./focus-engine.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import {
   toComePlaceAttribute,
+  useFirstToCome,
   useFocusedToComeKept,
   useRailFollowsFocus,
 } from "./browse-grid-focus.ts";
@@ -118,10 +119,7 @@ export function PosterGrid(props: {
   );
   const besidePoster = useBesidePoster(gridRef, props.entries, props.toCome ?? 0);
   const loaded = props.entries.length;
-  const firstToCome = useCallback(
-    () => gridRef.current?.querySelector(`[${toComePlaceAttribute}="${String(loaded)}"]`) ?? null,
-    [loaded],
-  );
+  const firstToCome = useFirstToCome(gridRef, loaded);
   useAskedWhenNear(firstToCome, props.onNearEnd ?? doNothing, props.isLoadingMore === true);
   const label = t("common.loading");
   return (

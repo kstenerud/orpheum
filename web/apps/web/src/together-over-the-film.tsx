@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { CornerNotes, useCornerNotes } from "./corner-notes.tsx";
+import { filmsStageAround } from "./drawn-film-stage.ts";
 import { IconButton } from "./icon-button.tsx";
 import { TogetherIcon } from "./icons.tsx";
 import { GrownFromOpener } from "./popover.tsx";
@@ -174,8 +175,8 @@ function TogetherDialogOverTheFilm(props: { readonly onClose: () => void }): JSX
  * screen; where video has no stage yet, where it stands.
  */
 export function onTheFilmsStage(video: HTMLVideoElement | null, node: JSX.Element): JSX.Element {
-  const stage = video?.closest(".film-player__stage");
-  return stage instanceof HTMLElement ? createPortal(node, stage) : node;
+  const stage = filmsStageAround(video);
+  return stage === undefined ? node : createPortal(node, stage);
 }
 
 /**

@@ -8,8 +8,8 @@ import { useTranslation } from "react-i18next";
 import { ButtonByRole } from "./button-by-role.tsx";
 import { SortArrowIcon, SortIcon } from "./icons.tsx";
 import { ListChips } from "./list-chips.tsx";
-import type { ShownCriteria } from "./list-criteria.ts";
-import { clearedCriteria, criteriaSummary, isNarrowed } from "./list-filters.ts";
+import { clearToTheField, type ShownCriteria } from "./list-criteria.ts";
+import { criteriaSummary, isNarrowed } from "./list-filters.ts";
 import { keepsOpenAttribute } from "./popover-closing.ts";
 import { PopoverButton } from "./popover.tsx";
 import { ActionChooser } from "./route-chooser.tsx";
@@ -21,7 +21,6 @@ import {
   sortFieldLabel,
   type SortChoice,
 } from "./sort-choices.ts";
-import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /**
  * A listing page's tools, at the right of its top line beside its name (the owner, 2026-10-30): its
@@ -123,9 +122,7 @@ function CriteriaControls(props: {
         <ButtonByRole
           className="list-criteria__clear"
           onClick={() => {
-            change(clearedCriteria(shown));
-            // Clear goes as it clears: focus to the field, the pop-up's first control.
-            focusWithTheBrowsersRing(fieldRef.current);
+            clearToTheField(props.criteria, fieldRef);
           }}
         >
           {t("criteria.clear")}

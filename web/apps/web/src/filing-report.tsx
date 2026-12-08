@@ -3,6 +3,7 @@
 import { use, useRef, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
+import { selectToCopy } from "./clipboard.ts";
 import { CopyButton } from "./copy-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
 import {
@@ -67,7 +68,9 @@ function ReportText(props: { readonly report: Report }): JSX.Element {
         label={t("filingReport.copy")}
         copiedNote={t("filingReport.copied")}
         // Where the clipboard is not, as at the owner's plain-HTTP LAN address, the text is selected to copy.
-        onRefused={() => textRef.current?.select()}
+        onRefused={() => {
+          selectToCopy(textRef);
+        }}
       />
     </div>
   );
