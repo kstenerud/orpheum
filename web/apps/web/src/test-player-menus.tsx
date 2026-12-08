@@ -17,7 +17,7 @@ import { fire, mount, type Mounted } from "./test-dom.tsx";
 
 import { testServices, withServices } from "./test-services.tsx";
 
-export function subtitleTrack(overrides: Partial<SubtitleTrack>): SubtitleTrack {
+function subtitleTrack(overrides: Partial<SubtitleTrack>): SubtitleTrack {
   return {
     streamId: 5,
     language: "en",
@@ -30,7 +30,7 @@ export function subtitleTrack(overrides: Partial<SubtitleTrack>): SubtitleTrack 
   };
 }
 
-export const audioTracks: readonly AudioTrack[] = [
+const audioTracks: readonly AudioTrack[] = [
   { streamId: 80, audioTrackIndex: 0, language: "en", kind: "plain" },
   { streamId: 81, audioTrackIndex: 1, language: "fr", kind: "plain" },
 ];

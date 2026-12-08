@@ -179,7 +179,7 @@ function shownInPlaceOf(route: Route, state: unknown): Route | undefined {
  * Whether this page was loaded by the browser's Back or Forward: a step to an entry whose page was
  * unloaded since, as by a reload, which no popstate tells (the owner's Fire TV, 2026-10-30).
  */
-export function isLoadedByHistory(): boolean {
+function isLoadedByHistory(): boolean {
   const entries: readonly unknown[] =
     typeof performance.getEntriesByType === "function"
       ? performance.getEntriesByType("navigation")

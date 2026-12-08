@@ -134,7 +134,7 @@ function topListOf(listed: Listed): Route {
 }
 
 /** The crumb of a series' page, shown at a season, the one an episode is in. */
-export function seriesCrumb(seriesId: number, name: string, season?: number): Crumb {
+function seriesCrumb(seriesId: number, name: string, season?: number): Crumb {
   return {
     label: name,
     to:

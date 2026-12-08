@@ -123,11 +123,6 @@ export function ViewerPage(props: {
   );
 }
 
-/** Whether the page is a screen in the shell, whose banner already shows the product's logo. */
-export function useIsInShell(): boolean {
-  return use(InShellContext);
-}
-
 /**
  * Tells the server, once connected, that the page asks for a tap to continue: how the browser came
  * to show it, how long since it loaded, and whether it joined itself. An iPhone that joined by its

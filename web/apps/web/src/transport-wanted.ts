@@ -8,7 +8,11 @@
 
 import { storageThatNeverThrows, type StringStorage } from "./browser-storage.ts";
 
-/** The address parameter that asks for the WebRTC path: `?transport=webrtc`. */
+/**
+ * The address parameter that asks for the WebRTC path: `?transport=webrtc`.
+ *
+ * @public home-imports.test.ts holds it to this one module by its export.
+ */
 export const transportParameter = "transport";
 
 /** What the WebRTC path is called where the console says requests moved to it. */

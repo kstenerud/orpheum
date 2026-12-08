@@ -19,7 +19,7 @@ import { StatusNote } from "./status-note.tsx";
 export type { Place } from "./file-browser.tsx";
 
 /** A repoint's dry run, as the server answers it: what would move, and why it would be refused. */
-export type RepointReport = components["schemas"]["RepointPreviewOutputBody"];
+type RepointReport = components["schemas"]["RepointPreviewOutputBody"];
 
 /**
  * The words for each reason the dry run gives that a repoint is refused (repoint-library.md, "The

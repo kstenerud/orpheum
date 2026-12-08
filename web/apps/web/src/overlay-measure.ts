@@ -12,7 +12,7 @@ import { PlayerTracksContext } from "./player-tracks.tsx";
  * not fit at its width either, keeps the phone's layout and a tablet does not. A justified
  * constant, a layout's breakpoint.
  */
-export const phoneOverlaySidePx = 600;
+const phoneOverlaySidePx = 600;
 
 /**
  * Whether a finger presses on this device: its pointer a finger's, and it no television. A Fire TV's
@@ -28,7 +28,7 @@ function isHeldByAFinger(): boolean {
  * Whether an overlay whose stage is widthPx by heightPx is laid out as a phone's
  * (phoneOverlaySidePx); a stage of no height yet is read by its width alone.
  */
-export function isPhoneLayout(
+function isPhoneLayout(
   widthPx: number,
   heightPx: number,
   isTouch: boolean = isHeldByAFinger(),
@@ -63,7 +63,7 @@ export function captionGapOf(isPhone: boolean): number {
 }
 
 /** The custom property the overlay's measured height sets on its stage, which lifts what lies above it. */
-export const overlayLiftProperty = "--player-overlay-lift";
+const overlayLiftProperty = "--player-overlay-lift";
 
 /**
  * The stage's property holding how far the overlay's top row reaches down from the overlay's top, in

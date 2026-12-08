@@ -271,7 +271,7 @@ function HostLeading(
  * film's sound that no recent tap started, as after the host's page is loaded again, and the film
  * played on for the group with no sound and nothing said why (the owner's test, 2026-10-12).
  */
-export function SoundOn(props: {
+function SoundOn(props: {
   readonly video: HTMLVideoElement | null;
   readonly connection: TogetherConnection | undefined;
 }): JSX.Element | null {

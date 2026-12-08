@@ -217,7 +217,7 @@ function ReportWords(props: {
 }
 
 /** What a report says it suggests: the file's sound, so much later or earlier, for every person. */
-export function suggestionText(t: TFunction, soundOffsetMs: number): string {
+function suggestionText(t: TFunction, soundOffsetMs: number): string {
   if (soundOffsetMs === 0) {
     return t("problemReport.suggestsInStep");
   }

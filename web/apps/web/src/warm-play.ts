@@ -42,7 +42,7 @@ let warming: Promise<void> | undefined = undefined;
  * Fetches and compiles the Play page's code once per page load (load, the Play screen's own import
  * by default); a failure is let go, the Play page asking again as it is shown (screen-load.tsx).
  */
-export function warmPlayOnce(load: () => Promise<unknown> = warmPlayCode): Promise<void> {
+function warmPlayOnce(load: () => Promise<unknown> = warmPlayCode): Promise<void> {
   warming ??= load().then(
     () => undefined,
     () => undefined,

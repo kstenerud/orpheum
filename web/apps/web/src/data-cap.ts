@@ -83,7 +83,7 @@ export interface CoreDataCaps {
 }
 
 /** caps as the core keeps them. */
-export function coreDataCapsOf(caps: CapsByKind): CoreDataCaps {
+function coreDataCapsOf(caps: CapsByKind): CoreDataCaps {
   return {
     ...(caps.wifi === undefined ? {} : { wifiKbps: caps.wifi }),
     ...(caps.mobile === undefined ? {} : { mobileKbps: caps.mobile }),

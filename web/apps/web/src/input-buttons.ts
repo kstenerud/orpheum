@@ -44,13 +44,13 @@ export type OkButton = "bottom" | "right";
  * The keyCodes a platform's Back is sent as, where it reaches a page at all: Android's KEYCODE_BACK
  * (4), webOS's (461), Tizen's (10009) and Backspace (8), which VIDAA and some remotes send.
  */
-export const backKeyCodes: readonly number[] = [4, 8, 461, 10_009];
+const backKeyCodes: readonly number[] = [4, 8, 461, 10_009];
 
 /** The key names a Back is sent as. */
 const backKeys: readonly string[] = ["Backspace", "BrowserBack", "GoBack", "XF86Back"];
 
 /** Whether a key is one of the platforms' Backs. */
-export function isBackKey(key: string, keyCode: number): boolean {
+function isBackKey(key: string, keyCode: number): boolean {
   return backKeys.includes(key) || backKeyCodes.includes(keyCode);
 }
 

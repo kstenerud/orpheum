@@ -41,7 +41,7 @@ export interface Reaches {
 }
 
 /** Tells listener each time the browser comes back online; returns its removal. */
-export function onBrowserOnline(listener: () => void): () => void {
+function onBrowserOnline(listener: () => void): () => void {
   window.addEventListener("online", listener);
   return () => {
     window.removeEventListener("online", listener);

@@ -30,7 +30,7 @@ export interface Opened {
 }
 
 /** The decision opened from at, where its video stood, in place of its resume position. */
-export function openedAt(decision: PlaybackDecision, at: ReopenAt): Opened {
+function openedAt(decision: PlaybackDecision, at: ReopenAt): Opened {
   return {
     decision: { ...decision, resumePositionMs: Math.round(at.positionMs) },
     isStartPaused: at.isPaused,
@@ -56,7 +56,7 @@ export function openedInItsWindow(
  * Where a start is asked: a place, or, a resume, none (the server's answer gives it); paused there or
  * not either way.
  */
-export type AskedAt = Omit<ReopenAt, "positionMs"> & { readonly positionMs?: number | undefined };
+type AskedAt = Omit<ReopenAt, "positionMs"> & { readonly positionMs?: number | undefined };
 
 /**
  * The decision of a start asked at askedAt for cause: in its window where it gave a place
@@ -73,10 +73,6 @@ function openedAsAsked(
   }
   return openedInItsWindow(decision, cause, { ...askedAt, positionMs });
 }
-
-// Why a playback is opened again in place of the film's own picture or sound given up: the
-// player's, whose whenCopyGivenUp tells it.
-export type { CopyGivenUpCause } from "@orpheum/player";
 
 /**
  * How the Play page asks for a playback: why, from where (a resume where askedAt is undefined or

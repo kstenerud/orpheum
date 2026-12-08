@@ -42,7 +42,7 @@ export function useDevicesOpen(
  * and none in the Watch Together session they are in, whose cast would take it from the session (D384
  * §3: the owner's S23, casting to the Mac that hosted the session, ended it, 2026-10-30).
  */
-export function otherDevicesOpen(
+function otherDevicesOpen(
   devices: readonly Device[],
   connectedDeviceIds: readonly number[],
 ): Device[] {

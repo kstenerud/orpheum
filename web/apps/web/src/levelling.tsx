@@ -212,7 +212,7 @@ export function useRaiseLeftToTheLadder(
 }
 
 /** Levelling's switch, held by whoever holds the choice, and the note saying what was done (D226 §5). */
-export function LevellingControl(props: {
+function LevellingControl(props: {
   readonly level: SoundLevel;
   /** How long measuring the sound will take, while it is not measured (useMeasuredLevel). */
   readonly measuring: FileWait | undefined;

@@ -36,7 +36,7 @@ interface LibraryFolder {
 }
 
 /** How far into a video its resume point is, as a whole percent; none where it has none. */
-export function percentWatched(video: FolderVideo): number | undefined {
+function percentWatched(video: FolderVideo): number | undefined {
   const { durationMs, resumePositionMs } = video;
   if (durationMs === undefined || durationMs <= 0 || resumePositionMs === undefined) {
     return undefined;

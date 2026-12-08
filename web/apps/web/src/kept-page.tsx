@@ -46,7 +46,7 @@ function keyOf(route: Route | undefined): string {
  * before it that is kept (keptScreens), or none where Play was opened on or came from a page not
  * kept.
  */
-export function useKeptPage(route: Route): Route | undefined {
+function useKeptPage(route: Route): Route | undefined {
   const [kept, setKept] = useState<Route | undefined>(undefined);
   if (route.screen === "play") {
     return kept;

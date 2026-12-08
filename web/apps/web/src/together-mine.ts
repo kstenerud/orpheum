@@ -57,7 +57,7 @@ export function readHostedElsewhere(): HostedElsewhere | undefined {
 }
 
 /** The session the person hosts on another device, re-rendering as it is learned or goes. */
-export function useHostedElsewhere(): HostedElsewhere | undefined {
+function useHostedElsewhere(): HostedElsewhere | undefined {
   return useSyncExternalStore(subscribeToElsewhere, readHostedElsewhere, readHostedElsewhere);
 }
 

@@ -8,7 +8,7 @@
 import { base64url } from "@orpheum/sdk";
 
 /** One file of the core's client, as its manifest names it (webclient.ManifestFile). */
-export interface ClientFile {
+interface ClientFile {
   readonly path: string;
   readonly size: number;
   readonly sha256: string;

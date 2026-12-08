@@ -130,7 +130,7 @@ export function moveBack(api: Api, receiving: Receiving): void {
  * the person plays (D364 §5), the session going on. A cast that cannot is over, and the receiver goes
  * home (D384 §1).
  */
-export function readyForTheNext(api: Api, receiving: Receiving): void {
+function readyForTheNext(api: Api, receiving: Receiving): void {
   playNothingInCast(api, receiving.cast.castId).catch(() => {
     receiving.onLeave();
   });
@@ -379,7 +379,7 @@ function useToldHowItStarted(started: {
  * That press does nothing else, so OK does not pause the film, nor does a click OK makes after it
  * (samePressWithinMs).
  */
-export function SoundAtAnyPress(props: {
+function SoundAtAnyPress(props: {
   readonly video: HTMLVideoElement | null;
   readonly connection: Pick<TogetherConnection, "note"> | undefined;
 }): JSX.Element | null {

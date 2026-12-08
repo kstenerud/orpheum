@@ -60,7 +60,7 @@ function playOrPause(video: HTMLVideoElement): void {
  * (askedByOf): a television's overlay steps for Left and Right itself, so its seek names the arrow
  * pressed, not a seeking command.
  */
-export function seekBy(video: HTMLVideoElement, direction: -1 | 1, asked: AskedCommand): void {
+function seekBy(video: HTMLVideoElement, direction: -1 | 1, asked: AskedCommand): void {
   const lengthMs = filmLengthMs(video);
   const durationMs = lengthMs > 0 ? lengthMs : Infinity;
   const film = { atMs: video.currentTime * 1000, mostMs: durationMs };

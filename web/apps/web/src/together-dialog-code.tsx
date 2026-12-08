@@ -32,7 +32,7 @@ export function isTogetherDialogLoaded(): boolean {
  * Test-only: gives the dialog a fresh, unloaded wrapper, as resetLazyScreensForTests does the
  * screens (later-screens.tsx). Never called by runtime code.
  */
-export function resetTogetherDialogForTests(): void {
+function resetTogetherDialogForTests(): void {
   togetherDialog = preloadableScreen("together-dialog", loadTogetherDialog);
   TogetherDialog = togetherDialog.component;
 }

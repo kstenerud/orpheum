@@ -36,7 +36,7 @@ interface KeptRows {
 }
 
 /** The rows an answer of Home's draws: each that has something in it, in Home's order. */
-export function rowsShownIn(home: HomeRows): HomeRowKind[] {
+function rowsShownIn(home: HomeRows): HomeRowKind[] {
   const counts: Readonly<Record<HomeRowKind, number>> = {
     continueWatching: home.continueWatching?.length ?? 0,
     nextUp: home.nextUp?.length ?? 0,

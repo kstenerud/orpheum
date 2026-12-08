@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * back, and short enough that they are not left wondering. A fixed choice of how the screen talks,
  * not a setting: it changes no behaviour of the server's.
  */
-export const slowAfterMs = 2000;
+const slowAfterMs = 2000;
 
 /** A request a screen runs, and how it is going: running, or failed with why. */
 export interface RequestState {

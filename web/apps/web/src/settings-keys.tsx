@@ -30,7 +30,7 @@ export function secretDescription(t: TFunction, secret: Secret): string {
 }
 
 /** Whether a secret is set, in words: with its last characters where it has them, an API key's. */
-export function secretState(t: TFunction, secret: Secret): string {
+function secretState(t: TFunction, secret: Secret): string {
   if (!secret.isSet) {
     return t("settings.secretUnset");
   }

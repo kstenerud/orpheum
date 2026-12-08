@@ -60,7 +60,7 @@ const pageFullScreenAttribute = "data-full-screen-is-the-page";
  * its stand-in, play-window-held.tsx) fills it too, the browser having refused full screen, so the
  * stand-in lets go. Returns the stopping, which the stage's page calls as it goes.
  */
-export function keepFillingWhileFullScreen(stage: Element, page: Document): () => void {
+function keepFillingWhileFullScreen(stage: Element, page: Document): () => void {
   stage.setAttribute(pageFullScreenAttribute, "");
   let letGo: (() => void) | undefined;
   const follow = (): void => {

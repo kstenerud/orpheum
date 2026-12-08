@@ -28,7 +28,7 @@ import {
 const dragStepMs = 1000;
 
 /** How long the picture of a place stepped or dragged to stays after the last move. */
-export const steppedPictureMs = 1500;
+const steppedPictureMs = 1500;
 
 /** The event a slider hears when its player stepped its marker by a press made elsewhere. */
 const steppedElsewhereEvent = "orpheum:timeline-stepped";
@@ -200,7 +200,7 @@ function useShownPlace(
 }
 
 /** A place along a timeline shown above it: its fraction of the film, and the slider's width. */
-export interface Place {
+interface Place {
   readonly fraction: number;
   readonly widthPx: number;
 }
@@ -298,7 +298,7 @@ function TimeUnderPointer(props: {
  * slider that the picture passes it, so it stays on the stage at the film's start and end; at the
  * slider's middle where the slider is narrower than the picture.
  */
-export function pictureCentrePx(place: Place, pictureWidthPx: number): number {
+function pictureCentrePx(place: Place, pictureWidthPx: number): number {
   const half = pictureWidthPx / 2;
   if (place.widthPx <= pictureWidthPx) {
     return place.widthPx / 2;

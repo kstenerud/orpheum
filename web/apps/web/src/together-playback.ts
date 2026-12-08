@@ -41,7 +41,7 @@ export function playsAsViewer(credential: string): void {
  * than the core's no viewer cookie reaches the core, and a guest signed in to an account of their own
  * found the film gone (staging, 2026-10-14). Undefined until the page plays as a viewer.
  */
-export function viewerForMedia(): string | undefined {
+function viewerForMedia(): string | undefined {
   return mediaViewer.credential;
 }
 

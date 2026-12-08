@@ -22,7 +22,7 @@ import type { PathMoves } from "./services.tsx";
  * sound and start gate, where its needs are kept (D631 §1), and the page's path moves.
  */
 
-export { hasMedia, positionMs, startStepFields } from "@orpheum/player";
+export { startStepFields } from "@orpheum/player";
 
 /** The web's own contexts for a video's reports, with the page's path moves where it has them. */
 export function pageReportContexts(pathMoves: PathMoves | undefined): ReportContexts {

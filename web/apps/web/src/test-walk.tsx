@@ -122,7 +122,7 @@ const noUpdate: components["schemas"]["UpdateBody"] = { checkedAt: 0, version: "
  * shaped by the SDK's type so the compiler holds it to the real core's: the client settings the walk
  * gives over the defaults, its libraries, and, for an admin, what needs one and the update state.
  */
-export function shellOf(answers: WalkAnswers, isAdmin: boolean): ShellBody {
+function shellOf(answers: WalkAnswers, isAdmin: boolean): ShellBody {
   const listed: unknown = Reflect.get(objectOf(answers["GET /libraries"]), "libraries");
   const shell: ShellBody = {
     clientSettings: { ...clientSettings, ...objectOf(answers["GET /client-settings"]) },
@@ -662,7 +662,7 @@ export const glassTide: Readonly<Record<string, unknown>> = {
 };
 
 /** A films library, as GET /libraries lists it. */
-export function filmsLibrary(id: number, name: string): Record<string, unknown> {
+function filmsLibrary(id: number, name: string): Record<string, unknown> {
   return {
     id,
     name,

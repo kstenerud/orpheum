@@ -135,7 +135,7 @@ export interface Preload {
  * half minute hls.js loads by itself. Three or more chunks of a film's
  * own picture, 12 MB of a film's, held a phone's link after its person had moved on (2026-10-07).
  */
-export const preloadAheadS = 10;
+const preloadAheadS = 10;
 
 /**
  * The browser's key that, set to "1", starts each film on its own picture with no film page preload
@@ -216,7 +216,7 @@ export function preloadOptionsOf(
  * pages drew only once hls.js had loaded and compiled (the web client's architecture audit of
  * 2026-11-10, Playback 2). The Play page's code, hls.js with it, is warmed apart (warm-play.ts).
  */
-export const preloadInHiddenVideo: StartPreload = (offer, positionMs) => {
+const preloadInHiddenVideo: StartPreload = (offer, positionMs) => {
   const video = document.createElement("video");
   video.muted = true;
   video.hidden = true;

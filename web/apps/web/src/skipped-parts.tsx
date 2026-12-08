@@ -24,7 +24,7 @@ import { WarningSign } from "./warning-sign.tsx";
  */
 
 /** A stretch longer than this, in ms, is told over the film too, not only by the sign. */
-export const toldInAPopUpPastMs = 15_000;
+const toldInAPopUpPastMs = 15_000;
 
 /**
  * The stretches the player of videoRef stepped over in this viewing, in the order met: a stretch

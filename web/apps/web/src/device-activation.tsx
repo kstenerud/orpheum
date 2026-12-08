@@ -36,8 +36,8 @@ type Step =
  * not yet connected to take it (D469 §1), and how many times: three minutes in all, as long as the
  * core waits for that cast (live.GuestByCodeWaitsAfter) before removing the device.
  */
-export const castAsksEveryMs = 2000;
-export const castAsksAtMost = 90;
+const castAsksEveryMs = 2000;
+const castAsksAtMost = 90;
 
 /**
  * Casts nothing yet to deviceId, the device chosen to cast to (D469 §1), asking again while its page

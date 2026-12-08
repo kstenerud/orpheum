@@ -15,7 +15,7 @@ import { useTogether } from "./use-together.ts";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /** What a browser answered a request to put the page full screen. */
-export type FullScreenAnswer = "entered" | "refused";
+type FullScreenAnswer = "entered" | "refused";
 
 /**
  * The press that started a cast on a receiver whose page had not been pressed since it loaded (D468
@@ -45,7 +45,7 @@ export function pressOf(event: MouseEvent): Press {
  * not the player's stage, which the Play page has not made yet; the stage fills the page then
  * (cast-receiver.tsx). Undefined where the page is full screen already.
  */
-export function enterFullScreen(page: Document): Promise<FullScreenAnswer> | undefined {
+function enterFullScreen(page: Document): Promise<FullScreenAnswer> | undefined {
   if (page.fullscreenElement instanceof Element) {
     return undefined;
   }

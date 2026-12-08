@@ -473,7 +473,7 @@ function useCastTitle(casts: Resource<readonly Cast[]>, sent: CastOn): TitleBody
 }
 
 /** The item the cast castId plays as fileId (useCastTitle); undefined while read, or where it names none. */
-export function useCastItemId(
+function useCastItemId(
   casts: Resource<readonly Cast[]>,
   castId: number,
   fileId: number,

@@ -28,7 +28,7 @@ import {
 } from "./input-pads.ts";
 
 /** One pad as the poll last read it. */
-export interface PadState {
+interface PadState {
   readonly index: number;
   readonly id: string;
   readonly mapping: string;
@@ -63,7 +63,7 @@ export interface StickPress extends PadOf {
 }
 
 /** A pad with no standard mapping's axis crossing half way, either way. */
-export interface AxisCrossing {
+interface AxisCrossing {
   readonly index: number;
   readonly pad: string;
   readonly axis: number;

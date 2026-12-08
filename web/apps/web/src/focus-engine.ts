@@ -129,7 +129,7 @@ function nearestBy<T>(
  * Where an arrow searches: the region it moves within, and searched, inside region, a scope already
  * searched from the focused element that way and found empty, which an engine may leave out.
  */
-export interface FocusSearch {
+interface FocusSearch {
   readonly region: Element;
   readonly searched?: Element | undefined;
 }
@@ -459,7 +459,7 @@ const pageContentSelector = "main";
  * The scope nearest around element that an arrow searches, inside root: the focus container around
  * it, else the page's content (pageContentSelector); root itself where neither is.
  */
-export function containerAround(element: Element, root: Element): Element {
+function containerAround(element: Element, root: Element): Element {
   const container = element.parentElement?.closest(
     `[${focusContainerAttribute}], ${pageContentSelector}`,
   );

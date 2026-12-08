@@ -108,7 +108,7 @@ export function fieldOf(value: unknown, name: string): unknown {
 }
 
 /** A field of a JSON answer. */
-export async function answerField(
+async function answerField(
   answer: Awaited<ReturnType<APIRequestContext["get"]>>,
   name: string,
 ): Promise<unknown> {

@@ -47,7 +47,7 @@ export type StatusNoteTold =
   | { readonly kind: "success"; readonly text: string };
 
 /** An empty note's next step: a button doing it, or a link to the page where it is done. */
-export type EmptyNext =
+type EmptyNext =
   | { readonly label: string; readonly onPress: () => void }
   | { readonly label: string; readonly to: Route };
 

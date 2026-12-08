@@ -41,7 +41,7 @@ export async function offsetMs(host: Page, guest: Page): Promise<number> {
  * Opens Watch Together's dialog over the host's home page by the tray's sign (D384 §2), which is
  * where its session is started and run.
  */
-export async function openTogether(host: Page): Promise<void> {
+async function openTogether(host: Page): Promise<void> {
   await host.goto(`${serverUrl()}/`);
   await openTogetherHere(host);
 }
@@ -127,7 +127,7 @@ const togetherSign = "Watch Together is on: its controls";
  * its controls, the film filling the window over the page that holds it (D418 §1, D423, D433); a page
  * whose film does not fill it shows the panel where it stands.
  */
-export async function openPanelOverTheFilm(page: Page): Promise<void> {
+async function openPanelOverTheFilm(page: Page): Promise<void> {
   const dialog = page.getByRole("dialog", { name: "Watch Together" });
   if (
     (await dialog.count()) > 0 ||
@@ -157,7 +157,7 @@ export interface VoiceMeasure {
 }
 
 /** Keeps every RTCPeerConnection the page makes, so its statistics can be read. */
-export async function keepPeers(page: Page): Promise<void> {
+async function keepPeers(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const Original = window.RTCPeerConnection;
     const kept: RTCPeerConnection[] = [];
@@ -172,7 +172,7 @@ export async function keepPeers(page: Page): Promise<void> {
 }
 
 /** The page's voice call, measured from its own WebRTC statistics (voiceMeasureOf). */
-export async function measureVoice(page: Page): Promise<VoiceMeasure> {
+async function measureVoice(page: Page): Promise<VoiceMeasure> {
   return voiceMeasureOf(await voiceReports(page));
 }
 
@@ -240,7 +240,7 @@ export function voiceMeasureBetween(
 }
 
 /** A call's measure from its statistics' reports: its audio's, its chosen path's. */
-export function voiceMeasureOf(reports: readonly Record<string, unknown>[]): VoiceMeasure {
+function voiceMeasureOf(reports: readonly Record<string, unknown>[]): VoiceMeasure {
   const number = (report: Record<string, unknown> | undefined, key: string): number => {
     const value = report?.[key];
     return typeof value === "number" ? value : Number.NaN;

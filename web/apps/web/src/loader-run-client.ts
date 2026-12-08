@@ -68,7 +68,7 @@ export interface RunParts {
 }
 
 /** The core's signed manifest, checked by the key whose fingerprint is held, or followed to. */
-export async function checkedManifest(
+async function checkedManifest(
   send: FetchRequest,
   fingerprint: string,
   follow?: KeyFollowing,
@@ -115,7 +115,7 @@ async function checkedPage(send: FetchRequest, manifest: ClientManifest): Promis
  * The client page's styles and scripts: only those its own files hold, under its assets, never an
  * inline script or one from elsewhere.
  */
-export function clientPartsOf(page: Document, clientPage: string): readonly ClientPart[] {
+function clientPartsOf(page: Document, clientPage: string): readonly ClientPart[] {
   // A template's content is inert: nothing in it loads or runs while it is read.
   const inert = page.createElement("template");
   inert.innerHTML = clientPage;

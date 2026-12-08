@@ -73,7 +73,7 @@ export function grantBody(asked: AirPlayGrantAsked): {
  * Asks for the AirPlay grant (D473) asked names, its address resolved on origin, the address the
  * receiver is handed and must reach itself.
  */
-export async function makeAirPlayGrant(
+async function makeAirPlayGrant(
   doing: AirPlayDoing,
   asked: AirPlayGrantAsked,
   origin: string,
@@ -101,7 +101,7 @@ export function grantAt(
 }
 
 /** Revokes the session's AirPlay grants, as Stop does, and says how many were revoked. */
-export async function revokeAirPlayGrants(doing: AirPlayDoing): Promise<number> {
+async function revokeAirPlayGrants(doing: AirPlayDoing): Promise<number> {
   doing.log("revoking the grants (DELETE /airplay/grants)");
   const { revoked } = dataOrThrow(await doing.api.DELETE("/airplay/grants", {}));
   doing.log(`revocation answered: ${String(revoked)} revoked`);
@@ -140,7 +140,7 @@ export async function askAirPlayGrant(
 }
 
 /** Where the film stood as AirPlay ended, in s, and whether it was paused there. */
-export interface AirPlayLeft {
+interface AirPlayLeft {
   readonly positionS: number;
   readonly wasPaused: boolean;
 }

@@ -67,7 +67,7 @@ export const cast = {
 };
 
 /** Item 2, the cast's film, as GET /items/2 has it: the remote's way up leads to its page. */
-export const metropolis = {
+const metropolis = {
   id: 2,
   kind: "film",
   name: "Metropolis",

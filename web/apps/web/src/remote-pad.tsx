@@ -47,10 +47,10 @@ import { isSeekable, TargetTimeline } from "./target-timeline.tsx";
 import { stepSound } from "./volume-step.ts";
 
 /** How long Volume down or up is held before it repeats, in ms (D548 §6). A justified constant. */
-export const heldRepeatsAfterMs = 500;
+const heldRepeatsAfterMs = 500;
 
 /** How often a held Volume down or up repeats, in ms (D548 §6). A justified constant. */
-export const heldRepeatsEveryMs = 300;
+const heldRepeatsEveryMs = 300;
 
 /** What the pad's volume does: a step down or up, and Mute; each shows the volume's Pill. */
 export interface RemoteSoundMoves {

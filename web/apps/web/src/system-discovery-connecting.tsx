@@ -103,7 +103,7 @@ export function useConnecting(
  * Whether what was asked needs no identity confirmed: the discovery the core is enrolled with or
  * suggests ("" asked), or the suggested one typed.
  */
-export function isTheSuggested(asked: Asked): boolean {
+function isTheSuggested(asked: Asked): boolean {
   return (
     asked.issuer === "" ||
     (asked.suggested !== "" && typedName(asked.issuer) === typedName(asked.suggested))

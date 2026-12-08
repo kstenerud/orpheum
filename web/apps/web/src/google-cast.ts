@@ -256,7 +256,7 @@ export async function openGuestReceiverBy(
  * How long a Google Cast device may take, its grant handed, to say it is ready, in milliseconds: the
  * grant's life (D465 §2), after which it could trade it no longer. A justified constant.
  */
-export const guestReadyWithinMs = 60_000;
+const guestReadyWithinMs = 60_000;
 
 /**
  * A Google Cast device that could not take the cast: it said it failed, the Cast session ended, or it
@@ -285,7 +285,7 @@ const receiverStopsWithinMs = 5000;
  * hear the grant: it is stopped and launched once more, so the device loads the page as it is now
  * (the owner, 2026-11-12).
  */
-export async function openGuestReceiver(
+async function openGuestReceiver(
   appId: string,
   ways: GrantHandOver,
 ): Promise<GuestReceiver | undefined> {
@@ -512,7 +512,7 @@ export function linkCastSession(api: Api, channel: CastChannel, castId: number):
  * none: the linked cast said sent and then no longer is over (Stop casting, its receiver's end, the
  * server's), and its Cast session is ended with it.
  */
-export function castSentNow(castId: number | undefined): void {
+function castSentNow(castId: number | undefined): void {
   sentCastId = castId;
   if (linked === undefined) {
     return;

@@ -38,7 +38,7 @@ import { StatusNote } from "./status-note.tsx";
  * module whose load failed with that failure (idiosyncrasies.md), so there the page that follows is
  * what recovers it.
  */
-export const screenRetryMs = 1000;
+const screenRetryMs = 1000;
 
 /** A screen's code that did not load, asked twice: the screen named, and why. */
 export class ScreenCodeNotLoaded extends Error {
@@ -76,7 +76,7 @@ export function pageWorkerOf(page: Window): PageWorker {
  * which showed it for near a minute with nothing told the core's log at all (VQ137, 2026-10-29). A
  * justified constant, not a setting.
  */
-export const screenLoadSlowAfterMs = 3000;
+const screenLoadSlowAfterMs = 3000;
 
 /** One try to load a screen's code: how long it took, and what happened, "ok" or why it failed. */
 interface LoadAttempt {

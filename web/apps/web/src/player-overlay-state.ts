@@ -19,7 +19,7 @@ export type OverlayShown = "hidden" | "convenience" | "scrub" | "paused" | "full
  * What showed the whole overlay: a remote's press, after which it hides on its time whatever has
  * focus; or a pointer, a tap or a computer's key, after which focus inside it holds it too.
  */
-export type ShownBy = "remote" | "pointer";
+type ShownBy = "remote" | "pointer";
 
 export interface OverlayState {
   readonly shown: OverlayShown;
@@ -82,7 +82,7 @@ export const fullShownForMs = 3000;
  * How long the scrub bar alone stays after its seek lands, in ms (the owner's Q1): long enough to
  * read where the film went. A justified constant.
  */
-export const scrubShownForMs = 1500;
+const scrubShownForMs = 1500;
 
 /**
  * How long the volume shows after + or −, in ms: as long as the scrub bar alone after a seek, the

@@ -12,13 +12,13 @@ import { CloseIcon } from "./player-icons.tsx";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /** A banner's tone (D538): information, in the status blue, or a warning, the triangle's yellow. */
-export type BannerTone = "information" | "warning";
+type BannerTone = "information" | "warning";
 
 /**
  * How a banner is put away, its one way (D538): a Dismiss, a quiet "Remind me tomorrow" in its
  * place, or nothing, where it goes by itself as its cause ends.
  */
-export type BannerPutAway =
+type BannerPutAway =
   | { readonly kind: "dismiss"; readonly onDismiss: () => void }
   | { readonly kind: "remind tomorrow"; readonly onRemind: () => void }
   | { readonly kind: "none" };
@@ -37,13 +37,13 @@ export interface BannerNotice {
 }
 
 /** The most banners shown at once (D538); the rest wait until one goes. */
-export const mostBannersShown = 2;
+const mostBannersShown = 2;
 
 /**
  * Which of a page's notices its banners show (D538): warnings first, then information, each kind in
  * the order given, and at most two; the rest wait until one is put away or goes.
  */
-export function bannersShown(notices: readonly BannerNotice[]): readonly BannerNotice[] {
+function bannersShown(notices: readonly BannerNotice[]): readonly BannerNotice[] {
   const warnings = notices.filter((notice) => notice.tone === "warning");
   const information = notices.filter((notice) => notice.tone === "information");
   return [...warnings, ...information].slice(0, mostBannersShown);

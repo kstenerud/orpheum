@@ -16,10 +16,10 @@ import { useResource } from "./use-resource.ts";
 import { focusWithNoRing } from "./focus-navigation.ts";
 
 /** A setting this release does not read, as GET /config/unused lists it. */
-export type UnreadSetting = components["schemas"]["UnusedBody"];
+type UnreadSetting = components["schemas"]["UnusedBody"];
 
 /** The fold's id on Settings' index, which its Needs you line leads to. */
-export const unreadFoldId = "settings-unread";
+const unreadFoldId = "settings-unread";
 
 /** The settings this release does not read, and deleting one, which reads them again. */
 export interface UnreadSettings {

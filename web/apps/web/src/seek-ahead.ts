@@ -25,7 +25,7 @@ import { useLatest } from "./latest.ts";
 export const seekStepMs = 10_000;
 
 /** One stage of a held arrow's speed (heldSeekSpeeds). */
-export interface HeldSeekSpeed {
+interface HeldSeekSpeed {
   /** How long the arrow has been held when the stage starts, in milliseconds. */
   readonly afterMs: number;
   /** The least it moves in a second held, in milliseconds of film. */
@@ -43,7 +43,7 @@ export interface HeldSeekSpeed {
  * episode at 120 s a second; the stages accelerate as a TV player's scrubbing does (the owner,
  * 2026-10-29). Justified constants, the research's own guesses until the lab's timings (§3.1's test).
  */
-export const heldSeekSpeeds: readonly HeldSeekSpeed[] = [
+const heldSeekSpeeds: readonly HeldSeekSpeed[] = [
   { afterMs: 0, msPerS: 20_000, ofLengthPerS: 0.01 },
   { afterMs: 2000, msPerS: 60_000, ofLengthPerS: 0.03 },
   { afterMs: 4000, msPerS: 120_000, ofLengthPerS: 0.08 },

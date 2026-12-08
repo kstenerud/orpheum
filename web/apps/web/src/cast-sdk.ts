@@ -28,11 +28,7 @@ export function at(holder: unknown, ...path: readonly string[]): unknown {
 }
 
 /** Calls holder's method name with args; throws where it has none. */
-export function call(
-  holder: unknown,
-  name: string,
-  ...methodArguments: readonly unknown[]
-): unknown {
+function call(holder: unknown, name: string, ...methodArguments: readonly unknown[]): unknown {
   const method = at(holder, name);
   if (typeof method !== "function") {
     throw new TypeError(`the Cast SDK has no ${name}`);
@@ -46,7 +42,7 @@ export function call(
  * picker, whatever the code (Chrome answers "session_error" to a picker closed having found no
  * device, the owner's 2026-11-18 console; docs/contributors/idiosyncrasies.md).
  */
-export class CastSdkFailure extends Error {
+class CastSdkFailure extends Error {
   readonly code: string;
   readonly isPicked: boolean;
 
@@ -81,25 +77,12 @@ export function isCancelledByThePerson(cause: unknown): boolean {
  * "receiver_unavailable", "session_error"), which a report would show only as "failed", as a
  * CastSdkFailure naming the code.
  */
-export async function answerOf(answer: unknown): Promise<unknown> {
+async function answerOf(answer: unknown): Promise<unknown> {
   try {
     return await answer;
   } catch (cause) {
     throw typeof cause === "string" ? new CastSdkFailure(cause) : cause;
   }
-}
-
-/** Makes an object of the SDK's class at path under the page's globals. */
-export function make(path: readonly string[], ...madeOf: readonly unknown[]): object {
-  const made: unknown = at(globalThis, ...path);
-  if (typeof made !== "function") {
-    throw new TypeError(`the Cast SDK has no ${path.join(".")}`);
-  }
-  const object: unknown = Reflect.construct(made, madeOf);
-  if (typeof object !== "object" || object === null) {
-    throw new TypeError(`the Cast SDK made no ${path.join(".")}`);
-  }
-  return object;
 }
 
 /** The page's one load of the SDK, once begun. */
@@ -142,7 +125,7 @@ async function scriptLoaded(): Promise<boolean> {
 }
 
 /** The page's Cast context. */
-export function castContext(): unknown {
+function castContext(): unknown {
   return call(at(globalThis, "cast", "framework", "CastContext"), "getInstance");
 }
 

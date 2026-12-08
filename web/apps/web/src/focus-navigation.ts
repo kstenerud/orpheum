@@ -97,7 +97,7 @@ export function arrivalIn(root: ParentNode): HTMLElement | undefined {
  * end of a list while its next page comes): while any is drawn in a page, or anything in it is
  * aria-busy or still growing (focus-engine.ts growsAttribute), the page has not drawn what it will.
  */
-export const stillLoadingAttribute = "data-still-loading";
+const stillLoadingAttribute = "data-still-loading";
 
 /** The mark of what says its page is still loading, spread into its JSX. */
 export const stillLoadingMark: { readonly [stillLoadingAttribute]: "" } = {
@@ -123,7 +123,7 @@ export function arrivalOnceDrawn(): HTMLElement | undefined {
  * so Down went past the whole head, on a television scrolling there with focus still on the trail
  * (a walk of staging, 2026-11-28).
  */
-export const beforeArrivalAttribute = "data-focus-before-arrival";
+const beforeArrivalAttribute = "data-focus-before-arrival";
 
 /** The mark of what stands before its page's arrival, spread into its JSX. */
 export const beforeArrivalMark: { readonly [beforeArrivalAttribute]: "" } = {
@@ -659,7 +659,7 @@ function isReadOnTheWay(from: HTMLElement, next: HTMLElement, direction: Directi
  * time while it runs past the box's edge that way, and only then move focus on, so a remote reads it
  * whole: an arrow on text that takes no focus goes to the next control, past what is in between.
  */
-export const readThroughAttribute = "data-focus-read-through";
+const readThroughAttribute = "data-focus-read-through";
 
 /** The mark of a text read through by Up and Down, spread into its JSX. */
 export const readThroughMark: { readonly [readThroughAttribute]: "" } = {

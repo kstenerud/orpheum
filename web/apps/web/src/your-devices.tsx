@@ -22,7 +22,7 @@ import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
  * How many of a person's devices their account shows before "All devices (N)": the five most
  * recently used (ui-audit-2026-11-04.md §3, Your account; one account had 115).
  */
-export const recentDevicesShown = 5;
+const recentDevicesShown = 5;
 
 /**
  * This person's devices (D218 §4, D221): each named, when added and last used, and whether signed

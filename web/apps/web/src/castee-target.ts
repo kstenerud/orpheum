@@ -72,9 +72,7 @@ export function useCasteeTarget(castee: CasteeOf): CasteeTarget {
  * hosts Watch Together and it leads that session instead, it is the one device besides this remote,
  * a panel saying its playback alone (D364 §11).
  */
-export function casteePlaybackIn(
-  snapshot: TogetherSnapshot | undefined,
-): PlaybackReport | undefined {
+function casteePlaybackIn(snapshot: TogetherSnapshot | undefined): PlaybackReport | undefined {
   if (snapshot === undefined) {
     return undefined;
   }

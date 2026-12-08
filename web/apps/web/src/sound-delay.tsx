@@ -28,7 +28,7 @@ import { useServices } from "./services.tsx";
 import { useMe } from "./signed-in-me.ts";
 
 /** How much each press moves the sound, in milliseconds. */
-export const soundOffsetStepMs = 50;
+const soundOffsetStepMs = 50;
 
 /**
  * How long after the last press the device keeps the timing: a run of presses is one write, of
@@ -120,7 +120,7 @@ export function setFileSoundOffsetInThisTab(now: FileOffsetNow): void {
 }
 
 /** Forgets the file's offset this tab set, for a test. */
-export function forgetFileSoundOffsetSetInThisTab(): void {
+function forgetFileSoundOffsetSetInThisTab(): void {
   fileInThisTab.set(undefined);
 }
 

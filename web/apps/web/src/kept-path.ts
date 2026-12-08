@@ -109,7 +109,7 @@ export const betterPathMostMs: number = 10 * 60_000;
  * at each move (the owner's Firefox on staging, 2026-10-20). A reload tries it again; at home the
  * page stays on WebRTC, a direct pair in the house, which counts as home (D300).
  */
-export const failuresBeforeGivingUp = 2;
+const failuresBeforeGivingUp = 2;
 
 /**
  * Tells the core's log how the page chose its path, over send's fetch, with the pairs of transport

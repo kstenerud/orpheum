@@ -689,6 +689,3 @@ export const en: typeof enTogether &
   ...enAttention,
   ...enOwn,
 };
-
-/** The catalogue's shape, which every other language's catalogue must have. */
-export type Catalogue = typeof en;

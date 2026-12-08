@@ -164,6 +164,6 @@ function NewestRow(props: {
  * Where a newest row's See all leads (the owner, 2026-11-04): Films or Series sorted by date added,
  * which runs newest first, the row's own order, past the row's last.
  */
-export function newestListRoute(kind: BrowseKind): Route {
+function newestListRoute(kind: BrowseKind): Route {
   return { screen: kind === "film" ? "films" : "series", sort: "added" };
 }

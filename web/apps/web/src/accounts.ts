@@ -162,7 +162,7 @@ export async function cancelRegistrationLinks(api: Api, userId: number): Promise
 }
 
 /** Signs this device in with a name and password. */
-export async function signIn(
+async function signIn(
   api: Api,
   credentials: { readonly name: string; readonly password: string; readonly device: NewDevice },
   idempotencyKey: string,

@@ -45,7 +45,7 @@ export interface ClientVersions {
 }
 
 /** The versions page runs, as it says. */
-export function clientVersionsOf(page: Window): ClientVersions {
+function clientVersionsOf(page: Window): ClientVersions {
   const loader = loaderOf(page);
   return {
     pageBuild: buildOfPage(page.document),
@@ -178,7 +178,7 @@ function recoverAddressOf(recover: string, base: string): string | undefined {
  * what happened to copy. Refused before it ran, it says the refusal's words in their place, and
  * links to the way to recover it names.
  */
-export function ClientNotStartedPage(props: {
+function ClientNotStartedPage(props: {
   readonly text: string;
   readonly isUnderLoader: boolean;
   readonly reload: () => void;

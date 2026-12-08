@@ -12,8 +12,6 @@ import type { Route } from "./router.ts";
 
 /** What needs an admin, by the page it belongs to and is fixed on (D538 §12). */
 export type AttentionPages = components["schemas"]["AttentionPagesBody"];
-/** One page's items, its problems first. */
-export type AttentionPage = components["schemas"]["AttentionPageBody"];
 /** One thing that needs an admin. */
 export type AttentionItem = components["schemas"]["AttentionItemBody"];
 /** A page things can need an admin on, by the attention API's name for it. */

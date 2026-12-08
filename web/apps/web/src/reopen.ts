@@ -26,7 +26,6 @@ export { mayPass } from "@orpheum/sdk";
 export {
   askUntilAnswered,
   isPlaybackGone,
-  reopenAtMostEveryMs,
   reopenWaitsMs,
   type AskAttempt,
   type AskTiming,
@@ -67,7 +66,7 @@ export function isUnanswered(cause: unknown): boolean {
  * once), so three keep a page waiting two minutes at most before it says it failed, and the second
  * goes on a new connection, the silent or gone one replaced.
  */
-export const unansweredAsksAtMost = 3;
+const unansweredAsksAtMost = 3;
 
 /**
  * What ask answers, asked again at once each time the core answered nothing over WebRTC

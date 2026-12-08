@@ -57,8 +57,6 @@ import type { Pages } from "./use-pages.ts";
 interface InputTold {
   /** Where the page's own Back goes up to where the history has no entry of this app's before. */
   readonly backUpRef: RefObject<Route | undefined>;
-  /** Turns the app's arrow navigation off until the returned function turns it on again. */
-  readonly letBrowserNavigate: () => () => void;
   /** Offers a command as though pressed: the Media Session's seeking. */
   readonly dispatch: (command: Command, source: CommandSource) => boolean;
   /** Where the last command came from, undefined where none has. */
@@ -303,12 +301,11 @@ function startAnnouncer(): { readonly say: (text: string) => void; readonly stop
 function RunningInputLayer(props: { readonly children: ReactNode }): JSX.Element {
   const { navigation } = useServices();
   const backUpRef = useRef<Route | undefined>(undefined);
-  const offCountRef = useRef(0);
   const inputRef = useRef<Input | undefined>(undefined);
   useEffect(() => {
     const started = startInput({
       goBack: () => navigation.back(backUpRef.current),
-      isNavigating: () => offCountRef.current === 0,
+      isNavigating: () => true,
     });
     const announcer = startAnnouncer();
     const stopKeeping = keepFocusOnEntries(navigation, started, announcer.say);
@@ -328,12 +325,6 @@ function RunningInputLayer(props: { readonly children: ReactNode }): JSX.Element
   const told = useMemo<InputTold>(
     () => ({
       backUpRef,
-      letBrowserNavigate: () => {
-        offCountRef.current += 1;
-        return () => {
-          offCountRef.current -= 1;
-        };
-      },
       dispatch: (command, source) => inputRef.current?.dispatch(command, source) ?? false,
       lastSource: () => inputRef.current?.lastSource(),
     }),
@@ -395,15 +386,6 @@ export function useFullScreenLeftAsBack(isOn: boolean): void {
       document.removeEventListener("fullscreenchange", changed);
     };
   }, [told, isOn]);
-}
-
-/** Leaves the arrows to the browser's own navigation while isOn: the device lab's measure of it. */
-export function useBrowsersNavigation(isOn: boolean): void {
-  const told = use(InputContext);
-  useEffect(
-    () => (isOn && told !== undefined ? told.letBrowserNavigate() : undefined),
-    [told, isOn],
-  );
 }
 
 /**

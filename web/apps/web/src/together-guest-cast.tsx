@@ -51,7 +51,7 @@ import { StatusNote } from "./status-note.tsx";
  * D519 §1), for the playback POST /together/playback answered; each ask is one press's, under a key
  * of its own (D244 §4).
  */
-export function membershipAirPlayGrants(credential: string): AirPlayGrants {
+function membershipAirPlayGrants(credential: string): AirPlayGrants {
   return {
     make: async (doing, asked, origin) => {
       doing.log("asking for the guest's grant (POST /together/airplay-grants)");

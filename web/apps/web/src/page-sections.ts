@@ -31,10 +31,6 @@ export const SystemSectionsContext: Context<PageRead<SystemSections> | undefined
 export const UserSectionsContext: Context<PageRead<UserSections> | undefined> = createContext<
   PageRead<UserSections> | undefined
 >(undefined);
-/** The Users page's first read, for its sections. */
-export const UsersSectionsContext: Context<PageRead<UsersSections> | undefined> = createContext<
-  PageRead<UsersSections> | undefined
->(undefined);
 
 /**
  * The page read a page's first read stands for: waited on while it loads; read, with the sections

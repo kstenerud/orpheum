@@ -38,7 +38,7 @@ const codecNames: Readonly<Record<string, string>> = {
 };
 
 /** A codec's name as a person reads it. */
-export function codecName(codec: string): string {
+function codecName(codec: string): string {
   return codecNames[codec] ?? (codec.startsWith("pcm_") ? "PCM" : codec.toUpperCase());
 }
 
@@ -73,7 +73,7 @@ function soundWhat(
 }
 
 /** A picture's line: as it plays, and whether it is the original or transcoded from the file's. */
-export function pictureLine(t: TFunction, picture: PictureTrack, file: FilePicture): string {
+function pictureLine(t: TFunction, picture: PictureTrack, file: FilePicture): string {
   const what = pictureWhat(picture);
   return picture.isOriginal
     ? t("play.tracks.original", { what })
@@ -81,7 +81,7 @@ export function pictureLine(t: TFunction, picture: PictureTrack, file: FilePictu
 }
 
 /** A sound's line: as it plays, and whether it is the original or transcoded from the file's track. */
-export function soundLine(t: TFunction, sound: SoundTrack, file: FileSound | undefined): string {
+function soundLine(t: TFunction, sound: SoundTrack, file: FileSound | undefined): string {
   const what = soundWhat(t, sound);
   if (sound.isOriginal || file === undefined) {
     return t("play.tracks.original", { what });
@@ -110,7 +110,7 @@ export function playingPicture(
  * sounds the picture playing plays of its own where it names them, the top of a ladder its tracks'
  * own copied (D368 §1), else among the playback's.
  */
-export function playingSound(
+function playingSound(
   tracks: Tracks,
   chosen: PlayingSound,
   picture?: PictureTrack,

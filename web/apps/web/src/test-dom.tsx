@@ -59,7 +59,7 @@ export type Answers = Readonly<
 >;
 
 /** An answer chosen by the request's query string. */
-export type AnswerByQuery = (query: URLSearchParams) => Answer | typeof unanswered;
+type AnswerByQuery = (query: URLSearchParams) => Answer | typeof unanswered;
 
 /** An answer that never comes: the request fails as fetch fails when the server cannot be reached. */
 export const unreachable = "unreachable";
@@ -319,19 +319,6 @@ export async function fire(element: Element | null | undefined, event: Event): P
   }
   await act(async () => {
     element.dispatchEvent(event);
-    await settleAnswers();
-  });
-}
-
-/** Chooses value in a select, as a person does, and lets the requests it made answer. */
-export async function choose(select: Element | null | undefined, value: string): Promise<void> {
-  if (!(select instanceof HTMLSelectElement)) {
-    throw new Error("no select to choose in");
-  }
-  await act(async () => {
-    // eslint-disable-next-line no-param-reassign -- choosing is setting the select's value
-    select.value = value;
-    select.dispatchEvent(new Event("change", { bubbles: true }));
     await settleAnswers();
   });
 }

@@ -25,7 +25,7 @@ import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
  * "loading" while, reached, it is yet to show its first picture (useCasteeStanding) or its session
  * holds no place for it; undefined once it plays.
  */
-export type CasteeWait = "connecting" | "loading" | "forOK" | undefined;
+type CasteeWait = "connecting" | "loading" | "forOK" | undefined;
 
 /** How the castee stands in the cast's session (casteeStandingIn, useCasteeStanding). */
 type CasteeStanding = ReturnType<typeof casteeStandingIn>;
@@ -65,7 +65,7 @@ function useCasteeStanding(snapshot: TogetherSnapshot | undefined): CasteeStandi
 }
 
 /** How long a start may go without a picture before the page says the TV is slow to start (D569 §4). */
-export const slowStartMs = 20_000;
+const slowStartMs = 20_000;
 
 /**
  * Where the cast's start stands on this page (D569): "unsaid" until the session shows how the castee
@@ -76,7 +76,7 @@ export const slowStartMs = 20_000;
  * first shows ready starts nothing, and one lost after its start and reached again (D550) is no start: no Cancel, no
  * slow notice. Read from the session (§6), a page opened over a start says the same.
  */
-export type CastStart = "unsaid" | "starting" | "pausedOn" | "on";
+type CastStart = "unsaid" | "starting" | "pausedOn" | "on";
 
 export interface CastStartShown {
   /**

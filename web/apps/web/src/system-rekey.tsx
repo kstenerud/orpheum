@@ -53,7 +53,7 @@ export function ChangeKey(props: { readonly onChanged: () => void }): JSX.Elemen
  * take one, one that refused it, and the discovery's failure otherwise. A failure of this server or
  * the network is problemText's.
  */
-export function rekeyProblemText(t: TFunction, cause: unknown): string {
+function rekeyProblemText(t: TFunction, cause: unknown): string {
   if (!(cause instanceof ApiProblem)) {
     return problemText(t, cause);
   }

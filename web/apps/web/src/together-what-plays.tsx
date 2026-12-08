@@ -34,7 +34,7 @@ export function groupPlaysOf(snapshot: TogetherSnapshot | undefined): GroupPlays
  * guest's way in waits for the group's film on a page of its own (ToTheGroupsFilm). A justified
  * constant.
  */
-export const groupKnownWithinMs = 3000;
+const groupKnownWithinMs = 3000;
 
 /**
  * Asks a signed-in guest's session what it plays; one that has not said within groupKnownWithinMs is

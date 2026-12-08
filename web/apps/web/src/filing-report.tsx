@@ -59,7 +59,7 @@ export function FilingReportButton(props: { readonly itemId: number }): JSX.Elem
 }
 
 /** A report's text, where it is on the server's disk, and a way to copy it. */
-export function ReportText(props: { readonly report: Report }): JSX.Element {
+function ReportText(props: { readonly report: Report }): JSX.Element {
   const { t } = useTranslation();
   const textRef = useRef<HTMLTextAreaElement>(null);
   return (

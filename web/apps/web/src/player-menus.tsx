@@ -545,24 +545,6 @@ function ForTestersDialog(props: { readonly onClose: () => void }): JSX.Element 
   );
 }
 
-/** The button that takes the film back to its start, under the film and in ⁝. */
-export function StartOver(props: {
-  readonly videoRef: RefObject<HTMLVideoElement | null>;
-}): JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <button
-      type="button"
-      className="play__start-over"
-      onClick={() => {
-        startOver(props.videoRef);
-      }}
-    >
-      {t("play.startOver")}
-    </button>
-  );
-}
-
 /** Plays the film from its start. */
 function startOver(videoRef: RefObject<HTMLVideoElement | null>): void {
   const video = videoRef.current;

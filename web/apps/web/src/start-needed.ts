@@ -16,7 +16,7 @@ export const startNeededKey: string = "orpheum.start.neededMs";
  * How many of the device's last starts the kept measure is the larger of (D631 §2): a start slow
  * for a passing reason counts for this many starts at most.
  */
-export const startsMeasuredKept: number = 2;
+const startsMeasuredKept: number = 2;
 
 /** The longest start kept, in ms: a time beyond it, or below 0, is no start's, and is not read. */
 export const longestStartKeptMs: number = 60_000;

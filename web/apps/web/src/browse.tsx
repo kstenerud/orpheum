@@ -332,7 +332,7 @@ function useBesidePoster(
  * poster, and an other video's where it has one; an other video with none is its 16:9 still alone
  * (D495, D496).
  */
-export function isUprightCard(entry: Entry): boolean {
+function isUprightCard(entry: Entry): boolean {
   return !isPictureAlone(entry);
 }
 

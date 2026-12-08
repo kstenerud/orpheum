@@ -35,7 +35,7 @@ import { StatusNote } from "./status-note.tsx";
 export type SubtitleTrack = components["schemas"]["SubtitleTrackBody"];
 
 /** How far one press of the offset buttons moves the subtitles, in milliseconds. */
-export const offsetStepMs = 100;
+const offsetStepMs = 100;
 
 /** Names a track across both kinds: a stream of the file's ("s12"), or one fetched for it ("f3"). */
 export type TrackKey = string;

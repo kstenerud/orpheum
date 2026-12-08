@@ -15,7 +15,7 @@ import { StatusNote, useSaveState } from "./status-note.tsx";
 type Hardware = components["schemas"]["HardwareBody"];
 
 /** The render nodes among a node's GPUs: the cards VAAPI can be named to encode on (D599 §2). */
-export function renderNodesOf(hardware: Hardware): readonly string[] {
+function renderNodesOf(hardware: Hardware): readonly string[] {
   return (hardware.gpus ?? [])
     .map((gpu) => gpu.devicePath)
     .filter((path) => path.startsWith("/dev/dri/renderD"));

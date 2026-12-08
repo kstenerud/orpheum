@@ -122,7 +122,7 @@ function TilesInterest(props: {
  * (said again as the tab shows, D341 §1), the list goes (a kept page under Play too, D637) or the
  * page unloads, the request kept alive past the page. Tiles scrolled to replace those said before.
  */
-export function useTilesInterest(itemIds: readonly number[]): void {
+function useTilesInterest(itemIds: readonly number[]): void {
   const { api } = useServices();
   const everySeconds = useContext(InterestSaidEveryContext);
   const isShown = useShownWithin(hiddenPageKeepsInterestMs);

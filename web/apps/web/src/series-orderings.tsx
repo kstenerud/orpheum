@@ -137,7 +137,7 @@ export function OrderingFetching(props: {
  * An ordering as the choices name it: "Aired", or "DVD Order (DVD) · episodes here: 23", followed by
  * "(no longer listed)" where its provider no longer lists it (episode-orderings.md §6 step 5).
  */
-export function orderingName(t: TFunction, ordering: Ordering): string {
+function orderingName(t: TFunction, ordering: Ordering): string {
   const name = orderingOwnName(t, ordering);
   return ordering.isUnlisted === true ? t("ordering.unlisted", { name }) : name;
 }

@@ -14,7 +14,7 @@ import type { StringStorage } from "./browser-storage.ts";
  * The browser's key: how many tabs showed the hint, or "used" once a long press opened a card's "…".
  * Named in client-keys.ts.
  */
-export const cardMenuHintKey = "orpheum.cardMenu.hint";
+const cardMenuHintKey = "orpheum.cardMenu.hint";
 
 /** The tab's key: that this tab's showing was counted. Named in client-keys.ts. */
 export const cardMenuHintCountedKey = "orpheum.cardMenu.hintCounted";

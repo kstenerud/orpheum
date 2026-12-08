@@ -14,7 +14,7 @@ import { useServices } from "./services.tsx";
 import { useRequest } from "./use-request.ts";
 
 /** A title's watched mark as it stood before a mark by hand, which Undo puts back (D370 §4). */
-export type WatchedState = components["schemas"]["WatchedStateBody"];
+type WatchedState = components["schemas"]["WatchedStateBody"];
 
 /**
  * The check on a row of a list that is not posters, a season's or an episode's (D370 §2): on the
@@ -59,7 +59,7 @@ export type WatchedTarget =
     };
 
 /** Marks target watched, or unwatched, and returns each title's mark as it stood before. */
-export async function markWatched(
+async function markWatched(
   api: Api,
   target: WatchedTarget,
   isWatched: boolean,
@@ -85,7 +85,7 @@ export async function markWatched(
 }
 
 /** Puts marks back as a mark by hand's answer gave them: its Undo. */
-export async function restoreWatched(api: Api, states: readonly WatchedState[]): Promise<void> {
+async function restoreWatched(api: Api, states: readonly WatchedState[]): Promise<void> {
   throwIfRefused(await api.PUT("/me/watched", { body: { states: [...states] } }));
 }
 

@@ -14,7 +14,7 @@ import { CopyButton } from "./copy-button.tsx";
 import { CredentialsForm } from "./credentials-form.tsx";
 
 /** The browser a phone opens links in: Safari on an iPhone or iPad, Chrome on Android. */
-export type OwnBrowser = "safari" | "chrome" | "other";
+type OwnBrowser = "safari" | "chrome" | "other";
 
 /** Where a page runs, as its user agent tells: inside another app or not, and which. */
 export interface BrowserPlace {

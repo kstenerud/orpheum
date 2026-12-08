@@ -42,7 +42,7 @@ const cellClass: Readonly<Record<GridText, string>> = {
 };
 
 /** The list's column template: each column's track, then the aside's where rows have one. */
-export function gridTemplate(texts: readonly GridText[], hasAside: boolean): string {
+function gridTemplate(texts: readonly GridText[], hasAside: boolean): string {
   return [...texts.map((text) => trackOf[text]), ...(hasAside ? ["max-content"] : [])].join(" ");
 }
 

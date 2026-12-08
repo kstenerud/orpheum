@@ -122,14 +122,10 @@ export function merged<T>(pages: readonly ReadPage<T>[], idOf?: (item: T) => unk
  * stays the same however far a person scrolled. Pages scrolled past keep what they had, and are
  * read again once they are in view again.
  */
-export const pagesReadByAPoll = 2;
+const pagesReadByAPoll = 2;
 
 /** Which pages hold the items from first to last, by their place among the pages' items. */
-export function pagesHolding<T>(
-  pages: readonly ReadPage<T>[],
-  first: number,
-  last: number,
-): number[] {
+function pagesHolding<T>(pages: readonly ReadPage<T>[], first: number, last: number): number[] {
   const holding: number[] = [];
   let start = 0;
   pages.forEach((page, index) => {
@@ -322,7 +318,7 @@ function usePagesPolling<T>(
  * page draws it from there at once, its focus put back, while it is read again (D475), as a film's
  * page is (useRemembered).
  */
-export interface RememberedList<T> {
+interface RememberedList<T> {
   readonly in: Remembered<ReadPage<T>[]>;
   readonly key: string;
 }

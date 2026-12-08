@@ -143,7 +143,7 @@ export function padMappingOf(mapping: string): PadMapping {
  * How far an axis must lean past its centre to count: half way, the usual dead zone for a stick
  * used as arrows. A justified constant, the stick's own geometry, not a preference.
  */
-export const axisLeansPast = 0.5;
+const axisLeansPast = 0.5;
 
 /** Where an axis leans: -1 past -axisLeansPast, 1 past axisLeansPast, else 0. */
 export function axisLean(value: number): -1 | 0 | 1 {

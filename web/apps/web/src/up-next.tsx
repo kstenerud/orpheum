@@ -15,13 +15,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import {
-  isNearItsEnd,
-  isPlayableNext,
-  offerState,
-  type Ending,
-  type OfferChoice,
-} from "@orpheum/sdk";
+import { isNearItsEnd, isPlayableNext, type Ending, type OfferChoice } from "@orpheum/sdk";
 
 import { fromTheStart } from "./router.ts";
 import { CasteeUpNext } from "./castee-up-next.tsx";
@@ -59,9 +53,6 @@ import { useOfferChoice } from "./up-next-choice.ts";
 import { parentOf } from "./upward.ts";
 import { useVideoStanding, type StandingTaken, type VideoStanding } from "./video-standing.ts";
 import { watchingOf } from "./watching.ts";
-
-// Up next's choice is the SDK's (D555 §3); the cast's remote reads it from here.
-export { offerState };
 
 // The card and its count are up-next-card.tsx's, which a castee's Up next draws too (castee-up-next.tsx).
 export { UpNextCard, upNextCountdownMs };
@@ -205,7 +196,7 @@ export function useLeavesForThePageAbove(): (() => void) | undefined {
  * On a cast's receiver, a guest receiver among them, next moves the cast on, as its Up next does,
  * and previous moves it back, as its caster's ⏮ does (D471 §1).
  */
-export function useSequenceMoves(offered: UpNextOffered | undefined): SequenceMoves {
+function useSequenceMoves(offered: UpNextOffered | undefined): SequenceMoves {
   const { api, navigation } = useServices();
   const upNext = offered?.upNext?.episode;
   const previous = offered?.previous;

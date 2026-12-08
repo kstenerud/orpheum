@@ -58,7 +58,7 @@ export function SystemNetwork(): JSX.Element | null {
 }
 
 /** The section for state, read: what runs, what fell back, the form, and what takes it. */
-export function SystemNetworkView(props: {
+function SystemNetworkView(props: {
   readonly state: NetworkState;
   readonly onChanged: () => void;
 }): JSX.Element {

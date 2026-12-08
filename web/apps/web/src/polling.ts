@@ -90,7 +90,7 @@ export const backgroundChangeWaits: PollWaits = {
  * The poller of a screen showing what the server changes in the background, a scan,
  * identification, artwork, the jobs (D237 §1).
  */
-export const backgroundChangesPoller: Poller = backingOffPoller(backgroundChangeWaits);
+const backgroundChangesPoller: Poller = backingOffPoller(backgroundChangeWaits);
 
 /**
  * A poller that asks each time the page is shown again (its tab comes back, or its window takes the

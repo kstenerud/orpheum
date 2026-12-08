@@ -16,12 +16,12 @@ import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
 
 /** A subtitle OpenSubtitles can give, unverified, as the server lists it (D224). */
-export type SubtitleCandidate = components["schemas"]["SubtitleCandidateBody"];
+type SubtitleCandidate = components["schemas"]["SubtitleCandidateBody"];
 /** What the server lists when asked for subtitles: the candidates and the downloads left. */
-export type SubtitleOffer = components["schemas"]["SubtitleCandidatesOutputBody"];
+type SubtitleOffer = components["schemas"]["SubtitleCandidatesOutputBody"];
 
 /** The languages a person can ask for, as OpenSubtitles names them (BCP 47). */
-export const searchLanguages: readonly string[] = [
+const searchLanguages: readonly string[] = [
   "ar",
   "cs",
   "da",
@@ -58,11 +58,7 @@ export function startingLanguage(viewerLanguage: string): string {
 }
 
 /** Lists the subtitles that can be fetched for a file in a language. */
-export async function listCandidates(
-  api: Api,
-  fileId: number,
-  language: string,
-): Promise<SubtitleOffer> {
+async function listCandidates(api: Api, fileId: number, language: string): Promise<SubtitleOffer> {
   return dataOrThrow(
     await api.GET("/files/{id}/subtitle-candidates", {
       params: { path: { id: fileId }, query: { language } },
@@ -71,7 +67,7 @@ export async function listCandidates(
 }
 
 /** Fetches a candidate, which spends one of the account's downloads and becomes the file's choice. */
-export async function fetchCandidate(
+async function fetchCandidate(
   api: Api,
   chosen: { readonly fileId: number; readonly providerFileId: number; readonly language: string },
   idempotencyKey: string,
@@ -87,7 +83,7 @@ export async function fetchCandidate(
 }
 
 /** Why a search or fetch failed, in words a person can act on (D224 §4). */
-export function subtitleProblemText(
+function subtitleProblemText(
   t: ReturnType<typeof useTranslation>["t"],
   cause: unknown,
   viewerLanguage: string,

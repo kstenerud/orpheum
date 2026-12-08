@@ -48,10 +48,10 @@ export function isTouchPointer(): boolean {
  * A mouse's pointer, one that hovers and is fine, as the stylesheets' own `(hover: hover)` queries
  * say: a justified constant, a stylesheet's query, as phoneWidthQuery is.
  */
-export const mousePointerQuery = "(hover: hover) and (pointer: fine)";
+const mousePointerQuery = "(hover: hover) and (pointer: fine)";
 
 /** Whether the device's pointer is a mouse's now (mousePointerQuery). */
-export function isMousePointer(): boolean {
+function isMousePointer(): boolean {
   return matches(mousePointerQuery);
 }
 

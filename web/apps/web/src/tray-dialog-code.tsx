@@ -70,7 +70,7 @@ export function useLoadsTrayDialogsAhead(): void {
  * Test-only: gives Cast's dialog a fresh, unloaded wrapper, as resetLazyScreensForTests does the
  * screens (later-screens.tsx). Never called by runtime code.
  */
-export function resetTrayDialogsForTests(): void {
+function resetTrayDialogsForTests(): void {
   castDialog = preloadableScreen("cast-dialog", loadCastDialog);
   CastDialog = castDialog.component;
 }

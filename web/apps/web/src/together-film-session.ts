@@ -35,7 +35,7 @@ import type { PlaybackDecision } from "./watching.ts";
  * §4, §7): a playback the core lost is asked for again (B5); it says its interest (B6); and it lets go of
  * nothing, as before, the group's film the guest's.
  */
-export const guestPageRules: PlaybackRules = {
+const guestPageRules: PlaybackRules = {
   shouldReopenWhenGone: true,
   shouldSendInterest: true,
   shouldLetGoAtEnd: false,

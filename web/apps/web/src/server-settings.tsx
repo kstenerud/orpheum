@@ -360,7 +360,7 @@ export const networkSettingKeys: ReadonlySet<string> = new Set([
 ]);
 
 /** The settings a section's page shows: its own, the important ones or with advanced every one. */
-export function sectionSettings(
+function sectionSettings(
   settings: readonly Setting[],
   section: Section,
   isAdvanced: boolean,

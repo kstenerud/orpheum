@@ -59,7 +59,7 @@ function within(start: number, size: number, span: readonly [number, number]): n
  * The least part of its own height a big screen's list keeps where the room's edge cuts it; one cut
  * shorter is moved instead (the owner, 2026-10-29). A justified constant, the owner's rule.
  */
-export const leastShownPartOfList = 0.5;
+const leastShownPartOfList = 0.5;
 
 /**
  * Where the list goes: its top-left corner, in CSS pixels from the screen's, and the height it is

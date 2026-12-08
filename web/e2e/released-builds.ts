@@ -15,10 +15,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** The environment variable naming the released tags the run tests against, space-separated. */
-export const releasesVariable = "ORPHEUM_CROSS_RELEASES";
+const releasesVariable = "ORPHEUM_CROSS_RELEASES";
 
 /** The environment variable naming the folder the built tags are kept in. */
-export const cacheVariable = "ORPHEUM_CROSS_RELEASE_CACHE";
+const cacheVariable = "ORPHEUM_CROSS_RELEASE_CACHE";
 
 /** A released tag's name, as the project tags a release. */
 const tagPattern = /^v\d+\.\d+\.\d+$/u;
@@ -71,7 +71,7 @@ function isKept(tag: string): boolean {
  * the tag, beside the cache, removed after however the build ends; its dist copied in under another
  * name and renamed into place, so a stopped build leaves nothing that is taken for a client.
  */
-export function buildReleasedClient(tag: string): void {
+function buildReleasedClient(tag: string): void {
   if (isKept(tag)) {
     return;
   }

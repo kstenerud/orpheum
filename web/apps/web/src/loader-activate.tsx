@@ -16,7 +16,7 @@ import type { Household } from "./loader-households.ts";
 import { routeHref, type Scanned } from "./router.ts";
 
 /** The path the loader's QR code link has. */
-export const activatePath = "/activate";
+const activatePath = "/activate";
 
 /** The scanned code the loader's address carries, or undefined when it is no /activate link. */
 export function scannedAt(location: {

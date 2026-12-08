@@ -8,7 +8,7 @@ import { storageThatNeverThrows, type StringStorage } from "./browser-storage.ts
 type UserBody = components["schemas"]["UserBody"];
 
 /** Whose a session is: a person's, or a guest receiver's (D465 §2). */
-export type SessionKind = "person" | "guestReceiver";
+type SessionKind = "person" | "guestReceiver";
 
 /**
  * The session: its token, kept in this browser so a reload stays signed in, and told to every
@@ -91,7 +91,7 @@ export function corePrefix(coreId: string): string {
  * What a sign-in keeps beside its token: the device, its secret, its locator, and who its answer said
  * is signed in (user), which the shell takes in place of its first read (D476).
  */
-export interface KeptWithSession {
+interface KeptWithSession {
   readonly deviceId?: number | undefined;
   readonly deviceSecret?: string | undefined;
   readonly locator?: string | undefined;

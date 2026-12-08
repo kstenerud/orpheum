@@ -100,7 +100,7 @@ const haveFutureData = 3;
  * after a seek to where too little is loaded, or it plays with too little loaded to go on, a stall.
  * A film paused as asked, ended or failed waits for nothing.
  */
-export function isWaitingForData(video: HTMLVideoElement): boolean {
+function isWaitingForData(video: HTMLVideoElement): boolean {
   if (video.error !== null || video.ended) {
     return false;
   }

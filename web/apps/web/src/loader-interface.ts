@@ -41,10 +41,10 @@ export function loaderMajorMeta(): {
 }
 
 /** The kind of path a loader's requests and media go over: a core's name, or WebRTC. */
-export type LoaderPathKind = "direct" | "webrtc";
+type LoaderPathKind = "direct" | "webrtc";
 
 /** The core the loader reached: its id, the fingerprint it holds for it, and the realm, when any. */
-export interface LoadedCore {
+interface LoadedCore {
   readonly coreId: string;
   readonly fingerprint: string;
   readonly realm?: string | undefined;

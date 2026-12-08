@@ -10,7 +10,7 @@ import { Pill } from "./pill.tsx";
 export const cornerNoteShownMs = 5000;
 
 /** The most notes shown there at once; the oldest goes as one more comes. */
-export const mostCornerNotes = 3;
+const mostCornerNotes = 3;
 
 /** One note at the film's bottom-left, its id telling it from another with the same words. */
 export interface CornerNote {

@@ -37,7 +37,7 @@ export function identifyProblemText(t: TFunction, cause: unknown): string {
  * Why looking up or choosing a match failed, as identifyProblemText says, but a pasted link that
  * names no work of the item's kind is said as such, beside the field it was pasted in.
  */
-export function chooserProblemText(t: TFunction, cause: unknown): string {
+function chooserProblemText(t: TFunction, cause: unknown): string {
   const problems =
     cause instanceof ApiProblem ? (cause.withCode("invalidRequest")?.detail?.problems ?? []) : [];
   return problems.some((problem) => problem.location === "body.link")

@@ -67,7 +67,7 @@ export interface PlaybackTarget extends PlayerSource {
 }
 
 /** The device a target plays on: this one ("here"), or the castee it passes the playing to. */
-export type TargetKind = "here" | "castee";
+type TargetKind = "here" | "castee";
 
 /**
  * The choices the menus make (subtitles, sound track, levelling, timing, picture), as each target
@@ -79,7 +79,7 @@ export type TargetKind = "here" | "castee";
 export type TargetChoices = HereChoices | CasteeChoices;
 
 /** The choices over the video on this device: its tracks, read from PlayerTracksContext. */
-export interface HereChoices {
+interface HereChoices {
   readonly kind: "here";
   readonly videoRef: RefObject<HTMLVideoElement | null>;
 }

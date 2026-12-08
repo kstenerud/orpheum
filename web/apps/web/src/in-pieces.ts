@@ -11,7 +11,7 @@ export const pieceBudgetMs = 50;
  * which resumes ahead of other tasks, where the browser has it (Chromium 129, Firefox 142), and a
  * zero timeout where it does not (Safari, Firefox 140; D271's floors).
  */
-export function yieldToMain(): Promise<void> {
+function yieldToMain(): Promise<void> {
   if ("scheduler" in globalThis && "yield" in globalThis.scheduler) {
     return globalThis.scheduler.yield();
   }

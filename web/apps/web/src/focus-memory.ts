@@ -14,7 +14,7 @@ import { focusableSelector, focusContainerAttribute, isFocusTarget } from "./foc
  * search: a page's main content, from which Up to the banner must find the banner's link straight
  * above, not a control at the far side of the page that is nearer up.
  */
-export const focusMemoryAttribute = "data-focus-memory";
+const focusMemoryAttribute = "data-focus-memory";
 
 /** What remembers its last focused element: every focus container, and what is marked to. */
 const rememberingSelector = `[${focusContainerAttribute}], [${focusMemoryAttribute}]`;

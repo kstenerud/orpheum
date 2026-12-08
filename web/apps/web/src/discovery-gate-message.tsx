@@ -80,6 +80,8 @@ function Offline(props: { readonly onRetry: () => void }): JSX.Element {
  * as Offline's (offlineRetryAfterMs); twice as long after each lost try in a row, up to
  * pathLostRetryMostMs. Justified constants: a person watching the page sees it try within seconds,
  * and a page left open on a network that carries nothing tries once a minute.
+ *
+ * @alias offlineRetryAfterMs, the same wait by design: a second name, not a second value.
  */
 export const pathLostRetryFirstMs: 5000 = offlineRetryAfterMs;
 export const pathLostRetryMostMs = 60_000;

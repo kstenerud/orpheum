@@ -15,13 +15,13 @@ import {
 import type { vi as Vi } from "vitest";
 
 /** The client origin the worker serves, as a loader's core's would be (D308). */
-export const origin = "https://abc.client.example";
+const origin = "https://abc.client.example";
 
 /** One cache of the worker's, keyed by path. */
 export type FakeCache = Map<string, Response>;
 
 /** A cache's key as the worker names it: a path, as a request at the worker's own origin names it too. */
-export function keyOf(key: RequestInfo | URL): string {
+function keyOf(key: RequestInfo | URL): string {
   if (typeof key === "string") {
     return key;
   }
@@ -119,7 +119,7 @@ function vi(): typeof Vi {
   return vitest;
 }
 
-export type Listener = (event: unknown) => void;
+type Listener = (event: unknown) => void;
 
 /** The worker, started against a scope of fakes: its listeners, and what each load was answered. */
 export interface Worker {

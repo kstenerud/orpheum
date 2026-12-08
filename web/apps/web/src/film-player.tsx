@@ -124,7 +124,7 @@ export type FilmPiece = ComponentType<FilmParts>;
  * What a page holds around the stage and what it draws under it, given the film's parts and those
  * pieces as children: what the pieces over and under the video read, as a context.
  */
-export type FilmSurround = ComponentType<FilmParts & { readonly children: ReactNode }>;
+type FilmSurround = ComponentType<FilmParts & { readonly children: ReactNode }>;
 
 /**
  * How a page composes the player: whether the video shows its own controls and plays at once, what
@@ -718,7 +718,7 @@ function usePlaybackReads(
  * Measures the link of a video playing a file of fileBitRateKbps as it is, from how fast its buffer
  * grows (D247 §1); none for a file whose bit rate is not known.
  */
-export function useBufferMeter(
+function useBufferMeter(
   videoRef: RefObject<HTMLVideoElement | null>,
   fileBitRateKbps: number,
 ): () => number | undefined {

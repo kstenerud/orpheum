@@ -105,7 +105,7 @@ export function PlayerOverlay(
 }
 
 /** What an overlay gives the rows it draws (OverlayOver): its target, its parts, its offer's state. */
-export interface OverlayGiven {
+interface OverlayGiven {
   readonly source: PlaybackTarget;
   readonly isTv: boolean;
   readonly refs: Pick<OverlayRefs, "playRef" | "scrubRef" | "buttonsRef" | "videoRef">;
@@ -120,7 +120,7 @@ export interface OverlayGiven {
  * (target, a castee's), videoRef holds none, its presses go to the target, and focus leaving what
  * hides goes to its picture.
  */
-export function OverlayOver(props: {
+function OverlayOver(props: {
   /** The video it lies over, whose events and keys it hears; holding none over another target. */
   readonly videoRef: RefObject<HTMLVideoElement | null>;
   /** What focus goes to as the overlay hides: the video, or another target's picture. */
@@ -276,7 +276,7 @@ interface OverlayRefs {
  * (the owner, 2026-11-23: "Let's hide them from the bottom button row in any playback page whenever
  * the top bar is visible").
  */
-export function SignsOverTheFilm(props: {
+function SignsOverTheFilm(props: {
   readonly onOpenChange: (isOpen: boolean) => void;
 }): JSX.Element | null {
   const castSign = use(CastSignOverTheFilmContext);
@@ -352,7 +352,7 @@ const noRefs: Partial<Pick<OverlayRefs, "playRef" | "scrubRef" | "buttonsRef" | 
  * (isOverTheFilm) the scrub bar's arrows are the overlay's commands, on the remote's page the
  * slider's own.
  */
-export function OverlayRowsOf(props: {
+function OverlayRowsOf(props: {
   readonly top: ReactNode;
   readonly source: PlayerSource;
   readonly refs?: Partial<Pick<OverlayRefs, "playRef" | "scrubRef" | "buttonsRef" | "videoRef">>;
@@ -426,7 +426,7 @@ export function useControlsShown(
  * The bar's controls among those the overlay shows, which the bar draws today: the sound is 🔈 among
  * the menus (player-menus.tsx), not the bar's mute and slider.
  */
-export function barControlsOf(shown: readonly OverlayControl[]): PlayerControl[] {
+function barControlsOf(shown: readonly OverlayControl[]): PlayerControl[] {
   const drawn: Partial<Record<OverlayControl, PlayerControl>> = {
     previous: "previous",
     seekBack: "steps",

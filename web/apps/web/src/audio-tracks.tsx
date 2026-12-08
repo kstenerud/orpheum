@@ -175,7 +175,7 @@ export function useAudioChoices(choice: AudioChoice): readonly ActionChoice[] {
  * has two or more: the app's chooser (route-chooser.tsx), which a remote works, where a native select
  * was, which a television's browser does not (the 2026-10-27 widget audit; plans/toolkit.md step 6).
  */
-export function AudioChoiceMenu(props: { readonly choice: AudioChoice }): JSX.Element | null {
+function AudioChoiceMenu(props: { readonly choice: AudioChoice }): JSX.Element | null {
   const { t } = useTranslation();
   const { tracks, problem } = props.choice;
   const options = useAudioChoices(props.choice);

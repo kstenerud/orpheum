@@ -177,7 +177,7 @@ export interface SwitchAsk {
 }
 
 /** The query parameter that asks for the list however many households it holds. */
-export const listParameter = "households";
+const listParameter = "households";
 
 /** The address of the list at loaderOrigin, asked for by the household ask names. */
 export function switchAddress(loaderOrigin: string, ask: SwitchAsk): string {
@@ -221,7 +221,7 @@ function isFromOrigin(referrer: string, origin: string): boolean {
 }
 
 /** The query parameter a client origin names its core by when the discovery no longer finds it. */
-export const goneParameter = "gone";
+const goneParameter = "gone";
 
 /**
  * The address of the list at loaderOrigin, telling it the household of coreId is gone: the
@@ -248,7 +248,7 @@ export function goneFrom(
  * The query parameter a client origin names its core by when its person signed out there, or was
  * signed out, the device removed.
  */
-export const signedOutParameter = "signedout";
+const signedOutParameter = "signedout";
 
 /**
  * The address of the loader's page at loaderOrigin, telling it its person signed out of the household
@@ -264,7 +264,7 @@ export function signedOutAddress(loaderOrigin: string, coreId: string): string {
  * The query parameter beside signedOutParameter that says why: the core refused the key this device
  * remembered for it, so the realm sign-in says the device needs to sign in again.
  */
-export const keyRefusedParameter = "keyrefused";
+const keyRefusedParameter = "keyrefused";
 
 /**
  * The address of the loader's page at loaderOrigin, telling it the household of coreId was signed

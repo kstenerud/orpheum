@@ -87,7 +87,7 @@ export interface FailedPlayback {
  * Why a player tells that its film can be read: it could not be and is back (mediaBack), or a load
  * of it failed for good while the server said it could be (loadFailed).
  */
-export type MediaBackCause = "mediaBack" | "loadFailed";
+type MediaBackCause = "mediaBack" | "loadFailed";
 
 /** Told, with where the video stood, that its film can be read, and why. */
 export type TellMediaBack = (at: ReopenAt, why: MediaBackCause) => void;

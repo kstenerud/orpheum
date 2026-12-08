@@ -45,7 +45,7 @@ type Answer = Parameters<typeof throwIfRefused>[0];
  * §3). While a discovery has claimed the server, the server names it in the discovery's form, which
  * reaches it from anywhere (the discovery protocol's §3.1), and that one is passed on.
  */
-export function togetherUrl(origin: string, issued: Pick<Issued, "secret" | "link">): string {
+function togetherUrl(origin: string, issued: Pick<Issued, "secret" | "link">): string {
   return issued.link ?? `${origin}/together#${issued.secret}`;
 }
 

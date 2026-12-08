@@ -22,7 +22,7 @@ let isReported = false;
 const suspicionListeners = new Set<() => void>();
 
 /** Whether this page's worker is bypassed: one probe at a time, its answer shared by every ask. */
-export function isThisPageWorkerBypassed(): Promise<boolean> {
+function isThisPageWorkerBypassed(): Promise<boolean> {
   probing ??= probeWorker(pageWorkerOf(window), isPageWorkerBypassed).finally(() => {
     probing = undefined;
   });
@@ -40,7 +40,7 @@ export function suspectWorker(): void {
 }
 
 /** Calls listener each time the page's art fails to load, until the returned stop. */
-export function onWorkerSuspected(listener: () => void): () => void {
+function onWorkerSuspected(listener: () => void): () => void {
   suspicionListeners.add(listener);
   return () => {
     suspicionListeners.delete(listener);
