@@ -36,5 +36,3 @@ happy-dom  # a DOM for vitest, so a test can render a screen, click it and read 
 valibot  # checks what arrives over the socket and from storage against a schema, so a malformed message is refused and not read as zero (the owner, 2026-12-08; research/audit-web-2026-12-08.md)
 oxc-transform-react  # React Compiler, through @vitejs/plugin-react's `compiler` option: memoises components at build so no hand-written memo drifts (the owner, 2026-12-08; research/audit-web-2026-12-08.md)
 knip  # finds exports, files and dependencies nothing uses; a dev dependency (the owner, 2026-12-08; research/audit-web-2026-12-08.md)
-size-limit  # the per-page size budget over the built chunks; a dev dependency (the owner, 2026-12-08; research/audit-web-2026-12-08.md)
-@size-limit/file  # size-limit's plain file-size measure, gzipped; no headless browser (the owner, 2026-12-08; research/audit-web-2026-12-08.md)
