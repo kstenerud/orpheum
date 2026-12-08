@@ -53,11 +53,20 @@ export function browserReasonOf(error: unknown): string {
   return message === "" ? name : `${name}: ${message}`;
 }
 
+/** A microphone's sound track: a browser's MediaStreamTrack is one. */
+export interface VoiceTrack {
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- MediaStreamTrack's own name, which this stands in for
+  enabled: boolean;
+  stop(): void;
+}
+
 /**
  * The microphone, open: a browser's MediaStream is one. Its tracks are enabled while it sends,
  * and stopped when voice goes off.
  */
-export type VoiceMicrophone = Pick<MediaStream, "getAudioTracks">;
+export interface VoiceMicrophone {
+  getAudioTracks(): VoiceTrack[];
+}
 
 /** How one call with another device goes: setting up, carrying voice, or given up on by ICE. */
 export type VoiceCallState = "connecting" | "connected" | "failed";
@@ -72,9 +81,9 @@ export interface VoiceCallEvents {
  * One audio call with one other device (a browser's RTCPeerConnection): it hears the other from
  * the start, and sends the microphone only while its person talks (D281 §1, §2).
  */
-export interface VoiceCall {
+export interface VoiceCall<Microphone extends VoiceMicrophone = VoiceMicrophone> {
   /** Sends microphone on the call, or nothing when undefined: the call is not made again. */
-  readonly send: (microphone: VoiceMicrophone | undefined) => void;
+  readonly send: (microphone: Microphone | undefined) => void;
   /** Makes the offer and takes it as its own: the session description to send. */
   readonly offer: () => Promise<string>;
   /** Takes the other's offer and makes the answer: the session description to send back. */
@@ -116,7 +125,7 @@ export interface VoiceDevices<Microphone extends VoiceMicrophone> {
    * (microphoneFailureOf reads it).
    */
   readonly openMicrophone: (processing: MicrophoneProcessing) => Promise<Microphone>;
-  readonly startCall: (setup: VoiceCallSetup<Microphone>) => VoiceCall;
+  readonly startCall: (setup: VoiceCallSetup<Microphone>) => VoiceCall<Microphone>;
   /**
    * Readies the others' voices to play, before any microphone: the page's audio, which plays from
    * its person's next tap where the browser waits for one (D281 §1).
@@ -174,14 +183,14 @@ export function partnersIn(roster: readonly RosterMember[], ownMemberId: number)
 }
 
 /** A call this device keeps with another, and the work done on it, one step after another. */
-export class CallEntry {
+export class CallEntry<Microphone extends VoiceMicrophone = VoiceMicrophone> {
   readonly deviceId: number;
   readonly memberId: number;
   readonly name: string;
   /** Whether this device makes the offer: the lower device id does, so both never offer at once. */
   readonly isOffering: boolean;
   #state: VoiceCallState = "connecting";
-  call: VoiceCall | undefined;
+  call: VoiceCall<Microphone> | undefined;
   isClosed = false;
   /** Whether it answered an offer: another offer after that is a new call, made afresh. */
   hasAnswered = false;

@@ -5,6 +5,8 @@
  * sets and reads them. Not exported by the package (index.ts).
  */
 
+import type { MediaRanges } from "./media-element.ts";
+import type { PageTransition } from "./shown-page.ts";
 import { type GroupView, noRight, startingTuning, type SyncTuning } from "./together.ts";
 import { followGroup as followGroupForGood } from "./together-follow-group.ts";
 import type {
@@ -42,7 +44,7 @@ export function stopEveryFollower(): void {
 
 /** A stand-in document: shown until a test hides it, telling its listeners as it does. */
 export class FakePage {
-  visibilityState: DocumentVisibilityState = "visible";
+  visibilityState: "hidden" | "visible" = "visible";
   readonly #listeners = new Set<() => void>();
 
   addEventListener(_type: "visibilitychange", listener: () => void): void {
@@ -57,7 +59,7 @@ export class FakePage {
     this.show("hidden");
   }
 
-  show(state: DocumentVisibilityState = "visible"): void {
+  show(state: "hidden" | "visible" = "visible"): void {
     this.visibilityState = state;
     for (const listener of this.#listeners) {
       listener();
@@ -67,15 +69,9 @@ export class FakePage {
 
 /** A stand-in window: left and shown again as a test says, telling its listeners as it is. */
 export class FakeLeftPage {
-  readonly #listeners = new Map<
-    string,
-    Set<(event: Pick<PageTransitionEvent, "persisted">) => void>
-  >();
+  readonly #listeners = new Map<string, Set<(event: PageTransition) => void>>();
 
-  addEventListener(
-    type: "pagehide" | "pageshow",
-    listener: (event: Pick<PageTransitionEvent, "persisted">) => void,
-  ): void {
+  addEventListener(type: "pagehide" | "pageshow", listener: (event: PageTransition) => void): void {
     const listeners = this.#listeners.get(type) ?? new Set();
     listeners.add(listener);
     this.#listeners.set(type, listeners);
@@ -83,7 +79,7 @@ export class FakeLeftPage {
 
   removeEventListener(
     type: "pagehide" | "pageshow",
-    listener: (event: Pick<PageTransitionEvent, "persisted">) => void,
+    listener: (event: PageTransition) => void,
   ): void {
     this.#listeners.get(type)?.delete(listener);
   }
@@ -126,7 +122,7 @@ export class FakeMedia {
   /** Each event's listeners, in the order they were added, as an element keeps them. */
   readonly listeners: Map<string, ((event: Event) => void)[]> = new Map();
 
-  get buffered(): Pick<TimeRanges, "length" | "start" | "end"> {
+  get buffered(): MediaRanges {
     const { loaded } = this;
     return {
       length: loaded.length,

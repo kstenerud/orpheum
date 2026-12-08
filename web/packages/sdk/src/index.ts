@@ -37,6 +37,7 @@ export type { ListPage, PageQuery } from "./pages.ts";
 export { playableFormatsFrom } from "./playable-formats.ts";
 export { canFollowAGroup } from "./follow-support.ts";
 export type { GlobalOf } from "./runtime-global.ts";
+export type { MediaElement, MediaRanges } from "./media-element.ts";
 export { megabitsPerSecond, timeLoad } from "./throughput.ts";
 export type { LoadTiming } from "./throughput.ts";
 export { browserFetch, textWhenReady, whenReady } from "./ready.ts";
@@ -297,6 +298,7 @@ export type {
   VoiceCallState,
   VoiceDevices,
   VoiceMicrophone,
+  VoiceTrack,
   VoicePartner,
 } from "./together-voice-call.ts";
 export { isVoiceLive } from "./voice-live.ts";
@@ -437,14 +439,16 @@ export { carrierText, carriesMediaOver, mediaPathNow } from "./media-carrier.ts"
 export { signMediaLoad } from "./media-credentials.ts";
 export { voiceCodecOrder, withOpusSettings } from "./together-voice-codec.ts";
 export {
-  appliedProcessingOf,
-  levelMicrophone,
+  keepLast,
   levelOf,
   loudestSinceTaken,
-  meterMicrophone,
-  mixToMono,
+  nextVoiceLevelling,
+  noiseFloorOf,
+  voiceGainHighestLooks,
+  voiceLevelLookEveryMs,
+  voiceLevellingAtStart,
 } from "./together-voice-level.ts";
-export type { LevelledMicrophone, MicrophoneMeasured } from "./together-voice-level.ts";
+export type { MicrophoneMeasured } from "./together-voice-level.ts";
 export { voiceCallStatsOf } from "./together-voice-stats.ts";
 export type { VoiceCallStats, VoicePlayback } from "./together-voice-stats.ts";
 export type {

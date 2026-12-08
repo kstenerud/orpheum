@@ -26,6 +26,7 @@ import {
   type VoiceCall,
   type VoiceCallSetup,
   type VoiceMicrophone,
+  type VoiceTrack,
 } from "./together-voice-call.ts";
 import type { IceServer } from "./rtc-types.ts";
 
@@ -153,18 +154,18 @@ function fakeCall(setup: VoiceCallSetup<FakeMicrophone>): FakeCall {
 }
 
 type FakeMicrophone = VoiceMicrophone & {
-  readonly track: MediaStreamTrack;
+  readonly track: VoiceTrack;
   readonly isStopped: () => boolean;
 };
 
 function fakeMicrophone(): FakeMicrophone {
   let isStopped = false;
-  const track = {
+  const track: VoiceTrack = {
     enabled: true,
     stop: () => {
       isStopped = true;
     },
-  } as unknown as MediaStreamTrack;
+  };
   return { track, isStopped: () => isStopped, getAudioTracks: () => [track] };
 }
 

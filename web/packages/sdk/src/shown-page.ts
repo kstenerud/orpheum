@@ -1,8 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
 
+/** A page's leaving or showing: persisted when it goes into, or comes back from, the back/forward cache. */
+export interface PageTransition {
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- PageTransitionEvent's own name, which this stands in for
+  readonly persisted: boolean;
+}
+
 /** A page that tells when it is hidden or shown again: a browser's document. */
 export interface ShownPage {
-  readonly visibilityState: DocumentVisibilityState;
+  readonly visibilityState: "hidden" | "visible";
   addEventListener(type: "visibilitychange", listener: () => void): void;
   removeEventListener(type: "visibilitychange", listener: () => void): void;
 }
@@ -102,13 +108,10 @@ export function whenShownOrBack(
  * from that cache).
  */
 export interface LeftPage {
-  addEventListener(
-    type: "pagehide" | "pageshow",
-    listener: (event: Pick<PageTransitionEvent, "persisted">) => void,
-  ): void;
+  addEventListener(type: "pagehide" | "pageshow", listener: (event: PageTransition) => void): void;
   removeEventListener(
     type: "pagehide" | "pageshow",
-    listener: (event: Pick<PageTransitionEvent, "persisted">) => void,
+    listener: (event: PageTransition) => void,
   ): void;
 }
 

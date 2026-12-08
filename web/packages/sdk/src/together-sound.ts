@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { MediaElement } from "./media-element.ts";
+import { runtimeGlobal, runtimeProperty } from "./runtime-global.ts";
 import { healPageAudio } from "./page-audio.ts";
 import type { Press, TogetherConnection } from "./together-connection.ts";
 import type { PlayRefusal } from "./together-notes.ts";
 
 /** The part of a video or audio element playing a film with or without its sound uses. */
 export type SoundedMedia = Pick<
-  HTMLMediaElement,
+  MediaElement,
   "currentTime" | "muted" | "paused" | "ended" | "play" | "dispatchEvent"
 >;
 
@@ -167,8 +169,7 @@ function playMuted(media: SoundedMedia, connection: Pick<TogetherConnection, "no
  * 2026-10-27).
  */
 export function pageActivation(): string | undefined {
-  const activation: unknown =
-    typeof navigator === "undefined" ? undefined : Reflect.get(navigator, "userActivation");
+  const activation = runtimeProperty("navigator", "userActivation");
   if (typeof activation !== "object" || activation === null) {
     return undefined;
   }
@@ -186,13 +187,16 @@ export function pageActivation(): string | undefined {
  * where the page says nothing.
  */
 export function pageAtMove(): string | undefined {
+  const page = runtimeGlobal("document");
+  const hasFocus: unknown =
+    typeof page === "object" && page !== null ? Reflect.get(page, "hasFocus") : undefined;
   const words =
-    typeof document === "undefined"
-      ? []
-      : [
-          `hidden=${String(document.visibilityState === "hidden")}`,
-          `hasFocus=${String(document.hasFocus())}`,
-        ];
+    typeof hasFocus === "function"
+      ? [
+          `hidden=${String(runtimeProperty("document", "visibilityState") === "hidden")}`,
+          `hasFocus=${String(Reflect.apply(hasFocus, page, []))}`,
+        ]
+      : [];
   const activation = pageActivation();
   const all = activation === undefined ? words : [...words, activation];
   return all.length === 0 ? undefined : all.join(" ");
@@ -207,7 +211,7 @@ export function pageAtMove(): string | undefined {
  * owner, 2026-10-13: "If the video hasn't been started yet, voice should still work, and then video
  * as well once it starts"). A video playing is left as it is: its sound is soundOnAtTap's.
  */
-export function readyForSoundAtTap(media: Pick<HTMLMediaElement, "muted" | "paused">): void {
+export function readyForSoundAtTap(media: Pick<MediaElement, "muted" | "paused">): void {
   if (!media.paused) {
     return;
   }
@@ -223,7 +227,7 @@ export function readyForSoundAtTap(media: Pick<HTMLMediaElement, "muted" | "paus
  * state then and soundToldAgainAfterMs later, and by how the person pressed where the page says.
  */
 export function soundOnAtTap(
-  media: SoundedMedia & Pick<HTMLMediaElement, "volume">,
+  media: SoundedMedia & Pick<MediaElement, "volume">,
   connection: Pick<TogetherConnection, "note">,
   by?: Press,
 ): void {
@@ -254,9 +258,8 @@ export function soundOnAtTap(
  * The player's sound as the server's log reads it: whether the element is muted, its volume, whether
  * it is paused, and the browser's audio session where it has one (Safari's navigator.audioSession).
  */
-function soundStateOf(media: Pick<HTMLMediaElement, "muted" | "volume" | "paused">): string {
-  const session: unknown =
-    typeof navigator === "undefined" ? undefined : Reflect.get(navigator, "audioSession");
+function soundStateOf(media: Pick<MediaElement, "muted" | "volume" | "paused">): string {
+  const session = runtimeProperty("navigator", "audioSession");
   const sessionType: unknown =
     typeof session === "object" && session !== null ? Reflect.get(session, "type") : undefined;
   const type = typeof sessionType === "string" ? sessionType : "none";

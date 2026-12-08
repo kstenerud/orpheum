@@ -11,6 +11,7 @@
  * design/research/ios-silent-switch-2026-10-12.md).
  */
 
+import { runtimeProperty } from "./runtime-global.ts";
 import { whenVisibilityChanges, type ShownPage } from "./shown-page.ts";
 
 /** What the page's audio session is told it plays. */
@@ -21,8 +22,7 @@ let intended: PageAudio = "playback";
 
 /** Sets the browser's audio session to type, where it has one; elsewhere nothing. */
 function applyType(type: PageAudio | "ambient"): void {
-  const session: unknown =
-    typeof navigator === "undefined" ? undefined : Reflect.get(navigator, "audioSession");
+  const session = runtimeProperty("navigator", "audioSession");
   if (typeof session === "object" && session !== null) {
     Reflect.set(session, "type", type);
   }

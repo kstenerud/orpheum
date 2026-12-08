@@ -25,16 +25,15 @@ import {
   SwitchableFetch,
   type PeerLike,
 } from "./rtc-transport.ts";
+import { runtimeUserAgent } from "./runtime-global.ts";
 
 /** What the test reads of node:fs: the SDK's own types know no Node, as it runs in a browser. */
 interface FileReading {
   readonly readFileSync: (file: URL, encoding: "utf8") => string;
 }
 
-/**
- * The text message that ends a response its head asked to end in text, as the core writes it: the
- * golden file rtcapi's test checks its End against (rtcapi_test.go).
- */
+// The text message that ends a response its head asked to end in text, as the core writes it: the
+// golden file rtcapi's test checks its End against (rtcapi_test.go).
 const coreEnd = (await vi.importActual<FileReading>("node:fs"))
   .readFileSync(
     new URL("../../../../internal/core/rtcapi/testdata/end.json", import.meta.url),
@@ -135,12 +134,12 @@ describe("the WebRTC transport", () => {
       // empty message (rtcapi's EndHeader; the owner's Chromecast, production, 2026-11-12).
       headers: {
         authorization: ["Bearer t"],
-        "user-agent": [navigator.userAgent],
+        "user-agent": [runtimeUserAgent()],
         "content-length": [String(maxMessageBytes + 10)],
         "x-orpheum-end": ["text"],
       },
     });
-    expect(navigator.userAgent).not.toBe("");
+    expect(runtimeUserAgent()).not.toBe("");
     const sizes = channel.sent.slice(1).map((message) => (message as ArrayBuffer).byteLength);
     expect(sizes).toEqual([maxMessageBytes, 10, 0]);
   });

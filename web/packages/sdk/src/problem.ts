@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { runtimeOrigin } from "./runtime-global.ts";
 import type { components } from "./gen/api.ts";
 import { traceEntriesMost, traceOf, type TraceEntry } from "./trace.ts";
 
@@ -225,7 +226,7 @@ export function recentFailures(): readonly RecentFailure[] {
  * it says neither.
  */
 function withCause(facts: FailureFacts | undefined, cause: unknown): FailureFacts | undefined {
-  const trace = traceOf(cause, typeof location === "undefined" ? "" : location.origin);
+  const trace = traceOf(cause, runtimeOrigin());
   let told = facts;
   if (trace.length > 0) {
     told = { ...told, trace };

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import type { MediaElement } from "./media-element.ts";
 import type { Api } from "./client.ts";
 import { isWaitingToPlay, startGateOf, startGateWaitChangedEvent } from "./start-gate.ts";
 import {
@@ -21,7 +22,7 @@ import {
  * showed ▶, and looked paused). A film whose load failed waits for nothing, whatever its gate
  * still holds: it shows ▶, as before.
  */
-export function isPausedAsAsked(video: HTMLVideoElement): boolean {
+export function isPausedAsAsked(video: MediaElement): boolean {
   return video.paused && !isMeantToPlay(video);
 }
 
@@ -29,7 +30,7 @@ export function isPausedAsAsked(video: HTMLVideoElement): boolean {
  * Whether video's start gate holds a play for it (isWaitingToPlay) that can still
  * come: not once its load failed, which leaves the gate's play pending with nothing to fill its wait.
  */
-export function isMeantToPlay(video: HTMLVideoElement): boolean {
+export function isMeantToPlay(video: MediaElement): boolean {
   return video.error === null && isWaitingToPlay(video);
 }
 
@@ -64,10 +65,10 @@ export interface SaidInterest {
  * as it does, and with every word after while it stands (D532 §1). A pause isNoPersonsPause says
  * is the page's own (the web's press kept for the start) is said of nobody. Returns the stopping.
  */
-export function sayInterestOf(
-  video: HTMLVideoElement,
+export function sayInterestOf<Media extends MediaElement>(
+  video: Media,
   say: (said: SaidInterest) => void,
-  isNoPersonsPause: (video: HTMLVideoElement) => boolean = () => false,
+  isNoPersonsPause: (video: Media) => boolean = () => false,
 ): () => void {
   const at = (): number => Math.round(video.currentTime * 1000);
   // Whether the film is paused, its start gate holding a seek, with the core told it plays.

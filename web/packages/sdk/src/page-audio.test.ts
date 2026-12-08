@@ -29,7 +29,7 @@ afterEach(() => {
 
 /** A page whose visibility a test sets, telling its listeners. */
 class FakePage {
-  visibilityState: DocumentVisibilityState = "visible";
+  visibilityState: "hidden" | "visible" = "visible";
   readonly #listeners = new Set<() => void>();
 
   addEventListener(_type: "visibilitychange", listener: () => void): void {
@@ -40,7 +40,7 @@ class FakePage {
     this.#listeners.delete(listener);
   }
 
-  show(state: DocumentVisibilityState): void {
+  show(state: "hidden" | "visible"): void {
     this.visibilityState = state;
     for (const listener of this.#listeners) {
       listener();

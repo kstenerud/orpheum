@@ -146,7 +146,7 @@ export const callConnectsWithinMs = 15_000;
 class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice {
   readonly #options: TogetherVoiceOptions<Microphone>;
   readonly #listeners = new Set<() => void>();
-  readonly #calls = new Map<number, CallEntry>();
+  readonly #calls = new Map<number, CallEntry<Microphone>>();
   #snapshot = offSnapshot;
   /** Which start is the current one: a microphone that opens after a stop is closed at once. */
   #generation = 0;
@@ -355,7 +355,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
   }
 
   /** Tells the core's log how one call is going, if it is connected. */
-  #reportCall(connection: TogetherConnection, entry: CallEntry): void {
+  #reportCall(connection: TogetherConnection, entry: CallEntry<Microphone>): void {
     const { call } = entry;
     if (call === undefined || entry.isClosed || entry.partner().state !== "connected") {
       return;
@@ -439,10 +439,14 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
    * the lower device id offers. Signalling heard meanwhile waits its turn on it. One not connected
    * within callConnectsWithinMs is failed, and so made again (D281 §6).
    */
-  #startCall(partner: PartnerDevice, afterMs = 0): CallEntry {
-    const entry = new CallEntry(partner, (this.#ownDeviceId ?? 0) < partner.deviceId, () => {
-      this.#setState(entry, "failed");
-    });
+  #startCall(partner: PartnerDevice, afterMs = 0): CallEntry<Microphone> {
+    const entry = new CallEntry<Microphone>(
+      partner,
+      (this.#ownDeviceId ?? 0) < partner.deviceId,
+      () => {
+        this.#setState(entry, "failed");
+      },
+    );
     entry.connectTimer = setTimeout(() => {
       if (entry.partner().state !== "connected") {
         this.#setState(entry, "failed");
@@ -522,7 +526,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
     this.#connection?.note({ kind: "voiceCall", partnerDeviceId, why });
   }
 
-  #send(entry: CallEntry, signal: VoiceSignal): void {
+  #send(entry: CallEntry<Microphone>, signal: VoiceSignal): void {
     if (!entry.isClosed) {
       this.#connection?.sendVoiceSignal(entry.deviceId, signal);
     }
@@ -533,7 +537,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
    * in a row, its microphone sent on the new one as it was (D281 §6, the owner: "auto-reconnect
    * until the user turns off the voice button").
    */
-  #setState(entry: CallEntry, state: VoiceCallState): void {
+  #setState(entry: CallEntry<Microphone>, state: VoiceCallState): void {
     if (entry.isClosed) {
       return;
     }
@@ -560,7 +564,7 @@ class VoiceSession<Microphone extends VoiceMicrophone> implements TogetherVoice 
   }
 
   /** Makes a failed call again, after its wait, in its place; it shows as connecting meanwhile. */
-  #makeAgain(failed: CallEntry): void {
+  #makeAgain(failed: CallEntry<Microphone>): void {
     failed.close();
     if (this.#calls.get(failed.deviceId) !== failed) {
       return; // already replaced, or its device gone

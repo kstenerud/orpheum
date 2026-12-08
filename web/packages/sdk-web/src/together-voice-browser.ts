@@ -1,15 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import {
-  appliedProcessingOf,
-  type LevelledMicrophone,
-  levelMicrophone,
   levelOf as levelOfSamples,
   loudestSinceTaken,
-  meterMicrophone,
   type MicrophoneMeasured,
   type MicrophoneProcessing,
-  mixToMono,
   setPageAudio,
   type VoiceCall,
   type VoiceCallSetup,
@@ -18,10 +13,17 @@ import {
   voiceCallStatsOf,
   voiceCodecOrder,
   type VoiceDevices,
-  type VoiceMicrophone,
   type VoicePlayback,
   withOpusSettings,
 } from "@orpheum/sdk";
+
+import {
+  appliedProcessingOf,
+  type LevelledMicrophone,
+  levelMicrophone,
+  meterMicrophone,
+  mixToMono,
+} from "./voice-web-audio.ts";
 
 /**
  * The microphone as voice asks for it. Echo of the film is kept out by headphones (D63, tier 1),
@@ -339,8 +341,8 @@ async function measureCall(
 /** Sends microphone on sender, raised to a speaking level where the browser's levelling is off; or nothing. */
 function sendOn(
   sender: RTCRtpSender,
-  microphone: VoiceMicrophone | undefined,
-  levelOf: (microphone: VoiceMicrophone) => LevelledMicrophone | undefined,
+  microphone: MediaStream | undefined,
+  levelOf: (microphone: MediaStream) => LevelledMicrophone | undefined,
 ): void {
   const levelled = microphone === undefined ? undefined : levelOf(microphone);
   levelled?.follow(sender);
@@ -352,7 +354,7 @@ function sendOn(
 interface BrowserCallWays {
   readonly context: AudioContext | undefined;
   /** The microphone raised to a speaking level, where the browser's levelling is off. */
-  readonly levelOf: (microphone: VoiceMicrophone) => LevelledMicrophone | undefined;
+  readonly levelOf: (microphone: MediaStream) => LevelledMicrophone | undefined;
   /** The senders of every call, each while it lasts, whose statistics give the level sent. */
   readonly sending: Set<RTCRtpSender>;
   /** The voices waiting for a tap to play. */
@@ -367,11 +369,11 @@ interface BrowserCallWays {
  * matched to it, and a microphone put on it went nowhere (the owner's test, 2026-10-11: an
  * iPhone's voice unheard).
  */
-class BrowserCall implements VoiceCall {
+class BrowserCall implements VoiceCall<MediaStream> {
   readonly #peer: RTCPeerConnection;
   readonly #ways: BrowserCallWays;
   #transceiver: RTCRtpTransceiver | undefined;
-  #microphone: VoiceMicrophone | undefined;
+  #microphone: MediaStream | undefined;
   #gain = 1;
   #played: PlayedVoice | undefined;
 
@@ -445,7 +447,7 @@ class BrowserCall implements VoiceCall {
     this.#played?.setGain(gain);
   };
 
-  readonly send = (microphone: VoiceMicrophone | undefined): void => {
+  readonly send = (microphone: MediaStream | undefined): void => {
     this.#microphone = microphone;
     if (this.#transceiver !== undefined) {
       sendOn(this.#transceiver.sender, microphone, this.#ways.levelOf);
@@ -713,7 +715,7 @@ class BrowserDevices implements BrowserVoiceDevices {
     endCallAudio();
   };
 
-  readonly startCall = (setup: VoiceCallSetup<MediaStream>): VoiceCall =>
+  readonly startCall = (setup: VoiceCallSetup<MediaStream>): VoiceCall<MediaStream> =>
     new BrowserCall(setup, {
       context: this.#context,
       levelOf: (microphone) =>

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { runtimeUserAgent } from "./runtime-global.ts";
 import { apiPrefix } from "./client.ts";
 import type { ChannelLike } from "./rtc-request.ts";
 import type { OpenTogetherSocket } from "./together.ts";
@@ -40,7 +41,7 @@ function upgradeHeadOf(userAgent: string): {
  */
 export function rtcTogetherSocket(
   openChannel: () => ChannelLike,
-  userAgent: string = globalThis.navigator.userAgent,
+  userAgent: string = runtimeUserAgent(),
 ): OpenTogetherSocket {
   return (listeners) => {
     let channel: ChannelLike;

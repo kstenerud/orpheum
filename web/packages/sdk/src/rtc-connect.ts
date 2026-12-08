@@ -6,6 +6,7 @@
  * its answer back; slow ones reported. The requests they carry are rtc-transport.ts.
  */
 
+import { runtimeGlobal, runtimeProperty } from "./runtime-global.ts";
 import { reportFailure } from "./problem.ts";
 import { channelOf, type ChannelLike } from "./rtc-request.ts";
 import {
@@ -162,12 +163,14 @@ export type Signaller = (offer: Description, signal?: AbortSignal) => Promise<De
 
 /** Tells listener each time the browser comes back online, where there is a window; returns the end. */
 function onBrowserOnline(listener: () => void): () => void {
-  if (typeof globalThis.addEventListener !== "function") {
+  const add = runtimeGlobal("addEventListener");
+  const remove = runtimeGlobal("removeEventListener");
+  if (typeof add !== "function" || typeof remove !== "function") {
     return () => undefined;
   }
-  globalThis.addEventListener("online", listener);
+  Reflect.apply(add, globalThis, ["online", listener]);
   return () => {
-    globalThis.removeEventListener("online", listener);
+    Reflect.apply(remove, globalThis, ["online", listener]);
   };
 }
 
@@ -188,10 +191,7 @@ export interface ChangingNetwork {
  * does; Firefox and Safari do not.
  */
 function browserNetwork(): ChangingNetwork | undefined {
-  if (typeof navigator === "undefined") {
-    return undefined;
-  }
-  const connection: unknown = Reflect.get(navigator, "connection");
+  const connection = runtimeProperty("navigator", "connection");
   return isChangingNetwork(connection) ? connection : undefined;
 }
 

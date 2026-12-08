@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { runtimeUserAgent } from "./runtime-global.ts";
 import type { DataChannelState, RtcDataChannel } from "./rtc-types.ts";
 
 /**
@@ -122,7 +123,7 @@ export function channelOf(channel: RtcDataChannel): ChannelLike {
  */
 async function requestMessages(
   request: Request,
-  userAgent: string = globalThis.navigator.userAgent,
+  userAgent: string = runtimeUserAgent(),
 ): Promise<(string | ArrayBuffer)[]> {
   const body = request.body === null ? undefined : await request.arrayBuffer();
   const url = new URL(request.url);

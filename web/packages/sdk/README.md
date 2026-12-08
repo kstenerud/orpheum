@@ -9,9 +9,14 @@ session over the session WebSocket (cut-a §5.1), and a player following its gro
 It checks the core's Ed25519 signatures in any browser, an old Chromecast's included
 (`src/ed25519.ts`).
 
-It also holds what a browser decodes and which APIs it has (`src/device-report.ts`, which the
-device lab reported until it went, D555 §12) and a WebRTC call of a page with itself
-(`src/rtc-loopback.ts`); neither talks to a server.
+It is the one implementation every client shares, the web client's and a React Native client's
+alike, so it names no DOM type and constructs no browser object. What only a browser has reaches
+it through ports its callers hand in (`NewPeer` for a WebRTC peer connection, the `page` a
+connection follows, a `MediaElement` and a `VoiceMicrophone`), implemented by
+[`@orpheum/sdk-web`](../sdk-web/README.md), or as an optional global it reads through
+`runtimeGlobal` (`src/runtime-global.ts`: a tab's session storage, `navigator`'s facts). What
+remains is the runtime every client has: `fetch` and its types, `URL`, `crypto.subtle`, timers,
+events, streams and `WebSocket`.
 
 ## Invariants
 
@@ -25,6 +30,11 @@ device lab reported until it went, D555 §12) and a WebRTC call of a page with i
   `apps/web/src/interest.test.ts`, `apps/web/src/reopen.test.ts`,
   `apps/cast-receiver/src/device-answers.test.ts`.
 
+- **Names no DOM type and imports nothing browser-only**: the browser's adapters live in
+  `@orpheum/sdk-web`, which imports the SDK and is never imported by it (`sdk-not-to-sdk-web`,
+  `web/.dependency-cruiser.cjs`). The SDK's own shapes stand in for the browser's objects
+  (`src/rtc-types.ts`, `src/media-element.ts`, `src/shown-page.ts`, `StringStorage`), which the
+  browser's satisfy as they are; `npx tsc -b` checks that where the web client hands them in.
 - **No React, React DOM or player import.** `sdk-not-to-react-or-player`
   (`web/.dependency-cruiser.cjs`) and `no-restricted-imports` for `packages/sdk/**`
   (`web/eslint.config.js`).

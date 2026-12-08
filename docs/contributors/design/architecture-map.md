@@ -168,7 +168,7 @@ is the evidence. The first column names each package by its path; the check read
 | Package / module | Resp. | Notes |
 | --- | --- | --- |
 | `web/packages/sdk` | R9 (client API access) | Also the client's sensing (playable-formats.ts), which is the client-side analogue of "nodes sense, the core decides"; and Watch Together's client (together*.ts: the connection, following the group, voice), a second responsibility the M4 audit flags for a package of its own |
-| `web/packages/sdk-web` | R9 (client API access): the browser's adapters for the SDK's ports | Empty until the SDK's browser-only files move into it (audit-shared-clients-2026-12-08.md §5 step 1); `@orpheum/sdk` then compiles with no DOM. |
+| `web/packages/sdk-web` | R9 (client API access): the browser's adapters for the SDK's ports | Holds the SDK's browser-only files and the browser's side of its ports (`NewPeer`, the page, Web Audio, the service worker; audit-shared-clients-2026-12-08.md §5 step 1), so `@orpheum/sdk` names no DOM type. |
 | `web/packages/player` | R4 (client end of streaming: hls.ts, chunked.ts, link.ts, stalls.ts, step-up.ts, subtitles.ts, gain.ts) | R6b capture: report.ts. Its `PlayReport` was a hand copy of the generated `ReportInputBody` until 2026-09-30, and is now derived from it (F10) |
 | `web/apps/web` | R9 | — |
 | `web/apps/cast-receiver` | R9 | — |

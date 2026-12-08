@@ -10,3 +10,8 @@ the same ports (docs/contributors/design/research/audit-shared-clients-2026-12-0
 - It imports `@orpheum/sdk` and nothing else of ours; `@orpheum/sdk` never imports it
   (`sdk-not-to-sdk-web`, `.dependency-cruiser.cjs`).
 - It is free of React, as the SDK is (`sdk-not-to-react-or-player`).
+- It implements the SDK's ports for a browser and holds what only a browser does: the WebRTC peer
+  connection (`newBrowserPeer`) and the page (`browserPage`, `src/browser-peer.ts`), Web Audio's
+  levelling and meter of a microphone (`src/voice-web-audio.ts`), a voice call's browser side
+  (`src/together-voice-browser.ts`), the device report and loopback, the service worker's control,
+  and the page's freezes. Each name has one home: it re-exports nothing of the SDK's.

@@ -86,3 +86,10 @@ export type {
 } from "./main-thread-freezes.ts";
 export { browserPlayableFormats } from "./browser-playable-formats.ts";
 export { browserPage, newBrowserPeer } from "./browser-peer.ts";
+export {
+  appliedProcessingOf,
+  levelMicrophone,
+  meterMicrophone,
+  mixToMono,
+} from "./voice-web-audio.ts";
+export type { LevelledMicrophone } from "./voice-web-audio.ts";

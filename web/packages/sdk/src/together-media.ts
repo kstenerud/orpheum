@@ -5,6 +5,7 @@
  * loaded, and whether that is enough to play on.
  */
 
+import type { MediaElement } from "./media-element.ts";
 import type { SyncTuning } from "./together.ts";
 
 /**
@@ -19,7 +20,7 @@ export const refillAheadMs = 10_000;
 
 /** The part of a video or audio element that following a group uses. */
 export type FollowedMedia = Pick<
-  HTMLMediaElement,
+  MediaElement,
   | "currentTime"
   | "muted"
   | "autoplay"

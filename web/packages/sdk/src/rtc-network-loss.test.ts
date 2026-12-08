@@ -538,15 +538,15 @@ describe("a transport whose page is hidden (D482)", () => {
   /** A page the test hides and shows, telling its visibilitychange listeners. */
   function testPage(): {
     readonly page: {
-      visibilityState: DocumentVisibilityState;
+      visibilityState: "hidden" | "visible";
       addEventListener: (type: "visibilitychange", listener: () => void) => void;
       removeEventListener: (type: "visibilitychange", listener: () => void) => void;
     };
-    readonly turn: (to: DocumentVisibilityState) => void;
+    readonly turn: (to: "hidden" | "visible") => void;
   } {
     const listeners = new Set<() => void>();
     const page = {
-      visibilityState: "visible" as DocumentVisibilityState,
+      visibilityState: "visible" as "hidden" | "visible",
       addEventListener: (_type: "visibilitychange", listener: () => void) => {
         listeners.add(listener);
       },

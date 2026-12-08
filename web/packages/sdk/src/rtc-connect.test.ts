@@ -140,7 +140,7 @@ class FakeGatheringPeer implements GatheringPeer {
     }
   }
 
-  find(type: RTCIceCandidateType): void {
+  find(type: string): void {
     const event = { candidate: { type } } as unknown as IceCandidateEvent;
     this.#onCandidate.forEach((listener) => {
       listener(event);
@@ -376,13 +376,13 @@ describe("onWayBack", () => {
   it("tells each time the page is shown again, never as it is hidden, until stopped (the owner's phone, 2026-11-14)", () => {
     const listeners = new Set<() => void>();
     const page = {
-      visibilityState: "hidden" as DocumentVisibilityState,
+      visibilityState: "hidden" as "hidden" | "visible",
       addEventListener: (_type: "visibilitychange", listener: () => void) =>
         listeners.add(listener),
       removeEventListener: (_type: "visibilitychange", listener: () => void) =>
         listeners.delete(listener),
     };
-    const turn = (to: DocumentVisibilityState): void => {
+    const turn = (to: "hidden" | "visible"): void => {
       page.visibilityState = to;
       for (const listener of listeners) {
         listener();

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import type { MediaElement } from "./media-element.ts";
 
 /**
  * A chunked player's word ahead of time that it will step down for its buffer's memory (D532 §1):
@@ -24,7 +25,7 @@ export const playerForesawStepDownEvent = "orpheumplayerforesawstepdown";
 
 /** Tells video each step-down its player foresees, and when it foresees none (playerForesawStepDownEvent). */
 export function stepDownForeseer(
-  video: Pick<HTMLVideoElement, "dispatchEvent">,
+  video: Pick<MediaElement, "dispatchEvent">,
 ): (step: ForeseenStepDown | undefined) => void {
   return (step) => {
     video.dispatchEvent(new CustomEvent(playerForesawStepDownEvent, { detail: step ?? null }));
