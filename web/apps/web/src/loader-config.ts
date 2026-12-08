@@ -6,6 +6,7 @@
  * admin accounts are, each in a meta element, since the loader reads no environment (D204).
  */
 
+import type { StringStorage } from "./browser-storage.ts";
 import { discoveryClientApiOf, discoveryHasRealms } from "./discovery-page.ts";
 
 /**
@@ -96,4 +97,13 @@ export function coreIdOfOrigin(origin: string, clientOrigins: string): string | 
  */
 export function clientOriginOf(coreId: string, clientOrigins: string): string | undefined {
   return coreIdPattern.test(coreId) ? clientOrigins.replace(corePlace, coreId) : undefined;
+}
+
+/** What the page at the loader's origin starts from. */
+export interface AtLoaderOrigin {
+  readonly config: LoaderConfig;
+  readonly storage: StringStorage | undefined;
+  readonly location: Pick<Location, "hash" | "pathname" | "search" | "replace" | "assign">;
+  readonly referrer: string;
+  readonly now: () => number;
 }

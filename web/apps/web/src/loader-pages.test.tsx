@@ -12,12 +12,8 @@ import type { StringStorage } from "./browser-storage.ts";
 import { handOffFragment } from "./discovery-start.ts";
 import { redeem } from "./loader-hand-off.ts";
 import { corePrefix, createSession } from "./session.ts";
-import {
-  codeParts,
-  joinParts,
-  startAtLoaderOrigin,
-  type AtLoaderOrigin,
-} from "./loader-at-loader-origin.tsx";
+import type { AtLoaderOrigin } from "./loader-config.ts";
+import { codeParts, joinParts, startAtLoaderOrigin } from "./loader-at-loader-origin.tsx";
 import { coreIdAt } from "./loader-one-origin.ts";
 import { households, keyRefusedAddress, rememberHousehold } from "./loader-households.ts";
 import { loaderOf, loaderRefusal } from "./loader-interface.ts";

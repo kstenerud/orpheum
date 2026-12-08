@@ -147,7 +147,7 @@ describe("what the client loads before it draws (the architecture audit of 2026-
     expect(
       loadedBy.has("./transport-choice.ts") ? chainTo(loadedBy, "./transport-choice.ts") : "",
     ).toBe("");
-    expect(sources["./client-main.tsx"]).toContain('import("./transport-choice.ts")');
+    expect(sources["./client-start.ts"]).toContain('import("./transport-choice.ts")');
   });
 });
 

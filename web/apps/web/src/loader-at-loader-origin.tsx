@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 
 import { DiscoveryGate } from "./discovery-gate.tsx";
 import { handOffFragment } from "./discovery-start.ts";
-import type { LoaderConfig } from "./loader-config.ts";
+import type { AtLoaderOrigin, LoaderConfig } from "./loader-config.ts";
 import { clientOriginOf } from "./loader-config.ts";
 import {
   asksForTheList,
@@ -29,7 +29,6 @@ import {
   switchedFrom,
   type Household,
 } from "./loader-households.ts";
-import type { StringStorage } from "./browser-storage.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { handOffCode } from "./loader-hand-off.ts";
 import { CredentialsForm } from "./credentials-form.tsx";
@@ -40,15 +39,6 @@ import { PrivacyPage } from "./privacy.tsx";
 import "./loader-households.css";
 import type { DeviceCodeParts } from "./device-code-run.ts";
 import type { GateParts } from "./discovery-reach.ts";
-
-/** What the page at the loader's origin starts from. */
-export interface AtLoaderOrigin {
-  readonly config: LoaderConfig;
-  readonly storage: StringStorage | undefined;
-  readonly location: Pick<Location, "hash" | "pathname" | "search" | "replace" | "assign">;
-  readonly referrer: string;
-  readonly now: () => number;
-}
 
 /**
  * Where the browser goes to reach core: its client origin; none when that is this origin, as at a
