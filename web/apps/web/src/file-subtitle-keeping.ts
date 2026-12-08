@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * Keeping a person's subtitles in one file (PUT /files/{id}/preferences): the track chosen and its
- * style, and the offset, so the file plays with them again.
+ * Keeping a person's subtitles in one file (PUT /files/{id}/preferences, written by
+ * file-preferences.ts's putFilePreferences): the track chosen and its style, and the offset, so the
+ * file plays with them again.
  */
 
 import type { SubtitleStyle } from "@orpheum/player";
 import type { Api } from "@orpheum/sdk";
 
-import { throwIfRefused } from "./problem.ts";
+import { putFilePreferences } from "./file-preferences.ts";
 import { useServices } from "./services.tsx";
 
 /** Names a track across both kinds: a stream of the file's ("s12"), or one fetched for it ("f3"). */
@@ -26,12 +27,7 @@ export async function keepOffset(
   fileId: number,
   subtitleOffsetMs: number,
 ): Promise<void> {
-  throwIfRefused(
-    await api.PUT("/files/{id}/preferences", {
-      params: { path: { id: fileId } },
-      body: { subtitleOffsetMs },
-    }),
-  );
+  await putFilePreferences(api, fileId, { subtitleOffsetMs });
 }
 
 /**
@@ -61,12 +57,7 @@ export async function keepSubtitleChoice(
   } else if (key?.startsWith("f") === true) {
     subtitle = { fetchedSubtitleId: id, ...styled };
   }
-  throwIfRefused(
-    await api.PUT("/files/{id}/preferences", {
-      params: { path: { id: fileId } },
-      body: { subtitleChoice: subtitle },
-    }),
-  );
+  await putFilePreferences(api, fileId, { subtitleChoice: subtitle });
 }
 
 /** What keeps one file's subtitle choices for the person. */

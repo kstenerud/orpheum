@@ -6,34 +6,41 @@
  * Make it everyone's, which sets every person's timing and forgets the admin's own (D537 §3).
  */
 
-import type { Api } from "@orpheum/sdk";
+import type { Api, components } from "@orpheum/sdk";
 import { useMemo } from "react";
 
 import { setEveryonesSoundOffset } from "./everyones-sound-offset.ts";
 import { throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.tsx";
 
+/** A change to a person's preferences for a file: the fields it names, the rest left as they are. */
+type FilePreferencesChange = components["schemas"]["SetFilePreferencesInputBody"];
+
+/**
+ * Writes change to the person's preferences for the file fileId, the one write of them that every
+ * purpose's own (here, and file-subtitle-keeping.ts's) goes through; fails with why it was refused.
+ */
+export async function putFilePreferences(
+  api: Api,
+  fileId: number,
+  change: FilePreferencesChange,
+): Promise<void> {
+  throwIfRefused(
+    await api.PUT("/files/{id}/preferences", { params: { path: { id: fileId } }, body: change }),
+  );
+}
+
 /**
  * Keeps a person's choice of an audio track in a file. Its language is their last choice in the
  * file's work, which the work's unwatched files start with (D230).
  */
 export async function keepAudioChoice(api: Api, fileId: number, streamId: number): Promise<void> {
-  throwIfRefused(
-    await api.PUT("/files/{id}/preferences", {
-      params: { path: { id: fileId } },
-      body: { audioChoice: { streamId } },
-    }),
-  );
+  await putFilePreferences(api, fileId, { audioChoice: { streamId } });
 }
 
 /** Keeps the person's own offset for a file (D537 §2), which overrides every person's for them. */
 async function keepOwnFileOffset(api: Api, fileId: number, soundOffsetMs: number): Promise<void> {
-  throwIfRefused(
-    await api.PUT("/files/{id}/preferences", {
-      params: { path: { id: fileId } },
-      body: { soundOffsetMs },
-    }),
-  );
+  await putFilePreferences(api, fileId, { soundOffsetMs });
 }
 
 /**
@@ -43,12 +50,7 @@ async function keepOwnFileOffset(api: Api, fileId: number, soundOffsetMs: number
  */
 async function makeEveryones(api: Api, fileId: number, soundOffsetMs: number): Promise<void> {
   await setEveryonesSoundOffset(api, fileId, soundOffsetMs);
-  throwIfRefused(
-    await api.PUT("/files/{id}/preferences", {
-      params: { path: { id: fileId } },
-      body: { isSoundOffsetEveryones: true },
-    }),
-  );
+  await putFilePreferences(api, fileId, { isSoundOffsetEveryones: true });
 }
 
 /** The writes of a person's preferences for a file; each fails with why the server refused it. */
