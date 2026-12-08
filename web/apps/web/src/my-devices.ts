@@ -17,12 +17,15 @@ import {
   type Device,
 } from "./accounts.ts";
 import { useServices } from "./services.tsx";
-import { useResource, type Resource } from "./use-resource.ts";
+import { useResource, type Given, type Resource } from "./use-resource.ts";
 
-/** One's own devices, most recently used first, and how to read them again. */
-export function useMyDevices(): [Resource<Device[]>, () => void] {
+/**
+ * One's own devices, most recently used first, and how to read them again; given, where a value the
+ * tab holds stands for the read (Cast's menu, cast-devices-open.ts), it asks nothing.
+ */
+export function useMyDevices(given?: Given<Device[]>): [Resource<Device[]>, () => void] {
   const { api } = useServices();
-  return useResource(myDevicesKey, () => listMyDevices(api));
+  return useResource(myDevicesKey, () => listMyDevices(api), { given });
 }
 
 /** The changes one makes to one's own devices; each fails with why the server refused it. */

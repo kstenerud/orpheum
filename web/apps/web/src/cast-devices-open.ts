@@ -4,13 +4,13 @@
 
 import { useMemo } from "react";
 
-import { listMyDevices, myDevicesKey, type Device } from "./accounts.ts";
-import { useServices } from "./services.tsx";
-import { heldAnswer, useResource, type Resource } from "./use-resource.ts";
+import { myDevicesKey, type Device } from "./accounts.ts";
+import { useMyDevices } from "./my-devices.ts";
+import { heldAnswer, type Resource } from "./use-resource.ts";
 
 /**
- * The person's other devices open now, from the list of their devices the tab holds (one key with
- * the account's, "my-devices"), which the live connection's ids pick from: opening the menu asks
+ * The person's other devices open now, from the list of their devices the tab holds (the account's
+ * own read, useMyDevices), which the live connection's ids pick from: opening the menu asks
  * nothing while that list names every device connected (D480 §3). A device connected that it does
  * not name, or no list held, reads the list again, behind what it holds. While isReconnecting, a
  * read not answered, or failed, shows the list held (D564 §4).
@@ -19,13 +19,10 @@ export function useDevicesOpen(
   connectedDeviceIds: readonly number[],
   isReconnecting: boolean,
 ): Resource<Device[]> {
-  const { api } = useServices();
-  const held = heldAnswer<readonly Device[]>(myDevicesKey);
+  const held = heldAnswer<Device[]>(myDevicesKey);
   const isEveryOneNamed =
     held !== undefined && connectedDeviceIds.every((id) => held.some((each) => each.id === id));
-  const [listed] = useResource(myDevicesKey, () => listMyDevices(api), {
-    given: isEveryOneNamed ? { value: held } : undefined,
-  });
+  const [listed] = useMyDevices(isEveryOneNamed ? { value: held } : undefined);
   const kept = listed.state !== "loaded" && isReconnecting ? held : undefined;
   return useMemo(() => {
     if (listed.state === "loaded") {
