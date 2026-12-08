@@ -471,6 +471,9 @@ func (service *Service) CountOwedByRaise(ctx context.Context, kind raises.Kind) 
 
 // inOrderOfUse is ids in the order library.FilesByUse gives, any it does not name last, by id.
 func (service *Service) inOrderOfUse(ctx context.Context, ids []int64) ([]int64, error) {
+	if len(ids) == 0 {
+		return ids, nil // nothing owed: the library's use is not read
+	}
 	byUse, err := library.FilesByUse(ctx, service.database, service.settings)
 	if err != nil {
 		return nil, err

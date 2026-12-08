@@ -528,6 +528,13 @@ func fullScansAllowed() map[string]string {
 			"chip counts each once as it opens",
 		"ListUnknownFailures": "the Needs attention page and its report show every failure of unknown cause " +
 			"in full, a row each thing whose work failed so, gone once it succeeds (D511 section 6)",
+		"ListFilesProbedBefore": "the older-probes sweep lists once a start, on each node, every file a probe " +
+			"raise may concern, and asks the raises of each kept probe: which files a raise concerns is the " +
+			"raises' to say, by facts no index holds (D649 sections 1 and 2)",
+		"ListFilesByUse": "owed work is made in the order every file was used, read by a sweep only when a " +
+			"raise leaves work owed, never for a page (D649 section 4)",
+		"ListPartwayPositions": "which files anyone is part-way through, read with ListFilesByUse by a sweep " +
+			"only when a raise leaves work owed (D649 section 4)",
 		"ListUnknownFailuresOfStartsBefore": "a start reads every failure an earlier start kept, once, to try " +
 			"each again (D511 section 4)",
 		"ListPlayerFailures": "an admin's list of the files that failed reads every player's failure kept as its " +
