@@ -2,20 +2,11 @@
 
 import "./app-shell.css";
 
-import {
-  createContext,
-  use,
-  useEffect,
-  useRef,
-  useState,
-  type Context,
-  type JSX,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { createContext, use, useState, type Context, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useBackToBannerPlace } from "./banner-back.ts";
+import { useBannerHeight } from "./banner-height.ts";
 import { DropDown } from "./drop-down.tsx";
 import { openingMark } from "./focus-navigation.ts";
 import { ProblemReportDialog } from "./problem-report.tsx";
@@ -86,45 +77,6 @@ function HomeLogo(props: { readonly isHome: boolean }): JSX.Element {
       </Link>
     </p>
   );
-}
-
-/**
- * Keeps the banner's height, which its content sets (one row at every width), in
- * the page's --banner-height, for what stands under the sticky banner to size itself by: the
- * alphabet rail runs from under it to the window's bottom (the owner, 2026-10-25). Returns the
- * banner's ref.
- */
-function useBannerHeight(): RefObject<HTMLElement | null> {
-  const bannerRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const banner = bannerRef.current;
-    if (banner === null || typeof ResizeObserver === "undefined") {
-      return undefined;
-    }
-    const root = document.documentElement;
-    let keptPx = -1;
-    // Written only as the height changes: each write restyles the whole page, slow on a Fire TV.
-    const keep = (heightPx: number): void => {
-      const roundedPx = Math.round(heightPx);
-      if (roundedPx !== keptPx) {
-        keptPx = roundedPx;
-        root.style.setProperty("--banner-height", `${String(roundedPx)}px`);
-      }
-    };
-    keep(banner.offsetHeight);
-    // The observer's own measure, which forces no layout as offsetHeight would.
-    const watching = new ResizeObserver((entries) => {
-      const box = entries.at(-1)?.borderBoxSize.at(0);
-      if (box !== undefined) {
-        keep(box.blockSize);
-      }
-    });
-    watching.observe(banner);
-    return () => {
-      watching.disconnect();
-    };
-  }, []);
-  return bannerRef;
 }
 
 /** A place the menu leads to, and whether this person may go there. */

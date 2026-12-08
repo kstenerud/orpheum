@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { DeadEndCause } from "@orpheum/sdk";
-import { useEffect, type JSX, type ReactNode } from "react";
+import type { JSX, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CredentialsForm } from "./credentials-form.tsx";
+import { useOfflineRetried, usePathLostRetried, type Waiting } from "./discovery-retry.ts";
 import { OpenInBrowser } from "./open-in-browser.tsx";
 
 /**
@@ -48,12 +49,6 @@ function TurnedAway(props: { readonly onRetry: () => void }): JSX.Element {
 }
 
 /**
- * How long the page waits before it tries a server its discovery cannot reach again, by itself: a
- * restart takes some ten seconds. A justified constant.
- */
-export const offlineRetryAfterMs = 5000;
-
-/**
  * The page a server its discovery cannot reach leaves: restarting, switched off, or without
  * internet, never this device's network; it tries again by itself every few seconds, and on the
  * button (the owner's Fire TV, 2026-10-25: a restart read as "can't be reached from this network").
@@ -61,40 +56,13 @@ export const offlineRetryAfterMs = 5000;
 function Offline(props: { readonly onRetry: () => void }): JSX.Element {
   const { t } = useTranslation();
   const { onRetry } = props;
-  useEffect(() => {
-    const timer = setTimeout(onRetry, offlineRetryAfterMs);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [onRetry]);
+  useOfflineRetried(onRetry);
   return (
     <CredentialsForm heading={t("discovery.offline.heading")} onSubmit={onRetry}>
       <output>{t("discovery.offline.text")}</output>
       <button type="submit">{t("discovery.offline.again")}</button>
     </CredentialsForm>
   );
-}
-
-/**
- * The wait before the page tries again by itself once its path was lost, after the first lost try,
- * as Offline's (offlineRetryAfterMs); twice as long after each lost try in a row, up to
- * pathLostRetryMostMs. Justified constants: a person watching the page sees it try within seconds,
- * and a page left open on a network that carries nothing tries once a minute.
- *
- * @alias offlineRetryAfterMs, the same wait by design: a second name, not a second value.
- */
-export const pathLostRetryFirstMs: 5000 = offlineRetryAfterMs;
-export const pathLostRetryMostMs = 60_000;
-
-/** The wait before the next try once tries reaches in a row lost the path (at least one). */
-export function pathLostRetryAfterMs(tries: number): number {
-  return Math.min(pathLostRetryFirstMs * 2 ** Math.max(tries - 1, 0), pathLostRetryMostMs);
-}
-
-/** How the page waits out its lost path: the lost tries in a row, and what tries again at once. */
-export interface Waiting {
-  readonly tries: number;
-  readonly retry: () => void;
 }
 
 /**
@@ -108,22 +76,8 @@ function PathLost(props: {
   readonly after: (heading: string) => ReactNode;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { tries, retry } = props.waiting;
-  useEffect(() => {
-    const timer = setTimeout(retry, pathLostRetryAfterMs(tries));
-    const onShown = (): void => {
-      if (document.visibilityState === "visible") {
-        retry();
-      }
-    };
-    window.addEventListener("online", retry);
-    document.addEventListener("visibilitychange", onShown);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("online", retry);
-      document.removeEventListener("visibilitychange", onShown);
-    };
-  }, [tries, retry]);
+  const { retry } = props.waiting;
+  usePathLostRetried(props.waiting);
   return (
     <CredentialsForm heading={t("discovery.pathLost.heading")} onSubmit={retry} after={props.after}>
       <output>{t("discovery.pathLost.text")}</output>
@@ -193,3 +147,12 @@ const deadEndWords = {
     text: "discovery.deadEnd.secure.text",
   },
 } as const;
+
+/** The gate's waits to try again, for the files that took them from here (discovery-retry.ts). */
+export {
+  offlineRetryAfterMs,
+  pathLostRetryAfterMs,
+  pathLostRetryFirstMs,
+  pathLostRetryMostMs,
+  type Waiting,
+} from "./discovery-retry.ts";
