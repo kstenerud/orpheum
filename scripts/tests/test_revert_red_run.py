@@ -25,8 +25,11 @@ def is_running(pid: int) -> bool:
     except ProcessLookupError:
         return False
     # A killed child of ours that no one reaped yet is gone in all but name.
-    stat = Path(f"/proc/{pid}/stat")
-    return not stat.exists() or stat.read_text().split(") ")[-1][0] != "Z"
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().split(") ")[-1][0] != "Z"
+    except (FileNotFoundError, ProcessLookupError):
+        # It went between the signal and the read.
+        return False
 
 
 def gone_soon(pid: int) -> bool:
