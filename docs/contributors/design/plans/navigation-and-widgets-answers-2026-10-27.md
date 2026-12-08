@@ -7072,3 +7072,27 @@ and that a listing not in the kernel's cache reads the disk, so the check comes 
 The owner, the same day: "We could make opportunistic search a setting so that people can turn it
 off if it becomes problematic." So it is a setting, to design with the rest: on or off, and
 whether for the server or for each library folder.
+
+### Next batch: an interlaced picture its file does not say is one (the owner, 2026-12-08)
+
+D645 trusts the one field order FFprobe reports for the stream. The owner, when told other servers
+misread files that say progressive and are not, or that turn interlaced part-way: "Regardless of how
+common it is in my library, this is going to be used by the public which means that any edge case
+will happen out there." Proposed, for the owner's yes: the probe reads how the pictures are coded at
+several places along the file (FFprobe's per-frame `interlaced_frame` over short intervals, a few
+frames each, no full decode), and a picture is interlaced where the stream says so or any sample is;
+a file of both kinds is converted whole. Not covered by it, to decide apart: fields woven into
+pictures coded progressive, which only measuring the pixels (`idet`) finds, and which a browser
+plays without dropping frames.
+
+The owner's answers (2026-12-08): the sampling goes "in after", not into v0.8.35, which only has to
+get that series playing properly. And for where a check on a file belongs, the owner's policy: "If
+something's a common enough occurrence, then we put it in the standard scan. If not, then it goes
+into the background scan provided it's not going to bloat the scan time by much. Otherwise maybe we
+have a 3rd level of scan that happens at play time and corrects when it notices the particular edge
+case happening?" So three places, by how common the case is and what the check costs: the scan,
+the background work after it, and the play itself. To design with this batch: the sampling's place
+by that rule (proposed: the scan, a few frames a file), woven fields in a progressive picture
+(proposed: the play, since only measuring pixels finds it), and what a play notices and corrects,
+which the players' reports of dropped frames could start (file 3133 dropped a quarter of its
+frames; nothing acted on it).
