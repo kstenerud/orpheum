@@ -5,15 +5,14 @@ import "./device-activation.css";
 import { useEffect, useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { waitMs, type Api } from "@orpheum/sdk";
 
-import { activateDevice, answerActivation, castToActivation, type Activation } from "./accounts.ts";
-import { startCast } from "./cast.ts";
+import type { Activation } from "./accounts.ts";
+import { useActivationRequests } from "./activation-requests.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { FormRow } from "./form-row.tsx";
 import { Field, missingText, TextField, useFormFields, type FormFields } from "./field.tsx";
 import { WarningIcon } from "./icons.tsx";
-import { ApiProblem, failedFields, fieldProblemText, type FormWords } from "./problem.ts";
+import { failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import type { Scanned } from "./router.ts";
 import { useServices } from "./services.tsx";
 import { useRequest } from "./use-request.ts";
@@ -30,36 +29,6 @@ type Step =
   | { readonly kind: "done"; readonly isActivated: boolean; readonly deviceName: string }
   | { readonly kind: "casting"; readonly deviceName: string }
   | { readonly kind: "notCast"; readonly deviceName: string };
-
-/**
- * How often the phone asks to cast to a device it signed in for one cast while the device's page is
- * not yet connected to take it (D469 §1), and how many times: three minutes in all, as long as the
- * core waits for that cast (live.GuestByCodeWaitsAfter) before removing the device.
- */
-const castAsksEveryMs = 2000;
-const castAsksAtMost = 90;
-
-/**
- * Casts nothing yet to deviceId, the device chosen to cast to (D469 §1), asking again while its page
- * is not yet connected (conflict); false once castAsksAtMost asks found it never connected. Any other
- * refusal is thrown.
- */
-async function castOnceItConnects(api: Api, deviceId: number): Promise<boolean> {
-  for (let ask = 1; ; ask++) {
-    try {
-      await startCast(api, deviceId, undefined);
-      return true;
-    } catch (cause) {
-      if (!(cause instanceof ApiProblem && cause.code === "conflict")) {
-        throw cause;
-      }
-      if (ask >= castAsksAtMost) {
-        return false;
-      }
-    }
-    await waitMs(castAsksEveryMs);
-  }
-}
 
 /** What ActivateDevice is given: for whom, and whom to tell as the device is signed in. */
 interface ActivateDeviceProps {
@@ -87,7 +56,7 @@ interface ActivateDeviceProps {
  */
 export function ActivateDevice(props: ActivateDeviceProps): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const requests = useActivationRequests();
   const [step, setStep] = useState<Step>({ kind: "entering" });
   const { isBusy, problem, failure, runRequest } = useRequest((cause) =>
     fieldProblemText(t, cause, activateWords(t)),
@@ -95,8 +64,7 @@ export function ActivateDevice(props: ActivateDeviceProps): JSX.Element {
   const marks = useFormFields(failure, failedFields(failure, activateWords(t)));
   const enter = (code: string, deviceName: string): void => {
     runRequest(async (idempotencyKey) => {
-      const activation = await activateDevice(
-        api,
+      const activation = await requests.activate(
         { code, deviceName, ...(props.userId === undefined ? {} : { userId: props.userId }) },
         idempotencyKey,
       );
@@ -110,7 +78,7 @@ export function ActivateDevice(props: ActivateDeviceProps): JSX.Element {
       return;
     }
     runRequest(async (idempotencyKey) => {
-      await answerActivation(api, { code: step.code, isMatch }, idempotencyKey);
+      await requests.answer({ code: step.code, isMatch }, idempotencyKey);
       setStep({ kind: "done", isActivated: isMatch, deviceName: step.activation.deviceName });
       if (isMatch) {
         props.onActivated();
@@ -291,12 +259,12 @@ function useCastTo(
   setStep: (step: Step) => void,
   onCastStarted: (() => void) | undefined,
 ): (code: string) => (idempotencyKey: string) => Promise<void> {
-  const { api } = useServices();
+  const requests = useActivationRequests();
   return (code) => async (idempotencyKey) => {
-    const made = await castToActivation(api, code, idempotencyKey);
+    const made = await requests.castTo(code, idempotencyKey);
     setStep({ kind: "casting", deviceName: made.deviceName });
     try {
-      if (!(await castOnceItConnects(api, made.deviceId))) {
+      if (!(await requests.castOnceItConnects(made.deviceId))) {
         setStep({ kind: "notCast", deviceName: made.deviceName });
         return;
       }
@@ -340,7 +308,7 @@ function useScannedEntry(
   runRequest: (request: (idempotencyKey: string) => Promise<void>) => void,
   setStep: (step: Step) => void,
 ): void {
-  const { api } = useServices();
+  const requests = useActivationRequests();
   const isEnteredRef = useRef(false);
   useEffect(() => {
     if (scanned === undefined || isEnteredRef.current) {
@@ -348,14 +316,13 @@ function useScannedEntry(
     }
     isEnteredRef.current = true;
     runRequest(async (idempotencyKey) => {
-      const activation = await activateDevice(
-        api,
+      const activation = await requests.activate(
         { code: scanned.code, deviceName: "", keyHash: scanned.keyHash },
         idempotencyKey,
       );
       setStep({ kind: "checking", code: scanned.code, activation });
     });
-  }, [api, runRequest, scanned, setStep]);
+  }, [requests, runRequest, scanned, setStep]);
 }
 
 /** What a code entered asks: one question for a scanned one, with no check code, else the check. */
