@@ -5,7 +5,6 @@ import "./together-voice.css";
 import {
   createTogetherVoice,
   partnerGainMost,
-  type Api,
   type TogetherEndReason,
   type TogetherSnapshot,
   type TogetherVoice,
@@ -34,31 +33,13 @@ import { useHasMicrophone } from "./has-microphone.ts";
 import { MicrophoneIcon } from "./icons.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { volumeAfter } from "./volume-step.ts";
-import { dataOrThrow } from "./problem.ts";
 import { useServices, useToken } from "./services.tsx";
+import { iceServersFor } from "./together-ice.ts";
 import { useHostsSessionOver } from "./together-session-end.ts";
-import { membershipHeaders, type Membership } from "./together-storage.ts";
+import type { Membership } from "./together-storage.ts";
 import { monotonicMs, useReloadsForProtocolVersion, useTogether } from "./use-together.ts";
 import { VolumeRange } from "./volume-range.tsx";
 import { StatusNote } from "./status-note.tsx";
-
-/** The relay's ICE servers for a membership (D243 §8), as the browser's RTCPeerConnection takes them. */
-async function iceServersFor(
-  api: Api,
-  membership: Pick<Membership, "sessionId" | "credential">,
-): Promise<readonly RTCIceServer[]> {
-  const answer = dataOrThrow(
-    await api.GET("/together/{id}/ice", {
-      params: { path: { id: membership.sessionId } },
-      headers: membershipHeaders(membership.credential),
-    }),
-  );
-  return (answer.iceServers ?? []).map((server) => ({
-    urls: server.urls ?? [],
-    username: server.username,
-    credential: server.credential,
-  }));
-}
 
 /** A person's voice, and what it knows now. */
 export interface VoiceInUse {

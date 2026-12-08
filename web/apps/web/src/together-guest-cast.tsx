@@ -7,7 +7,6 @@ import type { TogetherSnapshot } from "@orpheum/sdk";
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
-import { grantAt, grantBody } from "./airplay.ts";
 import type { AirPlayGrants } from "./airplay-types.ts";
 import { useAirPlayHere, useIsOnAirPlay } from "./airplay-here.ts";
 import { AirPlayEntry } from "./airplay-entry.tsx";
@@ -19,12 +18,12 @@ import {
   GuestCastFailure,
   openGuestReceiverBy,
 } from "./google-cast.ts";
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { useMembershipAirPlayGrants } from "./membership-airplay-grants.ts";
 import { Popover } from "./popover.tsx";
-import { dataOrThrow, problemText } from "./problem.ts";
+import { problemText } from "./problem.ts";
 import { useServices } from "./services.tsx";
 import { castSoundRangeKept } from "./together-sound.ts";
-import { membershipHeaders, type Membership } from "./together-storage.ts";
+import type { Membership } from "./together-storage.ts";
 import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
 
@@ -41,48 +40,10 @@ import { StatusNote } from "./status-note.tsx";
  *
  * In Safari, the pop-up offers AirPlay after it, as the Cast menu does (AirPlayEntry), for the
  * group's film the guest's player plays on its ladder (D519 §1): its grant is asked for and revoked
- * by the guest's membership (membershipAirPlayGrants), the player handing the film over and back as
+ * by the guest's membership (membership-airplay-grants.ts), the player handing the film over and back as
  * the signed-in person's does. Each film the group plays is a playback of its own, whose AirPlay is a
  * grant of its own: the film's change ends AirPlay of the last one, revoking its grant.
  */
-
-/**
- * AirPlay's grants by the guest's membership credential (POST and DELETE /together/airplay-grants,
- * D519 §1), for the playback POST /together/playback answered; each ask is one press's, under a key
- * of its own (D244 §4).
- */
-function membershipAirPlayGrants(credential: string): AirPlayGrants {
-  return {
-    make: async (doing, asked, origin) => {
-      doing.log("asking for the guest's grant (POST /together/airplay-grants)");
-      const made = dataOrThrow(
-        await doing.api.POST("/together/airplay-grants", {
-          headers: { ...idempotent(newIdempotencyKey()).headers, ...membershipHeaders(credential) },
-          body: grantBody(asked),
-        }),
-      );
-      return grantAt(made, origin, doing.log);
-    },
-    revoke: async (doing) => {
-      doing.log("revoking the guest's grants (DELETE /together/airplay-grants)");
-      const answered = await doing.api.DELETE("/together/airplay-grants", {
-        headers: membershipHeaders(credential),
-      });
-      return dataOrThrow(answered).revoked;
-    },
-  };
-}
-
-/** The guest's AirPlay grants, where they may AirPlay as their membership (isOffered). */
-function useMembershipAirPlayGrants(
-  credential: string,
-  isOffered: boolean,
-): AirPlayGrants | undefined {
-  return useMemo(
-    () => (isOffered ? membershipAirPlayGrants(credential) : undefined),
-    [credential, isOffered],
-  );
-}
 
 /** A Watch Together guest's cast to a Chromecast, from their page. */
 export interface GuestsCast {

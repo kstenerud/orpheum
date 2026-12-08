@@ -8,12 +8,11 @@ import { ConfirmButton } from "./confirm-button.tsx";
 import { timeText } from "./date-time-text.ts";
 import { missingText, TextField, useFormFields } from "./field.tsx";
 import { submitWith } from "./form-row.tsx";
-import { idempotent } from "./idempotent.ts";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
-import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import { QrCode } from "./qr-code.tsx";
 import { useServices } from "./services.tsx";
 import { Share } from "./share.tsx";
+import { useHostRequests, type HostRequests } from "./together-hosting.ts";
 import { SubmitButton } from "./submit-button.tsx";
 import { PersonVoiceVolume, useHostVoice } from "./together-voice.tsx";
 
@@ -36,9 +35,6 @@ export interface Issued {
   /** The link in the discovery's form, which the server names while a discovery has claimed it. */
   readonly link?: string | undefined;
 }
-
-/** An answer the server may have refused, as throwIfRefused reads it. */
-type Answer = Parameters<typeof throwIfRefused>[0];
 
 /**
  * The link a person joins by: the session's page, the secret after # so no request carries it (D243
@@ -229,10 +225,10 @@ export interface PeopleActions {
 /** Sends request, then has the session read again. */
 function sendThenReload(
   actions: PeopleActions,
-  request: (idempotencyKey: string) => Promise<Answer>,
+  request: (idempotencyKey: string) => Promise<void>,
 ): void {
   actions.run(async (idempotencyKey) => {
-    throwIfRefused(await request(idempotencyKey));
+    await request(idempotencyKey);
     actions.onChanged();
   });
 }
@@ -244,15 +240,13 @@ function sendThenReload(
  * 2026-10-19). Returns the link to pass on.
  */
 async function relink(
-  api: ReturnType<typeof useServices>["api"],
+  requests: HostRequests,
   member: SessionMember & { readonly sessionId: number },
   idempotencyKey: string,
 ): Promise<Issued> {
-  const made = dataOrThrow(
-    await api.POST("/together/{id}/members/{member}/links", {
-      params: { path: { id: member.sessionId, member: member.id } },
-      ...idempotent(idempotencyKey),
-    }),
+  const made = await requests.relink(
+    { sessionId: member.sessionId, memberId: member.id },
+    idempotencyKey,
   );
   return { note: member.hostNote ?? member.name, secret: made.secret, link: made.link };
 }
@@ -260,14 +254,14 @@ async function relink(
 /** A new link for a member's place, which takes it over once used (D311 §5, D312 §3). */
 function RelinkButton(props: PeopleActions & { readonly member: SessionMember }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const requests = useHostRequests();
   const { member, sessionId } = props;
   return (
     <button
       type="button"
       onClick={() => {
         props.run(async (idempotencyKey) => {
-          props.onIssued(await relink(api, { ...member, sessionId }, idempotencyKey));
+          props.onIssued(await relink(requests, { ...member, sessionId }, idempotencyKey));
           props.onChanged();
         });
       }}
@@ -292,7 +286,7 @@ function PersonDialog(
   },
 ): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const { eject } = useHostRequests();
   const voice = useHostVoice();
   const { member, joinedBy, sessionId } = props;
   return (
@@ -325,10 +319,7 @@ function PersonDialog(
           onConfirm={() => {
             props.onClose();
             sendThenReload(props, (idempotencyKey) =>
-              api.POST("/together/{id}/members/{member}/eject", {
-                params: { path: { id: sessionId, member: member.id } },
-                ...idempotent(idempotencyKey),
-              }),
+              eject({ sessionId, memberId: member.id }, idempotencyKey),
             );
           }}
         />
@@ -342,7 +333,7 @@ function LinkDialog(
   props: PeopleActions & { readonly link: SessionLink; readonly onClose: () => void },
 ): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const { withdrawLink } = useHostRequests();
   const { link } = props;
   return (
     <ActionDialog
@@ -366,11 +357,7 @@ function LinkDialog(
           confirmLabel={t("watchTogether.withdrawConfirm")}
           onConfirm={() => {
             props.onClose();
-            sendThenReload(props, () =>
-              api.DELETE("/together/{id}/links/{link}", {
-                params: { path: { id: props.sessionId, link: link.id } },
-              }),
-            );
+            sendThenReload(props, () => withdrawLink(props.sessionId, link.id));
           }}
         />
       </div>

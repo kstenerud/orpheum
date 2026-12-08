@@ -9,9 +9,8 @@ import { tabStorage } from "./browser-storage.ts";
 import { BusyGroup } from "./busy-group.tsx";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { FilmVolumeSlider } from "./film-volume-slider.tsx";
-import { idempotent } from "./idempotent.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
-import { ApiProblem, dataOrThrow, fieldProblemText, throwIfRefused } from "./problem.ts";
+import { ApiProblem, fieldProblemText } from "./problem.ts";
 import { useServices, useToken } from "./services.tsx";
 import { Loaded } from "./loaded.tsx";
 import { useMembership } from "./together-membership.ts";
@@ -23,6 +22,7 @@ import {
   type Issued,
   type SessionDetails,
 } from "./together-people.tsx";
+import { useHostRequests } from "./together-hosting.ts";
 import { noteEndingHere, useHostsSessionOver } from "./together-session-end.ts";
 import { keepMembership, type Membership } from "./together-storage.ts";
 import { HostVoiceControls } from "./together-voice.tsx";
@@ -98,7 +98,8 @@ function StartSession(props: {
   readonly onStarted: (membership: Membership) => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api, canFollowAGroup } = useServices();
+  const { canFollowAGroup } = useServices();
+  const { start } = useHostRequests();
   const { isBusy, problem, runRequest } = useRequest((cause) =>
     fieldProblemText(t, cause, hostingWords(t)),
   );
@@ -119,7 +120,7 @@ function StartSession(props: {
         disabled={isBusy}
         onClick={() => {
           runRequest(async (idempotencyKey) => {
-            const opened = dataOrThrow(await api.POST("/together", idempotent(idempotencyKey)));
+            const opened = await start(idempotencyKey);
             // Its details come with it, so the session's page draws them asking nothing (D478).
             handAnswer(hostedDetailsKey(opened.sessionId), opened.details);
             props.onStarted({
@@ -223,7 +224,7 @@ function EndSession(props: {
   readonly onEnded: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const { end } = useHostRequests();
   const id = props.sessionId;
   return (
     <div className="watch-together__end">
@@ -236,7 +237,7 @@ function EndSession(props: {
           props.run(async () => {
             noteEndingHere(id, true);
             try {
-              throwIfRefused(await api.DELETE("/together/{id}", { params: { path: { id } } }));
+              await end(id);
             } catch (cause) {
               // A session the server no longer has is ended, as when the answer to an end that
               // ended it was lost and this is its second try (principles §28): as Leave takes it.
@@ -263,7 +264,7 @@ function SessionDialogs(props: {
   readonly onClose: () => void;
 }): JSX.Element | null {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const { makeLink } = useHostRequests();
   const { dialog } = props;
   const id = props.details.sessionId;
   if (dialog?.kind === "issued") {
@@ -286,13 +287,7 @@ function SessionDialogs(props: {
       nextRights={props.details.nextRights}
       onMake={(hostNote, rights) => {
         props.run(async (idempotencyKey) => {
-          const made = dataOrThrow(
-            await api.POST("/together/{id}/links", {
-              params: { path: { id } },
-              body: { hostNote, rights },
-              ...idempotent(idempotencyKey),
-            }),
-          );
+          const made = await makeLink(id, { hostNote, rights }, idempotencyKey);
           props.onIssued({ note: hostNote, secret: made.secret, link: made.link });
           props.onChanged();
         });

@@ -5,17 +5,11 @@ import { useTranslation } from "react-i18next";
 
 import { CredentialsForm, CredentialsNotice } from "./credentials-form.tsx";
 import { missingText, TextField, useFormFields, type FormFields } from "./field.tsx";
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
-import {
-  ApiProblem,
-  dataOrThrow,
-  failedFields,
-  fieldProblemText,
-  type FormWords,
-} from "./problem.ts";
+import { ApiProblem, failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import { useServices, useToken } from "./services.tsx";
 import { useMe } from "./signed-in-me.ts";
 import { SubmitButton } from "./submit-button.tsx";
+import { useJoinRequests } from "./together-joining.ts";
 import type { Membership } from "./together-storage.ts";
 import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
@@ -166,7 +160,7 @@ function useJoin(props: {
   readonly stay: () => void;
 } {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const { join } = useJoinRequests();
   const [other, setOther] = useState<OtherSession | undefined>(undefined);
   const { isBusy, problem, failure, runRequest } = useRequest((cause) =>
     fieldProblemText(t, cause, joinWords(t)),
@@ -175,17 +169,17 @@ function useJoin(props: {
   const send = (name: string): void => {
     const shouldLeaveOther = other !== undefined;
     runRequest(async (idempotencyKey) => {
-      const answer = await api.POST("/together/join", {
-        body: {
+      const answer = join(
+        {
           secret,
           name,
           ...(heldCredential === undefined ? {} : { heldCredential }),
           ...(shouldLeaveOther ? { shouldLeaveOther } : {}),
         },
-        ...idempotent(idempotencyKey),
-      });
+        idempotencyKey,
+      );
       try {
-        onJoined(membershipOf(dataOrThrow(answer)));
+        onJoined(membershipOf(await answer));
       } catch (cause) {
         const asked = otherSessionOf(cause);
         if (asked === undefined) {
@@ -285,7 +279,7 @@ type LinkState = "asking" | "admits" | "refused";
  * to Tap to continue (the owner's test, 2026-10-13, navigation=reload joinedHere=false).
  */
 function useLinkState(secret: string, isJoinShown: boolean): LinkState {
-  const { api } = useServices();
+  const { isLinkAdmitting } = useJoinRequests();
   const [state, setState] = useState<{ readonly secret: string; readonly state: LinkState }>({
     secret,
     state: "asking",
@@ -300,19 +294,13 @@ function useLinkState(secret: string, isJoinShown: boolean): LinkState {
         setState({ secret, state: told });
       }
     };
-    // Keyed as every POST is (D244 §4), though asking twice changes nothing.
-    api.POST("/together/join/check", { body: { secret }, ...idempotent(newIdempotencyKey()) }).then(
-      ({ response }) => {
-        tell(response.status === 404 ? "refused" : "admits");
-      },
-      () => {
-        tell("admits");
-      },
-    );
+    void isLinkAdmitting(secret).then((isAdmitted) => {
+      tell(isAdmitted ? "admits" : "refused");
+    });
     return () => {
       isCurrent = false;
     };
-  }, [api, secret, isJoinShown]);
+  }, [isLinkAdmitting, secret, isJoinShown]);
   return state.secret === secret ? state.state : "asking";
 }
 
