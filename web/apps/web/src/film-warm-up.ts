@@ -8,7 +8,7 @@
 
 import { useEffect, useMemo } from "react";
 
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { watchingOf } from "./watching.ts";
 
 /**

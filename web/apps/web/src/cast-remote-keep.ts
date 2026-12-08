@@ -18,7 +18,7 @@ import { keepOffset, keepSubtitleChoice } from "./file-subtitle-keeping.ts";
 import { useIsGuest } from "./guest-page.ts";
 import { keepOwnChoice } from "./own-sound-keeping.ts";
 import { problemText } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** What the remote's menus send the receiver: its sound's choices and its picture's (D434). */
 export type ReceiverChoices = CarriesSoundChoices & CarriesPictureChoices;

@@ -61,7 +61,7 @@ export function moveToWebrtcWhenSignedIn(
     readonly routed: SwitchableFetch;
     /** Moves the session sockets the app opens from now on to open. */
     readonly switchTogetherSocket: (open: OpenTogetherSocket) => void;
-    /** Told once the media are carried over, so PathMoves.isOverWebrtc says so (services.tsx). */
+    /** Told once the media are carried over, so PathMoves.isOverWebrtc says so (services.ts). */
     readonly pathMoves: { readonly carriedOverWebrtc: () => void };
     /**
      * Told the transport the requests moved onto, so the way to the core back is its word

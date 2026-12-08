@@ -14,7 +14,7 @@ import { seekAskedEvent } from "./seek-ahead.ts";
 import { directDecision } from "./test-fixtures.ts";
 import { stepsOf } from "./steps-of.ts";
 import { mount, servedBy, type Heard, type Mounted } from "./test-dom.tsx";
-import { createPathMoves } from "./services.tsx";
+import { createPathMoves } from "./services.ts";
 import { withServices } from "./test-services.tsx";
 
 let mounted: Mounted | undefined;

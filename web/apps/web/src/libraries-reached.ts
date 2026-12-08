@@ -13,7 +13,7 @@ import { createContext, use, useMemo, type Context } from "react";
 
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useShellPart } from "./shell-read.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 

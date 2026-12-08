@@ -9,7 +9,7 @@ import type { components } from "@orpheum/sdk";
 
 import { idempotent } from "./idempotent.ts";
 import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 
 /** One check's report: where the name points, and each hop's outcome. */

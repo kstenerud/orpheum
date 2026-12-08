@@ -14,7 +14,7 @@ import { Field, useFormFields, type FormFields } from "./field.tsx";
 import { problemText } from "./problem.ts";
 import { useProblemReportSending } from "./problem-report-send.ts";
 import { routeHref } from "./router.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { StatusNote } from "./status-note.tsx";
 import { SubmitButton } from "./submit-button.tsx";
 

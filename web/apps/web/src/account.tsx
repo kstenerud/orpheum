@@ -18,7 +18,7 @@ import { useMe } from "./signed-in-me.ts";
 import { PasswordField } from "./password-field.tsx";
 import { QrCode } from "./qr-code.tsx";
 import { TraktCard } from "./trakt-card.tsx";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import type { Resource } from "./use-resource.ts";
 import { YourDevices } from "./your-devices.tsx";
 

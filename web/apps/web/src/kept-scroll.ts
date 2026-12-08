@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** Where the window was on the page kept under Play (kept-page.tsx, D637), put back as it shows. */
 

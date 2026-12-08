@@ -24,7 +24,7 @@ import { useSubtitlesShownToARemote } from "./picture-panel.ts";
 import { useIsGuest } from "./guest-page.ts";
 import { useFileSubtitleKeeping } from "./file-subtitle-keeping.ts";
 import { problemText } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import type { StyledTrack, TrackKey } from "./file-subtitle-keeping.ts";
 
 // A playing video's subtitles (subtitles.tsx draws their controls): the track and style chosen and

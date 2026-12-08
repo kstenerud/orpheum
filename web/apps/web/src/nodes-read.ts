@@ -10,7 +10,7 @@
 import type { components } from "@orpheum/sdk";
 
 import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 
 /** A node, and the roots it configured when it is connected. */

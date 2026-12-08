@@ -21,7 +21,7 @@ import { RoleChooser } from "./people-dialogs.tsx";
 import { usePersonChanges, type PersonChanges } from "./person-changes.ts";
 import { usePersonRead } from "./person-read.ts";
 import { NoLibraryNote } from "./roles-section.tsx";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { Loaded } from "./loaded.tsx";
 import { useRequest } from "./use-request.ts";
 import { RecentDevices } from "./your-devices.tsx";

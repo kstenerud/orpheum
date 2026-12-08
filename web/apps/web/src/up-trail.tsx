@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { beforeArrivalMark } from "./focus-navigation.ts";
 import { useBackTarget } from "./input-layer.tsx";
 import { routeHref } from "./router.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { isOnTelevision } from "./input-mode.ts";
 import { parentOf, type Crumb, type LibraryContext, type Upward } from "./upward.ts";
 

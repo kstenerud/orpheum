@@ -35,7 +35,7 @@ import { chromecastSendingNow } from "./google-cast-connecting.ts";
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { useLive } from "./live.tsx";
 import { dataOrThrow } from "./problem.ts";
-import { useServices, type AskGuestCastGrant, type Services } from "./services.tsx";
+import { useServices, type AskGuestCastGrant, type Services } from "./services.ts";
 import { membershipHeaders } from "./together-storage.ts";
 
 /** The namespace the sender and the receiver speak on of a cast under a grant. */

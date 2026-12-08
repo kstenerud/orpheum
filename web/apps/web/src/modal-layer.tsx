@@ -11,7 +11,7 @@ import {
   scrollIntoViewGently,
 } from "./focus-navigation.ts";
 import { useCommands } from "./input-layer.tsx";
-import { ServicesContext } from "./services.tsx";
+import { ServicesContext } from "./services.ts";
 
 /** Whether a press at event's point falls outside dialog's own box, on its backdrop. */
 function isOutside(dialog: HTMLDialogElement, event: MouseEvent): boolean {

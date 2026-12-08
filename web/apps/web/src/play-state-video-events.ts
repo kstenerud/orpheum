@@ -13,7 +13,7 @@ import { seekAskedEvent, soughtByOf } from "./seek-ahead.ts";
 import { startGateFieldsOf, timeSeeks } from "./seek-timing.ts";
 import { keepStartNeeded } from "./start-needed.ts";
 import { soundOf } from "./startup-sound.ts";
-import type { PathMoves } from "./services.tsx";
+import type { PathMoves } from "./services.ts";
 
 /**
  * What only the web's pages know of a playing video, handed to the player's one report assembly

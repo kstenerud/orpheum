@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 import { routeHref } from "./router.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { whenIdle } from "./when-idle.ts";
 
 /**

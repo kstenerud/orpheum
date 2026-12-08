@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { createNavigation } from "./navigation.ts";
 import { SetUp } from "./set-up.tsx";
 import { setupCodeFromFragment } from "./set-up-link.ts";
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 import { enter, mount, servedBy, submit, type Answers, type Heard } from "./test-dom.tsx";
 import { fakePlace, withServices } from "./test-services.tsx";
 

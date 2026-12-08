@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { grantOriginOf, noLog, useAirPlayGrantOnOpening } from "./airplay.ts";
 import { useAirPlayHere, useIsOnAirPlay, type AirPlayHere } from "./airplay-here.ts";
 import { FindDevicesIcon } from "./icons.tsx";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /**
  * Cast's menu's AirPlay (D473), after a separator, as Chromecast is: offered only where this tab plays

@@ -11,7 +11,7 @@
 import type { MouseEvent } from "react";
 
 import { routeOfHref, type Route } from "./router.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /**
  * A click handler for an element's capture phase: a plain press (one a link follows in this tab,

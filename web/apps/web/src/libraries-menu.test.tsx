@@ -12,7 +12,7 @@ import { act } from "react";
 import { describe, expect, it } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 import { click, fire, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 

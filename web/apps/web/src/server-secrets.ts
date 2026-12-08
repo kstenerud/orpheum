@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 
 import { dataOrThrow, fieldProblemText, throwIfRefused } from "./problem.ts";
 import { withMember } from "./server-config.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import type { Secret } from "./settings-keys.tsx";
 import { useResource, type Resource } from "./use-resource.ts";
 

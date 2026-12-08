@@ -18,7 +18,7 @@ import {
   settleUntil,
   type Mounted,
 } from "./test-dom.tsx";
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
 import { GroupFilmPage, TogetherViewer } from "./together-viewer.tsx";

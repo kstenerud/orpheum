@@ -19,7 +19,7 @@ import {
   setAdminNote,
 } from "./accounts.ts";
 import { setUserRole } from "./roles.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** The admin's changes to one person; each fails with why the server refused it. */
 export interface PersonChanges {

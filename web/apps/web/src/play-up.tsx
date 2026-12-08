@@ -19,7 +19,7 @@ import { EndsUnderTheHeading } from "./ends-place.tsx";
 import { useBackTarget } from "./input-layer.tsx";
 import { BackIcon } from "./player-icons.tsx";
 import { routeHref, routeOfHref, type Route } from "./router.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { beforeArrivalMark } from "./focus-navigation.ts";
 import { isOnTelevision, useIsUpright } from "./input-mode.ts";
 import { UpLink, UpTrail, useLibraryContext } from "./up-trail.tsx";

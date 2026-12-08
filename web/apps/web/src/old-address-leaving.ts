@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 import { resumes } from "./router.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { openTrayDialog } from "./tray-dialog.ts";
 
 /**

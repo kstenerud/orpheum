@@ -11,7 +11,7 @@ import { Home } from "./home.tsx";
 import { homeRowsShownKey, rememberedRowsShown, type HomeRowKind } from "./home-rows-shown.ts";
 import type { Resource } from "./resource.ts";
 import { MeContext, type Me } from "./signed-in-me.ts";
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 import { mount, servedBy, settleUntil, unanswered, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 

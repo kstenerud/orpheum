@@ -20,7 +20,7 @@ import { problemText } from "./problem.ts";
 import { heldToLongest, useSoundOffsetApplied } from "./sound-offset-applied.ts";
 import { Stepper } from "./stepper.tsx";
 import { useSoundPart } from "./sound-panel.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useMe } from "./signed-in-me.ts";
 
 /** How much each press moves the sound, in milliseconds. */

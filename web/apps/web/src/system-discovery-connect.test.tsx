@@ -6,7 +6,7 @@ import "./i18n.ts";
 import { afterEach, expect, it } from "vitest";
 
 import { createNavigation } from "./navigation.ts";
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 import { SystemDiscovery } from "./system-discovery.tsx";
 import {
   buttonWithText,

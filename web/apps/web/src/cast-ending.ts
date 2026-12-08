@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 
 import { endCastRetrying, type CastEnd } from "./cast.ts";
 import { problemText } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useRequest } from "./use-request.ts";
 
 /** A cast's end as a press asks for it (useCastEnding). */

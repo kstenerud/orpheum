@@ -15,7 +15,7 @@ import { useLatest } from "./latest.ts";
 import { useLive } from "./live.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { isPausedHere, isTheGroupsFilmShown, positionPlayedHere } from "./playing-here.ts";
-import { useRoute, useServices } from "./services.tsx";
+import { useRoute, useServices } from "./services.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useCastEnding } from "./cast-ending.ts";
 

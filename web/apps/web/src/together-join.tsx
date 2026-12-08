@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { CredentialsForm, CredentialsNotice } from "./credentials-form.tsx";
 import { missingText, TextField, useFormFields, type FormFields } from "./field.tsx";
 import { ApiProblem, failedFields, fieldProblemText, type FormWords } from "./problem.ts";
-import { useServices, useToken } from "./services.tsx";
+import { useServices, useToken } from "./services.ts";
 import { useMe } from "./signed-in-me.ts";
 import { SubmitButton } from "./submit-button.tsx";
 import { useJoinRequests, useLinkState, type LinkState } from "./together-joining.ts";

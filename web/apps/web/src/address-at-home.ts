@@ -6,7 +6,7 @@
  */
 
 import { throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 
 /** Setting the address: the request's state, and the action. */

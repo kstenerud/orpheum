@@ -10,7 +10,7 @@ import type { paths } from "@orpheum/sdk";
 
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** A rescan's query, the same on each of the three rescans (D535 §6). */
 export type ItemRescanQuery = NonNullable<

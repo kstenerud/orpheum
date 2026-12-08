@@ -16,7 +16,7 @@ import {
   signOutElsewhere,
   type Device,
 } from "./accounts.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource, type Given, type Resource } from "./use-resource.ts";
 
 /**

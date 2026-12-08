@@ -21,7 +21,7 @@ import {
   type Walking,
 } from "./test-walk.tsx";
 import { testServices } from "./test-services.tsx";
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 
 const signedIn = {
   "GET /me": viewer,

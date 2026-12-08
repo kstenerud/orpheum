@@ -16,7 +16,7 @@ import { builtScriptOf } from "./app-update.ts";
 import { castReceiverAppIdOf, discoveryClientApiOf } from "./discovery-page.ts";
 import { loaderConfigOf } from "./loader-config.ts";
 import type { OrpheumLoader } from "./loader-interface.ts";
-import { pathMovesHeardFrom, type PathMoves, type ThroughDiscovery } from "./services.tsx";
+import { pathMovesHeardFrom, type PathMoves, type ThroughDiscovery } from "./services.ts";
 
 /** How the app reaches its core: what its requests are sent by, and the session socket's opener. */
 export interface Reaches {

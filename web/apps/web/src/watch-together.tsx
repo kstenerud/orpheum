@@ -11,7 +11,7 @@ import { ConfirmButton } from "./confirm-button.tsx";
 import { FilmVolumeSlider } from "./film-volume-slider.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { ApiProblem, fieldProblemText } from "./problem.ts";
-import { useServices, useToken } from "./services.tsx";
+import { useServices, useToken } from "./services.ts";
 import { Loaded } from "./loaded.tsx";
 import { useMembership } from "./together-membership.ts";
 import {

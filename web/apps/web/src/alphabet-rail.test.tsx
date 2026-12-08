@@ -22,7 +22,7 @@ import {
   mountToRevisit,
   unanswered,
 } from "./test-dom.tsx";
-import { useRoute } from "./services.tsx";
+import { useRoute } from "./services.ts";
 import { withServices } from "./test-services.tsx";
 import { chooseSort, closeCriteria, narrowByName, openCriteria } from "./test-list-criteria.tsx";
 

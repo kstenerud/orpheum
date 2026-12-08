@@ -19,7 +19,7 @@ import { useFormFields, type FieldMark } from "./field.tsx";
 import { failedFields, fieldProblemText } from "./problem.ts";
 import { useLibraryCreate, useNewLibraryHours, type Setting } from "./library-create.ts";
 import { useReadLibrariesAgain } from "./libraries-reached.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { UpTrail } from "./up-trail.tsx";
 import { adminLibrariesCrumb } from "./upward.ts";
 import { Loaded } from "./loaded.tsx";

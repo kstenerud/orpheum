@@ -45,7 +45,7 @@ import {
   isSwitchOn,
   switchNamed,
 } from "./test-dom.tsx";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer, liveAndSession } from "./test-together.ts";
 

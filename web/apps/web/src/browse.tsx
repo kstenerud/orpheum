@@ -36,7 +36,7 @@ import { isPictureAlone, Still } from "./poster.tsx";
 import { itemRoute, routeHref, type ListFilters, type ListState } from "./router.ts";
 import { useAskedWhenNear } from "./asked-when-near.ts";
 import { EndOfList } from "./end-of-list.tsx";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { orderOf, orderQuery, type SortChoice } from "./sort-choices.ts";
 import {
   chipsOf,

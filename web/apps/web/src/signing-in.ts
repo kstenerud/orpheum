@@ -18,7 +18,7 @@ import {
   type LinkKind,
 } from "./accounts.ts";
 import { thisDevice } from "./device.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 
 /** Whether the server still needs its first admin, and its address at home as it knows it. */

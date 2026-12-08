@@ -22,7 +22,7 @@ import {
 import { IsAdminContext } from "./warning-sign.tsx";
 import { Loaded, Title, TitleView, titleUpward, type TitleDetail } from "./title.tsx";
 import { UpTrail } from "./up-trail.tsx";
-import { createPathMoves } from "./services.tsx";
+import { createPathMoves } from "./services.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { createNavigation } from "./navigation.ts";
 

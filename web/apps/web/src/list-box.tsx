@@ -24,7 +24,7 @@ import { useLatest } from "./latest.ts";
 import { Link } from "./link.tsx";
 import { keepsOpenAttribute, tellPopoverContentChanged } from "./popover.tsx";
 import type { Route } from "./router.ts";
-import { ServicesContext } from "./services.tsx";
+import { ServicesContext } from "./services.ts";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
 
 /**

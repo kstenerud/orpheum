@@ -7,7 +7,7 @@
  * for one cast alone (D465 §2), the receiver getting its own credential by trading it.
  */
 
-import type { ThroughDiscovery } from "./services.tsx";
+import type { ThroughDiscovery } from "./services.ts";
 
 /**
  * The page's discovery as the receiver is told it: the core as the discovery finds it, and this

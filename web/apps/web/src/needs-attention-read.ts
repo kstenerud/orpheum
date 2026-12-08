@@ -11,7 +11,7 @@ import type { Api, components } from "@orpheum/sdk";
 
 import { dataOrThrow } from "./problem.ts";
 import type { Resource } from "./resource.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource, type ResourceOptions } from "./use-resource.ts";
 
 /** What needs the admin, counted, as GET /needs-attention answers. */

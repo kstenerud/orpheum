@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "./app-shell.tsx";
 import { createNavigation, type Navigation } from "./navigation.ts";
 import type { Route } from "./router.ts";
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 import { fire, mount, servedBy, settleUntil, type Mounted } from "./test-dom.tsx";
 import { fakePlace, type FakePlace, withServices } from "./test-services.tsx";
 

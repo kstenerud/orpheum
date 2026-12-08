@@ -6,7 +6,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { idempotent } from "./idempotent.ts";
 import { ApiProblem, dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useMembership } from "./together-membership.ts";
 import { forgetMembership, keepMembership, readMembership } from "./together-storage.ts";
 

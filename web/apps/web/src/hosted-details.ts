@@ -9,7 +9,7 @@ import { useEffect } from "react";
 
 import { tabStorage } from "./browser-storage.ts";
 import { ApiProblem, dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useMembership } from "./together-membership.ts";
 import type { SessionDetails } from "./together-people.tsx";
 import {

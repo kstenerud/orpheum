@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { LibraryBrowse } from "./library-browse.tsx";
 import { chipsOf } from "./list-filters.ts";
 import { BackgroundChangesContext, type Poller } from "./polling.ts";
-import { useRoute } from "./services.tsx";
+import { useRoute } from "./services.ts";
 import { mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
 import { chooseInCriteria, closeCriteria } from "./test-list-criteria.tsx";
 import { withServices } from "./test-services.tsx";

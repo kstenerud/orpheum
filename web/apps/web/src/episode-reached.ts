@@ -12,7 +12,7 @@
 import { useEffect } from "react";
 
 import { resetOnEachTestMount } from "./screen-code-load.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { forgottenWithTheSession } from "./session-forgetting.ts";
 
 /** An episode reached: its season of the series as its page shows it (none: the default), and it. */

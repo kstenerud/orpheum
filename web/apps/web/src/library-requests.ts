@@ -16,7 +16,7 @@ import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import type { Place } from "./repoint-root.tsx";
 import { type RootAnswerRequest, sendRootAnswer } from "./root-answers.ts";
 import { discardQuery } from "./rescan-action.tsx";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** One of a library's folders, as the server lists it. */
 type Root = components["schemas"]["RootBody"];

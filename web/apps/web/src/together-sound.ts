@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 import { dataOrThrow } from "./problem.ts";
 import { putMyPreferences } from "./my-preferences.ts";
-import { useServices, useToken } from "./services.tsx";
+import { useServices, useToken } from "./services.ts";
 import { soundRanges, type SoundRange } from "./sound.tsx";
 
 /**

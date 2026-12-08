@@ -4,7 +4,7 @@ import { readyForSoundAtTap, type TogetherConnection } from "@orpheum/sdk";
 import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 // A Watch Together guest's page and its tap, which lets the film and the voices play with sound:
 // the one video the session's films play in, the voice devices the same tap readies, whether the page

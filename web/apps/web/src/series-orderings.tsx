@@ -9,7 +9,7 @@ import { camelKey } from "./catalogue-key.ts";
 import type { MoreAction, MoreSubmenu } from "./more-actions.tsx";
 import { problemText } from "./problem.ts";
 import { useFilesOrderingChoice, useViewingOrderingChoice } from "./series-ordering-choice.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { StatusNote, type SaveTold } from "./status-note.tsx";
 import { IsAdminContext } from "./warning-sign.tsx";
 

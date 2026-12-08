@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import { backgroundChangeWaits, changingWaitsPoller, clientWaits, type Poller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
 import type { Resource } from "./resource.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource, type ResourceOptions } from "./use-resource.ts";
 
 /** The server's settings for clients, as GET /client-settings answers. */

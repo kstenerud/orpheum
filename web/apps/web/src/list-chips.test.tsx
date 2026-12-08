@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { Browse, type Entry } from "./browse.tsx";
 import { BackgroundChangesContext, type Poller } from "./polling.ts";
-import { useRoute } from "./services.tsx";
+import { useRoute } from "./services.ts";
 import {
   buttonWithText,
   mount,

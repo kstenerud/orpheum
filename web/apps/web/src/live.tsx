@@ -31,7 +31,7 @@ import type { Navigation } from "./navigation.ts";
 import { showNotice } from "./notice.ts";
 import { problemText } from "./problem.ts";
 import { resumes, type Route } from "./router.ts";
-import { useServices, useToken } from "./services.tsx";
+import { useServices, useToken } from "./services.ts";
 import { useChecksTheSessionWhenRefused } from "./session-check.ts";
 import { hasPageBeenPressed } from "./start-refused.ts";
 import { useHasBackMySessionsAsTheyChange } from "./together-mine.ts";

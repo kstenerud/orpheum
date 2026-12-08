@@ -10,7 +10,7 @@ import type { components } from "@orpheum/sdk";
 
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 
 /** A system video as the server answers it: made and playable, or still being made. */

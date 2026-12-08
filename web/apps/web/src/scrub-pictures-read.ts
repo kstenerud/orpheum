@@ -11,7 +11,7 @@ import { readScrubPictures, reportFailure, type ScrubPictures } from "@orpheum/s
 import { useEffect, useMemo } from "react";
 
 import { pollerUntil, shownAndEveryPoller, type Poller } from "./polling.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource } from "./use-resource.ts";
 
 /** No pictures: none made, a film not read yet, or a cast's receiver. */

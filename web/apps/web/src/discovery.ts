@@ -13,7 +13,7 @@ import type { components } from "@orpheum/sdk";
 import { idempotent } from "./idempotent.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 
 /** Where the core stands with its discovery. */

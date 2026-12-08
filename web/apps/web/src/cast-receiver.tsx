@@ -43,7 +43,7 @@ import {
 } from "./cast-receiver-sound.ts";
 import { useLatest } from "./latest.ts";
 import { useNotesPlaybackHere } from "./playing-here.ts";
-import { useServices, useToken } from "./services.tsx";
+import { useServices, useToken } from "./services.ts";
 import { useLive } from "./live.tsx";
 import type { Navigation } from "./navigation.ts";
 import { showNotice } from "./notice.ts";

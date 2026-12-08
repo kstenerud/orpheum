@@ -14,7 +14,7 @@ import { activateDevice, answerActivation, castToActivation, type Activation } f
 import { startCast } from "./cast.ts";
 import { ApiProblem } from "./problem.ts";
 import type { Scanned } from "./router.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /**
  * How often the phone asks to cast to a device it signed in for one cast while the device's page is

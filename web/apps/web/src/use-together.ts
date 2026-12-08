@@ -19,7 +19,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { builtScriptOf } from "./app-update.ts";
 import { forgetProtocolVersionReload, reloadsForProtocolVersion } from "./newer-client.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /**
  * The device's monotonic clock, in milliseconds: what a Watch Together player keeps time by, since

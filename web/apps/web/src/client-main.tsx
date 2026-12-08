@@ -59,7 +59,7 @@ import { createHiddenNeed, type HiddenNeed } from "./hidden-need.ts";
 import { isFilmPlayingOn, reportPageFreezes } from "./page-freezes.ts";
 import { notePolicyViolations } from "./policy-violations.ts";
 import { newerClientOver, reportReloadNote, watchForNewerClient } from "./newer-client.ts";
-import { createPathMoves, ServicesContext, type Services } from "./services.tsx";
+import { createPathMoves, ServicesContext, type Services } from "./services.ts";
 import { createSession, type Session } from "./session.ts";
 import {
   checkSessionWhileShown,

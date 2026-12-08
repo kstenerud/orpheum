@@ -17,7 +17,7 @@ import { tabStorage } from "./browser-storage.ts";
 import { cardHoldOpensAfterMs } from "./card-hold.ts";
 import { cardMenuHintCountedKey, cardMenuHintTimes } from "./card-menu-hint.ts";
 import { PosterCard } from "./poster-card.tsx";
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 import { isInArrowsOrder, tabOnlyAttribute } from "./focus-engine.ts";

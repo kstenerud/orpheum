@@ -22,7 +22,7 @@ import { useHasMicrophone } from "./has-microphone.ts";
 import { MicrophoneIcon } from "./icons.tsx";
 import { ModalDialog } from "./modal-dialog.tsx";
 import { volumeAfter } from "./volume-step.ts";
-import { useToken } from "./services.tsx";
+import { useToken } from "./services.ts";
 import { useHostLeavesAsTheSessionEnds } from "./together-session-end.ts";
 import { movesSoundToTheEarpiece, useTalkRing } from "./together-talk.ts";
 import {

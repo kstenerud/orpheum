@@ -25,7 +25,7 @@ import {
   type Mounted,
   unanswered,
 } from "./test-dom.tsx";
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 import { MeContext, type SignedInMe } from "./signed-in-me.ts";
 import { withServices } from "./test-services.tsx";
 

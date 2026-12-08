@@ -15,7 +15,7 @@ import { use, useEffect, useRef } from "react";
 import { resumes } from "./router.ts";
 import { OpenedAsContext } from "./around-file.ts";
 import { controlsBeyondThePageOf, pageThatPausesWhenHidden } from "./handheld.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { monotonicMs } from "./use-together.ts";
 
 // A player leading its Watch Together session, the host's (together-host.tsx) or a cast's

@@ -10,7 +10,7 @@ import type { SubtitleStyle } from "@orpheum/player";
 import type { Api } from "@orpheum/sdk";
 
 import { putFilePreferences } from "./file-preferences.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** Names a track across both kinds: a stream of the file's ("s12"), or one fetched for it ("f3"). */
 export type TrackKey = string;

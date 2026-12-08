@@ -10,7 +10,7 @@ import { askWhileUnanswered, isUnanswered } from "./reopen.ts";
 import { useLatest } from "./latest.ts";
 import type { Resource } from "./resource.ts";
 import { resetOnEachTestMount } from "./screen-code-load.ts";
-import { ServicesContext } from "./services.tsx";
+import { ServicesContext } from "./services.ts";
 
 export type { Resource } from "./resource.ts";
 

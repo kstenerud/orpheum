@@ -15,7 +15,7 @@ import { useMemo } from "react";
 
 import { idempotent } from "./idempotent.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource, type Given, type Resource } from "./use-resource.ts";
 
 /** A role as the admin sees it: a person's whole access (D243 §4). */

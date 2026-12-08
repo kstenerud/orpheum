@@ -19,7 +19,7 @@ import { page, userEvent } from "vitest/browser";
 
 import { startInput, type Input } from "./input-commands.ts";
 import type { Setting } from "./server-settings.tsx";
-import { useRoute } from "./services.tsx";
+import { useRoute } from "./services.ts";
 import { Settings } from "./settings.tsx";
 import {
   bodyField,

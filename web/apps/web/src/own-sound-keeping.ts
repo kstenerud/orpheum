@@ -8,7 +8,7 @@
 import type { Api, components } from "@orpheum/sdk";
 
 import { putMyPreferences } from "./my-preferences.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** The range a device plays sound at (D336 §2, §5): the film's own, or narrowed for a quiet room. */
 export type SoundRange = components["schemas"]["MyPreferencesBody"]["soundRange"];

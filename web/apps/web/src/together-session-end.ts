@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { homeTold } from "./notice.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { haveBackMySessions, noteHostedElsewhere } from "./together-mine.ts";
 import {
   forgetEndedHere,

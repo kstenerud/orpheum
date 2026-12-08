@@ -11,7 +11,7 @@ import { CredentialsForm } from "./credentials-form.tsx";
 import { missingText, TextField, useFormFields } from "./field.tsx";
 import { PasswordField } from "./password-field.tsx";
 import { failedFields, fieldProblemText, signedOutText, type FormWords } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { SetUp } from "./set-up.tsx";
 import { useSetupNeeded, useSigningIn } from "./signing-in.ts";
 import { SubmitButton } from "./submit-button.tsx";

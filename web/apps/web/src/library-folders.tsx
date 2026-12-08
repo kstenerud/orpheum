@@ -18,7 +18,7 @@ import { useLibraryFolder, type LibraryFolder } from "./library-folder-read.ts";
 import type { MoreAction } from "./more-actions.tsx";
 import { Still } from "./poster.tsx";
 import { fromTheStart, itemRoute, resumes, type PlayStart, type Route } from "./router.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import type { SortChoice } from "./sort-choices.ts";
 import { useTitleRead } from "./title-read.ts";
 import type { Upward } from "./upward.ts";

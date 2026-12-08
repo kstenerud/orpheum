@@ -12,7 +12,7 @@ import { useMemo } from "react";
 
 import { idempotent } from "./idempotent.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** A session just started: its id, the host's membership credential, and its details. */
 type Opened = components["schemas"]["OpenTogetherOutputBody"];

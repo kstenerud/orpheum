@@ -10,7 +10,7 @@ import type { components } from "@orpheum/sdk";
 import { useState } from "react";
 
 import { putMyPreferences } from "./my-preferences.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useMe } from "./signed-in-me.ts";
 
 /** A person's own choices, as the server sends them. */

@@ -42,7 +42,7 @@ import { useShowsAFilm } from "./film-showing.ts";
 import { useMembership } from "./together-membership.ts";
 import { SoundOnPill } from "./sound-on-pill.tsx";
 import { useGoneFromUnder, useSessionEnd } from "./together-session-end.ts";
-import { useServices, useToken } from "./services.tsx";
+import { useServices, useToken } from "./services.ts";
 import { NoSessionHere, SessionOver } from "./together-viewer-outside.tsx";
 import {
   useGoesToTheGroupsFilm,

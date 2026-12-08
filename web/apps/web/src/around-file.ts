@@ -14,7 +14,7 @@ import { createContext, use, useMemo, type Context } from "react";
 import { firstPlayableFile } from "./first-playable.ts";
 import { titleKey } from "./item-detail.ts";
 import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { heldAnswer, useResource } from "./use-resource.ts";
 
 type TitleDetail = components["schemas"]["ItemBody"];

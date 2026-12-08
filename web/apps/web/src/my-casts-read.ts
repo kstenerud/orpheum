@@ -7,7 +7,7 @@
  */
 
 import { listMyCasts, myCastsKey, type Cast } from "./cast.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 
 /**

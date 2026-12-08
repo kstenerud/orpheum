@@ -21,7 +21,7 @@ import { browserStorage } from "./browser-storage.ts";
 import { deviceDataCapKbps, deviceDataCaps } from "./data-cap.ts";
 import { noteDecisionTimes } from "./decision-times.ts";
 import type { LadderOffer, startOn } from "./moving-down.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { soundLatencyMemory } from "./sound-latency.ts";
 import { monotonicMs } from "./use-together.ts";
 

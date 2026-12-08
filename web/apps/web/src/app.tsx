@@ -62,7 +62,7 @@ import { BackgroundChangesContext } from "./polling.ts";
 import type { Route } from "./router.ts";
 import { InterestSaidEveryContext } from "./page-interest.ts";
 import { useDataCapsSettledWithTheCore } from "./data-cap-core.ts";
-import { usePathMoveCount, useRoute, useServices, useToken } from "./services.tsx";
+import { usePathMoveCount, useRoute, useServices, useToken } from "./services.ts";
 import { useHasBackMySessions } from "./together-mine.ts";
 import { useMembership } from "./together-membership.ts";
 import { SessionVoiceProvider } from "./together-voice.tsx";

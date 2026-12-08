@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from "react";
 
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** The fragment's key the link carries the code under (cmd/orpheum's setupLinkCodeKey). */
 const codeKey = "code";

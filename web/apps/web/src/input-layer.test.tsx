@@ -13,7 +13,7 @@ import { useBackTarget, useCommands } from "./input-layer.tsx";
 import { Link } from "./link.tsx";
 import { StatusNote } from "./status-note.tsx";
 import type { Route } from "./router.ts";
-import { useRoute } from "./services.tsx";
+import { useRoute } from "./services.ts";
 import { mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { testServices, withServices } from "./test-services.tsx";
 

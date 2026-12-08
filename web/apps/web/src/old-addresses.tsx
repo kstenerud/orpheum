@@ -3,7 +3,7 @@
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { useLive } from "./live.tsx";
 import { useCastingAddressLeft, useTogetherAddressLeft } from "./old-address-leaving.ts";
-import { useToken } from "./services.tsx";
+import { useToken } from "./services.ts";
 import { useMembership } from "./together-membership.ts";
 import { useTogether } from "./use-together.ts";
 

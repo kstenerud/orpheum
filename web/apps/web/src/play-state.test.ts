@@ -24,7 +24,7 @@ import {
   type DecisionTimes,
 } from "./decision-times.ts";
 import { watchingOf } from "./watching.ts";
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 import { ApiProblem } from "./problem.ts";
 import { testServices } from "./test-services.tsx";
 import {

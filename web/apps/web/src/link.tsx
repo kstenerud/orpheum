@@ -3,7 +3,7 @@
 import type { JSX, MouseEvent, ReactNode } from "react";
 
 import { routeHref, type Route } from "./router.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** A link to a route: a real address, followed in place on a plain click. */
 export function Link(props: {

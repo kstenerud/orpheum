@@ -13,7 +13,7 @@ import { useCallback } from "react";
 import type { Genre } from "./list-filters.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import type { Remembered } from "./remembered.ts";
 import { usePages, type Page, type Pages, type ReadPage } from "./use-pages.ts";
 

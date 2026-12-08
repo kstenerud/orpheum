@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 
 import { useDiscoveryRequests } from "./discovery.ts";
 import { isRefusedAt, problemText } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import {
   issuerProblem,
   typedName,

@@ -14,7 +14,7 @@ import { Field, missingText, TextField, useFormFields, type FormFields } from ".
 import { WarningIcon } from "./icons.tsx";
 import { failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import type { Scanned } from "./router.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
 import { SubmitButton } from "./submit-button.tsx";

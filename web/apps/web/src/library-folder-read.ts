@@ -11,7 +11,7 @@ import type { components } from "@orpheum/sdk";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
 import type { Resource } from "./resource.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { orderQuery, type SortChoice } from "./sort-choices.ts";
 import { useResource } from "./use-resource.ts";
 

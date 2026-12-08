@@ -49,7 +49,7 @@ import {
 import { RouteChooser, type Choice } from "./route-chooser.tsx";
 import { useListCriteria, type ShownCriteria } from "./list-criteria.ts";
 import { ListCriteriaButton, ListingTools } from "./listing-tools.tsx";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { isByName, isSameChoice, orderOf, orderQuery, type SortChoice } from "./sort-choices.ts";
 import { useItemsPages, type ItemsQuery } from "./items-pages.ts";
 import type { Pages } from "./use-pages.ts";

@@ -24,7 +24,7 @@ import {
 import { overlayUpClass } from "./play-up.tsx";
 import { PlayerControls, useVideoTarget } from "./player-controls.tsx";
 import { OpenedAsContext, useAroundFile, type Previous, type UpNext } from "./around-file.ts";
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 import { SegmentsContext } from "./segments.tsx";
 import { forgetAutoplays, stillWatchingAfterAutoplays } from "./still-watching-run.ts";
 import { testServices, withServices } from "./test-services.tsx";

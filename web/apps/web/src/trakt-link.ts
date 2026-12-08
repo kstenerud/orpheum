@@ -18,7 +18,7 @@ import {
 } from "./accounts.ts";
 import { newIdempotencyKey } from "./idempotent.ts";
 import { shownAndEveryPoller, useBackgroundChangesPoller } from "./polling.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 
 /** The key one's own Trakt link is read by. */

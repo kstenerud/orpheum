@@ -10,7 +10,7 @@ import type { components } from "@orpheum/sdk";
 
 import { readTitle, titleKey } from "./item-detail.ts";
 import type { Resource } from "./resource.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource, type ResourceOptions } from "./use-resource.ts";
 
 /** A title's detail, as GET /items/{id} answers it for a title. */

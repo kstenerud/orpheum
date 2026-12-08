@@ -10,7 +10,7 @@ import { missingText, TextField, useFormFields } from "./field.tsx";
 import { submitWith } from "./form-row.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { QrCode } from "./qr-code.tsx";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { Share } from "./share.tsx";
 import { useHostRequests, type HostRequests } from "./together-hosting.ts";
 import { SubmitButton } from "./submit-button.tsx";

@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { pathMovesHeardFrom } from "./services.tsx";
+import { pathMovesHeardFrom } from "./services.ts";
 
 describe("the path moves a loader tells of", () => {
   it("counts each, keeps the name of the path it went to, and tells the screens (the owner, 2026-10-17)", () => {

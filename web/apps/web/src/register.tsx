@@ -11,7 +11,7 @@ import { Link } from "./link.tsx";
 import { PasswordField } from "./password-field.tsx";
 import { ApiProblem, failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import type { ProblemCode } from "@orpheum/sdk";
-import { useServices, useToken } from "./services.tsx";
+import { useServices, useToken } from "./services.ts";
 import { useGoesHomeInTheLinksPlace, useLinkKind, useSigningIn } from "./signing-in.ts";
 import { SubmitButton } from "./submit-button.tsx";
 import { useRequest } from "./use-request.ts";

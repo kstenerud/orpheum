@@ -6,7 +6,7 @@
  */
 
 import { throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useRequest } from "./use-request.ts";
 
 /** The giving of the leave: whether it runs, why it failed, and giving it. */

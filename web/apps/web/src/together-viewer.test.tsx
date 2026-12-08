@@ -21,7 +21,7 @@ import {
   type Heard,
 } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 import { fakePlace, withServices } from "./test-services.tsx";
 import { fakeTogetherServer, type FakeTogetherServer } from "./test-together.ts";
 import { hideTheDocument, playingVideo } from "./test-hidden.ts";

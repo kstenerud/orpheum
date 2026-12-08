@@ -11,7 +11,7 @@
 import { use, useEffect } from "react";
 
 import { isFilmPlayingOn, type FilmsPage } from "./page-freezes.ts";
-import { ServicesContext } from "./services.tsx";
+import { ServicesContext } from "./services.ts";
 
 /** What the page needs while hidden, and the mark of a cast's remote shown on it. */
 export interface HiddenNeed {

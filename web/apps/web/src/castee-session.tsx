@@ -36,7 +36,7 @@ import { useLive } from "./live.tsx";
 import { playsOf, usePlayUpward } from "./play-up.tsx";
 import type { SequenceMoves } from "./player-controls.tsx";
 import type { ReopenAt } from "./reopen.ts";
-import { useServices, useToken } from "./services.tsx";
+import { useServices, useToken } from "./services.ts";
 import { useMyCastsRead, useMyCastsReadAgain } from "./my-casts-read.ts";
 import { useTitleReadIfAny } from "./title-read.ts";
 import { usePositionNow } from "./session-remote.tsx";

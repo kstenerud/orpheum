@@ -7,7 +7,7 @@ import { useContext, useMemo, useRef } from "react";
 import { InterestSaidEveryContext } from "./page-interest.ts";
 import { shownAndEveryPoller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource } from "./use-resource.ts";
 
 /** The work a file's viewer waits on, as the server says it (D324 §6). */

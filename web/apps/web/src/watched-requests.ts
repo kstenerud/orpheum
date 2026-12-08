@@ -10,7 +10,7 @@ import type { components } from "@orpheum/sdk";
 import { useMemo } from "react";
 
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** A title's watched mark as it stood before a mark by hand, which Undo puts back (D370 §4). */
 export type WatchedState = components["schemas"]["WatchedStateBody"];

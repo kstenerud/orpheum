@@ -11,7 +11,7 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { tabStorage } from "./browser-storage.ts";
-import { useToken } from "./services.tsx";
+import { useToken } from "./services.ts";
 import { TogetherNews } from "./together-news.tsx";
 import { useMembership } from "./together-membership.ts";
 import { SoundOnPill } from "./sound-on-pill.tsx";

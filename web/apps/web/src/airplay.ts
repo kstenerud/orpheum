@@ -30,7 +30,7 @@ import type {
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { useLatest } from "./latest.ts";
 import { dataOrThrow } from "./problem.ts";
-import { useServices, type PathMoves } from "./services.tsx";
+import { useServices, type PathMoves } from "./services.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 
 /**

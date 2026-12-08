@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { secretFromHash } from "./accounts.ts";
 import { resumes } from "./router.ts";
 import { browserStorage } from "./browser-storage.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { forgetMembership, readMembership, type Membership } from "./together-storage.ts";
 
 // A Watch Together viewer's page and its address, whose link the guest joins by: a link pasted into

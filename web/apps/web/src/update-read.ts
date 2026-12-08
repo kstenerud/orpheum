@@ -13,7 +13,7 @@ import { useRef } from "react";
 import { idempotent } from "./idempotent.ts";
 import { shownAndEveryPoller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useShellPart } from "./shell-read.ts";
 import { useRequest } from "./use-request.ts";
 import { useResource, type Resource } from "./use-resource.ts";

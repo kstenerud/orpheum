@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 import { setMyDeviceDataCaps } from "./accounts.ts";
 import { type CoreDataCaps, deviceDataCaps } from "./data-cap.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /**
  * Settles this device's caps with the core's at each read of who is signed in (D493): the core's

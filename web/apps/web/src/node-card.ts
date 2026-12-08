@@ -6,7 +6,7 @@
  */
 
 import { throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** Names the card a node encodes on, "" for Automatic; fails with why it was refused. */
 export type NameNodeCard = (nodeName: string, card: string) => Promise<void>;

@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { useLatest } from "./latest.ts";
 import { dataOrThrow, unavailableText } from "./problem.ts";
 import type { ReopenAt } from "./reopen.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /**
  * What the viewer is told when playback fails: what the player saw, at once, and, when the server

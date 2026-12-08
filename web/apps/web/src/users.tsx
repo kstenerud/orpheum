@@ -20,7 +20,7 @@ import { usePeopleReads } from "./people-read.ts";
 import { roleLabel, type RolesListed } from "./roles.ts";
 import { RoleDialog } from "./role-dialog.tsx";
 import { RolesSection } from "./roles-section.tsx";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { Share } from "./share.tsx";
 import type { Resource } from "./use-resource.ts";
 

@@ -11,7 +11,7 @@ import type { Route } from "./router.ts";
 import { episodeReachedOf, noteEpisodeReached } from "./episode-reached.ts";
 import { forgetTheSession, forgottenWithTheSession } from "./session-forgetting.ts";
 import { rememberedInTheSession } from "./remembered.ts";
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 import {
   mount,
   servedBy,

@@ -10,7 +10,7 @@ import {
   type Context,
 } from "react";
 
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /**
  * How often, in seconds, a shown film's or series' page says so: the server's

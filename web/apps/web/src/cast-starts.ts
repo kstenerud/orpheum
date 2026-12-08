@@ -24,7 +24,7 @@ import {
 import { startChromecastConnecting, type ConnectingTold } from "./google-cast-connecting.ts";
 import { showNotice } from "./notice.ts";
 import { problemText } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 
 /** A cast started, its receiver about to take it (D468 §1), and the name it is cast to. */

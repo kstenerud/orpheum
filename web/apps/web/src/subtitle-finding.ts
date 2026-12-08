@@ -10,7 +10,7 @@ import type { Api, components } from "@orpheum/sdk";
 
 import { idempotent } from "./idempotent.ts";
 import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 
 /** What the server lists when asked for subtitles: the candidates and the downloads left. */

@@ -4,7 +4,7 @@ import type { Api, MediaCredentials } from "@orpheum/sdk";
 
 import type { AroundFile } from "./around-file.ts";
 import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import type { Session } from "./session.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 

@@ -11,7 +11,7 @@ import { useState, type RefObject } from "react";
 
 import { startingAudioTrack, type AudioTrack } from "./audio-tracks.tsx";
 import { soundLevelOf, type SoundLevel } from "./level-gain.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import type { PlaybackDecision } from "./watching.ts";
 
 // A film's sounds as the Play page plays and switches them, beyond which of its ladder's sounds plays,

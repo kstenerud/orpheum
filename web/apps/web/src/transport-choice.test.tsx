@@ -7,7 +7,7 @@ import { SwitchableFetch } from "@orpheum/sdk";
 import { act } from "react";
 import { describe, expect, it } from "vitest";
 
-import { createPathMoves } from "./services.tsx";
+import { createPathMoves } from "./services.ts";
 import { mount, servedBy, settleUntil, type Heard } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { Title, type TitleDetail } from "./title.tsx";

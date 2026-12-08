@@ -18,7 +18,7 @@ import {
   InterestSaidEveryContext,
   useShownWithin,
 } from "./page-interest.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** The most tiles one say names: the server's limit. */
 const mostTilesSaid = 200;

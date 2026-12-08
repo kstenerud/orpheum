@@ -11,7 +11,7 @@ import { useMemo } from "react";
 
 import { setEveryonesSoundOffset } from "./everyones-sound-offset.ts";
 import { throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** A change to a person's preferences for a file: the fields it names, the rest left as they are. */
 type FilePreferencesChange = components["schemas"]["SetFilePreferencesInputBody"];

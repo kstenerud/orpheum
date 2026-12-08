@@ -20,7 +20,7 @@ import {
   type UsersSections,
 } from "./page-sections.ts";
 import { rolesListedOf, useRolesRead, type RolesListed } from "./roles.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 
 /** The Users page's three lists, and how to read each again. */

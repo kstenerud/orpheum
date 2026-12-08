@@ -7,7 +7,7 @@
  */
 
 import { setMyDeviceSoundOffset } from "./accounts.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** A device's sound timing to keep: + later, in ms. */
 export interface DeviceSoundOffset {

@@ -18,7 +18,7 @@ import { personWords } from "./person-words.ts";
 import { fieldProblemText } from "./problem.ts";
 import { QrCode } from "./qr-code.tsx";
 import { roleLabel } from "./roles.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { Share } from "./share.tsx";
 import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";

@@ -9,7 +9,7 @@
 import { useMemo } from "react";
 
 import { changePassword, getOwnLink, setAdminAway, type OwnLink } from "./accounts.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 
 /** The link the signed-in person registered by, undefined when the server kept none. */

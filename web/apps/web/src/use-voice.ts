@@ -5,7 +5,7 @@ import type { BrowserVoiceDevices } from "@orpheum/sdk-web";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { builtScriptOf } from "./app-update.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useIceServersFetch } from "./together-ice.ts";
 import type { Membership } from "./together-storage.ts";
 import { monotonicMs } from "./use-together.ts";

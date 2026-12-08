@@ -24,7 +24,7 @@ import {
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { fakeTogetherServer } from "./test-together.ts";
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 
 const grantPath = "/api/v1/bytes/media/g/grant/master.m3u8";
 

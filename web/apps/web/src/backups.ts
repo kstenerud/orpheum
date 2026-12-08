@@ -12,7 +12,7 @@ import { idempotent } from "./idempotent.ts";
 import { SystemSectionsContext, useSectionGiven } from "./page-sections.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 

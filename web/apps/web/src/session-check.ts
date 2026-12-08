@@ -9,7 +9,7 @@
 
 import { useEffect } from "react";
 
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { askWhoIsSignedIn } from "./signed-in-me.ts";
 
 /** Asks the server whether the session still works each time isRefused turns true. */

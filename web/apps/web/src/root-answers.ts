@@ -10,7 +10,7 @@ import type { Api } from "@orpheum/sdk";
 
 import { idempotent } from "./idempotent.ts";
 import { throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** Where an answer goes and what it sends: the folder's node, and the path the answer names. */
 export interface RootAnswerRequest {

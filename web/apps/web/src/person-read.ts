@@ -23,7 +23,7 @@ import {
   type PageRead,
   type UserSections,
 } from "./page-sections.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 
 /** A person's page as read: the sections it carried, the person, their devices, and reading again. */

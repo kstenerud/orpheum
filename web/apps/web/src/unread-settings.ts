@@ -9,7 +9,7 @@ import type { components } from "@orpheum/sdk";
 import { useTranslation } from "react-i18next";
 
 import { dataOrThrow, problemText, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useRequest } from "./use-request.ts";
 import { useResource } from "./use-resource.ts";
 

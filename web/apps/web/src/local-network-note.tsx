@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import type { BannerNotice } from "./banner.tsx";
 import { browserStorage } from "./browser-storage.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { isFireTv } from "./input-mode.ts";
 import { useIsLocalNetworkAsking } from "./local-network.ts";
 

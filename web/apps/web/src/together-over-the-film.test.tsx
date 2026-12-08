@@ -6,7 +6,7 @@ import { act, useState, type JSX } from "react";
 import { afterEach, expect, it } from "vitest";
 
 import { resumes } from "./router.ts";
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 import {
   buttonNamed,
   buttonWithText,

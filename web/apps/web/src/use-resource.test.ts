@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { i18n } from "./i18n.ts";
 import type { Ask, AskOutcome, Poller } from "./polling.ts";
 import { ApiProblem, dataOrThrow, problemText } from "./problem.ts";
-import { ServicesContext } from "./services.tsx";
+import { ServicesContext } from "./services.ts";
 import { mount, refusal, servedBy } from "./test-dom.tsx";
 import { testServices } from "./test-services.tsx";
 import {

@@ -27,7 +27,7 @@ import { RepointDialog, type Place } from "./repoint-root.tsx";
 import { RescanQuestion } from "./rescan-action.tsx";
 import { RootWarning } from "./root-warning.tsx";
 import { useLibrariesReachedRead, useReadLibrariesAgain } from "./libraries-reached.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { UpTrail } from "./up-trail.tsx";
 import { adminLibrariesCrumb } from "./upward.ts";
 import { useRequest } from "./use-request.ts";

@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { idempotent, newIdempotencyKey } from "./idempotent.ts";
 import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** What a join sends: the link's secret, the name, the membership held, and leaving another session. */
 type JoinAsked = components["schemas"]["JoinTogetherInputBody"];

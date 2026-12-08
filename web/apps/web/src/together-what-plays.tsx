@@ -2,7 +2,7 @@
 
 import type { JSX } from "react";
 
-import { useToken } from "./services.tsx";
+import { useToken } from "./services.ts";
 import { useToldWhatPlays, type GroupPlays } from "./together-group-plays.ts";
 import type { Membership } from "./together-storage.ts";
 import { useTogether } from "./use-together.ts";

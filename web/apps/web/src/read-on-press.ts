@@ -13,7 +13,7 @@ import type { MouseEvent } from "react";
 
 import { episodeReachedOf } from "./episode-reached.ts";
 import { readSeries, readTitle, seriesKey, titleKey } from "./item-detail.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { readAhead } from "./use-resource.ts";
 import { routeOnPress } from "./warm-on-press.ts";
 

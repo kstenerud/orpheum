@@ -8,7 +8,7 @@
 import { use } from "react";
 
 import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import type { UnknownFailuresReport } from "./unknown-failures.tsx";
 import { useResource, type Resource } from "./use-resource.ts";
 import { IsAdminContext } from "./warning-sign.tsx";

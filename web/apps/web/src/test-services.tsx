@@ -6,7 +6,7 @@ import type { JSX, ReactNode } from "react";
 import { InputLayer } from "./input-layer.tsx";
 import { createNavigation, type Place } from "./navigation.ts";
 import { createSession } from "./session.ts";
-import { ServicesContext, type Services } from "./services.tsx";
+import { ServicesContext, type Services } from "./services.ts";
 
 /** The origin a test's place is at. */
 export const testOrigin = "http://orpheum.test";

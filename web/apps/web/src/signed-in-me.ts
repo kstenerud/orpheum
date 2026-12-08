@@ -11,7 +11,7 @@ import type { Api, components } from "@orpheum/sdk";
 import { createContext, use, type Context } from "react";
 
 import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource, type Resource, type ResourceOptions } from "./use-resource.ts";
 
 /** The signed-in person, as GET /me answers. */

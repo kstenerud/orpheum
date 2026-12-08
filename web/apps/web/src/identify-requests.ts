@@ -15,7 +15,7 @@ import { idempotent } from "./idempotent.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import type { Resource } from "./resource.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { loadAgain } from "./use-pages.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 import { useResource } from "./use-resource.ts";

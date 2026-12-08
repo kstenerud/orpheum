@@ -18,7 +18,7 @@ import { firstFocusTargetIn } from "./focus-engine.ts";
 import { focusAndShow } from "./focus-navigation.ts";
 import { useCommands } from "./input-layer.tsx";
 import { routeHref } from "./router.ts";
-import { useRoute, useServices } from "./services.tsx";
+import { useRoute, useServices } from "./services.ts";
 import { isOnTelevision } from "./input-mode.ts";
 
 /** The banner's place for the page shown: its places for watching, the one marked current. */

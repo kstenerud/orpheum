@@ -9,7 +9,7 @@ import type { Api } from "@orpheum/sdk";
 import { useCallback } from "react";
 
 import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { membershipHeaders, type Membership } from "./together-storage.ts";
 
 /**

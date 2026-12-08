@@ -8,7 +8,7 @@
 import type { vi } from "vitest";
 
 import { guestCastNamespace } from "./google-cast.ts";
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 import { servedBy, type Answers, type Heard } from "./test-dom.tsx";
 import type { FakeTogetherServer } from "./test-together.ts";
 

@@ -12,7 +12,7 @@ import { useCallback, useEffect } from "react";
 import { useNeedsAttention } from "./needs-attention-read.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import type { Resource } from "./resource.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource } from "./use-resource.ts";
 
 /** One file and one thing that failed of it, as GET /failed-files lists it (D583). */

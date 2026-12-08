@@ -50,7 +50,7 @@ import {
 import { useLatest } from "./latest.ts";
 import type { Navigation } from "./navigation.ts";
 import { routeHref, type Route } from "./router.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import type { Pages } from "./use-pages.ts";
 
 /** What a screen tells the input layer. */

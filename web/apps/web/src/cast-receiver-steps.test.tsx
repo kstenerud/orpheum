@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { resumes } from "./router.ts";
 import { ControlledMode } from "./cast-receiver.tsx";
 import { createNavigation, type Place } from "./navigation.ts";
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { fakePlace, steppingLater, testServices, withServices } from "./test-services.tsx";
 

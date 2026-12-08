@@ -11,7 +11,7 @@ import type { components } from "@orpheum/sdk";
 import { SystemSectionsContext, useSectionGiven } from "./page-sections.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 
 /** Each process's summary over the month kept, and its hours of the last day. */

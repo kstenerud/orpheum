@@ -26,7 +26,7 @@ import {
   type Heard,
 } from "./test-dom.tsx";
 import { isFilmAndSeriesLoaded, isPlayLoaded, isSignInLoaded } from "./later-screens.tsx";
-import { createPathMoves } from "./services.tsx";
+import { createPathMoves } from "./services.ts";
 import { signedInMarkupAt } from "./test-app.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { testServices, withServices } from "./test-services.tsx";

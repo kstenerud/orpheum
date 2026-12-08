@@ -20,7 +20,7 @@ import {
   type CastEnded,
   type CastFilm,
 } from "./cast.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** A cast's requests, each saying the cast as the server answered it (cast.ts). */
 export interface CastRequests {

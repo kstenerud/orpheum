@@ -10,7 +10,7 @@ import { useCallback } from "react";
 
 import { ApiProblem, throwIfRefused } from "./problem.ts";
 import type { Session } from "./session.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /**
  * Signs this device out: at once here, whatever the server says. When the server could not be

@@ -11,7 +11,7 @@ import { Link } from "./link.tsx";
 import { LibraryOffer } from "./library-offer.tsx";
 import { stepAfter } from "./library-offer-kinds.ts";
 import type { WelcomeStep } from "./router.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useReadLibrariesAgain } from "./libraries-reached.ts";
 import { typedName } from "./discovery-connecting.ts";
 

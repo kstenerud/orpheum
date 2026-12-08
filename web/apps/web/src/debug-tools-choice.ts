@@ -8,7 +8,7 @@
 import { useState } from "react";
 
 import { putMyPreferences } from "./my-preferences.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** Changing the choice, and why the last change was refused. */
 export interface DebugToolsChange {

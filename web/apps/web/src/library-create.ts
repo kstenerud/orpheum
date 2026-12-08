@@ -17,7 +17,7 @@ import { useReadLibrariesAgain } from "./libraries-reached.ts";
 import { listFolders } from "./node-folders.ts";
 import { dataOrThrow } from "./problem.ts";
 import type { Resource } from "./resource.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useServerSettings } from "./server-config.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 import { useResource } from "./use-resource.ts";

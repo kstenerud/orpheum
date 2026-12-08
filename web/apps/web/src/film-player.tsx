@@ -48,7 +48,7 @@ import { useChunkedPlayback } from "./ladder-playback.ts";
 import { rateText } from "./rate-text.ts";
 import { stopSeekAheadOf } from "./seek-ahead.ts";
 import { usePlaybackFailure, type FailedPlayback, type TellMediaBack } from "./playback-failure.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { noteIfStartRefused } from "./start-refused.ts";
 import { useTellsTooSlowAtLowest } from "./too-slow-at-lowest.ts";
 import { playingPicture, TracksNote } from "./tracks-note.tsx";

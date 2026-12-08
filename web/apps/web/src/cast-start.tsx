@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 
 import { askPageFullScreen, leaveFullScreenAsked } from "./film-fullscreen.ts";
 import { useLatest } from "./latest.ts";
-import { useToken } from "./services.tsx";
+import { useToken } from "./services.ts";
 import { inputModeNow } from "./input-mode.ts";
 import { useTogether } from "./use-together.ts";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";

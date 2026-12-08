@@ -6,7 +6,7 @@ import type { SignInResult } from "./accounts.ts";
 import { tabStorage, type StringStorage } from "./browser-storage.ts";
 import { backingOffPoller, type Poller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
-import { useServices, type Services } from "./services.tsx";
+import { useServices, type Services } from "./services.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 
 /*

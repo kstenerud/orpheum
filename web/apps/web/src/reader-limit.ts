@@ -6,7 +6,7 @@
  */
 
 import { throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 
 /** A disk of a node: the node's name and the disk's key. */

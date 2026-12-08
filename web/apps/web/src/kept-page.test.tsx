@@ -13,7 +13,7 @@ import { LibrariesReachedContext } from "./libraries-reached.ts";
 import { BackgroundChangesContext, type Poller } from "./polling.ts";
 import { resumes, type Route } from "./router.ts";
 import { ScreenCodeNotLoaded } from "./screen-load.tsx";
-import { useRoute } from "./services.tsx";
+import { useRoute } from "./services.ts";
 import { mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
 import { directDecision } from "./test-fixtures.ts";
 import { withServices } from "./test-services.tsx";

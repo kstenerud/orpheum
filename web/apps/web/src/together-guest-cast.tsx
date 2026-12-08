@@ -22,7 +22,7 @@ import {
 import { useMembershipAirPlayGrants } from "./membership-airplay-grants.ts";
 import { Popover } from "./popover.tsx";
 import { problemText } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { castSoundRangeKept } from "./together-sound.ts";
 import type { Membership } from "./together-storage.ts";
 import { useRequest } from "./use-request.ts";

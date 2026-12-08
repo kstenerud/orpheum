@@ -21,7 +21,7 @@ import {
 import { createNavigation } from "./navigation.ts";
 import { PlayTrail } from "./play-up.tsx";
 import { Series, type SeriesDetail } from "./series.tsx";
-import { useRoute } from "./services.tsx";
+import { useRoute } from "./services.ts";
 import {
   click,
   mount,

@@ -16,7 +16,7 @@ import {
   type Invitation,
   type NewAccount,
 } from "./accounts.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /** The admin's changes to the household; each fails with why the server refused it. */
 export interface PeopleChanges {

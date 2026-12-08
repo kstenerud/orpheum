@@ -7,7 +7,7 @@
 
 import { idempotent } from "./idempotent.ts";
 import { throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useRequest } from "./use-request.ts";
 
 /** The confirming: whether it runs, why it failed, and sending it. */

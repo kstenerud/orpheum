@@ -9,7 +9,7 @@ import type { components } from "@orpheum/sdk";
 
 import { readSeries, seriesKey } from "./item-detail.ts";
 import type { Resource } from "./resource.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource, type ResourceOptions } from "./use-resource.ts";
 
 /** A series' detail, as GET /items/{id} answers it for a series. */

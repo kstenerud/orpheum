@@ -8,7 +8,7 @@
 
 import { dataOrThrow } from "./problem.ts";
 import type { MediaSegment } from "./segments.tsx";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource } from "./use-resource.ts";
 
 /** No segments: while the file's are read, and where they cannot be. */

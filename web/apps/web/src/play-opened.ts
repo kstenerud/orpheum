@@ -25,7 +25,7 @@ import { pageReportContexts } from "./play-state-video-events.ts";
 import type { ReopenAt } from "./reopen.ts";
 import { startPositionMsOf } from "./router.ts";
 import { useLatest } from "./latest.ts";
-import { useServices, type PathMoves } from "./services.tsx";
+import { useServices, type PathMoves } from "./services.ts";
 import { isPressKeepersPause } from "./start-refused.ts";
 import type { Resource } from "./use-resource.ts";
 import { watchingOf, type PlaybackDecision, type StartCause } from "./watching.ts";

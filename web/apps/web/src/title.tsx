@@ -45,7 +45,7 @@ import {
 import { IconButton } from "./icon-button.tsx";
 import { NextIcon, PlayIcon, PreviousIcon } from "./player-icons.tsx";
 import { usePageInterest } from "./page-interest.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useWarmsUp } from "./film-warm-up.ts";
 import { firstPlayableFile } from "./first-playable.ts";
 import { titleKey } from "./item-detail.ts";

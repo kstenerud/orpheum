@@ -30,7 +30,7 @@ import { ShellBanners } from "./shell-banners.tsx";
 import { productName } from "./product-name.ts";
 import { useReadsAheadOnPress } from "./read-on-press.ts";
 import type { Route } from "./router.ts";
-import { useRoute } from "./services.tsx";
+import { useRoute } from "./services.ts";
 import { ShellReadContext, useShellPart } from "./shell-read.ts";
 import { CanStartTogetherContext } from "./together-can-start.ts";
 import { UpdateProvider } from "./update.tsx";

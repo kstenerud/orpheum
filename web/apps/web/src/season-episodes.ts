@@ -11,7 +11,7 @@ import { useCallback } from "react";
 
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { usePages, type Page, type Pages } from "./use-pages.ts";
 
 /** An episode as a series' page lists it. */

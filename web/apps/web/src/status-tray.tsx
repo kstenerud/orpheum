@@ -22,7 +22,7 @@ import { useLive } from "./live.tsx";
 import { useNeedsAttention } from "./needs-attention-read.ts";
 import { isAnythingNeeded } from "./attention-pages.ts";
 import { resumes } from "./router.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useShellPart } from "./shell-read.ts";
 import {
   closeTrayDialog,

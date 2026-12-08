@@ -4,7 +4,7 @@ import { apiPrefix } from "@orpheum/sdk";
 import { act, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 import { resetLazyScreensOnMount } from "./screen-load.tsx";
 import { testServices } from "./test-services.tsx";
 import { closeTrayDialog } from "./tray-dialog.ts";

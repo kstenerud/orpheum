@@ -14,7 +14,7 @@ import { idempotent } from "./idempotent.ts";
 import { ownGiven, pageReadOf, type PageRead, type SystemSections } from "./page-sections.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 import { useResource, type Resource } from "./use-resource.ts";
 

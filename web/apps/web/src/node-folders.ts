@@ -11,7 +11,7 @@ import { allPages, type Api } from "@orpheum/sdk";
 import type { Place } from "./file-browser.tsx";
 import { dataOrThrow } from "./problem.ts";
 import type { Resource } from "./resource.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useResource } from "./use-resource.ts";
 
 /** The folders in a folder on a node, every page of them, with the videos each holds where counted. */

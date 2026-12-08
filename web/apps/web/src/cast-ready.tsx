@@ -16,7 +16,7 @@ import { IconButton } from "./icon-button.tsx";
 import { Link } from "./link.tsx";
 import { useLive } from "./live.tsx";
 import { FullScreenIcon, LeaveFullScreenIcon } from "./player-icons.tsx";
-import { useToken } from "./services.tsx";
+import { useToken } from "./services.ts";
 import { StopCastingHere } from "./stop-casting-here.tsx";
 import { FollowsTheGroupHere } from "./together-viewer.tsx";
 import { useTogether } from "./use-together.ts";

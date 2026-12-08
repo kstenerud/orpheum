@@ -10,7 +10,7 @@ import type { TogetherEndReason } from "@orpheum/sdk";
 
 import { idempotent } from "./idempotent.ts";
 import { ApiProblem, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { membershipHeaders, type Membership } from "./together-storage.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 

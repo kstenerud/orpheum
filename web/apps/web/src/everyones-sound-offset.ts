@@ -9,7 +9,7 @@ import type { Api } from "@orpheum/sdk";
 import { useMemo } from "react";
 
 import { throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 
 /**
  * Sets a file's sound offset for every person, an admin's (D537 §2): the one way to, for the Sound

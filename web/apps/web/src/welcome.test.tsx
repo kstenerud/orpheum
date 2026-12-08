@@ -10,7 +10,7 @@ import { LibraryOffer } from "./library-offer.tsx";
 import { guessKind, holdsTwoKinds, offerRows, stepAfter } from "./library-offer-kinds.ts";
 import { createNavigation } from "./navigation.ts";
 import { parseRoute, welcomeSteps } from "./router.ts";
-import type { Services } from "./services.tsx";
+import type { Services } from "./services.ts";
 import {
   bodyField,
   buttonWithText,

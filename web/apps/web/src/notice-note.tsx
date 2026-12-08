@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { ModalDialog } from "./modal-dialog.tsx";
 import { dismissNotice, useNoticeOnItsScreen } from "./notice.ts";
-import { useRoute } from "./services.tsx";
+import { useRoute } from "./services.ts";
 
 /**
  * The tab's notice (notice.ts), a pop-up over the screen (the owner, 2026-10-29: the notice that a

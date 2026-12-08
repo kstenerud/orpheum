@@ -17,7 +17,7 @@ import {
 import { PasswordField } from "./password-field.tsx";
 import { failedFields, fieldProblemText, type FormWords } from "./problem.ts";
 import { useLinkedCode } from "./set-up-link.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { useSigningIn } from "./signing-in.ts";
 import { SubmitButton } from "./submit-button.tsx";
 import { useRequest } from "./use-request.ts";

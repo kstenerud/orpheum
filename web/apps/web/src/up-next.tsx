@@ -41,7 +41,7 @@ import {
   SkipsCommercials,
   type MediaSegment,
 } from "./segments.tsx";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { UpNextCard, upNextCountdownMs } from "./up-next-card.tsx";
 import { useOfferChoice } from "./up-next-choice.ts";
 import { useAutoplay, useChoiceOfPresses, useHasPlayed, useTellsShown } from "./up-next-offer.ts";

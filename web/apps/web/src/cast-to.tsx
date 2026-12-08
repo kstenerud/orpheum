@@ -22,7 +22,7 @@ import { ChromecastEntry } from "./chromecast-entry.tsx";
 import { endCastSessionOf, useGuestCast } from "./google-cast.ts";
 import { useLatest } from "./latest.ts";
 import { useLive } from "./live.tsx";
-import { useToken } from "./services.tsx";
+import { useToken } from "./services.ts";
 import type { Resource } from "./use-resource.ts";
 import { useTogether } from "./use-together.ts";
 import { StatusNote } from "./status-note.tsx";

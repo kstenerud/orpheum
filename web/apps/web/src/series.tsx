@@ -26,7 +26,7 @@ import { PosterRow } from "./poster-row.tsx";
 import { Poster, Still } from "./poster.tsx";
 import { Link } from "./link.tsx";
 import { usePageInterest } from "./page-interest.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { Loaded } from "./title.tsx";
 import { GenreLinks, TitleHead } from "./title-head.tsx";
 import { rememberedInTheSession, useRemembered } from "./remembered.ts";

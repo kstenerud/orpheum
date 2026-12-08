@@ -13,7 +13,7 @@ import { dateTimeText } from "./date-time-text.ts";
 import { useClosesOnce, useFocusesTheNameAtOpen, useRenameRefocused } from "./device-renaming.ts";
 import { useMyDeviceChanges } from "./my-devices.ts";
 import { fieldProblemText } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useServices } from "./services.ts";
 import { Loaded } from "./loaded.tsx";
 import { useRequest } from "./use-request.ts";
 import type { Resource } from "./use-resource.ts";
