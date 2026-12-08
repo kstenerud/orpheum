@@ -7,7 +7,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
@@ -17,8 +16,8 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/decide"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/internal/raises"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
-	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
 
 // What is kept that was made from a file's probe, and from which of its facts (D392 §3). A file read
@@ -170,81 +169,22 @@ func (ingester *Ingester) UnwiredDroppers() []string {
 
 // probeFacts are a probe's facts by their names: "format.durationMs", "stream 1.video.width". A list
 // is one fact, its JSON; a fact at its zero value is none, so a probe kept before a fact was added
-// has the same facts as one read since.
+// has the same facts as one read since. Each part is flattened as the raises name a part's facts
+// (raises.AddFacts), the one flattening; only the streams' names, by their index, are this one's.
 func probeFacts(probe nodeproto.Probe) (map[string]string, error) {
 	facts := map[string]string{}
-	if err := addFacts(facts, "format.", probe.Format); err != nil {
+	if err := raises.AddFacts(facts, "format.", probe.Format); err != nil {
 		return nil, err
 	}
 	for _, stream := range probe.Streams {
-		if err := addFacts(facts, "stream "+strconv.Itoa(stream.StreamIndex)+".", stream); err != nil {
+		if err := raises.AddFacts(facts, "stream "+strconv.Itoa(stream.StreamIndex)+".", stream); err != nil {
 			return nil, err
 		}
 	}
-	if err := addFacts(facts, "", map[string]any{"chapters": probe.Chapters}); err != nil {
+	if err := raises.AddFacts(facts, "", map[string]any{"chapters": probe.Chapters}); err != nil {
 		return nil, err
 	}
 	return facts, nil
-}
-
-// factsOf are the facts of value, a part of a probe, by their names within it.
-func factsOf(value any) (map[string]string, error) {
-	facts := map[string]string{}
-	return facts, addFacts(facts, "", value)
-}
-
-// addFacts adds the facts of value, a part of a probe, to facts, each name after prefix.
-func addFacts(facts map[string]string, prefix string, value any) error {
-	encoded, err := json.Marshal(value)
-	if err != nil {
-		return fmt.Errorf("encode a probe's facts: %w", err)
-	}
-	var decoded any
-	if err := strictjson.Unmarshal(encoded, &decoded); err != nil {
-		return fmt.Errorf("read a probe's facts: %w", err)
-	}
-	return flattenFacts(facts, prefix, decoded)
-}
-
-// flattenFacts names each fact of a decoded JSON value, each as its JSON: an object's by its fields,
-// anything else as itself, and none at its zero value.
-func flattenFacts(facts map[string]string, name string, value any) error {
-	switch typed := value.(type) {
-	case map[string]any:
-		for field, inner := range typed {
-			if err := flattenFacts(facts, name+field+".", inner); err != nil {
-				return err
-			}
-		}
-		return nil
-	case nil:
-		return nil
-	case string, bool, float64, []any:
-		if isZeroFact(typed) {
-			return nil
-		}
-	}
-	encoded, err := json.Marshal(value)
-	if err != nil {
-		return fmt.Errorf("encode a probe's fact %s: %w", name, err)
-	}
-	facts[strings.TrimSuffix(name, ".")] = string(encoded)
-	return nil
-}
-
-// isZeroFact is whether a decoded JSON value is its kind's zero: no fact.
-func isZeroFact(value any) bool {
-	switch typed := value.(type) {
-	case string:
-		return typed == ""
-	case bool:
-		return !typed
-	case float64:
-		return typed == 0
-	case []any:
-		return len(typed) == 0
-	}
-	return false
 }
 
 // factChange is one fact a probe read again gives otherwise than the one kept, each value as its
@@ -336,11 +276,11 @@ func streamAt(probe nodeproto.Probe, streamIndex int) *nodeproto.ProbeStream {
 // partsOf are the parts of a file a derived thing of scope is of (pairsOf), each with its facts in
 // both probes.
 func partsOf(scope derivedScope, file DerivedOf, before, after nodeproto.Probe) ([]derivedPart, error) {
-	beforeFormat, err := factsOf(before.Format)
+	beforeFormat, err := raises.FactsOfPart(before.Format)
 	if err != nil {
 		return nil, err
 	}
-	afterFormat, err := factsOf(after.Format)
+	afterFormat, err := raises.FactsOfPart(after.Format)
 	if err != nil {
 		return nil, err
 	}
@@ -354,11 +294,11 @@ func partsOf(scope derivedScope, file DerivedOf, before, after nodeproto.Probe) 
 		if scope == ofEachSound {
 			part.of.AudioTrack = place
 		}
-		if part.beforeFacts, err = factsOf(*pair.before); err != nil {
+		if part.beforeFacts, err = raises.FactsOfPart(*pair.before); err != nil {
 			return nil, err
 		}
 		if pair.after != nil {
-			if part.afterFacts, err = factsOf(*pair.after); err != nil {
+			if part.afterFacts, err = raises.FactsOfPart(*pair.after); err != nil {
 				return nil, err
 			}
 		}
