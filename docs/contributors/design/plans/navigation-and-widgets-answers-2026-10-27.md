@@ -7153,3 +7153,11 @@ which begins at its last update, has none while playing.
 **To do:** try it on the test stick against staging with the same kind of file; record what the
 stick itself was doing (`adb shell dumpsys meminfo`, `top`) when the page's freeze line next comes;
 ask the owner what the slowdown looked like, and for how long.
+
+**A first try to see it again did not (2026-12-08).** The walk film (staging file 214) played 30
+minutes on the test stick, the same model, against staging: no freeze, no stalled main thread, no
+picture standing still; one or two frames of 240 dropped in 14 of about 180 ten-second counts. The
+stick's available memory stayed between 147 and 241 MB and its swap never ran out (39 MB free at
+the least), Silk at about 3% of a core. So neither this film's coding nor a plain half hour of play
+brings it; what differed on production (the file, its bit rate of 8.9 Mb/s, how long the page had
+been open, the other stick) is still to be tried.
