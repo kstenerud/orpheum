@@ -24,7 +24,7 @@ func (services *Services) openArtwork(ctx context.Context, parts Parts) error {
 		Cache:    parts.Cache,
 		Settings: parts.Settings,
 		Fetchers: map[string]artwork.Fetcher{"tmdb": images},
-		Clock:    parts.Clock, Logger: parts.Logger,
+		Clock:    parts.Clock, Logger: parts.Logger, Raises: parts.Raises,
 		OwePass: owePassOfLostImage(services.pass), OnNothingHeld: askForTheLostArtworkSweep(services.Queue),
 	})
 	if err := service.LoadHoldings(ctx); err != nil {

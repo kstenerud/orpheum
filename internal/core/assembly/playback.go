@@ -20,7 +20,7 @@ func (services *Services) openPlayback(parts Parts) {
 	database, queue := parts.Database, services.Queue
 	services.ReadThrough = readthrough.NewService(readthrough.Parts{
 		Database: database, Queue: queue, Nodes: services.nodes, Exchanges: services.Exchanges, Clock: parts.Clock,
-		Logger: parts.Logger, Version: parts.Build.Version,
+		Logger: parts.Logger, Version: parts.Build.Version, Raises: parts.Raises,
 	})
 	// The scrub bar's pictures, made in the background of every video's bytes (trickplay.md section 4).
 	services.Trickplay = trickplay.NewService(trickplay.Parts{
@@ -28,7 +28,7 @@ func (services *Services) openPlayback(parts Parts) {
 		Raises: parts.Raises, Queue: queue, Nodes: services.nodes, Exchanges: services.Exchanges, Clock: parts.Clock,
 		Version: parts.Build.Version, Logger: parts.Logger,
 	})
-	levels := loudness.NewService(loudness.Parts{Database: database, Settings: parts.Settings})
+	levels := loudness.NewService(loudness.Parts{Database: database, Settings: parts.Settings, Raises: parts.Raises})
 	services.subtitles = subtitles.NewService(subtitles.Parts{
 		Database: database, Queue: queue, Nodes: services.nodes, Exchanges: services.Exchanges,
 		Subtitler: services.subtitler, Clock: parts.Clock, MaxSilence: subtitles.ConversionMaxSilence,
@@ -40,7 +40,7 @@ func (services *Services) openPlayback(parts Parts) {
 		Database: database, Cache: parts.Cache, Settings: parts.Settings, Queue: queue, Destinations: queue,
 		Nodes:     services.nodes,
 		Exchanges: services.Exchanges, Loudness: levels, ReadThrough: services.ReadThrough, Logger: parts.Logger,
-		Clock: parts.Clock, Encoders: services.nodes, Absences: services.ingester.Absences(),
+		Clock: parts.Clock, Encoders: services.nodes, Absences: services.ingester.Absences(), Raises: parts.Raises,
 	})
 	var reads playback.FileReads = services.Scans
 	if parts.FileReads != nil {

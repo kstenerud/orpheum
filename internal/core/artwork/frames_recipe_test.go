@@ -34,7 +34,7 @@ func TestTake_AFrameStillTakenByAnEarlierRecipeIsTakenAgain(t *testing.T) {
 	if planned := world.pass(t, Found{}); len(planned) != 0 {
 		t.Fatalf("planned %v at the first recipe; want nothing: the still taken before holds", planned)
 	}
-	world.bench.service.raises = raisedStills(t)
+	world.bench.service.parts.Raises = raisedStills(t)
 	if planned := world.pass(t, Found{}); !slices.Equal(planned, []int64{taken}) {
 		t.Fatalf("planned %v at a raised recipe; want %d's still taken again", planned, taken)
 	}
@@ -94,7 +94,8 @@ func TestTake_ARaiseTakesAgainOnlyTheStillsOfTheFilesItConcerns(t *testing.T) {
 			Kind: library.ArtStill, Source: SourceFrame, SourceRef: &ref, SourceSha256: []byte{9},
 		})
 	}
-	world.bench.service.raises = raisedStills(t, raises.Concern{Facts: map[string][]string{"picture.codec": {"hevc"}}})
+	world.bench.service.parts.Raises = raisedStills(t,
+		raises.Concern{Facts: map[string][]string{"picture.codec": {"hevc"}}})
 	if owed, err := world.bench.service.CountFilesOwingAStill(t.Context()); err != nil || owed != 1 {
 		t.Errorf("CountFilesOwingAStill = %d, %v; want the HEVC video alone", owed, err)
 	}

@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/kstenerud/orpheum/internal/core/library/librarytest"
+	"github.com/kstenerud/orpheum/internal/core/nodes"
+	"github.com/kstenerud/orpheum/internal/core/nodes/nodestest"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 	"github.com/kstenerud/orpheum/internal/raises"
@@ -62,7 +64,10 @@ func TestLoudnessRecipe_ARaiseMeasuresAgainOnlyTheFilesItConcerns(t *testing.T) 
 		t.Fatal(err)
 	}
 	now := clocktest.NewFake(time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC))
-	service := &Service{database: database, clock: now, raises: set}
+	service := NewService(Parts{
+		Database: database, Clock: now, Raises: set,
+		Exchanges: nodestest.NewExchanges(t, nodes.ExchangeParts{Clock: now}),
+	})
 
 	if swept, err := service.FilesToReadThrough(ctx); err != nil || !slices.Equal(swept, []int64{5}) {
 		t.Fatalf("swept %v, %v; want file 5 alone, whose sound the raise concerns", swept, err)

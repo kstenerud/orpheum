@@ -74,6 +74,9 @@ type Parts struct {
 	Fetchers  map[string]Fetcher // by source: "tmdb"
 	Clock     clock.Clock
 	Logger    *slog.Logger
+	// Raises are the versions of how the node takes a frame still wanted of each file, which name
+	// each still taken (frameStillRef, D536, D649 §2); the zero Set is the shipped ones.
+	Raises raises.Set
 	// OwePass marks a library as owing a pass, which runs soon (identify.Pass.OwePass): the
 	// ordinary planning that makes again an image whose record was retired because the art
 	// directory lost it (D510 §1). Nil owes nothing: the next scheduled pass makes it.
@@ -91,9 +94,6 @@ type Service struct {
 	exchanges *nodes.Exchanges
 	holdings  *holdings
 	beside    *besideTheMedia
-	// raises are the versions of how the node takes a frame still wanted of each file, which name
-	// each still taken (frameStillRef, D536, D649 §2): the shipped raises unless a test's.
-	raises raises.Set
 }
 
 // NewService returns the service.

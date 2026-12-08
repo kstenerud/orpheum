@@ -60,6 +60,9 @@ type Parts struct {
 	Logger *slog.Logger
 	// Version is the server's version, kept with each failure (D583 §2).
 	Version string
+	// Raises say the version of the loudness recipe wanted of each track (D649 §2); the zero Set is
+	// the shipped ones.
+	Raises raises.Set
 }
 
 // Timings are told each node's full read-throughs: the bytes read and how long their reading took
@@ -84,8 +87,7 @@ type Service struct {
 	// noIndex are the pictures whose files a read from the index found none in, by payload hash and
 	// stream index, in memory: a restart asks the node again, which answers at once (D269 §2).
 	noIndex noIndexes
-	// raises say the version of the loudness recipe wanted of each track: the shipped raises unless a
-	// test's (D649 §2).
+	// raises say the version of the loudness recipe wanted of each track (Parts.Raises, D649 §2).
 	raises raises.Set
 }
 
@@ -105,7 +107,7 @@ func NewService(parts Parts) *Service {
 	service := &Service{
 		database: parts.Database, queue: parts.Queue, nodes: parts.Nodes,
 		exchanges: parts.Exchanges, clock: parts.Clock, logger: parts.Logger, version: parts.Version,
-		noIndex: noIndexes{byKey: map[string]bool{}},
+		noIndex: noIndexes{byKey: map[string]bool{}}, raises: parts.Raises,
 	}
 	parts.Exchanges.Record(nodeproto.CommandReadThrough, service.record)
 	return service

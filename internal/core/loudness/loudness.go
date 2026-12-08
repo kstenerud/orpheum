@@ -26,6 +26,8 @@ type Settings interface {
 type Parts struct {
 	Database *store.Database
 	Settings Settings
+	// Raises say the version of the recipe wanted of each track; the zero Set is the shipped ones.
+	Raises raises.Set
 }
 
 // Service says the gain that levels each measured sound of a file's bytes (D226), from the
@@ -33,7 +35,7 @@ type Parts struct {
 type Service struct {
 	database *store.Database
 	settings Settings
-	// raises say the version of the recipe wanted of each track: the shipped raises unless a test's.
+	// raises say the version of the recipe wanted of each track (Parts.Raises).
 	raises raises.Set
 }
 
@@ -130,7 +132,7 @@ func isEachAtOrBelowEveryWanted(set raises.Set, rows []sqlcgen.ListLoudnessOfPay
 
 // NewService returns the loudness service.
 func NewService(parts Parts) *Service {
-	return &Service{database: parts.Database, settings: parts.Settings}
+	return &Service{database: parts.Database, settings: parts.Settings, raises: parts.Raises}
 }
 
 // aim reads the level and the most a sound is raised from their settings.

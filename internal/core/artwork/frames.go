@@ -203,7 +203,7 @@ func (service *Service) frameStillCandidates(ctx context.Context, libraryID int6
 // raise's.
 func (service *Service) frameStillVersions() []int {
 	var versions []int
-	for _, raise := range service.raises.Since(raises.FrameStillRecipe, 0) {
+	for _, raise := range service.parts.Raises.Since(raises.FrameStillRecipe, 0) {
 		versions = append(versions, raise.Version)
 	}
 	return versions
@@ -214,13 +214,13 @@ func (service *Service) frameStillVersions() []int {
 func (service *Service) frameStillWanted(probeJSON string) int {
 	probe, err := library.DecodeProbe(probeJSON)
 	if err != nil {
-		return service.raises.Newest(raises.FrameStillRecipe)
+		return service.parts.Raises.Newest(raises.FrameStillRecipe)
 	}
 	facts, err := raises.FactsOf(probe)
 	if err != nil {
-		return service.raises.Newest(raises.FrameStillRecipe)
+		return service.parts.Raises.Newest(raises.FrameStillRecipe)
 	}
-	return service.raises.Wanted(raises.FrameStillRecipe, facts)
+	return service.parts.Raises.Wanted(raises.FrameStillRecipe, facts)
 }
 
 // CountFilesOwingAStill counts the videos, in every live library, whose frame still was taken

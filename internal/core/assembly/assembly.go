@@ -611,6 +611,7 @@ func (services *Services) libraryAdmin(parts Parts) *library.Admin {
 		library.Retirement{Work: services.Queue})
 	admin.UseSettings(parts.Settings)
 	admin.UseLogger(parts.Logger)
+	admin.UseRaises(parts.Raises)
 	return admin
 }
 

@@ -39,14 +39,13 @@ func TestLevels_AMeasurementOfAnOlderRecipeLevelsUntilTheNewIsMade(t *testing.T)
 		VALUES (X'04', 1, 'stereo', `+this+`, -30, 5, -10, 1), (X'04', 2, 'stereo', `+this+`, -30, 5, -10, 1),
 		(X'04', 2, 'stereo', `+next+`, -20, 5, -10, 1)`)
 	shipped := NewService(Parts{Database: database, Settings: aimAt{}})
-	raisedSet, err := shipped.raises.Raised(raises.LoudnessRecipe, raises.Raise{
+	raisedSet, err := raises.Set{}.Raised(raises.LoudnessRecipe, raises.Raise{
 		Version: nodeproto.LoudnessRecipe + 1, Why: "a test's raise of every file",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	raised := NewService(Parts{Database: database, Settings: aimAt{}})
-	raised.raises = raisedSet
+	raised := NewService(Parts{Database: database, Settings: aimAt{}, Raises: raisedSet})
 	older := decide.Levelling{IsMeasured: true, GainDB: 7}
 	for _, check := range []struct {
 		name    string

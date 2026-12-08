@@ -13,6 +13,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/raises"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
@@ -213,6 +214,8 @@ type cutFilm struct {
 	keyframesMs []int64
 	// kind is what its grid is cut at.
 	kind GridKind
+	// raises say the version of each stream's recipe wanted of the film (Parts.Raises).
+	raises raises.Set
 }
 
 // cut is the file's film as it is cut into chunks of kind: on its picture's keyframes, as Grid says,
@@ -230,7 +233,7 @@ func (service *Service) cut(ctx context.Context, fileID int64, kind GridKind) (c
 	if !hasPicture {
 		return cutFilm{}, false, fmt.Errorf("%w: file %d has no picture", ErrCannotBeCut, fileID)
 	}
-	film := cutFilm{file: file, probe: probe, picture: picture, kind: kind}
+	film := cutFilm{file: file, probe: probe, picture: picture, kind: kind, raises: service.raises}
 	segment, err := service.settings.Duration(ctx, settings.HLSSegmentLengthSeconds)
 	if err != nil {
 		return film, false, fmt.Errorf("read hlsSegmentLengthSeconds: %w", err)

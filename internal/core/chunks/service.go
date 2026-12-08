@@ -14,6 +14,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/settings"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
+	"github.com/kstenerud/orpheum/internal/raises"
 	"github.com/kstenerud/orpheum/internal/store"
 )
 
@@ -107,6 +108,9 @@ type Parts struct {
 	// Absences are the places a read found a film's file not at, which a run reads from last (D363
 	// §8); nil knows of none.
 	Absences *library.Absences
+	// Raises say the version of each stream's recipe wanted of a film, which its store's key holds
+	// (StoreKey, D649 §2); the zero Set is the shipped ones.
+	Raises raises.Set
 }
 
 // Preemptions are how a node's work is preempted for room, which the exchanges alone do
@@ -155,6 +159,8 @@ type Service struct {
 	clock        clock.Clock
 	encoders     Encoders
 	absences     *library.Absences
+	// raises say the version of each stream's recipe wanted of a film (Parts.Raises).
+	raises raises.Set
 	// preemptions pause a node's other work while a run players want, of a quality, is behind
 	// playback (D324 §5, D582 §4 and §6), and cut a run for room (D250 §6): the exchanges; nil holds
 	// nothing back and cuts nothing.
@@ -186,7 +192,8 @@ func NewService(parts Parts) *Service {
 		database: parts.Database, cache: parts.Cache, settings: parts.Settings, queue: parts.Queue,
 		destinations: parts.Destinations, nodes: parts.Nodes,
 		exchanges: parts.Exchanges, loudness: parts.Loudness, readThrough: parts.ReadThrough, logger: parts.Logger,
-		clock: parts.Clock, encoders: parts.Encoders, absences: parts.Absences, runs: newRunTracker(),
+		clock: parts.Clock, encoders: parts.Encoders, absences: parts.Absences, raises: parts.Raises,
+		runs:      newRunTracker(),
 		measuring: &measuredRuns{byNode: map[int64]runAt{}, windows: map[string]nodeproto.SpeedWindow{}},
 	}
 	if parts.Exchanges != nil {

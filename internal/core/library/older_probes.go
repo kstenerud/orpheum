@@ -182,7 +182,7 @@ func (admin *Admin) CountFilesOwingAProbe(ctx context.Context) (int, error) {
 }
 
 // UseRaises sets the raises the admin reads the probe's versions from; none set reads the shipped
-// ones (raises.Set). A test's raise concerning some files is set so.
+// ones (raises.Set). The core gives it the assembly's (assembly.Parts.Raises), a test's raise among them.
 func (admin *Admin) UseRaises(set raises.Set) { admin.raises = set }
 
 // intSettings are the settings the order of use reads: the admin's, or their starting values.

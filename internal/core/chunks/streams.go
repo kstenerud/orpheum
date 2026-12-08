@@ -268,7 +268,7 @@ const encodeRecipe = "sourceTimeBase"
 
 // storeKey is the key of a stream's store of the film as it is cut (StoreKey).
 func (film cutFilm) storeKey(stream Stream) string {
-	return StoreKey(film.grid.ID(), film.probe, stream)
+	return storeKeyWith(film.raises, film.grid.ID(), film.probe, stream)
 }
 
 // storeDir is the directory of a stream's store of the film as it is cut.
