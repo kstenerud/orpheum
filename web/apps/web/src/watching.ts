@@ -21,6 +21,7 @@ import { browserStorage } from "./browser-storage.ts";
 import { deviceDataCapKbps, deviceDataCaps } from "./data-cap.ts";
 import { noteDecisionTimes } from "./decision-times.ts";
 import type { LadderOffer, startOn } from "./moving-down.ts";
+import { useServices } from "./services.tsx";
 import { soundLatencyMemory } from "./sound-latency.ts";
 import { monotonicMs } from "./use-together.ts";
 
@@ -573,4 +574,13 @@ export function watchingOf(api: Api): Watching {
     watchingByApi.set(api, watching);
   }
   return watching;
+}
+
+/**
+ * The tab's Watching for the server's client the page is given (watchingOf), for a view that has a
+ * film warmed up or let go of without holding the client itself (D647).
+ */
+export function useWatching(): Watching {
+  const { api } = useServices();
+  return watchingOf(api);
 }

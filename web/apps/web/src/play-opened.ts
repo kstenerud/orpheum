@@ -17,7 +17,7 @@ import { reportFailure, type Api, type PlayableFormats } from "@orpheum/sdk";
 import { use, useCallback, useEffect, useState, type RefObject } from "react";
 
 import { OpenedAsContext } from "./around-file.ts";
-import type { Receiving } from "./cast-receiver.tsx";
+import type { Receiving } from "./cast-receiver-moves.ts";
 import type { PlayedHereFrom } from "./play-or-send-on.tsx";
 import type { TellMediaBack } from "./playback-failure.ts";
 import { askPlayback, openedOf, type Opened, type PageAsk } from "./play-start-timing.ts";

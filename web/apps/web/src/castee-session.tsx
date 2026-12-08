@@ -28,21 +28,23 @@ import {
 import { resumes, startAtOrResume } from "./router.ts";
 import { tabStorage } from "./browser-storage.ts";
 import { useRemotePrevious } from "./cast-remote-choices.tsx";
-import { listMyCasts, moveCastOn, myCastsKey, type Cast } from "./cast.ts";
+import type { Cast } from "./cast.ts";
+import { useCastRequests } from "./cast-requests.ts";
 import type { WorkedSession } from "./castee-target.ts";
-import { readTitle, titleKey } from "./item-detail.ts";
 import { useLatest } from "./latest.ts";
 import { useLive } from "./live.tsx";
 import { playsOf, usePlayUpward } from "./play-up.tsx";
 import type { SequenceMoves } from "./player-controls.tsx";
 import type { ReopenAt } from "./reopen.ts";
 import { useServices, useToken } from "./services.tsx";
+import { useMyCastsRead, useMyCastsReadAgain } from "./my-casts-read.ts";
+import { useTitleReadIfAny } from "./title-read.ts";
 import { usePositionNow } from "./session-remote.tsx";
 import { useMembership } from "./together-membership.ts";
 import type { AroundFile } from "./around-file.ts";
 import { useLeavesForThePageAbove } from "./up-next.tsx";
 import { titleCrumb } from "./upward.ts";
-import { useResource, type Resource } from "./use-resource.ts";
+import type { Resource } from "./use-resource.ts";
 import { monotonicMs, useTogether } from "./use-together.ts";
 
 /** A title's pictures, as its detail names them. */
@@ -319,16 +321,9 @@ export function useCastSession(castId: number): {
   readonly over: CastEnd | undefined;
   readonly casts: Resource<readonly Cast[]>;
 } {
-  const { api } = useServices();
   const token = useToken();
   // The cast started here handed its answer; only a page loaded anew asks (D478).
-  const [casts, readCastsAgain] = useResource(
-    myCastsKey(castId),
-    async () => await listMyCasts(api),
-    {
-      isKeptOnReload: true,
-    },
-  );
+  const [casts, readCastsAgain] = useMyCastsRead(castId);
   const own =
     casts.state === "loaded"
       ? casts.value.find((each) => each.castId === castId && each.isSender)
@@ -425,7 +420,7 @@ export function RemoteButtons(props: {
  * cast on to the next, as its Up next does, where one can play next.
  */
 export function useRemoteMoves(sent: CastSending, around: AroundFile | undefined): SequenceMoves {
-  const { api } = useServices();
+  const { moveOn } = useCastRequests();
   const previous = useRemotePrevious(sent, around?.previous);
   const upNext = around?.upNext;
   if (upNext === undefined || upNext.episode.unavailable !== undefined) {
@@ -434,7 +429,7 @@ export function useRemoteMoves(sent: CastSending, around: AroundFile | undefined
   return {
     ...previous,
     next: () => {
-      moveCastOn(api, sent.castId).catch(() => undefined); // the cast goes on as it was
+      moveOn(sent.castId).catch(() => undefined); // the cast goes on as it was
     },
   };
 }
@@ -463,12 +458,8 @@ export function useRemoteTitle(
  * cast names no title.
  */
 function useCastTitle(casts: Resource<readonly Cast[]>, sent: CastOn): TitleBody | undefined {
-  const { api } = useServices();
   const itemId = useCastItemId(casts, sent.castId, sent.fileId) ?? sent.itemId;
-  const [title] = useResource(
-    itemId === undefined ? "cast-art/none" : titleKey(itemId),
-    async (signal) => (itemId === undefined ? undefined : await readTitle(api, itemId, signal)),
-  );
+  const title = useTitleReadIfAny(itemId);
   return title.state === "loaded" ? title.value : undefined;
 }
 
@@ -478,16 +469,12 @@ function useCastItemId(
   castId: number,
   fileId: number,
 ): number | undefined {
-  const { api } = useServices();
   // The cast's session's read, which the cast started here handed its answer (D478): a reader of its
   // own would ask the server again, the handed answer taken by the first. Read again only for
   // another film.
   const firstCast = sentCastIn(casts, castId);
   const isFirstFilm = firstCast === undefined || firstCast.fileId === fileId;
-  const [again] = useResource(
-    isFirstFilm ? "cast-item/first" : `${myCastsKey(castId)}/file/${String(fileId)}`,
-    async () => (isFirstFilm ? [] : await listMyCasts(api)),
-  );
+  const again = useMyCastsReadAgain(castId, isFirstFilm ? undefined : fileId);
   const cast = sentCastIn(isFirstFilm ? casts : again, castId);
   return cast?.fileId === fileId && cast.itemId !== 0 ? cast.itemId : undefined;
 }

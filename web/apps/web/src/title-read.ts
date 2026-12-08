@@ -2,7 +2,8 @@
 
 /**
  * A title's detail (GET /items/{id}, readTitle), read under its key (titleKey) so every view of it
- * shares one read: Browse by folder's side panel's still (library-folders.tsx).
+ * shares one read: Browse by folder's side panel's still (library-folders.tsx), and the cast's remote's
+ * title and art (castee-session.tsx).
  */
 
 import type { components } from "@orpheum/sdk";
@@ -26,4 +27,14 @@ export function useTitleRead(
     async (signal) => await readTitle(api, itemId, signal),
     options,
   );
+}
+
+/** The title itemId's detail as useTitleRead reads it, where there is one; undefined, unread, where not. */
+export function useTitleReadIfAny(itemId: number | undefined): Resource<TitleDetail | undefined> {
+  const { api } = useServices();
+  const [title] = useResource(
+    itemId === undefined ? "title/none" : titleKey(itemId),
+    async (signal) => (itemId === undefined ? undefined : await readTitle(api, itemId, signal)),
+  );
+  return title;
 }

@@ -32,7 +32,7 @@ import { useTranslation } from "react-i18next";
 import { pressOf, type CastAnswer } from "./cast-start.tsx";
 import { CornerNotes, useCornerNotes } from "./corner-notes.tsx";
 import { SoundOnPill } from "./sound-on-pill.tsx";
-import { readyForTheNext } from "./cast-receiver-moves.ts";
+import { useReadyAtTheEnd, type Receiving } from "./cast-receiver-moves.ts";
 import { fillsWindowClass, leaveFullScreenAsked, setFillsWindow } from "./film-fullscreen.ts";
 import { commandOf, keyCodeOf } from "./input-buttons.ts";
 import { onCommand } from "./input-commands.ts";
@@ -104,47 +104,6 @@ export function PlaysAlong(props: {
   );
 }
 
-/** What the Play page is given while this device receives a cast. */
-export interface Receiving {
-  readonly cast: CastToReceive;
-  /**
-   * Told that receiving is over and the device goes to its home page: the cast ended, however it
-   * ended, control taken back here among them (D384 §1, D385 §1).
-   */
-  readonly onLeave: () => void;
-  /**
-   * The press that started the cast, where this tab's page had not been pressed since it loaded and
-   * waited for one (D468 §2, D358 §2); absent for a cast taken at once (D468 §1), as on a page
-   * pressed before, or one replacing another this tab received.
-   */
-  readonly answer?: CastAnswer;
-}
-
-/**
- * At a film's end with no episode after it, the receiver waits ready for the next video (D364 §5);
- * with one, its Up next moves the cast on, or waits ready, as the person's autoplay says.
- */
-function useReadyAtTheEnd(at: {
-  readonly api: ReturnType<typeof useServices>["api"];
-  readonly receiving: Receiving;
-  readonly video: HTMLVideoElement | null;
-  readonly hasNext: boolean;
-}): void {
-  const { api, receiving, video, hasNext } = at;
-  useEffect(() => {
-    if (hasNext) {
-      return undefined;
-    }
-    const atTheEnd = (): void => {
-      readyForTheNext(api, receiving);
-    };
-    video?.addEventListener("ended", atTheEnd);
-    return () => {
-      video?.removeEventListener("ended", atTheEnd);
-    };
-  }, [api, receiving, video, hasNext]);
-}
-
 /**
  * The receiver of a cast (D337 §3–§7, D338; plans/cast-to-device.md §4, §6): its video leads the
  * cast's session of one, from where the sender stood, filling the window, with a television's player
@@ -169,7 +128,6 @@ export function CastReceiver(props: {
   /** The playback the film plays by, which the remote's problem report names (E6). */
   readonly playbackId?: number | undefined;
 }): JSX.Element {
-  const { api } = useServices();
   const { cast, onLeave } = props.receiving;
   const { video, fileId } = props;
   const soundPanel = use(SoundPanelContext); // its sound controls, the remote's too (sound-panel.ts)
@@ -203,7 +161,7 @@ export function CastReceiver(props: {
   }, [castConnection]);
   useToldHowItStarted({ connection, isWelcomed, video, answer: props.receiving.answer });
   useEndsAsTheCastDoes(snapshot?.status === "ended" ? snapshot.endReason : undefined, onLeave);
-  useReadyAtTheEnd({ api, receiving: props.receiving, video, hasNext: props.hasNext === true });
+  useReadyAtTheEnd({ receiving: props.receiving, video, hasNext: props.hasNext === true });
   return (
     <>
       <SoundAtAnyPress video={video} connection={connection} />

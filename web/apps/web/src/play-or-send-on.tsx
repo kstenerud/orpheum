@@ -7,15 +7,14 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next";
 
 import { useOpenedAs } from "./around-file.ts";
-import { playInCast } from "./cast.ts";
+import { useCastRequests } from "./cast-requests.ts";
 import type { PlaysHereFrom } from "./castee-session.tsx";
 import { useHasWaited } from "./cast-to.tsx";
 import { useLatest } from "./latest.ts";
 import { useLive } from "./live.tsx";
 import { CasteePlay } from "./play-castee.tsx";
 import { startAtOrResume, startPositionMsOf, type PlayStart } from "./router.ts";
-import { useServices } from "./services.tsx";
-import { watchingOf } from "./watching.ts";
+import { useWatching } from "./watching.ts";
 
 /**
  * How long a Play page waits to hear from the server whether this device casts before it plays here,
@@ -209,7 +208,8 @@ function useSendsOn(
     readonly onFailed: (atMs: number | undefined) => void;
   },
 ): void {
-  const { api } = useServices();
+  const { playIn } = useCastRequests();
+  const watching = useWatching();
   const { fileId, start } = film;
   const itemId = useOpenedAs(); // the title it plays as (B0 question 20)
   const castId = where.kind === "sending" ? where.castId : undefined;
@@ -220,7 +220,7 @@ function useSendsOn(
       return;
     }
     sentRef.current = castId;
-    playInCast(api, castId, { fileId, itemId, start }).then(
+    playIn(castId, { fileId, itemId, start }).then(
       () => {
         waysRef.current.onSent(castId);
       },
@@ -228,11 +228,11 @@ function useSendsOn(
         waysRef.current.onFailed(startPositionMsOf(start));
       },
     );
-  }, [api, castId, fileId, itemId, start, waysRef]);
+  }, [playIn, castId, fileId, itemId, start, waysRef]);
   const isRemote = where.kind === "remote";
   useEffect(() => {
     if (isRemote) {
-      watchingOf(api).sentAway(fileId);
+      watching.sentAway(fileId);
     }
-  }, [api, isRemote, fileId]);
+  }, [watching, isRemote, fileId]);
 }

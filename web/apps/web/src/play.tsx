@@ -66,7 +66,8 @@ import {
 } from "./picture-panel.ts";
 import { newSoundPanel, SoundPanelContext } from "./sound-panel.ts";
 import { Loaded } from "./title.tsx";
-import { PlaysAlong, useReceiving, type Receiving } from "./cast-receiver.tsx";
+import { PlaysAlong, useReceiving } from "./cast-receiver.tsx";
+import type { Receiving } from "./cast-receiver-moves.ts";
 import { PlayOrSendOn, type PlayedHereFrom } from "./play-or-send-on.tsx";
 import type { PlayStart } from "./router.ts";
 import { WhoseFilm } from "./together-guest-play.tsx";

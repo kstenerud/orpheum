@@ -7,9 +7,10 @@
  * D364 §5).
  */
 
-import { useCallback, useMemo } from "react";
+import type { Api, CastToReceive } from "@orpheum/sdk";
+import { useCallback, useEffect, useMemo } from "react";
 
-import type { Api } from "@orpheum/sdk";
+import type { CastAnswer } from "./cast-start.tsx";
 
 import { acceptCast, moveCastBack, moveCastOn, playNothingInCast, type Cast } from "./cast.ts";
 import { useServices } from "./services.tsx";
@@ -46,7 +47,7 @@ function moveBack(api: Api, receiving: CastReceived): void {
  * the person plays (D364 §5), the session going on. A cast that cannot is over, and the receiver goes
  * home (D384 §1).
  */
-export function readyForTheNext(api: Api, receiving: CastReceived): void {
+function readyForTheNext(api: Api, receiving: CastReceived): void {
   playNothingInCast(api, receiving.cast.castId).catch(() => {
     receiving.onLeave();
   });
@@ -78,4 +79,45 @@ export function useCastMoves(): CastMoves {
     }),
     [api],
   );
+}
+
+/** What the Play page is given while this device receives a cast. */
+export interface Receiving extends CastReceived {
+  readonly cast: CastToReceive;
+  /**
+   * Told that receiving is over and the device goes to its home page: the cast ended, however it
+   * ended, control taken back here among them (D384 §1, D385 §1).
+   */
+  readonly onLeave: () => void;
+  /**
+   * The press that started the cast, where this tab's page had not been pressed since it loaded and
+   * waited for one (D468 §2, D358 §2); absent for a cast taken at once (D468 §1), as on a page
+   * pressed before, or one replacing another this tab received.
+   */
+  readonly answer?: CastAnswer;
+}
+
+/**
+ * At a film's end with no episode after it, the receiver waits ready for the next video (D364 §5);
+ * with one, its Up next moves the cast on, or waits ready, as the person's autoplay says.
+ */
+export function useReadyAtTheEnd(at: {
+  readonly receiving: Receiving;
+  readonly video: HTMLVideoElement | null;
+  readonly hasNext: boolean;
+}): void {
+  const { api } = useServices();
+  const { receiving, video, hasNext } = at;
+  useEffect(() => {
+    if (hasNext) {
+      return undefined;
+    }
+    const atTheEnd = (): void => {
+      readyForTheNext(api, receiving);
+    };
+    video?.addEventListener("ended", atTheEnd);
+    return () => {
+      video?.removeEventListener("ended", atTheEnd);
+    };
+  }, [api, receiving, video, hasNext]);
 }
