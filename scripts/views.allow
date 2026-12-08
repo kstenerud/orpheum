@@ -1,12 +1,6 @@
 # The web components that reach for what a view may not (scripts/check_views.py), each with the
 # kinds of reach it had when the rule came: <path from web/> | <kinds>. The list only shrinks:
 # move the reach into a behaviour hook, then run `python3 scripts/check_views.py --write`.
-apps/web/src/alphabet-rail.tsx | effect listener page ref
 apps/web/src/client-main.tsx | page server timer
-apps/web/src/input-layer.tsx | effect page ref timer
-apps/web/src/list-box.tsx | effect listener page ref
 apps/web/src/loader-main.tsx | page
 apps/web/src/main.tsx | page
-apps/web/src/modal-dialog.tsx | effect
-apps/web/src/modal-layer.tsx | effect listener page
-apps/web/src/popover.tsx | effect listener page ref timer
