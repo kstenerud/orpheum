@@ -90,7 +90,7 @@ export function startReceiver(
 }
 
 /** A Cast device's own volume as CAF says it: its level from 0 to 1, and whether it is muted. */
-export interface SystemVolumeLevel {
+interface SystemVolumeLevel {
   readonly level: number;
   readonly isMuted: boolean;
 }

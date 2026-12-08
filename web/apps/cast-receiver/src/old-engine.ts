@@ -71,7 +71,7 @@ export function throwIfAborted(this: AbortSignal): void {
 }
 
 /** Fills what the engine lacks of the methods the bundle calls. */
-export function fillOldEngine(): void {
+function fillOldEngine(): void {
   for (const prototype of [Array.prototype, String.prototype, Uint8Array.prototype]) {
     fill(prototype, "at", at);
   }

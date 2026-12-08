@@ -205,7 +205,7 @@ export function receiverFormats(): PlayableFormats {
  * resume where the person left it (playPage). The session asks the start window by the cause, as a
  * person's start does (D633, playback-assembled-once.md B7).
  */
-export function castStartOf(atMs: number | undefined): {
+function castStartOf(atMs: number | undefined): {
   readonly cause: OwnAskCause;
   readonly startsAtMs?: number;
 } {

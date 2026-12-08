@@ -89,7 +89,7 @@ export interface GuestPartOptions {
  * (playback-assembled-once.md §4, §7): it says its interest (B6); a lost playback is asked for
  * again where the group is (B5, phase 3b), and it lets go of nothing, as before, the group's film the guest's.
  */
-export const guestRules: PlaybackRules = {
+const guestRules: PlaybackRules = {
   shouldReopenWhenGone: true,
   shouldSendInterest: true,
   shouldLetGoAtEnd: false,
