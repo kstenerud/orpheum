@@ -2,23 +2,19 @@
 
 import "./play-words.ts";
 
-import { languageName, type Api, type components } from "@orpheum/sdk";
+import { languageName, type components } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { idempotent } from "./idempotent.ts";
 import { timeText } from "./date-time-text.ts";
-import { ApiProblem, dataOrThrow, providerProblemText } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { ApiProblem, providerProblemText } from "./problem.ts";
 import { RequestWait } from "./request-wait.tsx";
 import { ActionChooser, currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
-import { useRequest } from "./use-request.ts";
+import { useSubtitleFinding, type SubtitleOffer } from "./subtitle-finding.ts";
 import { StatusNote } from "./status-note.tsx";
 
 /** A subtitle OpenSubtitles can give, unverified, as the server lists it (D224). */
 type SubtitleCandidate = components["schemas"]["SubtitleCandidateBody"];
-/** What the server lists when asked for subtitles: the candidates and the downloads left. */
-type SubtitleOffer = components["schemas"]["SubtitleCandidatesOutputBody"];
 
 /** The languages a person can ask for, as OpenSubtitles names them (BCP 47). */
 const searchLanguages: readonly string[] = [
@@ -57,31 +53,6 @@ export function startingLanguage(viewerLanguage: string): string {
   return exact ?? searchLanguages.find((tag) => tag === primary) ?? "en";
 }
 
-/** Lists the subtitles that can be fetched for a file in a language. */
-async function listCandidates(api: Api, fileId: number, language: string): Promise<SubtitleOffer> {
-  return dataOrThrow(
-    await api.GET("/files/{id}/subtitle-candidates", {
-      params: { path: { id: fileId }, query: { language } },
-    }),
-  );
-}
-
-/** Fetches a candidate, which spends one of the account's downloads and becomes the file's choice. */
-async function fetchCandidate(
-  api: Api,
-  chosen: { readonly fileId: number; readonly providerFileId: number; readonly language: string },
-  idempotencyKey: string,
-): Promise<void> {
-  const { fileId } = chosen;
-  dataOrThrow(
-    await api.POST("/files/{id}/subtitles", {
-      params: { path: { id: fileId } },
-      body: { providerFileId: chosen.providerFileId, language: chosen.language },
-      ...idempotent(idempotencyKey),
-    }),
-  );
-}
-
 /** Why a search or fetch failed, in words a person can act on (D224 §4). */
 function subtitleProblemText(
   t: ReturnType<typeof useTranslation>["t"],
@@ -115,13 +86,15 @@ export function FindSubtitles(props: {
   readonly isOpenAtOnce?: boolean;
 }): JSX.Element {
   const { t, i18n } = useTranslation();
-  const { api } = useServices();
   const [isOpen, setIsOpen] = useState(props.isOpenAtOnce === true);
   const [language, setLanguage] = useState(() => startingLanguage(i18n.language));
   const [offer, setOffer] = useState<SubtitleOffer | undefined>(undefined);
   // One request at a time, and why it failed when it did (D224 §4).
-  const requestState = useRequest((cause) => subtitleProblemText(t, cause, i18n.language));
-  const { isBusy, problem, runRequest } = requestState;
+  const finding = useSubtitleFinding(props.fileId, (cause) =>
+    subtitleProblemText(t, cause, i18n.language),
+  );
+  const { requestState } = finding;
+  const { isBusy, problem } = requestState;
   if (!isOpen) {
     return (
       <button
@@ -135,14 +108,11 @@ export function FindSubtitles(props: {
     );
   }
   const search = (): void => {
-    runRequest(async () => {
-      setOffer(await listCandidates(api, props.fileId, language));
-    });
+    finding.search(language, setOffer);
   };
   const choose = (candidate: SubtitleCandidate): void => {
     const chosen = { providerFileId: candidate.providerFileId, language };
-    runRequest(async (idempotencyKey) => {
-      await fetchCandidate(api, { fileId: props.fileId, ...chosen }, idempotencyKey);
+    finding.fetch(chosen, () => {
       setIsOpen(false);
       props.onFetched();
     });

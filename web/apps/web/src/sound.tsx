@@ -2,27 +2,16 @@
 
 import "./play-words.ts";
 
-import type { Api, components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useIsGuest } from "./guest-page.ts";
-import { problemText, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useOwnChoiceKeeping, useSoundRangeKeeping, type OwnChoice } from "./own-sound-keeping.ts";
+import { problemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { useSoundPart } from "./sound-panel.ts";
 import { Switch } from "./switch.tsx";
-
-/**
- * A choice of the person's own, which holds in every file they play: its name in PUT /me/preferences,
- * taken from the API's own body so a renamed field fails to compile rather than being refused.
- */
-type OwnChoice = keyof components["schemas"]["SetMyPreferencesInputBody"];
-
-/** Keeps one of the person's own choices: the dialogue boost (D83, D222), levelling (D226). */
-export async function keepOwnChoice(api: Api, choice: OwnChoice, isOn: boolean): Promise<void> {
-  throwIfRefused(await api.PUT("/me/preferences", { body: { [choice]: isOn } }));
-}
 
 /** The dialogue boost's switch, held by whoever holds the choice. */
 export function BoostBox(props: { readonly state: OwnChoiceState }): JSX.Element {
@@ -61,13 +50,13 @@ export function useOwnChoice(
   ways: OwnChoiceWays & { readonly isOffered?: boolean },
 ): OwnChoiceState {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const keepOwnChoice = useOwnChoiceKeeping();
   const [isOn, setIsOn] = useState(ways.isInitiallyOn);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const switchTo = (isNowOn: boolean): void => {
     setIsOn(isNowOn);
     ways.onSwitched(isNowOn);
-    (ways.keep?.(isNowOn) ?? keepOwnChoice(api, choice, isNowOn)).then(
+    (ways.keep?.(isNowOn) ?? keepOwnChoice(choice, isNowOn)).then(
       () => {
         setProblem(undefined);
         ways.onKept?.(isNowOn);
@@ -115,11 +104,6 @@ export type SoundRange = components["schemas"]["MyPreferencesBody"]["soundRange"
 /** The ranges, in the order the Sound menu offers them, widest first. */
 export const soundRanges: readonly SoundRange[] = ["full", "light", "night"];
 
-/** Keeps the range this device plays sound at, for every film it plays (D336 §5, D103). */
-async function keepSoundRange(api: Api, soundRange: SoundRange): Promise<void> {
-  throwIfRefused(await api.PUT("/me/preferences", { body: { soundRange } }));
-}
-
 /** The device's range as it stands, the way to choose another, and what failed. */
 export interface SoundRangeState {
   readonly current: SoundRange;
@@ -141,7 +125,7 @@ export function useSoundRangeChoice(
   keep?: (soundRange: SoundRange) => Promise<void>,
 ): SoundRangeState {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const keepSoundRange = useSoundRangeKeeping();
   const [current, setCurrent] = useState(initial);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const choose = (soundRange: SoundRange): void => {
@@ -149,7 +133,7 @@ export function useSoundRangeChoice(
       return;
     }
     setCurrent(soundRange);
-    (keep?.(soundRange) ?? keepSoundRange(api, soundRange)).then(
+    (keep?.(soundRange) ?? keepSoundRange(soundRange)).then(
       () => {
         setProblem(undefined);
         onKept(soundRange);

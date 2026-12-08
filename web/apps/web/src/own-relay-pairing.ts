@@ -80,7 +80,7 @@ export function useOwnRelayUnpairing(
 }
 
 /** A relay to pair: its address, and the code `orpheum relay code` printed on it. */
-export interface RelayToPair {
+interface RelayToPair {
   readonly address: string;
   readonly code: string;
 }

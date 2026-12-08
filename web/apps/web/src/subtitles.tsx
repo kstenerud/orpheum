@@ -16,7 +16,6 @@ import {
   subtitleTrackKey,
   subtitleTrackLabel,
   textWhenReady,
-  type Api,
   type components,
 } from "@orpheum/sdk";
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type RefObject } from "react";
@@ -26,7 +25,8 @@ import { Stepper } from "./stepper.tsx";
 import { tenthsText } from "./number-text.ts";
 import { useSubtitlesShownToARemote } from "./picture-panel.ts";
 import { useIsGuest } from "./guest-page.ts";
-import { problemText, throwIfRefused } from "./problem.ts";
+import { useFileSubtitleKeeping } from "./file-subtitle-keeping.ts";
+import { problemText } from "./problem.ts";
 import { ActionChooser, currentLabelOf, type ActionChoice } from "./route-chooser.tsx";
 import { useServices } from "./services.tsx";
 import { StatusNote } from "./status-note.tsx";
@@ -40,20 +40,6 @@ const offsetStepMs = 100;
 /** Names a track across both kinds: a stream of the file's ("s12"), or one fetched for it ("f3"). */
 export type TrackKey = string;
 
-/** Keeps a file's subtitle offset for the person, so the next playback starts with it. */
-export async function keepOffset(
-  api: Api,
-  fileId: number,
-  subtitleOffsetMs: number,
-): Promise<void> {
-  throwIfRefused(
-    await api.PUT("/files/{id}/preferences", {
-      params: { path: { id: fileId } },
-      body: { subtitleOffsetMs },
-    }),
-  );
-}
-
 /** A person's choices for one file, as the server sends them. */
 export type FilePreferences = components["schemas"]["PlaybackPreferencesBody"];
 
@@ -61,41 +47,6 @@ export type FilePreferences = components["schemas"]["PlaybackPreferencesBody"];
 export interface StyledTrack {
   readonly key: TrackKey;
   readonly style: SubtitleStyle;
-}
-
-/**
- * Keeps a subtitle choice in a file: a track, Automatic, or one drawn in a style, or off when
- * chosen is undefined. The file plays with it again, and its language, or off, is the person's last
- * choice in the file's work, which the work's unwatched files start with (D230), in the same style
- * (D616 §2).
- */
-export async function keepSubtitleChoice(
-  api: Api,
-  fileId: number,
-  chosen: TrackKey | StyledTrack | undefined,
-): Promise<void> {
-  const { key, style } =
-    typeof chosen === "object" ? chosen : { key: chosen, style: "automatic" as const };
-  const id = key === undefined ? 0 : Number(key.slice(1));
-  // Automatic is a choice naming no style, as one made before there were styles.
-  const styled = style === "automatic" ? {} : { style };
-  let subtitle:
-    | { isOff: true }
-    | { streamId: number; style?: SubtitleStyle }
-    | { fetchedSubtitleId: number; style?: SubtitleStyle } = {
-    isOff: true,
-  };
-  if (key?.startsWith("s") === true) {
-    subtitle = { streamId: id, ...styled };
-  } else if (key?.startsWith("f") === true) {
-    subtitle = { fetchedSubtitleId: id, ...styled };
-  }
-  throwIfRefused(
-    await api.PUT("/files/{id}/preferences", {
-      params: { path: { id: fileId } },
-      body: { subtitleChoice: subtitle },
-    }),
-  );
 }
 
 /** What a playing video's subtitles are chosen from, and what they are drawn over. */
@@ -134,7 +85,7 @@ export interface SubtitleChoice {
  */
 export function useSubtitleChoice(props: SubtitleChoiceWays): SubtitleChoice {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const keeping = useFileSubtitleKeeping(props.fileId);
   const [failure, setFailure] = useState<string | undefined>(undefined);
   const { chosenTrackKey, choose, style, chooseStyle } = useTrackAndStyle(props, setFailure);
   const [offsetMs, setOffsetMs] = useState(props.preferences.subtitleOffsetMs);
@@ -166,7 +117,7 @@ export function useSubtitleChoice(props: SubtitleChoiceWays): SubtitleChoice {
     if (isGuest) {
       return;
     }
-    keepOffset(api, props.fileId, newOffsetMs).catch((cause: unknown) => {
+    keeping.keepOffset(newOffsetMs).catch((cause: unknown) => {
       setFailure(problemText(t, cause));
     });
   };
@@ -192,7 +143,7 @@ function useTrackAndStyle(
   setFailure: (failure: string | undefined) => void,
 ): Pick<SubtitleChoice, "chosenTrackKey" | "choose" | "style" | "chooseStyle"> {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const keeping = useFileSubtitleKeeping(props.fileId);
   const isGuest = useIsGuest();
   const [chosenTrackKey, setChosenTrackKey] = useState(() =>
     startingSubtitleKey(props.preferences, props.tracks),
@@ -205,7 +156,7 @@ function useTrackAndStyle(
     if (isGuest) {
       return;
     }
-    keepSubtitleChoice(api, props.fileId, chosen).catch((cause: unknown) => {
+    keeping.keepChoice(chosen).catch((cause: unknown) => {
       setFailure(problemText(t, cause));
     });
   };

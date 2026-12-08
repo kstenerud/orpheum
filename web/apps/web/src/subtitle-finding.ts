@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * Finding a subtitle a file lacks (D224): listing what OpenSubtitles has for it in a language (GET
+ * /files/{id}/subtitle-candidates), and fetching one, which spends one of the account's downloads
+ * (POST /files/{id}/subtitles), one request at a time.
+ */
+
+import type { Api, components } from "@orpheum/sdk";
+
+import { idempotent } from "./idempotent.ts";
+import { dataOrThrow } from "./problem.ts";
+import { useServices } from "./services.tsx";
+import { useRequest, type RequestState } from "./use-request.ts";
+
+/** What the server lists when asked for subtitles: the candidates and the downloads left. */
+export type SubtitleOffer = components["schemas"]["SubtitleCandidatesOutputBody"];
+
+/** A candidate chosen to fetch: its id at OpenSubtitles, and the language it was listed in. */
+interface CandidateChosen {
+  readonly providerFileId: number;
+  readonly language: string;
+}
+
+/** Lists the subtitles that can be fetched for a file in a language. */
+async function listCandidates(api: Api, fileId: number, language: string): Promise<SubtitleOffer> {
+  return dataOrThrow(
+    await api.GET("/files/{id}/subtitle-candidates", {
+      params: { path: { id: fileId }, query: { language } },
+    }),
+  );
+}
+
+/** Fetches a candidate, which spends one of the account's downloads and becomes the file's choice. */
+async function fetchCandidate(
+  api: Api,
+  chosen: CandidateChosen & { readonly fileId: number },
+  idempotencyKey: string,
+): Promise<void> {
+  const { fileId } = chosen;
+  dataOrThrow(
+    await api.POST("/files/{id}/subtitles", {
+      params: { path: { id: fileId } },
+      body: { providerFileId: chosen.providerFileId, language: chosen.language },
+      ...idempotent(idempotencyKey),
+    }),
+  );
+}
+
+/** The search's and the fetch's one request, and the ways to ask each. */
+export interface SubtitleFinding {
+  /** Whether a request runs, why the last failed, and its wait (RequestWait shows it). */
+  readonly requestState: RequestState;
+  /** Lists the candidates in language, handing them to onListed. */
+  readonly search: (language: string, onListed: (offer: SubtitleOffer) => void) => void;
+  /** Fetches the candidate chosen, then calls onFetched. */
+  readonly fetch: (chosen: CandidateChosen, onFetched: () => void) => void;
+}
+
+/** Finding a subtitle for the file fileId, a failure told in describeFailure's words. */
+export function useSubtitleFinding(
+  fileId: number,
+  describeFailure: (cause: unknown) => string,
+): SubtitleFinding {
+  const { api } = useServices();
+  const requestState = useRequest(describeFailure);
+  const { runRequest } = requestState;
+  return {
+    requestState,
+    search: (language, onListed) => {
+      runRequest(async () => {
+        onListed(await listCandidates(api, fileId, language));
+      });
+    },
+    fetch: (chosen, onFetched) => {
+      runRequest(async (idempotencyKey) => {
+        await fetchCandidate(api, { fileId, ...chosen }, idempotencyKey);
+        onFetched();
+      });
+    },
+  };
+}

@@ -13,7 +13,7 @@ import { useServices } from "./services.tsx";
 import { useRequest } from "./use-request.ts";
 
 /** A problem report as the server takes it. */
-export type ProblemReport = components["schemas"]["MakeProblemReportBody"];
+type ProblemReport = components["schemas"]["MakeProblemReportBody"];
 
 /** The sending: whether it runs, why it failed, and sending a report. */
 export interface ProblemReportSending {

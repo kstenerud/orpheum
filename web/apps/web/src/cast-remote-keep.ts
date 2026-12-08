@@ -13,11 +13,11 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { keepAudioChoice } from "./audio-tracks.tsx";
+import { keepOffset, keepSubtitleChoice } from "./file-subtitle-keeping.ts";
 import { useIsGuest } from "./guest-page.ts";
+import { keepOwnChoice } from "./own-sound-keeping.ts";
 import { problemText, throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.tsx";
-import { keepOwnChoice } from "./sound.tsx";
-import { keepOffset, keepSubtitleChoice } from "./subtitles.tsx";
 
 /** What the remote's menus send the receiver: its sound's choices and its picture's (D434). */
 export type ReceiverChoices = CarriesSoundChoices & CarriesPictureChoices;
