@@ -157,7 +157,7 @@ function FailedFileRow(props: { readonly file: FailedFile }): JSX.Element {
  * A file's whole error in a dialog over the page (ModalDialog): its text scrolls inside the dialog,
  * focus arriving on it, so a remote's Up and Down read it through before moving on
  * (readThroughMark); Copy for the report above it, where the person reads; Done, Back or Escape
- * close it, focus going back to the button that opened it (modal-layer.tsx).
+ * close it, focus going back to the button that opened it (modal-layer.ts).
  */
 function ErrorDialog(props: {
   readonly file: FailedFile;

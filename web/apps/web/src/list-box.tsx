@@ -362,7 +362,7 @@ export function ListSubmenu(props: {
  * kept at its top while its entries scroll under it, then its entries, focused on its current choice
  * as it opens, else on Back. Left, but in a text field, where it is the
  * caret's, and Back return from it, a remote's Back and the browser's alike: an entry held in the
- * history while it is open, as a dialog's is (modal-layer.tsx), takes the browser's Back, which Silk
+ * history while it is open, as a dialog's is (modal-layer.ts), takes the browser's Back, which Silk
  * on a Fire TV sends for its remote's.
  */
 export function PickerScreen(props: {

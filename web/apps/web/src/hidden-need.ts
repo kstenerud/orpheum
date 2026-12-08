@@ -41,7 +41,7 @@ export function createHiddenNeed(page: FilmsPage): HiddenNeed {
 
 /**
  * Marks the page as showing a cast's remote while the calling component is up (Services.hiddenNeed);
- * drawn outside the services, as a test's static markup, it marks nothing, as modal-layer.tsx reads
+ * drawn outside the services, as a test's static markup, it marks nothing, as modal-layer.ts reads
  * its navigation.
  */
 export function useShowsARemote(): void {

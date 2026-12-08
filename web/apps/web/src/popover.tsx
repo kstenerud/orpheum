@@ -23,7 +23,7 @@ import { directionOfKey, keyCodeOf } from "./input-buttons.ts";
 import { commandEventName } from "./input-commands.ts";
 import { useCommands } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
-import { useModalLayer, type ModalLayerTold } from "./modal-layer.tsx";
+import { useModalLayer, type ModalLayerTold } from "./modal-layer.ts";
 import { isPhoneWidth } from "./phone-width.ts";
 
 /** What names the opening button for a screen reader and a pointer's hover, where its content does not. */
@@ -470,7 +470,7 @@ interface PopoverProps extends Omit<Placing, "isGrownFromOpener"> {
 /**
  * Closes dialog, a pop-up grown out of its button, at a press on its tab, which lies where its
  * button is and so is pressed as the button would be to close it, or on its box beside the tab,
- * which shows nothing there: neither is its backdrop, which closes it already (modal-layer.tsx).
+ * which shows nothing there: neither is its backdrop, which closes it already (modal-layer.ts).
  */
 function useGrownTabCloses(
   ref: RefObject<HTMLDialogElement | null>,
@@ -675,7 +675,7 @@ function popoverClassOf(oneControl: OneControl | undefined, isGrown: boolean): s
 
 /**
  * A pop-up, a quick control at the button that opened it (D408 §2): the modal layer
- * (modal-layer.tsx), so it closes at Escape, Back, the browser's Back and a press outside, which
+ * (modal-layer.ts), so it closes at Escape, Back, the browser's Back and a press outside, which
  * presses nothing else, focus going back to its button; laid at its button (layAtOpener); as big as
  * what it holds within the screen, no minimum width and no Close (the owner, 2026-11-03: "For quick
  * control popups this doesn't make sense, especially since selecting within them closes the

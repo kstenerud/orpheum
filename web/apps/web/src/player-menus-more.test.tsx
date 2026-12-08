@@ -275,7 +275,7 @@ describe("⁝'s submenus (D490)", () => {
     expect(document.activeElement).toBe(entry);
   });
 
-  // Silk on a Fire TV sends its remote's Back as the browser's, never a key (modal-layer.tsx).
+  // Silk on a Fire TV sends its remote's Back as the browser's, never a key (modal-layer.ts).
   it("returns at the browser's Back, held over ⁝'s own while its list is open", async () => {
     const services = testServices();
     const holds: (() => void)[] = [];

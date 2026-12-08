@@ -2,21 +2,13 @@
 
 import "./modal-dialog.css";
 
-import {
-  use,
-  useId,
-  useLayoutEffect,
-  useRef,
-  type JSX,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { use, useId, useRef, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ActionRowFrame } from "./action-row.tsx";
-import { choiceArrivalIn } from "./focus-navigation.ts";
+import { confirmArrivalIn, useReplacesTheOneUnder } from "./dialog-replacing.ts";
 import { useLatest } from "./latest.ts";
-import { useModalLayer } from "./modal-layer.tsx";
+import { useModalLayer } from "./modal-layer.ts";
 import { GrownFromContext, GrownParts, useGrownOutOf } from "./popover.tsx";
 
 /** What a modal dialog is told. */
@@ -62,49 +54,8 @@ interface ModalDialogProps {
 }
 
 /**
- * The dialogs on the screen, the one shown last: a dialog opened from a dialog replaces it, never
- * stacks on it (D538 §5), and closing it brings the one under it back.
- */
-const shownDialogs: HTMLDialogElement[] = [];
-
-/** The attribute marking a dialog another has replaced: still open, not shown (modal-dialog.css). */
-const replacedAttribute = "data-replaced";
-
-/**
- * Hides the dialog under the one in ref as it opens, and shows it again as this one closes (D538
- * §5). Hidden, not closed: what this one holds may be drawn inside the one under it, and a closed
- * dialog draws nothing. Called before useModalLayer, so the one under it is shown again before
- * focus is given back into it.
- */
-function useReplacesTheOneUnder(ref: RefObject<HTMLDialogElement | null>): void {
-  useLayoutEffect(() => {
-    const dialog = ref.current;
-    if (dialog === null) {
-      return undefined;
-    }
-    shownDialogs.at(-1)?.setAttribute(replacedAttribute, "");
-    shownDialogs.push(dialog);
-    return () => {
-      const at = shownDialogs.indexOf(dialog);
-      shownDialogs.splice(at, 1);
-      if (at === shownDialogs.length) {
-        shownDialogs.at(-1)?.removeAttribute(replacedAttribute);
-      }
-    };
-  }, [ref]);
-}
-
-/**
- * Where a confirm's focus arrives (D538 §4): its least harmful choice at its foot, Cancel before the
- * dangerous action, never a box to tick in its body.
- */
-function confirmArrivalIn(root: HTMLElement): HTMLElement | undefined {
-  return choiceArrivalIn(root.querySelector<HTMLElement>(".modal-dialog__foot") ?? root);
-}
-
-/**
  * A modal dialog, the one way the app shows one (the owner, 2026-10-11: "these dialogs should be
- * modal ... darken the rest"): the modal layer (modal-layer.tsx: the browser's own modal, Escape,
+ * modal ... darken the rest"): the modal layer (modal-layer.ts: the browser's own modal, Escape,
  * Back, a press outside, focus given back) in the middle of a darkened screen, a sheet from the
  * screen's bottom on a phone, the arrows moving among its own controls alone (focus-navigation.ts).
  * It has no cross (D538 §2): Escape, Back, a press outside and its own buttons close it. Given a
