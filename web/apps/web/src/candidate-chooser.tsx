@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { components } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
 import { ApiProblem } from "@orpheum/sdk";
 import { useEffect, useState, type JSX } from "react";
@@ -13,9 +12,7 @@ import { useChooserRequests } from "./identify-requests.ts";
 import { providerProblemText } from "./problem.ts";
 import { RequestWait } from "./request-wait.tsx";
 import { StatusNote } from "./status-note.tsx";
-
-/** One of an ambiguous item's possible matches. */
-export type Candidate = components["schemas"]["CandidateBody"];
+import type { Candidate } from "./identify-requests.ts";
 
 /**
  * Why looking up or choosing a match failed, in words a person can act on: the metadata
@@ -191,3 +188,5 @@ export function CandidateChooser(props: {
     </section>
   );
 }
+
+export type { Candidate } from "./identify-requests.ts";

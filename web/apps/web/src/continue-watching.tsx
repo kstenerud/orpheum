@@ -16,6 +16,7 @@ import type { Resource } from "./use-resource.ts";
 import { useWarmsUpOnPress } from "./warm-on-press.ts";
 import { placeCode } from "./episode-place.ts";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
+import type { HomeRows } from "./home-read.ts";
 
 /** One row of Continue Watching or Next Up, as the server sends it. */
 export type ContinueWatchingRow = components["schemas"]["InProgressBody"];
@@ -32,9 +33,6 @@ const headingIds: Readonly<Record<PlayRowKind, string>> = {
   continueWatching: "continue-watching-heading",
   nextUp: "next-up-heading",
 };
-
-/** Home's rows, as the server sends them, every one in one answer (D476, principles §30). */
-export type HomeRows = components["schemas"]["HomeOutputBody"];
 
 /** How much of the file is watched, as a whole percent, or undefined when its length is unknown. */
 export function watchedPercent(
@@ -275,3 +273,5 @@ export function ContinueWatching(props: {
     </BusyGroup>
   );
 }
+
+export type { HomeRows } from "./home-read.ts";

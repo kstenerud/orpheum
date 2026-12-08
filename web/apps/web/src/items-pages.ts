@@ -6,16 +6,20 @@
  * library's (library-browse.tsx). The first page, asked for them, names the chips' genres (D480 §1).
  */
 
+import type { components } from "@orpheum/sdk";
 import type { paths } from "@orpheum/sdk";
 import { useCallback } from "react";
 
-import type { Entry } from "./browse.tsx";
 import type { Genre } from "./list-chips.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.tsx";
 import type { Remembered } from "./remembered.ts";
 import { usePages, type Page, type Pages, type ReadPage } from "./use-pages.ts";
+
+/** One film, series or other video in a list, as the server sends it. */
+export type Entry =
+  components["schemas"]["TitleEntryBody"] | components["schemas"]["SeriesEntryBody"];
 
 /** GET /items' query for one page. */
 export type ItemsQuery = NonNullable<paths["/items"]["get"]["parameters"]["query"]>;

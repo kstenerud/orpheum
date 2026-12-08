@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { components } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -18,10 +17,8 @@ import {
   type ItemLookAgain,
   type WaitingLists,
 } from "./identify-requests.ts";
+import type { WaitingItem } from "./identify-requests.ts";
 
-/** A film or series waiting for a match, as the server sends it. */
-export type WaitingItem =
-  components["schemas"]["TitleEntryBody"] | components["schemas"]["SeriesEntryBody"];
 /** Which items to show: those with several matches, or those with none. */
 export type WaitingFilter = "ambiguous" | "unidentified";
 
@@ -205,3 +202,5 @@ export function Identify(): JSX.Element {
     </section>
   );
 }
+
+export type { WaitingItem } from "./identify-requests.ts";

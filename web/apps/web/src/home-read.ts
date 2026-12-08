@@ -6,13 +6,16 @@
  * (continue-watching.tsx), Home read again after either.
  */
 
+import type { components } from "@orpheum/sdk";
 import type { Api } from "@orpheum/sdk";
 
-import type { HomeRows } from "./continue-watching.tsx";
 import { idempotent } from "./idempotent.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.tsx";
 import { useRequest } from "./use-request.ts";
+
+/** Home's rows, as the server sends them, every one in one answer (D476, principles §30). */
+export type HomeRows = components["schemas"]["HomeOutputBody"];
 
 /** Reads Home's rows: Continue Watching, Next Up, the newest films and the newest series. */
 export async function loadHome(api: Api, signal?: AbortSignal): Promise<HomeRows> {

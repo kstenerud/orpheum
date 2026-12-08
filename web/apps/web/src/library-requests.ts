@@ -12,17 +12,20 @@ import type { Api, components } from "@orpheum/sdk";
 import { useMemo } from "react";
 
 import { idempotent } from "./idempotent.ts";
-import type { ChangeDetection, rootAnswerRequest } from "./library-manage.tsx";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import type { Place } from "./repoint-root.tsx";
+import type { RootAnswerRequest } from "./root-answers.ts";
 import { discardQuery } from "./rescan-action.tsx";
 import { useServices } from "./services.tsx";
 
 /** One of a library's folders, as the server lists it. */
 type Root = components["schemas"]["RootBody"];
 
-/** Where an answer about a root goes and what it sends. */
-type RootAnswerRequest = ReturnType<typeof rootAnswerRequest>;
+/** How a library notices changes, as the API takes it (D184). */
+export type ChangeDetection = Pick<
+  components["schemas"]["LibraryBody"],
+  "changeDetection" | "checkEveryHours"
+>;
 
 /** The library's requests, each refused or failed by a throw; the keys are idempotency keys. */
 export interface LibraryRequests {

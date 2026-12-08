@@ -5,16 +5,19 @@
  * state changes, and the cancel of one (POST /jobs/{id}/cancel), after which they are read again.
  */
 
+import type { components } from "@orpheum/sdk";
 import { allPages, type Api } from "@orpheum/sdk";
 
 import { idempotent } from "./idempotent.ts";
-import type { Job } from "./jobs.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import type { Resource } from "./resource.ts";
 import { useServices } from "./services.tsx";
 import { useRequest } from "./use-request.ts";
 import { useResource } from "./use-resource.ts";
+
+/** One job, as the job view shows it (cut-a §5.3). */
+export type Job = components["schemas"]["JobBody"];
 
 /** The newest jobs, newest first: every page the job view has. */
 export async function listJobs(api: Api): Promise<Job[]> {

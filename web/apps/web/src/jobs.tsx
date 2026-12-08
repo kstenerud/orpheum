@@ -2,7 +2,6 @@
 
 import "./jobs.css";
 
-import type { components } from "@orpheum/sdk";
 import { useEffect, useRef, useState, type JSX } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -19,9 +18,7 @@ import { Loaded } from "./loaded.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { ValueChooser } from "./route-chooser.tsx";
 import { focusAPlace } from "./focus-navigation.ts";
-
-/** One job, as the job view shows it (cut-a §5.3). */
-export type Job = components["schemas"]["JobBody"];
+import type { Job } from "./jobs-read.ts";
 
 /**
  * A job as the list names it: its kind and what it works on, "Making a film's chunks #12", or its kind
@@ -327,3 +324,5 @@ export function JobList(props: {
     </ul>
   );
 }
+
+export type { Job } from "./jobs-read.ts";

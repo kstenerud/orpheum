@@ -17,7 +17,11 @@ import { Link } from "./link.tsx";
 import { Loaded } from "./loaded.tsx";
 import { useNodesRead, type LibraryNode } from "./nodes-read.ts";
 import { isRefusedAt, problemText } from "./problem.ts";
-import { useLibraryRequests, type LibraryRequests } from "./library-requests.ts";
+import {
+  useLibraryRequests,
+  type ChangeDetection,
+  type LibraryRequests,
+} from "./library-requests.ts";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
 import { RepointDialog, type Place } from "./repoint-root.tsx";
 import { RescanQuestion } from "./rescan-action.tsx";
@@ -261,9 +265,6 @@ function ScanProgress(props: { readonly scan: NonNullable<Root["scan"]> }): JSX.
 
 /** The ways a library notices changes (D184). */
 const changeDetections = ["watch", "interval", "manual"] as const;
-
-/** How a library notices changes, as the API takes it (D184). */
-export type ChangeDetection = Pick<Library, "changeDetection" | "checkEveryHours">;
 
 /** Each way of noticing changes by the catalogue key of its name. */
 const changeDetectionKeys = {

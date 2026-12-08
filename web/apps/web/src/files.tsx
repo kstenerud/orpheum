@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { components } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -10,13 +9,7 @@ import { EndOfList } from "./end-of-list.tsx";
 import { ActionChooser } from "./route-chooser.tsx";
 import { Loaded } from "./loaded.tsx";
 import { useLibraryFilesPages } from "./library-files-pages.ts";
-
-/** One file the scanner saw, as the server sends it. */
-export type SeenFile = components["schemas"]["FileBody"];
-
-/** The filings to show: one, or every one (""). */
-export type FilingChoice =
-  "" | "listed" | "extra" | "attached" | "skipped" | "errored" | "unidentified";
+import type { SeenFile, FilingChoice } from "./library-files-pages.ts";
 
 const filingChoices: readonly FilingChoice[] = [
   "",
@@ -138,3 +131,5 @@ function FilePages(props: {
     />
   );
 }
+
+export type { SeenFile, FilingChoice } from "./library-files-pages.ts";

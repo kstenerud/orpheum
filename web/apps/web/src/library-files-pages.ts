@@ -5,14 +5,21 @@
  * (files.tsx): read from GET /files a page at a time, and again as the server's state changes.
  */
 
+import type { components } from "@orpheum/sdk";
 import type { paths } from "@orpheum/sdk";
 import { useCallback } from "react";
 
-import type { FilingChoice, SeenFile } from "./files.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.tsx";
 import { usePages, type Page, type Pages } from "./use-pages.ts";
+
+/** One file the scanner saw, as the server sends it. */
+export type SeenFile = components["schemas"]["FileBody"];
+
+/** The filings to show: one, or every one (""). */
+export type FilingChoice =
+  "" | "listed" | "extra" | "attached" | "skipped" | "errored" | "unidentified";
 
 /** GET /files's query, the API's own, so a renamed parameter fails to compile (D227). */
 type FilesQuery = NonNullable<paths["/files"]["get"]["parameters"]["query"]>;

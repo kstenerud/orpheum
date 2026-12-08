@@ -11,8 +11,6 @@
 import type { components } from "@orpheum/sdk";
 import { useCallback, useState } from "react";
 
-import type { Candidate } from "./candidate-chooser.tsx";
-import type { WaitingItem } from "./identify.tsx";
 import { idempotent } from "./idempotent.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
@@ -21,6 +19,13 @@ import { useServices } from "./services.tsx";
 import { loadAgain } from "./use-pages.ts";
 import { useRequest, type RequestState } from "./use-request.ts";
 import { useResource } from "./use-resource.ts";
+
+/** A film or series waiting for a match, as the server sends it. */
+export type WaitingItem =
+  components["schemas"]["TitleEntryBody"] | components["schemas"]["SeriesEntryBody"];
+
+/** One of an ambiguous item's possible matches. */
+export type Candidate = components["schemas"]["CandidateBody"];
 
 /** How many waiting items one request asks for: the most GET /items gives. */
 const waitingPageSize = 500;

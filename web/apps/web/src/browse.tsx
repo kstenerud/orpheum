@@ -2,7 +2,6 @@
 
 import "./browse.css";
 
-import type { components } from "@orpheum/sdk";
 import {
   memo,
   use,
@@ -71,10 +70,7 @@ import { useMe } from "./signed-in-me.ts";
 import { useRovingTabStop } from "./roving-tab-stop.ts";
 import { usePostersFilledAhead, type ArtAhead } from "./posters-filled-ahead.ts";
 import { rowsWithPosters, useGridColumns } from "./grid-columns.ts";
-
-/** One film, series or other video in a list, as the server sends it. */
-export type Entry =
-  components["schemas"]["TitleEntryBody"] | components["schemas"]["SeriesEntryBody"];
+import type { Entry } from "./items-pages.ts";
 
 /** Which list: films or series. */
 export type BrowseKind = "film" | "series";
@@ -674,3 +670,5 @@ function emptyListText(
   }
   return t(isGivenNoLibrary ? "browse.noLibrary" : "browse.empty");
 }
+
+export type { Entry } from "./items-pages.ts";

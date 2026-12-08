@@ -11,7 +11,7 @@ import { throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.tsx";
 
 /** Where an answer goes and what it sends: the folder's node, and the path the answer names. */
-interface RootAnswerRequest {
+export interface RootAnswerRequest {
   readonly endpoint:
     | "/libraries/{id}/roots/removals"
     | "/libraries/{id}/roots/mount-gone"
