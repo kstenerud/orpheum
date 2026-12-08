@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { listAccounts, listInvitations } from "./accounts.ts";
-import { listJobs } from "./jobs.tsx";
+import { listJobs } from "./jobs-read.ts";
 import { failOnUnexpectedRequests, servedBy, type Heard } from "./test-dom.tsx";
 
 afterEach(failOnUnexpectedRequests);

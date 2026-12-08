@@ -14,7 +14,8 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
-import { FailedFileList, type FailedFile } from "./failed-files.tsx";
+import type { FailedFile } from "./failed-files-read.ts";
+import { FailedFileList } from "./failed-files.tsx";
 import { click, mount, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 

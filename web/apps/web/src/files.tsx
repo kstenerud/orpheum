@@ -1,24 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import type { components, paths } from "@orpheum/sdk";
-import { useCallback, useState, type JSX } from "react";
+import type { components } from "@orpheum/sdk";
+import { useState, type JSX } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 import { arrivalMark } from "./focus-navigation.ts";
-import { useBackgroundChangesPoller } from "./polling.ts";
-import { dataOrThrow } from "./problem.ts";
 import { EndOfList } from "./end-of-list.tsx";
 import { ActionChooser } from "./route-chooser.tsx";
-import { useServices } from "./services.tsx";
 import { Loaded } from "./loaded.tsx";
-import { usePages, type Page } from "./use-pages.ts";
+import { useLibraryFilesPages } from "./library-files-pages.ts";
 
 /** One file the scanner saw, as the server sends it. */
 export type SeenFile = components["schemas"]["FileBody"];
-
-/** GET /files's query, the API's own, so a renamed parameter fails to compile (D227). */
-type FilesQuery = NonNullable<paths["/files"]["get"]["parameters"]["query"]>;
 
 /** The filings to show: one, or every one (""). */
 export type FilingChoice =
@@ -129,24 +123,7 @@ function FilePages(props: {
   readonly libraryId: number;
   readonly filingFilter: FilingChoice;
 }): JSX.Element {
-  const { api } = useServices();
-  const { libraryId, filingFilter } = props;
-  const loadPage = useCallback(
-    async (cursor: string): Promise<Page<SeenFile>> => {
-      const query = {
-        library: libraryId,
-        filing: filingFilter,
-        // The API's maximum, as on every list: a page that loads at once, of a list that is read a
-        // page at a time.
-        limit: 500,
-        ...(cursor === "" ? {} : { cursor }),
-      } satisfies FilesQuery;
-      const filesPage = dataOrThrow(await api.GET("/files", { params: { query } }));
-      return { items: filesPage.files ?? [], nextCursor: filesPage.nextCursor ?? "" };
-    },
-    [api, libraryId, filingFilter],
-  );
-  const pages = usePages(loadPage, useBackgroundChangesPoller());
+  const pages = useLibraryFilesPages(props.libraryId, props.filingFilter);
   return (
     <Loaded
       resource={pages.loadedSoFar}

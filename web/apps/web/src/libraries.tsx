@@ -4,20 +4,18 @@ import "./libraries-words.ts";
 
 import "./libraries.css";
 
-import type { Api, components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
 import { useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { arrivalMark } from "./focus-navigation.ts";
 import { RootWarning } from "./root-warning.tsx";
-import { discardQuery, RescanQuestion } from "./rescan-action.tsx";
-import { useRequest } from "./use-request.ts";
-import { idempotent } from "./idempotent.ts";
-import { dataOrThrow, problemText } from "./problem.ts";
+import { RescanQuestion } from "./rescan-action.tsx";
+import { useRescanEverything } from "./rescan-everything.ts";
+import { problemText } from "./problem.ts";
 import { filingName } from "./files.tsx";
 import { Link } from "./link.tsx";
-import { useServices } from "./services.tsx";
 import { Loaded } from "./loaded.tsx";
 import { useLibrariesReachedRead } from "./libraries-reached.ts";
 
@@ -140,10 +138,9 @@ export function RescanEverything(props: {
   readonly children: ReactNode;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   const [note, setNote] = useState("");
   const [isAsking, setIsAsking] = useState(false);
-  const rescanning = useRequest((cause) => problemText(t, cause));
+  const rescanning = useRescanEverything((cause) => problemText(t, cause));
   return (
     <>
       <p className="libraries__actions">
@@ -169,14 +166,8 @@ export function RescanEverything(props: {
           }}
           onRescan={(isDiscarding) => {
             setNote("");
-            rescanning.runRequest(async (idempotencyKey) => {
-              const answer = dataOrThrow(
-                await api.POST("/libraries/rescan", {
-                  params: { query: discardQuery(isDiscarding) },
-                  ...idempotent(idempotencyKey),
-                }),
-              );
-              setNote(t("libraries.rescanEverythingStarted", { count: answer.startedCount }));
+            rescanning.rescan(isDiscarding, (startedCount) => {
+              setNote(t("libraries.rescanEverythingStarted", { count: startedCount }));
               props.onStarted();
             });
           }}
@@ -184,11 +175,6 @@ export function RescanEverything(props: {
       ) : null}
     </>
   );
-}
-
-/** The libraries the person reaches; an admin sees each one's roots and files too. */
-export async function listLibraries(api: Api): Promise<Library[]> {
-  return dataOrThrow(await api.GET("/libraries")).libraries ?? [];
 }
 
 /**

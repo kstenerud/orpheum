@@ -6,7 +6,8 @@ import "./i18n.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { attentionLine } from "./attention-lines.ts";
-import { FailedFiles, type FailedFile } from "./failed-files.tsx";
+import type { FailedFile } from "./failed-files-read.ts";
+import { FailedFiles } from "./failed-files.tsx";
 import { i18n } from "./i18n.ts";
 import { parseRoute, routeHref } from "./router.ts";
 import {

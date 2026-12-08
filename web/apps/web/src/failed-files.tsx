@@ -2,7 +2,6 @@
 
 import "./failed-files.css";
 
-import type { Api, components } from "@orpheum/sdk";
 import { useEffect, useState, type JSX } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -10,26 +9,10 @@ import { useTranslation } from "react-i18next";
 import { camelKey } from "./catalogue-key.ts";
 import { CopyButton } from "./copy-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
+import { useFailedFiles, type FailedFile } from "./failed-files-read.ts";
 import { arrivalMark, readThroughMark } from "./focus-navigation.ts";
 import { Loaded } from "./loaded.tsx";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
-import { needsAttentionKey, readNeedsAttention } from "./needs-attention-read.ts";
-import { dataOrThrow, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
-import { useResource } from "./use-resource.ts";
-
-/** One file and one thing that failed of it, as GET /failed-files lists it (D583). */
-export type FailedFile = components["schemas"]["FailedFileBody"];
-
-/** Reads the files that failed, the newest failure first. */
-export async function readFailedFiles(api: Api): Promise<readonly FailedFile[]> {
-  return dataOrThrow(await api.GET("/failed-files")).files ?? [];
-}
-
-/** Keeps that the admin has looked at the list: no file is unseen until one fails again. */
-export async function lookAtFailedFiles(api: Api): Promise<void> {
-  throwIfRefused(await api.PUT("/failed-files/looked-at"));
-}
 
 /**
  * The admin's list of files that failed (D583), beside Jobs: each file with what failed of it, when,
@@ -41,19 +24,13 @@ export async function lookAtFailedFiles(api: Api): Promise<void> {
  */
 export function FailedFiles(): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const [files] = useResource("failed-files", async () => await readFailedFiles(api));
-  const [, readAttentionAgain] = useResource(
-    needsAttentionKey,
-    async () => await readNeedsAttention(api),
-  );
+  const { files, lookAt } = useFailedFiles();
   const isAnyUnseen = files.state === "loaded" && files.value.some((file) => file.isUnseen);
   useEffect(() => {
     if (isAnyUnseen) {
-      // A look that is not kept leaves the line where it was, to be looked at again.
-      lookAtFailedFiles(api).then(readAttentionAgain, () => undefined);
+      lookAt();
     }
-  }, [api, isAnyUnseen, readAttentionAgain]);
+  }, [isAnyUnseen, lookAt]);
   return (
     <section aria-labelledby="failed-files-heading">
       <h1 id="failed-files-heading">{t("failedFiles.heading")}</h1>

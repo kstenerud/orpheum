@@ -1,50 +1,27 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { allPages } from "@orpheum/sdk";
 import "./jobs.css";
 
-import type { Api, components } from "@orpheum/sdk";
+import type { components } from "@orpheum/sdk";
 import { useEffect, useRef, useState, type JSX } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
-import { useRequest } from "./use-request.ts";
 import { AttentionList, usePageAttention } from "./attention-list.tsx";
 import { Section } from "./section.tsx";
-import { idempotent } from "./idempotent.ts";
 import { BusyGroup } from "./busy-group.tsx";
 import { camelKey } from "./catalogue-key.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { dateText, dateTimeText } from "./date-time-text.ts";
-import { dataOrThrow, problemText, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { useJobs } from "./jobs-read.ts";
+import { problemText } from "./problem.ts";
 import { Loaded } from "./loaded.tsx";
-import { useBackgroundChangesPoller } from "./polling.ts";
-import { useResource } from "./use-resource.ts";
 import { StatusNote } from "./status-note.tsx";
 import { ValueChooser } from "./route-chooser.tsx";
 import { focusAPlace } from "./focus-navigation.ts";
 
 /** One job, as the job view shows it (cut-a §5.3). */
 export type Job = components["schemas"]["JobBody"];
-
-/** The newest jobs, newest first: every page the job view has. */
-export async function listJobs(api: Api): Promise<Job[]> {
-  return await allPages(async (query) => {
-    const page = dataOrThrow(await api.GET("/jobs", { params: { query } }));
-    return { entries: page.jobs ?? [], nextCursor: page.nextCursor };
-  });
-}
-
-/** Cancels a queued or running job; a node's work is stopped. */
-export async function cancelJob(api: Api, jobId: number, idempotencyKey: string): Promise<void> {
-  throwIfRefused(
-    await api.POST("/jobs/{id}/cancel", {
-      params: { path: { id: jobId } },
-      ...idempotent(idempotencyKey),
-    }),
-  );
-}
 
 /**
  * A job as the list names it: its kind and what it works on, "Making a film's chunks #12", or its kind
@@ -104,20 +81,12 @@ export function isCancellable(job: Job): boolean {
  */
 export function Jobs(props: { readonly isFailedOnly?: boolean }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   const failing = usePageAttention("system").filter((item) => item.kind === "workFailing");
   const isFailedOnly = props.isFailedOnly === true;
-  const [jobs, reloadJobs] = useResource("jobs", () => listJobs(api), {
-    poller: useBackgroundChangesPoller(),
-  });
-  const { isBusy, problem, runRequest } = useRequest((cause) =>
-    problemText(t, cause, { conflict: t("jobs.alreadyEnded") }),
-  );
+  const jobsRead = useJobs((cause) => problemText(t, cause, { conflict: t("jobs.alreadyEnded") }));
+  const { jobs, isBusy, problem } = jobsRead;
   const cancel = (job: Job): void => {
-    runRequest(async (idempotencyKey) => {
-      await cancelJob(api, job.id, idempotencyKey);
-      reloadJobs();
-    });
+    jobsRead.cancel(job.id);
   };
   return (
     <section aria-labelledby="jobs-heading">
