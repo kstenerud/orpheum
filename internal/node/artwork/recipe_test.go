@@ -33,7 +33,7 @@ func TestFrameStillRecipe_IsRaisedWithAnyChangeToItsArguments(t *testing.T) {
 		streamIndex int
 		from        time.Duration
 	}{{0, 0}, {2, 61 * time.Second}, {1, 90*time.Minute + 1500*time.Millisecond}} {
-		arguments := stillArguments(execx.Film{Path: "/films/a.mkv"}.Input(), still.streamIndex, still.from)
+		arguments := stillArguments(execx.Film{Path: "/films/a.mkv"}.Input(), still.streamIndex, false, still.from)
 		lines = append(lines, strings.Join(arguments, "\x00"))
 	}
 	sum := sha256.Sum256([]byte(strings.Join(lines, "\n")))

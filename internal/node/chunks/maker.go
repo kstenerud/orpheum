@@ -192,9 +192,11 @@ func videoKey(command nodeproto.MakeChunks) string {
 }
 
 // DecodingOf is where a run's picture is decoded: on the GPU for a quality the encoder decodes there,
-// unless a run decoding the video there failed; otherwise on the CPU.
+// unless a run decoding the video there failed; otherwise on the CPU. A picture coded as interlaced
+// fields is decoded on the CPU, where its fields are woven into frames (execx.Deinterlace, D645).
 func (maker *Maker) DecodingOf(command nodeproto.MakeChunks) encode.Decoding {
-	if command.Stream.Kind != nodeproto.StreamQuality || !maker.encoder.DecodesOnGPU(command.VideoCodec) {
+	if command.Stream.Kind != nodeproto.StreamQuality || command.IsPictureInterlaced ||
+		!maker.encoder.DecodesOnGPU(command.VideoCodec) {
 		return encode.DecodedOnCPU
 	}
 	maker.mutex.Lock()

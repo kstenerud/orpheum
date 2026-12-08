@@ -93,6 +93,12 @@ type MakeChunks struct {
 	// reads a little past its end, so the frames before its last bound are re-timed from the ones
 	// after. False for sounds.
 	NeedsPictureRetiming bool `json:"needsPictureRetiming,omitempty"`
+	// IsPictureInterlaced says a quality's run encodes a picture coded as interlaced fields, as its
+	// probe says (ProbeVideo.IsInterlaced): the node weaves each frame's two fields into one picture
+	// before it scales it, decoded on the CPU, one picture out for each in, so the quality keeps the
+	// source's frame rate and its keyframes and cuts fall where they would (D645). False for every
+	// other run: an interlaced picture is never copied.
+	IsPictureInterlaced bool `json:"isPictureInterlaced,omitempty"`
 }
 
 // MakeChunksReport is the node's word on how a run ended.

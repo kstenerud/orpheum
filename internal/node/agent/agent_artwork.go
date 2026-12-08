@@ -94,7 +94,7 @@ func (agent *Agent) takeStill(ctx context.Context, jobID int64, image nodeproto.
 	}
 	defer closeFilm()
 	started := agent.clock.Now()
-	still, err := agent.workers.StillTaker.Still(ctx, film, image.FrameStreamIndex,
+	still, err := agent.workers.StillTaker.Still(ctx, film, image.FrameStreamIndex, image.IsFrameInterlaced,
 		time.Duration(image.FrameAtMs)*time.Millisecond)
 	said := []any{
 		"jobId", jobID, "atMs", image.FrameAtMs,

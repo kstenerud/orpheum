@@ -41,3 +41,24 @@ func (video ProbeVideo) DisplayWidthAt(height int) int {
 	down := int64(video.SampleAspectHeight) * int64(video.Height)
 	return int((across + down/2) / down)
 }
+
+// The field orders of a picture coded as interlaced fields, as ffprobe's field_order names them
+// (ProbeVideo.FieldOrder).
+const (
+	FieldOrderTopFirst            = "tt"
+	FieldOrderBottomFirst         = "bb"
+	FieldOrderTopCodedBottomFirst = "tb"
+	FieldOrderBottomCodedTopFirst = "bt"
+)
+
+// IsInterlaced is whether the picture is coded as interlaced fields, its field order one of tt, bb,
+// tb or bt: a browser plays such a picture copied with frames dropped and judder, so it is never
+// copied, and every conversion of it weaves its fields into frames first (D645). A progressive
+// picture, or one whose field order is not known, is not.
+func (video ProbeVideo) IsInterlaced() bool {
+	switch video.FieldOrder {
+	case FieldOrderTopFirst, FieldOrderBottomFirst, FieldOrderTopCodedBottomFirst, FieldOrderBottomCodedTopFirst:
+		return true
+	}
+	return false
+}

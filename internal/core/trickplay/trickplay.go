@@ -136,7 +136,8 @@ func (service *Service) HandleTrickplay(ctx context.Context, job jobs.Job) error
 		return err
 	}
 	command := nodeproto.MakeTrickplay{
-		VideoStreamIndex: picture.StreamIndex, IntervalMs: IntervalMs, PictureWidth: PictureWidth,
+		VideoStreamIndex: picture.StreamIndex, IsPictureInterlaced: picture.Video.IsInterlaced(),
+		IntervalMs: IntervalMs, PictureWidth: PictureWidth,
 		SheetColumns: SheetColumns, SheetRows: SheetRows, WebPQuality: WebPQuality, SheetsMade: sheetsMade,
 		SheetCount: sheetCount(probe.Format.DurationMs),
 	}

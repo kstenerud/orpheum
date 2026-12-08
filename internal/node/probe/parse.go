@@ -74,6 +74,7 @@ type rawStream struct {
 	PixFmt         string            `json:"pix_fmt"`
 	SampleAspect   string            `json:"sample_aspect_ratio"`
 	RFrameRate     string            `json:"r_frame_rate"`
+	FieldOrder     string            `json:"field_order"`
 	ColorTransfer  string            `json:"color_transfer"`
 	ColorPrimaries string            `json:"color_primaries"`
 	Channels       int               `json:"channels"`
@@ -228,6 +229,7 @@ func (stream rawStream) toProbeStream() nodeproto.ProbeStream {
 			Height:         stream.Height,
 			PixelFormat:    boundedText(stream.PixFmt),
 			FrameRate:      boundedText(stream.RFrameRate),
+			FieldOrder:     fieldOrder(stream.FieldOrder),
 			ColorTransfer:  boundedText(stream.ColorTransfer),
 			ColorPrimaries: boundedText(stream.ColorPrimaries),
 		}
@@ -245,6 +247,16 @@ func (stream rawStream) toProbeStream() nodeproto.ProbeStream {
 		}
 	}
 	return record
+}
+
+// fieldOrder is ffprobe's field_order as the record keeps it: its word, but none for "progressive", so
+// a progressive picture's facts are as an older probe's were, and for "unknown", which says no more
+// than its absence (nodeproto.ProbeVideo.FieldOrder, D645).
+func fieldOrder(text string) string {
+	if text == "progressive" || text == "unknown" {
+		return ""
+	}
+	return boundedText(text)
 }
 
 // sampleAspect is ffprobe's sample_aspect_ratio ("64:45") as its width and height, or zeros for a

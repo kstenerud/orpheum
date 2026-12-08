@@ -46,6 +46,7 @@ func cleanProbe(probe nodeproto.Probe) nodeproto.Probe {
 		stream.Disposition = cleanAll(stream.Disposition)
 		stream.Video.PixelFormat = textindex.Line(stream.Video.PixelFormat)
 		stream.Video.FrameRate = textindex.Line(stream.Video.FrameRate)
+		stream.Video.FieldOrder = textindex.Line(stream.Video.FieldOrder)
 		stream.Video.ColorTransfer = textindex.Line(stream.Video.ColorTransfer)
 		stream.Video.ColorPrimaries = textindex.Line(stream.Video.ColorPrimaries)
 		stream.Audio.ChannelLayout = textindex.Line(stream.Audio.ChannelLayout)

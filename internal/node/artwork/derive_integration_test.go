@@ -167,7 +167,7 @@ func TestStill_AVideosStillSkipsItsBlackLeadInAndBecomesOurOwnWebP(t *testing.T)
 	video := generateVideo(t, "lead-in.mkv", "color=c=black:s=1280x720:r=25:d=4[b];"+
 		"testsrc2=s=1280x720:r=25:d=8[p];[b][p]concat=n=2:v=1:a=0[v]")
 	// 10% of its 12 s is 1.2 s: 2.8 s of black before the picture.
-	still, err := deriver.Still(t.Context(), execx.Film{Path: video}, 0, 1200*time.Millisecond)
+	still, err := deriver.Still(t.Context(), execx.Film{Path: video}, 0, false, 1200*time.Millisecond)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,8 +193,8 @@ func TestStill_AVideosStillSkipsItsBlackLeadInAndBecomesOurOwnWebP(t *testing.T)
 		t.Error("the still carries the video's metadata")
 	}
 	black := generateVideo(t, "black.mkv", "color=c=black:s=640x360:r=25:d=6[v]")
-	if still, err := deriver.Still(t.Context(), execx.Film{Path: black}, 0, 600*time.Millisecond); !errors.Is(err,
-		ErrNoFrame) {
-		t.Errorf("a video black throughout: %d bytes, %v; want ErrNoFrame", len(still), err)
+	blackStill, err := deriver.Still(t.Context(), execx.Film{Path: black}, 0, false, 600*time.Millisecond)
+	if !errors.Is(err, ErrNoFrame) {
+		t.Errorf("a video black throughout: %d bytes, %v; want ErrNoFrame", len(blackStill), err)
 	}
 }

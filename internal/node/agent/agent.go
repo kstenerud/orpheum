@@ -56,7 +56,7 @@ type Artworker interface {
 // StillTaker takes a frame still from a video, for the Artworker to re-encode; artwork.Deriver is the
 // real one (D362).
 type StillTaker interface {
-	Still(ctx context.Context, film execx.Film, streamIndex int, at time.Duration) ([]byte, error)
+	Still(ctx context.Context, film execx.Film, streamIndex int, isInterlaced bool, at time.Duration) ([]byte, error)
 }
 
 // SpeedTrials are the node's start-up speed trials: speedtrial.Trials.

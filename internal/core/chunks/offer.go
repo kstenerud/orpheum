@@ -271,9 +271,12 @@ func wasOfferedCopy(film cutFilm, playback Playback, stream Stream) bool {
 }
 
 // copiesPicture is whether the playback may play the film's own picture copied: its player decodes
-// it, and the film is cut on its keyframes, which a copy needs (D269 §1).
+// it, the film is cut on its keyframes, which a copy needs (D269 §1), and the picture is not coded as
+// interlaced fields, which a browser plays copied with frames dropped and judder: its twin, encoded
+// and deinterlaced, tops its ladder instead, whatever the playback's decision, the film's own file
+// chosen and waiting on its link too (D645; file 3133).
 func copiesPicture(film cutFilm, playback Playback) bool {
-	return playback.IsSourcePictureDecodable && film.kind != OnTime
+	return playback.IsSourcePictureDecodable && film.kind != OnTime && !film.picture.Video.IsInterlaced()
 }
 
 // twinOf is the film's twin: its picture in H.264 at its own height, even, as H.264's 4:2:0 picture

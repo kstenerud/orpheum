@@ -214,3 +214,37 @@ func TestProbe_ReadsAPicturesSampleAspectRatio(t *testing.T) {
 		}
 	}
 }
+
+// TestProbe_ReadsAPicturesFieldOrder holds that the pinned ffprobe says which field of an H.264
+// picture coded as interlaced fields comes first, as file 3133's top first, and that a progressive
+// picture says none (D645).
+func TestProbe_ReadsAPicturesFieldOrder(t *testing.T) {
+	t.Parallel()
+	runner, err := execx.NewRunner(testutil.FFmpegDirectory(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	prober := NewProber(runner, time.Minute)
+	cases := []struct {
+		name   string
+		fields []string
+		want   string
+	}{
+		{"top first", testutil.InterlacedH264(), "tt"},
+		{"progressive", nil, ""},
+	}
+	for _, each := range cases {
+		film := filepath.Join(t.TempDir(), "clip.mp4")
+		testutil.GenerateMedia(t, film, append([]string{
+			"-f", "lavfi", "-i", "testsrc2=size=320x240:rate=50:duration=1",
+			"-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+		}, each.fields...)...)
+		record, err := prober.Probe(t.Context(), execx.Film{Path: film})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := record.Streams[0].Video.FieldOrder; got != each.want {
+			t.Errorf("%s: the field order reads as %q, want %q", each.name, got, each.want)
+		}
+	}
+}

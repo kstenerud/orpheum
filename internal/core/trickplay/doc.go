@@ -50,6 +50,9 @@
 //     or scan, and the background work reading its disk pauses for it (D580).
 //     TestAssign_APlayedFilmsTrickplayGoesAheadOfAScanOnItsDisk (internal/core/nodes).
 //
+//   - A film whose picture is coded as interlaced fields has its run say so, for the node to
+//     deinterlace each picture (D645). TestTrickplay_AnInterlacedPictureIsSaidToBe (internal/core/api).
+//
 //   - The pictures are forgotten, with every image no other row names, when the probe facts they were
 //     made from change (library.DerivedDroppers.Trickplay, D392 §3) and once no file names their
 //     bytes; an image no row names, as a cache.db thrown out leaves, is removed by the same sweep.

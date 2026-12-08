@@ -45,14 +45,16 @@ var ErrNoFrame = errors.New("no frame in the stretch is not black")
 // Still takes a frame still from film, the picture stream at streamIndex (D362 §1): the most
 // representative frame of a stretch from at, black frames skipped, as a PNG of FFmpeg's own, at
 // its pixels' shape, with none of the video's metadata, for Derive to re-encode as any image. The
-// film is read as every run reads one (execx.Film, D330), and nothing else is read.
+// film is read as every run reads one (execx.Film, D330), and nothing else is read. A picture coded as
+// interlaced fields is deinterlaced first (D645).
 func (deriver *Deriver) Still(
-	ctx context.Context, film execx.Film, streamIndex int, from time.Duration,
+	ctx context.Context, film execx.Film, streamIndex int, isInterlaced bool, from time.Duration,
 ) ([]byte, error) {
 	// Its position moves only when the still is written, at the end: the run is given the longer of
 	// the re-encode's timeout and stillShortestTimeout to start, stand still and end.
 	timeout := max(deriver.perRunTimeout, stillShortestTimeout)
-	still, err := deriver.runOnFilm(ctx, film, stillArguments(film.Input(), streamIndex, from), maxStillBytes, timeout)
+	arguments := stillArguments(film.Input(), streamIndex, isInterlaced, from)
+	still, err := deriver.runOnFilm(ctx, film, arguments, maxStillBytes, timeout)
 	if err != nil {
 		return nil, fmt.Errorf("take a still: %w", err)
 	}
@@ -84,15 +86,20 @@ func (deriver *Deriver) runOnFilm(
 
 // stillArguments are FFmpeg's for a still of the input's stream at streamIndex from a place: seek
 // there, read the stretch, square the pixels, drop the black pictures, choose the most
-// representative of what is left, bound its size, and write one PNG with no metadata.
-func stillArguments(input []string, streamIndex int, from time.Duration) []string {
-	filters := execx.SquarePixels + "," +
+// representative of what is left, bound its size, and write one PNG with no metadata. A picture coded
+// as interlaced fields is deinterlaced before all of it (D645).
+func stillArguments(input []string, streamIndex int, isInterlaced bool, from time.Duration) []string {
+	filters := execx.SquarePixels + ","
+	if isInterlaced {
+		filters = execx.Deinterlace + "," + filters
+	}
+	filters +=
 		"blackframe=amount=0:threshold=" + strconv.Itoa(stillBlackLuma) + "," +
-		"metadata=mode=select:key=lavfi.blackframe.pblack:value=" + strconv.Itoa(stillMostBlackPercent) +
-		":function=less," +
-		"thumbnail=n=" + strconv.Itoa(stillFrames) + "," +
-		fmt.Sprintf("scale='min(%d,iw)':'min(%d,ih)':force_original_aspect_ratio=decrease:flags=lanczos",
-			stillLongestSide, stillLongestSide)
+			"metadata=mode=select:key=lavfi.blackframe.pblack:value=" + strconv.Itoa(stillMostBlackPercent) +
+			":function=less," +
+			"thumbnail=n=" + strconv.Itoa(stillFrames) + "," +
+			fmt.Sprintf("scale='min(%d,iw)':'min(%d,ih)':force_original_aspect_ratio=decrease:flags=lanczos",
+				stillLongestSide, stillLongestSide)
 	// Both bound the input, before it: the read starts at the still's place and ends after the stretch,
 	// so a video black throughout is read for the stretch alone.
 	arguments := []string{"-v", logErrorsOnly, "-ss", seconds(from), "-t", seconds(stillStretch)}

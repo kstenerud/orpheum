@@ -15,6 +15,12 @@ import (
 	"github.com/kstenerud/orpheum/internal/node/execx"
 )
 
+// pictureOnCPU and pictureOnGPU are a progressive picture decoded on the CPU and on the card.
+var (
+	pictureOnCPU = encode.Picture{Decoding: encode.DecodedOnCPU}
+	pictureOnGPU = encode.Picture{Decoding: encode.DecodedOnGPU}
+)
+
 // fakeTrialRunner is a machine whose encoders work or not, as works says, by the encoder's name, or
 // "h264_vaapi@<card>" for VAAPI on a card, recording each trial's access and arguments.
 type fakeTrialRunner struct {
@@ -106,8 +112,8 @@ func TestChooseEncoder_AnAMDCardEncodesThroughVAAPIAfterQuickSyncAndNVENC(t *tes
 // times and nowhere else, as every encoder's (D332, D247 §6).
 func TestQualityArguments_OnVAAPIScaleThenUploadWithTheChunksKeyframes(t *testing.T) {
 	t.Parallel()
-	vaapi := encode.Encoding{Encoder: encode.EncoderVAAPI}.QualityArguments(1500, 480, "0,1.5,4", encode.DecodedOnCPU)
-	x264 := encode.Software().QualityArguments(1500, 480, "0,1.5,4", encode.DecodedOnCPU)
+	vaapi := encode.Encoding{Encoder: encode.EncoderVAAPI}.QualityArguments(1500, 480, "0,1.5,4", pictureOnCPU)
+	x264 := encode.Software().QualityArguments(1500, 480, "0,1.5,4", pictureOnCPU)
 	if got := after(vaapi, "-vf"); got != "setpts=PTS-STARTPTS,scale=-2:480,format=nv12,hwupload" {
 		t.Errorf("a VAAPI quality's filter is %q, want its times from its first picture, the scale, then the upload",
 			got)
@@ -131,8 +137,8 @@ func TestQualityArguments_OnVAAPIScaleThenUploadWithTheChunksKeyframes(t *testin
 // rates and keyframes are the same as decoded on the CPU (the owner, 2026-11-27).
 func TestQualityArguments_OnVAAPIDecodedOnTheGPUScaleOnTheCard(t *testing.T) {
 	t.Parallel()
-	onGPU := encode.Encoding{Encoder: encode.EncoderVAAPI}.QualityArguments(1500, 480, "0,1.5,4", encode.DecodedOnGPU)
-	onCPU := encode.Encoding{Encoder: encode.EncoderVAAPI}.QualityArguments(1500, 480, "0,1.5,4", encode.DecodedOnCPU)
+	onGPU := encode.Encoding{Encoder: encode.EncoderVAAPI}.QualityArguments(1500, 480, "0,1.5,4", pictureOnGPU)
+	onCPU := encode.Encoding{Encoder: encode.EncoderVAAPI}.QualityArguments(1500, 480, "0,1.5,4", pictureOnCPU)
 	if got := after(onGPU, "-vf"); got != "setpts=PTS-STARTPTS,scale_vaapi=w=-2:h=480:format=nv12" {
 		t.Errorf("a quality decoded on the GPU is filtered %q; want its times from its first picture, then "+
 			"scaled on the card to NV12", got)
@@ -158,12 +164,12 @@ func TestQualityArguments_OnVAAPIDecodedOnTheGPUScaleOnTheCard(t *testing.T) {
 		if got := encoder.DecodeArguments(encode.DecodedOnGPU); got != nil {
 			t.Errorf("%s has GPU decode options %q; want none, as only VAAPI decodes on the GPU", encoder, got)
 		}
-		if !slices.Equal(encode.Encoding{Encoder: encoder}.QualityArguments(1500, 480, "0,4", encode.DecodedOnGPU),
-			encode.Encoding{Encoder: encoder}.QualityArguments(1500, 480, "0,4", encode.DecodedOnCPU)) {
+		if !slices.Equal(encode.Encoding{Encoder: encoder}.QualityArguments(1500, 480, "0,4", pictureOnGPU),
+			encode.Encoding{Encoder: encoder}.QualityArguments(1500, 480, "0,4", pictureOnCPU)) {
 			t.Errorf("%s's quality changes with where it is decoded; want it untouched", encoder)
 		}
 	}
-	if got := after(encode.Software().QualityArguments(1500, 480, "0,4", encode.DecodedOnCPU), "-vf"); got !=
+	if got := after(encode.Software().QualityArguments(1500, 480, "0,4", pictureOnCPU), "-vf"); got !=
 		"setpts=PTS-STARTPTS,scale=-2:480" {
 		t.Errorf("x264's filter is %q; want it as before", got)
 	}
@@ -174,11 +180,11 @@ func TestQualityArguments_OnVAAPIDecodedOnTheGPUScaleOnTheCard(t *testing.T) {
 func TestQualityArguments_ForcedKeyframesAreIDRsOnQuickSyncAndNVENC(t *testing.T) {
 	t.Parallel()
 	quickSync := encode.Encoding{Encoder: encode.EncoderQuickSync}
-	if got := after(quickSync.QualityArguments(1500, 480, "0,4", encode.DecodedOnCPU), "-forced_idr"); got != "1" {
+	if got := after(quickSync.QualityArguments(1500, 480, "0,4", pictureOnCPU), "-forced_idr"); got != "1" {
 		t.Errorf("Quick Sync's -forced_idr is %q, want 1", got)
 	}
 	nvenc := encode.Encoding{Encoder: encode.EncoderNVENC}
-	if got := after(nvenc.QualityArguments(1500, 480, "0,4", encode.DecodedOnCPU), "-forced-idr"); got != "1" {
+	if got := after(nvenc.QualityArguments(1500, 480, "0,4", pictureOnCPU), "-forced-idr"); got != "1" {
 		t.Errorf("NVENC's -forced-idr is %q, want 1", got)
 	}
 }
@@ -260,12 +266,40 @@ func TestChooseEncoder_ANamedCardIsUsedOrTheNodeEncodesInSoftware(t *testing.T) 
 func TestQualityArguments_OnVAAPIOpenTheEncodingsCard(t *testing.T) {
 	t.Parallel()
 	onCard := encode.Encoding{Encoder: encode.EncoderVAAPI, Card: "/dev/dri/renderD129"}
-	if got := after(onCard.QualityArguments(1500, 480, "0", encode.DecodedOnCPU), "-init_hw_device"); got !=
+	if got := after(onCard.QualityArguments(1500, 480, "0", pictureOnCPU), "-init_hw_device"); got !=
 		"vaapi=va:/dev/dri/renderD129" {
 		t.Errorf("VAAPI on the second card opens %q; want that card", got)
 	}
 	if got := after(encode.Encoding{Encoder: encode.EncoderVAAPI}.QualityArguments(1500, 480, "0",
-		encode.DecodedOnCPU), "-init_hw_device"); got != "vaapi=va" {
+		pictureOnCPU), "-init_hw_device"); got != "vaapi=va" {
 		t.Errorf("VAAPI on no card opens %q; want FFmpeg's own", got)
+	}
+}
+
+// A quality of a picture coded as interlaced fields weaves each frame's fields into one picture first,
+// one picture out for each in, on every encoder; on VAAPI on the CPU, then uploaded, never scaled on
+// the card, whose filter takes no picture in memory. A progressive picture's is as it was (D645).
+func TestQualityArguments_AnInterlacedPictureIsDeinterlacedFirst(t *testing.T) {
+	t.Parallel()
+	want := map[encode.Encoder]string{
+		encode.EncoderX264:      "bwdif=mode=send_frame:parity=auto:deint=all,setpts=PTS-STARTPTS,scale=-2:480",
+		encode.EncoderQuickSync: "bwdif=mode=send_frame:parity=auto:deint=all,setpts=PTS-STARTPTS,scale=-2:480",
+		encode.EncoderNVENC:     "bwdif=mode=send_frame:parity=auto:deint=all,setpts=PTS-STARTPTS,scale=-2:480",
+		encode.EncoderVAAPI: "bwdif=mode=send_frame:parity=auto:deint=all,setpts=PTS-STARTPTS,scale=-2:480," +
+			"format=nv12,hwupload",
+	}
+	for encoder, filter := range want {
+		encoding := encode.Encoding{Encoder: encoder}
+		for _, decoding := range []encode.Decoding{encode.DecodedOnCPU, encode.DecodedOnGPU} {
+			woven := encoding.QualityArguments(1500, 480, "0,4", encode.Picture{Decoding: decoding, IsInterlaced: true})
+			if got := after(woven, "-vf"); got != filter {
+				t.Errorf("%s decoded on the %s: an interlaced picture is filtered %q, want %q", encoder, decoding, got,
+					filter)
+			}
+		}
+		plain := encoding.QualityArguments(1500, 480, "0,4", pictureOnCPU)
+		if strings.Contains(after(plain, "-vf"), "bwdif") {
+			t.Errorf("%s: a progressive picture is deinterlaced: %q", encoder, plain)
+		}
 	}
 }

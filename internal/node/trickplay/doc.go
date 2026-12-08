@@ -24,6 +24,9 @@
 //     TestMake_ASheetRefusedOrOutputThatIsNotWholeSheetsEndsTheRun.
 //   - Its arguments, of either kind of run, change only with nodeproto.TrickplayRecipe (D536).
 //     TestTrickplayRecipe_IsRaisedWithAnyChangeToItsArguments.
+//   - A run over a picture coded as interlaced fields deinterlaces each picture first
+//     (execx.Deinterlace), its arguments otherwise a progressive picture's, which are as before
+//     (D645). TestMakeArguments_AnInterlacedPictureIsDeinterlacedFirst.
 //   - A run FFmpeg fails, or that makes no picture, is run again decoding every frame, from the first
 //     sheet not made; one that still makes none fails with ErrNoPicture; a stalled run and a refused
 //     sheet are not run again (D576).

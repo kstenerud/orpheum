@@ -259,8 +259,11 @@ var wireShapeByVersion = map[int]string{
 	// (node-work-design-2026-12-07 D3), still before 90 was released: a node of 89 echoes no scan, and
 	// a listing that outlives its attempt is lost, as it was. A video's subtitle extraction carries
 	// the video's length, over which it says how far it is (§3.6), still before 90 was released: a core
-	// of 89 sends none, and the extraction says no fraction.
-	90: "e88857f935f727391be4053c12e133c87397f60050b8a6fdda19c753f2fc262e",
+	// of 89 sends none, and the extraction says no fraction. A probe reads a picture's field order
+	// (ProbeVersion 4), and a run of a quality, of trickplay and a frame still say whether the picture
+	// is coded as interlaced fields, for the node to deinterlace it (D645), still before 90 was
+	// released: a node of 89 sends no field order and deinterlaces nothing.
+	90: "1be8438b0d2cdfc796d78bcc0c665a9688b163a3559a2933937d198909ff2f16",
 }
 
 // TestProtocolVersion_IsRaisedWithAnyChangeToTheWire holds that the messages' shape is the one this

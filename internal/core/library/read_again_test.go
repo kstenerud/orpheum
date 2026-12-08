@@ -374,3 +374,35 @@ func TestScans_AFullRescanHasItsNodeCheckTheChunksOfEachVideoItReadsAgain(t *tes
 		}
 	}
 }
+
+// A film read again as its picture coded as interlaced fields throws out what is made of its picture's
+// pixels alone: its chunks, copied and at each quality, its frame stills and its scrub bar's pictures,
+// each made again deinterlaced; its sounds, timeline and subtitles are kept. A progressive picture's
+// field order is none, so a film probed again as progressive throws out nothing (D645; file 3133).
+func TestDerivedFromProbe_APictureReadAsInterlacedThrowsOutWhatIsMadeOfItsPixels(t *testing.T) {
+	t.Parallel()
+	interlaced := filmProbe()
+	interlaced.Streams[0].Video.FieldOrder = nodeproto.FieldOrderTopFirst
+	for _, test := range []struct {
+		name  string
+		after nodeproto.Probe
+		want  []string
+	}{
+		{"read as interlaced", interlaced, []string{derivedPictureChunks, derivedFrameStills, derivedTrickplay}},
+		{"read as progressive", filmProbe(), nil},
+	} {
+		var touched []string
+		for _, thing := range derivedFromProbe() {
+			parts, err := partsOf(thing.of, DerivedOf{FileID: 1}, filmProbe(), test.after)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if slices.ContainsFunc(parts, thing.isTouched) {
+				touched = append(touched, thing.name)
+			}
+		}
+		if !slices.Equal(touched, test.want) {
+			t.Errorf("a film %s throws out %q; want %q", test.name, touched, test.want)
+		}
+	}
+}

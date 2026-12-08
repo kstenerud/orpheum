@@ -60,3 +60,15 @@ func TestDisplayWidthAt_IsTheWidthAQualityScaledToAHeightIsShown(t *testing.T) {
 		}
 	}
 }
+
+func TestIsInterlaced_IsAPictureCodedAsFieldsInAnyOrder(t *testing.T) {
+	t.Parallel()
+	for order, want := range map[string]bool{
+		"tt": true, "bb": true, "tb": true, "bt": true, "progressive": false, "unknown": false, "": false,
+		"TT": false,
+	} {
+		if got := (ProbeVideo{FieldOrder: order}).IsInterlaced(); got != want {
+			t.Errorf("field order %q: IsInterlaced = %v, want %v", order, got, want)
+		}
+	}
+}

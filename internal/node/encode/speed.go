@@ -43,7 +43,7 @@ func MeasureSpeed(ctx context.Context, runner SpeedRunner, encoding Encoding) (i
 		latest float64
 	)
 	arguments := append([]string{"-v", "error", "-f", "lavfi", "-i", speedTrialSource},
-		encoding.QualityArguments(speedTrialKbps, speedTrialHeight, "0", DecodedOnCPU)...)
+		encoding.QualityArguments(speedTrialKbps, speedTrialHeight, "0", Picture{Decoding: DecodedOnCPU})...)
 	_, err := runner.RunWatched(ctx, execx.WatchedRun{
 		Access:    confine.Access{UsesGPU: encoding.UsesGPU()},
 		Arguments: append(arguments, "-f", "null", "-"),

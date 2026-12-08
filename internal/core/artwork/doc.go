@@ -162,7 +162,9 @@
 //     with no frame, never asked again until it changes; a failure is asked again once a scan has seen
 //     the video since (D362 §1, §5). TestHandle_AFrameStillIsTakenFromTheVideoAndKeptAsTheItemsStill,
 //     TestHandle_AVideoWithNoFrameIsHeldSoAndAPictureShownTakesNone,
-//     TestTake_AFrameStillIsNotAskedAgainButAFailureIsOnceAScanSeesTheVideo.
+//     TestTake_AFrameStillIsNotAskedAgainButAFailureIsOnceAScanSeesTheVideo. A picture stream coded as
+//     interlaced fields is said to be, for the node to deinterlace it (D645).
+//     TestHandle_AFrameStillOfAnInterlacedPictureSaysSo.
 //
 //   - A frame still is named by its video's bytes and its recipe (frameStillRef,
 //     nodeproto.FrameStillRecipe), the first recipe adding nothing to the ref, so a still an earlier

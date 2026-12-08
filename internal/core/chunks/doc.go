@@ -125,7 +125,16 @@
 //     TestHandleMakeChunks_ARealMediaSoundInterleavedInSuperBlocksIsSaidToBe. A run of a picture,
 //     copied or encoded, whose probe says its B-frames carry no display times, says it is to be
 //     re-timed; a sound's never (design/plans/audio-switch-and-retiming-2026-11-01.md, Part 2).
-//     Enforced by TestHandleMakeChunks_APictureWhoseBFramesCarryNoDisplayTimesIsReTimed.
+//     Enforced by TestHandleMakeChunks_APictureWhoseBFramesCarryNoDisplayTimesIsReTimed. A run of a
+//     quality of a picture whose probe says it is coded as interlaced fields says so, which the node
+//     deinterlaces (D645). Enforced by TestHandleMakeChunks_AQualityOfAnInterlacedPictureSaysSo.
+//
+//   - A film whose picture is coded as interlaced fields is never offered it copied, whatever its
+//     player decodes or its playback's decision: its twin, encoded and deinterlaced, tops its ladder.
+//     Its picture's stores, copied and at each quality, are named by its field order with its other
+//     facts, so none made before its file was read as interlaced is served again; a progressive
+//     picture's field order is none, and its stores are named as before (D645; file 3133). Enforced by
+//     TestOffered_AnInterlacedPictureIsNeverCopied.
 //
 //   - A film's grid is its main picture's timeline, a cover's never, by its bytes' payload hash;
 //     while there is none it says so without an error, and a film FFmpeg could not read through,

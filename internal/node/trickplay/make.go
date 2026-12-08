@@ -172,8 +172,11 @@ func makeArguments(input []string, command nodeproto.MakeTrickplay, first int, f
 	if from := time.Duration(first*command.SheetColumns*command.SheetRows) * interval; from > 0 {
 		arguments = append(arguments, "-ss", strconv.FormatFloat(from.Seconds(), 'f', 3, 64), "-noaccurate_seek")
 	}
-	filters := execx.SquarePixels +
-		",fps=1/" + strconv.FormatFloat(interval.Seconds(), 'f', 3, 64) + ":start_time=0:round=up" +
+	filters := execx.SquarePixels
+	if command.IsPictureInterlaced {
+		filters = execx.Deinterlace + "," + filters
+	}
+	filters += ",fps=1/" + strconv.FormatFloat(interval.Seconds(), 'f', 3, 64) + ":start_time=0:round=up" +
 		",scale=" + strconv.Itoa(command.PictureWidth) + ":-2" +
 		",tile=" + strconv.Itoa(command.SheetColumns) + "x" + strconv.Itoa(command.SheetRows)
 	arguments = append(arguments, input...)

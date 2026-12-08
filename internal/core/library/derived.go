@@ -102,14 +102,14 @@ func derivedFromProbe() []derivedThing {
 		},
 		{
 			name: derivedFrameStills, of: ofMainPicture, formatFacts: []string{"durationMs"},
-			streamFacts: []string{factStreamIndex, "video.width", "video.height"},
+			streamFacts: []string{factStreamIndex, "video.width", "video.height", "video.fieldOrder"},
 			inWrite:     func(droppers DerivedDroppers) DropInWrite { return droppers.FrameStills },
 		},
 		{
 			// Pictures of the main picture at its times, kept by its bytes in cache.db (trickplay.md
 			// section 4).
 			name: derivedTrickplay, of: ofMainPicture, formatFacts: []string{"durationMs"},
-			streamFacts: []string{factStreamIndex, "video.width", "video.height"},
+			streamFacts: []string{factStreamIndex, "video.width", "video.height", "video.fieldOrder"},
 			afterWrite:  func(droppers DerivedDroppers) DropAfterWrite { return droppers.Trickplay },
 		},
 		{

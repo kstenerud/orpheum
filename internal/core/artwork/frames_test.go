@@ -383,3 +383,29 @@ func TestHandle_AVideoWithNoFrameIsHeldSoAndAPictureShownTakesNone(t *testing.T)
 		t.Errorf("%d stills asked of the node for a video with no picture and items showing one; want none", sent)
 	}
 }
+
+// A frame still of a video whose picture stream is coded as interlaced fields says so, for the node
+// to deinterlace it before it is chosen; a progressive one's says nothing (D645; file 3133).
+func TestHandle_AFrameStillOfAnInterlacedPictureSaysSo(t *testing.T) {
+	t.Parallel()
+	world, stillFile := newHandleWorld(t)
+	titleID, fileID := world.video(t, otherVideo)
+	*stillFile = fileID
+	librarytest.Probe(t, world.bench.database, librarytest.ProbeSpec{
+		FileID: fileID, DurationMs: 600_000,
+		ProbeJSON: `{"format":{"durationMs":600000},"streams":[{"streamIndex":0,"kind":"audio"},` +
+			`{"streamIndex":1,"kind":"video","disposition":["attached_pic"]},` +
+			`{"streamIndex":2,"kind":"video","video":{"width":1920,"height":1080,"fieldOrder":"tt"}}]}`,
+	})
+	runFrameJob(t, world, titleID, fileID)
+	if sent := world.bench.node.sent[0]; !sent.IsFrameInterlaced || sent.FrameStreamIndex != 2 {
+		t.Errorf("sent %+v; want picture stream 2 said to be interlaced", sent)
+	}
+	otherWorld, otherStill := newHandleWorld(t)
+	otherTitle, otherFile := otherWorld.video(t, otherVideo)
+	*otherStill = otherFile
+	runFrameJob(t, otherWorld, otherTitle, otherFile)
+	if sent := otherWorld.bench.node.sent[0]; sent.IsFrameInterlaced {
+		t.Errorf("sent %+v for a progressive picture; want it not said to be interlaced", sent)
+	}
+}

@@ -136,17 +136,36 @@ func vaapiScale(height int) string {
 // UsesGPU is whether an encode with it opens the GPU, which its confinement must grant.
 func (encoder Encoder) UsesGPU() bool { return encoder != EncoderX264 }
 
+// Picture is the picture an encode reads: where it is decoded, and whether it is coded as interlaced
+// fields, which the encode weaves into frames before all else (execx.Deinterlace, D645). An
+// interlaced picture is decoded on the CPU, where its fields are woven (internal/node/chunks'
+// DecodingOf); Quick Sync's, NVENC's and x264's encodes decode every picture there.
+type Picture struct {
+	Decoding     Decoding
+	IsInterlaced bool
+}
+
+// cpuFilters are a picture's filters on the CPU before it is scaled: its fields woven into frames
+// where it is interlaced, then its times started at its first picture (startAtZero).
+func (picture Picture) cpuFilters() string {
+	if picture.IsInterlaced {
+		return execx.Deinterlace + "," + startAtZero
+	}
+	return startAtZero
+}
+
 // QualityArguments are the encoding's video arguments for a chunk's quality (D247 §6): 8-bit H.264
 // at kbps, its peak at most 1.5 times that, scaled to height with the source's shape, and keyframes
 // at keyframesAt, a list of seconds from its first picture, and nowhere else, so its chunks cut where
 // the copied picture's do (slow-links.md §10). Its times start at its first picture (startAtZero).
 // On VAAPI a picture decoded on the GPU (DecodeArguments) is scaled there by vaapiScale, and one
 // decoded on the CPU is scaled on the CPU and uploaded, on its card; the other encoders take one
-// decoded on the CPU.
-func (encoding Encoding) QualityArguments(kbps, height int, keyframesAt string, decoding Decoding) []string {
+// decoded on the CPU. A picture coded as interlaced fields, decoded on the CPU, is deinterlaced
+// before all else, one frame out for each in, so its rate and keyframes are the source's (D645).
+func (encoding Encoding) QualityArguments(kbps, height int, keyframesAt string, picture Picture) []string {
 	encoder := encoding.Encoder
 	rate := func(kbps int) string { return strconv.Itoa(kbps) + "k" }
-	scale := startAtZero + ",scale=-2:" + strconv.Itoa(height)
+	scale := picture.cpuFilters() + ",scale=-2:" + strconv.Itoa(height)
 	rates := []string{
 		"-profile:v", "high", "-b:v", rate(kbps), "-maxrate", rate(kbps * 3 / 2), "-bufsize", rate(2 * kbps),
 		"-g", "100000", "-force_key_frames", keyframesAt,
@@ -154,7 +173,7 @@ func (encoding Encoding) QualityArguments(kbps, height int, keyframesAt string, 
 	if encoder == EncoderVAAPI {
 		// It has no preset, and the scaled picture reaches it on the card rather than in a pixel format.
 		filter := scale + "," + vaapiUpload
-		if decoding == DecodedOnGPU {
+		if picture.Decoding == DecodedOnGPU && !picture.IsInterlaced {
 			filter = startAtZero + "," + vaapiScale(height)
 		}
 		return slices.Concat(vaapiDevice(encoding.Card), []string{codecFlag, "h264_vaapi", "-vf", filter}, rates)
@@ -245,7 +264,7 @@ func tryEncoder(ctx context.Context, runner TrialRunner, encoding Encoding) erro
 	defer cancel()
 	arguments := append([]string{
 		"-v", "error", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25:duration=1",
-	}, encoding.QualityArguments(trialKbps, trialHeight, "0", DecodedOnCPU)...)
+	}, encoding.QualityArguments(trialKbps, trialHeight, "0", Picture{Decoding: DecodedOnCPU})...)
 	arguments = append(arguments, "-f", "null", "-")
 	err := runner.RunStreaming(ctx, execx.FFmpeg, confine.Access{UsesGPU: true}, arguments, io.Discard)
 	if err != nil {

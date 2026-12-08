@@ -36060,3 +36060,49 @@ stands, and this says what its four askers now share.
 Proven by: `playback-session.test.ts`, `load-failed-asks.test.ts` and `persons-pause.test.ts`
 (web/packages/player/src); the receiver's and the web's `english-words` and `sound-choice` tests.
 
+
+## D645 — A picture coded as interlaced fields is deinterlaced wherever it is converted, and never copied
+
+**Date:** 2026-12-08. **Status:** the lead's proposal, built, awaiting the owner's yes. **Amends**
+D344 §1 (what a browser is offered copied) and D392 §3 (the facts a picture's chunks, frame stills
+and scrub-bar pictures are named by): both stand, with the field order added.
+
+1. **The probe reads a picture's field order** (`nodeproto.ProbeVideo.FieldOrder`, ffprobe's
+   `field_order`): `tt`, `bb`, `tb` or `bt` for a picture coded as interlaced fields; none for a
+   progressive one, as for "unknown" and a file that says nothing, so a progressive picture's facts,
+   and every key of what is made of it, are as they were. ProbeVersion 3 → 4: every file read by an
+   older probe is read again (`library/older_probes.go`). Node protocol 90, still unreleased, carries
+   the field and the commands' flags below.
+2. **An interlaced picture is never copied** (file 3133, [idiosyncrasies](../idiosyncrasies.md):
+   a browser has no deinterlacer and plays it with frames dropped and judder). The decision gives it
+   the reason `interlaced` and converts it on every route, direct and remux alike; the ladder offers
+   no copied picture of it, its twin, encoded, at its top (`chunks.copiesPicture`), so casts and Watch
+   Together, which play the same ladder, follow. A person's explicit choice of the original file
+   (`PreferredDelivery` Direct) still plays its bytes as they are: that is their override. A node too
+   slow to encode, which offers only the copied picture, refuses an interlaced film as it does a
+   picture its player cannot decode (`ErrTooSlowToEncode`).
+3. **Every encode of it is deinterlaced first,** one filter for all (`execx.Deinterlace`,
+   `bwdif=mode=send_frame:parity=auto:deint=all`): each quality, each trickplay sheet and each frame
+   still. A VAAPI node decodes an interlaced picture on the CPU (`DecodingOf`), deinterlaces it there
+   and uploads it to encode; QSV, NVENC and x264 decode on the CPU already. **The output keeps the
+   source frame rate** (`send_frame`, one picture for each frame in); double rate (`send_field`, 50
+   pictures a second from 25 frames) moves more smoothly and costs about twice the encode and the
+   bytes: the owner's to choose.
+4. **What was made of it before is not served again,** without a library-wide remake: the field order
+   is among the facts a picture's chunks (copied and at each quality), its frame stills and its
+   scrub-bar pictures are named by, so a film read again as interlaced has them made anew,
+   deinterlaced, and a progressive film keeps everything. No recipe is raised (QualityRecipe 4,
+   TrickplayRecipe, FrameStillRecipe stand), as no progressive picture's arguments change; the
+   recipe tests' fixed commands are progressive and stay byte-identical. Recording an interlaced
+   command among them, with a raise that would remake every film's qualities, is the owner's call.
+
+Proven by: `TestParse_APicturesFieldOrderIsRead`, `TestProbe_ReadsAPicturesFieldOrder` (node/probe);
+`TestDecide_AnInterlacedPictureIsConvertedNeverCopied` (core/decide);
+`TestOffered_AnInterlacedPictureIsNeverCopied`, `TestHandleMakeChunks_AQualityOfAnInterlacedPictureSaysSo`
+(core/chunks); `TestDerivedFromProbe_APictureReadAsInterlacedThrowsOutWhatIsMadeOfItsPixels`
+(core/library); `TestQualityArguments_AnInterlacedPictureIsDeinterlacedFirst` (node/encode);
+`TestArguments_AQualityOfAnInterlacedPictureIsDeinterlacedFirstOnTheCPU` (node/chunks);
+`TestMakeArguments_AnInterlacedPictureIsDeinterlacedFirst` (node/trickplay);
+`TestStillArguments_AnInterlacedPictureIsDeinterlacedFirst` (node/artwork);
+`TestTrickplay_AnInterlacedPictureIsSaidToBe` (core/api); `TestHandle_AFrameStillOfAnInterlacedPictureSaysSo`
+(core/artwork).

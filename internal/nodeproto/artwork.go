@@ -115,7 +115,11 @@ type Artwork struct {
 	Video            *BytesFile `json:"video,omitempty"`
 	FrameStreamIndex int        `json:"frameStreamIndex,omitempty"`
 	FrameAtMs        int64      `json:"frameAtMs,omitempty"`
-	Shape            Shape      `json:"shape"`
+	// IsFrameInterlaced is whether that picture stream is coded as interlaced fields
+	// (ProbeVideo.IsInterlaced): the still is deinterlaced before it is chosen, so it shows no combing
+	// (D645).
+	IsFrameInterlaced bool  `json:"isFrameInterlaced,omitempty"`
+	Shape             Shape `json:"shape"`
 	// SizeNames are the names to make; one larger than the source is not made.
 	SizeNames []ArtSizeName `json:"sizeNames"`
 	// MaxSourcePixels refuses a source larger than this before it is decoded: a decompression bomb.

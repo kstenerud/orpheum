@@ -7,6 +7,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -253,6 +254,35 @@ func TestMake_RefusesSizesNoSheetCanBeMadeOf(t *testing.T) {
 			func(int, []byte) error { return nil })
 		if err == nil || fake.ran.Arguments != nil {
 			t.Errorf("%+v ran FFmpeg, ending %v; want it refused first", command, err)
+		}
+	}
+}
+
+// A run over a picture coded as interlaced fields deinterlaces each picture before anything else, by
+// keyframes or every frame, so no sheet shows combing, and runs a progressive picture's arguments but
+// for that; a progressive picture's are as before (D645; file 3133).
+func TestMakeArguments_AnInterlacedPictureIsDeinterlacedFirst(t *testing.T) {
+	t.Parallel()
+	input := execx.Film{Path: "/media/film.mkv"}.Input()
+	command := nodeproto.MakeTrickplay{IntervalMs: 10000, PictureWidth: 320, SheetColumns: 10, SheetRows: 10}
+	for _, frames := range []decoding{keyframesAlone, everyFrame} {
+		progressive := makeArguments(input, command, 1, frames)
+		interlacedCommand := command
+		interlacedCommand.IsPictureInterlaced = true
+		interlaced := makeArguments(input, interlacedCommand, 1, frames)
+		filters := slices.Index(progressive, "-vf") + 1
+		if filters == 0 || len(interlaced) != len(progressive) {
+			t.Fatalf("runs %q and %q; want both filtered, alike in length", progressive, interlaced)
+		}
+		if want := execx.Deinterlace + "," + progressive[filters]; interlaced[filters] != want ||
+			strings.HasPrefix(progressive[filters], "bwdif") {
+			t.Errorf("an interlaced picture is filtered with %q and a progressive one with %q; want %q and no "+
+				"deinterlacing", interlaced[filters], progressive[filters], want)
+		}
+		interlaced[filters] = progressive[filters]
+		if !slices.Equal(interlaced, progressive) {
+			t.Errorf("an interlaced picture's run is %q; want a progressive one's %q but for its filters",
+				interlaced, progressive)
 		}
 	}
 }

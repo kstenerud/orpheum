@@ -33,6 +33,9 @@
 //   - A frame still's FFmpeg arguments, for a fixed set of commands, are recorded beside
 //     nodeproto.FrameStillRecipe, so a change to them fails until it is raised (D536 §2).
 //     TestFrameStillRecipe_IsRaisedWithAnyChangeToItsArguments.
+//   - A still of a picture coded as interlaced fields is deinterlaced before anything else
+//     (execx.Deinterlace), its arguments otherwise a progressive picture's, which are as before
+//     (D645). TestStillArguments_AnInterlacedPictureIsDeinterlacedFirst.
 //
 // # Read before changing
 //

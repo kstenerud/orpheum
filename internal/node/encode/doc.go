@@ -49,6 +49,12 @@
 //     as before, and Quick Sync, NVENC and x264 never decode on the GPU. Enforced by
 //     TestQualityArguments_OnVAAPIDecodedOnTheGPUScaleOnTheCard.
 //
+//   - A quality of a picture coded as interlaced fields (Picture.IsInterlaced) begins its filters
+//     with execx.Deinterlace, before its times are started at zero and it is scaled, on every encoder;
+//     on VAAPI it is filtered on the CPU and uploaded, never scaled on the card. A progressive
+//     picture's filters are as before (D645). Enforced by
+//     TestQualityArguments_AnInterlacedPictureIsDeinterlacedFirst.
+//
 //   - A track with a centre has a standard and a boosted stereo mix, one without its one mix, each
 //     carrying the track's levelling gain (D217 §3, D226 §4). Enforced by
 //     TestMixFilter_ATrackWithACentreHasAStandardAndABoostedMix and

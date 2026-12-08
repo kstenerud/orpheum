@@ -21,6 +21,9 @@ type MakeTrickplay struct {
 	Video BytesFile `json:"video"`
 	// VideoStreamIndex is the picture's stream index, as ffprobe numbers every stream.
 	VideoStreamIndex int `json:"videoStreamIndex"`
+	// IsPictureInterlaced is whether the picture is coded as interlaced fields (ProbeVideo.IsInterlaced):
+	// each picture is deinterlaced before it is scaled, so it shows no combing (D645).
+	IsPictureInterlaced bool `json:"isPictureInterlaced,omitempty"`
 	// IntervalMs is the time between marks: the pictures fall at 0, IntervalMs, 2·IntervalMs, … of
 	// the video's time, each the keyframe at or before its mark.
 	IntervalMs int64 `json:"intervalMs"`

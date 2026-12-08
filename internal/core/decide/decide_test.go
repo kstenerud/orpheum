@@ -394,3 +394,46 @@ func TestDecide_ANarrowedRangeIsMadeByTheServer(t *testing.T) {
 		t.Errorf("a silent film in night mode: %+v, want direct: there is no sound to narrow", got)
 	}
 }
+
+// An H.264 picture coded as interlaced fields, which a browser plays copied with a quarter of its
+// frames dropped (file 3133), is converted for interlaced, its picture encoded (h264), never copied,
+// though the device plays its codec; the same picture progressive, or of no field order known, plays
+// as it is (D645). A codec the device cannot play says both reasons.
+func TestDecide_AnInterlacedPictureIsConvertedNeverCopied(t *testing.T) {
+	t.Parallel()
+	picture := func(fieldOrder string) nodeproto.ProbeStream {
+		stream := videoStream("h264", "High", "yuv420p", "")
+		stream.Video.Width, stream.Video.Height, stream.Video.FieldOrder = 1920, 1080, fieldOrder
+		return stream
+	}
+	for _, order := range []string{"tt", "bb", "tb", "bt"} {
+		got := decide.Decide(decide.Input{
+			Probe: probeOf("mp4", picture(order), audioStream("aac", "LC", 2)), PlayableFormats: browser,
+		})
+		if got.Delivery != decide.HLS || got.Profile != decide.H264 ||
+			!slices.Equal(got.NotDirectReasons, []decide.Reason{decide.ReasonInterlaced}) {
+			t.Errorf("field order %s: Decide = %+v, want hls, h264, for interlaced", order, got)
+		}
+	}
+	for _, order := range []string{"progressive", ""} {
+		got := decide.Decide(decide.Input{
+			Probe: probeOf("mp4", picture(order), audioStream("aac", "LC", 2)), PlayableFormats: browser,
+		})
+		if got.Delivery != decide.Direct {
+			t.Errorf("field order %q: Decide = %+v, want direct", order, got)
+		}
+	}
+	remuxed := decide.Decide(decide.Input{
+		Probe: probeOf("matroska", picture("tt"), audioStream("aac", "LC", 2)), PlayableFormats: browser,
+	})
+	if remuxed.Profile != decide.H264 ||
+		!slices.Equal(remuxed.NotDirectReasons, []decide.Reason{decide.ReasonContainer, decide.ReasonInterlaced}) {
+		t.Errorf("in Matroska: Decide = %+v, want h264, for container and interlaced", remuxed)
+	}
+	mpeg2 := videoStream("mpeg2video", "Main", "yuv420p", "")
+	mpeg2.Video.FieldOrder = "tt"
+	unplayable := decide.Decide(decide.Input{Probe: probeOf("mp4", mpeg2), PlayableFormats: browser})
+	if !slices.Equal(unplayable.NotDirectReasons, []decide.Reason{decide.ReasonVideoCodec, decide.ReasonInterlaced}) {
+		t.Errorf("an MPEG-2 picture: Decide = %+v, want videoCodec and interlaced", unplayable)
+	}
+}

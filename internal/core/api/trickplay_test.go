@@ -13,6 +13,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/instancedir"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/library"
+	"github.com/kstenerud/orpheum/internal/core/library/librarytest"
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/core/trickplay"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
@@ -370,6 +371,38 @@ func TestTrickplay_APlayQueuesThePicturesOfAFilmThatHasNone(t *testing.T) {
 			open[0].Priority != jobs.PriorityBackground {
 			t.Errorf("playing files %v left the trickplays %+v open; want film 1's alone, in the background",
 				played, open)
+		}
+	}
+}
+
+// A film whose picture is coded as interlaced fields has its trickplay asked saying so, for the node
+// to deinterlace each picture; a progressive film's says nothing (D645; file 3133).
+func TestTrickplay_AnInterlacedPictureIsSaidToBe(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		name         string
+		video        string
+		isInterlaced bool
+	}{
+		{"progressive", `{"width":1920,"height":1080}`, false},
+		{"interlaced", `{"width":1920,"height":1080,"fieldOrder":"tt"}`, true},
+	} {
+		harness := newHarness(t)
+		harness.createAdminAndSignIn(t)
+		harness.shelveFilmsForTrickplay(t)
+		librarytest.Probe(t, harness.database, librarytest.ProbeSpec{
+			FileID: 2, DurationMs: 1200000,
+			ProbeJSON: `{"format":{"formatNames":["matroska","webm"],"durationMs":1200000},"streams":[` +
+				`{"kind":"video","codec":"h264","video":` + test.video + `}]}`,
+		})
+		command, finished := harness.startTrickplay(t, 90, false)
+		if command.MakeTrickplay.IsPictureInterlaced != test.isInterlaced {
+			t.Errorf("a %s film's trickplay asked %+v; want interlaced %t", test.name, *command.MakeTrickplay,
+				test.isInterlaced)
+		}
+		harness.deliver(t, 90, nodeproto.Result{Trickplay: &nodeproto.TrickplayResult{}})
+		if err := testutil.Receive(t, finished, "the trickplay to end"); err != nil {
+			t.Errorf("a %s film's trickplay ended %v; want done", test.name, err)
 		}
 	}
 }

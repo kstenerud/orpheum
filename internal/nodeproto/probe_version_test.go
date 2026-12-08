@@ -23,6 +23,8 @@ var probeShapeByVersion = map[int]string{
 	2: "8e47e04b17662c067e15f5d49c46e9973a8b6dd06e6d680b5871e9d4122cdff6",
 	// 3 adds each picture's sample aspect ratio, the shape of one of its pixels (D579).
 	3: "08c3fab3ee9c8d3a888287b3ca6afdc7fac2f34ee7949c991e9c2570010a9678",
+	// 4 adds each picture's field order, whether it is coded as interlaced fields (D645).
+	4: "63aa3d25c520f42c0bdf8e4c6b2262c12161e0d7db76a4871cd786250d6ab49e",
 }
 
 // TestProbeVersion_IsRaisedWithAnyChangeToTheProbe holds that the probe's shape is the one this

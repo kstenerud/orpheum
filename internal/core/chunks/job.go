@@ -150,7 +150,8 @@ func (service *Service) cutForRun(ctx context.Context, run storedRun) (cutFilm, 
 // cover; the stream's recipe; its store; and the grid's bounds from the run's first chunk's start to
 // its last's end. A sound past the film's first chunk starts a chunk early, which the node drops
 // with its encoder's priming (slow-links.md §10). A picture, copied or encoded, whose probe says its
-// B-frames carry no display times, is re-timed (nodeproto.ProbeVideo.NeedsRetiming).
+// B-frames carry no display times, is re-timed (nodeproto.ProbeVideo.NeedsRetiming), and a quality of
+// a picture coded as interlaced fields is deinterlaced (nodeproto.ProbeVideo.IsInterlaced, D645).
 func (service *Service) makeChunks(ctx context.Context, film cutFilm, run storedRun) (nodeproto.MakeChunks, error) {
 	stream, args := run.stream, run.runArgs
 	command := nodeproto.MakeChunks{
@@ -167,6 +168,7 @@ func (service *Service) makeChunks(ctx context.Context, film cutFilm, run stored
 	case nodeproto.StreamQuality:
 		command.Stream.BitRateKbps, command.Stream.Height = stream.Quality.Kbps, stream.Quality.Height
 		command.NeedsPictureRetiming = film.picture.Video.NeedsRetiming
+		command.IsPictureInterlaced = film.picture.Video.IsInterlaced()
 	case nodeproto.StreamSound:
 		track, err := service.levelledTrack(ctx, film, stream)
 		if err != nil {

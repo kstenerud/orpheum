@@ -218,6 +218,7 @@ func (service *Service) frameToTake(ctx context.Context, want wantedImage) (gath
 	image := &nodeproto.Artwork{
 		Shape: nodeproto.ShapeLandscape, SizeNames: fetchedSizes(nodeproto.ShapeLandscape), Video: &video,
 		FrameStreamIndex: picture.StreamIndex, FrameAtMs: probe.Format.DurationMs * frameAtPercent / 100,
+		IsFrameInterlaced: picture.Video.IsInterlaced(),
 	}
 	return gathered{image: image, nodeID: file.NodeID}, nil
 }

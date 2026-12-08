@@ -11,8 +11,9 @@ package nodeproto
 // 1 is the probe with a sound's first packet's stretch (D534 §1), the first version that counts. 2
 // measures where each picture's and sound's data ends (ProbeStream.DataEndMs) and takes the film's
 // length from those ends, not from the container's (D578). 3 reads each picture's sample aspect
-// ratio, the shape of one of its pixels (ProbeVideo.SampleAspectWidth, D579).
-const ProbeVersion = 3
+// ratio, the shape of one of its pixels (ProbeVideo.SampleAspectWidth, D579). 4 reads each picture's
+// field order, whether it is coded as interlaced fields (ProbeVideo.FieldOrder, D645).
+const ProbeVersion = 4
 
 // TrackEndToleranceMs is how long before its film's end a picture's or a sound's data may end and still
 // be taken to last the film: a few frames' rounding of a container, never a track that ends early. A
@@ -111,6 +112,14 @@ type ProbeVideo struct {
 	// "N/A", or a probe kept before probes read it (ProbeVersion 3), which are taken as square.
 	SampleAspectWidth  int `json:"sampleAspectWidth,omitempty"`
 	SampleAspectHeight int `json:"sampleAspectHeight,omitempty"`
+	// FieldOrder is, for a picture coded as interlaced fields, ffprobe's field_order, which field comes
+	// first: "tt" or "bb" (top or bottom, coded and shown in that order), "tb" or "bt" (coded in one
+	// order, shown in the other). Empty for a progressive picture, as for one whose file says none or
+	// "unknown", or a probe kept before probes read it (ProbeVersion 4), all taken as progressive: a
+	// progressive picture's facts, and so the keys of what is made of it, are as they were (D392 §3).
+	// An interlaced picture is never copied, and is deinterlaced wherever it is converted
+	// (IsInterlaced, D645).
+	FieldOrder string `json:"fieldOrder,omitempty"`
 	// NeedsRetiming is whether the picture's display times must be rebuilt before a browser plays it:
 	// an H.264 or HEVC picture that says it reorders its frames (has_b_frames), whose every packet
 	// among the file's first the probe reads is shown at its decode time (pts = dts), so a copy

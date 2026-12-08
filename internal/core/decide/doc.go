@@ -60,6 +60,12 @@
 //     and the server's sound starts with the picture (D534 §2). Judged on the track that plays alone.
 //     Enforced by TestDecide_ASoundWhoseFirstPacketIsStretchedIsNotPlayedDirectly.
 //
+//   - A picture coded as interlaced fields (nodeproto.ProbeVideo.IsInterlaced) is converted for
+//     interlaced, its picture encoded, never copied, whatever plays its codec: a browser plays it
+//     copied with frames dropped and judder, and every conversion of it is deinterlaced (D645). A
+//     progressive picture, or one of no field order known, is judged as before. Enforced by
+//     TestDecide_AnInterlacedPictureIsConvertedNeverCopied.
+//
 //   - Every switch over a codec, container or reason names every value; a new codec breaks each
 //     switch that does not handle it. Enforced by exhaustive (default-signifies-exhaustive:
 //     false).

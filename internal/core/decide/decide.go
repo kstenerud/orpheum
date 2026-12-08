@@ -48,7 +48,11 @@ const (
 	// picture (D534 §2).
 	ReasonAudioTiming Reason = "audioTiming"
 	ReasonVideoCodec  Reason = "videoCodec"
-	ReasonBandwidth   Reason = "bandwidth"
+	// ReasonInterlaced is a picture coded as interlaced fields (nodeproto.ProbeVideo.IsInterlaced),
+	// whatever plays its codec: a browser plays it copied with a quarter of its frames dropped and
+	// judder (file 3133), so the server converts it, deinterlaced, on every rung (D645).
+	ReasonInterlaced Reason = "interlaced"
+	ReasonBandwidth  Reason = "bandwidth"
 	// ReasonDialogueBoost is the person's dialogue boost, on, over a sound of more than two channels:
 	// the server makes the mix that raises its centre (D222, D336 §2).
 	ReasonDialogueBoost Reason = "dialogueBoost"
@@ -95,15 +99,17 @@ type Input struct {
 type Decision struct {
 	Delivery Delivery
 	Profile  Profile // empty for Direct
-	// NotDirectReasons lists every axis that stopped direct play: container, video, audio, bandwidth,
-	// boost, a narrowed range, a raise the device leaves to the server, the chosen audio track, then a person's choice.
+	// NotDirectReasons lists every axis that stopped direct play: container, video, an interlaced
+	// picture, audio, bandwidth, boost, a narrowed range, a raise the device leaves to the server, the
+	// chosen audio track, then a person's choice.
 	NotDirectReasons []Reason
 }
 
 // Decide resolves cut-a §6's first question, whether the original plays as it is, and when it
 // does not, which profile converts it: its own picture copied (remux) or not decoded (h264), on
-// its ladder (D344 §1). A disc image's title is never played as it is, whatever a person prefers:
-// its bytes are the image's (D350 §4).
+// its ladder (D344 §1). An interlaced picture is never copied: it is converted, deinterlaced (D645).
+// A disc image's title is never played as it is, whatever a person prefers: its bytes are the
+// image's (D350 §4).
 func Decide(input Input) Decision {
 	if input.PreferredDelivery == Direct && input.Probe.Format.Disc == nil {
 		return Decision{Delivery: Direct}
@@ -148,19 +154,25 @@ func mixReasons(input Input, audio nodeproto.ProbeStream) []Reason {
 }
 
 // axisReasons asks the playable formats' three axes of the original: its container, its picture and the
-// audio track that plays. It also says whether the picture can be copied as it is.
+// audio track that plays. It also says whether the picture can be copied as it is: not where the
+// device cannot play its codec, nor where it is interlaced, which a browser plays copied with frames
+// dropped (D645).
 func axisReasons(input Input) (reasons []Reason, videoFits bool) {
 	container, found := ContainerOf(input.Probe.Format)
 	if !found || !slices.Contains(input.PlayableFormats.Containers, container) {
 		reasons = append(reasons, ReasonContainer)
 	}
 	videoFits = true
-	if video, present := MainVideo(input.Probe); present {
+	video, hasVideo := MainVideo(input.Probe)
+	if hasVideo {
 		name, placed := videoEntry(video)
 		videoFits = placed && slices.Contains(input.PlayableFormats.VideoCodecs, name)
 	}
 	if !videoFits {
 		reasons = append(reasons, ReasonVideoCodec)
+	}
+	if hasVideo && video.Video.IsInterlaced() {
+		reasons, videoFits = append(reasons, ReasonInterlaced), false
 	}
 	// The same test decides which sound a ladder's top copies (D368 §1); heard on devices, VQ86.
 	if audio, present := playedAudio(input); present && !PlaysAsItIs(audio, input.PlayableFormats) {

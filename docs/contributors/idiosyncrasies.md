@@ -40,6 +40,7 @@ User-Agent (D263; the User-Agent is logged only).
 
 | Symptom | Entry |
 |---|---|
+| A copied H.264 picture played jittery, frames dropped, in Chrome or Firefox with plenty loaded ahead. | [A browser plays an H.264 picture coded as interlaced fields with frames dropped and judder, and never deinterlaces it](#a-browser-plays-an-h264-picture-coded-as-interlaced-fields-with-frames-dropped-and-judder-and-never-deinterlaces-it) |
 | A mouse's wheel over a list's rows scrolled nothing; over the scroll bar beside them it scrolled. | [A scroll container with nothing to scroll holds the wheel](#a-scroll-container-with-nothing-to-scroll-holds-the-wheel) |
 | On an iPhone, in Chrome too, the Cast menu offers no Chromecast. | [No browser on iOS has Google's Cast sender](#no-browser-on-ios-has-googles-cast-sender) |
 | On a VAAPI node a quality run logged `decodedOn=cpu`, or ran twice, once failing at its first picture with "Impossible to convert between the formats". | [FFmpeg falls back to decoding on the CPU without a word when a VAAPI card cannot decode a picture](#ffmpeg-falls-back-to-decoding-on-the-cpu-without-a-word-when-a-vaapi-card-cannot-decode-a-picture) |
@@ -2714,6 +2715,31 @@ unloaded or kept in the cache runs nothing, so nothing connects while it is away
   body is the column the browser fills, so its list is that box and its bar stays; Browse's list is
   no scroll container (`file-browser.css`). `file-browser-wheel.browser.test.tsx` turns a real wheel
   over a row of each (the `wheelOver` command, `web/vitest.browser.config.ts`).
+
+### A browser plays an H.264 picture coded as interlaced fields with frames dropped and judder, and never deinterlaces it
+
+- **Technology:** Chrome (158, seen) and Firefox, MSE through hls.js, an H.264 picture coded as
+  interlaced fields (ffprobe's `field_order` `tt`; 1080 lines, 25 frames a second), copied into
+  fMP4 chunks as it is (seen 2026-12-08, production, file 3133).
+- **Symptom:** the picture plays unwatchably jittery: 51 of 231 frames dropped in the first nine
+  seconds and 26 of the next 104, with 74 s loaded ahead, so not the link; a progressive file on the
+  same page just before dropped none of 42471. Nothing says so in advance: `isTypeSupported` and
+  `MediaCapabilities` say the H.264 profile and level play, and they do decode.
+- **Cause:** a browser's video element has no deinterlacer. It shows each decoded frame as a
+  progressive one, the two fields woven, and a field-coded picture (each field its own picture, PAFF)
+  is paced against the frame rate as a frame-coded one is not, so frames are dropped and the motion
+  judders. The node's FFmpeg reads the file as `top first`, and its `idet` filter found 98 of 500
+  frames interlaced. Others have met it: a Chromium-based player (WebView2) fails or stutters on
+  field-coded H.264 through MSE and is fixed by converting
+  ([IPTVChecker #291](https://github.com/kristofferR/IPTVChecker/pull/291)); Jellyfin copies an
+  interlaced picture unless the client's profile asks for it deinterlaced
+  ([plezy #2970](https://github.com/edde746/plezy/issues/2970)). No Chromium or Mozilla bug for it
+  was found (four searches, 2026-12-08).
+- **Workaround:** the probe records the picture's field order (ProbeVersion 4), the decision never
+  copies an interlaced picture (reason `interlaced`), and every encode, trickplay sheet and frame
+  still of it is deinterlaced first with `bwdif=mode=send_frame:parity=auto:deint=all`, keeping
+  the source frame rate (D645). A person's explicit choice of the original file still plays its
+  bytes as they are.
 
 ## hls.js (pinned at 1.7.3)
 All except 5.9-5.13 are from reading hls.js 1.7.3's source (`research/abr-controller.md`, tag e5ff3583,

@@ -63,6 +63,10 @@
 //     positive number at most 65535 is none, read as square (D579).
 //     TestParse_APicturesSampleAspectRatioIsReadAndASquareOneIsNone; with the pinned ffprobe,
 //     TestProbe_ReadsAPicturesSampleAspectRatio (integration tier).
+//   - A picture's field order is ffprobe's field_order, "progressive" and "unknown" read as none, so
+//     a picture coded as interlaced fields says so and a progressive one's facts are as before
+//     (D645). TestParse_APicturesFieldOrderIsRead; with the pinned ffprobe,
+//     TestProbe_ReadsAPicturesFieldOrder (integration tier).
 //
 // # Read before changing
 //

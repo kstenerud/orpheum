@@ -9434,6 +9434,7 @@
               "enum": [
                 "container",
                 "videoCodec",
+                "interlaced",
                 "audioCodec",
                 "audioTiming",
                 "bandwidth",

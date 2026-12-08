@@ -30,7 +30,7 @@ type stillAsked struct {
 type fakeStillTaker struct{ asked chan stillAsked }
 
 func (taker fakeStillTaker) Still(
-	_ context.Context, film execx.Film, streamIndex int, at time.Duration,
+	_ context.Context, film execx.Film, streamIndex int, _ bool, at time.Duration,
 ) ([]byte, error) {
 	taker.asked <- stillAsked{film: film, streamIndex: streamIndex, at: at}
 	if filepath.Base(film.Path) == "black.mkv" {

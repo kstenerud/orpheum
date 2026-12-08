@@ -257,3 +257,43 @@ func TestMake_AFailedDecodeOnTheGPUIsLoggedWithWhatFFmpegSaid(t *testing.T) {
 		}
 	}
 }
+
+// A quality of a picture coded as interlaced fields weaves each frame's fields into one picture
+// before all else, on every encoder, decoded on the CPU even on VAAPI, where the card would decode
+// its codec: one picture out for each in, so its keyframes and cuts are a progressive picture's. A
+// progressive picture's run is as it was (D645; file 3133).
+func TestArguments_AQualityOfAnInterlacedPictureIsDeinterlacedFirstOnTheCPU(t *testing.T) {
+	t.Parallel()
+	film := execx.Film{Path: "/films/a.mp4"}
+	progressive := run(nodeproto.ChunkStream{Kind: nodeproto.StreamQuality, BitRateKbps: 1200, Height: 480})
+	interlaced := progressive
+	interlaced.IsPictureInterlaced = true
+	for _, encoder := range []encode.Encoder{
+		encode.EncoderX264, encode.EncoderQuickSync, encode.EncoderNVENC, encode.EncoderVAAPI,
+	} {
+		encoding := encode.Encoding{Encoder: encoder}
+		for _, decoding := range []encode.Decoding{encode.DecodedOnCPU, encode.DecodedOnGPU} {
+			woven := Arguments(film, "/r", interlaced, encoding, decoding)
+			if !strings.HasPrefix(valueOf(woven, "-vf"), execx.Deinterlace+",setpts=PTS-STARTPTS,scale=-2:480") {
+				t.Errorf("%s, said to decode on the %s: the filter is %q; want the fields woven first, on the CPU",
+					encoder, decoding, valueOf(woven, "-vf"))
+			}
+			if slices.Contains(woven, "-hwaccel") {
+				t.Errorf("%s: an interlaced picture is decoded on the GPU: %q", encoder, woven)
+			}
+			plain := Arguments(film, "/r", progressive, encoding, encode.DecodedOnCPU)
+			filter := slices.Index(woven, "-vf") + 1
+			unwoven := slices.Clone(woven)
+			unwoven[filter] = plain[filter]
+			if !slices.Equal(unwoven, plain) || strings.Contains(plain[filter], "bwdif") {
+				t.Errorf("%s: interlaced %q\nprogressive %q\nwant them the same but for the weave", encoder, woven,
+					plain)
+			}
+		}
+	}
+	command := hevcQuality("a.mkv")
+	command.IsPictureInterlaced = true
+	if got := vaapiMakerOver(t, &fakeFFmpeg{}).DecodingOf(command); got != encode.DecodedOnCPU {
+		t.Errorf("an interlaced HEVC quality on VAAPI decodes on the %s; want the CPU", got)
+	}
+}

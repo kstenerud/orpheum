@@ -38,6 +38,14 @@ const pipeOutput = "pipe:1"
 // makingPrefix names the directories media are made in before they are kept.
 const makingPrefix = ".making-"
 
+// InterlacedH264 are FFmpeg's output arguments, after a libx264 encode's, that weave each two
+// pictures of its input into one picture of two fields, top first, and code it as interlaced fields,
+// as an interlaced broadcast's H.264 is (field_order tt, D645): an input at 50 pictures a second
+// makes 25 a second.
+func InterlacedH264() []string {
+	return []string{"-vf", "tinterlace=interleave_top", "-flags", "+ilme+ildct", "-x264opts", "tff=1"}
+}
+
 // GenerateMedia writes at path what the pinned FFmpeg makes from arguments: its inputs, its codecs
 // and its muxer, as FFmpeg's command line names them, without the output, which is path (its
 // extension choosing the muxer where arguments name none). The media are made once and kept in the

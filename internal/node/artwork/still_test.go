@@ -24,7 +24,8 @@ func TestStill_FFmpegReadsOnlyTheFilmFromItsPlaceAndSkipsTheBlack(t *testing.T) 
 		t.Fatal(err)
 	}
 	deriver := NewDeriver(runner, time.Minute)
-	still, err := deriver.Still(t.Context(), execx.Film{Path: "/media/film.mkv", Size: 1 << 30}, 2, 90*time.Second)
+	film := execx.Film{Path: "/media/film.mkv", Size: 1 << 30}
+	still, err := deriver.Still(t.Context(), film, 2, false, 90*time.Second)
 	if err != nil || string(still) != "a png" {
 		t.Fatalf("still %q, %v; want FFmpeg's output", still, err)
 	}
@@ -68,7 +69,7 @@ func TestStill_NothingWrittenIsAVideoWithNoFrame(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = NewDeriver(runner, time.Minute).Still(t.Context(), execx.Film{Path: "/media/black.mkv"}, 0, 0)
+	_, err = NewDeriver(runner, time.Minute).Still(t.Context(), execx.Film{Path: "/media/black.mkv"}, 0, false, 0)
 	if !errors.Is(err, ErrNoFrame) {
 		t.Errorf("a run that wrote nothing: %v; want ErrNoFrame", err)
 	}
@@ -76,8 +77,31 @@ func TestStill_NothingWrittenIsAVideoWithNoFrame(t *testing.T) {
 	if runner, err = execx.NewRunner(failing.Directory); err != nil {
 		t.Fatal(err)
 	}
-	_, err = NewDeriver(runner, time.Minute).Still(t.Context(), execx.Film{Path: "/media/broken.mkv"}, 0, 0)
+	_, err = NewDeriver(runner, time.Minute).Still(t.Context(), execx.Film{Path: "/media/broken.mkv"}, 0, false, 0)
 	if err == nil || errors.Is(err, ErrNoFrame) {
 		t.Errorf("a run that failed: %v; want its failure, not a video with no frame", err)
+	}
+}
+
+// A still of a picture coded as interlaced fields is deinterlaced before anything else, so the frame
+// chosen shows no combing, and its arguments are a progressive picture's but for that; a progressive
+// picture's are as before (D645; file 3133).
+func TestStillArguments_AnInterlacedPictureIsDeinterlacedFirst(t *testing.T) {
+	t.Parallel()
+	input := execx.Film{Path: "/media/film.mkv"}.Input()
+	progressive, interlaced := stillArguments(input, 2, false, time.Minute), stillArguments(input, 2, true, time.Minute)
+	progressiveFilters, interlacedFilters := argumentAfter(progressive, "-vf"), argumentAfter(interlaced, "-vf")
+	if strings.HasPrefix(progressiveFilters, "bwdif") {
+		t.Errorf("a progressive picture is filtered with %q; want no deinterlacing", progressiveFilters)
+	}
+	if interlacedFilters != execx.Deinterlace+","+progressiveFilters {
+		t.Errorf("an interlaced picture is filtered with %q; want %q first, then %q", interlacedFilters,
+			execx.Deinterlace, progressiveFilters)
+	}
+	filters := slices.Index(interlaced, "-vf") + 1
+	interlaced[filters] = progressiveFilters
+	if !slices.Equal(interlaced, progressive) {
+		t.Errorf("an interlaced picture's still runs %q; want a progressive one's %q but for its filters",
+			interlaced, progressive)
 	}
 }

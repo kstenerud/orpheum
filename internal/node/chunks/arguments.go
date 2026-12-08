@@ -399,6 +399,10 @@ func Arguments(
 		// The picture's stream alone, by its index: a cover picture beside it is no H.264 or HEVC.
 		arguments = append(arguments, "-bsf:"+strconv.Itoa(command.VideoStreamIndex), encodeRetimingFilters)
 	}
+	if command.IsPictureInterlaced {
+		// Its fields are woven into frames on the CPU (execx.Deinterlace, DecodingOf, D645).
+		decoding = encode.DecodedOnCPU
+	}
 	if command.Stream.Kind == nodeproto.StreamQuality {
 		arguments = append(arguments, encoder.DecodeArguments(decoding)...)
 	}
@@ -420,7 +424,8 @@ func Arguments(
 		}
 	case nodeproto.StreamQuality:
 		arguments = append(arguments, qualityEncoding(command.VideoStreamIndex, command.Stream.BitRateKbps,
-			command.Stream.Height, keyframeTimes(command), encoder, decoding)...)
+			command.Stream.Height, keyframeTimes(command), encoder,
+			encode.Picture{Decoding: decoding, IsInterlaced: command.IsPictureInterlaced})...)
 		arguments = append(arguments, encodeStartDecodeTimes(heldPictureLength(command))...)
 	case nodeproto.StreamSound:
 		sound := command.Stream.Sound
@@ -446,15 +451,15 @@ func Arguments(
 }
 
 // qualityEncoding is a quality's encode of the picture at streamIndex, at kbps and height with keyframes
-// at keyframesAt, decoded as decoding says: the same for a run of chunks and a speed trial
+// at keyframesAt, decoded, and deinterlaced, as picture says (D645): the same for a run of chunks and a speed trial
 // (TrialArguments), so a trial measures what a run does. Each follows it with its decode times
 // (encodeStartDecodeTimes): a run's last picture held to its end (pictureToItsRunsEnd), which a
 // trial, writing nothing, has none of.
 func qualityEncoding(
-	streamIndex, kbps, height int, keyframesAt string, encoder encode.Encoding, decoding encode.Decoding,
+	streamIndex, kbps, height int, keyframesAt string, encoder encode.Encoding, picture encode.Picture,
 ) []string {
 	return slices.Concat([]string{"-map", "0:" + strconv.Itoa(streamIndex)},
-		encoder.QualityArguments(kbps, height, keyframesAt, decoding),
+		encoder.QualityArguments(kbps, height, keyframesAt, picture),
 		encodeTimeBase(), encodeCutTimes())
 }
 
@@ -466,7 +471,8 @@ func TrialArguments(
 	input []string, kbps, height int, keyframesAt string, encoder encode.Encoding, decoding encode.Decoding,
 ) []string {
 	return slices.Concat([]string{"-v", "error", "-nostats"}, encoder.DecodeArguments(decoding), input,
-		qualityEncoding(0, kbps, height, keyframesAt, encoder, decoding), encodeStartDecodeTimes(""),
+		qualityEncoding(0, kbps, height, keyframesAt, encoder, encode.Picture{Decoding: decoding}),
+		encodeStartDecodeTimes(""),
 		[]string{"-an", "-sn", "-dn", "-f", "null", "-"})
 }
 

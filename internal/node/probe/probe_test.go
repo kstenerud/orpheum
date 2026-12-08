@@ -213,6 +213,42 @@ func TestParse_APicturesSampleAspectRatioIsReadAndASquareOneIsNone(t *testing.T)
 	}
 }
 
+// TestParse_APicturesFieldOrderIsRead reads ffprobe 8.1.3's output for a synthetic one-second MP4
+// the pinned FFmpeg made (never the owner's library, D203), its H.264 picture coded as interlaced
+// fields, top first, as file 3133's is: the picture says so (D645). The recorded Matroska file's
+// progressive picture, a word "unknown" and none at all say no field order, so a progressive
+// picture's facts are an older probe's.
+func TestParse_APicturesFieldOrderIsRead(t *testing.T) {
+	t.Parallel()
+	output, err := os.ReadFile("testdata/mp4-h264-interlaced.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	record, err := Parse(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if video := record.Streams[0].Video; video.FieldOrder != "tt" || !video.IsInterlaced() {
+		t.Errorf("the interlaced picture's field order reads as %q, want tt", video.FieldOrder)
+	}
+	progressive, err := Parse(recordedFFprobeOutput(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if video := progressive.Streams[0].Video; video.FieldOrder != "" || video.IsInterlaced() {
+		t.Errorf("the progressive picture's field order reads as %q, want none", video.FieldOrder)
+	}
+	for _, said := range []string{`"field_order":"unknown",`, `"field_order":"progressive",`, ""} {
+		unknown, err := Parse([]byte(`{"streams":[{"index":0,"codec_type":"video",` + said + `"width":720}]}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := unknown.Streams[0].Video.FieldOrder; got != "" {
+			t.Errorf("a picture saying %q has the field order %q, want none", said, got)
+		}
+	}
+}
+
 func TestParse_NonsenseNumbersAreZero(t *testing.T) {
 	t.Parallel()
 	record, err := Parse([]byte(`{"format":{"duration":"N/A","bit_rate":"-5"},

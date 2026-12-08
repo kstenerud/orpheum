@@ -6309,7 +6309,7 @@ export interface components {
             isOriginalWaitingForTheLink?: boolean;
             levelling: components["schemas"]["LevellingBody"];
             mediaToken: string;
-            notDirectReasons: ("container" | "videoCodec" | "audioCodec" | "audioTiming" | "bandwidth" | "dialogueBoost" | "soundRange" | "levellingRaise" | "audioTrack" | "userChoice")[] | null;
+            notDirectReasons: ("container" | "videoCodec" | "interlaced" | "audioCodec" | "audioTiming" | "bandwidth" | "dialogueBoost" | "soundRange" | "levellingRaise" | "audioTrack" | "userChoice")[] | null;
             onLadder?: components["schemas"]["LadderBody"];
             /** Format: int64 */
             playbackId: number;

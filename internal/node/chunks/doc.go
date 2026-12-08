@@ -181,6 +181,11 @@
 //     TestMake_ARunDecodedOnTheGPUThatFailedAfterAChunkIsNotMadeAgain,
 //     TestMake_AStoppedOrStalledRunOnTheGPUIsNotMadeAgain and TestMake_WhereARunsPictureIsDecoded.
 //     That a real card's chunks are the CPU's in size, shape and time is VQ421's.
+//   - A quality of a picture coded as interlaced fields (nodeproto.MakeChunks.IsPictureInterlaced)
+//     weaves each frame's fields into one picture before all else (execx.Deinterlace), one picture out
+//     for each in, on every encoder, and is decoded on the CPU even on VAAPI; its command line is a
+//     progressive picture's but for its filter, so its keyframes and cuts fall where they would
+//     (D645; file 3133). Enforced by TestArguments_AQualityOfAnInterlacedPictureIsDeinterlacedFirstOnTheCPU.
 //   - A run not of a run's shape is refused before anything is made. Enforced by
 //     TestMake_RefusesARunNotOfARunsShape.
 //   - What is not a raw file of the muxer's is refused, never read past its end. Enforced by

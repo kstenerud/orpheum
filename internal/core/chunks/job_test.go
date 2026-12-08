@@ -313,6 +313,32 @@ func TestHandleMakeChunks_APictureWhoseBFramesCarryNoDisplayTimesIsReTimed(t *te
 	}
 }
 
+// A film whose picture is coded as interlaced fields, as its probe says, has every run of an encoded
+// quality say so, which the node deinterlaces; an ordinary film's quality is not (D645; file 3133).
+func TestHandleMakeChunks_AQualityOfAnInterlacedPictureSaysSo(t *testing.T) {
+	t.Parallel()
+	ordinary := runsOnAFakeNode(t)
+	ordinary.start(t, 10,
+		testRun{"q1200k480p", mustGrid(t, ordinary.service).ID(), runArgs{FirstChunk: 2, LastChunk: 3}})
+	if sent := testutil.Receive(t, ordinary.node.sent, "the run's command").MakeChunks; sent == nil ||
+		sent.IsPictureInterlaced {
+		t.Errorf("an ordinary film's quality run was sent %+v; want it not interlaced", sent)
+	}
+
+	fixture := runsOnAFakeNode(t)
+	librarytest.Probe(t, fixture.service.database, librarytest.ProbeSpec{
+		FileID: 1, DurationMs: filmMinutes * 60_000,
+		ProbeJSON: `{"format":{"formatNames":["mov","mp4"],"durationMs":1200000,"bitRateBps":4000000},"streams":[` +
+			`{"kind":"video","codec":"h264","video":{"width":1920,"height":1080,"fieldOrder":"tt"}},` +
+			`{"streamIndex":1,"kind":"audio","codec":"aac","audio":{"channelCount":2}}]}`,
+	})
+	fixture.start(t, 11, testRun{"q1200k480p", mustGrid(t, fixture.service).ID(), runArgs{FirstChunk: 2, LastChunk: 3}})
+	if sent := testutil.Receive(t, fixture.node.sent, "the run's command").MakeChunks; sent == nil ||
+		!sent.IsPictureInterlaced {
+		t.Errorf("an interlaced film's quality run was sent %+v; want it said interlaced", sent)
+	}
+}
+
 // A store whose runs FFmpeg failed at the same chunk twice is not asked of its node again: the
 // player asking is told the film cannot be made, and why is logged once; a single failure is tried
 // again. A sound whose every run failed alike was queued again every 4.4 s for as long as its player

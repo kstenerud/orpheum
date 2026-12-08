@@ -349,7 +349,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D341](working-notes.md#d341--a-hidden-pages-interest) A hidden page's interest
 - [D342](working-notes.md#d342--api-answers-that-carry-no-credential-are-gzipped-an-answer-that-carries-one-never-is) API answers that carry no credential are gzipped; an answer that carries one never is — *revisited by D483*
 - [D343](working-notes.md#d343--the-replay-nonce-is-one-public-building-block-discoveryproofs-nonces-which-both-discoveries-use) The replay nonce is one public building block, discovery/proof's Nonces, which both discoveries use
-- [D344](working-notes.md#d344--the-whole-film-prepare-is-retired-every-playback-the-device-cannot-play-as-it-is-plays-from-its-ladder-cut-on-time-where-its-keyframes-cannot-be-had) The whole-film prepare is retired: every playback the device cannot play as it is plays from its ladder, cut on time where its keyframes cannot be had
+- [D344](working-notes.md#d344--the-whole-film-prepare-is-retired-every-playback-the-device-cannot-play-as-it-is-plays-from-its-ladder-cut-on-time-where-its-keyframes-cannot-be-had) The whole-film prepare is retired: every playback the device cannot play as it is plays from its ladder, cut on time where its keyframes cannot be had — *revisited by D645*
 - [D345](working-notes.md#d345--reserved-sweeps-as-job-kinds) Reserved: Sweeps as job kinds
 - [D346](working-notes.md#d346--a-watch-together-invitation-is-short-term-a-link-admits-for-an-hour-ending-the-session-ends-every-link-and-membership-and-a-session-idle-for-six-hours-is-ended) A Watch Together invitation is short-term: a link admits for an hour, ending the session ends every link and membership, and a session idle for six hours is ended
 - [D347](working-notes.md#d347--the-cores-log-level-is-a-setting-an-admin-changes-while-it-runs-and-every-api-request-carries-an-id-into-its-log-lines-and-its-answer) The core's log level is a setting an admin changes while it runs, and every API request carries an ID into its log lines and its answer — *revisited by D525*
@@ -650,6 +650,7 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D642](working-notes.md#d642--a-test-does-not-reach-into-the-code-it-states-what-it-expects) A test does not reach into the code: it states what it expects
 - [D643](working-notes.md#d643--now-playing-is-removed-with-the-admins-stop-the-interface-gives-an-admin-no-way-to-watch-what-people-watch) Now playing is removed, with the admin's stop: the interface gives an admin no way to watch what people watch
 - [D644](working-notes.md#d644--a-play-page-a-watch-together-guests-page-and-both-of-a-receivers-parts-play-in-one-playback-session) A Play page, a Watch Together guest's page and both of a receiver's parts play in one playback session
+- [D645](working-notes.md#d645--a-picture-coded-as-interlaced-fields-is-deinterlaced-wherever-it-is-converted-and-never-copied) A picture coded as interlaced fields is deinterlaced wherever it is converted, and never copied
 
 ## Archived
 
