@@ -43,21 +43,17 @@ import { isBrowserFullscreen, isOnTelevision, thisBrowserWindow } from "./input-
 import { useFullScreenLeftAsBack } from "./input-layer.tsx";
 import { useLatest } from "./latest.ts";
 import { BarePlayer } from "./bare-player.tsx";
-import { useWhenTheCapFallsUnder } from "./data-cap-choices.tsx";
+import { useWhenTheCapFallsUnder } from "./quality-choices.ts";
 import { OriginalTries, OriginalTriesContext, useMovesUpToTheOriginal } from "./original-waits.ts";
-import {
-  ForTesters,
-  ForTestersContext,
-  ForTestersHome,
-  useForTestersPanel,
-} from "./for-testers.tsx";
+import { ForTesters, ForTestersContext, ForTestersHome } from "./for-testers.tsx";
+import { useForTestersPanel } from "./for-testers-panel.ts";
 import { FrameTimingNote } from "./frame-timing-note.tsx";
 import { soundOffsetsOf } from "./file-sound-offset.tsx";
 import { LadderTracks, OwnFileTracks } from "./player-tracks.tsx";
 import { LinkDebugTools } from "./link-debug-tools.tsx";
 import { useIsFullScreen } from "./full-screen-button.tsx";
 import { PlayerMenusContext, type PlayerMenusWays } from "./player-menus.tsx";
-import { usePlaybackHere } from "./how-it-plays.tsx";
+import { usePlaybackHere } from "./playback-here.ts";
 import {
   newPicturePanel,
   PicturePanelContext,

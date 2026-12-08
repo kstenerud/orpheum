@@ -3,34 +3,16 @@
 import "./settings-words.ts";
 
 import type { TFunction } from "i18next";
-import type { JSX, MouseEvent } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmButton } from "./confirm-button.tsx";
 import { StatusNote } from "./status-note.tsx";
 import type { UnreadSetting, UnreadSettings } from "./unread-settings.ts";
-import { focusWithNoRing } from "./focus-navigation.ts";
+import { openFoldInstead } from "./in-page-link.ts";
 
 /** The fold's id on Settings' index, which its Needs you line leads to. */
 const unreadFoldId = "settings-unread";
-
-/**
- * Opens the fold in place of following the link, and puts focus on its summary with no ring: the page
- * moved focus there, not the person's key, as its other moves of focus show none (the owner,
- * 2026-12-07).
- */
-function openFold(event: MouseEvent<HTMLAnchorElement>): void {
-  const fold = document.getElementById(unreadFoldId);
-  if (!(fold instanceof HTMLDetailsElement)) {
-    return;
-  }
-  event.preventDefault();
-  fold.open = true;
-  const summary = fold.querySelector("summary");
-  if (summary !== null) {
-    focusWithNoRing(summary);
-  }
-}
 
 /**
  * Needs you's line for the settings this release does not read (pages-spec-3), leading to their
@@ -43,7 +25,12 @@ export function UnreadLine(props: { readonly count: number }): JSX.Element | nul
   }
   return (
     <li>
-      <a href={`#${unreadFoldId}`} onClick={openFold}>
+      <a
+        href={`#${unreadFoldId}`}
+        onClick={(event) => {
+          openFoldInstead(event, unreadFoldId);
+        }}
+      >
         {props.count === 1
           ? t("settings.unread.lineOne")
           : t("settings.unread.line", { count: props.count })}

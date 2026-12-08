@@ -2,13 +2,14 @@
 
 import "./password-field.css";
 
-import { useEffect, useRef, useState, type JSX } from "react";
+import { useRef, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Field, type FieldWords } from "./field.tsx";
 import { rowAttribute } from "./focus-engine.ts";
 import { IconButton } from "./icon-button.tsx";
 import { EyeIcon } from "./icons.tsx";
+import { usePasswordShownUntilSent } from "./password-shown.ts";
 
 /**
  * A password, in a Field (D538, interface rule 14): the one way to ask for one. Its Show password
@@ -29,21 +30,8 @@ export function PasswordField(
   },
 ): JSX.Element {
   const { t } = useTranslation();
-  const [isShown, setIsShown] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const form = inputRef.current?.form;
-    if (form === null || form === undefined) {
-      return undefined;
-    }
-    const hide = (): void => {
-      setIsShown(false);
-    };
-    form.addEventListener("submit", hide);
-    return () => {
-      form.removeEventListener("submit", hide);
-    };
-  }, []);
+  const [isShown, setIsShown] = usePasswordShownUntilSent(inputRef);
   return (
     <Field {...props}>
       {(control) => (

@@ -7,7 +7,8 @@ import { reportFailure } from "@orpheum/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
-import { deviceFacts, playbackNow } from "./problem-report.tsx";
+import { deviceFacts } from "./device-facts.ts";
+import { playbackNow } from "./problem-report.tsx";
 import {
   bodyField,
   buttonWithText,

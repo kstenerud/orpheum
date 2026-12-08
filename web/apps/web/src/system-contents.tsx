@@ -4,9 +4,9 @@ import "./system-words.ts";
 
 import "./system.css";
 
-import type { JSX, MouseEvent } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
-import { focusAPlace } from "./focus-navigation.ts";
+import { focusHeadingInstead } from "./in-page-link.ts";
 
 /** One section the contents row leads to: its heading's id, and its name as the heading says it. */
 export interface ContentsEntry {
@@ -29,7 +29,7 @@ export function SystemContents(props: { readonly entries: readonly ContentsEntry
             <a
               href={`#${entry.headingId}`}
               onClick={(event) => {
-                goToHeading(event, entry.headingId);
+                focusHeadingInstead(event, entry.headingId);
               }}
             >
               {entry.name}
@@ -39,17 +39,4 @@ export function SystemContents(props: { readonly entries: readonly ContentsEntry
       </ul>
     </nav>
   );
-}
-
-/**
- * Focuses the heading named, a place on the page (focusAPlace), in place of following the link: the
- * address keeps no fragment, which the router would read.
- */
-function goToHeading(event: MouseEvent<HTMLAnchorElement>, headingId: string): void {
-  const heading = document.getElementById(headingId);
-  if (heading === null) {
-    return;
-  }
-  event.preventDefault();
-  focusAPlace(heading);
 }

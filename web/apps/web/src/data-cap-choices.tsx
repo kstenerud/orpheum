@@ -2,15 +2,7 @@
 
 import "./play-words.ts";
 
-import { offeredRungsOf, playerOfferedRungsEvent } from "@orpheum/player";
-import {
-  useEffect,
-  useEffectEvent,
-  useSyncExternalStore,
-  type JSX,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import type { JSX, ReactNode, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -21,41 +13,7 @@ import {
   type DataCaps,
 } from "./data-cap.ts";
 import { ListOption, ListSubmenu } from "./list-box.tsx";
-
-/**
- * The rungs of the film the video in videoRef plays on its ladder (offeredRungsOf), drawn again as
- * its player tells them; undefined while it plays no ladder, its own file.
- */
-function useOfferedRungs(
-  videoRef: RefObject<HTMLVideoElement | null>,
-): readonly number[] | undefined {
-  return useSyncExternalStore(
-    (told) => {
-      const video = videoRef.current;
-      video?.addEventListener(playerOfferedRungsEvent, told);
-      return () => {
-        video?.removeEventListener(playerOfferedRungsEvent, told);
-      };
-    },
-    () => {
-      const video = videoRef.current;
-      return video === null ? undefined : offeredRungsOf(video);
-    },
-  );
-}
-
-/** The cap now and the network it is for, drawn again at each choice and change of network. */
-function useCapNow(caps: DataCaps): {
-  readonly kind: string;
-  readonly capKbps: number | undefined;
-} {
-  const now = useSyncExternalStore(
-    (listener) => caps.subscribe(listener),
-    () => `${caps.kind()} ${String(caps.capKbps() ?? "")}`,
-  );
-  const [kind = "unknown", kept = ""] = now.split(" ");
-  return { kind, capKbps: kept === "" ? undefined : Number(kept) };
-}
+import { useCapNow, useOfferedRungs } from "./quality-choices.ts";
 
 /**
  * ⁝'s Quality (D538 §10), a submenu (D490) of the device's data use (D488): its entry names the cap,
@@ -124,22 +82,4 @@ export function QualityChoices(props: {
  */
 export function useIsWithinCap(fileKbps: number, caps: DataCaps = deviceDataCaps()): boolean {
   return isWithinCap(fileKbps, useCapNow(caps).capKbps);
-}
-
-/**
- * Calls onFall, where given, when this device's cap falls under fileKbps where it was not: a film
- * playing its own file of that rate then asks for its ladder from where it stands, which a cap
- * plays it on (D489, D491).
- */
-export function useWhenTheCapFallsUnder(fileKbps: number, onFall: (() => void) | undefined): void {
-  const fell = useEffectEvent(() => {
-    onFall?.();
-  });
-  useEffect(
-    () =>
-      deviceDataCaps().whenCapFallsUnder(fileKbps, () => {
-        fell();
-      }),
-    [fileKbps],
-  );
 }

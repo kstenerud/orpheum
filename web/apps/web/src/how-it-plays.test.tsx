@@ -7,7 +7,8 @@ import { playerSwitchedQualityEvent, type PlaybackReport } from "@orpheum/sdk";
 import { act, useRef, type JSX } from "react";
 import { afterEach, expect, it } from "vitest";
 
-import { HowItPlays, usePlaybackHere } from "./how-it-plays.tsx";
+import { HowItPlays } from "./how-it-plays.tsx";
+import { usePlaybackHere } from "./playback-here.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 
 let mounted: Mounted | undefined;
