@@ -16,12 +16,8 @@ import {
   pathLostRetryMostMs,
 } from "./discovery-gate-message.tsx";
 import type { Start } from "./discovery-start.ts";
-import {
-  failedToRun,
-  HandOffRefused,
-  isLoaderPathLost,
-  redeemOnce,
-} from "./loader-at-client-origin.tsx";
+import { failedToRun, isLoaderPathLost } from "./loader-at-client-origin.tsx";
+import { HandOffRefused, redeemOnce } from "./loader-hand-off.ts";
 import type { OrpheumLoader } from "./loader-interface.ts";
 import { checkedClient, ClientRefused } from "./loader-run-client.ts";
 import { createSession } from "./session.ts";

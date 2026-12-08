@@ -15,11 +15,11 @@ import {
   keepCore,
   leaveWhenSignedOut,
   markControlled,
-  redeem,
   reloadOnceWhenUncontrolled,
   startAtClient,
   type AtClientOrigin,
 } from "./loader-at-client-origin.tsx";
+import { redeem } from "./loader-hand-off.ts";
 import { corePrefix, createSession } from "./session.ts";
 import {
   codeParts,

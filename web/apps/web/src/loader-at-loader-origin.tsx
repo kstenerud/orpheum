@@ -7,14 +7,12 @@
  * sent to are listed, straight to the one when there is one. It keeps no core's session (§3).
  */
 
-import { createApi, readLinkFragment, type FetchRequest, type KeptCore } from "@orpheum/sdk";
+import { readLinkFragment, type KeptCore } from "@orpheum/sdk";
 import { useMemo, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DiscoveryGate, type GateParts, type SignInWith } from "./discovery-gate.tsx";
-import { directFetch } from "@orpheum/sdk";
-import { handOffFragment, type Reached } from "./discovery-start.ts";
-import { thisDevice } from "./device.ts";
+import { DiscoveryGate, type GateParts } from "./discovery-gate.tsx";
+import { handOffFragment } from "./discovery-start.ts";
 import type { LoaderConfig } from "./loader-config.ts";
 import { clientOriginOf } from "./loader-config.ts";
 import {
@@ -33,7 +31,7 @@ import {
 } from "./loader-households.ts";
 import type { StringStorage } from "./browser-storage.ts";
 import { ConfirmButton } from "./confirm-button.tsx";
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { handOffCode } from "./loader-hand-off.ts";
 import { CredentialsForm } from "./credentials-form.tsx";
 import { DeviceCodeSignIn, type DeviceCodeParts } from "./loader-device-code.tsx";
 import { activateHere, ActivateWhere, scannedAt } from "./loader-activate.tsx";
@@ -48,29 +46,6 @@ export interface AtLoaderOrigin {
   readonly location: Pick<Location, "hash" | "pathname" | "search" | "replace" | "assign">;
   readonly referrer: string;
   readonly now: () => number;
-}
-
-/** What sends a request on the path a realm sign-in reached. */
-function sendOn(path: Reached): FetchRequest {
-  return path.kind === "direct" ? directFetch(path.origin) : path.transport.fetch;
-}
-
-/**
- * Signs in at the core over path for a hand-off's code, which the client origin takes the session
- * by; the session itself never comes here (D308 §4).
- */
-async function handOffCode(path: Reached, signIn: SignInWith): Promise<string> {
-  const api = createApi({ getToken: () => undefined, fetch: sendOn(path) });
-  const device = thisDevice({ deviceId: () => undefined, deviceProof: () => undefined });
-  // One key for the click, so a request the transport sends again signs in once (D244 §4).
-  const { data } = await api.POST("/session/handoff", {
-    body: { name: signIn.name, password: signIn.password, device },
-    ...idempotent(newIdempotencyKey()),
-  });
-  if (data === undefined) {
-    throw new Error("the server refused the sign-in's hand-off");
-  }
-  return data.code;
 }
 
 /**

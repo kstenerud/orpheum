@@ -26,15 +26,15 @@ const sources: Record<string, string> = import.meta.glob(
  * each offer a new connection, so a repeat makes another rather than doing one twice (D273 §8); and
  * a device showing its code asks for it, and how its pairing stands, on its own, asking again giving
  * the same code (D288 §1); a page tells the core of a failure it met on its own, each a report of
- * its own (failure-reports.ts); the client origin redeems a hand-off's code as it loads, a code
- * the core takes once (D308 §4); and a page tells the core how it chose its path once per reach, for
+ * its own (failure-reports.ts), and so does the loader at a client origin (loader-core-log.ts);
+ * and a page tells the core how it chose its path once per reach, for
  * the log alone (path-choice.ts).
  */
 const notSentByAClick = new Set([
   "./transport-choice.ts",
   "./pairing.ts",
   "./failure-reports.ts",
-  "./loader-at-client-origin.tsx",
+  "./loader-core-log.ts",
   "./path-choice.ts",
 ]);
 

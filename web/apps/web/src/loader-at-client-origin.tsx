@@ -8,7 +8,6 @@
 
 import {
   coreKeyFollowing,
-  createApi,
   noteStep,
   readLinkFragment,
   refusedClientVersions,
@@ -46,7 +45,8 @@ import {
 } from "./loader-households.ts";
 import { checkedClient, ClientRefused, mountClient } from "./loader-run-client.ts";
 import { corePrefix, createSession, type Session } from "./session.ts";
-import { idempotent, newIdempotencyKey } from "./idempotent.ts";
+import { HandOffRefused, redeemOnce } from "./loader-hand-off.ts";
+import { tellCoreLog } from "./loader-core-log.ts";
 import { forgetMembership, membershipText, readMembership } from "./together-storage.ts";
 import { browserStorage, tabStorage } from "./browser-storage.ts";
 
@@ -321,60 +321,6 @@ export function loaderOver(
 }
 
 /**
- * Takes the session a hand-off kept, by its code, over the path just reached. Its code works once, so
- * the request carries an idempotency key (D244 §4): sent again on another path after its answer was
- * lost, the core answers the session it gave the first time. Without one, Firefox's Local Network
- * Access, which lets a LAN name's request reach the core and then drops its answer, left the code
- * spent and the page on the core's own sign-in (the owner's production NAS sign-in, 2026-10-20).
- * The key is the page's for its code (redeemOnce), so a try on a new connection asks under it too.
- */
-export async function redeem(
-  send: FetchRequest,
-  session: Session,
-  handOff: { readonly code: string; readonly key: string },
-): Promise<void> {
-  const { code, key } = handOff;
-  const api = createApi({ getToken: () => undefined, fetch: send });
-  noteStep("redeeming the link's hand-off");
-  const { data, response } = await api.POST("/session/redeem", {
-    body: { code },
-    ...idempotent(key),
-  });
-  noteStep(`the core answered the hand-off: ${String(response.status)}`);
-  if (data === undefined) {
-    throw new HandOffRefused(
-      `the server answered ${String(response.status)} for the hand-off's code`,
-    );
-  }
-  session.signIn(data.token, {
-    deviceId: data.user.device?.id,
-    deviceSecret: data.deviceSecret,
-    locator: data.locator,
-    user: data.user,
-  });
-}
-
-/** The core's refusal of a hand-off's code, as once it was spent: no path's loss, and not waited out. */
-export class HandOffRefused extends Error {}
-
-/**
- * Takes a hand-off's session by its code at most once a page (redeem): asked again on a new
- * connection after the path was lost, it asks under the same idempotency key, so a code whose answer
- * was lost gets the session it gave, and once the session is taken it asks no more. A new key each
- * try spent the code on the first and was refused on the next.
- */
-export function redeemOnce(code: string): (send: FetchRequest, session: Session) => Promise<void> {
-  const key = newIdempotencyKey();
-  let isTaken = false;
-  return async (send, session) => {
-    if (!isTaken) {
-      await redeem(send, session, { code, key });
-      isTaken = true;
-    }
-  };
-}
-
-/**
  * Whether problem, which ended the page's reach of its core or its run of the core's client, is the
  * path's loss, which the page waits out on a new connection (GateParts.isPathLost; §28; the owner's
  * train, 2026-11-13): anything but a refusal, which a new connection would not change. The client's
@@ -435,24 +381,6 @@ export async function reloadOnceWhenUncontrolled(
 /** Clears the tab's mark of a reload for an uncontrolled page, once a worker carries its media. */
 export function markControlled(tab: StringStorage): void {
   tab.removeItem(reloadedUncontrolledKey);
-}
-
-/** The longest message and page path the core's log takes from a page (client_problems.go). */
-const problemMost = 500;
-const pageMost = 200;
-
-/** Tells the core's log text as a failure of the page, over send, while session is signed in. */
-async function tellCoreLog(send: FetchRequest, session: Session, text: string): Promise<void> {
-  if (session.token() === undefined) {
-    return;
-  }
-  const api = createApi({ getToken: session.token, fetch: send });
-  await api.POST("/client-problems", {
-    body: {
-      message: text.slice(0, problemMost),
-      page: window.location.pathname.slice(0, pageMost),
-    },
-  });
 }
 
 /**

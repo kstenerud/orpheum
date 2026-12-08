@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * The page's word to its core's log (POST /client-problems) from the loader at a client origin,
+ * over the path it reached the core by, before the core's own client runs.
+ */
+
+import { createApi, type FetchRequest } from "@orpheum/sdk";
+
+import type { Session } from "./session.ts";
+
+/** The longest message and page path the core's log takes from a page (client_problems.go). */
+const problemMost = 500;
+const pageMost = 200;
+
+/** Tells the core's log text as a failure of the page, over send, while session is signed in. */
+export async function tellCoreLog(
+  send: FetchRequest,
+  session: Session,
+  text: string,
+): Promise<void> {
+  if (session.token() === undefined) {
+    return;
+  }
+  const api = createApi({ getToken: session.token, fetch: send });
+  await api.POST("/client-problems", {
+    body: {
+      message: text.slice(0, problemMost),
+      page: window.location.pathname.slice(0, pageMost),
+    },
+  });
+}

@@ -33,6 +33,7 @@ import { showNotice } from "./notice.ts";
 import { problemText } from "./problem.ts";
 import { resumes, type Route } from "./router.ts";
 import { useServices, useToken } from "./services.tsx";
+import { useChecksTheSessionWhenRefused } from "./session-check.ts";
 import { hasPageBeenPressed } from "./start-refused.ts";
 import { haveBackMySessions } from "./together-mine.ts";
 import { monotonicMs } from "./use-together.ts";
@@ -115,7 +116,7 @@ const noDevices: readonly number[] = [];
 export function LiveProvider(props: { readonly children: ReactNode }): JSX.Element {
   const { navigation, api } = useServices();
   const { connection, snapshot } = usePageLiveConnection();
-  useChecksTheSessionWhenRefused(snapshot?.isRefused === true, api);
+  useChecksTheSessionWhenRefused(snapshot?.isRefused === true);
   useHasBackMySessionsAsTheyChange(snapshot?.togetherChanges ?? 0, api);
   useMarksTheLiveOpen(snapshot?.isConnected === true);
   const received = useReceiving(connection, navigation);
@@ -246,20 +247,6 @@ function useLeavesACastNoOneControls(isReceiveKnown: boolean, received: Received
     }
   }, [doubt, navigation]);
   return doubt === "inDoubt";
-}
-
-/**
- * Asks the server whether the session still works once the live connection is refused, or told the
- * device's sign-in ended as another device removed it: the answer's 401, which signed-out-watch.ts
- * hears, takes the page to sign in at once. A removed Fire TV kept showing its films until its
- * person pressed something (the owner, 2026-10-27).
- */
-function useChecksTheSessionWhenRefused(isRefused: boolean, api: Api): void {
-  useEffect(() => {
-    if (isRefused) {
-      api.GET("/me").catch(() => undefined); // a failure is the next check's, or the next press's
-    }
-  }, [isRefused, api]);
 }
 
 /**
