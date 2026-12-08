@@ -1,0 +1,32 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["e2e/*.spec.ts"],
+      "playwright": {
+        "config": ["e2e/playwright.config.ts", "e2e/acceptance.config.ts"]
+      },
+      "vitest": {
+        "config": ["vitest.config.ts", "vitest.browser.config.ts"]
+      }
+    },
+    "apps/web": {
+      "entry": ["src/main.tsx!", "public/too-old.js!", "src/sw.ts!", "vite.config.ts!"],
+      "vite": false,
+      "vitest": false
+    },
+    "apps/cast-receiver": {},
+    "packages/sdk": {
+      "ignore": ["src/gen/**"],
+      "ignoreDependencies": ["openapi-typescript"]
+    },
+    "packages/*": {}
+  },
+  "ignoreDependencies": [
+    "@orpheum/sdk",
+    "@orpheum/sdk-web",
+    "@tanstack/react-query",
+    "valibot",
+    "oxc-transform-react"
+  ]
+}

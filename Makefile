@@ -272,12 +272,12 @@ GENERATED_API_READ := cmd internal pkg api deploy go.mod go.sum Makefile scripts
 check-web: check-web-parallel ## Typecheck, lint, format, dependency rules and tests for web/, the browser-mode tests last
 	@$(MAKE) --no-print-directory web-test-browser
 check-web-parallel: web-deps ## check-web but its browser-mode tests, at once: make check runs those after the rest
-	@$(MAKE) --no-print-directory -j6 --output-sync=target web-typecheck web-lint web-format-check web-deps-check web-test
+	@$(MAKE) --no-print-directory -j6 --output-sync=target web-typecheck web-lint web-format-check web-deps-check web-unused-check web-test
 
 # The web checks, each one of web/package.json's scripts. check-web runs them at once: one after
 # another they took 16 s, the longest step of make check (2026-10-01).
-.PHONY: web-typecheck web-lint web-format-check web-deps-check web-test web-test-browser web-test-browser-run
-# These four not again while nothing they read changed since they passed (scripts/area_stamp.py):
+.PHONY: web-typecheck web-lint web-format-check web-deps-check web-unused-check web-test web-test-browser web-test-browser-run
+# These five not again while nothing they read changed since they passed (scripts/area_stamp.py):
 # web/ alone, and for prettier the root .editorconfig too; on a Go-only turn they cost 23 s of CPU
 # (make-check-time-2026-11-12.md option 5, the owner's go, 2026-11-13).
 web-typecheck:
@@ -288,6 +288,10 @@ web-format-check:
 	@$(PYTHON) scripts/area_stamp.py web-format-check web .editorconfig -- npm --prefix web run --silent format:check
 web-deps-check:
 	@$(PYTHON) scripts/area_stamp.py web-deps-check web -- npm --prefix web run --silent deps:check
+# No export nothing imports, no file nothing reaches, no dependency nothing uses (web/knip.json): an
+# unused export is a wider module than its job, and now and then a wire that was dropped by mistake.
+web-unused-check:
+	@$(PYTHON) scripts/area_stamp.py web-unused-check web -- npm --prefix web run --silent unused:check
 web-test:
 	@# Only the tests the changes since the last pass reach, by vitest's import graph (scripts/web_tests.py).
 	@$(PYTHON) scripts/web_tests.py

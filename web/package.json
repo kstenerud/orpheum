@@ -17,6 +17,7 @@
     "format:check": "prettier --check --cache .",
     "format": "prettier --write .",
     "deps:check": "depcruise --config .dependency-cruiser.cjs packages apps",
+    "unused:check": "knip --no-progress",
     "test": "vitest run",
     "test:isolated": "vitest run --isolate",
     "test:browser": "vitest run --config vitest.browser.config.ts",
