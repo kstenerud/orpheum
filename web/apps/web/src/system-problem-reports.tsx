@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { ConfirmButton } from "./confirm-button.tsx";
 import { CopyButton } from "./copy-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
-import { setEveryonesSoundOffset } from "./everyones-sound-offset.ts";
+import { useEveryonesSoundOffset } from "./everyones-sound-offset.ts";
 import { i18n } from "./i18n.ts";
 import { Loaded } from "./loaded.tsx";
 import { problemText } from "./problem.ts";
@@ -21,7 +21,6 @@ import {
   useReportDownloading,
   type ReportForm,
 } from "./problem-reports.ts";
-import { useServices } from "./services.tsx";
 import { StatusNote } from "./status-note.tsx";
 import { useRequest } from "./use-request.ts";
 
@@ -125,7 +124,7 @@ function ReportEntry(props: {
  */
 function SuggestedSoundOffset(props: { readonly suggested: SuggestedOffset }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
+  const setEveryonesSoundOffset = useEveryonesSoundOffset();
   const { fileId, soundOffsetMs } = props.suggested;
   const [isApplied, setIsApplied] = useState(false);
   const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
@@ -149,7 +148,7 @@ function SuggestedSoundOffset(props: { readonly suggested: SuggestedOffset }): J
           isDisabled={isBusy}
           onConfirm={() => {
             runRequest(async () => {
-              await setEveryonesSoundOffset(api, fileId, soundOffsetMs);
+              await setEveryonesSoundOffset(fileId, soundOffsetMs);
               setIsApplied(true);
             });
           }}
