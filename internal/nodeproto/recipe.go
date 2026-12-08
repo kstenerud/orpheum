@@ -34,7 +34,8 @@ const (
 	// SoundCopiedRecipe is a track's sound copied as it is (D368 §1).
 	SoundCopiedRecipe = 1
 	// LoudnessRecipe is a loudness measurement's (D226 §1), held in the loudness table's key since
-	// migration step 0100, so a measurement of another recipe is none of this one's (D536 §3):
+	// migration step 0100; a newer than wanted levels nothing (D536 §3), an older levels until the
+	// wanted is made (D649 §8):
 	// TestLoudnessRecipe_AMeasurementOfAnotherRecipeIsNoneAndTheFileIsReadAgain
 	// (internal/core/readthrough).
 	LoudnessRecipe = 1

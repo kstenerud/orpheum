@@ -2,12 +2,23 @@
 -- Each audio track's loudness, as the node measured it (D226 sections 1 and 2).
 
 -- name: ListLoudnessOfPayload :many
--- What was measured of a file's bytes by the recipe named: each track's sounds, or why they could not
--- be measured. A measurement of another recipe is none of this one's (D536 section 3).
-SELECT payload_hash, stream_index, measured_mix, integrated_lufs, range_lu, true_peak_dbtp, failure, measured_at
+-- What was measured of a file's bytes, by every recipe kept: each track's sounds, or why they could
+-- not be measured, each with its recipe. Which one levels a sound is the caller's: the newest at or
+-- below the version wanted of its track (loudness.Levelling, D649 section 8).
+SELECT payload_hash, stream_index, measured_mix, recipe, integrated_lufs, range_lu, true_peak_dbtp, failure,
+  measured_at
 FROM loudness
-WHERE payload_hash = sqlc.arg(payload_hash) AND recipe = sqlc.arg(recipe)
-ORDER BY stream_index, measured_mix;
+WHERE payload_hash = sqlc.arg(payload_hash)
+ORDER BY stream_index, measured_mix, recipe;
+
+-- name: GetProbeOfPayload :one
+-- The kept probe of a file of the bytes with payload_hash, whose facts say the version of a recipe
+-- wanted of each of its tracks (D649 section 2); files of the same bytes have the same facts.
+SELECT file_probe.probe_json
+FROM file
+CROSS JOIN file_probe ON file_probe.file_id = file.id
+WHERE file.payload_hash = sqlc.arg(payload_hash)
+LIMIT 1;
 
 -- name: UpsertLoudness :exec
 -- A measurement, keyed by the recipe it was made with (D536 section 3); a failure names the version it

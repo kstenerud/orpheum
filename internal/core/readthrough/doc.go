@@ -80,9 +80,12 @@
 //     fraction (D324 §6); the exchanges keep it, as for every kind, and this package derives none.
 //     TestFractionReadAt_IsARunningReadsPositionOverItsFilmsLength (nodeproto).
 //
-//   - A measurement is kept and read by nodeproto.LoudnessRecipe, in the loudness table's key: bytes
-//     another recipe alone measured lack their loudness, and the sweep reads them through again, once
-//     (D536 §3). TestLoudnessRecipe_AMeasurementOfAnotherRecipeIsNoneAndTheFileIsReadAgain.
+//   - A measurement is kept by the version of the loudness recipe wanted of its track, in the
+//     loudness table's key: bytes whose levelling measurement of a track is older than the version
+//     wanted of it, or that only a newer recipe's measured, are read through again, once (D536 §3,
+//     D649 §2), and the older is kept beside the new. A raise concerning some tracks' facts reads
+//     again only their files. TestLoudnessRecipe_AMeasurementOfAnotherRecipeIsNoneAndTheFileIsReadAgain,
+//     TestLoudnessRecipe_ARaiseMeasuresAgainOnlyTheFilesItConcerns.
 //
 // # Read before changing
 //

@@ -8,8 +8,10 @@ SELECT CAST(COALESCE(MAX(id), 0) AS INTEGER) AS last_id FROM file;
 
 -- name: ListFilesToReadThrough :many
 -- The live videos, among the ids after after_id and up to through_id, whose bytes have no loudness
--- by loudness_recipe though they have sound (one of another recipe is none, D536 section 3), or no
--- timeline though they have a picture, with where each is. A sweep reads the files a range of ids at a time, by the primary key, so no one query reads them all.
+-- by loudness_recipe, the newest, though they have sound, or no timeline though they have a picture,
+-- with where each is. A file measured by an older recipe is listed with its probe for the caller to
+-- say whether the version wanted of its tracks was measured (D649 section 2); is_timeline_owed says
+-- whether it is listed for its timeline besides. A sweep reads the files a range of ids at a time, by the primary key, so no one query reads them all.
 -- Whether a file is under a root or disk that is unavailable is the library's one rule
 -- (library.Unavailability), which the sweep asks of each. A picture is a video stream that is not
 -- a cover (stream.is_attached_picture, migration 0097). A timeline is looked for
@@ -19,9 +21,15 @@ SELECT CAST(COALESCE(MAX(id), 0) AS INTEGER) AS last_id FROM file;
 -- one with none is read from its index first, the sweep's fast tier (D269 section 5). A file no
 -- library covers, its folder retired or its library deleted, is read by no sweep: it waits to be
 -- covered again or reaped (D363 section 10).
-SELECT f.id, own.node_id, own.reported_path_raw,
+SELECT f.id, own.node_id, own.reported_path_raw, f.payload_hash,
   CAST((SELECT 1 FROM video_timeline v WHERE v.payload_hash = f.payload_hash LIMIT 1) IS NOT NULL AS INTEGER)
-    AS has_timeline
+    AS has_timeline,
+  CAST(((SELECT 1 FROM stream s WHERE s.video_file = f.id AND s.kind = 'video' AND s.is_attached_picture = 0
+      LIMIT 1) IS NOT NULL
+    AND (SELECT 1 FROM video_timeline v WHERE v.payload_hash = f.payload_hash
+      AND (v.bytes_in_each_second_json <> '[]' OR v.failure IS NOT NULL OR v.read_failure IS NOT NULL)
+      LIMIT 1) IS NULL) AS INTEGER) AS is_timeline_owed,
+  CAST(COALESCE((SELECT kept.probe_json FROM file_probe kept WHERE kept.file_id = f.id), '') AS TEXT) AS probe_json
 FROM file f
 CROSS JOIN file_place ON file_place.file_id = f.id
 CROSS JOIN place AS own ON own.id = file_place.place_id

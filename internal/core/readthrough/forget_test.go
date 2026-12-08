@@ -60,8 +60,7 @@ func TestForget_ThrowsOutOneTracksLoudnessAndOnePicturesTimeline(t *testing.T) {
 	if !forget(ForgetLoudness, 1) || !forget(ForgetTimeline, 0) {
 		t.Fatal("a kept measurement or timeline was not thrown out")
 	}
-	measured, err := database.Read().ListLoudnessOfPayload(ctx,
-		sqlcgen.ListLoudnessOfPayloadParams{PayloadHash: hash, Recipe: 1})
+	measured, err := database.Read().ListLoudnessOfPayload(ctx, hash)
 	if err != nil || len(measured) != 1 || measured[0].StreamIndex != 2 {
 		t.Errorf("the measurements left = %+v, %v; want the other track's alone", measured, err)
 	}

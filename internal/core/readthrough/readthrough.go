@@ -19,10 +19,12 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/decide"
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/library"
+	"github.com/kstenerud/orpheum/internal/core/loudness"
 	"github.com/kstenerud/orpheum/internal/core/nodes"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/internal/raises"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
@@ -82,6 +84,9 @@ type Service struct {
 	// noIndex are the pictures whose files a read from the index found none in, by payload hash and
 	// stream index, in memory: a restart asks the node again, which answers at once (D269 §2).
 	noIndex noIndexes
+	// raises say the version of the loudness recipe wanted of each track: the shipped raises unless a
+	// test's (D649 §2).
+	raises raises.Set
 }
 
 // noIndexes are the pictures whose files have no index of their keyframes.
@@ -143,12 +148,19 @@ func (service *Service) filesToReadThrough(ctx context.Context) ([]sweptFile, er
 	var files []sweptFile
 	for after := int64(0); after < lastFileID; after += fileIDsPerSweepRead {
 		rows, listErr := queries.ListFilesToReadThrough(ctx, sqlcgen.ListFilesToReadThroughParams{
-			AfterID: after, ThroughID: after + fileIDsPerSweepRead, LoudnessRecipe: nodeproto.LoudnessRecipe,
+			AfterID: after, ThroughID: after + fileIDsPerSweepRead,
+			LoudnessRecipe: int64(service.raises.Newest(raises.LoudnessRecipe)),
 		})
 		if listErr != nil {
 			return nil, fmt.Errorf("list files to read through: %w", listErr)
 		}
 		for _, row := range rows {
+			if isOwed, owedErr := service.isListedOwed(ctx, queries, row); owedErr != nil || !isOwed {
+				if owedErr != nil {
+					return nil, owedErr
+				}
+				continue
+			}
 			_, isUnavailable, underErr := unavailability.Under(ctx, row.NodeID, row.ReportedPathRaw)
 			if underErr != nil {
 				return nil, underErr
@@ -160,6 +172,26 @@ func (service *Service) filesToReadThrough(ctx context.Context) ([]sweptFile, er
 		}
 	}
 	return files, nil
+}
+
+// isListedOwed is whether a file ListFilesToReadThrough lists is owed its read: for its timeline, or
+// for its loudness, which an older recipe's measurement owes only where the raises want a newer one
+// of one of its tracks (loudness.IsOwed, D649 §2). One whose probe cannot be read is owed.
+func (service *Service) isListedOwed(
+	ctx context.Context, queries *sqlcgen.Queries, row sqlcgen.ListFilesToReadThroughRow,
+) (bool, error) {
+	if row.IsTimelineOwed != 0 {
+		return true, nil
+	}
+	probe, err := library.DecodeProbe(row.ProbeJSON)
+	if err != nil {
+		return true, nil //nolint:nilerr // a probe that cannot be read leaves the file owed, as before
+	}
+	kept, err := queries.ListLoudnessOfPayload(ctx, row.PayloadHash)
+	if err != nil {
+		return false, fmt.Errorf("read the loudness of file %d: %w", row.ID, err)
+	}
+	return loudness.IsOwed(kept, loudness.WantedOf(service.raises, probe)), nil
 }
 
 // readThroughArgs are a read-through job's arguments: IsFromIndexOnly asks for its picture's
@@ -436,19 +468,18 @@ func (service *Service) locate(
 }
 
 // whatIsLacking is the read-through a file's bytes need, without its video: the loudness of every
-// audio track when none is kept by this recipe (D536 §3), and the timeline of its main picture when
-// that has none, or has only what its file's index said.
+// audio track when the bytes owe a measurement at the version wanted of a track (loudness.IsOwed,
+// D536 §3, D649 §2), and the timeline of its main picture when that has none, or has only what its
+// file's index said.
 func (service *Service) whatIsLacking(
 	ctx context.Context, file sqlcgen.GetPlayableFileRow, probe nodeproto.Probe,
 ) (nodeproto.ReadThrough, error) {
 	command := nodeproto.ReadThrough{DurationMs: probe.Format.DurationMs}
-	loudnessRows, err := service.database.Read().ListLoudnessOfPayload(ctx, sqlcgen.ListLoudnessOfPayloadParams{
-		PayloadHash: file.PayloadHash, Recipe: nodeproto.LoudnessRecipe,
-	})
+	loudnessRows, err := service.database.Read().ListLoudnessOfPayload(ctx, file.PayloadHash)
 	if err != nil {
 		return command, fmt.Errorf("read the loudness of file %d: %w", file.ID, err)
 	}
-	if len(loudnessRows) == 0 {
+	if loudness.IsOwed(loudnessRows, loudness.WantedOf(service.raises, probe)) {
 		for _, stream := range decide.AudioStreams(probe) {
 			command.LoudnessTracks = append(command.LoudnessTracks, nodeproto.LoudnessTrack{
 				StreamIndex: stream.StreamIndex, ChannelCount: stream.Audio.ChannelCount,
@@ -609,10 +640,13 @@ func (service *Service) keep(
 	ctx context.Context, payloadHash []byte, command nodeproto.ReadThrough, answer nodeproto.ReadThroughResult,
 ) error {
 	now := service.clock.Now().UnixMilli()
-	loudnessRows := loudnessRows(payloadHash, command.LoudnessTracks, answer, service.version, now)
+	wanted, err := loudness.WantedOfPayload(ctx, service.database.Read(), service.raises, payloadHash)
+	if err != nil {
+		return err
+	}
+	loudnessRows := loudnessRows(payloadHash, command.LoudnessTracks, answer, service.version, now, wanted)
 	var timeline *sqlcgen.UpsertVideoTimelineParams
 	if command.VideoTimeline != nil {
-		var err error
 		timeline, err = timelineRow(payloadHash, command.VideoTimeline.VideoStreamIndex, answer, service.version, now)
 		if err != nil {
 			return err
@@ -621,10 +655,10 @@ func (service *Service) keep(
 	if len(loudnessRows) == 0 && timeline == nil {
 		return nil
 	}
-	err := service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
+	err = service.database.Write(ctx, func(queries *sqlcgen.Queries) error {
 		for _, each := range loudnessRows {
-			if err := queries.UpsertLoudness(ctx, each); err != nil {
-				return err
+			if upsertErr := queries.UpsertLoudness(ctx, each); upsertErr != nil {
+				return upsertErr
 			}
 		}
 		if timeline != nil {
@@ -639,25 +673,28 @@ func (service *Service) keep(
 }
 
 // loudnessRows are each measured track's sounds, or FFmpeg's word for each asked track as stereo, each
-// keyed by the recipe that measured it (D536 §3).
+// keyed by the recipe that measured it (D536 §3): the version wanted of the track (D649 §2), which the
+// node, making every recipe at its newest, makes alike of a track no raise since concerns.
 func loudnessRows(
 	payloadHash []byte, tracks []nodeproto.LoudnessTrack, answer nodeproto.ReadThroughResult, version string,
-	now int64,
+	now int64, wanted loudness.Wanted,
 ) []sqlcgen.UpsertLoudnessParams {
 	var rows []sqlcgen.UpsertLoudnessParams
 	if answer.Failure != "" {
 		for _, track := range tracks {
 			rows = append(rows, sqlcgen.UpsertLoudnessParams{
 				PayloadHash: payloadHash, StreamIndex: int64(track.StreamIndex), MeasuredMix: decide.MixStereo,
-				Recipe: nodeproto.LoudnessRecipe, Failure: &answer.Failure, FailedOnVersion: &version, MeasuredAt: now,
+				Recipe: int64(wanted.Of(int64(track.StreamIndex))), Failure: &answer.Failure, FailedOnVersion: &version,
+				MeasuredAt: now,
 			})
 		}
 	}
 	for _, track := range answer.Loudness {
-		rows = append(rows, loudnessRow(payloadHash, track.StreamIndex, decide.MixStereo, track.Stereo, now))
+		recipe := int64(wanted.Of(int64(track.StreamIndex)))
+		rows = append(rows, loudnessRow(payloadHash, track.StreamIndex, decide.MixStereo, track.Stereo, now, recipe))
 		if track.Multichannel != nil {
 			rows = append(rows,
-				loudnessRow(payloadHash, track.StreamIndex, decide.MixMultichannel, *track.Multichannel, now))
+				loudnessRow(payloadHash, track.StreamIndex, decide.MixMultichannel, *track.Multichannel, now, recipe))
 		}
 	}
 	return rows
@@ -665,10 +702,10 @@ func loudnessRows(
 
 // loudnessRow is one measured sound as persistent.db keeps it.
 func loudnessRow(
-	payloadHash []byte, streamIndex int, mix string, measured nodeproto.Measurement, now int64,
+	payloadHash []byte, streamIndex int, mix string, measured nodeproto.Measurement, now, recipe int64,
 ) sqlcgen.UpsertLoudnessParams {
 	return sqlcgen.UpsertLoudnessParams{
-		PayloadHash: payloadHash, StreamIndex: int64(streamIndex), MeasuredMix: mix, Recipe: nodeproto.LoudnessRecipe,
+		PayloadHash: payloadHash, StreamIndex: int64(streamIndex), MeasuredMix: mix, Recipe: recipe,
 		IntegratedLUFS: &measured.IntegratedLUFS, RangeLU: &measured.RangeLU, TruePeakDBTP: measured.TruePeakDBTP,
 		MeasuredAt: now,
 	}

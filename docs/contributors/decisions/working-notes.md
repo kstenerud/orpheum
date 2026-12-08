@@ -31129,7 +31129,7 @@ they are, and the picture's timeline the node reads beside the loudness (D247 §
 **Proven by:**
 - 1: `TestStoreKey_EachStreamsStoreIsNamedByItsRecipeItsFirstVersionAsBefore` (internal/core/chunks), `TestTake_AFrameStillTakenByAnEarlierRecipeIsTakenAgain` (internal/core/artwork), `TestProtocolVersion_IsRaisedWithAnyChangeToTheWire` (internal/nodeproto)
 - 2: `TestChunkRecipes_AreRaisedWithAnyChangeToTheirArguments` (internal/node/chunks), `TestFrameStillRecipe_IsRaisedWithAnyChangeToItsArguments` (internal/node/artwork), `TestLoudnessRecipe_IsRaisedWithAnyChangeToItsArguments` (internal/node/readthrough)
-- 3: `TestLoudnessRecipe_AMeasurementOfAnotherRecipeIsNoneAndTheFileIsReadAgain` (internal/core/readthrough), `TestLevels_AMeasurementOfAnotherRecipeLevelsNothing` (internal/core/loudness), `TestMigrate_AMeasurementMadeBeforeTheLoudnessKeyHeldItsRecipeIsRecipeOne` (internal/store)
+- 3: `TestLoudnessRecipe_AMeasurementOfAnotherRecipeIsNoneAndTheFileIsReadAgain` (internal/core/readthrough), `TestLevels_AMeasurementOfANewerRecipeLevelsNothing` (internal/core/loudness; an older recipe's now levels until the new is made, D649 §8: `TestLevels_AMeasurementOfAnOlderRecipeLevelsUntilTheNewIsMade`), `TestMigrate_AMeasurementMadeBeforeTheLoudnessKeyHeldItsRecipeIsRecipeOne` (internal/store)
 - 4: `TestStoreKey_EachStreamsStoreIsNamedByItsRecipeItsFirstVersionAsBefore` (internal/core/chunks), `TestTake_AFrameStillTakenByAnEarlierRecipeIsTakenAgain` (internal/core/artwork)
 - 5: `TestTake_AFrameStillTakenByAnEarlierRecipeIsTakenAgain` (internal/core/artwork), `TestEvict_RemovesChunkStoresByTheirPlayersTierFirst` (internal/node/prepared)
 

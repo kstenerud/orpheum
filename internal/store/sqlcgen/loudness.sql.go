@@ -45,23 +45,37 @@ func (q *Queries) ForgetLoudnessFailuresOfFiles(ctx context.Context, fileIdsJson
 	return result.RowsAffected()
 }
 
-const listLoudnessOfPayload = `-- name: ListLoudnessOfPayload :many
-
-SELECT payload_hash, stream_index, measured_mix, integrated_lufs, range_lu, true_peak_dbtp, failure, measured_at
-FROM loudness
-WHERE payload_hash = ?1 AND recipe = ?2
-ORDER BY stream_index, measured_mix
+const getProbeOfPayload = `-- name: GetProbeOfPayload :one
+SELECT file_probe.probe_json
+FROM file
+CROSS JOIN file_probe ON file_probe.file_id = file.id
+WHERE file.payload_hash = ?1
+LIMIT 1
 `
 
-type ListLoudnessOfPayloadParams struct {
-	PayloadHash []byte
-	Recipe      int64
+// The kept probe of a file of the bytes with payload_hash, whose facts say the version of a recipe
+// wanted of each of its tracks (D649 section 2); files of the same bytes have the same facts.
+func (q *Queries) GetProbeOfPayload(ctx context.Context, payloadHash []byte) (string, error) {
+	row := q.db.QueryRowContext(ctx, getProbeOfPayload, payloadHash)
+	var probe_json string
+	err := row.Scan(&probe_json)
+	return probe_json, err
 }
+
+const listLoudnessOfPayload = `-- name: ListLoudnessOfPayload :many
+
+SELECT payload_hash, stream_index, measured_mix, recipe, integrated_lufs, range_lu, true_peak_dbtp, failure,
+  measured_at
+FROM loudness
+WHERE payload_hash = ?1
+ORDER BY stream_index, measured_mix, recipe
+`
 
 type ListLoudnessOfPayloadRow struct {
 	PayloadHash    []byte
 	StreamIndex    int64
 	MeasuredMix    string
+	Recipe         int64
 	IntegratedLUFS *float64
 	RangeLU        *float64
 	TruePeakDBTP   *float64
@@ -71,10 +85,11 @@ type ListLoudnessOfPayloadRow struct {
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Each audio track's loudness, as the node measured it (D226 sections 1 and 2).
-// What was measured of a file's bytes by the recipe named: each track's sounds, or why they could not
-// be measured. A measurement of another recipe is none of this one's (D536 section 3).
-func (q *Queries) ListLoudnessOfPayload(ctx context.Context, arg ListLoudnessOfPayloadParams) ([]ListLoudnessOfPayloadRow, error) {
-	rows, err := q.db.QueryContext(ctx, listLoudnessOfPayload, arg.PayloadHash, arg.Recipe)
+// What was measured of a file's bytes, by every recipe kept: each track's sounds, or why they could
+// not be measured, each with its recipe. Which one levels a sound is the caller's: the newest at or
+// below the version wanted of its track (loudness.Levelling, D649 section 8).
+func (q *Queries) ListLoudnessOfPayload(ctx context.Context, payloadHash []byte) ([]ListLoudnessOfPayloadRow, error) {
+	rows, err := q.db.QueryContext(ctx, listLoudnessOfPayload, payloadHash)
 	if err != nil {
 		return nil, err
 	}
@@ -86,6 +101,7 @@ func (q *Queries) ListLoudnessOfPayload(ctx context.Context, arg ListLoudnessOfP
 			&i.PayloadHash,
 			&i.StreamIndex,
 			&i.MeasuredMix,
+			&i.Recipe,
 			&i.IntegratedLUFS,
 			&i.RangeLU,
 			&i.TruePeakDBTP,
