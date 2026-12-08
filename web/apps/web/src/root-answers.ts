@@ -6,6 +6,8 @@
  * (…/mount-gone), or the folder itself is, and is retired (…/retire).
  */
 
+import type { Api } from "@orpheum/sdk";
+
 import { idempotent } from "./idempotent.ts";
 import { throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.tsx";
@@ -28,16 +30,23 @@ interface RootAnswerSent {
 /** Sends an answer with the click's idempotency key; fails with why it was refused. */
 export type SendRootAnswer = (answer: RootAnswerSent, idempotencyKey: string) => Promise<void>;
 
+/** Sends answer through api with the click's idempotency key; fails with why it was refused. */
+export async function sendRootAnswer(
+  api: Api,
+  { libraryId, request }: RootAnswerSent,
+  idempotencyKey: string,
+): Promise<void> {
+  throwIfRefused(
+    await api.POST(request.endpoint, {
+      params: { path: { id: libraryId } },
+      body: request.body,
+      ...idempotent(idempotencyKey),
+    }),
+  );
+}
+
 /** Sending an admin's answer about a library's folder. */
 export function useRootAnswerSending(): SendRootAnswer {
   const { api } = useServices();
-  return async ({ libraryId, request }, idempotencyKey) => {
-    throwIfRefused(
-      await api.POST(request.endpoint, {
-        params: { path: { id: libraryId } },
-        body: request.body,
-        ...idempotent(idempotencyKey),
-      }),
-    );
-  };
+  return (answer, idempotencyKey) => sendRootAnswer(api, answer, idempotencyKey);
 }

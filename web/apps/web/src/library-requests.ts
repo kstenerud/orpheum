@@ -14,7 +14,7 @@ import { useMemo } from "react";
 import { idempotent } from "./idempotent.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import type { Place } from "./repoint-root.tsx";
-import type { RootAnswerRequest } from "./root-answers.ts";
+import { type RootAnswerRequest, sendRootAnswer } from "./root-answers.ts";
 import { discardQuery } from "./rescan-action.tsx";
 import { useServices } from "./services.tsx";
 
@@ -67,15 +67,8 @@ function libraryRequests(api: Api, libraryId: number): LibraryRequests {
           ...idempotent(idempotencyKey),
         }),
       ).isStarted,
-    answerAboutRoot: async (request, idempotencyKey) => {
-      throwIfRefused(
-        await api.POST(request.endpoint, {
-          params: path,
-          body: request.body,
-          ...idempotent(idempotencyKey),
-        }),
-      );
-    },
+    answerAboutRoot: (request, idempotencyKey) =>
+      sendRootAnswer(api, { libraryId, request }, idempotencyKey),
     repoint: async ({ root, to }, idempotencyKey) =>
       dataOrThrow(
         await api.POST("/repoints", {
