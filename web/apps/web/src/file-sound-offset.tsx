@@ -12,7 +12,7 @@ import { useIsGuest } from "./guest-page.ts";
 import { latestWrite, useSendsWhatWaitsAsItCloses } from "./latest-write.ts";
 import { KeptOpen } from "./over-video-menu.tsx";
 import { ListOption } from "./list-box.tsx";
-import type { SuggestedSoundOffset } from "./problem-report.tsx";
+import type { SuggestedSoundOffset } from "./reported-playback.ts";
 import {
   setFileSoundOffsetInThisTab,
   soundOffsetKeptAfterMs,

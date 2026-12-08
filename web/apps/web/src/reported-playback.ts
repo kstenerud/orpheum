@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: MPL-2.0
+
+import type { components, PlaybackReport } from "@orpheum/sdk";
+
+// The player's state as a problem report carries it (D524 §2), read from the video as ⁝'s Report a
+// problem opens (problem-report.tsx draws the report).
+
+/** The player's state as a report from ⁝ carries it (D524 §2). */
+export type ReportedPlayback = components["schemas"]["ProblemReportPlaybackBody"];
+
+/** A file's sound offset a report suggests for every person (D537 §5). */
+export type SuggestedSoundOffset = components["schemas"]["ProblemReportSoundOffsetBody"];
+
+/**
+ * The player's state for a report from ⁝ (D524 §2): its file and its playback (by the number the
+ * core's log lines name it by, when the page holds it), where the film stands, how it plays (its own
+ * file as it is, or converted, at what rate over what link), and whether it plays, is paused or
+ * waits for data.
+ */
+export function playbackNow(
+  of: { readonly fileId: number; readonly playbackId?: number | undefined },
+  video: HTMLVideoElement | null,
+  playing: PlaybackReport | undefined,
+): ReportedPlayback {
+  return {
+    fileId: of.fileId,
+    ...(of.playbackId === undefined ? {} : { playbackId: of.playbackId }),
+    positionMs: video === null ? 0 : Math.max(0, Math.round(video.currentTime * 1000)),
+    quality: qualityOf(playing),
+    state: stateOf(video),
+  };
+}
+
+/** How the film plays, in the report's words: "converted, 4000 kb/s over 12000 kb/s". */
+export function qualityOf(playing: PlaybackReport | undefined): string {
+  if (playing === undefined) {
+    return "";
+  }
+  const rate = playing.qualityKbps === undefined ? "" : `, ${String(playing.qualityKbps)} kb/s`;
+  const link = playing.linkKbps === undefined ? "" : ` over ${String(playing.linkKbps)} kb/s`;
+  return `${playing.delivery}${rate}${link}`;
+}
+
+/** Whether the film plays, is paused, or waits for data it has not got (stalled). */
+function stateOf(video: HTMLVideoElement | null): string {
+  if (video === null) {
+    return "";
+  }
+  if (video.ended) {
+    return "ended";
+  }
+  if (video.paused) {
+    return "paused";
+  }
+  return video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA ? "stalled" : "playing";
+}

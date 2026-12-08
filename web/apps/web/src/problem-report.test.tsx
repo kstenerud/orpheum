@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "./app-shell.tsx";
 import { deviceFacts } from "./device-facts.ts";
-import { playbackNow } from "./problem-report.tsx";
+import { playbackNow } from "./reported-playback.ts";
 import {
   bodyField,
   buttonWithText,

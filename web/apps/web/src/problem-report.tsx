@@ -3,7 +3,7 @@
 import "./problem-report.css";
 
 import type { TFunction } from "i18next";
-import { recentFailures, type components, type PlaybackReport } from "@orpheum/sdk";
+import { recentFailures, type components } from "@orpheum/sdk";
 import { useId, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -13,6 +13,7 @@ import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { Field, useFormFields, type FormFields } from "./field.tsx";
 import { problemText } from "./problem.ts";
 import { useProblemReportSending } from "./problem-report-send.ts";
+import type { ReportedPlayback, SuggestedSoundOffset } from "./reported-playback.ts";
 import { routeHref } from "./router.ts";
 import { useServices } from "./services.ts";
 import { StatusNote } from "./status-note.tsx";
@@ -33,12 +34,6 @@ function pageFailures(): {
 function pageFailuresAndClock(): ReturnType<typeof pageFailures> & { deviceNowMs: number } {
   return { ...pageFailures(), deviceNowMs: Date.now() };
 }
-
-/** The player's state as a report from ⁝ carries it (D524 §2). */
-export type ReportedPlayback = components["schemas"]["ProblemReportPlaybackBody"];
-
-/** A file's sound offset a report suggests for every person (D537 §5). */
-export type SuggestedSoundOffset = components["schemas"]["ProblemReportSoundOffsetBody"];
 
 /** The longest a person's words may be, as the server takes them. */
 const wordsLimit = 2000;
@@ -182,48 +177,4 @@ function suggestionText(t: TFunction, soundOffsetMs: number): string {
   return soundOffsetMs > 0
     ? t("problemReport.suggestsLater", { ms: soundOffsetMs })
     : t("problemReport.suggestsEarlier", { ms: -soundOffsetMs });
-}
-
-/**
- * The player's state for a report from ⁝ (D524 §2): its file and its playback (by the number the
- * core's log lines name it by, when the page holds it), where the film stands, how it plays (its own
- * file as it is, or converted, at what rate over what link), and whether it plays, is paused or
- * waits for data.
- */
-export function playbackNow(
-  of: { readonly fileId: number; readonly playbackId?: number | undefined },
-  video: HTMLVideoElement | null,
-  playing: PlaybackReport | undefined,
-): ReportedPlayback {
-  return {
-    fileId: of.fileId,
-    ...(of.playbackId === undefined ? {} : { playbackId: of.playbackId }),
-    positionMs: video === null ? 0 : Math.max(0, Math.round(video.currentTime * 1000)),
-    quality: qualityOf(playing),
-    state: stateOf(video),
-  };
-}
-
-/** How the film plays, in the report's words: "converted, 4000 kb/s over 12000 kb/s". */
-export function qualityOf(playing: PlaybackReport | undefined): string {
-  if (playing === undefined) {
-    return "";
-  }
-  const rate = playing.qualityKbps === undefined ? "" : `, ${String(playing.qualityKbps)} kb/s`;
-  const link = playing.linkKbps === undefined ? "" : ` over ${String(playing.linkKbps)} kb/s`;
-  return `${playing.delivery}${rate}${link}`;
-}
-
-/** Whether the film plays, is paused, or waits for data it has not got (stalled). */
-function stateOf(video: HTMLVideoElement | null): string {
-  if (video === null) {
-    return "";
-  }
-  if (video.ended) {
-    return "ended";
-  }
-  if (video.paused) {
-    return "paused";
-  }
-  return video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA ? "stalled" : "playing";
 }

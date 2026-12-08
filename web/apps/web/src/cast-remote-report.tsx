@@ -5,7 +5,8 @@ import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ListOption } from "./list-box.tsx";
-import { ProblemReportDialog, qualityOf, type ReportedPlayback } from "./problem-report.tsx";
+import { ProblemReportDialog } from "./problem-report.tsx";
+import { qualityOf, type ReportedPlayback } from "./reported-playback.ts";
 import { monotonicMs } from "./use-together.ts";
 import type { RemoteReport } from "./playback-target.ts";
 

@@ -11,7 +11,7 @@ import { FileSoundOffsetEntries } from "./file-sound-offset.tsx";
 import { LevelLoudnessEntry } from "./levelling.tsx";
 import { ListEntry, ListNote } from "./list-box.tsx";
 import { ChoicesSubmenu, KeptOpen, SoundMenuOf } from "./over-video-menu.tsx";
-import type { SuggestedSoundOffset } from "./problem-report.tsx";
+import type { SuggestedSoundOffset } from "./reported-playback.ts";
 import { StatusNote } from "./status-note.tsx";
 import { BoostBox } from "./sound.tsx";
 import { SoundOffsetControl, type FileOffsetOf } from "./sound-delay.tsx";

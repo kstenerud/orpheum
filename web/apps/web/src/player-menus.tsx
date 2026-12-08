@@ -2,7 +2,6 @@
 
 import "./play-words.ts";
 
-import { seekTo } from "@orpheum/player";
 import type { PlaybackReport } from "@orpheum/sdk";
 import { createContext, use, useState, type Context, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,12 +20,9 @@ import type { PlayerSound } from "./playback-target.ts";
 import { muteClass } from "./player-controls.tsx";
 import { MutedIcon, SoundIcon } from "./player-icons.tsx";
 import type { OverlayControl } from "./player-overlay-state.ts";
-import {
-  playbackNow,
-  ProblemReportDialog,
-  type ReportedPlayback,
-  type SuggestedSoundOffset,
-} from "./problem-report.tsx";
+import { ProblemReportDialog } from "./problem-report.tsx";
+import type { ReportedPlayback, SuggestedSoundOffset } from "./reported-playback.ts";
+import { startOver, useReportOpeners } from "./player-menu-actions.ts";
 import type { FileSoundOffset } from "./sound-delay.tsx";
 import { SoundMenu, type SoundMenuTiming } from "./sound-menu.tsx";
 import { ChoicesSubmenu, KeptOpen, MoreMenuOf, SubtitlesMenuOf } from "./over-video-menu.tsx";
@@ -139,45 +135,6 @@ export function PlayerMenus(props: {
       />
     </>
   );
-}
-
-/**
- * Report a problem's openers: ⁝'s (open), and the Sound menu's Tell the admin (tellTheAdmin), which
- * suggests the file's sound offset (D537 §5); each takes the player's state as it is chosen, before
- * the person writes (D524 §2). None where the page plays no film of its own.
- */
-function useReportOpeners(
-  ways: PlayerMenusWays | undefined,
-  videoRef: RefObject<HTMLVideoElement | null>,
-  setOpen: (menu: OpenMenu) => void,
-): {
-  readonly reportProblem: {
-    readonly open: (() => void) | undefined;
-    readonly reported: ReportedPlayback | undefined;
-    readonly suggested: SuggestedSoundOffset | undefined;
-  };
-  readonly tellTheAdmin: ((suggested: SuggestedSoundOffset) => void) | undefined;
-} {
-  const [reported, setReported] = useState<ReportedPlayback | undefined>(undefined);
-  const [suggested, setSuggested] = useState<SuggestedSoundOffset | undefined>(undefined);
-  if (ways === undefined) {
-    return { reportProblem: { open: undefined, reported, suggested }, tellTheAdmin: undefined };
-  }
-  const opened = (soundOffset: SuggestedSoundOffset | undefined): void => {
-    setReported(playbackNow(ways, videoRef.current, ways.playback));
-    setSuggested(soundOffset);
-    setOpen("report");
-  };
-  return {
-    reportProblem: {
-      open: () => {
-        opened(undefined);
-      },
-      reported,
-      suggested,
-    },
-    tellTheAdmin: opened,
-  };
 }
 
 /** The dialog a menu opened, if one did: Find subtitles, For testers or Report a problem. */
@@ -505,12 +462,4 @@ function ForTestersDialog(props: { readonly onClose: () => void }): JSX.Element 
       <ForTestersShown />
     </ModalDialog>
   );
-}
-
-/** Plays the film from its start. */
-function startOver(videoRef: RefObject<HTMLVideoElement | null>): void {
-  const video = videoRef.current;
-  if (video !== null) {
-    seekTo(video, 0);
-  }
 }
