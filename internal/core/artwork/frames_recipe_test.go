@@ -10,7 +10,9 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/jobs"
 	"github.com/kstenerud/orpheum/internal/core/library"
+	"github.com/kstenerud/orpheum/internal/raises"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
+	"github.com/kstenerud/orpheum/internal/store/storetest"
 )
 
 // A frame still is named by the recipe it was taken by too: at the first, as a still was named
@@ -32,7 +34,7 @@ func TestTake_AFrameStillTakenByAnEarlierRecipeIsTakenAgain(t *testing.T) {
 	if planned := world.pass(t, Found{}); len(planned) != 0 {
 		t.Fatalf("planned %v at the first recipe; want nothing: the still taken before holds", planned)
 	}
-	world.bench.service.frameStillRecipe = 2
+	world.bench.service.raises = raisedStills(t)
 	if planned := world.pass(t, Found{}); !slices.Equal(planned, []int64{taken}) {
 		t.Fatalf("planned %v at a raised recipe; want %d's still taken again", planned, taken)
 	}
@@ -57,5 +59,65 @@ func TestTake_AFrameStillTakenByAnEarlierRecipeIsTakenAgain(t *testing.T) {
 	}
 	if planned := world.pass(t, Found{}); len(planned) != 0 {
 		t.Errorf("planned %v once the raised recipe's still was taken; want nothing", planned)
+	}
+}
+
+// raisedStills is the shipped raises with the frame still's recipe raised once more: for the files
+// whose facts match one of concerns, or for every file where none is given.
+func raisedStills(t *testing.T, concerns ...raises.Concern) raises.Set {
+	t.Helper()
+	set, err := raises.Set{}.Raised(raises.FrameStillRecipe, raises.Raise{
+		Version: raises.Newest(raises.FrameStillRecipe) + 1, Why: "a test's: stills are taken anew",
+		Concerns: concerns,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return set
+}
+
+// D649 §1, §2: a raise of the frame still's recipe concerning one kind of picture takes again only
+// the stills of the videos whose picture it concerns, named by the version raised to; the still taken
+// before serves until the new one is taken and retires it, and a start counts the videos owed.
+func TestTake_ARaiseTakesAgainOnlyTheStillsOfTheFilesItConcerns(t *testing.T) {
+	t.Parallel()
+	world, stillFile := newHandleWorld(t)
+	concerned, concernedFile := world.video(t, otherVideo)
+	other, otherFile := world.video(t, otherVideo)
+	storetest.ExecRaw(t, world.bench.database.Path(), fmt.Sprintf(
+		`UPDATE file_probe SET probe_json = json_set(probe_json, '$.streams[2].codec', 'hevc') WHERE file_id = %d`,
+		concernedFile))
+	*stillFile = concernedFile
+	for _, each := range []struct{ item, file int64 }{{concerned, concernedFile}, {other, otherFile}} {
+		ref := fmt.Sprintf("file:%d:5000:7", each.file)
+		world.store(t, each.item, sqlcgen.InsertArtworkParams{
+			Kind: library.ArtStill, Source: SourceFrame, SourceRef: &ref, SourceSha256: []byte{9},
+		})
+	}
+	world.bench.service.raises = raisedStills(t, raises.Concern{Facts: map[string][]string{"picture.codec": {"hevc"}}})
+	if owed, err := world.bench.service.CountFilesOwingAStill(t.Context()); err != nil || owed != 1 {
+		t.Errorf("CountFilesOwingAStill = %d, %v; want the HEVC video alone", owed, err)
+	}
+	if planned := world.pass(t, Found{}); !slices.Equal(planned, []int64{concerned}) {
+		t.Fatalf("planned %v after a raise for HEVC pictures; want the HEVC video's still alone, %d",
+			planned, concerned)
+	}
+	world.bench.itemID = concerned
+	before := world.bench.rows(t)
+	if len(before) != 1 || *before[0].SourceRef != fmt.Sprintf("file:%d:5000:7", concernedFile) {
+		t.Fatalf("before the still is taken again, held %+v; want the old still, serving", before)
+	}
+	request := (*world.queue)[0]
+	if err := world.bench.run(t, jobs.Job{
+		ID: concerned, Kind: request.Kind, Target: request.Target, ArgsJSON: request.ArgsJSON,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	raised := fmt.Sprintf("file:%d:5000:7;recipe=2", concernedFile)
+	if rows := world.bench.rows(t); len(rows) != 1 || *rows[0].SourceRef != raised || rows[0].SourceSha256 == nil {
+		t.Errorf("held %+v; want the still taken by the raised recipe alone, %s", rows, raised)
+	}
+	if planned := world.pass(t, Found{}); len(planned) != 0 {
+		t.Errorf("planned %v once the HEVC video's still was taken again; want nothing", planned)
 	}
 }

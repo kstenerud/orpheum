@@ -15,6 +15,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/ptr"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/internal/raises"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/sqlcgen"
 )
@@ -67,12 +68,9 @@ func (service *Service) planFrameStills(ctx context.Context, libraryID int64, fo
 func (service *Service) queueFrameStills(
 	ctx context.Context, libraryID int64, found Found, named []ItemImages,
 ) (int, error) {
-	candidates, err := service.parts.Database.Read().ListFrameStillCandidates(ctx,
-		sqlcgen.ListFrameStillCandidatesParams{
-			LibraryID: &libraryID, RecipeKey: library.RecipeKey(service.frameStillRecipe),
-		})
+	candidates, err := service.frameStillCandidates(ctx, libraryID)
 	if err != nil {
-		return 0, fmt.Errorf("list library %d's videos with no picture: %w", libraryID, err)
+		return 0, err
 	}
 	queued := 0
 	for _, candidate := range candidates {
@@ -87,7 +85,7 @@ func (service *Service) queueFrameStills(
 		if isToCome {
 			continue
 		}
-		added, err := service.queueFrameStill(ctx, candidate)
+		added, err := service.queueFrameStill(ctx, candidate.ListFrameStillCandidatesRow, candidate.recipe)
 		if err != nil {
 			return queued, err
 		}
@@ -102,7 +100,7 @@ func (service *Service) queueFrameStills(
 // come: owed and not yet asked for, or missing at its source and not yet looked at again (D213 §1).
 // One refused for good has been tried.
 func (service *Service) isPictureToCome(
-	ctx context.Context, candidate sqlcgen.ListFrameStillCandidatesRow, named []ItemImages,
+	ctx context.Context, candidate frameStillCandidate, named []ItemImages,
 ) (bool, error) {
 	kinds := pictureKindsOf(candidate.WorkKind)
 	var itsOwn []ItemImages
@@ -139,7 +137,7 @@ func (service *Service) isPictureToCome(
 // queueFrameStill queues the job that takes a candidate's still, after retiring a still of its video
 // refused before a scan saw the video again, which is owed once more (G9).
 func (service *Service) queueFrameStill(
-	ctx context.Context, candidate sqlcgen.ListFrameStillCandidatesRow,
+	ctx context.Context, candidate sqlcgen.ListFrameStillCandidatesRow, recipe int,
 ) (bool, error) {
 	if candidate.StaleRefusalID != 0 {
 		now := service.parts.Clock.Now().UnixMilli()
@@ -155,7 +153,7 @@ func (service *Service) queueFrameStill(
 	ref := frameStillRef(LocalImage{
 		FileID: candidate.FileID, SizeBytes: ptr.ValueOrZero(candidate.SizeBytes),
 		ModifiedAtMs: ptr.ValueOrZero(candidate.ModifiedAt),
-	}, service.frameStillRecipe)
+	}, recipe)
 	args, err := json.Marshal(artworkJobArgs{
 		ArtworkSource: SourceFrame, Refs: []Ref{{Kind: library.ArtStill, SourceRef: ref}},
 	})
@@ -170,6 +168,82 @@ func (service *Service) queueFrameStill(
 		return false, fmt.Errorf("queue item %d's frame still: %w", candidate.WorkID, err)
 	}
 	return added, nil
+}
+
+// frameStillCandidate is a video a frame still may stand in for, with the version of the recipe
+// wanted of its file, which its still is to be taken by.
+type frameStillCandidate struct {
+	sqlcgen.ListFrameStillCandidatesRow
+	recipe int
+}
+
+// frameStillCandidates are a library's videos a frame still may stand in for
+// (ListFrameStillCandidates) with no still taken at the version of the recipe the raises want of the
+// file (raises.Wanted, D649 §2): asked at each version, each file kept at the one wanted of it, so a
+// raise takes again only the stills of the files it concerns, and a still an earlier recipe took
+// serves until the new one retires it. A file whose probe cannot be read is wanted at the newest.
+func (service *Service) frameStillCandidates(ctx context.Context, libraryID int64) ([]frameStillCandidate, error) {
+	var candidates []frameStillCandidate
+	for _, version := range service.frameStillVersions() {
+		rows, err := service.parts.Database.Read().ListFrameStillCandidates(ctx,
+			sqlcgen.ListFrameStillCandidatesParams{LibraryID: &libraryID, RecipeKey: library.RecipeKey(version)})
+		if err != nil {
+			return nil, fmt.Errorf("list library %d's videos with no picture: %w", libraryID, err)
+		}
+		for _, row := range rows {
+			if service.frameStillWanted(row.ProbeJSON) == version {
+				candidates = append(candidates, frameStillCandidate{ListFrameStillCandidatesRow: row, recipe: version})
+			}
+		}
+	}
+	return candidates, nil
+}
+
+// frameStillVersions are the versions of the frame still's recipe a file may be wanted at: each
+// raise's.
+func (service *Service) frameStillVersions() []int {
+	var versions []int
+	for _, raise := range service.raises.Since(raises.FrameStillRecipe, 0) {
+		versions = append(versions, raise.Version)
+	}
+	return versions
+}
+
+// frameStillWanted is the version of the frame still's recipe the raises want of the file of a
+// kept probe: by its facts (raises.FactsOf); the newest where they cannot be read.
+func (service *Service) frameStillWanted(probeJSON string) int {
+	probe, err := library.DecodeProbe(probeJSON)
+	if err != nil {
+		return service.raises.Newest(raises.FrameStillRecipe)
+	}
+	facts, err := raises.FactsOf(probe)
+	if err != nil {
+		return service.raises.Newest(raises.FrameStillRecipe)
+	}
+	return service.raises.Wanted(raises.FrameStillRecipe, facts)
+}
+
+// CountFilesOwingAStill counts the videos, in every live library, whose frame still was taken
+// before but is owed at the version of the recipe wanted of their file (D649 §6): those a raise has
+// a still taken again of, or whose bytes changed since. Videos never given a still are not counted.
+func (service *Service) CountFilesOwingAStill(ctx context.Context) (int, error) {
+	libraries, err := service.parts.Database.Read().ListLiveLibraryIDs(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("list the libraries: %w", err)
+	}
+	owed := 0
+	for _, libraryID := range libraries {
+		candidates, err := service.frameStillCandidates(ctx, libraryID)
+		if err != nil {
+			return 0, err
+		}
+		for _, candidate := range candidates {
+			if candidate.HasEarlierStill == 1 {
+				owed++
+			}
+		}
+	}
+	return owed, nil
 }
 
 // frameStillRef names a frame still of a video in the artwork table and its job: the video's file as

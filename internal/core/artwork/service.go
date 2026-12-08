@@ -22,6 +22,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/platform/clock"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/internal/raises"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/pkg/strictjson"
 )
@@ -90,9 +91,9 @@ type Service struct {
 	exchanges *nodes.Exchanges
 	holdings  *holdings
 	beside    *besideTheMedia
-	// frameStillRecipe is the version of how the node takes a frame still, nodeproto.FrameStillRecipe,
-	// which names each still taken (frameStillRef, D536).
-	frameStillRecipe int
+	// raises are the versions of how the node takes a frame still wanted of each file, which name
+	// each still taken (frameStillRef, D536, D649 §2): the shipped raises unless a test's.
+	raises raises.Set
 }
 
 // NewService returns the service.
@@ -100,7 +101,6 @@ func NewService(parts Parts) *Service {
 	service := &Service{
 		parts: parts, exchanges: parts.Exchanges,
 		holdings: newHoldings(), beside: &besideTheMedia{kindsByItemByLibrary: map[int64]map[int64][]string{}},
-		frameStillRecipe: nodeproto.FrameStillRecipe,
 	}
 	if parts.Exchanges != nil {
 		parts.Exchanges.Record(nodeproto.CommandEncodeArtwork, service.recordArtwork)

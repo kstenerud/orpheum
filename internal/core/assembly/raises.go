@@ -49,6 +49,9 @@ func owedWork(services *Services) []raises.OwedWork {
 		{Kind: raises.RepeatsMeasurement, CountFiles: func(ctx context.Context) (int, error) {
 			return services.repeats.CountFilesOwingAMeasurement(ctx)
 		}},
+		{Kind: raises.FrameStillRecipe, CountFiles: func(ctx context.Context) (int, error) {
+			return services.artwork.CountFilesOwingAStill(ctx)
+		}},
 	}
 }
 

@@ -298,7 +298,15 @@ SELECT work.id AS work_id, work.kind AS work_kind,
       AND stale.source_ref = printf('file:%d:%d:%d', file.id, file.size_bytes, own.modified_at) || CAST(?1 AS TEXT)
       AND stale.source_sha256 IS NULL AND stale.is_missing_at_source = 0 AND stale.refused_at < own.last_seen_at
     LIMIT 1
-  ), 0) AS INTEGER) AS stale_refusal_id
+  ), 0) AS INTEGER) AS stale_refusal_id,
+  CAST(COALESCE((SELECT kept.probe_json FROM file_probe kept WHERE kept.file_id = file.id), '') AS TEXT)
+    AS probe_json,
+  CAST(COALESCE((
+    SELECT 1 FROM artwork taken
+    WHERE taken.item_id = work.id AND taken.source = 'frame' AND taken.removed_at IS NULL
+      AND taken.source_sha256 IS NOT NULL
+    LIMIT 1
+  ), 0) AS INTEGER) AS has_earlier_still
 FROM item
 JOIN library ON library.id = item.filing_library_id
 CROSS JOIN work ON work.id = item.id
@@ -360,13 +368,15 @@ type ListFrameStillCandidatesParams struct {
 }
 
 type ListFrameStillCandidatesRow struct {
-	WorkID         int64
-	WorkKind       string
-	SeriesID       int64
-	FileID         int64
-	SizeBytes      *int64
-	ModifiedAt     *int64
-	StaleRefusalID int64
+	WorkID          int64
+	WorkKind        string
+	SeriesID        int64
+	FileID          int64
+	SizeBytes       *int64
+	ModifiedAt      *int64
+	StaleRefusalID  int64
+	ProbeJSON       string
+	HasEarlierStill int64
 }
 
 // A library's films, episodes and other videos that show no picture of their kind, and whose every
@@ -378,8 +388,11 @@ type ListFrameStillCandidatesRow struct {
 // never matched. A frame still of the file's present bytes holds it: made, refused for having no
 // frame, or refused since a scan last saw the file; one refused before is owed again, its row named
 // for the caller to retire, as an image beside the media is (G9). A still is of the present bytes at
-// the present recipe, recipe_key (library.RecipeKey, D536): one an older recipe took holds nothing,
-// and the still taken again retires it. The images its sources name are the caller's to weigh.
+// the recipe_key asked (library.RecipeKey, D536): one an older recipe took holds nothing, and the
+// still taken again retires it, serving until then. The caller asks at each version of the recipe
+// and keeps the files that version is wanted of, read from the probe (probe_json, D649 section 2);
+// has_earlier_still is whether a still was taken of the video before, by an earlier recipe or of
+// other bytes. The images its sources name are the caller's to weigh.
 func (q *Queries) ListFrameStillCandidates(ctx context.Context, arg ListFrameStillCandidatesParams) ([]ListFrameStillCandidatesRow, error) {
 	rows, err := q.db.QueryContext(ctx, listFrameStillCandidates, arg.RecipeKey, arg.LibraryID)
 	if err != nil {
@@ -397,6 +410,8 @@ func (q *Queries) ListFrameStillCandidates(ctx context.Context, arg ListFrameSti
 			&i.SizeBytes,
 			&i.ModifiedAt,
 			&i.StaleRefusalID,
+			&i.ProbeJSON,
+			&i.HasEarlierStill,
 		); err != nil {
 			return nil, err
 		}

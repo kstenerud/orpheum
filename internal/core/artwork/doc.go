@@ -169,7 +169,11 @@
 //   - A frame still is named by its video's bytes and its recipe (frameStillRef,
 //     nodeproto.FrameStillRecipe), the first recipe adding nothing to the ref, so a still an earlier
 //     recipe took holds nothing at a raised one: the video's still is taken again, retiring the old
-//     (D536 §1, §5). TestTake_AFrameStillTakenByAnEarlierRecipeIsTakenAgain.
+//     (D536 §1, §5). The recipe is at the version the raises want of the video's file
+//     (raises.Wanted, frameStillCandidates), so a raise takes again only the stills of the files it
+//     concerns, and the old still serves until the new one is taken (D649 §1, §2).
+//     TestTake_AFrameStillTakenByAnEarlierRecipeIsTakenAgain,
+//     TestTake_ARaiseTakesAgainOnlyTheStillsOfTheFilesItConcerns.
 //
 //   - A file's frame stills are retired once the facts of its probe they were taken by changed, in the
 //     ingest's write that keeps the new probe (RetireFrameStills; library.DerivedDroppers), a
