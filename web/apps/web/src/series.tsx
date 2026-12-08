@@ -15,7 +15,8 @@ import { UpTrail, useLibraryContext } from "./up-trail.tsx";
 import { libraryCrumb } from "./upward.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { unavailableText } from "./problem.ts";
-import { readSeries, seriesKey } from "./item-detail.ts";
+import { seriesKey } from "./item-detail.ts";
+import { useSeriesRead } from "./series-read.ts";
 import { identifiedCorrectlyAction, identifiedIncorrectlyAction } from "./match-correction.tsx";
 import { rescanAction } from "./rescan-action.tsx";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
@@ -31,7 +32,7 @@ import { useServices } from "./services.tsx";
 import { Loaded } from "./title.tsx";
 import { GenreLinks, TitleHead } from "./title-head.tsx";
 import { rememberedInTheSession, useRemembered } from "./remembered.ts";
-import { useResource, type Resource } from "./use-resource.ts";
+import type { Resource } from "./use-resource.ts";
 import type { Page } from "./use-pages.ts";
 import { useEpisodesNotInOrder, useSeasonEpisodes } from "./season-episodes.ts";
 import { EndOfList } from "./end-of-list.tsx";
@@ -597,13 +598,11 @@ export function Series(props: {
   readonly id: number;
   readonly season?: number | undefined;
 }): JSX.Element {
-  const { api } = useServices();
   const season = useSeasonReturnedTo(props.id, props.season);
   // Its one read carries the shown season's first page, of the season the page returns to where it
   // names one, else the server's choice, the page's own (D477 §1).
-  const [loaded, reload] = useResource(
-    seriesKey(props.id),
-    async () => await readSeries(api, props.id, season),
+  const [loaded, reload] = useSeriesRead(
+    { seriesId: props.id, season },
     { poller: useBackgroundChangesPoller() },
   );
   const series = useRemembered(seriesKey(props.id), loaded, rememberedSeries);

@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { EntryPoster, type BrowseKind, type Entry } from "./browse.tsx";
 import { ContinueWatching, type HomeRows } from "./continue-watching.tsx";
-import { loadHome } from "./home-read.ts";
+import { useHomeRead } from "./home-read.ts";
 import { useRememberedRowsShown, type HomeRowKind } from "./home-rows-shown.ts";
 import { PosterClock } from "./icons.tsx";
 import { useLibrariesReached } from "./libraries-reached.ts";
@@ -15,9 +15,8 @@ import { Link } from "./link.tsx";
 import { useBackgroundChangesPoller } from "./polling.ts";
 import { PosterRow } from "./poster-row.tsx";
 import type { Route } from "./router.ts";
-import { useServices } from "./services.tsx";
 import { StatusNote } from "./status-note.tsx";
-import { useResource, type Resource } from "./use-resource.ts";
+import type { Resource } from "./use-resource.ts";
 import { IsAdminContext } from "./warning-sign.tsx";
 import { useWarmsPlay } from "./warm-play.ts";
 
@@ -31,8 +30,7 @@ import { useWarmsPlay } from "./warm-play.ts";
  */
 export function Home(): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const [home, readHomeAgain] = useResource("home", (signal) => loadHome(api, signal), {
+  const [home, readHomeAgain] = useHomeRead({
     poller: useBackgroundChangesPoller(),
   });
   const rowsShownBefore = useRememberedRowsShown(home);

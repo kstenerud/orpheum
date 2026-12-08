@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * Home's rows, as the server sends them in one answer (GET /home, D476, principles §30), and the
+ * Home's rows, as the server sends them in one answer (GET /home, D476, principles §30), read under
+ * one key (useHomeRead), and the
  * hide of a work from Continue Watching or Next Up and its undo (D188), as those rows' cards do it
  * (continue-watching.tsx), Home read again after either.
  */
@@ -13,13 +14,20 @@ import { idempotent } from "./idempotent.ts";
 import { dataOrThrow, throwIfRefused } from "./problem.ts";
 import { useServices } from "./services.tsx";
 import { useRequest } from "./use-request.ts";
+import { useResource, type Resource, type ResourceOptions } from "./use-resource.ts";
 
 /** Home's rows, as the server sends them, every one in one answer (D476, principles §30). */
 export type HomeRows = components["schemas"]["HomeOutputBody"];
 
 /** Reads Home's rows: Continue Watching, Next Up, the newest films and the newest series. */
-export async function loadHome(api: Api, signal?: AbortSignal): Promise<HomeRows> {
+async function loadHome(api: Api, signal?: AbortSignal): Promise<HomeRows> {
   return dataOrThrow(await api.GET("/home", { signal: signal ?? null }));
+}
+
+/** Home's rows, read under their key with options, and how to read them again. */
+export function useHomeRead(options?: ResourceOptions<HomeRows>): [Resource<HomeRows>, () => void] {
+  const { api } = useServices();
+  return useResource("home", (signal) => loadHome(api, signal), options);
 }
 
 /** Hides a work from Continue Watching or Next Up when isHidden, or brings it back (D188). */
