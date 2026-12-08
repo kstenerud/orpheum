@@ -360,6 +360,8 @@ audit's §5 for drift between the two apps.
 
 ## 8. Open questions for the owner
 
+Answered by the owner, 2026-12-08, each as recommended, and 4 with a yes: D647.
+
 1. Share behaviours and write each screen's markup twice, with a shared contract only for complex
    widgets (recommended; the audit's §4.1 agrees)? Or aim for screens written once, which needs
    react-native-web, React Strict DOM or our own element layer?

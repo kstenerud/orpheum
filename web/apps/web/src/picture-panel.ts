@@ -136,7 +136,7 @@ export function useSubtitlesShownToARemote(shown: ShownSubtitles, ways: Subtitle
         },
       },
     );
-  }, [panel, key, options, offsetMs]);
+  }, [panel, key, options, offsetMs, waysRef]);
   useEffect(
     () => () => {
       panel?.showSubtitles(undefined);
@@ -159,7 +159,7 @@ export function useOriginalOfferedToARemote(onChosen: () => void): void {
     return () => {
       panel?.offerOriginal(undefined);
     };
-  }, [panel]);
+  }, [panel, chosenRef]);
 }
 
 /**
@@ -181,5 +181,5 @@ export function useSubtitleFetchedByARemote(onFetched: (() => void) | undefined)
     return () => {
       panel?.readFetched(undefined);
     };
-  }, [panel, isHeard]);
+  }, [panel, isHeard, fetchedRef]);
 }

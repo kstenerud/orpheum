@@ -175,7 +175,7 @@ export function useOpensAtThePointer(open: () => void, touch?: TouchAnswers): vo
       document.removeEventListener("pointercancel", reader.cancelled);
       document.removeEventListener("click", reader.clicked);
     };
-  }, []);
+  }, [openRef, touchRef]);
 }
 
 /** What the page's pointer events say to the overlay (useOpensAtThePointer): its listeners. */

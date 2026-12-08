@@ -36159,3 +36159,48 @@ match candidates, the System page's hours and the nodes' measured speeds.
 `TestCacheParts_EveryTableIsInAPartAndNothingNamesAnotherPartsRowsUndeclared`,
 `TestParseCacheParts_RefusesAStatementInNoPartAndAHeaderMistyped` (store);
 `TestOpenCache_LogsThePartsItDiscarded` (cmd/orpheum); `scripts/tests/test_release_tag.py`.
+
+## D647 — A web component is a view; behaviours are hooks; the server's state is TanStack Query's
+
+**Date:** 2026-12-08. **Status:** the owner's decision (2026-12-08: "UI components should be views
+whose actions can trigger behaviors, but shouldn't be manipulating or reaching for things
+themselves."; the rules below agreed the same day, after expert opinion was read); the gate is
+built, the code is being moved to it.
+
+**Why.** 165 of the web client's component files held an effect, called the server, touched the
+page, wrote a ref, added a listener or started a timer. A component that reaches is hard to test
+without its world, drifts from its neighbours, and cannot be drawn by a React Native client. The
+proposal is
+[components-as-views-2026-12-08.md](../design/research/components-as-views-2026-12-08.md); what
+React's own guidance, React Native's and the writers of the shared-hook libraries say of it is
+[components-as-views-expert-opinion-2026-12-08.md](../design/research/components-as-views-expert-opinion-2026-12-08.md).
+
+1. **A view** (an app's `*.tsx`) draws from its props, its own state and named behaviour hooks, and
+   calls actions in its event handlers. It keeps state that is only its own (open or closed, typed
+   text). It holds no effect, timer or listener, touches no page or storage, calls no server and
+   imports no query library.
+2. **A view may call any named behaviour hook, at any depth.** One hook per screen handed down as
+   props is not required: the sources name it as the old container pattern's cost without its gain.
+3. **A view may make a ref and pass it** to an element or a hook; it never reads or writes
+   `.current`.
+4. **A behaviour** (a `*.ts` file, its hooks named `use…`) owns the server, storage, timers,
+   sockets, the player, the cast session and focus memory. It has no JSX, and is free of any one
+   platform unless named `.web.ts` or `.native.ts`. The rules of hooks are linted there as in a
+   component.
+5. **The server's state is read and written through `@tanstack/react-query`**, imported by
+   behaviour files alone. `use-resource.ts`, `use-request.ts` and `use-pages.ts` go as their callers
+   move.
+6. **The web client and a React Native client share behaviours, not markup.** Each screen's thin
+   markup is written once per platform; a complex widget (the timeline, a menu, a rail) shares its
+   state hook and a props type, with a `.web` and a `.native` drawing. Screens written once for
+   both (react-native-web, React Strict DOM, an element layer of our own) are not aimed for.
+7. **`eslint-plugin-react-you-might-not-need-an-effect` is not taken up** now; the views gate
+   leaves a component no effect to misuse. To be looked at again for behaviour hooks.
+
+**Held by** `make check`'s `web-views-check` (`scripts/check_views.py`,
+`web/eslint.views.config.js`): no component file may reach but those `scripts/views.allow` lists,
+each with the kinds of reach it had on 2026-12-08, and the list only shrinks. Today it finds
+effects, timers, listeners, the page's and storage's globals, writes to `.current`, the client's
+calls and the query library's import; reads of `.current` are not yet found. The hook rules in
+behaviour files are `web/eslint.config.js`'s, with five files excepted by name until they are
+rewritten or go.

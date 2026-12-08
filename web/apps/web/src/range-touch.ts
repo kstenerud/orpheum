@@ -59,5 +59,5 @@ export function useTouchAnywhere(
       input.removeEventListener("touchstart", follow);
       input.removeEventListener("touchmove", follow);
     };
-  }, [inputRef]);
+  }, [inputRef, touchedRef]);
 }

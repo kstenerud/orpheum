@@ -36,9 +36,10 @@ const alternativeLibraries = [
   ["superagent", "the generated SDK client in @orpheum/sdk (openapi-fetch)"],
   ["node-fetch", "the generated SDK client in @orpheum/sdk (openapi-fetch)"],
   ["cross-fetch", "the generated SDK client in @orpheum/sdk (openapi-fetch)"],
-  ["swr", "the app's useResource (apps/web/src/use-resource.ts)"],
-  ["react-query", "the app's useResource (apps/web/src/use-resource.ts)"],
-  ["@tanstack/react-query", "the app's useResource (apps/web/src/use-resource.ts)"],
+  // @tanstack/react-query is the one library for the server's state, imported by behaviour files
+  // (*.ts) alone: eslint.views.config.js refuses it in a component (the owner, 2026-12-08).
+  ["swr", "@tanstack/react-query, in a behaviour hook (a *.ts file)"],
+  ["react-query", "@tanstack/react-query, in a behaviour hook (a *.ts file)"],
   ["lodash", "the standard library (Array, Object, structuredClone)"],
   ["lodash-es", "the standard library (Array, Object, structuredClone)"],
   ["underscore", "the standard library (Array, Object, structuredClone)"],
@@ -327,13 +328,43 @@ export default tseslint.config(
   { ...eslintReact.configs["strict-type-checked"], files: ["apps/**/*.tsx"] },
   eslintReact.configs["disable-conflict-eslint-plugin-react-hooks"],
   {
-    files: ["apps/**/*.tsx"],
+    // The rules of hooks hold where a hook is written, which is a behaviour file (*.ts) as much as
+    // a component: the views rule moves the effects there (the owner, 2026-12-08).
+    files: ["apps/**/*.ts", "apps/**/*.tsx"],
     plugins: { "react-hooks": reactHooks },
     rules: {
       ...reactHooks.configs.flat.recommended.rules,
       "react-hooks/exhaustive-deps": "error",
       "react-hooks/incompatible-library": "error",
       "react-hooks/unsupported-syntax": "error",
+    },
+  },
+  {
+    // The behaviour files that broke the rules of hooks when the rules first read them (2026-12-08),
+    // each with the rules it broke. The list only shrinks: use-request, use-resource and use-pages
+    // go as the server's state moves to TanStack Query.
+    files: [
+      "apps/web/src/use-pages.ts",
+      "apps/web/src/use-request.ts",
+      "apps/web/src/use-resource.ts",
+    ],
+    rules: {
+      "react-hooks/exhaustive-deps": "off",
+      "react-hooks/immutability": "off",
+      "react-hooks/preserve-manual-memoization": "off",
+      "react-hooks/refs": "off",
+    },
+  },
+  { files: ["apps/web/src/seek-ahead.ts"], rules: { "react-hooks/refs": "off" } },
+  { files: ["apps/web/src/play-opened.ts"], rules: { "react-hooks/set-state-in-effect": "off" } },
+  {
+    // useVitest (test-service-worker.ts) is no hook: it hands the worker's tests their test library.
+    files: ["apps/web/src/sw.test.ts"],
+    rules: { "react-hooks/rules-of-hooks": "off" },
+  },
+  {
+    files: ["apps/**/*.tsx"],
+    rules: {
       "no-restricted-syntax": [
         "error",
         noDefaultExport,

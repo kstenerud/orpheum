@@ -143,7 +143,7 @@ export function useSoundPart(
       unhear();
       panel.hide(kind);
     };
-  }, [panel, kind]);
+  }, [panel, kind, chosenRef]);
 }
 
 /** A part's fields apart, as useSoundPart keeps them for its effect's dependencies. */
