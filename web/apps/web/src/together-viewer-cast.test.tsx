@@ -163,12 +163,12 @@ function shown(page: Element): HTMLElement[] {
 describe("a signed-in guest's Chromecast's dynamic range, from their remote (D598 §3, D602 §1)", () => {
   /**
    * A signed-in guest's page casting the group's film to their Chromecast (the core's device 2, a
-   * guest receiver), the Chromecast in the session as Gran's device 20, saying the range sound
-   * says, or none: what the page asked, and the session's server.
+   * guest receiver), the Chromecast in the session as Gran's device 20, saying the range said
+   * says, or none, and the picture said says, or none: what the page asked, and the session's server.
    */
   async function castingToTheChromecast(
     heard: Heard[],
-    soundRange: string | undefined,
+    said: { readonly soundRange?: string; readonly picture?: object },
     keeping: readonly [number, unknown] = [204, null],
   ): Promise<{
     readonly mounted: Mounted;
@@ -199,12 +199,18 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
     await click(buttonWithText(mounted.container, "Tap to continue"));
     await sockets.live.accept();
     await sockets.session.acceptEach();
+    const { soundRange, picture } = said;
     const sound = {
       isLevellingOn: false,
       audioTracks: [],
       ...(soundRange === undefined ? {} : { soundRange }),
     };
-    const chromecast = { id: 20, role: "video", playback: { delivery: "converted", sound } };
+    const playback = {
+      delivery: "converted",
+      sound,
+      ...(picture === undefined ? {} : { picture }),
+    };
+    const chromecast = { id: 20, role: "video", playback };
     await sockets.session.say({
       ...welcome,
       roster: [
@@ -231,7 +237,7 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
 
   it("offers the Chromecast's range on the cast's controls, keeps the range chosen for it, then sends it", async () => {
     const heard: Heard[] = [];
-    const { mounted, session } = await castingToTheChromecast(heard, "full");
+    const { mounted, session } = await castingToTheChromecast(heard, { soundRange: "full" });
     const page = mounted.container;
     await openedMenu(page, "Sound");
     await click(shown(page).find((each) => each.textContent === "Dynamic range: Full range›"));
@@ -255,7 +261,11 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
   it("sends no range it could not keep", async () => {
     const heard: Heard[] = [];
     const refused = [503, { title: "unavailable" }] as const;
-    const { mounted, session } = await castingToTheChromecast(heard, "full", refused);
+    const { mounted, session } = await castingToTheChromecast(
+      heard,
+      { soundRange: "full" },
+      refused,
+    );
     const page = mounted.container;
     await openedMenu(page, "Sound");
     await click(shown(page).find((each) => each.textContent === "Dynamic range: Full range›"));
@@ -267,10 +277,47 @@ describe("a signed-in guest's Chromecast's dynamic range, from their remote (D59
   });
 
   it("offers no Sound while the Chromecast says no range", async () => {
-    const { mounted } = await castingToTheChromecast([], undefined);
+    const { mounted } = await castingToTheChromecast([], {});
     const openers = [...mounted.container.querySelectorAll("[aria-haspopup]")];
     expect(
       openers.some((each) => each.getAttribute("aria-label")?.startsWith("Sound") === true),
+    ).toBe(false);
+    mounted.unmount();
+  });
+
+  it("offers the Chromecast's subtitles on the cast's controls, and sends the one chosen, keeping nothing (§4 B4)", async () => {
+    const heard: Heard[] = [];
+    const picture = {
+      subtitles: [
+        { key: "s4", label: "English" },
+        { key: "s5", label: "French" },
+      ],
+      canPlayOriginal: false,
+    };
+    const { mounted, session } = await castingToTheChromecast(heard, { picture });
+    const page = mounted.container;
+    await openedMenu(page, "Subtitles");
+    await click(shown(page).find((each) => each.textContent.startsWith("Subtitles")));
+    expect(shown(page).map((each) => each.textContent)).toEqual([
+      "‹Subtitles",
+      "Off",
+      "English",
+      "French",
+    ]);
+    await click(shown(page).find((each) => each.textContent === "French"));
+    await settleUntil(() => session.heard.some((each) => each["type"] === "picture"));
+    expect(session.heard.filter((each) => each["type"] === "picture")).toEqual([
+      { v: 3, type: "picture", picture: { kind: "subtitles", key: "s5" } },
+    ]);
+    expect(heard.filter((each) => each.methodAndPath.startsWith("PUT"))).toEqual([]);
+    mounted.unmount();
+  });
+
+  it("offers no Subtitles while the Chromecast says no picture", async () => {
+    const { mounted } = await castingToTheChromecast([], { soundRange: "full" });
+    const openers = [...mounted.container.querySelectorAll("[aria-haspopup]")];
+    expect(
+      openers.some((each) => each.getAttribute("aria-label")?.startsWith("Subtitles") === true),
     ).toBe(false);
     mounted.unmount();
   });

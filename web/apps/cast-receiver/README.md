@@ -146,7 +146,11 @@ answered is gone (D555 §12).
   `sound` message, asks for the group's film again at it from where the group is, the group told
   nothing. It says the range its film was made at, and nothing else of its sound, so the remote offers
   Dynamic range alone. It keeps nothing. `src/guest-part.test.ts`, `src/guest.test.ts`; on a device:
-  VQ456.
+  VQ456. Its subtitles are worked from the guest's remote as a person's cast's are
+  (playback-assembled-once.md §4 B4): the tracks the core offers with the group's film, said on its
+  state, and a choice the session relays carried out by the same picture panel
+  (`src/picture-panel.ts`), its text read by the membership. Each film starts with none shown, a
+  guest keeping no choice (D469 §4). `src/guest-part.test.ts`.
 - **Shows its log on screen only once a sender asks** (the owner, 2026-11-12): it keeps noting
   lines from its start (its video's events, the page's refusals, its memory each minute), the screen
   hidden, until a launch under a grant carries `showsLog: true` (its sender's person shows debug

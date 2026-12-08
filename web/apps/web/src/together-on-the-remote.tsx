@@ -4,6 +4,7 @@ import "./together-on-the-remote.css";
 import "./cast-words.ts";
 
 import type {
+  CarriesPictureChoices,
   CarriesSoundChoices,
   PlayerSoundRange,
   TogetherConnection,
@@ -13,8 +14,9 @@ import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { tabStorage } from "./browser-storage.ts";
+import { ReceiverSubtitles } from "./cast-remote-choices.tsx";
 import { keepRangeFor } from "./cast-remote-keep.ts";
-import { ownCasteeSoundRangeIn } from "./castee-target.ts";
+import { ownCasteePictureIn, ownCasteeSoundRangeIn } from "./castee-target.ts";
 import { useLive } from "./live.tsx";
 import { SoundMenuOf } from "./over-video-menu.tsx";
 import { problemText } from "./problem.ts";
@@ -53,6 +55,9 @@ export function TogetherOnTheRemote(): JSX.Element {
     </div>
   );
 }
+
+/** The guest's session as their cast's remote works it: the group's controls, and the device's sound and subtitles. */
+type GuestsRemote = TogetherConnection & CarriesSoundChoices & CarriesPictureChoices;
 
 /** Keeps a range chosen for the device a guest casts to, before the device hears it (D598 §3). */
 type KeepsRange = (range: PlayerSoundRange) => Promise<void>;
@@ -114,11 +119,11 @@ function trayKeepsRange(
  * A guest's stage while their device casts the group's film (together-viewer.tsx's ViewingArea): the
  * device it plays on, the cast's controls, Watch Together's among them, the phone the control centre
  * (D440 §5), and, where onStop is given, Stop casting: a guest by link's, whose cast is not the
- * tray's (D518).
+ * tray's (D518). Its 💬 and 🎧 are the device's subtitles and its dynamic range, each where it says them.
  */
 export function CastingStage(props: {
   readonly snapshot: TogetherSnapshot | undefined;
-  readonly connection: (TogetherConnection & CarriesSoundChoices) | undefined;
+  readonly connection: GuestsRemote | undefined;
   readonly castingTo: string;
   readonly keepRange: KeepsRange;
   readonly onStop?: (() => void) | undefined;
@@ -133,10 +138,29 @@ export function CastingStage(props: {
         </button>
       )}
       <SessionRemote snapshot={props.snapshot} connection={props.connection} durationMs={0} />
+      <CastingSubtitles snapshot={props.snapshot} connection={props.connection} />
       <CastingSound {...props} />
       <TogetherOnTheRemote />
     </section>
   );
+}
+
+/**
+ * 💬 Subtitles on a guest's cast's remote (playback-assembled-once.md §4 B4), the cast remote's own
+ * menu (ReceiverSubtitles): the tracks the device playing in the guest's part offers, the one it
+ * shows and their timing, shown where it says them. A choice goes through the session, which relays
+ * it to the guest's other devices, the device showing it; nothing is kept, as a guest keeps no
+ * choice (D469 §4), and no subtitles are found, a guest being refused the person's routes.
+ */
+function CastingSubtitles(props: {
+  readonly snapshot: TogetherSnapshot | undefined;
+  readonly connection: GuestsRemote | undefined;
+}): JSX.Element | null {
+  const picture = ownCasteePictureIn(props.snapshot);
+  if (picture === undefined || props.connection === undefined) {
+    return null;
+  }
+  return <ReceiverSubtitles picture={picture} connection={props.connection} onFind={undefined} />;
 }
 
 /**
@@ -149,7 +173,7 @@ export function CastingStage(props: {
  */
 function CastingSound(props: {
   readonly snapshot: TogetherSnapshot | undefined;
-  readonly connection: (TogetherConnection & CarriesSoundChoices) | undefined;
+  readonly connection: GuestsRemote | undefined;
   readonly keepRange: KeepsRange;
 }): JSX.Element | null {
   const { t } = useTranslation();

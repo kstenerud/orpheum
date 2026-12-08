@@ -215,7 +215,7 @@ function ReceiverMore(props: {
  * and Find subtitles where the remote knows the file, as the player's Subtitles menu is; nothing
  * where it offers no track and none can be found.
  */
-function ReceiverSubtitles(props: {
+export function ReceiverSubtitles(props: {
   readonly picture: PlaybackPicture;
   readonly connection: CarriesPictureChoices;
   readonly onFind: (() => void) | undefined;

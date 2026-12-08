@@ -2,6 +2,7 @@
 
 import {
   leaderOf,
+  type PlaybackPicture,
   type PlaybackReport,
   type PlayerSoundRange,
   type TogetherSnapshot,
@@ -92,14 +93,39 @@ export function casteePlaybackIn(
 export function ownCasteeSoundRangeIn(
   snapshot: TogetherSnapshot | undefined,
 ): PlayerSoundRange | undefined {
+  return ownCasteeSays(snapshot, (playback) => playback.sound?.soundRange);
+}
+
+/**
+ * The subtitles a Watch Together guest's castee offers and shows (playback-assembled-once.md §4 B4),
+ * as it says in the guest's session: a device of this remote's member, besides this one, saying its
+ * picture; undefined where none does, its remote then offering none.
+ */
+export function ownCasteePictureIn(
+  snapshot: TogetherSnapshot | undefined,
+): PlaybackPicture | undefined {
+  return ownCasteeSays(snapshot, (playback) => playback.picture);
+}
+
+/** What read finds in the playback of a device of this remote's member besides this one, the first that says it. */
+function ownCasteeSays<Said>(
+  snapshot: TogetherSnapshot | undefined,
+  read: (playback: PlaybackReport) => Said | undefined,
+): Said | undefined {
   if (snapshot === undefined) {
     return undefined;
   }
   const own = snapshot.roster.find((member) => member.id === snapshot.memberId);
-  const castee = own?.devices.find(
-    (each) => each.id !== snapshot.deviceId && each.playback?.sound?.soundRange !== undefined,
-  );
-  return castee?.playback?.sound?.soundRange;
+  for (const each of own?.devices ?? []) {
+    const said =
+      each.id === snapshot.deviceId || each.playback === undefined
+        ? undefined
+        : read(each.playback);
+    if (said !== undefined) {
+      return said;
+    }
+  }
+  return undefined;
 }
 
 /**

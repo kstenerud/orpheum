@@ -31,6 +31,17 @@ const welcome = {
   ],
 };
 
+/** The English subtitle track a film the core decides may offer: a stream of the file's. */
+const englishSubtitles = {
+  assUrl: "/api/v1/bytes/media/sub/t/4.ass",
+  vttUrl: "/api/v1/bytes/media/sub/t/4.vtt",
+  language: "en",
+  streamId: 4,
+  isDefault: false,
+  isForced: false,
+  isHearingImpaired: false,
+};
+
 /** The group at film fileId, as its session tells each follower. */
 function groupAt(fileId: number, seq: number): string {
   const group = { state: "playing", positionMs: 5000, rate: 1, fileId, event: "leaderPlays" };
@@ -41,13 +52,15 @@ function groupAt(fileId: number, seq: number): string {
  * A Chromecast in a guest's part: what it asked, noted and was told, and its session's socket. Its
  * core starts no film, unless it plays: then each ask is answered a film made at the range asked
  * for, or at full where none, each report answered that the core lost it where isLost, and the
- * player's start is a stand-in that counts what it started.
+ * player's start is a stand-in that counts what it started. Where hasSubtitles, the film offers an
+ * English track, whose text the Chromecast reads by its own way to the core, which read records.
  */
 function guestsPart(
   given: {
     readonly soundRange?: PlayerSoundRange;
     readonly isPlaying?: boolean;
     readonly isLost?: boolean;
+    readonly hasSubtitles?: boolean;
   } = {},
 ): {
   readonly part: GuestPart;
@@ -61,6 +74,7 @@ function guestsPart(
   readonly started: string[];
   readonly failPlayer: PlaybackFailed;
   readonly video: HTMLVideoElement;
+  readonly read: string[];
 } {
   const asked: string[] = [];
   const started: string[] = [];
@@ -68,6 +82,7 @@ function guestsPart(
   const welcomed: number[] = [];
   const ended: TogetherEndReason[] = [];
   const sent: string[] = [];
+  const read: string[] = [];
   const sockets: Parameters<OpenTogetherSocket>[0][] = [];
   let isClosed = false;
   let failPlayer: PlaybackFailed = () => undefined;
@@ -96,6 +111,7 @@ function guestsPart(
         delivery: "direct",
         preferences: { soundRange },
         playbackId: 31,
+        ...(given.hasSubtitles === true ? { subtitles: [englishSubtitles] } : {}),
       };
       return Response.json(decision);
     },
@@ -104,7 +120,12 @@ function guestsPart(
     api,
     credential: "the-guests-membership",
     reached: {
-      fetch: () => Promise.reject(new Error("no chunk is read in a test")),
+      fetch: (request) => {
+        read.push(`${request.url} ${request.headers.get("Authorization") ?? "signed out"}`);
+        return request.url.endsWith(".vtt")
+          ? Promise.resolve(new Response("WEBVTT\n\n00:00:05.000 --> 00:00:09.000\nHello\n"))
+          : Promise.reject(new Error("no chunk is read in a test"));
+      },
       openSocket: (listeners) => {
         sockets.push(listeners);
         return {
@@ -144,6 +165,7 @@ function guestsPart(
       failPlayer(failure, whatFailed);
     },
     video,
+    read,
   };
 }
 
@@ -203,7 +225,11 @@ describe("a guest's Chromecast plays at the dynamic range chosen from the guest'
 
   /** A guest's Chromecast welcomed, the group on film 7, and the film started. */
   async function playing(
-    given: { readonly soundRange?: PlayerSoundRange; readonly isLost?: boolean } = {},
+    given: {
+      readonly soundRange?: PlayerSoundRange;
+      readonly isLost?: boolean;
+      readonly hasSubtitles?: boolean;
+    } = {},
   ): Promise<ReturnType<typeof guestsPart>> {
     const guest = guestsPart({ ...given, isPlaying: true });
     guest.part.start();
@@ -333,6 +359,39 @@ describe("a guest's Chromecast plays at the dynamic range chosen from the guest'
     guest.socket()?.onMessage(groupAt(8, 3));
     await expect.poll(() => guest.started).toHaveLength(3);
     expect(guest.asked.at(-1)).toContain('"soundRange":"light"');
+  });
+});
+
+describe("a guest's Chromecast shows the subtitles chosen on the guest's remote (playback-assembled-once.md §4 B4)", () => {
+  it("offers the film's tracks, and shows the one chosen there, its text read by the membership", async () => {
+    const guest = guestsPart({ isPlaying: true, hasSubtitles: true });
+    guest.part.start();
+    guest.socket()?.onOpen();
+    guest.socket()?.onMessage(JSON.stringify(welcome));
+    guest.socket()?.onMessage(groupAt(7, 2));
+    await expect.poll(() => guest.started).toHaveLength(1);
+    // None shows until the guest chooses one: a guest keeps no choice (D469 §4).
+    expect(guest.video.querySelector("track")).toBeNull();
+    guest.socket()?.onMessage(
+      JSON.stringify({
+        v: 3,
+        type: "picture",
+        fromDeviceId: 8,
+        picture: { kind: "subtitles", key: "s4" },
+      }),
+    );
+    await expect.poll(() => guest.video.querySelector("track")).not.toBeNull();
+    expect(guest.read).toEqual([
+      "http://localhost:3000/api/v1/bytes/media/sub/t/4.vtt Bearer the-guests-membership",
+    ]);
+    // Said back on its state, for the guest's remote to show the tracks and the one showing.
+    const said = guest.sent.filter((text) => text.includes('"type":"state"')).at(-1) ?? "";
+    expect(said).toContain('"subtitleKey":"s4"');
+    expect(said).toContain('"key":"s4"');
+    // The group's next film takes it off: a film's subtitles are its own.
+    guest.socket()?.onMessage(groupAt(8, 3));
+    await expect.poll(() => guest.started).toHaveLength(2);
+    expect(guest.video.querySelector("track")).toBeNull();
   });
 });
 

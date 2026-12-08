@@ -16,17 +16,21 @@ import {
   followGroup,
   reportFailure,
   tellsNoFilmHere,
+  workedByTheRemote,
   type Api,
+  type CarriesPictureChoices,
   type PlaybackSound,
   type PlayerSoundRange,
   type SoundChoice,
   type TellsCastState,
+  type TellsPlaybackAlone,
   type TogetherConnection,
   type TogetherEndReason,
 } from "@orpheum/sdk";
 
 import { receiverFormats } from "./device.ts";
 import { reportPlayerFailed } from "./failure-reports.ts";
+import { ReceiverPicturePanel, type PictureDecision } from "./picture-panel.ts";
 import type { Reached } from "./reach.ts";
 
 /**
@@ -45,10 +49,22 @@ import type { Reached } from "./reach.ts";
  * from where the group is, as a guest's own page does (D598 §4), changing nothing for the group. It
  * says the range its film was made at, so the remote shows it, and keeps nothing itself.
  *
+ * Its subtitles are worked from the guest's remote as a person's cast's are (§4 B4): the tracks the
+ * core offers with the group's film, each choice relayed from the guest's page carried out by the
+ * picture panel a person's cast has (ReceiverPicturePanel), its text read by the membership, and
+ * said back for the remote to show. A guest keeps no choice (D469 §4), so each film starts with
+ * none shown, unless the core says one.
+ *
  * Its film plays in a playback session (PlaybackSession, playback-assembled-once.md §2) asked by
  * the membership, which reports its play and stalls by it, as the web guest's page does (§4 B3), and
  * says what it wants of the chunks (§4 B6).
  */
+
+/** The guest's session as the Chromecast works it: following, saying its cast's state, and its remote's picture. */
+type GuestsSession = TogetherConnection &
+  TellsCastState &
+  TellsPlaybackAlone &
+  CarriesPictureChoices;
 
 /** What a Chromecast taking a guest's part needs. */
 export interface GuestPartOptions {
@@ -104,11 +120,13 @@ function groupPositionMs(together: TogetherConnection): number {
 
 /** The receiver as a device of a Watch Together guest's membership. */
 export class GuestPart {
-  private together: (TogetherConnection & TellsCastState) | undefined;
+  private together: GuestsSession | undefined;
   /** The session of the group's film it plays (PlaybackSession). */
   private session: PlaybackSession | undefined;
   private stopFollowing: (() => void) | undefined;
   private stopHearingSound: (() => void) | undefined;
+  /** The film's subtitles, as its remote works them, and the stopping of that. */
+  private picture: { readonly panel: ReceiverPicturePanel; readonly stop: () => void } | undefined;
   /** The group's film it plays, 0 for none. */
   private playingFileId = 0;
   /** The range the film playing was made at, as the core said it. */
@@ -146,7 +164,7 @@ export class GuestPart {
   }
 
   /** Follows what the session says: its film put on or taken off, or its part's end. */
-  private heard(together: TogetherConnection & TellsCastState): void {
+  private heard(together: GuestsSession): void {
     if (together !== this.together) {
       return;
     }
@@ -192,7 +210,7 @@ export class GuestPart {
   }
 
   /** Plays the group's film fileId, or nothing for 0, followed from where the group is. */
-  private play(together: TogetherConnection, fileId: number): void {
+  private play(together: GuestsSession, fileId: number): void {
     const { api, credential, reached, video, note } = this.options;
     this.stopFilm();
     this.playingFileId = fileId;
@@ -224,11 +242,12 @@ export class GuestPart {
   }
 
   /** Does what the film's session's state asks: follows the group once it plays. */
-  private sessionIs(together: TogetherConnection, fileId: number, state: PlaybackState): void {
+  private sessionIs(together: GuestsSession, fileId: number, state: PlaybackState): void {
     const { video, note } = this.options;
     if (state.phase === "playing") {
       const soundRange = state.decision.preferences.soundRange;
       this.playingRange = soundRange;
+      const picture = this.showPicture(together, state.decision);
       this.stopFollowing?.();
       this.stopFollowing = followGroup(video, together, {
         fileId,
@@ -237,6 +256,7 @@ export class GuestPart {
         // Said for its remote's Dynamic range (D598 §3): the roster carries a report with a delivery.
         delivery: deliveryOf(state.decision),
         readSound: () => rangeAlone(soundRange),
+        readPicture: picture.read,
       });
     } else if (state.phase === "failed") {
       const { failure, whatFailed, decision } = state;
@@ -249,9 +269,41 @@ export class GuestPart {
     }
   }
 
+  /**
+   * Shows the subtitles of the film decided, worked from the guest's remote as a person's cast's are
+   * (§4 B4), those of the film it replaces taken off; returns the panel.
+   */
+  private showPicture(together: GuestsSession, decision: PictureDecision): ReceiverPicturePanel {
+    const { credential, reached, video, note } = this.options;
+    this.stopPicture();
+    const panel = new ReceiverPicturePanel(
+      decision,
+      { video, note },
+      {
+        fetch: reached.fetch,
+        authorization: `Bearer ${credential}`,
+        language: navigator.language,
+      },
+    );
+    const stop = workedByTheRemote(together.subscribeToPictureChoices, panel, {
+      cast: together,
+      led: together,
+    });
+    this.picture = { panel, stop };
+    return panel;
+  }
+
+  /** Stops the remote's working of the film's subtitles, and takes them off. */
+  private stopPicture(): void {
+    this.picture?.stop();
+    this.picture?.panel.destroy();
+    this.picture = undefined;
+  }
+
   private stopFilm(): void {
     this.stopFollowing?.();
     this.stopFollowing = undefined;
+    this.stopPicture();
     this.session?.end("left");
     this.session = undefined;
     this.playingFileId = 0;

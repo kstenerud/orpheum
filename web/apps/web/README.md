@@ -445,7 +445,10 @@ The web client: the browser and phone interface, served embedded by the core. MP
   plays a film alone, nothing steering it, each of the remote's commands carried out as its own press
   (D371 §1, §5); while its person is a signed-in guest in a session, the ready page follows that
   session's film in their part, just another follower, and the guest's own page leaves the film to it,
-  holding the group's controls its rights give (D371 §4). The remote shows how the receiver plays
+  holding the group's controls its rights give (D371 §4); a guest's cast's controls offer, besides,
+  the subtitles the device playing in their part says, Off and each track, the choice sent through
+  the session to that device and kept nowhere, as a guest keeps no choice (playback-assembled-once.md
+  §4 B4, D469 §4; `src/together-viewer-cast.test.tsx`). The remote shows how the receiver plays
   the film: the file as it is or converted, its quality and its link (D371 §4); and its sound, the
   dialogue boost where the film has a boosted mix, levelling, the audio track, and the dynamic range
   where the receiver's page offers it, kept as the receiver's own device's and its film asked for
