@@ -3,11 +3,12 @@
 import "./volume-row.css";
 import "./play-words.ts";
 
-import { useEffect, useRef, useState, type JSX } from "react";
+import { useRef, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { VolumeButtonsNote } from "./film-volume-slider.tsx";
 import { FilmStripIcon } from "./icons.tsx";
+import { useSliderFocusHeard } from "./volume-slider-focus.ts";
 import { stepSound } from "./volume-step.ts";
 import type { PlayerSound } from "./playback-target.ts";
 import { SoundControls } from "./player-controls.tsx";
@@ -251,25 +252,7 @@ function PersonSlider(props: {
   const { voice, person, onFocusChange } = props;
   const label = t("together.voice.personVolume", { name: person.name });
   const sliderRef = useRef<HTMLDivElement>(null);
-  // The slider's focus, heard as it bubbles from the range inside.
-  useEffect(() => {
-    const slider = sliderRef.current;
-    if (slider === null || onFocusChange === undefined) {
-      return undefined;
-    }
-    const focused = (): void => {
-      onFocusChange(true);
-    };
-    const blurred = (): void => {
-      onFocusChange(false);
-    };
-    slider.addEventListener("focusin", focused);
-    slider.addEventListener("focusout", blurred);
-    return () => {
-      slider.removeEventListener("focusin", focused);
-      slider.removeEventListener("focusout", blurred);
-    };
-  }, [onFocusChange]);
+  useSliderFocusHeard(sliderRef, onFocusChange);
   return (
     <div
       ref={sliderRef}

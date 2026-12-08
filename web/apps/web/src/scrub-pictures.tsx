@@ -12,9 +12,7 @@
  */
 
 import type { ScrubPictures } from "@orpheum/sdk";
-import { createContext, useEffect, type Context, type CSSProperties, type JSX } from "react";
-
-import { useScrubPicturesRead } from "./scrub-pictures-read.ts";
+import { createContext, type Context, type CSSProperties, type JSX } from "react";
 
 export type { ScrubPictures } from "@orpheum/sdk";
 
@@ -95,57 +93,5 @@ export function ScrubPicture(props: {
   return <span className="timeline__picture" style={style} />;
 }
 
-/**
- * The scrub-bar pictures of fileId, read as the player opens and again every
- * scrubPicturesReadAgainEveryMs until every sheet is made (isEverySheetMade) or the player closes;
- * undefined while they are read, where none is made, and where fileId is undefined (a cast's
- * receiver), which asks nothing. A read that fails keeps the pictures read before it. Their sheets
- * are loaded once video first plays, or at once where there is no video here (the cast remote: the
- * film plays on the television), so a sheet never holds back the film's first seconds.
- */
-export function useScrubPictures(
-  fileId: number | undefined,
-  video: HTMLVideoElement | null | "elsewhere",
-): ScrubPictures | undefined {
-  const pictures = useScrubPicturesRead(fileId);
-  useSheetsLoadedOncePlaying(pictures, video);
-  return pictures;
-}
-
-/**
- * Loads pictures' sheets into the browser's cache, low in its order, once video plays: at once
- * where it plays already or elsewhere, else at its first "playing".
- */
-function useSheetsLoadedOncePlaying(
-  pictures: ScrubPictures | undefined,
-  video: HTMLVideoElement | null | "elsewhere",
-): void {
-  useEffect(() => {
-    if (pictures === undefined || video === null) {
-      return undefined;
-    }
-    const held: HTMLImageElement[] = [];
-    const load = (): void => {
-      for (const sheet of pictures.sheets) {
-        const image = new Image();
-        image.fetchPriority = "low";
-        image.src = sheet.url;
-        held.push(image); // kept until the player closes, so its load is not dropped
-      }
-    };
-    if (
-      video === "elsewhere" ||
-      (!video.paused && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA)
-    ) {
-      load();
-      return () => {
-        held.length = 0;
-      };
-    }
-    video.addEventListener("playing", load, { once: true });
-    return () => {
-      video.removeEventListener("playing", load);
-      held.length = 0;
-    };
-  }, [pictures, video]);
-}
+/** A film's scrub-bar pictures, for the files that took them from here (scrub-pictures-read.ts). */
+export { useScrubPictures } from "./scrub-pictures-read.ts";

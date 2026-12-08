@@ -2,17 +2,7 @@
 
 import "./browse.css";
 
-import {
-  memo,
-  use,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  type JSX,
-  type RefObject,
-} from "react";
+import { memo, use, useCallback, useMemo, useRef, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
@@ -30,9 +20,13 @@ import {
 } from "./alphabet-rail.tsx";
 import { ButtonByRole } from "./button-by-role.tsx";
 import { PosterClock } from "./icons.tsx";
-import { useLatest } from "./latest.ts";
-import { focusableSelector, growsAttribute } from "./focus-engine.ts";
-import { arrivalMark, focusWithTheBrowsersRing } from "./focus-navigation.ts";
+import { growsAttribute } from "./focus-engine.ts";
+import { arrivalMark } from "./focus-navigation.ts";
+import {
+  toComePlaceAttribute,
+  useFocusedToComeKept,
+  useRailFollowsFocus,
+} from "./browse-grid-focus.ts";
 import { dateText } from "./date-time-text.ts";
 import { unavailableText } from "./problem.ts";
 import { StatusTray } from "./status-cues.tsx";
@@ -118,7 +112,7 @@ export function PosterGrid(props: {
   const gridRef = useRef<HTMLUListElement>(null);
   useFocusedToComeKept(gridRef, props.entries);
   useRovingTabStop(gridRef);
-  useRailFollowsFocus(gridRef, props.entries);
+  useRailFollowsFocus(gridRef, props.entries, use(RailStandContext));
   usePostersFilledAhead(
     gridRef,
     useMemo(() => props.entries.map(artAheadOf), [props.entries]),
@@ -163,36 +157,6 @@ export function PosterGrid(props: {
 }
 
 /**
- * Says the focused poster's letter to the alphabet rail beside the grid (RailStandContext), each time
- * a poster takes focus: Tab or an arrow to the rail then comes to that letter (the owner, 2026-11-11).
- */
-function useRailFollowsFocus(
-  gridRef: RefObject<HTMLUListElement | null>,
-  entries: readonly Entry[],
-): void {
-  const standRailAt = use(RailStandContext);
-  // Listening from the grid's drawing on, and to its entries as drawn: a passive effect may run a
-  // while after the posters show, and a poster focused before it stood the rail at no letter
-  // (Firefox under make check's load).
-  const entriesRef = useLatest(entries);
-  useLayoutEffect(() => {
-    const grid = gridRef.current;
-    if (grid === null) {
-      return undefined;
-    }
-    const focused = (event: FocusEvent): void => {
-      const card = event.target instanceof Element ? event.target.closest("li") : null;
-      const place = card === null ? -1 : [...grid.children].indexOf(card);
-      standRailAt(place < 0 ? undefined : entriesRef.current[place]?.letter);
-    };
-    grid.addEventListener("focusin", focused);
-    return () => {
-      grid.removeEventListener("focusin", focused);
-    };
-  }, [gridRef, entriesRef, standRailAt]);
-}
-
-/**
  * The art an entry's card shows, as its poster or still, to fill in ahead (EntryPoster, PosterCard):
  * an other video's poster where it has one, else its 16:9 picture (D495 §1, D496).
  */
@@ -212,53 +176,6 @@ function artAheadOf(entry: Entry): ArtAhead | undefined {
 
 function doNothing(): void {
   // No list to ask: a grid with no more to come.
-}
-
-/** The attribute giving a blank poster its place in the grid: the place its entry comes to. */
-const toComePlaceAttribute = "data-to-come";
-
-/**
- * Keeps focus on the grid's place a blank poster held as its entry comes and the blank goes, which
- * would otherwise leave it on the page's body.
- */
-function useFocusedToComeKept(
-  gridRef: RefObject<HTMLUListElement | null>,
-  entries: readonly Entry[],
-): void {
-  const focusedPlaceRef = useRef<number | undefined>(undefined);
-  useEffect(() => {
-    const grid = gridRef.current;
-    if (grid === null) {
-      return;
-    }
-    const noteFocused = (event: Event): void => {
-      const target = event.target instanceof Element ? event.target : undefined;
-      const place = target
-        ?.closest(`[${toComePlaceAttribute}]`)
-        ?.getAttribute(toComePlaceAttribute);
-      focusedPlaceRef.current = place === undefined || place === null ? undefined : Number(place);
-    };
-    grid.addEventListener("focusin", noteFocused);
-    return () => {
-      grid.removeEventListener("focusin", noteFocused);
-    };
-  }, [gridRef]);
-  useLayoutEffect(() => {
-    const place = focusedPlaceRef.current;
-    const grid = gridRef.current;
-    if (place === undefined || grid === null) {
-      return;
-    }
-    const active = grid.ownerDocument.activeElement;
-    if (active !== null && active !== grid.ownerDocument.body) {
-      return;
-    }
-    focusedPlaceRef.current = undefined;
-    const item = grid.children[Math.min(place, grid.children.length - 1)];
-    focusWithTheBrowsersRing(item?.querySelector<HTMLElement>(focusableSelector), {
-      preventScroll: true,
-    });
-  }, [gridRef, entries]);
 }
 
 /**

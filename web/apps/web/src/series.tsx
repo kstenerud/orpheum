@@ -3,14 +3,12 @@
 import "./series.css";
 
 import type { components } from "@orpheum/sdk";
-import { use, useEffect, useRef, useState, type JSX, type MouseEvent } from "react";
+import { use, useRef, useState, type JSX, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
-import { episodeReachedOf, letGoOfEpisodeReached, type EpisodeReached } from "./episode-reached.ts";
-import { restoreWhenDrawn } from "./focus-memory.ts";
-import { focusAndShow } from "./focus-navigation.ts";
-import { resumes, routeHref } from "./router.ts";
+import { resumes } from "./router.ts";
+import { useSeasonKeptInRow, useSeasonReturnedTo } from "./series-season-shown.ts";
 import { UpTrail, useLibraryContext } from "./up-trail.tsx";
 import { libraryCrumb } from "./upward.ts";
 import { useBackgroundChangesPoller } from "./polling.ts";
@@ -394,22 +392,7 @@ function SeasonRow(props: { readonly series: SeriesDetail; readonly shown: Seaso
   const { t } = useTranslation();
   const { series, shown } = props;
   const rowRef = useRef<HTMLUListElement>(null);
-  // The season shown in view, where the row scrolls sideways past it: the row alone scrolls, as
-  // scrollIntoView would scroll the page down to the row too, past the series' name above it on a
-  // short screen (the Fire TV, 2026-11-02).
-  useEffect(() => {
-    const row = rowRef.current;
-    const current = row?.querySelector('[aria-current="page"]');
-    if (row === null || !(current instanceof HTMLElement)) {
-      return;
-    }
-    const [rowBox, box] = [row.getBoundingClientRect(), current.getBoundingClientRect()];
-    if (box.left < rowBox.left) {
-      row.scrollLeft -= rowBox.left - box.left;
-    } else if (box.right > rowBox.right) {
-      row.scrollLeft += box.right - rowBox.right;
-    }
-  }, [shown.seasonNumber]);
+  useSeasonKeptInRow(rowRef, shown.seasonNumber);
   return (
     <PosterRow listRef={rowRef} className="series__seasons" label={t("title.seasons")}>
       {(series.seasons ?? []).map((season) => (
@@ -561,44 +544,12 @@ function EpisodeList(props: {
 /** The series' pages this tab has shown. */
 const rememberedSeries = rememberedInTheSession<SeriesDetail>();
 
-/**
- * Returning to a series from one of its episodes (D367 §9): the season of the episode last reached,
- * its page or its playing, in place of the season the entry held, and that episode focused once
- * drawn; the season the address names otherwise. Returns the season to show.
- */
-function useSeasonReturnedTo(seriesId: number, season: number | undefined): number | undefined {
-  const { navigation } = useServices();
-  const [arrival] = useState<EpisodeReached | undefined>(() => episodeReachedOf(seriesId));
-  // The arrival's season, shown until the address holds it; then the address's, the row's.
-  const [arriving, setArriving] = useState(arrival);
-  if (arriving !== undefined && arriving.season === season) {
-    setArriving(undefined);
-  }
-  useEffect(() => {
-    if (arrival === undefined) {
-      return undefined;
-    }
-    letGoOfEpisodeReached(seriesId, arrival);
-    const at = arrival.season;
-    navigation.replace(
-      at === undefined
-        ? { screen: "series-page", collectionId: seriesId }
-        : { screen: "series-page", collectionId: seriesId, season: at },
-    );
-    const episode = routeHref({ screen: "title", itemId: arrival.episodeId });
-    return restoreWhenDrawn({ href: episode, ordinal: 0 }, document.body, (element) => {
-      focusAndShow(element, false);
-    });
-  }, [arrival, seriesId, navigation]);
-  return arriving === undefined ? season : arriving.season;
-}
-
 /** A series' page, loaded by its id, at the season chosen or returned to. */
 export function Series(props: {
   readonly id: number;
   readonly season?: number | undefined;
 }): JSX.Element {
-  const season = useSeasonReturnedTo(props.id, props.season);
+  const season = useSeasonReturnedTo(props.id, props.season, useServices().navigation);
   // Its one read carries the shown season's first page, of the season the page returns to where it
   // names one, else the server's choice, the page's own (D477 §1).
   const [loaded, reload] = useSeriesRead(
