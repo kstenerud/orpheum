@@ -3,7 +3,7 @@
 // What a view may not do (docs/contributors/design/research/components-as-views-2026-12-08.md and
 // its expert-opinion note, §7): a component draws from props, its own state and named behaviour
 // hooks, and its actions trigger behaviours; it holds no effect, timer or listener, touches no page,
-// writes no ref and calls no server. Those belong to a behaviour (a `*.ts` hook or model).
+// reads and writes no ref, measures no element and calls no server. Those belong to a behaviour (a `*.ts` hook or model).
 //
 // Not part of `npm run lint`: scripts/check_views.py runs this configuration alone, reads each
 // finding's kind from the word before its message's colon, and holds the files that break the rule
@@ -66,6 +66,19 @@ export default tseslint.config({
         selector:
           "AssignmentExpression[left.type='MemberExpression'][left.property.name='current']",
         message: "ref: a view writes no ref; it may make one and pass it to an element or a hook.",
+      },
+      {
+        // A handler that reads a ref's element works the element itself: a behaviour does, by name.
+        selector:
+          "MemberExpression[property.name='current'][object.name=/(^r|R)ef$/], MemberExpression[property.name='current'][object.property.name=/(^r|R)ef$/]",
+        message:
+          "ref: a view reads no ref; it passes the ref to a behaviour, whose hook or function reads it.",
+      },
+      {
+        selector:
+          "CallExpression[callee.property.name=/^(getBoundingClientRect|getClientRects|querySelector|querySelectorAll|closest|scrollIntoView|scrollTo|scrollBy|getComputedStyle)$/]",
+        message:
+          "page: a view measures and searches no element; a behaviour does, and the view calls it.",
       },
       {
         selector: "CallExpression[callee.property.name=/^(GET|POST|PUT|PATCH|DELETE)$/]",
