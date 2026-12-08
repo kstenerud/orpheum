@@ -11,13 +11,8 @@
  * hears it.
  */
 
-import {
-  heardVolumeOf,
-  keepMediaActionsOf,
-  setHeardVolume,
-  watchMediaSession,
-  type MediaSessionAction,
-} from "@orpheum/player";
+import { keepMediaActionsOf, watchMediaSession, type MediaSessionAction } from "@orpheum/player";
+import { heardVolumeOf, setHeardVolume } from "@orpheum/player/without-hls";
 import { personsMovesOf, startGateOf } from "@orpheum/sdk";
 import { useCallback, useEffect, useMemo, type RefObject } from "react";
 

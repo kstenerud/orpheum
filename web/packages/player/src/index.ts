@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 
 /**
- * The public entry point of the Orpheum player: the only module other packages and apps import
- * from this package (`exports` in package.json forbids deeper paths).
+ * The public entry point of the Orpheum player, for a page that plays: importing it reaches
+ * hls.js and JASSUB. What a page reads before anything plays is the package's other entry,
+ * without-hls.ts (`@orpheum/player/without-hls`); `exports` in package.json forbids deeper paths.
  *
  * The player wraps hls.js and JASSUB, the subtitle layer (plans/cut-a.md §3); it holds the gain
  * after the volume that levels a film's loudness (D226 §4), and the reporting of play state
@@ -23,17 +24,6 @@ export {
   soundRouteOf,
 } from "./gain.ts";
 export type { Gain, SoundOffset, SoundRoute } from "./gain.ts";
-export {
-  canSetVolume,
-  heardVolumeOf,
-  isWebAudioLate,
-  longestSoundOffsetMs,
-  setHeardVolume,
-  webAudioLateAboveMs,
-} from "./heard-volume.ts";
-export type { SoundLatencyMemory } from "./heard-volume.ts";
-export { chooseFilmChannel, filmChannelOf, hearFilmChannel } from "./film-channel.ts";
-export type { FilmChannel } from "./film-channel.ts";
 export { canMoveSoundEarlier, moveSoundEarlier, soundEarlierMsOf } from "./audio-shift.ts";
 export { hlsSupport, hlsMethod, playHls, playNative } from "./hls.ts";
 export type {
@@ -125,22 +115,11 @@ export type { SubtitleLayer, SubtitleStyle } from "./subtitles.ts";
 export type { CaptionSource } from "./fullscreen-captions.ts";
 export { keepScreenAwake } from "./wake.ts";
 export { hasControlsBeyondThePage, isHandheld, pauseWhenHidden } from "./hidden.ts";
-export {
-  airPlayOffSettlesMs,
-  followAirPlay,
-  isAirPlayOffered,
-  isOnWirelessTarget,
-  offerAirPlayAlternative,
-  reloadOnAirPlay,
-  showAirPlayPicker,
-} from "./airplay.ts";
-export type { AirPlayFollowed, WirelessTargeted } from "./airplay.ts";
 export type { HandheldSigns, HiddenPage, PausedFilm } from "./hidden.ts";
 export type { AwakeMedia, AwakePage, ScreenLock, ScreenLocks } from "./wake.ts";
 
 /** The npm name of this package, exported so the workspace wiring has something to resolve. */
 export const playerPackageName = "@orpheum/player";
-export { askStartAhead } from "./start-asks.ts";
 export { startPlayReports, tellUnplayable } from "./play-reports.ts";
 export type { PlayReports, ReportedPlayback } from "./play-reports.ts";
 export {

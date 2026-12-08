@@ -16,7 +16,7 @@ import {
   offerAirPlayAlternative,
   reloadOnAirPlay,
   showAirPlayPicker,
-} from "@orpheum/player";
+} from "@orpheum/player/without-hls";
 import { createContext, use, useEffect, useRef, type Context, type RefObject } from "react";
 
 import { offerAirPlayHere, tellAirPlayChanged, type AirPlayHere } from "./airplay-here.ts";

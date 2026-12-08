@@ -54,6 +54,14 @@ film's loudness with a gain after the element's volume (`src/gain.ts`, D226).
   below the lowest the bitrate controller may choose; never before it loads one, nor where the
   browser chooses its qualities itself. `chunked.test.ts`.
 
+- **A page that does not play loads no hls.js** (the web audit of 2026-12-08, F1): it reads the
+  player from its second entry, `@orpheum/player/without-hls` (`src/without-hls.ts`), which names
+  only modules that reach neither hls.js nor JASSUB. The package's own entry, `src/index.ts`, is for
+  a page that plays: whatever reaches it reaches every module it names, and the bundler places a
+  module by what reaches it, not by what is used of it, so a page that took two small functions
+  from it loaded hls.js. `apps/web/src/home-imports.test.ts` builds the client and holds the pages
+  that load hls.js before they run to those that play.
+
 - **Never imports an app.** `package-not-to-app` (`web/.dependency-cruiser.cjs`).
 - **Its play report is the API's own shape**: `PlayReport`, `PlayEvent` and `PlaySpan` are
   derived from the SDK's generated types (`src/report.ts`), so a field the API renames fails

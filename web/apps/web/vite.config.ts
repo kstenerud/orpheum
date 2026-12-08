@@ -150,37 +150,11 @@ const config: UserConfigFnObject = defineConfig(({ command, mode }) => {
     envDir: false,
     build: {
       target: "es2023",
-      rolldownOptions: {
-        output: {
-          codeSplitting: {
-            // What a film's page reads of the sound before it plays (the player's heard-volume.ts)
-            // is a chunk of its own. Left to Rolldown it joins the chunk of the player the page
-            // imports only as Play nears, and the page would wait on hls.js for it (the web
-            // client's architecture audit of 2026-11-10, Playback 2).
-            // So is what asks for a playback's first chunks as its start is answered (D627): the
-            // asks leave before the player's code has loaded.
-            groups: [
-              { name: "heard-volume", test: /packages\/player\/src\/heard-volume\.ts$/ },
-              {
-                name: "start-asks",
-                test: /packages\/player\/src\/(start-asks|response-body)\.ts$/,
-              },
-              // So are the SDK's start gate and step-down foresight, which a film's page reads
-              // through watching.ts and the player imports too: left to Rolldown they joined the
-              // player's chunk, and the page loaded hls.js, 717 KB, before Play (a Fire TV profile,
-              // 2026-12-06).
-              {
-                name: "start-gate",
-                test: /packages\/sdk\/src\/(start-gate|step-down-foresight)\.ts$/,
-              },
-              // So is the player's AirPlay offer, which Cast's dialog reads through airplay.ts to
-              // offer AirPlay: left to Rolldown it joined the player's chunk, and the dialog loaded
-              // hls.js before anything played.
-              { name: "airplay-offer", test: /packages\/player\/src\/airplay\.ts$/ },
-            ],
-          },
-        },
-      },
+      // No chunk groups of our own: Rolldown places each module by the pages that reach it. A page
+      // that does not play reaches the player only through @orpheum/player/without-hls, never its
+      // entry, so nothing it loads is placed with hls.js (the web audit of 2026-12-08, F1; the
+      // groups that patched this one module at a time no longer did). home-imports.test.ts builds
+      // the client and holds each page to it.
     },
     server: {
       // `make dev DEV_LISTEN=0.0.0.0:8432` opens Vite to the LAN; a name to reach it by goes in

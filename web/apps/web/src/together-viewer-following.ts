@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { isOnWirelessTarget } from "@orpheum/player";
+import { isOnWirelessTarget } from "@orpheum/player/without-hls";
 import {
   followGroup,
   playedMutedEvent,

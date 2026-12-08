@@ -3,13 +3,8 @@
 import "./levelling.css";
 import "./play-words.ts";
 
-import {
-  canSetVolume,
-  gainAfterVolume,
-  isWebAudioLate,
-  newAudioContext,
-  ownFileGainAfterVolume,
-} from "@orpheum/player";
+import { gainAfterVolume, newAudioContext, ownFileGainAfterVolume } from "@orpheum/player";
+import { canSetVolume, isWebAudioLate } from "@orpheum/player/without-hls";
 import type { components } from "@orpheum/sdk";
 import { useEffect, useState, type JSX, type RefObject } from "react";
 import { useTranslation } from "react-i18next";

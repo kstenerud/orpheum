@@ -8,7 +8,7 @@ import {
   type TellsPlaybackAlone,
   type TogetherConnection,
 } from "@orpheum/sdk";
-import { chooseFilmChannel, hearFilmChannel, type FilmChannel } from "@orpheum/player";
+import { chooseFilmChannel, hearFilmChannel, type FilmChannel } from "@orpheum/player/without-hls";
 import { use, useEffect, useState } from "react";
 
 import { PicturePanelContext } from "./picture-panel.ts";

@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import {
-  askStartAhead,
-  isWebAudioLate,
-  type ChunkedPlayback,
-  type playChunked,
-} from "@orpheum/player";
+import type { ChunkedPlayback, playChunked } from "@orpheum/player";
+import { askStartAhead, isWebAudioLate } from "@orpheum/player/without-hls";
 import {
   NextWarmUp,
   ownMediaLoadsSender,

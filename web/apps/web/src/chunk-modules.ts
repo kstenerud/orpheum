@@ -6,6 +6,9 @@
  * scripts each browser test was seen to load (web/e2e/browser-map.ts), revert-red runs a source
  * file's revert in only the tests that loaded a chunk holding it. Written by the build only when
  * ORPHEUM_BROWSER_MAP_DIR is set (vite.config.ts), as check-pr's full browser run sets it.
+ *
+ * And which of a build's pages load a module before they run (pagesHolding): home-imports.test.ts
+ * builds the client and holds each page that does not play to loading no hls.js.
  */
 
 /** One file of a build's output, as Rollup hands it to a plugin: a chunk lists its modules. */
@@ -34,4 +37,57 @@ export function chunkModules(
     chunks[fileName] = [...new Set(own)].toSorted();
   }
   return chunks;
+}
+
+/** A chunk of a build as a page's reach reads it: its modules, and the chunks it loads with it. */
+export interface LinkedChunk {
+  readonly type: "chunk";
+  readonly moduleIds: readonly string[];
+  /** The chunks it imports statically, by file name: each loads before it runs. */
+  readonly imports: readonly string[];
+}
+
+/**
+ * Which of pages, each a module of the build an entry or an `import()` loads (a lazily loaded
+ * screen), load a module held matches before they run: the chunk holding the page's module holds
+ * one, or statically imports, at any depth, a chunk that does. A chunk is no measure of a page: one
+ * a page shares with what imports it statically has no entry module of its own. Sorted.
+ */
+export function pagesHolding(
+  bundle: Readonly<Record<string, LinkedChunk | { readonly type: "asset" }>>,
+  pages: readonly string[],
+  held: (moduleId: string) => boolean,
+): string[] {
+  const chunks = new Map<string, LinkedChunk>();
+  for (const [fileName, file] of Object.entries(bundle)) {
+    if (file.type === "chunk") {
+      chunks.set(fileName, file);
+    }
+  }
+  return pages
+    .filter((page) => {
+      const holding = [...chunks.values()].find((chunk) => chunk.moduleIds.includes(page));
+      return (
+        holding !== undefined &&
+        [...loadedWith(holding, chunks)].some((chunk) => chunk.moduleIds.some(held))
+      );
+    })
+    .toSorted();
+}
+
+/** The chunk and every chunk it imports statically, at any depth. */
+function loadedWith(
+  chunk: LinkedChunk,
+  chunks: ReadonlyMap<string, LinkedChunk>,
+): ReadonlySet<LinkedChunk> {
+  const loaded = new Set<LinkedChunk>();
+  const toRead = [chunk];
+  for (let next = toRead.pop(); next !== undefined; next = toRead.pop()) {
+    if (loaded.has(next)) {
+      continue;
+    }
+    loaded.add(next);
+    toRead.push(...next.imports.flatMap((name) => chunks.get(name) ?? []));
+  }
+  return loaded;
 }

@@ -8,7 +8,7 @@
  * 2026-10-28; idiosyncrasies.md, the TCL TV's entry).
  */
 
-import type { SoundLatencyMemory } from "@orpheum/player";
+import type { SoundLatencyMemory } from "@orpheum/player/without-hls";
 
 import { browserStorage, type StringStorage } from "./browser-storage.ts";
 

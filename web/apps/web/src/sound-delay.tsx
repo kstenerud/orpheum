@@ -4,12 +4,8 @@ import "./devices-words.ts";
 import "./play-words.ts";
 
 import type { TFunction } from "i18next";
-import {
-  canMoveSoundEarlier,
-  longestSoundOffsetMs,
-  newAudioContext,
-  soundOffset,
-} from "@orpheum/player";
+import { canMoveSoundEarlier, newAudioContext, soundOffset } from "@orpheum/player";
+import { longestSoundOffsetMs } from "@orpheum/player/without-hls";
 import { reportFailure, type components } from "@orpheum/sdk";
 import {
   useEffect,

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { heardVolumeOf, setHeardVolume } from "@orpheum/player";
+import { heardVolumeOf, setHeardVolume } from "@orpheum/player/without-hls";
 import { useSyncExternalStore } from "react";
 
 import { browserStorage } from "./browser-storage.ts";

@@ -3,7 +3,7 @@
 import "./player-controls.css";
 import "./play-words.ts";
 
-import { heardVolumeOf, setHeardVolume } from "@orpheum/player";
+import { heardVolumeOf, setHeardVolume } from "@orpheum/player/without-hls";
 import { startGateWaitChangedEvent } from "@orpheum/sdk";
 import {
   createContext,

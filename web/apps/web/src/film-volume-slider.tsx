@@ -2,7 +2,7 @@
 
 import "./film-volume-slider.css";
 
-import { canSetVolume } from "@orpheum/player";
+import { canSetVolume } from "@orpheum/player/without-hls";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 

@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vitest";
+
+import { pagesHolding, type LinkedChunk } from "./chunk-modules.ts";
 
 /** Every source file of the app, as text, tests left out, by its path. */
 // Untyped at the call: vitest keeps no cached transform of a file holding "import.meta.glob(", whose
@@ -169,23 +173,25 @@ describe("what the tests' shared helpers load", () => {
 // The web client's architecture audit of 2026-11-10, Playback 2: a film's page and a series' page
 // imported the player's entry for what they read of the sound, and Up next's and the play state's
 // code for a type and a list, so each waited on hls.js, 584 KB, before it drew. They read the sound
-// from the player's heard-volume.ts, which the build keeps a chunk of its own, and the player loads
-// as Play nears (warm-play.ts, watching.ts).
+// from the player's heard-volume.ts, through the player's entry without hls.js, and the player
+// loads as Play nears (warm-play.ts, watching.ts).
 const heardVolume: Record<string, string> = import.meta.glob(
   "../../../packages/player/src/heard-volume.ts",
   { query: "?raw", import: "default", eager: true },
 );
 
 // So do the asks for a playback's first chunks, made as its start is answered, before the player's
-// code has loaded (D627): start-asks.ts and the body reader it reads by, a chunk of their own.
+// code has loaded (D627): start-asks.ts and the body reader it reads by.
 const startAsks: Record<string, string> = import.meta.glob(
   ["../../../packages/player/src/start-asks.ts", "../../../packages/player/src/response-body.ts"],
   { query: "?raw", import: "default", eager: true },
 );
 
-/** The names a source imports at load from the player's entry, types left out. */
+/** The names a source imports at load from the player's entry without hls.js, types left out. */
 function playerNamesOf(source: string): string[] {
-  const imports = source.matchAll(/^import\s+\{([^}]*)\}\s+from\s+"@orpheum\/player";/gmsu);
+  const imports = source.matchAll(
+    /^import\s+\{([^}]*)\}\s+from\s+"@orpheum\/player\/without-hls";/gmsu,
+  );
   return [...imports].flatMap((each) =>
     (each[1] ?? "")
       .split(",")
@@ -211,6 +217,7 @@ describe("what a film's and a series' page load before they draw", () => {
     for (const entry of ["./title.tsx", "./series.tsx"]) {
       const loadedBy = loadedAtStart(entry);
       expect(loadedBy.has("./watching.ts")).toBe(true);
+      expect(loadedBy.has("@orpheum/player") ? chainTo(loadedBy, "@orpheum/player") : "").toBe("");
       const outside = [...loadedBy.keys()]
         .filter((path) => path.startsWith("./"))
         .flatMap((path) =>
@@ -226,43 +233,93 @@ describe("what a film's and a series' page load before they draw", () => {
     }
   });
 
-  it("finds the player's heard-volume.ts and the SDK's start gate chunks of their own in the build", async () => {
-    const groups = await buildGroups();
-    // The SDK's start gate and step-down foresight, which watching.ts's interest and
-    // film-waits.tsx read and the player imports too, joined the player's chunk unasked, and a
-    // film's page loaded hls.js through them (a Fire TV profile, 2026-12-06).
-    const early = [
-      "player/src/heard-volume.ts",
-      "player/src/start-asks.ts",
-      "player/src/response-body.ts",
-      "sdk/src/start-gate.ts",
-      "sdk/src/step-down-foresight.ts",
-    ];
-    for (const name of early) {
-      expect(groupsHolding(groups, name)).toHaveLength(1);
-    }
+  it("finds no hls.js in what either loads as built", async () => {
+    const pages = await builtPagesHoldingHls();
+    expect(pages).toContain("apps/web/src/play.tsx");
+    expect(pages.filter((page) => /\/(title|series|watching)\.tsx?$/u.test(page))).toEqual([]);
   });
 });
 
-/** The named groups the client's build splits its chunks by (vite.config.ts). */
-async function buildGroups(): Promise<readonly { readonly test?: unknown }[]> {
-  const { default: config } = await import("../vite.config.ts");
-  const resolved = await Promise.resolve(
-    config({ command: "build", mode: "production", isSsrBuild: false, isPreview: false }),
-  );
-  const output = resolved.build?.rolldownOptions?.output;
-  const splitting = Array.isArray(output) ? undefined : output?.codeSplitting;
-  return typeof splitting === "object" ? (splitting.groups ?? []) : [];
+/** Whether a module of a build is hls.js's. */
+function isHls(moduleId: string): boolean {
+  return moduleId.includes("/node_modules/hls.js/");
 }
 
-/** Which of groups take the package module name, a path under web/packages/. */
-function groupsHolding(
-  groups: readonly { readonly test?: unknown }[],
-  name: string,
-): readonly unknown[] {
-  const path = `/repo/web/packages/${name}`;
-  return groups.filter((group) => group.test instanceof RegExp && group.test.test(path));
+/** The client as built for production (vite.config.ts), written nowhere. */
+interface BuiltClient {
+  /** Its files by name. */
+  readonly files: Record<string, LinkedChunk | { readonly type: "asset" }>;
+  /** The app's own modules an entry or an `import()` loads: its pages and lazily loaded screens. */
+  readonly pages: readonly string[];
 }
+
+/** Builds the client as `make build` does, holding its output and its pages in memory. */
+async function buildClient(): Promise<BuiltClient> {
+  const { build } = await import("vite");
+  const app = fileURLToPath(new URL("..", import.meta.url));
+  const pages = new Set<string>();
+  const result = await build({
+    root: app,
+    configFile: `${app}/vite.config.ts`,
+    logLevel: "silent",
+    build: { write: false },
+    plugins: [
+      {
+        name: "orpheum-pages",
+        buildEnd() {
+          for (const id of this.getModuleIds()) {
+            const info = this.getModuleInfo(id);
+            for (const page of [
+              ...(info?.isEntry === true ? [id] : []),
+              ...(info?.dynamicallyImportedIds ?? []),
+            ]) {
+              pages.add(page);
+            }
+          }
+        },
+      },
+    ],
+  });
+  const outputs = Array.isArray(result) ? result : [result];
+  const files = outputs.flatMap((each) => ("output" in each ? each.output : []));
+  return {
+    files: Object.fromEntries(files.map((file) => [file.fileName, file])),
+    pages: [...pages].filter((page) => page.startsWith(`${app}src/`)),
+  };
+}
+
+let built: Promise<BuiltClient> | undefined;
+
+/** The client's pages that load hls.js before they run, built once for the file, from web/. */
+async function builtPagesHoldingHls(): Promise<string[]> {
+  built ??= buildClient();
+  const { files, pages } = await built;
+  const web = fileURLToPath(new URL("../../..", import.meta.url));
+  return pagesHolding(files, pages, isHls).map((page) => page.slice(web.length));
+}
+
+// The web audit of 2026-12-08, F1: every test above read the sources, and passed, while a film's
+// page loaded hls.js, 228 KB gzipped, before Play. What a page imported from the player's entry was
+// two small functions, but whatever reaches the entry reaches every module it names, and Rolldown
+// placed the SDK modules the page and the player share in the player's chunk, with hls.js; the
+// chunk groups vite.config.ts kept for it moved one module at a time and missed the next. A page
+// that does not play now reads the player through @orpheum/player/without-hls, and this holds the
+// built client to it: the pages that load hls.js before they run are those that play.
+describe("what each page loads before it runs, as built", () => {
+  it("is hls.js only where a film plays: the Play page, Watch Together's viewer and a cast's receiver", async () => {
+    expect(await builtPagesHoldingHls()).toEqual([
+      // A cast's receiver between videos: a guest's cast follows its session's film here
+      // (FollowsTheGroupHere, together-viewer.tsx), and the cast's next video plays here at once.
+      "apps/web/src/cast-ready.tsx",
+      "apps/web/src/play.tsx",
+      // Watch Together's viewer plays the session's film (film-player.tsx).
+      "apps/web/src/together-viewer.tsx",
+      // The UI gallery draws the player's own controls (player-tracks.tsx); its menu entry is a
+      // developer's alone (app-shell.tsx).
+      "apps/web/src/ui-gallery.tsx",
+    ]);
+  });
+});
 
 // The System page set a file's sound offset for everyone through file-sound-offset.tsx, which the
 // Sound menu draws and which reached the player for the sound's timing: the page loaded hls.js, and
@@ -284,7 +341,7 @@ describe("what the System page loads before it draws", () => {
 // where its film plays and so imported the castee's controls, Up next's code and the player with
 // them: the dialog loaded hls.js, 1713 KB of script in all (2026-12-06). The Play page's choice is
 // play-or-send-on.tsx's. Of the player the dialog reads only its AirPlay offer, airplay.ts, which
-// imports nothing and which the build keeps a chunk of its own.
+// imports nothing, through the player's entry without hls.js.
 const airPlayOffer: Record<string, string> = import.meta.glob(
   "../../../packages/player/src/airplay.ts",
   { query: "?raw", import: "default", eager: true },
@@ -298,6 +355,7 @@ describe("what Cast's dialog loads before it draws", () => {
     expect(offerSource).not.toMatch(/^import\s/mu);
     const loadedBy = loadedAtStart("./cast-dialog.tsx");
     expect(loadedBy.has("./cast-to.tsx")).toBe(true);
+    expect(loadedBy.has("@orpheum/player") ? chainTo(loadedBy, "@orpheum/player") : "").toBe("");
     const outside = [...loadedBy.keys()]
       .filter((path) => path.startsWith("./"))
       .flatMap((path) =>
@@ -312,8 +370,8 @@ describe("what Cast's dialog loads before it draws", () => {
     ).toEqual([]);
   });
 
-  it("finds the player's airplay.ts a chunk of its own in the build", async () => {
-    expect(groupsHolding(await buildGroups(), "player/src/airplay.ts")).toHaveLength(1);
+  it("finds no hls.js in what it loads as built", async () => {
+    expect(await builtPagesHoldingHls()).not.toContain("apps/web/src/cast-dialog.tsx");
   });
 });
 
