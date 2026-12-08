@@ -9,7 +9,7 @@ import {
   noteAutoplayed,
   stillWatchingAfterAutoplays,
   stillWatchingOnATvAfterMs,
-} from "./still-watching.tsx";
+} from "./still-watching-run.ts";
 
 /** A Fire TV Stick 4K's Silk, which names itself by its model code. */
 const fireTv =

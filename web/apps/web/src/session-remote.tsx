@@ -3,7 +3,6 @@
 import "./cast-words.ts";
 
 import {
-  expectedGroupPositionMs,
   isGroupToPlay,
   scrubPauseWindowMs,
   type GroupCommand,
@@ -12,17 +11,16 @@ import {
   type TogetherSnapshot,
 } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
-import { useEffect, useState, type JSX } from "react";
+import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useShowsARemote } from "./hidden-need.ts";
 import type { PlayerSource } from "./playback-target.ts";
 import { PlayerControls, type SequenceMoves } from "./player-controls.tsx";
 import { useSeekAhead, type SeekAhead } from "./seek-ahead.ts";
-import { monotonicMs } from "./use-together.ts";
+import { usePositionNow } from "./session-position.ts";
 
-/** How often a remote's position moves on while the film plays, in ms: a clock's second. */
-const tickEveryMs = 1000;
+export { usePositionNow } from "./session-position.ts";
 
 /**
  * The remote of a session's film, a device with no player commanding another's (D88: a cast is Watch
@@ -94,33 +92,6 @@ export function useRemoteSource(remote: {
     connection?.command({ command: "seek", positionMs: Math.min(Math.max(0, atMs), most) });
   });
   return remoteSource({ ...remote, positionMs, ahead, isHeard });
-}
-
-/**
- * Where the session's film is now, moved on each second while it plays; undefined while unknown.
- * Where isHeard is false its time stands where the last second left it (D550).
- */
-export function usePositionNow(
-  snapshot: TogetherSnapshot | undefined,
-  isHeard = true,
-): number | undefined {
-  const [nowMs, setNowMs] = useState(monotonicMs);
-  const isPlaying = snapshot?.group?.state === "playing" && isHeard;
-  useEffect(() => {
-    if (!isPlaying) {
-      return undefined;
-    }
-    const timer = setInterval(() => {
-      setNowMs(monotonicMs());
-    }, tickEveryMs);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [isPlaying]);
-  if (snapshot?.group === undefined || snapshot.group.state === "idle") {
-    return undefined;
-  }
-  return expectedGroupPositionMs(snapshot, Math.max(nowMs, snapshot.groupReceivedAtMs));
 }
 
 /**

@@ -7,7 +7,7 @@ import { act, createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { UpNext } from "./around-file.ts";
-import { forgetAutoplays } from "./still-watching.tsx";
+import { forgetAutoplays } from "./still-watching-run.ts";
 import { mount, type Mounted } from "./test-dom.tsx";
 import { hideTheDocument } from "./test-hidden.ts";
 import { testServices, withServices } from "./test-services.tsx";
