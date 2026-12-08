@@ -78,7 +78,7 @@ export default tseslint.config({
         paths: [
           {
             name: "@tanstack/react-query",
-            message: "server: a view imports no query library; its behaviour hook does.",
+            message: "server: a view imports no query library (and the app takes none: D648).",
           },
         ],
       },

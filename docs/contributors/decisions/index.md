@@ -652,7 +652,8 @@ on a decision, and treat an empty one as *probably* untouched.
 - [D644](working-notes.md#d644--a-play-page-a-watch-together-guests-page-and-both-of-a-receivers-parts-play-in-one-playback-session) A Play page, a Watch Together guest's page and both of a receiver's parts play in one playback session
 - [D645](working-notes.md#d645--a-picture-coded-as-interlaced-fields-is-deinterlaced-wherever-it-is-converted-and-never-copied) A picture coded as interlaced fields is deinterlaced wherever it is converted, and never copied
 - [D646](working-notes.md#d646--cachedb-is-kept-by-parts-and-a-release-discards-only-the-parts-it-changed) cache.db is kept by parts, and a release discards only the parts it changed
-- [D647](working-notes.md#d647--a-web-component-is-a-view-behaviours-are-hooks-the-servers-state-is-tanstack-querys) A web component is a view; behaviours are hooks; the server's state is TanStack Query's
+- [D647](working-notes.md#d647--a-web-component-is-a-view-behaviours-are-hooks-the-servers-state-is-tanstack-querys) A web component is a view; behaviours are hooks; the server's state is TanStack Query's — *revisited by D648*
+- [D648](working-notes.md#d648--the-servers-state-stays-in-the-apps-own-hooks-tanstack-query-is-not-taken-up) The server's state stays in the app's own hooks; TanStack Query is not taken up
 
 ## Archived
 

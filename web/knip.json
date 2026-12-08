@@ -22,5 +22,5 @@
     },
     "packages/*": {}
   },
-  "ignoreDependencies": ["@tanstack/react-query", "valibot", "oxc-transform-react"]
+  "ignoreDependencies": ["valibot", "oxc-transform-react"]
 }

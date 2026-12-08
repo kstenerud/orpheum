@@ -576,6 +576,18 @@ describe("useResource's answers, kept for the tab by key (D478)", () => {
     mounted.unmount();
   });
 
+  it("not kept on reload, shows an answer the same as before, not loading for ever", async () => {
+    const readers = sharedReaders(() => Promise.resolve(7), {});
+    const mounted = await mount(readers.tree);
+    await readers.showOnly("a");
+    const before = readers.seen.a?.length ?? 0;
+    await readers.reload("a");
+    const after = readers.seen.a?.slice(before) ?? [];
+    expect(after.some((each) => each.state === "loading")).toBe(true);
+    expect(after.at(-1)).toEqual({ state: "loaded", value: 7 });
+    mounted.unmount();
+  });
+
   it("forgets every answer as the person signs out, so the next reader waits for its own read", async () => {
     const { load, reads } = counted();
     const readers = sharedReaders(load, {});

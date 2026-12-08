@@ -317,7 +317,7 @@ to instead of the usual alternatives:
 | Build, dev server | `vite`, `@vitejs/plugin-react` | in use | — |
 | Tests | `vitest` | in use | jest, mocha, chai, sinon |
 | API client | `openapi-typescript` + `openapi-fetch`, inside the SDK | in use | axios, ky, got, superagent, node-fetch, cross-fetch |
-| Server state in React | `@tanstack/react-query` | not installed; the app's `useResource` does the job | swr, redux, zustand, mobx, jotai, recoil |
+| Server state in React | the app's own `useResource`, `useRequest` and `usePages` (D648) | in use | @tanstack/react-query, swr, redux, zustand, mobx, jotai, recoil |
 | Translation | `react-i18next`, `i18next` | in use | react-intl, lingui |
 | HLS playback | `hls.js`, in the player | in use | video.js, shaka-player, plyr |
 | ASS/SSA subtitles | `jassub`, in the player | in use | libass-wasm |

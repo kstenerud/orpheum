@@ -36,10 +36,11 @@ const alternativeLibraries = [
   ["superagent", "the generated SDK client in @orpheum/sdk (openapi-fetch)"],
   ["node-fetch", "the generated SDK client in @orpheum/sdk (openapi-fetch)"],
   ["cross-fetch", "the generated SDK client in @orpheum/sdk (openapi-fetch)"],
-  // @tanstack/react-query is the one library for the server's state, imported by behaviour files
-  // (*.ts) alone: eslint.views.config.js refuses it in a component (the owner, 2026-12-08).
-  ["swr", "@tanstack/react-query, in a behaviour hook (a *.ts file)"],
-  ["react-query", "@tanstack/react-query, in a behaviour hook (a *.ts file)"],
+  // The server's state is the app's own hooks' (D648): TanStack Query was tried and fitted one of
+  // the three only as a cache.
+  ["swr", "the app's useResource (apps/web/src/use-resource.ts)"],
+  ["react-query", "the app's useResource (apps/web/src/use-resource.ts)"],
+  ["@tanstack/react-query", "the app's useResource (apps/web/src/use-resource.ts)"],
   ["lodash", "the standard library (Array, Object, structuredClone)"],
   ["lodash-es", "the standard library (Array, Object, structuredClone)"],
   ["underscore", "the standard library (Array, Object, structuredClone)"],

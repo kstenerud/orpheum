@@ -36189,7 +36189,8 @@ React's own guidance, React Native's and the writers of the shared-hook librarie
    component.
 5. **The server's state is read and written through `@tanstack/react-query`**, imported by
    behaviour files alone. `use-resource.ts`, `use-request.ts` and `use-pages.ts` go as their callers
-   move.
+   move. *Amended by D648: the three hooks stay, and the library is not
+   taken up.*
 6. **The web client and a React Native client share behaviours, not markup.** Each screen's thin
    markup is written once per platform; a complex widget (the timeline, a menu, a rail) shares its
    state hook and a props type, with a `.web` and a `.native` drawing. Screens written once for
@@ -36204,3 +36205,35 @@ effects, timers, listeners, the page's and storage's globals, writes to `.curren
 calls and the query library's import; reads of `.current` are not yet found. The hook rules in
 behaviour files are `web/eslint.config.js`'s, with five files excepted by name until they are
 rewritten or go.
+
+## D648 — The server's state stays in the app's own hooks; TanStack Query is not taken up
+
+**Date:** 2026-12-08. **Status:** the owner's decision (2026-12-08: "Keep the hand-rolled stores").
+**Amends** D647 §5, which had the server's state read and written through `@tanstack/react-query`
+and `use-resource.ts`, `use-request.ts` and `use-pages.ts` going as their callers moved. The rest of
+D647 stands.
+
+**Why.** The move was built on a branch and measured before anything landed:
+
+- `useResource` moved with no caller changed, but only by using the library as a cache: its own
+  hook redraws a reader whenever a read starts or ends, which a page kept hidden must not (D637), so
+  each reader watched its query by hand, and the D237 poller stayed ours. The file grew from 551
+  lines to 658, with 135 more for the client's settings, and the first page weighed about 4 kB more
+  gzipped, over its ceiling.
+- `useRequest` did not fit: a mutation would replace only its busy flag. The slow-request note, the
+  429 countdown that sends again under the same idempotency key, and the failure's wording would
+  stay ours.
+- `usePages` did not fit: its poll reads again only the pages in view, by their own cursors
+  (D306 §7), where the library's infinite query reads every page in turn; and it has no drawing in
+  pieces.
+
+Two of three stores would have stayed hand-built beside a library doing the third's keeping: two
+ways to do one job, a dependency and more weight, for no behaviour gained.
+
+1. **The server's state is read and written through `useResource`, `useRequest` and `usePages`**,
+   which are behaviours under D647 §4 and stay. A view calls them through a named behaviour hook,
+   never the client itself.
+2. **`@tanstack/react-query` is not a dependency**, and the lint refuses it with `swr` and
+   `react-query`, naming `useResource`.
+3. **To be looked at again** only if a need arises that these three cannot meet without growing a
+   second cache.

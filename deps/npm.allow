@@ -32,7 +32,6 @@ jassub  # ASS subtitles drawn as their author styled them, over the video (D217 
 qrcode-generator  # the registration link as a QR code, drawn in the browser; zero dependencies, MIT (D218 §1; the owner chose it, 2026-09-27)
 happy-dom  # a DOM for vitest, so a test can render a screen, click it and read what it shows; a dev dependency (D190; the owner chose it, 2026-09-27)
 @vitest/browser-playwright  # vitest's browser mode on the pinned Playwright: a test of what only a real engine does (layout, a stylesheet, WebRTC) in Chromium and Firefox with no server, in milliseconds where the browser tier takes seconds; a dev dependency (D190; the owner chose it after a trial, 2026-10-18)
-@tanstack/react-query  # the web client's server state: one cache, de-duplicated reads, invalidation and retry, in place of the hand-built resource hooks (the owner, 2026-12-08; research/audit-web-2026-12-08.md)
 valibot  # checks what arrives over the socket and from storage against a schema, so a malformed message is refused and not read as zero (the owner, 2026-12-08; research/audit-web-2026-12-08.md)
 oxc-transform-react  # React Compiler, through @vitejs/plugin-react's `compiler` option: memoises components at build so no hand-written memo drifts (the owner, 2026-12-08; research/audit-web-2026-12-08.md)
 knip  # finds exports, files and dependencies nothing uses; a dev dependency (the owner, 2026-12-08; research/audit-web-2026-12-08.md)
