@@ -152,8 +152,11 @@
 //     recipe, whose init another run would rewrite at another timescale, is made again. Every stream's
 //     key holds its recipe besides (nodeproto's recipes), its first version adding nothing,
 //     so the stores made before recipes were counted are kept and one an older recipe made is never
-//     served or continued as a raised one's (D536 §1, §4). Enforced by
+//     served or continued as a raised one's (D536 §1, §4). The recipe is at the version the raises
+//     want of the file's facts, a sound's of its track's (raises.Wanted), so a raise renames only the
+//     stores of the files it concerns and every other is served still (D649 §1, §2). Enforced by
 //     TestStoreKey_EachStreamsStoreIsNamedByItsRecipeItsFirstVersionAsBefore,
+//     TestStoreKey_ARaiseRenamesOnlyTheStoresOfTheFilesItConcerns,
 //     TestStreamNamed_ReadsEachStreamsNameBackAndRefusesOthers,
 //     TestGridID_IsTheHashOfItsStartsAndLengthAndNamesTheStore,
 //     TestStoreFileNamed_IsTheInitOrAChunkByItsNumber,

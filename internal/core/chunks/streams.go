@@ -5,14 +5,17 @@ package chunks
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/kstenerud/orpheum/internal/core/chunks/qualities"
+	"github.com/kstenerud/orpheum/internal/core/decide"
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
+	"github.com/kstenerud/orpheum/internal/raises"
 )
 
 // Stream is one thing a film is cut into on its grid (chunks.md §1): its picture copied, its
@@ -187,21 +190,49 @@ func storeOf(dir string) (namedStore, bool) {
 // probe the stream is made from (library.PictureChunksFactsKey, library.SoundChunksFactsKey), so a
 // film whose grid changes, or whose facts a stream is made from change when its file is read again,
 // has that stream's chunks made into a new store, and the old store's are never served again
-// (D392 §3). It holds the stream's recipe too (nodeproto's recipes, D536), so a store an earlier recipe made is
-// never served or continued as this one's; a quality's, its encode's (encodeRecipe) besides.
+// (D392 §3). It holds the stream's recipe too (D536), at the version the raises want of the file's
+// facts, a sound's of its track's (raises.Wanted, D649 §2), so a store an earlier recipe made is never
+// served or continued as this one's, and a raise makes again only the stores of the files it
+// concerns; a quality's, its encode's (encodeRecipe) besides.
 func StoreKey(gridID string, probe nodeproto.Probe, stream Stream) string {
-	recipe := nodeproto.PictureRecipe
+	return storeKeyWith(raises.Set{}, gridID, probe, stream)
+}
+
+// storeKeyWith is StoreKey, the recipe's version read from the raises set.
+func storeKeyWith(set raises.Set, gridID string, probe nodeproto.Probe, stream Stream) string {
+	return storeKeyAt(gridID, probe, stream, wantedRecipe(set, probe, stream))
+}
+
+// wantedRecipe is the version of a stream's recipe the raises want of the file of probe: by its
+// facts (raises.FactsOf), a sound's by its track's too (raises.FactsOfSound); the newest where they
+// cannot be read.
+func wantedRecipe(set raises.Set, probe nodeproto.Probe, stream Stream) int {
+	kind := raises.PictureRecipe
 	switch stream.Kind {
 	case nodeproto.StreamQuality:
-		recipe = nodeproto.QualityRecipe
+		kind = raises.QualityRecipe
 	case nodeproto.StreamSound:
-		recipe = nodeproto.SoundRecipe
+		kind = raises.SoundRecipe
 	case nodeproto.StreamSoundCopied:
-		recipe = nodeproto.SoundCopiedRecipe
+		kind = raises.SoundCopiedRecipe
 	case nodeproto.StreamPicture:
 	}
-	return storeKeyAt(gridID, probe, stream, recipe)
+	facts, err := raises.FactsOf(probe)
+	if stream.Kind.IsSound() {
+		facts, err = nil, errNoTrack
+		if tracks := decide.AudioStreams(probe); stream.AudioTrackIndex >= 0 &&
+			stream.AudioTrackIndex < len(tracks) {
+			facts, err = raises.FactsOfSound(probe, tracks[stream.AudioTrackIndex].StreamIndex)
+		}
+	}
+	if err != nil {
+		return set.Newest(kind)
+	}
+	return set.Wanted(kind, facts)
 }
+
+// errNoTrack is a sound's store asked of a file with no such track.
+var errNoTrack = errors.New("the file has no such sound track")
 
 // storeKeyAt is StoreKey with the stream's recipe at version recipe. Its first version adds nothing
 // to the key, so the stores made before recipes were counted are kept (D536); a later one is hashed
