@@ -9,7 +9,8 @@ import { ActionRowFrame } from "./action-row.tsx";
 import { confirmArrivalIn, useReplacesTheOneUnder } from "./dialog-replacing.ts";
 import { useLatest } from "./latest.ts";
 import { useModalLayer } from "./modal-layer.ts";
-import { GrownFromContext, GrownParts, useGrownOutOf } from "./popover.tsx";
+import { useGrownOutOf } from "./popover-placing.ts";
+import { GrownFromContext, GrownParts } from "./popover.tsx";
 
 /** What a modal dialog is told. */
 interface ModalDialogProps {

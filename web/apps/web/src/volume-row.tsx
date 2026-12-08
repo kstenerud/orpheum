@@ -12,7 +12,7 @@ import { useSliderFocusHeard } from "./volume-slider-focus.ts";
 import { stepSound } from "./volume-step.ts";
 import type { PlayerSound } from "./playback-target.ts";
 import { SoundControls } from "./player-controls.tsx";
-import type { OneControl } from "./popover.tsx";
+import type { OneControl } from "./popover-closing.ts";
 import {
   partnerGainAfter,
   partnerGainOf,

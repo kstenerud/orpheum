@@ -10,7 +10,8 @@ import { SortArrowIcon, SortIcon } from "./icons.tsx";
 import { ListChips } from "./list-chips.tsx";
 import type { ShownCriteria } from "./list-criteria.ts";
 import { clearedCriteria, criteriaSummary, isNarrowed } from "./list-filters.ts";
-import { keepsOpenAttribute, PopoverButton } from "./popover.tsx";
+import { keepsOpenAttribute } from "./popover-closing.ts";
+import { PopoverButton } from "./popover.tsx";
 import { ActionChooser } from "./route-chooser.tsx";
 import type { LibrarySort } from "./router.ts";
 import {

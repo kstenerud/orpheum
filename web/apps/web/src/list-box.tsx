@@ -22,7 +22,8 @@ import { caretOf, firstFocusTargetIn, isFocusTarget } from "./focus-engine.ts";
 import { useCommands } from "./input-told.ts";
 import { useLatest } from "./latest.ts";
 import { Link } from "./link.tsx";
-import { keepsOpenAttribute, tellPopoverContentChanged } from "./popover.tsx";
+import { keepsOpenAttribute } from "./popover-closing.ts";
+import { tellPopoverContentChanged } from "./popover-placing.ts";
 import type { Route } from "./router.ts";
 import { ServicesContext } from "./services.ts";
 import { focusWithTheBrowsersRing } from "./focus-navigation.ts";
@@ -229,7 +230,7 @@ function ListOptionControl(props: ListOptionTold & ListOptionDoes): JSX.Element 
 /**
  * An entry of a list (ListBox) that holds a control of its own, drawn as that control draws itself:
  * a stepper, a switch, a line of text. Where isKeptOpen, pressing its buttons keeps the pop-up open,
- * for the next press, as a stepper's do (popover.tsx's keepsOpenAttribute). Where isInsetAsChoices,
+ * for the next press, as a stepper's do (popover-closing.ts's keepsOpenAttribute). Where isInsetAsChoices,
  * what it holds is set in from the list's sides as a choice's text is, so a stepper's text lines up
  * with the choices' (⁝'s, player-menus.tsx). It takes no class from its user: a look a list needs
  * is a variant of its own (the 2026-10-05 architecture research's R5).
@@ -291,7 +292,7 @@ const keepsOpen = { [keepsOpenAttribute]: "" } as const;
  * row is a back row, "‹ Data use", which returns, as Left and Back do, the remote's and the
  * browser's (OpenSubmenu), focus back on the entry. Its list opens on its current choice, else on
  * its back row, as a chooser's does (D408 §3). Opening and returning keep the pop-up open, laid at
- * its button again (popover.tsx's tellPopoverContentChanged); a choice in it closes the pop-up, as
+ * its button again (popover-placing.ts's tellPopoverContentChanged); a choice in it closes the pop-up, as
  * any choice does. Its entries are the list's own kinds, but a submenu: a menu has at most one level
  * of them (D538), and one inside a submenu throws.
  */

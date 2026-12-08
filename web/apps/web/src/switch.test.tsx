@@ -4,7 +4,7 @@
 import { useState, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { keepsOpenAttribute } from "./popover.tsx";
+import { keepsOpenAttribute } from "./popover-closing.ts";
 import { Switch } from "./switch.tsx";
 import { click, isSwitchOn, mount, switchNamed, type Mounted } from "./test-dom.tsx";
 

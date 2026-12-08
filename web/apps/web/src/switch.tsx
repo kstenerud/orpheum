@@ -4,7 +4,7 @@ import type { JSX } from "react";
 
 import "./switch.css";
 
-import { keepsOpenAttribute } from "./popover.tsx";
+import { keepsOpenAttribute } from "./popover-closing.ts";
 
 /** What a switch shows and does. */
 export interface SwitchProps {
