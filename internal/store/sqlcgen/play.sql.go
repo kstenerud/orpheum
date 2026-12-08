@@ -384,6 +384,117 @@ func (q *Queries) KeepWatchedFromTrakt(ctx context.Context, arg KeepWatchedFromT
 	return err
 }
 
+const listFilesByUse = `-- name: ListFilesByUse :many
+SELECT f.id,
+  CAST(coalesce((SELECT max(played.position_read_at) FROM play_position AS played WHERE played.file_id = f.id), 0)
+    AS INTEGER) AS latest_played_at,
+  CAST(coalesce((SELECT min(found.first_seen_at) FROM place AS found WHERE found.file_id = f.id), 0)
+    AS INTEGER) AS found_at
+FROM file f
+CROSS JOIN file_place ON file_place.file_id = f.id
+CROSS JOIN place AS own ON own.id = file_place.place_id
+WHERE own.removed_at IS NULL AND own.filing = 'read' AND f.sidecar_kind IS NULL
+  AND EXISTS (SELECT 1 FROM file_probe WHERE file_probe.file_id = f.id)
+  AND EXISTS (SELECT 1 FROM library_place WHERE library_place.place_id = own.id)
+ORDER BY latest_played_at DESC, found_at DESC, f.id
+`
+
+type ListFilesByUseRow struct {
+	ID             int64
+	LatestPlayedAt int64
+	FoundAt        int64
+}
+
+// Every live video file a library covers whose probe is kept, with when anyone last played it (the
+// latest moment of any person's position in it, 0 for never) and when it was first found: owed work
+// is made in that order, the files played most lately first, then the newest found (D649 section 4).
+// Which are part-way through is the library's rule (ResumeThresholds), applied to ListPartwayPositions.
+func (q *Queries) ListFilesByUse(ctx context.Context) ([]ListFilesByUseRow, error) {
+	rows, err := q.db.QueryContext(ctx, listFilesByUse)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListFilesByUseRow{}
+	for rows.Next() {
+		var i ListFilesByUseRow
+		if err := rows.Scan(&i.ID, &i.LatestPlayedAt, &i.FoundAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPartwayPositions = `-- name: ListPartwayPositions :many
+SELECT play_position.file_id, play_position.position_ms, play_position.position_read_at,
+  CAST(coalesce((SELECT file_probe.duration_ms FROM file_probe WHERE file_probe.file_id = play_position.file_id), 0)
+    AS INTEGER) AS duration_ms,
+  CAST(coalesce((
+    SELECT max(work_watched.marked_at) FROM file_filing AS filed
+    CROSS JOIN version AS filed_version ON filed_version.id = filed.version_id
+    CROSS JOIN work_watched ON work_watched.user_id = play_position.user_id
+      AND work_watched.work_id = filed_version.work_id
+    WHERE filed.file_id = play_position.file_id), 0) AS INTEGER) AS marked_at,
+  CAST(EXISTS (
+    SELECT 1 FROM file_filing AS filed
+    CROSS JOIN version AS filed_version ON filed_version.id = filed.version_id
+    CROSS JOIN work_watched ON work_watched.user_id = play_position.user_id
+      AND work_watched.work_id = filed_version.work_id AND work_watched.watched_at IS NOT NULL
+    WHERE filed.file_id = play_position.file_id) AS INTEGER) AS is_title_watched
+FROM play_position
+WHERE play_position.position_ms > 0
+`
+
+type ListPartwayPositionsRow struct {
+	FileID         int64
+	PositionMs     int64
+	PositionReadAt int64
+	DurationMs     int64
+	MarkedAt       int64
+	IsTitleWatched int64
+}
+
+// Every person's position past a file's start, with the file's length where its probe knows it, the
+// latest of the person's marks by hand of the titles the file is filed as (0 for none) and whether
+// they watched any of those titles, as ListWorkFilePlayPositions has them: which files are part-way
+// through, whose owed work is made first (D649 section 4).
+func (q *Queries) ListPartwayPositions(ctx context.Context) ([]ListPartwayPositionsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listPartwayPositions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPartwayPositionsRow{}
+	for rows.Next() {
+		var i ListPartwayPositionsRow
+		if err := rows.Scan(
+			&i.FileID,
+			&i.PositionMs,
+			&i.PositionReadAt,
+			&i.DurationMs,
+			&i.MarkedAt,
+			&i.IsTitleWatched,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPlayEventsOfFile = `-- name: ListPlayEventsOfFile :many
 SELECT kind, position_ms, happened_at, device_id
 FROM play_event

@@ -381,3 +381,44 @@ WHERE work_watched.user_id = sqlc.arg(user_id) AND work_watched.work_id = sqlc.a
   AND work_watched.marked_at IS NULL
   AND NOT EXISTS (
     SELECT 1 FROM live_work_play AS held WHERE held.user_id = sqlc.arg(user_id) AND held.work_id = sqlc.arg(work_id));
+
+-- name: ListFilesByUse :many
+-- Every live video file a library covers whose probe is kept, with when anyone last played it (the
+-- latest moment of any person's position in it, 0 for never) and when it was first found: owed work
+-- is made in that order, the files played most lately first, then the newest found (D649 section 4).
+-- Which are part-way through is the library's rule (ResumeThresholds), applied to ListPartwayPositions.
+SELECT f.id,
+  CAST(coalesce((SELECT max(played.position_read_at) FROM play_position AS played WHERE played.file_id = f.id), 0)
+    AS INTEGER) AS latest_played_at,
+  CAST(coalesce((SELECT min(found.first_seen_at) FROM place AS found WHERE found.file_id = f.id), 0)
+    AS INTEGER) AS found_at
+FROM file f
+CROSS JOIN file_place ON file_place.file_id = f.id
+CROSS JOIN place AS own ON own.id = file_place.place_id
+WHERE own.removed_at IS NULL AND own.filing = 'read' AND f.sidecar_kind IS NULL
+  AND EXISTS (SELECT 1 FROM file_probe WHERE file_probe.file_id = f.id)
+  AND EXISTS (SELECT 1 FROM library_place WHERE library_place.place_id = own.id)
+ORDER BY latest_played_at DESC, found_at DESC, f.id;
+
+-- name: ListPartwayPositions :many
+-- Every person's position past a file's start, with the file's length where its probe knows it, the
+-- latest of the person's marks by hand of the titles the file is filed as (0 for none) and whether
+-- they watched any of those titles, as ListWorkFilePlayPositions has them: which files are part-way
+-- through, whose owed work is made first (D649 section 4).
+SELECT play_position.file_id, play_position.position_ms, play_position.position_read_at,
+  CAST(coalesce((SELECT file_probe.duration_ms FROM file_probe WHERE file_probe.file_id = play_position.file_id), 0)
+    AS INTEGER) AS duration_ms,
+  CAST(coalesce((
+    SELECT max(work_watched.marked_at) FROM file_filing AS filed
+    CROSS JOIN version AS filed_version ON filed_version.id = filed.version_id
+    CROSS JOIN work_watched ON work_watched.user_id = play_position.user_id
+      AND work_watched.work_id = filed_version.work_id
+    WHERE filed.file_id = play_position.file_id), 0) AS INTEGER) AS marked_at,
+  CAST(EXISTS (
+    SELECT 1 FROM file_filing AS filed
+    CROSS JOIN version AS filed_version ON filed_version.id = filed.version_id
+    CROSS JOIN work_watched ON work_watched.user_id = play_position.user_id
+      AND work_watched.work_id = filed_version.work_id AND work_watched.watched_at IS NOT NULL
+    WHERE filed.file_id = play_position.file_id) AS INTEGER) AS is_title_watched
+FROM play_position
+WHERE play_position.position_ms > 0;
