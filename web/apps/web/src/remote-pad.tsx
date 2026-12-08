@@ -14,20 +14,12 @@ import "./remote-pad.css";
 import "./play-words.ts";
 import "./cast-words.ts";
 
-import {
-  useEffect,
-  useRef,
-  type JSX,
-  type MouseEvent,
-  type PointerEvent,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import type { JSX, MouseEvent, PointerEvent, ReactNode, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { FullScreenButton } from "./full-screen-button.tsx";
 import { IconButton, type IconButtonSize } from "./icon-button.tsx";
-import { useLatest } from "./latest.ts";
+import { useHeldRepeats } from "./held-repeats.ts";
 import type { PlayerSound, PlayerSource } from "./playback-target.ts";
 import { seekStepped, type SequenceMoves } from "./player-controls.tsx";
 import {
@@ -45,12 +37,6 @@ import type { OverlayControl } from "./player-overlay-state.ts";
 import { seekStepMs } from "./seek-ahead.ts";
 import { isSeekable, TargetTimeline } from "./target-timeline.tsx";
 import { stepSound } from "./volume-step.ts";
-
-/** How long Volume down or up is held before it repeats, in ms (D548 §6). A justified constant. */
-const heldRepeatsAfterMs = 500;
-
-/** How often a held Volume down or up repeats, in ms (D548 §6). A justified constant. */
-const heldRepeatsEveryMs = 300;
 
 /** What the pad's volume does: a step down or up, and Mute; each shows the volume's Pill. */
 export interface RemoteSoundMoves {
@@ -322,61 +308,6 @@ function PadButton(props: {
       onPointerDown={onPointerDown}
     />
   );
-}
-
-/**
- * A button's press that repeats while held (D548 §6): once at a click, as a keyboard's Enter or a
- * short tap presses it; held down, again after heldRepeatsAfterMs and every heldRepeatsEveryMs
- * after, until the pointer lifts, leaves the button or is cancelled. A pointer's click after a hold
- * that repeated is its end, not one press more; a keyboard's click (detail 0) is always a press.
- */
-function useHeldRepeats(press: () => void): {
-  readonly onPress: (event: MouseEvent<HTMLButtonElement>) => void;
-  readonly onPointerDown: (event: PointerEvent<HTMLButtonElement>) => void;
-} {
-  const pressRef = useLatest(press);
-  const stopRef = useRef<(() => void) | undefined>(undefined);
-  const hasRepeatedRef = useRef(false);
-  useEffect(
-    () => () => {
-      stopRef.current?.();
-    },
-    [],
-  );
-  return {
-    onPress: (event) => {
-      if (hasRepeatedRef.current && event.detail > 0) {
-        hasRepeatedRef.current = false;
-        return;
-      }
-      pressRef.current();
-    },
-    onPointerDown: (event) => {
-      stopRef.current?.();
-      hasRepeatedRef.current = false;
-      const button = event.currentTarget;
-      let repeats: ReturnType<typeof setInterval> | undefined;
-      const wait = setTimeout(() => {
-        hasRepeatedRef.current = true;
-        pressRef.current();
-        repeats = setInterval(() => {
-          pressRef.current();
-        }, heldRepeatsEveryMs);
-      }, heldRepeatsAfterMs);
-      const stop = (): void => {
-        clearTimeout(wait);
-        clearInterval(repeats);
-        button.removeEventListener("pointerleave", stop);
-        window.removeEventListener("pointerup", stop, true);
-        window.removeEventListener("pointercancel", stop, true);
-        stopRef.current = undefined;
-      };
-      button.addEventListener("pointerleave", stop);
-      window.addEventListener("pointerup", stop, true);
-      window.addEventListener("pointercancel", stop, true);
-      stopRef.current = stop;
-    },
-  };
 }
 
 /**
