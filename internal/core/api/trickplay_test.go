@@ -15,7 +15,6 @@ import (
 	"github.com/kstenerud/orpheum/internal/core/library"
 	"github.com/kstenerud/orpheum/internal/core/library/librarytest"
 	"github.com/kstenerud/orpheum/internal/core/nodes"
-	"github.com/kstenerud/orpheum/internal/core/trickplay"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
@@ -77,12 +76,22 @@ func (harness testHarness) sheetsOf(t *testing.T, command nodeproto.Command) []c
 		t.Fatal(err)
 	}
 	sheets, err := harness.cache.Read().ListTrickplaySheets(t.Context(), cachegen.ListTrickplaySheetsParams{
-		PayloadHash: payloadHash, Version: trickplay.StoredVersion(),
+		PayloadHash: payloadHash, Version: harness.versionWanted(t, command),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	return sheets
+}
+
+// versionWanted is the version the pictures of command's file are wanted at, by its probe.
+func (harness testHarness) versionWanted(t *testing.T, command nodeproto.Command) int64 {
+	t.Helper()
+	version, err := harness.trickplay.VersionWantedOf(t.Context(), command.MakeTrickplay.Video.FileID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return version
 }
 
 func shaOf(webp string) string {
@@ -248,7 +257,7 @@ func (harness testHarness) wantFailedNowOnThisVersion(t *testing.T, command node
 		t.Fatal(err)
 	}
 	kept, err := harness.cache.Read().GetTrickplay(t.Context(), cachegen.GetTrickplayParams{
-		PayloadHash: payloadHash, Version: trickplay.StoredVersion(),
+		PayloadHash: payloadHash, Version: harness.versionWanted(t, command),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -324,7 +333,7 @@ func (harness testHarness) keepSharedAndStrayImages(t *testing.T) string {
 	gone := []byte{0xde, 0xad}
 	err := harness.cache.Write(t.Context(), func(queries *cachegen.Queries) error {
 		return queries.UpsertTrickplaySheet(t.Context(), cachegen.UpsertTrickplaySheetParams{
-			PayloadHash: gone, Version: trickplay.StoredVersion(), SheetIndex: 0, SheetSha256Hex: shaOf("RIFF shared"),
+			PayloadHash: gone, Version: shippedTrickplayVersion, SheetIndex: 0, SheetSha256Hex: shaOf("RIFF shared"),
 			SizeBytes: 11, PictureHeight: 180, MadeAt: 1,
 		})
 	})

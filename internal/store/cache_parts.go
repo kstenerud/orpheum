@@ -21,7 +21,10 @@ import (
 // version, and the file records, in cache_part, the version each part was built at and the objects
 // built for it. At open, a part whose version changed, or one the schema no longer has, is dropped,
 // with every part its header says is discarded with it, and the schema's parts the file lacks are
-// built; the other parts and their rows stay.
+// built; the other parts and their rows stay. A part dropped loses its rows, not what they name in
+// the cache directory: the pictures part's rows are kept again at the next start from the index
+// files written beside their sheets (internal/core/trickplay, D649 section 5), so its discard makes
+// no picture again.
 
 // cachePartsUserVersion is the user_version of a cache.db kept by parts. Every build before parts
 // compared the file's user_version with its one schema version (at most 62), so an older build

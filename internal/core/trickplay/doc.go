@@ -5,13 +5,45 @@
 // file's payload hash and trickplay version in cache.db, since they are rebuilt from the file: each
 // run's end in trickplay, each sheet in trickplay_sheet, its image content-addressed by SHA-256 in
 // the cache directory's trickplay folder (instancedir). It owns the trickplay job, its sweep, the
-// sweep that forgets the pictures of files gone, and its node's sheets and answer.
+// sweep that forgets the pictures of files gone, and its node's sheets and answer. The version a
+// file's pictures are wanted at is its own, by the trickplay and trickplayRecipe raises that concern
+// it (StoredVersionOf, D649 §1), and each version kept is written beside its sheets as an index file
+// too, from which a start keeps the rows again when cache.db's were thrown out (D649 §5).
 //
 // # Invariants
 //
 //   - Each live video with a picture is asked once per payload hash and version, a file of covers
 //     never, at background priority behind every cheaper pass; once made, or failed, its bytes are
 //     not asked again. TestTrickplay_EachVideoHasItsPicturesMadeOnceAndEachSheetKeptAsItArrives
+//     (internal/core/api).
+//
+//   - The version a file's pictures are wanted at is the newest of the raises that concern it, so a
+//     raise for some files has the sweep ask for theirs alone (D649 §1).
+//     TestTrickplay_ARaiseRemakesOnlyThePicturesOfTheFilesItConcerns (internal/core/api).
+//
+//   - The pictures of an older version of the same sizes are served until those of the version
+//     wanted are made (D649 §3). TestTrickplay_TheOldPicturesAreServedUntilTheNewAreMade
+//     (internal/core/api).
+//
+//   - A version's run done removes the older versions of its bytes, their rows, index files and the
+//     images no other row names; the removed files' sweep removes any a newer version done
+//     supersedes (D649 §3). TestTrickplay_APicturesNewVersionDoneRemovesTheOldsSheets,
+//     TestTrickplay_TheSweepRemovesTheVersionsANewerDoneSupersedes (internal/core/api).
+//
+//   - The sweep asks in order of use: part-way through, then the latest played, then the newest
+//     found (library.FilesByUse, D649 §4). TestTrickplay_TheSweepQueuesTheLatestWatchedFirst
+//     (internal/core/api).
+//
+//   - Each version kept has its index file, cache/trickplay/index/<payload hash>-<version>.json,
+//     written atomically as its rows change and removed with them; a start whose cache.db has no
+//     picture's row keeps them again from the index files, before the removed files' sweep removes
+//     any image no row names, and a bad index, or one of bytes no file names, is dropped with a
+//     warning, never failing the start (D649 §5).
+//     TestTrickplay_ACacheWhosePicturesPartWasDiscardedKeepsItsSheetsFromTheirIndex
+//     (internal/core/api).
+//
+//   - The removed files' sweep writes the index of a version kept without one, as pictures made
+//     before the index files were (D649 §5). TestTrickplay_PicturesMadeBeforeTheIndexGetOne
 //     (internal/core/api).
 //
 //   - A play queues the pictures of its film as the sweep would, where none is made, failed nor
@@ -70,7 +102,8 @@
 //
 // docs/contributors/design/plans/trickplay.md; D231 (jobs as facts), D244 §1 (failures kept), D324
 // (interest's raise), D392 §3 (derived things dropped), D535 §8, §9 (failures forgotten), D530
-// (the cache's eviction, not yet built).
+// (the cache's eviction, not yet built), D649 (raises that concern some files, the old served, the
+// index files).
 //
 // # Where to change
 //
@@ -78,5 +111,8 @@
 //     answer, and how each is kept.
 //   - pictures.go: a file's pictures and sheets as the API serves them.
 //   - forget.go: the pictures forgotten when a file's facts change or no file names its bytes, the
-//     images no row names, and the failures a rescan or a node's new FFmpeg forgets.
+//     images no row names, the older versions a newer one done supersedes, and the failures a
+//     rescan or a node's new FFmpeg forgets.
+//   - index.go: each version's index file, written as its rows change, the rows kept again from the
+//     index files at a start, and the sweep's indexing of the versions without one.
 package trickplay

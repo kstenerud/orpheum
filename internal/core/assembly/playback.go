@@ -24,8 +24,9 @@ func (services *Services) openPlayback(parts Parts) {
 	})
 	// The scrub bar's pictures, made in the background of every video's bytes (trickplay.md section 4).
 	services.Trickplay = trickplay.NewService(trickplay.Parts{
-		Database: database, Cache: parts.Cache, Sheets: parts.Directories, Queue: queue, Nodes: services.nodes,
-		Exchanges: services.Exchanges, Clock: parts.Clock, Version: parts.Build.Version,
+		Database: database, Cache: parts.Cache, Settings: parts.Settings, Sheets: parts.Directories,
+		Raises: parts.Raises, Queue: queue, Nodes: services.nodes, Exchanges: services.Exchanges, Clock: parts.Clock,
+		Version: parts.Build.Version, Logger: parts.Logger,
 	})
 	levels := loudness.NewService(loudness.Parts{Database: database, Settings: parts.Settings})
 	services.subtitles = subtitles.NewService(subtitles.Parts{

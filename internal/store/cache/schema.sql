@@ -226,9 +226,14 @@ CREATE TABLE chunk_store (                                 -- D247 section 10: o
 -- A video's scrub-bar pictures.
 
 -- A video's scrub-bar pictures (trickplay.md section 4), rebuildable, so here and not in
--- persistent.db: by its bytes' payload hash and the trickplay version (trickplay.Version, which
--- folds in nodeproto.TrickplayRecipe), so a version made later is made again by the sweep. A probe
--- whose picture's facts changed forgets them (library.DerivedDroppers.Trickplay, D392 section 3).
+-- persistent.db: by its bytes' payload hash and the version its file wants them at
+-- (trickplay.StoredVersionOf: the trickplay and trickplayRecipe raises that concern the file, D649
+-- section 1), so a file a raise concerns has its pictures made again by the sweep, the older
+-- version's served until the new is done and then removed (D649 section 3). A probe whose picture's
+-- facts changed forgets them (library.DerivedDroppers.Trickplay, D392 section 3). Each version kept
+-- is written beside its sheets too, as cache/trickplay/index/<payload hash>-<version>.json: a start
+-- that finds this part discarded, or cache.db gone, keeps its rows again from those files, so a
+-- discard makes nothing again that was made (D649 section 5).
 CREATE TABLE trickplay (                                   -- trickplay.md section 4: one run's end
   payload_hash       BLOB NOT NULL,      -- persistent.db's file.payload_hash
   version            INTEGER NOT NULL,
@@ -257,7 +262,9 @@ CREATE TABLE trickplay_sheet (                             -- trickplay.md secti
   PRIMARY KEY (payload_hash, version, sheet_index)
 ) WITHOUT ROWID, STRICT;
 CREATE INDEX trickplay_sheet_file ON trickplay_sheet(sheet_sha256_hex);
--- The sweep's read of the runs ended at the current version (ListTrickplaysEnded).
+-- Once the sweep's read of the runs ended at one version; since D649 section 1 each file wants its
+-- own version, and no read needs it but HasAnyTrickplay's. Dropping it would raise the part's version
+-- and discard every picture's rows, so it stays until the part changes for a reason of its own.
 CREATE INDEX trickplay_version ON trickplay(version);
 
 -- cache part small version 1

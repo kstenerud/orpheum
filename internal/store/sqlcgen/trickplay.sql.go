@@ -70,13 +70,14 @@ func (q *Queries) ListPayloadHashesOfFiles(ctx context.Context) ([][]byte, error
 
 const listVideosForTrickplay = `-- name: ListVideosForTrickplay :many
 
-SELECT f.id, own.node_id, own.reported_path_raw, CAST(f.payload_hash AS BLOB) AS payload_hash
+SELECT f.id, own.node_id, own.reported_path_raw, CAST(f.payload_hash AS BLOB) AS payload_hash,
+  file_probe.probe_json
 FROM file f
 CROSS JOIN file_place ON file_place.file_id = f.id
 CROSS JOIN place AS own ON own.id = file_place.place_id
+CROSS JOIN file_probe ON file_probe.file_id = f.id
 WHERE f.id > ?1 AND f.id <= ?2 AND own.removed_at IS NULL
   AND own.filing = 'read' AND f.sidecar_kind IS NULL AND f.payload_hash IS NOT NULL
-  AND EXISTS (SELECT 1 FROM file_probe WHERE file_probe.file_id = f.id)
   AND EXISTS (SELECT 1 FROM library_place WHERE library_place.place_id = own.id)
   AND EXISTS (SELECT 1 FROM stream s WHERE s.video_file = f.id AND s.kind = 'video' AND s.is_attached_picture = 0)
 ORDER BY f.id
@@ -92,6 +93,7 @@ type ListVideosForTrickplayRow struct {
 	NodeID          int64
 	ReportedPathRaw []byte
 	PayloadHash     []byte
+	ProbeJSON       string
 }
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -99,7 +101,8 @@ type ListVideosForTrickplayRow struct {
 // kept in cache.db (internal/store/cache/queries/trickplay.sql), which this database cannot join, so
 // the sweep leaves out there the bytes already made or failed.
 // The live videos with a picture, among the ids after after_id and up to through_id, with where each
-// is and its bytes' payload hash. A picture is a video stream that is not a cover
+// is, its bytes' payload hash and its kept probe, whose facts say the version its pictures are
+// wanted at (D649 section 1). A picture is a video stream that is not a cover
 // (stream.is_attached_picture, migration 0097): a file of covers alone is never listed. A file no
 // library covers is listed by no sweep, as ListFilesToReadThrough says; whether one is under a root
 // or disk that is unavailable is the library's rule (library.Unavailability), which the sweep asks.
@@ -117,6 +120,7 @@ func (q *Queries) ListVideosForTrickplay(ctx context.Context, arg ListVideosForT
 			&i.NodeID,
 			&i.ReportedPathRaw,
 			&i.PayloadHash,
+			&i.ProbeJSON,
 		); err != nil {
 			return nil, err
 		}

@@ -44,6 +44,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/outbound"
 	"github.com/kstenerud/orpheum/internal/platform/selfuse"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
+	"github.com/kstenerud/orpheum/internal/raises"
 	"github.com/kstenerud/orpheum/internal/store"
 )
 
@@ -107,6 +108,9 @@ type Parts struct {
 	// ReadOwnUse is a test's fake of what the core reads of its own use of its machine; nil is
 	// selfuse.Read.
 	ReadOwnUse func() (selfuse.Sample, error)
+	// Raises are a test's raises, by which the kinds that choose their files by them want each
+	// file's work; the zero Set is raises.json's, the server's.
+	Raises raises.Set
 }
 
 // Services are the core's services, assembled: the API's dependencies, and what the composition root

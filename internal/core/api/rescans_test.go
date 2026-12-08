@@ -14,7 +14,6 @@ import (
 
 	"github.com/kstenerud/orpheum/internal/core/api"
 	"github.com/kstenerud/orpheum/internal/core/auth"
-	"github.com/kstenerud/orpheum/internal/core/trickplay"
 	"github.com/kstenerud/orpheum/internal/core/unexpected"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
@@ -118,7 +117,7 @@ func TestRescan_ForgetsTheTrickplaysThatFailedOfItsFiles(t *testing.T) {
 	seedListedFiles(t, harness, []listedFile{{
 		workID: 40, path: "/media/shows/a.mkv", sizeBytes: 10, payloadHash: own, versionCreatedAt: 2,
 	}})
-	version := trickplay.StoredVersion()
+	version := shippedTrickplayVersion
 	harness.keepTrickplayEnd(t, own, version, "ffmpeg exited 1")
 	harness.keepTrickplayEnd(t, own, version+1, "")
 	harness.keepTrickplayEnd(t, outside, version, "ffmpeg exited 1")

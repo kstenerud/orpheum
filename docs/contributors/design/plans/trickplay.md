@@ -43,7 +43,11 @@ pictures are not made yet shows the time alone, as today.
 
 - **One every 10 s, 320 px wide**, the height by the picture's shape (180 for 16:9), as question 17
   proposed. The interval and the width are one *trickplay version*, so a later change remakes
-  them by the sweep and asks nothing of a migration.
+  them by the sweep and asks nothing of a migration. Each file wants its pictures at its own
+  version (D649 §1): the trickplay and trickplay-recipe raises in `internal/raises/raises.json`
+  that concern it, so a raise for some files remakes theirs alone. The pictures of an older
+  version of the same sizes are served until the wanted ones are made, and removed then; the sweep
+  removes any older version a newer one done supersedes (D649 §3).
 - **In sheets of 10 × 10:** a sheet holds 100 pictures, 16 min 40 s of film; a two-hour film is
   eight sheets. One request fetches a hundred pictures, and a sheet is the unit made, stored and
   served.
@@ -125,7 +129,10 @@ nokey` and `-discard nokey`"). Open: dropping a VP9 film's other frames at the d
   root that is unavailable (D231 §5), two stalls in a row the file's failure; a failure is forgotten
   by a rescan of its scope and by its node's new FFmpeg (D535 §8, §9, amended 2026-11-28).
 - **The sweep** queues every video lacking its pictures at `PriorityBackground`, after the cheap
-  passes in the queue's order (D102: ordering by user value). Every file, as the owner answered.
+  passes in the queue's order (D102: ordering by user value). Every file, as the owner answered,
+  in order of use: the files someone is part-way through, then the latest played, then the newest
+  found (`library.FilesByUse`, D649 §4). A start logs how many files' pictures a raise leaves owed
+  (D649 §6).
 - **The bump is interest's** (D324): the job is the file's, so a film's page shown raises it to the
   looked-at rung, a play to a play's, and a watched film keeps it at shown interest. **Raising
   moves its place in the queue only:** its run stays `SCHED_IDLE` and its reads at the Background
@@ -135,7 +142,13 @@ nokey` and `-discard nokey`"). Open: dropping a VP9 film's other frames at the d
 - **The store:** a table in `cache.db` (rebuildable, not `persistent.db`) of each file's sheets,
   by payload hash and version, each sheet's bytes content-addressed in the cache directory as
   artwork's images are, under the same ceiling, evicted by D530's weighing of cost, size and how lately it was served
-  (question 2).
+  (question 2). Each version kept is written beside its sheets too, as
+  `cache/trickplay/index/<payload hash>-<version>.json`, its run and sheets in strict JSON: a start
+  that finds `cache.db`'s `pictures` part discarded, or the whole file gone, keeps the rows again
+  from those files for the sheets still on disk before any sweep removes a sheet no row names, so
+  a discard makes nothing again that was made (D649 §5). A bad index, or one of bytes no file
+  names, is dropped with a warning; the removed files' sweep writes the index of any version kept
+  without one.
 - **Forgotten** when the probe facts it was made from change (`library.DerivedDroppers`, D392 §3),
   so the sweep makes it again.
 

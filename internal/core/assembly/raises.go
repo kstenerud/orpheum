@@ -6,25 +6,45 @@ import (
 	"context"
 	"log/slog"
 
+	"github.com/kstenerud/orpheum/internal/core/trickplay"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
 	"github.com/kstenerud/orpheum/internal/raises"
 )
 
 // beforeAnyRunner is what a start does once every kind's runner is registered and before any runner
 // or sweep starts: the failures an earlier start gave up for an unknown cause are tried once more
-// (D511 §4), and the work each kind's raises leave owed is logged before a sweep starts redoing it
-// (D649 §6).
+// (D511 §4), the scrub pictures' rows are made again from their index files when cache.db's were
+// thrown out, before a sweep removes every sheet no row names (D649 §5), and the work each kind's
+// raises leave owed is logged before a sweep starts redoing it (D649 §6).
 func (services *Services) beforeAnyRunner(ctx context.Context, logger *slog.Logger) {
 	services.UnknownFailures.RetryEarlierStarts(ctx)
+	restoreTrickplays(ctx, logger, services.Trickplay)
 	logOwedWork(ctx, logger, owedWork(services))
 }
 
+// restoreTrickplays makes the scrub pictures' rows again from their index files (D649 §5); a failure
+// is warned of, and the start goes on, the sheets it did not keep made again.
+func restoreTrickplays(ctx context.Context, logger *slog.Logger, pictures *trickplay.Service) {
+	restored, err := pictures.RestoreFromIndex(ctx)
+	if err != nil {
+		logger.WarnContext(ctx, "the scrub-bar pictures are not all kept again from their index files",
+			slogx.EventKey, "trickplayRestoreFailed", "restored", restored, "err", err)
+		return
+	}
+	if restored > 0 {
+		logger.InfoContext(ctx, "the scrub-bar pictures thrown out with cache.db are kept again from their index files",
+			slogx.EventKey, "trickplayRestored", "versions", restored)
+	}
+}
+
 // owedWork are the owners of each kind of derived work that say, at a start, how many files owe it
-// (D649 §6): one line each, as a kind's owner comes to choose its files by the raises. None does
-// yet; the probe's would decode every kept probe at each start, so it says nothing until its sweep
-// counts as it goes.
-func owedWork(*Services) []raises.OwedWork {
-	return nil
+// (D649 §6): one line each, as a kind's owner comes to choose its files by the raises. The probe's
+// would decode every kept probe at each start, so it says nothing until its sweep counts as it goes.
+func owedWork(services *Services) []raises.OwedWork {
+	return []raises.OwedWork{
+		// The scrub pictures: the files whose pictures ended at a version older than the one wanted.
+		{Kind: raises.Trickplay, CountFiles: services.Trickplay.CountOwedByRaise},
+	}
 }
 
 // logOwedWork logs, once at a start, each kind of work that files owe: what it is, the version it is

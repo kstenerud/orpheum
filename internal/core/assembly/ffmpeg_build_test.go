@@ -13,7 +13,6 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/kstenerud/orpheum/internal/core/trickplay"
 	"github.com/kstenerud/orpheum/internal/nodeproto"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
@@ -132,6 +131,9 @@ func TestBuild_ANodesNewFFmpegForgetsWhatFFmpegFailedAtOfItsFiles(t *testing.T) 
 	}
 }
 
+// trickplayVersion is a version a test keeps the scrub-bar pictures' runs at: any is forgotten alike.
+const trickplayVersion int64 = 1001
+
 // keepTrickplayEnds keeps, in cache.db, the run of payloadHash's scrub-bar pictures at the version as
 // FFmpeg failed it, and its run at the version after as made.
 func keepTrickplayEnds(t *testing.T, cache *store.Cache, payloadHash []byte) {
@@ -139,12 +141,12 @@ func keepTrickplayEnds(t *testing.T, cache *store.Cache, payloadHash []byte) {
 	failure, doneAt := "ffmpeg exited 1", int64(1)
 	err := cache.Write(t.Context(), func(queries *cachegen.Queries) error {
 		if err := queries.UpsertTrickplay(t.Context(), cachegen.UpsertTrickplayParams{
-			PayloadHash: payloadHash, Version: trickplay.StoredVersion(), Failure: &failure,
+			PayloadHash: payloadHash, Version: trickplayVersion, Failure: &failure,
 		}); err != nil {
 			return err
 		}
 		return queries.UpsertTrickplay(t.Context(), cachegen.UpsertTrickplayParams{
-			PayloadHash: payloadHash, Version: trickplay.StoredVersion() + 1, DoneAt: &doneAt,
+			PayloadHash: payloadHash, Version: trickplayVersion + 1, DoneAt: &doneAt,
 		})
 	})
 	if err != nil {
@@ -157,7 +159,7 @@ func keepTrickplayEnds(t *testing.T, cache *store.Cache, payloadHash []byte) {
 func trickplayEndsOf(t *testing.T, cache *store.Cache, payloadHash []byte) []string {
 	t.Helper()
 	var ends []string
-	for _, version := range []int64{trickplay.StoredVersion(), trickplay.StoredVersion() + 1} {
+	for _, version := range []int64{trickplayVersion, trickplayVersion + 1} {
 		row, err := store.OrNotFound(cache.Read().GetTrickplay(context.WithoutCancel(t.Context()),
 			cachegen.GetTrickplayParams{PayloadHash: payloadHash, Version: version}))
 		switch {

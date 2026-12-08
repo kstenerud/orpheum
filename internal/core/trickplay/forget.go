@@ -19,15 +19,19 @@ func (service *Service) Forget(ctx context.Context, of library.DerivedOf) (bool,
 	return service.forget(ctx, of.PayloadHash)
 }
 
-// forget throws out what is kept of payloadHash's pictures.
+// forget throws out what is kept of payloadHash's pictures, and their index files.
 func (service *Service) forget(ctx context.Context, payloadHash []byte) (bool, error) {
 	service.files.Lock()
 	defer service.files.Unlock()
 	var images []string
+	var versions []int64
 	var forgotten int64
 	err := service.cache.Write(ctx, func(queries *cachegen.Queries) error {
 		var err error
 		if images, err = queries.ListTrickplaySheetFilesOf(ctx, payloadHash); err != nil {
+			return err
+		}
+		if versions, err = queries.ListTrickplayVersionsOf(ctx, payloadHash); err != nil {
 			return err
 		}
 		sheets, err := queries.DeleteTrickplaySheetsOf(ctx, payloadHash)
@@ -41,12 +45,76 @@ func (service *Service) forget(ctx context.Context, payloadHash []byte) (bool, e
 	if err != nil {
 		return false, fmt.Errorf("forget the trickplay of %s: %w", hex.EncodeToString(payloadHash), err)
 	}
+	for _, version := range versions {
+		service.writeIndex(ctx, payloadHash, version)
+	}
 	for _, image := range images {
 		if err := service.removeUnnamed(ctx, image); err != nil {
 			return true, err
 		}
 	}
 	return forgotten > 0, nil
+}
+
+// forgetOlderThan throws out every version of payloadHash's pictures older than version, made at
+// version (D649 §3): their rows, their index files, and each sheet's image no other row names.
+func (service *Service) forgetOlderThan(ctx context.Context, payloadHash []byte, version int64) error {
+	versions, err := service.cache.Read().ListTrickplayVersionsOf(ctx, payloadHash)
+	if err != nil {
+		return fmt.Errorf("list the trickplay versions of %s: %w", hex.EncodeToString(payloadHash), err)
+	}
+	var older []int64
+	for _, kept := range versions {
+		if kept < version {
+			older = append(older, kept)
+		}
+	}
+	return service.forgetVersions(ctx, payloadHash, older)
+}
+
+// forgetVersions throws out the versions named of payloadHash's pictures: their rows, their index
+// files, and each sheet's image no other row names.
+func (service *Service) forgetVersions(ctx context.Context, payloadHash []byte, versions []int64) error {
+	if len(versions) == 0 {
+		return nil
+	}
+	service.files.Lock()
+	defer service.files.Unlock()
+	var images []string
+	err := service.cache.Write(ctx, func(queries *cachegen.Queries) error {
+		for _, version := range versions {
+			at, err := queries.ListTrickplaySheetFilesAt(ctx, cachegen.ListTrickplaySheetFilesAtParams{
+				PayloadHash: payloadHash, Version: version,
+			})
+			if err != nil {
+				return err
+			}
+			images = append(images, at...)
+			if _, err := queries.DeleteTrickplaySheetsAt(ctx, cachegen.DeleteTrickplaySheetsAtParams{
+				PayloadHash: payloadHash, Version: version,
+			}); err != nil {
+				return err
+			}
+			if _, err := queries.DeleteTrickplayAt(ctx, cachegen.DeleteTrickplayAtParams{
+				PayloadHash: payloadHash, Version: version,
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("forget the older trickplays of %s: %w", hex.EncodeToString(payloadHash), err)
+	}
+	for _, version := range versions {
+		service.writeIndex(ctx, payloadHash, version)
+	}
+	for _, image := range images {
+		if err := service.removeUnnamed(ctx, image); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // ForgetFailuresOfFiles forgets, in a write of its own, the runs FFmpeg failed of the bytes of the
@@ -65,8 +133,14 @@ func (service *Service) ForgetFailuresOfFiles(ctx context.Context, fileIDs []int
 	if err != nil {
 		return fmt.Errorf("list the bytes of files %v: %w", fileIDs, err)
 	}
+	versionsOf := make([][]int64, len(payloadHashes))
 	err = service.cache.Write(ctx, func(queries *cachegen.Queries) error {
-		for _, payloadHash := range payloadHashes {
+		for position, payloadHash := range payloadHashes {
+			versions, listErr := queries.ListTrickplayVersionsOf(ctx, payloadHash)
+			if listErr != nil {
+				return fmt.Errorf("of %s: %w", hex.EncodeToString(payloadHash), listErr)
+			}
+			versionsOf[position] = versions
 			if _, forgetErr := queries.ForgetTrickplayFailureOf(ctx, payloadHash); forgetErr != nil {
 				return fmt.Errorf("of %s: %w", hex.EncodeToString(payloadHash), forgetErr)
 			}
@@ -75,6 +149,11 @@ func (service *Service) ForgetFailuresOfFiles(ctx context.Context, fileIDs []int
 	})
 	if err != nil {
 		return fmt.Errorf("forget the trickplay failures of files %v: %w", fileIDs, err)
+	}
+	for position, payloadHash := range payloadHashes {
+		for _, version := range versionsOf[position] {
+			service.writeIndex(ctx, payloadHash, version)
+		}
 	}
 	return nil
 }
@@ -95,9 +174,18 @@ func (service *Service) removeUnnamed(ctx context.Context, image string) error {
 }
 
 // ForgetTheRemoved throws out the pictures of bytes no file names any more, a file removed or
-// changed, and every image in the cache directory no row names, as a cache.db thrown out leaves them
-// (D231 §3). It queues nothing: a sweep's Derive, which says how many it queued.
+// changed, every older version of pictures made at a newer one, as an earlier build left them
+// (D649 §3), and every image in the cache directory no row names, as a cache.db thrown out leaves
+// them (D231 §3); and it writes the index of every version kept that has none, as pictures made before
+// the index were left, and removes each index whose rows are gone (D649 §5). It queues nothing: a
+// sweep's Derive, which says how many it queued.
 func (service *Service) ForgetTheRemoved(ctx context.Context) (int, error) {
+	if err := service.forgetSuperseded(ctx); err != nil {
+		return 0, err
+	}
+	if err := service.indexEveryVersionKept(ctx); err != nil {
+		return 0, err
+	}
 	named, err := service.database.Read().ListPayloadHashesOfFiles(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("list the files' payload hashes: %w", err)

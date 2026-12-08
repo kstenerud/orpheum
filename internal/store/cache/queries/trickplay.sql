@@ -23,10 +23,56 @@ SELECT payload_hash, version, video_stream_index, failure, done_at, failed_at, f
 FROM trickplay
 WHERE payload_hash = sqlc.arg(payload_hash) AND version = sqlc.arg(version);
 
--- name: ListTrickplaysEnded :many
--- The payload hashes whose pictures of the version are made or failed: the ones the sweep leaves out.
-SELECT payload_hash FROM trickplay
-WHERE version = sqlc.arg(version) AND (done_at IS NOT NULL OR failure IS NOT NULL);
+-- name: ListTrickplaysEndedNewest :many
+-- Each payload hash whose pictures are made or failed at some version, with the newest such: the
+-- sweep leaves out a file whose pictures ended at the version wanted of it or later (D649 section 1).
+SELECT payload_hash, CAST(max(version) AS INTEGER) AS version FROM trickplay
+WHERE done_at IS NOT NULL OR failure IS NOT NULL
+GROUP BY payload_hash;
+
+-- name: GetTrickplayEndedNewest :one
+-- The newest version the bytes' pictures are made or failed at, 0 for none: a run is asked for only
+-- below the version wanted (D649 section 1).
+SELECT CAST(coalesce(max(version), 0) AS INTEGER) AS version FROM trickplay
+WHERE payload_hash = sqlc.arg(payload_hash) AND (done_at IS NOT NULL OR failure IS NOT NULL);
+
+-- name: ListTrickplaySheetVersionsOf :many
+-- The versions of the bytes' pictures with a sheet kept, the newest first, and whether each is made
+-- whole: which a file's scrub bar is served from (D649 section 3).
+SELECT sheet.version,
+  CAST(EXISTS (SELECT 1 FROM trickplay AS run WHERE run.payload_hash = sheet.payload_hash
+    AND run.version = sheet.version AND run.done_at IS NOT NULL) AS INTEGER) AS is_done
+FROM trickplay_sheet AS sheet
+WHERE sheet.payload_hash = sqlc.arg(payload_hash)
+GROUP BY sheet.version
+ORDER BY sheet.version DESC;
+
+-- name: ListTrickplayVersionsOf :many
+-- Every version anything is kept of the bytes' pictures at, a run's row or a sheet.
+SELECT run.version FROM trickplay AS run WHERE run.payload_hash = sqlc.arg(payload_hash)
+UNION
+SELECT sheet.version FROM trickplay_sheet AS sheet WHERE sheet.payload_hash = sqlc.arg(payload_hash)
+ORDER BY 1;
+
+-- name: ListTrickplaysKept :many
+-- Every payload hash and version anything is kept of, a run's row or a sheet: each has an index file
+-- beside the sheets (D649 section 5).
+SELECT payload_hash, version FROM trickplay
+UNION
+SELECT payload_hash, version FROM trickplay_sheet;
+
+-- name: ListTrickplaysSuperseded :many
+-- Every payload hash and version anything is kept of whose pictures are made at a newer version: the
+-- older are thrown out once the newer are made (D649 section 3).
+SELECT kept.payload_hash, kept.version
+FROM (SELECT payload_hash, version FROM trickplay UNION SELECT payload_hash, version FROM trickplay_sheet) AS kept
+WHERE EXISTS (SELECT 1 FROM trickplay AS made WHERE made.payload_hash = kept.payload_hash
+  AND made.version > kept.version AND made.done_at IS NOT NULL);
+
+-- name: HasAnyTrickplay :one
+-- Whether anything is kept of any bytes' pictures: a start that finds nothing, its pictures thrown
+-- out, makes the rows again from the index files beside the sheets (D649 section 5).
+SELECT CAST(EXISTS (SELECT 1 FROM trickplay) OR EXISTS (SELECT 1 FROM trickplay_sheet) AS INTEGER) AS is_kept;
 
 -- name: ListTrickplayPayloadHashes :many
 -- Every payload hash anything is kept of, at any version, a run's row or a sheet.
@@ -62,6 +108,17 @@ SELECT DISTINCT sheet_sha256_hex FROM trickplay_sheet WHERE payload_hash = sqlc.
 -- name: CountTrickplaySheetsOfFile :one
 -- How many sheets name a file: a sheet's image shared by two videos' bytes is kept while one does.
 SELECT COUNT(*) FROM trickplay_sheet WHERE sheet_sha256_hex = sqlc.arg(sheet_sha256_hex);
+
+-- name: ListTrickplaySheetFilesAt :many
+-- The files of the sheets of the bytes' pictures at the version: those a removal of it may delete.
+SELECT DISTINCT sheet_sha256_hex FROM trickplay_sheet
+WHERE payload_hash = sqlc.arg(payload_hash) AND version = sqlc.arg(version);
+
+-- name: DeleteTrickplaySheetsAt :execrows
+DELETE FROM trickplay_sheet WHERE payload_hash = sqlc.arg(payload_hash) AND version = sqlc.arg(version);
+
+-- name: DeleteTrickplayAt :execrows
+DELETE FROM trickplay WHERE payload_hash = sqlc.arg(payload_hash) AND version = sqlc.arg(version);
 
 -- name: DeleteTrickplaySheetsOf :execrows
 DELETE FROM trickplay_sheet WHERE payload_hash = sqlc.arg(payload_hash);

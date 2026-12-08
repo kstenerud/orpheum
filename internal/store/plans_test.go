@@ -288,6 +288,15 @@ func wholeReadsAllowed() map[string]string {
 		"DeleteSortKeysOfOtherLocales": "runs once, when the sort locale changes",
 		"cache.ListTrickplayPayloadHashes": "the removed files' sweep reads every payload hash kept, to forget " +
 			"those no file names, once a day",
+		"cache.ListTrickplaysEndedNewest": "the scrub pictures' sweep reads every run kept, for the newest " +
+			"version each file's pictures ended at, which a raise that concerns some files alone compares " +
+			"with the version each file wants (D649 section 1)",
+		"cache.ListTrickplaysKept": "the removed files' sweep reads every run and sheet kept, once a day, " +
+			"for the versions whose index file is not written yet (D649 section 5)",
+		"cache.ListTrickplaysSuperseded": "the removed files' sweep reads every run and sheet kept, once a " +
+			"day, for the versions a newer one done supersedes (D649 section 3)",
+		"cache.HasAnyTrickplay": "a start asks whether any scrub picture is kept at all, which stops at the " +
+			"first row of either table (D649 section 5)",
 		"cache.ListArtServed":      "the artwork ceiling's sweep reads when every image was served, once a day",
 		"cache.ListJobHolders":     few + "assigned jobs' holders",
 		"cache.ListRescansGivenUp": few + "libraries, and only those whose rescan gave up",

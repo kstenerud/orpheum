@@ -52,6 +52,7 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/build"
 	"github.com/kstenerud/orpheum/internal/platform/clock/clocktest"
 	"github.com/kstenerud/orpheum/internal/platform/jobqueue/jobqueuetest"
+	"github.com/kstenerud/orpheum/internal/raises"
 	"github.com/kstenerud/orpheum/internal/store"
 	"github.com/kstenerud/orpheum/internal/store/storetest"
 	"github.com/kstenerud/orpheum/internal/testutil"
@@ -167,6 +168,13 @@ var harnessServerBuild = build.Provenance{Version: "v0.3.0", Commit: "0f6c5cc1a2
 // bytes, its scans and reads, TMDB and OpenSubtitles.
 func newHarness(t *testing.T) testHarness {
 	t.Helper()
+	return newHarnessRaising(t, raises.Set{})
+}
+
+// newHarnessRaising is newHarness whose services want each file's derived work by wanted, a test's
+// raises, in place of raises.json's.
+func newHarnessRaising(t *testing.T, wanted raises.Set) testHarness {
+	t.Helper()
 	database := storetest.OpenMigrated(t)
 	now := clocktest.NewFake(time.Date(2026, time.September, 24, 12, 0, 0, 0, time.UTC))
 	seeded := settingstest.Seeded(t, database)
@@ -195,7 +203,7 @@ func newHarness(t *testing.T) testHarness {
 		Build: build.Provenance{Version: "test"}, StartID: "a-test-start",
 		Nodes: nodes, NodeBytes: nodeBytes, ScanRequests: nodes, FileReads: reads, Subtitler: subtitler,
 		Metadata: identify.Providers{"tmdb": provider}, ReadOwnUse: readOwnUse(), TraktBaseURL: traktFake.URL,
-		TraktSignInBaseURL: traktFake.URL,
+		TraktSignInBaseURL: traktFake.URL, Raises: wanted,
 	})
 	if err != nil {
 		t.Fatal(err)

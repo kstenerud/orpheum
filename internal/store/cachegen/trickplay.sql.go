@@ -21,12 +21,46 @@ func (q *Queries) CountTrickplaySheetsOfFile(ctx context.Context, sheetSha256Hex
 	return count, err
 }
 
+const deleteTrickplayAt = `-- name: DeleteTrickplayAt :execrows
+DELETE FROM trickplay WHERE payload_hash = ?1 AND version = ?2
+`
+
+type DeleteTrickplayAtParams struct {
+	PayloadHash []byte
+	Version     int64
+}
+
+func (q *Queries) DeleteTrickplayAt(ctx context.Context, arg DeleteTrickplayAtParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteTrickplayAt, arg.PayloadHash, arg.Version)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const deleteTrickplayOf = `-- name: DeleteTrickplayOf :execrows
 DELETE FROM trickplay WHERE payload_hash = ?1
 `
 
 func (q *Queries) DeleteTrickplayOf(ctx context.Context, payloadHash []byte) (int64, error) {
 	result, err := q.db.ExecContext(ctx, deleteTrickplayOf, payloadHash)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const deleteTrickplaySheetsAt = `-- name: DeleteTrickplaySheetsAt :execrows
+DELETE FROM trickplay_sheet WHERE payload_hash = ?1 AND version = ?2
+`
+
+type DeleteTrickplaySheetsAtParams struct {
+	PayloadHash []byte
+	Version     int64
+}
+
+func (q *Queries) DeleteTrickplaySheetsAt(ctx context.Context, arg DeleteTrickplaySheetsAtParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteTrickplaySheetsAt, arg.PayloadHash, arg.Version)
 	if err != nil {
 		return 0, err
 	}
@@ -84,6 +118,33 @@ func (q *Queries) GetTrickplay(ctx context.Context, arg GetTrickplayParams) (Tri
 		&i.FailedOnVersion,
 	)
 	return i, err
+}
+
+const getTrickplayEndedNewest = `-- name: GetTrickplayEndedNewest :one
+SELECT CAST(coalesce(max(version), 0) AS INTEGER) AS version FROM trickplay
+WHERE payload_hash = ?1 AND (done_at IS NOT NULL OR failure IS NOT NULL)
+`
+
+// The newest version the bytes' pictures are made or failed at, 0 for none: a run is asked for only
+// below the version wanted (D649 section 1).
+func (q *Queries) GetTrickplayEndedNewest(ctx context.Context, payloadHash []byte) (int64, error) {
+	row := q.db.QueryRowContext(ctx, getTrickplayEndedNewest, payloadHash)
+	var version int64
+	err := row.Scan(&version)
+	return version, err
+}
+
+const hasAnyTrickplay = `-- name: HasAnyTrickplay :one
+SELECT CAST(EXISTS (SELECT 1 FROM trickplay) OR EXISTS (SELECT 1 FROM trickplay_sheet) AS INTEGER) AS is_kept
+`
+
+// Whether anything is kept of any bytes' pictures: a start that finds nothing, its pictures thrown
+// out, makes the rows again from the index files beside the sheets (D649 section 5).
+func (q *Queries) HasAnyTrickplay(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, hasAnyTrickplay)
+	var is_kept int64
+	err := row.Scan(&is_kept)
+	return is_kept, err
 }
 
 const hasTrickplaySheetFile = `-- name: HasTrickplaySheetFile :one
@@ -186,6 +247,40 @@ func (q *Queries) ListTrickplayPayloadHashes(ctx context.Context) ([][]byte, err
 	return items, nil
 }
 
+const listTrickplaySheetFilesAt = `-- name: ListTrickplaySheetFilesAt :many
+SELECT DISTINCT sheet_sha256_hex FROM trickplay_sheet
+WHERE payload_hash = ?1 AND version = ?2
+`
+
+type ListTrickplaySheetFilesAtParams struct {
+	PayloadHash []byte
+	Version     int64
+}
+
+// The files of the sheets of the bytes' pictures at the version: those a removal of it may delete.
+func (q *Queries) ListTrickplaySheetFilesAt(ctx context.Context, arg ListTrickplaySheetFilesAtParams) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listTrickplaySheetFilesAt, arg.PayloadHash, arg.Version)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var sheet_sha256_hex string
+		if err := rows.Scan(&sheet_sha256_hex); err != nil {
+			return nil, err
+		}
+		items = append(items, sheet_sha256_hex)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTrickplaySheetFilesOf = `-- name: ListTrickplaySheetFilesOf :many
 SELECT DISTINCT sheet_sha256_hex FROM trickplay_sheet WHERE payload_hash = ?1
 `
@@ -204,6 +299,46 @@ func (q *Queries) ListTrickplaySheetFilesOf(ctx context.Context, payloadHash []b
 			return nil, err
 		}
 		items = append(items, sheet_sha256_hex)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTrickplaySheetVersionsOf = `-- name: ListTrickplaySheetVersionsOf :many
+SELECT sheet.version,
+  CAST(EXISTS (SELECT 1 FROM trickplay AS run WHERE run.payload_hash = sheet.payload_hash
+    AND run.version = sheet.version AND run.done_at IS NOT NULL) AS INTEGER) AS is_done
+FROM trickplay_sheet AS sheet
+WHERE sheet.payload_hash = ?1
+GROUP BY sheet.version
+ORDER BY sheet.version DESC
+`
+
+type ListTrickplaySheetVersionsOfRow struct {
+	Version int64
+	IsDone  int64
+}
+
+// The versions of the bytes' pictures with a sheet kept, the newest first, and whether each is made
+// whole: which a file's scrub bar is served from (D649 section 3).
+func (q *Queries) ListTrickplaySheetVersionsOf(ctx context.Context, payloadHash []byte) ([]ListTrickplaySheetVersionsOfRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTrickplaySheetVersionsOf, payloadHash)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTrickplaySheetVersionsOfRow{}
+	for rows.Next() {
+		var i ListTrickplaySheetVersionsOfRow
+		if err := rows.Scan(&i.Version, &i.IsDone); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err
@@ -264,25 +399,136 @@ func (q *Queries) ListTrickplaySheets(ctx context.Context, arg ListTrickplayShee
 	return items, nil
 }
 
-const listTrickplaysEnded = `-- name: ListTrickplaysEnded :many
-SELECT payload_hash FROM trickplay
-WHERE version = ?1 AND (done_at IS NOT NULL OR failure IS NOT NULL)
+const listTrickplayVersionsOf = `-- name: ListTrickplayVersionsOf :many
+SELECT run.version FROM trickplay AS run WHERE run.payload_hash = ?1
+UNION
+SELECT sheet.version FROM trickplay_sheet AS sheet WHERE sheet.payload_hash = ?1
+ORDER BY 1
 `
 
-// The payload hashes whose pictures of the version are made or failed: the ones the sweep leaves out.
-func (q *Queries) ListTrickplaysEnded(ctx context.Context, version int64) ([][]byte, error) {
-	rows, err := q.db.QueryContext(ctx, listTrickplaysEnded, version)
+// Every version anything is kept of the bytes' pictures at, a run's row or a sheet.
+func (q *Queries) ListTrickplayVersionsOf(ctx context.Context, payloadHash []byte) ([]int64, error) {
+	rows, err := q.db.QueryContext(ctx, listTrickplayVersionsOf, payloadHash)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := [][]byte{}
+	items := []int64{}
 	for rows.Next() {
-		var payload_hash []byte
-		if err := rows.Scan(&payload_hash); err != nil {
+		var version int64
+		if err := rows.Scan(&version); err != nil {
 			return nil, err
 		}
-		items = append(items, payload_hash)
+		items = append(items, version)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTrickplaysEndedNewest = `-- name: ListTrickplaysEndedNewest :many
+SELECT payload_hash, CAST(max(version) AS INTEGER) AS version FROM trickplay
+WHERE done_at IS NOT NULL OR failure IS NOT NULL
+GROUP BY payload_hash
+`
+
+type ListTrickplaysEndedNewestRow struct {
+	PayloadHash []byte
+	Version     int64
+}
+
+// Each payload hash whose pictures are made or failed at some version, with the newest such: the
+// sweep leaves out a file whose pictures ended at the version wanted of it or later (D649 section 1).
+func (q *Queries) ListTrickplaysEndedNewest(ctx context.Context) ([]ListTrickplaysEndedNewestRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTrickplaysEndedNewest)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTrickplaysEndedNewestRow{}
+	for rows.Next() {
+		var i ListTrickplaysEndedNewestRow
+		if err := rows.Scan(&i.PayloadHash, &i.Version); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTrickplaysKept = `-- name: ListTrickplaysKept :many
+SELECT payload_hash, version FROM trickplay
+UNION
+SELECT payload_hash, version FROM trickplay_sheet
+`
+
+type ListTrickplaysKeptRow struct {
+	PayloadHash []byte
+	Version     int64
+}
+
+// Every payload hash and version anything is kept of, a run's row or a sheet: each has an index file
+// beside the sheets (D649 section 5).
+func (q *Queries) ListTrickplaysKept(ctx context.Context) ([]ListTrickplaysKeptRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTrickplaysKept)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTrickplaysKeptRow{}
+	for rows.Next() {
+		var i ListTrickplaysKeptRow
+		if err := rows.Scan(&i.PayloadHash, &i.Version); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTrickplaysSuperseded = `-- name: ListTrickplaysSuperseded :many
+SELECT kept.payload_hash, kept.version
+FROM (SELECT payload_hash, version FROM trickplay UNION SELECT payload_hash, version FROM trickplay_sheet) AS kept
+WHERE EXISTS (SELECT 1 FROM trickplay AS made WHERE made.payload_hash = kept.payload_hash
+  AND made.version > kept.version AND made.done_at IS NOT NULL)
+`
+
+type ListTrickplaysSupersededRow struct {
+	PayloadHash []byte
+	Version     int64
+}
+
+// Every payload hash and version anything is kept of whose pictures are made at a newer version: the
+// older are thrown out once the newer are made (D649 section 3).
+func (q *Queries) ListTrickplaysSuperseded(ctx context.Context) ([]ListTrickplaysSupersededRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTrickplaysSuperseded)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTrickplaysSupersededRow{}
+	for rows.Next() {
+		var i ListTrickplaysSupersededRow
+		if err := rows.Scan(&i.PayloadHash, &i.Version); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err
