@@ -1,8 +1,6 @@
 # The web components that reach for what a view may not (scripts/check_views.py), each with the
 # kinds of reach it had when the rule came: <path from web/> | <kinds>. The list only shrinks:
 # move the reach into a behaviour hook, then run `python3 scripts/check_views.py --write`.
-apps/web/src/account.tsx | server
-apps/web/src/airplay-entry.tsx | server
 apps/web/src/alphabet-rail.tsx | effect listener page ref
 apps/web/src/app-shell.tsx | effect page
 apps/web/src/app.tsx | effect
@@ -13,12 +11,11 @@ apps/web/src/candidate-chooser.tsx | effect
 apps/web/src/cast-dialog.tsx | effect
 apps/web/src/cast-frame.tsx | effect
 apps/web/src/cast-ready.tsx | page
-apps/web/src/cast-receiver.tsx | effect listener page ref server
-apps/web/src/cast-remote-choices.tsx | effect ref server
-apps/web/src/cast-remote-offer.tsx | server
+apps/web/src/cast-receiver.tsx | effect listener page ref
+apps/web/src/cast-remote-choices.tsx | effect ref
 apps/web/src/cast-start.tsx | effect listener page
-apps/web/src/cast-to.tsx | effect ref server timer
-apps/web/src/castee-session.tsx | effect ref server
+apps/web/src/cast-to.tsx | effect ref timer
+apps/web/src/castee-session.tsx | effect ref
 apps/web/src/castee-start.tsx | effect timer
 apps/web/src/chromecast-entry.tsx | effect
 apps/web/src/client-failed.tsx | listener page
@@ -27,7 +24,7 @@ apps/web/src/continue-watching.tsx | effect ref
 apps/web/src/convenience-area.tsx | effect page
 apps/web/src/corner-notes.tsx | effect timer
 apps/web/src/data-cap-choices.tsx | effect listener
-apps/web/src/device-activation.tsx | effect ref server
+apps/web/src/device-activation.tsx | effect ref
 apps/web/src/discovery-gate-message.tsx | effect listener page timer
 apps/web/src/discovery-gate.tsx | effect ref
 apps/web/src/end-of-list.tsx | effect page
@@ -46,7 +43,6 @@ apps/web/src/frame-timing-note.tsx | effect
 apps/web/src/full-screen-button.tsx | listener page
 apps/web/src/how-it-plays.tsx | effect listener
 apps/web/src/input-layer.tsx | effect listener page ref timer
-apps/web/src/invitations-section.tsx | server
 apps/web/src/jobs.tsx | effect
 apps/web/src/kept-page.tsx | effect page ref timer
 apps/web/src/later-screens.tsx | effect timer
@@ -69,10 +65,9 @@ apps/web/src/over-the-picture.tsx | effect ref timer
 apps/web/src/overlay-shield.tsx | effect listener page timer
 apps/web/src/page-controls.tsx | effect listener page ref
 apps/web/src/password-field.tsx | effect listener
-apps/web/src/people-dialogs.tsx | server
 apps/web/src/phone-side-taps.tsx | effect listener ref timer
 apps/web/src/play-castee.tsx | effect ref
-apps/web/src/play-or-send-on.tsx | effect ref server
+apps/web/src/play-or-send-on.tsx | effect ref
 apps/web/src/play-up.tsx | effect
 apps/web/src/play-window-held.tsx | effect page
 apps/web/src/play.tsx | effect page ref
@@ -84,56 +79,47 @@ apps/web/src/poster-card.tsx | effect listener ref
 apps/web/src/poster-row.tsx | effect page
 apps/web/src/poster.tsx | effect listener ref
 apps/web/src/problem-report.tsx | page
-apps/web/src/register.tsx | effect server
+apps/web/src/register.tsx | effect
 apps/web/src/reload-when-outdated.tsx | effect page
 apps/web/src/remote-pad.tsx | effect listener page ref timer
 apps/web/src/reopening-note.tsx | page
 apps/web/src/repoint-root.tsx | ref
-apps/web/src/role-dialog.tsx | server
 apps/web/src/screen-load.tsx | page
 apps/web/src/scrub-pictures.tsx | effect listener
 apps/web/src/segments.tsx | effect page timer
 apps/web/src/series.tsx | effect page
 apps/web/src/server-settings.tsx | effect page ref
 apps/web/src/session-remote.tsx | effect timer
-apps/web/src/set-up.tsx | effect server
+apps/web/src/set-up.tsx | effect
 apps/web/src/settings-keys.tsx | effect listener ref
 apps/web/src/settings-unread.tsx | page
-apps/web/src/sign-in.tsx | server
 apps/web/src/skipped-parts.tsx | effect listener timer
 apps/web/src/sound-delay.tsx | effect
 apps/web/src/start-refused-shown.tsx | effect listener
 apps/web/src/status-tray.tsx | effect
 apps/web/src/still-watching.tsx | effect listener page
-apps/web/src/stop-casting-here.tsx | server
 apps/web/src/subtitles.tsx | effect ref
 apps/web/src/system-contents.tsx | page
 apps/web/src/system-discovery-connecting.tsx | ref
-apps/web/src/system-problem-reports.tsx | page server timer
-apps/web/src/this-device.tsx | server
+apps/web/src/system-problem-reports.tsx | page timer
 apps/web/src/timeline.tsx | effect listener ref timer
 apps/web/src/title-head.tsx | effect
 apps/web/src/title.tsx | effect
-apps/web/src/together-dialog.tsx | effect server
-apps/web/src/together-guest-cast.tsx | effect server
-apps/web/src/together-guest-controls.tsx | server
+apps/web/src/together-dialog.tsx | effect
+apps/web/src/together-guest-cast.tsx | effect
 apps/web/src/together-guest-tracks.tsx | page
 apps/web/src/together-host.tsx | effect listener ref
 apps/web/src/together-join.tsx | effect
-apps/web/src/together-on-the-remote.tsx | server
 apps/web/src/together-over-the-film.tsx | effect page
-apps/web/src/together-plays.tsx | effect server
+apps/web/src/together-plays.tsx | effect
 apps/web/src/together-viewer-outside.tsx | effect
 apps/web/src/together-viewer-tap.tsx | effect listener page
 apps/web/src/together-viewer.tsx | effect
-apps/web/src/together-voice.tsx | effect page server timer
+apps/web/src/together-voice.tsx | effect page timer
 apps/web/src/together-what-plays.tsx | effect ref timer
-apps/web/src/trakt-card.tsx | server
 apps/web/src/tray-dialog-code.tsx | effect timer
 apps/web/src/up-next.tsx | effect listener page timer
-apps/web/src/user.tsx | server
-apps/web/src/users.tsx | server
 apps/web/src/volume-row.tsx | effect listener
-apps/web/src/watch-together.tsx | effect server
+apps/web/src/watch-together.tsx | effect
 apps/web/src/worker-bypassed-note.tsx | effect listener page
-apps/web/src/your-devices.tsx | effect ref server
+apps/web/src/your-devices.tsx | effect ref
