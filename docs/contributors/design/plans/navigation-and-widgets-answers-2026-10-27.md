@@ -7123,3 +7123,30 @@ scheduled scan first: on production the interlaced series' files (D645) still ha
 minutes after the deploy and played copied as before. To propose: the files of what a person plays
 are read again first (as a play raises its film's other work, D582), so the fix reaches what is
 watched without waiting for the whole library.
+
+### Next batch: the Fire TV's page froze 1.7 s while a file played (the owner, on production, 2026-12-08)
+
+The owner reported "a major slowdown" on production's Fire TV stick (device 39, v0.8.35) and paused
+at once. Production's log, read only:
+
+- **14:43:12 UTC, file 18521 at 739.7 s:** the page's own freeze line, "the page froze 1.7 s (long
+  animation frame: no script; rendering 3 ms)", `screen=play`; the picture stood still 1.5 s
+  (`pictureStoodStill`), and the next report counted 63 dropped frames of 108. The play state then
+  says `started` at 741.9 s, three seconds before the owner's pause.
+- **14:30:43 and 14:30:49, file 18520 at 1389.5 s and 1395.7 s:** freezes of 1.0 s and 1.7 s, each
+  with a script of 6 to 9 ms and 15 to 25 ms of rendering: no work of the page's that long.
+- File 18520 dropped frames steadily before that too (828 of 31,277 decoded, playing level 2 at
+  8.9 Mb/s); file 18521 played level 1 at 6.6 Mb/s.
+- **Not the server, not the link:** its picture runs were made at 800 to 1900 times real time, 57 s
+  were loaded ahead at each freeze, the upload sent 2.3 Mb/s against 0.7 needed, and the page's heap
+  was 18 MB of 254.
+
+**Not known:** what held the main thread. The player's note lists buffer flushes "before" each
+freeze, but a flush of what is played follows every chunk, and the ones listed were 8.8 s and
+13.8 s earlier: no evidence that they caused it. A frame that long with no script and no rendering
+is work outside the page: the browser's own, or the stick's (1 GB, Silk 138 on Android 9). Three
+such freezes in three days of production's log, all on this device, all on 2026-12-08.
+
+**To do:** try it on the test stick against staging with the same kind of file; record what the
+stick itself was doing (`adb shell dumpsys meminfo`, `top`) when the page's freeze line next comes;
+ask the owner what the slowdown looked like, and for how long.
