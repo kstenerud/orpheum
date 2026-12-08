@@ -10,9 +10,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StringStorage } from "./browser-storage.ts";
 import type { Reached } from "./discovery-start.ts";
 import { keepPath } from "./kept-path.ts";
-import { showWhenPathRefused, type AtClientOrigin } from "./loader-at-client-origin.tsx";
+import { showWhenPathRefused } from "./loader-at-client-origin.tsx";
 import { corePrefix, createSession } from "./session.ts";
 import { buttonWithText, click, mount, type Mounted } from "./test-dom.tsx";
+import type { AtClientOrigin } from "./client-origin-run.ts";
 
 // The owner's Firefox, a Watch Together guest through staging's discovery: once the Wi-Fi came back,
 // every offer its page made was refused as unproven, every 10 s for good, and its Play page spun,

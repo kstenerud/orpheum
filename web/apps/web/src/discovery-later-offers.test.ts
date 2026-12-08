@@ -10,10 +10,10 @@ import {
 import { describe, expect, it } from "vitest";
 
 import type { StringStorage } from "./browser-storage.ts";
-import { holdingAt } from "./loader-at-client-origin.tsx";
 import { createSession, type Session } from "./session.ts";
 import { keepMembership, membershipText } from "./together-storage.ts";
 import { withLatest, type GateParts } from "./discovery-reach.ts";
+import { holdingAt } from "./client-origin-run.ts";
 
 // The owner's Firefox, signed in as tester, opened the host's Watch Together link through staging's
 // discovery: its offers were proven by the link's key, and after the join spent the link every offer

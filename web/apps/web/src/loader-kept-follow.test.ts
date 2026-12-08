@@ -7,9 +7,9 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { StringStorage } from "./browser-storage.ts";
-import { followingKept } from "./loader-at-client-origin.tsx";
 import type { LoaderConfig } from "./loader-config.ts";
 import { keptCoreKey } from "./loader-one-origin.ts";
+import { followingKept } from "./client-origin-run.ts";
 
 /** Go's chains of key changes (discovery/proof's rekey_vectors_test.go), as far as this test reads. */
 interface RekeyVectors {

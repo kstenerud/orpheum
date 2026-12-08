@@ -6,10 +6,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Reached, Reaching } from "./discovery-start.ts";
 import { betterPathFirstMs, betterPathMostMs, keepPath } from "./kept-path.ts";
-import { loaderOver, type AtClientOrigin } from "./loader-at-client-origin.tsx";
 import { pairsSettleMs, type PathChoice } from "./path-choice.ts";
 import { createSession } from "./session.ts";
 import { pathName } from "./transport-wanted.ts";
+import { loaderOver, type AtClientOrigin } from "./client-origin-run.ts";
 
 afterEach(() => {
   vi.useRealTimers();

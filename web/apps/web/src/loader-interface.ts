@@ -138,7 +138,7 @@ export interface OrpheumLoader {
   readonly onPathBack?: (listener: () => void) => () => void;
   /**
    * Whether the loader takes the page to the discovery's sign-in once its session ends
-   * (loader-at-client-origin.tsx's leavesWhenSignedOut), so the client draws no sign-in of the
+   * (client-origin-run.ts's leavesWhenSignedOut), so the client draws no sign-in of the
    * core's own meanwhile. Since minor 5: an older loader has none, and leaves for a core reached
    * through a realm alone.
    */

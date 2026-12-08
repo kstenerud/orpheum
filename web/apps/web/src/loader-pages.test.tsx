@@ -10,15 +10,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { installGuideOnGitHub } from "./agent-help.ts";
 import type { StringStorage } from "./browser-storage.ts";
 import { handOffFragment } from "./discovery-start.ts";
-import {
-  forgetRefusedKey,
-  keepCore,
-  leaveWhenSignedOut,
-  markControlled,
-  reloadOnceWhenUncontrolled,
-  startAtClient,
-  type AtClientOrigin,
-} from "./loader-at-client-origin.tsx";
 import { redeem } from "./loader-hand-off.ts";
 import { corePrefix, createSession } from "./session.ts";
 import {
@@ -31,6 +22,15 @@ import { coreIdAt } from "./loader-one-origin.ts";
 import { households, keyRefusedAddress, rememberHousehold } from "./loader-households.ts";
 import { loaderOf, loaderRefusal } from "./loader-interface.ts";
 import { buttonWithText, click, mount, type Mounted } from "./test-dom.tsx";
+import {
+  forgetRefusedKey,
+  keepCore,
+  leaveWhenSignedOut,
+  markControlled,
+  reloadOnceWhenUncontrolled,
+  startAtClient,
+  type AtClientOrigin,
+} from "./client-origin-run.ts";
 
 let mounted: Mounted | undefined;
 

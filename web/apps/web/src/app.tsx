@@ -157,7 +157,7 @@ function useTheSessionForgottenAsItChanges(token: string | undefined): void {
 
 /**
  * Whether this page, under a discovery's loader that leaves for the discovery's sign-in once signed
- * out (Services.willLeaveWhenSignedOut; loader-at-client-origin.tsx's leaveWhenSignedOut), was signed
+ * out (Services.willLeaveWhenSignedOut; client-origin-run.ts's leaveWhenSignedOut), was signed
  * out: the server's sign-in, drawn meanwhile, showed for a while before the discovery's replaced it
  * (the owner's Fire TV, 2026-10-29: "That would be confusing for a user"). A page that opened signed
  * out shows the server's sign-in as before, the loader going nowhere.

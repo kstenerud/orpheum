@@ -23,10 +23,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DiscoveryGate } from "./discovery-gate.tsx";
 import { discoveryClientApiOf, discoveryHasRealms } from "./discovery-page.ts";
 import { handOffFragment, heldWith, readHandOffFragment, type Start } from "./discovery-start.ts";
-import { startAtClient } from "./loader-at-client-origin.tsx";
 import type { StringStorage } from "./browser-storage.ts";
 import { buttonWithText, click, enter, mount, settleUntil, type Mounted } from "./test-dom.tsx";
 import { withLatest, type GateParts } from "./discovery-reach.ts";
+import { startAtClient } from "./client-origin-run.ts";
 
 let mounted: Mounted | undefined;
 

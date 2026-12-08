@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DiscoveryGate } from "./discovery-gate.tsx";
 import { GateMessage } from "./discovery-gate-message.tsx";
 import type { Start } from "./discovery-start.ts";
-import { failedToRun, isLoaderPathLost } from "./loader-at-client-origin.tsx";
+import { failedToRun } from "./loader-at-client-origin.tsx";
 import { HandOffRefused, redeemOnce } from "./loader-hand-off.ts";
 import type { OrpheumLoader } from "./loader-interface.ts";
 import { checkedClient, ClientRefused } from "./loader-run-client.ts";
@@ -24,6 +24,7 @@ import {
   pathLostRetryMostMs,
 } from "./discovery-retry.ts";
 import type { GateParts } from "./discovery-reach.ts";
+import { isLoaderPathLost } from "./client-origin-run.ts";
 
 /*
  * The loader's page waits out a lost path while it is open (§28): the owner's train, 2026-11-13,
