@@ -56,7 +56,7 @@ export function useToldWhatPlays(
     },
     [over, onAnswered],
   );
-  useOverWhenEndedOrGone(snapshot, ends);
+  useOverWhenEnded(snapshot, ends, "gone");
   useEffect(() => {
     const timer = setTimeout(() => {
       onAnswered({ kind: "nothing" });
@@ -82,12 +82,23 @@ export function useFollowsTheGroupsFilm(
   }, [fileId, onGroupFilm]);
 }
 
-/** Ends the viewer's session as the server ends it, with its reason. */
+/**
+ * What a session the server ends with no reason is to a page: nothing it acts on (the viewer's and the
+ * host's), or gone, a session the server no longer has, lost with a restart or ended unseen (a
+ * guest's asker and dialog).
+ */
+export type EndedWithNoReason = "unsaid" | "gone";
+
+/**
+ * Ends a session for this page as the server ends it, by onOver with its reason; one ended with none
+ * as withNoReason says.
+ */
 export function useOverWhenEnded(
   snapshot: TogetherSnapshot | undefined,
   onOver: (reason: TogetherEndReason) => void,
+  withNoReason: EndedWithNoReason,
 ): void {
-  const endReason = snapshot?.status === "ended" ? snapshot.endReason : undefined;
+  const endReason = snapshot?.status === "ended" ? reasonOf(snapshot, withNoReason) : undefined;
   useEffect(() => {
     if (endReason !== undefined) {
       onOver(endReason);
@@ -95,18 +106,10 @@ export function useOverWhenEnded(
   }, [endReason, onOver]);
 }
 
-/**
- * Ends a session for this page as the server ends it, by onOver with its reason, a session ended with
- * none taken as gone: a session the server no longer has, lost with a restart or ended unseen.
- */
-export function useOverWhenEndedOrGone(
-  snapshot: TogetherSnapshot | undefined,
-  onOver: (reason: TogetherEndReason) => void,
-): void {
-  const endReason = snapshot?.status === "ended" ? (snapshot.endReason ?? "gone") : undefined;
-  useEffect(() => {
-    if (endReason !== undefined) {
-      onOver(endReason);
-    }
-  }, [endReason, onOver]);
+/** An ended session's reason, one with none as withNoReason says. */
+function reasonOf(
+  snapshot: TogetherSnapshot,
+  withNoReason: EndedWithNoReason,
+): TogetherEndReason | undefined {
+  return withNoReason === "gone" ? (snapshot.endReason ?? "gone") : snapshot.endReason;
 }

@@ -282,7 +282,7 @@ function ViewerSession(props: {
   const connection = session?.connection;
   const snapshot = session?.snapshot;
   const isConnected = snapshot?.status === "connected";
-  useOverWhenEnded(snapshot, onOver);
+  useOverWhenEnded(snapshot, onOver, "unsaid");
   useFollowsTheGroupsFilm(snapshot, props.onGroupFilm);
   useToldStanding(isConnected ? connection : undefined, standingOf(kept));
   // A guest by link, signed in to nothing, casts as the membership and has a top bar of its own.

@@ -11,7 +11,7 @@ import { browserStorage, tabStorage } from "./browser-storage.ts";
 import { DialogClose, ModalDialog } from "./modal-dialog.tsx";
 import { problemText } from "./problem.ts";
 import { useServices, useToken } from "./services.ts";
-import { useOverWhenEndedOrGone } from "./together-group-plays.ts";
+import { useOverWhenEnded } from "./together-group-plays.ts";
 import { LeaveButton } from "./together-leave.tsx";
 import { useMembership } from "./together-membership.ts";
 import { useMoveHere, useHostedElsewhereHere, type HostedElsewhere } from "./together-mine.ts";
@@ -106,7 +106,7 @@ function GuestsSession(props: {
     },
     [onEnded, over],
   );
-  useOverWhenEndedOrGone(snapshot, ends);
+  useOverWhenEnded(snapshot, ends, "gone");
   if (snapshot?.status !== "connected") {
     return <StatusNote told={{ kind: "loading", text: t("common.loading") }} />;
   }

@@ -102,7 +102,7 @@ function HostLeading(
   });
   useToldCannotKeepUp(connection, props.cannotKeepUp);
   useGoesToAFilmPutOnForTheGroup(snapshot, fileId);
-  useOverWhenEnded(snapshot, onOver);
+  useOverWhenEnded(snapshot, onOver, "unsaid");
   return (
     <div className="together-host">
       {onTheFilmsStage(video, <SoundOn video={video} connection={connection} />)}
