@@ -3,18 +3,14 @@
 import "./poster-card.css";
 import "./watched-mark.css";
 
-import type { Api, components } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "./confirm-button.tsx";
 import { WatchedIcon } from "./icons.tsx";
-import { dataOrThrow, problemText, throwIfRefused } from "./problem.ts";
-import { useServices } from "./services.tsx";
+import { problemText } from "./problem.ts";
 import { useRequest } from "./use-request.ts";
-
-/** A title's watched mark as it stood before a mark by hand, which Undo puts back (D370 §4). */
-type WatchedState = components["schemas"]["WatchedStateBody"];
+import { useWatchedRequests, type WatchedState, type WatchedTarget } from "./watched-requests.ts";
 
 /**
  * The check on a row of a list that is not posters, a season's or an episode's (D370 §2): on the
@@ -41,52 +37,6 @@ export function WatchedNote(): JSX.Element {
       <span>{t("watched.watched")}</span>
     </p>
   );
-}
-
-/**
- * What a person marks by hand on a page (D370 §4): one film, episode or other video; a whole series,
- * every episode it has now in the ordering they watch it in; or one season of it. A series' or a
- * season's name says, to a screen reader, what its button marks.
- */
-export type WatchedTarget =
-  | { readonly kind: "title"; readonly id: number }
-  | { readonly kind: "series"; readonly id: number; readonly name: string }
-  | {
-      readonly kind: "season";
-      readonly id: number;
-      readonly season: number;
-      readonly name: string;
-    };
-
-/** Marks target watched, or unwatched, and returns each title's mark as it stood before. */
-async function markWatched(
-  api: Api,
-  target: WatchedTarget,
-  isWatched: boolean,
-): Promise<readonly WatchedState[]> {
-  switch (target.kind) {
-    case "title":
-    case "series": {
-      // One route marks an item of either kind (D425 §8).
-      const options = { params: { path: { id: target.id } } };
-      const answer = isWatched
-        ? await api.PUT("/items/{id}/watched", options)
-        : await api.DELETE("/items/{id}/watched", options);
-      return dataOrThrow(answer).previous ?? [];
-    }
-    case "season": {
-      const options = { params: { path: { id: target.id, group: target.season } } };
-      const answer = isWatched
-        ? await api.PUT("/items/{id}/groups/{group}/watched", options)
-        : await api.DELETE("/items/{id}/groups/{group}/watched", options);
-      return dataOrThrow(answer).previous ?? [];
-    }
-  }
-}
-
-/** Puts marks back as a mark by hand's answer gave them: its Undo. */
-async function restoreWatched(api: Api, states: readonly WatchedState[]): Promise<void> {
-  throwIfRefused(await api.PUT("/me/watched", { body: { states: [...states] } }));
 }
 
 /** What a screen reader says a series' or a season's button marks; undefined for one title's. */
@@ -228,7 +178,7 @@ export function useWatchedMarking(
 ): WatchedMarking {
   const { onChanged, isTraktLinked } = told;
   const { t } = useTranslation();
-  const { api } = useServices();
+  const { markWatched, restoreWatched } = useWatchedRequests();
   const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
   const [undoable, setUndoable] = useState<Undoable | undefined>(undefined);
   const [isAsking, setIsAsking] = useState(false);
@@ -237,7 +187,7 @@ export function useWatchedMarking(
   const markNow = (): void => {
     runRequest(async () => {
       try {
-        const previous = await markWatched(api, target, !isWatched);
+        const previous = await markWatched(target, !isWatched);
         setUndoable({ previous, isMarkedWatched: !isWatched, canUndo: !isFinal });
       } finally {
         onChanged();
@@ -254,7 +204,7 @@ export function useWatchedMarking(
   const undo = (previous: readonly WatchedState[]): void => {
     runRequest(async () => {
       try {
-        await restoreWatched(api, previous);
+        await restoreWatched(previous);
         setUndoable(undefined);
       } finally {
         onChanged();
