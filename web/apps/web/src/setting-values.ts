@@ -5,6 +5,8 @@
  * its text in the person's words, and whether it is a Stepper (server-settings.tsx draws it).
  */
 
+import "./settings-words.ts";
+
 import type { components } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
 import { camelKey } from "./catalogue-key.ts";

@@ -215,9 +215,15 @@ describe("what a film's and a series' page load before they draw", () => {
     );
     expect(asksImports.toSorted()).toEqual(["./response-body.ts", "@orpheum/sdk"]);
     const early = [heardVolumeSource, ...asksSources].join("\n");
-    for (const entry of ["./title.tsx", "./series.tsx"]) {
+    // Each page's walk reaches what it reads at load, so a walk that stopped short cannot pass: a
+    // film's page warms its film (film-warm-up.ts, watching.ts); a series' page reads its series.
+    const reachedAtLoad: readonly (readonly [string, string])[] = [
+      ["./title.tsx", "./watching.ts"],
+      ["./series.tsx", "./series-read.ts"],
+    ];
+    for (const [entry, reached] of reachedAtLoad) {
       const loadedBy = loadedAtStart(entry);
-      expect(loadedBy.has("./watching.ts")).toBe(true);
+      expect(loadedBy.has(reached)).toBe(true);
       expect(loadedBy.has("@orpheum/player") ? chainTo(loadedBy, "@orpheum/player") : "").toBe("");
       const outside = [...loadedBy.keys()]
         .filter((path) => path.startsWith("./"))
