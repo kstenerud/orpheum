@@ -114,7 +114,6 @@ function keptSound(api: Api, fileId: number, choice: SoundChoice): Promise<void>
     case "audioTrack":
       return keepAudioChoice(api, fileId, choice.streamId);
     case "soundOffset":
-    case "fileSoundOffset":
     case "channel":
     case "soundRange":
       return undefined;

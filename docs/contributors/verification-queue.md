@@ -4061,6 +4061,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
      problem on the phone saying the file's sound play later for everyone. Send it saying "VQ390".
   4. Sign in on the phone as the admin, cast the same film again, and open 🎧. Press This file's
      later button once, then Make it everyone's. Report whether Make it everyone's goes away.
+  Withdrawn 2026-12-08: the remote's file sound timing is removed (the owner, 2026-12-08); nothing is
+  left to walk.
 - [ ] **VQ391** — A cast's remote moving the subtitles' timing on the receiver (the plan's "The
   cast remote's harder parts", item 2): only a real TV says whether its subtitles move. On
   staging, with "feat(web): a cast's remote times the receiver's sound for its file and its subtitles, and finds subtitles for it", from your phone:
@@ -4108,7 +4110,8 @@ item, and the owner is given only the steps that table says the lead cannot do (
   1. Open the phone's Sound menu and press "That device later" five times fast. Report whether the
      value climbs by five steps (250 ms) and settles there, with no flicker back, and whether the TV
      ends at the same value after you close and reopen the menu.
-  2. Do the same with "This file later" and with the 💬 menu's "Subtitles later".
+  2. Do the same with the 💬 menu's "Subtitles later". (The remote's "This file later" is removed,
+     the owner, 2026-12-08.)
   3. Flip the loudness levelling switch twice quickly. Report whether it ends where you left it and
      the TV agrees.
 - [ ] **VQ399** — The cast's remote reaches for a television that was switched off, and offers to play

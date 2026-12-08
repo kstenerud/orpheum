@@ -268,60 +268,6 @@ describe("a film's sound between a player and its remote", () => {
     expect(heard).toHaveLength(6);
   });
 
-  it("reads a file's own offset (D537) and hands on a remote's choice of it", () => {
-    const { connection, socket } = welcomed([
-      {
-        id: 7,
-        name: "Karl",
-        devices: [
-          {
-            id: 12,
-            role: "video",
-            isLeader: true,
-            playback: {
-              delivery: "converted",
-              sound: { ...sound, fileSoundOffset: { everyonesMs: 0, ownMs: -300 } },
-            },
-          },
-          {
-            id: 13,
-            role: "video",
-            playback: { delivery: "converted", sound: { ...sound, fileSoundOffset: {} } },
-          },
-        ],
-      },
-    ]);
-    const offsets = (connection.snapshot().roster[0]?.devices ?? []).map(
-      (device) => device.playback?.sound?.fileSoundOffset,
-    );
-    expect(offsets).toEqual([{ everyonesMs: 0, ownMs: -300 }, undefined]);
-    const heard: SoundChoice[] = [];
-    connection.subscribeToSoundChoices((choice) => {
-      heard.push(choice);
-    });
-    for (const sent of [
-      { kind: "fileSoundOffset", ms: 250 },
-      { kind: "fileSoundOffset", ms: -100, isEveryones: true },
-      { kind: "fileSoundOffset" }, // the server omits a zero
-    ]) {
-      socket
-        .listeners()
-        .onMessage(JSON.stringify({ v: 3, type: "sound", fromDeviceId: 3, sound: sent }));
-    }
-    expect(heard).toEqual([
-      { kind: "fileSoundOffset", ms: 250 },
-      { kind: "fileSoundOffset", ms: -100, isEveryones: true },
-      { kind: "fileSoundOffset", ms: 0 },
-    ]);
-    connection.setPlayback(() => ({
-      delivery: "converted",
-      sound: { ...sound, fileSoundOffset: { everyonesMs: 200, ownMs: undefined } },
-    }));
-    connection.reportPlayback();
-    const told = socket.sent.at(-1)?.["playback"] as { sound?: Record<string, unknown> };
-    expect(told.sound?.["fileSoundOffset"]).toEqual({ everyonesMs: 200 });
-  });
-
   it("reads a device's sound range (D598 §3) and hands on a remote's choice of it", () => {
     const { connection, socket } = welcomed([
       {

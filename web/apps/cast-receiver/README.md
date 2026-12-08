@@ -112,7 +112,7 @@ answered is gone (D555 §12).
   page waits (`src/picture-panel.test.ts`). Its words, a track's name here and an episode's place in
   its Up next, are the SDK's English, which the web app's English catalogue is held to by one set of
   vectors both apps' tests read (`src/english-words.test.ts`; playback-assembled-once.md §5 Q2). It offers no original (it asks for no container of a file's
-  own) and no file offset (D537), which asks for the film again. It says its device's dynamic range,
+  own). It says its device's dynamic range,
   the core's for it, and a range chosen, which the sender keeps for the device (PUT
   /me/devices/{id}) before the choice comes, asks for the film again where it plays (D598 §3;
   `src/device-range.test.ts`); taking a guest's part it says the range alone (below).

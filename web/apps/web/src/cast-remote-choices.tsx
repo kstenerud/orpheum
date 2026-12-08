@@ -41,17 +41,10 @@ import { Switch } from "./switch.tsx";
 import { SessionTalk } from "./together-voice.tsx";
 import type { Previous } from "./around-file.ts";
 import { FindSubtitlesDialog, FindSubtitlesOption } from "./find-subtitles-dialog.tsx";
-import { RemoteFileTiming, RemoteTellTheAdmin } from "./cast-remote-sound-timing.tsx";
 import { RemoteSubtitleTiming } from "./cast-remote-subtitle-timing.tsx";
 import { useLive } from "./live.tsx";
 import { useKeptByTheSender, type ReceiverChoices } from "./cast-remote-keep.ts";
 import { StatusNote } from "./status-note.tsx";
-import type { SuggestedSoundOffset } from "./problem-report.tsx";
-
-/** The dialog a remote's menu opened, if one did: Find subtitles, or Tell the admin's report. */
-type RemoteDialog =
-  | { readonly kind: "findSubtitles" }
-  | { readonly kind: "tellTheAdmin"; readonly suggested: SuggestedSoundOffset };
 
 /** The remote has no overlay to hold shown while a menu is open, as the film's has. */
 export function noOverlay(): void {
@@ -64,7 +57,7 @@ export function noOverlay(): void {
  * 2026-11-23: "I want the interfaces to look as similar as possible, aside from things that can't be
  * done due to a device or circumstances"): Talk in a Watch Together session; 💬,
  * the receiver's subtitle tracks, their timing and Find subtitles; 🎧, its sound track, Level
- * loudness, the dialogue boost and, under Sound timing, That device's timing and This file's;
+ * loudness, the dialogue boost and, under Sound timing, That device's timing;
  * ⁝, the original and How it plays. Each choice is sent to the
  * receiver in the cast's session (D434), which carries it out as its own press and says how it stands
  * after: a Fire TV's own controls are hidden while it is controlled (D407 §12; the owner, VQ116's
@@ -81,13 +74,14 @@ export function RemoteMenus(props: {
 }): JSX.Element {
   const { playback } = props;
   const reporting = useReportFromTheRemote(props.report, playback);
-  const [dialog, setDialog] = useState<RemoteDialog | undefined>(undefined);
+  // Find subtitles, the one dialog a remote's menu opens.
+  const [isFinding, setIsFinding] = useState(false);
   const { sending } = useLive();
   const fileId = sending?.fileId ?? 0;
   // Each choice the person keeps, kept here where the receiver cannot keep it (cast-remote-keep.ts).
   const { connection, problem } = useKeptByTheSender(props.connection, sending);
   const closed = (): void => {
-    setDialog(undefined);
+    setIsFinding(false);
   };
   return (
     <>
@@ -98,41 +92,34 @@ export function RemoteMenus(props: {
           playback={playback}
           connection={connection}
           fileId={fileId}
-          onDialog={setDialog}
+          onFindSubtitles={() => {
+            setIsFinding(true);
+          }}
         />
       )}
       <ReceiverMore playback={playback} connection={connection} report={reporting.entry} />
       {problem === undefined ? null : <StatusNote told={{ kind: "problem", text: problem }} />}
-      {connection === undefined || dialog === undefined ? null : (
-        <RemoteMenuDialog
-          dialog={dialog}
-          fileId={fileId}
-          connection={connection}
-          onClose={closed}
-        />
+      {connection === undefined || !isFinding ? null : (
+        <RemoteFindSubtitles fileId={fileId} connection={connection} onClose={closed} />
       )}
     </>
   );
 }
 
-/** The dialog a remote's menu opened, over the receiver's file. */
-function RemoteMenuDialog(props: {
-  readonly dialog: RemoteDialog;
+/** Find subtitles, opened from the remote's 💬, over the receiver's file. */
+function RemoteFindSubtitles(props: {
   readonly fileId: number;
   readonly connection: CarriesPictureChoices;
   readonly onClose: () => void;
 }): JSX.Element {
-  const { dialog, onClose } = props;
-  return dialog.kind === "findSubtitles" ? (
+  return (
     <FindSubtitlesDialog
       fileId={props.fileId}
       onFetched={() => {
         props.connection.choosePicture({ kind: "subtitleFetched" });
       }}
-      onClose={onClose}
+      onClose={props.onClose}
     />
-  ) : (
-    <RemoteTellTheAdmin suggested={dialog.suggested} onClose={onClose} />
   );
 }
 
@@ -142,9 +129,9 @@ function ReceiverChoicesMenus(props: {
   readonly connection: ReceiverChoices;
   /** The receiver's file, 0 while the remote knows none. */
   readonly fileId: number;
-  readonly onDialog: (dialog: RemoteDialog) => void;
+  readonly onFindSubtitles: () => void;
 }): JSX.Element {
-  const { connection, fileId, onDialog } = props;
+  const { connection, fileId, onFindSubtitles } = props;
   const picture = props.playback?.picture;
   const sound = props.playback?.sound;
   return (
@@ -153,24 +140,10 @@ function ReceiverChoicesMenus(props: {
         <ReceiverSubtitles
           picture={picture}
           connection={connection}
-          onFind={
-            fileId === 0
-              ? undefined
-              : () => {
-                  onDialog({ kind: "findSubtitles" });
-                }
-          }
+          onFind={fileId === 0 ? undefined : onFindSubtitles}
         />
       )}
-      {sound === undefined ? null : (
-        <ReceiverSound
-          sound={sound}
-          connection={connection}
-          onTellTheAdmin={(soundOffsetMs) => {
-            onDialog({ kind: "tellTheAdmin", suggested: { fileId, soundOffsetMs } });
-          }}
-        />
-      )}
+      {sound === undefined ? null : <ReceiverSound sound={sound} connection={connection} />}
     </>
   );
 }
@@ -250,13 +223,13 @@ export function ReceiverSubtitles(props: {
 /**
  * 🎧 over the receiver's sound, as the player's Sound menu is (sound-menu.tsx): its sound track
  * where its file has more than one, Level loudness, the dialogue boost where its film has a boosted
- * mix, Dynamic range where the receiver says its device's (D598 §3), and, under Sound timing, That device's timing and the file's own (D537), each where it says
- * one, the file's opening Tell the admin's report by onTellTheAdmin.
+ * mix, Dynamic range where the receiver says its device's (D598 §3), and, under Sound timing, That
+ * device's timing where it says one. Not the file's own timing (D537): the owner removed it from the
+ * remote, 2026-12-08.
  */
 function ReceiverSound(props: {
   readonly sound: PlaybackSound;
   readonly connection: CarriesSoundChoices;
-  readonly onTellTheAdmin: (ownMs: number) => void;
 }): JSX.Element {
   const { t, i18n } = useTranslation();
   const { sound, connection } = props;
@@ -297,11 +270,7 @@ function ReceiverSound(props: {
         </ListEntry>
       )}
       <ReceiverSoundRange sound={sound} connection={connection} />
-      <ReceiverSoundTiming
-        sound={sound}
-        connection={connection}
-        onTellTheAdmin={props.onTellTheAdmin}
-      />
+      <ReceiverSoundTiming sound={sound} connection={connection} />
     </SoundMenuOf>
   );
 }
@@ -325,31 +294,21 @@ function ReceiverSoundRange(props: {
   return <SoundRangeEntries state={state} />;
 }
 
-/** 🎧's Sound timing on the remote: That device's timing and This file's, each where it says one. */
+/** 🎧's Sound timing on the remote: That device's timing, where the receiver says one. */
 function ReceiverSoundTiming(props: {
   readonly sound: PlaybackSound;
   readonly connection: CarriesSoundChoices;
-  readonly onTellTheAdmin: (ownMs: number) => void;
 }): JSX.Element | null {
   const { sound, connection } = props;
-  if (sound.soundOffsetMs === undefined && sound.fileSoundOffset === undefined) {
+  if (sound.soundOffsetMs === undefined) {
     return null;
   }
   return (
     <>
       <SoundTimingHeading />
-      {sound.soundOffsetMs === undefined ? null : (
-        <KeptOpen>
-          <RemoteSoundOffset ms={sound.soundOffsetMs} connection={connection} />
-        </KeptOpen>
-      )}
-      {sound.fileSoundOffset === undefined ? null : (
-        <RemoteFileTiming
-          offset={sound.fileSoundOffset}
-          connection={connection}
-          onTellTheAdmin={props.onTellTheAdmin}
-        />
-      )}
+      <KeptOpen>
+        <RemoteSoundOffset ms={sound.soundOffsetMs} connection={connection} />
+      </KeptOpen>
     </>
   );
 }

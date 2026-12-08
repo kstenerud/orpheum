@@ -12,7 +12,7 @@ import {
   type SoundTrack,
 } from "./playback-sound.ts";
 import { castStateIn, type CastState } from "./cast-state.ts";
-import { fileSoundOffsetChoiceIn, fileSoundOffsetIn, msIn } from "./playback-timing.ts";
+import { msIn } from "./playback-timing.ts";
 
 /**
  * The version of the session WebSocket's messages, every message's v (cut-a §5.1). The core refuses
@@ -535,7 +535,6 @@ function playbackSoundIn(value: unknown): PlaybackSound | undefined {
     }),
     soundOffsetMs: typeof offset === "number" ? offset : undefined,
     ...(channels.length === 0 ? {} : { channels }),
-    ...fileSoundOffsetIn(recordOf(fields["fileSoundOffset"])),
     soundRange: playerSoundRangeIn(fields["soundRange"]),
   };
 }
@@ -555,8 +554,6 @@ function soundChoiceIn(value: unknown): SoundChoice | undefined {
       return audioTrackChoiceIn(fields["streamId"]);
     case "soundOffset":
       return { kind: "soundOffset", ms: msIn(fields["ms"]) };
-    case "fileSoundOffset":
-      return fileSoundOffsetChoiceIn(fields);
     case "soundRange":
       return soundRangeChoiceIn(fields["range"]);
     case "channel": {

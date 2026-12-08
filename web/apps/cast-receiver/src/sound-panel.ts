@@ -94,8 +94,8 @@ export interface SoundAudio {
  * channel is the Cast device's own volume (caf.ts's SystemVolume), the one volume the film is heard
  * at here: said as CAF says it, again at each change, the TV's remote's too, and set as the remote
  * chooses (D557 §5), as the sender's own Cast session could not be relied on to set it
- * (docs/contributors/idiosyncrasies.md); it lasts as the device keeps it. The file's own offset
- * (D537) is not said, as it asks for the film again. The device's dynamic range, the core's for it,
+ * (docs/contributors/idiosyncrasies.md); it lasts as the device keeps it. The device's dynamic
+ * range, the core's for it,
  * is said, and a range chosen, kept for the device by the sender before the choice comes, asks for
  * the film again at it, as the Play page's Dynamic range does (D598 §3).
  */
@@ -201,9 +201,6 @@ export class ReceiverSoundPanel implements RemotesPanel<SoundChoice> {
         return;
       case "soundRange":
         this.chooseRange(choice.range);
-        return;
-      case "fileSoundOffset":
-        // Not said, so no remote offers it.
         return;
     }
   };

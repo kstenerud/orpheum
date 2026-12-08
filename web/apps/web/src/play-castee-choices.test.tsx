@@ -19,7 +19,6 @@ import {
 } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
 import { liveAndSession } from "./test-together.ts";
-import { IsAdminContext } from "./warning-sign.tsx";
 
 /** The cast this device sends, as GET /me/casts lists it. */
 const cast = {
@@ -76,11 +75,6 @@ function shows(picture: Readonly<Record<string, unknown>>): Record<string, unkno
   return says({ picture });
 }
 
-/** The cast's roster, its receiver leading and saying how it sounds. */
-function sounds(sound: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  return says({ sound: { isLevellingOn: false, audioTracks: [], ...sound } });
-}
-
 /** The cast's roster, its receiver leading and saying how it plays, converted. */
 function says(playback: Readonly<Record<string, unknown>>): Record<string, unknown> {
   return {
@@ -113,15 +107,14 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
   });
 
   /**
-   * The remote on film 4's Play page, its person's debug tools shown or not, an admin or not, its
-   * session joined.
+   * The remote on film 4's Play page, its person's debug tools shown or not, its session joined.
    */
   async function casting(
     answers: Parameters<typeof servedBy>[0],
     heard: Heard[] = [],
-    person: { readonly showsDebugTools?: boolean; readonly isAdmin?: boolean } = {},
+    person: { readonly showsDebugTools?: boolean } = {},
   ): Promise<ReturnType<typeof liveAndSession>> {
-    const { showsDebugTools = false, isAdmin = false } = person;
+    const { showsDebugTools = false } = person;
     const services = servedBy(
       {
         "GET /me/casts": [200, { casts: [cast] }],
@@ -137,13 +130,11 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     const sockets = liveAndSession();
     mounted = await mount(
       withServices(
-        <IsAdminContext value={isAdmin}>
-          <DebugToolsContext value={{ isShown: showsDebugTools, onChanged: () => undefined }}>
-            <LiveProvider>
-              <CasteePlay castId={9} fileId={4} onPlayHere={vi.fn()} />
-            </LiveProvider>
-          </DebugToolsContext>
-        </IsAdminContext>,
+        <DebugToolsContext value={{ isShown: showsDebugTools, onChanged: () => undefined }}>
+          <LiveProvider>
+            <CasteePlay castId={9} fileId={4} onPlayHere={vi.fn()} />
+          </LiveProvider>
+        </DebugToolsContext>,
         { ...services, openTogetherSocket: sockets.openSocket },
       ),
     );
@@ -298,40 +289,6 @@ describe("the cast's remote choosing what the receiver shows, and its ⏮ (D440 
     expect(session.heard.filter((each) => each["type"] === "picture")).toEqual([
       { v: 3, type: "picture", picture: { kind: "subtitleFetched" } },
     ]);
-  });
-
-  // The plan's "The cast remote's harder parts", item 1: the player's "This file" (D537), on the
-  // remote beside That device.
-  it("moves the receiver's file's own timing, and makes it everyone's for an admin, as the player's Sound menu does", async () => {
-    const { session } = await casting({}, [], { isAdmin: true });
-    await session.say(sounds({ soundOffsetMs: 0, fileSoundOffset: { everyonesMs: 100 } }));
-    await click(opener("Sound"));
-    const page = mounted!.container;
-    expect(page.textContent).toContain("That device");
-    expect(page.textContent).toContain("This file");
-    expect(buttonWithText(page, "Make it everyone's")).toBeUndefined(); // own is every person's
-    await click(buttonNamed(page, "This file later"));
-    await session.say(
-      sounds({ soundOffsetMs: 0, fileSoundOffset: { everyonesMs: 100, ownMs: 150 } }),
-    );
-    await click(buttonWithText(page, "Make it everyone's"));
-    expect(session.heard.filter((each) => each["type"] === "sound")).toEqual([
-      { v: 3, type: "sound", sound: { kind: "fileSoundOffset", ms: 150 } },
-      { v: 3, type: "sound", sound: { kind: "fileSoundOffset", ms: 150, isEveryones: true } },
-    ]);
-  });
-
-  it("tells the admin of the receiver's file's own timing for anyone else, as the player's Sound menu does", async () => {
-    const { session } = await casting({});
-    await session.say(sounds({ fileSoundOffset: { everyonesMs: 0, ownMs: -200 } }));
-    await click(opener("Sound"));
-    expect(buttonWithText(mounted!.container, "Make it everyone's")).toBeUndefined();
-    await click(buttonWithText(mounted!.container, "Tell the admin"));
-    // The report, the file's offset suggested in it (problem-report.tsx).
-    expect(document.body.textContent).toContain(
-      "It suggests this file's sound play 200 ms earlier for everyone.",
-    );
-    expect(session.heard.filter((each) => each["type"] === "sound")).toEqual([]);
   });
 
   it("plays the episode before on the receiver at ⏮, from 0:00 where its person left it partway", async () => {

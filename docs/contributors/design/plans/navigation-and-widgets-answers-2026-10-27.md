@@ -5137,6 +5137,9 @@ film's name). What needs a receiver or the cast's session to carry something new
 1. **This file's sound timing on the remote** (D537): the person's own offset for the file the
    receiver plays, under Sound timing beside That device, with Make it everyone's or Tell the admin
    as the player's has. The receiver must play with the file's offset and the remote set it.
+   *Removed by the owner's decision, 2026-12-08: dead on the remote since the 3x3 pad's return
+   (2026-11-26) stopped drawing what said it, and the Chromecast receiver never offered it. The
+   remote's Sound timing is That device's alone; the player's own "This file" stays.*
 2. **Subtitle timing on the remote:** the player's 💬 timing (OffsetControl), sent to the receiver
    as a picture choice it carries out; no such choice exists (playback-picture.ts has subtitles and
    original alone).
