@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { isChromecastConnecting } from "./google-cast-connecting.ts";
 import { useLatest } from "./latest.ts";
-import { overlayShieldClass } from "./overlay-shield.tsx";
+import { overlayShieldClass } from "./overlay-shield-hold.ts";
 import { tapSlopPx } from "./range-touch.ts";
 import {
   doubleTapSeekMs,
