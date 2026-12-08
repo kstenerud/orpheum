@@ -3,27 +3,19 @@
 import type { components } from "@orpheum/sdk";
 import type { TFunction } from "i18next";
 import { ApiProblem } from "@orpheum/sdk";
-import { useCallback, useEffect, useState, type JSX } from "react";
+import { useEffect, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { BusyGroup } from "./busy-group.tsx";
 import { missingText, TextField, useFormFields } from "./field.tsx";
 import { submitWith } from "./form-row.tsx";
-import { idempotent } from "./idempotent.ts";
-import { dataOrThrow, providerProblemText, throwIfRefused } from "./problem.ts";
+import { useChooserRequests } from "./identify-requests.ts";
+import { providerProblemText } from "./problem.ts";
 import { RequestWait } from "./request-wait.tsx";
-import { useServices } from "./services.tsx";
-import { useRequest } from "./use-request.ts";
 import { StatusNote } from "./status-note.tsx";
 
 /** One of an ambiguous item's possible matches. */
 export type Candidate = components["schemas"]["CandidateBody"];
-
-/** What a search of the provider found for an item: the provider, and its candidates. */
-type CandidatesAnswer = components["schemas"]["CandidatesOutputBody"];
-
-/** A request's answer, as the SDK gives it: a refusal carries the server's error. */
-type RefusableAnswer = Parameters<typeof throwIfRefused>[0];
 
 /**
  * Why looking up or choosing a match failed, in words a person can act on: the metadata
@@ -156,69 +148,6 @@ export function CandidateList(props: {
 }
 
 /**
- * The chooser's requests, one at a time: what the search found, a person's own search, a pasted
- * link, and a pick of a candidate, each of which but the searches chooses the match.
- */
-function useChooserRequests(
-  itemId: number,
-  onChosen: () => void,
-): {
-  readonly found: CandidatesAnswer | undefined;
-  readonly requestState: ReturnType<typeof useRequest>;
-  readonly search: (name: string, year: number) => void;
-  readonly paste: (link: string) => void;
-  readonly pick: (provider: string, candidate: Candidate) => void;
-} {
-  const { t } = useTranslation();
-  const { api } = useServices();
-  const [found, setFound] = useState<CandidatesAnswer | undefined>(undefined);
-  const requestState = useRequest((cause) => chooserProblemText(t, cause));
-  const { runRequest } = requestState;
-  const search = useCallback(
-    (name: string, year: number): void => {
-      runRequest(async () => {
-        const query = name === "" ? {} : { name, year };
-        setFound(
-          dataOrThrow(
-            await api.GET("/items/{id}/candidates", { params: { path: { id: itemId }, query } }),
-          ),
-        );
-      });
-    },
-    [api, itemId, runRequest],
-  );
-  useEffect(() => {
-    // What the item's own search found, asked for once, when the chooser opens.
-    search("", 0);
-  }, [search]);
-  const choose = (send: (idempotencyKey: string) => Promise<RefusableAnswer>): void => {
-    runRequest(async (idempotencyKey) => {
-      throwIfRefused(await send(idempotencyKey));
-      onChosen();
-    });
-  };
-  const paste = (link: string): void => {
-    choose((idempotencyKey) =>
-      api.POST("/items/{id}/match-by-link", {
-        params: { path: { id: itemId } },
-        body: { link },
-        ...idempotent(idempotencyKey),
-      }),
-    );
-  };
-  const pick = (provider: string, candidate: Candidate): void => {
-    choose((idempotencyKey) =>
-      api.POST("/items/{id}/match", {
-        params: { path: { id: itemId } },
-        body: { provider, providerId: candidate.providerId },
-        ...idempotent(idempotencyKey),
-      }),
-    );
-  };
-  return { found, requestState, search, paste, pick };
-}
-
-/**
  * An item's possible matches, and choosing one, which is permanent (D172, D301 §2): an ambiguous
  * one's, and a matched one's corrected; and, when the work is not among them, a person's own search
  * or its page at TMDB or IMDb pasted (the owner, 2026-10-21). Each asks TMDB, so each says what it
@@ -229,10 +158,14 @@ export function CandidateChooser(props: {
   readonly onChosen: () => void;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { found, requestState, search, paste, pick } = useChooserRequests(
-    props.itemId,
-    props.onChosen,
-  );
+  const { found, requestState, search, paste, pick } = useChooserRequests(props.itemId, {
+    onChosen: props.onChosen,
+    describe: (cause) => chooserProblemText(t, cause),
+  });
+  useEffect(() => {
+    // What the item's own search found, asked for once, when the chooser opens.
+    search("", 0);
+  }, [search]);
   return (
     <section aria-label={t("identify.candidates")}>
       {found === undefined ? null : (

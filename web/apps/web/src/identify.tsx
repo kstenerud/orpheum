@@ -4,21 +4,20 @@ import type { components } from "@orpheum/sdk";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { idempotent } from "./idempotent.ts";
 import { dateTimeText } from "./date-time-text.ts";
 import { arrivalMark } from "./focus-navigation.ts";
 import { GridAfter, GridCell, GridFrame, GridRow, type GridText } from "./grid-list.tsx";
 import { i18n } from "./i18n.ts";
-import { useBackgroundChangesPoller } from "./polling.ts";
-import { dataOrThrow } from "./problem.ts";
 import { Link } from "./link.tsx";
 import { itemRoute } from "./router.ts";
-import { useServices } from "./services.tsx";
 import { Loaded } from "./loaded.tsx";
 import { CandidateChooser, identifyProblemText } from "./candidate-chooser.tsx";
-import { useRequest } from "./use-request.ts";
-import { useResource } from "./use-resource.ts";
-import { loadAgain } from "./use-pages.ts";
+import {
+  useItemLookAgain,
+  useWaitingLists,
+  type ItemLookAgain,
+  type WaitingLists,
+} from "./identify-requests.ts";
 
 /** A film or series waiting for a match, as the server sends it. */
 export type WaitingItem =
@@ -121,23 +120,17 @@ function WaitingRow(props: {
 function useLookAgain(item: WaitingItem): {
   readonly note: string;
   readonly refresh: () => void;
-  readonly refreshing: ReturnType<typeof useRequest>;
+  readonly refreshing: ItemLookAgain["requestState"];
 } {
   const { t } = useTranslation();
-  const { api } = useServices();
   const [note, setNote] = useState("");
-  const refreshing = useRequest((cause) => identifyProblemText(t, cause));
+  const { lookAgain, requestState: refreshing } = useItemLookAgain(item.id, (cause) =>
+    identifyProblemText(t, cause),
+  );
   const refresh = (): void => {
     setNote("");
-    refreshing.runRequest(async (idempotencyKey) => {
-      const answer = dataOrThrow(
-        await api.POST("/items/{id}/refresh", {
-          params: { path: { id: item.id } },
-          ...idempotent(idempotencyKey),
-        }),
-      );
+    lookAgain((waiting) => {
       // While TMDB is not answering, the refresh says what it waits for, and since when (D231 §12).
-      const waiting = answer.waitingFor;
       setNote(
         waiting === undefined
           ? t("identify.refreshed")
@@ -149,12 +142,6 @@ function useLookAgain(item: WaitingItem): {
     });
   };
   return { note, refresh, refreshing };
-}
-
-/** The two lists of what waits, by why. */
-interface WaitingLists {
-  readonly ambiguous: readonly WaitingItem[];
-  readonly unidentified: readonly WaitingItem[];
 }
 
 /**
@@ -201,36 +188,11 @@ export function WaitingTabs(props: {
   );
 }
 
-/** How many waiting items one request asks for: the most GET /items gives. */
-const waitingPageSize = 500;
-
 /** Needs a match: the films and series with several possible matches, or none. */
 export function Identify(): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   const [chosen, setChosen] = useState<WaitingFilter | undefined>(undefined);
-  const [lists, reload] = useResource(
-    "items/waiting",
-    async (): Promise<WaitingLists> => {
-      const [ambiguous, unidentified] = await Promise.all(
-        (["ambiguous", "unidentified"] as const).map(async (identification) => {
-          // Every page of the list: the page shows them all, and few wait at once (D416 §6).
-          const pages = await loadAgain(async (cursor) => {
-            const query = {
-              identification,
-              limit: waitingPageSize,
-              ...(cursor === "" ? {} : { cursor }),
-            };
-            const page = dataOrThrow(await api.GET("/items", { params: { query } }));
-            return { items: page.items ?? [], nextCursor: page.nextCursor ?? "" };
-          }, Number.POSITIVE_INFINITY);
-          return pages.flatMap((page) => page.items);
-        }),
-      );
-      return { ambiguous: ambiguous ?? [], unidentified: unidentified ?? [] };
-    },
-    { poller: useBackgroundChangesPoller() },
-  );
+  const [lists, reload] = useWaitingLists();
   return (
     <section aria-labelledby="identify-heading">
       <h1 id="identify-heading">{t("identify.heading")}</h1>

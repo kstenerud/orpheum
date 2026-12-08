@@ -1,24 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { allPages, type components } from "@orpheum/sdk";
-import { use, useRef, useState, type JSX } from "react";
+import { use, useRef, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CopyButton } from "./copy-button.tsx";
 import { dateTimeText } from "./date-time-text.ts";
+import {
+  useFilingReportRead,
+  useFilingReports,
+  useFilingReportWrite,
+  type FilingReport as Report,
+  type FilingReportEntry as ReportEntry,
+} from "./filing-reports.ts";
 import { i18n } from "./i18n.ts";
-import { idempotent } from "./idempotent.ts";
-import { useBackgroundChangesPoller } from "./polling.ts";
-import { dataOrThrow, problemText } from "./problem.ts";
-import { useServices } from "./services.tsx";
-import { useRequest } from "./use-request.ts";
-import { useResource } from "./use-resource.ts";
-import { SystemSectionsContext, useSectionGiven, wholeListOf } from "./page-sections.ts";
+import { problemText } from "./problem.ts";
 import { IsAdminContext } from "./warning-sign.tsx";
 import { StatusNote } from "./status-note.tsx";
-
-type Report = components["schemas"]["FilingReportBody"];
-type ReportEntry = components["schemas"]["FilingReportEntryBody"];
 
 /**
  * An admin's "Report this", in "Identified incorrectly" on a film's, episode's or series' page
@@ -28,25 +25,16 @@ type ReportEntry = components["schemas"]["FilingReportEntryBody"];
  */
 export function FilingReportButton(props: { readonly itemId: number }): JSX.Element | null {
   const { t } = useTranslation();
-  const { api } = useServices();
   const isAdmin = use(IsAdminContext);
-  const [report, setReport] = useState<Report | undefined>(undefined);
-  const { isBusy, problem, runRequest } = useRequest((cause) => problemText(t, cause));
+  const {
+    report,
+    ask: writeReport,
+    isBusy,
+    problem,
+  } = useFilingReportWrite(props.itemId, (cause) => problemText(t, cause));
   if (!isAdmin) {
     return null;
   }
-  const writeReport = (): void => {
-    runRequest(async (idempotencyKey) => {
-      setReport(
-        dataOrThrow(
-          await api.POST("/items/{id}/filing-report", {
-            params: { path: { id: props.itemId } },
-            ...idempotent(idempotencyKey),
-          }),
-        ),
-      );
-    });
-  };
   return (
     <div className="filing-report">
       <button type="button" disabled={isBusy} onClick={writeReport}>
@@ -88,21 +76,7 @@ function ReportText(props: { readonly report: Report }): JSX.Element {
 /** The System page's reports of works filed wrongly, newest first, each read when opened. */
 export function SystemFilingReports(): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const [reports] = useResource(
-    "filing-reports",
-    async () =>
-      await allPages(async (query) => {
-        const page = dataOrThrow(await api.GET("/filing-reports", { params: { query } }));
-        return { entries: page.reports ?? [], nextCursor: page.nextCursor };
-      }),
-    {
-      poller: useBackgroundChangesPoller(),
-      given: useSectionGiven(SystemSectionsContext, (sections) =>
-        wholeListOf(sections.filingReports.reports, sections.filingReports.nextCursor),
-      ),
-    },
-  );
+  const reports = useFilingReports();
   return (
     <section aria-labelledby="system-filing-reports">
       <h2 id="system-filing-reports">{t("filingReport.heading")}</h2>
@@ -132,21 +106,11 @@ function ReportList(props: { readonly reports: readonly ReportEntry[] }): JSX.El
 /** One report in the System page's list, read from the server when opened. */
 function ReportEntryView(props: { readonly entry: ReportEntry }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
-  const [report, setReport] = useState<Report | undefined>(undefined);
-  const { problem, runRequest } = useRequest((cause) => problemText(t, cause));
-  const open = (): void => {
-    if (report !== undefined) {
-      return;
-    }
-    runRequest(async () => {
-      setReport(
-        dataOrThrow(
-          await api.GET("/filing-reports/{name}", { params: { path: { name: props.entry.name } } }),
-        ),
-      );
-    });
-  };
+  const {
+    report,
+    ask: open,
+    problem,
+  } = useFilingReportRead(props.entry.name, (cause) => problemText(t, cause));
   return (
     <li>
       <details onToggle={open}>
