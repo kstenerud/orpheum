@@ -2,7 +2,6 @@
 
 import "./file-browser.css";
 
-import { allPages, type Api } from "@orpheum/sdk";
 import {
   useCallback,
   useEffect,
@@ -22,7 +21,6 @@ import { arrivalMark, focusWithTheBrowsersRing } from "./focus-navigation.ts";
 import { FolderIcon, MachineIcon, VideoFileIcon, WatchedIcon } from "./icons.tsx";
 import { ListOption } from "./list-box.tsx";
 import { MoreActions, type MoreAction } from "./more-actions.tsx";
-import { dataOrThrow } from "./problem.ts";
 import { StatusNote, type StatusNoteTold } from "./status-note.tsx";
 
 /** A place a library folder can be: a node, and a path on it. */
@@ -48,46 +46,6 @@ export function folderInside(path: string, name: string): string {
 /** A path's last name: the folder it names, or the path itself at a disk's top. */
 export function folderName(path: string): string {
   return path.split("/").findLast((part) => part !== "") ?? path;
-}
-
-/** The folders in a folder on a node, every page of them, with the videos each holds where counted. */
-export interface FolderListing {
-  readonly path: string;
-  readonly state: "readable" | "notAnswering" | "missing" | "failed";
-  readonly folders: readonly string[];
-  /**
-   * How many videos each folder holds, in it and below it, by its name (D539 §7); a folder the
-   * node did not count in time is absent, its count unknown, never 0.
-   */
-  readonly videoCounts: Readonly<Record<string, number>>;
-  readonly failure?: string;
-}
-
-/**
- * Asks the server for the folders in a folder on a node (D359 §2): every page of them, the first
- * page's state and path with them all (D432 §3), and every page's counts (D539 §7).
- */
-export async function listFolders(api: Api, place: Place): Promise<FolderListing> {
-  let first: Omit<FolderListing, "folders" | "videoCounts"> | undefined;
-  const counts: Record<string, number> = {};
-  const folders = await allPages(async (query) => {
-    const page = dataOrThrow(
-      await api.GET("/nodes/{name}/folders", {
-        params: { path: { name: place.nodeName }, query: { path: place.path, ...query } },
-      }),
-    );
-    first ??= {
-      path: page.path,
-      state: page.state,
-      ...(page.failure === undefined ? {} : { failure: page.failure }),
-    };
-    Object.assign(counts, page.videoCounts ?? {});
-    return { entries: page.folders ?? [], nextCursor: page.nextCursor };
-  });
-  if (first === undefined) {
-    throw new Error("the server answered no page of folders");
-  }
-  return { ...first, folders, videoCounts: counts };
 }
 
 /** Names in natural order, ignoring case: "Season 2" before "Season 10" (D539 §1). */

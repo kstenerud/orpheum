@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/**
+ * The folders in a folder on a node, as the server lists them (GET /nodes/{name}/folders): every
+ * page, for the folder chooser (file-browser-choose.tsx) and the offer of a library for each folder
+ * of a media folder (library-offer.tsx).
+ */
+
+import { allPages, type Api } from "@orpheum/sdk";
+
+import type { Place } from "./file-browser.tsx";
+import { dataOrThrow } from "./problem.ts";
+
+/** The folders in a folder on a node, every page of them, with the videos each holds where counted. */
+export interface FolderListing {
+  readonly path: string;
+  readonly state: "readable" | "notAnswering" | "missing" | "failed";
+  readonly folders: readonly string[];
+  /**
+   * How many videos each folder holds, in it and below it, by its name (D539 §7); a folder the
+   * node did not count in time is absent, its count unknown, never 0.
+   */
+  readonly videoCounts: Readonly<Record<string, number>>;
+  readonly failure?: string;
+}
+
+/**
+ * Asks the server for the folders in a folder on a node (D359 §2): every page of them, the first
+ * page's state and path with them all (D432 §3), and every page's counts (D539 §7).
+ */
+export async function listFolders(api: Api, place: Place): Promise<FolderListing> {
+  let first: Omit<FolderListing, "folders" | "videoCounts"> | undefined;
+  const counts: Record<string, number> = {};
+  const folders = await allPages(async (query) => {
+    const page = dataOrThrow(
+      await api.GET("/nodes/{name}/folders", {
+        params: { path: { name: place.nodeName }, query: { path: place.path, ...query } },
+      }),
+    );
+    first ??= {
+      path: page.path,
+      state: page.state,
+      ...(page.failure === undefined ? {} : { failure: page.failure }),
+    };
+    Object.assign(counts, page.videoCounts ?? {});
+    return { entries: page.folders ?? [], nextCursor: page.nextCursor };
+  });
+  if (first === undefined) {
+    throw new Error("the server answered no page of folders");
+  }
+  return { ...first, folders, videoCounts: counts };
+}

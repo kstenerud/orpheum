@@ -2,7 +2,6 @@
 
 import "./libraries-words.ts";
 
-import type { components } from "@orpheum/sdk";
 import { useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -15,25 +14,21 @@ import {
   libraryWords,
   type NewLibrary,
 } from "./library-draft.ts";
-import { useRequest } from "./use-request.ts";
-import { idempotent } from "./idempotent.ts";
 import { submitWith } from "./form-row.tsx";
 import { useFormFields, type FieldMark } from "./field.tsx";
-import { dataOrThrow, failedFields, fieldProblemText } from "./problem.ts";
+import { failedFields, fieldProblemText } from "./problem.ts";
+import { useLibraryCreate, useNewLibraryHours, type Setting } from "./library-create.ts";
 import { useReadLibrariesAgain } from "./libraries-reached.ts";
 import { useServices } from "./services.tsx";
 import { UpTrail } from "./up-trail.tsx";
 import { adminLibrariesCrumb } from "./upward.ts";
 import { Loaded } from "./loaded.tsx";
 import { useNodesRead, type LibraryNode } from "./nodes-read.ts";
-import { useResource, type Resource } from "./use-resource.ts";
+import type { Resource } from "./resource.ts";
 import { StatusNote } from "./status-note.tsx";
 import { HoursStepper } from "./hours-stepper.tsx";
 
 export type { LibraryNode } from "./nodes-read.ts";
-
-/** A server setting, as /config lists it. */
-type Setting = components["schemas"]["SettingBody"];
 
 /**
  * The hours between checks a new library starts with: the server's newLibraryDefaultScanEveryHours,
@@ -543,13 +538,12 @@ export function CreateLibrary(props: {
   readonly isNested?: boolean;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { api } = useServices();
   const [draft, setDraft] = useState(blankLibrary);
-  const creating = useRequest((cause) => fieldProblemText(t, cause, libraryWords(t)));
-  const nodesRead = useNodesRead();
-  const [hoursRead] = useResource("create-library-hours", async () =>
-    checkEveryHoursToStart(dataOrThrow(await api.GET("/config")).settings ?? []),
+  const { create, requestState: creating } = useLibraryCreate((cause) =>
+    fieldProblemText(t, cause, libraryWords(t)),
   );
+  const nodesRead = useNodesRead();
+  const hoursRead = useNewLibraryHours(checkEveryHoursToStart);
   const choices = choicesOf(nodesRead, hoursRead);
   const nodes = choices.state === "loaded" ? choices.value.nodes : [];
   const submit = (): void => {
@@ -558,12 +552,9 @@ export function CreateLibrary(props: {
     }
     const placed = onAConnectedNode(draft, nodes);
     const body = libraryToCreate(withHours(placed, choices.value.checkEveryHoursToStart));
-    creating.runRequest(async (idempotencyKey) => {
-      const created = dataOrThrow(
-        await api.POST("/libraries", { body, ...idempotent(idempotencyKey) }),
-      );
+    create(body, (libraryId) => {
       setDraft(blankLibrary());
-      props.onCreated(created.id);
+      props.onCreated(libraryId);
     });
   };
   return (

@@ -11,14 +11,13 @@ import {
   folderInside,
   folderName,
   inNaturalOrder,
-  listFolders,
   type Crumb,
   type FileBrowserShown,
   type FileGroup,
   type FileRow,
-  type FolderListing,
   type Place,
 } from "./file-browser.tsx";
+import { listFolders, type FolderListing } from "./node-folders.ts";
 import { submitWith } from "./form-row.tsx";
 import { isOnTelevision } from "./input-mode.ts";
 import { ModalDialog } from "./modal-dialog.tsx";

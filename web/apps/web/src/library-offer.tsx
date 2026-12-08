@@ -5,17 +5,12 @@ import "./libraries-words.ts";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { blankLibrary, libraryToCreate, libraryWords } from "./library-draft.ts";
-import { listFolders } from "./file-browser.tsx";
-import { idempotent } from "./idempotent.ts";
+import { libraryWords } from "./library-draft.ts";
+import { useFolderOffers, useOfferedLibrariesMade, type Offer } from "./library-create.ts";
 import { holdsTwoKinds, offerRows, type OfferKind, type OfferRow } from "./library-offer-kinds.ts";
-import { useReadLibrariesAgain } from "./libraries-reached.ts";
 import { Loaded } from "./loaded.tsx";
 import { useNodesRead, type LibraryNode } from "./nodes-read.ts";
-import { dataOrThrow, fieldProblemText } from "./problem.ts";
-import { useServices } from "./services.tsx";
-import { useRequest } from "./use-request.ts";
-import { useResource } from "./use-resource.ts";
+import { fieldProblemText } from "./problem.ts";
 import { StatusNote } from "./status-note.tsx";
 import { ValueChooser } from "./route-chooser.tsx";
 import type { TFunction } from "i18next";
@@ -29,13 +24,6 @@ function offerKinds(
     { value: "series", label: t("libraries.kindShows") },
     { value: "other", label: t("libraries.kindOther") },
   ];
-}
-
-/** The folders of one media folder, as offered. */
-interface Offer {
-  readonly nodeName: string;
-  readonly root: string;
-  readonly rows: readonly OfferRow[];
 }
 
 /**
@@ -61,88 +49,16 @@ function FolderOffers(props: {
   readonly nodes: readonly LibraryNode[];
   readonly onMade: () => void;
 }): JSX.Element {
-  const { api } = useServices();
   const roots = props.nodes
     .filter((each) => each.isConnected)
     .flatMap((node) => (node.rootPaths ?? []).map((root) => ({ nodeName: node.name, root })));
-  const [offers] = useResource(
-    `library-offer:${JSON.stringify(roots)}`,
-    async (): Promise<Offer[]> => {
-      const found: Offer[] = [];
-      for (const { nodeName, root } of roots) {
-        const listing = await listFolders(api, { nodeName, path: root });
-        if (listing.state === "readable" && listing.folders.length > 0) {
-          found.push({ nodeName, root, rows: offerRows(nodeName, root, listing.folders) });
-        }
-      }
-      return found;
-    },
-  );
+  const offers = useFolderOffers(roots, (at, folders) => offerRows(at.nodeName, at.root, folders));
   return (
     <Loaded
       resource={offers}
       render={(found) => <OfferView offers={found} onMade={props.onMade} />}
     />
   );
-}
-
-/** What one press made and what the server refused: the paths made, and why each other was not. */
-interface Made {
-  readonly made: ReadonlySet<string>;
-  readonly problems: ReadonlyMap<string, string>;
-}
-
-/** The press that makes each ticked row's library; one refused is named, the others made. */
-function useMakeLibraries(
-  rows: readonly OfferRow[],
-  onMade: () => void,
-): Made & {
-  readonly ticked: readonly OfferRow[];
-  readonly make: () => void;
-  readonly isBusy: boolean;
-} {
-  const { t } = useTranslation();
-  const { api } = useServices();
-  const readLibrariesAgain = useReadLibrariesAgain();
-  const [result, setResult] = useState<Made>(() => ({ made: new Set(), problems: new Map() }));
-  const request = useRequest((cause) => fieldProblemText(t, cause, libraryWords(t)));
-  const ticked = rows.filter((row) => row.isTicked && !result.made.has(row.path));
-  const make = (): void => {
-    request.runRequest(async (idempotencyKey) => {
-      const nowMade = new Set(result.made);
-      const nowProblems = new Map<string, string>();
-      for (const row of ticked) {
-        try {
-          dataOrThrow(
-            await api.POST("/libraries", {
-              body: libraryToCreate({
-                ...blankLibrary(),
-                // One press makes it, so the form's question is not asked: a file added later is
-                // noticed, as a person at their first library expects (the owner, 2026-11-29).
-                changeDetection: "watch",
-                name: row.name,
-                kind: row.kind,
-                nodeName: row.nodeName,
-                rootPaths: [row.path],
-              }),
-              ...idempotent(`${idempotencyKey}:${row.path}`),
-            }),
-          );
-          nowMade.add(row.path);
-        } catch (cause: unknown) {
-          nowProblems.set(row.path, fieldProblemText(t, cause, libraryWords(t)));
-        }
-      }
-      setResult({ made: nowMade, problems: nowProblems });
-      if (nowMade.size > result.made.size) {
-        readLibrariesAgain();
-      }
-      if (nowProblems.size === 0) {
-        onMade();
-      }
-    });
-  };
-  return { ...result, ticked, make, isBusy: request.isBusy };
 }
 
 /** The offered rows, their ticks and kinds, the press that makes the ticked ones, and what it said. */
@@ -157,7 +73,10 @@ function OfferView(props: {
   const change = (path: string, changed: Partial<OfferRow>): void => {
     setRows((held) => held.map((row) => (row.path === path ? { ...row, ...changed } : row)));
   };
-  const { made, problems, ticked, make, isBusy } = useMakeLibraries(rows, props.onMade);
+  const { made, problems, ticked, make, isBusy } = useOfferedLibrariesMade(rows, {
+    onMade: props.onMade,
+    describe: (cause) => fieldProblemText(t, cause, libraryWords(t)),
+  });
   if (props.offers.length === 0) {
     return null;
   }
