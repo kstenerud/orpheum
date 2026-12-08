@@ -7039,3 +7039,21 @@ written, a folder renamed or its permissions changed mid-copy, so the listing co
 whether a folder the listing cannot read is told apart from one that is gone (a removal there must
 not mark its files "not on disk"); and what starts a scan when files arrive, and why it did not.
 The earlier offer of a size-and-time-stable check before a scan first reads a file belongs here.
+
+The owner, the same day: "Files being progressively copied in will be the most common way new items
+are added, so we'll need to deal with them intelligently. I fixed the earlier problem by ordering a
+manual scan, but I'd like these things to be fixed automatically if we can."
+
+Found since, on production's node (started 2026-12-07 09:02Z), still not a diagnosis:
+
+- **Root 5 is not watched at all.** The node logged `folderWatchStarted` for roots 2, 3 and 4 at
+  its start and nothing for root 5, neither a start nor `folderNotWatched`: `setState`
+  (internal/node/watch/watcher.go) says nothing when a folder was not watched before for the same
+  cause. So every scan of root 5 was a periodic one or the owner's, which fits the nine hours with
+  none; why it is not watched (the causes are a network file system, the watch limit, unavailable,
+  unreadable) is the first thing to read, and a root not watched should say so on the System page.
+- **A new folder that cannot be watched ends the whole root's watch.** In `inotify_linux.go` a
+  folder created or moved in is added with `addTree`, and any error but "gone" calls
+  `unwatchFolder` for the root: one folder copied in before its permissions are right, and the
+  library stops hearing changes. The watcher does ask for attribute changes (`IN_ATTRIB`), so a
+  later `chmod` is heard by the parent's watch, but nothing then adds the folder that was refused.
