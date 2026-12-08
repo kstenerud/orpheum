@@ -8,7 +8,6 @@ import {
   pageActivation,
   playedMutedEvent,
   soundOnAtTap,
-  type Api,
   type CannotKeepUp,
   type CarriesSoundChoices,
   type CastToReceive,
@@ -33,7 +32,7 @@ import { useTranslation } from "react-i18next";
 import { pressOf, type CastAnswer } from "./cast-start.tsx";
 import { CornerNotes, useCornerNotes } from "./corner-notes.tsx";
 import { SoundOnPill } from "./sound-on-pill.tsx";
-import { moveCastBack, moveCastOn, playNothingInCast } from "./cast.ts";
+import { readyForTheNext } from "./cast-receiver-moves.ts";
 import { fillsWindowClass, leaveFullScreenAsked, setFillsWindow } from "./film-fullscreen.ts";
 import { commandOf, keyCodeOf } from "./input-buttons.ts";
 import { onCommand } from "./input-commands.ts";
@@ -103,37 +102,6 @@ export function PlaysAlong(props: {
       {...player}
     />
   );
-}
-
-/**
- * Moves the cast this device receives on to the next episode, which the server hands it again
- * (live.tsx plays it), its remote following (plans/up-next.md); where it cannot, waits ready for the
- * next video (readyForTheNext).
- */
-export function moveOnOrReady(api: Api, receiving: Receiving): void {
-  moveCastOn(api, receiving.cast.castId).catch(() => {
-    readyForTheNext(api, receiving);
-  });
-}
-
-/**
- * Moves the cast this device receives back to the previous episode, which the server hands it again
- * (live.tsx plays it), its remote following (D471 §1); where it cannot, the cast goes on as it was.
- */
-export function moveBack(api: Api, receiving: Receiving): void {
-  moveCastBack(api, receiving.cast.castId).catch(() => undefined);
-}
-
-/**
- * Has the cast this device receives play nothing, at its film's end with nothing after it: the
- * server hands it again so, and the receiver waits full screen on its ready page for the next video
- * the person plays (D364 §5), the session going on. A cast that cannot is over, and the receiver goes
- * home (D384 §1).
- */
-function readyForTheNext(api: Api, receiving: Receiving): void {
-  playNothingInCast(api, receiving.cast.castId).catch(() => {
-    receiving.onLeave();
-  });
 }
 
 /** What the Play page is given while this device receives a cast. */

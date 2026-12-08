@@ -21,7 +21,9 @@ import { fromTheStart } from "./router.ts";
 import { CasteeUpNext } from "./castee-up-next.tsx";
 import type { PlaybackTarget } from "./playback-target.ts";
 import { useAroundFile, type Previous, type UpNext } from "./around-file.ts";
-import { moveBack, moveOnOrReady, type Receiving } from "./cast-receiver.tsx";
+import type { Receiving } from "./cast-receiver.tsx";
+import { useCastMoves } from "./cast-receiver-moves.ts";
+import { useWarmsUpNext } from "./film-warm-up.ts";
 import { useFocusAsItShows, useTellsOffered, type OfferPlace } from "./convenience-area.tsx";
 import type { FilmParts, FilmPiece } from "./film-player.tsx";
 import type { MediaTracks } from "./input-commands.ts";
@@ -52,7 +54,6 @@ import { UpNextCard, upNextCountdownMs } from "./up-next-card.tsx";
 import { useOfferChoice } from "./up-next-choice.ts";
 import { parentOf } from "./upward.ts";
 import { useVideoStanding, type StandingTaken, type VideoStanding } from "./video-standing.ts";
-import { watchingOf } from "./watching.ts";
 
 // The card and its count are up-next-card.tsx's, which a castee's Up next draws too (castee-up-next.tsx).
 export { UpNextCard, upNextCountdownMs };
@@ -197,7 +198,8 @@ export function useLeavesForThePageAbove(): (() => void) | undefined {
  * and previous moves it back, as its caster's ⏮ does (D471 §1).
  */
 function useSequenceMoves(offered: UpNextOffered | undefined): SequenceMoves {
-  const { api, navigation } = useServices();
+  const { navigation } = useServices();
+  const castMoves = useCastMoves();
   const upNext = offered?.upNext?.episode;
   const previous = offered?.previous;
   const receiving = offered?.receiving;
@@ -217,16 +219,16 @@ function useSequenceMoves(offered: UpNextOffered | undefined): SequenceMoves {
       return { previous: playing(previous), next: playing(upNext) };
     }
     const movingOn = (): void => {
-      moveOnOrReady(api, receiving);
+      castMoves.moveOnOrReady(receiving);
     };
     const movingBack = (): void => {
-      moveBack(api, receiving);
+      castMoves.moveBack(receiving);
     };
     return {
       previous: isPlayable(previous) ? movingBack : undefined,
       next: isPlayable(upNext) ? movingOn : undefined,
     };
-  }, [api, navigation, upNext, previous, receiving]);
+  }, [castMoves, navigation, upNext, previous, receiving]);
 }
 
 /**
@@ -343,29 +345,6 @@ export function TargetUpNext(
       onPlay={onPlay}
     />
   );
-}
-
-/**
- * What warms up fileId, the next episode, as the Up next offer shows: its decision alone, nothing
- * preloaded beside the film playing, which keeps its playbacks to its end (Watching.warmUpNext).
- * Nothing where it plays on a cast's receiver, not here (isHere false), whose cast moves on to it
- * instead.
- */
-function useWarmsUpNext(
-  next: { readonly fileId: number; readonly itemId: number } | undefined,
-  isHere: boolean,
-): (() => void) | undefined {
-  const { api, playableFormats } = useServices();
-  const fileId = next?.fileId;
-  const itemId = next?.itemId;
-  return useMemo(() => {
-    if (fileId === undefined || !isHere) {
-      return undefined;
-    }
-    return () => {
-      watchingOf(api).warmUpNext(fileId, playableFormats(), itemId);
-    };
-  }, [api, playableFormats, fileId, itemId, isHere]);
 }
 
 /**

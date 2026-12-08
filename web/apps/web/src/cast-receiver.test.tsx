@@ -7,7 +7,8 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { resumes } from "./router.ts";
-import { CastReceiver, ControlledMode, moveOnOrReady } from "./cast-receiver.tsx";
+import { CastReceiver, ControlledMode } from "./cast-receiver.tsx";
+import { moveOnOrReady } from "./cast-receiver-moves.ts";
 import { cornerNoteShownMs } from "./corner-notes.tsx";
 import { playedMutedEvent, type CastToReceive } from "@orpheum/sdk";
 

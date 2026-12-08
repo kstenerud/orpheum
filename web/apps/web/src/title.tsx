@@ -47,10 +47,10 @@ import { IconButton } from "./icon-button.tsx";
 import { NextIcon, PlayIcon, PreviousIcon } from "./player-icons.tsx";
 import { usePageInterest } from "./page-interest.ts";
 import { useServices } from "./services.tsx";
-import { useResource } from "./use-resource.ts";
-import { watchingOf } from "./watching.ts";
+import { useWarmsUp } from "./film-warm-up.ts";
 import { firstPlayableFile } from "./first-playable.ts";
-import { readTitle, titleKey } from "./item-detail.ts";
+import { titleKey } from "./item-detail.ts";
+import { useTitleRead } from "./title-read.ts";
 import { Loaded } from "./loaded.tsx";
 import { rememberedInTheSession, useRemembered } from "./remembered.ts";
 import {
@@ -602,30 +602,9 @@ function resumeMsOf(title: TitleDetail): number {
   return title.versions?.[0]?.files?.[0]?.resumePositionMs ?? 0;
 }
 
-/**
- * Warms up fileId, the first file a title's page plays, while the page shows it (D258 §1); its
- * preload is made only where the page's media do not go over WebRTC (D260 §3's revision of
- * 2026-10-28). Its answer readies the start; the page waits on nothing of it (D477 §3). It is asked
- * as itemId, the title the page shows, which the file plays as (B0 question 20).
- */
-function useWarmsUp(fileId: number | undefined, itemId: number): void {
-  const { api, playableFormats, pathMoves } = useServices();
-  useEffect(() => {
-    if (fileId !== undefined) {
-      const isOverWebrtc = (): boolean => pathMoves?.isOverWebrtc() === true;
-      watchingOf(api).warmUp(fileId, playableFormats(), { isOverWebrtc, itemId });
-    }
-  }, [api, playableFormats, pathMoves, fileId, itemId]);
-}
-
 /** A title's page, loaded by its id. Opening it warms up its first file (D258 §1). */
 export function Title(props: { readonly id: number }): JSX.Element {
-  const { api } = useServices();
-  const [loaded, reload] = useResource(
-    titleKey(props.id),
-    async (signal) => await readTitle(api, props.id, signal),
-    { poller: useBackgroundChangesPoller() },
-  );
+  const [loaded, reload] = useTitleRead(props.id, { poller: useBackgroundChangesPoller() });
   const title = useRemembered(titleKey(props.id), loaded, rememberedTitles);
   usePageInterest(props.id);
   const shown = title.state === "loaded" ? title.value : undefined;

@@ -2,7 +2,7 @@
 
 /**
  * A film warmed up as the person presses what plays it, the way a title's page warms its own as it
- * shows (title.tsx's useWarmsUp, Watching.warmUp): Continue Watching's tiles and a series' next
+ * shows (film-warm-up.ts's useWarmsUp, Watching.warmUp): Continue Watching's tiles and a series' next
  * episode sent POST /playback only once the route had changed, the Play page's code had loaded and
  * it had drawn (the web client's architecture audit of 2026-11-10, Playback 1). On the press, never
  * on focus (D258 §2): a remote's walk across a row would otherwise decide every film it passes.
