@@ -94,6 +94,7 @@ func TestOpenCache_HoldsAJobOfAKindTheSchemaDoesNotList(t *testing.T) {
 	}
 }
 
+// A file kept by parts at another user_version than this build's, a later build's, is outdated.
 func TestOpenCache_ReportsAnotherVersionAsOutdated(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "cache.db")
@@ -111,13 +112,6 @@ func TestOpenCache_RefusesPersistentDB(t *testing.T) {
 	_, err := OpenCache(t.Context(), library.Path(), testOpenOptions())
 	if !errors.Is(err, ErrNotOurs) {
 		t.Errorf("OpenCache on persistent.db = %v, want ErrNotOurs, so it is never discarded", err)
-	}
-}
-
-func TestCacheVersion_IsDeclaredByTheSchema(t *testing.T) {
-	t.Parallel()
-	if version, err := CacheVersion(); err != nil || version < 1 {
-		t.Errorf("CacheVersion() = %d, %v", version, err)
 	}
 }
 

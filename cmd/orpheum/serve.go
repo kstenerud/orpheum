@@ -517,8 +517,9 @@ func openAndMigrate(
 	return database, nil
 }
 
-// openCache opens cache.db, and discards and rebuilds one from another schema version: it is
-// versioned by discard, and losing it loses nothing (schema.md, cache.db).
+// openCache opens cache.db, whose parts a release may discard and build again (D646), and logs those
+// it discarded; a file from before parts, other than the last version kept whole, it deletes and
+// builds again: losing it loses nothing (schema.md, cache.db).
 func openCache(
 	ctx context.Context, config Config, directories *instancedir.Directories, logger *slog.Logger,
 ) (*store.Cache, error) {
@@ -526,15 +527,22 @@ func openCache(
 	config.readerWrites = loggingReaderWrites(ctx, logger, clock.System{})
 	config.slowCheckpoints = loggingSlowCheckpoints(ctx, logger)
 	cache, err := store.OpenCache(ctx, directories.CacheDatabasePath(), config.openOptions())
-	if !errors.Is(err, store.ErrCacheOutdated) {
-		return cache, err
+	if errors.Is(err, store.ErrCacheOutdated) {
+		logger.InfoContext(ctx, "discarding cache.db: it was built by another version",
+			slogx.EventKey, "cacheDatabaseDiscarded", "reason", err.Error())
+		if discardErr := directories.DiscardCacheDatabase(); discardErr != nil {
+			return nil, discardErr
+		}
+		cache, err = store.OpenCache(ctx, directories.CacheDatabasePath(), config.openOptions())
 	}
-	logger.InfoContext(ctx, "discarding cache.db: it was built by another version",
-		slogx.EventKey, "cacheDatabaseDiscarded", "reason", err.Error())
-	if err := directories.DiscardCacheDatabase(); err != nil {
+	if err != nil {
 		return nil, err
 	}
-	return store.OpenCache(ctx, directories.CacheDatabasePath(), config.openOptions())
+	if discarded := cache.PartsDiscardedAtOpen(); len(discarded) > 0 {
+		logger.InfoContext(ctx, "discarded parts of cache.db this version changed; the rest is kept",
+			slogx.EventKey, "cachePartsDiscarded", "parts", discarded)
+	}
+	return cache, nil
 }
 
 // reportMigration returns the runner's BeforeStep: /health says "migrating: step 3 of 7" before

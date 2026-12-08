@@ -108,8 +108,8 @@ func (directories *Directories) CacheDatabasePath() string {
 }
 
 // DiscardCacheDatabase removes cache.db and its WAL and shared-memory files, which is how a
-// cache from another schema version is replaced (migrations.md, versioned by discard). Files
-// already gone are not an error.
+// cache from before its parts, but the last version kept whole, is replaced (D646). Files already
+// gone are not an error.
 func (directories *Directories) DiscardCacheDatabase() (err error) {
 	root, err := os.OpenRoot(directories.cacheDirectory)
 	if err != nil {

@@ -1,12 +1,21 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
--- cache.db, never backed up (schema.md, cache.db). Versioned by discard (migrations.md): when
--- the version below differs from the file's user_version, the file is deleted and built again
--- from this schema. Raise it on any change. Nothing here is referenced by persistent.db, and
--- nothing here references it with a foreign key: SQLite cannot enforce one across files.
+-- cache.db, never backed up (schema.md, cache.db). Kept by parts (D646): each part begins at its
+-- header line, "-- cache part <name> version <n>", and every statement below a header is that
+-- part's. The file records the version each part was built at and the objects built for it; at
+-- open, a part whose version differs from its header's is dropped and built again from here, empty,
+-- and the other parts keep their rows. Raise a part's version on any change to its statements.
+-- A part whose rows another part's rows name by a plain column (a job's chunk_store_id) says so on
+-- its header, ", discarded with it: <part>, <part>", and those parts are discarded whenever it is.
+-- No foreign key crosses parts, and an index or trigger is in its table's part
+-- (TestCacheParts_EveryTableIsInAPartAndNothingNamesAnotherPartsRowsUndeclared).
+-- Nothing here is referenced by persistent.db, and nothing here references it with a foreign key:
+-- SQLite cannot enforce one across files.
 -- A job's kind is checked in Go where a job is written (internal/core/jobs' Enqueue, against
 -- jobs.Kinds()), not by a CHECK here, since version 54: a new kind changes nothing here, so it
 -- discards no cache (the code audit of 2026-11-21, finding 2).
--- cache schema version 62
+
+-- cache part work version 1
+-- The work queue and the scans and rescans its jobs work through.
 
 CREATE TABLE job (                                         -- the one work queue (D193)
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -133,16 +142,6 @@ CREATE TABLE scan_batch (                                  -- D240 section 8: a 
 ) STRICT;
 CREATE INDEX scan_batch_of_scan ON scan_batch(scan_id);
 
-CREATE TABLE match_candidate (                             -- D172: kept so choosing costs nothing
-  item_id     INTEGER NOT NULL,          -- a film, or a series (D209)
-  rank        INTEGER NOT NULL,
-  provider    TEXT NOT NULL,
-  provider_id TEXT NOT NULL,
-  name        TEXT, year INTEGER, runtime_ms INTEGER, provider_poster_path TEXT,
-  votes       INTEGER,                   -- D301: the most voted settles a year shared
-  PRIMARY KEY (item_id, rank)
-) STRICT;
-
 -- D357: an admin's rescan in progress, of one library or of one film or series in it: its scope's
 -- files scanned, then every film and series in it matched again from what its files say. Kept as a
 -- scan is, from the request to its end; lost with cache.db, it is asked for again.
@@ -189,20 +188,6 @@ CREATE TABLE rematch (
 ) STRICT;
 CREATE INDEX rematch_of_rescan ON rematch(rescan_id);
 
-CREATE TABLE art_served (                                  -- D212 section 6: recency, to the day
-  source_sha256_hex TEXT PRIMARY KEY,    -- an image's directory under cache/art/
-  last_served_epoch_day INTEGER NOT NULL  -- days since the Unix epoch it was last served
-) WITHOUT ROWID, STRICT;
-
-CREATE TABLE chunk_store (                                 -- D247 section 10: one stream of a film on one grid
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  source_file INTEGER NOT NULL,          -- persistent.db's file
-  stream      TEXT NOT NULL,             -- the stream's name: picture, q1200k480p, sound0, sound0-boost
-  -- The hash of the grid it is cut on, then of the probe's facts it is made from (D392 section 3)
-  store_key   TEXT NOT NULL,
-  UNIQUE (source_file, stream, store_key)
-) STRICT;
-
 -- Who holds an assigned job's work (D234 section 7, node-work-design-2026-12-07 phase 2): the
 -- node's attempt at it, by its token, so the node's word on it resolves the job, after a restart
 -- too. Written by the queue alone, in the one statement's transaction that records the job
@@ -224,33 +209,21 @@ BEGIN
   DELETE FROM job_holder WHERE job_id = NEW.id;
 END;
 
--- Telemetry, written every minute or at each player's word: here, not in persistent.db, so the
--- hourly backup can skip a persistent.db nothing changed (sql.md section 13, M8; D426 section 9).
--- A discarded cache forgets them: a link is measured again, and the System page's hours start over.
-CREATE TABLE resource_use (                                 -- class C (toolkit.md); cache.db since step 0070 (D426 section 9)
-  -- When it was measured, by the core's clock, and whose: the core's own, or a node's by its name.
-  at           INTEGER NOT NULL,
-  process      TEXT NOT NULL CHECK (process IN ('core', 'node')),
-  node_name    TEXT NOT NULL DEFAULT '' CHECK ((process = 'node') = (node_name <> '')),
-  -- What was measured: 'cgroup', the process's group with what it started, a node's FFmpeg runs
-  -- among them; or 'process', the process alone (selfuse.Scope).
-  scope        TEXT NOT NULL CHECK (scope IN ('cgroup', 'process')),
-  -- The CPU time it used since its row before, in microseconds, over elapsed_ms of its own clock;
-  -- NULL for the first row after a start, or after a restart reset its counter.
-  cpu_micros   INTEGER CHECK (cpu_micros >= 0),
-  elapsed_ms   INTEGER CHECK (elapsed_ms > 0),
-  -- The memory it held, the files' pages kept for it, and the most it had held since its start;
-  -- peak_bytes NULL where the kernel does not say.
-  held_bytes   INTEGER NOT NULL CHECK (held_bytes >= 0),
-  cache_bytes  INTEGER NOT NULL CHECK (cache_bytes >= 0),
-  peak_bytes   INTEGER CHECK (peak_bytes >= 0),
-  -- What it was doing: on the core's row, the playbacks playing; on a node's, the work it was
-  -- running, as a JSON object of each kind of job's count, {"make_chunks":2}.
-  plays        INTEGER NOT NULL DEFAULT 0 CHECK (plays >= 0),
-  running_json TEXT NOT NULL DEFAULT '{}',
-  CHECK ((cpu_micros IS NULL) = (elapsed_ms IS NULL)),
-  PRIMARY KEY (at, process, node_name)
-) WITHOUT ROWID, STRICT;
+-- cache part chunks version 1, discarded with it: work
+-- The chunk stores a make_chunks job targets by its chunk_store_id: a store's id given again to
+-- another store would have a queued job make the wrong one.
+
+CREATE TABLE chunk_store (                                 -- D247 section 10: one stream of a film on one grid
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  source_file INTEGER NOT NULL,          -- persistent.db's file
+  stream      TEXT NOT NULL,             -- the stream's name: picture, q1200k480p, sound0, sound0-boost
+  -- The hash of the grid it is cut on, then of the probe's facts it is made from (D392 section 3)
+  store_key   TEXT NOT NULL,
+  UNIQUE (source_file, stream, store_key)
+) STRICT;
+
+-- cache part pictures version 1
+-- A video's scrub-bar pictures.
 
 -- A video's scrub-bar pictures (trickplay.md section 4), rebuildable, so here and not in
 -- persistent.db: by its bytes' payload hash and the trickplay version (trickplay.Version, which
@@ -286,6 +259,52 @@ CREATE TABLE trickplay_sheet (                             -- trickplay.md secti
 CREATE INDEX trickplay_sheet_file ON trickplay_sheet(sheet_sha256_hex);
 -- The sweep's read of the runs ended at the current version (ListTrickplaysEnded).
 CREATE INDEX trickplay_version ON trickplay(version);
+
+-- cache part small version 1
+-- What is cheap to lose: kept candidates, artwork's last-served days, telemetry, nodes' speeds.
+
+CREATE TABLE match_candidate (                             -- D172: kept so choosing costs nothing
+  item_id     INTEGER NOT NULL,          -- a film, or a series (D209)
+  rank        INTEGER NOT NULL,
+  provider    TEXT NOT NULL,
+  provider_id TEXT NOT NULL,
+  name        TEXT, year INTEGER, runtime_ms INTEGER, provider_poster_path TEXT,
+  votes       INTEGER,                   -- D301: the most voted settles a year shared
+  PRIMARY KEY (item_id, rank)
+) STRICT;
+
+CREATE TABLE art_served (                                  -- D212 section 6: recency, to the day
+  source_sha256_hex TEXT PRIMARY KEY,    -- an image's directory under cache/art/
+  last_served_epoch_day INTEGER NOT NULL  -- days since the Unix epoch it was last served
+) WITHOUT ROWID, STRICT;
+
+-- Telemetry, written every minute or at each player's word: here, not in persistent.db, so the
+-- hourly backup can skip a persistent.db nothing changed (sql.md section 13, M8; D426 section 9).
+-- A discarded cache forgets them: a link is measured again, and the System page's hours start over.
+CREATE TABLE resource_use (                                 -- class C (toolkit.md); cache.db since step 0070 (D426 section 9)
+  -- When it was measured, by the core's clock, and whose: the core's own, or a node's by its name.
+  at           INTEGER NOT NULL,
+  process      TEXT NOT NULL CHECK (process IN ('core', 'node')),
+  node_name    TEXT NOT NULL DEFAULT '' CHECK ((process = 'node') = (node_name <> '')),
+  -- What was measured: 'cgroup', the process's group with what it started, a node's FFmpeg runs
+  -- among them; or 'process', the process alone (selfuse.Scope).
+  scope        TEXT NOT NULL CHECK (scope IN ('cgroup', 'process')),
+  -- The CPU time it used since its row before, in microseconds, over elapsed_ms of its own clock;
+  -- NULL for the first row after a start, or after a restart reset its counter.
+  cpu_micros   INTEGER CHECK (cpu_micros >= 0),
+  elapsed_ms   INTEGER CHECK (elapsed_ms > 0),
+  -- The memory it held, the files' pages kept for it, and the most it had held since its start;
+  -- peak_bytes NULL where the kernel does not say.
+  held_bytes   INTEGER NOT NULL CHECK (held_bytes >= 0),
+  cache_bytes  INTEGER NOT NULL CHECK (cache_bytes >= 0),
+  peak_bytes   INTEGER CHECK (peak_bytes >= 0),
+  -- What it was doing: on the core's row, the playbacks playing; on a node's, the work it was
+  -- running, as a JSON object of each kind of job's count, {"make_chunks":2}.
+  plays        INTEGER NOT NULL DEFAULT 0 CHECK (plays >= 0),
+  running_json TEXT NOT NULL DEFAULT '{}',
+  CHECK ((cpu_micros IS NULL) = (elapsed_ms IS NULL)),
+  PRIMARY KEY (at, process, node_name)
+) WITHOUT ROWID, STRICT;
 
 -- Each fair run of a quality a node made, alone on it, at least half a minute of film
 -- (start-quality-by-node-speed.md section 3): once three of a node's runs of a kind of film and a

@@ -12,7 +12,9 @@
 //     depguard rule sql-only-in-store and TestArch_OnlyStoreImportsDatabaseSQL.
 //   - It imports nothing from internal/core or internal/node. Enforced by the depguard rule store-
 //     is-below-core.
-//   - SQL is never built by string concatenation. Enforced by gosec (G201, G202).
+//   - SQL is never built by string concatenation, but for OpenCache's DROP of an object its own
+//     record of cache.db's parts names, checked as a plain identifier first (D646). Enforced by
+//     gosec (G201, G202).
 //   - Every query names its columns; no SELECT * or RETURNING *. Enforced by
 //     TestArch_QueriesNameEveryColumn.
 //   - The store knows tables, not who changes them; each table has one writing package, named in
@@ -157,9 +159,22 @@
 //   - Each applied step's checksum is recorded in the step's own transaction, and a database
 //     where an applied step has since changed is refused (plan-deviations P17). Enforced by
 //     TestMigrate_RecordsEveryStepsChecksumAndRefusesOneThatChanged.
-//   - cache.db is built from one schema file, cache/schema.sql, and versioned by discard: a file
-//     from another version is reported as outdated for the caller to delete, never migrated.
-//     Enforced by TestOpenCache_ReportsAnotherVersionAsOutdated.
+//   - cache.db is built from one schema file, cache/schema.sql, kept by parts and never migrated
+//     (D646): at open, a part whose version differs from its header's, or that the schema no longer
+//     has, is dropped and built again empty, with the parts its header says are discarded with it,
+//     in one transaction, and the other parts keep their rows; OpenCache says which it discarded.
+//     Enforced by TestOpenCache_RebuildsEmptyAPartWhoseVersionChangedAndKeepsTheOthersRows,
+//     TestOpenCache_DiscardsWithAPartThePartsItsHeaderSaysGoWithIt and
+//     TestOpenCache_DropsAPartTheSchemaNoLongerHas.
+//   - A cache.db of version 62, the last versioned whole, is adopted as every part at version 1, its
+//     rows kept; a file of another version is reported as outdated for the caller to delete.
+//     Enforced by TestOpenCache_AdoptsAFileOfTheLastVersionKeptWholeWithItsRows,
+//     TestOpenCache_ReportsAFileOfAnotherOldVersionAsOutdated and
+//     TestOpenCache_ReportsAnotherVersionAsOutdated.
+//   - Every cache table is in a part, an index or trigger in its table's, no foreign key crosses
+//     parts, and a column <table>_id naming another part's table is covered by that part's
+//     "discarded with it". Enforced by
+//     TestCacheParts_EveryTableIsInAPartAndNothingNamesAnotherPartsRowsUndeclared.
 //   - cache.db carries its own application_id, so persistent.db is never taken for a cache and
 //     discarded. Enforced by TestOpenCache_RefusesPersistentDB.
 //   - Cache queries are generated into cachegen, apart from sqlcgen, so a library query cannot
@@ -227,8 +242,10 @@
 //     the baseline, 0086_baseline.sql, is never folded again. The goldens are regenerated with
 //     go test ./internal/store -run Golden -update.
 //   - queries/: one .sql file per concern; run make generate.
-//   - cache/schema.sql and cache/queries/: cache.db. Raise the version line on any schema change.
-//   - cache.go: OpenCache, and cache.db's Read and Write. jobs.go: the job queue's storage on
+//   - cache/schema.sql and cache/queries/: cache.db. Raise a part's version on any change to its
+//     statements; a new table goes in the part it belongs with, or in a new part (D646).
+//   - cache.go: OpenCache, and cache.db's Read and Write; cache_parts.go: the parts, their record
+//     and what an open discards and builds. jobs.go: the job queue's storage on
 //     cache.db (JobStorage), which internal/platform/jobqueue drives.
 //   - search.go: search's three statements, hand-written because sqlc cannot parse FTS5's MATCH;
 //     static SQL with parameters only.

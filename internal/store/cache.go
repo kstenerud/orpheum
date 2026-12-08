@@ -7,9 +7,7 @@ import (
 	"database/sql"
 	_ "embed" // the cache schema
 	"errors"
-	"fmt"
-	"regexp"
-	"strconv"
+	"slices"
 
 	"github.com/kstenerud/orpheum/internal/store/cachegen"
 )
@@ -21,16 +19,16 @@ const CacheApplicationID = 0x56504D43
 //go:embed cache/schema.sql
 var cacheSchema string
 
-var cacheVersionLinePattern = regexp.MustCompile(`(?m)^-- cache schema version (\d+)$`)
-
-// ErrCacheOutdated is returned by OpenCache for a cache.db built from another schema version.
-// The cache is versioned by discard (migrations.md): the caller deletes the file and opens again.
+// ErrCacheOutdated is returned by OpenCache for a cache.db neither kept by parts nor at the last
+// schema version kept whole (D646): the caller deletes the file and opens again.
 var ErrCacheOutdated = errors.New("cache.db was built by another schema version; discard it")
 
 // Cache is cache.db: the job queue, kept match candidates, artwork's last-served days, chunk
 // stores and subtitle text, never backed up (schema.md).
 type Cache struct {
 	database *Database
+	// partsDiscardedAtOpen are the parts the open dropped and built again, sorted.
+	partsDiscardedAtOpen []string
 }
 
 // SizeBytes is how large cache.db is: its pages, not counting the write-ahead log.
@@ -38,23 +36,23 @@ func (cache *Cache) SizeBytes(ctx context.Context) (uint64, error) {
 	return cache.database.SizeBytes(ctx)
 }
 
-// CacheVersion is the version the embedded cache schema declares.
-func CacheVersion() (int64, error) {
-	match := cacheVersionLinePattern.FindStringSubmatch(cacheSchema)
-	if match == nil {
-		return 0, errors.New("the cache schema declares no version")
-	}
-	version, err := strconv.ParseInt(match[1], 10, 64)
-	if err != nil {
-		return 0, fmt.Errorf("the cache schema's version: %w", err)
-	}
-	return version, nil
+// PartsDiscardedAtOpen are the names of the parts (CacheParts) OpenCache dropped and built again,
+// their rows gone, sorted; none when it kept every part or built a new file.
+func (cache *Cache) PartsDiscardedAtOpen() []string {
+	return slices.Clone(cache.partsDiscardedAtOpen)
 }
 
-// OpenCache opens cache.db at path and builds its schema when the file is empty. A file of ours
-// from another schema version returns ErrCacheOutdated, closed; a file not ours is refused.
+// OpenCache opens cache.db at path and brings its parts to the embedded schema's (D646): a new file
+// is built whole; a part whose version changed, with the parts discarded with it, is dropped and built
+// again, the others kept. A file of ours neither kept by parts nor at the last version kept whole
+// returns ErrCacheOutdated, closed; a file not ours is refused.
 func OpenCache(ctx context.Context, path string, options OpenOptions) (*Cache, error) {
-	version, err := CacheVersion()
+	return openCacheOfSchema(ctx, path, options, cacheSchema)
+}
+
+// openCacheOfSchema is OpenCache with the schema given.
+func openCacheOfSchema(ctx context.Context, path string, options OpenOptions, schema string) (*Cache, error) {
+	parts, err := parseCacheParts(schema)
 	if err != nil {
 		return nil, err
 	}
@@ -62,35 +60,16 @@ func OpenCache(ctx context.Context, path string, options OpenOptions) (*Cache, e
 	if err != nil {
 		return nil, err
 	}
-	isEmpty, _, err := database.emptinessAndApplicationID(ctx)
-	if err == nil && isEmpty {
-		err = database.transact(ctx, func(transaction *sql.Tx) error { return buildCache(ctx, transaction, version) })
-	}
-	var foundVersion int64
-	if err == nil {
-		err = database.readers.QueryRowContext(ctx, "PRAGMA user_version").Scan(&foundVersion)
-	}
-	if err == nil && foundVersion != version {
-		err = fmt.Errorf("%s: %w (it has version %d; this build's is %d)", path, ErrCacheOutdated, foundVersion,
-			version)
-	}
+	var discarded []string
+	err = database.transact(ctx, func(transaction *sql.Tx) error {
+		var bringErr error
+		discarded, bringErr = bringCacheToParts(ctx, transaction, path, parts)
+		return bringErr
+	})
 	if err != nil {
 		return nil, errors.Join(err, database.Close())
 	}
-	return &Cache{database: database}, nil
-}
-
-func buildCache(ctx context.Context, transaction *sql.Tx, version int64) error {
-	for _, statement := range []string{
-		fmt.Sprintf("PRAGMA application_id = %d", CacheApplicationID),
-		fmt.Sprintf("PRAGMA user_version = %d", version),
-		cacheSchema,
-	} {
-		if _, err := transaction.ExecContext(ctx, statement); err != nil {
-			return fmt.Errorf("build cache.db: %w", err)
-		}
-	}
-	return nil
+	return &Cache{database: database, partsDiscardedAtOpen: discarded}, nil
 }
 
 // Close closes cache.db.
