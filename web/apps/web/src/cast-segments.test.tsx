@@ -6,7 +6,8 @@ import "./i18n.ts";
 import { act, useState, type JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { RemoteSkipOffer, useFileSegments } from "./cast-segments.tsx";
+import { RemoteSkipOffer } from "./cast-segments.tsx";
+import { useFileSegments } from "./file-segments.ts";
 import type { MediaSegment } from "./segments.tsx";
 import { mount, servedBy, settleUntil, type Heard, type Mounted } from "./test-dom.tsx";
 import { withServices } from "./test-services.tsx";
