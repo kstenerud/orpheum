@@ -21,7 +21,6 @@ import (
 	"github.com/kstenerud/orpheum/internal/platform/build"
 	"github.com/kstenerud/orpheum/internal/platform/localtime"
 	"github.com/kstenerud/orpheum/internal/platform/slogx"
-	"github.com/kstenerud/orpheum/internal/raises"
 )
 
 // version is the build this binary is, in a word: its release tag, or "dev" and its commit, as
@@ -141,10 +140,6 @@ func main() {
 		os.Exit(status)
 	}
 	useUTC()
-	if err := raises.Check(); err != nil {
-		// The raises built in are wrong: no version of any derived work can be trusted (D649).
-		os.Exit(write(os.Stderr, fmt.Sprintf("orpheum: %v\n", err), exitFailure))
-	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	api.UseErrorShape()
 	status := dispatch(ctx, os.Args[1:], environmentLookup(), os.Stdin, os.Stdout, os.Stderr)

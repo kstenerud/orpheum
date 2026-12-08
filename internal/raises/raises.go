@@ -102,13 +102,14 @@ type raisesDocument struct {
 //go:embed raises.json
 var shippedJSON []byte
 
-// shipped is raises.json, read once, or why it could not be: Check says, and every start asks.
+// shipped is raises.json, read once, or why it could not be: Check says.
 //
 //nolint:gochecknoglobals // the raises are constant, read from the embedded file once and never written
 var shipped = sync.OnceValues(func() (raisesDocument, error) { return readRaises(shippedJSON) })
 
-// Check is nil when raises.json is whole and right (readRaises), else why not: the server and the
-// node refuse to start on it, and TestRaises_VersionsRiseAndTheFirstConcernsEveryFile fails first.
+// Check is nil when raises.json is whole and right (readRaises), else why not. The file is built
+// into the binary, so TestRaises_VersionsRiseAndTheFirstConcernsEveryFile, which asks, holds it for
+// every build: no start asks again.
 func Check() error {
 	_, err := shipped()
 	return err
