@@ -2,7 +2,7 @@
 
 import "./watch-together.css";
 
-import { useEffect, useState, type JSX, type ReactNode } from "react";
+import { useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { tabStorage } from "./browser-storage.ts";
@@ -29,7 +29,12 @@ import { HostVoiceControls } from "./together-voice.tsx";
 import { useRequest } from "./use-request.ts";
 import { useTogether } from "./use-together.ts";
 import { handAnswer } from "./use-resource.ts";
-import { hostedDetailsKey, useHostedDetailsRead } from "./hosted-details.ts";
+import {
+  hostedDetailsKey,
+  useClosedOnJoining,
+  useHostedDetailsRead,
+  useHostedSessionOver,
+} from "./hosted-details.ts";
 import { TogetherDebug } from "./together-debug.tsx";
 import { TogetherPlays } from "./together-plays.tsx";
 import { StatusNote } from "./status-note.tsx";
@@ -137,11 +142,6 @@ function StartSession(props: {
   );
 }
 
-/** Whether a failure to read the session means it is over: ended, or no longer the host's. */
-function isSessionOver(cause: unknown): boolean {
-  return cause instanceof ApiProblem && (cause.code === "notFound" || cause.code === "forbidden");
-}
-
 /**
  * The session this tab hosts, read again as people join; over, as the server says when it is asked,
  * it is given up (onOver), and asked for no more.
@@ -157,13 +157,7 @@ function HostedSession(props: {
   const [details, reload] = useHostedDetailsRead(sessionId, {
     poller: useBackgroundChangesPoller(),
   });
-  const isOver = details.state === "failed" && isSessionOver(details.cause);
-  const { onOver } = props;
-  useEffect(() => {
-    if (isOver) {
-      onOver();
-    }
-  }, [isOver, onOver]);
+  const isOver = useHostedSessionOver(details, props.onOver);
   if (isOver) {
     return null; // forgotten at once, and the screen offers a new one
   }
@@ -190,22 +184,9 @@ function isUsed(details: SessionDetails, secret: string): boolean {
   );
 }
 
-/**
- * Closes a link's dialog once someone joins by it while it is open: the person it was shown for is
- * in, and the host need not close it themselves (the owner, 2026-10-12). A used link shown again to
- * pass on stays open.
- */
-function useClosedOnJoining(
-  dialog: SessionDialog,
-  details: SessionDetails,
-  setDialog: (dialog: SessionDialog) => void,
-): void {
-  const isJoined = dialog?.kind === "issued" && !dialog.wasUsed && isUsed(details, dialog.secret);
-  useEffect(() => {
-    if (isJoined) {
-      setDialog(undefined);
-    }
-  }, [isJoined, setDialog]);
+/** Whether someone has joined by the link dialog shows, unused as it was shown (useClosedOnJoining). */
+function isJoinedBy(dialog: SessionDialog, details: SessionDetails): boolean {
+  return dialog?.kind === "issued" && !dialog.wasUsed && isUsed(details, dialog.secret);
 }
 
 /** Which dialog is over the session's controls: inviting, or a link to pass on (D281 §5). */
@@ -330,7 +311,7 @@ function SessionView(props: {
   const showIssued = (issued: Issued): void => {
     setDialog({ kind: "issued", ...issued, wasUsed: isUsed(props.details, issued.secret) });
   };
-  useClosedOnJoining(dialog, props.details, setDialog);
+  useClosedOnJoining(isJoinedBy(dialog, props.details), setDialog);
   return (
     <div className="watch-together__controls">
       <p>{t("watchTogether.onExplain")}</p>

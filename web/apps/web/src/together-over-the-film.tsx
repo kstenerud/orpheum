@@ -3,16 +3,7 @@
 import "./together-over-the-film.css";
 
 import type { TogetherSnapshot } from "@orpheum/sdk";
-import {
-  use,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type JSX,
-  type ReactNode,
-} from "react";
+import { use, useCallback, useRef, useState, type JSX, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
@@ -29,37 +20,14 @@ import { CanStartTogetherContext } from "./together-can-start.ts";
 import { useMembership } from "./together-membership.ts";
 import { useHostedElsewhereHere } from "./together-mine.ts";
 import { PanelInTheDialogContext } from "./together-panel-place.tsx";
-
-/**
- * Watch Together over the playing film (D423): the film fills the window over the page (D418 §1), so
- * the session's panel, drawn on the page under it, would be out of reach while it plays. A panel that
- * says so (TogetherPanel) is moved, never drawn again, into the dialog the sign over the film opens
- * (TogetherSignOverTheFilm), so its voice and its state go on as they were; closed, it goes back to
- * its page. One panel at a time, in this tab: the host's or the guest's.
- */
-let panels = 0;
-let dialogBody: HTMLElement | null = null;
-const listeners = new Set<() => void>();
-
-function tellChanged(): void {
-  for (const listener of listeners) {
-    listener();
-  }
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-/** Whether a session's panel is drawn now, which the sign over the film shows for. */
-function hasPanel(): boolean {
-  return panels > 0;
-}
-
-function currentDialogBody(): HTMLElement | null {
-  return dialogBody;
-}
+import {
+  forgetDialogBody,
+  placeDialogBody,
+  useClosedAsThePanelGoes,
+  useForgetsTheDialogBodyAsItGoes,
+  useHasPanel,
+  usePanelsBox,
+} from "./together-panel-move.ts";
 
 /**
  * A session's panel: drawn where it stands, and moved into the dialog the sign over the film opens
@@ -72,24 +40,11 @@ export function TogetherPanel(props: {
   readonly children: ReactNode;
   readonly isHomeHidden?: boolean | undefined;
 }): JSX.Element {
-  const [box] = useState(() => document.createElement("div"));
-  const homeRef = useRef<HTMLDivElement>(null);
-  const target = useSyncExternalStore(subscribe, currentDialogBody, currentDialogBody);
-  useEffect(() => {
-    panels += 1;
-    tellChanged();
-    return () => {
-      panels -= 1;
-      tellChanged();
-    };
-  }, []);
-  useEffect(() => {
-    (target ?? homeRef.current)?.append(box);
-  }, [target, box]);
+  const { box, homeRef, isInTheDialog } = usePanelsBox();
   return (
     <div ref={homeRef} className="together-panel" hidden={props.isHomeHidden === true}>
       {createPortal(
-        <PanelInTheDialogContext value={target !== null}>{props.children}</PanelInTheDialogContext>,
+        <PanelInTheDialogContext value={isInTheDialog}>{props.children}</PanelInTheDialogContext>,
         box,
       )}
     </div>
@@ -144,7 +99,7 @@ export function TogetherButton(props: {
   readonly onOpenChange: (isOpen: boolean) => void;
 }): JSX.Element | null {
   const { t } = useTranslation();
-  const isOn = useSyncExternalStore(subscribe, hasPanel, hasPanel);
+  const isOn = useHasPanel();
   const canStart = use(CanStartTogetherContext);
   const { showsStart, showsElsewhere } = useWhatTheButtonOffers(canStart);
   const [isOpen, setIsOpen] = useState(false);
@@ -153,21 +108,14 @@ export function TogetherButton(props: {
   const openOrClose = useCallback(
     (isNowOpen: boolean): void => {
       if (!isNowOpen) {
-        dialogBody = null;
-        tellChanged();
+        forgetDialogBody();
       }
       setIsOpen(isNowOpen);
       onOpenChange(isNowOpen);
     },
     [onOpenChange],
   );
-  useEffect(
-    () => () => {
-      dialogBody = null;
-      tellChanged();
-    },
-    [],
-  );
+  useForgetsTheDialogBodyAsItGoes();
   useClosedAsThePanelGoes(isOpen, openOrClose);
   // Open, it stays while the session it started is had back and its panel drawn.
   if (!isOn && !showsStart && !showsElsewhere && !isOpen) {
@@ -210,48 +158,13 @@ function buttonLabel(isOn: boolean, isElsewhere: boolean): string {
 }
 
 /**
- * Closes the dialog over the film as the session's panel goes while it is open, its session left or
- * ended (D433 §3): the dialog goes with the sign, and the overlay is told so. Opened with no session
- * to start one (D440 §6), it waits: only a panel drawn while it is open going closes it.
- */
-function useClosedAsThePanelGoes(isOpen: boolean, openOrClose: (isNowOpen: boolean) => void): void {
-  useEffect(() => {
-    if (!isOpen) {
-      return undefined;
-    }
-    let isClosed = false;
-    let wasPanelDrawn = hasPanel();
-    return subscribe(() => {
-      const isPanelDrawn = hasPanel();
-      if (!isClosed && wasPanelDrawn && !isPanelDrawn) {
-        isClosed = true;
-        openOrClose(false);
-      }
-      wasPanelDrawn = isPanelDrawn;
-    });
-  }, [isOpen, openOrClose]);
-}
-
-/**
  * Watch Together's dialog, the tray's (TogetherDialog, its code loaded as the tray's is), opened over
  * the film with a place under its controls the session's panel is moved into (D433 §2).
  */
 function TogetherDialogOverTheFilm(props: { readonly onClose: () => void }): JSX.Element {
   return (
     <LaterScreen resetKey="together-dialog">
-      <TogetherDialog
-        onClose={props.onClose}
-        panelPlace={
-          <div
-            ref={(body) => {
-              if (body !== null && dialogBody !== body) {
-                dialogBody = body;
-                tellChanged();
-              }
-            }}
-          />
-        }
-      />
+      <TogetherDialog onClose={props.onClose} panelPlace={<div ref={placeDialogBody} />} />
     </LaterScreen>
   );
 }

@@ -8,7 +8,7 @@ import type { Api } from "@orpheum/sdk";
 import { useEffect } from "react";
 
 import { tabStorage } from "./browser-storage.ts";
-import { dataOrThrow } from "./problem.ts";
+import { ApiProblem, dataOrThrow } from "./problem.ts";
 import { useServices } from "./services.tsx";
 import { useMembership } from "./together-membership.ts";
 import type { SessionDetails } from "./together-people.tsx";
@@ -79,4 +79,39 @@ export function useReadAgainWhenNamedElse(isNamedElse: boolean, onChanged: () =>
       onChanged(); // its name and length, which the details carry
     }
   }, [isNamedElse, onChanged]);
+}
+
+/** Whether a failure to read the session means it is over: ended, or no longer the host's. */
+function isSessionOver(cause: unknown): boolean {
+  return cause instanceof ApiProblem && (cause.code === "notFound" || cause.code === "forbidden");
+}
+
+/**
+ * Whether the session this tab hosts is over, as reading its details says (isSessionOver); over,
+ * it is given up by onOver, and asked for no more.
+ */
+export function useHostedSessionOver(
+  details: Resource<SessionDetails>,
+  onOver: () => void,
+): boolean {
+  const isOver = details.state === "failed" && isSessionOver(details.cause);
+  useEffect(() => {
+    if (isOver) {
+      onOver();
+    }
+  }, [isOver, onOver]);
+  return isOver;
+}
+
+/**
+ * Closes a link's dialog, by close, once someone joins by it while it is open (isJoined): the person
+ * it was shown for is in, and the host need not close it themselves (the owner, 2026-10-12). A used
+ * link shown again to pass on stays open.
+ */
+export function useClosedOnJoining(isJoined: boolean, close: (dialog: undefined) => void): void {
+  useEffect(() => {
+    if (isJoined) {
+      close(undefined);
+    }
+  }, [isJoined, close]);
 }
